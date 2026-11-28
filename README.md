@@ -17,6 +17,10 @@ You type *"SDET or QA automation jobs, remote in Canada"*. The system:
 5. **Applies** by driving the employer's real form in a browser: profile answers first, a constrained model only for leftovers, and it stops for you on captchas or any required question it can't answer truthfully.
 6. **Tracks** everything: status per role, the exact answers and documents that went out, interview prep, follow-up dates.
 
+## Shipper web app
+
+The [Shipper web app](apps/shipper/README.md) is included in this repository. It provides a browser dashboard with live Greenhouse, Ashby, Lever, and Workday company boards, résumé matching, draft editing, and an application tracker. Submit on the employer’s site, then use **I submitted · Mark as applied** to record it.
+
 ## Architecture
 
 ```mermaid

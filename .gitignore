@@ -3,7 +3,7 @@ dist/
 .env
 config/profile.yaml
 config/resume.md
-data/
+/data/
 out/
 *.log
 data-demo/
