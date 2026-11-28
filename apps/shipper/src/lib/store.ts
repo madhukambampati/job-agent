@@ -17,6 +17,7 @@ export interface Resume {
 export interface Preferences {
   role: string;
   location: string;
+  country?: string;
   remote: RemotePref;
   minSalary: number;
 }
@@ -104,7 +105,7 @@ export const DEFAULT_BOARDS: BoardRef[] = [
 const defaults: State = {
   drafts: {},
   resume: null,
-  prefs: { role: "Senior Product Designer", location: "New York, NY", remote: "any", minSalary: 140000 },
+  prefs: { role: "Senior Product Designer", location: "", country: "", remote: "any", minSalary: 140000 },
   query: "",
   selectedJobId: null,
   applications: [],

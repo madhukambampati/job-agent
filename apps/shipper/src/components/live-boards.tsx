@@ -102,7 +102,7 @@ export function LiveBoards() {
           </ul>
           <label className="flex items-center gap-2 text-xs">
             <input type="checkbox" checked={includeSamples} onChange={(e) => setState({ includeSamples: e.target.checked })} className="accent-[var(--primary)]" />
-            Also show the 10 sample listings (including LinkedIn, Indeed and Glassdoor examples)
+            Also show sample listings (including LinkedIn, Indeed and Glassdoor examples)
           </label>
           <p className="text-xs text-muted-foreground">Live roles come from each company's public Greenhouse, Ashby, Lever or Workday board. LinkedIn, Indeed and Glassdoor don't offer a public jobs feed, so they can't be searched live.</p>
         </div>

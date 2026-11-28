@@ -107,8 +107,24 @@ export function scoreJob(job: Job, resume: Resume | null, prefs: Preferences): F
   return { score: Math.min(100, score), evidence, missing, prefNotes };
 }
 
+export const countries = [
+  { label: "United States (US)", value: "US", pattern: /\b(?:united states|u\.?s\.?a?|new york|san francisco|pittsburgh|seattle|austin|boston|chicago|california)\b/i },
+  { label: "United Kingdom (UK)", value: "UK", pattern: /\b(?:united kingdom|u\.?k|great britain|england|scotland|wales|london|manchester|edinburgh|belfast)\b/i },
+  { label: "Canada", value: "Canada", pattern: /\b(?:canada|toronto|vancouver|ottawa|calgary|montr[eé]al|ontario|qu[eé]bec|british columbia)\b/i },
+  { label: "India", value: "India", pattern: /\b(?:india|bengaluru|bangalore|hyderabad|mumbai|pune|chennai|delhi|gurugram|noida)\b/i },
+];
+
+export function matchesCountry(job: Job, country: string): boolean {
+  if (!country) return true;
+  const pattern = countries.find((option) => option.value === country)?.pattern;
+  return !!pattern?.test(job.location)
+    || (job.workplace === "remote" && /\b(?:worldwide|global|anywhere)\b/i.test(job.location));
+}
+
+const testingRole = /\b(?:sdet|software development engineer in test|software engineer in test|qa automation|quality assurance automation|test automation)\b/i;
+
 export function matchesQuery(job: Job, q: string): boolean {
-  const query = q.toLowerCase().trim();
+  const query = q.toLowerCase().trim().replace(/\bstd\b/g, "sdet");
   if (!query) return true;
   if (/\bremote\b/.test(query) && job.workplace !== "remote") return false;
   if (/\bhybrid\b/.test(query) && job.workplace !== "hybrid") return false;
@@ -116,7 +132,11 @@ export function matchesQuery(job: Job, q: string): boolean {
   if (sal && job.salaryMax && job.salaryMax < Number(sal[1]) * 1000) return false;
   const stop = new Set(["remote", "hybrid", "jobs", "job", "roles", "role", "in", "at", "for", "with", "a", "an", "the", "and", "or", "over", "above", "paying", "senior", "near", "me"]);
   const words = query.replace(/\$?\d+\s?k/g, "").split(/[^a-z0-9/+]+/).filter((w) => w.length > 1 && !stop.has(w));
-  if (!words.length) return true;
   const hay = `${job.title} ${job.company} ${job.location} ${job.summary} ${job.required.join(" ")} ${job.niceToHave.join(" ")}`.toLowerCase();
-  return words.some((w) => hay.includes(w));
+  if (testingRole.test(query)) {
+    if (!testingRole.test(hay)) return false;
+    const country = countries.find((option) => new RegExp(`\\bin\\s+(?:${option.pattern.source})`, "i").test(query));
+    return !country || matchesCountry(job, country.value);
+  }
+  return !words.length || words.some((w) => hay.includes(w));
 }

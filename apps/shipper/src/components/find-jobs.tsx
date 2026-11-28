@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { extractText } from "@/lib/extract-text";
-import { matchesQuery, scoreJob, useJobs, type Fit, type Job } from "@/lib/match";
+import { countries, matchesCountry, matchesQuery, scoreJob, useJobs, type Fit, type Job } from "@/lib/match";
 import { LiveBoards } from "@/components/live-boards";
 import { saveApplication, setState, useStore, type RemotePref } from "@/lib/store";
 
@@ -16,7 +16,7 @@ Product Designer, Squarespace (2019–2022). Owned interaction design for the co
 Shipped mobile design for the Squarespace app and led accessibility audits against WCAG 2.1 AA.
 Skills: Figma, prototyping, design systems, user research, interaction design, data visualization, accessibility, HTML/CSS front-end basics, mentoring two junior designers.`;
 
-const EXAMPLES = ["Remote product design roles in fintech over $160k", "Design systems jobs in New York", "AI product designer"];
+const EXAMPLES = ["Remote SDET jobs in Canada", "QA automation", "Product designer"];
 
 function ScoreRing({ score }: { score: number }) {
   const c = 2 * Math.PI * 22;
@@ -92,8 +92,14 @@ function ResumePanel() {
         <label className="block text-sm font-medium">Target role
           <input className={`${inputCls} mt-1.5`} value={prefs.role} onChange={(e) => setPref({ role: e.target.value })} />
         </label>
-        <label className="block text-sm font-medium">Location
-          <input className={`${inputCls} mt-1.5`} value={prefs.location} onChange={(e) => setPref({ location: e.target.value })} placeholder="City, State" />
+        <label className="block text-sm font-medium">Job country
+          <select className={`${inputCls} mt-1.5`} value={prefs.country ?? ""} onChange={(e) => setPref({ country: e.target.value })}>
+            <option value="">Any country</option>
+            {countries.map(({ label, value }) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm font-medium">Your city or region
+          <input className={`${inputCls} mt-1.5`} value={prefs.location} onChange={(e) => setPref({ location: e.target.value })} placeholder="Optional" />
         </label>
         <label className="block text-sm font-medium">Workplace
           <select className={`${inputCls} mt-1.5`} value={prefs.remote} onChange={(e) => setPref({ remote: e.target.value as RemotePref })}>
@@ -178,7 +184,7 @@ export function FindJobs() {
   const results = useMemo(
     () =>
       jobs
-        .filter((j) => matchesQuery(j, query))
+        .filter((j) => matchesCountry(j, prefs.country ?? "") && matchesQuery(j, query))
         .map((j) => ({ job: j, fit: scoreJob(j, resume, prefs) }))
         .sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0)),
     [jobs, query, resume, prefs],
@@ -190,7 +196,7 @@ export function FindJobs() {
       <div className="min-w-0 space-y-4">
         <form onSubmit={(e) => { e.preventDefault(); setState({ query: draft }); }} className="rounded-2xl border bg-card p-3">
           <div className="flex gap-2">
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Describe the job you want, e.g. remote fintech design roles over $150k" className={inputCls} />
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Search for jobs, e.g. remote SDET jobs in Canada" className={inputCls} />
             <button className="shrink-0 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all duration-300 hover:bg-primary/90">Search</button>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5 px-1">
@@ -209,9 +215,9 @@ export function FindJobs() {
           results.map(({ job, fit }) => <JobCard key={job.id} job={job} fit={fit} />)
         ) : (
           <div className="rounded-2xl border border-dashed p-10 text-center">
-            <p className="text-lg font-semibold">No roles match "{query}"</p>
-            <p className="mt-1 text-sm text-muted-foreground">Try fewer keywords or lower the salary in your search.</p>
-            <button onClick={() => { setDraft(""); setState({ query: "" }); }} className="mt-4 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">Show all roles</button>
+            <p className="text-lg font-semibold">{query ? `No roles match “${query}”` : "No roles match this country"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">Try fewer keywords or choose Any country.</p>
+            <button onClick={() => { setDraft(""); setState({ query: "", prefs: { ...prefs, country: "" } }); }} className="mt-4 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">Show all roles</button>
           </div>
         )}
       </div>

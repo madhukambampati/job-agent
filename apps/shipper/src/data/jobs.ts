@@ -22,6 +22,28 @@ export interface RawListing {
 // Listings as normalized from public job boards and supported feeds.
 // Some roles appear on multiple portals and are merged during dedupe.
 export const listings: RawListing[] = [
+  ...([
+    ["ca", "Software Development Engineer in Test (SDET)", "Toronto, Canada", "remote"],
+    ["us", "Senior SDET", "Seattle, United States", "hybrid"],
+    ["uk", "QA Automation Engineer", "London, United Kingdom", "hybrid"],
+    ["in", "Test Automation Engineer", "Bengaluru, India", "onsite"],
+  ] as const).map(([id, title, location, workplace]): RawListing => ({
+    id: `sample-qa-${id}`,
+    source: "Greenhouse",
+    title,
+    location,
+    workplace,
+    company: "Sample QA Team",
+    salaryMin: 0,
+    salaryMax: 0,
+    posted: "2026-11-28",
+    url: "https://example.com/",
+    summary: "Illustrative QA position covering automated testing for web applications and APIs.",
+    required: ["Playwright", "API testing", "TypeScript"],
+    niceToHave: ["CI/CD"],
+    autofill: false,
+  })),
+
   {
     id: "gh-figma-psd", source: "Greenhouse", title: "Senior Product Designer, Collaboration", company: "Figma",
     location: "New York, NY", workplace: "hybrid", salaryMin: 168000, salaryMax: 210000, posted: "2026-11-25",
