@@ -179,16 +179,16 @@ function ListTable({ items, onOpen }: { items: { app: Application; job: Job }[];
                     : <span className="block text-xs text-muted-foreground">{job.company} · Sample listing</span>}
                 </td>
                 <td className="p-4">
-                  <select value={a.status} onChange={(e) => updateApplication(a.id, { status: e.target.value as AppStatus })} className="rounded-lg border bg-background px-3.5 py-2 text-sm">
+                  <select aria-label={`Status for ${job.title}`} value={a.status} onChange={(e) => updateApplication(a.id, { status: e.target.value as AppStatus })} className="rounded-lg border bg-background px-3.5 py-2 text-sm">
                     {ALL_STATUSES.map((s) => <option key={s}>{s}</option>)}
                   </select>
                 </td>
                 <td className="p-4">
-                  <input type="date" value={a.followUp} onChange={(e) => updateApplication(a.id, { followUp: e.target.value, followUpDone: false })} className="rounded-lg border bg-background px-3 py-2 text-sm" />
+                  <input aria-label={`Follow-up date for ${job.title}`} type="date" value={a.followUp} onChange={(e) => updateApplication(a.id, { followUp: e.target.value, followUpDone: false })} className="rounded-lg border bg-background px-3 py-2 text-sm" />
                   {due && <p className={`mt-1 inline-block rounded px-1.5 text-[11px] font-semibold ${due.tone}`}>{due.text}</p>}
                 </td>
                 <td className="p-4 text-muted-foreground">{a.documents.length ? a.documents.join(", ") : "None yet"}</td>
-                <td className="p-4 text-right"><button onClick={() => removeApplication(a.id)} className="rounded-lg px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10">Remove</button></td>
+                <td className="p-4 text-right"><button onClick={() => { if (window.confirm(`Remove ${job.title} and its tracker history?`)) removeApplication(a.id); }} className="rounded-lg px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10">Remove</button></td>
               </tr>
             );
           })}
@@ -216,7 +216,7 @@ export function TrackerView() {
   if (!apps.length) return <Empty />;
 
   const active = apps.filter((a) => !["Rejected", "Archived"].includes(a.status)).length;
-  const submitted = apps.filter((a) => a.submittedAt).length;
+  const applied = apps.filter((a) => a.submittedAt || ["Applied", "Interviewing", "Offer"].includes(a.status)).length;
   const overdue = apps.filter((a) => dueLabel(a)?.text === "Follow-up overdue").length;
   const interviews = apps.filter((a) => ["Interviewing", "Offer"].includes(a.status)).length;
   const open = items.find((i) => i.app.id === openId);
@@ -227,7 +227,7 @@ export function TrackerView() {
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {[
           { n: active, l: "Active roles" },
-          { n: submitted, l: "Submitted" },
+          { n: applied, l: "Applications" },
           { n: interviews, l: "Interviews & offers" },
           { n: overdue, l: "Follow-ups overdue", warn: overdue > 0 },
         ].map((s) => (
@@ -240,14 +240,14 @@ export function TrackerView() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div role="tablist" className="inline-flex rounded-lg border bg-card p-1">
+          <div role="group" aria-label="Tracker view" className="inline-flex rounded-lg border bg-card p-1">
             {(["board", "list"] as const).map((m) => (
-              <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-md px-3.5 py-1.5 text-sm font-medium capitalize transition-all duration-300 ${mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{m}</button>
+              <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-md px-3.5 py-1.5 text-sm font-medium capitalize transition-all duration-300 ${mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{m}</button>
             ))}
           </div>
           <SaveBadge />
         </div>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by role, company or portal" className="w-full rounded-lg border bg-background px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:w-72" />
+        <input aria-label="Filter tracked roles" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by role, company or portal" className="w-full rounded-lg border bg-background px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:w-72" />
       </div>
 
       {!items.length ? (

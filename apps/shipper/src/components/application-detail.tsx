@@ -87,7 +87,7 @@ export function ApplicationDetail({ app, job, onClose }: { app: Application; job
             <button onClick={onClose} aria-label="Close" className="rounded-lg px-2.5 py-1.5 text-lg leading-none hover:bg-muted">×</button>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <select value={app.status} onChange={(e) => updateApplication(app.id, { status: e.target.value as AppStatus })} className="rounded-lg border bg-background px-3.5 py-2 text-sm font-medium">
+            <select aria-label="Application status" value={app.status} onChange={(e) => updateApplication(app.id, { status: e.target.value as AppStatus })} className="rounded-lg border bg-background px-3.5 py-2 text-sm font-medium">
               {ALL_STATUSES.map((s) => <option key={s}>{s}</option>)}
             </select>
             <button onClick={() => { setState({ selectedJobId: job.id }); navigate({ search: { view: "review" }, hash: "workspace" }); }} className="rounded-lg border px-3.5 py-2 text-sm font-medium hover:bg-muted">Open in Review</button>
@@ -101,7 +101,7 @@ export function ApplicationDetail({ app, job, onClose }: { app: Application; job
               <h4 className="text-sm font-semibold">Follow-up</h4>
               {app.followUpDone ? <span className="rounded-md bg-success/15 px-2 py-0.5 text-xs font-medium text-success">Done</span> : overdue ? <span className="rounded-md bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive">Overdue</span> : null}
             </div>
-            <input type="date" value={app.followUp} onChange={(e) => e.target.value && updateApplication(app.id, { followUp: e.target.value, followUpDone: false })} className="mt-3 w-full rounded-lg border bg-background px-3.5 py-2 text-sm" />
+            <input aria-label="Follow-up date" type="date" value={app.followUp} onChange={(e) => e.target.value && updateApplication(app.id, { followUp: e.target.value, followUpDone: false })} className="mt-3 w-full rounded-lg border bg-background px-3.5 py-2 text-sm" />
             <div className="mt-2 flex flex-wrap gap-1.5">
               {[["+3 days", 3], ["+1 week", 7], ["+2 weeks", 14]].map(([l, d]) => (
                 <button key={l} onClick={() => snooze(d as number)} className="rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted">{l}</button>
@@ -142,7 +142,7 @@ export function ApplicationDetail({ app, job, onClose }: { app: Application; job
           <section>
             <h4 className="text-sm font-semibold">Add a note</h4>
             <form onSubmit={(e) => { e.preventDefault(); addNote(app.id, note); setNote(""); }} className="mt-2 flex gap-2">
-              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Recruiter call with Dana on Tue" className="flex-1 rounded-lg border bg-background px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
+              <input aria-label="Application note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Recruiter call with Dana on Tue" className="flex-1 rounded-lg border bg-background px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
               <button disabled={!note.trim()} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">Add</button>
             </form>
           </section>

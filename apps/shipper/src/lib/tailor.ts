@@ -1,4 +1,4 @@
-import { mentionsSkill, resumeLines, resumeSections } from "@/lib/resume-text";
+import { mentionsSkill, resumeSections } from "@/lib/resume-text";
 import { groupEvidence, type Evidence, type Job } from "@/lib/match";
 import type { Preferences, Resume } from "@/lib/store";
 
@@ -8,16 +8,22 @@ export interface Contact {
   email: string;
   phone: string;
   linkedin: string;
+  location: string;
 }
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
 export function parseContact(resume: Resume): Contact {
-  const first = resumeLines(resume.text)[0] ?? "";
+  const [header] = resumeSections(resume.text);
+  const first = header.lines[0] ?? "";
+  const location = header.lines.slice(0, 5).flatMap((line) => line.split(/\s[–—]\s|\|/))
+    .map((part) => part.trim())
+    .find((part) => /^[\p{L} .'-]+,\s*(?:[A-Z]{2}|Canada|India|United States|United Kingdom)$/u.test(part)) ?? "";
   const [name, ...rest] = first.split(/\s[—–-]\s|,\s|\|/);
   return {
     name: clean(name ?? "").slice(0, 60),
     headline: clean(rest.join(", ")),
+    location,
     email: resume.text.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0] ?? "",
     phone: resume.text.match(/\+?\d[\d\s().-]{8,}\d/)?.[0] ?? "",
     linkedin: resume.text.match(/linkedin\.com\/in\/[\w-]+/i)?.[0] ?? "",

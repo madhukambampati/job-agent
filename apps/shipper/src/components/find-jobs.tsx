@@ -1,8 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { inferRole, testingRole } from "@/lib/resume-text";
-import { extractText } from "@/lib/extract-text";
 import { countries, groupEvidence, matchesCountry, matchesQuery, scoreJob, useJobs, type Fit, type Job } from "@/lib/match";
 import { LiveBoards } from "@/components/live-boards";
 import { saveApplication, setState, useStore, type RemotePref } from "@/lib/store";
@@ -60,10 +59,11 @@ function ResumePanel() {
     setBusy(true);
     setError(null);
     try {
+      const { extractText } = await import("@/lib/extract-text");
       const { text, pages } = await extractText(file);
       loadResume(file.name, pages, text);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not read this file.");
+      setError(e instanceof Error && e.name === "Error" ? e.message : "Could not read this résumé. Check that the file opens and try an unprotected PDF, DOCX, or TXT.");
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -72,17 +72,17 @@ function ResumePanel() {
   const setPref = (p: Partial<typeof prefs>) => setState((s) => ({ prefs: { ...s.prefs, ...p } }));
 
   return (
-    <aside className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <div className="rounded-2xl border bg-card p-5">
         <h3 className="text-lg font-semibold">Your résumé</h3>
-        <p className="mt-1 text-sm text-muted-foreground">PDF, Word (.docx) or .txt. Read in your browser.</p>
+        <p className="mt-1 text-sm text-muted-foreground">PDF, DOCX, or TXT up to 5 MB. Read in your browser.</p>
         <label
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
           onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f) handle(f); }}
           className={`dot-grid mt-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-7 text-center transition-all duration-300 ${drag ? "border-primary bg-accent" : "hover:border-primary/60"}`}
         >
-          <input ref={fileRef} type="file" accept=".pdf,.docx,.txt,.doc" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) handle(f); }} />
+          <input ref={fileRef} type="file" accept=".pdf,.docx,.txt" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) handle(f); }} />
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-primary"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <span className="mt-2 text-sm font-semibold">{busy ? "Reading your résumé…" : resume ? "Replace résumé" : "Drop or choose a file"}</span>
         </label>
@@ -90,10 +90,10 @@ function ResumePanel() {
           Try a sample résumé
         </button>
         {error && <p role="alert" className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-        {resume && !error && (
+        {resume && (
           <div className="mt-4 rounded-lg bg-muted p-3">
             <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="truncate font-medium">{resume.fileName}</span>
+              <span className="truncate font-medium" title={resume.fileName}>{resume.fileName}</span>
               {resume.pages > 0 && <span className="shrink-0 font-mono text-xs text-muted-foreground">{resume.pages} {resume.pages === 1 ? "page" : "pages"}</span>}
             </div>
             <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-muted-foreground">{resume.text.slice(0, 320)}</p>
@@ -104,8 +104,9 @@ function ResumePanel() {
       <div className="space-y-4 rounded-2xl border bg-card p-5">
         <h3 className="text-lg font-semibold">Preferences</h3>
         <label className="block text-sm font-medium">Target role
-          <input className={`${inputCls} mt-1.5`} placeholder="Optional" value={prefs.role} onChange={(e) => setPref({ role: e.target.value })} />
+          <input aria-describedby="role-preference-hint" className={`${inputCls} mt-1.5`} placeholder="Optional" value={prefs.role} onChange={(e) => setPref({ role: e.target.value })} />
         </label>
+        <p id="role-preference-hint" className="-mt-3 text-xs text-muted-foreground">Matching titles appear first.</p>
         <label className="block text-sm font-medium">Job country
           <select className={`${inputCls} mt-1.5`} value={prefs.country ?? ""} onChange={(e) => setPref({ country: e.target.value })}>
             <option value="">Any country</option>
@@ -126,7 +127,7 @@ function ResumePanel() {
           <span className="block text-xs font-normal text-muted-foreground">Uses the top of the posted range. Listings without salary appear when set to Any.</span>
         </label>
       </div>
-    </aside>
+    </div>
   );
 }
 
@@ -165,7 +166,7 @@ function JobCard({ job, fit }: { job: Job; fit: Fit | null }) {
             </ul>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-warning">Missing qualifications</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-warning-foreground dark:text-warning">Missing qualifications</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {fit.missing.map((m) => <span key={m} className="rounded-md bg-warning/15 px-2 py-0.5 text-xs font-medium">{m}</span>)}
               {!fit.missing.length && <span className="text-xs text-muted-foreground">You cover every listed requirement.</span>}
@@ -195,6 +196,7 @@ export function FindJobs() {
   const prefs = useStore((s) => s.prefs);
   const query = useStore((s) => s.query);
   const [draft, setDraft] = useState(query);
+  useEffect(() => setDraft(query), [query]);
   const { visible: jobs, duplicates, listingCount, portals } = useJobs();
   const results = useMemo(() => {
     const role = prefs.role.trim().toLowerCase();
@@ -204,19 +206,19 @@ export function FindJobs() {
           && (prefs.remote === "any" || j.workplace === prefs.remote)
           && (!prefs.minSalary || j.salaryMax >= prefs.minSalary))
         .map((j) => ({ job: j, fit: scoreJob(j, resume, prefs) }))
-        .sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0)
-          || Number(!!roleMatch(b.job)) - Number(!!roleMatch(a.job)));
+        .sort((a, b) => Number(!!roleMatch(b.job)) - Number(!!roleMatch(a.job))
+          || (b.fit?.score ?? 0) - (a.fit?.score ?? 0));
     },
     [jobs, query, resume, prefs],
   );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+    <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
       <ResumePanel />
       <div className="min-w-0 space-y-4">
         <form onSubmit={(e) => { e.preventDefault(); setState({ query: draft }); }} className="rounded-2xl border bg-card p-3">
-          <div className="flex gap-2">
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Search for jobs, e.g. remote SDET jobs in Canada" className={inputCls} />
+          <div className="flex min-w-0 gap-2">
+            <input aria-label="Search jobs" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Search for jobs, e.g. remote SDET jobs in Canada" className={`${inputCls} min-w-0`} />
             <button className="shrink-0 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all duration-300 hover:bg-primary/90">Search</button>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5 px-1">

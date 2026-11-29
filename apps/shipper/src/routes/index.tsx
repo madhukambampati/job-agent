@@ -1,8 +1,11 @@
+import { lazy, Suspense } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { FindJobs } from "@/components/find-jobs";
-import { ReviewView, TrackerView } from "@/components/secondary-views";
 import { useStore } from "@/lib/store";
+
+const ReviewView = lazy(() => import("@/components/review-view").then(({ ReviewView }) => ({ default: ReviewView })));
+const TrackerView = lazy(() => import("@/components/tracker-view").then(({ TrackerView }) => ({ default: TrackerView })));
 
 type View = "find" | "review" | "tracker";
 const HERO = `${import.meta.env.BASE_URL}images/job-agent-hero.webp`;
@@ -14,7 +17,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const headline = "Your job search, run by an agent.".split(" ");
+const headline = "Your job search, run by an agent.";
 
 function Hero() {
   const stats = [
@@ -27,9 +30,7 @@ function Hero() {
       <motion.img
         src={HERO}
         alt=""
-        initial={{ scale: 1.06, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 1.4 }}
+        fetchPriority="high"
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-[#05070d]/90 via-[#05070d]/55 to-transparent" />
@@ -43,10 +44,11 @@ function Hero() {
         >
           <span className="size-1.5 rounded-full bg-primary" /> Greenhouse · Ashby · Lever · Workday
         </motion.p>
-        <h1 className="hero-title-shadow max-w-3xl font-display text-5xl font-semibold leading-[0.98] tracking-tight text-white sm:text-6xl md:text-7xl lg:text-8xl">
-          {headline.map((w, i) => (
+        <h1 aria-label={headline} className="hero-title-shadow max-w-3xl font-display text-5xl font-semibold leading-[0.98] tracking-tight text-white sm:text-6xl md:text-7xl lg:text-8xl">
+          {headline.split(" ").map((w, i) => (
             <motion.span
               key={i}
+              aria-hidden="true"
               initial={{ opacity: 0, y: 24, filter: "blur(10px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               transition={{ delay: 0.15 + i * 0.09, duration: 0.6, ease: "easeOut" }}
@@ -102,6 +104,9 @@ function Home() {
     { id: "review", label: "Review Application", hint: "Tailor & approve" },
     { id: "tracker", label: "Application Tracker", hint: `${appCount} tracked` },
   ];
+  function openTab(tab: View) {
+    void navigate({ search: { view: tab }, hash: "workspace" });
+  }
   return (
     <main>
       <Hero />
@@ -109,35 +114,54 @@ function Home() {
         <h2 className="text-2xl font-semibold">How fit scoring works</h2>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
           Required skills account for up to 78 points, preferred skills for up to 12, and workplace, salary, and location preferences for up to 10.
-          Matched skills show evidence from your résumé. Missing qualifications are requirements for which the app found no evidence.
+          Skills listed without supporting context earn partial credit. Matched skills show evidence from your résumé. Missing qualifications are requirements for which the app found no evidence.
           If a listing includes no skills, the score uses preferences alone and is capped at 50.
         </p>
       </section>
-      <section id="workspace" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6">
+      <section id="workspace" tabIndex={-1} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6">
         <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-primary">Workspace</p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">Search, tailor, and track in one place</h2>
           </div>
-          <div role="tablist" className="grid grid-cols-3 gap-1 rounded-2xl border bg-card p-1">
+          <div role="tablist" aria-label="Workspace" className="grid min-w-0 grid-cols-3 gap-1 rounded-2xl border bg-card p-1">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 role="tab"
+                id={`workspace-tab-${t.id}`}
                 aria-selected={view === t.id}
-                onClick={() => navigate({ search: { view: t.id }, hash: "workspace" })}
-                className={`rounded-xl px-3 py-2 text-left transition-all duration-300 sm:px-4 ${view === t.id ? "bg-primary text-primary-foreground shadow" : "text-foreground hover:bg-muted"}`}
+                aria-controls="workspace-panel"
+                tabIndex={view === t.id ? 0 : -1}
+                onClick={() => openTab(t.id)}
+                onKeyDown={(event) => {
+                  const index = tabs.findIndex(({ id }) => id === t.id);
+                  const offsets: Record<string, number> = {
+                    ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                    ArrowRight: (index + 1) % tabs.length,
+                    Home: 0,
+                    End: tabs.length - 1,
+                  };
+                  const next = tabs[offsets[event.key]];
+                  if (!next) return;
+                  event.preventDefault();
+                  document.getElementById(`workspace-tab-${next.id}`)?.focus({ preventScroll: true });
+                  openTab(next.id);
+                }}
+                className={`min-w-0 break-words rounded-xl px-1.5 py-2 text-left transition-all duration-300 sm:px-4 ${view === t.id ? "bg-primary text-primary-foreground shadow" : "text-foreground hover:bg-muted"}`}
               >
                 <span className="block text-sm font-semibold">{t.label}</span>
-                <span className={`hidden text-xs sm:block ${view === t.id ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{t.hint}</span>
+                <span className={`hidden text-xs sm:block ${view === t.id ? "text-primary-foreground" : "text-muted-foreground"}`}>{t.hint}</span>
               </button>
             ))}
           </div>
         </div>
-        <motion.div key={view} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+        <motion.div key={view} id="workspace-panel" role="tabpanel" aria-labelledby={`workspace-tab-${view}`} tabIndex={0} className="min-w-0" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
           {view === "find" && <FindJobs />}
-          {view === "review" && <ReviewView />}
-          {view === "tracker" && <TrackerView />}
+          <Suspense fallback={<p role="status">Loading workspace view…</p>}>
+            {view === "review" && <ReviewView />}
+            {view === "tracker" && <TrackerView />}
+          </Suspense>
         </motion.div>
       </section>
     </main>

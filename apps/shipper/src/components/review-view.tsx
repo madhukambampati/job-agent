@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAction } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -9,12 +10,34 @@ import { markSubmitted, saveApplication, setDraft, useStore, type Draft, type Re
 const box = "w-full rounded-xl border bg-background p-4 font-mono text-[13px] leading-relaxed text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 const field = "w-full rounded-lg border bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 
-function savePdf(title: string, text: string | string[]) {
+function savePdf(title: string, text: string | string[], firstPartIsResume = true) {
   const parts = Array.isArray(text) ? text : [text];
   const w = window.open("", "_blank", "width=820,height=1000");
   if (!w) return;
-  const esc = parts.map((p) => p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")).join('</pre><pre style="page-break-before:always">');
-  w.document.write(`<!doctype html><html><head><title>${title}</title><style>body{font:11pt/1.5 Georgia,serif;margin:0.8in;color:#111}pre{white-space:pre-wrap;font:inherit;margin:0}@page{margin:0.6in}</style></head><body><pre>${esc}</pre></body></html>`);
+  const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const headings = /^(?:SUMMARY|SKILLS|EXPERIENCE|PROJECTS|EDUCATION|CERTIFICATIONS)$/;
+  const content = parts.map((part, index) => {
+    const isResume = index === 0 && firstPartIsResume;
+    const lines = part.trim().split("\n");
+    const body = lines.map((line, i) => {
+      if (!line.trim()) return "";
+      const safe = escape(line);
+      if (isResume && i === 0) return `<h1>${safe}</h1>`;
+      if (isResume && headings.test(line)) return `<h2>${safe}</h2>`;
+      if (line.startsWith("• ")) return `<p class="bullet">${safe}</p>`;
+      return `<p>${safe}</p>`;
+    }).join("\n");
+    return `<article>${body}</article>`;
+  }).join("");
+  w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(title)}</title><style>
+    @page{margin:0.65in}
+    body{font:10.5pt/1.38 system-ui,sans-serif;color:#172033;margin:0;overflow-wrap:anywhere}
+    article+article{break-before:page}
+    h1{font-size:19pt;margin:0 0 .28em}
+    h2{font-size:11pt;color:#243b55;border-bottom:1px solid #c4cfdb;margin:1em 0 .3em;break-after:avoid}
+    p{margin:0 0 .35em;white-space:pre-wrap;orphans:2;widows:2}
+    p.bullet{margin-left:1em;text-indent:-1em}
+  </style></head><body>${content}</body></html>`);
   w.document.close();
   w.focus();
   setTimeout(() => w.print(), 250);
@@ -34,6 +57,7 @@ function EmptyState({ title, body }: { title: string; body: string }) {
 }
 
 function DocEditor({ label, file, value, original, resume, onChange, onReset }: { label: string; file: string; value: string; original: string; resume: Resume; onChange: (v: string) => void; onReset: () => void }) {
+  const editorId = useId();
   const [copied, setCopied] = useState(false);
   const flagged = useMemo(() => ungroundedLines(value, resume), [value, resume]);
   const edited = value !== original;
@@ -41,17 +65,17 @@ function DocEditor({ label, file, value, original, resume, onChange, onReset }: 
     <div className="rounded-2xl border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-semibold">{label}</p>
+          <label htmlFor={editorId} className="font-semibold">{label}</label>
           <p className="text-xs text-muted-foreground">{edited ? "Edited or AI-written" : "Built from your résumé lines"} · {value.split(/\s+/).filter(Boolean).length} words</p>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {edited && <button onClick={onReset} className="rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted">Reset</button>}
           <button onClick={() => { navigator.clipboard?.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="rounded-lg border px-3 py-2 text-xs font-medium hover:bg-muted">{copied ? "Copied" : "Copy"}</button>
           <button onClick={() => download(file, value)} className="rounded-lg border px-3 py-2 text-xs font-medium hover:bg-muted">Download .txt</button>
-          <button onClick={() => savePdf(file.replace(/\.txt$/, ""), value)} className="rounded-lg border px-3 py-2 text-xs font-medium hover:bg-muted">Save as PDF</button>
+          <button onClick={() => savePdf(file.replace(/\.txt$/, ""), value, label === "Tailored résumé")} className="rounded-lg border px-3 py-2 text-xs font-medium hover:bg-muted">Save as PDF</button>
         </div>
       </div>
-      <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={label.includes("Cover") ? 12 : 16} className={`${box} mt-3`} />
+      <textarea id={editorId} value={value} onChange={(e) => onChange(e.target.value)} rows={label.includes("Cover") ? 12 : 16} className={`${box} mt-3`} />
       {flagged.length > 0 && (
         <div role="alert" className="mt-3 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-xs">
           <b>Check these lines:</b> they include numbers that aren't in your résumé.
@@ -70,7 +94,7 @@ function questions(job: Job, resume: Resume, salary: number, location: string): 
     { key: "name", label: "Full name", required: true, prefill: c.name },
     { key: "email", label: "Email", required: true, prefill: c.email },
     { key: "phone", label: "Phone", required: true, prefill: c.phone },
-    { key: "location", label: "Current location", required: true, prefill: location },
+    { key: "location", label: "Current location", required: true, prefill: location || c.location },
     { key: "linkedin", label: "LinkedIn URL", required: false, prefill: c.linkedin },
     { key: "auth", label: "Are you legally authorized to work in this country?", required: true },
     { key: "sponsor", label: "Will you now or in the future require visa sponsorship?", required: true },
@@ -83,11 +107,21 @@ function ApplicationAnswers({ job, draft, resume, docs }: { job: Job; draft: Dra
   const prefs = useStore((s) => s.prefs);
   const qs = useMemo(() => questions(job, resume, prefs.minSalary, prefs.location), [job, resume, prefs.minSalary, prefs.location]);
   const [clipboardError, setClipboardError] = useState(false);
+  const [validationError, setValidationError] = useState("");
 
   const val = (q: Q) => draft.answers[q.key] ?? q.prefill ?? "";
   const answers = qs.map((q) => `${q.label}: ${val(q) || "(left blank)"}`).join("\n");
 
-  function openForm() {
+  function openForm(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setValidationError("");
+    const phone = draft.answers.phone ?? qs.find((q) => q.key === "phone")?.prefill ?? "";
+    const digits = phone.replace(/\D/g, "");
+    if (phone.trim() && (!/^[+\d().\s-]+$/.test(phone) || digits.length < 7 || digits.length > 15)) {
+      setValidationError("Enter a valid phone number with 7–15 digits.");
+      event.currentTarget.querySelector<HTMLInputElement>('input[name="phone"]')?.focus();
+      return;
+    }
     saveApplication(job.id, "Preparing");
     setClipboardError(false);
     if (navigator.clipboard) {
@@ -102,11 +136,11 @@ function ApplicationAnswers({ job, draft, resume, docs }: { job: Job; draft: Dra
     <div className="rounded-2xl border bg-card p-5">
       <p className="font-semibold">Review answers for {job.primarySource}</p>
       <p className="mt-1 text-sm text-muted-foreground">{job.live ? "Paste your answers and submit on the employer’s site. Complete any sign-in or CAPTCHA there." : "This sample lets you practice preparing answers."}</p>
-      <div className="mt-4 space-y-3">
+      <form className="mt-4 space-y-3" onSubmit={openForm}>
         {qs.map((q) => (
           <label key={q.key} className="block text-xs font-medium">
-            {q.label} {q.required && <span className="text-destructive">*</span>}
-            <input value={val(q)} onChange={(e) => setDraft(job.id, { answers: { ...draft.answers, [q.key]: e.target.value } })} className={`${field} mt-1 ${q.required && !val(q).trim() ? "border-warning" : ""}`} placeholder={q.required ? "Answer needed" : "Optional"} />
+            {q.label} {job.live && q.required && <span aria-hidden="true" className="text-destructive">*</span>}
+            <input name={q.key} type={q.key === "email" ? "email" : q.key === "phone" ? "tel" : "text"} required={job.live && q.required} value={val(q)} onChange={(e) => { setValidationError(""); setDraft(job.id, { answers: { ...draft.answers, [q.key]: e.target.value } }); }} className={`${field} mt-1 ${q.required && !val(q).trim() ? "border-warning" : ""}`} placeholder={q.required ? "Answer needed" : "Optional"} />
           </label>
         ))}
         <p className="text-xs text-muted-foreground">Attachments: {docs.join(", ")}</p>
@@ -116,35 +150,37 @@ function ApplicationAnswers({ job, draft, resume, docs }: { job: Job; draft: Dra
             <textarea readOnly value={answers} rows={5} className={`${field} mt-1`} />
           </label>
         )}
-        <button type="button" onClick={openForm} className="w-full rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">{job.live ? "Copy answers & open form" : "Copy sample answers"}</button>
-      </div>
+        {validationError && <p role="alert" className="text-xs text-destructive">{validationError}</p>}
+        <button type="submit" className="w-full rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">{job.live ? "Copy answers & open form" : "Copy sample answers"}</button>
+      </form>
     </div>
   );
 }
 
-function ExternalModal({ job, docs, onClose, onDownloadAll, onPdf }: { job: Job; docs: string[]; onClose: () => void; onDownloadAll: () => void; onPdf: () => void }) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
+function ExternalModal({ job, docs, open, onClose, restoreFocus, onDownloadAll, onPdf }: {
+  job: Job; docs: string[]; open: boolean; onClose: () => void; restoreFocus: () => void;
+  onDownloadAll: () => void; onPdf: () => void;
+}) {
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border bg-background p-6 shadow-2xl">
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl" onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        restoreFocus();
+      }}>
         <p className="font-mono text-xs uppercase tracking-widest text-primary">{job.primarySource}</p>
-        <h3 className="mt-1 text-xl font-semibold">{job.live ? "Apply on the original page" : "Preview a sample application"}</h3>
-        <p className="mt-2 text-sm text-muted-foreground">{job.live ? `Download your documents, then finish the application on ${job.company}’s page.` : "Download your drafts or close this dialog to practice tracking the application."}</p>
-        <ul className="mt-4 space-y-1.5 text-sm">{docs.map((d) => <li key={d} className="rounded-lg bg-muted px-3 py-2 font-mono text-xs">{d}</li>)}</ul>
-        <div className="mt-5 flex flex-col gap-2">
+        <DialogTitle>{job.live ? "Apply on the original page" : "Preview a sample application"}</DialogTitle>
+        <DialogDescription>{job.live ? `Download your documents, then finish the application on ${job.company}’s page.` : "Download your drafts or close this dialog to practice tracking the application."}</DialogDescription>
+        <ul className="space-y-1.5 text-sm">{docs.map((d) => <li key={d} className="break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">{d}</li>)}</ul>
+        <div className="flex flex-col gap-2">
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={onDownloadAll} className="rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-muted">Both as .txt</button>
-            <button onClick={onPdf} className="rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-muted">Both as PDF</button>
+            <button onClick={onDownloadAll} className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted">Both as .txt</button>
+            <button onClick={onPdf} className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted">Both as PDF</button>
           </div>
-          {job.live && <a href={job.primaryUrl} target="_blank" rel="noreferrer" onClick={() => { saveApplication(job.id, "Preparing"); onClose(); }} className="rounded-lg bg-primary px-5 py-2.5 text-center text-sm font-semibold text-primary-foreground hover:bg-primary/90">Open employer form ↗</a>}
-          <button onClick={onClose} className="px-5 py-2 text-sm text-muted-foreground hover:text-foreground">Cancel</button>
+          {job.live && <a href={job.primaryUrl} target="_blank" rel="noreferrer" onClick={() => { saveApplication(job.id, "Preparing"); onClose(); }} className="rounded-lg bg-primary px-4 py-2 text-center text-sm font-semibold text-primary-foreground">Open employer form ↗</a>}
+          <DialogClose className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground">Cancel</DialogClose>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -155,6 +191,7 @@ export function ReviewView() {
   const prefs = useStore((s) => s.prefs);
   const drafts = useStore((s) => s.drafts);
   const [modal, setModal] = useState(false);
+  const applyButton = useRef<HTMLButtonElement>(null);
   const { jobs } = useJobs();
   const tailorAI = useAction(api.ai.tailorApplication);
   const [aiState, setAiState] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null });
@@ -189,7 +226,7 @@ export function ReviewView() {
   const downloadAll = () => { download(files.resume, draft.resume); setTimeout(() => download(files.cover, draft.cover), 300); };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border bg-card p-6">
           <div>
@@ -238,7 +275,7 @@ export function ReviewView() {
           <div className="rounded-2xl border bg-card p-5">
             <p className="font-semibold">Manual application</p>
             <p className="mt-1 text-sm text-muted-foreground">{job.live ? "Download your documents and apply on the employer’s site." : "Practice the application steps with this sample listing."}</p>
-            <button onClick={() => setModal(true)} className="mt-4 w-full rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Prepare to apply</button>
+            <button ref={applyButton} onClick={() => setModal(true)} className="mt-4 w-full rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Prepare to apply</button>
           </div>
         )}
         {application?.submittedAt ? (
@@ -255,7 +292,7 @@ export function ReviewView() {
         </div>
         {job.live && <a href={job.primaryUrl} target="_blank" rel="noreferrer" className="block text-center text-sm font-medium text-muted-foreground hover:text-foreground">Original posting ↗</a>}
       </aside>
-      {modal && <ExternalModal job={job} docs={docs} onClose={() => setModal(false)} onDownloadAll={downloadAll} onPdf={() => savePdf(`${who}-${slug(job.company)}-application`, [draft.resume, draft.cover])} />}
+      <ExternalModal job={job} docs={docs} open={modal} onClose={() => setModal(false)} restoreFocus={() => applyButton.current?.focus()} onDownloadAll={downloadAll} onPdf={() => savePdf(`${who}-${slug(job.company)}-application`, [draft.resume, draft.cover])} />
     </div>
   );
 }

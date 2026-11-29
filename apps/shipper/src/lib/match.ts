@@ -73,18 +73,14 @@ export function useJobs() {
   }, [live, includeSamples, apps]);
 }
 
-function evidenceLines(text: string): string[] {
+function evidenceLines(text: string) {
   const sections = resumeSections(text);
-  const priority = ["EXPERIENCE", "PROJECTS", "SKILLS", "SUMMARY"];
-  const ordered = [...priority.flatMap((title) => sections.filter((section) => section.title === title)),
-    ...sections.filter((section) => !priority.includes(section.title))];
-  return [...new Set(ordered.flatMap(({ lines }) => lines.flatMap((line) =>
-    line.split(/(?<=[.!?;])\s+(?=[A-Z])|\s+\|\s+/))))];
-}
-
-function findQuote(lines: string[], skill: string, used: Set<string>): string | null {
-  const hits = lines.filter((line) => mentionsSkill(line, skill));
-  return hits.find((line) => !used.has(line)) ?? hits[0] ?? null;
+  const priority = ["EXPERIENCE", "PROJECTS", "SUMMARY", "SKILLS"];
+  return [...priority.flatMap((title) => sections.filter((section) => section.title === title)),
+    ...sections.filter((section) => !priority.includes(section.title))]
+    .flatMap(({ title, lines }) => lines.flatMap((line) =>
+      line.split(/(?<=[.!?;])\s+(?=[A-Z])|\s+\|\s+/)
+        .map((quote) => ({ quote, weight: title === "SKILLS" ? 0.6 : 1 }))));
 }
 
 export function scoreJob(job: Job, resume: Resume | null, prefs: Preferences): Fit | null {
@@ -93,24 +89,23 @@ export function scoreJob(job: Job, resume: Resume | null, prefs: Preferences): F
   const missing: string[] = [];
   const lines = evidenceLines(resume.text);
   const used = new Set<string>();
-  function quoteFor(skill: string) {
-    const quote = findQuote(lines, skill, used);
-    if (quote) used.add(quote);
-    return quote;
-  }
-  for (const skill of job.required) {
-    const q = quoteFor(skill);
-    if (q) evidence.push({ skill, quote: q });
-    else missing.push(skill);
-  }
-  let nice = 0;
-  for (const skill of job.niceToHave) {
-    const q = quoteFor(skill);
-    if (q) {
-      nice++;
-      evidence.push({ skill, quote: q });
+  function matchSkill(skill: string) {
+    const hits = lines.filter(({ quote }) => mentionsSkill(quote, skill));
+    const weight = hits[0]?.weight ?? 0;
+    const hit = hits.find((candidate) => candidate.weight === weight && !used.has(candidate.quote)) ?? hits[0];
+    if (hit) {
+      used.add(hit.quote);
+      evidence.push({ skill, quote: hit.quote });
     }
+    return weight;
   }
+  let requiredEvidence = 0;
+  for (const skill of job.required) {
+    const weight = matchSkill(skill);
+    requiredEvidence += weight;
+    if (!weight) missing.push(skill);
+  }
+  const nice = job.niceToHave.reduce((sum, skill) => sum + matchSkill(skill), 0);
   const prefNotes: string[] = [];
   let pref = 0;
   if (prefs.remote === "any" || prefs.remote === job.workplace) pref += 4;
@@ -125,7 +120,7 @@ export function scoreJob(job: Job, resume: Resume | null, prefs: Preferences): F
     prefNotes.push("Posting lists no skills to compare, so this score reflects preferences only");
     return { score: Math.min(50, pref * 5), evidence, missing, prefNotes };
   }
-  const req = job.required.length ? (evidence.length - nice) / job.required.length : 1;
+  const req = job.required.length ? requiredEvidence / job.required.length : 1;
   const niceRatio = job.niceToHave.length ? nice / job.niceToHave.length : 0;
   const score = Math.round(req * 78 + niceRatio * 12 + pref);
   return { score: Math.min(100, score), evidence, missing, prefNotes };
@@ -147,7 +142,8 @@ export function matchesCountry(job: Job, country: string): boolean {
 
 export function matchesQuery(job: Job, q: string): boolean {
   const query = q.replace(/<[^>]*>/g, " ").toLowerCase().trim().replace(/\bstd\b/g, "sdet");
-  if (!query) return true;
+  if (!q.trim()) return true;
+  if (!/[a-z0-9]/.test(query)) return false;
   if (/\bremote\b/.test(query) && job.workplace !== "remote") return false;
   if (/\bhybrid\b/.test(query) && job.workplace !== "hybrid") return false;
   const sal = query.match(/\$?(\d{2,3})\s?k/);
