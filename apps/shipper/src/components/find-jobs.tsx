@@ -206,7 +206,9 @@ export function FindJobs() {
             {query && <button type="button" onClick={() => { setDraft(""); setState({ query: "" }); }} className="rounded-full px-3 py-1 text-xs font-medium text-primary">Clear</button>}
           </div>
         </form>
-        <LiveBoards />
+        {import.meta.env.VITE_CONVEX_URL ? <LiveBoards /> : (
+          <p className="rounded-lg border bg-card p-3 text-sm text-muted-foreground">Test site using sample listings. Job search, document drafts, and the tracker run in this browser.</p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-muted-foreground">
           <span><span className="font-mono font-semibold text-foreground">{results.length}</span> roles · {listingCount} listings from {portals} portals · {duplicates} duplicates merged</span>
           {!resume && <span className="rounded-full bg-warning/15 px-3 py-1 text-xs font-medium text-foreground">Add a résumé to see fit scores</span>}

@@ -7,3 +7,7 @@ From this directory, run `bun install --frozen-lockfile`, then `bunx convex dev`
 The optional **Write with AI** action uses the existing Shipper AI integration and requires `SHIPPER_AI_URL` and `SHIPPER_AI_TOKEN` on the Convex deployment. The standard drafts use the uploaded résumé.
 
 Review the draft and prepared answers, then submit directly on the employer’s site. Return to the review screen and click **I submitted · Mark as applied** to update the tracker.
+
+## Public test site
+
+The [public test site](https://madhukambampati.github.io/job-agent/) runs in the browser with sample listings. It does not require an account. Build it with `bun run build --base=/job-agent/` without Convex environment variables. The contents of `dist/` are published under `job-agent/` in the GitHub Pages repository.

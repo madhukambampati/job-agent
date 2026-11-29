@@ -5,7 +5,7 @@ import { ReviewView, TrackerView } from "@/components/secondary-views";
 import { useStore } from "@/lib/store";
 
 type View = "find" | "review" | "tracker";
-const HERO = "https://cdn.shipper.now/image/users/cmwve7nlp0000js08d9dwa9zq/1795875586174-3gnfvl7gyfd-job-agent-hero.webp";
+const HERO = `${import.meta.env.BASE_URL}images/job-agent-hero.webp`;
 
 export const Route = createFileRoute("/")({
   validateSearch: (s: Record<string, unknown>): { view: View } => ({

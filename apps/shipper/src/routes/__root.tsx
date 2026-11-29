@@ -97,7 +97,7 @@ function Nav() {
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Account />
+          {import.meta.env.VITE_CONVEX_URL && <Account />}
           <Link
             to="/"
             search={{ view: "find" }}
@@ -127,7 +127,7 @@ function Nav() {
 export const Route = createRootRoute({
   component: () => (
     <div className="min-h-screen bg-background text-foreground">
-      <CloudSync />
+      {import.meta.env.VITE_CONVEX_URL && <CloudSync />}
       <Nav />
       <Outlet />
       <footer className="border-t">

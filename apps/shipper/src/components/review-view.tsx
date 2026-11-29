@@ -197,6 +197,7 @@ export function ReviewView() {
             <h3 className="mt-1 text-2xl font-semibold">{job.title}</h3>
             <p className="text-sm text-muted-foreground">{job.company} · {job.location}{fit ? ` · fit ${fit.score}/100` : ""}</p>
           </div>
+          {import.meta.env.VITE_CONVEX_URL && (
           <div className="max-w-xs space-y-2 text-right">
             <button
               disabled={aiState.loading}
@@ -222,6 +223,7 @@ export function ReviewView() {
             <p className="text-xs text-muted-foreground">{drafts[job.id]?.origin === "ai" ? "Written by AI from your résumé only. Numbers not in your résumé are rejected and retried." : "Currently built from your own résumé lines. AI can rewrite it, using only facts you already have."}</p>
             {aiState.error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-left text-xs text-destructive">{aiState.error}</p>}
           </div>
+          )}
         </div>
         {fit && fit.missing.length > 0 && (
           <p className="rounded-xl border border-warning/50 bg-warning/10 px-4 py-3 text-sm"><b>Not in your résumé:</b> {fit.missing.join(", ")}. These are left out rather than invented.</p>
