@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
-import { useJobs, type Job } from "@/lib/match";
-import { ALL_STATUSES, inDays, removeApplication, updateApplication, useSaveStatus, useStore, type AppStatus, type Application } from "@/lib/store";
+import { scoreJob, useJobs, type Job } from "@/lib/match";
+import { ALL_STATUSES, inDays, removeApplication, setState, updateApplication, useSaveStatus, useStore, type AppStatus, type Application } from "@/lib/store";
 import { ApplicationDetail } from "@/components/application-detail";
 
 interface Column { key: string; label: string; statuses: AppStatus[]; dropTo: AppStatus; hint: string }
@@ -87,7 +88,21 @@ function SaveBadge() {
   );
 }
 
-function BoardCard({ app, job, onOpen }: { app: Application; job: Job; onOpen: () => void }) {
+interface TrackerItem {
+  app: Application;
+  job: Job;
+  fit: number | null;
+}
+
+function OpenReview({ job }: { job: Job }) {
+  const navigate = useNavigate({ from: "/" });
+  return <button className="rounded px-2 py-2 text-xs font-semibold text-primary hover:bg-muted" onClick={() => {
+    setState({ selectedJobId: job.id });
+    void navigate({ search: { view: "review" }, hash: "workspace" });
+  }}>Open review</button>;
+}
+
+function BoardCard({ app, job, fit, onOpen }: TrackerItem & { onOpen: () => void }) {
   const due = dueLabel(app);
   const colIndex = COLUMNS.findIndex((c) => c.statuses.includes(app.status));
   const move = (dir: -1 | 1) => {
@@ -105,27 +120,31 @@ function BoardCard({ app, job, onOpen }: { app: Application; job: Job; onOpen: (
         <p className="mt-0.5 text-xs text-muted-foreground">{job.company} · {job.primarySource}</p>
       </button>
       <div className="mt-2.5 flex flex-wrap gap-1.5">
-        {app.status !== COLUMNS[colIndex]?.dropTo && <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium">{app.status}</span>}
+        <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium">{app.status}</span>
+        {fit !== null && <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">{fit} fit</span>}
         {app.documents.length > 0 && <span className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">{app.documents.length} doc{app.documents.length > 1 ? "s" : ""}</span>}
         {app.submissions.length > 1 && <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium">v{app.submissions.length}</span>}
         {app.history.some((h) => h.kind === "note") && <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium">{app.history.filter((h) => h.kind === "note").length} note{app.history.filter((h) => h.kind === "note").length > 1 ? "s" : ""}</span>}
         {due && <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${due.tone}`}>{due.text}</span>}
       </div>
-      <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2.5">
-        <span className="font-mono text-[11px] text-muted-foreground">{["Saved", "Preparing"].includes(app.status) ? "Not submitted" : `Follow up ${app.followUp}`}</span>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t pt-2">
+        <span className={`text-xs ${due?.text.includes("overdue") ? "text-destructive" : "text-muted-foreground"}`}>{["Saved", "Preparing"].includes(app.status) ? "Not submitted" : `Follow up ${app.followUp}`}</span>
+        <OpenReview job={job} />
         <div className="flex gap-1">
-          <button aria-label="Move left" disabled={colIndex <= 0} onClick={() => move(-1)} className="rounded-md border px-2 py-0.5 text-xs hover:bg-muted disabled:opacity-30">←</button>
-          <button aria-label="Move right" disabled={colIndex >= COLUMNS.length - 1} onClick={() => move(1)} className="rounded-md border px-2 py-0.5 text-xs hover:bg-muted disabled:opacity-30">→</button>
+          <button aria-label="Move left" disabled={colIndex <= 0} onClick={() => move(-1)} className="grid size-11 place-items-center rounded-md border text-sm hover:bg-muted disabled:opacity-30 lg:size-8">←</button>
+          <button aria-label="Move right" disabled={colIndex >= COLUMNS.length - 1} onClick={() => move(1)} className="grid size-11 place-items-center rounded-md border text-sm hover:bg-muted disabled:opacity-30 lg:size-8">→</button>
         </div>
       </div>
     </div>
   );
 }
 
-function Board({ items, onOpen }: { items: { app: Application; job: Job }[]; onOpen: (id: string) => void }) {
+function Board({ items, onOpen }: { items: TrackerItem[]; onOpen: (id: string) => void }) {
   const [over, setOver] = useState<string | null>(null);
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid items-start gap-2 sm:grid-cols-2 lg:[grid-template-columns:var(--board-columns)]" style={{
+      "--board-columns": COLUMNS.map((col) => items.some(({ app }) => col.statuses.includes(app.status)) ? "minmax(0,1.6fr)" : "minmax(0,1fr)").join(" "),
+    } as CSSProperties}>
       {COLUMNS.map((col) => {
         const list = items.filter((i) => col.statuses.includes(i.app.status));
         return (
@@ -140,9 +159,9 @@ function Board({ items, onOpen }: { items: { app: Application; job: Job }[]; onO
               const app = items.find((i) => i.app.id === id)?.app;
               if (app && !col.statuses.includes(app.status)) updateApplication(id, { status: col.dropTo });
             }}
-            className={`flex min-h-[220px] flex-col rounded-2xl border bg-muted/40 p-3 transition-all duration-300 ${over === col.key ? "border-primary bg-accent/60" : ""}`}
+            className={`flex min-w-0 flex-col rounded-xl border bg-muted/40 p-3 transition-all duration-300 ${over === col.key ? "border-primary bg-accent/60" : ""}`}
           >
-            <header className="mb-3 flex items-baseline justify-between px-1">
+            <header className="mb-2 flex items-baseline justify-between px-1">
               <div>
                 <h3 className="text-sm font-semibold">{col.label}</h3>
                 <p className="text-[11px] text-muted-foreground">{col.hint}</p>
@@ -150,8 +169,8 @@ function Board({ items, onOpen }: { items: { app: Application; job: Job }[]; onO
               <span className="font-mono text-sm font-semibold text-muted-foreground">{list.length}</span>
             </header>
             <div className="flex flex-1 flex-col gap-2.5">
-              {list.map(({ app, job }) => <BoardCard key={app.id} app={app} job={job} onOpen={() => onOpen(app.id)} />)}
-              {!list.length && <p className="grid flex-1 place-items-center rounded-xl border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">Drag a role here</p>}
+              {list.map(({ app, job, fit }) => <BoardCard key={app.id} app={app} job={job} fit={fit} onOpen={() => onOpen(app.id)} />)}
+              {!list.length && <p className="grid flex-1 place-items-center rounded-xl border border-dashed px-2 py-2 text-center text-xs text-muted-foreground">Drag a role here</p>}
             </div>
           </section>
         );
@@ -160,35 +179,36 @@ function Board({ items, onOpen }: { items: { app: Application; job: Job }[]; onO
   );
 }
 
-function ListTable({ items, onOpen }: { items: { app: Application; job: Job }[]; onOpen: (id: string) => void }) {
+function ListTable({ items, onOpen }: { items: TrackerItem[]; onOpen: (id: string) => void }) {
   return (
     <div className="overflow-x-auto rounded-2xl border bg-card">
-      <table className="w-full min-w-[760px] text-sm">
-        <thead className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
+      <table className="block w-full text-sm md:table md:min-w-[730px]">
+        <thead className="hidden border-b md:table-header-group text-left text-xs uppercase tracking-wider text-muted-foreground">
           <tr><th className="p-4">Role</th><th className="p-4">Status</th><th className="p-4">Follow up</th><th className="p-4">Documents</th><th className="p-4" /></tr>
         </thead>
-        <tbody>
-          {items.map(({ app: a, job }) => {
+        <tbody className="block md:table-row-group">
+          {items.map(({ app: a, job, fit }) => {
             const due = dueLabel(a);
             return (
-              <tr key={a.id} className="border-b last:border-0">
-                <td className="p-4">
+              <tr key={a.id} className="block border-b py-2 last:border-0 md:table-row">
+                <td className="block px-3 py-1.5 md:table-cell md:p-4">
                   <button onClick={() => onOpen(a.id)} className="text-left font-semibold hover:text-primary">{job.title}</button>
+                  {fit !== null && <span className="ml-2 text-xs text-muted-foreground">{fit} fit</span>}
                   {job.live
                     ? <a href={job.primaryUrl} target="_blank" rel="noreferrer" className="block text-xs text-muted-foreground hover:text-primary">{job.company} · {job.primarySource} ↗</a>
                     : <span className="block text-xs text-muted-foreground">{job.company} · Sample listing</span>}
                 </td>
-                <td className="p-4">
+                <td className="block px-3 py-1.5 md:table-cell md:p-4">
                   <select aria-label={`Status for ${job.title}`} value={a.status} onChange={(e) => updateApplication(a.id, { status: e.target.value as AppStatus })} className="rounded-lg border bg-background px-3.5 py-2 text-sm">
                     {ALL_STATUSES.map((s) => <option key={s}>{s}</option>)}
                   </select>
                 </td>
-                <td className="p-4">
+                <td className="block px-3 py-1.5 md:table-cell md:p-4">
                   <input aria-label={`Follow-up date for ${job.title}`} type="date" value={a.followUp} onChange={(e) => updateApplication(a.id, { followUp: e.target.value, followUpDone: false })} className="rounded-lg border bg-background px-3 py-2 text-sm" />
                   {due && <p className={`mt-1 inline-block rounded px-1.5 text-[11px] font-semibold ${due.tone}`}>{due.text}</p>}
                 </td>
-                <td className="p-4 text-muted-foreground">{a.documents.length ? a.documents.join(", ") : "None yet"}</td>
-                <td className="p-4 text-right"><button onClick={() => { if (window.confirm(`Remove ${job.title} and its tracker history?`)) removeApplication(a.id); }} className="rounded-lg px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10">Remove</button></td>
+                <td className="block px-3 py-1.5 md:table-cell md:p-4 text-muted-foreground">{a.documents.length ? a.documents.join(", ") : "None yet"}</td>
+                <td className="block px-3 py-1.5 md:table-cell md:p-4 text-right"><OpenReview job={job} /><button onClick={() => { if (window.confirm(`Remove ${job.title} and its tracker history?`)) removeApplication(a.id); }} className="rounded-lg px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10">Remove</button></td>
               </tr>
             );
           })}
@@ -201,7 +221,11 @@ function ListTable({ items, onOpen }: { items: { app: Application; job: Job }[];
 export function TrackerView() {
   const apps = useStore((s) => s.applications);
   const { jobs } = useJobs();
-  const [mode, setMode] = useState<"board" | "list">("board");
+  const resume = useStore((s) => s.resume);
+  const prefs = useStore((s) => s.prefs);
+  const isMobile = useIsMobile();
+  const [chosenMode, setMode] = useState<"board" | "list" | null>(null);
+  const mode = chosenMode ?? (isMobile ? "list" : "board");
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -210,8 +234,9 @@ export function TrackerView() {
     return apps
       .map((app) => ({ app, job: jobs.find((j) => j.id === app.jobId) }))
       .filter((i): i is { app: Application; job: Job } => !!i.job)
-      .filter((i) => !needle || `${i.job.title} ${i.job.company} ${i.job.primarySource}`.toLowerCase().includes(needle));
-  }, [apps, jobs, q]);
+      .filter((i) => !needle || `${i.job.title} ${i.job.company} ${i.job.primarySource}`.toLowerCase().includes(needle))
+      .map((item) => ({ ...item, fit: scoreJob(item.job, resume, prefs)?.score ?? null }));
+  }, [apps, jobs, prefs, q, resume]);
 
   if (!apps.length) return <Empty />;
 

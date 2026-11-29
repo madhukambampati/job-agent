@@ -3,6 +3,13 @@
 @plugin "tailwindcss-animate";
 @import "tw-animate-css";
 
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/space-grotesk-latin-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -61,7 +68,7 @@
   }
 
   --font-sans: system-ui, sans-serif;
-  --font-display: system-ui, sans-serif;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
   --font-serif: system-ui, sans-serif;
   --radius: 0.75rem;
