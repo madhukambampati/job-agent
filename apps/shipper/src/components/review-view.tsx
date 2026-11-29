@@ -26,7 +26,7 @@ function EmptyState({ title, body }: { title: string; body: string }) {
     <div className="dot-grid rounded-2xl border border-dashed p-12 text-center">
       <p className="text-xl font-semibold">{title}</p>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{body}</p>
-      <button onClick={() => navigate({ search: { view: "find" } })} className="mt-5 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all duration-300 hover:scale-105">
+      <button onClick={() => navigate({ search: { view: "find" }, hash: "workspace" })} className="mt-5 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all duration-300 hover:scale-105">
         Go to Find Jobs
       </button>
     </div>
@@ -74,7 +74,7 @@ function questions(job: Job, resume: Resume, salary: number, location: string): 
     { key: "linkedin", label: "LinkedIn URL", required: false, prefill: c.linkedin },
     { key: "auth", label: "Are you legally authorized to work in this country?", required: true },
     { key: "sponsor", label: "Will you now or in the future require visa sponsorship?", required: true },
-    { key: "salary", label: "Salary expectation", required: job.primarySource !== "Ashby", prefill: `$${Math.round(salary / 1000)}k` },
+    { key: "salary", label: "Salary expectation", required: job.primarySource !== "Ashby", prefill: salary ? `$${Math.round(salary / 1000)}k` : undefined },
     { key: "start", label: "Earliest start date", required: false },
   ];
 }
@@ -95,13 +95,13 @@ function ApplicationAnswers({ job, draft, resume, docs }: { job: Job; draft: Dra
     } else {
       setClipboardError(true);
     }
-    window.open(job.primaryUrl, "_blank", "noopener");
+    if (job.live) window.open(job.primaryUrl, "_blank", "noopener");
   }
 
   return (
     <div className="rounded-2xl border bg-card p-5">
       <p className="font-semibold">Review answers for {job.primarySource}</p>
-      <p className="mt-1 text-sm text-muted-foreground">Paste your answers and submit on the employer’s site. Complete any sign-in or CAPTCHA there.</p>
+      <p className="mt-1 text-sm text-muted-foreground">{job.live ? "Paste your answers and submit on the employer’s site. Complete any sign-in or CAPTCHA there." : "This sample lets you practice preparing answers."}</p>
       <div className="mt-4 space-y-3">
         {qs.map((q) => (
           <label key={q.key} className="block text-xs font-medium">
@@ -116,7 +116,7 @@ function ApplicationAnswers({ job, draft, resume, docs }: { job: Job; draft: Dra
             <textarea readOnly value={answers} rows={5} className={`${field} mt-1`} />
           </label>
         )}
-        <button type="button" onClick={openForm} className="w-full rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Copy answers &amp; open form</button>
+        <button type="button" onClick={openForm} className="w-full rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">{job.live ? "Copy answers & open form" : "Copy sample answers"}</button>
       </div>
     </div>
   );
@@ -132,15 +132,15 @@ function ExternalModal({ job, docs, onClose, onDownloadAll, onPdf }: { job: Job;
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border bg-background p-6 shadow-2xl">
         <p className="font-mono text-xs uppercase tracking-widest text-primary">{job.primarySource}</p>
-        <h3 className="mt-1 text-xl font-semibold">Apply on the original page</h3>
-        <p className="mt-2 text-sm text-muted-foreground">Download your documents, then finish the application on {job.company}'s page.</p>
+        <h3 className="mt-1 text-xl font-semibold">{job.live ? "Apply on the original page" : "Preview a sample application"}</h3>
+        <p className="mt-2 text-sm text-muted-foreground">{job.live ? `Download your documents, then finish the application on ${job.company}’s page.` : "Download your drafts or close this dialog to practice tracking the application."}</p>
         <ul className="mt-4 space-y-1.5 text-sm">{docs.map((d) => <li key={d} className="rounded-lg bg-muted px-3 py-2 font-mono text-xs">{d}</li>)}</ul>
         <div className="mt-5 flex flex-col gap-2">
           <div className="grid grid-cols-2 gap-2">
             <button onClick={onDownloadAll} className="rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-muted">Both as .txt</button>
             <button onClick={onPdf} className="rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-muted">Both as PDF</button>
           </div>
-          <a href={job.primaryUrl} target="_blank" rel="noreferrer" onClick={() => { saveApplication(job.id, "Preparing"); onClose(); }} className="rounded-lg bg-primary px-5 py-2.5 text-center text-sm font-semibold text-primary-foreground hover:bg-primary/90">Open employer form ↗</a>
+          {job.live && <a href={job.primaryUrl} target="_blank" rel="noreferrer" onClick={() => { saveApplication(job.id, "Preparing"); onClose(); }} className="rounded-lg bg-primary px-5 py-2.5 text-center text-sm font-semibold text-primary-foreground hover:bg-primary/90">Open employer form ↗</a>}
           <button onClick={onClose} className="px-5 py-2 text-sm text-muted-foreground hover:text-foreground">Cancel</button>
         </div>
       </div>
@@ -237,7 +237,7 @@ export function ReviewView() {
         ) : (
           <div className="rounded-2xl border bg-card p-5">
             <p className="font-semibold">Manual application</p>
-            <p className="mt-1 text-sm text-muted-foreground">Download your documents and apply on the employer’s site.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{job.live ? "Download your documents and apply on the employer’s site." : "Practice the application steps with this sample listing."}</p>
             <button onClick={() => setModal(true)} className="mt-4 w-full rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Prepare to apply</button>
           </div>
         )}
@@ -245,15 +245,15 @@ export function ReviewView() {
           <p className="rounded-xl border bg-card p-4 text-sm">Recorded as {application.status}. Follow-up set for {application.followUp}.</p>
         ) : (
           <div className="rounded-xl border bg-card p-4">
-            <p className="text-sm text-muted-foreground">After you submit on the employer’s site, confirm here to update your tracker.</p>
-            <button type="button" onClick={confirmSubmission} className="mt-3 w-full rounded-lg border px-4 py-2.5 text-sm font-semibold hover:bg-muted">I submitted · Mark as applied</button>
+            <p className="text-sm text-muted-foreground">{job.live ? "After you submit on the employer’s site, confirm here to update your tracker." : "Mark this sample as applied to test your tracker."}</p>
+            <button type="button" onClick={confirmSubmission} className="mt-3 w-full rounded-lg border px-4 py-2.5 text-sm font-semibold hover:bg-muted">{job.live ? "I submitted · Mark as applied" : "Mark sample as applied"}</button>
           </div>
         )}
         <div className="grid grid-cols-2 gap-2">
           <button onClick={downloadAll} className="rounded-lg border px-4 py-2.5 text-sm font-medium transition-all duration-300 hover:bg-muted">Both as .txt</button>
           <button onClick={() => savePdf(`${who}-${slug(job.company)}-application`, [draft.resume, draft.cover])} className="rounded-lg border px-4 py-2.5 text-sm font-medium transition-all duration-300 hover:bg-muted">Both as PDF</button>
         </div>
-        <a href={job.primaryUrl} target="_blank" rel="noreferrer" className="block text-center text-sm font-medium text-muted-foreground hover:text-foreground">Original posting ↗</a>
+        {job.live && <a href={job.primaryUrl} target="_blank" rel="noreferrer" className="block text-center text-sm font-medium text-muted-foreground hover:text-foreground">Original posting ↗</a>}
       </aside>
       {modal && <ExternalModal job={job} docs={docs} onClose={() => setModal(false)} onDownloadAll={downloadAll} onPdf={() => savePdf(`${who}-${slug(job.company)}-application`, [draft.resume, draft.cover])} />}
     </div>

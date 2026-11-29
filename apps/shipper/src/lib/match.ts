@@ -1,3 +1,4 @@
+import { mentionsSkill, resumeSections, testingRole } from "@/lib/resume-text";
 import { useMemo } from "react";
 import { listings, type RawListing } from "@/data/jobs";
 import { useStore, type Preferences, type Resume, type Source } from "@/lib/store";
@@ -12,6 +13,16 @@ export interface Job extends Omit<RawListing, "source" | "url" | "id"> {
 export interface Evidence {
   skill: string;
   quote: string;
+}
+
+export function groupEvidence(evidence: Evidence[]) {
+  const quotes = new Map<string, string[]>();
+  for (const { skill, quote } of evidence) {
+    const skills = quotes.get(quote) ?? [];
+    skills.push(skill);
+    quotes.set(quote, skills);
+  }
+  return [...quotes].map(([quote, skills]) => ({ quote, skills }));
 }
 
 export interface Fit {
@@ -62,26 +73,39 @@ export function useJobs() {
   }, [live, includeSamples, apps]);
 }
 
-function findQuote(text: string, skill: string): string | null {
-  const sentences = text.split(/(?<=[.!?•\n])\s+/).map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
-  const needle = skill.toLowerCase();
-  const hit = sentences.find((s) => s.toLowerCase().includes(needle));
-  if (!hit) return null;
-  return hit.length > 180 ? hit.slice(0, 177) + "…" : hit;
+function evidenceLines(text: string): string[] {
+  const sections = resumeSections(text);
+  const priority = ["EXPERIENCE", "PROJECTS", "SKILLS", "SUMMARY"];
+  const ordered = [...priority.flatMap((title) => sections.filter((section) => section.title === title)),
+    ...sections.filter((section) => !priority.includes(section.title))];
+  return [...new Set(ordered.flatMap(({ lines }) => lines.flatMap((line) =>
+    line.split(/(?<=[.!?;])\s+(?=[A-Z])|\s+\|\s+/))))];
+}
+
+function findQuote(lines: string[], skill: string, used: Set<string>): string | null {
+  const hits = lines.filter((line) => mentionsSkill(line, skill));
+  return hits.find((line) => !used.has(line)) ?? hits[0] ?? null;
 }
 
 export function scoreJob(job: Job, resume: Resume | null, prefs: Preferences): Fit | null {
   if (!resume) return null;
   const evidence: Evidence[] = [];
   const missing: string[] = [];
+  const lines = evidenceLines(resume.text);
+  const used = new Set<string>();
+  function quoteFor(skill: string) {
+    const quote = findQuote(lines, skill, used);
+    if (quote) used.add(quote);
+    return quote;
+  }
   for (const skill of job.required) {
-    const q = findQuote(resume.text, skill);
+    const q = quoteFor(skill);
     if (q) evidence.push({ skill, quote: q });
     else missing.push(skill);
   }
   let nice = 0;
   for (const skill of job.niceToHave) {
-    const q = findQuote(resume.text, skill);
+    const q = quoteFor(skill);
     if (q) {
       nice++;
       evidence.push({ skill, quote: q });
@@ -121,22 +145,27 @@ export function matchesCountry(job: Job, country: string): boolean {
     || (job.workplace === "remote" && /\b(?:worldwide|global|anywhere)\b/i.test(job.location));
 }
 
-const testingRole = /\b(?:sdet|software development engineer in test|software engineer in test|qa automation|quality assurance automation|test automation)\b/i;
-
 export function matchesQuery(job: Job, q: string): boolean {
-  const query = q.toLowerCase().trim().replace(/\bstd\b/g, "sdet");
+  const query = q.replace(/<[^>]*>/g, " ").toLowerCase().trim().replace(/\bstd\b/g, "sdet");
   if (!query) return true;
   if (/\bremote\b/.test(query) && job.workplace !== "remote") return false;
   if (/\bhybrid\b/.test(query) && job.workplace !== "hybrid") return false;
   const sal = query.match(/\$?(\d{2,3})\s?k/);
   if (sal && job.salaryMax && job.salaryMax < Number(sal[1]) * 1000) return false;
   const stop = new Set(["remote", "hybrid", "jobs", "job", "roles", "role", "in", "at", "for", "with", "a", "an", "the", "and", "or", "over", "above", "paying", "senior", "near", "me"]);
-  const words = query.replace(/\$?\d+\s?k/g, "").split(/[^a-z0-9/+]+/).filter((w) => w.length > 1 && !stop.has(w));
+  const terms = (text: string) => text.replace(/\$?\d+\s?k/g, "").split(/[^a-z0-9/+]+/)
+    .filter((word) => word.length > 1 && !stop.has(word));
   const hay = `${job.title} ${job.company} ${job.location} ${job.summary} ${job.required.join(" ")} ${job.niceToHave.join(" ")}`.toLowerCase();
-  if (testingRole.test(query)) {
-    if (!testingRole.test(hay)) return false;
-    const country = countries.find((option) => new RegExp(`\\bin\\s+(?:${option.pattern.source})`, "i").test(query));
-    return !country || matchesCountry(job, country.value);
-  }
-  return !words.length || words.some((w) => hay.includes(w));
+  const locationQuery = countries.map((option) => ({
+    ...option,
+    queryPattern: new RegExp(`\\bin\\s+(?:${option.pattern.source})`, "i"),
+  })).find((option) => option.queryPattern.test(query));
+  if (locationQuery && !matchesCountry(job, locationQuery.value)) return false;
+  const keywords = locationQuery ? query.replace(locationQuery.queryPattern, "") : query;
+  return keywords.split(/\bor\b/).filter((group) => group.trim()).some((group) => {
+    if (!testingRole.test(group)) return terms(group).every((word) => hay.includes(word));
+    return testingRole.test(hay)
+      && terms(group.replace(testingRole, "").replace(/\b(?:engineer|engineering)\b/g, ""))
+        .every((word) => hay.includes(word));
+  }) || !keywords.trim();
 }

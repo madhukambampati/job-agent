@@ -15,7 +15,7 @@ const COLUMNS: Column[] = [
   { key: "archived", label: "Archived", statuses: ["Rejected", "Archived"], dropTo: "Archived", hint: "Closed or withdrawn" },
 ];
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => inDays(0);
 
 function dueLabel(a: Application) {
   if (a.followUpDone || ["Rejected", "Archived", "Saved", "Preparing"].includes(a.status)) return null;
@@ -31,7 +31,7 @@ function Empty() {
     <div className="dot-grid rounded-2xl border border-dashed p-12 text-center">
       <p className="text-xl font-semibold">Nothing tracked yet</p>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Save roles from Find Jobs, or tailor an application, and they'll land on this board with status, documents and follow-up dates.</p>
-      <button onClick={() => navigate({ search: { view: "find" } })} className="mt-5 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all duration-300 hover:scale-105">
+      <button onClick={() => navigate({ search: { view: "find" }, hash: "workspace" })} className="mt-5 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all duration-300 hover:scale-105">
         Go to Find Jobs
       </button>
     </div>
@@ -74,7 +74,9 @@ function SaveBadge() {
   if (s.kind === "guest")
     return (
       <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-        <span className="size-1.5 rounded-full bg-warning" /> Not saved yet · <Link to="/signin" className="font-medium text-primary">Sign in to keep your work</Link>
+        {import.meta.env.VITE_CONVEX_URL
+          ? <>Not saved yet · <Link to="/signin" className="font-medium text-primary">Sign in to keep your work</Link></>
+          : <>Saved in this browser</>}
       </span>
     );
   return (
@@ -172,7 +174,9 @@ function ListTable({ items, onOpen }: { items: { app: Application; job: Job }[];
               <tr key={a.id} className="border-b last:border-0">
                 <td className="p-4">
                   <button onClick={() => onOpen(a.id)} className="text-left font-semibold hover:text-primary">{job.title}</button>
-                  <a href={job.primaryUrl} target="_blank" rel="noreferrer" className="block text-xs text-muted-foreground hover:text-primary">{job.company} · {job.primarySource} ↗</a>
+                  {job.live
+                    ? <a href={job.primaryUrl} target="_blank" rel="noreferrer" className="block text-xs text-muted-foreground hover:text-primary">{job.company} · {job.primarySource} ↗</a>
+                    : <span className="block text-xs text-muted-foreground">{job.company} · Sample listing</span>}
                 </td>
                 <td className="p-4">
                   <select value={a.status} onChange={(e) => updateApplication(a.id, { status: e.target.value as AppStatus })} className="rounded-lg border bg-background px-3.5 py-2 text-sm">

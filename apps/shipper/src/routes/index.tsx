@@ -33,7 +33,7 @@ function Hero() {
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-[#05070d]/90 via-[#05070d]/55 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#05070d] to-transparent" />
       <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pt-28 pb-20">
         <motion.p
           initial={{ opacity: 0 }}
@@ -68,7 +68,7 @@ function Hero() {
           <a href="#workspace" className="rounded-full bg-primary px-7 py-3.5 font-semibold text-primary-foreground shadow-lg shadow-black/30 transition-all duration-300 hover:scale-105 hover:bg-primary/90">
             Upload résumé & search
           </a>
-          <a href="#workspace" className="rounded-full border border-white/25 px-7 py-3.5 font-semibold text-white transition-all duration-300 hover:scale-105 hover:bg-white/10">
+          <a href="#scoring" className="rounded-full border border-white/25 px-7 py-3.5 font-semibold text-white transition-all duration-300 hover:scale-105 hover:bg-white/10">
             See how scoring works
           </a>
         </motion.div>
@@ -105,6 +105,14 @@ function Home() {
   return (
     <main>
       <Hero />
+      <section id="scoring" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-12 sm:px-6">
+        <h2 className="text-2xl font-semibold">How fit scoring works</h2>
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+          Required skills account for up to 78 points, preferred skills for up to 12, and workplace, salary, and location preferences for up to 10.
+          Matched skills show evidence from your résumé. Missing qualifications are requirements for which the app found no evidence.
+          If a listing includes no skills, the score uses preferences alone and is capped at 50.
+        </p>
+      </section>
       <section id="workspace" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6">
         <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
@@ -117,7 +125,7 @@ function Home() {
                 key={t.id}
                 role="tab"
                 aria-selected={view === t.id}
-                onClick={() => navigate({ search: { view: t.id } })}
+                onClick={() => navigate({ search: { view: t.id }, hash: "workspace" })}
                 className={`rounded-xl px-3 py-2 text-left transition-all duration-300 sm:px-4 ${view === t.id ? "bg-primary text-primary-foreground shadow" : "text-foreground hover:bg-muted"}`}
               >
                 <span className="block text-sm font-semibold">{t.label}</span>

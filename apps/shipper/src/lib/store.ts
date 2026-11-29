@@ -105,7 +105,7 @@ export const DEFAULT_BOARDS: BoardRef[] = [
 const defaults: State = {
   drafts: {},
   resume: null,
-  prefs: { role: "Senior Product Designer", location: "", country: "", remote: "any", minSalary: 140000 },
+  prefs: { role: "", location: "", country: "", remote: "any", minSalary: 0 },
   query: "",
   selectedJobId: null,
   applications: [],
@@ -185,7 +185,7 @@ export function isEmptyWorkspace(s: State = state) {
 }
 
 /** Replace local state with the copy stored in Shipper Cloud. */
-export function hydrate(raw: string | null) {
+export function hydrate(raw: string | null, keepQuery = false) {
   hydrating = true;
   try {
     if (!raw) {
@@ -195,7 +195,7 @@ export function hydrate(raw: string | null) {
       state = {
         ...defaults,
         ...parsed,
-        query: "",
+        query: keepQuery && typeof parsed.query === "string" ? parsed.query : "",
         prefs: { ...defaults.prefs, ...(parsed.prefs ?? {}) },
         drafts: parsed.drafts ?? {},
         boards: Array.isArray(parsed.boards) && parsed.boards.length ? parsed.boards : DEFAULT_BOARDS,
@@ -210,6 +210,24 @@ export function hydrate(raw: string | null) {
     hydrating = false;
   }
   emit();
+}
+
+/** Load and save the guest workspace in this browser only. */
+export function enableGuestStorage() {
+  const key = "job-agent.workspace.v1";
+  try {
+    hydrate(window.localStorage.getItem(key), true);
+  } catch {
+    setSyncStatus({ kind: "error", message: "Browser storage is unavailable. Changes will last until you close or reload this page." });
+  }
+  return onLocalChange((workspace) => {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(workspace));
+      if (getSyncStatus().kind === "error") setSyncStatus({ kind: "guest" });
+    } catch {
+      setSyncStatus({ kind: "error", message: "Browser storage is unavailable. Changes will last until you close or reload this page." });
+    }
+  });
 }
 
 export function setState(patch: Partial<State> | ((s: State) => Partial<State>)) {
@@ -237,7 +255,9 @@ export function useSaveStatus(): SyncStatus {
 }
 
 export function inDays(n: number, from = new Date()) {
-  return new Date(from.getTime() + n * 864e5).toISOString().slice(0, 10);
+  const date = new Date(from);
+  date.setDate(date.getDate() + n);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 function event(kind: HistoryEvent["kind"], text: string): HistoryEvent {

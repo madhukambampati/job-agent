@@ -90,8 +90,8 @@ export function ApplicationDetail({ app, job, onClose }: { app: Application; job
             <select value={app.status} onChange={(e) => updateApplication(app.id, { status: e.target.value as AppStatus })} className="rounded-lg border bg-background px-3.5 py-2 text-sm font-medium">
               {ALL_STATUSES.map((s) => <option key={s}>{s}</option>)}
             </select>
-            <button onClick={() => { setState({ selectedJobId: job.id }); navigate({ search: { view: "review" } }); }} className="rounded-lg border px-3.5 py-2 text-sm font-medium hover:bg-muted">Open in Review</button>
-            <a href={job.primaryUrl} target="_blank" rel="noreferrer" className="rounded-lg border px-3.5 py-2 text-sm font-medium hover:bg-muted">Posting ↗</a>
+            <button onClick={() => { setState({ selectedJobId: job.id }); navigate({ search: { view: "review" }, hash: "workspace" }); }} className="rounded-lg border px-3.5 py-2 text-sm font-medium hover:bg-muted">Open in Review</button>
+            {job.live && <a href={job.primaryUrl} target="_blank" rel="noreferrer" className="rounded-lg border px-3.5 py-2 text-sm font-medium hover:bg-muted">Posting ↗</a>}
           </div>
         </header>
 

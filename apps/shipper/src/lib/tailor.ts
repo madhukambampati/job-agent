@@ -1,4 +1,5 @@
-import type { Job } from "@/lib/match";
+import { mentionsSkill, resumeLines, resumeSections } from "@/lib/resume-text";
+import { groupEvidence, type Evidence, type Job } from "@/lib/match";
 import type { Preferences, Resume } from "@/lib/store";
 
 export interface Contact {
@@ -11,15 +12,8 @@ export interface Contact {
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
-function lines(text: string): string[] {
-  return text
-    .split(/\n+|(?<=[.!?])\s+(?=[A-Z])|\s*•\s*/)
-    .map(clean)
-    .filter((l) => l.length > 2);
-}
-
 export function parseContact(resume: Resume): Contact {
-  const first = clean(resume.text.split(/\n/).find((l) => l.trim()) ?? "");
+  const first = resumeLines(resume.text)[0] ?? "";
   const [name, ...rest] = first.split(/\s[—–-]\s|,\s|\|/);
   return {
     name: clean(name ?? "").slice(0, 60),
@@ -30,54 +24,68 @@ export function parseContact(resume: Resume): Contact {
   };
 }
 
-function terms(job: Job) {
-  return [...job.required, ...job.niceToHave].map((t) => t.toLowerCase());
-}
-
 function relevance(line: string, job: Job) {
-  const l = line.toLowerCase();
-  return terms(job).reduce((n, t) => n + (l.includes(t) ? (job.required.map((r) => r.toLowerCase()).includes(t) ? 2 : 1) : 0), 0);
+  return job.required.filter((skill) => mentionsSkill(line, skill)).length * 2
+    + job.niceToHave.filter((skill) => mentionsSkill(line, skill)).length;
 }
 
-/** Reorders and selects the user's own résumé lines. Never adds a claim that isn't in the source text. */
+const dates = /\b(?:19|20)\d{2}\s*(?:[–—-]|to)\s*(?:(?:19|20)\d{2}|present|current|now)\b/i;
+
+function selectHighlights(lines: string[], job: Job, limit: number): string[] {
+  const ranked = lines.map((line, index) => ({ line, index, score: relevance(line, job) }));
+  const matches = ranked.filter(({ score }) => score > 0);
+  return (matches.length ? matches : ranked)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, limit)
+    .sort((a, b) => a.index - b.index)
+    .map(({ line }) => line);
+}
+
+/** Keeps original section and role context while picking the most relevant source lines. */
 export function tailorResume(resume: Resume, job: Job): string {
-  const all = lines(resume.text);
-  const header = all[0] ?? "";
-  const body = all.slice(1);
-  const summary = body.find((l) => /^summary:/i.test(l));
-  const skillsLine = body.find((l) => /^skills:/i.test(l));
-  const rest = body.filter((l) => l !== summary && l !== skillsLine && !/^experience$/i.test(l));
-  const ranked = rest.map((l, i) => ({ l, i, r: relevance(l, job) }));
-  const relevant = ranked.filter((x) => x.r > 0).sort((a, b) => b.r - a.r || a.i - b.i).map((x) => x.l);
-  const other = ranked.filter((x) => x.r === 0).map((x) => x.l);
-
-  let skills = "";
-  if (skillsLine) {
-    const items = skillsLine.replace(/^skills:\s*/i, "").replace(/\.$/, "").split(/,\s*/).map(clean).filter(Boolean);
-    const t = terms(job);
-    const hit = items.filter((s) => t.some((x) => s.toLowerCase().includes(x)));
-    skills = [...hit, ...items.filter((s) => !hit.includes(s))].join(", ");
+  const [header, ...sections] = resumeSections(resume.text);
+  const out = [header.lines.slice(0, 5).join("\n")];
+  const unsectioned = header.lines.slice(5);
+  if (unsectioned.length) sections.unshift({ title: "", lines: unsectioned });
+  for (const { title, lines } of sections) {
+    let selected: string[];
+    if (title === "EXPERIENCE" || title === "PROJECTS") {
+      const entries: { heading?: string; lines: string[] }[] = [{ lines: [] }];
+      for (const line of lines) {
+        if (dates.test(line)) entries.push({ heading: line, lines: [] });
+        else entries[entries.length - 1].lines.push(line);
+      }
+      selected = entries.flatMap(({ heading, lines: details }) => {
+        const highlights = selectHighlights(details, job, heading ? 2 : 4);
+        return heading ? [heading, ...highlights.map((line) => `• ${line}`), ""] : highlights;
+      });
+    } else if (title === "EDUCATION" || title === "CERTIFICATIONS") {
+      selected = lines;
+    } else if (title === "SKILLS") {
+      selected = [...lines].sort((a, b) => relevance(b, job) - relevance(a, job)).slice(0, 7);
+    } else {
+      selected = selectHighlights(lines, job, title === "SUMMARY" ? 1 : 3);
+      if (title === "SUMMARY" && selected[0]) {
+        selected = [selected[0].split(/(?<=[.!?])\s+(?=[A-Z])/).slice(0, 2).join(" ")];
+      }
+    }
+    const content = selected.join("\n").trim();
+    if (content) out.push(title ? `${title}\n${content}` : content);
   }
-
-  const out = [header, ""];
-  if (summary) out.push("SUMMARY", summary.replace(/^summary:\s*/i, ""), "");
-  if (relevant.length) out.push(`EXPERIENCE MOST RELEVANT TO ${job.title.toUpperCase()}`, ...relevant.map((l) => `• ${l}`), "");
-  if (other.length) out.push("ADDITIONAL EXPERIENCE", ...other.map((l) => `• ${l}`), "");
-  if (skills) out.push("SKILLS", skills);
-  return out.join("\n").trim();
+  return out.filter(Boolean).join("\n\n");
 }
 
 /** Short cover note assembled from verbatim résumé evidence. */
-export function coverNote(resume: Resume, job: Job, prefs: Preferences, evidence: { skill: string; quote: string }[]): string {
+export function coverNote(resume: Resume, job: Job, prefs: Preferences, evidence: Evidence[]): string {
   const c = parseContact(resume);
-  const picks = evidence.slice(0, 3);
+  const picks = groupEvidence(evidence).slice(0, 3);
   const para = picks.length
-    ? `A few things from my background that line up with the role:\n${picks.map((e) => `• ${e.skill}: ${e.quote.replace(/\.$/, "")}.`).join("\n")}`
+    ? `A few things from my background that line up with the role:\n${picks.map(({ quote, skills }) => `• ${skills.join(", ")}: ${quote.replace(/\.$/, "")}.`).join("\n")}`
     : `My résumé is attached for your review.`;
   return [
-    `Hi ${job.company} team,`,
+    `Hi ${(/\bteam$/i.test(job.company) ? job.company : `${job.company} team`)},`,
     "",
-    `I'm applying for the ${job.title} role${job.workplace === "remote" ? "" : ` in ${job.location}`}. ${job.summary}`,
+    `I'm applying for the ${job.title} role${job.workplace === "remote" ? "" : ` in ${job.location}`}.`,
     "",
     para,
     "",

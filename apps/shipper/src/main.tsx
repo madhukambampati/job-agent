@@ -10,9 +10,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { routeTree } from './routeTree.gen'
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
+import { enableGuestStorage } from "./lib/store";
 import { authClient } from "./lib/auth-client";
 const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined;
 const convex = new ConvexReactClient(convexUrl || window.location.origin);
+if (!convexUrl) enableGuestStorage();
 
 // Create a new router instance
 const router = createRouter({ routeTree, basepath: import.meta.env.BASE_URL })

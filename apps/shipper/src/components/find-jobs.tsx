@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
+import { inferRole, testingRole } from "@/lib/resume-text";
 import { extractText } from "@/lib/extract-text";
-import { countries, matchesCountry, matchesQuery, scoreJob, useJobs, type Fit, type Job } from "@/lib/match";
+import { countries, groupEvidence, matchesCountry, matchesQuery, scoreJob, useJobs, type Fit, type Job } from "@/lib/match";
 import { LiveBoards } from "@/components/live-boards";
 import { saveApplication, setState, useStore, type RemotePref } from "@/lib/store";
 
@@ -42,12 +43,25 @@ function ResumePanel() {
   const [drag, setDrag] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  function loadResume(fileName: string, pages: number, text: string) {
+    const inferred = inferRole(text);
+    setState((state) => ({
+      resume: { fileName, pages, text },
+      prefs: {
+        ...state.prefs,
+        role: !state.prefs.role || (state.resume && state.prefs.role === inferRole(state.resume.text))
+          ? inferred
+          : state.prefs.role,
+      },
+    }));
+  }
+
   async function handle(file: File) {
     setBusy(true);
     setError(null);
     try {
       const { text, pages } = await extractText(file);
-      setState({ resume: { fileName: file.name, pages, text } });
+      loadResume(file.name, pages, text);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not read this file.");
     } finally {
@@ -72,7 +86,7 @@ function ResumePanel() {
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-primary"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <span className="mt-2 text-sm font-semibold">{busy ? "Reading your résumé…" : resume ? "Replace résumé" : "Drop or choose a file"}</span>
         </label>
-        <button onClick={() => { setError(null); setState({ resume: { fileName: "maya-chen-resume.txt", pages: 0, text: SAMPLE_RESUME } }); }} className="mt-3 w-full rounded-lg border px-4 py-2 text-sm font-medium transition-all duration-300 hover:bg-muted">
+        <button onClick={() => { setError(null); loadResume("maya-chen-resume.txt", 0, SAMPLE_RESUME); }} className="mt-3 w-full rounded-lg border px-4 py-2 text-sm font-medium transition-all duration-300 hover:bg-muted">
           Try a sample résumé
         </button>
         {error && <p role="alert" className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
@@ -80,7 +94,7 @@ function ResumePanel() {
           <div className="mt-4 rounded-lg bg-muted p-3">
             <div className="flex items-center justify-between gap-2 text-sm">
               <span className="truncate font-medium">{resume.fileName}</span>
-              <span className="shrink-0 font-mono text-xs text-muted-foreground">{resume.pages ? `${resume.pages} pages` : "page count n/a"}</span>
+              {resume.pages > 0 && <span className="shrink-0 font-mono text-xs text-muted-foreground">{resume.pages} {resume.pages === 1 ? "page" : "pages"}</span>}
             </div>
             <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-muted-foreground">{resume.text.slice(0, 320)}</p>
           </div>
@@ -90,7 +104,7 @@ function ResumePanel() {
       <div className="space-y-4 rounded-2xl border bg-card p-5">
         <h3 className="text-lg font-semibold">Preferences</h3>
         <label className="block text-sm font-medium">Target role
-          <input className={`${inputCls} mt-1.5`} value={prefs.role} onChange={(e) => setPref({ role: e.target.value })} />
+          <input className={`${inputCls} mt-1.5`} placeholder="Optional" value={prefs.role} onChange={(e) => setPref({ role: e.target.value })} />
         </label>
         <label className="block text-sm font-medium">Job country
           <select className={`${inputCls} mt-1.5`} value={prefs.country ?? ""} onChange={(e) => setPref({ country: e.target.value })}>
@@ -107,8 +121,9 @@ function ResumePanel() {
           </select>
         </label>
         <label className="block text-sm font-medium">
-          <span className="flex justify-between">Minimum salary <span className="font-mono text-primary">${Math.round(prefs.minSalary / 1000)}k</span></span>
-          <input type="range" min={60000} max={260000} step={5000} value={prefs.minSalary} onChange={(e) => setPref({ minSalary: Number(e.target.value) })} className="mt-2 w-full accent-[var(--primary)]" />
+          <span className="flex justify-between">Minimum salary <span className="font-mono text-primary">{prefs.minSalary ? `$${Math.round(prefs.minSalary / 1000)}k` : "Any"}</span></span>
+          <input type="range" min={0} max={260000} step={5000} value={prefs.minSalary} onChange={(e) => setPref({ minSalary: Number(e.target.value) })} className="mt-2 w-full accent-[var(--primary)]" />
+          <span className="block text-xs font-normal text-muted-foreground">Uses the top of the posted range. Listings without salary appear when set to Any.</span>
         </label>
       </div>
     </aside>
@@ -126,7 +141,7 @@ function JobCard({ job, fit }: { job: Job; fit: Fit | null }) {
           <h3 className="text-lg font-semibold leading-snug">{job.title}</h3>
           <p className="text-sm text-muted-foreground">{job.company} · {job.location} · <span className="capitalize">{job.workplace}</span> · <span className="font-mono">{job.salaryMax ? `$${Math.round(job.salaryMin / 1000)}k–$${Math.round(job.salaryMax / 1000)}k` : "Salary not listed"}</span></p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {job.sources.map((s) => (
+            {job.live && job.sources.map((s) => (
               <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all duration-300 hover:border-primary hover:text-primary">
                 {s.source} ↗
               </a>
@@ -143,8 +158,8 @@ function JobCard({ job, fit }: { job: Job; fit: Fit | null }) {
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-success">Evidence from your résumé</p>
             <ul className="mt-2 space-y-2">
-              {fit.evidence.slice(0, 3).map((e) => (
-                <li key={e.skill} className="border-l-2 border-success pl-3 text-xs"><span className="font-semibold">{e.skill}:</span> <span className="text-muted-foreground">"{e.quote}"</span></li>
+              {groupEvidence(fit.evidence).slice(0, 3).map((e) => (
+                <li key={e.quote} className="border-l-2 border-success pl-3 text-xs"><span className="font-semibold">{e.skills.join(", ")}:</span> <span className="text-muted-foreground">"{e.quote}"</span></li>
               ))}
               {!fit.evidence.length && <li className="text-xs text-muted-foreground">No direct evidence found for the listed requirements.</li>}
             </ul>
@@ -161,7 +176,7 @@ function JobCard({ job, fit }: { job: Job; fit: Fit | null }) {
       )}
       <div className="mt-5 flex flex-wrap gap-2">
         <button
-          onClick={() => { setState({ selectedJobId: job.id }); saveApplication(job.id, "Preparing"); navigate({ search: { view: "review" } }); }}
+          onClick={() => { setState({ selectedJobId: job.id }); saveApplication(job.id, "Preparing"); navigate({ search: { view: "review" }, hash: "workspace" }); }}
           className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all duration-300 hover:scale-105 hover:bg-primary/90"
         >
           Tailor application
@@ -169,7 +184,7 @@ function JobCard({ job, fit }: { job: Job; fit: Fit | null }) {
         <button disabled={saved} onClick={() => saveApplication(job.id)} className="rounded-lg border px-5 py-2.5 text-sm font-medium transition-all duration-300 hover:bg-muted disabled:opacity-60">
           {saved ? "Tracking" : "Save to tracker"}
         </button>
-        <a href={job.primaryUrl} target="_blank" rel="noreferrer" className="link-slide px-2 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground">Original posting ↗</a>
+        {job.live && <a href={job.primaryUrl} target="_blank" rel="noreferrer" className="link-slide px-2 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground">Original posting ↗</a>}
       </div>
     </motion.article>
   );
@@ -181,12 +196,17 @@ export function FindJobs() {
   const query = useStore((s) => s.query);
   const [draft, setDraft] = useState(query);
   const { visible: jobs, duplicates, listingCount, portals } = useJobs();
-  const results = useMemo(
-    () =>
-      jobs
-        .filter((j) => matchesCountry(j, prefs.country ?? "") && matchesQuery(j, query))
+  const results = useMemo(() => {
+    const role = prefs.role.trim().toLowerCase();
+    const roleMatch = ({ title }: Job) => role && (testingRole.test(role) ? testingRole.test(title) : title.toLowerCase().includes(role));
+    return jobs
+        .filter((j) => matchesCountry(j, prefs.country ?? "") && matchesQuery(j, query)
+          && (prefs.remote === "any" || j.workplace === prefs.remote)
+          && (!prefs.minSalary || j.salaryMax >= prefs.minSalary))
         .map((j) => ({ job: j, fit: scoreJob(j, resume, prefs) }))
-        .sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0)),
+        .sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0)
+          || Number(!!roleMatch(b.job)) - Number(!!roleMatch(a.job)));
+    },
     [jobs, query, resume, prefs],
   );
 
@@ -210,16 +230,16 @@ export function FindJobs() {
           <p className="rounded-lg border bg-card p-3 text-sm text-muted-foreground">Test site using sample listings. Job search, document drafts, and the tracker run in this browser.</p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-muted-foreground">
-          <span><span className="font-mono font-semibold text-foreground">{results.length}</span> roles · {listingCount} listings from {portals} portals · {duplicates} duplicates merged</span>
+          <span><span className="font-mono font-semibold text-foreground">{results.length}</span> {results.length === 1 ? "role" : "roles"} · {listingCount} listings from {portals} portals · {duplicates} duplicates merged</span>
           {!resume && <span className="rounded-full bg-warning/15 px-3 py-1 text-xs font-medium text-foreground">Add a résumé to see fit scores</span>}
         </div>
         {results.length ? (
           results.map(({ job, fit }) => <JobCard key={job.id} job={job} fit={fit} />)
         ) : (
           <div className="rounded-2xl border border-dashed p-10 text-center">
-            <p className="text-lg font-semibold">{query ? `No roles match “${query}”` : "No roles match this country"}</p>
-            <p className="mt-1 text-sm text-muted-foreground">Try fewer keywords or choose Any country.</p>
-            <button onClick={() => { setDraft(""); setState({ query: "", prefs: { ...prefs, country: "" } }); }} className="mt-4 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">Show all roles</button>
+            <p className="text-lg font-semibold">{query ? `No roles match “${query}”` : "No roles match these filters"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">Try fewer keywords or change the country, workplace, or salary filters.</p>
+            <button onClick={() => { setDraft(""); setState({ query: "", prefs: { ...prefs, country: "", remote: "any", minSalary: 0 } }); }} className="mt-4 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">Show all roles</button>
           </div>
         )}
       </div>
