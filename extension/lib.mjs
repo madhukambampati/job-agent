@@ -44,28 +44,50 @@ export function fieldPlan(values, expectedUrl) {
   const assigned = new Set();
   const inputs = [...document.querySelectorAll('form input, form textarea, form select')].slice(0, 250);
   inputs.forEach((input, index) => {
-    if (input.disabled || input.readOnly || !input.getClientRects().length || input.value || input.closest('[inert]')) return;
-    const label = [...(input.labels ?? [])].map(item => item.textContent).join(' ').trim().replace(/\s*\*\s*$/, '') || input.getAttribute('aria-label') || '';
+    if (input.disabled || input.readOnly || !input.getClientRects().length || input.closest('[inert], [aria-hidden="true"]')) return;
+    const computed = getComputedStyle(input);
+    if (computed.visibility !== 'visible' || Number(computed.opacity) === 0) return;
+    const isChoice = input instanceof HTMLInputElement && ['radio','checkbox'].includes(input.type);
+    if (isChoice ? input.checked : input.value) return;
+    const label = [...(input.labels ?? [])].map(item => {
+      const copy = item.cloneNode(true);
+      for (const control of copy.querySelectorAll('input, select, textarea, button')) control.remove();
+      return copy.textContent;
+    }).join(' ').trim().replace(/\s*\*\s*$/, '') || input.getAttribute('aria-label') || '';
     const invalid = /gender|disability|veteran|race|ethnicity|nationality|citizenship|passport|authorization|sponsor|declaration|consent|password|security|birth|signature/i.test(label + ' ' + input.name);
-    const visibleInput = input instanceof HTMLInputElement && ['text','email','tel'].includes(input.type);
+    const text = input instanceof HTMLInputElement && ['text','email','tel'].includes(input.type);
+    const select = input instanceof HTMLSelectElement && !input.multiple;
     const ac = input.getAttribute('autocomplete')?.trim().split(/\s+/).at(-1);
     const labelKey = Object.keys(labels).find(key => labels[key].test(label.toLowerCase()));
     const key = labelKey && (!autocomplete[ac] || autocomplete[ac] === labelKey) ? labelKey : '';
-    if (!visibleInput || invalid || !key || assigned.has(key) || (input.type !== 'text' && input.type !== (key === 'tel' ? 'tel' : key))) {
+    const supported = (text && ['text', key].includes(input.type)) || (select && key === 'country');
+    const owner = input.form;
+    const formDestination = owner ? new URL(owner.action, location.href) : null;
+    if (!supported || invalid || !key || assigned.has(key) || formDestination?.origin !== location.origin) {
       if (input.required) manual.push((label || 'Unidentified required field').slice(0, 100));
       return;
     }
+    const kind = select ? 'select' : 'text';
+    const mapping = { index, key, kind, label: label.slice(0, 100) };
     assigned.add(key);
-    matches.push({ index, key, label: label.slice(0, 100) });
-    const approved = values?.find(value => value.index === index && value.key === key && value.label === label.slice(0, 100));
+    matches.push(mapping);
+    const approved = values?.find(value => value.index === index && value.key === key && value.kind === kind && value.label === mapping.label);
     if (approved && typeof approved.value === 'string' && approved.value.length <= 240) {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-      setter.call(input, approved.value);
+      const normalize = value => value.normalize('NFKC').trim().toLowerCase();
+      const choices = select ? [...input.options].filter(option => !option.disabled && option.value && !option.closest('optgroup[disabled]') &&
+        [option.value, option.label].some(value => normalize(value) === normalize(approved.value))) : [];
+      if (select && choices.length !== 1) {
+        manual.push(mapping.label);
+        return;
+      }
+      const prototype = select ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+      setter.call(input, select ? choices[0].value : approved.value);
       input.style.outline = '2px solid #17774d';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     } else if (values && input.required) {
-      manual.push(label.slice(0, 100));
+      manual.push(mapping.label);
     }
   });
   return { blocked: false, matches, manual };

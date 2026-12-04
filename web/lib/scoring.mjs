@@ -1,6 +1,13 @@
 import { detectSkills, hasTerm } from './jobs.mjs';
 
-export function scoreResume(resume, posting) {
+const adjacentSkills = new Map([
+  ['JavaScript', ['TypeScript']], ['TypeScript', ['JavaScript']], ['React', ['Vue', 'Angular']],
+  ['AWS', ['Azure', 'Google Cloud']], ['Azure', ['AWS', 'Google Cloud']],
+  ['Playwright', ['Selenium', 'Cypress']], ['Selenium', ['Playwright', 'Cypress']],
+  ['SQL', ['PostgreSQL', 'MySQL', 'SQLite']], ['Power BI', ['Tableau']], ['Tableau', ['Power BI']],
+]);
+
+export function scoreResume(resume, posting, title = '') {
   const required = new Set();
   const preferred = new Set();
   const qualifications = new Set();
@@ -12,12 +19,14 @@ export function scoreResume(resume, posting) {
     for (const skill of detectSkills(line)) (optional ? preferred : required).add(skill);
   }
   const skills = [...required, ...[...preferred].filter(skill => !required.has(skill))];
-  const positiveLines = resume.split(/\n+/).filter(line => !/\b(?:no experience|unfamiliar|lack experience|learning|interested in)\b/i.test(line));
+  const positiveLines = resume.split(/\n+/).filter(line => !/\b(?:no experience|unfamiliar|lack experience|learning|interested in|no knowledge|never used|have not used)\b/i.test(line));
   const breakdown = skills.map(skill => {
     const evidence = positiveLines.find(line => hasTerm(line, skill));
-    return { skill, required: required.has(skill), evidence: evidence?.slice(0, 280), weight: required.has(skill) ? 3 : 1 };
+    const related = evidence ? [] : (adjacentSkills.get(skill) ?? []).filter(term => positiveLines.some(line => hasTerm(line, term)));
+    return { skill, required: required.has(skill), evidence: evidence?.slice(0, 280), related, weight: required.has(skill) ? 3 : 1 };
   });
   const denominator = breakdown.reduce((sum, item) => sum + item.weight, 0);
   const earned = breakdown.reduce((sum, item) => sum + (item.evidence ? item.weight : 0), 0);
-  return { score: denominator ? Math.round(100 * earned / denominator) : null, breakdown, qualifications: [...qualifications].slice(0, 20) };
+  const titleEvidence = title.trim().length > 3 ? positiveLines.find(line => hasTerm(line, title.trim()))?.slice(0, 280) : undefined;
+  return { score: denominator ? Math.round(100 * earned / denominator) : null, breakdown, qualifications: [...qualifications].slice(0, 20), titleEvidence };
 }

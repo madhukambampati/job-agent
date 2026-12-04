@@ -8,7 +8,7 @@ import { classifyLocation, classifySponsorship, hasTerm, matchesJob, safeHttps }
 import { csvCell } from '../web/lib/local.mjs';
 import { scoreResume } from '../web/lib/scoring.mjs';
 import { estimateEnglandPay } from '../web/lib/tax.mjs';
-import { deduplicate, normalizeRemotive, plainText, refresh } from './refresh.mjs';
+import { deduplicate, normalizeRemotive, normalizeRemoteOk, plainText, refresh } from './refresh.mjs';
 import { sources } from './sources.mjs';
 
 const listing = {
@@ -98,19 +98,25 @@ test('refresh publishes paginated data, preserves discovery date and leaves last
     await writeFile(manifest, '{"refreshed":null,"segments":{}}');
     const sourceRows = Array.from({ length:41 }, (_, i) => ({ ...listing, id:i + 1, title:listing.title + ' ' + (i + 1) }));
     const fetcher = async () => Response.json({ jobs:sourceRows, 'job-count':sourceRows.length });
-    const first = await refresh({ fetcher, folder, now });
+    const first = await refresh({ fetcher, folder, now, sourceSet:sources.slice(0,1) });
     const previous = JSON.parse(await readFile(manifest, 'utf8'));
     assert.equal(previous.segments.worldwide.length, 2);
     assert.equal(previous.segments.germany.length, 2);
     assert.equal(previous.segments.sponsorship.length, 2);
+    const index = JSON.parse(await readFile(join(folder, previous.indexes.worldwide), 'utf8'));
+    assert.equal(index.length, 41);
+    assert.equal(index[0].description, undefined);
+    assert.equal(index[0].sponsorship.evidence, undefined);
+    assert.ok(previous.segments.worldwide.includes(index[0].detailPath));
     const nextDay = '2026-01-04T00:00:00.000Z';
-    const second = await refresh({ fetcher:async () => Response.json({ jobs:[sourceRows[0]] }), folder, now:nextDay });
+    const second = await refresh({ fetcher:async () => Response.json({ jobs:[sourceRows[0]] }), folder, now:nextDay, sourceSet:sources.slice(0,1) });
     assert.equal(second.jobs.length, 1);
     assert.equal(second.jobs[0].firstDiscovered, now);
     assert.equal(second.jobs[0].verified, nextDay);
     const bytes = await readFile(manifest, 'utf8');
-    await assert.rejects(refresh({ fetcher:async () => new Response('', { status:429 }), folder }), /429/);
-    await assert.rejects(refresh({ fetcher:async () => Response.json({ jobs:[{}] }), folder }), /invalid listing/);
+    await assert.rejects(refresh({ fetcher:async () => new Response('', { status:429 }), folder, sourceSet:sources.slice(0,1) }), /429/);
+    await assert.rejects(refresh({ fetcher:async () => Response.json({ jobs:[{}] }), folder, sourceSet:sources.slice(0,1) }), /invalid listing/);
+    await assert.rejects(refresh({ fetcher:async url => url === sources[0].endpoint ? fetcher() : new Response('', { status:503 }), folder }), /Remote OK returned HTTP 503/);
     assert.equal(await readFile(manifest, 'utf8'), bytes);
     await readFile(join(folder, first.release, 'worldwide-1.json'));
   } finally { await rm(folder, { recursive:true, force:true }); }
@@ -130,4 +136,33 @@ test('optional interview model requires a ready local instance and destroys its 
   });
   assert.equal(result.feedback, 'Clarify your result.');
   assert.ok(destroyed);
+});
+
+
+test('Remote OK integration keeps the source URL and ignores unqualified salary ranges', () => {
+  const job = normalizeRemoteOk({
+    id:'102', position:'Data Engineer', company:'Fixture', location:'Canada',
+    url:'https://remoteok.com/remote-jobs/fixture-102', apply_url:'https://employer.example/apply',
+    date:now, description:'<p>Python and SQL</p>', salary_min:100, salary_max:200, tags:['SQL'],
+  }, sources[1], now, new Map());
+  assert.equal(job.source, 'Remote OK');
+  assert.equal(job.applyUrl, 'https://remoteok.com/remote-jobs/fixture-102');
+  assert.equal(job.salary, undefined);
+  assert.equal(job.availability, 'active');
+});
+
+test('calendar renders leap days and normalizes dates across year boundaries', async () => {
+  const { getCalendarMonth } = await import('../web/lib/calendar.mjs');
+  const leap = getCalendarMonth(2028, 1);
+  assert.equal(leap.days.filter(Boolean).length, 29);
+  assert.equal(leap.days.filter(Boolean).at(-1).date, '2028-02-29');
+  assert.equal(getCalendarMonth(2026, 12).days.filter(Boolean)[0].date, '2027-01-01');
+});
+
+test('resume sections can be moved without inventing or dropping content', async () => {
+  const { reorderResume, splitResume } = await import('../web/lib/resume-editor.mjs');
+  const original = 'Name\n\nSummary\nOriginal wording\n\nExperience\nActual work\n\nCOMMUNITY WORK\nReal volunteering';
+  assert.deepEqual(splitResume(original).map(block => block.heading), ['Header','Summary','Experience','COMMUNITY WORK']);
+  const revised = reorderResume(original, 2, -1);
+  assert.equal(revised, 'Name\n\nExperience\nActual work\n\nSummary\nOriginal wording\n\nCOMMUNITY WORK\nReal volunteering');
 });

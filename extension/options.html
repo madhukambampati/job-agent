@@ -8,6 +8,6 @@
 <form id="origin-form"><label>Origin <input id="origin" type="url" required placeholder="https://careers.example.com"></label><button>Approve origin</button></form><ul id="origins"></ul></section>
 <section><h2>Application review queue</h2><p>Queue up to 10 authorized application pages. Review each form and submit on the employer page. A queue entry remains unverified until you confirm the outcome.</p>
 <form id="queue-form"><label>Job title <input id="title" required maxlength="160"></label><label>Authorized application URL <input id="url" type="url" required></label><button>Add to queue</button></form>
-<label>Import CareerKit job file <input type="file" id="import-jobs" accept=".json"></label><p id="queue-summary"></p><button id="pause">Pause</button><button id="resume">Resume</button><button id="clear-queue">Clear queue</button><ul id="queue"></ul></section>
+<label>Import CareerKit job file <input type="file" id="import-jobs" accept=".json"></label><p id="queue-summary"></p><button id="pause">Pause</button><button id="resume">Resume</button><button id="clear-queue">Clear queue</button><button id="export-results">Export application outcomes</button><ul id="queue"></ul></section>
 <p id="status" role="status"></p>
 </main><script type="module" src="options.mjs"></script></body></html>

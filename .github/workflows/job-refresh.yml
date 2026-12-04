@@ -5,13 +5,14 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: careerkit-public-job-refresh
   cancel-in-progress: false
 jobs:
   refresh:
     if: vars.CAREERKIT_JOB_REFRESH == 'enabled'
-    timeout-minutes: 4
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,6 +21,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Restore the last successful snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          previous_id=$(gh run list --workflow job-refresh.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -n "$previous_id" ]]; then
+            staging=$(mktemp -d)
+            if gh run download "$previous_id" --name public-job-feed --dir "$staging" && [[ -s "$staging/index.json" ]]; then
+              mv public/feed "$staging/committed-feed"
+              mkdir public/feed
+              find "$staging" -mindepth 1 -maxdepth 1 ! -name committed-feed -exec mv -t public/feed {} +
+            fi
+          fi
       - run: npm run jobs:refresh
       - uses: actions/upload-artifact@v4
         with:

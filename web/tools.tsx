@@ -3,17 +3,25 @@ import { ArrowUpRight, FileText, Shield } from 'lucide-react';
 import { clearCareerKit, csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { extractResume, exportDocx } from './lib/documents';
 import { scoreResume } from './lib/scoring.mjs';
+import { reorderResume, splitResume } from './lib/resume-editor.mjs';
 import { resumeSections } from './lib/resume-text';
 import { estimateEnglandPay, taxYear } from './lib/tax.mjs';
+import { safeHttps } from './lib/jobs.mjs';
+import { getCalendarMonth, localDateKey } from './lib/calendar.mjs';
 import { getLocalFeedback } from './lib/interview-ai.mjs';
 
 const initialResume = 'Summary\n\nExperience\n\nSkills\n\nEducation\n';
 function Resume() {
   const [text, setText] = useState('');
+  const [template, setTemplate] = useState('professional');
+  const [sectionName, setSectionName] = useState('');
   const [posting, setPosting] = useState(() => {
     try { return sessionStorage.getItem('careerkit:job-description') ?? ''; } catch { return ''; }
   });
   const [baseline, setBaseline] = useState('');
+  const [jobTitle, setJobTitle] = useState(() => {
+    try { return sessionStorage.getItem('careerkit:job-title') ?? ''; } catch { return ''; }
+  });
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [report, setReport] = useState<ReturnType<typeof scoreResume> | null>(null);
   const [message, setMessage] = useState('');
@@ -22,6 +30,7 @@ function Resume() {
   const [versions, setVersions] = useState<any[]>(() => readLocal('resumes', []));
   const [name, setName] = useState('');
   const sections = resumeSections(text);
+  const blocks = splitResume(text);
   const emptySections = ['SUMMARY','EXPERIENCE','SKILLS','EDUCATION'].filter(title => !sections.some(section => section.title === title && section.lines.length));
   async function importFile(file: File | undefined) {
     if (!file) return;
@@ -44,9 +53,17 @@ function Resume() {
     <div className="columns">
       <section className="panel"><h2>Resume editor</h2><div className="actions">
         <label>Import PDF, DOCX, or text<input type="file" accept=".pdf,.docx,.txt" disabled={loading} onChange={event => { void importFile(event.target.files?.[0]); event.target.value = ''; }}/></label>
-        <button onClick={() => { setText(initialResume); setBaseline(''); setReport(null); }}>Use blank template</button>
+        <label>Resume template<select value={template} onChange={event => setTemplate(event.target.value)}><option value="professional">Professional</option><option value="project">Project-focused</option></select></label>
+        <button onClick={() => { if (text.trim() && !confirm('Replace the current editor text with a blank template?')) return; setText(template === 'project' ? 'Summary\n\nProjects\n\nSkills\n\nExperience\n\nEducation\n' : initialResume); setBaseline(''); setReport(null); setSuggestion(null); }}>Use blank template</button>
       </div>
       <label>Resume text<textarea maxLength={100000} rows={17} value={text} onChange={event => { setText(event.target.value); setReport(null); setSuggestion(null); }}/></label>
+      <details><summary>Manage sections</summary>
+        {blocks.slice(1).map((block,index) => <div className="actions" key={index}><strong>{block.heading}</strong>
+          <button aria-label={'Move ' + block.heading + ' up'} disabled={index === 0} onClick={() => { setText(reorderResume(text,index + 1,-1)); setReport(null); setSuggestion(null); }}>Move up</button>
+          <button aria-label={'Move ' + block.heading + ' down'} disabled={index === blocks.length - 2} onClick={() => { setText(reorderResume(text,index + 1,1)); setReport(null); setSuggestion(null); }}>Move down</button></div>)}
+        <div className="actions"><label>New section name<input value={sectionName} maxLength={48} onChange={event => setSectionName(event.target.value)}/></label>
+          <button disabled={!/^[\p{L}][\p{L} /&-]{2,47}$/u.test(sectionName.trim()) || text.length > 99_945} onClick={() => { setText(text.trimEnd() + '\n\n' + sectionName.trim().toUpperCase() + '\n'); setSectionName(''); setReport(null); setSuggestion(null); }}>Add section</button></div>
+      </details>
       <div className="actions">
         <button disabled={!text.trim()} onClick={() => {
           const normalized = text.split('\n').map(line => line.trim().replace(/^[-–*]\s+/, '• ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -63,13 +80,14 @@ function Resume() {
         <button disabled={!selector} onClick={() => { const version = versions.find(item => item.id === selector); if (version) { setText(version.text); setBaseline(version.text); setReport(null); } }}>Load</button>
         <button disabled={!selector} onClick={() => { const next = versions.filter(item => item.id !== selector); if (saveLocal('resumes', next)) { setVersions(next); setSelector(''); } }}>Delete version</button></div>}
       <p role="status">{loading ? 'Reading the file locally…' : message}</p></section>
-      <section className="panel"><h2>Resume match checker</h2><label>Job description<textarea maxLength={50000} rows={8} value={posting} onChange={event => { setPosting(event.target.value); setReport(null); }}/></label>
-      <div className="actions"><button className="primary" disabled={!text.trim() || !posting.trim()} onClick={() => setReport(scoreResume(text, posting))}>Calculate match</button><button disabled={!text.trim()} onClick={() => setBaseline(text)}>Set comparison baseline</button></div>
+      <section className="panel"><h2>Resume match checker</h2><label>Job title (optional)<input value={jobTitle} maxLength={180} onChange={event => { setJobTitle(event.target.value); setReport(null); }}/></label><label>Job description<textarea maxLength={50000} rows={8} value={posting} onChange={event => { setPosting(event.target.value); setReport(null); }}/></label>
+      <div className="actions"><button className="primary" disabled={!text.trim() || !posting.trim()} onClick={() => setReport(scoreResume(text, posting, jobTitle))}>Calculate match</button><button disabled={!text.trim()} onClick={() => setBaseline(text)}>Set comparison baseline</button></div>
       {report && <div aria-live="polite"><h3>Estimated resume-to-job match score</h3><p className="score">{report.score === null ? 'Insufficient comparable skills' : report.score + '%'}</p>
         {originalScore !== null && <p>Baseline score {originalScore}%</p>}
-        <ul>{report.breakdown.map(item => <li key={item.skill}><strong>{item.skill}</strong> ({item.required ? 'required or unspecified' : 'preferred'}) · {item.evidence ? 'Found in resume' : 'Not found in resume'}{item.evidence && <div className="muted">{item.evidence}</div>}</li>)}</ul>
+        <ul>{report.breakdown.map(item => <li key={item.skill}><strong>{item.skill}</strong> ({item.required ? 'required or unspecified' : 'preferred'}) · {item.evidence ? 'Found in resume' : 'Not found in resume'}{item.evidence && <div className="muted">{item.evidence}</div>}{item.related.length > 0 && <div className="muted">Related resume terms · {item.related.join(', ')}</div>}</li>)}</ul>
+        {!!jobTitle && <p><strong>Exact title found in resume</strong> · {report.titleEvidence || 'No exact title mention found'}</p>}
         {!!report.qualifications.length && <><h4>Qualifications for manual verification</h4><ul>{report.qualifications.map(item => <li key={item}>{item}</li>)}</ul></>}
-        <p>Each detected skill counts once. Required or unspecified skills have weight 3. Preferred skills have weight 1. Employers use their own criteria and screening tools.</p>
+        <p>Each detected skill counts once. Required or unspecified skills have weight 3. Preferred skills have weight 1. Related terms and job title checks are shown for review. Employers use their own criteria and screening tools.</p>
         <p>For terms absent from the resume, add a concrete example only if the skill reflects work you have done. Use the original document to verify dates, qualifications, and results.</p>
       </div>}
       {text.trim() && <><h3>Formatting checks</h3><p>{emptySections.length ? 'Review these unrecognized or empty sections: ' + emptySections.join(', ') : 'All four standard sections contain text.'}</p>
@@ -82,9 +100,9 @@ function Resume() {
 }
 
 const statuses = ['Saved', 'Interested', 'Preparing application', 'Ready for review', 'Applied', 'Submission unverified', 'Recruiter contacted', 'Assessment', 'Interview scheduled', 'Interview completed', 'Offer received', 'Rejected', 'Withdrawn', 'Closed'];
-const trackerFields = ['title','company','country','url','resume','date','interview','followup','notes','status'] as const;
-const blank = { title:'', company:'', country:'', url:'', resume:'', date:'', interview:'', followup:'', notes:'', status:'Saved' };
-const labels = { title:'Job title', company:'Company', country:'Country', url:'Application link', resume:'Resume version', date:'Application date', interview:'Interview date', followup:'Follow-up date', notes:'Notes', status:'Status' };
+const trackerFields = ['title','company','country','url','resume','date','interview','followup','notes','status','score','sponsorship','recruiter','offer'] as const;
+const blank = { title:'', company:'', country:'', url:'', resume:'', date:'', interview:'', followup:'', notes:'', status:'Saved', score:'', sponsorship:'', recruiter:'', offer:'' };
+const labels = { title:'Job title', company:'Company', country:'Country', url:'Application link', resume:'Resume version', date:'Application date', interview:'Interview date', followup:'Follow-up date', notes:'Notes', status:'Status', score:'Estimated match (%)', sponsorship:'Visa sponsorship', recruiter:'Recruiter contact', offer:'Offer details' };
 const identity = (record: typeof blank) => [record.company, record.title, record.country].map(value => value.trim().toLowerCase()).join('|');
 
 function Tracker() {
@@ -92,13 +110,17 @@ function Tracker() {
   const [draft, setDraft] = useState(() => {
     try {
       const handoff = JSON.parse(sessionStorage.getItem('careerkit:tracker-draft') ?? 'null');
-      return handoff ? { ...blank, title: handoff.title, company: handoff.company, country: handoff.country, url: handoff.url } : blank;
+      return handoff ? { ...blank, title: handoff.title, company: handoff.company, country: handoff.country, url: handoff.url, sponsorship: handoff.sponsorship ?? '' } : blank;
     } catch { return blank; }
   });
   const [edit, setEdit] = useState('');
   const [query, setQuery] = useState('');
   const [view, setView] = useState('Table');
   const [status, setStatus] = useState('');
+  const [monthOffset, setMonthOffset] = useState(0);
+  const today = new Date();
+  const month = getCalendarMonth(today.getFullYear(), today.getMonth() + monthOffset);
+  const todayKey = localDateKey(today);
   const [message, setMessage] = useState('');
   function replace(next: any[]) {
     if (!saveLocal('tracker', next)) { setMessage('Local storage is unavailable or full.'); return false; }
@@ -106,7 +128,8 @@ function Tracker() {
   }
   const visible = records.filter(item => (!status || item.status === status) && (item.title + ' ' + item.company + ' ' + item.country).toLowerCase().includes(query.toLowerCase()));
   const calendar = visible.flatMap(item => [['Interview', item.interview], ['Follow-up', item.followup]].filter(([, date]) => date).map(([kind, date]) => ({ kind, date, item }))).sort((a,b) => a.date.localeCompare(b.date));
-  const editor = (item: any) => { setDraft(item); setEdit(item.id); document.getElementById('tracker-editor')?.scrollIntoView(); };
+  const due = calendar.filter(event => event.date === todayKey);
+  const editor = (item: any) => { setDraft({ ...blank, ...item }); setEdit(item.id); document.getElementById('tracker-editor')?.scrollIntoView(); };
   return <><PageHead title="Application Tracker" description="Manage applications, interviews, and follow-ups in this browser."/>
     <section className="panel" id="tracker-editor"><h2>{edit ? 'Edit application' : 'Add an application'}</h2>
       <form onSubmit={event => { event.preventDefault();
@@ -114,15 +137,20 @@ function Tracker() {
         if (records.some(item => item.id !== edit && (identity(item) === identity(draft) || (draft.url && item.url === draft.url)))) { setMessage('An application for this job already exists.'); return; }
         const item = { ...draft, id: edit || crypto.randomUUID() };
         if (replace(edit ? records.map(record => record.id === edit ? item : record) : [...records, item])) { setDraft(blank); setEdit(''); setMessage('Application saved.'); try { sessionStorage.removeItem('careerkit:tracker-draft'); } catch {} }
-      }}><div className="fields">{trackerFields.map(field => <label key={field}>{labels[field]}{field === 'status' ? <select value={draft[field]} onChange={event => setDraft({ ...draft, status: event.target.value })}>{statuses.map(value => <option key={value}>{value}</option>)}</select> : <input maxLength={field === 'notes' ? 4000 : 400} type={['date','interview','followup'].includes(field) ? 'date' : field === 'url' ? 'url' : 'text'} required={['title', 'company'].includes(field)} value={draft[field]} onChange={event => setDraft({ ...draft, [field]: event.target.value })}/>}</label>)}</div>
+      }}><div className="fields">{trackerFields.map(field => <label key={field}>{labels[field]}{field === 'status' ? <select value={draft[field]} onChange={event => setDraft({ ...draft, status: event.target.value })}>{statuses.map(value => <option key={value}>{value}</option>)}</select> : <input maxLength={field === 'notes' ? 4000 : 400} type={['date','interview','followup'].includes(field) ? 'date' : field === 'url' ? 'url' : field === 'score' ? 'number' : 'text'} required={['title', 'company'].includes(field)} min={field === 'score' ? 0 : undefined} max={field === 'score' ? 100 : undefined} value={draft[field]} onChange={event => setDraft({ ...draft, [field]: event.target.value })}/>}</label>)}</div>
       <div className="actions"><button className="primary">Save application</button>{edit && <button type="button" onClick={() => { setDraft(blank); setEdit(''); }}>Cancel editing</button>}</div></form></section>
+    {!!due.length && <section className="panel"><h2>Due today</h2><ul>{due.map(({ kind, item }) => <li key={kind + item.id}><button onClick={() => editor(item)}>{kind} · {item.title}</button></li>)}</ul><p>These reminders appear when the tracker is open.</p></section>}
     <section className="panel"><h2>{records.length} {records.length === 1 ? 'application' : 'applications'}</h2>
       <div className="actions"><label>Search records<input value={query} onChange={event => setQuery(event.target.value)}/></label>
       <label>Filter status<select value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</select></label>
       {['Table', 'Board', 'Calendar'].map(value => <button key={value} aria-pressed={view === value} onClick={() => setView(value)}>{value}</button>)}</div>
       {view === 'Table' && <div className="scroll"><table><thead><tr><th>Job title</th><th>Company</th><th>Status</th><th>Follow-up</th><th>Actions</th></tr></thead><tbody>{visible.map(item => <tr key={item.id}><td>{item.title}</td><td>{item.company}</td><td>{item.status}</td><td>{item.followup}</td><td><button onClick={() => editor(item)}>Edit</button> <button onClick={() => { if (confirm('Delete this application?')) replace(records.filter(record => record.id !== item.id)); }}>Delete</button></td></tr>)}</tbody></table></div>}
       {view === 'Board' && <div className="board">{statuses.filter(value => visible.some(item => item.status === value)).map(value => <section key={value}><h3>{value}</h3>{visible.filter(item => item.status === value).map(item => <p key={item.id}><button onClick={() => editor(item)}>{item.title} · {item.company}</button></p>)}</section>)}</div>}
-      {view === 'Calendar' && <ul>{calendar.map(({ kind, date, item }) => <li key={kind + item.id}><time>{date}</time> · {kind} · <button onClick={() => editor(item)}>{item.title}</button></li>)}</ul>}
+      {view === 'Calendar' && <div className="scroll"><div className="actions"><button onClick={() => setMonthOffset(offset => offset - 1)}>Previous month</button><h3>{month.heading}</h3><button onClick={() => setMonthOffset(offset => offset + 1)}>Next month</button></div>
+        <div className="calendar">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day => <strong key={day}>{day}</strong>)}
+          {month.days.map((day,index) => <div key={index} className="calendar-day">{day && <><time dateTime={day.date}>{day.day}</time>
+            {calendar.filter(event => event.date === day.date).map(({ kind, item }) => <button key={kind + item.id} onClick={() => editor(item)}>{kind} · {item.title}</button>)}</>}</div>)}
+        </div></div>}
       {!visible.length && <p>No applications match this view.</p>}
       {view === 'Calendar' && !!visible.length && !calendar.length && <p>No interview or follow-up dates in these records.</p>}
       <div className="actions">
@@ -136,12 +164,35 @@ function Tracker() {
             if (backup.version !== 1 || !Array.isArray(backup.records) || backup.records.length > 3000) throw new Error();
             const seen = new Set();
             const next = backup.records.map((item: any) => {
-              if (!item || trackerFields.some(field => typeof item[field] !== 'string' || item[field].length > (field === 'notes' ? 4000 : 400)) || !statuses.includes(item.status) || !item.title.trim() || !item.company.trim() || seen.has(identity(item))) throw new Error();
+              if (!item || trackerFields.some(field => (field === 'title' || field === 'company' || field === 'status' || item[field] !== undefined) && (typeof item[field] !== 'string' || item[field].length > (field === 'notes' ? 4000 : 400))) || !statuses.includes(item.status) || !item.title.trim() || !item.company.trim() || seen.has(identity(item))) throw new Error();
               seen.add(identity(item));
-              return { ...Object.fromEntries(trackerFields.map(field => [field, item[field]])), id: crypto.randomUUID() };
+              return { ...Object.fromEntries(trackerFields.map(field => [field, item[field] ?? ''])), id: crypto.randomUUID() };
             });
             if (confirm('Replace all current application records with this backup?') && replace(next)) { setDraft(blank); setEdit(''); setMessage('Backup restored.'); }
           } catch { setMessage('This backup is invalid, contains duplicates, or exceeds the import limit.'); }
+        }}/></label>
+        <label>Import extension outcomes<input type="file" accept=".json" onChange={async event => {
+          const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
+          try {
+            if (file.size > 300_000) throw new Error();
+            const backup = JSON.parse(await file.text());
+            if (backup.version !== 1 || backup.kind !== 'careerkit-extension-outcomes' || !Array.isArray(backup.outcomes) || backup.outcomes.length > 300) throw new Error();
+            const next = [...records];
+            let matches = 0;
+            const seen = new Set();
+            for (const outcome of backup.outcomes) {
+              if (!outcome || typeof outcome.url !== 'string' || typeof outcome.title !== 'string' || !safeHttps(outcome.url) || !['confirmed','unverified'].includes(outcome.status)) throw new Error();
+              const index = next.findIndex(item => item.url && safeHttps(item.url) === safeHttps(outcome.url));
+              if (index < 0 || seen.has(index)) continue;
+              seen.add(index);
+              const item = next[index];
+              if (!['Saved','Interested','Preparing application','Ready for review','Submission unverified'].includes(item.status)) continue;
+              next[index] = { ...item, status: outcome.status === 'confirmed' ? 'Applied' : 'Submission unverified' };
+              matches++;
+            }
+            if (!matches) { setMessage('No matching tracker records could be updated. Match the exact application URL first.'); return; }
+            if (confirm('Update ' + matches + ' matching tracker application status(es)?') && replace(next)) setMessage('Extension outcomes imported.');
+          } catch { setMessage('This extension outcome file is invalid or exceeds the import limit.'); }
         }}/></label>
         <button onClick={() => { if (confirm('Delete every saved application from this browser?') && replace([])) { setDraft(blank); setEdit(''); } }}>Clear records</button>
       </div><p role="status">{message}</p>
@@ -168,6 +219,13 @@ function Interview() {
   const [role, setRole] = useState('General');
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string,string>>({});
+  const [mockStarted, setMockStarted] = useState<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  React.useEffect(() => {
+    if (mockStarted === null) return;
+    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - mockStarted) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [mockStarted]);
   const [feedback, setFeedback] = useState('');
   const [feedbackBusy, setFeedbackBusy] = useState(false);
   const [feedbackRun, setFeedbackRun] = useState<AbortController | null>(null);
@@ -190,6 +248,11 @@ function Interview() {
     <div className="columns"><section className="panel">
       <label>Role<select disabled={feedbackBusy} value={role} onChange={event => { setRole(event.target.value); setIndex(0); setAnswers({}); setFeedback(''); }}>{Object.keys(roles).map(role => <option key={role}>{role}</option>)}</select></label>
       <h2>Practice question {index + 1} of {questions.length}</h2><p>{questions[index]}</p>
+      <div className="actions"><button onClick={() => {
+        if (mockStarted === null) { setElapsed(0); setMockStarted(Date.now()); }
+        else setMockStarted(null);
+      }}>{mockStarted === null ? 'Start timed practice' : 'End timed practice'}</button><output aria-label="Elapsed practice time">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2,'0')}</output></div>
+      <details><summary>Example answer structure</summary><p>Imagine two requests arrived with the same deadline. Start by explaining the deadline and your responsibility. Describe how you checked which task affected more people, agreed on an order with the owners, and shared a revised delivery time. End with the outcome you personally observed.</p></details>
       <button disabled={feedbackBusy} onClick={() => { setIndex((index + 1) % questions.length); setAnswers({}); setFeedback(''); }}>Next question</button>
       <h3>Interview checklist</h3>
       {['Read the posting and research the team', 'Choose examples from your own experience', 'Prepare two questions for the interviewer', 'Confirm time, location, or meeting link'].map(item => <label className="check" key={item}><input type="checkbox"/>{item}</label>)}
@@ -319,6 +382,7 @@ export default function Tools({ path }: { path: string }) {
     : infoPage ? <><PageHead title={infoPage[0]} description={infoPage[1]}/><section className="panel"><p>{infoPage[2]}</p>
       {path === '/privacy' && <button onClick={() => { if (confirm('Delete all CareerKit website data from this browser?')) { clearCareerKit(); location.reload(); } }}>Clear local website data</button>}
       {path === '/contact' && <a href="https://github.com/madhukambampati/job-agent/issues" target="_blank" rel="noopener noreferrer">Project issues <ArrowUpRight size={15}/></a>}
-      {['/autofill-extension','/autopilot'].includes(path) && <a href="https://github.com/madhukambampati/job-agent" target="_blank" rel="noopener noreferrer">Project repository <ArrowUpRight size={15}/></a>}
+      {path === '/autofill-extension' && <ol><li>In desktop Chromium, open its extensions settings and enable Developer mode.</li><li>Choose Load unpacked and select the CareerKit extension directory.</li><li>Set up your local contact profile and approve an origin whose terms permit autofill.</li><li>Open the form, scan the active tab, then choose the fields to fill.</li></ol>}
+      {path === '/autopilot' && <><ol><li>Filter jobs and export a review queue from Find Jobs.</li><li>Review source listings or enter an authorized employer form URL.</li><li>Import jobs into the extension, then open one for review.</li><li>Submit on the employer site and record its actual outcome.</li></ol><a href="/jobs">Find jobs <ArrowUpRight size={15}/></a></>}
     </section></> : <><PageHead title="Page unavailable" description="Explore available jobs and career tools."/><a href="/">Return home</a></>}</div>;
 }

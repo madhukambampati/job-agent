@@ -1,7 +1,7 @@
 # Architecture
 
-1. Public sources → bounded Node collection → normalization, deduplication and classification → immutable JSON pages → atomic index update → static hosting.
+1. Public sources → bounded Node collection → normalization, deduplication and classification → immutable JSON pages and compact on-demand regional indexes → atomic manifest update → static hosting.
 2. Vite/React website → same-origin public feeds → client-side query and optional private resume matching. React renders untrusted copy as text. Local and session storage hold deliberately saved data and local handoffs. PDF.js uses a local worker; DOCX extraction accepts only bounded document XML.
 3. Chromium Manifest V3 extension → local storage in trusted contexts → approved active tab with exact origin and document binding → visible field review → isolated script that writes selected contact fields. There is no privileged external messaging or background service.
 
-The extension and website exchange approved job files through manual export/import. The separate data formats avoid silent transfer. Hosting CSP and other headers are in `public/_headers`. The scheduled job never touches career data.
+The extension and website exchange approved job, contact and outcome files through manual export/import. The separate data formats avoid silent transfer. Hosting CSP and other headers are in `public/_headers`. The scheduled job never touches career data.

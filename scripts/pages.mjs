@@ -1,7 +1,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { countries } from '../web/lib/jobs.mjs';
+import { countries, safeHttps } from '../web/lib/jobs.mjs';
 
-const origin = process.env.CAREERKIT_ORIGIN ? new URL(process.env.CAREERKIT_ORIGIN).origin : '';
+const configured = process.env.CAREERKIT_ORIGIN ? new URL(process.env.CAREERKIT_ORIGIN) : null;
+if (configured && (configured.protocol !== 'https:' || configured.username || configured.password || configured.pathname !== '/' || configured.search || configured.hash)) {
+  throw new Error('CAREERKIT_ORIGIN must be a public HTTPS origin without credentials or a path.');
+}
+const origin = configured?.origin ?? '';
 const index = await readFile('dist/index.html', 'utf8');
 const feed = JSON.parse(await readFile('dist/feed/index.json', 'utf8'));
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -25,10 +29,17 @@ for (const [route, title, indexed] of routes) {
   const canonical = origin ? origin + href : '';
   const metadata = (indexed ? '' : '<meta name="robots" content="noindex,follow">')
     + (canonical ? '<link rel="canonical" href="' + escape(canonical) + '"><meta property="og:url" content="' + escape(canonical) + '">' : '');
-  const fullTitle = escape(title + (route ? ' | CareerKit' : ' | CareerKit'));
+  const fullTitle = escape(title + ' | CareerKit');
+  const segment = route === '' || route === 'jobs' ? 'worldwide' : route.split('/')[1];
+  const firstPage = route === '' || /^jobs(?:\/|$)/.test(route) ? feed.segments[segment]?.[0] : undefined;
+  const staticListings = firstPage
+    ? JSON.parse(await readFile('dist/feed/' + firstPage, 'utf8')).slice(0, 10).filter(job => safeHttps(job.applyUrl)).map(job =>
+      '<li><a rel="noreferrer" href="' + escape(job.applyUrl) + '">' + escape(job.title) + '</a> · ' + escape(job.company) + ' · ' + escape(job.location) + ' · ' + escape(job.source) + '</li>').join('')
+    : '';
+  const summary = staticListings ? '<h2>Recent listings</h2><ul>' + staticListings + '</ul>' : '';
   const html = index.replace(/<title>.*?<\/title>/, '<title>' + fullTitle + '</title>' + metadata)
     .replace(/<meta property="og:title"[^>]*>/, '<meta property="og:title" content="' + fullTitle + '">')
-    .replace('<div id="root"></div>', '<div id="root"><main><h1>' + escape(title) + '</h1><p>Browse supported public jobs and prepare your applications with free browser-based career tools.</p><nav><a href="/jobs">Find jobs</a> · <a href="/resume-tools">Resume tools</a> · <a href="/privacy">Privacy policy</a></nav></main></div>');
+    .replace('<div id="root"></div>', '<div id="root"><main><h1>' + escape(title) + '</h1><p>Browse supported public jobs and prepare your applications with free browser-based career tools.</p>' + summary + '<nav><a href="/jobs">Find jobs</a> · <a href="/resume-tools">Resume tools</a> · <a href="/privacy">Privacy policy</a></nav></main></div>');
   const folder = route ? 'dist/' + route : 'dist';
   await mkdir(folder, { recursive: true });
   await writeFile(folder + '/index.html', html);

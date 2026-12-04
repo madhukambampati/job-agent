@@ -47,13 +47,18 @@ function showQueue() {
     const itemUrl = applicationUrl(item.url);
     row.append(item.title + ' · ' + (itemUrl ? new URL(itemUrl).origin : 'Invalid URL') + ' · ' + item.status + ' ');
     if (item.status === 'queued') row.append(action('Open for review', async () => {
-      const { origins: liveOrigins = [], paused: livePaused = false, queue: liveQueue = [] } = await chrome.storage.local.get(['origins','paused','queue']);
-      if (livePaused || !itemUrl || !liveOrigins.includes(new URL(itemUrl).origin) || !liveQueue.some(entry => entry.url === item.url && entry.status === 'queued')) {
-        status('The queue is paused or this entry is no longer authorized.'); return;
-      }
-      await setQueueStatus(item, 'review');
+      const claimed = await navigator.locks.request('careerkit-review-queue', async () => {
+        const { origins: liveOrigins = [], paused: livePaused = false, queue: liveQueue = [] } = await chrome.storage.local.get(['origins','paused','queue']);
+        if (livePaused || !itemUrl || !liveOrigins.includes(new URL(itemUrl).origin)
+          || liveQueue.some(entry => entry.status === 'review') || !liveQueue.some(entry => entry.url === item.url && entry.status === 'queued')) return false;
+        queue = liveQueue.map(entry => entry.url === item.url ? { ...entry, status:'review' } : entry);
+        await chrome.storage.local.set({ queue });
+        showQueue();
+        return true;
+      });
+      if (!claimed) { status('Finish the current review, resume the queue, or check this tab’s approved origin.'); return; }
       try { await chrome.tabs.create({ url: itemUrl }); } catch {
-        await setQueueStatus(item, 'queued');
+        await setQueueStatus({ ...item, status:'review' }, 'queued');
         status('The page could not be opened. Try again.');
       }
     }, paused));
@@ -74,10 +79,12 @@ function showQueue() {
   }));
 }
 async function setQueueStatus(item, state) {
-  const current = (await chrome.storage.local.get('queue')).queue ?? [];
-  queue = current.map(entry => entry.url === item.url && entry.status === item.status ? { ...entry, status: state } : entry);
-  await chrome.storage.local.set({ queue });
-  showQueue();
+  await navigator.locks.request('careerkit-review-queue', async () => {
+    const current = (await chrome.storage.local.get('queue')).queue ?? [];
+    queue = current.map(entry => entry.url === item.url && entry.status === item.status ? { ...entry, status: state } : entry);
+    await chrome.storage.local.set({ queue });
+    showQueue();
+  });
 }
 
 find('profile').onsubmit = async event => {
@@ -161,6 +168,14 @@ find('import-jobs').onchange = async event => {
     await chrome.storage.local.set({ queue });
     showQueue(); status('Jobs added to the local review queue.');
   } catch (error) { status(error.message); }
+};
+find('export-results').onclick = () => {
+  const outcomes = queue.filter(item => ['confirmed','unverified'].includes(item.status)).map(({ title,url,status }) => ({ title,url,status }));
+  if (!outcomes.length) { status('There are no recorded outcomes to export.'); return; }
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ version:1, kind:'careerkit-extension-outcomes', outcomes }, null, 2)], { type:'application/json' }));
+  const link = document.createElement('a');
+  link.href = url; link.download = 'careerkit-application-outcomes.json'; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 };
 find('pause').onclick = async () => { paused = true; await chrome.storage.local.set({ paused }); showQueue(); };
 find('resume').onclick = async () => { paused = false; await chrome.storage.local.set({ paused }); showQueue(); };

@@ -22,7 +22,7 @@ npm run preview
 
 ## Update public job data
 
-Run `npm run jobs:refresh` to rebuild the Remotive snapshot, respecting its request limits. If the environment supplies a proxy, Node 24 can use it with `NODE_USE_ENV_PROXY=1`. Build the site after refreshing. The optional GitHub Actions workflow uses the `CAREERKIT_JOB_REFRESH=enabled` repository variable and produces a short-lived public-data artifact. Apply successful snapshots through the approved static release process. See [JOB_SOURCES.md](JOB_SOURCES.md) and [COST_CONTROL.md](COST_CONTROL.md).
+Run `npm run jobs:refresh` to rebuild the Remotive and Remote OK snapshot, respecting its request limits. If the environment supplies a proxy, Node 24 can use it with `NODE_USE_ENV_PROXY=1`. Build the site after refreshing. The optional GitHub Actions workflow uses the `CAREERKIT_JOB_REFRESH=enabled` repository variable and restores the last available successful artifact and produces a new short-lived public-data artifact. Apply successful snapshots through the approved static release process. See [JOB_SOURCES.md](JOB_SOURCES.md) and [COST_CONTROL.md](COST_CONTROL.md).
 
 ## Install the extension for testing
 
@@ -30,6 +30,6 @@ Open `chrome://extensions` in a compatible desktop Chromium browser, enable Deve
 
 ## Checks
 
-`npm test` runs unit and pipeline regression checks. For the browser smoke, run `npx playwright install chromium` or set `CAREERKIT_CHROMIUM` to the executable path of installed Chromium. Then run `npm run build` and `npm run test:browser`. The smoke uses synthetic data and performs no real applications.
+`npm test` runs unit and pipeline regression checks. For the browser smoke, run `npx playwright install chromium` or set `CAREERKIT_CHROMIUM` to the executable path of installed Chromium. Then run `npm run build` and `npm run test:browser`. Run the unpacked extension smoke with `npm run test:extension` and Playwright’s full Chromium build. Both browser checks use synthetic data and perform no real applications.
 
 See [PROGRESS.md](PROGRESS.md) and [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) for tested features and remaining release work.

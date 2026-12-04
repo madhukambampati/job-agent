@@ -1,5 +1,5 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { classifyLocation, classifySponsorship, detectSkills, safeHttps } from '../web/lib/jobs.mjs';
 import { sources } from './sources.mjs';
@@ -37,11 +37,40 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
     id, source: source.name, sourceId, title, company, location, countries: worldwide ? [] : classifyLocation(location),
     workplace: 'remote', remoteEligibility: worldwide ? 'worldwide' : location ? 'restricted' : 'unknown',
     industry: field(raw.category), type, level, skills: skillTerms,
-    salaryText: field(raw.salary), posted, firstDiscovered: previous.get(id)?.firstDiscovered ?? now, verified: now,
+    salaryText: field(raw.salary), posted, firstDiscovered: previous.get(id)?.firstDiscovered ?? now, verified: now, availability: 'active',
     description: description.slice(0, 1400), applyUrl, sponsorship: classifySponsorship(description),
     relocation: /\brelocation assistance (?:is )?(?:available|offered|provided)\b/i.test(description) ? 'available' : 'unknown',
   };
   return { ...job, search: [title, company, location, job.industry, ...skillTerms].join(' ').toLowerCase() };
+}
+
+export function normalizeRemoteOk(raw, source, now, previous) {
+  return normalizeRemotive({
+    id: raw?.id,
+    title: raw?.position,
+    company_name: raw?.company,
+    url: raw?.url,
+    candidate_required_location: raw?.location,
+    description: raw?.description,
+    publication_date: raw?.date,
+    tags: raw?.tags,
+  }, source, now, previous);
+}
+
+function normalizeListings(data, source, now, previous) {
+  if (source.id === 'remote-ok') {
+    if (!Array.isArray(data) || typeof data[0]?.legal !== 'string' || data.length > 1001) {
+      throw new Error(source.name + ' returned an invalid listing collection');
+    }
+    if (!/link back/i.test(data[0].legal) || !/mention Remote OK as a source/i.test(data[0].legal)) {
+      throw new Error(source.name + ' API notice changed and needs review');
+    }
+    return data.slice(1).map(raw => normalizeRemoteOk(raw, source, now, previous));
+  }
+  if (!Array.isArray(data.jobs) || data.jobs.length > 3000 || (Number.isInteger(data['job-count']) && data['job-count'] !== data.jobs.length)) {
+    throw new Error(source.name + ' returned an invalid or incomplete listing collection');
+  }
+  return data.jobs.map(raw => normalizeRemotive(raw, source, now, previous));
 }
 
 export function deduplicate(jobs) {
@@ -74,7 +103,7 @@ async function boundedJson(response) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-export async function refresh({ fetcher = fetch, folder = 'public/feed', now = new Date().toISOString() } = {}) {
+export async function refresh({ fetcher = fetch, folder = 'public/feed', now = new Date().toISOString(), sourceSet = sources } = {}) {
   const started = Date.now();
   const manifestPath = folder + '/index.json';
   const old = JSON.parse(await readFile(manifestPath, 'utf8'));
@@ -83,14 +112,11 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     for (const job of JSON.parse(await readFile(folder + '/' + path, 'utf8'))) previous.set(job.id, job);
   }
   const collected = [];
-  for (const source of sources) {
+  for (const source of sourceSet) {
     const response = await fetcher(source.endpoint, { redirect: 'error', signal: AbortSignal.timeout(20_000), headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error(source.name + ' returned HTTP ' + response.status);
     const data = await boundedJson(response);
-    if (!Array.isArray(data.jobs) || data.jobs.length > 3000 || (Number.isInteger(data['job-count']) && data['job-count'] !== data.jobs.length)) {
-      throw new Error(source.name + ' returned an invalid or incomplete listing collection');
-    }
-    const normalized = data.jobs.map(raw => normalizeRemotive(raw, source, now, previous));
+    const normalized = normalizeListings(data, source, now, previous);
     if (normalized.some(job => !job)) throw new Error(source.name + ' returned an invalid listing');
     collected.push(...normalized);
   }
@@ -101,17 +127,33 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     for (const country of job.countries) (segmentJobs[country] ??= []).push(job);
   }
   const segments = {};
+  const indexes = {};
   await mkdir(folder + '/' + release, { recursive: true });
   for (const [key, batch] of Object.entries(segmentJobs)) {
     segments[key] = [];
+    const summary = [];
     for (let offset = 0; offset < batch.length; offset += 40) {
       const path = release + '/' + key + '-' + (offset / 40 + 1) + '.json';
-      await writeFile(folder + '/' + path, JSON.stringify(batch.slice(offset, offset + 40)));
+      const page = batch.slice(offset, offset + 40);
+      await writeFile(folder + '/' + path, JSON.stringify(page));
       segments[key].push(path);
+      summary.push(...page.map(({ description, sponsorship, ...job }) => ({
+        ...job, sponsorship: { status:sponsorship.status }, detailPath:path,
+      })));
+    }
+    if (summary.length) {
+      indexes[key] = release + '/' + key + '-search.json';
+      await writeFile(folder + '/' + indexes[key], JSON.stringify(summary));
     }
   }
-  await writeFile(manifestPath + '.next', JSON.stringify({ refreshed: now, release, segments }, null, 2) + '\n');
-  await rename(manifestPath + '.next', manifestPath);
+  const pending = manifestPath + '.' + randomUUID() + '.next';
+  await writeFile(pending, JSON.stringify({ refreshed: now, release, previousRelease: old.release, sources: sourceSet.map(source => source.name), segments, indexes }, null, 2) + '\n');
+  await rename(pending, manifestPath);
+  if (old.previousRelease && old.previousRelease !== old.release && old.previousRelease !== release && /^[a-f0-9]{24}$/.test(old.previousRelease)) {
+    await rm(folder + '/' + old.previousRelease, { recursive:true, force:true }).catch(error => {
+      console.warn('Could not prune the superseded feed directory:', error.code);
+    });
+  }
   console.log('Verified %d listings in %d ms', jobs.length, Date.now() - started);
   return { jobs, release, previousRelease: old.release, olderRelease: old.previousRelease };
 }

@@ -1,5 +1,6 @@
 import { safeHttps } from './jobs.mjs';
 
+/** @type {{active: boolean, placement: string, start: string, end: string, name: string, logo: string, url: string, description: string}[]} */
 const sponsors = [];
 
 export function activeSponsors(placement, now = new Date().toISOString().slice(0, 10)) {

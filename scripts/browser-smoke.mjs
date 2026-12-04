@@ -24,9 +24,18 @@ try {
   page.on('request', request => {
     if (!request.url().startsWith(base + '/') || (request.url() + (request.postData() ?? '')).includes(synthetic)) leakage.push(request.url());
   });
-  await page.goto(base);
+  const home = await page.goto(base);
+  assert.match(home.headers()['content-security-policy'], /connect-src 'self'/);
   await page.getByRole('heading', { name:'Latest jobs' }).waitFor();
   await page.locator('.job-title').first().waitFor();
+  const lookup = await fetch(base + '/feed/index.json').then(response => response.json());
+  const index = await fetch(base + '/feed/' + lookup.indexes.worldwide).then(response => response.json());
+  const later = index.slice(40).find(row => !index.slice(0,40).some(first => first.title === row.title));
+  assert.ok(later);
+  await page.getByRole('textbox',{ name:'Job title, skill, or company' }).fill(later.title);
+  await page.getByRole('button',{ name:'Search jobs' }).click();
+  await page.getByRole('button',{ name:later.title, exact:true }).first().click();
+  await page.locator('.detail h3').getByText(later.title,{ exact:true }).waitFor();
   await page.getByRole('button', { name:'Save', exact:true }).first().click();
   await page.getByRole('button', { name:'Saved', exact:true }).first().click();
   assert.equal(await page.locator('.job').count(), 1);
@@ -65,14 +74,24 @@ try {
   await page.goto(base + '/salary-tools/');
   await page.getByRole('spinbutton', { name:'Gross annual pay in pounds' }).fill('50270');
   assert.ok((await page.getByText(/Estimated take-home/).textContent()).includes('39,714'));
+  await page.goto(base + '/career-profile/');
+  await page.getByRole('textbox', { name:'First name' }).fill(synthetic);
+  await page.getByRole('button', { name:'Save on this device' }).click();
+  await page.getByText('Profile saved on this device.').waitFor();
+  await page.reload();
+  assert.equal(await page.getByRole('textbox', { name:'First name' }).inputValue(), synthetic);
   await page.evaluate(() => {
-    document.body.innerHTML = '<form><label>First name<input type="text" autocomplete="given-name"></label><label>Work authorization<input required></label><label>Last name<input required></label><button>Send</button></form>';
+    document.body.innerHTML = '<form><label>First name<input type="text" autocomplete="given-name"></label><label>Work authorization<input required></label><label>Last name<input required></label><label>Country<select required><option value="">Select</option><option value="CA">Canada</option></select></label><label>Consent<input type="checkbox" required></label><button>Send</button></form>';
   });
   const source = fieldPlan.toString();
   const scan = await page.evaluate(({ source }) => new Function('return (' + source + ');')()(null, location.href), { source });
-  assert.deepEqual(scan.matches.map(item => item.key), ['givenName','familyName']);
-  assert.deepEqual(scan.manual, ['Work authorization']);
-  await page.evaluate(({ source, marker, approved }) => new Function('return (' + source + ');')()([{ ...approved, value:marker }], location.href), { source, marker:synthetic, approved:scan.matches[0] });
+  assert.deepEqual(scan.matches.map(item => item.key), ['givenName','familyName','country']);
+  assert.deepEqual(scan.manual, ['Work authorization','Consent']);
+  await page.evaluate(({ source, marker, approved }) => new Function('return (' + source + ');')()([
+    { ...approved[0], value:marker }, { ...approved[2], value:'Canada' },
+  ], location.href), { source, marker:synthetic, approved:scan.matches });
+  assert.equal(await page.getByRole('combobox', { name:'Country' }).inputValue(), 'CA');
+  assert.equal(await page.getByRole('checkbox', { name:'Consent' }).isChecked(), false);
   assert.equal(await page.getByRole('textbox', { name:'First name' }).inputValue(), synthetic);
   assert.equal(await page.getByRole('textbox', { name:'Work authorization' }).inputValue(), '');
   assert.deepEqual(errors, []);

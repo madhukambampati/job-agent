@@ -1,22 +1,47 @@
 {
-  "refreshed": "2026-12-04T08:44:55.954Z",
-  "release": "0a118dc71ebbc0b44bb6e0fd",
+  "refreshed": "2026-12-04T15:09:03.837Z",
+  "release": "26027bd5266161e6c9042d02",
+  "previousRelease": "28e4560e0c3653cf1a0b3a86",
+  "sources": [
+    "Remotive",
+    "Remote OK"
+  ],
   "segments": {
     "worldwide": [
-      "0a118dc71ebbc0b44bb6e0fd/worldwide-1.json"
+      "26027bd5266161e6c9042d02/worldwide-1.json",
+      "26027bd5266161e6c9042d02/worldwide-2.json",
+      "26027bd5266161e6c9042d02/worldwide-3.json"
     ],
     "remote": [
-      "0a118dc71ebbc0b44bb6e0fd/remote-1.json"
+      "26027bd5266161e6c9042d02/remote-1.json",
+      "26027bd5266161e6c9042d02/remote-2.json",
+      "26027bd5266161e6c9042d02/remote-3.json"
     ],
     "sponsorship": [],
-    "germany": [
-      "0a118dc71ebbc0b44bb6e0fd/germany-1.json"
+    "united-states": [
+      "26027bd5266161e6c9042d02/united-states-1.json",
+      "26027bd5266161e6c9042d02/united-states-2.json"
+    ],
+    "other": [
+      "26027bd5266161e6c9042d02/other-1.json"
+    ],
+    "united-kingdom": [
+      "26027bd5266161e6c9042d02/united-kingdom-1.json"
     ],
     "canada": [
-      "0a118dc71ebbc0b44bb6e0fd/canada-1.json"
+      "26027bd5266161e6c9042d02/canada-1.json"
     ],
-    "united-states": [
-      "0a118dc71ebbc0b44bb6e0fd/united-states-1.json"
+    "germany": [
+      "26027bd5266161e6c9042d02/germany-1.json"
     ]
+  },
+  "indexes": {
+    "worldwide": "26027bd5266161e6c9042d02/worldwide-search.json",
+    "remote": "26027bd5266161e6c9042d02/remote-search.json",
+    "united-states": "26027bd5266161e6c9042d02/united-states-search.json",
+    "other": "26027bd5266161e6c9042d02/other-search.json",
+    "united-kingdom": "26027bd5266161e6c9042d02/united-kingdom-search.json",
+    "canada": "26027bd5266161e6c9042d02/canada-search.json",
+    "germany": "26027bd5266161e6c9042d02/germany-search.json"
   }
 }

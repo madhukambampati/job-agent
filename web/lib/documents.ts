@@ -28,7 +28,7 @@ export async function extractResume(file: File) {
     const pdfjs = await import('pdfjs-dist');
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
     const task = pdfjs.getDocument({
-      data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false,
+      data: new Uint8Array(await file.arrayBuffer()),
       useSystemFonts: false, useWasm: false, disableFontFace: true, stopAtErrors: true,
     });
     try {

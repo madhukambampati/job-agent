@@ -1,6 +1,6 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDown, ArrowUpRight, BriefcaseBusiness, FileText, Globe2, LayoutDashboard, Moon, Search, Shield, Sun, Mic, Calculator } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, BriefcaseBusiness, FileText, Globe2, LayoutDashboard, Moon, Search, Shield, Sun, Mic, Calculator, Puzzle, ListChecks } from 'lucide-react';
 import { countries, matchesJob, safeHttps, sponsorshipLabels } from './lib/jobs.mjs';
 import { activeSponsors } from './lib/sponsors.mjs';
 import { scoreResume } from './lib/scoring.mjs';
@@ -14,12 +14,22 @@ const tools = [
   ['/interview-preparation', 'Interview Preparation', 'Practice role-specific questions and structure your answers.', Mic],
   ['/salary-tools', 'Salary Tools', 'Convert pay rates and compare offers.', Calculator],
   ['/application-tracker', 'Application Tracker', 'Keep applications and follow-ups together.', LayoutDashboard],
+  ['/autofill-extension', 'Autofill Extension', 'Review contact fields before filling a permitted browser form.', Puzzle],
+  ['/autopilot', 'Autopilot', 'Organize a local queue and take applications through review.', ListChecks],
 ] as const;
 
 const path = location.pathname.replace(/\/+$/, '') || '/';
 const segment = path.startsWith('/jobs/') ? path.split('/')[2] : 'worldwide';
 const isHome = path === '/';
 const isJobs = isHome || path === '/jobs' || path.startsWith('/jobs/');
+async function getFeedFile(path: string, signal?: AbortSignal) {
+  if (!/^[a-f0-9]{24}\/[a-z0-9-]+\.json$/.test(path)) throw new Error('Invalid feed path.');
+  const response = await fetch('/feed/' + path, { signal });
+  if (!response.ok) throw new Error('Unable to load this feed page.');
+  const entries = await response.json();
+  if (!Array.isArray(entries)) throw new Error('Invalid feed page.');
+  return entries;
+}
 
 function App() {
   const [theme, setTheme] = useState(() => readLocal('theme', 'light'));
@@ -30,10 +40,15 @@ function App() {
   return <>
     <a className="skip" href="#main">Skip to content</a>
     <header><div className="wrap header">
-      <a className="logo" href="/"><span><BriefcaseBusiness size={21}/></span>CareerKit</a>
+      <a className="logo" href="/" aria-label="CareerKit home"><span><BriefcaseBusiness size={21}/></span>CareerKit</a>
       <nav aria-label="Main navigation">
         <a href="/jobs">Find Jobs</a><a href="/jobs/sponsorship">Sponsorship Jobs</a>
         <a href="/resume-tools">Resume Tools</a><a href="/application-tracker">Tracker</a>
+        <details className="nav-more"><summary>More</summary><div>
+          <a href="/interview-preparation">Interview Preparation</a><a href="/salary-tools">Salary Tools</a><a href="/career-profile">Career Profile</a>
+          <a href="/autofill-extension">Autofill Extension</a><a href="/autopilot">Autopilot</a><a href="/career-resources">Career Resources</a>
+          <a href="/about">About</a><a href="/privacy">Privacy Policy</a><a href="/faq">FAQ</a><a href="/contact">Contact</a><a href="/sponsor-us">Sponsor Us</a>
+        </div></details>
       </nav>
       <button className="icon" aria-label={theme === 'light' ? 'Use dark mode' : 'Use light mode'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={19}/> : <Sun size={19}/>}</button>
     </div></header>
@@ -42,12 +57,13 @@ function App() {
       {isHome && <section className="wrap toolkit" id="tools"><h2>Your career toolkit</h2>
         <div className="tool-grid">{tools.map(([href, name, description, Icon]) => <a className="tool-card" key={href} href={href}><Icon size={23}/><h3>{name}</h3><p>{description}</p><ArrowUpRight size={16}/></a>)}</div>
       </section>}
+      {isHome && <section className="wrap resource-home"><a href="/career-resources">Application writing tools and career resources <ArrowUpRight size={15}/></a></section>}
       {isJobs && activeSponsors(isHome ? 'home' : 'jobs').map(sponsor => <aside className="wrap panel" key={sponsor.name} aria-label="Sponsored">
         <p>Sponsored</p><a href={safeHttps(sponsor.url)} rel="sponsored noopener noreferrer" target="_blank"><img width="90" src={sponsor.logo} alt=""/> {sponsor.name}</a><p>{sponsor.description}</p>
       </aside>)}
     </main>
     <footer><div className="wrap footer"><div><a className="logo" href="/">CareerKit</a><p>{privacy}</p></div>
-      <nav aria-label="Career tools">{tools.map(([href, name]) => <a key={href} href={href}>{name}</a>)}<a href="/autofill-extension">Autofill Extension</a><a href="/autopilot">Autopilot</a><a href="/career-profile">Career Profile</a></nav>
+      <nav aria-label="Career tools">{tools.map(([href, name]) => <a key={href} href={href}>{name}</a>)}<a href="/career-profile">Career Profile</a></nav>
       <nav aria-label="About CareerKit"><a href="/career-resources">Career Resources</a><a href="/about">About</a><a href="/privacy">Privacy Policy</a><a href="/faq">FAQ</a><a href="/contact">Contact</a><a href="/sponsor-us">Sponsor Us</a></nav>
     </div></footer>
   </>;
@@ -58,6 +74,10 @@ function Jobs() {
   const [filter, updateFilter] = useState({ query: '', workplace: segment === 'remote' ? 'remote' : '', sponsorship: '', type: '', level: '', location: '', industry: '', since: '', relocation: false, minSalary: '', currency: '' });
   const [manifest, setManifest] = useState<any>(null);
   const [jobs, setJobs] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<{ key: string, jobs: any[] } | null>(null);
+  const [searching, setSearching] = useState(false);
+  const currentSearch = useRef<AbortController | null>(null);
+  const detailRequest = useRef<AbortController | null>(null);
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
@@ -94,7 +114,10 @@ function Jobs() {
     return () => controller.abort();
   }, []);
   useEffect(() => {
-    setJobs([]); setPage(0); setSelection(null); setError('');
+    currentSearch.current?.abort();
+    detailRequest.current?.abort();
+    setSearching(false); setSearchResults(null); setJobs([]); setPage(0); setSelection(null); setError('');
+    return () => { currentSearch.current?.abort(); detailRequest.current?.abort(); };
   }, [key]);
   useEffect(() => {
     if (!manifest) return;
@@ -102,10 +125,7 @@ function Jobs() {
     if (!file || !/^[a-f0-9]{24}\/[a-z0-9-]+\.json$/.test(file)) { setBusy(false); return; }
     const controller = new AbortController();
     setBusy(true);
-    fetch('/feed/' + file, { signal: controller.signal }).then(async response => {
-      if (!response.ok) throw new Error();
-      const incoming = await response.json();
-      if (!Array.isArray(incoming)) throw new Error();
+    getFeedFile(file, controller.signal).then(incoming => {
       if (!controller.signal.aborted) setJobs(previous => [...new Map([...previous, ...incoming].map(job => [job.id, job])).values()]);
     }).catch(() => {
       if (!controller.signal.aborted) setError('This page of listings could not be loaded.');
@@ -116,18 +136,60 @@ function Jobs() {
   const exclusions = new Set(excluded.split(',').map(value => value.trim().toLowerCase()).filter(Boolean));
   const alreadyTracked = (job: any) => priorApplications.some((record: any) => (record.url && record.url === job.applyUrl)
     || [record.title, record.company].every((value, index) => value?.trim().toLowerCase() === [job.title, job.company][index].trim().toLowerCase()));
-  const filtered = (list === 'saved' ? saved : list === 'recent' ? recent : jobs)
+  const filtered = (list === 'saved' ? saved : list === 'recent' ? recent : searchResults?.key === key ? searchResults.jobs : jobs)
     .filter(job => !exclusions.has(job.company.toLowerCase()) && filteredMatch(job) && matchesJob(job, filter) && (segment !== 'sponsorship' || ['available', 'conditional'].includes(job.sponsorship.status)));
   const freshness = manifest?.refreshed ? new Date(manifest.refreshed) : null;
   const stale = freshness && Date.now() - freshness.getTime() > 72 * 3600 * 1000;
   const heading = segment === 'sponsorship' ? 'Visa sponsorship jobs' : segment === 'remote' ? 'Remote jobs'
     : countries.has(segment) && segment !== 'worldwide' ? 'Jobs in ' + countries.get(segment) : 'Find jobs';
-  function choose(job: any) {
+  async function completeSearch() {
+    document.getElementById('results')?.scrollIntoView();
+    setList('feed'); setError('');
+    const index = manifest?.indexes?.[key];
+    if (!index || searchResults?.key === key) return;
+    currentSearch.current?.abort();
+    const controller = new AbortController();
+    currentSearch.current = controller;
+    setSearching(true);
+    try {
+      const rows = await getFeedFile(index, controller.signal);
+      if (!controller.signal.aborted) setSearchResults({ key, jobs:rows });
+    } catch {
+      if (!controller.signal.aborted) setError('The search index could not load. You can still browse the listings already displayed.');
+    } finally {
+      if (!controller.signal.aborted) setSearching(false);
+    }
+  }
+  async function choose(job: any) {
+    detailRequest.current?.abort();
+    if (job.detailPath) {
+      const controller = new AbortController();
+      detailRequest.current = controller;
+      setSelection(null);
+      try {
+        const rows = await getFeedFile(job.detailPath, controller.signal);
+        if (controller.signal.aborted) return;
+        const details = rows.find(row => row.id === job.id);
+        if (!details) throw new Error();
+        job = details;
+      } catch {
+        if (!controller.signal.aborted) setError('This job detail could not be loaded.');
+        return;
+      }
+    }
     setSelection(job);
     const next = [job, ...recent.filter(item => item.id !== job.id)].slice(0, 30);
     setRecent(next); saveLocal('recent', next);
   }
-  function toggleSave(job: any) {
+  async function toggleSave(job: any) {
+    if (job.detailPath && !saved.some(item => item.id === job.id)) {
+      try {
+        const rows = await getFeedFile(job.detailPath);
+        const details = rows.find(row => row.id === job.id);
+        if (!details) throw new Error();
+        job = details;
+      } catch { setError('Could not load this listing to save a copy.'); return; }
+    }
     const next = saved.some(item => item.id === job.id) ? saved.filter(item => item.id !== job.id) : [...saved, job];
     if (saveLocal('saved', next)) setSaved(next);
     else setError('Your browser could not save this job locally.');
@@ -138,7 +200,7 @@ function Jobs() {
         {isHome && <span className="eyebrow"><Globe2 size={16}/> WORLDWIDE JOB DISCOVERY</span>}
         <h1>{isHome ? <>Your Career.<br/><em>Zero Cost.</em></> : heading}</h1>
         <p>{isHome ? 'Discover jobs, prepare your resume, and keep track of every application. Free to use, with your career data on your device.' : 'Browse listings from supported public sources. Search and filters run in your browser.'}</p>
-        <form className="search" onSubmit={event => { event.preventDefault(); document.getElementById('results')?.scrollIntoView(); }}>
+        <form className="search" onSubmit={event => { event.preventDefault(); void completeSearch(); }}>
           <label className="query"><Search size={20}/><input aria-label="Job title, skill, or company" placeholder="Job title, skill, or company" value={filter.query} onChange={event => set('query', event.target.value)}/></label>
           <label className="country"><Globe2 size={19}/><select aria-label="Country" value={country} onChange={event => setCountry(event.target.value)}>{[...countries].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
           <button className="primary">Search jobs <ArrowDown size={16}/></button>
@@ -148,7 +210,7 @@ function Jobs() {
     </section>
     <section className="wrap results" id="results">
       <div className="results-heading"><div><h2>{isHome ? 'Latest jobs' : 'Job listings'}</h2><p className="muted">{freshness ? 'Last refreshed ' + freshness.toLocaleString() : 'No successful feed refresh recorded.'}{stale ? ' Listings may be stale.' : ''}</p></div>
-        <div className="switches">{[['feed', 'Listings'], ['saved', 'Saved'], ['recent', 'Recently viewed']].map(([id, label]) => <button key={id} aria-pressed={list === id} onClick={() => { setList(id); setSelection(null); }}>{label}</button>)}</div>
+        <div className="switches">{[['feed', 'Listings'], ['saved', 'Saved'], ['recent', 'Recently viewed']].map(([id, label]) => <button key={id} aria-pressed={list === id} onClick={() => { detailRequest.current?.abort(); setList(id); setSelection(null); }}>{label}</button>)}</div>
       </div>
       <details className="filters"><summary>More filters</summary><div className="fields">
         <label>Workplace<select value={filter.workplace} onChange={event => set('workplace', event.target.value)}>{['', 'remote', 'hybrid', 'onsite'].map(item => <option key={item} value={item}>{item || 'Any workplace'}</option>)}</select></label>
@@ -178,11 +240,11 @@ function Jobs() {
           {filtered.map(job => <article className="job" key={job.id}>
             <div className="company-icon" aria-hidden="true">{job.company.slice(0, 2).toUpperCase()}</div><div><h3><button className="job-title" onClick={() => choose(job)}>{job.title}</button></h3><p>{job.company} · {job.location || 'Location unspecified'}</p>
             <div className="tags"><span>{job.workplace}</span>{['available', 'conditional'].includes(job.sponsorship.status) && <span>Visa sponsorship · {sponsorshipLabels[job.sponsorship.status]}</span>}<span>{job.source}</span></div></div>
-            <button className="save" aria-pressed={saved.some(item => item.id === job.id)} onClick={() => toggleSave(job)}>{saved.some(item => item.id === job.id) ? 'Saved' : 'Save'}</button>
+            <button className="save" aria-pressed={saved.some(item => item.id === job.id)} onClick={() => void toggleSave(job)}>{saved.some(item => item.id === job.id) ? 'Saved' : 'Save'}</button>
           </article>)}
-          {busy && list === 'feed' && <p role="status">Loading listings…</p>}
-          {!filtered.length && !busy && <div className="empty"><BriefcaseBusiness/><h3>{list === 'feed' ? 'No jobs in these results' : list === 'saved' ? 'No saved jobs' : 'No recently viewed jobs'}</h3><p>{list === 'feed' ? 'Try a different country or fewer filters. Search covers the pages loaded so far.' : 'Jobs you select will appear here.'}</p></div>}
-          {list === 'feed' && !busy && page + 1 < files.length && <button className="load" onClick={() => setPage(page + 1)}>Load more listings</button>}
+          {(busy || searching) && list === 'feed' && <p role="status">Loading listings…</p>}
+          {!filtered.length && !busy && !searching && <div className="empty"><BriefcaseBusiness/><h3>{list === 'feed' ? 'No jobs in these results' : list === 'saved' ? 'No saved jobs' : 'No recently viewed jobs'}</h3><p>{list === 'feed' ? searchResults?.key === key ? 'Try a different country or fewer filters.' : 'Choose Search jobs to search the full selected feed, or change your filters.' : 'Jobs you select will appear here.'}</p></div>}
+          {list === 'feed' && !busy && searchResults?.key !== key && page + 1 < files.length && <button className="load" onClick={() => setPage(page + 1)}>Load more listings</button>}
         </div>
         <aside className="detail">{selection ? <>
           <h3>{selection.title}</h3><p>{selection.company} · {selection.location}</p>
@@ -194,8 +256,11 @@ function Jobs() {
           <p><strong>Visa sponsorship</strong> · {sponsorshipLabels[selection.sponsorship.status]}</p>
           {selection.sponsorship.evidence && <blockquote>{selection.sponsorship.evidence}</blockquote>}
           <p className="muted">Source {selection.source} · Verified {new Date(selection.verified).toLocaleDateString()}</p>
-          <div className="actions"><button onClick={() => handoff('job-description', selection.description, '/resume-tools')}>Compare resume</button>
-          <button onClick={() => handoff('tracker-draft', JSON.stringify({ title: selection.title, company: selection.company, country: selection.location, url: selection.applyUrl }), '/application-tracker')}>Track application</button>
+          <div className="actions"><button onClick={() => {
+            try { sessionStorage.setItem('careerkit:job-title', selection.title); } catch {}
+            handoff('job-description', selection.description, '/resume-tools');
+          }}>Compare resume</button>
+          <button onClick={() => handoff('tracker-draft', JSON.stringify({ title: selection.title, company: selection.company, country: selection.location, url: selection.applyUrl, sponsorship: sponsorshipLabels[selection.sponsorship.status] }), '/application-tracker')}>Track application</button>
           <button onClick={() => download('careerkit-job.json', JSON.stringify({ version:1, jobs:[{ title:selection.title, url:selection.applyUrl }] }), 'application/json')}>Export job for extension</button></div>
           {safeHttps(selection.applyUrl) && <a className="primary" href={safeHttps(selection.applyUrl)} target="_blank" rel="noopener noreferrer">View on {selection.source} <ArrowUpRight size={16}/></a>}
         </> : <><Shield size={23}/><h3>Private by design</h3><p>{privacy}</p><a href="/privacy">Read the privacy policy <ArrowUpRight size={15}/></a></>}</aside>

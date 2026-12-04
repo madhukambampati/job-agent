@@ -46,6 +46,6 @@ find('fill').onclick = async () => {
     const { origins = [] } = await chrome.storage.local.get('origins');
     if (current.id !== tabId || applicationUrl(current.url) !== url || !origins.includes(new URL(url).origin) || !documentId) throw new Error();
     const [{ result }] = await chrome.scripting.executeScript({ target: { tabId, documentIds: [documentId] }, func: fieldPlan, args: [approved, url] });
-    status(result.blocked ? 'Form changed or requires manual verification.' : 'Review the highlighted fields and complete the form on the employer page.');
+    status(result.blocked ? 'Form changed or requires manual verification.' : 'Review the highlighted fields and complete the form on the employer page.' + (result.manual.length ? ' Manual review: ' + result.manual.join(', ') : ''));
   } catch { status('The page changed or is unavailable. Scan it again.'); }
 };
