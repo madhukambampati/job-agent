@@ -1,0 +1,7 @@
+# Privacy
+
+Your personal career data stays on your device until you choose to share it with an employer.
+
+CareerKit has no account system, analytics tracker, cloud sync, remote model inference or career-data API. Public feed requests have static paths. Imported resumes are held in memory until deliberately saved. Trackers and saved versions are retained in site storage. Extension contact information and approval configuration are held in separate local extension storage.
+
+The static host receives routine connection information such as IP address, user agent, requested URL and timestamps. Employers may read fields as soon as the user chooses to populate them. Use the website privacy page to clear website storage and the extension options to remove its profile. Remove the extension to clear its local storage. Backups are readable files. Use a trusted browser profile on shared devices and securely store or delete exported copies.

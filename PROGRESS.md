@@ -1,0 +1,32 @@
+# Progress
+
+## Current phase
+
+Implementation has reached static production preparation (Phase 12). Earlier phase acceptance gaps are tracked in [ROADMAP.md](ROADMAP.md). Production release remains pending owner approval and acceptance checks.
+
+## Completed functionality
+
+- Audited existing main and the remote multi-tenant branch. Preserved baseline commit `0da096f` as `backup/pre-careerkit` and created `careerkit/migration`.
+- Built a static account-free local-first site, scheduled public data scripts, and an independent unpacked Chromium extension.
+- Verified a real Remotive snapshot of 14 listings. Dynamic country pages, local filters, saved and recently viewed jobs, sponsorship rules, timestamps, and job/profile file handoffs are implemented.
+- Added local resume imports, editing, print/PDF, DOCX and text exports, versioning, comparisons, estimated matching, application templates, career profile, tracker, interview practice, optional browser-managed feedback, and salary tools using England's published 2026–27 tax rates.
+- Added extension permission and origin checks, prefill review, local queue controls, and user-confirmed outcome handling.
+
+## Actual test results
+
+- Original Job Agent tests from the pre-migration checkout: 52 passed, 9 failed, 6 skipped. The old suite reported missing Playwright browser binaries and the old application submission end-to-end paths did not pass.
+- CareerKit: 10 unit/pipeline checks passed. Production build passed.
+- Focused Chromium smoke passed for jobs, local save, mobile width, resume analysis, PDF and DOCX imports, tracker persistence, salary estimate, controlled form mapping, and synthetic network markers.
+- npm audit initially flagged a high-severity PDF.js advisory. Upgraded to the patched PDF.js release line and verified zero vulnerabilities in the full audit at the time of the check.
+
+## Pending tasks and defects
+
+Portal-specific autofill and submission adapters, automated employer confirmation, wider source coverage, advanced resume editing, richer tracker data and cross-browser sign-off remain incomplete. The initial source has no positive or conditional sponsorship results in the checked-in refresh. Built-in AI was checked at its adapter boundary. A live installed model was unavailable for real quality validation. Full acceptance testing remains pending.
+
+## Architecture decisions and blockers
+
+The existing repository's history is preserved. Its GitHub connector reported public visibility. CareerKit ships as static files without employer submission services, paid APIs, authentication, cloud data stores or billing. Employer rights and end-to-end validation gate portal support. The production origin, business contact and release approval must come from the owner. Full plan and constraints are in [ARCHITECTURE.md](ARCHITECTURE.md) and [COST_CONTROL.md](COST_CONTROL.md).
+
+## Next implementation task
+
+Validate employer adapters on authorized controlled portals and complete the acceptance matrix. Promote a successful feed to an approved static release only after validation.

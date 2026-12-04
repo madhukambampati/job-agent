@@ -1,0 +1,28 @@
+name: Refresh public job feed
+on:
+  schedule:
+    - cron: '33 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: careerkit-public-job-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: vars.CAREERKIT_JOB_REFRESH == 'enabled'
+    timeout-minutes: 4
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run jobs:refresh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-job-feed
+          path: public/feed
+          retention-days: 2

@@ -1,0 +1,22 @@
+{
+  "refreshed": "2026-12-04T08:44:55.954Z",
+  "release": "0a118dc71ebbc0b44bb6e0fd",
+  "segments": {
+    "worldwide": [
+      "0a118dc71ebbc0b44bb6e0fd/worldwide-1.json"
+    ],
+    "remote": [
+      "0a118dc71ebbc0b44bb6e0fd/remote-1.json"
+    ],
+    "sponsorship": [],
+    "germany": [
+      "0a118dc71ebbc0b44bb6e0fd/germany-1.json"
+    ],
+    "canada": [
+      "0a118dc71ebbc0b44bb6e0fd/canada-1.json"
+    ],
+    "united-states": [
+      "0a118dc71ebbc0b44bb6e0fd/united-states-1.json"
+    ]
+  }
+}

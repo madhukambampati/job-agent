@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { access } from 'node:fs/promises';
+import { chromium } from 'playwright';
+import { fieldPlan } from '../extension/lib.mjs';
+
+const base = 'http://127.0.0.1:4173';
+const preview = spawn(process.execPath, ['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'], { stdio:'ignore' });
+let browser;
+const synthetic = 'CAREERKIT_DUMMY_NO_NETWORK_1729';
+try {
+  for (let attempt = 0; ; attempt++) {
+    try { const response = await fetch(base); if (response.ok) break; } catch {}
+    if (attempt >= 30) throw new Error('Preview failed to start.');
+    await new Promise(resolve => setTimeout(resolve,100));
+  }
+  const executable = process.env.CAREERKIT_CHROMIUM;
+  if (executable) await access(executable);
+  browser = await chromium.launch({ executablePath: executable || undefined, args: ['--no-sandbox'] });
+  const page = await browser.newPage({ viewport:{ width:390, height:844 } });
+  const errors = [];
+  const leakage = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => {
+    if (!request.url().startsWith(base + '/') || (request.url() + (request.postData() ?? '')).includes(synthetic)) leakage.push(request.url());
+  });
+  await page.goto(base);
+  await page.getByRole('heading', { name:'Latest jobs' }).waitFor();
+  await page.locator('.job-title').first().waitFor();
+  await page.getByRole('button', { name:'Save', exact:true }).first().click();
+  await page.getByRole('button', { name:'Saved', exact:true }).first().click();
+  assert.equal(await page.locator('.job').count(), 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.goto(base + '/jobs/canada/');
+  await page.getByRole('heading', { name:'Jobs in Canada' }).waitFor();
+  await page.goto(base + '/resume-tools/');
+  const resume = page.getByRole('textbox', { name:'Resume text' });
+  await resume.fill(synthetic + '\nSkills\nPython, SQL');
+  await page.getByRole('textbox', { name:'Job description' }).fill('Required skills\nPython and SQL\nPreferred\nReact');
+  await page.getByRole('button', { name:'Calculate match' }).click();
+  assert.equal(await page.locator('.score').textContent(), '86%');
+  const docxPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name:'Export DOCX' }).click();
+  const docx = await docxPromise;
+  const docxPath = await docx.path();
+  const { readFile } = await import('node:fs/promises');
+  const pdfPage = await browser.newPage();
+  await pdfPage.setContent('<html><body><h1>' + synthetic + '</h1><p>Python and SQL</p></body></html>');
+  const pdf = await pdfPage.pdf();
+  await pdfPage.close();
+  const upload = page.getByLabel('Import PDF, DOCX, or text');
+  await upload.setInputFiles({ name:'careerkit-test.docx', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer:await readFile(docxPath) });
+  await page.getByText('Resume imported into this session.').waitFor();
+  assert.match(await resume.inputValue(), /CAREERKIT_DUMMY/);
+  await upload.setInputFiles({ name:'careerkit-test.pdf', mimeType:'application/pdf', buffer:pdf });
+  await page.getByText('Resume imported into this session.').waitFor();
+  assert.match(await resume.inputValue(), /CAREERKIT_DUMMY/);
+  await page.goto(base + '/application-tracker/');
+  await page.getByRole('textbox', { name:'Job title' }).fill(synthetic);
+  await page.getByRole('textbox', { name:'Company', exact:true }).fill('Synthetic company');
+  await page.getByRole('button', { name:'Save application' }).click();
+  await page.getByRole('cell', { name:synthetic }).waitFor();
+  await page.reload();
+  await page.getByRole('cell', { name:synthetic }).waitFor();
+  await page.goto(base + '/salary-tools/');
+  await page.getByRole('spinbutton', { name:'Gross annual pay in pounds' }).fill('50270');
+  assert.ok((await page.getByText(/Estimated take-home/).textContent()).includes('39,714'));
+  await page.evaluate(() => {
+    document.body.innerHTML = '<form><label>First name<input type="text" autocomplete="given-name"></label><label>Work authorization<input required></label><label>Last name<input required></label><button>Send</button></form>';
+  });
+  const source = fieldPlan.toString();
+  const scan = await page.evaluate(({ source }) => new Function('return (' + source + ');')()(null, location.href), { source });
+  assert.deepEqual(scan.matches.map(item => item.key), ['givenName','familyName']);
+  assert.deepEqual(scan.manual, ['Work authorization']);
+  await page.evaluate(({ source, marker, approved }) => new Function('return (' + source + ');')()([{ ...approved, value:marker }], location.href), { source, marker:synthetic, approved:scan.matches[0] });
+  assert.equal(await page.getByRole('textbox', { name:'First name' }).inputValue(), synthetic);
+  assert.equal(await page.getByRole('textbox', { name:'Work authorization' }).inputValue(), '');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(leakage, []);
+  console.log('Chromium smoke passed: jobs, saved jobs, mobile width, resume, DOCX, PDF, tracker, salary, controlled form mapping and synthetic network marker.');
+} finally {
+  await browser?.close();
+  preview.kill();
+}

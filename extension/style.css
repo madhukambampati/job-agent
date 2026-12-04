@@ -1,0 +1,5 @@
+:root{font:15px system-ui,sans-serif;background:#f1f7f3;color:#173126}
+body{margin:18px}main{max-width:760px;margin:auto}.popup{width:320px}
+section{background:white;margin:14px 0;padding:16px;border:1px solid #cadad0;border-radius:9px}
+label{display:block;margin:8px 0}input,button{font:inherit}button{background:white;color:#134b34;padding:6px 10px;margin:3px;border:1px solid #719885;border-radius:5px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}li{margin-block:8px;overflow-wrap:anywhere}

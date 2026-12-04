@@ -1,0 +1,38 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { countries } from '../web/lib/jobs.mjs';
+
+const origin = process.env.CAREERKIT_ORIGIN ? new URL(process.env.CAREERKIT_ORIGIN).origin : '';
+const index = await readFile('dist/index.html', 'utf8');
+const feed = JSON.parse(await readFile('dist/feed/index.json', 'utf8'));
+const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const tools = {
+  'resume-tools': 'Free Resume Tools', 'application-tracker': 'Free Job Application Tracker',
+  'interview-preparation': 'Interview Preparation', 'salary-tools': 'Salary Tools', 'career-resources': 'Career Resources', 'career-profile':'Career Profile',
+  'autofill-extension': 'Job Application Autofill', autopilot: 'CareerKit Autopilot', about:'About CareerKit', privacy:'Privacy Policy', faq:'CareerKit FAQ', contact:'Contact CareerKit', 'sponsor-us':'Sponsor CareerKit',
+};
+const routes = [
+  ['', 'Your Career. Zero Cost.', true],
+  ['jobs', 'Find Jobs', Boolean(feed.segments.worldwide?.length)],
+  ['jobs/remote', 'Remote Jobs', Boolean(feed.segments.remote?.length)],
+  ['jobs/sponsorship', 'Visa Sponsorship Jobs', Boolean(feed.segments.sponsorship?.length)],
+  ...[...countries].filter(([key]) => key !== 'worldwide').map(([key,label]) => ['jobs/' + key, 'Jobs in ' + label, Boolean(feed.segments[key]?.length)]),
+  ...Object.entries(tools).map(([key,label]) => [key,label,true]),
+  ['resume-builder','Free Resume Builder',false], ['resume-match','Free Resume Match Checker',false], ['ats-checker','Free ATS Compatibility Checker',false],
+];
+const sitemap = [];
+for (const [route, title, indexed] of routes) {
+  const href = '/' + (route ? route + '/' : '');
+  const canonical = origin ? origin + href : '';
+  const metadata = (indexed ? '' : '<meta name="robots" content="noindex,follow">')
+    + (canonical ? '<link rel="canonical" href="' + escape(canonical) + '"><meta property="og:url" content="' + escape(canonical) + '">' : '');
+  const fullTitle = escape(title + (route ? ' | CareerKit' : ' | CareerKit'));
+  const html = index.replace(/<title>.*?<\/title>/, '<title>' + fullTitle + '</title>' + metadata)
+    .replace(/<meta property="og:title"[^>]*>/, '<meta property="og:title" content="' + fullTitle + '">')
+    .replace('<div id="root"></div>', '<div id="root"><main><h1>' + escape(title) + '</h1><p>Browse supported public jobs and prepare your applications with free browser-based career tools.</p><nav><a href="/jobs">Find jobs</a> · <a href="/resume-tools">Resume tools</a> · <a href="/privacy">Privacy policy</a></nav></main></div>');
+  const folder = route ? 'dist/' + route : 'dist';
+  await mkdir(folder, { recursive: true });
+  await writeFile(folder + '/index.html', html);
+  if (canonical && indexed) sitemap.push('<url><loc>' + escape(canonical) + '</loc></url>');
+}
+await writeFile('dist/robots.txt', 'User-agent: *\nAllow: /\nDisallow: /feed/\n' + (origin ? 'Sitemap: ' + origin + '/sitemap.xml\n' : ''));
+if (origin) await writeFile('dist/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');

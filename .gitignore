@@ -1,12 +1,6 @@
 node_modules/
 dist/
-.env
-config/profile.yaml
-config/resume.md
-/data/
-out/
-*.log
-data-demo/
-data-sandbox/
-config/evidence/*
-!config/evidence/README.md
+.env*
+*.local
+playwright-report/
+test-results/
