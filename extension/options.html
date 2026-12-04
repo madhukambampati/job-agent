@@ -4,10 +4,12 @@
 <h1>CareerKit</h1>
 <section><h2>Local contact profile</h2><form id="profile"><div id="fields"></div><button>Save profile</button></form>
 <button id="export">Export profile</button><label>Import profile <input id="import" type="file" accept=".json"></label><button id="delete">Delete profile</button></section>
+<section><h2>Approved resume versions</h2><p>Choose the file you intend to use. CareerKit keeps the file in this extension and lets you download it during review for manual attachment.</p>
+<label>Import a PDF, DOCX, or text resume <input type="file" id="resume-import" accept=".pdf,.docx,.txt"></label><ul id="resumes"></ul></section>
 <section><h2>Authorized form origins</h2><p>Enter a site origin only after verifying it permits autofill. The extension still needs a user gesture on the active tab.</p>
 <form id="origin-form"><label>Origin <input id="origin" type="url" required placeholder="https://careers.example.com"></label><button>Approve origin</button></form><ul id="origins"></ul></section>
 <section><h2>Application review queue</h2><p>Queue up to 10 authorized application pages. Review each form and submit on the employer page. A queue entry remains unverified until you confirm the outcome.</p>
-<form id="queue-form"><label>Job title <input id="title" required maxlength="160"></label><label>Authorized application URL <input id="url" type="url" required></label><button>Add to queue</button></form>
-<label>Import CareerKit job file <input type="file" id="import-jobs" accept=".json"></label><p id="queue-summary"></p><button id="pause">Pause</button><button id="resume">Resume</button><button id="clear-queue">Clear queue</button><button id="export-results">Export application outcomes</button><ul id="queue"></ul></section>
+<form id="queue-form"><label>Job title <input id="title" required maxlength="160"></label><label>Authorized application URL <input id="url" type="url" required></label><label>Resume for review <select id="queue-resume"><option value="">Choose later</option></select></label><button>Add to queue</button></form>
+<label>Import CareerKit job file <input type="file" id="import-jobs" accept=".json"></label><form id="session-form"><label>Maximum reviews per session <input id="session-limit" type="number" min="1" max="10" value="5" required></label><button>Start new session</button></form><p id="queue-summary"></p><button id="pause">Pause</button><button id="resume">Resume</button><button id="clear-queue">Clear queue</button><button id="export-results">Export application outcomes</button><ul id="queue"></ul></section>
 <p id="status" role="status"></p>
 </main><script type="module" src="options.mjs"></script></body></html>

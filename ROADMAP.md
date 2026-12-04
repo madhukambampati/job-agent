@@ -7,7 +7,7 @@
 | 3 | Resume editor, text/PDF/DOCX import, document exports and baseline comparison | Deeper experience/qualification evidence and independent optimized per-tool pages |
 | 4 | Chromium extension, local profile and approved contact field mapping | Portal permissions and validation, multi-step forms, uploads, other field types, full transfer |
 | 5 | Table, board, month calendar, in-app reminders, search, backup, CSV and local outcome import | Optional OS-level reminders and broader offer tracking |
-| 6 | Local filtered queue export, pause/resume, local handoff and outcome states | Authorized adapters and employer-specific confirmation detection |
+| 6 | Local filtered queue export, pause/resume, local handoff, approved resume selection, per-session limits and outcome states | Authorized adapters and employer-specific confirmation detection |
 | 7 | Standard mode and optional ready-model interview feedback | Live model quality, performance and compatibility validation |
 | 8 | Role question banks, timed practice, STAR builder, checklists and writing tools | Deeper role examples, mock interview flows, broader career utilities |
 | 9 | Sponsor information and inactive static placements | Owner contact and approved sponsors |

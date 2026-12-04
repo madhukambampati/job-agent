@@ -26,7 +26,7 @@ Run `npm run jobs:refresh` to rebuild the Remotive and Remote OK snapshot, respe
 
 ## Install the extension for testing
 
-Open `chrome://extensions` in a compatible desktop Chromium browser, enable Developer mode, and choose **Load unpacked**. Select the `extension/` directory. Configure a contact profile and approve the exact origin of a controlled test form or a permitted employer site. Scan the active tab, review and select fields, then choose **Fill selected fields**. Review any remaining fields on the employer page and submit manually. The extension options page includes a local review queue and import for job files exported from CareerKit.
+Open `chrome://extensions` in a compatible desktop Chromium browser, enable Developer mode, and choose **Load unpacked**. Select the `extension/` directory. Configure a contact profile and approve the exact origin of a controlled test form or a permitted employer site. Scan the active tab, review and select fields, then choose **Fill selected fields**. Review any remaining fields on the employer page and submit manually. The extension options page includes a local review queue, approved resume storage for manual attachments, and import for job files exported from CareerKit.
 
 ## Checks
 

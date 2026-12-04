@@ -3,7 +3,8 @@ const find = id => document.getElementById(id);
 const status = message => { find('status').textContent = message; };
 const controls = {};
 await chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
-let { profile = {}, origins = [], queue = [], paused = false } = await chrome.storage.local.get(['profile','origins','queue','paused']);
+let { profile = {}, origins = [], queue = [], paused = false, resumes = [], session = { opened:0, limit:5 } } = await chrome.storage.local.get(['profile','origins','queue','paused','resumes','session']);
+const resumeTypes = { pdf:'application/pdf', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt:'text/plain' };
 for (const [key, name] of Object.entries(fields)) {
   const label = document.createElement('label');
   const input = document.createElement('input');
@@ -38,25 +39,91 @@ function showOrigins() {
   });
   find('origins').replaceChildren(...items);
 }
+function downloadResume(resume) {
+  const bytes = Uint8Array.from(atob(resume.bytes), character => character.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type:resumeTypes[resume.type] }));
+  const link = document.createElement('a');
+  link.href = url; link.download = resume.name; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+function resumeChoices(selector, selected, blank = 'Choose later') {
+  const empty = document.createElement('option');
+  empty.value = ''; empty.textContent = blank;
+  selector.replaceChildren(empty, ...resumes.map(resume => {
+    const option = document.createElement('option');
+    option.value = resume.id; option.textContent = resume.name;
+    return option;
+  }));
+  selector.value = resumes.some(resume => resume.id === selected) ? selected : '';
+}
+function showResumes() {
+  resumeChoices(find('queue-resume'), find('queue-resume').value);
+  find('resumes').replaceChildren(...resumes.map(resume => {
+    const row = document.createElement('li');
+    row.append(resume.name + ' ', action('Download', () => downloadResume(resume)), action('Delete', async () => {
+      if (!confirm('Delete this resume from the extension, including its use by queued jobs?')) return;
+      const saved = await chrome.storage.local.get('resumes');
+      resumes = (saved.resumes ?? []).filter(item => item.id !== resume.id);
+      await chrome.storage.local.set({ resumes });
+      showResumes(); showQueue();
+    }));
+    return row;
+  }));
+}
+find('resume-import').onchange = async event => {
+  const file = event.target.files[0]; event.target.value = '';
+  if (!file) return;
+  try {
+    const type = file.name.toLowerCase().split('.').at(-1);
+    if (!Object.hasOwn(resumeTypes,type) || !file.size || file.size > 1_000_000) throw new Error('Choose a PDF, DOCX, or text resume of 1 MB or less.');
+    const name = file.name.replace(/[\u0000-\u001f]/g, '').slice(0, 150);
+    if (!confirm('Store this resume locally for application review?')) return;
+    resumes = (await chrome.storage.local.get('resumes')).resumes ?? [];
+    if (resumes.length >= 5) throw new Error('Remove a stored resume before importing another.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = '';
+    for (let offset = 0; offset < bytes.length; offset += 8192) binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+    resumes = [...resumes, { id:crypto.randomUUID(), name, type, bytes:btoa(binary) }];
+    await chrome.storage.local.set({ resumes });
+    showResumes(); showQueue(); status('Approved resume stored on this device.');
+  } catch (error) { status(error.message); }
+};
 function showQueue() {
   const counts = Object.groupBy(queue, item => item.status);
-  find('queue-summary').textContent = (paused ? 'Paused. ' : 'Ready. ') + queue.length + ' entries. ' +
+  find('queue-summary').textContent = (paused ? 'Paused. ' : 'Ready. ') + session.opened + '/' + session.limit + ' reviews opened this session. ' + queue.length + ' entries. ' +
     (counts.review?.length ?? 0) + ' awaiting review, ' + (counts.confirmed?.length ?? 0) + ' confirmed by you, ' + (counts.unverified?.length ?? 0) + ' unverified.';
   find('queue').replaceChildren(...queue.map(item => {
     const row = document.createElement('li');
     const itemUrl = applicationUrl(item.url);
     row.append(item.title + ' · ' + (itemUrl ? new URL(itemUrl).origin : 'Invalid URL') + ' · ' + item.status + ' ');
+    if (item.status === 'queued' || item.status === 'review') {
+      const label = document.createElement('label');
+      const selection = document.createElement('select');
+      resumeChoices(selection, item.resumeId);
+      label.append('Resume for ' + item.title + ' ', selection);
+      selection.onchange = async () => {
+        await navigator.locks.request('careerkit-review-queue', async () => {
+          const current = (await chrome.storage.local.get('queue')).queue ?? [];
+          queue = current.map(entry => entry.url === item.url ? { ...entry, resumeId:selection.value } : entry);
+          await chrome.storage.local.set({ queue });
+        });
+      };
+      row.append(label);
+      const resume = resumes.find(entry => entry.id === item.resumeId);
+      if (resume && item.status === 'review') row.append(action('Download selected resume', () => downloadResume(resume)));
+    }
     if (item.status === 'queued') row.append(action('Open for review', async () => {
       const claimed = await navigator.locks.request('careerkit-review-queue', async () => {
-        const { origins: liveOrigins = [], paused: livePaused = false, queue: liveQueue = [] } = await chrome.storage.local.get(['origins','paused','queue']);
-        if (livePaused || !itemUrl || !liveOrigins.includes(new URL(itemUrl).origin)
+        const { origins: liveOrigins = [], paused: livePaused = false, queue: liveQueue = [], session: liveSession = { opened:0, limit:5 } } = await chrome.storage.local.get(['origins','paused','queue','session']);
+        if (livePaused || liveSession.opened >= liveSession.limit || !itemUrl || !liveOrigins.includes(new URL(itemUrl).origin)
           || liveQueue.some(entry => entry.status === 'review') || !liveQueue.some(entry => entry.url === item.url && entry.status === 'queued')) return false;
         queue = liveQueue.map(entry => entry.url === item.url ? { ...entry, status:'review' } : entry);
-        await chrome.storage.local.set({ queue });
+        session = { ...liveSession, opened:liveSession.opened + 1 };
+        await chrome.storage.local.set({ queue, session });
         showQueue();
         return true;
       });
-      if (!claimed) { status('Finish the current review, resume the queue, or check this tab’s approved origin.'); return; }
+      if (!claimed) { status('Finish the current review, check the session limit, resume the queue, or verify the approved origin.'); return; }
       try { await chrome.tabs.create({ url: itemUrl }); } catch {
         await setQueueStatus({ ...item, status:'review' }, 'queued');
         status('The page could not be opened. Try again.');
@@ -138,7 +205,7 @@ find('queue-form').onsubmit = async event => {
   queue = (await chrome.storage.local.get('queue')).queue ?? [];
   if (queue.some(item => item.url === url || item.url.split('?')[0] === url.split('?')[0])) { status('This application is already tracked in the queue.'); return; }
   if (queue.filter(item => item.status === 'queued').length >= 10 || queue.length >= 300) { status('The queue is at its local limit.'); return; }
-  queue = [...queue, { title, url, status:'queued' }];
+  queue = [...queue, { title, url, status:'queued', resumeId:find('queue-resume').value }];
   await chrome.storage.local.set({ queue });
   event.target.reset(); showQueue(); status('Application queued.');
 };
@@ -177,6 +244,20 @@ find('export-results').onclick = () => {
   link.href = url; link.download = 'careerkit-application-outcomes.json'; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 };
+find('session-limit').value = String(session.limit);
+find('session-form').onsubmit = async event => {
+  event.preventDefault();
+  const limit = Number(find('session-limit').value);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 10) return;
+  await navigator.locks.request('careerkit-review-queue', async () => {
+    const current = (await chrome.storage.local.get('queue')).queue ?? [];
+    if (current.some(item => item.status === 'review')) { status('Record the current application outcome before starting a new session.'); return; }
+    session = { opened:0, limit };
+    paused = false;
+    await chrome.storage.local.set({ session, paused });
+    showQueue(); status('New local review session started.');
+  });
+};
 find('pause').onclick = async () => { paused = true; await chrome.storage.local.set({ paused }); showQueue(); };
 find('resume').onclick = async () => { paused = false; await chrome.storage.local.set({ paused }); showQueue(); };
 find('clear-queue').onclick = async () => {
@@ -189,5 +270,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.queue) { queue = changes.queue.newValue ?? []; showQueue(); }
   if (changes.paused) { paused = changes.paused.newValue ?? false; showQueue(); }
   if (changes.origins) { origins = changes.origins.newValue ?? []; showOrigins(); }
+  if (changes.resumes) { resumes = changes.resumes.newValue ?? []; showResumes(); showQueue(); }
+  if (changes.session) { session = changes.session.newValue ?? { opened:0, limit:5 }; showQueue(); }
 });
-showProfile(); showOrigins(); showQueue();
+showProfile(); showOrigins(); showResumes(); showQueue();

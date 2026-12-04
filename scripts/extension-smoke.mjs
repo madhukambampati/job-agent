@@ -34,6 +34,13 @@ try {
   await page.getByRole('textbox',{ name:'Origin', exact:true }).fill('http://127.0.0.1:4173');
   await page.getByRole('button',{ name:'Approve origin' }).click();
   await page.getByText('Origin approved.').waitFor();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByLabel('Import a PDF, DOCX, or text resume').setInputFiles({ name:'synthetic-resume.txt', mimeType:'text/plain', buffer:Buffer.from(marker) });
+  await page.getByText('Approved resume stored on this device.').waitFor();
+  await page.getByRole('combobox',{ name:'Resume for review', exact:true }).selectOption({ label:'synthetic-resume.txt' });
+  await page.getByRole('spinbutton',{ name:'Maximum reviews per session' }).fill('1');
+  await page.getByRole('button',{ name:'Start new session' }).click();
+  await page.getByText('New local review session started.').waitFor();
   await page.getByRole('textbox',{ name:'Job title', exact:true }).fill('Fixture role');
   await page.getByRole('textbox',{ name:'Authorized application URL' }).fill('http://127.0.0.1:4173/apply');
   await page.getByRole('button',{ name:'Add to queue' }).click();
@@ -54,6 +61,10 @@ try {
   const mock = await tab;
   await mock.getByRole('heading',{ name:'Controlled application form' }).waitFor();
   await mock.close();
+  await page.getByText(/1\/1 reviews opened this session/).waitFor();
+  const approvedResume = page.waitForEvent('download');
+  await page.getByRole('button',{ name:'Download selected resume' }).click();
+  assert.equal((await approvedResume).suggestedFilename(), 'synthetic-resume.txt');
   await page.getByRole('button',{ name:'Record unverified outcome' }).click();
   await page.getByText(/1 unverified/).waitFor();
   assert.equal(await page.getByRole('button',{ name:'Open for review' }).count(), 0);
@@ -65,7 +76,7 @@ try {
   await page.getByText('Approve a permitted form origin in CareerKit before scanning.').waitFor();
   assert.deepEqual(errors, []);
   assert.deepEqual(unauthorized, []);
-  console.log('Unpacked Chromium extension smoke passed: local profile, exact-origin configuration, queue persistence, pause/resume, skip/requeue, review and unverified outcome export, and blocked unauthorized scan.');
+  console.log('Unpacked Chromium extension smoke passed: local profile, exact-origin configuration, queue persistence, pause/resume, skip/requeue, review limits, local approved resume, unverified outcome export, and blocked unauthorized scan.');
 } finally {
   await context?.close();
   await rm(profile, { recursive:true, force:true });

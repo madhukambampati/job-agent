@@ -10,14 +10,14 @@ Implementation has reached static production preparation (Phase 12). Earlier pha
 - Built a static account-free local-first site, scheduled public data scripts, and an independent unpacked Chromium extension.
 - Verified a real snapshot of 115 listings from Remotive (15) and Remote OK (100). Dynamic country pages, on-demand regional search indexes, local filters, saved and recently viewed jobs, sponsorship rules, timestamps, and job/profile file handoffs are implemented.
 - Added local resume imports, editing, print/PDF, DOCX and text exports, versioning, comparisons, estimated matching, application templates, career profile, tracker, interview practice, optional browser-managed feedback, and salary tools using England's published 2026–27 tax rates.
-- Added extension permission and origin checks, prefill review, local queue controls, and user-confirmed outcome handling.
+- Added extension permission and origin checks, prefill review, local queue controls, session limits, approved resume selection, and user-confirmed outcome handling.
 
 ## Actual test results
 
 - Original Job Agent tests from the pre-migration checkout: 52 passed, 9 failed, 6 skipped. The old suite reported missing Playwright browser binaries and the old application submission end-to-end paths did not pass.
 - CareerKit: 13 unit/pipeline checks and TypeScript passed. Production build passed.
 - Focused Chromium smoke passed for jobs, local save, mobile width, resume analysis, PDF and DOCX imports, tracker persistence, salary estimate, country dropdown mapping on a controlled form, compact-index search beyond page one, local profile persistence, and synthetic network markers.
-- Actual unpacked Chromium extension smoke passed for local profile, exact-origin controls, pause/resume, skip/requeue, storage persistence, controlled review, unverified outcome export and unauthorized scan blocking.
+- Actual unpacked Chromium extension smoke passed for local profile, exact-origin controls, pause/resume, skip/requeue, storage persistence, controlled review, session limits, approved resume download, unverified outcome export and unauthorized scan blocking.
 - npm audit initially flagged a high-severity PDF.js advisory. Upgraded to the patched PDF.js release line and verified zero vulnerabilities in the full audit at the time of the check.
 
 ## Pending tasks and defects
