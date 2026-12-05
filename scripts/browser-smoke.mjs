@@ -46,6 +46,12 @@ try {
   await page.getByRole('button', { name:'Saved', exact:true }).first().click();
   assert.equal(await page.locator('.job').count(), 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.getByRole('button', { name:'Listings', exact:true }).click();
+  await page.getByRole('textbox',{ name:'Job title, skill, or company' }).fill('Applied Scientist');
+  await page.getByRole('button',{ name:'Search jobs' }).click();
+  await page.getByRole('button',{ name:'Applied Scientist', exact:true }).first().click();
+  await page.getByText('Excerpt. Read the full description on the source site.').waitFor();
+  assert.match(await page.locator('.detail .excerpt').textContent(), /…$/);
   await page.goto(base + '/jobs/canada/');
   await page.getByRole('heading', { name:'Jobs in Canada' }).waitFor();
   await page.goto(base + '/resume-tools/');
@@ -90,6 +96,13 @@ try {
     buffer:Buffer.from(JSON.stringify({ version:1, records:[{ title:'Invalid backup', company:'Example', status:'Saved', url:'javascript:alert(1)' }] })),
   });
   await page.getByText(/unsafe application links/).waitFor();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByLabel('Restore JSON').setInputFiles({
+    name:'blank-score-backup.json', mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({ version:1, records:[{ title:'Backup example', company:'Example', status:'Saved', url:'https://example.com/apply', score:'' }] })),
+  });
+  await page.getByText('Backup restored.', { exact:true }).waitFor();
+
   await page.goto(base + '/career-resources/');
   await page.getByLabel('Template').selectOption('Salary negotiation');
   await page.getByLabel('Your relevant example or context').fill('I work with Python and SQL');

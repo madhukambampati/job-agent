@@ -166,17 +166,27 @@ function Tracker() {
             if (backup.version !== 1 || !Array.isArray(backup.records) || backup.records.length > 3000) throw new Error();
             const seen = new Set();
             const links = new Set();
-            const next = backup.records.map((item: any) => {
-              if (!item || trackerFields.some(field => (field === 'title' || field === 'company' || field === 'status' || item[field] !== undefined) && (typeof item[field] !== 'string' || item[field].length > (field === 'notes' ? 4000 : 400))) || !statuses.includes(item.status) || !item.title.trim() || !item.company.trim() || seen.has(identity(item))) throw new Error();
+            const next = backup.records.map((item: any, index: number) => {
+              const fail = (message: string) => { throw new Error('Record ' + (index + 1) + '. ' + message); };
+              if (!item || typeof item !== 'object' || Array.isArray(item)) fail('Each record must be an object.');
+              for (const field of trackerFields) {
+                const value = item[field];
+                if (value === undefined && !['title','company','status'].includes(field)) continue;
+                if (typeof value !== 'string') fail(labels[field] + ' must be text.');
+                const limit = field === 'notes' ? 4000 : 400;
+                if (value.length > limit) fail(labels[field] + ' exceeds ' + limit + ' characters.');
+              }
+              if (!item.title.trim() || !item.company.trim()) fail('Job title and company are required.');
+              if (!statuses.includes(item.status)) fail('Choose a valid application status.');
               const link = safeHttps(item.url);
-              if (item.url?.trim() && !link) throw new Error('https');
-              if (link && links.has(link)) throw new Error();
+              if (item.url?.trim() && !link) fail('Backup contains unsafe application links. Use HTTPS links or leave them blank.');
+              if (seen.has(identity(item)) || (link && links.has(link))) fail('This application duplicates an earlier record.');
               if (link) links.add(link);
               seen.add(identity(item));
               return { ...Object.fromEntries(trackerFields.map(field => [field, field === 'url' ? link : item[field] ?? ''])), id: crypto.randomUUID() };
             });
             if (confirm('Replace all current application records with this backup?') && replace(next)) { setDraft(blank); setEdit(''); setMessage('Backup restored.'); }
-          } catch (error) { setMessage(error instanceof Error && error.message === 'https' ? 'Backup contains unsafe application links. Use HTTPS links or leave them blank.' : 'This backup is invalid, contains duplicates, or exceeds the import limit.'); }
+          } catch (error) { setMessage(error instanceof Error && /^Record \d+\. /.test(error.message) ? error.message : 'This backup is invalid or exceeds the import limit.'); }
         }}/></label>
         <label>Import extension outcomes<input type="file" accept=".json" onChange={async event => {
           const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
