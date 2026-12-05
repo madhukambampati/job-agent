@@ -5,7 +5,19 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./engine": "./src/engine/index.ts"
+    "./engine": "./src/engine/index.ts",
+    "./merge": "./src/tools/MergePdf.tsx",
+    "./split": "./src/tools/SplitPdf.tsx",
+    "./organize": "./src/tools/OrganizePdf.tsx",
+    "./images-to-pdf": "./src/tools/ImagesToPdf.tsx",
+    "./pdf-to-images": "./src/tools/PdfToImages.tsx",
+    "./compress": "./src/tools/CompressPdf.tsx",
+    "./page-numbers": "./src/tools/PdfPageNumbers.tsx",
+    "./metadata": "./src/tools/PdfMetadata.tsx",
+    "./protect": "./src/tools/ProtectPdf.tsx",
+    "./unlock": "./src/tools/UnlockPdf.tsx",
+    "./redact": "./src/tools/RedactPdf.tsx",
+    "./txt-to-pdf": "./src/tools/TxtToPdf.tsx"
   },
   "scripts": {
     "test": "vitest run",

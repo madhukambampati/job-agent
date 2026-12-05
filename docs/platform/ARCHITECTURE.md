@@ -30,6 +30,14 @@ modules/
                           and encoding, ZIP output
     src/components/       File picker (button, drop, paste), batch runner, result list, output options
     src/tools/            One component per tool
+  pdf-tools/              Merge, split, organise, images to/from PDF, compress, page numbers, metadata,
+                          protect, unlock, redact, text to PDF
+    src/engine/           @cantoo/pdf-lib code: open/scan, pick and merge pages (new document, cross-page
+                          references cut, garbage collection), numbering, metadata, encryption, images and
+                          text to PDF, picture pages (unit tested in Node)
+    src/browser/          pdf.js: open for viewing, render, page text, find-text boxes, rasterise with boxes
+    src/components/       PDF list (password prompt, signature warning), results, page thumbnails
+    src/tools/            One component per tool
 tools/job-agent-local/    Optional local Node CLI (user's own API key); never part of the hosted site
 tests/e2e/                Playwright + axe, desktop and mobile Chromium, against the production build
 ```
@@ -85,7 +93,7 @@ A new tool needs only:
 CI runs all of the above on every push and pull request.
 
 ## Performance
-Route-level code splitting keeps each tool in its own chunk, measured on 2026-12-05 (end of Phase 2):
+Route-level code splitting keeps each tool in its own chunk, measured on 2026-12-05 (end of Phase 3):
 
 | Chunk | Minified size |
 |---|---|
@@ -96,7 +104,9 @@ Route-level code splitting keeps each tool in its own chunk, measured on 2026-12
 | Image tool pages (each) | about 3–7 KB, plus a shared image-tools chunk (about 28 KB) and results/ZIP chunk (about 21 KB) |
 | TIFF codec (utif + pako) | about 85 KB, only for TIFF |
 | HEIC decoder (libheif-js) | 1.46 MB wasm (484 KB gzipped) + 91 KB glue, only for HEIC/HEIF |
-| Shared entry (includes the en/te/hi shell catalogues and the tool registry) | about 441 KB (138 KB gzipped) |
+| PDF tool pages (each) | a few KB, plus the shared PDF chunk with @cantoo/pdf-lib (about 590 KB, 252 KB gzipped) |
+| pdf.js (on first PDF opened) | about 452 KB plus its worker; data files from `/pdfjs/` (3.4 MB in all) only as a PDF needs them |
+| Shared entry (includes the en/te/hi shell catalogues and the tool registry) | about 460 KB (144 KB gzipped) |
 | Settings page | about 6 KB |
 | Noto Sans Telugu / Devanagari (script subset, woff2) | about 124 KB / 121 KB, each downloaded only on pages in that language |
 

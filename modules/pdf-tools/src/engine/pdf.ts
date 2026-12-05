@@ -76,7 +76,9 @@ export async function openPdf(b: Uint8Array, password?: string): Promise<PDFDocu
   if (!scan.isPdf) throw new PdfError("not-pdf", "This file is not a PDF.");
   let doc: PDFDocument;
   try {
-    doc = await PDFDocument.load(b, { password, updateMetadata: false, ignoreEncryption: false, throwOnInvalidObject: false });
+    // A file with only an owner password (restrictions, no open password) opens with the empty password.
+    const load = (pw: string | undefined) => PDFDocument.load(b, { password: pw, updateMetadata: false, ignoreEncryption: false, throwOnInvalidObject: false });
+    doc = password === undefined && scan.encrypted ? await load("").catch(() => load(undefined)) : await load(password);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (/encrypt|password/i.test(msg)) {
@@ -513,3 +515,26 @@ export async function textToPdf(text: string, o: TextToPdfOptions): Promise<PDFD
   });
   return doc;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Pages as pictures (strong compression, redaction)
+
+export interface RasterPage {
+  /** JPEG (or PNG) of the page as displayed. */
+  bytes: Uint8Array;
+  kind: "jpeg" | "png";
+  /** Pixel size of the picture. */
+  px: [number, number];
+  /** Size of the displayed page in points. */
+  pt: [number, number];
+}
+
+/** Adds a page that is just a picture of the original page, at the original page's size. */
+export async function addRasterPage(doc: PDFDocument, r: RasterPage): Promise<void> {
+  const img = r.kind === "jpeg" ? await doc.embedJpg(r.bytes) : await doc.embedPng(r.bytes);
+  const page = doc.addPage(r.pt);
+  page.drawImage(img, { x: 0, y: 0, width: r.pt[0], height: r.pt[1] });
+}
+
+/** Rough size of a PDF made of these pictures: their bytes plus about 600 bytes of structure per page. */
+export const estimateRasterPdfSize = (sizes: number[]) => sizes.reduce((a, b) => a + b, 0) + 600 * sizes.length + 1000;

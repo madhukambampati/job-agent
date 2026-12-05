@@ -4,6 +4,7 @@ import { validateRegistry, type ToolEntry } from "@platform/core";
 import { tools as everydayTools } from "@platform/everyday-tools";
 import { tools as fileTools } from "@platform/file-center";
 import { tools as imageTools } from "@platform/image-tools";
+import { tools as pdfTools } from "@platform/pdf-tools";
 
 export const brand = brandFromEnv(import.meta.env as Record<string, string | undefined>);
 
@@ -29,7 +30,7 @@ const careerKit: ToolEntry = {
 };
 
 /** Every tool the site knows about. Only "available" ones are listed to users. */
-export const registry: ToolEntry[] = [...fileTools, ...imageTools, ...everydayTools, careerKit];
+export const registry: ToolEntry[] = [...fileTools, ...imageTools, ...pdfTools, ...everydayTools, careerKit];
 
 if (import.meta.env.DEV) {
   const problems = validateRegistry(registry);

@@ -18,8 +18,12 @@ import { Route as CompressImageTo20kbRouteImport } from './routes/compress-image
 import { Route as CompressImageTo500kbRouteImport } from './routes/compress-image-to-500kb'
 import { Route as CompressImageTo50kbRouteImport } from './routes/compress-image-to-50kb'
 import { Route as CompressImageToSizeRouteImport } from './routes/compress-image-to-size'
+import { Route as CompressPdfRouteImport } from './routes/compress-pdf'
+import { Route as CompressPdfTo1mbRouteImport } from './routes/compress-pdf-to-1mb'
+import { Route as CompressPdfTo200kbRouteImport } from './routes/compress-pdf-to-200kb'
 import { Route as FileInspectorRouteImport } from './routes/file-inspector'
 import { Route as HeicToJpgRouteImport } from './routes/heic-to-jpg'
+import { Route as HeicToPdfRouteImport } from './routes/heic-to-pdf'
 import { Route as HeicToPngRouteImport } from './routes/heic-to-png'
 import { Route as HeifToJpgRouteImport } from './routes/heif-to-jpg'
 import { Route as ImageCompressorRouteImport } from './routes/image-compressor'
@@ -28,15 +32,30 @@ import { Route as ImageCropperRouteImport } from './routes/image-cropper'
 import { Route as ImageDimensionsDpiRouteImport } from './routes/image-dimensions-dpi'
 import { Route as ImageMetadataRouteImport } from './routes/image-metadata'
 import { Route as ImageResizerRouteImport } from './routes/image-resizer'
+import { Route as ImagesToPdfRouteImport } from './routes/images-to-pdf'
 import { Route as InvoiceGeneratorRouteImport } from './routes/invoice-generator'
+import { Route as JpgToPdfRouteImport } from './routes/jpg-to-pdf'
 import { Route as JpgToPngRouteImport } from './routes/jpg-to-png'
 import { Route as MarkdownEditorRouteImport } from './routes/markdown-editor'
+import { Route as MergePdfRouteImport } from './routes/merge-pdf'
+import { Route as OrganizePdfRouteImport } from './routes/organize-pdf'
+import { Route as PdfMetadataRouteImport } from './routes/pdf-metadata'
+import { Route as PdfPageNumbersRouteImport } from './routes/pdf-page-numbers'
+import { Route as PdfToImagesRouteImport } from './routes/pdf-to-images'
+import { Route as PdfToJpgRouteImport } from './routes/pdf-to-jpg'
+import { Route as PdfToPngRouteImport } from './routes/pdf-to-png'
 import { Route as PngToJpgRouteImport } from './routes/png-to-jpg'
+import { Route as PngToPdfRouteImport } from './routes/png-to-pdf'
+import { Route as ProtectPdfRouteImport } from './routes/protect-pdf'
+import { Route as RedactPdfRouteImport } from './routes/redact-pdf'
 import { Route as RegexTesterRouteImport } from './routes/regex-tester'
 import { Route as RotateFlipImageRouteImport } from './routes/rotate-flip-image'
 import { Route as ScientificCalculatorRouteImport } from './routes/scientific-calculator'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SplitPdfRouteImport } from './routes/split-pdf'
 import { Route as SvgToPngRouteImport } from './routes/svg-to-png'
+import { Route as TxtToPdfRouteImport } from './routes/txt-to-pdf'
+import { Route as UnlockPdfRouteImport } from './routes/unlock-pdf'
 import { Route as WebpToJpgRouteImport } from './routes/webp-to-jpg'
 
 const IndexRoute = IndexRouteImport.update({
@@ -84,6 +103,21 @@ const CompressImageToSizeRoute = CompressImageToSizeRouteImport.update({
   path: '/compress-image-to-size',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompressPdfRoute = CompressPdfRouteImport.update({
+  id: '/compress-pdf',
+  path: '/compress-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompressPdfTo1mbRoute = CompressPdfTo1mbRouteImport.update({
+  id: '/compress-pdf-to-1mb',
+  path: '/compress-pdf-to-1mb',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompressPdfTo200kbRoute = CompressPdfTo200kbRouteImport.update({
+  id: '/compress-pdf-to-200kb',
+  path: '/compress-pdf-to-200kb',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FileInspectorRoute = FileInspectorRouteImport.update({
   id: '/file-inspector',
   path: '/file-inspector',
@@ -92,6 +126,11 @@ const FileInspectorRoute = FileInspectorRouteImport.update({
 const HeicToJpgRoute = HeicToJpgRouteImport.update({
   id: '/heic-to-jpg',
   path: '/heic-to-jpg',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HeicToPdfRoute = HeicToPdfRouteImport.update({
+  id: '/heic-to-pdf',
+  path: '/heic-to-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HeicToPngRoute = HeicToPngRouteImport.update({
@@ -134,9 +173,19 @@ const ImageResizerRoute = ImageResizerRouteImport.update({
   path: '/image-resizer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImagesToPdfRoute = ImagesToPdfRouteImport.update({
+  id: '/images-to-pdf',
+  path: '/images-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InvoiceGeneratorRoute = InvoiceGeneratorRouteImport.update({
   id: '/invoice-generator',
   path: '/invoice-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JpgToPdfRoute = JpgToPdfRouteImport.update({
+  id: '/jpg-to-pdf',
+  path: '/jpg-to-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JpgToPngRoute = JpgToPngRouteImport.update({
@@ -149,9 +198,59 @@ const MarkdownEditorRoute = MarkdownEditorRouteImport.update({
   path: '/markdown-editor',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MergePdfRoute = MergePdfRouteImport.update({
+  id: '/merge-pdf',
+  path: '/merge-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizePdfRoute = OrganizePdfRouteImport.update({
+  id: '/organize-pdf',
+  path: '/organize-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PdfMetadataRoute = PdfMetadataRouteImport.update({
+  id: '/pdf-metadata',
+  path: '/pdf-metadata',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PdfPageNumbersRoute = PdfPageNumbersRouteImport.update({
+  id: '/pdf-page-numbers',
+  path: '/pdf-page-numbers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PdfToImagesRoute = PdfToImagesRouteImport.update({
+  id: '/pdf-to-images',
+  path: '/pdf-to-images',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PdfToJpgRoute = PdfToJpgRouteImport.update({
+  id: '/pdf-to-jpg',
+  path: '/pdf-to-jpg',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PdfToPngRoute = PdfToPngRouteImport.update({
+  id: '/pdf-to-png',
+  path: '/pdf-to-png',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PngToJpgRoute = PngToJpgRouteImport.update({
   id: '/png-to-jpg',
   path: '/png-to-jpg',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PngToPdfRoute = PngToPdfRouteImport.update({
+  id: '/png-to-pdf',
+  path: '/png-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProtectPdfRoute = ProtectPdfRouteImport.update({
+  id: '/protect-pdf',
+  path: '/protect-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RedactPdfRoute = RedactPdfRouteImport.update({
+  id: '/redact-pdf',
+  path: '/redact-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegexTesterRoute = RegexTesterRouteImport.update({
@@ -174,9 +273,24 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SplitPdfRoute = SplitPdfRouteImport.update({
+  id: '/split-pdf',
+  path: '/split-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SvgToPngRoute = SvgToPngRouteImport.update({
   id: '/svg-to-png',
   path: '/svg-to-png',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TxtToPdfRoute = TxtToPdfRouteImport.update({
+  id: '/txt-to-pdf',
+  path: '/txt-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnlockPdfRoute = UnlockPdfRouteImport.update({
+  id: '/unlock-pdf',
+  path: '/unlock-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WebpToJpgRoute = WebpToJpgRouteImport.update({
@@ -195,8 +309,12 @@ export interface FileRoutesByFullPath {
   '/compress-image-to-500kb': typeof CompressImageTo500kbRoute
   '/compress-image-to-50kb': typeof CompressImageTo50kbRoute
   '/compress-image-to-size': typeof CompressImageToSizeRoute
+  '/compress-pdf': typeof CompressPdfRoute
+  '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
+  '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/file-inspector': typeof FileInspectorRoute
   '/heic-to-jpg': typeof HeicToJpgRoute
+  '/heic-to-pdf': typeof HeicToPdfRoute
   '/heic-to-png': typeof HeicToPngRoute
   '/heif-to-jpg': typeof HeifToJpgRoute
   '/image-compressor': typeof ImageCompressorRoute
@@ -205,15 +323,30 @@ export interface FileRoutesByFullPath {
   '/image-dimensions-dpi': typeof ImageDimensionsDpiRoute
   '/image-metadata': typeof ImageMetadataRoute
   '/image-resizer': typeof ImageResizerRoute
+  '/images-to-pdf': typeof ImagesToPdfRoute
   '/invoice-generator': typeof InvoiceGeneratorRoute
+  '/jpg-to-pdf': typeof JpgToPdfRoute
   '/jpg-to-png': typeof JpgToPngRoute
   '/markdown-editor': typeof MarkdownEditorRoute
+  '/merge-pdf': typeof MergePdfRoute
+  '/organize-pdf': typeof OrganizePdfRoute
+  '/pdf-metadata': typeof PdfMetadataRoute
+  '/pdf-page-numbers': typeof PdfPageNumbersRoute
+  '/pdf-to-images': typeof PdfToImagesRoute
+  '/pdf-to-jpg': typeof PdfToJpgRoute
+  '/pdf-to-png': typeof PdfToPngRoute
   '/png-to-jpg': typeof PngToJpgRoute
+  '/png-to-pdf': typeof PngToPdfRoute
+  '/protect-pdf': typeof ProtectPdfRoute
+  '/redact-pdf': typeof RedactPdfRoute
   '/regex-tester': typeof RegexTesterRoute
   '/rotate-flip-image': typeof RotateFlipImageRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/split-pdf': typeof SplitPdfRoute
   '/svg-to-png': typeof SvgToPngRoute
+  '/txt-to-pdf': typeof TxtToPdfRoute
+  '/unlock-pdf': typeof UnlockPdfRoute
   '/webp-to-jpg': typeof WebpToJpgRoute
 }
 export interface FileRoutesByTo {
@@ -226,8 +359,12 @@ export interface FileRoutesByTo {
   '/compress-image-to-500kb': typeof CompressImageTo500kbRoute
   '/compress-image-to-50kb': typeof CompressImageTo50kbRoute
   '/compress-image-to-size': typeof CompressImageToSizeRoute
+  '/compress-pdf': typeof CompressPdfRoute
+  '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
+  '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/file-inspector': typeof FileInspectorRoute
   '/heic-to-jpg': typeof HeicToJpgRoute
+  '/heic-to-pdf': typeof HeicToPdfRoute
   '/heic-to-png': typeof HeicToPngRoute
   '/heif-to-jpg': typeof HeifToJpgRoute
   '/image-compressor': typeof ImageCompressorRoute
@@ -236,15 +373,30 @@ export interface FileRoutesByTo {
   '/image-dimensions-dpi': typeof ImageDimensionsDpiRoute
   '/image-metadata': typeof ImageMetadataRoute
   '/image-resizer': typeof ImageResizerRoute
+  '/images-to-pdf': typeof ImagesToPdfRoute
   '/invoice-generator': typeof InvoiceGeneratorRoute
+  '/jpg-to-pdf': typeof JpgToPdfRoute
   '/jpg-to-png': typeof JpgToPngRoute
   '/markdown-editor': typeof MarkdownEditorRoute
+  '/merge-pdf': typeof MergePdfRoute
+  '/organize-pdf': typeof OrganizePdfRoute
+  '/pdf-metadata': typeof PdfMetadataRoute
+  '/pdf-page-numbers': typeof PdfPageNumbersRoute
+  '/pdf-to-images': typeof PdfToImagesRoute
+  '/pdf-to-jpg': typeof PdfToJpgRoute
+  '/pdf-to-png': typeof PdfToPngRoute
   '/png-to-jpg': typeof PngToJpgRoute
+  '/png-to-pdf': typeof PngToPdfRoute
+  '/protect-pdf': typeof ProtectPdfRoute
+  '/redact-pdf': typeof RedactPdfRoute
   '/regex-tester': typeof RegexTesterRoute
   '/rotate-flip-image': typeof RotateFlipImageRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/split-pdf': typeof SplitPdfRoute
   '/svg-to-png': typeof SvgToPngRoute
+  '/txt-to-pdf': typeof TxtToPdfRoute
+  '/unlock-pdf': typeof UnlockPdfRoute
   '/webp-to-jpg': typeof WebpToJpgRoute
 }
 export interface FileRoutesById {
@@ -258,8 +410,12 @@ export interface FileRoutesById {
   '/compress-image-to-500kb': typeof CompressImageTo500kbRoute
   '/compress-image-to-50kb': typeof CompressImageTo50kbRoute
   '/compress-image-to-size': typeof CompressImageToSizeRoute
+  '/compress-pdf': typeof CompressPdfRoute
+  '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
+  '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/file-inspector': typeof FileInspectorRoute
   '/heic-to-jpg': typeof HeicToJpgRoute
+  '/heic-to-pdf': typeof HeicToPdfRoute
   '/heic-to-png': typeof HeicToPngRoute
   '/heif-to-jpg': typeof HeifToJpgRoute
   '/image-compressor': typeof ImageCompressorRoute
@@ -268,15 +424,30 @@ export interface FileRoutesById {
   '/image-dimensions-dpi': typeof ImageDimensionsDpiRoute
   '/image-metadata': typeof ImageMetadataRoute
   '/image-resizer': typeof ImageResizerRoute
+  '/images-to-pdf': typeof ImagesToPdfRoute
   '/invoice-generator': typeof InvoiceGeneratorRoute
+  '/jpg-to-pdf': typeof JpgToPdfRoute
   '/jpg-to-png': typeof JpgToPngRoute
   '/markdown-editor': typeof MarkdownEditorRoute
+  '/merge-pdf': typeof MergePdfRoute
+  '/organize-pdf': typeof OrganizePdfRoute
+  '/pdf-metadata': typeof PdfMetadataRoute
+  '/pdf-page-numbers': typeof PdfPageNumbersRoute
+  '/pdf-to-images': typeof PdfToImagesRoute
+  '/pdf-to-jpg': typeof PdfToJpgRoute
+  '/pdf-to-png': typeof PdfToPngRoute
   '/png-to-jpg': typeof PngToJpgRoute
+  '/png-to-pdf': typeof PngToPdfRoute
+  '/protect-pdf': typeof ProtectPdfRoute
+  '/redact-pdf': typeof RedactPdfRoute
   '/regex-tester': typeof RegexTesterRoute
   '/rotate-flip-image': typeof RotateFlipImageRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/split-pdf': typeof SplitPdfRoute
   '/svg-to-png': typeof SvgToPngRoute
+  '/txt-to-pdf': typeof TxtToPdfRoute
+  '/unlock-pdf': typeof UnlockPdfRoute
   '/webp-to-jpg': typeof WebpToJpgRoute
 }
 export interface FileRouteTypes {
@@ -291,8 +462,12 @@ export interface FileRouteTypes {
     | '/compress-image-to-500kb'
     | '/compress-image-to-50kb'
     | '/compress-image-to-size'
+    | '/compress-pdf'
+    | '/compress-pdf-to-1mb'
+    | '/compress-pdf-to-200kb'
     | '/file-inspector'
     | '/heic-to-jpg'
+    | '/heic-to-pdf'
     | '/heic-to-png'
     | '/heif-to-jpg'
     | '/image-compressor'
@@ -301,15 +476,30 @@ export interface FileRouteTypes {
     | '/image-dimensions-dpi'
     | '/image-metadata'
     | '/image-resizer'
+    | '/images-to-pdf'
     | '/invoice-generator'
+    | '/jpg-to-pdf'
     | '/jpg-to-png'
     | '/markdown-editor'
+    | '/merge-pdf'
+    | '/organize-pdf'
+    | '/pdf-metadata'
+    | '/pdf-page-numbers'
+    | '/pdf-to-images'
+    | '/pdf-to-jpg'
+    | '/pdf-to-png'
     | '/png-to-jpg'
+    | '/png-to-pdf'
+    | '/protect-pdf'
+    | '/redact-pdf'
     | '/regex-tester'
     | '/rotate-flip-image'
     | '/scientific-calculator'
     | '/settings'
+    | '/split-pdf'
     | '/svg-to-png'
+    | '/txt-to-pdf'
+    | '/unlock-pdf'
     | '/webp-to-jpg'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -322,8 +512,12 @@ export interface FileRouteTypes {
     | '/compress-image-to-500kb'
     | '/compress-image-to-50kb'
     | '/compress-image-to-size'
+    | '/compress-pdf'
+    | '/compress-pdf-to-1mb'
+    | '/compress-pdf-to-200kb'
     | '/file-inspector'
     | '/heic-to-jpg'
+    | '/heic-to-pdf'
     | '/heic-to-png'
     | '/heif-to-jpg'
     | '/image-compressor'
@@ -332,15 +526,30 @@ export interface FileRouteTypes {
     | '/image-dimensions-dpi'
     | '/image-metadata'
     | '/image-resizer'
+    | '/images-to-pdf'
     | '/invoice-generator'
+    | '/jpg-to-pdf'
     | '/jpg-to-png'
     | '/markdown-editor'
+    | '/merge-pdf'
+    | '/organize-pdf'
+    | '/pdf-metadata'
+    | '/pdf-page-numbers'
+    | '/pdf-to-images'
+    | '/pdf-to-jpg'
+    | '/pdf-to-png'
     | '/png-to-jpg'
+    | '/png-to-pdf'
+    | '/protect-pdf'
+    | '/redact-pdf'
     | '/regex-tester'
     | '/rotate-flip-image'
     | '/scientific-calculator'
     | '/settings'
+    | '/split-pdf'
     | '/svg-to-png'
+    | '/txt-to-pdf'
+    | '/unlock-pdf'
     | '/webp-to-jpg'
   id:
     | '__root__'
@@ -353,8 +562,12 @@ export interface FileRouteTypes {
     | '/compress-image-to-500kb'
     | '/compress-image-to-50kb'
     | '/compress-image-to-size'
+    | '/compress-pdf'
+    | '/compress-pdf-to-1mb'
+    | '/compress-pdf-to-200kb'
     | '/file-inspector'
     | '/heic-to-jpg'
+    | '/heic-to-pdf'
     | '/heic-to-png'
     | '/heif-to-jpg'
     | '/image-compressor'
@@ -363,15 +576,30 @@ export interface FileRouteTypes {
     | '/image-dimensions-dpi'
     | '/image-metadata'
     | '/image-resizer'
+    | '/images-to-pdf'
     | '/invoice-generator'
+    | '/jpg-to-pdf'
     | '/jpg-to-png'
     | '/markdown-editor'
+    | '/merge-pdf'
+    | '/organize-pdf'
+    | '/pdf-metadata'
+    | '/pdf-page-numbers'
+    | '/pdf-to-images'
+    | '/pdf-to-jpg'
+    | '/pdf-to-png'
     | '/png-to-jpg'
+    | '/png-to-pdf'
+    | '/protect-pdf'
+    | '/redact-pdf'
     | '/regex-tester'
     | '/rotate-flip-image'
     | '/scientific-calculator'
     | '/settings'
+    | '/split-pdf'
     | '/svg-to-png'
+    | '/txt-to-pdf'
+    | '/unlock-pdf'
     | '/webp-to-jpg'
   fileRoutesById: FileRoutesById
 }
@@ -385,8 +613,12 @@ export interface RootRouteChildren {
   CompressImageTo500kbRoute: typeof CompressImageTo500kbRoute
   CompressImageTo50kbRoute: typeof CompressImageTo50kbRoute
   CompressImageToSizeRoute: typeof CompressImageToSizeRoute
+  CompressPdfRoute: typeof CompressPdfRoute
+  CompressPdfTo1mbRoute: typeof CompressPdfTo1mbRoute
+  CompressPdfTo200kbRoute: typeof CompressPdfTo200kbRoute
   FileInspectorRoute: typeof FileInspectorRoute
   HeicToJpgRoute: typeof HeicToJpgRoute
+  HeicToPdfRoute: typeof HeicToPdfRoute
   HeicToPngRoute: typeof HeicToPngRoute
   HeifToJpgRoute: typeof HeifToJpgRoute
   ImageCompressorRoute: typeof ImageCompressorRoute
@@ -395,15 +627,30 @@ export interface RootRouteChildren {
   ImageDimensionsDpiRoute: typeof ImageDimensionsDpiRoute
   ImageMetadataRoute: typeof ImageMetadataRoute
   ImageResizerRoute: typeof ImageResizerRoute
+  ImagesToPdfRoute: typeof ImagesToPdfRoute
   InvoiceGeneratorRoute: typeof InvoiceGeneratorRoute
+  JpgToPdfRoute: typeof JpgToPdfRoute
   JpgToPngRoute: typeof JpgToPngRoute
   MarkdownEditorRoute: typeof MarkdownEditorRoute
+  MergePdfRoute: typeof MergePdfRoute
+  OrganizePdfRoute: typeof OrganizePdfRoute
+  PdfMetadataRoute: typeof PdfMetadataRoute
+  PdfPageNumbersRoute: typeof PdfPageNumbersRoute
+  PdfToImagesRoute: typeof PdfToImagesRoute
+  PdfToJpgRoute: typeof PdfToJpgRoute
+  PdfToPngRoute: typeof PdfToPngRoute
   PngToJpgRoute: typeof PngToJpgRoute
+  PngToPdfRoute: typeof PngToPdfRoute
+  ProtectPdfRoute: typeof ProtectPdfRoute
+  RedactPdfRoute: typeof RedactPdfRoute
   RegexTesterRoute: typeof RegexTesterRoute
   RotateFlipImageRoute: typeof RotateFlipImageRoute
   ScientificCalculatorRoute: typeof ScientificCalculatorRoute
   SettingsRoute: typeof SettingsRoute
+  SplitPdfRoute: typeof SplitPdfRoute
   SvgToPngRoute: typeof SvgToPngRoute
+  TxtToPdfRoute: typeof TxtToPdfRoute
+  UnlockPdfRoute: typeof UnlockPdfRoute
   WebpToJpgRoute: typeof WebpToJpgRoute
 }
 
@@ -472,6 +719,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompressImageToSizeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/compress-pdf': {
+      id: '/compress-pdf'
+      path: '/compress-pdf'
+      fullPath: '/compress-pdf'
+      preLoaderRoute: typeof CompressPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compress-pdf-to-1mb': {
+      id: '/compress-pdf-to-1mb'
+      path: '/compress-pdf-to-1mb'
+      fullPath: '/compress-pdf-to-1mb'
+      preLoaderRoute: typeof CompressPdfTo1mbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compress-pdf-to-200kb': {
+      id: '/compress-pdf-to-200kb'
+      path: '/compress-pdf-to-200kb'
+      fullPath: '/compress-pdf-to-200kb'
+      preLoaderRoute: typeof CompressPdfTo200kbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/file-inspector': {
       id: '/file-inspector'
       path: '/file-inspector'
@@ -484,6 +752,13 @@ declare module '@tanstack/react-router' {
       path: '/heic-to-jpg'
       fullPath: '/heic-to-jpg'
       preLoaderRoute: typeof HeicToJpgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/heic-to-pdf': {
+      id: '/heic-to-pdf'
+      path: '/heic-to-pdf'
+      fullPath: '/heic-to-pdf'
+      preLoaderRoute: typeof HeicToPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/heic-to-png': {
@@ -542,11 +817,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ImageResizerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/images-to-pdf': {
+      id: '/images-to-pdf'
+      path: '/images-to-pdf'
+      fullPath: '/images-to-pdf'
+      preLoaderRoute: typeof ImagesToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invoice-generator': {
       id: '/invoice-generator'
       path: '/invoice-generator'
       fullPath: '/invoice-generator'
       preLoaderRoute: typeof InvoiceGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jpg-to-pdf': {
+      id: '/jpg-to-pdf'
+      path: '/jpg-to-pdf'
+      fullPath: '/jpg-to-pdf'
+      preLoaderRoute: typeof JpgToPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/jpg-to-png': {
@@ -563,11 +852,81 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarkdownEditorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/merge-pdf': {
+      id: '/merge-pdf'
+      path: '/merge-pdf'
+      fullPath: '/merge-pdf'
+      preLoaderRoute: typeof MergePdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organize-pdf': {
+      id: '/organize-pdf'
+      path: '/organize-pdf'
+      fullPath: '/organize-pdf'
+      preLoaderRoute: typeof OrganizePdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pdf-metadata': {
+      id: '/pdf-metadata'
+      path: '/pdf-metadata'
+      fullPath: '/pdf-metadata'
+      preLoaderRoute: typeof PdfMetadataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pdf-page-numbers': {
+      id: '/pdf-page-numbers'
+      path: '/pdf-page-numbers'
+      fullPath: '/pdf-page-numbers'
+      preLoaderRoute: typeof PdfPageNumbersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pdf-to-images': {
+      id: '/pdf-to-images'
+      path: '/pdf-to-images'
+      fullPath: '/pdf-to-images'
+      preLoaderRoute: typeof PdfToImagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pdf-to-jpg': {
+      id: '/pdf-to-jpg'
+      path: '/pdf-to-jpg'
+      fullPath: '/pdf-to-jpg'
+      preLoaderRoute: typeof PdfToJpgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pdf-to-png': {
+      id: '/pdf-to-png'
+      path: '/pdf-to-png'
+      fullPath: '/pdf-to-png'
+      preLoaderRoute: typeof PdfToPngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/png-to-jpg': {
       id: '/png-to-jpg'
       path: '/png-to-jpg'
       fullPath: '/png-to-jpg'
       preLoaderRoute: typeof PngToJpgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/png-to-pdf': {
+      id: '/png-to-pdf'
+      path: '/png-to-pdf'
+      fullPath: '/png-to-pdf'
+      preLoaderRoute: typeof PngToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/protect-pdf': {
+      id: '/protect-pdf'
+      path: '/protect-pdf'
+      fullPath: '/protect-pdf'
+      preLoaderRoute: typeof ProtectPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/redact-pdf': {
+      id: '/redact-pdf'
+      path: '/redact-pdf'
+      fullPath: '/redact-pdf'
+      preLoaderRoute: typeof RedactPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/regex-tester': {
@@ -598,11 +957,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/split-pdf': {
+      id: '/split-pdf'
+      path: '/split-pdf'
+      fullPath: '/split-pdf'
+      preLoaderRoute: typeof SplitPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/svg-to-png': {
       id: '/svg-to-png'
       path: '/svg-to-png'
       fullPath: '/svg-to-png'
       preLoaderRoute: typeof SvgToPngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/txt-to-pdf': {
+      id: '/txt-to-pdf'
+      path: '/txt-to-pdf'
+      fullPath: '/txt-to-pdf'
+      preLoaderRoute: typeof TxtToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unlock-pdf': {
+      id: '/unlock-pdf'
+      path: '/unlock-pdf'
+      fullPath: '/unlock-pdf'
+      preLoaderRoute: typeof UnlockPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/webp-to-jpg': {
@@ -625,8 +1005,12 @@ const rootRouteChildren: RootRouteChildren = {
   CompressImageTo500kbRoute: CompressImageTo500kbRoute,
   CompressImageTo50kbRoute: CompressImageTo50kbRoute,
   CompressImageToSizeRoute: CompressImageToSizeRoute,
+  CompressPdfRoute: CompressPdfRoute,
+  CompressPdfTo1mbRoute: CompressPdfTo1mbRoute,
+  CompressPdfTo200kbRoute: CompressPdfTo200kbRoute,
   FileInspectorRoute: FileInspectorRoute,
   HeicToJpgRoute: HeicToJpgRoute,
+  HeicToPdfRoute: HeicToPdfRoute,
   HeicToPngRoute: HeicToPngRoute,
   HeifToJpgRoute: HeifToJpgRoute,
   ImageCompressorRoute: ImageCompressorRoute,
@@ -635,15 +1019,30 @@ const rootRouteChildren: RootRouteChildren = {
   ImageDimensionsDpiRoute: ImageDimensionsDpiRoute,
   ImageMetadataRoute: ImageMetadataRoute,
   ImageResizerRoute: ImageResizerRoute,
+  ImagesToPdfRoute: ImagesToPdfRoute,
   InvoiceGeneratorRoute: InvoiceGeneratorRoute,
+  JpgToPdfRoute: JpgToPdfRoute,
   JpgToPngRoute: JpgToPngRoute,
   MarkdownEditorRoute: MarkdownEditorRoute,
+  MergePdfRoute: MergePdfRoute,
+  OrganizePdfRoute: OrganizePdfRoute,
+  PdfMetadataRoute: PdfMetadataRoute,
+  PdfPageNumbersRoute: PdfPageNumbersRoute,
+  PdfToImagesRoute: PdfToImagesRoute,
+  PdfToJpgRoute: PdfToJpgRoute,
+  PdfToPngRoute: PdfToPngRoute,
   PngToJpgRoute: PngToJpgRoute,
+  PngToPdfRoute: PngToPdfRoute,
+  ProtectPdfRoute: ProtectPdfRoute,
+  RedactPdfRoute: RedactPdfRoute,
   RegexTesterRoute: RegexTesterRoute,
   RotateFlipImageRoute: RotateFlipImageRoute,
   ScientificCalculatorRoute: ScientificCalculatorRoute,
   SettingsRoute: SettingsRoute,
+  SplitPdfRoute: SplitPdfRoute,
   SvgToPngRoute: SvgToPngRoute,
+  TxtToPdfRoute: TxtToPdfRoute,
+  UnlockPdfRoute: UnlockPdfRoute,
   WebpToJpgRoute: WebpToJpgRoute,
 }
 export const routeTree = rootRouteImport

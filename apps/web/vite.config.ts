@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -39,6 +41,45 @@ function sitePlugin(brandName: string): Plugin {
   };
 }
 
+/**
+ * pdf.js needs data files at run time: character maps (CJK text), the standard fonts (PDFs that
+ * don't embed their fonts) and decoders for JPEG 2000, JBIG2 and colour profiles. They are served
+ * from this site under /pdfjs/ (copied at build, served from node_modules in dev), never from a
+ * CDN. pdf.js fetches each file only when a PDF needs it. The QuickJS sandbox for PDF scripts is
+ * left out: scripting stays off.
+ */
+const PDFJS_DIRS = ["cmaps", "standard_fonts", "wasm", "iccs"];
+const PDFJS_SKIP = /quickjs/i;
+function pdfjsAssets(): Plugin {
+  const root = path.dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json"));
+  let outDir = "dist";
+  return {
+    name: "pdfjs-assets",
+    configResolved(c) {
+      outDir = path.resolve(c.root, c.build.outDir);
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const m = /^(?:.*?)\/pdfjs\/([a-z_]+)\/([\w.-]+)$/.exec((req.url ?? "").split("?")[0]!);
+        if (!m || !PDFJS_DIRS.includes(m[1]!) || PDFJS_SKIP.test(m[2]!)) return next();
+        const file = path.join(root, m[1]!, m[2]!);
+        if (!fs.existsSync(file)) return next();
+        res.setHeader("Content-Type", file.endsWith(".wasm") ? "application/wasm" : "application/octet-stream");
+        fs.createReadStream(file).pipe(res);
+      });
+    },
+    closeBundle() {
+      for (const dir of PDFJS_DIRS) {
+        const dest = path.join(outDir, "pdfjs", dir);
+        fs.mkdirSync(dest, { recursive: true });
+        for (const f of fs.readdirSync(path.join(root, dir))) {
+          if (!PDFJS_SKIP.test(f)) fs.copyFileSync(path.join(root, dir, f), path.join(dest, f));
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     sitePlugin(loadEnv(mode, process.cwd(), "VITE_").VITE_BRAND_NAME?.trim() || "Toolkit"),
@@ -48,6 +89,7 @@ export default defineConfig(({ mode }) => ({
     }),
     react(),
     tailwindcss(),
+    pdfjsAssets(),
   ],
   resolve: {
     alias: {

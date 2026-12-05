@@ -20,6 +20,7 @@
     "@platform/file-center": "workspace:*",
     "@platform/i18n": "workspace:*",
     "@platform/image-tools": "workspace:*",
+    "@platform/pdf-tools": "workspace:*",
     "@platform/storage": "workspace:*",
     "@platform/ui": "workspace:*",
     "@radix-ui/react-dialog": "^1.1.15",

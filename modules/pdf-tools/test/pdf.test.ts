@@ -204,3 +204,25 @@ describe("text to PDF", () => {
 
 // Keep imports used.
 void PDFArray; void PDFString; void hex;
+
+describe("registry and owner-restricted files", () => {
+  test("the tool registry is valid", async () => {
+    const { validateRegistry } = await import("@platform/core");
+    const { tools } = await import("../src/index");
+    expect(validateRegistry(tools)).toEqual([]);
+    expect(tools.filter((t) => t.variantOf).map((t) => t.id).sort()).toEqual(["compress-pdf-to-1mb", "compress-pdf-to-200kb", "heic-to-pdf", "jpg-to-pdf", "pdf-to-jpg", "pdf-to-png", "png-to-pdf"]);
+  });
+
+  test("a PDF with only an owner password opens without one, and saving drops the restrictions", async () => {
+    const doc = await PDFDocument.create({ updateMetadata: false });
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    doc.addPage([200, 200]).drawText("RESTRICTED", { x: 10, y: 100, size: 12, font });
+    doc.encrypt({ userPassword: "", ownerPassword: "owner-secret", permissions: { printing: false, copying: false } });
+    const bytes = new Uint8Array(await doc.save());
+    expect(scanPdf(bytes).encrypted).toBe(true);
+    const out = await savePdf(await openPdf(bytes));
+    expect(scanPdf(out).encrypted).toBe(false);
+    const { pdfText } = await import("./samples");
+    expect(await pdfText(out)).toEqual(["RESTRICTED"]);
+  });
+});

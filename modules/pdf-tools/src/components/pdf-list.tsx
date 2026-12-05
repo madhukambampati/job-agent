@@ -1,0 +1,231 @@
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import { Button, downloadFile, inputClass } from "@platform/ui";
+import { DownloadAll, FilePicker } from "@platform/image-tools/ui";
+import { MAX_PDF_BYTES, PdfError, scanPdf, type PdfScan } from "../engine";
+import { openForView, renderPage } from "../browser/pdfjs";
+
+export const MAX_FILES = 50;
+
+export const formatBytes = (n: number) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+
+export const errorText = (e: unknown) => (e instanceof PdfError ? e.message : e instanceof Error ? `Something went wrong: ${e.message}` : "Something went wrong.");
+
+export interface PdfItem {
+  id: number;
+  file: File;
+  bytes?: Uint8Array;
+  scan?: PdfScan;
+  status: "loading" | "needs-password" | "ready" | "error";
+  error?: string;
+  password?: string;
+  view?: PDFDocumentProxy;
+  pages?: number;
+}
+
+let ids = 0;
+
+/** The chosen PDFs: reads each, counts its pages, and asks for a password when one is needed. */
+export function usePdfList(multiple = true) {
+  const [items, setItemsState] = useState<PdfItem[]>([]);
+  const list = useRef<PdfItem[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const commit = useCallback((next: PdfItem[]) => {
+    list.current = next;
+    setItemsState(next);
+  }, []);
+  const update = useCallback((id: number, patch: Partial<PdfItem>) => commit(list.current.map((i) => (i.id === id ? { ...i, ...patch } : i))), [commit]);
+
+  const open = useCallback(async (id: number, bytes: Uint8Array, password?: string) => {
+    try {
+      const view = await openForView(bytes, password);
+      update(id, { status: "ready", view, pages: view.numPages, password, error: undefined });
+    } catch (e) {
+      if (e instanceof PdfError && (e.code === "needs-password" || e.code === "wrong-password")) update(id, { status: "needs-password", error: password ? e.message : undefined });
+      else update(id, { status: "error", error: errorText(e) });
+    }
+  }, [update]);
+
+  const add = useCallback((files: File[]) => {
+    const base = multiple ? list.current : [];
+    for (const it of base.filter(() => !multiple)) void it.view?.loadingTask.destroy();
+    const room = multiple ? MAX_FILES - base.length : 1;
+    setNotice(files.length > room ? `Only ${MAX_FILES} files can be used at once. ${files.length - Math.max(room, 0)} were not added.` : null);
+    const fresh: PdfItem[] = files.slice(0, Math.max(room, 0)).map((file) => ({ id: ++ids, file, status: "loading" }));
+    commit([...(multiple ? base : []), ...fresh]);
+    for (const it of fresh) {
+      void (async () => {
+        if (it.file.size > MAX_PDF_BYTES) return update(it.id, { status: "error", error: "This file is larger than 200 MB, the most these tools handle." });
+        const bytes = new Uint8Array(await it.file.arrayBuffer());
+        const scan = scanPdf(bytes);
+        if (!scan.isPdf) return update(it.id, { status: "error", error: `${it.file.name} is not a PDF.`, bytes, scan });
+        update(it.id, { bytes, scan });
+        await open(it.id, bytes);
+      })();
+    }
+  }, [multiple, commit, update, open]);
+
+  const unlock = (id: number, password: string) => {
+    const it = list.current.find((i) => i.id === id);
+    if (it?.bytes) void open(id, it.bytes, password);
+  };
+  const remove = (id: number) => {
+    list.current.find((i) => i.id === id)?.view?.loadingTask.destroy();
+    commit(list.current.filter((i) => i.id !== id));
+  };
+  const move = (id: number, delta: number) => {
+    const arr = [...list.current];
+    const i = arr.findIndex((x) => x.id === id), j = i + delta;
+    if (i < 0 || j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j]!, arr[i]!];
+    commit(arr);
+  };
+  const clear = () => {
+    for (const it of list.current) void it.view?.loadingTask.destroy();
+    commit([]);
+    setNotice(null);
+  };
+  useEffect(() => () => list.current.forEach((it) => void it.view?.loadingTask.destroy()), []);
+  const ready = items.filter((i) => i.status === "ready");
+  return { items, ready, add, unlock, remove, move, clear, notice };
+}
+
+export function PdfPicker({ multiple = true, label, onFiles, disabled, hint }: { multiple?: boolean; label: string; onFiles: (f: File[]) => void; disabled?: boolean; hint?: string }) {
+  return <FilePicker multiple={multiple} accept="application/pdf,.pdf" label={label} onFiles={onFiles} disabled={disabled} hint={hint ?? "Nothing is uploaded: the files are read in your browser."} />;
+}
+
+function PasswordForm({ item, onUnlock }: { item: PdfItem; onUnlock: (pw: string) => void }) {
+  const [pw, setPw] = useState("");
+  const id = useId();
+  return (
+    <form
+      className="mt-2 flex flex-wrap items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (pw) onUnlock(pw);
+      }}
+    >
+      <label htmlFor={id} className="w-full text-xs font-medium">Password for {item.file.name}</label>
+      <input id={id} type="password" autoComplete="off" className={`${inputClass} max-w-64`} value={pw} onChange={(e) => setPw(e.target.value)} />
+      <Button type="submit" disabled={!pw}>Open</Button>
+      {item.error && <p role="alert" className="w-full text-xs font-medium text-destructive">{item.error}</p>}
+    </form>
+  );
+}
+
+/** Warnings that apply to any change made to this PDF. */
+export function pdfWarnings(it: PdfItem): string[] {
+  const w: string[] = [];
+  if (it.scan?.signed) w.push("This PDF has a digital signature. Any change made here invalidates it; keep the original if the signature matters.");
+  if (it.password) w.push("This PDF is password-protected. The result is saved without the password unless you add one with Protect PDF.");
+  return w;
+}
+
+export function PdfFileList({ list, reorder, label = "Chosen PDFs" }: { list: ReturnType<typeof usePdfList>; reorder?: boolean; label?: string }) {
+  if (!list.items.length) return null;
+  return (
+    <ul className="space-y-2" aria-label={label}>
+      {list.items.map((it, i) => (
+        <li key={it.id} className="rounded-xl border bg-card p-3 text-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">{it.file.name}</p>
+              <p className="text-muted-foreground">
+                {formatBytes(it.file.size)}
+                {it.pages ? ` · ${it.pages} page${it.pages === 1 ? "" : "s"}` : ""}
+                {it.status === "loading" ? " · Reading…" : ""}
+                {it.status === "needs-password" ? " · Password needed" : ""}
+              </p>
+            </div>
+            {reorder && list.items.length > 1 && (
+              <>
+                <Button variant="ghost" onClick={() => list.move(it.id, -1)} disabled={i === 0} aria-label={`Move ${it.file.name} up`}>↑</Button>
+                <Button variant="ghost" onClick={() => list.move(it.id, 1)} disabled={i === list.items.length - 1} aria-label={`Move ${it.file.name} down`}>↓</Button>
+              </>
+            )}
+            <Button variant="ghost" onClick={() => list.remove(it.id)} aria-label={`Remove ${it.file.name}`}>✕</Button>
+          </div>
+          {it.status === "error" && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{it.error}</p>}
+          {it.status === "needs-password" && <PasswordForm item={it} onUnlock={(pw) => list.unlock(it.id, pw)} />}
+          {it.status === "ready" && pdfWarnings(it).map((w) => <p key={w} className="mt-1 text-xs text-amber-700 dark:text-amber-400">{w}</p>)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export interface PdfResult {
+  name: string;
+  blob: Blob;
+  note?: string;
+}
+
+/** Each result with its own download button, plus "Download all as ZIP" when there are several. */
+export function PdfResults({ results, zipName, error }: { results: PdfResult[]; zipName: string; error?: string | null }) {
+  if (!results.length && !error) return null;
+  return (
+    <section aria-labelledby="results-heading" className="space-y-2">
+      <h2 id="results-heading" className="font-semibold">Result</h2>
+      {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+      {results.length > 0 && (
+        <ul className="space-y-2" aria-label="Results">
+          {results.map((r) => (
+            <li key={r.name} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 text-sm">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{r.name}</p>
+                <p className="text-muted-foreground">{formatBytes(r.blob.size)}{r.note ? ` · ${r.note}` : ""}</p>
+              </div>
+              <Button onClick={() => downloadFile(r.name, r.blob)} aria-label={`Download ${r.name}`}>Download</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <DownloadAll results={results} zipName={zipName} />
+    </section>
+  );
+}
+
+/** A page thumbnail rendered by pdf.js when it scrolls into view. */
+export function PageThumb({ doc, index, width = 140, rotate = 0, alt }: { doc: PDFDocumentProxy; index: number; width?: number; rotate?: number; alt: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false, made: string | null = null;
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(async ([entry]) => {
+      if (!entry?.isIntersecting) return;
+      io.disconnect();
+      try {
+        const page = await doc.getPage(index + 1);
+        const vp = page.getViewport({ scale: 1 });
+        const { canvas } = await renderPage(doc, index, (72 * width * 2) / Math.max(vp.width, vp.height));
+        const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
+        canvas.width = canvas.height = 0;
+        if (blob && !cancelled) setUrl((made = URL.createObjectURL(blob)));
+      } catch {
+        /* thumbnail is optional */
+      }
+    }, { rootMargin: "200px" });
+    io.observe(el);
+    return () => {
+      cancelled = true;
+      io.disconnect();
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [doc, index, width]);
+  return (
+    <div ref={ref} className="grid place-items-center overflow-hidden rounded border bg-white" style={{ width, height: width * 1.3 }}>
+      {url ? <img src={url} alt={alt} className="max-h-full max-w-full object-contain transition-transform" style={{ transform: `rotate(${rotate}deg)` }} /> : <span className="text-xs text-neutral-600">Page {index + 1}</span>}
+    </div>
+  );
+}
+
+/** "report.pdf" → "report-merged.pdf". */
+export function outName(name: string, suffix: string, ext = "pdf") {
+  // eslint-disable-next-line no-control-regex
+  const base = name.replace(/\.[^.]+$/, "").replace(/[\u0000-\u001f<>:"/\\|?*]/g, "_").slice(0, 120) || "document";
+  return `${base}${suffix}.${ext}`;
+}
+
+export const pdfBlob = (b: Uint8Array) => new Blob([b as BlobPart], { type: "application/pdf" });

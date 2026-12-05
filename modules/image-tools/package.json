@@ -14,7 +14,8 @@
     "./rotate": "./src/tools/RotateFlip.tsx",
     "./metadata": "./src/tools/ImageMetadata.tsx",
     "./dimensions": "./src/tools/ImageDimensions.tsx",
-    "./inspector": "./src/tools/FileInspector.tsx"
+    "./inspector": "./src/tools/FileInspector.tsx",
+    "./ui": "./src/ui.ts"
   },
   "scripts": {
     "test": "vitest run",

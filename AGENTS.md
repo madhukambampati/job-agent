@@ -57,6 +57,7 @@ Pick up from the "Next implementation task" in `PROGRESS.md`. Do not restart wor
 - Every significant dependency is checked for licence (commercial use and redistribution), known vulnerabilities, bundle size, maintenance, and browser support, and recorded in `docs/platform/DEPENDENCY_LICENSES.md`.
 - Copyleft code shipped to browsers (today: libheif-js, LGPL-3.0) stays unmodified, in separately loaded files, with its licence text and source location in `apps/web/public/licenses/`. Never inline it into our bundles or patch it.
 - The CSP stays strict: no third-party origins, no `unsafe-eval` or `unsafe-inline` scripts. `wasm-unsafe-eval` is allowed for WebAssembly only (D-024).
+- PDF results are always new documents saved through `savePdf` (garbage-collected). Never save a loaded document with pages removed, and never claim content is removed without reading the saved file back (D-031, D-032). PDF JavaScript must never run; pdf.js data files are served from `/pdfjs/`, never a CDN (D-035).
 - Treat job descriptions, documents, web pages and model output as untrusted input (XSS, CSV-formula injection, prompt injection).
 - Every phase ends with tests run, `PROGRESS.md` updated with real results, and a commit.
 

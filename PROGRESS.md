@@ -1,7 +1,7 @@
 # Progress
 
 ## Current phase
-**Phase 2: universal image and file tools. Complete in this environment**, except for the items that are blocked here (Firefox/WebKit runs, Safari's native HEIC path, real devices and screen readers). Phase 1 is complete with the same exceptions, plus the native-speaker review of the translations and the job-data pipeline, which waits for the source-terms review (R1). See "Pending".
+**Phase 3: compression and PDF tools. Complete in this environment** for the core set, except for the items that are blocked here (Firefox/WebKit runs, real devices and screen readers) and the deferred items under "Pending" (PDF annotation, drawn signatures, OCR, Office conversions). Phases 1 and 2 are complete with the same exceptions. See "Pending". Next: Phase 4, Government Application Center.
 
 ## Completed
 ### Phase 0 (audit)
@@ -53,6 +53,26 @@
   - Lint covers the app, packages, modules and e2e specs.
   - CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on pnpm: install with a frozen lockfile, typecheck, lint, unit tests, build, e2e on desktop and mobile, job-agent tests, and deterministic evals.
 
+### Phase 3 (compression and PDF tools)
+- **New module `modules/pdf-tools`**: 19 new pages, all running in the browser. No file leaves the device (the e2e guard fails any request to another origin).
+  - **Merge PDF**, **Split PDF** (every page, every N pages, custom ranges, or extract chosen pages into one file), **Organise PDF Pages** (thumbnails; rotate, reorder, remove).
+  - **Images to PDF** with **JPG, PNG and HEIC to PDF** pages: JPG and PNG are embedded unchanged, camera rotation (EXIF) is applied, page size A4/Letter/Legal/fit, margins.
+  - **PDF to Images** with **PDF to JPG** and **PDF to PNG** pages: 72–300 DPI, chosen pages, ZIP download.
+  - **Compress PDF** with **200 KB** and **1 MB** pages: lossless clean-up (keeps text; the original is kept if nothing is saved), pages as pictures, or fit a size limit (clean-up first, then the best resolution and quality that fit, D-034).
+  - **Add Page Numbers**: six positions, four styles, first number, unnumbered cover pages, correct on rotated pages.
+  - **PDF Metadata Viewer and Remover**: shows title, author, software, dates, XMP, earlier saved versions, attachments, forms and scripts. The cleaned file is read back to confirm nothing is left.
+  - **Protect PDF** (AES-256, permissions) and **Unlock PDF** (needs the password and a confirmation; D-036). Both check the saved file.
+  - **Redact PDF**: find text on every page, or draw boxes (mouse or touch), or black out whole pages. Redacted pages become pictures, so the content is removed, not covered (D-032). The saved file is read back and refused if anything remains.
+  - **Text to PDF**: standard fonts, page size, wrapping, form feed for page breaks; other scripts are refused with a list of the characters.
+- **Privacy in the PDF engine (D-031):** results are new documents, unreachable objects are removed before saving, and links to pages that aren't copied are cut, so removed pages and earlier versions are not hidden in the output. Unit tests count page objects to prove it.
+- **Compress Image to a Size** (Phase 2 deferral done): a maximum and optional minimum in KB (D-033), quality first and dimensions only if needed, JPEG padding to reach a minimum, and pages for 20, 50, 100, 200 and 500 KB.
+- **pdf.js data files self-hosted** under `/pdfjs/` with their licences; PDF scripts never run, and the QuickJS engine isn't shipped (D-035).
+- **Signed PDFs** get a warning that any change invalidates the signature.
+- **Fixed during this phase:**
+  - Owner-restricted PDFs (no open password) opened in the viewer but every tool refused them. They now open with the empty password, as in every viewer (found by a unit test).
+  - The PDF registry re-exported the engine, which put pdf-lib (about 590 KB) into every page's download. Pages now load it only on PDF tools.
+  - Unlocking with the PDF library drops the title and author. This is stated on the page and in the registry rather than hidden.
+
 ### Phase 2 (universal image and file tools)
 - **New module `modules/image-tools`** (details in [docs/platform/TOOL_REGISTRY.md](docs/platform/TOOL_REGISTRY.md)). Everything runs in the browser; no file leaves the device. There are 16 new pages:
   - **Image Converter:** JPG, PNG, WebP, AVIF, BMP, TIFF, GIF (first frame), SVG and HEIC/HEIF in; JPG, PNG, WebP, AVIF (where the browser can encode it), BMP and TIFF out. Batches of up to 100 files, download one by one or as a ZIP.
@@ -77,7 +97,7 @@
   - The File Inspector had an invalid definition-list structure (axe).
   - The DPI table's horizontal scroll area couldn't be reached by keyboard on mobile (axe).
 
-## Actual test results (2026-12-05, end of Phase 2, run in this session)
+## Actual test results (2026-12-05, end of Phase 3, run in this session)
 | Suite | Result |
 |---|---|
 | `pnpm typecheck` (all workspace projects) | Pass |
@@ -89,9 +109,10 @@
 | Unit tests: `apps/web` (translation catalogues, error and not-found pages) | 6/6 pass |
 | Unit tests: `modules/file-center` (invoice) | 30/30 pass |
 | Unit tests: `modules/everyday-tools` (calculator, regex, Markdown) | 86/86 pass |
-| Unit tests: `modules/image-tools` (sniffing, all format readers, fuzzing, metadata stripping, DPI, geometry, names, BMP, ZIP) | 47/47 pass |
+| Unit tests: `modules/image-tools` (sniffing, all format readers, fuzzing, metadata stripping, DPI, geometry, names, BMP, ZIP, target size) | 52/52 pass |
+| Unit tests: `modules/pdf-tools` (ranges, open/scan, merge, pick/rotate, removed-page leak, garbage collection, page numbers, metadata, protect/unlock, owner-only passwords, images and text to PDF, registry) | 23/23 pass |
 | `pnpm build` (web app) | Pass |
-| E2E + axe, desktop Chromium and mobile Chromium (Pixel 7) | 114/114 pass on two consecutive full runs after the last code change. New in Phase 2: 22 image-tool tests and 1 site test per device. They download each result and check it: format, pixel size, the colour of each quadrant (rotation, flip, crop and EXIF orientation), metadata gone after removal, DPI written, SHA-256 matching Node's |
+| E2E + axe, desktop Chromium and mobile Chromium (Pixel 7) | 146/146 pass on two consecutive full runs after the last code change. New in Phase 3: 16 tests per device. Every PDF is generated by the test, and each download is read back in Node with pdf-lib and pdf.js: page text and order, rotation, page count, encryption, metadata, redacted text absent from the bytes, size limits. Phase 2: 22 image-tool tests and 1 site test per device. They download each result and check it: format, pixel size, the colour of each quadrant (rotation, flip, crop and EXIF orientation), metadata gone after removal, DPI written, SHA-256 matching Node's |
 | `tools/job-agent-local` tests | 67/67 pass (same as baseline) |
 | `tools/job-agent-local` deterministic evals | Exit 0, all floors met (form answers 100%). The committed `evals/RESULTS.md` was left as it was, because it records an earlier `--llm` run |
 | `pnpm audit` (all dependencies) | No known vulnerabilities (baseline: 134 in the web app) |
@@ -103,7 +124,8 @@
 | Paid-API eval suites | Not run (they need paid keys, and the hosted site must not use them) |
 
 ## Pending
-- Remaining image items from section 10 of the brief: collage maker, screenshot editor, batch rename, and compression to a target size (for example "under 50 KB"). HEIC/JPG/PNG to PDF and PDF to images belong to Phase 3.
+- Remaining image items from section 10 of the brief: collage maker, screenshot editor, batch rename.
+- Remaining PDF items from the brief: annotation, drawn signatures, searchable PDF (OCR, which needs a large local engine such as Tesseract), Office document conversions, a full PDF viewer. Redaction of scanned text depends on the user drawing boxes until OCR exists (R16).
 - Owner review of HEVC patent exposure before any public release that decodes HEIC (R10).
 - Colour-managed conversion: wide-gamut photos are converted to sRGB by the browser (R14).
 - `docs/platform/JOB_SOURCES.md` and the static job-data pipeline (D-007). This waits for the terms review in R1 and belongs to Phase 5.
@@ -111,7 +133,7 @@
 - Native-speaker review of the Telugu and Hindi catalogues.
 - Translating tool pages, and localised search keywords.
 - Linking the Careers search country to the country preference.
-- The shared entry chunk grew from about 381 KB to 423 KB in Phase 1 (mostly the three message catalogues) and to 441 KB (138 KB gzipped) in Phase 2 (registry entries and the error pages). Loading the Telugu and Hindi catalogues on demand is a candidate optimisation.
+- The shared entry chunk grew from about 381 KB to 423 KB in Phase 1 (mostly the three message catalogues) and to 441 KB (138 KB gzipped) in Phase 2 (registry entries and the error pages), and to 460 KB (144 KB gzipped) in Phase 3 (registry entries). Loading the Telugu and Hindi catalogues on demand is a candidate optimisation.
 
 ## Known defects
 - `@axe-core/playwright` resolves its `playwright-core` peer to 1.65.2 (the version `tools/job-agent-local` uses), next to the pinned 1.63.0 used by the e2e runner. axe imports it for types only, so there is no runtime effect. Forcing one version would break the job agent's own Playwright, so this is left as is.
@@ -120,7 +142,7 @@
 None for development. Owner approval is still needed before any deployment, any domain, and any move off the GitHub Pages test site (D-009).
 
 ## Cost implications
-None. No services or paid APIs were added. Phase 2 adds about 1.6 MB of static files (the HEIC decoder), downloaded only by people who open HEIC files. Removing Convex, Stripe and paid AI took out every recurring-cost dependency in the web app. Everything runs as static files.
+None. No services or paid APIs were added. Phase 3 adds about 3.4 MB of pdf.js data files and the PDF chunks, downloaded only on PDF pages and only the parts a PDF needs. Phase 2 adds about 1.6 MB of static files (the HEIC decoder), downloaded only by people who open HEIC files. Removing Convex, Stripe and paid AI took out every recurring-cost dependency in the web app. Everything runs as static files.
 
 ## Next implementation task
-Phase 3: PDF tools (merge, split, reorder, rotate, compress, images to PDF and PDF to images, including HEIC to PDF), each with unit tests, e2e on desktop and mobile, and an axe check before it is listed.
+Phase 4: Government Application Center: a standards registry for photo, signature and document requirements (with sources and dates, no unverified claims), verified photo presets, signature preparation, document validation against a chosen standard, and custom requirements. It reuses the image and PDF engines.

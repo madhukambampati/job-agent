@@ -34,6 +34,9 @@ importers:
       '@platform/image-tools':
         specifier: workspace:*
         version: link:../../modules/image-tools
+      '@platform/pdf-tools':
+        specifier: workspace:*
+        version: link:../../modules/pdf-tools
       '@platform/storage':
         specifier: workspace:*
         version: link:../../packages/storage

@@ -23,9 +23,26 @@ A tool is listed on the home page only when its status is `available`, which req
 | `image-metadata` | Image Metadata Viewer and Remover | `/image-metadata` | `modules/image-tools` | Local only | Yes | Available | Stripping unit tests, 1 e2e × 2 (re-reads the downloaded files) |
 | `image-dimensions-dpi` | Image Dimensions and DPI Checker | `/image-dimensions-dpi` | `modules/image-tools` | Local only | Yes | Available | DPI unit tests, 1 e2e × 2 |
 | `file-inspector` | File Inspector | `/file-inspector` | `modules/image-tools` | Local only | Yes | Available | Sniffing and ZIP unit tests, 1 e2e × 2 |
+| `compress-image-to-size` | Compress Image to a Size | `/compress-image-to-size` | `modules/image-tools` | Local only | Yes | Available | Target-size unit tests (search, padding, KB counting) |
+| `compress-image-to-20kb`, `-50kb`, `-100kb`, `-200kb`, `-500kb` | Compress Image to 20 KB, … (`variantOf: compress-image-to-size`) | `/compress-image-to-20kb`, … | `modules/image-tools` | Local only | Yes | Available | 1 e2e × 2 (under 20 KB with a 15 KB minimum, padded) |
+| `merge-pdf` | Merge PDF | `/merge-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Engine suite (23 unit), 1 e2e × 2 (text order read back) |
+| `split-pdf` | Split PDF | `/split-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Range and page-leak unit tests, 1 e2e × 2 |
+| `organize-pdf` | Organise PDF Pages | `/organize-pdf` | `modules/pdf-tools` | Local only | Yes | Available | 1 e2e × 2 (removal and rotation read back) |
+| `images-to-pdf` | Images to PDF | `/images-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Orientation unit tests, 1 e2e × 2 |
+| `jpg-to-pdf`, `png-to-pdf`, `heic-to-pdf` | JPG/PNG/HEIC to PDF (`variantOf: images-to-pdf`) | `/jpg-to-pdf`, … | `modules/pdf-tools` | Local only | Yes | Available | JPG e2e checks the original JPEG bytes are embedded |
+| `pdf-to-images` | PDF to Images | `/pdf-to-images` | `modules/pdf-tools` | Local only | Yes | Available | 1 e2e × 2 (via PDF to PNG) |
+| `pdf-to-jpg`, `pdf-to-png` | PDF to JPG/PNG (`variantOf: pdf-to-images`) | `/pdf-to-jpg`, … | `modules/pdf-tools` | Local only | Yes | Available | Page size checked |
+| `compress-pdf` | Compress PDF | `/compress-pdf` | `modules/pdf-tools` | Local only | Yes | Available | 1 e2e × 2 (clean-up keeps text; 200 KB limit met) |
+| `compress-pdf-to-200kb`, `compress-pdf-to-1mb` | Compress PDF to 200 KB / 1 MB (`variantOf: compress-pdf`) | `/compress-pdf-to-200kb`, … | `modules/pdf-tools` | Local only | Yes | Available | Covered by the compress e2e |
+| `pdf-page-numbers` | Add Page Numbers to PDF | `/pdf-page-numbers` | `modules/pdf-tools` | Local only | Yes | Available | Label and rotation unit tests, 1 e2e × 2 |
+| `pdf-metadata` | PDF Metadata Viewer and Remover | `/pdf-metadata` | `modules/pdf-tools` | Local only | Yes | Available | Strip unit tests, 1 e2e × 2 (no author bytes left) |
+| `protect-pdf` | Protect PDF with a Password | `/protect-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Encryption unit test, 1 e2e × 2 |
+| `unlock-pdf` | Unlock PDF | `/unlock-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Owner-password unit test, 1 e2e × 2 (wrong password refused) |
+| `redact-pdf` | Redact PDF | `/redact-pdf` | `modules/pdf-tools` | Local only | Yes | Available | 2 e2e × 2 (find text; drawn box). The text is checked gone from the downloaded bytes |
+| `txt-to-pdf` | Text to PDF | `/txt-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Wrapping unit tests, 1 e2e × 2 |
 | `job-search` | Job Search and Application Tracker | `/careers` | `apps/web` (moves to `modules/career-kit` in Phase 5) | Local only | Yes | Available | 2 e2e × 2, plus 3 storage e2e × 2 |
 
-All image-tool pages also get an axe check with no file chosen (one e2e per device covering all 16 pages).
+All 19 PDF pages get an axe check with no file chosen, and the metadata, merge and redaction pages are checked again with a file loaded. A digitally signed PDF is tested to show its warning. All image-tool pages also get an axe check with no file chosen (one e2e per device covering all 16 pages).
 
 "Offline: Yes" means the tool works without a network connection once its page has loaded. There is no service worker yet, so a fresh visit still needs the network.
 
@@ -97,6 +114,16 @@ These are copied from the `knownLimitations` arrays in code, which the tool page
 - Recognises common image, document, archive, audio and video formats by their signature; other files show as unknown.
 - ZIP contents are listed without extracting anything. Other archive types are identified but not listed.
 - Files up to 200 MB.
+
+**PDF tools** (each page lists its own; the main ones):
+- Any change invalidates a digital signature; signed files get a warning.
+- Password-protected PDFs can be used after entering their password; results are saved without it unless Protect PDF is used.
+- Merge, split and organise don't carry over bookmarks or form fields.
+- "Pages as pictures" and "Fit a size limit" compression, and redacted pages, lose selectable text, links and form fields.
+- Redaction finds only text stored as text; scanned words must be boxed by hand. The saved file is read back and refused if anything searched for remains.
+- Unlocking needs the password; the title and author are not kept (library limitation).
+- Text to PDF covers Western European languages only; other scripts are refused with a list of the characters.
+- Up to 200 MB and 2,000 pages per PDF.
 
 Other behaviour worth knowing that is not in the limitation lists:
 - Regex patterns that run longer than 1.5 seconds are stopped.
