@@ -61,7 +61,7 @@ function Resume() {
         {blocks.slice(1).map((block,index) => <div className="actions" key={index}><strong>{block.heading}</strong>
           <button aria-label={'Move ' + block.heading + ' up'} disabled={index === 0} onClick={() => { setText(reorderResume(text,index + 1,-1)); setReport(null); setSuggestion(null); }}>Move up</button>
           <button aria-label={'Move ' + block.heading + ' down'} disabled={index === blocks.length - 2} onClick={() => { setText(reorderResume(text,index + 1,1)); setReport(null); setSuggestion(null); }}>Move down</button></div>)}
-        <div className="actions"><label>New section name<input value={sectionName} maxLength={48} onChange={event => setSectionName(event.target.value)}/></label>
+        <div className="actions"><label>New section name<input aria-describedby="section-name-hint" value={sectionName} maxLength={48} onChange={event => setSectionName(event.target.value)}/><small id="section-name-hint">Headings are uppercase. {sectionName.length}/48 characters.</small></label>
           <button disabled={!/^[\p{L}][\p{L} /&-]{2,47}$/u.test(sectionName.trim()) || text.length > 99_945} onClick={() => { setText(text.trimEnd() + '\n\n' + sectionName.trim().toUpperCase() + '\n'); setSectionName(''); setReport(null); setSuggestion(null); }}>Add section</button></div>
       </details>
       <div className="actions">
@@ -100,6 +100,14 @@ function Resume() {
 }
 
 const statuses = ['Saved', 'Interested', 'Preparing application', 'Ready for review', 'Applied', 'Submission unverified', 'Recruiter contacted', 'Assessment', 'Interview scheduled', 'Interview completed', 'Offer received', 'Rejected', 'Withdrawn', 'Closed'];
+const dateFields = ['date','interview','followup'];
+const dateHelp = 'Use a date with a four-digit year from 0001 to 9999.';
+function validTrackerDate(value: string) {
+  if (!value) return true;
+  if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
 const trackerFields = ['title','company','country','url','resume','date','interview','followup','notes','status','score','sponsorship','recruiter','offer'] as const;
 const blank = { title:'', company:'', country:'', url:'', resume:'', date:'', interview:'', followup:'', notes:'', status:'Saved', score:'', sponsorship:'', recruiter:'', offer:'' };
 const labels = { title:'Job title', company:'Company', country:'Country', url:'Application link', resume:'Resume version', date:'Application date', interview:'Interview date', followup:'Follow-up date', notes:'Notes', status:'Status', score:'Estimated match (%)', sponsorship:'Visa sponsorship', recruiter:'Recruiter contact', offer:'Offer details' };
@@ -135,11 +143,12 @@ function Tracker() {
     <section className="panel" id="tracker-editor"><h2>{edit ? 'Edit application' : 'Add an application'}</h2>
       <form onSubmit={event => { event.preventDefault();
         if (!draft.title.trim() || !draft.company.trim()) { setMessage('Enter a job title and company.'); return; }
+        if (dateFields.some(field => !validTrackerDate(draft[field as 'date' | 'interview' | 'followup']))) { setMessage(dateHelp); return; }
         if (draft.url.trim() && !safeHttps(draft.url)) { setMessage('Enter an HTTPS application link or leave it blank.'); return; }
         if (records.some(item => item.id !== edit && (identity(item) === identity(draft) || (draft.url && safeHttps(item.url) === safeHttps(draft.url))))) { setMessage('An application for this job already exists.'); return; }
         const item = { ...draft, url:safeHttps(draft.url), id: edit || crypto.randomUUID() };
         if (replace(edit ? records.map(record => record.id === edit ? item : record) : [...records, item])) { setDraft(blank); setEdit(''); setMessage('Application saved.'); try { sessionStorage.removeItem('careerkit:tracker-draft'); } catch {} }
-      }}><div className="fields">{trackerFields.map(field => <label key={field}>{labels[field]}{field === 'status' ? <select value={draft[field]} onChange={event => setDraft({ ...draft, status: event.target.value })}>{statuses.map(value => <option key={value}>{value}</option>)}</select> : <input maxLength={field === 'notes' ? 4000 : 400} type={['date','interview','followup'].includes(field) ? 'date' : field === 'url' ? 'url' : field === 'score' ? 'number' : 'text'} required={['title', 'company'].includes(field)} min={field === 'score' ? 0 : undefined} max={field === 'score' ? 100 : undefined} value={draft[field]} onChange={event => setDraft({ ...draft, [field]: event.target.value })}/>}</label>)}</div>
+      }}><div className="fields">{trackerFields.map(field => <label key={field}>{labels[field]}{field === 'status' ? <select value={draft[field]} onChange={event => setDraft({ ...draft, status: event.target.value })}>{statuses.map(value => <option key={value}>{value}</option>)}</select> : <input maxLength={field === 'notes' ? 4000 : 400} type={['date','interview','followup'].includes(field) ? 'date' : field === 'url' ? 'url' : field === 'score' ? 'number' : 'text'} required={['title', 'company'].includes(field)} min={field === 'score' ? 0 : dateFields.includes(field) ? '0001-01-01' : undefined} max={field === 'score' ? 100 : dateFields.includes(field) ? '9999-12-31' : undefined} value={draft[field]} onChange={event => setDraft({ ...draft, [field]: event.target.value })}/>}</label>)}</div>
       <div className="actions"><button className="primary">Save application</button>{edit && <button type="button" onClick={() => { setDraft(blank); setEdit(''); }}>Cancel editing</button>}</div></form></section>
     {!!due.length && <section className="panel"><h2>Due today</h2><ul>{due.map(({ kind, item }) => <li key={kind + item.id}><button onClick={() => editor(item)}>{kind} · {item.title}</button></li>)}</ul><p>These reminders appear when the tracker is open.</p></section>}
     <section className="panel"><h2>{records.length} {records.length === 1 ? 'application' : 'applications'}</h2>
@@ -174,6 +183,7 @@ function Tracker() {
                 if (value === undefined && !['title','company','status'].includes(field)) continue;
                 if (typeof value !== 'string') fail(labels[field] + ' must be text.');
                 const limit = field === 'notes' ? 4000 : 400;
+                if (dateFields.includes(field) && !validTrackerDate(value)) fail(labels[field] + '. ' + dateHelp);
                 if (value.length > limit) fail(labels[field] + ' exceeds ' + limit + ' characters.');
               }
               if (!item.title.trim() || !item.company.trim()) fail('Job title and company are required.');

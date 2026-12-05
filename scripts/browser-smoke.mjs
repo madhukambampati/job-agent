@@ -52,6 +52,10 @@ try {
   await page.getByRole('button',{ name:'Applied Scientist', exact:true }).first().click();
   await page.getByText('Excerpt. Read the full description on the source site.').waitFor();
   assert.match(await page.locator('.detail .excerpt').textContent(), /…$/);
+  await page.getByRole('textbox',{ name:'Job title, skill, or company' }).fill('');
+  await page.getByText('More filters', { exact:true }).click();
+  await page.getByLabel('Employment type').selectOption('freelance');
+  assert.equal(await page.locator('.job').count(), 2);
   await page.goto(base + '/jobs/canada/');
   await page.getByRole('heading', { name:'Jobs in Canada' }).waitFor();
   await page.goto(base + '/resume-tools/');
@@ -102,6 +106,12 @@ try {
     buffer:Buffer.from(JSON.stringify({ version:1, records:[{ title:'Backup example', company:'Example', status:'Saved', url:'https://example.com/apply', score:'' }] })),
   });
   await page.getByText('Backup restored.', { exact:true }).waitFor();
+  await page.getByLabel('Restore JSON').setInputFiles({
+    name:'invalid-date-backup.json', mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({ version:1, records:[{ title:'Date example', company:'Example', status:'Saved', followup:'121020-02-06' }] })),
+  });
+  await page.getByText(/Follow-up date.*four-digit year/).waitFor();
+
 
   await page.goto(base + '/career-resources/');
   await page.getByLabel('Template').selectOption('Salary negotiation');

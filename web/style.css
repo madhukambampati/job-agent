@@ -22,3 +22,6 @@ button,.quick a{border:1px solid var(--line);border-radius:8px;background:var(--
 }
 .header nav a,.footer nav a,.nav-more summary{display:inline-flex;align-items:center;min-height:24px}
 @media(max-width:700px){.board{display:grid;grid-template-columns:minmax(0,1fr)}.board section{min-width:0}.board button{max-width:100%;overflow-wrap:anywhere}}
+.search input::placeholder{color:var(--muted);opacity:1}
+.check input{width:24px;height:24px;flex:0 0 24px}
+.job-title,.tool-page a,.detail a{display:inline-flex;align-items:center;min-height:24px}
