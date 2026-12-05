@@ -10,7 +10,7 @@
   - Findings against the platform's rules (F1–F10)
   - Reusable components mapped to target modules
   - Architecture recommendations checked against existing code
-- Recovery checkpoint: tag `baseline/pre-unified-platform` on `main` @ `0da096f`
+- Recovery checkpoint: commit `0da096f` (`main`, untouched; parent of this branch). The tag `baseline/pre-unified-platform` exists locally only, because the session proxy refused the tag push
 - Migration plan: [docs/platform/CAREERKIT_INTEGRATION.md](docs/platform/CAREERKIT_INTEGRATION.md)
 - Permanent rules: [AGENTS.md](AGENTS.md)
 - Decisions: [docs/platform/DECISIONS.md](docs/platform/DECISIONS.md) · Risks: [docs/platform/RISK_REGISTER.md](docs/platform/RISK_REGISTER.md)

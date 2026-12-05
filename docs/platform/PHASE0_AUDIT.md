@@ -1,7 +1,7 @@
 # Phase 0: Audit of the existing repository
 
 Audit date: 2026-12-05. Audited commit: `main` @ `0da096f` ("Streamline Job Agent search, review, and tracker").
-Recovery checkpoint: annotated tag `baseline/pre-unified-platform` on `0da096f`. Work continues on branch `claude/unified-platform-architecture-25jo08`.
+Recovery checkpoint: commit `0da096f` on `main`, which this work does not modify (the branch starts from it). A local tag `baseline/pre-unified-platform` was created, but the session proxy refused the tag push. Work continues on branch `claude/unified-platform-architecture-25jo08`.
 
 ## 0. Repository identification
 

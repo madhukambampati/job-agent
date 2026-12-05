@@ -5,7 +5,7 @@ Format: ID · date · status · decision · reason. "Proposed" means it is waiti
 | ID | Date | Status | Decision | Reason |
 |---|---|---|---|---|
 | D-001 | 2026-12-05 | Accepted | `madhukambampati/job-agent` is the CareerKit repository and the platform monorepo | The only repository with the job, résumé and tracker functionality. The session's attached `annapurna-app` is an unrelated live product and stays untouched |
-| D-002 | 2026-12-05 | Accepted | The recovery checkpoint is tag `baseline/pre-unified-platform` on `0da096f`, and all work happens on a branch | Recoverable; no history rewrite |
+| D-002 | 2026-12-05 | Accepted | The recovery checkpoint is commit `0da096f` on `main` (left unmodified), and all work happens on a branch | Recoverable; no history rewrite |
 | D-003 | 2026-12-05 | Proposed | Transform in place: `apps/shipper` → `apps/web`, Node tool → `tools/job-agent-local`, pnpm workspaces | Preserves history and working features; avoids a duplicate project |
 | D-004 | 2026-12-05 | Proposed | Remove Convex, better-auth, Stripe, automations and Shipper AI from the web app | They conflict with the no-backend, no-account and no-paid-AI rules |
 | D-005 | 2026-12-05 | Proposed | Keep TanStack Router (already in use, with automatic route splitting). Remove the unused React Router dependency | Avoids two routers; splitting already works |
