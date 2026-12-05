@@ -23,7 +23,9 @@ packages/
 modules/
   career-kit/             Pure careers logic: résumé parsing, dedupe, estimated match, tailoring, honesty guard,
                           requirement extraction, sponsorship classifier, pipeline scaffold (off) and record validation
-  everyday-tools/         Calculator, Regex Tester, Markdown Editor (engine.ts + component per tool)
+  everyday-tools/         Calculator, Regex Tester, Markdown Editor, text tools, dates, percentages, units, passwords
+  finance-tools/          Loans, interest, savings, bill splitting, pay and overtime, budget (engine.ts, tools/)
+  student-tools/          GPA/CGPA, grades, attendance, Pomodoro, flashcards, citations, sourced resource directory
   file-center/            Invoice Generator
   image-tools/            Image converter, compressor, resizer, cropper, rotate/flip, metadata, DPI, file inspector
     src/engine/           Pure byte-level code: sniffing, EXIF/HEIF/JPEG/PNG/GIF/BMP/SVG/ZIP readers, metadata

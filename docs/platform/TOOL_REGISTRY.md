@@ -44,14 +44,36 @@ A tool is listed on the home page only when its status is `available`, which req
 | `passport-photo` | Passport and Application Photo Maker | `/passport-photo` | `modules/gov-center` | Local only | Yes | Available | Crop, sheet and validation unit tests, 4 e2e × 2 (India 413 × 531 at 300 DPI plus sheet; US 602 × 602 with head guides and dark-background warning; UK check-only; custom pixels and KB range) |
 | `signature-resizer` | Signature Resizer for Forms | `/signature-resizer` | `modules/gov-center` | Local only | Yes | Available | Ink-detection unit tests, 1 e2e × 2 (exact size, KB range, white corners) |
 | `document-checker` | Upload Requirement Checker | `/document-checker` | `modules/gov-center` | Local only | Yes | Available | Validation unit tests, 1 e2e × 2 (type, size, PDF pages) |
-| `job-search` | Job Search and Application Tracker | `/careers` | `apps/web` (moves to `modules/career-kit` in Phase 5) | Local only | Yes | Available | 2 e2e × 2, plus 3 storage e2e × 2 |
+| `job-search` | Job Search and Application Tracker | `/careers` | `apps/web` UI on `modules/career-kit` logic | Local only | Yes | Available | 21 unit; 5 e2e × 2, plus 3 storage e2e × 2 |
+| `emi-calculator` | EMI and Loan Repayment Calculator | `/emi-calculator` | `modules/finance-tools` | Local only | Yes | Available | Schedule-to-zero and prepayment unit tests, 1 e2e × 2 (EMI value, 12 rows, CSV, input errors) |
+| `interest-calculator` | Compound and Simple Interest Calculator | `/interest-calculator` | `modules/finance-tools` | Local only | Yes | Available | Annuity-formula unit tests, 1 e2e × 2 |
+| `savings-planner` | Savings Goal Planner | `/savings-planner` | `modules/finance-tools` | Local only | Yes | Available | Deposit/months agreement unit tests; axe e2e |
+| `bill-splitter` | Bill Splitter | `/bill-splitter` | `modules/finance-tools` | Local only | Yes | Available | Exact-cent unit tests, 1 e2e × 2 |
+| `wage-calculator` | Salary, Hourly Wage and Overtime Calculator | `/wage-calculator` | `modules/finance-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 |
+| `budget-planner` | Monthly Budget Planner | `/budget-planner` | `modules/finance-tools` | Local only | Yes | Available | Totals and invalid-amount unit tests, 1 e2e × 2 (not saved unless asked) |
+| `gpa-calculator` | GPA and CGPA Calculator | `/gpa-calculator` | `modules/student-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 (editable scale changes the result) |
+| `grade-calculator` | Grade Calculator | `/grade-calculator` | `modules/student-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 |
+| `attendance-calculator` | Attendance Calculator | `/attendance-calculator` | `modules/student-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 |
+| `pomodoro-timer` | Pomodoro Focus Timer | `/pomodoro-timer` | `modules/student-tools` | Local only | Yes | Available | Phase-sequence unit tests, 1 e2e × 2 (a 6-second session completes) |
+| `flashcards` | Flashcards | `/flashcards` | `modules/student-tools` | Local only | Yes | Available | Leitner and import unit tests, 1 e2e × 2 |
+| `citation-generator` | Citation Generator (APA and MLA) | `/citation-generator` | `modules/student-tools` | Local only | Yes | Available | APA 7 and MLA 9 unit tests per source type, 1 e2e × 2 |
+| `student-resources` | Scholarships and Free Student Resources | `/student-resources` | `modules/student-tools` | Local only | Yes | Available | 1 e2e × 2 (filters, official links, check dates) |
+| `word-counter` | Word and Character Counter | `/word-counter` | `modules/everyday-tools` | Local only | Yes | Available | Grapheme and multi-script unit tests, 1 e2e × 2 |
+| `text-cleaner` | Text Cleaner and Case Converter | `/text-cleaner` | `modules/everyday-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 |
+| `text-compare` | Text Compare (Diff) | `/text-compare` | `modules/everyday-tools` | Local only | Yes | Available | Unit tests incl. size limit, 1 e2e × 2 |
+| `date-calculator` | Age and Date Calculator | `/date-calculator` | `modules/everyday-tools` | Local only | Yes | Available | Leap-day and month-end unit tests, 1 e2e × 2 |
+| `percentage-calculator` | Percentage Calculator | `/percentage-calculator` | `modules/everyday-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 |
+| `unit-converter` | Unit Converter | `/unit-converter` | `modules/everyday-tools` | Local only | Yes | Available | Exact-definition unit tests, 1 e2e × 2 |
+| `password-generator` | Secure Password Generator | `/password-generator` | `modules/everyday-tools` | Local only | Yes | Available | Bias and coverage unit tests, 1 e2e × 2 |
 
 All 19 PDF pages get an axe check with no file chosen, and the metadata, merge and redaction pages are checked again with a file loaded. A digitally signed PDF is tested to show its warning. All image-tool pages also get an axe check with no file chosen (one e2e per device covering all 16 pages).
 
 "Offline: Yes" means the tool works without a network connection once its page has loaded. There is no service worker yet, so a fresh visit still needs the network.
 
+All 20 Phase 6 pages get an axe check (one e2e per device).
+
 ## Known limitations
-These are copied from the `knownLimitations` arrays in code, which the tool pages display. Keep the two in step.
+From Phase 6 on, limitations are kept only in code and shown on each tool page (D-049). For earlier tools they are copied from the `knownLimitations` arrays in code, which the tool pages display. Keep the two in step.
 
 **Invoice Generator**
 - Does arithmetic only. It doesn't know which taxes apply to you, or the legal invoice requirements in your country: enter your own rates and check local rules.

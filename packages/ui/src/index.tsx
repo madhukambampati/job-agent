@@ -155,3 +155,44 @@ export function usePreference<T extends string>(key: string, initial: T, allowed
   };
   return [value, set];
 }
+
+/** Parses a typed number ("1,234.5", " 7 "). Empty or invalid input gives null. */
+export function toNumber(s: string): number | null {
+  const t = s.trim().replace(/[\s,_]/g, "");
+  if (!t || !/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * A labelled numeric text field. Kept as text so people can type freely; `min`/`max` and
+ * `integer` produce an inline error instead of a silently clamped value.
+ */
+export function NumberField({ label, value, onChange, hint, min, max, integer, suffix, className = "", required = true }: {
+  label: ReactNode; value: string; onChange: (v: string) => void; hint?: ReactNode; min?: number; max?: number;
+  integer?: boolean; suffix?: string; className?: string; required?: boolean;
+}) {
+  const n = toNumber(value);
+  const error = !value.trim() ? (required ? "Enter a number." : undefined)
+    : n === null ? "Enter a number, for example 1200 or 12.5."
+    : integer && !Number.isInteger(n) ? "Enter a whole number."
+    : min !== undefined && n < min ? `Enter ${min} or more.`
+    : max !== undefined && n > max ? `Enter ${max} or less.` : undefined;
+  return (
+    <Field label={label} hint={hint} error={error} className={className}>
+      {(p) => (
+        <div className="flex items-center gap-2">
+          <input {...p} inputMode="decimal" autoComplete="off" className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} />
+          {suffix && <span className="shrink-0 text-sm text-muted-foreground">{suffix}</span>}
+        </div>
+      )}
+    </Field>
+  );
+}
+
+/** Value of a NumberField if it is valid under the same rules, else null. */
+export function validNumber(value: string, o: { min?: number; max?: number; integer?: boolean } = {}): number | null {
+  const n = toNumber(value);
+  if (n === null || (o.integer && !Number.isInteger(n)) || (o.min !== undefined && n < o.min) || (o.max !== undefined && n > o.max)) return null;
+  return n;
+}

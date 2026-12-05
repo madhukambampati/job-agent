@@ -1,0 +1,33 @@
+{
+  "name": "@platform/finance-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./engine": "./src/engine.ts",
+    "./emi": "./src/tools/EmiCalculator.tsx",
+    "./interest": "./src/tools/InterestCalculator.tsx",
+    "./savings": "./src/tools/SavingsPlanner.tsx",
+    "./bill-splitter": "./src/tools/BillSplitter.tsx",
+    "./wage": "./src/tools/WageCalculator.tsx",
+    "./budget": "./src/tools/BudgetPlanner.tsx"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*",
+    "@platform/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.10",
+    "react": "^19.1.1",
+    "typescript": "~5.8.3",
+    "vitest": "^5.1.0"
+  }
+}

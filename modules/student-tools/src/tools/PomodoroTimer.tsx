@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState } from "react";
+import { Button, NumberField, validNumber } from "@platform/ui";
+import { clock, nextPhase, type Phase } from "../engine";
+import { card, grid } from "../ui";
+
+const NAME: Record<Phase, string> = { focus: "Focus", short: "Short break", long: "Long break" };
+
+function beep() {
+  try {
+    const ctx = new AudioContext();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.2, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 0.6);
+    o.onended = () => void ctx.close();
+  } catch { /* no audio */ }
+}
+
+/** A focus timer: work sessions with short and long breaks. Timing uses the clock, so it stays right in background tabs. */
+export default function PomodoroTimer() {
+  const [mins, setMins] = useState({ focus: "25", short: "5", long: "15" });
+  const [every, setEvery] = useState("4");
+  const [sound, setSound] = useState(true);
+  const [phase, setPhase] = useState<Phase>("focus");
+  const [done, setDone] = useState(0);
+  const [endAt, setEndAt] = useState<number | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [announce, setAnnounce] = useState("");
+  const dur = (p: Phase) => (validNumber(mins[p], { min: 0.1, max: 600 }) ?? 1) * 60_000;
+  const remaining = endAt !== null ? endAt - now : left ?? dur(phase);
+  const state = useRef({ phase, done, every, sound });
+  state.current = { phase, done, every, sound };
+
+  useEffect(() => {
+    if (endAt === null) return;
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [endAt]);
+
+  useEffect(() => {
+    if (endAt === null || now < endAt) return;
+    const s = state.current;
+    const completed = s.phase === "focus" ? s.done + 1 : s.done;
+    const nxt = nextPhase(s.phase, completed, validNumber(s.every, { min: 1, max: 12, integer: true }) ?? 4);
+    if (s.sound) beep();
+    setDone(completed);
+    setPhase(nxt);
+    setAnnounce(`${NAME[s.phase]} finished. ${NAME[nxt]} started.`);
+    setEndAt(Date.now() + dur(nxt));
+  }, [now, endAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    document.title = endAt !== null ? `${clock(remaining)} · ${NAME[phase]}` : document.title.replace(/^\d\d:\d\d · [^·]+· ?/, "");
+  }, [remaining, phase, endAt]);
+
+  const start = () => { setNow(Date.now()); setEndAt(Date.now() + (left ?? dur(phase))); setLeft(null); };
+  const pause = () => { setLeft(Math.max(0, (endAt ?? 0) - Date.now())); setEndAt(null); };
+  const reset = () => { setEndAt(null); setLeft(null); setPhase("focus"); setDone(0); setAnnounce(""); };
+  const skip = () => { const completed = phase === "focus" ? done + 1 : done; const n = nextPhase(phase, completed, validNumber(every, { min: 1, integer: true }) ?? 4); setDone(completed); setPhase(n); setLeft(null); if (endAt !== null) setEndAt(Date.now() + dur(n)); };
+
+  return (
+    <div className="space-y-4">
+      <section aria-label="Timer" className={`${card} text-center`}>
+        <p className="text-sm font-medium text-muted-foreground">{NAME[phase]} · {done} focus session{done === 1 ? "" : "s"} done</p>
+        <p className="font-display text-6xl font-semibold tabular-nums" role="timer" aria-label={`${NAME[phase]}, ${clock(remaining)} left`}>{clock(remaining)}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          {endAt === null ? <Button variant="primary" onClick={start}>{left !== null ? "Resume" : "Start"}</Button> : <Button variant="primary" onClick={pause}>Pause</Button>}
+          <Button onClick={skip}>Skip to next</Button>
+          <Button variant="ghost" onClick={reset}>Reset</Button>
+        </div>
+        <p className="sr-only" aria-live="assertive">{announce}</p>
+      </section>
+      <section aria-labelledby="settings" className={card}>
+        <h2 id="settings" className="font-semibold">Settings</h2>
+        <div className={grid}>
+          {(["focus", "short", "long"] as Phase[]).map((p) => <NumberField key={p} label={`${NAME[p]} (minutes)`} value={mins[p]} onChange={(v) => setMins({ ...mins, [p]: v })} min={0.1} max={600} />)}
+        </div>
+        <NumberField label="Long break after this many focus sessions" value={every} onChange={setEvery} min={1} max={12} integer className="max-w-xs" />
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[var(--primary)]" checked={sound} onChange={(e) => setSound(e.target.checked)} />Play a sound when a session ends</label>
+        <p className="text-xs text-muted-foreground">Changes apply from the next session. The page title shows the time left, so you can see it from another tab.</p>
+      </section>
+    </div>
+  );
+}

@@ -7,7 +7,14 @@
     ".": "./src/index.ts",
     "./calculator": "./src/calculator/Calculator.tsx",
     "./markdown": "./src/markdown/MarkdownEditor.tsx",
-    "./regex": "./src/regex/RegexTester.tsx"
+    "./regex": "./src/regex/RegexTester.tsx",
+    "./word-counter": "./src/text/WordCounter.tsx",
+    "./text-cleaner": "./src/text/TextCleaner.tsx",
+    "./text-compare": "./src/text/TextCompare.tsx",
+    "./date-calculator": "./src/dates/DateCalculator.tsx",
+    "./percentage": "./src/percent/PercentageCalculator.tsx",
+    "./unit-converter": "./src/units/UnitConverter.tsx",
+    "./password": "./src/password/PasswordGenerator.tsx"
   },
   "scripts": {
     "test": "vitest run",

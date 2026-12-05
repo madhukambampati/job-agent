@@ -11,6 +11,9 @@ A collection of free tools that run in your browser: no account, no subscription
 - **Compress an image to a size:** under 20, 50, 100, 200 or 500 KB (or any limit, with an optional minimum), as application forms ask.
 - **PDF tools:** merge, split and extract, organise pages (rotate, reorder, remove), images (JPG, PNG, HEIC) to PDF, PDF to JPG or PNG, compress (including to 200 KB or 1 MB), page numbers, view and remove metadata, add or remove a password (you need the password), permanent redaction that is checked, and text to PDF.
 - **Government Application Center:** official passport photo requirements with sources (US, UK, India); a photo maker that crops and sizes (never retouches) and makes print sheets; a signature resizer; and a checker for upload requirements such as "JPG, 20–50 KB, 200 × 230 pixels".
+- **Student tools:** GPA and CGPA on your own grade scale, grade and attendance calculators, a Pomodoro timer, flashcards with spaced repetition, APA and MLA citations, and official scholarship programmes with their sources.
+- **Money tools:** EMI and loan schedules, compound interest, savings goals, bill splitting, pay and overtime, and a monthly budget. Arithmetic only, never advice.
+- **Everyday utilities:** word counter, text cleaner and case converter, text compare, age and date calculator, percentages, unit converter and a password generator.
 - **File Inspector:** what a file really is from its content, SHA-256, image details and ZIP contents (with zip-bomb warnings).
 - **Job Search and Application Tracker:** résumé matching labelled as an estimated match, application drafts that are checked against your résumé, visa sponsorship read from each posting (with the sentence quoted) and a sponsorship filter, and a tracker, all local. Kept only for the tab unless you choose to remember it on the device. Live listings are not available yet.
 

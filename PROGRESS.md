@@ -1,7 +1,7 @@
 # Progress
 
 ## Current phase
-**Phase 5: CareerKit integration. Complete in this environment**, except for the items blocked here (Firefox/WebKit, real devices and screen readers) and the live job-data pipeline, which stays off until the source-terms review (R1). Phases 1–4 are complete with the same exceptions; deferred items are under "Pending". Next: Phase 6, student and everyday tools.
+**Phase 6: Student and everyday tools. Complete in this environment** for the 20 tools listed below; the rest of the brief's long student and utility lists are under "Pending". Blocked here as before: Firefox/WebKit, real devices and screen readers. Next: Phase 7, Global Newcomer Hub (Canada pilot).
 
 ## Completed
 ### Phase 0 (audit)
@@ -52,6 +52,13 @@
 - **Tooling:**
   - Lint covers the app, packages, modules and e2e specs.
   - CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on pnpm: install with a frozen lockfile, typecheck, lint, unit tests, build, e2e on desktop and mobile, job-agent tests, and deterministic evals.
+
+### Phase 6 (student and everyday tools)
+- **New module `modules/finance-tools`** (6 tools): EMI and loan repayment with schedule, prepayments and CSV; compound and simple interest with deposits; savings goal planner (deposit needed, or months to goal); bill splitter by shares to the exact cent; salary/hourly converter with a user-set overtime rule; monthly budget planner (opt-in saving, CSV). No tax, wage or exchange-rate data is built in (D-046, D-047).
+- **New module `modules/student-tools`** (7 tools): GPA and CGPA on an editable grade scale (4-point and 10-point examples) with a user-entered percentage multiplier; weighted grade and mark needed; attendance (classes to attend or that can be missed); Pomodoro timer (clock-based, tab-title countdown, optional sound); flashcards with Leitner spaced repetition, CSV/TSV import and export (opt-in saving); APA 7 and MLA 9 citations for books, articles and web pages; a directory of 8 official scholarship programmes and 6 free learning/software resources, each checked on 2026-12-05 (D-048).
+- **`modules/everyday-tools`** gains 7 tools: word and character counter (grapheme- and script-aware), text cleaner and case converter (duplicates, whitespace, sorting), text compare (line diff), age and date calculator, percentage calculator, unit converter with exact definitions, and a secure password generator (Web Crypto, rejection sampling).
+- `packages/ui` gains `NumberField`, `toNumber` and `validNumber`: numeric text fields that show an inline error instead of silently clamping.
+- Tests: 12 finance, 14 student and 14 utility unit tests; 19 e2e tests per device including one axe sweep over all 20 pages.
 
 ### Phase 5 (CareerKit integration)
 - **New module `modules/career-kit`** (pure TypeScript, no React, no I/O): résumé sections and skill mentions, cross-portal dedupe, the evidence-based score, search and country filters, tailoring and cover notes. The web app's `lib/match.ts`, `lib/tailor.ts`, `lib/resume-text.ts`, the listing type and the résumé/preference types now re-export from it, so the careers pages run on the module (D-042).
@@ -116,7 +123,7 @@
   - The File Inspector had an invalid definition-list structure (axe).
   - The DPI table's horizontal scroll area couldn't be reached by keyboard on mobile (axe).
 
-## Actual test results (2026-12-05, end of Phase 5, run in this session)
+## Actual test results (2026-12-05, end of Phase 6, run in this session)
 | Suite | Result |
 |---|---|
 | `pnpm typecheck` (all workspace projects) | Pass |
@@ -127,13 +134,15 @@
 | Unit tests: `packages/config` (countries) | 4/4 pass |
 | Unit tests: `apps/web` (translation catalogues, error and not-found pages) | 6/6 pass |
 | Unit tests: `modules/file-center` (invoice) | 30/30 pass |
-| Unit tests: `modules/everyday-tools` (calculator, regex, Markdown) | 86/86 pass |
+| Unit tests: `modules/everyday-tools` (calculator, regex, Markdown, text, dates, units, percentages, passwords) | 100/100 pass |
 | Unit tests: `modules/image-tools` (sniffing, all format readers, fuzzing, metadata stripping, DPI, geometry, names, BMP, ZIP, target size) | 52/52 pass |
+| Unit tests: `modules/finance-tools` (loan schedules, compounding, savings, bill shares, pay, budget) | 12/12 pass |
+| Unit tests: `modules/student-tools` (GPA/CGPA, grades, attendance, Leitner, card import, Pomodoro, APA/MLA) | 14/14 pass |
 | Unit tests: `modules/career-kit` (sponsorship, dedupe, scoring, tailoring, honesty guard, requirements, pipeline validation) | 21/21 pass |
 | Unit tests: `modules/gov-center` (registry sourcing and consistency, validation, custom requirements, crops, edge statistics, ink detection and cleaning, print sheets) | 14/14 pass |
 | Unit tests: `modules/pdf-tools` (ranges, open/scan, merge, pick/rotate, removed-page leak, garbage collection, page numbers, metadata, protect/unlock, owner-only passwords, images and text to PDF, registry) | 23/23 pass |
 | `pnpm build` (web app) | Pass |
-| E2E + axe, desktop Chromium and mobile Chromium (Pixel 7) | 168/168 pass after the last code change. New in Phase 5: 3 tests per device (sponsorship badges, quotes and filter; estimated-match label; country link). Phase 4: 8 tests per device (synthetic portraits and signatures; outputs checked for exact pixels, DPI, KB range and white signature paper). Phase 3: 16 tests per device. Every PDF is generated by the test, and each download is read back in Node with pdf-lib and pdf.js: page text and order, rotation, page count, encryption, metadata, redacted text absent from the bytes, size limits. Phase 2: 22 image-tool tests and 1 site test per device. They download each result and check it: format, pixel size, the colour of each quadrant (rotation, flip, crop and EXIF orientation), metadata gone after removal, DPI written, SHA-256 matching Node's |
+| E2E + axe, desktop Chromium and mobile Chromium (Pixel 7) | 206/206 pass after the last code change. New in Phase 6: 19 tests per device (EMI schedule and CSV, compounding, bill shares, pay, budget opt-in, GPA on an edited scale, grades, attendance, flashcards, APA/MLA, directory links, Pomodoro, text, dates, percentages, units, passwords, plus an axe sweep of all 20 pages). Phase 5: 3 tests per device (sponsorship badges, quotes and filter; estimated-match label; country link). Phase 4: 8 tests per device (synthetic portraits and signatures; outputs checked for exact pixels, DPI, KB range and white signature paper). Phase 3: 16 tests per device. Every PDF is generated by the test, and each download is read back in Node with pdf-lib and pdf.js: page text and order, rotation, page count, encryption, metadata, redacted text absent from the bytes, size limits. Phase 2: 22 image-tool tests and 1 site test per device. They download each result and check it: format, pixel size, the colour of each quadrant (rotation, flip, crop and EXIF orientation), metadata gone after removal, DPI written, SHA-256 matching Node's |
 | `tools/job-agent-local` tests | 67/67 pass (same as baseline) |
 | `tools/job-agent-local` deterministic evals | Exit 0, all floors met (form answers 100%). The committed `evals/RESULTS.md` was left as it was, because it records an earlier `--llm` run |
 | `pnpm audit` (all dependencies) | No known vulnerabilities (baseline: 134 in the web app) |
@@ -145,6 +154,8 @@
 | Paid-API eval suites | Not run (they need paid keys, and the hosted site must not use them) |
 
 ## Pending
+- Student items from section 19 not built yet: timetable, assignment, exam and revision planners; private study notes; typing speed test; aptitude, reasoning, placement and viva practice (need sourced question banks); guided projects and portfolio recommendations; internship and hackathon directories; student discounts; free certifications directory beyond the current list.
+- Finance and utility items from section 20 not built yet: rent affordability, work hours tracker (Phase 7), currency budgeting, tax estimates (need versioned official rules), time zone converter, countdown and stopwatch, QR and barcode generators (need a vetted encoder), private notes, grocery and checklist makers, colour tools, font preview, teleprompter, meme and sticker makers, caption templates.
 - Remaining image items from section 10 of the brief: collage maker, screenshot editor, batch rename.
 - Remaining PDF items from the brief: annotation, drawn signatures, searchable PDF (OCR, which needs a large local engine such as Tesseract), Office document conversions, a full PDF viewer. Redaction of scanned text depends on the user drawing boxes until OCR exists (R16).
 - Owner review of HEVC patent exposure before any public release that decodes HEIC (R10).
@@ -166,4 +177,4 @@ None for development. Owner approval is still needed before any deployment, any 
 None. No services or paid APIs were added. Phase 3 adds about 3.4 MB of pdf.js data files and the PDF chunks, downloaded only on PDF pages and only the parts a PDF needs. Phase 2 adds about 1.6 MB of static files (the HEIC decoder), downloaded only by people who open HEIC files. Removing Convex, Stripe and paid AI took out every recurring-cost dependency in the web app. Everything runs as static files.
 
 ## Next implementation task
-Phase 6: student and everyday tools (calculators, study tools, finance utilities, scholarship and student resource directories, sourced only from official pages).
+Phase 7: Global Newcomer Hub, Canada pilot (settlement guides and authorised resources from official Canadian sources, budget planner and work-hours tracker, scam awareness).

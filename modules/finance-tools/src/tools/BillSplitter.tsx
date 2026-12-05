@@ -1,0 +1,44 @@
+import { useState } from "react";
+import { Button, NumberField, validNumber, inputClass } from "@platform/ui";
+import { money, splitBill } from "../engine";
+import { card, grid, Note } from "../ui";
+
+/** Splits a bill (plus an optional tip) evenly or by shares, to the cent. */
+export default function BillSplitter() {
+  const [total, setTotal] = useState("1250");
+  const [tip, setTip] = useState("0");
+  const [people, setPeople] = useState<{ name: string; share: string }[]>([{ name: "Person 1", share: "1" }, { name: "Person 2", share: "1" }, { name: "Person 3", share: "1" }]);
+  const t = validNumber(total, { min: 0 }), tp = validNumber(tip, { min: 0, max: 100 });
+  const shares = people.map((p) => validNumber(p.share, { min: 0 }));
+  const ok = t !== null && tp !== null && shares.every((s) => s !== null) && shares.some((s) => (s ?? 0) > 0);
+  const res = ok ? splitBill(t, tp, people.length, shares as number[]) : null;
+  const set = (i: number, patch: Partial<{ name: string; share: string }>) => setPeople(people.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+  return (
+    <div className="space-y-4">
+      <section aria-label="Bill" className={card}>
+        <div className={grid}>
+          <NumberField label="Bill total" value={total} onChange={setTotal} min={0} />
+          <NumberField label="Tip or service charge" value={tip} onChange={setTip} min={0} max={100} suffix="%" />
+        </div>
+      </section>
+      <section aria-labelledby="people" className={card}>
+        <h2 id="people" className="font-semibold">People</h2>
+        <ul className="space-y-2">
+          {people.map((p, i) => (
+            <li key={i} className="flex flex-wrap items-end gap-2">
+              <label className="flex-1 text-xs font-medium text-muted-foreground">Name
+                <input className={inputClass} value={p.name} onChange={(e) => set(i, { name: e.target.value })} />
+              </label>
+              <NumberField label={`Shares for ${p.name || `person ${i + 1}`}`} value={p.share} onChange={(v) => set(i, { share: v })} min={0} className="w-40" />
+              <output aria-label={`${p.name || `Person ${i + 1}`} pays`} className="w-28 pb-2 text-right font-semibold tabular-nums">{res ? money(res.shares[i]) : "—"}</output>
+              {people.length > 1 && <Button variant="ghost" aria-label={`Remove ${p.name || `person ${i + 1}`}`} onClick={() => setPeople(people.filter((_, j) => j !== i))}>×</Button>}
+            </li>
+          ))}
+        </ul>
+        <Button onClick={() => setPeople([...people, { name: `Person ${people.length + 1}`, share: "1" }])} disabled={people.length >= 50}>Add person</Button>
+        {res && <p className="text-sm font-medium">Total with tip: {money(res.grand)}</p>}
+      </section>
+      <Note>Shares are rounded to the cent so they add up exactly to the total; any leftover cent goes to whoever's share was rounded down the most.</Note>
+    </div>
+  );
+}

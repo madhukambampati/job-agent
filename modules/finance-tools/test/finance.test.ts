@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { amortize, budgetTotals, compound, convertPay, emi, monthsToGoal, overtimePay, parseAmount, savingsDeposit, simpleInterest, splitBill } from "../src/engine";
+
+describe("loans", () => {
+  it("EMI matches the standard formula (100,000 at 12% for 12 months = 8,884.88)", () => {
+    expect(emi(100000, 12, 12)).toBeCloseTo(8884.88, 2);
+    expect(emi(1200, 0, 12)).toBe(100);
+    expect(() => emi(1, 1, 0)).toThrow();
+  });
+  it("schedule ends at zero and adds up to the cent", () => {
+    const s = amortize(100000, 12, 12);
+    expect(s.rows).toHaveLength(12);
+    expect(s.rows.at(-1)!.balance).toBe(0);
+    const principal = s.rows.reduce((a, r) => a + r.principal, 0);
+    expect(Math.round(principal * 100)).toBe(10000000);
+    expect(s.totalPaid).toBeCloseTo(100000 + s.totalInterest, 2);
+    expect(s.rows[0].interest).toBe(1000);
+  });
+  it("prepayments shorten the loan and cut interest", () => {
+    const a = amortize(100000, 12, 24), b = amortize(100000, 12, 24, 2000);
+    expect(b.rows.length).toBeLessThan(a.rows.length);
+    expect(b.totalInterest).toBeLessThan(a.totalInterest);
+    expect(b.rows.at(-1)!.balance).toBe(0);
+  });
+});
+
+describe("interest and savings", () => {
+  it("simple interest", () => expect(simpleInterest(1000, 5, 3)).toEqual({ interest: 150, total: 1150 }));
+  it("annual compounding: 1000 at 10% for 2 years = 1210", () => {
+    const r = compound({ principal: 1000, annualRatePct: 10, years: 2, perYear: 1 });
+    expect(r.balance).toBeCloseTo(1210, 6);
+    expect(r.rows.map((x) => x.year)).toEqual([1, 2]);
+  });
+  it("monthly compounding with deposits matches the annuity formula", () => {
+    const r = compound({ principal: 0, annualRatePct: 12, years: 1, perYear: 12, monthly: 100 });
+    expect(r.balance).toBeCloseTo(100 * ((1.01 ** 12 - 1) / 0.01), 6);
+    expect(r.deposits).toBe(1200);
+  });
+  it("savings deposit and months to goal agree", () => {
+    const d = savingsDeposit(10000, 1000, 6, 24);
+    expect(monthsToGoal(10000, 1000, 6, d + 0.01)).toBe(24);
+    expect(savingsDeposit(100, 200, 5, 12)).toBe(0);
+    expect(savingsDeposit(1200, 0, 0, 12)).toBe(100);
+    expect(monthsToGoal(100, 0, 0, 0)).toBeNull();
+  });
+});
+
+describe("everyday money", () => {
+  it("bill shares add up exactly", () => {
+    const r = splitBill(100, 0, 3);
+    expect(r.shares).toEqual([33.34, 33.33, 33.33]);
+    expect(Math.round(r.shares.reduce((a, b) => a + b) * 100)).toBe(10000);
+    const t = splitBill(85.5, 10, 4, [2, 1, 1, 1]);
+    expect(t.grand).toBe(94.05);
+    expect(Math.round(t.shares.reduce((a, b) => a + b) * 100)).toBe(9405);
+    expect(t.shares[0]).toBeCloseTo(37.62, 2);
+    expect(() => splitBill(10, 0, 0)).toThrow();
+  });
+  it("pay conversion is consistent both ways", () => {
+    const p = { hoursPerWeek: 40, daysPerWeek: 5, weeksPerYear: 52 };
+    const r = convertPay(20, "hour", p);
+    expect(r.year).toBe(41600);
+    expect(r.week).toBe(800);
+    expect(r.day).toBe(160);
+    expect(convertPay(r.month, "month", p).hour).toBeCloseTo(20, 9);
+  });
+  it("overtime", () => {
+    expect(overtimePay(45, 20, 40, 1.5)).toEqual({ regularHours: 40, overtimeHours: 5, regularPay: 800, overtimePay: 150, total: 950 });
+    expect(overtimePay(30, 20, 40, 1.5).overtimeHours).toBe(0);
+  });
+  it("budget totals report bad amounts", () => {
+    const t = budgetTotals([
+      { id: "1", label: "Pay", amount: "3,000", kind: "income" },
+      { id: "2", label: "Rent", amount: "1200.50", kind: "expense", group: "Housing" },
+      { id: "3", label: "Food", amount: "abc", kind: "expense" },
+      { id: "4", label: "Bus", amount: "99.5", kind: "expense", group: "Transport" },
+    ]);
+    expect([t.income, t.expenses, t.left]).toEqual([3000, 1300, 1700]);
+    expect(t.invalid).toEqual(["3"]);
+    expect(t.byGroup[0]).toMatchObject({ group: "Housing", amount: 1200.5 });
+  });
+  it("parses amounts strictly", () => {
+    expect(parseAmount("1 234.5")).toBe(1234.5);
+    expect(parseAmount("-5")).toBeNull();
+    expect(parseAmount("1e5")).toBeNull();
+    expect(parseAmount(".5")).toBe(0.5);
+  });
+});

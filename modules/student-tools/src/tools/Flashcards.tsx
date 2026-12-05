@@ -1,0 +1,99 @@
+import { useMemo, useState } from "react";
+import { Button, downloadFile, inputClass, readTextFile, useOptInStorage } from "@platform/ui";
+import { BOX_DAYS, cardsToTsv, dueCards, parseCards, review, type Card } from "../engine";
+import { card as cardCls } from "../ui";
+
+let n = 0;
+const newId = () => `c${Date.now().toString(36)}${(n++).toString(36)}`;
+
+/** Flashcards with spaced repetition (Leitner boxes). Cards stay on this device only if you ask. */
+export default function Flashcards() {
+  const [remember, setRemember] = useOptInStorage<boolean>("student.cards.remember", false, true);
+  const [cards, setCards] = useOptInStorage<Card[]>("student.cards", [], remember);
+  const [front, setFront] = useState("");
+  const [back, setBack] = useState("");
+  const [paste, setPaste] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [studying, setStudying] = useState(false);
+  const [flipped, setFlipped] = useState(false);
+  const [clock, setClock] = useState(Date.now());
+  const due = useMemo(() => dueCards(cards, clock), [cards, clock]);
+  const current = studying ? due[0] : undefined;
+
+  const add = () => {
+    if (!front.trim() || !back.trim()) return;
+    setCards([...cards, { id: newId(), front: front.trim(), back: back.trim(), box: 0, due: 0 }]);
+    setFront(""); setBack("");
+  };
+  const importText = (text: string) => {
+    const r = parseCards(text, newId);
+    setCards([...cards, ...r.cards].slice(0, 5000));
+    setNotice(`Added ${r.cards.length} card${r.cards.length === 1 ? "" : "s"}.${r.bad.length ? ` Skipped line${r.bad.length === 1 ? "" : "s"} ${r.bad.slice(0, 10).join(", ")}${r.bad.length > 10 ? "…" : ""} (needs a front and a back).` : ""}`);
+  };
+  const answer = (ok: boolean) => {
+    if (!current) return;
+    setCards(cards.map((c) => (c.id === current.id ? review(c, ok) : c)));
+    setFlipped(false);
+    setClock(Date.now());
+  };
+
+  return (
+    <div className="space-y-4">
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+        <span>Remember my cards on this device <span className="block text-xs text-muted-foreground">Off by default: cards are lost when you close the tab. Turning it off deletes the saved copy.</span></span>
+      </label>
+      <section aria-labelledby="study" className={cardCls}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="study" className="font-semibold">Study</h2>
+          <p className="text-sm text-muted-foreground">{cards.length} card{cards.length === 1 ? "" : "s"} · {due.length} due now</p>
+        </div>
+        {!studying ? (
+          <Button variant="primary" disabled={!due.length} onClick={() => { setClock(Date.now()); setStudying(true); setFlipped(false); }}>Study {due.length} due card{due.length === 1 ? "" : "s"}</Button>
+        ) : current ? (
+          <div className="space-y-3">
+            <button type="button" onClick={() => setFlipped(!flipped)} aria-label={flipped ? "Show the question" : "Show the answer"} className="block min-h-32 w-full rounded-xl border bg-background p-6 text-center text-lg">
+              <span className="block text-xs text-muted-foreground">{flipped ? "Answer" : "Question"} · box {current.box + 1}</span>
+              <span className="mt-2 block whitespace-pre-wrap" aria-live="polite">{flipped ? current.back : current.front}</span>
+            </button>
+            {flipped && <div className="flex gap-2"><Button onClick={() => answer(false)}>I got it wrong</Button><Button variant="primary" onClick={() => answer(true)}>I got it right</Button></div>}
+          </div>
+        ) : (
+          <div className="space-y-2"><p>All due cards done. Right answers come back after {BOX_DAYS.slice(1).join(", ")} days as you keep getting them right.</p><Button onClick={() => setStudying(false)}>Back</Button></div>
+        )}
+      </section>
+      <section aria-labelledby="add" className={cardCls}>
+        <h2 id="add" className="font-semibold">Add cards</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="text-xs text-muted-foreground">Front (question)<textarea rows={2} className={inputClass} value={front} onChange={(e) => setFront(e.target.value)} maxLength={1000} /></label>
+          <label className="text-xs text-muted-foreground">Back (answer)<textarea rows={2} className={inputClass} value={back} onChange={(e) => setBack(e.target.value)} maxLength={4000} /></label>
+        </div>
+        <Button variant="primary" onClick={add} disabled={!front.trim() || !back.trim()}>Add card</Button>
+        <label className="block text-xs text-muted-foreground">Or paste many: one card per line, "front, back" or front and back separated by a tab
+          <textarea rows={3} className={inputClass} value={paste} onChange={(e) => setPaste(e.target.value)} />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => { importText(paste); setPaste(""); }} disabled={!paste.trim()}>Add pasted cards</Button>
+          <label className="inline-flex cursor-pointer items-center rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted">Import file (.txt, .csv, .tsv)
+            <input type="file" accept=".txt,.csv,.tsv,text/plain,text/csv" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { importText(await readTextFile(f, 2_000_000)); } catch (err) { setNotice(err instanceof Error ? err.message : "That file couldn't be read."); } }} />
+          </label>
+          <Button onClick={() => downloadFile("flashcards.tsv", cardsToTsv(cards), "text/tab-separated-values;charset=utf-8")} disabled={!cards.length}>Export (.tsv)</Button>
+        </div>
+        {notice && <p role="status" className="text-sm">{notice}</p>}
+      </section>
+      {cards.length > 0 && (
+        <section aria-labelledby="all" className={cardCls}>
+          <h2 id="all" className="font-semibold">All cards</h2>
+          <ul className="max-h-72 space-y-1 overflow-y-auto text-sm" aria-label="Cards" tabIndex={0}>
+            {cards.map((c) => (
+              <li key={c.id} className="flex items-start justify-between gap-2 border-t pt-1">
+                <span><strong>{c.front}</strong> — {c.back} <span className="text-xs text-muted-foreground">(box {c.box + 1})</span></span>
+                <Button variant="ghost" aria-label={`Delete card ${c.front.slice(0, 40)}`} onClick={() => setCards(cards.filter((x) => x.id !== c.id))}>×</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
