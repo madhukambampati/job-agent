@@ -68,12 +68,22 @@
     to { height: 0; }
   }
 
-  --font-sans: system-ui, sans-serif;
-  --font-display: "Space Grotesk", system-ui, sans-serif;
+  /* For language pickers: shows every language name without pulling in the Indic web fonts. */
+  --font-system: system-ui, sans-serif;
+  --font-sans: system-ui, "Noto Sans Telugu Variable", "Noto Sans Devanagari Variable", sans-serif;
+  --font-display: "Space Grotesk", system-ui, "Noto Sans Telugu Variable", "Noto Sans Devanagari Variable", sans-serif;
   --font-mono: ui-monospace, monospace;
   --font-serif: system-ui, sans-serif;
   --radius: 0.75rem;
 }
+
+/* Put the page language's own script first. The Indic faces' unicode-ranges overlap (the danda ।,
+   zero-width joiners), so with the other script first a page would download both fonts.
+   `@theme inline` compiles font utilities to fixed lists, so set font-family directly. */
+html:lang(hi) body, html:lang(hi) .font-sans { font-family: system-ui, "Noto Sans Devanagari Variable", sans-serif; }
+html:lang(hi) .font-display, html:lang(hi) :is(h1, h2, h3, h4) { font-family: "Space Grotesk", system-ui, "Noto Sans Devanagari Variable", sans-serif; }
+html:lang(te) body, html:lang(te) .font-sans { font-family: system-ui, "Noto Sans Telugu Variable", sans-serif; }
+html:lang(te) .font-display, html:lang(te) :is(h1, h2, h3, h4) { font-family: "Space Grotesk", system-ui, "Noto Sans Telugu Variable", sans-serif; }
 
 :root {
   --radius: 0.75rem;

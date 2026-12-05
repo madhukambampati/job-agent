@@ -203,28 +203,6 @@ export function hydrate(raw: string | null, keepQuery = false) {
   emit();
 }
 
-const GUEST_STORAGE_KEY = "job-agent.workspace.v1";
-
-/** Load and save the guest workspace in this browser only. */
-export function enableGuestStorage() {
-  try {
-    hydrate(window.localStorage.getItem(GUEST_STORAGE_KEY), true);
-  } catch {
-    setSyncStatus({ kind: "error", message: "Browser storage is unavailable. Changes will last until you close or reload this page." });
-  }
-  return onLocalChange((workspace) => {
-    try {
-      window.localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(workspace));
-      if (getSyncStatus().kind === "error") setSyncStatus({ kind: "guest" });
-    } catch (error) {
-      const message = error instanceof DOMException && error.name === "QuotaExceededError"
-        ? "Browser storage is full. Your latest changes could not be saved."
-        : "Browser storage is unavailable. Your latest changes could not be saved.";
-      setSyncStatus({ kind: "error", message });
-    }
-  });
-}
-
 export function setState(patch: Partial<State> | ((s: State) => Partial<State>)) {
   const next = typeof patch === "function" ? patch(state) : patch;
   if (!Object.keys(next).length) return;
@@ -325,14 +303,4 @@ export function markSubmitted(
 
 export function removeApplication(id: string) {
   setState((s) => ({ applications: s.applications.filter((a) => a.id !== id) }));
-}
-
-export function clearGuestData() {
-  try {
-    window.localStorage.removeItem(GUEST_STORAGE_KEY);
-    hydrate(null);
-    setSyncStatus({ kind: "guest" });
-  } catch {
-    setSyncStatus({ kind: "error", message: "Could not clear saved browser data. Check your browser’s storage settings." });
-  }
 }

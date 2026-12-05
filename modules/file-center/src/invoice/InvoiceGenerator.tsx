@@ -27,12 +27,13 @@ interface BusinessProfile {
 
 const MAX_ITEMS = 500;
 
-export default function InvoiceGenerator() {
+/** `defaultCurrency` (from the user's country preference) applies when no business details are remembered. */
+export default function InvoiceGenerator({ defaultCurrency }: { defaultCurrency?: string } = {}) {
   const locale = typeof navigator !== "undefined" ? navigator.language : "en";
   const [remember, setRemember] = usePreference<"on" | "off">("invoice.remember", "off", ["on", "off"]);
   const [profile, setProfile] = useOptInStorage<BusinessProfile | null>("invoice.business", null, remember === "on");
   const [inv, setInv] = useState<Invoice>(() => {
-    const base = emptyInvoice();
+    const base = { ...emptyInvoice(), ...(defaultCurrency ? { currency: defaultCurrency } : {}) };
     return profile ? { ...base, seller: profile.seller, logo: profile.logo, currency: profile.currency, title: profile.title, taxLabel: profile.taxLabel, terms: profile.terms, number: profile.nextNumber } : base;
   });
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);

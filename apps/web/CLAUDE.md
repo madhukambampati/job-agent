@@ -20,7 +20,9 @@ This is the platform's web app (React + TypeScript + Vite). Tools live in `../..
 - **TanStack Router** - File-based routing with auto code splitting. Routes live in `src/routes/`, and `src/routeTree.gen.ts` is auto-generated.
 - **TanStack Query** - Data fetching/caching via QueryClientProvider in main.tsx
 - **Tailwind CSS v4** - Configured via `@tailwindcss/vite` plugin
-- **shadcn/ui** - Radix-based components in `src/components/ui/`
+- **UI components** - shared form and layout helpers come from `@platform/ui`; only `dialog` and `sonner` remain in `src/components/ui/`. Add a shadcn/ui component only when a page uses it
+- **i18n** - user-facing shell strings go through `useT()` from `src/i18n`; add the key to `en.ts` first (te/hi fall back to English, and `catalogues.test.ts` checks placeholders)
+- **Storage** - personal data is saved only after an opt-in (`useOptInStorage`, or `packages/storage` for the careers workspace)
 
 ### Key Files
 
@@ -28,13 +30,15 @@ This is the platform's web app (React + TypeScript + Vite). Tools live in `../..
 - `src/routes/__root.tsx` - Root layout wrapping all routes
 - `src/lib/utils.ts` - `cn()` helper for merging Tailwind classes
 - `src/lib/site.ts` - Brand and combined tool registry
+- `src/lib/workspace-storage.ts` - Opt-in persistence of the careers workspace
+- `src/routes/settings.tsx` - Language, country, backup, restore, delete
 - `vite.config.ts` - Injects the brand name and, in production builds, the Content Security Policy
 
 ### Path Alias
 
 Use `@/` to import from `src/`:
 ```tsx
-import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 ```
 
 ### Routing

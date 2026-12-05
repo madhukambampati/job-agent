@@ -1,0 +1,227 @@
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { countryOptions } from "@platform/config";
+import { LOCALES, type Locale } from "@platform/i18n";
+import { BackupError, MAX_BACKUP_BYTES, type BackupErrorCode } from "@platform/storage";
+import { Button, downloadFile, Field, inputClass, readTextFile } from "@platform/ui";
+import { useLocale, useT, type MessageKey } from "@/i18n";
+import { useCountry } from "@/lib/preferences";
+import { usePageTitle } from "@/lib/site";
+import { applyBackup, buildBackup, clearEverything, inspectBackup } from "@/lib/site-data";
+import { setRemember, useWorkspacePersistence } from "@/lib/workspace-storage";
+
+export const Route = createFileRoute("/settings")({
+  component: Settings,
+});
+
+const BACKUP_ERRORS: Record<BackupErrorCode, MessageKey> = {
+  "not-backup": "restore.notBackup",
+  "newer-version": "restore.newer",
+  "needs-passphrase": "restore.needsPassphrase",
+  "wrong-passphrase": "restore.wrongPassphrase",
+  corrupt: "restore.corrupt",
+  "too-large": "restore.tooLarge",
+};
+
+type Msg = { text: string; error?: boolean } | null;
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="rounded-2xl border bg-card p-5">
+      <h2 id={id} className="text-lg font-semibold">{title}</h2>
+      <div className="mt-3 space-y-3 text-sm">{children}</div>
+    </section>
+  );
+}
+
+function Status({ msg }: { msg: Msg }) {
+  return <p role="status" aria-live="polite" className={msg?.error ? "font-medium text-destructive" : "text-muted-foreground"}>{msg?.text}</p>;
+}
+
+function PreferencesSection() {
+  const t = useT();
+  const { locale, setLocale } = useLocale();
+  const [country, setCountry] = useCountry();
+  const countries = useMemo(() => countryOptions(locale), [locale]);
+  return (
+    <Section id="prefs-heading" title={t("settings.preferences")}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t("settings.language")} hint={t("settings.languageDraft")}>
+          {(p) => (
+            <select {...p} className={`${inputClass} font-system`} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
+              {LOCALES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.nativeName}{l.code !== "en" ? ` (${l.englishName})` : ""}</option>)}
+            </select>
+          )}
+        </Field>
+        <Field label={t("settings.country")} hint={t("settings.countryHint")}>
+          {(p) => (
+            <select {...p} className={inputClass} value={country} onChange={(e) => setCountry(e.target.value)}>
+              <option value="">{t("settings.countryNone")}</option>
+              {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+            </select>
+          )}
+        </Field>
+      </div>
+    </Section>
+  );
+}
+
+function BackupSection() {
+  const t = useT();
+  const [protect, setProtect] = useState(true);
+  const [pass, setPass] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+  const mismatch = protect && confirm.length > 0 && pass !== confirm;
+  const tooShort = protect && pass.length > 0 && pass.length < 8;
+
+  async function download() {
+    if (protect && (pass.length < 8 || pass !== confirm)) {
+      setMsg({ text: t("backup.invalid"), error: true });
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      const text = await buildBackup(protect ? pass : undefined);
+      downloadFile(`backup-${new Date().toISOString().slice(0, 10)}.json`, text, "application/json");
+      setMsg({ text: t(protect ? "backup.doneProtected" : "backup.done") });
+      setPass("");
+      setConfirm("");
+    } catch {
+      setMsg({ text: t("backup.failed"), error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section id="backup-heading" title={t("backup.title")}>
+      <p>{t("backup.intro")}</p>
+      <label className="flex items-center gap-2 font-medium">
+        <input type="checkbox" className="accent-[var(--primary)]" checked={protect} onChange={(e) => setProtect(e.target.checked)} />
+        {t("backup.protect")}
+      </label>
+      {protect && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("backup.passphrase")} error={tooShort ? t("backup.tooShort") : undefined}>
+            {(p) => <input {...p} type="password" autoComplete="new-password" className={inputClass} value={pass} onChange={(e) => setPass(e.target.value)} />}
+          </Field>
+          <Field label={t("backup.repeat")} error={mismatch ? t("backup.mismatch") : undefined}>
+            {(p) => <input {...p} type="password" autoComplete="new-password" className={inputClass} value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
+          </Field>
+        </div>
+      )}
+      <Button variant="primary" onClick={() => void download()} disabled={busy}>{busy ? t("backup.creating") : t("backup.download")}</Button>
+      <Status msg={msg} />
+    </Section>
+  );
+}
+
+function RestoreSection() {
+  const t = useT();
+  const input = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState<{ name: string; text: string; encrypted: boolean } | null>(null);
+  const [pass, setPass] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+
+  const errorText = (e: unknown, fallback: MessageKey) => t(e instanceof BackupError ? BACKUP_ERRORS[e.code] : fallback);
+
+  async function choose(file: File) {
+    setMsg(null);
+    try {
+      const text = await readTextFile(file, MAX_BACKUP_BYTES);
+      setPending({ name: file.name, text, encrypted: inspectBackup(text).encrypted });
+    } catch (e) {
+      setPending(null);
+      setMsg({ text: e instanceof BackupError ? errorText(e, "restore.failed") : e instanceof Error ? e.message : t("restore.failed"), error: true });
+    }
+  }
+
+  async function restore() {
+    if (!pending) return;
+    if (!window.confirm(t("restore.confirm"))) return;
+    setBusy(true);
+    try {
+      const { hadWorkspace } = await applyBackup(pending.text, pass);
+      setPending(null);
+      setDone(true);
+      setMsg({ text: t(hadWorkspace ? "restore.doneWorkspace" : "restore.done") });
+    } catch (e) {
+      setMsg({ text: errorText(e, "restore.failed"), error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section id="restore-heading" title={t("restore.title")}>
+      <p>{t("restore.intro")}</p>
+      <input ref={input} type="file" accept=".json,application/json" className="hidden" onChange={(e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (f) void choose(f);
+      }} />
+      <Button variant="secondary" onClick={() => input.current?.click()}>{t("restore.choose")}</Button>
+      {pending && (
+        <div className="space-y-3 rounded-xl border p-3">
+          <p>{t("restore.selected", { name: pending.name })}{pending.encrypted ? ` ${t("restore.protected")}` : ""}</p>
+          {pending.encrypted && (
+            <Field label={t("restore.passphrase")}>
+              {(p) => <input {...p} type="password" autoComplete="current-password" className={inputClass} value={pass} onChange={(e) => setPass(e.target.value)} />}
+            </Field>
+          )}
+          <Button variant="primary" onClick={() => void restore()} disabled={busy || (pending.encrypted && !pass)}>{t("restore.apply")}</Button>
+        </div>
+      )}
+      <Status msg={msg} />
+      {done && <Button variant="primary" onClick={() => window.location.reload()}>{t("restore.reload")}</Button>}
+    </Section>
+  );
+}
+
+function Settings() {
+  const t = useT();
+  usePageTitle(t("settings.title"));
+  const ws = useWorkspacePersistence();
+  return (
+    <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("settings.title")}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t("settings.intro")}</p>
+      </header>
+
+      <PreferencesSection />
+
+      <Section id="stored-heading" title={t("settings.stored")}>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            {t("settings.storedWorkspace")} {t(ws.remember ? "settings.storedWorkspaceOn" : "settings.storedWorkspaceOff")}{" "}
+            {ws.ready && ws.available && (
+              <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => void setRemember(!ws.remember)}>
+                {t(ws.remember ? "settings.stopRemembering" : "settings.rememberIt")}
+              </button>
+            )}
+          </li>
+          <li>{t("settings.storedTools")}</li>
+          <li>{t("settings.storedPrefs")}</li>
+        </ul>
+        <p className="text-muted-foreground">
+          {t("settings.storedWarning")}{" "}
+          <Link to="/careers" search={{ view: "find" }} className="underline underline-offset-2">{t("settings.goCareers")}</Link>
+        </p>
+      </Section>
+
+      <BackupSection />
+      <RestoreSection />
+
+      <Section id="delete-heading" title={t("delete.title")}>
+        <p>{t("delete.intro")}</p>
+        <Button variant="secondary" onClick={() => void clearEverything()}>{t("footer.clear")}</Button>
+      </Section>
+    </div>
+  );
+}

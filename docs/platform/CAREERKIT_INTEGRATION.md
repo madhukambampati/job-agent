@@ -32,7 +32,7 @@ Empty module folders are **not** created ahead of time. A module appears when it
 3. `git mv apps/shipper apps/web`. Replace the bun lockfile with pnpm. Remove unused dependencies (`react-router-dom`, `remotion`, `@remotion/bundler`, `playwright`, `@libsql/client`, `kysely`, `stripe`, `better-auth`, `@better-auth/*`, `@convex-dev/better-auth`, `convex`) and the dev-only `shipper-ids` plugin. **Acceptance:** build passes, `pnpm audit` has no critical or high findings in shipped code, or every remaining one is documented.
 
 ### Step 2: Remove the backend from the web app (Phase 1 and Phase 5)
-**Status (2026-12-05):** items 1 and 4 are done. Item 2 (IndexedDB and the résumé opt-in) is next. Item 3 (the pipeline) waits for the source-terms review (R1).
+**Status (2026-12-05):** items 1, 2 and 4 are done (item 2: `packages/storage`, D-017 to D-019). Item 3 (the pipeline) waits for the source-terms review (R1).
 
 1. Delete `convex/`, sign-in, sign-up, password reset, the cloud-sync component and the "Write with AI" action. The app becomes fully guest/local.
 2. Replace `localStorage` with a versioned IndexedDB store (`packages/storage`). Sensitive data (résumé text) is kept in memory unless the user picks "Remember on this device". Add backup/restore (JSON, optional AES-GCM encryption) and "Clear all my data".

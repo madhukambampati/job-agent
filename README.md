@@ -7,7 +7,9 @@ A collection of free tools that run in your browser: no account, no subscription
 - **Markdown Editor:** live GitHub-flavoured preview, .md and HTML export, print to PDF. Raw HTML and remote images are not loaded.
 - **Regex Tester:** highlighting, groups, replace preview. Runaway patterns are stopped instead of freezing the page.
 - **Scientific Calculator Pro:** typed or keypad input, degrees and radians, memory, history.
-- **Job Search and Application Tracker:** résumé matching, application drafts and a tracker, all local. Live listings are not available yet.
+- **Job Search and Application Tracker:** résumé matching, application drafts and a tracker, all local. Kept only for the tab unless you choose to remember it on the device. Live listings are not available yet.
+
+**Settings** (`/settings`): language (English, plus draft Telugu and Hindi for the site shell), country (sets defaults such as invoice currency), passphrase-protected backup and restore of everything the site stores, and delete everything.
 
 See [docs/platform/TOOL_REGISTRY.md](docs/platform/TOOL_REGISTRY.md) for limitations and test coverage.
 

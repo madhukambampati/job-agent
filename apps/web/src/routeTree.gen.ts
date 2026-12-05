@@ -15,6 +15,7 @@ import { Route as InvoiceGeneratorRouteImport } from './routes/invoice-generator
 import { Route as MarkdownEditorRouteImport } from './routes/markdown-editor'
 import { Route as RegexTesterRouteImport } from './routes/regex-tester'
 import { Route as ScientificCalculatorRouteImport } from './routes/scientific-calculator'
+import { Route as SettingsRouteImport } from './routes/settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const ScientificCalculatorRoute = ScientificCalculatorRouteImport.update({
   path: '/scientific-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/markdown-editor': typeof MarkdownEditorRoute
   '/regex-tester': typeof RegexTesterRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/markdown-editor': typeof MarkdownEditorRoute
   '/regex-tester': typeof RegexTesterRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,6 +79,7 @@ export interface FileRoutesById {
   '/markdown-editor': typeof MarkdownEditorRoute
   '/regex-tester': typeof RegexTesterRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,6 +90,7 @@ export interface FileRouteTypes {
     | '/markdown-editor'
     | '/regex-tester'
     | '/scientific-calculator'
+    | '/settings'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -89,6 +99,7 @@ export interface FileRouteTypes {
     | '/markdown-editor'
     | '/regex-tester'
     | '/scientific-calculator'
+    | '/settings'
   id:
     | '__root__'
     | '/'
@@ -97,6 +108,7 @@ export interface FileRouteTypes {
     | '/markdown-editor'
     | '/regex-tester'
     | '/scientific-calculator'
+    | '/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,6 +118,7 @@ export interface RootRouteChildren {
   MarkdownEditorRoute: typeof MarkdownEditorRoute
   RegexTesterRoute: typeof RegexTesterRoute
   ScientificCalculatorRoute: typeof ScientificCalculatorRoute
+  SettingsRoute: typeof SettingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -152,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ScientificCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -162,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   MarkdownEditorRoute: MarkdownEditorRoute,
   RegexTesterRoute: RegexTesterRoute,
   ScientificCalculatorRoute: ScientificCalculatorRoute,
+  SettingsRoute: SettingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -14,7 +14,7 @@ A tool is listed on the home page only when its status is `available`, which req
 | `markdown-editor` | Markdown Editor | `/markdown-editor` | `modules/everyday-tools` | Local only | Yes | Available | Markdown unit suite, 5 e2e × 2 |
 | `regex-tester` | Regex Tester | `/regex-tester` | `modules/everyday-tools` | Local only | Yes | Available | Regex unit suite, 4 e2e × 2 |
 | `scientific-calculator` | Scientific Calculator Pro | `/scientific-calculator` | `modules/everyday-tools` | Local only | Yes | Available | Calculator unit suite, 4 e2e × 2 |
-| `job-search` | Job Search and Application Tracker | `/careers` | `apps/web` (moves to `modules/career-kit` in Phase 5) | Local only | Yes | Available | 2 e2e × 2 |
+| `job-search` | Job Search and Application Tracker | `/careers` | `apps/web` (moves to `modules/career-kit` in Phase 5) | Local only | Yes | Available | 2 e2e × 2, plus 3 storage e2e × 2 |
 
 "Offline: Yes" means the tool works without a network connection once its page has loaded. There is no service worker yet, so a fresh visit still needs the network.
 
@@ -41,9 +41,13 @@ These are copied from the `knownLimitations` arrays in code, which the tool page
 
 **Job Search and Application Tracker**
 - Live job listings are not available yet: only fictional samples, off by default.
+- The résumé, drafts and tracker are kept only for this tab unless you tick "Remember my résumé and tracker on this device".
 - Match scores are keyword-based estimates, not an employer's ATS score.
 
 Other behaviour worth knowing that is not in the limitation lists:
 - Regex patterns that run longer than 1.5 seconds are stopped.
 - Invoice logos must be PNG, JPEG or WebP up to 1 MB. SVG is refused.
 - Remote images in Markdown stay blocked until the user allows them.
+
+## Languages
+Tool pages, names, descriptions and limitations are in English only. The site shell, home page and settings are also available in Telugu and Hindi (unreviewed drafts). Tool search matches English keywords.

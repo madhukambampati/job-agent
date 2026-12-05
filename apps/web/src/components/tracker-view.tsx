@@ -3,7 +3,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { scoreJob, useJobs, type Job } from "@/lib/match";
-import { ALL_STATUSES, inDays, removeApplication, setState, updateApplication, useSaveStatus, useStore, type AppStatus, type Application } from "@/lib/store";
+import { ALL_STATUSES, inDays, removeApplication, setState, updateApplication, useStore, type AppStatus, type Application } from "@/lib/store";
 import { ApplicationDetail } from "@/components/application-detail";
 
 interface Column { key: string; label: string; statuses: AppStatus[]; dropTo: AppStatus; hint: string }
@@ -67,12 +67,6 @@ function FollowUpAlerts({ items, onOpen }: { items: { app: Application; job: Job
       </ul>
     </section>
   );
-}
-
-function SaveBadge() {
-  const s = useSaveStatus();
-  if (s.kind === "error") return <span role="alert" className="text-xs font-medium text-destructive">{s.message}</span>;
-  return <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">Saved in this browser only</span>;
 }
 
 interface TrackerItem {
@@ -257,7 +251,6 @@ export function TrackerView() {
               <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-md px-3.5 py-1.5 text-sm font-medium capitalize transition-all duration-300 ${mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{m}</button>
             ))}
           </div>
-          <SaveBadge />
         </div>
         <input aria-label="Filter tracked roles" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by role, company or portal" className="w-full rounded-lg border bg-background px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:w-72" />
       </div>

@@ -2,13 +2,17 @@ import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import "./index.css";
+// Self-hosted Indic fonts. Each face has a unicode-range, so a browser downloads one only when the page shows that script.
+import "@fontsource-variable/noto-sans-telugu/wght.css";
+import "@fontsource-variable/noto-sans-devanagari/wght.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { routeTree } from "./routeTree.gen";
-import { enableGuestStorage } from "./lib/store";
+import { LocaleProvider } from "@platform/i18n/react";
+import { initWorkspaceStorage } from "./lib/workspace-storage";
 
-enableGuestStorage();
+void initWorkspaceStorage();
 
 const router = createRouter({ routeTree, basepath: import.meta.env.BASE_URL, scrollRestoration: true });
 const queryClient = new QueryClient();
@@ -23,12 +27,14 @@ const rootElement = document.getElementById("root")!;
 if (!rootElement.innerHTML) {
   ReactDOM.createRoot(rootElement).render(
     <StrictMode>
+      <LocaleProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
           <RouterProvider router={router} />
           <Toaster />
         </ThemeProvider>
       </QueryClientProvider>
+      </LocaleProvider>
     </StrictMode>,
   );
 }

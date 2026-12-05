@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion, MotionConfig } from "framer-motion";
+import { WorkspaceStorageControl } from "@/components/workspace-storage-control";
 import { FindJobs } from "@/components/find-jobs";
 import { useStore } from "@/lib/store";
 import { usePageTitle } from "@/lib/site";
@@ -94,6 +95,7 @@ function Home() {
             ))}
           </div>
         </div>
+        <WorkspaceStorageControl />
         <motion.div key={view} id="workspace-panel" role="tabpanel" aria-labelledby={`workspace-tab-${view}`} tabIndex={0} className="min-w-0" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
           {view === "find" && <FindJobs />}
           <Suspense fallback={<p role="status">Loading workspace view…</p>}>

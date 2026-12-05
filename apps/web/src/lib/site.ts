@@ -23,7 +23,7 @@ const careerKit: ToolEntry = {
   knownLimitations: [
     "Live job listings are not available yet: only fictional samples, off by default.",
     "Match scores are keyword-based estimates, not an employer's ATS score.",
-    "Your résumé and tracker are saved in this browser's storage automatically. Use \"Clear all site data\" to remove them.",
+    "The résumé, drafts and tracker are kept only for this tab unless you tick \"Remember my résumé and tracker on this device\".",
   ],
 };
 
@@ -41,8 +41,8 @@ export function toolById(id: string): ToolEntry {
   return t;
 }
 
-export function usePageTitle(title?: string) {
+export function usePageTitle(title?: string, tagline: string = brand.tagline) {
   useEffect(() => {
-    document.title = title ? `${title} · ${brand.name}` : `${brand.name}: ${brand.tagline}`;
-  }, [title]);
+    document.title = title ? `${title} · ${brand.name}` : `${brand.name}: ${tagline}`;
+  }, [title, tagline]);
 }
