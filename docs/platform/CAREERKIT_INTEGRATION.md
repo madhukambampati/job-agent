@@ -44,8 +44,12 @@ Empty module folders are **not** created ahead of time. A module appears when it
 - Unit-test each with Vitest and port the deterministic eval suites so they run against the browser module too.
 - Label every score "estimated match", never an ATS score.
 
+**Status (2026-12-05): done**, except porting the TF-IDF retriever and the deterministic evals (pending). See D-042, D-043.
+
 ### Step 4: Sponsorship classifier and filters (Phase 5)
 - Evidence-based visa classification: explicitly available / conditional / explicitly unavailable / unknown, with the source sentence quoted. Relocation assistance never implies sponsorship.
+
+**Status (2026-12-05): done** (D-044), with a filter on the Find view.
 
 ### Step 5: Extension (Phase 14)
 - Port `submit/answers.ts` and the required-field and CAPTCHA gates into an MV3 content script. Add the per-application approval step that the Node submitter lacks (audit F4). Test only against the sandbox employer forms.

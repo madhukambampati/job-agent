@@ -12,7 +12,7 @@ A collection of free tools that run in your browser: no account, no subscription
 - **PDF tools:** merge, split and extract, organise pages (rotate, reorder, remove), images (JPG, PNG, HEIC) to PDF, PDF to JPG or PNG, compress (including to 200 KB or 1 MB), page numbers, view and remove metadata, add or remove a password (you need the password), permanent redaction that is checked, and text to PDF.
 - **Government Application Center:** official passport photo requirements with sources (US, UK, India); a photo maker that crops and sizes (never retouches) and makes print sheets; a signature resizer; and a checker for upload requirements such as "JPG, 20–50 KB, 200 × 230 pixels".
 - **File Inspector:** what a file really is from its content, SHA-256, image details and ZIP contents (with zip-bomb warnings).
-- **Job Search and Application Tracker:** résumé matching, application drafts and a tracker, all local. Kept only for the tab unless you choose to remember it on the device. Live listings are not available yet.
+- **Job Search and Application Tracker:** résumé matching labelled as an estimated match, application drafts that are checked against your résumé, visa sponsorship read from each posting (with the sentence quoted) and a sponsorship filter, and a tracker, all local. Kept only for the tab unless you choose to remember it on the device. Live listings are not available yet.
 
 **Settings** (`/settings`): language (English, plus draft Telugu and Hindi for the site shell), country (sets defaults such as invoice currency), passphrase-protected backup and restore of everything the site stores, and delete everything.
 

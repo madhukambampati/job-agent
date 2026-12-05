@@ -1,23 +1,6 @@
-import type { Source } from "@/lib/store";
+import type { RawListing } from "@platform/career-kit";
 
-export interface RawListing {
-  id: string;
-  source: Source;
-  title: string;
-  company: string;
-  location: string;
-  workplace: "remote" | "hybrid" | "onsite";
-  salaryMin: number;
-  salaryMax: number;
-  posted: string;
-  url: string;
-  summary: string;
-  required: string[];
-  niceToHave: string[];
-  autofill: boolean;
-  /** True when fetched from a real public job board. */
-  live?: boolean;
-}
+export type { RawListing } from "@platform/career-kit";
 
 // FICTIONAL SAMPLE LISTINGS. These are not real jobs. Every company below is invented,
 // every URL points at example.com, and the UI labels them as samples. They exist so people
@@ -55,4 +38,14 @@ export const listings: RawListing[] = [
     location: "Seattle, United States", workplace: "hybrid", salaryMin: 0, salaryMax: 0, posted: "2026-11-23",
     summary: "Fictional sample. Build dashboards and analyse product data.",
     required: ["SQL", "data visualization", "statistics"], niceToHave: ["Python"] }),
+  sample({ id: "sample-northgate-qa", source: "Ashby", title: "QA Automation Engineer", company: "Northgate",
+    location: "London, UK", workplace: "hybrid", salaryMin: 0, salaryMax: 0, posted: "2026-11-25",
+    summary: "Fictional sample. Grow the automated regression suite for a payments app.",
+    description: "Relocation support is available. We are not able to offer visa sponsorship for this role.",
+    required: ["Playwright", "TypeScript"], niceToHave: ["API testing"] }),
+  sample({ id: "sample-tidepool-sdet", source: "Greenhouse", title: "SDET", company: "Tidepool",
+    location: "Austin, United States", workplace: "onsite", salaryMin: 0, salaryMax: 0, posted: "2026-11-24",
+    summary: "Fictional sample. Build test tooling for a data platform.",
+    description: "Visa sponsorship is available for this position.",
+    required: ["Python", "API testing"], niceToHave: ["CI/CD"] }),
 ];

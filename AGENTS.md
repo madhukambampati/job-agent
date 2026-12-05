@@ -28,6 +28,7 @@ Pick up from the "Next implementation task" in `PROGRESS.md`. Do not restart wor
 - No fabricated job listings, rental listings, government rules, course credentials, AI capabilities, sponsors, traffic numbers or test results.
 - Sample or demo data must be visibly labelled as sample, use obviously fictional organisations, and be off by default in production.
 - Résumé tools never invent skills, employers, dates, numbers or qualifications. Match scores are labelled as estimates, not employer ATS scores.
+- Careers: scores are an "estimated match", never an ATS score; tailoring reuses only résumé lines; sponsorship status always quotes the posting and defaults to "doesn't say".
 - Government presets are published only with an official source URL and a last-verified date; stale presets are disabled.
 - Never guarantee visa, passport, immigration, exam or job outcomes.
 - Report test results as they are: blocked is not passed.

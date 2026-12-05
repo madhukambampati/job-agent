@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import { inferRole, resumeSections, testingRole } from "@/lib/resume-text";
 import { countries, groupEvidence, matchesCountry, matchesQuery, scoreJob, useJobs, type Fit, type Job } from "@/lib/match";
 import { removeApplication, saveApplication, setState, useStore, type RemotePref } from "@/lib/store";
+import { useCountry } from "@/lib/preferences";
+import { careersCountryFor, passesSponsorFilter, SPONSOR_LABEL, type SponsorFilter } from "@platform/career-kit";
 
 const SAMPLE_RESUME = `Maya Chen — Senior Product Designer, Brooklyn, NY
 Summary: Product designer with 7 years in B2B SaaS and fintech, leading end-to-end work from user research to shipped UI.
@@ -21,12 +23,12 @@ function ScoreRing({ score }: { score: number | null }) {
   const c = 2 * Math.PI * 22;
   const tone = score === null ? "text-muted-foreground" : score >= 75 ? "text-success" : score >= 50 ? "text-warning" : "text-destructive";
   return (
-    <div role="img" aria-label={score === null ? "Add résumé to score" : `Fit score ${score} out of 100`} title={score === null ? "Add résumé to score" : undefined} className={`relative grid size-14 shrink-0 place-items-center ${tone}`}>
+    <div role="img" aria-label={score === null ? "Add résumé to score" : `Estimated match ${score} out of 100`} title={score === null ? "Add résumé to score" : undefined} className={`relative grid size-14 shrink-0 place-items-center ${tone}`}>
       <svg viewBox="0 0 52 52" className="absolute inset-0 -rotate-90">
         <circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="5" />
         <circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (c * (score ?? 0)) / 100} />
       </svg>
-      <span className="text-center font-display font-semibold leading-tight text-foreground">{score ?? "—"}<small className="block text-[10px] font-normal">fit</small></span>
+      <span className="text-center font-display font-semibold leading-tight text-foreground">{score ?? "—"}<small className="block text-[10px] font-normal">match</small></span>
     </div>
   );
 }
@@ -44,6 +46,7 @@ function resumeSkills(text: string): string[] {
 function ResumePanel() {
   const resume = useStore((s) => s.resume);
   const prefs = useStore((s) => s.prefs);
+  const [siteCountry] = useCountry();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
@@ -123,10 +126,19 @@ function ResumePanel() {
         </label>
         <p id="role-preference-hint" className="-mt-3 text-xs text-muted-foreground">Matching titles appear first.</p>
         <label className="block text-sm font-medium">Job country
-          <select className={`${inputCls} mt-1.5`} value={prefs.country ?? ""} onChange={(e) => setPref({ country: e.target.value })}>
+          <select className={`${inputCls} mt-1.5`} value={prefs.country ?? careersCountryFor(siteCountry)} onChange={(e) => setPref({ country: e.target.value })}>
             <option value="">Any country</option>
             {countries.map(({ label, value }) => <option key={value} value={value}>{label}</option>)}
           </select>
+        </label>
+        {prefs.country === undefined && careersCountryFor(siteCountry) && <p className="-mt-3 text-xs text-muted-foreground">From your country setting. Change it here for Careers only.</p>}
+        <label className="block text-sm font-medium">Visa sponsorship
+          <select className={`${inputCls} mt-1.5`} value={prefs.sponsorship ?? "any"} onChange={(e) => setPref({ sponsorship: e.target.value as SponsorFilter })}>
+            <option value="any">Show all roles</option>
+            <option value="hide-unavailable">Hide roles that say no sponsorship</option>
+            <option value="offered">Only roles that say sponsorship is offered or possible</option>
+          </select>
+          <span className="block text-xs font-normal text-muted-foreground">Read only from the posting's own words. Most postings don't say; relocation help is not sponsorship.</span>
         </label>
         <label className="block text-sm font-medium">Your city or region
           <input className={`${inputCls} mt-1.5`} value={prefs.location} onChange={(e) => setPref({ location: e.target.value })} placeholder="Optional" />
@@ -165,11 +177,13 @@ function JobCard({ job, fit, hasResume }: { job: Job; fit: Fit | null; hasResume
             ))}
             {job.sources.length > 1 && <span className="rounded-full bg-info/15 px-2.5 py-0.5 text-xs font-medium text-info">merged {job.sources.length} posts</span>}
             {job.autofill && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Answers prefilled</span>}
+            {job.sponsorship.status !== "unknown" && <span title={job.sponsorship.quote ?? undefined} className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${job.sponsorship.status === "unavailable" ? "bg-destructive/10 text-destructive" : "bg-info/15 text-info"}`}>Visa: {SPONSOR_LABEL[job.sponsorship.status].toLowerCase()}</span>}
             {job.live ? <span className="rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-medium text-success">Live · posted {job.posted}</span> : <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Sample listing</span>}
           </div>
         </div>
       </div>
       <p className="mt-2 line-clamp-2 text-sm">{job.summary}</p>
+      {job.sponsorship.quote && <p className="mt-1 text-xs text-muted-foreground">Posting says: “{job.sponsorship.quote}”</p>}
       {fit && <div className="mt-3 space-y-2 text-xs">
         {groupEvidence(fit.evidence).slice(0, 3).map(({ quote, skills }) => (
           <p key={quote} className="truncate" title={quote}><mark className="rounded bg-accent px-1 text-accent-foreground">{skills.join(", ")}</mark> <span className="text-muted-foreground">· {quote}</span></p>
@@ -226,8 +240,12 @@ export function FindJobs() {
     return [...new Set([role, ...resumeSkills(resume.text).slice(0, 2)].filter(Boolean))];
   }, [resume]);
   const setPref = (patch: Partial<typeof prefs>) => setState((state) => ({ prefs: { ...state.prefs, ...patch } }));
+  const [siteCountry] = useCountry();
+  const country = prefs.country ?? careersCountryFor(siteCountry);
+  const sponsorship = prefs.sponsorship ?? "any";
   const activeFilters = [
-    ...(prefs.country ? [{ label: prefs.country, remove: () => setPref({ country: "" }) }] : []),
+    ...(country ? [{ label: country, remove: () => setPref({ country: "" }) }] : []),
+    ...(sponsorship !== "any" ? [{ label: sponsorship === "offered" ? "Sponsorship offered" : "Hide no-sponsorship", remove: () => setPref({ sponsorship: "any" }) }] : []),
     ...(prefs.remote !== "any" ? [{ label: prefs.remote, remove: () => setPref({ remote: "any" }) }] : []),
     ...(prefs.minSalary ? [{ label: `$${Math.round(prefs.minSalary / 1000)}k+`, remove: () => setPref({ minSalary: 0 }) }] : []),
   ];
@@ -237,14 +255,15 @@ export function FindJobs() {
     const role = prefs.role.trim().toLowerCase();
     const roleMatch = ({ title }: Job) => role && (testingRole.test(role) ? testingRole.test(title) : title.toLowerCase().includes(role));
     return jobs
-        .filter((j) => matchesCountry(j, prefs.country ?? "") && matchesQuery(j, query)
+        .filter((j) => matchesCountry(j, country) && matchesQuery(j, query)
+          && passesSponsorFilter(j.sponsorship.status, sponsorship)
           && (prefs.remote === "any" || j.workplace === prefs.remote)
           && (!prefs.minSalary || j.salaryMax >= prefs.minSalary))
         .map((j) => ({ job: j, fit: scoreJob(j, resume, prefs) }))
         .sort((a, b) => (sort === "target" ? Number(!!roleMatch(b.job)) - Number(!!roleMatch(a.job)) : 0)
           || (b.fit?.score ?? 0) - (a.fit?.score ?? 0));
     },
-    [jobs, query, resume, prefs, sort],
+    [jobs, query, resume, prefs, sort, country, sponsorship],
   );
 
   return (
@@ -286,7 +305,7 @@ export function FindJobs() {
           </div>}
           <details id="scoring" className="scroll-mt-24 px-1 text-xs text-muted-foreground">
             <summary className="w-fit cursor-pointer font-medium text-primary">How fit scoring works</summary>
-            <p className="mt-2">Required skills contribute up to 78 points, preferred skills up to 12, and workplace, salary, and location up to 10. Skills listed without supporting context earn partial credit. Roles with no listed skills score up to 50 based on preferences.</p>
+            <p className="mt-2">The score is an estimated match from your résumé's wording, not a prediction of the outcome. Required skills contribute up to 78 points, preferred skills up to 12, and workplace, salary, and location up to 10. Skills listed without supporting context earn partial credit. Roles with no listed skills score up to 50 based on preferences.</p>
           </details>
         {results.length ? (
           results.map(({ job, fit }) => <JobCard key={job.id} job={job} fit={fit} hasResume={!!resume} />)

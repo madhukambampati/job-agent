@@ -1,7 +1,7 @@
 # Progress
 
 ## Current phase
-**Phase 4: Government Application Center. Complete in this environment**, except for the items blocked here (Firefox/WebKit, real devices and screen readers). Phases 1–3 are complete with the same exceptions; deferred items are under "Pending". Next: Phase 5, CareerKit integration.
+**Phase 5: CareerKit integration. Complete in this environment**, except for the items blocked here (Firefox/WebKit, real devices and screen readers) and the live job-data pipeline, which stays off until the source-terms review (R1). Phases 1–4 are complete with the same exceptions; deferred items are under "Pending". Next: Phase 6, student and everyday tools.
 
 ## Completed
 ### Phase 0 (audit)
@@ -52,6 +52,16 @@
 - **Tooling:**
   - Lint covers the app, packages, modules and e2e specs.
   - CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on pnpm: install with a frozen lockfile, typecheck, lint, unit tests, build, e2e on desktop and mobile, job-agent tests, and deterministic evals.
+
+### Phase 5 (CareerKit integration)
+- **New module `modules/career-kit`** (pure TypeScript, no React, no I/O): résumé sections and skill mentions, cross-portal dedupe, the evidence-based score, search and country filters, tailoring and cover notes. The web app's `lib/match.ts`, `lib/tailor.ts`, `lib/resume-text.ts`, the listing type and the résumé/preference types now re-export from it, so the careers pages run on the module (D-042).
+- **Ported from `tools/job-agent-local`:** the requirement extractor (headed bullets, nice-to-have vs must-have, sentence fallback) and the posted-salary reader. The Node tool itself is unchanged.
+- **Honesty guard:** the draft editor now flags skills from the posting that the draft claims but the résumé never mentions, as well as numbers not in the résumé (D-043).
+- **Visa sponsorship, from the posting's own words (D-044):** each listing is classified as offered / may be possible / no sponsorship / doesn't say, and the sentence it is based on is quoted on the card. Relocation help is ignored. A posting that both offers and restricts is reported by its most restrictive sentence. A new "Visa sponsorship" filter hides roles that say no sponsorship, or shows only roles that offer it. Two fictional samples demonstrate it.
+- **Scores are labelled "estimated match"** (card, review header, explanation), never an ATS score.
+- **Careers country linked to the site country (D-045):** until the user picks a Careers country, the filter follows the country setting (US, UK, Canada and India have Careers filters); the field says so. Choosing a value, including "Any country", overrides it for Careers only. Workspaces saved before this change keep their stored "Any country".
+- **Pipeline scaffold (D-007):** `PIPELINE.enabled` is `false` with no cleared sources, and `validateListing` defines what a pipeline record must satisfy (https URL, ISO date, known source, bounded fields) before the site would show it. Nothing fetches listings.
+- Tests: 21 unit tests in the module (sponsorship cases including negation, relocation and mixed statements; dedupe; scoring; tailoring contains only résumé lines; honesty guard; requirements; pipeline validation) and 3 e2e tests per device.
 
 ### Phase 4 (Government Application Center)
 - **New module `modules/gov-center`**, 4 pages, all local:
@@ -106,7 +116,7 @@
   - The File Inspector had an invalid definition-list structure (axe).
   - The DPI table's horizontal scroll area couldn't be reached by keyboard on mobile (axe).
 
-## Actual test results (2026-12-05, end of Phase 4, run in this session)
+## Actual test results (2026-12-05, end of Phase 5, run in this session)
 | Suite | Result |
 |---|---|
 | `pnpm typecheck` (all workspace projects) | Pass |
@@ -119,10 +129,11 @@
 | Unit tests: `modules/file-center` (invoice) | 30/30 pass |
 | Unit tests: `modules/everyday-tools` (calculator, regex, Markdown) | 86/86 pass |
 | Unit tests: `modules/image-tools` (sniffing, all format readers, fuzzing, metadata stripping, DPI, geometry, names, BMP, ZIP, target size) | 52/52 pass |
+| Unit tests: `modules/career-kit` (sponsorship, dedupe, scoring, tailoring, honesty guard, requirements, pipeline validation) | 21/21 pass |
 | Unit tests: `modules/gov-center` (registry sourcing and consistency, validation, custom requirements, crops, edge statistics, ink detection and cleaning, print sheets) | 14/14 pass |
 | Unit tests: `modules/pdf-tools` (ranges, open/scan, merge, pick/rotate, removed-page leak, garbage collection, page numbers, metadata, protect/unlock, owner-only passwords, images and text to PDF, registry) | 23/23 pass |
 | `pnpm build` (web app) | Pass |
-| E2E + axe, desktop Chromium and mobile Chromium (Pixel 7) | 162/162 pass on two consecutive full runs after the last code change. New in Phase 4: 8 tests per device (synthetic portraits and signatures; outputs checked for exact pixels, DPI, KB range and white signature paper). Phase 3: 16 tests per device. Every PDF is generated by the test, and each download is read back in Node with pdf-lib and pdf.js: page text and order, rotation, page count, encryption, metadata, redacted text absent from the bytes, size limits. Phase 2: 22 image-tool tests and 1 site test per device. They download each result and check it: format, pixel size, the colour of each quadrant (rotation, flip, crop and EXIF orientation), metadata gone after removal, DPI written, SHA-256 matching Node's |
+| E2E + axe, desktop Chromium and mobile Chromium (Pixel 7) | 168/168 pass after the last code change. New in Phase 5: 3 tests per device (sponsorship badges, quotes and filter; estimated-match label; country link). Phase 4: 8 tests per device (synthetic portraits and signatures; outputs checked for exact pixels, DPI, KB range and white signature paper). Phase 3: 16 tests per device. Every PDF is generated by the test, and each download is read back in Node with pdf-lib and pdf.js: page text and order, rotation, page count, encryption, metadata, redacted text absent from the bytes, size limits. Phase 2: 22 image-tool tests and 1 site test per device. They download each result and check it: format, pixel size, the colour of each quadrant (rotation, flip, crop and EXIF orientation), metadata gone after removal, DPI written, SHA-256 matching Node's |
 | `tools/job-agent-local` tests | 67/67 pass (same as baseline) |
 | `tools/job-agent-local` deterministic evals | Exit 0, all floors met (form answers 100%). The committed `evals/RESULTS.md` was left as it was, because it records an earlier `--llm` run |
 | `pnpm audit` (all dependencies) | No known vulnerabilities (baseline: 134 in the web app) |
@@ -138,11 +149,11 @@
 - Remaining PDF items from the brief: annotation, drawn signatures, searchable PDF (OCR, which needs a large local engine such as Tesseract), Office document conversions, a full PDF viewer. Redaction of scanned text depends on the user drawing boxes until OCR exists (R16).
 - Owner review of HEVC patent exposure before any public release that decodes HEIC (R10).
 - Colour-managed conversion: wide-gamut photos are converted to sRGB by the browser (R14).
-- `docs/platform/JOB_SOURCES.md` and the static job-data pipeline (D-007). This waits for the terms review in R1 and belongs to Phase 5.
+- `docs/platform/JOB_SOURCES.md` and turning on the static job-data pipeline (D-007). The scaffold exists and is off; it waits for the terms review in R1.
+- Porting the TF-IDF evidence retriever and the deterministic eval suites from `tools/job-agent-local` to run against `modules/career-kit` (the module currently uses the existing phrase matcher).
 - Cross-browser runs (Firefox, WebKit) in CI.
 - Native-speaker review of the Telugu and Hindi catalogues.
 - Translating tool pages, and localised search keywords.
-- Linking the Careers search country to the country preference.
 - The shared entry chunk grew from about 381 KB to 423 KB in Phase 1 (mostly the three message catalogues) and to 441 KB (138 KB gzipped) in Phase 2 (registry entries and the error pages), and to 460 KB (144 KB gzipped) in Phase 3 (registry entries). Loading the Telugu and Hindi catalogues on demand is a candidate optimisation.
 
 ## Known defects
@@ -155,4 +166,4 @@ None for development. Owner approval is still needed before any deployment, any 
 None. No services or paid APIs were added. Phase 3 adds about 3.4 MB of pdf.js data files and the PDF chunks, downloaded only on PDF pages and only the parts a PDF needs. Phase 2 adds about 1.6 MB of static files (the HEIC decoder), downloaded only by people who open HEIC files. Removing Convex, Stripe and paid AI took out every recurring-cost dependency in the web app. Everything runs as static files.
 
 ## Next implementation task
-Phase 5: CareerKit integration: move the careers workspace into `modules/career-kit`, link its country to the country preference, and prepare the static job-data pipeline (D-007), which stays off until the source-terms review (R1).
+Phase 6: student and everyday tools (calculators, study tools, finance utilities, scholarship and student resource directories, sourced only from official pages).

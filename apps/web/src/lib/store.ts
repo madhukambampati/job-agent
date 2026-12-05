@@ -1,26 +1,12 @@
 import { useSyncExternalStore } from "react";
 import type { RawListing } from "@/data/jobs";
 
-export type RemotePref = "any" | "remote" | "hybrid" | "onsite";
-export type Source = "Greenhouse" | "Ashby" | "Lever" | "Workday" | "LinkedIn" | "Indeed" | "Glassdoor";
+import type { Preferences, Resume } from "@platform/career-kit";
+export type { Preferences, RemotePref, Resume, Source } from "@platform/career-kit";
 export type AppStatus = "Saved" | "Preparing" | "Applied" | "Interviewing" | "Offer" | "Rejected" | "Archived";
 export type BoardSource = "Greenhouse" | "Lever" | "Ashby" | "Workday";
 
 export const ALL_STATUSES: AppStatus[] = ["Saved", "Preparing", "Applied", "Interviewing", "Offer", "Rejected", "Archived"];
-
-export interface Resume {
-  fileName: string;
-  pages: number;
-  text: string;
-}
-
-export interface Preferences {
-  role: string;
-  location: string;
-  country?: string;
-  remote: RemotePref;
-  minSalary: number;
-}
 
 export interface HistoryEvent {
   id: string;
@@ -99,7 +85,7 @@ export const DEFAULT_BOARDS: BoardRef[] = [];
 const defaults: State = {
   drafts: {},
   resume: null,
-  prefs: { role: "", location: "", country: "", remote: "any", minSalary: 0 },
+  prefs: { role: "", location: "", remote: "any", minSalary: 0 },
   query: "",
   selectedJobId: null,
   applications: [],

@@ -12,7 +12,7 @@ apps/web/                 React 19 + Vite 7 + TanStack Router (file routes, auto
   src/lib/site.ts         Brand, combined tool registry, page titles
   src/i18n/               Message catalogues: en.ts (source), te.ts, hi.ts (drafts, unreviewed)
   src/routes/settings.tsx Language, country, what is stored, backup, restore, delete everything
-  src/components/         CareerKit UI (moves to modules/career-kit in Phase 5)
+  src/components/         CareerKit UI (React); its logic comes from modules/career-kit
 packages/
   config/                 Brand from environment (VITE_BRAND_NAME): the product name is not hard-coded
   core/                   ToolEntry type, categories, registry validation, tool search
@@ -21,6 +21,8 @@ packages/
   storage/                IndexedDB key-value store (memory fallback), encrypted backup/restore, clear all site data
   i18n/                   Locales, translator (fallback, plurals, interpolation), catalogue checker, React LocaleProvider
 modules/
+  career-kit/             Pure careers logic: résumé parsing, dedupe, estimated match, tailoring, honesty guard,
+                          requirement extraction, sponsorship classifier, pipeline scaffold (off) and record validation
   everyday-tools/         Calculator, Regex Tester, Markdown Editor (engine.ts + component per tool)
   file-center/            Invoice Generator
   image-tools/            Image converter, compressor, resizer, cropper, rotate/flip, metadata, DPI, file inspector

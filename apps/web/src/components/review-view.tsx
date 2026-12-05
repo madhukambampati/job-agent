@@ -2,7 +2,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { scoreJob, useJobs, type Job } from "@/lib/match";
-import { coverNote, download, parseContact, slug, tailorResume, ungroundedLines } from "@/lib/tailor";
+import { coverNote, download, parseContact, slug, tailorResume, honestyReport } from "@/lib/tailor";
 import { markSubmitted, saveApplication, setDraft, useStore, type Draft, type Resume } from "@/lib/store";
 
 const box = "w-full rounded-xl border bg-background p-4 font-mono text-[13px] leading-relaxed text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
@@ -67,13 +67,14 @@ function highlighted(text: string, skills: string[]) {
     : part);
 }
 
-function DocEditor({ label, file, value, original, resume, skills, onChange, onReset }: {
-  label: string; file: string; value: string; original: string; resume: Resume; skills: string[];
+function DocEditor({ label, file, value, original, resume, skills, postingSkills, onChange, onReset }: {
+  label: string; file: string; value: string; original: string; resume: Resume; skills: string[]; postingSkills: string[];
   onChange: (v: string) => void; onReset: () => void;
 }) {
   const editorId = useId();
   const [editing, setEditing] = useState(false);
-  const flagged = useMemo(() => ungroundedLines(value, resume), [value, resume]);
+  const skillKey = postingSkills.join("\n");
+  const flagged = useMemo(() => honestyReport(value, resume.text, skillKey ? skillKey.split("\n") : []), [value, resume, skillKey]);
   const edited = value !== original;
   const isResume = label === "Tailored résumé";
   return (
@@ -114,7 +115,7 @@ function DocEditor({ label, file, value, original, resume, skills, onChange, onR
       )}
       {flagged.length > 0 && (
         <div role="alert" className="mt-3 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-xs">
-          <b>Check these lines:</b> they include numbers that aren't in your résumé.
+          <b>Check before sending:</b> only claim what your résumé supports.
           <ul className="mt-1 list-disc pl-4 text-muted-foreground">{flagged.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul>
         </div>
       )}
@@ -255,6 +256,7 @@ export function ReviewView() {
     });
   };
   const matched = [...new Set(fit?.evidence.map(({ skill }) => skill) ?? [])];
+  const postingSkills = [...job.required, ...job.niceToHave];
   const printBoth = () => savePdf(`${who}-${slug(job.company)}-application`, [draft.resume, draft.cover]);
   const prepare = (event: React.MouseEvent<HTMLButtonElement>) => {
     applyButton.current = event.currentTarget;
@@ -268,7 +270,7 @@ export function ReviewView() {
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-primary">{job.primarySource}</p>
             <h3 className="mt-1 text-2xl font-semibold">{job.title}</h3>
-            <p className="text-sm text-muted-foreground">{job.company} · {job.location}{fit ? ` · fit ${fit.score}/100` : ""}</p>
+            <p className="text-sm text-muted-foreground">{job.company} · {job.location}{fit ? ` · estimated match ${fit.score}/100` : ""}</p>
           </div>
           <p className="max-w-xs text-right text-xs text-muted-foreground">Drafts are assembled from your own résumé lines by fixed templates on this device. No AI and no upload.</p>
         </div>
@@ -279,8 +281,8 @@ export function ReviewView() {
         {fit && fit.missing.length > 0 && (
           <p className="rounded-xl border border-warning/50 bg-warning/10 px-4 py-3 text-sm"><b>Not in your résumé:</b> {fit.missing.join(", ")}. These are left out rather than invented.</p>
         )}
-        <DocEditor label="Tailored résumé" file={files.resume} value={draft.resume} original={base.resume} resume={resume} skills={matched} onChange={(v) => setDraft(job.id, { resume: v })} onReset={() => setDraft(job.id, { resume: "", origin: "lines" })} />
-        <DocEditor label="Cover note" file={files.cover} value={draft.cover} original={base.cover} resume={resume} skills={matched} onChange={(v) => setDraft(job.id, { cover: v })} onReset={() => setDraft(job.id, { cover: "", origin: "lines" })} />
+        <DocEditor label="Tailored résumé" file={files.resume} value={draft.resume} original={base.resume} resume={resume} skills={matched} postingSkills={postingSkills} onChange={(v) => setDraft(job.id, { resume: v })} onReset={() => setDraft(job.id, { resume: "", origin: "lines" })} />
+        <DocEditor label="Cover note" file={files.cover} value={draft.cover} original={base.cover} resume={resume} skills={matched} postingSkills={postingSkills} onChange={(v) => setDraft(job.id, { cover: v })} onReset={() => setDraft(job.id, { cover: "", origin: "lines" })} />
       </div>
       <aside className="min-w-0 rounded-xl border bg-card p-4 lg:sticky lg:top-28 lg:self-start">
         <h3 className="font-display text-lg font-semibold">Next steps</h3>
