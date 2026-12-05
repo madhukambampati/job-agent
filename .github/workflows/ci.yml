@@ -1,21 +1,39 @@
 name: ci
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run typecheck
-      - run: npm test
-      - name: Evals (deterministic suites, fail below floors)
-        run: npm run eval -- --ci
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - name: Unit tests (shared packages and tool modules)
+        run: pnpm test
+      - name: Build the web app
+        run: pnpm build
+      - name: Browsers for the job agent and the end-to-end suite
+        run: |
+          pnpm --filter job-agent exec playwright install --with-deps chromium
+          pnpm --filter @platform/e2e exec playwright install --with-deps chromium
+      - name: End-to-end and accessibility tests (desktop and mobile)
+        run: pnpm e2e
+      - name: Job agent tests
+        run: pnpm test:job-agent
+      - name: Job agent evals (deterministic suites, fail below floors)
+        run: pnpm eval:job-agent
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: eval-results
-          path: evals/RESULTS.md
+          name: reports
+          path: |
+            tools/job-agent-local/evals/RESULTS.md
+            tests/e2e/playwright-report/
+          if-no-files-found: ignore

@@ -1,0 +1,46 @@
+import { test as base, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+/**
+ * Every test records network requests and console errors. After the test it fails if any
+ * request went to a different origin (privacy) or the page logged a CSP violation or an
+ * uncaught error.
+ */
+export const test = base.extend<{ guard: { requests: string[] } }>({
+  guard: [async ({ page, baseURL }, use) => {
+    const requests: string[] = [];
+    const problems: string[] = [];
+    page.on("request", (r) => requests.push(r.url()));
+    page.on("console", (m) => {
+      if (m.type() === "error") problems.push(`console: ${m.text()}`);
+    });
+    page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+    await use({ requests });
+    const origin = new URL(baseURL!).origin;
+    const foreign = requests.filter((u) => !u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:"));
+    expect(foreign, "requests to other origins").toEqual([]);
+    expect(problems, "console errors / CSP violations").toEqual([]);
+  }, { auto: true }],
+});
+
+export { expect };
+
+export async function expectAccessible(page: Page) {
+  // Let entrance animations settle first: mid-fade text reads as low contrast. CSS/WAAPI animations
+  // show in getAnimations(); JS-driven ones (framer-motion) only as changing inline styles, so wait
+  // until those are unchanged between two polls.
+  await page.waitForFunction(
+    () => {
+      const w = window as unknown as { __styleSnapshot?: string };
+      const snap = [...document.querySelectorAll<HTMLElement>("[style]")].map((e) => e.style.cssText).join("|");
+      const stable = w.__styleSnapshot === snap && document.getAnimations().every((a) => a.playState !== "running");
+      w.__styleSnapshot = snap;
+      return stable;
+    },
+    undefined,
+    { polling: 150 },
+  );
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+}

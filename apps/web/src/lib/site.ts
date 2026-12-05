@@ -1,0 +1,48 @@
+import { useEffect } from "react";
+import { brandFromEnv } from "@platform/config";
+import { validateRegistry, type ToolEntry } from "@platform/core";
+import { tools as everydayTools } from "@platform/everyday-tools";
+import { tools as fileTools } from "@platform/file-center";
+
+export const brand = brandFromEnv(import.meta.env as Record<string, string | undefined>);
+
+const careerKit: ToolEntry = {
+  id: "job-search",
+  name: "Job Search and Application Tracker",
+  description: "Match your résumé to roles, prepare drafts built only from your own résumé lines, and track every application. Live listings are not available yet; you can try matching on fictional samples.",
+  category: "careers",
+  route: "/careers",
+  keywords: ["jobs", "resume", "résumé", "cv", "career", "tracker", "applications", "ats", "cover letter"],
+  formats: { input: ["pdf", "docx", "txt"], output: ["txt", "pdf (via print)"] },
+  processing: "On this device; PDF text extraction runs in a background worker",
+  browserRequirements: [],
+  privacy: "local-only",
+  offline: true,
+  status: "available",
+  dependencies: ["pdfjs-dist", "mammoth"],
+  knownLimitations: [
+    "Live job listings are not available yet: only fictional samples, off by default.",
+    "Match scores are keyword-based estimates, not an employer's ATS score.",
+    "Your résumé and tracker are saved in this browser's storage automatically. Use \"Clear all site data\" to remove them.",
+  ],
+};
+
+/** Every tool the site knows about. Only "available" ones are listed to users. */
+export const registry: ToolEntry[] = [...fileTools, ...everydayTools, careerKit];
+
+if (import.meta.env.DEV) {
+  const problems = validateRegistry(registry);
+  if (problems.length) console.error("Tool registry problems:", problems);
+}
+
+export function toolById(id: string): ToolEntry {
+  const t = registry.find((x) => x.id === id);
+  if (!t) throw new Error(`Unknown tool ${id}`);
+  return t;
+}
+
+export function usePageTitle(title?: string) {
+  useEffect(() => {
+    document.title = title ? `${title} · ${brand.name}` : `${brand.name}: ${brand.tagline}`;
+  }, [title]);
+}

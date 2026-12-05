@@ -1,12 +1,16 @@
 node_modules/
 dist/
 .env
-config/profile.yaml
-config/resume.md
-/data/
-out/
+.env.local
 *.log
-data-demo/
-data-sandbox/
-config/evidence/*
-!config/evidence/README.md
+test-results/
+playwright-report/
+# job-agent-local private files (run from tools/job-agent-local)
+tools/job-agent-local/config/profile.yaml
+tools/job-agent-local/config/resume.md
+tools/job-agent-local/data/
+tools/job-agent-local/out/
+tools/job-agent-local/data-demo/
+tools/job-agent-local/data-sandbox/
+tools/job-agent-local/config/evidence/*
+!tools/job-agent-local/config/evidence/README.md

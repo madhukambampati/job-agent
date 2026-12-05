@@ -3,7 +3,7 @@
 This repository is being turned into a unified, browser-first, privacy-first platform (working name: **"Platform"**; the final brand is undecided and must stay configurable). The existing job-agent code is the CareerKit module's starting point.
 
 Read these before every work session, and again after any context reset, in this order:
-`AGENTS.md` → `PROGRESS.md` → `docs/platform/DECISIONS.md` → `docs/platform/RISK_REGISTER.md` → `docs/platform/CAREERKIT_INTEGRATION.md`, plus `docs/platform/ROADMAP.md` and `docs/platform/ARCHITECTURE.md` once Phase 1 creates them.
+`AGENTS.md` → `PROGRESS.md` → `docs/platform/DECISIONS.md` → `docs/platform/RISK_REGISTER.md` → `docs/platform/CAREERKIT_INTEGRATION.md`, `docs/platform/ROADMAP.md` and `docs/platform/ARCHITECTURE.md`. Tools are listed in `docs/platform/TOOL_REGISTRY.md`.
 Pick up from the "Next implementation task" in `PROGRESS.md`. Do not restart work that is already done.
 
 ## 1. Rules that override every feature request

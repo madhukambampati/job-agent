@@ -1,0 +1,157 @@
+import { useId, useLayoutEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+
+/** Shared, accessible building blocks for tool pages. Styling uses the app's Tailwind theme tokens. */
+
+export const inputClass =
+  "w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary aria-[invalid=true]:border-destructive";
+
+type Variant = "primary" | "secondary" | "ghost";
+const VARIANTS: Record<Variant, string> = {
+  primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+  secondary: "border bg-card hover:bg-muted",
+  ghost: "hover:bg-muted",
+};
+
+export function Button({ variant = "secondary", className = "", type = "button", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+  return (
+    <button
+      type={type}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      {...rest}
+    />
+  );
+}
+
+/** A labelled form control. Passes id, aria-invalid and aria-describedby to its child via render prop. */
+export function Field({ label, error, hint, className = "", children }: {
+  label: ReactNode;
+  error?: string;
+  hint?: ReactNode;
+  className?: string;
+  children: (props: { id: string; "aria-invalid": boolean; "aria-describedby"?: string }) => ReactNode;
+}) {
+  const id = useId();
+  const describedBy = [error ? `${id}-error` : "", hint ? `${id}-hint` : ""].filter(Boolean).join(" ") || undefined;
+  return (
+    <div className={`space-y-1 ${className}`}>
+      <label htmlFor={id} className="block text-xs font-medium text-muted-foreground">{label}</label>
+      {children({ id, "aria-invalid": !!error, "aria-describedby": describedBy })}
+      {hint && <p id={`${id}-hint`} className="text-xs text-muted-foreground">{hint}</p>}
+      {error && <p id={`${id}-error`} className="text-xs font-medium text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+/** The heading block every tool page starts with, including its privacy statement. */
+export function ToolHeader({ title, description, privacy = "Runs entirely in your browser. Nothing you enter is uploaded." }: { title: string; description: string; privacy?: string }) {
+  return (
+    <header className="mb-5 space-y-1.5">
+      <h1 className="font-display text-3xl font-semibold tracking-tight">{title}</h1>
+      <p className="max-w-3xl text-muted-foreground">{description}</p>
+      <p className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
+        <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+        {privacy}
+      </p>
+    </header>
+  );
+}
+
+export function Limitations({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <details className="mt-8 rounded-xl border bg-card p-4 text-sm">
+      <summary className="cursor-pointer font-medium">Known limitations</summary>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+        {items.map((l) => <li key={l}>{l}</li>)}
+      </ul>
+    </details>
+  );
+}
+
+/** Saves text or a Blob as a file download. Nothing leaves the device. */
+export function downloadFile(name: string, content: string | Blob, type = "text/plain;charset=utf-8") {
+  const blob = typeof content === "string" ? new Blob([content], { type }) : content;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Reads a user-chosen file as text, refusing files over `maxBytes`. */
+export async function readTextFile(file: File, maxBytes: number): Promise<string> {
+  if (file.size > maxBytes) throw new Error(`This file is larger than ${Math.round(maxBytes / 1024 / 1024)} MB.`);
+  return file.text();
+}
+
+/**
+ * Prints only `el` (for example an invoice sheet or a Markdown preview) through the browser's
+ * print dialog, where the user can choose "Save as PDF". Relies on the .print-scoped rules in
+ * the app stylesheet.
+ */
+export function printElement(el: HTMLElement | null) {
+  if (!el) return;
+  document.body.classList.add("print-scoped");
+  el.classList.add("print-root");
+  let cleaned = false;
+  const done = () => {
+    if (cleaned) return;
+    cleaned = true;
+    document.body.classList.remove("print-scoped");
+    el.classList.remove("print-root");
+    window.removeEventListener("afterprint", done);
+  };
+  window.addEventListener("afterprint", done);
+  window.print();
+}
+
+/**
+ * State that is remembered in localStorage only while `enabled` is true. Turning it off
+ * deletes the stored copy. Use for data the user opted to keep on this device.
+ */
+export function useOptInStorage<T>(key: string, initial: T, enabled: boolean): [T, (v: T | ((p: T) => T)) => void] {
+  const [value, setValue] = useState<T>(() => {
+    if (!enabled) return initial;
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? initial : (JSON.parse(raw) as T);
+    } catch {
+      return initial;
+    }
+  });
+  // Layout effect: the write lands in the same commit as the change, not after the next paint.
+  useLayoutEffect(() => {
+    try {
+      if (enabled) localStorage.setItem(key, JSON.stringify(value));
+      else localStorage.removeItem(key);
+    } catch {
+      /* storage unavailable or full: the value still lives in memory */
+    }
+  }, [key, value, enabled]);
+  return [value, setValue];
+}
+
+/** A small persisted preference (not personal data), e.g. angle mode or view layout. */
+export function usePreference<T extends string>(key: string, initial: T, allowed: readonly T[]): [T, (v: T) => void] {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const v = localStorage.getItem(key) as T | null;
+      return v && allowed.includes(v) ? v : initial;
+    } catch {
+      return initial;
+    }
+  });
+  const set = (v: T) => {
+    setValue(v);
+    try {
+      localStorage.setItem(key, v);
+    } catch {
+      /* ignore */
+    }
+  };
+  return [value, set];
+}
