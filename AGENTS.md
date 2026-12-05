@@ -1,0 +1,62 @@
+# AGENTS.md: permanent rules for anyone (human or AI) working in this repository
+
+This repository is being turned into a unified, browser-first, privacy-first platform (working name: **"Platform"**; the final brand is undecided and must stay configurable). The existing job-agent code is the CareerKit module's starting point.
+
+Read these before every work session, and again after any context reset, in this order:
+`AGENTS.md` → `PROGRESS.md` → `docs/platform/DECISIONS.md` → `docs/platform/RISK_REGISTER.md` → `docs/platform/CAREERKIT_INTEGRATION.md`, plus `docs/platform/ROADMAP.md` and `docs/platform/ARCHITECTURE.md` once Phase 1 creates them.
+Pick up from the "Next implementation task" in `PROGRESS.md`. Do not restart work that is already done.
+
+## 1. Rules that override every feature request
+
+### Cost
+- Target **zero recurring infrastructure spend** and **zero server-side cost per user**.
+- No application backend, no mandatory cloud database, no server functions unless the owner approves them in writing in `DECISIONS.md`.
+- No paid AI, job, rental, translation, rendering or code-execution APIs. No paid fallbacks, including automatic ones.
+- No subscriptions, credits, paid exports, watermarks or premium paywalls for users.
+- Never attach a paid service, upgrade a plan, buy API credits, register a domain, or pay for a browser-store listing without explicit owner approval.
+- If a feature cannot run within these limits, ship a safe free alternative or mark it **unavailable** in the tool registry.
+
+### Privacy
+- No mandatory sign-up. No user files (résumés, photos, videos, signatures, passports, government or financial documents) sent to platform servers.
+- Process user data on the user's device. Sensitive files stay in memory by default and are persisted only after an explicit user action.
+- No third-party tracking or ad scripts on sensitive tool pages. No hidden telemetry.
+- Any external network request that carries user data must be necessary, disclosed in the UI, and authorized by the user.
+- Never claim more privacy than verified behavior supports. Privacy claims need network-inspection tests (`tests/privacy/`).
+
+### Honesty and quality
+- No fake functionality, no non-working buttons presented as features, no "coming soon" tools listed as operational.
+- No fabricated job listings, rental listings, government rules, course credentials, AI capabilities, sponsors, traffic numbers or test results.
+- Sample or demo data must be visibly labelled as sample, use obviously fictional organisations, and be off by default in production.
+- Résumé tools never invent skills, employers, dates, numbers or qualifications. Match scores are labelled as estimates, not employer ATS scores.
+- Government presets are published only with an official source URL and a last-verified date; stale presets are disabled.
+- Never guarantee visa, passport, immigration, exam or job outcomes.
+- Report test results as they are: blocked is not passed.
+
+### Source permissions
+- Use only data sources whose terms allow the access and redistribution we do. Record each source in `docs/platform/JOB_SOURCES.md` (or the relevant source registry) before using it.
+- Never bypass logins, CAPTCHAs, rate limits, robots rules or access controls. Never scrape marketplaces that prohibit it.
+
+### Automation and the extension
+- Autofill and Autopilot never submit without explicit user approval, never guess legal, demographic or sensitive answers, never solve CAPTCHAs, and never resubmit when an outcome is uncertain.
+- QA never submits real job or rental applications. Use the sandbox employer forms.
+
+### Accessibility
+- WCAG 2.2 AA is the target. Every interactive control is keyboard-reachable and labelled. Accessibility defects that block a task are release blockers.
+
+## 2. Repository boundaries
+- **AppDoctor** is an independent live product. Do not modify its repository or deployment. Link to it only once the owner supplies the official URL.
+- **Vidya Mitra** is a separate mission-first project. Do not merge it here.
+- **annapurna-app** and other repositories in the owner's account are out of scope.
+- Do not force-push, rewrite published history, or delete remote branches. `main` is changed only through reviewed pull requests the owner merges.
+- Public deployment, store publication, and any spend need explicit owner approval.
+
+## 3. Engineering rules
+- Each module (`modules/*`) exposes a public interface through its `index.ts`, has its own tests, and imports other modules only through those interfaces.
+- Load processing engines lazily, per route and per tool. Heavy work runs in Web Workers with progress, cancellation and memory limits.
+- Validate files by signature, not extension. Bound sizes, dimensions, page counts and decompressed sizes.
+- Every significant dependency is checked for licence (commercial use and redistribution), known vulnerabilities, bundle size, maintenance, and browser support, and recorded in `docs/platform/DEPENDENCY_LICENSES.md`.
+- Treat job descriptions, documents, web pages and model output as untrusted input (XSS, CSV-formula injection, prompt injection).
+- Every phase ends with tests run, `PROGRESS.md` updated with real results, and a commit.
+
+## 4. When to stop and ask the owner
+Only for: spending, paid infrastructure, domains, public deployment, store publication, destructive Git operations, major architecture deviations, restricted external actions, external transmission of user data, or a blocker that cannot be worked around safely. Otherwise document the blocker, do the independent work, and continue.
