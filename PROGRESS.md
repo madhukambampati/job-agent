@@ -1,7 +1,7 @@
 # Progress
 
 ## Current phase
-**Phase 6: Student and everyday tools. Complete in this environment** for the 20 tools listed below; the rest of the brief's long student and utility lists are under "Pending". Blocked here as before: Firefox/WebKit, real devices and screen readers. Next: Phase 7, Global Newcomer Hub (Canada pilot).
+**Phase 7: Global Newcomer Hub, Canada pilot. Complete in this environment** (4 pages, below). Blocked here as before: Firefox/WebKit, real devices and screen readers. Next: Phase 8, Learning Academy.
 
 ## Completed
 ### Phase 0 (audit)
@@ -52,6 +52,15 @@
 - **Tooling:**
   - Lint covers the app, packages, modules and e2e specs.
   - CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on pnpm: install with a frozen lockfile, typecheck, lint, unit tests, build, e2e on desktop and mobile, job-agent tests, and deterministic evals.
+
+### Phase 7 (Global Newcomer Hub, Canada pilot)
+- **New module `modules/newcomer-hub`** (category Move Abroad), 4 pages, all local:
+  - **Newcomer Hub: Canada:** 14 official resources (SIN, IRCC off-campus work rules, Job Bank, FCAC bank accounts, Health Canada health cards, IRCC newcomer services, 211, CMHC renting, Ontario LTB, BC Residential Tenancy Branch, Alberta RTA, Québec TAL, Canadian Anti-Fraud Centre, IRCC fraud), each opened on its own site on 2026-12-05 and labelled government or non-profit. Filter by province (remembered as a non-personal setting) and topic. A **Job Bank search link** builder (only the keyword goes in the link; Job Bank's own filters set city and part time; nothing is fetched). A rental note: no listings, prices or landlords, never contacts anyone (D-051, D-052).
+  - **Canada Settlement Checklist:** 12 steps from "before you leave" to "first month", each linked to its official source or a site tool (budget planner, work hours, scams); student-only steps appear when "I'm an international student" is ticked. Progress saved only on opt-in.
+  - **Student Work Hours Tracker:** starts from IRCC's rule as read on its page (24 hours per week off campus during regular terms, unlimited during scheduled breaks, students track their own hours, remote work for an employer outside Canada doesn't count; page modified 2026-04-15), quoted with the source. The limit is editable; the user enters their school's break dates; weeks partly in a break are flagged "check the rules" rather than decided (D-053). CSV export with formula guard. Opt-in saving.
+  - **Scam Awareness:** rental, job and government-impersonation warning signs as a checklist the user ticks (not a detector, nothing saved), with escalating advice and links to the CAFC and IRCC fraud pages.
+- The newcomer budget reuses the existing Monthly Budget Planner (linked from the checklist) instead of a second copy.
+- Tests: 12 unit tests (directory sourcing, filters, Job Bank link, week maths including breaks and outside-Canada work, CSV, checklist, scam advice) and 5 e2e tests per device.
 
 ### Phase 6 (student and everyday tools)
 - **New module `modules/finance-tools`** (6 tools): EMI and loan repayment with schedule, prepayments and CSV; compound and simple interest with deposits; savings goal planner (deposit needed, or months to goal); bill splitter by shares to the exact cent; salary/hourly converter with a user-set overtime rule; monthly budget planner (opt-in saving, CSV). No tax, wage or exchange-rate data is built in (D-046, D-047).
@@ -123,7 +132,7 @@
   - The File Inspector had an invalid definition-list structure (axe).
   - The DPI table's horizontal scroll area couldn't be reached by keyboard on mobile (axe).
 
-## Actual test results (2026-12-05, end of Phase 6, run in this session)
+## Actual test results (2026-12-05, end of Phase 7, run in this session)
 | Suite | Result |
 |---|---|
 | `pnpm typecheck` (all workspace projects) | Pass |
@@ -138,11 +147,12 @@
 | Unit tests: `modules/image-tools` (sniffing, all format readers, fuzzing, metadata stripping, DPI, geometry, names, BMP, ZIP, target size) | 52/52 pass |
 | Unit tests: `modules/finance-tools` (loan schedules, compounding, savings, bill shares, pay, budget) | 12/12 pass |
 | Unit tests: `modules/student-tools` (GPA/CGPA, grades, attendance, Leitner, card import, Pomodoro, APA/MLA) | 14/14 pass |
+| Unit tests: `modules/newcomer-hub` (directory, Job Bank link, work-hour weeks and breaks, CSV, checklist, scam advice) | 12/12 pass |
 | Unit tests: `modules/career-kit` (sponsorship, dedupe, scoring, tailoring, honesty guard, requirements, pipeline validation) | 21/21 pass |
 | Unit tests: `modules/gov-center` (registry sourcing and consistency, validation, custom requirements, crops, edge statistics, ink detection and cleaning, print sheets) | 14/14 pass |
 | Unit tests: `modules/pdf-tools` (ranges, open/scan, merge, pick/rotate, removed-page leak, garbage collection, page numbers, metadata, protect/unlock, owner-only passwords, images and text to PDF, registry) | 23/23 pass |
 | `pnpm build` (web app) | Pass |
-| E2E + axe, desktop Chromium and mobile Chromium (Pixel 7) | 206/206 pass after the last code change. New in Phase 6: 19 tests per device (EMI schedule and CSV, compounding, bill shares, pay, budget opt-in, GPA on an edited scale, grades, attendance, flashcards, APA/MLA, directory links, Pomodoro, text, dates, percentages, units, passwords, plus an axe sweep of all 20 pages). Phase 5: 3 tests per device (sponsorship badges, quotes and filter; estimated-match label; country link). Phase 4: 8 tests per device (synthetic portraits and signatures; outputs checked for exact pixels, DPI, KB range and white signature paper). Phase 3: 16 tests per device. Every PDF is generated by the test, and each download is read back in Node with pdf-lib and pdf.js: page text and order, rotation, page count, encryption, metadata, redacted text absent from the bytes, size limits. Phase 2: 22 image-tool tests and 1 site test per device. They download each result and check it: format, pixel size, the colour of each quadrant (rotation, flip, crop and EXIF orientation), metadata gone after removal, DPI written, SHA-256 matching Node's |
+| E2E + axe, desktop Chromium and mobile Chromium (Pixel 7) | 216/216 pass after the last code change. New in Phase 7: 5 tests per device (axe on all 4 pages; province filter, remembered province, https-only links, Job Bank link; checklist student steps and opt-in saving; work-hour totals, limit validation, breaks, outside-Canada hours, CSV, not saved without opt-in; scam self-check). Phase 6: 19 tests per device (EMI schedule and CSV, compounding, bill shares, pay, budget opt-in, GPA on an edited scale, grades, attendance, flashcards, APA/MLA, directory links, Pomodoro, text, dates, percentages, units, passwords, plus an axe sweep of all 20 pages). Phase 5: 3 tests per device (sponsorship badges, quotes and filter; estimated-match label; country link). Phase 4: 8 tests per device (synthetic portraits and signatures; outputs checked for exact pixels, DPI, KB range and white signature paper). Phase 3: 16 tests per device. Every PDF is generated by the test, and each download is read back in Node with pdf-lib and pdf.js: page text and order, rotation, page count, encryption, metadata, redacted text absent from the bytes, size limits. Phase 2: 22 image-tool tests and 1 site test per device. They download each result and check it: format, pixel size, the colour of each quadrant (rotation, flip, crop and EXIF orientation), metadata gone after removal, DPI written, SHA-256 matching Node's |
 | `tools/job-agent-local` tests | 67/67 pass (same as baseline) |
 | `tools/job-agent-local` deterministic evals | Exit 0, all floors met (form answers 100%). The committed `evals/RESULTS.md` was left as it was, because it records an earlier `--llm` run |
 | `pnpm audit` (all dependencies) | No known vulnerabilities (baseline: 134 in the web app) |
@@ -154,8 +164,9 @@
 | Paid-API eval suites | Not run (they need paid keys, and the hosted site must not use them) |
 
 ## Pending
+- Newcomer Hub: other countries (UK, US, Australia, Germany), the remaining Canadian provinces' tenancy pages, and French versions. Each needs its own official sources checked.
 - Student items from section 19 not built yet: timetable, assignment, exam and revision planners; private study notes; typing speed test; aptitude, reasoning, placement and viva practice (need sourced question banks); guided projects and portfolio recommendations; internship and hackathon directories; student discounts; free certifications directory beyond the current list.
-- Finance and utility items from section 20 not built yet: rent affordability, work hours tracker (Phase 7), currency budgeting, tax estimates (need versioned official rules), time zone converter, countdown and stopwatch, QR and barcode generators (need a vetted encoder), private notes, grocery and checklist makers, colour tools, font preview, teleprompter, meme and sticker makers, caption templates.
+- Finance and utility items from section 20 not built yet: rent affordability, currency budgeting, tax estimates (need versioned official rules), time zone converter, countdown and stopwatch, QR and barcode generators (need a vetted encoder), private notes, grocery and checklist makers, colour tools, font preview, teleprompter, meme and sticker makers, caption templates.
 - Remaining image items from section 10 of the brief: collage maker, screenshot editor, batch rename.
 - Remaining PDF items from the brief: annotation, drawn signatures, searchable PDF (OCR, which needs a large local engine such as Tesseract), Office document conversions, a full PDF viewer. Redaction of scanned text depends on the user drawing boxes until OCR exists (R16).
 - Owner review of HEVC patent exposure before any public release that decodes HEIC (R10).
@@ -177,4 +188,4 @@ None for development. Owner approval is still needed before any deployment, any 
 None. No services or paid APIs were added. Phase 3 adds about 3.4 MB of pdf.js data files and the PDF chunks, downloaded only on PDF pages and only the parts a PDF needs. Phase 2 adds about 1.6 MB of static files (the HEIC decoder), downloaded only by people who open HEIC files. Removing Convex, Stripe and paid AI took out every recurring-cost dependency in the web app. Everything runs as static files.
 
 ## Next implementation task
-Phase 7: Global Newcomer Hub, Canada pilot (settlement guides and authorised resources from official Canadian sources, budget planner and work-hours tracker, scam awareness).
+Phase 8: Learning Academy.

@@ -23,6 +23,7 @@
     "@platform/gov-center": "workspace:*",
     "@platform/i18n": "workspace:*",
     "@platform/image-tools": "workspace:*",
+    "@platform/newcomer-hub": "workspace:*",
     "@platform/pdf-tools": "workspace:*",
     "@platform/storage": "workspace:*",
     "@platform/student-tools": "workspace:*",

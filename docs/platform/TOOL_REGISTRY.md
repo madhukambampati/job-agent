@@ -58,6 +58,10 @@ A tool is listed on the home page only when its status is `available`, which req
 | `flashcards` | Flashcards | `/flashcards` | `modules/student-tools` | Local only | Yes | Available | Leitner and import unit tests, 1 e2e × 2 |
 | `citation-generator` | Citation Generator (APA and MLA) | `/citation-generator` | `modules/student-tools` | Local only | Yes | Available | APA 7 and MLA 9 unit tests per source type, 1 e2e × 2 |
 | `student-resources` | Scholarships and Free Student Resources | `/student-resources` | `modules/student-tools` | Local only | Yes | Available | 1 e2e × 2 (filters, official links, check dates) |
+| `newcomer-canada` | Newcomer Hub: Canada | `/newcomer-canada` | `modules/newcomer-hub` | Local only | Yes | Available | Directory and link unit tests, 1 e2e × 2 (province filter, https links, Job Bank link) |
+| `settlement-planner` | Canada Settlement Checklist | `/settlement-planner` | `modules/newcomer-hub` | Local only | Yes | Available | Progress unit test, 1 e2e × 2 (student steps, opt-in saving) |
+| `work-hours-tracker` | Student Work Hours Tracker (Canada) | `/work-hours-tracker` | `modules/newcomer-hub` | Local only | Yes | Available | Week, break and CSV unit tests, 1 e2e × 2 |
+| `scam-awareness` | Scam Awareness for Newcomers | `/scam-awareness` | `modules/newcomer-hub` | Local only | Yes | Available | Advice unit test, 1 e2e × 2 |
 | `word-counter` | Word and Character Counter | `/word-counter` | `modules/everyday-tools` | Local only | Yes | Available | Grapheme and multi-script unit tests, 1 e2e × 2 |
 | `text-cleaner` | Text Cleaner and Case Converter | `/text-cleaner` | `modules/everyday-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 |
 | `text-compare` | Text Compare (Diff) | `/text-compare` | `modules/everyday-tools` | Local only | Yes | Available | Unit tests incl. size limit, 1 e2e × 2 |

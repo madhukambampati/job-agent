@@ -50,6 +50,7 @@ import { Route as JpgToPdfRouteImport } from './routes/jpg-to-pdf'
 import { Route as JpgToPngRouteImport } from './routes/jpg-to-png'
 import { Route as MarkdownEditorRouteImport } from './routes/markdown-editor'
 import { Route as MergePdfRouteImport } from './routes/merge-pdf'
+import { Route as NewcomerCanadaRouteImport } from './routes/newcomer-canada'
 import { Route as OrganizePdfRouteImport } from './routes/organize-pdf'
 import { Route as PassportPhotoRouteImport } from './routes/passport-photo'
 import { Route as PasswordGeneratorRouteImport } from './routes/password-generator'
@@ -67,8 +68,10 @@ import { Route as RedactPdfRouteImport } from './routes/redact-pdf'
 import { Route as RegexTesterRouteImport } from './routes/regex-tester'
 import { Route as RotateFlipImageRouteImport } from './routes/rotate-flip-image'
 import { Route as SavingsPlannerRouteImport } from './routes/savings-planner'
+import { Route as ScamAwarenessRouteImport } from './routes/scam-awareness'
 import { Route as ScientificCalculatorRouteImport } from './routes/scientific-calculator'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SettlementPlannerRouteImport } from './routes/settlement-planner'
 import { Route as SignatureResizerRouteImport } from './routes/signature-resizer'
 import { Route as SplitPdfRouteImport } from './routes/split-pdf'
 import { Route as StudentResourcesRouteImport } from './routes/student-resources'
@@ -81,6 +84,7 @@ import { Route as UnlockPdfRouteImport } from './routes/unlock-pdf'
 import { Route as WageCalculatorRouteImport } from './routes/wage-calculator'
 import { Route as WebpToJpgRouteImport } from './routes/webp-to-jpg'
 import { Route as WordCounterRouteImport } from './routes/word-counter'
+import { Route as WorkHoursTrackerRouteImport } from './routes/work-hours-tracker'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -287,6 +291,11 @@ const MergePdfRoute = MergePdfRouteImport.update({
   path: '/merge-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewcomerCanadaRoute = NewcomerCanadaRouteImport.update({
+  id: '/newcomer-canada',
+  path: '/newcomer-canada',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrganizePdfRoute = OrganizePdfRouteImport.update({
   id: '/organize-pdf',
   path: '/organize-pdf',
@@ -372,6 +381,11 @@ const SavingsPlannerRoute = SavingsPlannerRouteImport.update({
   path: '/savings-planner',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScamAwarenessRoute = ScamAwarenessRouteImport.update({
+  id: '/scam-awareness',
+  path: '/scam-awareness',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ScientificCalculatorRoute = ScientificCalculatorRouteImport.update({
   id: '/scientific-calculator',
   path: '/scientific-calculator',
@@ -380,6 +394,11 @@ const ScientificCalculatorRoute = ScientificCalculatorRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettlementPlannerRoute = SettlementPlannerRouteImport.update({
+  id: '/settlement-planner',
+  path: '/settlement-planner',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignatureResizerRoute = SignatureResizerRouteImport.update({
@@ -442,6 +461,11 @@ const WordCounterRoute = WordCounterRouteImport.update({
   path: '/word-counter',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkHoursTrackerRoute = WorkHoursTrackerRouteImport.update({
+  id: '/work-hours-tracker',
+  path: '/work-hours-tracker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -485,6 +509,7 @@ export interface FileRoutesByFullPath {
   '/jpg-to-png': typeof JpgToPngRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
+  '/newcomer-canada': typeof NewcomerCanadaRoute
   '/organize-pdf': typeof OrganizePdfRoute
   '/passport-photo': typeof PassportPhotoRoute
   '/password-generator': typeof PasswordGeneratorRoute
@@ -502,8 +527,10 @@ export interface FileRoutesByFullPath {
   '/regex-tester': typeof RegexTesterRoute
   '/rotate-flip-image': typeof RotateFlipImageRoute
   '/savings-planner': typeof SavingsPlannerRoute
+  '/scam-awareness': typeof ScamAwarenessRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/settlement-planner': typeof SettlementPlannerRoute
   '/signature-resizer': typeof SignatureResizerRoute
   '/split-pdf': typeof SplitPdfRoute
   '/student-resources': typeof StudentResourcesRoute
@@ -516,6 +543,7 @@ export interface FileRoutesByFullPath {
   '/wage-calculator': typeof WageCalculatorRoute
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
+  '/work-hours-tracker': typeof WorkHoursTrackerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -559,6 +587,7 @@ export interface FileRoutesByTo {
   '/jpg-to-png': typeof JpgToPngRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
+  '/newcomer-canada': typeof NewcomerCanadaRoute
   '/organize-pdf': typeof OrganizePdfRoute
   '/passport-photo': typeof PassportPhotoRoute
   '/password-generator': typeof PasswordGeneratorRoute
@@ -576,8 +605,10 @@ export interface FileRoutesByTo {
   '/regex-tester': typeof RegexTesterRoute
   '/rotate-flip-image': typeof RotateFlipImageRoute
   '/savings-planner': typeof SavingsPlannerRoute
+  '/scam-awareness': typeof ScamAwarenessRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/settlement-planner': typeof SettlementPlannerRoute
   '/signature-resizer': typeof SignatureResizerRoute
   '/split-pdf': typeof SplitPdfRoute
   '/student-resources': typeof StudentResourcesRoute
@@ -590,6 +621,7 @@ export interface FileRoutesByTo {
   '/wage-calculator': typeof WageCalculatorRoute
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
+  '/work-hours-tracker': typeof WorkHoursTrackerRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -634,6 +666,7 @@ export interface FileRoutesById {
   '/jpg-to-png': typeof JpgToPngRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
+  '/newcomer-canada': typeof NewcomerCanadaRoute
   '/organize-pdf': typeof OrganizePdfRoute
   '/passport-photo': typeof PassportPhotoRoute
   '/password-generator': typeof PasswordGeneratorRoute
@@ -651,8 +684,10 @@ export interface FileRoutesById {
   '/regex-tester': typeof RegexTesterRoute
   '/rotate-flip-image': typeof RotateFlipImageRoute
   '/savings-planner': typeof SavingsPlannerRoute
+  '/scam-awareness': typeof ScamAwarenessRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/settlement-planner': typeof SettlementPlannerRoute
   '/signature-resizer': typeof SignatureResizerRoute
   '/split-pdf': typeof SplitPdfRoute
   '/student-resources': typeof StudentResourcesRoute
@@ -665,6 +700,7 @@ export interface FileRoutesById {
   '/wage-calculator': typeof WageCalculatorRoute
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
+  '/work-hours-tracker': typeof WorkHoursTrackerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -710,6 +746,7 @@ export interface FileRouteTypes {
     | '/jpg-to-png'
     | '/markdown-editor'
     | '/merge-pdf'
+    | '/newcomer-canada'
     | '/organize-pdf'
     | '/passport-photo'
     | '/password-generator'
@@ -727,8 +764,10 @@ export interface FileRouteTypes {
     | '/regex-tester'
     | '/rotate-flip-image'
     | '/savings-planner'
+    | '/scam-awareness'
     | '/scientific-calculator'
     | '/settings'
+    | '/settlement-planner'
     | '/signature-resizer'
     | '/split-pdf'
     | '/student-resources'
@@ -741,6 +780,7 @@ export interface FileRouteTypes {
     | '/wage-calculator'
     | '/webp-to-jpg'
     | '/word-counter'
+    | '/work-hours-tracker'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -784,6 +824,7 @@ export interface FileRouteTypes {
     | '/jpg-to-png'
     | '/markdown-editor'
     | '/merge-pdf'
+    | '/newcomer-canada'
     | '/organize-pdf'
     | '/passport-photo'
     | '/password-generator'
@@ -801,8 +842,10 @@ export interface FileRouteTypes {
     | '/regex-tester'
     | '/rotate-flip-image'
     | '/savings-planner'
+    | '/scam-awareness'
     | '/scientific-calculator'
     | '/settings'
+    | '/settlement-planner'
     | '/signature-resizer'
     | '/split-pdf'
     | '/student-resources'
@@ -815,6 +858,7 @@ export interface FileRouteTypes {
     | '/wage-calculator'
     | '/webp-to-jpg'
     | '/word-counter'
+    | '/work-hours-tracker'
   id:
     | '__root__'
     | '/'
@@ -858,6 +902,7 @@ export interface FileRouteTypes {
     | '/jpg-to-png'
     | '/markdown-editor'
     | '/merge-pdf'
+    | '/newcomer-canada'
     | '/organize-pdf'
     | '/passport-photo'
     | '/password-generator'
@@ -875,8 +920,10 @@ export interface FileRouteTypes {
     | '/regex-tester'
     | '/rotate-flip-image'
     | '/savings-planner'
+    | '/scam-awareness'
     | '/scientific-calculator'
     | '/settings'
+    | '/settlement-planner'
     | '/signature-resizer'
     | '/split-pdf'
     | '/student-resources'
@@ -889,6 +936,7 @@ export interface FileRouteTypes {
     | '/wage-calculator'
     | '/webp-to-jpg'
     | '/word-counter'
+    | '/work-hours-tracker'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -933,6 +981,7 @@ export interface RootRouteChildren {
   JpgToPngRoute: typeof JpgToPngRoute
   MarkdownEditorRoute: typeof MarkdownEditorRoute
   MergePdfRoute: typeof MergePdfRoute
+  NewcomerCanadaRoute: typeof NewcomerCanadaRoute
   OrganizePdfRoute: typeof OrganizePdfRoute
   PassportPhotoRoute: typeof PassportPhotoRoute
   PasswordGeneratorRoute: typeof PasswordGeneratorRoute
@@ -950,8 +999,10 @@ export interface RootRouteChildren {
   RegexTesterRoute: typeof RegexTesterRoute
   RotateFlipImageRoute: typeof RotateFlipImageRoute
   SavingsPlannerRoute: typeof SavingsPlannerRoute
+  ScamAwarenessRoute: typeof ScamAwarenessRoute
   ScientificCalculatorRoute: typeof ScientificCalculatorRoute
   SettingsRoute: typeof SettingsRoute
+  SettlementPlannerRoute: typeof SettlementPlannerRoute
   SignatureResizerRoute: typeof SignatureResizerRoute
   SplitPdfRoute: typeof SplitPdfRoute
   StudentResourcesRoute: typeof StudentResourcesRoute
@@ -964,6 +1015,7 @@ export interface RootRouteChildren {
   WageCalculatorRoute: typeof WageCalculatorRoute
   WebpToJpgRoute: typeof WebpToJpgRoute
   WordCounterRoute: typeof WordCounterRoute
+  WorkHoursTrackerRoute: typeof WorkHoursTrackerRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1255,6 +1307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MergePdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/newcomer-canada': {
+      id: '/newcomer-canada'
+      path: '/newcomer-canada'
+      fullPath: '/newcomer-canada'
+      preLoaderRoute: typeof NewcomerCanadaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/organize-pdf': {
       id: '/organize-pdf'
       path: '/organize-pdf'
@@ -1374,6 +1433,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SavingsPlannerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/scam-awareness': {
+      id: '/scam-awareness'
+      path: '/scam-awareness'
+      fullPath: '/scam-awareness'
+      preLoaderRoute: typeof ScamAwarenessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/scientific-calculator': {
       id: '/scientific-calculator'
       path: '/scientific-calculator'
@@ -1386,6 +1452,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settlement-planner': {
+      id: '/settlement-planner'
+      path: '/settlement-planner'
+      fullPath: '/settlement-planner'
+      preLoaderRoute: typeof SettlementPlannerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signature-resizer': {
@@ -1472,6 +1545,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WordCounterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/work-hours-tracker': {
+      id: '/work-hours-tracker'
+      path: '/work-hours-tracker'
+      fullPath: '/work-hours-tracker'
+      preLoaderRoute: typeof WorkHoursTrackerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1517,6 +1597,7 @@ const rootRouteChildren: RootRouteChildren = {
   JpgToPngRoute: JpgToPngRoute,
   MarkdownEditorRoute: MarkdownEditorRoute,
   MergePdfRoute: MergePdfRoute,
+  NewcomerCanadaRoute: NewcomerCanadaRoute,
   OrganizePdfRoute: OrganizePdfRoute,
   PassportPhotoRoute: PassportPhotoRoute,
   PasswordGeneratorRoute: PasswordGeneratorRoute,
@@ -1534,8 +1615,10 @@ const rootRouteChildren: RootRouteChildren = {
   RegexTesterRoute: RegexTesterRoute,
   RotateFlipImageRoute: RotateFlipImageRoute,
   SavingsPlannerRoute: SavingsPlannerRoute,
+  ScamAwarenessRoute: ScamAwarenessRoute,
   ScientificCalculatorRoute: ScientificCalculatorRoute,
   SettingsRoute: SettingsRoute,
+  SettlementPlannerRoute: SettlementPlannerRoute,
   SignatureResizerRoute: SignatureResizerRoute,
   SplitPdfRoute: SplitPdfRoute,
   StudentResourcesRoute: StudentResourcesRoute,
@@ -1548,6 +1631,7 @@ const rootRouteChildren: RootRouteChildren = {
   WageCalculatorRoute: WageCalculatorRoute,
   WebpToJpgRoute: WebpToJpgRoute,
   WordCounterRoute: WordCounterRoute,
+  WorkHoursTrackerRoute: WorkHoursTrackerRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

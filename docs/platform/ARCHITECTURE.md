@@ -27,6 +27,8 @@ modules/
   finance-tools/          Loans, interest, savings, bill splitting, pay and overtime, budget (engine.ts, tools/)
   student-tools/          GPA/CGPA, grades, attendance, Pomodoro, flashcards, citations, sourced resource directory
   file-center/            Invoice Generator
+  newcomer-hub/           Canada pilot: sourced official-resource directory, settlement checklist, student work-hours
+                          tracker (IRCC rule quoted), scam self-check, Job Bank search link (nothing fetched)
   image-tools/            Image converter, compressor, resizer, cropper, rotate/flip, metadata, DPI, file inspector
     src/engine/           Pure byte-level code: sniffing, EXIF/HEIF/JPEG/PNG/GIF/BMP/SVG/ZIP readers, metadata
                           stripping, DPI writing, resize geometry, names, BMP encoder (unit tested in Node)
