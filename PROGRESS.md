@@ -217,7 +217,7 @@
 - `@axe-core/playwright` resolves its `playwright-core` peer to 1.65.2 (the version `tools/job-agent-local` uses), next to the pinned 1.63.0 used by the e2e runner. axe imports it for types only, so there is no runtime effect. Forcing one version would break the job agent's own Playwright, so this is left as is.
 
 ## Blockers
-None for development. Owner approval is still needed before any deployment, any domain, and any move off the GitHub Pages test site (D-009).
+None for development. **Preview site (owner-approved, 2026-12-05):** https://toolkit-preview-7d5.pages.dev, a Cloudflare Pages free-plan project that rebuilds on every push to this branch (D-009). Owner approval is still needed for a production launch, any domain, and changes to the GitHub Pages test site.
 
 ## Cost implications
 None. No services or paid APIs were added. Phase 3 adds about 3.4 MB of pdf.js data files and the PDF chunks, downloaded only on PDF pages and only the parts a PDF needs. Phase 2 adds about 1.6 MB of static files (the HEIC decoder), downloaded only by people who open HEIC files. Removing Convex, Stripe and paid AI took out every recurring-cost dependency in the web app. Everything runs as static files.
