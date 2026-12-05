@@ -12,7 +12,7 @@ const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').repla
 const tools = {
   'resume-tools': 'Free Resume Tools', 'application-tracker': 'Free Job Application Tracker',
   'interview-preparation': 'Interview Preparation', 'salary-tools': 'Salary Tools', 'career-resources': 'Career Resources', 'career-profile':'Career Profile',
-  'autofill-extension': 'Job Application Autofill', autopilot: 'CareerKit Autopilot', about:'About CareerKit', privacy:'Privacy Policy', faq:'CareerKit FAQ', contact:'Contact CareerKit', 'sponsor-us':'Sponsor CareerKit',
+  'autofill-extension': 'Job Application Autofill', autopilot: 'Autopilot', about:'About', privacy:'Privacy Policy', faq:'FAQ', contact:'Contact', 'sponsor-us':'Sponsor Us',
 };
 const routes = [
   ['', 'Your Career. Zero Cost.', true],
@@ -47,3 +47,5 @@ for (const [route, title, indexed] of routes) {
 }
 await writeFile('dist/robots.txt', 'User-agent: *\nAllow: /\nDisallow: /feed/\n' + (origin ? 'Sitemap: ' + origin + '/sitemap.xml\n' : ''));
 if (origin) await writeFile('dist/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');
+
+await writeFile('dist/404.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page unavailable | CareerKit</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg"></head><body><main><p>CareerKit</p><h1>Page unavailable</h1><p>This page may have moved.</p><a href="/">Return to CareerKit</a> · <a href="/jobs/">Find jobs</a></main></body></html>');

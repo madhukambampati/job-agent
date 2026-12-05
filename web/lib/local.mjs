@@ -1,6 +1,28 @@
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const strings = (value, keys) => keys.every(key => typeof value[key] === 'string');
+const job = value => object(value) && strings(value, ['id','title','company','location','source'])
+  && ['description','applyUrl','posted','verified','salaryText','type','level','industry','detailPath','search','workplace','remoteEligibility','relocation'].every(key => value[key] === undefined || typeof value[key] === 'string')
+  && object(value.sponsorship)
+  && (value.sponsorship.evidence === undefined || typeof value.sponsorship.evidence === 'string') && ['available','conditional','unavailable','unknown'].includes(value.sponsorship.status)
+  && (value.skills === undefined || Array.isArray(value.skills) && value.skills.every(skill => typeof skill === 'string'));
+const records = {
+  saved: job,
+  recent: job,
+  resumes: value => object(value) && strings(value, ['id','name','text']),
+  tracker: value => object(value) && strings(value, ['id','title','company','status'])
+    && ['country','url','resume','date','interview','followup','notes','score','sponsorship','recruiter','offer'].every(key => value[key] === undefined || typeof value[key] === 'string'),
+};
+
+export function validateLocal(key, value, fallback) {
+  if (Object.hasOwn(records, key)) return Array.isArray(value) ? value.filter(records[key]) : fallback;
+  if (key === 'theme') return ['light','dark'].includes(value) ? value : fallback;
+  if (key === 'profile') return object(value) ? Object.fromEntries(Object.entries(value).filter(([, item]) => typeof item === 'string')) : fallback;
+  return value ?? fallback;
+}
+
 export function readLocal(key, fallback) {
   try {
-    return JSON.parse(localStorage.getItem('careerkit:' + key) ?? 'null') ?? fallback;
+    return validateLocal(key, JSON.parse(localStorage.getItem('careerkit:' + key) ?? 'null'), fallback);
   } catch {
     return fallback;
   }

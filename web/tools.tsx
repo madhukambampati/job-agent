@@ -90,7 +90,7 @@ function Resume() {
         <p>Each detected skill counts once. Required or unspecified skills have weight 3. Preferred skills have weight 1. Related terms and job title checks are shown for review. Employers use their own criteria and screening tools.</p>
         <p>For terms absent from the resume, add a concrete example only if the skill reflects work you have done. Use the original document to verify dates, qualifications, and results.</p>
       </div>}
-      {text.trim() && <><h3>Formatting checks</h3><p>{emptySections.length ? 'Review these unrecognized or empty sections: ' + emptySections.join(', ') : 'All four standard sections contain text.'}</p>
+      {text.trim() && <><h3>Formatting checks</h3><p>{emptySections.length ? 'Optional sections to review: ' + emptySections.join(', ') : 'All four standard sections contain text.'}</p>
         {text.split('\n').some(line => line.length > 250) && <p>Review long lines for readable bullets and spacing.</p>}</>}
       {baseline && <details><summary>Original resume text</summary><pre>{baseline}</pre></details>}
       </section>
@@ -169,13 +169,14 @@ function Tracker() {
             const next = backup.records.map((item: any) => {
               if (!item || trackerFields.some(field => (field === 'title' || field === 'company' || field === 'status' || item[field] !== undefined) && (typeof item[field] !== 'string' || item[field].length > (field === 'notes' ? 4000 : 400))) || !statuses.includes(item.status) || !item.title.trim() || !item.company.trim() || seen.has(identity(item))) throw new Error();
               const link = safeHttps(item.url);
-              if ((item.url?.trim() && !link) || (link && links.has(link))) throw new Error();
+              if (item.url?.trim() && !link) throw new Error('https');
+              if (link && links.has(link)) throw new Error();
               if (link) links.add(link);
               seen.add(identity(item));
               return { ...Object.fromEntries(trackerFields.map(field => [field, field === 'url' ? link : item[field] ?? ''])), id: crypto.randomUUID() };
             });
             if (confirm('Replace all current application records with this backup?') && replace(next)) { setDraft(blank); setEdit(''); setMessage('Backup restored.'); }
-          } catch { setMessage('This backup is invalid, contains duplicates or unsafe application links, or exceeds the import limit.'); }
+          } catch (error) { setMessage(error instanceof Error && error.message === 'https' ? 'Backup contains unsafe application links. Use HTTPS links or leave them blank.' : 'This backup is invalid, contains duplicates, or exceeds the import limit.'); }
         }}/></label>
         <label>Import extension outcomes<input type="file" accept=".json" onChange={async event => {
           const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
@@ -393,6 +394,12 @@ export default function Tools({ path }: { path: string }) {
   return <div className="wrap tool-page">{['/resume-tools', '/resume-builder', '/resume-match', '/ats-checker'].includes(path) ? <Resume/>
     : path === '/career-profile' ? <CareerProfile/> : path === '/application-tracker' ? <Tracker/> : path === '/interview-preparation' ? <Interview/> : path === '/salary-tools' ? <Salary/> : path === '/career-resources' ? <Resources/>
     : infoPage ? <><PageHead title={infoPage[0]} description={infoPage[1]}/><section className="panel"><p>{infoPage[2]}</p>
+      {path === '/about' && <p>Use the same site to compare a resume with a listing, prepare for an interview, or track applications in this browser. Job listings link back to the original source so you can confirm the details before applying.</p>}
+      {path === '/faq' && <>
+        <h2>Where are my resumes and application records saved?</h2><p>Saved versions and tracker records are stored in this browser. Use the export tools to keep a backup before clearing browser data or moving to another device.</p>
+        <h2>Can I use the extension on mobile?</h2><p>The unpacked extension is intended for supported desktop Chromium browsers. Job search, resume tools, and the tracker work independently on the website.</p>
+        <h2>How do I check whether a job is still open?</h2><p>Check the feed refresh time and open the original listing. Employers may close or update a role between refreshes.</p>
+      </>}
       {path === '/privacy' && <button onClick={() => { if (confirm('Delete all CareerKit website data from this browser?')) { clearCareerKit(); location.reload(); } }}>Clear local website data</button>}
       {path === '/contact' && <a href="https://github.com/madhukambampati/job-agent/issues" target="_blank" rel="noopener noreferrer">Project issues <ArrowUpRight size={15}/></a>}
       {path === '/autofill-extension' && <ol><li>In desktop Chromium, open its extensions settings and enable Developer mode.</li><li>Choose Load unpacked and select the CareerKit extension directory.</li><li>Set up your local contact profile and approve an origin whose terms permit autofill.</li><li>Open the form, scan the active tab, then choose the fields to fill.</li></ol>}

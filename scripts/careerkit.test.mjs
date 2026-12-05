@@ -179,3 +179,13 @@ test('job search ignores letter case while preserving spelling', () => {
   assert.ok(matchesJob(job, { query:'pYtHoN' }));
   assert.ok(!matchesJob(job, { query:'pAyThOn' }));
 });
+
+test('wrong-shaped local data recovers while retaining valid records', async () => {
+  const { validateLocal } = await import('../web/lib/local.mjs');
+  const resume = { id:'1', name:'Example', text:'Skills' };
+  assert.deepEqual(validateLocal('resumes', [null, { name:5 }, resume], []), [resume]);
+  assert.deepEqual(validateLocal('tracker', [1,'x',null], []), []);
+  assert.deepEqual(validateLocal('saved', { a:1 }, []), []);
+  assert.equal(validateLocal('theme', {}, 'light'), 'light');
+  assert.equal(plainText('Visa sponsorship is not available at this time.Â&nbsp;'), 'Visa sponsorship is not available at this time.');
+});

@@ -20,3 +20,5 @@ button,.quick a{border:1px solid var(--line);border-radius:8px;background:var(--
   .calendar-day{min-height:56px;padding:3px}
   .calendar-day button{font-size:.64rem;padding:2px}
 }
+.header nav a,.footer nav a,.nav-more summary{display:inline-flex;align-items:center;min-height:24px}
+@media(max-width:700px){.board{display:grid;grid-template-columns:minmax(0,1fr)}.board section{min-width:0}.board button{max-width:100%;overflow-wrap:anywhere}}

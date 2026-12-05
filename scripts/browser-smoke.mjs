@@ -27,6 +27,12 @@ try {
   const home = await page.goto(base);
   assert.match(home.headers()['content-security-policy'], /connect-src 'self'/);
   await page.getByRole('heading', { name:'Latest jobs' }).waitFor();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'main');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.querySelector('main').contains(document.activeElement)), true);
+
   await page.locator('.job-title').first().waitFor();
   const lookup = await fetch(base + '/feed/index.json').then(response => response.json());
   const index = await fetch(base + '/feed/' + lookup.indexes.worldwide).then(response => response.json());
@@ -115,6 +121,16 @@ try {
   assert.equal(await page.getByRole('checkbox', { name:'Consent' }).isChecked(), false);
   assert.equal(await page.getByRole('textbox', { name:'First name' }).inputValue(), synthetic);
   assert.equal(await page.getByRole('textbox', { name:'Work authorization' }).inputValue(), '');
+  await page.evaluate(() => {
+    localStorage.setItem('careerkit:tracker', '[1,"x",null]');
+    localStorage.setItem('careerkit:resumes', '[1,null,{"name":5}]');
+    localStorage.setItem('careerkit:saved', '{"a":1}');
+  });
+  for (const [route, heading] of [['application-tracker','Application Tracker'], ['resume-tools','Resume Tools'], ['jobs','Find jobs']]) {
+    await page.goto(base + '/' + route + '/');
+    await page.getByRole('heading', { name:heading, exact:true }).first().waitFor();
+    await page.getByRole('navigation', { name:'Main navigation' }).waitFor();
+  }
   assert.deepEqual(errors, []);
   assert.deepEqual(leakage, []);
   console.log('Chromium smoke passed: jobs, saved jobs, mobile width, resume, DOCX, PDF, tracker, salary, controlled form mapping and synthetic network marker.');

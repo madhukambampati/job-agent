@@ -47,6 +47,11 @@ export async function extractResume(file: File) {
         page.cleanup();
         if (text.length > 100_000) throw new Error('This resume contains too much text.');
       }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'InvalidPDFException') {
+        throw new Error('This file could not be opened as a PDF. Choose a valid PDF file.');
+      }
+      throw error;
     } finally {
       await task.destroy();
     }

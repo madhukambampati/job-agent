@@ -6,12 +6,12 @@ import { repairFeedText } from './feed-text.mjs';
 import { sources } from './sources.mjs';
 
 export function plainText(html) {
-  return repairFeedText(String(html ?? '').slice(0, 60_000))
+  return repairFeedText(repairFeedText(String(html ?? '').slice(0, 60_000))
     .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
     .replace(/<\/(?:p|div|li|h[1-6])>|<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&')
-    .replace(/&#39;|&apos;/gi, "'").replace(/&quot;/gi, '"').trim();
+    .replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;|&#x0*a0;/gi, '\u00a0').replace(/&amp;/gi, '&')
+    .replace(/&#39;|&apos;/gi, "'").replace(/&quot;/gi, '"')).replaceAll('\u00a0', ' ').trim();
 }
 
 const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 24);
@@ -39,7 +39,7 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
     workplace: 'remote', remoteEligibility: worldwide ? 'worldwide' : location ? 'restricted' : 'unknown',
     industry: field(raw.category), type, level, skills: skillTerms,
     salaryText: field(raw.salary), posted, firstDiscovered: previous.get(id)?.firstDiscovered ?? now, verified: now, availability: 'active',
-    description: description.slice(0, 1400), applyUrl, sponsorship: classifySponsorship(description),
+    description: description.length > 1400 ? description.slice(0, 1400).replace(/\s+\S*$/, '').trimEnd() : description, descriptionTruncated: description.length > 1400, applyUrl, sponsorship: classifySponsorship(description),
     relocation: /\brelocation assistance (?:is )?(?:available|offered|provided)\b/i.test(description) ? 'available' : 'unknown',
   };
   return { ...job, search: [title, company, location, job.industry, ...skillTerms].join(' ').toLowerCase() };

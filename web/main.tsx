@@ -38,7 +38,7 @@ function App() {
     saveLocal('theme', theme);
   }, [theme]);
   return <>
-    <a className="skip" href="#main">Skip to content</a>
+    <a className="skip" href="#main" onClick={() => document.getElementById('main')?.focus()}>Skip to content</a>
     <header><div className="wrap header">
       <a className="logo" href="/" aria-label="CareerKit home"><span><BriefcaseBusiness size={21}/></span>CareerKit</a>
       <nav aria-label="Main navigation">
@@ -52,7 +52,7 @@ function App() {
       </nav>
       <button className="icon" aria-label={theme === 'light' ? 'Use dark mode' : 'Use light mode'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={19}/> : <Sun size={19}/>}</button>
     </div></header>
-    <main id="main">
+    <main id="main" tabIndex={-1}>
       {isJobs ? <Jobs/> : <Suspense fallback={<p className="wrap">Loading career tool…</p>}><Tools path={path}/></Suspense>}
       {isHome && <section className="wrap toolkit" id="tools"><h2>Your career toolkit</h2>
         <div className="tool-grid">{tools.map(([href, name, description, Icon]) => <a className="tool-card" key={href} href={href}><Icon size={23}/><h3>{name}</h3><p>{description}</p><ArrowUpRight size={16}/></a>)}</div>
@@ -212,7 +212,7 @@ function Jobs() {
       <div className="results-heading"><div><h2>{isHome ? 'Latest jobs' : 'Job listings'}</h2><p className="muted">{freshness ? 'Last refreshed ' + freshness.toLocaleString() : 'No successful feed refresh recorded.'}{stale ? ' Listings may be stale.' : ''}</p></div>
         <div className="switches">{[['feed', 'Listings'], ['saved', 'Saved'], ['recent', 'Recently viewed']].map(([id, label]) => <button key={id} aria-pressed={list === id} onClick={() => { detailRequest.current?.abort(); setList(id); setSelection(null); }}>{label}</button>)}</div>
       </div>
-      <details className="filters"><summary>More filters</summary><div className="fields">
+      <details className="filters"><summary>More filters</summary>{!searchResults && <p className="muted">Filters apply to loaded listings. Select Search jobs to include the full selected feed.</p>}<div className="fields">
         <label>Workplace<select value={filter.workplace} onChange={event => set('workplace', event.target.value)}>{['', 'remote', 'hybrid', 'onsite'].map(item => <option key={item} value={item}>{item || 'Any workplace'}</option>)}</select></label>
         <label>Sponsorship<select value={filter.sponsorship} onChange={event => set('sponsorship', event.target.value)}><option value="">Any status</option>{Object.entries(sponsorshipLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
         <label>Employment type<select value={filter.type} onChange={event => set('type', event.target.value)}>{['', 'full-time', 'part-time', 'contract', 'permanent', 'internship'].map(item => <option key={item} value={item}>{item || 'Any type'}</option>)}</select></label>
@@ -252,7 +252,7 @@ function Jobs() {
           <p>{[selection.type, selection.level, selection.salaryText].filter(Boolean).join(' · ')}</p>
           {!!selection.skills?.length && <p>Skills mentioned · {selection.skills.join(', ')}</p>}
           {selection.posted && <p>Posted {new Date(selection.posted).toLocaleDateString()}</p>}
-          {selection.relocation === 'available' && <p>Relocation assistance available</p>}<p className="excerpt">{selection.description}</p>
+          {selection.relocation === 'available' && <p>Relocation assistance available</p>}<p className="excerpt">{selection.description}{(selection.descriptionTruncated ?? selection.description?.length === 1400) && '…'}</p>{(selection.descriptionTruncated ?? selection.description?.length === 1400) && <p className="muted">Excerpt. Read the full description on the source site.</p>}
           <p><strong>Visa sponsorship</strong> · {sponsorshipLabels[selection.sponsorship.status]}</p>
           {selection.sponsorship.evidence && <blockquote>{selection.sponsorship.evidence}</blockquote>}
           <p className="muted">Source {selection.source} · Verified {new Date(selection.verified).toLocaleDateString()}</p>
