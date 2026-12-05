@@ -40,6 +40,10 @@ A tool is listed on the home page only when its status is `available`, which req
 | `unlock-pdf` | Unlock PDF | `/unlock-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Owner-password unit test, 1 e2e × 2 (wrong password refused) |
 | `redact-pdf` | Redact PDF | `/redact-pdf` | `modules/pdf-tools` | Local only | Yes | Available | 2 e2e × 2 (find text; drawn box). The text is checked gone from the downloaded bytes |
 | `txt-to-pdf` | Text to PDF | `/txt-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Wrapping unit tests, 1 e2e × 2 |
+| `government-standards` | Official Photo and Document Requirements | `/government-standards` | `modules/gov-center` | Local only | Yes | Available | Registry unit tests (sourced, consistent), 1 e2e × 2 |
+| `passport-photo` | Passport and Application Photo Maker | `/passport-photo` | `modules/gov-center` | Local only | Yes | Available | Crop, sheet and validation unit tests, 4 e2e × 2 (India 413 × 531 at 300 DPI plus sheet; US 602 × 602 with head guides and dark-background warning; UK check-only; custom pixels and KB range) |
+| `signature-resizer` | Signature Resizer for Forms | `/signature-resizer` | `modules/gov-center` | Local only | Yes | Available | Ink-detection unit tests, 1 e2e × 2 (exact size, KB range, white corners) |
+| `document-checker` | Upload Requirement Checker | `/document-checker` | `modules/gov-center` | Local only | Yes | Available | Validation unit tests, 1 e2e × 2 (type, size, PDF pages) |
 | `job-search` | Job Search and Application Tracker | `/careers` | `apps/web` (moves to `modules/career-kit` in Phase 5) | Local only | Yes | Available | 2 e2e × 2, plus 3 storage e2e × 2 |
 
 All 19 PDF pages get an axe check with no file chosen, and the metadata, merge and redaction pages are checked again with a file loaded. A digitally signed PDF is tested to show its warning. All image-tool pages also get an axe check with no file chosen (one e2e per device covering all 16 pages).
@@ -114,6 +118,12 @@ These are copied from the `knownLimitations` arrays in code, which the tool page
 - Recognises common image, document, archive, audio and video formats by their signature; other files show as unknown.
 - ZIP contents are listed without extracting anything. Other archive types are identified but not listed.
 - Files up to 200 MB.
+
+**Government Application Center**
+- Only requirements from official pages are built in (US passport printed and online, UK digital passport photo, Indian passport printed photo), each with its source and check date. Exam requirements are entered by the user from their notice.
+- The photo tool only crops and resizes; it never edits faces or backgrounds. UK digital and US online photos are only checked.
+- Only the file is checked; pose, expression, glasses and recency are for the user. The background check is an estimate.
+- Print sheets are exact only at 100% scale.
 
 **PDF tools** (each page lists its own; the main ones):
 - Any change invalidates a digital signature; signed files get a warning.

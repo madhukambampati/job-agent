@@ -1,0 +1,165 @@
+/**
+ * Photo, signature and document standards. Only requirements read on the issuing authority's own
+ * page are listed, each with that page and the date it was checked. Anything not stated there is
+ * left out rather than guessed. Requirements change: the tools always link to the source.
+ */
+
+/** File formats a requirement can name. */
+export type DocFormat = "jpeg" | "png" | "heic" | "heif" | "webp" | "pdf";
+
+export const FORMAT_LABEL: Record<DocFormat, string> = { jpeg: "JPG", png: "PNG", heic: "HEIC", heif: "HEIF", webp: "WebP", pdf: "PDF" };
+
+/** What a file must meet. Every field is optional: only what the authority states is set. */
+export interface Requirement {
+  formats?: DocFormat[];
+  minBytes?: number;
+  maxBytes?: number;
+  /** Exact pixel size. */
+  widthPx?: number;
+  heightPx?: number;
+  minWidthPx?: number;
+  minHeightPx?: number;
+  maxWidthPx?: number;
+  maxHeightPx?: number;
+  /** Width : height, e.g. [35, 45]. Checked within 1%. */
+  aspect?: [number, number];
+  dpi?: number;
+  maxPages?: number;
+}
+
+export interface PrintSize {
+  widthMm: number;
+  heightMm: number;
+  /** Chin to top of head, when the authority states it. */
+  headMinMm?: number;
+  headMaxMm?: number;
+}
+
+export type StandardKind = "photo" | "signature" | "document";
+
+export interface Standard {
+  id: string;
+  name: string;
+  country: string;
+  authority: string;
+  kind: StandardKind;
+  /** What the file is for, e.g. "Paper application form". */
+  use: string;
+  source: { url: string; title: string; checked: string };
+  /** For printed photos. */
+  print?: PrintSize;
+  /** For digital uploads. */
+  requirement?: Requirement;
+  background?: string;
+  /** Other rules from the source, in short. */
+  rules: string[];
+  /**
+   * What the photo tool may do. "crop": crop and resize only (never retouch). "check": the
+   * authority crops for you or forbids changes, so the tool only checks the file.
+   */
+  editing: "crop" | "check";
+}
+
+const CHECKED = "2026-12-05";
+
+export const STANDARDS: Standard[] = [
+  {
+    id: "us-passport-print",
+    name: "US passport photo (printed)",
+    country: "United States",
+    authority: "U.S. Department of State",
+    kind: "photo",
+    use: "Paper passport application",
+    source: { url: "https://travel.state.gov/en/passports/apply/help/photos.html", title: "Passport Photos – travel.state.gov", checked: CHECKED },
+    print: { widthMm: 51, heightMm: 51, headMinMm: 25, headMaxMm: 35 },
+    requirement: { aspect: [1, 1] },
+    background: "Plain white or off-white, free of shadows, textures or objects",
+    rules: [
+      "1 colour photo taken in the last 6 months.",
+      "2 × 2 inches (51 × 51 mm); head 1–1 3/8 inches (25–35 mm) from the bottom of the chin to the top of the head.",
+      "Face the camera directly, head centred and not tilted.",
+      "Original, unedited photo: no filters or digital changes. Remove eyeglasses.",
+      "No photocopies or digitally scanned photos; printed on glossy or matte photo paper.",
+    ],
+    editing: "crop",
+  },
+  {
+    id: "us-passport-online",
+    name: "US passport photo (online renewal)",
+    country: "United States",
+    authority: "U.S. Department of State",
+    kind: "photo",
+    use: "Online passport renewal upload",
+    source: { url: "https://travel.state.gov/en/passports/renew-replace/online/upload-digital-photo.html", title: "Uploading a Digital Photo – travel.state.gov", checked: CHECKED },
+    requirement: { formats: ["jpeg", "png", "heic", "heif"], minBytes: 54 * 1024, maxBytes: 10_000_000 },
+    background: "Plain white or off-white, no shadows, texture, lines or objects",
+    rules: [
+      "JPG, JPEG, PNG, HEIC or HEIF, between 54 KB and 10 MB.",
+      "Colour, taken in the last 6 months; the bottom of the photo at the edge of the shoulders.",
+      "No filters or retouching; don't photograph or scan a printed photo.",
+      "You can reposition or crop the photo in the application, which checks it.",
+    ],
+    editing: "check",
+  },
+  {
+    id: "uk-passport-digital",
+    name: "UK passport photo (digital)",
+    country: "United Kingdom",
+    authority: "HM Passport Office (GOV.UK)",
+    kind: "photo",
+    use: "Online passport application",
+    source: { url: "https://www.gov.uk/photos-for-passports", title: "Get a passport photo – GOV.UK", checked: CHECKED },
+    requirement: { minWidthPx: 600, minHeightPx: 750, minBytes: 50 * 1024, maxBytes: 10_000_000 },
+    background: "Plain, light-coloured, in clear contrast to you",
+    rules: [
+      "Clear and in focus, in colour, unaltered by computer software.",
+      "At least 600 pixels wide and 750 pixels tall; at least 50 KB and no more than 10 MB.",
+      "Taken in the last month.",
+      "Photos taken on your own device: include head, shoulders and upper body and do not crop – it is done for you.",
+    ],
+    editing: "check",
+  },
+  {
+    id: "india-passport-print",
+    name: "Indian passport photo (printed)",
+    country: "India",
+    authority: "Ministry of External Affairs, Passport Seva",
+    kind: "photo",
+    use: "Paper application form and visits to a Passport Seva Kendra",
+    source: { url: "https://www.passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf", title: "Instructions for filling of passport application form – passportindia.gov.in", checked: CHECKED },
+    print: { widthMm: 35, heightMm: 45 },
+    requirement: { aspect: [35, 45] },
+    background: "Plain white",
+    rules: [
+      "Recent colour photograph, 4.5 cm long × 3.5 cm wide; not smaller than the box on the form.",
+      "Plain white background; dark-coloured dress; no uniform.",
+      "Natural expression, eyes open, both ears visible, head centred.",
+      "Printed on good quality photo paper. A photograph in computer print is not accepted – have the file printed at a photo lab.",
+      "The photograph must not be signed.",
+    ],
+    editing: "crop",
+  },
+];
+
+export const standardById = (id: string) => STANDARDS.find((s) => s.id === id);
+
+/** Pixel size of a printed photo at `dpi`. */
+export const printPixels = (p: PrintSize, dpi = 300) => ({ width: Math.round((p.widthMm / 25.4) * dpi), height: Math.round((p.heightMm / 25.4) * dpi) });
+
+/** Problems with the registry itself (run in unit tests). */
+export function checkStandards(list: Standard[] = STANDARDS): string[] {
+  const problems: string[] = [];
+  const ids = new Set<string>();
+  for (const s of list) {
+    if (ids.has(s.id)) problems.push(`${s.id}: duplicate`);
+    ids.add(s.id);
+    if (!/^https:\/\//.test(s.source.url)) problems.push(`${s.id}: source must be an https URL`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s.source.checked)) problems.push(`${s.id}: checked date must be YYYY-MM-DD`);
+    if (!s.print && !s.requirement) problems.push(`${s.id}: needs a print size or a requirement`);
+    if (s.editing === "crop" && !s.print && !s.requirement?.aspect && !s.requirement?.widthPx) problems.push(`${s.id}: cropping needs a shape`);
+    const r = s.requirement;
+    if (r?.minBytes && r.maxBytes && r.minBytes >= r.maxBytes) problems.push(`${s.id}: minimum size must be below the maximum`);
+    if (!s.rules.length) problems.push(`${s.id}: list the rules from the source`);
+  }
+  return problems;
+}

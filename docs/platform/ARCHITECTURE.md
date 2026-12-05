@@ -30,6 +30,10 @@ modules/
                           and encoding, ZIP output
     src/components/       File picker (button, drop, paste), batch runner, result list, output options
     src/tools/            One component per tool
+  gov-center/             Government Application Center: sourced standards registry, photo maker, signature
+                          preparation, upload requirement checker
+    src/engine/           Standards (with sources), validation, custom requirements, crop maths, edge statistics,
+                          Otsu ink detection, print-sheet layout (unit tested in Node)
   pdf-tools/              Merge, split, organise, images to/from PDF, compress, page numbers, metadata,
                           protect, unlock, redact, text to PDF
     src/engine/           @cantoo/pdf-lib code: open/scan, pick and merge pages (new document, cross-page

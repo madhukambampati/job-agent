@@ -21,7 +21,9 @@ import { Route as CompressImageToSizeRouteImport } from './routes/compress-image
 import { Route as CompressPdfRouteImport } from './routes/compress-pdf'
 import { Route as CompressPdfTo1mbRouteImport } from './routes/compress-pdf-to-1mb'
 import { Route as CompressPdfTo200kbRouteImport } from './routes/compress-pdf-to-200kb'
+import { Route as DocumentCheckerRouteImport } from './routes/document-checker'
 import { Route as FileInspectorRouteImport } from './routes/file-inspector'
+import { Route as GovernmentStandardsRouteImport } from './routes/government-standards'
 import { Route as HeicToJpgRouteImport } from './routes/heic-to-jpg'
 import { Route as HeicToPdfRouteImport } from './routes/heic-to-pdf'
 import { Route as HeicToPngRouteImport } from './routes/heic-to-png'
@@ -39,6 +41,7 @@ import { Route as JpgToPngRouteImport } from './routes/jpg-to-png'
 import { Route as MarkdownEditorRouteImport } from './routes/markdown-editor'
 import { Route as MergePdfRouteImport } from './routes/merge-pdf'
 import { Route as OrganizePdfRouteImport } from './routes/organize-pdf'
+import { Route as PassportPhotoRouteImport } from './routes/passport-photo'
 import { Route as PdfMetadataRouteImport } from './routes/pdf-metadata'
 import { Route as PdfPageNumbersRouteImport } from './routes/pdf-page-numbers'
 import { Route as PdfToImagesRouteImport } from './routes/pdf-to-images'
@@ -52,6 +55,7 @@ import { Route as RegexTesterRouteImport } from './routes/regex-tester'
 import { Route as RotateFlipImageRouteImport } from './routes/rotate-flip-image'
 import { Route as ScientificCalculatorRouteImport } from './routes/scientific-calculator'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SignatureResizerRouteImport } from './routes/signature-resizer'
 import { Route as SplitPdfRouteImport } from './routes/split-pdf'
 import { Route as SvgToPngRouteImport } from './routes/svg-to-png'
 import { Route as TxtToPdfRouteImport } from './routes/txt-to-pdf'
@@ -118,9 +122,19 @@ const CompressPdfTo200kbRoute = CompressPdfTo200kbRouteImport.update({
   path: '/compress-pdf-to-200kb',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocumentCheckerRoute = DocumentCheckerRouteImport.update({
+  id: '/document-checker',
+  path: '/document-checker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FileInspectorRoute = FileInspectorRouteImport.update({
   id: '/file-inspector',
   path: '/file-inspector',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GovernmentStandardsRoute = GovernmentStandardsRouteImport.update({
+  id: '/government-standards',
+  path: '/government-standards',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HeicToJpgRoute = HeicToJpgRouteImport.update({
@@ -208,6 +222,11 @@ const OrganizePdfRoute = OrganizePdfRouteImport.update({
   path: '/organize-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PassportPhotoRoute = PassportPhotoRouteImport.update({
+  id: '/passport-photo',
+  path: '/passport-photo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PdfMetadataRoute = PdfMetadataRouteImport.update({
   id: '/pdf-metadata',
   path: '/pdf-metadata',
@@ -273,6 +292,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignatureResizerRoute = SignatureResizerRouteImport.update({
+  id: '/signature-resizer',
+  path: '/signature-resizer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SplitPdfRoute = SplitPdfRouteImport.update({
   id: '/split-pdf',
   path: '/split-pdf',
@@ -312,7 +336,9 @@ export interface FileRoutesByFullPath {
   '/compress-pdf': typeof CompressPdfRoute
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
+  '/document-checker': typeof DocumentCheckerRoute
   '/file-inspector': typeof FileInspectorRoute
+  '/government-standards': typeof GovernmentStandardsRoute
   '/heic-to-jpg': typeof HeicToJpgRoute
   '/heic-to-pdf': typeof HeicToPdfRoute
   '/heic-to-png': typeof HeicToPngRoute
@@ -330,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
   '/organize-pdf': typeof OrganizePdfRoute
+  '/passport-photo': typeof PassportPhotoRoute
   '/pdf-metadata': typeof PdfMetadataRoute
   '/pdf-page-numbers': typeof PdfPageNumbersRoute
   '/pdf-to-images': typeof PdfToImagesRoute
@@ -343,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/rotate-flip-image': typeof RotateFlipImageRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/signature-resizer': typeof SignatureResizerRoute
   '/split-pdf': typeof SplitPdfRoute
   '/svg-to-png': typeof SvgToPngRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
@@ -362,7 +390,9 @@ export interface FileRoutesByTo {
   '/compress-pdf': typeof CompressPdfRoute
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
+  '/document-checker': typeof DocumentCheckerRoute
   '/file-inspector': typeof FileInspectorRoute
+  '/government-standards': typeof GovernmentStandardsRoute
   '/heic-to-jpg': typeof HeicToJpgRoute
   '/heic-to-pdf': typeof HeicToPdfRoute
   '/heic-to-png': typeof HeicToPngRoute
@@ -380,6 +410,7 @@ export interface FileRoutesByTo {
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
   '/organize-pdf': typeof OrganizePdfRoute
+  '/passport-photo': typeof PassportPhotoRoute
   '/pdf-metadata': typeof PdfMetadataRoute
   '/pdf-page-numbers': typeof PdfPageNumbersRoute
   '/pdf-to-images': typeof PdfToImagesRoute
@@ -393,6 +424,7 @@ export interface FileRoutesByTo {
   '/rotate-flip-image': typeof RotateFlipImageRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/signature-resizer': typeof SignatureResizerRoute
   '/split-pdf': typeof SplitPdfRoute
   '/svg-to-png': typeof SvgToPngRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
@@ -413,7 +445,9 @@ export interface FileRoutesById {
   '/compress-pdf': typeof CompressPdfRoute
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
+  '/document-checker': typeof DocumentCheckerRoute
   '/file-inspector': typeof FileInspectorRoute
+  '/government-standards': typeof GovernmentStandardsRoute
   '/heic-to-jpg': typeof HeicToJpgRoute
   '/heic-to-pdf': typeof HeicToPdfRoute
   '/heic-to-png': typeof HeicToPngRoute
@@ -431,6 +465,7 @@ export interface FileRoutesById {
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
   '/organize-pdf': typeof OrganizePdfRoute
+  '/passport-photo': typeof PassportPhotoRoute
   '/pdf-metadata': typeof PdfMetadataRoute
   '/pdf-page-numbers': typeof PdfPageNumbersRoute
   '/pdf-to-images': typeof PdfToImagesRoute
@@ -444,6 +479,7 @@ export interface FileRoutesById {
   '/rotate-flip-image': typeof RotateFlipImageRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/signature-resizer': typeof SignatureResizerRoute
   '/split-pdf': typeof SplitPdfRoute
   '/svg-to-png': typeof SvgToPngRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
@@ -465,7 +501,9 @@ export interface FileRouteTypes {
     | '/compress-pdf'
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
+    | '/document-checker'
     | '/file-inspector'
+    | '/government-standards'
     | '/heic-to-jpg'
     | '/heic-to-pdf'
     | '/heic-to-png'
@@ -483,6 +521,7 @@ export interface FileRouteTypes {
     | '/markdown-editor'
     | '/merge-pdf'
     | '/organize-pdf'
+    | '/passport-photo'
     | '/pdf-metadata'
     | '/pdf-page-numbers'
     | '/pdf-to-images'
@@ -496,6 +535,7 @@ export interface FileRouteTypes {
     | '/rotate-flip-image'
     | '/scientific-calculator'
     | '/settings'
+    | '/signature-resizer'
     | '/split-pdf'
     | '/svg-to-png'
     | '/txt-to-pdf'
@@ -515,7 +555,9 @@ export interface FileRouteTypes {
     | '/compress-pdf'
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
+    | '/document-checker'
     | '/file-inspector'
+    | '/government-standards'
     | '/heic-to-jpg'
     | '/heic-to-pdf'
     | '/heic-to-png'
@@ -533,6 +575,7 @@ export interface FileRouteTypes {
     | '/markdown-editor'
     | '/merge-pdf'
     | '/organize-pdf'
+    | '/passport-photo'
     | '/pdf-metadata'
     | '/pdf-page-numbers'
     | '/pdf-to-images'
@@ -546,6 +589,7 @@ export interface FileRouteTypes {
     | '/rotate-flip-image'
     | '/scientific-calculator'
     | '/settings'
+    | '/signature-resizer'
     | '/split-pdf'
     | '/svg-to-png'
     | '/txt-to-pdf'
@@ -565,7 +609,9 @@ export interface FileRouteTypes {
     | '/compress-pdf'
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
+    | '/document-checker'
     | '/file-inspector'
+    | '/government-standards'
     | '/heic-to-jpg'
     | '/heic-to-pdf'
     | '/heic-to-png'
@@ -583,6 +629,7 @@ export interface FileRouteTypes {
     | '/markdown-editor'
     | '/merge-pdf'
     | '/organize-pdf'
+    | '/passport-photo'
     | '/pdf-metadata'
     | '/pdf-page-numbers'
     | '/pdf-to-images'
@@ -596,6 +643,7 @@ export interface FileRouteTypes {
     | '/rotate-flip-image'
     | '/scientific-calculator'
     | '/settings'
+    | '/signature-resizer'
     | '/split-pdf'
     | '/svg-to-png'
     | '/txt-to-pdf'
@@ -616,7 +664,9 @@ export interface RootRouteChildren {
   CompressPdfRoute: typeof CompressPdfRoute
   CompressPdfTo1mbRoute: typeof CompressPdfTo1mbRoute
   CompressPdfTo200kbRoute: typeof CompressPdfTo200kbRoute
+  DocumentCheckerRoute: typeof DocumentCheckerRoute
   FileInspectorRoute: typeof FileInspectorRoute
+  GovernmentStandardsRoute: typeof GovernmentStandardsRoute
   HeicToJpgRoute: typeof HeicToJpgRoute
   HeicToPdfRoute: typeof HeicToPdfRoute
   HeicToPngRoute: typeof HeicToPngRoute
@@ -634,6 +684,7 @@ export interface RootRouteChildren {
   MarkdownEditorRoute: typeof MarkdownEditorRoute
   MergePdfRoute: typeof MergePdfRoute
   OrganizePdfRoute: typeof OrganizePdfRoute
+  PassportPhotoRoute: typeof PassportPhotoRoute
   PdfMetadataRoute: typeof PdfMetadataRoute
   PdfPageNumbersRoute: typeof PdfPageNumbersRoute
   PdfToImagesRoute: typeof PdfToImagesRoute
@@ -647,6 +698,7 @@ export interface RootRouteChildren {
   RotateFlipImageRoute: typeof RotateFlipImageRoute
   ScientificCalculatorRoute: typeof ScientificCalculatorRoute
   SettingsRoute: typeof SettingsRoute
+  SignatureResizerRoute: typeof SignatureResizerRoute
   SplitPdfRoute: typeof SplitPdfRoute
   SvgToPngRoute: typeof SvgToPngRoute
   TxtToPdfRoute: typeof TxtToPdfRoute
@@ -740,11 +792,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompressPdfTo200kbRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/document-checker': {
+      id: '/document-checker'
+      path: '/document-checker'
+      fullPath: '/document-checker'
+      preLoaderRoute: typeof DocumentCheckerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/file-inspector': {
       id: '/file-inspector'
       path: '/file-inspector'
       fullPath: '/file-inspector'
       preLoaderRoute: typeof FileInspectorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/government-standards': {
+      id: '/government-standards'
+      path: '/government-standards'
+      fullPath: '/government-standards'
+      preLoaderRoute: typeof GovernmentStandardsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/heic-to-jpg': {
@@ -866,6 +932,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizePdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/passport-photo': {
+      id: '/passport-photo'
+      path: '/passport-photo'
+      fullPath: '/passport-photo'
+      preLoaderRoute: typeof PassportPhotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pdf-metadata': {
       id: '/pdf-metadata'
       path: '/pdf-metadata'
@@ -957,6 +1030,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signature-resizer': {
+      id: '/signature-resizer'
+      path: '/signature-resizer'
+      fullPath: '/signature-resizer'
+      preLoaderRoute: typeof SignatureResizerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/split-pdf': {
       id: '/split-pdf'
       path: '/split-pdf'
@@ -1008,7 +1088,9 @@ const rootRouteChildren: RootRouteChildren = {
   CompressPdfRoute: CompressPdfRoute,
   CompressPdfTo1mbRoute: CompressPdfTo1mbRoute,
   CompressPdfTo200kbRoute: CompressPdfTo200kbRoute,
+  DocumentCheckerRoute: DocumentCheckerRoute,
   FileInspectorRoute: FileInspectorRoute,
+  GovernmentStandardsRoute: GovernmentStandardsRoute,
   HeicToJpgRoute: HeicToJpgRoute,
   HeicToPdfRoute: HeicToPdfRoute,
   HeicToPngRoute: HeicToPngRoute,
@@ -1026,6 +1108,7 @@ const rootRouteChildren: RootRouteChildren = {
   MarkdownEditorRoute: MarkdownEditorRoute,
   MergePdfRoute: MergePdfRoute,
   OrganizePdfRoute: OrganizePdfRoute,
+  PassportPhotoRoute: PassportPhotoRoute,
   PdfMetadataRoute: PdfMetadataRoute,
   PdfPageNumbersRoute: PdfPageNumbersRoute,
   PdfToImagesRoute: PdfToImagesRoute,
@@ -1039,6 +1122,7 @@ const rootRouteChildren: RootRouteChildren = {
   RotateFlipImageRoute: RotateFlipImageRoute,
   ScientificCalculatorRoute: ScientificCalculatorRoute,
   SettingsRoute: SettingsRoute,
+  SignatureResizerRoute: SignatureResizerRoute,
   SplitPdfRoute: SplitPdfRoute,
   SvgToPngRoute: SvgToPngRoute,
   TxtToPdfRoute: TxtToPdfRoute,

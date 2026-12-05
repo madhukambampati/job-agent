@@ -18,6 +18,7 @@
     "@platform/core": "workspace:*",
     "@platform/everyday-tools": "workspace:*",
     "@platform/file-center": "workspace:*",
+    "@platform/gov-center": "workspace:*",
     "@platform/i18n": "workspace:*",
     "@platform/image-tools": "workspace:*",
     "@platform/pdf-tools": "workspace:*",
