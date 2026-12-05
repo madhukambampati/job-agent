@@ -1,0 +1,95 @@
+import { useState } from "react";
+import { Button, Field, inputClass } from "@platform/ui";
+import { formatBytes, maxKbToBytes, minKbToBytes, outputName } from "../engine";
+import type { LoadedFile } from "../browser/decode";
+import { compressToSize } from "../browser/target";
+import { FilePicker } from "../components/FilePicker";
+import { BatchList, BatchStatus, DownloadAll } from "../components/Results";
+import { useBatch, type BatchResult } from "../components/batch";
+import { useSupportedOutputs } from "../components/OutputOptions";
+import { describeImage } from "./ImageConverter";
+
+const num = (s: string) => (s.trim() === "" ? NaN : Number(s));
+const exact = (n: number) => `${n.toLocaleString()} bytes`;
+
+/**
+ * Compresses images to fit a size limit ("under 50 KB", or "between 20 and 50 KB" as many
+ * application forms ask). Quality is lowered first; dimensions only if quality alone can't get there.
+ */
+export default function ImageTargetSize({ defaultMaxKb = 100, intro }: { defaultMaxKb?: number; intro?: string }) {
+  const batch = useBatch();
+  const formats = useSupportedOutputs();
+  const [maxKb, setMaxKb] = useState(String(defaultMaxKb));
+  const [minKb, setMinKb] = useState("");
+  const [format, setFormat] = useState<"image/jpeg" | "image/webp">("image/jpeg");
+  const [allowResize, setAllowResize] = useState(true);
+  const [pad, setPad] = useState(true);
+
+  const max = num(maxKb), min = num(minKb);
+  const maxError = !Number.isFinite(max) || max < 1 || max > 50_000 ? "Enter a size from 1 to 50,000 KB." : undefined;
+  const minError = minKb.trim() && (!Number.isFinite(min) || min < 0 || (Number.isFinite(max) && min >= max)) ? "The minimum must be smaller than the maximum." : undefined;
+  const limits = { maxBytes: maxKbToBytes(max), minBytes: minKb.trim() && !minError ? minKbToBytes(min) : undefined };
+
+  const run = async (f: LoadedFile): Promise<BatchResult> => {
+    // A JPG that already meets the limits is handed back untouched.
+    if (format === "image/jpeg" && f.kind === "jpeg" && f.file.size <= limits.maxBytes && (!limits.minBytes || f.file.size >= limits.minBytes)) {
+      return { blob: new Blob([f.bytes as BlobPart], { type: "image/jpeg" }), name: f.file.name, width: f.info?.displayWidth, height: f.info?.displayHeight, note: `Already within the limit (${exact(f.file.size)}), so it is unchanged.` };
+    }
+    const r = await compressToSize(f, limits, { format, allowResize, pad, dpi: f.info?.dpi?.x ?? null });
+    const notes = [`${exact(r.blob.size)} at quality ${Math.round(r.quality * 100)}.`];
+    if (r.scale < 1 && f.info) notes.push(`Dimensions reduced from ${f.info.displayWidth} × ${f.info.displayHeight} to fit.`);
+    if (r.padded) notes.push(`${exact(r.padded)} of padding were added to reach the minimum; the picture is unchanged.`);
+    if (limits.minBytes && r.blob.size < limits.minBytes) {
+      notes.push(format === "image/jpeg" && !pad ? "This is below the minimum. Turn on padding to reach it." : "This is below the minimum: even at the best quality the picture is smaller. Choose JPG with padding turned on.");
+    }
+    return { blob: r.blob, width: r.width, height: r.height, name: outputName(f.file.name, format === "image/jpeg" ? "jpg" : "webp", `-${Math.round(max)}kb`), note: notes.join(" ") };
+  };
+
+  return (
+    <div className="space-y-4">
+      {intro && <p className="text-sm text-muted-foreground">{intro}</p>}
+      <FilePicker label="Choose images" hint="JPG, PNG, WebP, HEIC, AVIF and more." onFiles={batch.add} disabled={batch.running} />
+      {batch.notice && <p role="alert" className="text-sm font-medium text-destructive">{batch.notice}</p>}
+      <section aria-labelledby="size-options" className="space-y-3 rounded-2xl border bg-card p-4">
+        <h2 id="size-options" className="font-semibold">Size limit</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Maximum size (KB)" error={maxError} hint="Counted as 1 KB = 1000 bytes, so it passes either way a form counts.">
+            {(p) => <input {...p} inputMode="decimal" className={inputClass} value={maxKb} onChange={(e) => setMaxKb(e.target.value)} />}
+          </Field>
+          <Field label="Minimum size (KB, optional)" error={minError} hint="Some forms also set a minimum. Counted as 1 KB = 1024 bytes.">
+            {(p) => <input {...p} inputMode="decimal" className={inputClass} value={minKb} onChange={(e) => setMinKb(e.target.value)} />}
+          </Field>
+          <Field label="Output format" hint="Most forms ask for JPG.">
+            {(p) => (
+              <select {...p} className={inputClass} value={format} onChange={(e) => setFormat(e.target.value as "image/jpeg" | "image/webp")}>
+                <option value="image/jpeg">JPG</option>
+                {formats.includes("image/webp") && <option value="image/webp">WebP</option>}
+              </select>
+            )}
+          </Field>
+        </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={allowResize} onChange={(e) => setAllowResize(e.target.checked)} />
+          <span>Reduce the dimensions if quality alone isn't enough <span className="block text-xs text-muted-foreground">Turn off if the form also requires exact pixel dimensions.</span></span>
+        </label>
+        {limits.minBytes !== undefined && (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={pad} onChange={(e) => setPad(e.target.checked)} />
+            <span>Pad small JPGs up to the minimum <span className="block text-xs text-muted-foreground">Adds an empty comment block that viewers ignore. The picture doesn't change.</span></span>
+          </label>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" disabled={!batch.readable.length || batch.running || Boolean(maxError || minError)} onClick={() => void batch.run(run)}>
+            {batch.running ? "Compressing…" : `Compress to under ${Number.isFinite(max) ? max : "…"} KB${batch.readable.length > 1 ? ` (${batch.readable.length} images)` : ""}`}
+          </Button>
+          {batch.running && <Button onClick={batch.cancel}>Stop</Button>}
+          {batch.items.length > 0 && !batch.running && <Button variant="ghost" onClick={batch.clear}>Clear all</Button>}
+          <DownloadAll results={batch.results} zipName={`images-under-${Math.round(max)}kb.zip`} />
+        </div>
+        <BatchStatus items={batch.items} running={batch.running} />
+        {!maxError && <p className="text-xs text-muted-foreground">Each file will be at most {exact(limits.maxBytes)} ({formatBytes(limits.maxBytes)}).</p>}
+      </section>
+      <BatchList items={batch.items} onRemove={batch.remove} running={batch.running} describe={describeImage} />
+    </div>
+  );
+}

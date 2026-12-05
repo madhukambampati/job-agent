@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import {
   aspectLabel, applyMatrix, centredAspectRect, clampRect, encodeBmp, extensionMismatch, formatBytes, outputName,
   planResize, printSize, readImageInfo, rotateBy, setDpi, sizeChange, sniff, stripMetadata, svgSize, transformMatrix,
-  uniqueNames, withAspect, listZip, ppmToDpi,
+  uniqueNames, withAspect, listZip, ppmToDpi, maxKbToBytes, minKbToBytes, searchQuality, nextScale, padJpeg,
 } from "../src/engine";
 
 const fx = (name: string) => new Uint8Array(readFileSync(join(__dirname, "fixtures", name)));
@@ -319,5 +319,49 @@ describe("ppmToDpi", () => {
   });
   test("keeps genuine fractions to two decimals", () => {
     expect(ppmToDpi(2850)).toBe(72.39);
+  });
+});
+
+describe("target size", () => {
+  test("KB limits are safe whichever KB a form means", () => {
+    expect(maxKbToBytes(50)).toBe(50_000);
+    expect(minKbToBytes(20)).toBe(20_480);
+  });
+
+  test("searchQuality finds the highest quality under the limit", async () => {
+    const sizeAt = async (q: number) => Math.round(1000 + q * 100_000); // monotonic model
+    const { hit } = await searchQuality(sizeAt, 50_000);
+    expect(hit!.size).toBeLessThanOrEqual(50_000);
+    expect(hit!.quality).toBeGreaterThan(0.45);
+    expect(hit!.quality).toBeLessThan(0.5);
+  });
+
+  test("searchQuality returns the top quality at once when it fits, and null when nothing fits", async () => {
+    let calls = 0;
+    expect((await searchQuality(async () => (calls++, 10), 50)).hit).toEqual({ quality: 0.95, size: 10 });
+    expect(calls).toBe(1);
+    const none = await searchQuality(async (q) => 1000 + q, 50);
+    expect(none.hit).toBeNull();
+    expect(none.sizeAtLowest).toBeCloseTo(1000.05);
+  });
+
+  test("nextScale shrinks by the square root of the overshoot, at most by half", () => {
+    expect(nextScale(1, 400_000, 100_000)).toBe(0.5);
+    expect(nextScale(1, 110_000, 100_000)).toBeCloseTo(Math.sqrt(100 / 110) * 0.92);
+  });
+
+  test("padJpeg reaches the minimum exactly, after APP0, and the file still parses", () => {
+    const src = fx("photo.jpg");
+    for (const min of [src.length + 1, src.length + 5, src.length + 65_538, src.length + 65_540, src.length + 70_000, src.length + 200_000]) {
+      const out = padJpeg(src, min)!;
+      if (min - src.length >= 5) expect(out.length).toBe(min);
+      else expect(out.length).toBe(src.length + 5);
+      const i = readImageInfo(out)!;
+      expect([i.width, i.height]).toEqual([80, 60]);
+      expect(out[2]).toBe(0xff);
+      expect(out[3]).toBe(0xe0); // JFIF APP0 still first
+    }
+    expect(padJpeg(src, 10)).toBe(src);
+    expect(padJpeg(fx("photo.png"), 99_999)).toBeNull();
   });
 });

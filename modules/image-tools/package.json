@@ -8,6 +8,7 @@
     "./engine": "./src/engine/index.ts",
     "./converter": "./src/tools/ImageConverter.tsx",
     "./compressor": "./src/tools/ImageCompressor.tsx",
+    "./target-size": "./src/tools/ImageTargetSize.tsx",
     "./resizer": "./src/tools/ImageResizer.tsx",
     "./cropper": "./src/tools/ImageCropper.tsx",
     "./rotate": "./src/tools/RotateFlip.tsx",

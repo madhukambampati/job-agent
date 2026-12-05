@@ -12,6 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AvifToJpgRouteImport } from './routes/avif-to-jpg'
 import { Route as CareersRouteImport } from './routes/careers'
+import { Route as CompressImageTo100kbRouteImport } from './routes/compress-image-to-100kb'
+import { Route as CompressImageTo200kbRouteImport } from './routes/compress-image-to-200kb'
+import { Route as CompressImageTo20kbRouteImport } from './routes/compress-image-to-20kb'
+import { Route as CompressImageTo500kbRouteImport } from './routes/compress-image-to-500kb'
+import { Route as CompressImageTo50kbRouteImport } from './routes/compress-image-to-50kb'
+import { Route as CompressImageToSizeRouteImport } from './routes/compress-image-to-size'
 import { Route as FileInspectorRouteImport } from './routes/file-inspector'
 import { Route as HeicToJpgRouteImport } from './routes/heic-to-jpg'
 import { Route as HeicToPngRouteImport } from './routes/heic-to-png'
@@ -46,6 +52,36 @@ const AvifToJpgRoute = AvifToJpgRouteImport.update({
 const CareersRoute = CareersRouteImport.update({
   id: '/careers',
   path: '/careers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompressImageTo100kbRoute = CompressImageTo100kbRouteImport.update({
+  id: '/compress-image-to-100kb',
+  path: '/compress-image-to-100kb',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompressImageTo200kbRoute = CompressImageTo200kbRouteImport.update({
+  id: '/compress-image-to-200kb',
+  path: '/compress-image-to-200kb',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompressImageTo20kbRoute = CompressImageTo20kbRouteImport.update({
+  id: '/compress-image-to-20kb',
+  path: '/compress-image-to-20kb',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompressImageTo500kbRoute = CompressImageTo500kbRouteImport.update({
+  id: '/compress-image-to-500kb',
+  path: '/compress-image-to-500kb',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompressImageTo50kbRoute = CompressImageTo50kbRouteImport.update({
+  id: '/compress-image-to-50kb',
+  path: '/compress-image-to-50kb',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompressImageToSizeRoute = CompressImageToSizeRouteImport.update({
+  id: '/compress-image-to-size',
+  path: '/compress-image-to-size',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FileInspectorRoute = FileInspectorRouteImport.update({
@@ -153,6 +189,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/avif-to-jpg': typeof AvifToJpgRoute
   '/careers': typeof CareersRoute
+  '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
+  '/compress-image-to-200kb': typeof CompressImageTo200kbRoute
+  '/compress-image-to-20kb': typeof CompressImageTo20kbRoute
+  '/compress-image-to-500kb': typeof CompressImageTo500kbRoute
+  '/compress-image-to-50kb': typeof CompressImageTo50kbRoute
+  '/compress-image-to-size': typeof CompressImageToSizeRoute
   '/file-inspector': typeof FileInspectorRoute
   '/heic-to-jpg': typeof HeicToJpgRoute
   '/heic-to-png': typeof HeicToPngRoute
@@ -178,6 +220,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/avif-to-jpg': typeof AvifToJpgRoute
   '/careers': typeof CareersRoute
+  '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
+  '/compress-image-to-200kb': typeof CompressImageTo200kbRoute
+  '/compress-image-to-20kb': typeof CompressImageTo20kbRoute
+  '/compress-image-to-500kb': typeof CompressImageTo500kbRoute
+  '/compress-image-to-50kb': typeof CompressImageTo50kbRoute
+  '/compress-image-to-size': typeof CompressImageToSizeRoute
   '/file-inspector': typeof FileInspectorRoute
   '/heic-to-jpg': typeof HeicToJpgRoute
   '/heic-to-png': typeof HeicToPngRoute
@@ -204,6 +252,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/avif-to-jpg': typeof AvifToJpgRoute
   '/careers': typeof CareersRoute
+  '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
+  '/compress-image-to-200kb': typeof CompressImageTo200kbRoute
+  '/compress-image-to-20kb': typeof CompressImageTo20kbRoute
+  '/compress-image-to-500kb': typeof CompressImageTo500kbRoute
+  '/compress-image-to-50kb': typeof CompressImageTo50kbRoute
+  '/compress-image-to-size': typeof CompressImageToSizeRoute
   '/file-inspector': typeof FileInspectorRoute
   '/heic-to-jpg': typeof HeicToJpgRoute
   '/heic-to-png': typeof HeicToPngRoute
@@ -231,6 +285,12 @@ export interface FileRouteTypes {
     | '/'
     | '/avif-to-jpg'
     | '/careers'
+    | '/compress-image-to-100kb'
+    | '/compress-image-to-200kb'
+    | '/compress-image-to-20kb'
+    | '/compress-image-to-500kb'
+    | '/compress-image-to-50kb'
+    | '/compress-image-to-size'
     | '/file-inspector'
     | '/heic-to-jpg'
     | '/heic-to-png'
@@ -256,6 +316,12 @@ export interface FileRouteTypes {
     | '/'
     | '/avif-to-jpg'
     | '/careers'
+    | '/compress-image-to-100kb'
+    | '/compress-image-to-200kb'
+    | '/compress-image-to-20kb'
+    | '/compress-image-to-500kb'
+    | '/compress-image-to-50kb'
+    | '/compress-image-to-size'
     | '/file-inspector'
     | '/heic-to-jpg'
     | '/heic-to-png'
@@ -281,6 +347,12 @@ export interface FileRouteTypes {
     | '/'
     | '/avif-to-jpg'
     | '/careers'
+    | '/compress-image-to-100kb'
+    | '/compress-image-to-200kb'
+    | '/compress-image-to-20kb'
+    | '/compress-image-to-500kb'
+    | '/compress-image-to-50kb'
+    | '/compress-image-to-size'
     | '/file-inspector'
     | '/heic-to-jpg'
     | '/heic-to-png'
@@ -307,6 +379,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AvifToJpgRoute: typeof AvifToJpgRoute
   CareersRoute: typeof CareersRoute
+  CompressImageTo100kbRoute: typeof CompressImageTo100kbRoute
+  CompressImageTo200kbRoute: typeof CompressImageTo200kbRoute
+  CompressImageTo20kbRoute: typeof CompressImageTo20kbRoute
+  CompressImageTo500kbRoute: typeof CompressImageTo500kbRoute
+  CompressImageTo50kbRoute: typeof CompressImageTo50kbRoute
+  CompressImageToSizeRoute: typeof CompressImageToSizeRoute
   FileInspectorRoute: typeof FileInspectorRoute
   HeicToJpgRoute: typeof HeicToJpgRoute
   HeicToPngRoute: typeof HeicToPngRoute
@@ -350,6 +428,48 @@ declare module '@tanstack/react-router' {
       path: '/careers'
       fullPath: '/careers'
       preLoaderRoute: typeof CareersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compress-image-to-100kb': {
+      id: '/compress-image-to-100kb'
+      path: '/compress-image-to-100kb'
+      fullPath: '/compress-image-to-100kb'
+      preLoaderRoute: typeof CompressImageTo100kbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compress-image-to-200kb': {
+      id: '/compress-image-to-200kb'
+      path: '/compress-image-to-200kb'
+      fullPath: '/compress-image-to-200kb'
+      preLoaderRoute: typeof CompressImageTo200kbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compress-image-to-20kb': {
+      id: '/compress-image-to-20kb'
+      path: '/compress-image-to-20kb'
+      fullPath: '/compress-image-to-20kb'
+      preLoaderRoute: typeof CompressImageTo20kbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compress-image-to-500kb': {
+      id: '/compress-image-to-500kb'
+      path: '/compress-image-to-500kb'
+      fullPath: '/compress-image-to-500kb'
+      preLoaderRoute: typeof CompressImageTo500kbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compress-image-to-50kb': {
+      id: '/compress-image-to-50kb'
+      path: '/compress-image-to-50kb'
+      fullPath: '/compress-image-to-50kb'
+      preLoaderRoute: typeof CompressImageTo50kbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compress-image-to-size': {
+      id: '/compress-image-to-size'
+      path: '/compress-image-to-size'
+      fullPath: '/compress-image-to-size'
+      preLoaderRoute: typeof CompressImageToSizeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/file-inspector': {
@@ -499,6 +619,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AvifToJpgRoute: AvifToJpgRoute,
   CareersRoute: CareersRoute,
+  CompressImageTo100kbRoute: CompressImageTo100kbRoute,
+  CompressImageTo200kbRoute: CompressImageTo200kbRoute,
+  CompressImageTo20kbRoute: CompressImageTo20kbRoute,
+  CompressImageTo500kbRoute: CompressImageTo500kbRoute,
+  CompressImageTo50kbRoute: CompressImageTo50kbRoute,
+  CompressImageToSizeRoute: CompressImageToSizeRoute,
   FileInspectorRoute: FileInspectorRoute,
   HeicToJpgRoute: HeicToJpgRoute,
   HeicToPngRoute: HeicToPngRoute,

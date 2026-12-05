@@ -39,6 +39,47 @@ export const CONVERTER_PRESETS: Preset[] = [
   { id: "svg-to-png", from: "SVG", to: "PNG", input: ["svg"], output: "png", keywords: ["vector", "rasterize", "icon", "logo"], description: "Draw SVG files as PNG images at up to 8× their size, keeping transparency." },
 ];
 
+const TARGET_LIMITS = [
+  "Lowers JPG or WebP quality first, and reduces the dimensions only when quality alone can't reach the limit (you can turn that off).",
+  "A maximum is counted as 1 KB = 1000 bytes and a minimum as 1 KB = 1024 bytes, so the file passes whichever way a form counts.",
+  "To reach a minimum, a JPG can be padded with an empty comment block. The picture doesn't change, but some strict checkers may notice it.",
+  "Metadata (EXIF, location) is not kept. The DPI is kept.",
+  "Up to 100 files at a time, 200 MB and 100 megapixels per image.",
+];
+
+/** "Compress to 50 KB" pages: the same tool with a different default limit. */
+export const TARGET_SIZE_PRESETS = [20, 50, 100, 200, 500].map((kb) => ({ kb, id: `compress-image-to-${kb}kb` }));
+
+const targetSizeTools: ToolEntry[] = [
+  {
+    ...common,
+    id: "compress-image-to-size",
+    name: "Compress Image to a Size",
+    description: "Make a photo fit a size limit such as “under 50 KB” or “between 20 and 50 KB”, as application forms ask, with the best quality that fits.",
+    route: "/compress-image-to-size",
+    keywords: ["compress", "kb", "size", "limit", "under", "below", "reduce", "exact", "target", "form", "application", "upload", "20kb", "50kb", "100kb", "200kb"],
+    formats: { input: CONVERT_INPUT, output: ["jpg", "webp (if supported)"] },
+    processing: "On this device",
+    browserRequirements: ["Canvas"],
+    dependencies: ["libheif-js (HEIC/HEIF only)", "fflate (ZIP)"],
+    knownLimitations: TARGET_LIMITS,
+  },
+  ...TARGET_SIZE_PRESETS.map<ToolEntry>(({ kb, id }) => ({
+    ...common,
+    id,
+    name: `Compress Image to ${kb} KB`,
+    description: `Make a photo smaller than ${kb} KB with the best quality that fits.`,
+    route: `/${id}`,
+    keywords: ["compress", "kb", `${kb}kb`, `${kb} kb`, "under", "size", "reduce"],
+    formats: { input: CONVERT_INPUT, output: ["jpg", "webp (if supported)"] },
+    processing: "On this device",
+    browserRequirements: ["Canvas"],
+    dependencies: [],
+    knownLimitations: TARGET_LIMITS,
+    variantOf: "compress-image-to-size",
+  })),
+];
+
 export const tools: ToolEntry[] = [
   {
     ...common,
@@ -79,12 +120,13 @@ export const tools: ToolEntry[] = [
     browserRequirements: ["Canvas"],
     dependencies: ["libheif-js (HEIC/HEIF only)", "fflate (ZIP)"],
     knownLimitations: [
-      "Compresses by quality and size, not to an exact target such as “under 50 KB”. A target-size compressor is planned.",
+      "Compresses by quality and size, not to an exact target. For “under 50 KB” and similar limits, use Compress Image to a Size.",
       "PNG is lossless: the quality setting doesn't apply. Choose WebP or JPG output, or a smaller size, for big savings.",
       "Metadata (EXIF, location) is not kept in compressed files.",
       "If a result isn't smaller than the original, the original is kept and you are told so.",
     ],
   },
+  ...targetSizeTools,
   {
     ...common,
     id: "image-resizer",
