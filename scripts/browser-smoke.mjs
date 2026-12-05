@@ -48,6 +48,7 @@ try {
   await page.getByRole('textbox', { name:'Job description' }).fill('Required skills\nPython and SQL\nPreferred\nReact');
   await page.getByRole('button', { name:'Calculate match' }).click();
   assert.equal(await page.locator('.score').textContent(), '86%');
+  assert.equal(await page.getByText(/Baseline score/).count(), 0);
   const docxPromise = page.waitForEvent('download');
   await page.getByRole('button', { name:'Export DOCX' }).click();
   const docx = await docxPromise;
@@ -71,6 +72,10 @@ try {
   await page.getByRole('cell').filter({ hasText:synthetic }).waitFor();
   await page.reload();
   await page.getByRole('cell').filter({ hasText:synthetic }).waitFor();
+  await page.getByRole('textbox', { name:'Job title' }).fill(synthetic);
+  await page.getByRole('textbox', { name:'Company', exact:true }).fill('Synthetic company');
+  await page.getByRole('button', { name:'Save application' }).click();
+  await page.getByText('An application for this job already exists.').waitFor();
   assert.equal(await page.locator('.tracker-table').evaluate(element => element.scrollWidth <= element.clientWidth), true);
   await page.getByRole('button', { name:'Calendar', exact:true }).click();
   assert.equal(await page.locator('.calendar').evaluate(element => element.scrollWidth <= element.clientWidth), true);
