@@ -48,4 +48,10 @@ for (const [route, title, indexed] of routes) {
 await writeFile('dist/robots.txt', 'User-agent: *\nAllow: /\nDisallow: /feed/\n' + (origin ? 'Sitemap: ' + origin + '/sitemap.xml\n' : ''));
 if (origin) await writeFile('dist/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');
 
-await writeFile('dist/404.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page unavailable | CareerKit</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg"></head><body><main><p>CareerKit</p><h1>Page unavailable</h1><p>This page may have moved.</p><a href="/">Return to CareerKit</a> · <a href="/jobs/">Find jobs</a></main></body></html>');
+const styles = index.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g)?.join('') ?? '';
+await writeFile('dist/404.html', `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page unavailable | CareerKit</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">${styles}</head>
+<body><header><div class="wrap header"><a class="logo" href="/">CareerKit</a></div></header>
+<main class="wrap tool-page"><section class="panel page-head"><h1>Page unavailable</h1><p>This page may have moved.</p>
+<div class="actions"><a class="primary" href="/">Return to CareerKit</a><a href="/jobs/">Find jobs</a></div></section></main></body></html>`);

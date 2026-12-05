@@ -5,8 +5,31 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 
+def preview_headers(directory):
+    config = directory / "_headers"
+    if not config.is_file():
+        return {}
+    lines = config.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0] != "/*":
+        return {}
+    headers = {}
+    for line in lines[1:]:
+        if not line.startswith((" ", "\t")):
+            break
+        name, _, value = line.strip().partition(":")
+        if name.lower() != "cache-control":
+            headers[name] = value.strip()
+    return headers
+
+
 class PreviewHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, headers, **kwargs):
+        self.preview_headers = headers
+        super().__init__(*args, **kwargs)
+
     def end_headers(self):
+        for name, value in self.preview_headers.items():
+            self.send_header(name, value)
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
@@ -27,13 +50,13 @@ class PreviewHandler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=3003)
+    parser.add_argument("--port", type=int, default=3004)
     parser.add_argument("--directory", default="dist")
     options = parser.parse_args()
     directory = Path(options.directory).resolve()
     if not (directory / "index.html").is_file():
         parser.error("Open a terminal next to the extracted dist folder.")
-    with ThreadingHTTPServer(("127.0.0.1", options.port), partial(PreviewHandler, directory=directory)) as server:
+    with ThreadingHTTPServer(("127.0.0.1", options.port), partial(PreviewHandler, directory=directory, headers=preview_headers(directory))) as server:
         print(f"CareerKit preview: http://127.0.0.1:{server.server_port}/", flush=True)
         try:
             server.serve_forever()

@@ -101,10 +101,12 @@ function Resume() {
 
 const statuses = ['Saved', 'Interested', 'Preparing application', 'Ready for review', 'Applied', 'Submission unverified', 'Recruiter contacted', 'Assessment', 'Interview scheduled', 'Interview completed', 'Offer received', 'Rejected', 'Withdrawn', 'Closed'];
 const dateFields = ['date','interview','followup'];
-const dateHelp = 'Use a date with a four-digit year from 0001 to 9999.';
+const firstTrackerDate = '1900-01-01';
+const lastTrackerDate = '2100-12-31';
+const dateHelp = 'Use a date with a four-digit year from 1900 to 2100.';
 function validTrackerDate(value: string) {
   if (!value) return true;
-  if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < firstTrackerDate || value > lastTrackerDate) return false;
   const date = new Date(value);
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
 }
@@ -148,7 +150,7 @@ function Tracker() {
         if (records.some(item => item.id !== edit && (identity(item) === identity(draft) || (draft.url && safeHttps(item.url) === safeHttps(draft.url))))) { setMessage('An application for this job already exists.'); return; }
         const item = { ...draft, url:safeHttps(draft.url), id: edit || crypto.randomUUID() };
         if (replace(edit ? records.map(record => record.id === edit ? item : record) : [...records, item])) { setDraft(blank); setEdit(''); setMessage('Application saved.'); try { sessionStorage.removeItem('careerkit:tracker-draft'); } catch {} }
-      }}><div className="fields">{trackerFields.map(field => <label key={field}>{labels[field]}{field === 'status' ? <select value={draft[field]} onChange={event => setDraft({ ...draft, status: event.target.value })}>{statuses.map(value => <option key={value}>{value}</option>)}</select> : <input maxLength={field === 'notes' ? 4000 : 400} type={['date','interview','followup'].includes(field) ? 'date' : field === 'url' ? 'url' : field === 'score' ? 'number' : 'text'} required={['title', 'company'].includes(field)} min={field === 'score' ? 0 : dateFields.includes(field) ? '0001-01-01' : undefined} max={field === 'score' ? 100 : dateFields.includes(field) ? '9999-12-31' : undefined} value={draft[field]} onChange={event => setDraft({ ...draft, [field]: event.target.value })}/>}</label>)}</div>
+      }}><div className="fields">{trackerFields.map(field => <label key={field}>{labels[field]}{field === 'status' ? <select value={draft[field]} onChange={event => setDraft({ ...draft, status: event.target.value })}>{statuses.map(value => <option key={value}>{value}</option>)}</select> : <input maxLength={field === 'notes' ? 4000 : 400} type={['date','interview','followup'].includes(field) ? 'date' : field === 'url' ? 'url' : field === 'score' ? 'number' : 'text'} required={['title', 'company'].includes(field)} min={field === 'score' ? 0 : dateFields.includes(field) ? firstTrackerDate : undefined} max={field === 'score' ? 100 : dateFields.includes(field) ? lastTrackerDate : undefined} value={draft[field]} onChange={event => setDraft({ ...draft, [field]: event.target.value })}/>}</label>)}</div>
       <div className="actions"><button className="primary">Save application</button>{edit && <button type="button" onClick={() => { setDraft(blank); setEdit(''); }}>Cancel editing</button>}</div></form></section>
     {!!due.length && <section className="panel"><h2>Due today</h2><ul>{due.map(({ kind, item }) => <li key={kind + item.id}><button onClick={() => editor(item)}>{kind} · {item.title}</button></li>)}</ul><p>These reminders appear when the tracker is open.</p></section>}
     <section className="panel"><h2>{records.length} {records.length === 1 ? 'application' : 'applications'}</h2>
@@ -178,8 +180,12 @@ function Tracker() {
             const next = backup.records.map((item: any, index: number) => {
               const fail = (message: string) => { throw new Error('Record ' + (index + 1) + '. ' + message); };
               if (!item || typeof item !== 'object' || Array.isArray(item)) fail('Each record must be an object.');
+              const score = item.score == null ? '' : typeof item.score === 'number' ? String(item.score) : item.score;
+              if (typeof score !== 'string' || (score.trim() && (!/^\d+(?:\.\d+)?$/.test(score.trim()) || Number(score) > 100))) {
+                fail('Estimated match (%) must be blank or a number between 0 and 100.');
+              }
               for (const field of trackerFields) {
-                const value = item[field];
+                const value = field === 'score' ? score : item[field];
                 if (value === undefined && !['title','company','status'].includes(field)) continue;
                 if (typeof value !== 'string') fail(labels[field] + ' must be text.');
                 const limit = field === 'notes' ? 4000 : 400;
@@ -193,7 +199,7 @@ function Tracker() {
               if (seen.has(identity(item)) || (link && links.has(link))) fail('This application duplicates an earlier record.');
               if (link) links.add(link);
               seen.add(identity(item));
-              return { ...Object.fromEntries(trackerFields.map(field => [field, field === 'url' ? link : item[field] ?? ''])), id: crypto.randomUUID() };
+              return { ...Object.fromEntries(trackerFields.map(field => [field, field === 'url' ? link : field === 'score' ? score.trim() : item[field] ?? ''])), id: crypto.randomUUID() };
             });
             if (confirm('Replace all current application records with this backup?') && replace(next)) { setDraft(blank); setEdit(''); setMessage('Backup restored.'); }
           } catch (error) { setMessage(error instanceof Error && /^Record \d+\. /.test(error.message) ? error.message : 'This backup is invalid or exceeds the import limit.'); }

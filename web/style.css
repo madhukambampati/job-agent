@@ -25,3 +25,11 @@ button,.quick a{border:1px solid var(--line);border-radius:8px;background:var(--
 .search input::placeholder{color:var(--muted);opacity:1}
 .check input{width:24px;height:24px;flex:0 0 24px}
 .job-title,.tool-page a,.detail a{display:inline-flex;align-items:center;min-height:24px}
+.resource-home a{display:inline-flex;align-items:center;gap:4px;min-height:24px}
+@page{margin:15mm}
+@media print{
+  :root,:root[data-theme=dark]{background:#fff;color:#000;color-scheme:light}
+  .tool-page{min-height:0}
+  .print-resume{background:#fff;color:#000;box-shadow:none;margin:0;padding:0}
+  .print-resume pre{margin:0}
+}

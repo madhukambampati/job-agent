@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { fieldPlan } from '../extension/lib.mjs';
 
 const base = 'http://127.0.0.1:4173';
-const preview = spawn(process.execPath, ['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'], { stdio:'ignore' });
+const preview = spawn('python3', ['scripts/local-preview.py','--port','4173'], { stdio:'ignore' });
 let browser;
 const synthetic = 'CAREERKIT_DUMMY_NO_NETWORK_1729';
 try {
@@ -25,7 +25,16 @@ try {
     if (!request.url().startsWith(base + '/') || (request.url() + (request.postData() ?? '')).includes(synthetic)) leakage.push(request.url());
   });
   const home = await page.goto(base);
-  assert.match(home.headers()['content-security-policy'], /connect-src 'self'/);
+  assert.match(home.headers()['content-security-policy'], /connect-src 'self'.*worker-src 'self'/);
+  assert.equal(home.headers()['referrer-policy'], 'no-referrer');
+  assert.equal(home.headers()['x-content-type-options'], 'nosniff');
+  assert.match(home.headers()['permissions-policy'], /microphone=\(\)/);
+  const missing = await page.goto(base + '/missing-page/');
+  assert.equal(missing.status(), 404);
+  assert.ok(await page.locator('link[rel="stylesheet"]').count());
+  await page.getByRole('heading', { name:'Page unavailable' }).waitFor();
+  await page.goto(base);
+  assert.ok((await page.getByRole('link', { name:/Application writing tools/ }).boundingBox()).height >= 24);
   await page.getByRole('heading', { name:'Latest jobs' }).waitFor();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
@@ -58,6 +67,17 @@ try {
   assert.equal(await page.locator('.job').count(), 2);
   await page.goto(base + '/jobs/canada/');
   await page.getByRole('heading', { name:'Jobs in Canada' }).waitFor();
+  await page.goto(base + '/jobs/germany/');
+  await page.getByRole('heading', { name:'Jobs in Germany' }).waitFor();
+  await page.locator('.job-title').first().waitFor();
+  await page.route('**/feed/**/*-search.json', route => route.abort());
+  await page.getByRole('button',{ name:'Search jobs' }).click();
+  await page.getByText(/search index could not load/i).waitFor();
+  assert.ok(await page.locator('.job-title').count());
+  await page.unroute('**/feed/**/*-search.json');
+  await page.getByRole('button',{ name:'Search jobs' }).click();
+  await page.getByText(/search index could not load/i).waitFor({state:'hidden'});
+
   await page.goto(base + '/resume-tools/');
   const resume = page.getByRole('textbox', { name:'Resume text' });
   await resume.fill(synthetic + '\nSkills\nPython, SQL');
@@ -81,6 +101,26 @@ try {
   await upload.setInputFiles({ name:'careerkit-test.pdf', mimeType:'application/pdf', buffer:pdf });
   await page.getByText('Resume imported into this session.').waitFor();
   assert.match(await resume.inputValue(), /CAREERKIT_DUMMY/);
+  const printText = Array.from({ length:105 }, (_, i) => 'Resume entry ' + i + ' ' + synthetic).join('\n');
+  await resume.fill(printText);
+  await page.evaluate(() => { window.print = () => { document.body.dataset.printInvoked = 'yes'; }; });
+  await page.getByRole('button', { name:'Print / save PDF' }).click();
+  assert.equal(await page.locator('body').getAttribute('data-print-invoked'), 'yes');
+  await page.emulateMedia({ media:'print' });
+  assert.equal(await page.locator('header').isVisible(), false);
+  const printed = await page.pdf({ preferCSSPageSize:true });
+  assert.ok((printed.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length > 1);
+  await page.emulateMedia({ media:'screen' });
+  await upload.setInputFiles({ name:'resume-print.pdf', mimeType:'application/pdf', buffer:printed });
+  await page.getByText('Resume imported into this session.').waitFor();
+  assert.match(await resume.inputValue(), /Resume entry 104/);
+  assert.doesNotMatch(await resume.inputValue(), /Calculate match|Resume preview|CareerKit/);
+  await page.getByLabel('Version name').fill('QA version');
+  await page.getByRole('button', { name:'Save version', exact:true }).click();
+  await page.reload();
+  await page.getByLabel('Saved version').selectOption({label:'QA version'});
+  await page.getByRole('button', {name:'Load', exact:true}).click();
+  assert.match(await resume.inputValue(), /Resume entry 104/);
   await page.goto(base + '/application-tracker/');
   await page.getByRole('textbox', { name:'Job title' }).fill(synthetic);
   await page.getByRole('textbox', { name:'Company', exact:true }).fill('Synthetic company');
@@ -103,12 +143,12 @@ try {
   page.once('dialog', dialog => dialog.accept());
   await page.getByLabel('Restore JSON').setInputFiles({
     name:'blank-score-backup.json', mimeType:'application/json',
-    buffer:Buffer.from(JSON.stringify({ version:1, records:[{ title:'Backup example', company:'Example', status:'Saved', url:'https://example.com/apply', score:'' }] })),
+    buffer:Buffer.from(JSON.stringify({ version:1, records:[{ title:'Backup example', company:'Example', status:'Saved', url:'https://example.com/apply', score:null }] })),
   });
   await page.getByText('Backup restored.', { exact:true }).waitFor();
   await page.getByLabel('Restore JSON').setInputFiles({
     name:'invalid-date-backup.json', mimeType:'application/json',
-    buffer:Buffer.from(JSON.stringify({ version:1, records:[{ title:'Date example', company:'Example', status:'Saved', followup:'121020-02-06' }] })),
+    buffer:Buffer.from(JSON.stringify({ version:1, records:[{ title:'Date example', company:'Example', status:'Saved', followup:'9999-02-06' }] })),
   });
   await page.getByText(/Follow-up date.*four-digit year/).waitFor();
 
@@ -124,12 +164,23 @@ try {
 
   await page.getByRole('spinbutton', { name:'Gross annual pay in pounds' }).fill('50270');
   assert.ok((await page.getByText(/Estimated take-home/).textContent()).includes('39,714'));
+  await page.goto(base + '/interview-preparation/');
+  await page.getByRole('button', {name:'Start timed practice'}).click();
+  await page.getByRole('button', {name:'Next question'}).click();
+  await page.getByRole('button', {name:'End timed practice'}).click();
   await page.goto(base + '/career-profile/');
   await page.getByRole('textbox', { name:'First name' }).fill(synthetic);
   await page.getByRole('button', { name:'Save on this device' }).click();
   await page.getByText('Profile saved on this device.').waitFor();
   await page.reload();
   assert.equal(await page.getByRole('textbox', { name:'First name' }).inputValue(), synthetic);
+  const profileDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name:'Backup profile' }).click();
+  const profilePath = await (await profileDownload).path();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByLabel('Restore profile').setInputFiles(profilePath);
+  await page.getByText('Profile restored.').waitFor();
+
   await page.evaluate(() => {
     document.body.innerHTML = '<form><label>First name<input type="text" autocomplete="given-name"></label><label>Work authorization<input required></label><label>Last name<input required></label><label>Country<select required><option value="">Select</option><option value="CA">Canada</option></select></label><label>Consent<input type="checkbox" required></label><button>Send</button></form>';
   });
@@ -143,6 +194,7 @@ try {
   assert.equal(await page.getByRole('combobox', { name:'Country' }).inputValue(), 'CA');
   assert.equal(await page.getByRole('checkbox', { name:'Consent' }).isChecked(), false);
   assert.equal(await page.getByRole('textbox', { name:'First name' }).inputValue(), synthetic);
+
   assert.equal(await page.getByRole('textbox', { name:'Work authorization' }).inputValue(), '');
   await page.evaluate(() => {
     localStorage.setItem('careerkit:tracker', '[1,"x",null]');
