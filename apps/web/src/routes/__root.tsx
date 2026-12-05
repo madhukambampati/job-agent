@@ -2,7 +2,8 @@ import { LOCALES, type Locale } from "@platform/i18n";
 import { useLocale, useT } from "@/i18n";
 import { clearEverything } from "@/lib/site-data";
 import { brand } from "@/lib/site";
-import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { createRootRoute, Link, Outlet, useRouter } from "@tanstack/react-router";
 import { useTheme } from "@/components/theme-provider";
 
 function Logo() {
@@ -71,8 +72,32 @@ function Nav() {
   );
 }
 
+/**
+ * Plain same-origin links (modules use <a href>, not the router's Link) navigate inside the app
+ * instead of reloading the page, so in-memory state such as unsaved learning progress survives.
+ */
+function useInAppLinks() {
+  const router = useRouter();
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a");
+      if (!a || a.target || a.hasAttribute("download")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin || !url.pathname.startsWith(import.meta.env.BASE_URL)) return;
+      if (/\.[a-z0-9]+$/i.test(url.pathname)) return; // static files (licences, sandbox page)
+      if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return; // in-page anchor
+      e.preventDefault();
+      router.history.push(url.pathname + url.search + url.hash);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [router]);
+}
+
 function RootLayout() {
   const t = useT();
+  useInAppLinks();
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-background focus:px-3 focus:py-2">{t("nav.skip")}</a>

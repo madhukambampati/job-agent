@@ -62,6 +62,10 @@ A tool is listed on the home page only when its status is `available`, which req
 | `settlement-planner` | Canada Settlement Checklist | `/settlement-planner` | `modules/newcomer-hub` | Local only | Yes | Available | Progress unit test, 1 e2e × 2 (student steps, opt-in saving) |
 | `work-hours-tracker` | Student Work Hours Tracker (Canada) | `/work-hours-tracker` | `modules/newcomer-hub` | Local only | Yes | Available | Week, break and CSV unit tests, 1 e2e × 2 |
 | `scam-awareness` | Scam Awareness for Newcomers | `/scam-awareness` | `modules/newcomer-hub` | Local only | Yes | Available | Advice unit test, 1 e2e × 2 |
+| `learning-academy` | Learning Academy | `/learn` | `modules/learning-academy` | Local only | Yes | Available | Course, exercise, progress and completion unit tests, 5 e2e × 2 |
+| `free-learning-resources` | Free Learning Resources | `/learning-resources` | `modules/learning-academy` | Local only | Yes | Available | Resource sourcing unit test, 1 e2e × 2 |
+| `techvisual` | TechVisual Labs | `/techvisual` | `modules/techvisual` | Local only | Yes | Available | Simulation unit tests, 3 e2e × 2 |
+| `code-playground` | Code Playground (JavaScript) | `/code-playground` | `modules/techvisual` | Local only (sandboxed) | Yes | Available | 1 e2e × 2 (isolation, timeout, errors) |
 | `word-counter` | Word and Character Counter | `/word-counter` | `modules/everyday-tools` | Local only | Yes | Available | Grapheme and multi-script unit tests, 1 e2e × 2 |
 | `text-cleaner` | Text Cleaner and Case Converter | `/text-cleaner` | `modules/everyday-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 |
 | `text-compare` | Text Compare (Diff) | `/text-compare` | `modules/everyday-tools` | Local only | Yes | Available | Unit tests incl. size limit, 1 e2e × 2 |

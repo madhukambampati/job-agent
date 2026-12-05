@@ -29,6 +29,10 @@ modules/
   file-center/            Invoice Generator
   newcomer-hub/           Canada pilot: sourced official-resource directory, settlement checklist, student work-hours
                           tracker (IRCC rule quoted), scam self-check, Job Bank search link (nothing fetched)
+  techvisual/             Simulation engines (request steps, cluster, toy BPE), animation player, quiz, labs,
+                          code playground client (talks to apps/web/public/sandbox/ by postMessage)
+  learning-academy/       Course data (original content), progress engine and opt-in store, course and lesson pages,
+                          completion record (not accredited), free resource directory
   image-tools/            Image converter, compressor, resizer, cropper, rotate/flip, metadata, DPI, file inspector
     src/engine/           Pure byte-level code: sniffing, EXIF/HEIF/JPEG/PNG/GIF/BMP/SVG/ZIP readers, metadata
                           stripping, DPI writing, resize geometry, names, BMP encoder (unit tested in Node)
@@ -126,3 +130,6 @@ The PDF and .docx résumé parsers load only when they are used.
 - `packages/i18n` provides the translator; `apps/web/src/i18n` holds the catalogues. English is the source; a missing key falls back to English.
 - Translated today: the site shell, home page, Careers storage notices and settings. Tool pages are English and marked `lang="en"`.
 - The locale comes from the saved choice, else the browser's languages, else English. `<html lang dir>` is set in a layout effect so fonts are chosen correctly on first paint (D-021).
+
+## Code sandbox
+`apps/web/public/sandbox/runner.html` and `runner.js` are served as static files and loaded in an `iframe sandbox="allow-scripts"` (opaque origin) with their own strict CSP. The runner builds a Web Worker from the user's code with network and storage APIs removed and relays console output to the parent. The parent kills a run after 3 seconds by recreating the frame (D-054).

@@ -16,6 +16,7 @@ import { Route as BillSplitterRouteImport } from './routes/bill-splitter'
 import { Route as BudgetPlannerRouteImport } from './routes/budget-planner'
 import { Route as CareersRouteImport } from './routes/careers'
 import { Route as CitationGeneratorRouteImport } from './routes/citation-generator'
+import { Route as CodePlaygroundRouteImport } from './routes/code-playground'
 import { Route as CompressImageTo100kbRouteImport } from './routes/compress-image-to-100kb'
 import { Route as CompressImageTo200kbRouteImport } from './routes/compress-image-to-200kb'
 import { Route as CompressImageTo20kbRouteImport } from './routes/compress-image-to-20kb'
@@ -48,6 +49,7 @@ import { Route as InterestCalculatorRouteImport } from './routes/interest-calcul
 import { Route as InvoiceGeneratorRouteImport } from './routes/invoice-generator'
 import { Route as JpgToPdfRouteImport } from './routes/jpg-to-pdf'
 import { Route as JpgToPngRouteImport } from './routes/jpg-to-png'
+import { Route as LearningResourcesRouteImport } from './routes/learning-resources'
 import { Route as MarkdownEditorRouteImport } from './routes/markdown-editor'
 import { Route as MergePdfRouteImport } from './routes/merge-pdf'
 import { Route as NewcomerCanadaRouteImport } from './routes/newcomer-canada'
@@ -85,6 +87,11 @@ import { Route as WageCalculatorRouteImport } from './routes/wage-calculator'
 import { Route as WebpToJpgRouteImport } from './routes/webp-to-jpg'
 import { Route as WordCounterRouteImport } from './routes/word-counter'
 import { Route as WorkHoursTrackerRouteImport } from './routes/work-hours-tracker'
+import { Route as LearnIndexRouteImport } from './routes/learn.index'
+import { Route as TechvisualIndexRouteImport } from './routes/techvisual.index'
+import { Route as TechvisualLabIdRouteImport } from './routes/techvisual.$labId'
+import { Route as LearnCourseIdIndexRouteImport } from './routes/learn.$courseId.index'
+import { Route as LearnCourseIdLessonIdRouteImport } from './routes/learn.$courseId.$lessonId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -119,6 +126,11 @@ const CareersRoute = CareersRouteImport.update({
 const CitationGeneratorRoute = CitationGeneratorRouteImport.update({
   id: '/citation-generator',
   path: '/citation-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CodePlaygroundRoute = CodePlaygroundRouteImport.update({
+  id: '/code-playground',
+  path: '/code-playground',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompressImageTo100kbRoute = CompressImageTo100kbRouteImport.update({
@@ -279,6 +291,11 @@ const JpgToPdfRoute = JpgToPdfRouteImport.update({
 const JpgToPngRoute = JpgToPngRouteImport.update({
   id: '/jpg-to-png',
   path: '/jpg-to-png',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearningResourcesRoute = LearningResourcesRouteImport.update({
+  id: '/learning-resources',
+  path: '/learning-resources',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarkdownEditorRoute = MarkdownEditorRouteImport.update({
@@ -466,6 +483,31 @@ const WorkHoursTrackerRoute = WorkHoursTrackerRouteImport.update({
   path: '/work-hours-tracker',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LearnIndexRoute = LearnIndexRouteImport.update({
+  id: '/learn/',
+  path: '/learn/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TechvisualIndexRoute = TechvisualIndexRouteImport.update({
+  id: '/techvisual/',
+  path: '/techvisual/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TechvisualLabIdRoute = TechvisualLabIdRouteImport.update({
+  id: '/techvisual/$labId',
+  path: '/techvisual/$labId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearnCourseIdIndexRoute = LearnCourseIdIndexRouteImport.update({
+  id: '/learn/$courseId/',
+  path: '/learn/$courseId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearnCourseIdLessonIdRoute = LearnCourseIdLessonIdRouteImport.update({
+  id: '/learn/$courseId/$lessonId',
+  path: '/learn/$courseId/$lessonId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -475,6 +517,7 @@ export interface FileRoutesByFullPath {
   '/budget-planner': typeof BudgetPlannerRoute
   '/careers': typeof CareersRoute
   '/citation-generator': typeof CitationGeneratorRoute
+  '/code-playground': typeof CodePlaygroundRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-200kb': typeof CompressImageTo200kbRoute
   '/compress-image-to-20kb': typeof CompressImageTo20kbRoute
@@ -507,6 +550,7 @@ export interface FileRoutesByFullPath {
   '/invoice-generator': typeof InvoiceGeneratorRoute
   '/jpg-to-pdf': typeof JpgToPdfRoute
   '/jpg-to-png': typeof JpgToPngRoute
+  '/learning-resources': typeof LearningResourcesRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
@@ -544,6 +588,11 @@ export interface FileRoutesByFullPath {
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
   '/work-hours-tracker': typeof WorkHoursTrackerRoute
+  '/techvisual/$labId': typeof TechvisualLabIdRoute
+  '/learn/': typeof LearnIndexRoute
+  '/techvisual/': typeof TechvisualIndexRoute
+  '/learn/$courseId/$lessonId': typeof LearnCourseIdLessonIdRoute
+  '/learn/$courseId/': typeof LearnCourseIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -553,6 +602,7 @@ export interface FileRoutesByTo {
   '/budget-planner': typeof BudgetPlannerRoute
   '/careers': typeof CareersRoute
   '/citation-generator': typeof CitationGeneratorRoute
+  '/code-playground': typeof CodePlaygroundRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-200kb': typeof CompressImageTo200kbRoute
   '/compress-image-to-20kb': typeof CompressImageTo20kbRoute
@@ -585,6 +635,7 @@ export interface FileRoutesByTo {
   '/invoice-generator': typeof InvoiceGeneratorRoute
   '/jpg-to-pdf': typeof JpgToPdfRoute
   '/jpg-to-png': typeof JpgToPngRoute
+  '/learning-resources': typeof LearningResourcesRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
@@ -622,6 +673,11 @@ export interface FileRoutesByTo {
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
   '/work-hours-tracker': typeof WorkHoursTrackerRoute
+  '/techvisual/$labId': typeof TechvisualLabIdRoute
+  '/learn': typeof LearnIndexRoute
+  '/techvisual': typeof TechvisualIndexRoute
+  '/learn/$courseId/$lessonId': typeof LearnCourseIdLessonIdRoute
+  '/learn/$courseId': typeof LearnCourseIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -632,6 +688,7 @@ export interface FileRoutesById {
   '/budget-planner': typeof BudgetPlannerRoute
   '/careers': typeof CareersRoute
   '/citation-generator': typeof CitationGeneratorRoute
+  '/code-playground': typeof CodePlaygroundRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-200kb': typeof CompressImageTo200kbRoute
   '/compress-image-to-20kb': typeof CompressImageTo20kbRoute
@@ -664,6 +721,7 @@ export interface FileRoutesById {
   '/invoice-generator': typeof InvoiceGeneratorRoute
   '/jpg-to-pdf': typeof JpgToPdfRoute
   '/jpg-to-png': typeof JpgToPngRoute
+  '/learning-resources': typeof LearningResourcesRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
@@ -701,6 +759,11 @@ export interface FileRoutesById {
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
   '/work-hours-tracker': typeof WorkHoursTrackerRoute
+  '/techvisual/$labId': typeof TechvisualLabIdRoute
+  '/learn/': typeof LearnIndexRoute
+  '/techvisual/': typeof TechvisualIndexRoute
+  '/learn/$courseId/$lessonId': typeof LearnCourseIdLessonIdRoute
+  '/learn/$courseId/': typeof LearnCourseIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -712,6 +775,7 @@ export interface FileRouteTypes {
     | '/budget-planner'
     | '/careers'
     | '/citation-generator'
+    | '/code-playground'
     | '/compress-image-to-100kb'
     | '/compress-image-to-200kb'
     | '/compress-image-to-20kb'
@@ -744,6 +808,7 @@ export interface FileRouteTypes {
     | '/invoice-generator'
     | '/jpg-to-pdf'
     | '/jpg-to-png'
+    | '/learning-resources'
     | '/markdown-editor'
     | '/merge-pdf'
     | '/newcomer-canada'
@@ -781,6 +846,11 @@ export interface FileRouteTypes {
     | '/webp-to-jpg'
     | '/word-counter'
     | '/work-hours-tracker'
+    | '/techvisual/$labId'
+    | '/learn/'
+    | '/techvisual/'
+    | '/learn/$courseId/$lessonId'
+    | '/learn/$courseId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -790,6 +860,7 @@ export interface FileRouteTypes {
     | '/budget-planner'
     | '/careers'
     | '/citation-generator'
+    | '/code-playground'
     | '/compress-image-to-100kb'
     | '/compress-image-to-200kb'
     | '/compress-image-to-20kb'
@@ -822,6 +893,7 @@ export interface FileRouteTypes {
     | '/invoice-generator'
     | '/jpg-to-pdf'
     | '/jpg-to-png'
+    | '/learning-resources'
     | '/markdown-editor'
     | '/merge-pdf'
     | '/newcomer-canada'
@@ -859,6 +931,11 @@ export interface FileRouteTypes {
     | '/webp-to-jpg'
     | '/word-counter'
     | '/work-hours-tracker'
+    | '/techvisual/$labId'
+    | '/learn'
+    | '/techvisual'
+    | '/learn/$courseId/$lessonId'
+    | '/learn/$courseId'
   id:
     | '__root__'
     | '/'
@@ -868,6 +945,7 @@ export interface FileRouteTypes {
     | '/budget-planner'
     | '/careers'
     | '/citation-generator'
+    | '/code-playground'
     | '/compress-image-to-100kb'
     | '/compress-image-to-200kb'
     | '/compress-image-to-20kb'
@@ -900,6 +978,7 @@ export interface FileRouteTypes {
     | '/invoice-generator'
     | '/jpg-to-pdf'
     | '/jpg-to-png'
+    | '/learning-resources'
     | '/markdown-editor'
     | '/merge-pdf'
     | '/newcomer-canada'
@@ -937,6 +1016,11 @@ export interface FileRouteTypes {
     | '/webp-to-jpg'
     | '/word-counter'
     | '/work-hours-tracker'
+    | '/techvisual/$labId'
+    | '/learn/'
+    | '/techvisual/'
+    | '/learn/$courseId/$lessonId'
+    | '/learn/$courseId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -947,6 +1031,7 @@ export interface RootRouteChildren {
   BudgetPlannerRoute: typeof BudgetPlannerRoute
   CareersRoute: typeof CareersRoute
   CitationGeneratorRoute: typeof CitationGeneratorRoute
+  CodePlaygroundRoute: typeof CodePlaygroundRoute
   CompressImageTo100kbRoute: typeof CompressImageTo100kbRoute
   CompressImageTo200kbRoute: typeof CompressImageTo200kbRoute
   CompressImageTo20kbRoute: typeof CompressImageTo20kbRoute
@@ -979,6 +1064,7 @@ export interface RootRouteChildren {
   InvoiceGeneratorRoute: typeof InvoiceGeneratorRoute
   JpgToPdfRoute: typeof JpgToPdfRoute
   JpgToPngRoute: typeof JpgToPngRoute
+  LearningResourcesRoute: typeof LearningResourcesRoute
   MarkdownEditorRoute: typeof MarkdownEditorRoute
   MergePdfRoute: typeof MergePdfRoute
   NewcomerCanadaRoute: typeof NewcomerCanadaRoute
@@ -1016,6 +1102,11 @@ export interface RootRouteChildren {
   WebpToJpgRoute: typeof WebpToJpgRoute
   WordCounterRoute: typeof WordCounterRoute
   WorkHoursTrackerRoute: typeof WorkHoursTrackerRoute
+  TechvisualLabIdRoute: typeof TechvisualLabIdRoute
+  LearnIndexRoute: typeof LearnIndexRoute
+  TechvisualIndexRoute: typeof TechvisualIndexRoute
+  LearnCourseIdLessonIdRoute: typeof LearnCourseIdLessonIdRoute
+  LearnCourseIdIndexRoute: typeof LearnCourseIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1067,6 +1158,13 @@ declare module '@tanstack/react-router' {
       path: '/citation-generator'
       fullPath: '/citation-generator'
       preLoaderRoute: typeof CitationGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/code-playground': {
+      id: '/code-playground'
+      path: '/code-playground'
+      fullPath: '/code-playground'
+      preLoaderRoute: typeof CodePlaygroundRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compress-image-to-100kb': {
@@ -1291,6 +1389,13 @@ declare module '@tanstack/react-router' {
       path: '/jpg-to-png'
       fullPath: '/jpg-to-png'
       preLoaderRoute: typeof JpgToPngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learning-resources': {
+      id: '/learning-resources'
+      path: '/learning-resources'
+      fullPath: '/learning-resources'
+      preLoaderRoute: typeof LearningResourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/markdown-editor': {
@@ -1552,6 +1657,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkHoursTrackerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/learn/': {
+      id: '/learn/'
+      path: '/learn'
+      fullPath: '/learn/'
+      preLoaderRoute: typeof LearnIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/techvisual/': {
+      id: '/techvisual/'
+      path: '/techvisual'
+      fullPath: '/techvisual/'
+      preLoaderRoute: typeof TechvisualIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/techvisual/$labId': {
+      id: '/techvisual/$labId'
+      path: '/techvisual/$labId'
+      fullPath: '/techvisual/$labId'
+      preLoaderRoute: typeof TechvisualLabIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learn/$courseId/': {
+      id: '/learn/$courseId/'
+      path: '/learn/$courseId'
+      fullPath: '/learn/$courseId/'
+      preLoaderRoute: typeof LearnCourseIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learn/$courseId/$lessonId': {
+      id: '/learn/$courseId/$lessonId'
+      path: '/learn/$courseId/$lessonId'
+      fullPath: '/learn/$courseId/$lessonId'
+      preLoaderRoute: typeof LearnCourseIdLessonIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1563,6 +1703,7 @@ const rootRouteChildren: RootRouteChildren = {
   BudgetPlannerRoute: BudgetPlannerRoute,
   CareersRoute: CareersRoute,
   CitationGeneratorRoute: CitationGeneratorRoute,
+  CodePlaygroundRoute: CodePlaygroundRoute,
   CompressImageTo100kbRoute: CompressImageTo100kbRoute,
   CompressImageTo200kbRoute: CompressImageTo200kbRoute,
   CompressImageTo20kbRoute: CompressImageTo20kbRoute,
@@ -1595,6 +1736,7 @@ const rootRouteChildren: RootRouteChildren = {
   InvoiceGeneratorRoute: InvoiceGeneratorRoute,
   JpgToPdfRoute: JpgToPdfRoute,
   JpgToPngRoute: JpgToPngRoute,
+  LearningResourcesRoute: LearningResourcesRoute,
   MarkdownEditorRoute: MarkdownEditorRoute,
   MergePdfRoute: MergePdfRoute,
   NewcomerCanadaRoute: NewcomerCanadaRoute,
@@ -1632,6 +1774,11 @@ const rootRouteChildren: RootRouteChildren = {
   WebpToJpgRoute: WebpToJpgRoute,
   WordCounterRoute: WordCounterRoute,
   WorkHoursTrackerRoute: WorkHoursTrackerRoute,
+  TechvisualLabIdRoute: TechvisualLabIdRoute,
+  LearnIndexRoute: LearnIndexRoute,
+  TechvisualIndexRoute: TechvisualIndexRoute,
+  LearnCourseIdLessonIdRoute: LearnCourseIdLessonIdRoute,
+  LearnCourseIdIndexRoute: LearnCourseIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

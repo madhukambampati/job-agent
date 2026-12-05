@@ -1,7 +1,7 @@
 # Progress
 
 ## Current phase
-**Phase 7: Global Newcomer Hub, Canada pilot. Complete in this environment** (4 pages, below). Blocked here as before: Firefox/WebKit, real devices and screen readers. Next: Phase 8, Learning Academy.
+**Phases 8–9: Learning Academy and TechVisual. Complete in this environment** (7 pages and an isolated code sandbox, below). Blocked here as before: Firefox/WebKit, real devices and screen readers. Next: Phase 10, Design and Photo Studios.
 
 ## Completed
 ### Phase 0 (audit)
@@ -52,6 +52,25 @@
 - **Tooling:**
   - Lint covers the app, packages, modules and e2e specs.
   - CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on pnpm: install with a frozen lockfile, typecheck, lint, unit tests, build, e2e on desktop and mobile, job-agent tests, and deterministic evals.
+
+### Phases 8–9 (Learning Academy and TechVisual)
+- **New module `modules/techvisual`** (category Learn):
+  - **TechVisual labs** (`/techvisual`, `/techvisual/<lab>`): three labs, each with an analogy, explanation, interactive experiment, failure, recovery, quiz, interview questions and references opened on their official pages:
+    - *What happens when you open a web page*: a step-by-step animated request (DNS, TCP, TLS, HTTP, render) with cached/HTTPS toggles, two failures (NXDOMAIN, server 503) and recovery. The player starts paused, has play/pause, step, restart, speed and zoom, and a live caption for screen readers.
+    - *Load balancing and self-healing*: a **simulated** three-node cluster (labelled "not a real Kubernetes cluster") with round-robin traffic, node failure and recovery, scaling 0–12 replicas, and a controller that can be paused to show what self-healing does (D-055).
+    - *How tokenizers split text*: a toy byte-pair encoder trained in the page on a small built-in corpus; a slider shows the tokens after each merge.
+  - **Code Playground** (`/code-playground`): JavaScript runs in a Web Worker inside a sandboxed iframe with an opaque origin and its own CSP (`connect-src 'none'`), so code cannot read site storage, reach the network, touch the page, or use `eval`; network, storage and worker APIs are removed in the worker; runs stop after 3 seconds (the worker and frame are destroyed); output is capped (D-054). e2e tests check each of these.
+- **New module `modules/learning-academy`**:
+  - **Learning Academy** (`/learn`): two original courses written for this site (no copied course material, D-056):
+    - *How the Web Works: DNS, HTTP and APIs*: 3 chapters, 6 lessons.
+    - *Software Testing Fundamentals*: 3 chapters, 6 lessons (partitions and boundaries, decision tables and states, bug reports, automation).
+    - Each course has objectives, prerequisites, lessons with worked examples, knowledge checks, embedded TechVisual labs, coding exercises checked against expected output in the sandbox, chapter quizzes, an 8-question final assessment (pass mark 70%), a guided project with steps, interview questions and references.
+    - Lesson pages: bookmarks, private notes (downloadable with the course notes as Markdown), completion, previous/next. The home page shows a weekly goal, streak, bookmarks and history.
+    - Progress is kept in memory and saved only after "Remember my progress on this device"; unticking deletes it; "Delete my progress" clears everything (D-057).
+    - A printable **completion record** after all lessons and a passed final, stating it is **not accredited** and not a certificate from any institution.
+  - **Free Learning Resources** (`/learning-resources`): 9 free resources (MIT OpenCourseWare, MDN, The Python Tutorial, Pro Git, Kubernetes tutorials, freeCodeCamp, Microsoft Learn, AWS Skill Builder, Cisco Networking Academy), each opened on its site and labelled free, free with an account, or mixed free and paid (D-058).
+- **In-app links:** plain links inside tool content now navigate inside the app instead of reloading the page, so in-memory state survives (D-059).
+- Tests: 10 TechVisual unit tests (request steps and failures, cluster reconcile, failure, scaling, healing, BPE training and tokenizing), 10 Academy unit tests (course structure, every exercise's reference solution produces the expected output and the starter code alone doesn't, progress, certificate rules, notes export), and 10 e2e tests per device.
 
 ### Phase 7 (Global Newcomer Hub, Canada pilot)
 - **New module `modules/newcomer-hub`** (category Move Abroad), 4 pages, all local:
@@ -132,7 +151,7 @@
   - The File Inspector had an invalid definition-list structure (axe).
   - The DPI table's horizontal scroll area couldn't be reached by keyboard on mobile (axe).
 
-## Actual test results (2026-12-05, end of Phase 7, run in this session)
+## Actual test results (2026-12-05, end of Phases 8–9, run in this session)
 | Suite | Result |
 |---|---|
 | `pnpm typecheck` (all workspace projects) | Pass |
@@ -148,11 +167,13 @@
 | Unit tests: `modules/finance-tools` (loan schedules, compounding, savings, bill shares, pay, budget) | 12/12 pass |
 | Unit tests: `modules/student-tools` (GPA/CGPA, grades, attendance, Leitner, card import, Pomodoro, APA/MLA) | 14/14 pass |
 | Unit tests: `modules/newcomer-hub` (directory, Job Bank link, work-hour weeks and breaks, CSV, checklist, scam advice) | 12/12 pass |
+| Unit tests: `modules/techvisual` (request steps, cluster simulation, BPE tokenizer) | 10/10 pass |
+| Unit tests: `modules/learning-academy` (course structure, exercise solutions, progress, completion rules, notes) | 10/10 pass |
 | Unit tests: `modules/career-kit` (sponsorship, dedupe, scoring, tailoring, honesty guard, requirements, pipeline validation) | 21/21 pass |
 | Unit tests: `modules/gov-center` (registry sourcing and consistency, validation, custom requirements, crops, edge statistics, ink detection and cleaning, print sheets) | 14/14 pass |
 | Unit tests: `modules/pdf-tools` (ranges, open/scan, merge, pick/rotate, removed-page leak, garbage collection, page numbers, metadata, protect/unlock, owner-only passwords, images and text to PDF, registry) | 23/23 pass |
 | `pnpm build` (web app) | Pass |
-| E2E + axe, desktop Chromium and mobile Chromium (Pixel 7) | 216/216 pass after the last code change. New in Phase 7: 5 tests per device (axe on all 4 pages; province filter, remembered province, https-only links, Job Bank link; checklist student steps and opt-in saving; work-hour totals, limit validation, breaks, outside-Canada hours, CSV, not saved without opt-in; scam self-check). Phase 6: 19 tests per device (EMI schedule and CSV, compounding, bill shares, pay, budget opt-in, GPA on an edited scale, grades, attendance, flashcards, APA/MLA, directory links, Pomodoro, text, dates, percentages, units, passwords, plus an axe sweep of all 20 pages). Phase 5: 3 tests per device (sponsorship badges, quotes and filter; estimated-match label; country link). Phase 4: 8 tests per device (synthetic portraits and signatures; outputs checked for exact pixels, DPI, KB range and white signature paper). Phase 3: 16 tests per device. Every PDF is generated by the test, and each download is read back in Node with pdf-lib and pdf.js: page text and order, rotation, page count, encryption, metadata, redacted text absent from the bytes, size limits. Phase 2: 22 image-tool tests and 1 site test per device. They download each result and check it: format, pixel size, the colour of each quadrant (rotation, flip, crop and EXIF orientation), metadata gone after removal, DPI written, SHA-256 matching Node's |
+| E2E + axe, desktop Chromium and mobile Chromium (Pixel 7) | 236/236 pass after the last code change. New in Phases 8–9: 10 tests per device (axe on all pages; lesson completion, bookmarks, notes; chapter quiz and final assessment scoring and the non-accredited completion record; opt-in saving and deletion; exercise checking; sandbox isolation: storage, network, parent page and eval blocked, endless loop stopped, errors reported; lab player steps and failure modes; cluster failure and self-healing; tokenizer merges; resource filter). Phase 7: 5 tests per device (axe on all 4 pages; province filter, remembered province, https-only links, Job Bank link; checklist student steps and opt-in saving; work-hour totals, limit validation, breaks, outside-Canada hours, CSV, not saved without opt-in; scam self-check). Phase 6: 19 tests per device (EMI schedule and CSV, compounding, bill shares, pay, budget opt-in, GPA on an edited scale, grades, attendance, flashcards, APA/MLA, directory links, Pomodoro, text, dates, percentages, units, passwords, plus an axe sweep of all 20 pages). Phase 5: 3 tests per device (sponsorship badges, quotes and filter; estimated-match label; country link). Phase 4: 8 tests per device (synthetic portraits and signatures; outputs checked for exact pixels, DPI, KB range and white signature paper). Phase 3: 16 tests per device. Every PDF is generated by the test, and each download is read back in Node with pdf-lib and pdf.js: page text and order, rotation, page count, encryption, metadata, redacted text absent from the bytes, size limits. Phase 2: 22 image-tool tests and 1 site test per device. They download each result and check it: format, pixel size, the colour of each quadrant (rotation, flip, crop and EXIF orientation), metadata gone after removal, DPI written, SHA-256 matching Node's |
 | `tools/job-agent-local` tests | 67/67 pass (same as baseline) |
 | `tools/job-agent-local` deterministic evals | Exit 0, all floors met (form answers 100%). The committed `evals/RESULTS.md` was left as it was, because it records an earlier `--llm` run |
 | `pnpm audit` (all dependencies) | No known vulnerabilities (baseline: 134 in the web app) |
@@ -164,6 +185,7 @@
 | Paid-API eval suites | Not run (they need paid keys, and the hosted site must not use them) |
 
 ## Pending
+- Learning Academy: more courses (the brief's catalogue is large; each needs original, reviewed content, so none were added as placeholders), Python and SQL playgrounds (need a local runtime such as Pyodide or sql.js), more TechVisual labs, and translated course content.
 - Newcomer Hub: other countries (UK, US, Australia, Germany), the remaining Canadian provinces' tenancy pages, and French versions. Each needs its own official sources checked.
 - Student items from section 19 not built yet: timetable, assignment, exam and revision planners; private study notes; typing speed test; aptitude, reasoning, placement and viva practice (need sourced question banks); guided projects and portfolio recommendations; internship and hackathon directories; student discounts; free certifications directory beyond the current list.
 - Finance and utility items from section 20 not built yet: rent affordability, currency budgeting, tax estimates (need versioned official rules), time zone converter, countdown and stopwatch, QR and barcode generators (need a vetted encoder), private notes, grocery and checklist makers, colour tools, font preview, teleprompter, meme and sticker makers, caption templates.
@@ -188,4 +210,4 @@ None for development. Owner approval is still needed before any deployment, any 
 None. No services or paid APIs were added. Phase 3 adds about 3.4 MB of pdf.js data files and the PDF chunks, downloaded only on PDF pages and only the parts a PDF needs. Phase 2 adds about 1.6 MB of static files (the HEIC decoder), downloaded only by people who open HEIC files. Removing Convex, Stripe and paid AI took out every recurring-cost dependency in the web app. Everything runs as static files.
 
 ## Next implementation task
-Phase 8: Learning Academy.
+Phase 10: Design and Photo Studios.
