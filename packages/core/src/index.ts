@@ -60,6 +60,11 @@ export interface ToolEntry {
   /** Third-party packages the tool depends on at runtime. */
   dependencies: string[];
   knownLimitations: string[];
+  /**
+   * Set on dedicated pages that are a preset of another tool (e.g. "HEIC to JPG" of the Image
+   * Converter). The home page lists them under that tool instead of as separate cards.
+   */
+  variantOf?: string;
 }
 
 export function availableTools(tools: readonly ToolEntry[]): ToolEntry[] {
@@ -107,6 +112,7 @@ export function validateRegistry(tools: readonly ToolEntry[]): string[] {
     routes.add(t.route);
     if (!t.name.trim() || !t.description.trim()) problems.push(`${t.id}: name and description are required`);
     if (!(t.category in CATEGORY_LABELS)) problems.push(`${t.id}: unknown category ${t.category}`);
+    if (t.variantOf && !tools.some((p) => p.id === t.variantOf && !p.variantOf)) problems.push(`${t.id}: variantOf must name a top-level tool`);
   }
   return problems;
 }

@@ -7,11 +7,13 @@ A collection of free tools that run in your browser: no account, no subscription
 - **Markdown Editor:** live GitHub-flavoured preview, .md and HTML export, print to PDF. Raw HTML and remote images are not loaded.
 - **Regex Tester:** highlighting, groups, replace preview. Runaway patterns are stopped instead of freezing the page.
 - **Scientific Calculator Pro:** typed or keypad input, degrees and radians, memory, history.
+- **Image tools:** convert between JPG, PNG, WebP, AVIF, BMP, TIFF, GIF, SVG and iPhone HEIC/HEIF (with shortcut pages such as HEIC to JPG); compress, resize, crop, rotate and flip; view and remove photo metadata such as GPS location without re-compressing; check dimensions and DPI and change the DPI losslessly. Batches download as a ZIP made in the browser.
+- **File Inspector:** what a file really is from its content, SHA-256, image details and ZIP contents (with zip-bomb warnings).
 - **Job Search and Application Tracker:** résumé matching, application drafts and a tracker, all local. Kept only for the tab unless you choose to remember it on the device. Live listings are not available yet.
 
 **Settings** (`/settings`): language (English, plus draft Telugu and Hindi for the site shell), country (sets defaults such as invoice currency), passphrase-protected backup and restore of everything the site stores, and delete everything.
 
-See [docs/platform/TOOL_REGISTRY.md](docs/platform/TOOL_REGISTRY.md) for limitations and test coverage.
+See [docs/platform/TOOL_REGISTRY.md](docs/platform/TOOL_REGISTRY.md) for limitations and test coverage. Third-party licence notices for code shipped to browsers are in [apps/web/public/licenses](apps/web/public/licenses/THIRD_PARTY_NOTICES.txt).
 
 ## Develop
 Requires Node 22 and pnpm 10.

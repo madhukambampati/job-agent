@@ -1,0 +1,189 @@
+import type { ToolEntry } from "@platform/core";
+
+export * as engine from "./engine";
+
+const common = { privacy: "local-only", offline: true, status: "available", category: "files" } as const;
+
+const CONVERT_INPUT = ["jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "gif", "bmp", "tiff", "svg", "ico"];
+const CONVERT_OUTPUT = ["jpg", "png", "webp", "avif (if the browser supports it)", "bmp", "tiff"];
+const CONVERT_LIMITS = [
+  "Converting re-encodes the image: JPG, WebP and AVIF output loses a little quality (adjustable). PNG, BMP and TIFF output is lossless.",
+  "Colour profiles are converted to standard sRGB. Wide-gamut photos may look slightly less saturated.",
+  "Animated GIF, WebP and PNG: only the first frame is converted.",
+  "Metadata (EXIF, location, camera details) is not copied to the converted file. The DPI is kept unless you turn that off.",
+  "HEIC and HEIF use a decoder downloaded the first time you open such a file (about 1.5 MB, from this site). AVIF output needs a browser that can encode AVIF.",
+  "The HEIC decoder is libheif (LGPL-3.0), served unmodified; its licence and source are listed in licenses/THIRD_PARTY_NOTICES.txt on this site.",
+  "Up to 100 files at a time, 200 MB and 100 megapixels per image.",
+];
+const HEIC_DEP = ["libheif-js (LGPL-3.0)"];
+
+interface Preset {
+  id: string;
+  from: string;
+  to: string;
+  input: string[];
+  output: string;
+  keywords: string[];
+  description: string;
+}
+
+/** Dedicated converter pages. They all use the same converter with a different default output. */
+export const CONVERTER_PRESETS: Preset[] = [
+  { id: "heic-to-jpg", from: "HEIC", to: "JPG", input: ["heic", "heif"], output: "jpg", keywords: ["iphone", "apple", "photos", "heic to jpeg", "ios"], description: "Turn iPhone HEIC photos into JPG files that open anywhere." },
+  { id: "heif-to-jpg", from: "HEIF", to: "JPG", input: ["heif", "heic"], output: "jpg", keywords: ["heif to jpeg", "high efficiency"], description: "Convert HEIF images to widely supported JPG files." },
+  { id: "heic-to-png", from: "HEIC", to: "PNG", input: ["heic", "heif"], output: "png", keywords: ["iphone", "apple", "lossless"], description: "Convert HEIC photos to lossless PNG files." },
+  { id: "jpg-to-png", from: "JPG", to: "PNG", input: ["jpg", "jpeg"], output: "png", keywords: ["jpeg to png"], description: "Convert JPG images to PNG without further quality loss." },
+  { id: "png-to-jpg", from: "PNG", to: "JPG", input: ["png"], output: "jpg", keywords: ["png to jpeg", "smaller"], description: "Convert PNG images to JPG, choosing the quality and the background for transparent areas." },
+  { id: "webp-to-jpg", from: "WebP", to: "JPG", input: ["webp"], output: "jpg", keywords: ["webp to jpeg"], description: "Convert WebP images to JPG for apps and forms that don't accept WebP." },
+  { id: "avif-to-jpg", from: "AVIF", to: "JPG", input: ["avif"], output: "jpg", keywords: ["avif to jpeg"], description: "Convert AVIF images to JPG for apps and forms that don't accept AVIF." },
+  { id: "svg-to-png", from: "SVG", to: "PNG", input: ["svg"], output: "png", keywords: ["vector", "rasterize", "icon", "logo"], description: "Draw SVG files as PNG images at up to 8× their size, keeping transparency." },
+];
+
+export const tools: ToolEntry[] = [
+  {
+    ...common,
+    id: "image-converter",
+    name: "Image Converter",
+    description: "Convert images between JPG, PNG, WebP, AVIF, BMP and TIFF, including iPhone HEIC photos, one at a time or in batches.",
+    route: "/image-converter",
+    keywords: ["convert", "converter", "format", "heic", "heif", "jpg", "jpeg", "png", "webp", "avif", "tiff", "bmp", "svg", "batch", "photo"],
+    formats: { input: CONVERT_INPUT, output: CONVERT_OUTPUT },
+    processing: "On this device; HEIC decoding runs in a background worker",
+    browserRequirements: ["Canvas", "createImageBitmap", "WebAssembly (for HEIC/HEIF)"],
+    dependencies: ["libheif-js (HEIC/HEIF only)", "utif (TIFF only)", "fflate (ZIP)"],
+    knownLimitations: CONVERT_LIMITS,
+  },
+  ...CONVERTER_PRESETS.map<ToolEntry>((p) => ({
+    ...common,
+    id: p.id,
+    name: `${p.from} to ${p.to}`,
+    description: p.description,
+    route: `/${p.id}`,
+    keywords: ["convert", "converter", p.from.toLowerCase(), p.to.toLowerCase(), ...p.keywords],
+    formats: { input: p.input, output: [p.output] },
+    processing: "On this device",
+    browserRequirements: p.input.includes("heic") ? ["WebAssembly"] : [],
+    dependencies: p.input.includes("heic") ? HEIC_DEP : [],
+    knownLimitations: CONVERT_LIMITS,
+    variantOf: "image-converter",
+  })),
+  {
+    ...common,
+    id: "image-compressor",
+    name: "Image Compressor",
+    description: "Make photos and images smaller by choosing a quality and, optionally, a smaller size. Shows the saving for each file and never hands you a bigger one.",
+    route: "/image-compressor",
+    keywords: ["compress", "reduce", "smaller", "size", "kb", "mb", "optimize", "optimise", "quality", "shrink", "batch"],
+    formats: { input: CONVERT_INPUT, output: ["jpg", "png", "webp", "avif (if supported)"] },
+    processing: "On this device",
+    browserRequirements: ["Canvas"],
+    dependencies: ["libheif-js (HEIC/HEIF only)", "fflate (ZIP)"],
+    knownLimitations: [
+      "Compresses by quality and size, not to an exact target such as “under 50 KB”. A target-size compressor is planned.",
+      "PNG is lossless: the quality setting doesn't apply. Choose WebP or JPG output, or a smaller size, for big savings.",
+      "Metadata (EXIF, location) is not kept in compressed files.",
+      "If a result isn't smaller than the original, the original is kept and you are told so.",
+    ],
+  },
+  {
+    ...common,
+    id: "image-resizer",
+    name: "Image Resizer",
+    description: "Resize images to exact pixel sizes, a width, a height, the longest side or a percentage, one at a time or in batches.",
+    route: "/image-resizer",
+    keywords: ["resize", "scale", "dimensions", "pixels", "width", "height", "shrink", "enlarge", "batch", "thumbnail"],
+    formats: { input: CONVERT_INPUT, output: CONVERT_OUTPUT },
+    processing: "On this device",
+    browserRequirements: ["Canvas"],
+    dependencies: ["libheif-js (HEIC/HEIF only)", "fflate (ZIP)"],
+    knownLimitations: [
+      "Images are not enlarged unless you allow it; enlarged photos look soft because no detail is added.",
+      "Output sides are limited to 16,384 pixels, the most browsers can create.",
+      "Re-encodes the image. Metadata is not copied; the DPI is kept unless you turn that off.",
+    ],
+  },
+  {
+    ...common,
+    id: "image-cropper",
+    name: "Image Cropper",
+    description: "Crop an image by dragging a box or typing exact pixel values, with common aspect ratios such as square, 4:3 and 16:9.",
+    route: "/image-cropper",
+    keywords: ["crop", "cut", "trim", "aspect ratio", "square", "16:9", "profile picture"],
+    formats: { input: CONVERT_INPUT, output: CONVERT_OUTPUT },
+    processing: "On this device",
+    browserRequirements: ["Canvas", "Pointer events"],
+    dependencies: ["libheif-js (HEIC/HEIF only)"],
+    knownLimitations: [
+      "One image at a time.",
+      "Re-encodes the image. Metadata is not copied; the DPI is kept unless you turn that off.",
+    ],
+  },
+  {
+    ...common,
+    id: "rotate-flip-image",
+    name: "Rotate and Flip Images",
+    description: "Rotate images by 90° steps and flip them horizontally or vertically, with a live preview, one at a time or in batches.",
+    route: "/rotate-flip-image",
+    keywords: ["rotate", "flip", "mirror", "turn", "sideways", "upside down", "orientation", "batch"],
+    formats: { input: CONVERT_INPUT, output: CONVERT_OUTPUT },
+    processing: "On this device",
+    browserRequirements: ["Canvas"],
+    dependencies: ["libheif-js (HEIC/HEIF only)", "fflate (ZIP)"],
+    knownLimitations: [
+      "Photos are shown upright using their orientation data first; rotations apply on top of that.",
+      "Re-encodes the image (JPG at quality 92 by default), so it is not a lossless JPEG rotation.",
+    ],
+  },
+  {
+    ...common,
+    id: "image-metadata",
+    name: "Image Metadata Viewer and Remover",
+    description: "See what a photo reveals (camera, dates, location) and remove it. JPG, PNG, WebP and GIF are cleaned without re-compressing.",
+    route: "/image-metadata",
+    keywords: ["metadata", "exif", "gps", "location", "privacy", "remove", "strip", "clean", "camera", "xmp", "iptc", "viewer"],
+    formats: { input: CONVERT_INPUT, output: ["same as input", "jpg or png for heic, avif, tiff, bmp"] },
+    processing: "On this device",
+    browserRequirements: [],
+    dependencies: ["libheif-js (HEIC/HEIF only, when re-saving)", "fflate (ZIP)"],
+    knownLimitations: [
+      "HEIC, HEIF, AVIF, TIFF and BMP can't be cleaned without re-encoding, so they are re-saved as JPG (or PNG if transparent).",
+      "Every cleaned file is checked again before it is offered; if anything personal remains, it is not offered.",
+      "Shows common EXIF fields only (camera, dates, location, owner, software). XMP and IPTC blocks are detected and removed but not listed field by field.",
+      "SVG files are not changed.",
+    ],
+  },
+  {
+    ...common,
+    id: "image-dimensions-dpi",
+    name: "Image Dimensions and DPI Checker",
+    description: "Check pixel size, megapixels, aspect ratio, DPI and print size for many images at once, and change the DPI without re-compressing.",
+    route: "/image-dimensions-dpi",
+    keywords: ["dpi", "ppi", "dimensions", "resolution", "pixels", "size", "print size", "300 dpi", "megapixels", "aspect ratio", "checker"],
+    formats: { input: CONVERT_INPUT, output: ["jpg", "png", "bmp", "tiff (same format, new DPI)"] },
+    processing: "Instant, on this device (reads file headers only)",
+    browserRequirements: [],
+    dependencies: ["fflate (ZIP)"],
+    knownLimitations: [
+      "DPI can be changed in JPG, PNG, BMP and TIFF files. WebP, HEIC, AVIF and GIF don't store a DPI value this tool can change.",
+      "Changing the DPI changes only the printed size; it adds no detail.",
+    ],
+  },
+  {
+    ...common,
+    id: "file-inspector",
+    name: "File Inspector",
+    description: "Find out what a file really is from its content, whatever its name says: type, exact size, dates, SHA-256 checksum, image details and ZIP contents.",
+    route: "/file-inspector",
+    keywords: ["file", "type", "extension", "checksum", "hash", "sha256", "sha-256", "size", "metadata", "zip", "inspect", "mime", "magic"],
+    formats: { input: ["any"], output: [] },
+    processing: "On this device",
+    browserRequirements: ["Web Crypto (for SHA-256)"],
+    dependencies: [],
+    knownLimitations: [
+      "Recognises common image, document, archive, audio and video formats by their signature; other files show as unknown.",
+      "ZIP contents are listed without extracting anything. Other archive types are identified but not listed.",
+      "Files up to 200 MB.",
+    ],
+  },
+];
+

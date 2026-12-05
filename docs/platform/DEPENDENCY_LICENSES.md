@@ -21,6 +21,17 @@ The versions below are the ones installed on 2026-12-05. `pnpm audit` reported *
 | @fontsource-variable/noto-sans-devanagari | 5.3.0 | OFL-1.1 (font), MIT (package) | `apps/web` | Yes, font files only, downloaded only on Hindi pages | Same as above |
 | vitest (in `apps/web`) | 5.x | MIT | `apps/web` | No (dev only) | Catalogue tests |
 
+## Added in Phase 2
+| Package | Version | Licence | Where | Shipped to browsers | Notes |
+|---|---|---|---|---|---|
+| libheif-js | 1.23.5 | LGPL-3.0 (bundles libheif and libde265, both LGPL-3.0) | `modules/image-tools` | Yes, only when a HEIC/HEIF file is opened: 1.46 MB wasm (484 KB gzipped) and 91 KB glue, as separate unmodified files | Loaded with `importScripts` in a worker, so it can be replaced (D-023). The LGPL text and a notice with the source location ship in `apps/web/public/licenses/`. HEVC patent exposure is an open owner decision (R10) |
+| utif | 3.1.0 | MIT | `modules/image-tools` | Yes, only when a TIFF file is opened or TIFF output is chosen (85 KB, 30 KB gzipped) | Photopea's TIFF decoder and encoder. Depends on pako (MIT) |
+| pako | 1.0.11 (via utif) | MIT AND Zlib | `modules/image-tools` | Yes, in the TIFF chunk | Deflate for TIFF |
+| fflate | 0.8.3 | MIT | `modules/image-tools` | Yes, in the image tools' shared chunk | Writes ZIP files of results (stored, no compression: images are already compressed) |
+| jsdom | 27.4.0 | MIT | `apps/web` | No (dev only) | DOM for the error-page unit tests |
+
+`pnpm audit` reported no known vulnerabilities after these were added.
+
 ## Removed in Phase 1
 The following were removed from the web app:
 - convex, @convex-dev/better-auth, better-auth, @better-auth/api-key

@@ -1,0 +1,39 @@
+{
+  "name": "@platform/image-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./engine": "./src/engine/index.ts",
+    "./converter": "./src/tools/ImageConverter.tsx",
+    "./compressor": "./src/tools/ImageCompressor.tsx",
+    "./resizer": "./src/tools/ImageResizer.tsx",
+    "./cropper": "./src/tools/ImageCropper.tsx",
+    "./rotate": "./src/tools/RotateFlip.tsx",
+    "./metadata": "./src/tools/ImageMetadata.tsx",
+    "./dimensions": "./src/tools/ImageDimensions.tsx",
+    "./inspector": "./src/tools/FileInspector.tsx"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*",
+    "@platform/ui": "workspace:*",
+    "fflate": "0.8.3",
+    "libheif-js": "1.23.5",
+    "utif": "3.1.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.1",
+    "@types/react": "^19.1.10",
+    "react": "^19.1.1",
+    "typescript": "~5.8.3",
+    "vitest": "^5.1.0"
+  }
+}

@@ -34,6 +34,7 @@ export const en = {
     one: "This is an early build with {count} working tool. More are being built, and a tool is listed only once it works and has been tested.",
     other: "This is an early build with {count} working tools. More are being built, and a tool is listed only once it works and has been tested.",
   },
+  "home.shortcuts": "{name} shortcuts",
   "home.toolsInEnglish": "Tool pages are in English for now.",
 
   "category.learn": "Learn",
@@ -111,6 +112,14 @@ export const en = {
   "restore.wrongPassphrase": "The passphrase is wrong, or the file has been changed.",
   "restore.corrupt": "The backup file is damaged.",
   "restore.tooLarge": "This file is too large to be a backup from this site.",
+
+  "error.title": "Something went wrong on this page",
+  "error.body": "This page stopped working. Nothing you entered was sent anywhere. You can try again, or go back to the list of tools.",
+  "error.retry": "Try again",
+  "error.home": "Go to all tools",
+  "error.details": "Technical details",
+  "notFound.title": "Page not found",
+  "notFound.body": "There is no page at this address. It may have moved, or the link may be mistyped.",
 
   "delete.title": "Delete everything",
   "delete.intro": "Removes everything this site has stored in this browser, including preferences. It cannot be undone.",

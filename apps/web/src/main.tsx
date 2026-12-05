@@ -11,10 +11,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { routeTree } from "./routeTree.gen";
 import { LocaleProvider } from "@platform/i18n/react";
 import { initWorkspaceStorage } from "./lib/workspace-storage";
+import { AppErrorBoundary, NotFound, RouteError } from "@/components/route-error";
 
 void initWorkspaceStorage();
 
-const router = createRouter({ routeTree, basepath: import.meta.env.BASE_URL, scrollRestoration: true });
+const router = createRouter({
+  routeTree,
+  basepath: import.meta.env.BASE_URL,
+  scrollRestoration: true,
+  defaultErrorComponent: RouteError,
+  defaultNotFoundComponent: NotFound,
+});
 const queryClient = new QueryClient();
 
 declare module "@tanstack/react-router" {
@@ -27,6 +34,7 @@ const rootElement = document.getElementById("root")!;
 if (!rootElement.innerHTML) {
   ReactDOM.createRoot(rootElement).render(
     <StrictMode>
+      <AppErrorBoundary>
       <LocaleProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
@@ -35,6 +43,7 @@ if (!rootElement.innerHTML) {
         </ThemeProvider>
       </QueryClientProvider>
       </LocaleProvider>
+      </AppErrorBoundary>
     </StrictMode>,
   );
 }

@@ -1,0 +1,24 @@
+Third-party software shipped by this site
+=========================================
+
+This site is static files that run in your browser. Most of its code is under the MIT
+licence or similar. The component below has terms that require this notice.
+
+libheif-js 1.23.5 (HEIC and HEIF decoding)
+------------------------------------------
+Files:    assets/libheif-*.js and assets/libheif-*.wasm
+Licence:  GNU Lesser General Public License v3.0 (see libheif-js-LGPL-3.0.txt in this folder;
+          the LGPL builds on the GNU GPL v3.0: https://www.gnu.org/licenses/gpl-3.0.txt)
+Contains: libheif (https://github.com/strukturag/libheif, LGPL-3.0) and the libde265 HEVC
+          decoder (https://github.com/strukturag/libde265, LGPL-3.0), compiled to WebAssembly
+          by the libheif-js project.
+Source:   https://github.com/catdad-experiments/libheif-js and the npm package
+          libheif-js@1.23.5, which contains the exact files served here.
+
+The files are served unmodified and loaded separately from the rest of the site (the image
+tools' HEIC worker loads them with importScripts), so they can be replaced with another
+compatible build of libheif-js. They are downloaded only when you open a HEIC or HEIF file.
+
+Other components: MIT (React, TanStack Router, utif, pako, fflate, micromark and others),
+ISC (lucide-react), BSD-2-Clause (mammoth), Apache-2.0 (pdfjs-dist) and SIL OFL-1.1 (Noto
+Sans fonts). See docs/platform/DEPENDENCY_LICENSES.md in the source repository.

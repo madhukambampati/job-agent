@@ -14,7 +14,18 @@ A tool is listed on the home page only when its status is `available`, which req
 | `markdown-editor` | Markdown Editor | `/markdown-editor` | `modules/everyday-tools` | Local only | Yes | Available | Markdown unit suite, 5 e2e × 2 |
 | `regex-tester` | Regex Tester | `/regex-tester` | `modules/everyday-tools` | Local only | Yes | Available | Regex unit suite, 4 e2e × 2 |
 | `scientific-calculator` | Scientific Calculator Pro | `/scientific-calculator` | `modules/everyday-tools` | Local only | Yes | Available | Calculator unit suite, 4 e2e × 2 |
+| `image-converter` | Image Converter | `/image-converter` | `modules/image-tools` | Local only | Yes | Available | Engine suite (47 unit), 9 e2e × 2 (with the presets) |
+| `heic-to-jpg`, `heif-to-jpg`, `heic-to-png`, `jpg-to-png`, `png-to-jpg`, `webp-to-jpg`, `avif-to-jpg`, `svg-to-png` | HEIC to JPG, … (8 shortcut pages, `variantOf: image-converter`) | `/heic-to-jpg`, … | `modules/image-tools` | Local only | Yes | Available | 1 conversion e2e each × 2, checking format, size and pixels |
+| `image-compressor` | Image Compressor | `/image-compressor` | `modules/image-tools` | Local only | Yes | Available | 2 e2e × 2 |
+| `image-resizer` | Image Resizer | `/image-resizer` | `modules/image-tools` | Local only | Yes | Available | Geometry unit tests, 2 e2e × 2 |
+| `image-cropper` | Image Cropper | `/image-cropper` | `modules/image-tools` | Local only | Yes | Available | Geometry unit tests, 1 e2e × 2 |
+| `rotate-flip-image` | Rotate and Flip Images | `/rotate-flip-image` | `modules/image-tools` | Local only | Yes | Available | Transform unit tests, 2 e2e × 2 |
+| `image-metadata` | Image Metadata Viewer and Remover | `/image-metadata` | `modules/image-tools` | Local only | Yes | Available | Stripping unit tests, 1 e2e × 2 (re-reads the downloaded files) |
+| `image-dimensions-dpi` | Image Dimensions and DPI Checker | `/image-dimensions-dpi` | `modules/image-tools` | Local only | Yes | Available | DPI unit tests, 1 e2e × 2 |
+| `file-inspector` | File Inspector | `/file-inspector` | `modules/image-tools` | Local only | Yes | Available | Sniffing and ZIP unit tests, 1 e2e × 2 |
 | `job-search` | Job Search and Application Tracker | `/careers` | `apps/web` (moves to `modules/career-kit` in Phase 5) | Local only | Yes | Available | 2 e2e × 2, plus 3 storage e2e × 2 |
+
+All image-tool pages also get an axe check with no file chosen (one e2e per device covering all 16 pages).
 
 "Offline: Yes" means the tool works without a network connection once its page has loaded. There is no service worker yet, so a fresh visit still needs the network.
 
@@ -44,10 +55,55 @@ These are copied from the `knownLimitations` arrays in code, which the tool page
 - The résumé, drafts and tracker are kept only for this tab unless you tick "Remember my résumé and tracker on this device".
 - Match scores are keyword-based estimates, not an employer's ATS score.
 
+**Image Converter and its eight shortcut pages**
+- Converting re-encodes the image: JPG, WebP and AVIF output loses a little quality (adjustable). PNG, BMP and TIFF output is lossless.
+- Colour profiles are converted to standard sRGB. Wide-gamut photos may look slightly less saturated.
+- Animated GIF, WebP and PNG: only the first frame is converted.
+- Metadata (EXIF, location, camera details) is not copied to the converted file. The DPI is kept unless you turn that off.
+- HEIC and HEIF use a decoder downloaded the first time you open such a file (about 1.5 MB, from this site). AVIF output needs a browser that can encode AVIF.
+- The HEIC decoder is libheif (LGPL-3.0), served unmodified; its licence and source are listed in licenses/THIRD_PARTY_NOTICES.txt on this site.
+- Up to 100 files at a time, 200 MB and 100 megapixels per image.
+
+**Image Compressor**
+- Compresses by quality and size, not to an exact target such as “under 50 KB”. A target-size compressor is planned.
+- PNG is lossless: the quality setting doesn't apply. Choose WebP or JPG output, or a smaller size, for big savings.
+- Metadata (EXIF, location) is not kept in compressed files.
+- If a result isn't smaller than the original, the original is kept and you are told so.
+
+**Image Resizer**
+- Images are not enlarged unless you allow it; enlarged photos look soft because no detail is added.
+- Output sides are limited to 16,384 pixels, the most browsers can create.
+- Re-encodes the image. Metadata is not copied; the DPI is kept unless you turn that off.
+
+**Image Cropper**
+- One image at a time.
+- Re-encodes the image. Metadata is not copied; the DPI is kept unless you turn that off.
+
+**Rotate and Flip Images**
+- Photos are shown upright using their orientation data first; rotations apply on top of that.
+- Re-encodes the image (JPG at quality 92 by default), so it is not a lossless JPEG rotation.
+
+**Image Metadata Viewer and Remover**
+- HEIC, HEIF, AVIF, TIFF and BMP can't be cleaned without re-encoding, so they are re-saved as JPG (or PNG if transparent).
+- Every cleaned file is checked again before it is offered; if anything personal remains, it is not offered.
+- Shows common EXIF fields only (camera, dates, location, owner, software). XMP and IPTC blocks are detected and removed but not listed field by field.
+- SVG files are not changed.
+
+**Image Dimensions and DPI Checker**
+- DPI can be changed in JPG, PNG, BMP and TIFF files. WebP, HEIC, AVIF and GIF don't store a DPI value this tool can change.
+- Changing the DPI changes only the printed size; it adds no detail.
+
+**File Inspector**
+- Recognises common image, document, archive, audio and video formats by their signature; other files show as unknown.
+- ZIP contents are listed without extracting anything. Other archive types are identified but not listed.
+- Files up to 200 MB.
+
 Other behaviour worth knowing that is not in the limitation lists:
 - Regex patterns that run longer than 1.5 seconds are stopped.
 - Invoice logos must be PNG, JPEG or WebP up to 1 MB. SVG is refused.
 - Remote images in Markdown stay blocked until the user allows them.
+- Image tools flag unreadable, damaged and over-limit files as soon as they are added, and number outputs that would otherwise share a name.
+- Re-encoded files may carry the standard sRGB colour profile the browser writes; it describes colours only.
 
 ## Languages
 Tool pages, names, descriptions and limitations are in English only. The site shell, home page and settings are also available in Telugu and Hindi (unreviewed drafts). Tool search matches English keywords.

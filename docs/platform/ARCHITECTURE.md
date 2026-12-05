@@ -23,6 +23,13 @@ packages/
 modules/
   everyday-tools/         Calculator, Regex Tester, Markdown Editor (engine.ts + component per tool)
   file-center/            Invoice Generator
+  image-tools/            Image converter, compressor, resizer, cropper, rotate/flip, metadata, DPI, file inspector
+    src/engine/           Pure byte-level code: sniffing, EXIF/HEIF/JPEG/PNG/GIF/BMP/SVG/ZIP readers, metadata
+                          stripping, DPI writing, resize geometry, names, BMP encoder (unit tested in Node)
+    src/browser/          Decoding (createImageBitmap, utif for TIFF, libheif worker for HEIC), canvas rendering
+                          and encoding, ZIP output
+    src/components/       File picker (button, drop, paste), batch runner, result list, output options
+    src/tools/            One component per tool
 tools/job-agent-local/    Optional local Node CLI (user's own API key); never part of the hosted site
 tests/e2e/                Playwright + axe, desktop and mobile Chromium, against the production build
 ```
@@ -57,10 +64,13 @@ A new tool needs only:
   - CSV cells that start with `= + - @` (and tab or CR) are prefixed so spreadsheets do not run them as formulas.
 - **Markdown** is rendered with raw HTML disabled (D-010). Remote images are replaced by a placeholder until the user allows them.
 - **Regular expressions** run in a Web Worker with a timeout (D-013).
+- **Images and other files** (image tools) are read with `File.arrayBuffer()` and never leave the browser. Each file is identified by signature and checked against size, pixel and batch limits from its header before decoding (D-027). Results are offered as downloads made in the browser. Metadata removal verifies its own output (D-026).
 
 ## Security
-- **Production builds** get a CSP `<meta>` tag (D-011): `default-src 'self'`, `script-src 'self'`, `connect-src 'self'`, `object-src 'none'`, `form-action 'none'`, plus `img-src` for data/blob/https (images the user chose to load).
+- **Production builds** get a CSP `<meta>` tag (D-011): `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'` (WebAssembly for the HEIC decoder, D-024), `worker-src 'self' blob:`, `connect-src 'self'`, `object-src 'none'`, `form-action 'none'`, plus `img-src` for data/blob/https (images the user chose to load).
 - **Referrer:** the page sets `no-referrer`.
+- **Errors:** router error and not-found pages render inside the site, and an outer boundary catches the rest (D-029).
+- **Third-party licences:** `apps/web/public/licenses/` serves the LGPL text and a notice for the HEIC decoder (D-023).
 - **E2E guard:** the e2e suite fails on any request to a different origin, and on any console error or CSP violation (D-015).
 
 ## Testing
@@ -75,7 +85,7 @@ A new tool needs only:
 CI runs all of the above on every push and pull request.
 
 ## Performance
-Route-level code splitting keeps each tool in its own chunk, measured on 2026-12-05:
+Route-level code splitting keeps each tool in its own chunk, measured on 2026-12-05 (end of Phase 2):
 
 | Chunk | Minified size |
 |---|---|
@@ -83,7 +93,10 @@ Route-level code splitting keeps each tool in its own chunk, measured on 2026-12
 | Regex Tester | about 11 KB |
 | Invoice Generator | about 23 KB |
 | Markdown Editor, including micromark | about 86 KB |
-| Shared entry (includes the en/te/hi shell catalogues) | about 423 KB (133 KB gzipped) |
+| Image tool pages (each) | about 3–7 KB, plus a shared image-tools chunk (about 28 KB) and results/ZIP chunk (about 21 KB) |
+| TIFF codec (utif + pako) | about 85 KB, only for TIFF |
+| HEIC decoder (libheif-js) | 1.46 MB wasm (484 KB gzipped) + 91 KB glue, only for HEIC/HEIF |
+| Shared entry (includes the en/te/hi shell catalogues and the tool registry) | about 441 KB (138 KB gzipped) |
 | Settings page | about 6 KB |
 | Noto Sans Telugu / Devanagari (script subset, woff2) | about 124 KB / 121 KB, each downloaded only on pages in that language |
 

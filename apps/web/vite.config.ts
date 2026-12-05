@@ -8,11 +8,13 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
  * Content Security Policy for production builds (a <meta> tag, since static hosting may not
  * set headers). Scripts, workers, fonts and data requests are same-origin only. Images allow
  * data: and blob: (invoice logos, previews) and https: (remote Markdown images, which the
- * editor blocks unless the user turns them on). Not applied in dev: Vite injects inline scripts.
+ * editor blocks unless the user turns them on). 'wasm-unsafe-eval' allows compiling WebAssembly
+ * (the HEIC decoder) and nothing else: JavaScript eval stays blocked. Not applied in dev: Vite
+ * injects inline scripts.
  */
 export const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",

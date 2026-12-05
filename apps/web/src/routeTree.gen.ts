@@ -10,16 +10,37 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AvifToJpgRouteImport } from './routes/avif-to-jpg'
 import { Route as CareersRouteImport } from './routes/careers'
+import { Route as FileInspectorRouteImport } from './routes/file-inspector'
+import { Route as HeicToJpgRouteImport } from './routes/heic-to-jpg'
+import { Route as HeicToPngRouteImport } from './routes/heic-to-png'
+import { Route as HeifToJpgRouteImport } from './routes/heif-to-jpg'
+import { Route as ImageCompressorRouteImport } from './routes/image-compressor'
+import { Route as ImageConverterRouteImport } from './routes/image-converter'
+import { Route as ImageCropperRouteImport } from './routes/image-cropper'
+import { Route as ImageDimensionsDpiRouteImport } from './routes/image-dimensions-dpi'
+import { Route as ImageMetadataRouteImport } from './routes/image-metadata'
+import { Route as ImageResizerRouteImport } from './routes/image-resizer'
 import { Route as InvoiceGeneratorRouteImport } from './routes/invoice-generator'
+import { Route as JpgToPngRouteImport } from './routes/jpg-to-png'
 import { Route as MarkdownEditorRouteImport } from './routes/markdown-editor'
+import { Route as PngToJpgRouteImport } from './routes/png-to-jpg'
 import { Route as RegexTesterRouteImport } from './routes/regex-tester'
+import { Route as RotateFlipImageRouteImport } from './routes/rotate-flip-image'
 import { Route as ScientificCalculatorRouteImport } from './routes/scientific-calculator'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SvgToPngRouteImport } from './routes/svg-to-png'
+import { Route as WebpToJpgRouteImport } from './routes/webp-to-jpg'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AvifToJpgRoute = AvifToJpgRouteImport.update({
+  id: '/avif-to-jpg',
+  path: '/avif-to-jpg',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CareersRoute = CareersRouteImport.update({
@@ -27,9 +48,64 @@ const CareersRoute = CareersRouteImport.update({
   path: '/careers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FileInspectorRoute = FileInspectorRouteImport.update({
+  id: '/file-inspector',
+  path: '/file-inspector',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HeicToJpgRoute = HeicToJpgRouteImport.update({
+  id: '/heic-to-jpg',
+  path: '/heic-to-jpg',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HeicToPngRoute = HeicToPngRouteImport.update({
+  id: '/heic-to-png',
+  path: '/heic-to-png',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HeifToJpgRoute = HeifToJpgRouteImport.update({
+  id: '/heif-to-jpg',
+  path: '/heif-to-jpg',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImageCompressorRoute = ImageCompressorRouteImport.update({
+  id: '/image-compressor',
+  path: '/image-compressor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImageConverterRoute = ImageConverterRouteImport.update({
+  id: '/image-converter',
+  path: '/image-converter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImageCropperRoute = ImageCropperRouteImport.update({
+  id: '/image-cropper',
+  path: '/image-cropper',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImageDimensionsDpiRoute = ImageDimensionsDpiRouteImport.update({
+  id: '/image-dimensions-dpi',
+  path: '/image-dimensions-dpi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImageMetadataRoute = ImageMetadataRouteImport.update({
+  id: '/image-metadata',
+  path: '/image-metadata',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImageResizerRoute = ImageResizerRouteImport.update({
+  id: '/image-resizer',
+  path: '/image-resizer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InvoiceGeneratorRoute = InvoiceGeneratorRouteImport.update({
   id: '/invoice-generator',
   path: '/invoice-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JpgToPngRoute = JpgToPngRouteImport.update({
+  id: '/jpg-to-png',
+  path: '/jpg-to-png',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarkdownEditorRoute = MarkdownEditorRouteImport.update({
@@ -37,9 +113,19 @@ const MarkdownEditorRoute = MarkdownEditorRouteImport.update({
   path: '/markdown-editor',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PngToJpgRoute = PngToJpgRouteImport.update({
+  id: '/png-to-jpg',
+  path: '/png-to-jpg',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegexTesterRoute = RegexTesterRouteImport.update({
   id: '/regex-tester',
   path: '/regex-tester',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RotateFlipImageRoute = RotateFlipImageRouteImport.update({
+  id: '/rotate-flip-image',
+  path: '/rotate-flip-image',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ScientificCalculatorRoute = ScientificCalculatorRouteImport.update({
@@ -52,73 +138,195 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SvgToPngRoute = SvgToPngRouteImport.update({
+  id: '/svg-to-png',
+  path: '/svg-to-png',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WebpToJpgRoute = WebpToJpgRouteImport.update({
+  id: '/webp-to-jpg',
+  path: '/webp-to-jpg',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/avif-to-jpg': typeof AvifToJpgRoute
   '/careers': typeof CareersRoute
+  '/file-inspector': typeof FileInspectorRoute
+  '/heic-to-jpg': typeof HeicToJpgRoute
+  '/heic-to-png': typeof HeicToPngRoute
+  '/heif-to-jpg': typeof HeifToJpgRoute
+  '/image-compressor': typeof ImageCompressorRoute
+  '/image-converter': typeof ImageConverterRoute
+  '/image-cropper': typeof ImageCropperRoute
+  '/image-dimensions-dpi': typeof ImageDimensionsDpiRoute
+  '/image-metadata': typeof ImageMetadataRoute
+  '/image-resizer': typeof ImageResizerRoute
   '/invoice-generator': typeof InvoiceGeneratorRoute
+  '/jpg-to-png': typeof JpgToPngRoute
   '/markdown-editor': typeof MarkdownEditorRoute
+  '/png-to-jpg': typeof PngToJpgRoute
   '/regex-tester': typeof RegexTesterRoute
+  '/rotate-flip-image': typeof RotateFlipImageRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/svg-to-png': typeof SvgToPngRoute
+  '/webp-to-jpg': typeof WebpToJpgRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/avif-to-jpg': typeof AvifToJpgRoute
   '/careers': typeof CareersRoute
+  '/file-inspector': typeof FileInspectorRoute
+  '/heic-to-jpg': typeof HeicToJpgRoute
+  '/heic-to-png': typeof HeicToPngRoute
+  '/heif-to-jpg': typeof HeifToJpgRoute
+  '/image-compressor': typeof ImageCompressorRoute
+  '/image-converter': typeof ImageConverterRoute
+  '/image-cropper': typeof ImageCropperRoute
+  '/image-dimensions-dpi': typeof ImageDimensionsDpiRoute
+  '/image-metadata': typeof ImageMetadataRoute
+  '/image-resizer': typeof ImageResizerRoute
   '/invoice-generator': typeof InvoiceGeneratorRoute
+  '/jpg-to-png': typeof JpgToPngRoute
   '/markdown-editor': typeof MarkdownEditorRoute
+  '/png-to-jpg': typeof PngToJpgRoute
   '/regex-tester': typeof RegexTesterRoute
+  '/rotate-flip-image': typeof RotateFlipImageRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/svg-to-png': typeof SvgToPngRoute
+  '/webp-to-jpg': typeof WebpToJpgRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/avif-to-jpg': typeof AvifToJpgRoute
   '/careers': typeof CareersRoute
+  '/file-inspector': typeof FileInspectorRoute
+  '/heic-to-jpg': typeof HeicToJpgRoute
+  '/heic-to-png': typeof HeicToPngRoute
+  '/heif-to-jpg': typeof HeifToJpgRoute
+  '/image-compressor': typeof ImageCompressorRoute
+  '/image-converter': typeof ImageConverterRoute
+  '/image-cropper': typeof ImageCropperRoute
+  '/image-dimensions-dpi': typeof ImageDimensionsDpiRoute
+  '/image-metadata': typeof ImageMetadataRoute
+  '/image-resizer': typeof ImageResizerRoute
   '/invoice-generator': typeof InvoiceGeneratorRoute
+  '/jpg-to-png': typeof JpgToPngRoute
   '/markdown-editor': typeof MarkdownEditorRoute
+  '/png-to-jpg': typeof PngToJpgRoute
   '/regex-tester': typeof RegexTesterRoute
+  '/rotate-flip-image': typeof RotateFlipImageRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/settings': typeof SettingsRoute
+  '/svg-to-png': typeof SvgToPngRoute
+  '/webp-to-jpg': typeof WebpToJpgRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/avif-to-jpg'
     | '/careers'
+    | '/file-inspector'
+    | '/heic-to-jpg'
+    | '/heic-to-png'
+    | '/heif-to-jpg'
+    | '/image-compressor'
+    | '/image-converter'
+    | '/image-cropper'
+    | '/image-dimensions-dpi'
+    | '/image-metadata'
+    | '/image-resizer'
     | '/invoice-generator'
+    | '/jpg-to-png'
     | '/markdown-editor'
+    | '/png-to-jpg'
     | '/regex-tester'
+    | '/rotate-flip-image'
     | '/scientific-calculator'
     | '/settings'
+    | '/svg-to-png'
+    | '/webp-to-jpg'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/avif-to-jpg'
     | '/careers'
+    | '/file-inspector'
+    | '/heic-to-jpg'
+    | '/heic-to-png'
+    | '/heif-to-jpg'
+    | '/image-compressor'
+    | '/image-converter'
+    | '/image-cropper'
+    | '/image-dimensions-dpi'
+    | '/image-metadata'
+    | '/image-resizer'
     | '/invoice-generator'
+    | '/jpg-to-png'
     | '/markdown-editor'
+    | '/png-to-jpg'
     | '/regex-tester'
+    | '/rotate-flip-image'
     | '/scientific-calculator'
     | '/settings'
+    | '/svg-to-png'
+    | '/webp-to-jpg'
   id:
     | '__root__'
     | '/'
+    | '/avif-to-jpg'
     | '/careers'
+    | '/file-inspector'
+    | '/heic-to-jpg'
+    | '/heic-to-png'
+    | '/heif-to-jpg'
+    | '/image-compressor'
+    | '/image-converter'
+    | '/image-cropper'
+    | '/image-dimensions-dpi'
+    | '/image-metadata'
+    | '/image-resizer'
     | '/invoice-generator'
+    | '/jpg-to-png'
     | '/markdown-editor'
+    | '/png-to-jpg'
     | '/regex-tester'
+    | '/rotate-flip-image'
     | '/scientific-calculator'
     | '/settings'
+    | '/svg-to-png'
+    | '/webp-to-jpg'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AvifToJpgRoute: typeof AvifToJpgRoute
   CareersRoute: typeof CareersRoute
+  FileInspectorRoute: typeof FileInspectorRoute
+  HeicToJpgRoute: typeof HeicToJpgRoute
+  HeicToPngRoute: typeof HeicToPngRoute
+  HeifToJpgRoute: typeof HeifToJpgRoute
+  ImageCompressorRoute: typeof ImageCompressorRoute
+  ImageConverterRoute: typeof ImageConverterRoute
+  ImageCropperRoute: typeof ImageCropperRoute
+  ImageDimensionsDpiRoute: typeof ImageDimensionsDpiRoute
+  ImageMetadataRoute: typeof ImageMetadataRoute
+  ImageResizerRoute: typeof ImageResizerRoute
   InvoiceGeneratorRoute: typeof InvoiceGeneratorRoute
+  JpgToPngRoute: typeof JpgToPngRoute
   MarkdownEditorRoute: typeof MarkdownEditorRoute
+  PngToJpgRoute: typeof PngToJpgRoute
   RegexTesterRoute: typeof RegexTesterRoute
+  RotateFlipImageRoute: typeof RotateFlipImageRoute
   ScientificCalculatorRoute: typeof ScientificCalculatorRoute
   SettingsRoute: typeof SettingsRoute
+  SvgToPngRoute: typeof SvgToPngRoute
+  WebpToJpgRoute: typeof WebpToJpgRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -130,11 +338,88 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/avif-to-jpg': {
+      id: '/avif-to-jpg'
+      path: '/avif-to-jpg'
+      fullPath: '/avif-to-jpg'
+      preLoaderRoute: typeof AvifToJpgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/careers': {
       id: '/careers'
       path: '/careers'
       fullPath: '/careers'
       preLoaderRoute: typeof CareersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/file-inspector': {
+      id: '/file-inspector'
+      path: '/file-inspector'
+      fullPath: '/file-inspector'
+      preLoaderRoute: typeof FileInspectorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/heic-to-jpg': {
+      id: '/heic-to-jpg'
+      path: '/heic-to-jpg'
+      fullPath: '/heic-to-jpg'
+      preLoaderRoute: typeof HeicToJpgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/heic-to-png': {
+      id: '/heic-to-png'
+      path: '/heic-to-png'
+      fullPath: '/heic-to-png'
+      preLoaderRoute: typeof HeicToPngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/heif-to-jpg': {
+      id: '/heif-to-jpg'
+      path: '/heif-to-jpg'
+      fullPath: '/heif-to-jpg'
+      preLoaderRoute: typeof HeifToJpgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/image-compressor': {
+      id: '/image-compressor'
+      path: '/image-compressor'
+      fullPath: '/image-compressor'
+      preLoaderRoute: typeof ImageCompressorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/image-converter': {
+      id: '/image-converter'
+      path: '/image-converter'
+      fullPath: '/image-converter'
+      preLoaderRoute: typeof ImageConverterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/image-cropper': {
+      id: '/image-cropper'
+      path: '/image-cropper'
+      fullPath: '/image-cropper'
+      preLoaderRoute: typeof ImageCropperRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/image-dimensions-dpi': {
+      id: '/image-dimensions-dpi'
+      path: '/image-dimensions-dpi'
+      fullPath: '/image-dimensions-dpi'
+      preLoaderRoute: typeof ImageDimensionsDpiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/image-metadata': {
+      id: '/image-metadata'
+      path: '/image-metadata'
+      fullPath: '/image-metadata'
+      preLoaderRoute: typeof ImageMetadataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/image-resizer': {
+      id: '/image-resizer'
+      path: '/image-resizer'
+      fullPath: '/image-resizer'
+      preLoaderRoute: typeof ImageResizerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invoice-generator': {
@@ -144,6 +429,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InvoiceGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/jpg-to-png': {
+      id: '/jpg-to-png'
+      path: '/jpg-to-png'
+      fullPath: '/jpg-to-png'
+      preLoaderRoute: typeof JpgToPngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/markdown-editor': {
       id: '/markdown-editor'
       path: '/markdown-editor'
@@ -151,11 +443,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarkdownEditorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/png-to-jpg': {
+      id: '/png-to-jpg'
+      path: '/png-to-jpg'
+      fullPath: '/png-to-jpg'
+      preLoaderRoute: typeof PngToJpgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/regex-tester': {
       id: '/regex-tester'
       path: '/regex-tester'
       fullPath: '/regex-tester'
       preLoaderRoute: typeof RegexTesterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rotate-flip-image': {
+      id: '/rotate-flip-image'
+      path: '/rotate-flip-image'
+      fullPath: '/rotate-flip-image'
+      preLoaderRoute: typeof RotateFlipImageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/scientific-calculator': {
@@ -172,17 +478,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/svg-to-png': {
+      id: '/svg-to-png'
+      path: '/svg-to-png'
+      fullPath: '/svg-to-png'
+      preLoaderRoute: typeof SvgToPngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/webp-to-jpg': {
+      id: '/webp-to-jpg'
+      path: '/webp-to-jpg'
+      fullPath: '/webp-to-jpg'
+      preLoaderRoute: typeof WebpToJpgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AvifToJpgRoute: AvifToJpgRoute,
   CareersRoute: CareersRoute,
+  FileInspectorRoute: FileInspectorRoute,
+  HeicToJpgRoute: HeicToJpgRoute,
+  HeicToPngRoute: HeicToPngRoute,
+  HeifToJpgRoute: HeifToJpgRoute,
+  ImageCompressorRoute: ImageCompressorRoute,
+  ImageConverterRoute: ImageConverterRoute,
+  ImageCropperRoute: ImageCropperRoute,
+  ImageDimensionsDpiRoute: ImageDimensionsDpiRoute,
+  ImageMetadataRoute: ImageMetadataRoute,
+  ImageResizerRoute: ImageResizerRoute,
   InvoiceGeneratorRoute: InvoiceGeneratorRoute,
+  JpgToPngRoute: JpgToPngRoute,
   MarkdownEditorRoute: MarkdownEditorRoute,
+  PngToJpgRoute: PngToJpgRoute,
   RegexTesterRoute: RegexTesterRoute,
+  RotateFlipImageRoute: RotateFlipImageRoute,
   ScientificCalculatorRoute: ScientificCalculatorRoute,
   SettingsRoute: SettingsRoute,
+  SvgToPngRoute: SvgToPngRoute,
+  WebpToJpgRoute: WebpToJpgRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

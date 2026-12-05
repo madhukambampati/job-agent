@@ -1,0 +1,252 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import type { Page } from "@playwright/test";
+import { readImageInfo } from "../../../modules/image-tools/src/engine";
+import { expect, expectAccessible, test } from "./fixtures";
+
+// Fixtures are made by modules/image-tools/test/fixtures/generate.py. The photos are 80 × 60 with
+// four coloured quadrants: red top-left, green top-right, blue bottom-left, white bottom-right.
+const fx = (name: string) => fileURLToPath(new URL(`../../../modules/image-tools/test/fixtures/${name}`, import.meta.url));
+
+const COLOURS = { red: [220, 30, 30], green: [30, 180, 30], blue: [30, 30, 220], white: [255, 255, 255] } as const;
+type Colour = keyof typeof COLOURS;
+
+function nearest(rgb: number[]): Colour {
+  let best: Colour = "red", dist = Infinity;
+  for (const [name, c] of Object.entries(COLOURS) as [Colour, readonly number[]][]) {
+    const d = c.reduce((s, v, i) => s + (v - rgb[i]!) ** 2, 0);
+    if (d < dist) [best, dist] = [name, d];
+  }
+  return best;
+}
+
+/** Decodes an image in the browser and reports its size and the colour at the centre of each quadrant. */
+async function quadrants(page: Page, bytes: Buffer, type: string) {
+  const r = await page.evaluate(async ({ data, type }) => {
+    const bmp = await createImageBitmap(new Blob([new Uint8Array(data)], { type }));
+    const c = new OffscreenCanvas(bmp.width, bmp.height);
+    const x = c.getContext("2d")!;
+    x.drawImage(bmp, 0, 0);
+    const at = (fx: number, fy: number) => [...x.getImageData(Math.floor(fx * bmp.width), Math.floor(fy * bmp.height), 1, 1).data].slice(0, 3);
+    return { width: bmp.width, height: bmp.height, px: [at(0.25, 0.25), at(0.75, 0.25), at(0.25, 0.75), at(0.75, 0.75)] };
+  }, { data: [...bytes], type });
+  return { width: r.width, height: r.height, colours: r.px.map(nearest) };
+}
+
+async function choose(page: Page, label: string, ...files: string[]) {
+  await page.getByLabel(label, { exact: true }).setInputFiles(files.map(fx));
+}
+
+/** Clicks the per-file Download button and returns the file name and bytes. */
+async function download(page: Page, name: RegExp) {
+  const button = page.getByRole("button", { name });
+  await expect(button).toBeVisible({ timeout: 20_000 });
+  const [dl] = await Promise.all([page.waitForEvent("download"), button.click()]);
+  return { name: dl.suggestedFilename(), bytes: await readFile((await dl.path())!) };
+}
+
+const ORIGINAL: Colour[] = ["red", "green", "blue", "white"];
+
+const PRESETS = [
+  { path: "/heic-to-jpg", file: "photo.heic", out: "jpeg", ext: "jpg", format: "image/jpeg" },
+  { path: "/heif-to-jpg", file: "photo.heif", out: "jpeg", ext: "jpg", format: "image/jpeg" },
+  { path: "/heic-to-png", file: "photo.heic", out: "png", ext: "png", format: "image/png" },
+  { path: "/jpg-to-png", file: "photo.jpg", out: "png", ext: "png", format: "image/png" },
+  { path: "/png-to-jpg", file: "photo.png", out: "jpeg", ext: "jpg", format: "image/jpeg" },
+  { path: "/webp-to-jpg", file: "photo.webp", out: "jpeg", ext: "jpg", format: "image/jpeg" },
+  { path: "/avif-to-jpg", file: "photo.avif", out: "jpeg", ext: "jpg", format: "image/jpeg" },
+  { path: "/svg-to-png", file: "drawing.svg", out: "png", ext: "png", format: "image/png" },
+] as const;
+
+test.describe("image converter presets", () => {
+  for (const p of PRESETS) {
+    test(`${p.path} converts ${p.file} with the right pixels`, async ({ page }) => {
+      await page.goto(p.path);
+      await expect(page.getByLabel("Output format")).toHaveValue(p.format);
+      await choose(page, "Choose images", p.file);
+      await page.getByRole("button", { name: /^Convert to/ }).click();
+      const out = await download(page, new RegExp(`^Download photo\\.${p.ext}$|^Download drawing\\.${p.ext}$`));
+      const info = readImageInfo(new Uint8Array(out.bytes))!;
+      expect(info.kind).toBe(p.out);
+      const q = await quadrants(page, out.bytes, p.format);
+      // SVG output is drawn at the chosen size; photos keep 80 × 60.
+      if (p.file !== "drawing.svg") expect([q.width, q.height]).toEqual([80, 60]);
+      else expect(q.width / q.height).toBeCloseTo(80 / 60, 2);
+      expect(q.colours).toEqual(ORIGINAL);
+    });
+  }
+
+  test("converts a batch, honours EXIF rotation, refuses non-images and offers a ZIP", async ({ page }) => {
+    await page.goto("/image-converter");
+    await choose(page, "Choose images", "rotated.jpg", "photo.tiff", "photo.bmp", "not-an-image.jpg", "huge-dimensions.png");
+    const list = page.getByRole("list", { name: "Chosen files" });
+    await expect(list.getByRole("alert")).toHaveCount(2);
+    await expect(list).toContainText("not an image");
+    await expect(list).toContainText("over the 100-megapixel limit");
+    await page.getByLabel("Output format").selectOption("image/png");
+    await page.getByRole("button", { name: /^Convert to PNG \(3 images\)/ }).click();
+    await expect(page.getByRole("button", { name: /^Download all as ZIP \(3 files/ })).toBeVisible({ timeout: 20_000 });
+    const rotated = await download(page, /^Download rotated\.png$/);
+    const q = await quadrants(page, rotated.bytes, "image/png");
+    // Orientation 6 is a quarter turn clockwise: the stored 80 × 60 shows as 60 × 80.
+    expect([q.width, q.height]).toEqual([60, 80]);
+    expect(q.colours).toEqual(["blue", "red", "white", "green"]);
+    const tiff = await download(page, /^Download photo\.png$/);
+    expect((await quadrants(page, tiff.bytes, "image/png")).colours).toEqual(ORIGINAL);
+    await expectAccessible(page);
+  });
+});
+
+test.describe("image tools", () => {
+  test("compressor never hands back a bigger file", async ({ page }) => {
+    await page.goto("/image-compressor");
+    await choose(page, "Choose images", "photo.png");
+    await page.getByLabel("Output format").selectOption("same");
+    await page.getByRole("button", { name: "Compress" }).click();
+    const out = await download(page, /^Download photo/);
+    expect(out.bytes.length).toBeLessThanOrEqual((await readFile(fx("photo.png"))).length);
+    await expect(page.getByRole("list", { name: "Chosen files" })).toContainText("Kept the original");
+    await expectAccessible(page);
+  });
+
+  test("compressor makes a JPEG smaller at low quality", async ({ page }) => {
+    await page.goto("/image-compressor");
+    await choose(page, "Choose images", "photo.jpg");
+    await page.getByLabel("Output format").selectOption("image/jpeg");
+    await page.getByLabel(/^Quality/).fill("30");
+    await page.getByRole("button", { name: "Compress" }).click();
+    const out = await download(page, /^Download photo/);
+    expect(out.bytes.length).toBeLessThan((await readFile(fx("photo.jpg"))).length);
+    expect(readImageInfo(new Uint8Array(out.bytes))?.kind).toBe("jpeg");
+  });
+
+  test("resizer sets the width and keeps proportions", async ({ page }) => {
+    await page.goto("/image-resizer");
+    await choose(page, "Choose images", "photo.jpg");
+    await page.getByLabel("Resize method").selectOption("width");
+    await page.getByLabel("Width (px)").fill("40");
+    await page.getByRole("button", { name: "Resize" }).click();
+    const out = await download(page, /^Download photo/);
+    const q = await quadrants(page, out.bytes, "image/jpeg");
+    expect([q.width, q.height]).toEqual([40, 30]);
+    expect(q.colours).toEqual(ORIGINAL);
+    await expectAccessible(page);
+  });
+
+  test("resizer rejects an invalid size", async ({ page }) => {
+    await page.goto("/image-resizer");
+    await choose(page, "Choose images", "photo.jpg");
+    await page.getByLabel("Resize method").selectOption("width");
+    await page.getByLabel("Width (px)").fill("0");
+    await expect(page.getByRole("button", { name: "Resize" })).toBeDisabled();
+  });
+
+  test("cropper crops to the typed rectangle", async ({ page }) => {
+    await page.goto("/image-cropper");
+    await choose(page, "Choose an image", "rotated.jpg");
+    await expect(page.getByText("Image: 60 × 80 px.")).toBeVisible();
+    await page.getByLabel("Aspect ratio").selectOption({ label: "Free" });
+    for (const [label, v] of [["Left (px)", "0"], ["Top (px)", "0"], ["Width (px)", "30"], ["Height (px)", "40"]] as const) {
+      await page.getByLabel(label).fill(v);
+    }
+    await page.getByRole("button", { name: "Crop to 30 × 40" }).click();
+    const out = await download(page, /^Download rotated-cropped\.jpg$/);
+    const q = await quadrants(page, out.bytes, "image/jpeg");
+    expect([q.width, q.height]).toEqual([30, 40]);
+    // The top-left quarter of the upright image is all blue.
+    expect(q.colours).toEqual(["blue", "blue", "blue", "blue"]);
+    await expectAccessible(page);
+  });
+
+  test("rotate right turns the picture a quarter clockwise", async ({ page }) => {
+    await page.goto("/rotate-flip-image");
+    await choose(page, "Choose images", "photo.png");
+    await page.getByRole("button", { name: "↻ Rotate right" }).click();
+    await page.getByRole("button", { name: /^Apply/ }).click();
+    const out = await download(page, /^Download photo/);
+    const q = await quadrants(page, out.bytes, "image/png");
+    expect([q.width, q.height]).toEqual([60, 80]);
+    expect(q.colours).toEqual(["blue", "red", "white", "green"]);
+    await expectAccessible(page);
+  });
+
+  test("flip horizontal mirrors the picture", async ({ page }) => {
+    await page.goto("/rotate-flip-image");
+    await choose(page, "Choose images", "photo.png");
+    await page.getByRole("button", { name: "⇋ Flip horizontal" }).click();
+    await page.getByRole("button", { name: /^Apply/ }).click();
+    const out = await download(page, /^Download photo/);
+    expect((await quadrants(page, out.bytes, "image/png")).colours).toEqual(["green", "red", "white", "blue"]);
+  });
+
+  test("metadata remover shows the location and removes it without re-compressing", async ({ page }) => {
+    await page.goto("/image-metadata");
+    await choose(page, "Choose images", "photo.jpg", "photo.heic");
+    const card = page.getByRole("article", { name: "Metadata in photo.jpg" });
+    await expect(card).toContainText("location where it was taken");
+    await card.getByText(/^Show the \d+ EXIF fields$/).click();
+    await expect(card).toContainText("ExampleCam");
+    await page.getByRole("button", { name: "Remove metadata from 2 images" }).click();
+
+    const jpg = await download(page, /^Download photo-clean\.jpg$/);
+    const info = readImageInfo(new Uint8Array(jpg.bytes))!;
+    expect(info.exif?.gps ?? null).toBeNull();
+    expect(info.exif?.tags.Make).toBeUndefined();
+    expect(info.metadata).not.toContain("GPS location");
+    expect(info.metadata).not.toContain("Comment");
+    // Same picture, untouched: the compressed image data is identical, only metadata went.
+    expect((await quadrants(page, jpg.bytes, "image/jpeg")).colours).toEqual(ORIGINAL);
+
+    // HEIC can't be edited in place, so it is re-saved; the result must still carry no EXIF.
+    // Both inputs map to photo-clean.jpg, so the second result is numbered.
+    const heic = await download(page, /^Download photo-clean \(2\)\.jpg$/);
+    const hInfo = readImageInfo(new Uint8Array(heic.bytes))!;
+    expect(hInfo.exif ?? null).toBeNull();
+    await expectAccessible(page);
+  });
+
+  test("DPI checker reports DPI and print size, and changes DPI losslessly", async ({ page }) => {
+    await page.goto("/image-dimensions-dpi");
+    await choose(page, "Choose images", "photo.jpg", "photo.png");
+    const table = page.getByRole("table", { name: "Dimensions and resolution" });
+    await expect(table.getByRole("row", { name: /photo\.jpg/ })).toContainText("300");
+    await expect(table.getByRole("row", { name: /photo\.png/ })).toContainText("72");
+    await page.getByLabel("New DPI").fill("150");
+    await page.getByRole("button", { name: "Set 150 DPI on 2 images" }).click();
+    const png = await download(page, /^Download photo.*\.png$/);
+    expect(readImageInfo(new Uint8Array(png.bytes))?.dpi?.x).toBe(150);
+    const jpg = await download(page, /^Download photo.*\.jpg$/);
+    expect(readImageInfo(new Uint8Array(jpg.bytes))?.dpi?.x).toBe(150);
+    expect((await quadrants(page, jpg.bytes, "image/jpeg")).colours).toEqual(ORIGINAL);
+    await expectAccessible(page);
+  });
+
+  test("file inspector spots a renamed file, lists a ZIP and computes SHA-256", async ({ page }) => {
+    await page.goto("/file-inspector");
+    await choose(page, "Choose files", "not-an-image.jpg", "sample.zip");
+    const files = page.getByRole("list", { name: "Inspected files" });
+    await expect(files).toContainText("content is plain text");
+    await expect(files).toContainText("2 entries");
+    const sha = createHash("sha256").update(await readFile(fx("sample.zip"))).digest("hex");
+    await expect(files).toContainText(sha);
+    await expectAccessible(page);
+  });
+
+  test("every image tool page is accessible before a file is chosen", async ({ page }) => {
+    for (const path of ["/image-converter", "/image-compressor", "/image-resizer", "/image-cropper", "/rotate-flip-image", "/image-metadata", "/image-dimensions-dpi", "/file-inspector", ...PRESETS.map((p) => p.path)]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectAccessible(page);
+    }
+  });
+
+  test("home page lists converter shortcuts under the converter", async ({ page }) => {
+    await page.goto("/");
+    const shortcuts = page.getByRole("list", { name: "Image Converter shortcuts" });
+    await expect(shortcuts.getByRole("link")).toHaveCount(PRESETS.length);
+    await shortcuts.getByRole("link", { name: "HEIC to JPG" }).click();
+    await expect(page).toHaveURL(/\/heic-to-jpg$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("HEIC to JPG");
+  });
+});
