@@ -68,10 +68,26 @@ try {
   await page.getByRole('textbox', { name:'Job title' }).fill(synthetic);
   await page.getByRole('textbox', { name:'Company', exact:true }).fill('Synthetic company');
   await page.getByRole('button', { name:'Save application' }).click();
-  await page.getByRole('cell', { name:synthetic }).waitFor();
+  await page.getByRole('cell').filter({ hasText:synthetic }).waitFor();
   await page.reload();
-  await page.getByRole('cell', { name:synthetic }).waitFor();
+  await page.getByRole('cell').filter({ hasText:synthetic }).waitFor();
+  assert.equal(await page.locator('.tracker-table').evaluate(element => element.scrollWidth <= element.clientWidth), true);
+  await page.getByRole('button', { name:'Calendar', exact:true }).click();
+  assert.equal(await page.locator('.calendar').evaluate(element => element.scrollWidth <= element.clientWidth), true);
+  await page.getByLabel('Restore JSON').setInputFiles({
+    name:'unsafe-backup.json', mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({ version:1, records:[{ title:'Invalid backup', company:'Example', status:'Saved', url:'javascript:alert(1)' }] })),
+  });
+  await page.getByText(/unsafe application links/).waitFor();
+  await page.goto(base + '/career-resources/');
+  await page.getByLabel('Template').selectOption('Salary negotiation');
+  await page.getByLabel('Your relevant example or context').fill('I work with Python and SQL');
+  await page.getByRole('button', { name:'Generate draft' }).click();
+  assert.match(await page.getByRole('textbox', { name:'Draft' }).inputValue(), /Python and SQL\. Could/);
   await page.goto(base + '/salary-tools/');
+  await page.getByRole('spinbutton', { name:'Pay amount' }).fill('-5');
+  await page.getByText('Enter a pay amount of zero or more.').waitFor();
+
   await page.getByRole('spinbutton', { name:'Gross annual pay in pounds' }).fill('50270');
   assert.ok((await page.getByText(/Estimated take-home/).textContent()).includes('39,714'));
   await page.goto(base + '/career-profile/');

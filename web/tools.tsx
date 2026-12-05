@@ -37,7 +37,7 @@ function Resume() {
     setLoading(true); setMessage('');
     try {
       const value = await extractResume(file);
-      setText(value); setBaseline(value); setReport(null);
+      setText(value); setBaseline(''); setReport(null); setSuggestion(null);
       setMessage('Resume imported into this session.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not read this file.');
@@ -56,7 +56,7 @@ function Resume() {
         <label>Resume template<select value={template} onChange={event => setTemplate(event.target.value)}><option value="professional">Professional</option><option value="project">Project-focused</option></select></label>
         <button onClick={() => { if (text.trim() && !confirm('Replace the current editor text with a blank template?')) return; setText(template === 'project' ? 'Summary\n\nProjects\n\nSkills\n\nExperience\n\nEducation\n' : initialResume); setBaseline(''); setReport(null); setSuggestion(null); }}>Use blank template</button>
       </div>
-      <label>Resume text<textarea maxLength={100000} rows={17} value={text} onChange={event => { setText(event.target.value); setReport(null); setSuggestion(null); }}/></label>
+      <label>Resume text<textarea maxLength={100000} rows={17} value={text} onChange={event => { setText(event.target.value); setReport(null); setSuggestion(null); setMessage(''); }}/></label>
       <details><summary>Manage sections</summary>
         {blocks.slice(1).map((block,index) => <div className="actions" key={index}><strong>{block.heading}</strong>
           <button aria-label={'Move ' + block.heading + ' up'} disabled={index === 0} onClick={() => { setText(reorderResume(text,index + 1,-1)); setReport(null); setSuggestion(null); }}>Move up</button>
@@ -68,17 +68,17 @@ function Resume() {
         <button disabled={!text.trim()} onClick={() => {
           const normalized = text.split('\n').map(line => line.trim().replace(/^[-–*]\s+/, '• ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
           setSuggestion(normalized === text ? null : normalized);
-          if (normalized === text) setMessage('No spacing or bullet changes suggested.');
+          setMessage(normalized === text ? 'No spacing or bullet changes suggested.' : '');
         }}>Suggest formatting edits</button>
         <button disabled={!text.trim()} onClick={() => download('resume.txt', text, 'text/plain')}>Export text</button>
         <button disabled={!text.trim()} onClick={async () => { try { download('resume.docx', await exportDocx(text), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); } catch { setMessage('Word export failed.'); } }}>Export DOCX</button>
         <button disabled={!text.trim()} onClick={() => window.print()}>Print / save PDF</button>
       </div>
-      {suggestion !== null && <div><h3>Review formatting suggestion</h3><pre>{suggestion}</pre><div className="actions"><button onClick={() => { setBaseline(text); setText(suggestion); setSuggestion(null); setReport(null); }}>Apply suggestion</button><button onClick={() => setSuggestion(null)}>Discard suggestion</button></div></div>}
+      {suggestion !== null && <div><h3>Review formatting suggestion</h3><pre>{suggestion}</pre><div className="actions"><button onClick={() => { if (!baseline) setBaseline(text); setText(suggestion); setSuggestion(null); setReport(null); }}>Apply suggestion</button><button onClick={() => setSuggestion(null)}>Discard suggestion</button></div></div>}
       <div className="actions"><label>Version name<input maxLength={80} value={name} onChange={event => setName(event.target.value)}/></label><button disabled={!name.trim() || !text.trim()} onClick={saveVersion}>Save version</button></div>
       {!!versions.length && <div className="actions"><label>Saved version<select value={selector} onChange={event => setSelector(event.target.value)}><option value="">Select version</option>{versions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <button disabled={!selector} onClick={() => { const version = versions.find(item => item.id === selector); if (version) { setText(version.text); setBaseline(version.text); setReport(null); } }}>Load</button>
-        <button disabled={!selector} onClick={() => { const next = versions.filter(item => item.id !== selector); if (saveLocal('resumes', next)) { setVersions(next); setSelector(''); } }}>Delete version</button></div>}
+        <button disabled={!selector} onClick={() => { const version = versions.find(item => item.id === selector); if (version) { setText(version.text); setBaseline(''); setReport(null); setSuggestion(null); setMessage(''); } }}>Load</button>
+        <button disabled={!selector} onClick={() => { if (!confirm('Delete this saved resume version?')) return; const next = versions.filter(item => item.id !== selector); if (saveLocal('resumes', next)) { setVersions(next); setSelector(''); } }}>Delete version</button></div>}
       <p role="status">{loading ? 'Reading the file locally…' : message}</p></section>
       <section className="panel"><h2>Resume match checker</h2><label>Job title (optional)<input value={jobTitle} maxLength={180} onChange={event => { setJobTitle(event.target.value); setReport(null); }}/></label><label>Job description<textarea maxLength={50000} rows={8} value={posting} onChange={event => { setPosting(event.target.value); setReport(null); }}/></label>
       <div className="actions"><button className="primary" disabled={!text.trim() || !posting.trim()} onClick={() => setReport(scoreResume(text, posting, jobTitle))}>Calculate match</button><button disabled={!text.trim()} onClick={() => setBaseline(text)}>Set comparison baseline</button></div>
@@ -103,13 +103,14 @@ const statuses = ['Saved', 'Interested', 'Preparing application', 'Ready for rev
 const trackerFields = ['title','company','country','url','resume','date','interview','followup','notes','status','score','sponsorship','recruiter','offer'] as const;
 const blank = { title:'', company:'', country:'', url:'', resume:'', date:'', interview:'', followup:'', notes:'', status:'Saved', score:'', sponsorship:'', recruiter:'', offer:'' };
 const labels = { title:'Job title', company:'Company', country:'Country', url:'Application link', resume:'Resume version', date:'Application date', interview:'Interview date', followup:'Follow-up date', notes:'Notes', status:'Status', score:'Estimated match (%)', sponsorship:'Visa sponsorship', recruiter:'Recruiter contact', offer:'Offer details' };
-const identity = (record: typeof blank) => [record.company, record.title, record.country].map(value => value.trim().toLowerCase()).join('|');
+const identity = (record: typeof blank) => [record.company, record.title, record.country ?? ''].map(value => value.trim().toLowerCase().replace(/\s+/g, ' ')).join('|');
 
 function Tracker() {
   const [records, setRecords] = useState<any[]>(() => readLocal('tracker', []));
   const [draft, setDraft] = useState(() => {
     try {
       const handoff = JSON.parse(sessionStorage.getItem('careerkit:tracker-draft') ?? 'null');
+      sessionStorage.removeItem('careerkit:tracker-draft');
       return handoff ? { ...blank, title: handoff.title, company: handoff.company, country: handoff.country, url: handoff.url, sponsorship: handoff.sponsorship ?? '' } : blank;
     } catch { return blank; }
   });
@@ -134,8 +135,9 @@ function Tracker() {
     <section className="panel" id="tracker-editor"><h2>{edit ? 'Edit application' : 'Add an application'}</h2>
       <form onSubmit={event => { event.preventDefault();
         if (!draft.title.trim() || !draft.company.trim()) { setMessage('Enter a job title and company.'); return; }
-        if (records.some(item => item.id !== edit && (identity(item) === identity(draft) || (draft.url && item.url === draft.url)))) { setMessage('An application for this job already exists.'); return; }
-        const item = { ...draft, id: edit || crypto.randomUUID() };
+        if (draft.url.trim() && !safeHttps(draft.url)) { setMessage('Enter an HTTPS application link or leave it blank.'); return; }
+        if (records.some(item => item.id !== edit && (identity(item) === identity(draft) || (draft.url && safeHttps(item.url) === safeHttps(draft.url))))) { setMessage('An application for this job already exists.'); return; }
+        const item = { ...draft, url:safeHttps(draft.url), id: edit || crypto.randomUUID() };
         if (replace(edit ? records.map(record => record.id === edit ? item : record) : [...records, item])) { setDraft(blank); setEdit(''); setMessage('Application saved.'); try { sessionStorage.removeItem('careerkit:tracker-draft'); } catch {} }
       }}><div className="fields">{trackerFields.map(field => <label key={field}>{labels[field]}{field === 'status' ? <select value={draft[field]} onChange={event => setDraft({ ...draft, status: event.target.value })}>{statuses.map(value => <option key={value}>{value}</option>)}</select> : <input maxLength={field === 'notes' ? 4000 : 400} type={['date','interview','followup'].includes(field) ? 'date' : field === 'url' ? 'url' : field === 'score' ? 'number' : 'text'} required={['title', 'company'].includes(field)} min={field === 'score' ? 0 : undefined} max={field === 'score' ? 100 : undefined} value={draft[field]} onChange={event => setDraft({ ...draft, [field]: event.target.value })}/>}</label>)}</div>
       <div className="actions"><button className="primary">Save application</button>{edit && <button type="button" onClick={() => { setDraft(blank); setEdit(''); }}>Cancel editing</button>}</div></form></section>
@@ -144,7 +146,7 @@ function Tracker() {
       <div className="actions"><label>Search records<input value={query} onChange={event => setQuery(event.target.value)}/></label>
       <label>Filter status<select value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</select></label>
       {['Table', 'Board', 'Calendar'].map(value => <button key={value} aria-pressed={view === value} onClick={() => setView(value)}>{value}</button>)}</div>
-      {view === 'Table' && <div className="scroll"><table><thead><tr><th>Job title</th><th>Company</th><th>Status</th><th>Follow-up</th><th>Actions</th></tr></thead><tbody>{visible.map(item => <tr key={item.id}><td>{item.title}</td><td>{item.company}</td><td>{item.status}</td><td>{item.followup}</td><td><button onClick={() => editor(item)}>Edit</button> <button onClick={() => { if (confirm('Delete this application?')) replace(records.filter(record => record.id !== item.id)); }}>Delete</button></td></tr>)}</tbody></table></div>}
+      {view === 'Table' && <div className="tracker-table"><table><thead><tr><th>Job title</th><th>Company</th><th>Status</th><th>Follow-up</th><th>Actions</th></tr></thead><tbody>{visible.map(item => <tr key={item.id}><td><span className="mobile-cell-label">Job title</span>{item.title}</td><td><span className="mobile-cell-label">Company</span>{item.company}</td><td><span className="mobile-cell-label">Status</span>{item.status}</td><td><span className="mobile-cell-label">Follow-up</span>{item.followup}</td><td className="tracker-actions"><button onClick={() => editor(item)}>Edit</button> <button onClick={() => { if (confirm('Delete this application?')) replace(records.filter(record => record.id !== item.id)); }}>Delete</button></td></tr>)}</tbody></table></div>}
       {view === 'Board' && <div className="board">{statuses.filter(value => visible.some(item => item.status === value)).map(value => <section key={value}><h3>{value}</h3>{visible.filter(item => item.status === value).map(item => <p key={item.id}><button onClick={() => editor(item)}>{item.title} · {item.company}</button></p>)}</section>)}</div>}
       {view === 'Calendar' && <div className="scroll"><div className="actions"><button onClick={() => setMonthOffset(offset => offset - 1)}>Previous month</button><h3>{month.heading}</h3><button onClick={() => setMonthOffset(offset => offset + 1)}>Next month</button></div>
         <div className="calendar">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day => <strong key={day}>{day}</strong>)}
@@ -163,13 +165,17 @@ function Tracker() {
             const backup = JSON.parse(await file.text());
             if (backup.version !== 1 || !Array.isArray(backup.records) || backup.records.length > 3000) throw new Error();
             const seen = new Set();
+            const links = new Set();
             const next = backup.records.map((item: any) => {
               if (!item || trackerFields.some(field => (field === 'title' || field === 'company' || field === 'status' || item[field] !== undefined) && (typeof item[field] !== 'string' || item[field].length > (field === 'notes' ? 4000 : 400))) || !statuses.includes(item.status) || !item.title.trim() || !item.company.trim() || seen.has(identity(item))) throw new Error();
+              const link = safeHttps(item.url);
+              if ((item.url?.trim() && !link) || (link && links.has(link))) throw new Error();
+              if (link) links.add(link);
               seen.add(identity(item));
-              return { ...Object.fromEntries(trackerFields.map(field => [field, item[field] ?? ''])), id: crypto.randomUUID() };
+              return { ...Object.fromEntries(trackerFields.map(field => [field, field === 'url' ? link : item[field] ?? ''])), id: crypto.randomUUID() };
             });
             if (confirm('Replace all current application records with this backup?') && replace(next)) { setDraft(blank); setEdit(''); setMessage('Backup restored.'); }
-          } catch { setMessage('This backup is invalid, contains duplicates, or exceeds the import limit.'); }
+          } catch { setMessage('This backup is invalid, contains duplicates or unsafe application links, or exceeds the import limit.'); }
         }}/></label>
         <label>Import extension outcomes<input type="file" accept=".json" onChange={async event => {
           const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
@@ -275,12 +281,15 @@ function Salary() {
   const pounds = (value: number) => value.toLocaleString('en-GB', { style:'currency', currency:'GBP' });
   const [offers, setOffers] = useState([{pay:'', benefits:'', costs:''},{pay:'', benefits:'', costs:''}]);
   const annualHours = Number(hours) * Number(weeks);
-  const result = Number(amount) >= 0 && amount && annualHours > 0 && Number(hours) <= 168 && Number(weeks) <= 52
-    ? (mode === 'annual' ? Number(amount) / annualHours : Number(amount) * annualHours) : null;
+  const conversionError = !hours || Number(hours) <= 0 || Number(hours) > 168 ? 'Enter hours per week greater than 0 and at most 168.'
+    : !weeks || Number(weeks) <= 0 || Number(weeks) > 52 ? 'Enter paid weeks per year greater than 0 and at most 52.'
+    : amount && Number(amount) < 0 ? 'Enter a pay amount of zero or more.' : '';
+  const converted = mode === 'annual' ? Number(amount) / annualHours : Number(amount) * annualHours;
+  const result = amount && !conversionError && Number.isFinite(converted) ? converted : null;
   return <><PageHead title="Salary Tools" description="Compare pre-tax rates and offers in the same currency."/>
     <section className="panel"><h2>Pay rate converter</h2><div className="fields"><label>Conversion<select value={mode} onChange={event => setMode(event.target.value)}><option value="annual">Annual to hourly</option><option value="hourly">Hourly to annual</option></select></label>
       {[['Pay amount', amount, setAmount], ['Hours per week', hours, setHours], ['Paid weeks per year', weeks, setWeeks]].map(([label, value, setter]: any) => <label key={label}>{label}<input type="number" min="0" step="any" value={value} onChange={event => setter(event.target.value)}/></label>)}
-    </div>{result !== null && <p className="score">{result.toLocaleString(undefined,{ maximumFractionDigits: 2 })} {mode === 'annual' ? 'per hour' : 'per year'}</p>}
+    </div>{conversionError && <p role="status">{conversionError}</p>}{result !== null && <p className="score">{result.toLocaleString(undefined,{ maximumFractionDigits: 2 })} {mode === 'annual' ? 'per hour' : 'per year'}</p>}
     <p>Gross pay assumes the hours and paid weeks you enter. Use fewer paid weeks to compare a contract with unpaid time off. </p></section>
     <section className="panel"><h2>England gross-to-net estimate</h2>
       <p>Tax year {taxYear}. Assumes an employee with standard personal allowance rules, category A National Insurance and no other taxable income. Annualised National Insurance can differ from payroll. Pension, salary sacrifice, student loans, benefits and other adjustments are outside this estimate.</p>
@@ -293,14 +302,18 @@ function Salary() {
       {!!offer.pay && Object.values(offer).every(value => Number(value) >= 0) && <p>Estimated annual value {(Number(offer.pay)+Number(offer.benefits)-Number(offer.costs)).toLocaleString()}</p>}</div>)}</div></section></>;
 }
 
+function asSentence(text: string) {
+  return /[.!?…]/.test(text.at(-1) ?? '') || text.endsWith('.]') ? text : text + '.';
+}
+
 const templates: Record<string, (name: string, role: string, company: string, fact: string) => string> = {
-  'Cover letter': (name, role, company, fact) => 'Dear hiring team,\n\nI am applying for the ' + role + ' role at ' + company + '. ' + fact + '\n\nThank you for considering my application.\n\n' + name,
-  'Recruiter message': (name, role, company, fact) => 'Hello, I’m ' + name + '. I’m interested in the ' + role + ' role at ' + company + '. ' + fact + ' Would you be open to a brief conversation?',
-  'Networking message': (name, role, company, fact) => 'Hello, I’m ' + name + ' and I’m exploring ' + role + ' opportunities. ' + fact + ' I’d appreciate hearing about your experience at ' + company + '.',
-  'Referral request': (name, role, company, fact) => 'Hello, I’m considering the ' + role + ' opening at ' + company + '. ' + fact + ' Would you feel comfortable referring me? I can share the posting and my resume. Thanks, ' + name,
-  'Application follow-up': (name, role, company, fact) => 'Hello, I’m following up on my application for ' + role + ' at ' + company + '. ' + fact + ' Could you share any updates on next steps? Thank you, ' + name,
-  'Interview thank-you': (name, role, company, fact) => 'Hello, thank you for speaking with me about ' + role + ' at ' + company + '. ' + fact + ' I appreciate your time and look forward to hearing about next steps. ' + name,
-  'Salary negotiation': (name, role, company, fact) => 'Hello, thank you for the offer for ' + role + ' at ' + company + '. ' + fact + ' Could we discuss the compensation package and where there may be flexibility? Thanks, ' + name,
+  'Cover letter': (name, role, company, fact) => 'Dear hiring team,\n\nI am applying for the ' + role + ' role at ' + company + '. ' + asSentence(fact) + '\n\nThank you for considering my application.\n\n' + name,
+  'Recruiter message': (name, role, company, fact) => 'Hello, I’m ' + name + '. I’m interested in the ' + role + ' role at ' + company + '. ' + asSentence(fact) + ' Would you be open to a brief conversation?',
+  'Networking message': (name, role, company, fact) => 'Hello, I’m ' + name + ' and I’m exploring ' + role + ' opportunities. ' + asSentence(fact) + ' I’d appreciate hearing about your experience at ' + company + '.',
+  'Referral request': (name, role, company, fact) => 'Hello, I’m considering the ' + role + ' opening at ' + company + '. ' + asSentence(fact) + ' Would you feel comfortable referring me? I can share the posting and my resume. Thanks, ' + name,
+  'Application follow-up': (name, role, company, fact) => 'Hello, I’m following up on my application for ' + role + ' at ' + company + '. ' + asSentence(fact) + ' Could you share any updates on next steps? Thank you, ' + name,
+  'Interview thank-you': (name, role, company, fact) => 'Hello, thank you for speaking with me about ' + role + ' at ' + company + '. ' + asSentence(fact) + ' I appreciate your time and look forward to hearing about next steps. ' + name,
+  'Salary negotiation': (name, role, company, fact) => 'Hello, thank you for the offer for ' + role + ' at ' + company + '. ' + asSentence(fact) + ' Could we discuss the compensation package and where there may be flexibility? Thanks, ' + name,
   'Professional summary': (_, role, __, fact) => role + '\n' + fact,
   'Achievement bullet': (_, __, ___, fact) => '• ' + fact,
 };
@@ -311,7 +324,7 @@ function Resources() {
   return <><PageHead title="Career Resources" description="Draft application messages with templates and facts you supply."/><section className="panel">
     <h2>Application writing tools</h2><label>Template<select value={template} onChange={event => setTemplate(event.target.value)}>{Object.keys(templates).map(item => <option key={item}>{item}</option>)}</select></label>
     <div className="fields">{([['name','Your name'], ['role','Role'], ['company','Company'], ['fact','Your relevant example or context']] as const).map(([key,label]) => <label key={key}>{label}<input maxLength={1400} value={fields[key]} onChange={event => setFields({ ...fields, [key]: event.target.value })}/></label>)}</div>
-    <div className="actions"><button className="primary" onClick={() => setOutput(templates[template](fields.name || '[Your name]', fields.role || '[Role]', fields.company || '[Company]', fields.fact || '[Add your own context.]'))}>Generate draft</button><button disabled={!output} onClick={() => download('careerkit-draft.txt', output, 'text/plain')}>Export draft</button></div>
+    <div className="actions"><button className="primary" onClick={() => setOutput(templates[template](fields.name || '[Your name]', fields.role || '[Role]', fields.company || '[Company]', fields.fact.trim() || '[Add your own context.]'))}>Generate draft</button><button disabled={!output} onClick={() => download('careerkit-draft.txt', output, 'text/plain')}>Export draft</button></div>
     <label>Draft<textarea rows={9} value={output} onChange={event => setOutput(event.target.value)}/></label>
   </section><section className="panel"><h2>Prepare before applying</h2><ol><li>Check the source posting for its location, eligibility, and closing date.</li><li>Choose resume examples that directly address the employer’s requirements.</li><li>Review the generated draft and replace placeholders with your own details.</li></ol></section></>;
 }

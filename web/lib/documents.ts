@@ -10,12 +10,18 @@ export async function extractResume(file: File) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     let entries = 0;
     let documentCount = 0;
-    const contents = unzipSync(bytes, { filter(entry) {
+    let contents: ReturnType<typeof unzipSync>;
+    try {
+      contents = unzipSync(bytes, { filter(entry) {
       if (++entries > 180) throw new Error('This Word archive contains too many entries.');
       if (entry.name !== 'word/document.xml') return false;
       if (++documentCount !== 1 || entry.originalSize > 1_200_000 || entry.size > 500_000) throw new Error('This Word archive exceeds document limits.');
       return true;
-    } });
+      } });
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith('This Word archive')) throw error;
+      throw new Error('This file could not be opened as a Word document. Choose a valid DOCX file.');
+    }
     const document = contents['word/document.xml'];
     if (!document || document.length > 1_200_000) throw new Error('The Word file has no readable document.');
     const xml = new TextDecoder().decode(document);

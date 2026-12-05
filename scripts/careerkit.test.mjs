@@ -166,3 +166,16 @@ test('resume sections can be moved without inventing or dropping content', async
   const revised = reorderResume(original, 2, -1);
   assert.equal(revised, 'Name\n\nExperience\nActual work\n\nSummary\nOriginal wording\n\nCOMMUNITY WORK\nReal volunteering');
 });
+
+test('feed repairs source mojibake and preserves valid Unicode', () => {
+  const utf8MisreadAsLatin1 = Buffer.from('Abnormal’s experience—bringing café').toString('latin1');
+  assert.equal(plainText(utf8MisreadAsLatin1), 'Abnormal’s experience—bringing café');
+  assert.equal(plainText('Abnormalâ€™s experienceâ€”bringing café'), 'Abnormal’s experience—bringing café');
+  assert.equal(plainText('Valid text: Đà Nẵng, Zürich, Ângela'), 'Valid text: Đà Nẵng, Zürich, Ângela');
+});
+
+test('job search ignores letter case while preserving spelling', () => {
+  const job = { search:'python engineer', sponsorship:{ status:'unknown' } };
+  assert.ok(matchesJob(job, { query:'pYtHoN' }));
+  assert.ok(!matchesJob(job, { query:'pAyThOn' }));
+});

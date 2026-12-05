@@ -31,3 +31,7 @@ The existing repository's history is preserved. Its GitHub connector reported pu
 ## Next implementation task
 
 Validate employer adapters on authorized controlled portals and complete the acceptance matrix. Promote a successful feed to an approved static release only after validation.
+
+## Polar QA follow-up
+
+The December 4 Polar run reported 33 passed, 5 failed, 11 blocked, and 1 not run. Follow-up corrected source encoding without changing the snapshot timestamp, mobile tracker layout, backup URL validation, draft punctuation, pay conversion feedback, and resume import and version UX. The tracker consumes the job handoff once and has duplicate regression coverage through its validation paths. The reported search term `pAyThOn` is misspelled. The regression test confirms that `pYtHoN` matches case-insensitively. Fifteen automated checks, TypeScript, the build and focused Chromium checks passed. Polar's extension and production-header constraints still apply to its own environment.

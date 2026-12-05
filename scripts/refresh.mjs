@@ -2,10 +2,11 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { classifyLocation, classifySponsorship, detectSkills, safeHttps } from '../web/lib/jobs.mjs';
+import { repairFeedText } from './feed-text.mjs';
 import { sources } from './sources.mjs';
 
 export function plainText(html) {
-  return String(html ?? '').slice(0, 60_000)
+  return repairFeedText(String(html ?? '').slice(0, 60_000))
     .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
     .replace(/<\/(?:p|div|li|h[1-6])>|<br\s*\/?>/gi, '\n')
@@ -14,7 +15,7 @@ export function plainText(html) {
 }
 
 const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 24);
-const field = (value, max = 240) => typeof value === 'string' ? value.trim().slice(0, max) : '';
+const field = (value, max = 240) => typeof value === 'string' ? repairFeedText(value).trim().slice(0, max) : '';
 
 export function normalizeRemotive(raw, source, now, previous = new Map()) {
   const applyUrl = safeHttps(raw?.url);
