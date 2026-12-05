@@ -1,0 +1,118 @@
+/**
+ * Shared local asset library for the Design Studio, Photo Studio and Collage Maker.
+ * Images live in memory for this visit by default. Only after the user ticks "Keep my asset library
+ * on this device" are they written to this browser's IndexedDB; unticking deletes them.
+ * Nothing is uploaded.
+ */
+import { useSyncExternalStore } from "react";
+import { getKV } from "@platform/storage";
+
+export interface Asset {
+  id: string;
+  name: string;
+  dataUrl: string;
+  width: number;
+  height: number;
+  addedAt: string;
+}
+
+export const ASSET_KEY = "studio.assets";
+export const REMEMBER_KEY = "studio.assets.remember";
+export const MAX_ASSETS = 60;
+/** Total size of all data URLs kept (about 150 MB of text). */
+export const MAX_TOTAL_CHARS = 150 * 1024 * 1024;
+
+interface State { assets: Asset[]; remember: boolean; persistent: boolean; loaded: boolean; error: string; /** True once the current library is written to this device. */ saved: boolean; /** True after unticking, once the saved copy is gone. */ cleared: boolean }
+
+let state: State = { assets: [], remember: readRemember(), persistent: true, loaded: false, error: "", saved: false, cleared: false };
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+const set = (patch: Partial<State>) => { state = { ...state, ...patch }; emit(); };
+
+function readRemember(): boolean {
+  try { return typeof localStorage !== "undefined" && localStorage.getItem(REMEMBER_KEY) === "1"; } catch { return false; }
+}
+
+let loading: Promise<void> | null = null;
+/** Loads saved assets once, if the user chose to keep them. */
+export function ensureLoaded(): Promise<void> {
+  if (state.loaded || !state.remember) { if (!state.loaded) set({ loaded: true }); return Promise.resolve(); }
+  loading ??= (async () => {
+    try {
+      const kv = await getKV();
+      const saved = (await kv.get<Asset[]>(ASSET_KEY)) ?? [];
+      const valid = Array.isArray(saved) ? saved.filter(isAsset) : [];
+      const ids = new Set(state.assets.map((a) => a.id));
+      set({ assets: [...state.assets, ...valid.filter((a) => !ids.has(a.id))], persistent: kv.persistent, loaded: true, saved: kv.persistent });
+    } catch {
+      set({ loaded: true, error: "Saved assets couldn't be read." });
+    }
+  })();
+  return loading;
+}
+
+function isAsset(a: unknown): a is Asset {
+  const o = a as Asset;
+  return !!o && typeof o.id === "string" && typeof o.name === "string" && typeof o.dataUrl === "string" && /^data:image\/(png|jpeg|webp|gif);base64,/.test(o.dataUrl) && Number.isFinite(o.width) && Number.isFinite(o.height);
+}
+
+async function persist(): Promise<void> {
+  if (!state.remember) return;
+  set({ saved: false });
+  try {
+    const kv = await getKV();
+    const snapshot = state.assets;
+    await kv.set(ASSET_KEY, snapshot);
+    set({ persistent: kv.persistent, saved: kv.persistent && state.assets === snapshot });
+  } catch {
+    set({ error: "The asset library couldn't be saved (the browser's storage may be full). Your images are still here for this visit." });
+  }
+}
+
+export function totalChars(assets = state.assets): number {
+  return assets.reduce((s, a) => s + a.dataUrl.length, 0);
+}
+
+export function addAsset(a: Omit<Asset, "id" | "addedAt">): Asset {
+  if (state.assets.length >= MAX_ASSETS) throw new Error(`The library holds up to ${MAX_ASSETS} images. Remove some first.`);
+  if (totalChars() + a.dataUrl.length > MAX_TOTAL_CHARS) throw new Error("The library is full (about 110 MB of images). Remove some first.");
+  const asset: Asset = { ...a, id: `asset-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, addedAt: new Date().toISOString() };
+  set({ assets: [asset, ...state.assets], error: "" });
+  void persist();
+  return asset;
+}
+
+export function removeAsset(id: string): void {
+  set({ assets: state.assets.filter((a) => a.id !== id) });
+  void persist();
+}
+
+export function renameAsset(id: string, name: string): void {
+  set({ assets: state.assets.map((a) => (a.id === id ? { ...a, name: name.slice(0, 100) } : a)) });
+  void persist();
+}
+
+export async function clearAssets(): Promise<void> {
+  set({ assets: [] });
+  try { const kv = await getKV(); await kv.del(ASSET_KEY); } catch { /* nothing saved */ }
+}
+
+/** Turning this off deletes the saved copy; the images stay in memory for this visit. */
+export async function setRemember(on: boolean): Promise<void> {
+  try { if (on) localStorage.setItem(REMEMBER_KEY, "1"); else localStorage.removeItem(REMEMBER_KEY); } catch { /* storage unavailable */ }
+  set({ remember: on, error: "", saved: false, cleared: false });
+  if (on) {
+    await ensureLoaded();
+    await persist();
+  } else {
+    try { const kv = await getKV(); await kv.del(ASSET_KEY); } catch { /* nothing saved */ }
+    if (!state.remember) set({ cleared: true });
+  }
+}
+
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+const snapshot = () => state;
+
+export function useAssets(): State {
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
+}

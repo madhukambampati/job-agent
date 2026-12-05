@@ -1,0 +1,37 @@
+{
+  "name": "@platform/studios",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./design-model": "./src/design/model.ts",
+    "./templates": "./src/design/templates.ts",
+    "./photo-engine": "./src/photo/engine.ts",
+    "./collage-engine": "./src/collage/engine.ts",
+    "./design": "./src/design/DesignStudio.tsx",
+    "./photo": "./src/photo/PhotoStudio.tsx",
+    "./collage": "./src/collage/CollageMaker.tsx",
+    "./assets": "./src/assets/AssetPanel.tsx"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
+    "@platform/core": "workspace:*",
+    "@platform/image-tools": "workspace:*",
+    "@platform/storage": "workspace:*",
+    "@platform/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.10",
+    "react": "^19.1.1",
+    "typescript": "~5.8.3",
+    "vitest": "^5.1.0"
+  }
+}

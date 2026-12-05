@@ -31,6 +31,8 @@ modules/
                           tracker (IRCC rule quoted), scam self-check, Job Bank search link (nothing fetched)
   techvisual/             Simulation engines (request steps, cluster, toy BPE), animation player, quiz, labs,
                           code playground client (talks to apps/web/public/sandbox/ by postMessage)
+  studios/                Design Studio (SVG document model, snapping, history, templates, export), Photo Studio
+                          (pixel engine, layers, masks, selections), Collage Maker, shared opt-in asset library
   learning-academy/       Course data (original content), progress engine and opt-in store, course and lesson pages,
                           completion record (not accredited), free resource directory
   image-tools/            Image converter, compressor, resizer, cropper, rotate/flip, metadata, DPI, file inspector

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AssetLibraryRouteImport } from './routes/asset-library'
 import { Route as AttendanceCalculatorRouteImport } from './routes/attendance-calculator'
 import { Route as AvifToJpgRouteImport } from './routes/avif-to-jpg'
 import { Route as BillSplitterRouteImport } from './routes/bill-splitter'
@@ -17,6 +18,7 @@ import { Route as BudgetPlannerRouteImport } from './routes/budget-planner'
 import { Route as CareersRouteImport } from './routes/careers'
 import { Route as CitationGeneratorRouteImport } from './routes/citation-generator'
 import { Route as CodePlaygroundRouteImport } from './routes/code-playground'
+import { Route as CollageMakerRouteImport } from './routes/collage-maker'
 import { Route as CompressImageTo100kbRouteImport } from './routes/compress-image-to-100kb'
 import { Route as CompressImageTo200kbRouteImport } from './routes/compress-image-to-200kb'
 import { Route as CompressImageTo20kbRouteImport } from './routes/compress-image-to-20kb'
@@ -27,6 +29,7 @@ import { Route as CompressPdfRouteImport } from './routes/compress-pdf'
 import { Route as CompressPdfTo1mbRouteImport } from './routes/compress-pdf-to-1mb'
 import { Route as CompressPdfTo200kbRouteImport } from './routes/compress-pdf-to-200kb'
 import { Route as DateCalculatorRouteImport } from './routes/date-calculator'
+import { Route as DesignStudioRouteImport } from './routes/design-studio'
 import { Route as DocumentCheckerRouteImport } from './routes/document-checker'
 import { Route as EmiCalculatorRouteImport } from './routes/emi-calculator'
 import { Route as FileInspectorRouteImport } from './routes/file-inspector'
@@ -62,6 +65,7 @@ import { Route as PdfToImagesRouteImport } from './routes/pdf-to-images'
 import { Route as PdfToJpgRouteImport } from './routes/pdf-to-jpg'
 import { Route as PdfToPngRouteImport } from './routes/pdf-to-png'
 import { Route as PercentageCalculatorRouteImport } from './routes/percentage-calculator'
+import { Route as PhotoStudioRouteImport } from './routes/photo-studio'
 import { Route as PngToJpgRouteImport } from './routes/png-to-jpg'
 import { Route as PngToPdfRouteImport } from './routes/png-to-pdf'
 import { Route as PomodoroTimerRouteImport } from './routes/pomodoro-timer'
@@ -98,6 +102,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssetLibraryRoute = AssetLibraryRouteImport.update({
+  id: '/asset-library',
+  path: '/asset-library',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AttendanceCalculatorRoute = AttendanceCalculatorRouteImport.update({
   id: '/attendance-calculator',
   path: '/attendance-calculator',
@@ -131,6 +140,11 @@ const CitationGeneratorRoute = CitationGeneratorRouteImport.update({
 const CodePlaygroundRoute = CodePlaygroundRouteImport.update({
   id: '/code-playground',
   path: '/code-playground',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CollageMakerRoute = CollageMakerRouteImport.update({
+  id: '/collage-maker',
+  path: '/collage-maker',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompressImageTo100kbRoute = CompressImageTo100kbRouteImport.update({
@@ -181,6 +195,11 @@ const CompressPdfTo200kbRoute = CompressPdfTo200kbRouteImport.update({
 const DateCalculatorRoute = DateCalculatorRouteImport.update({
   id: '/date-calculator',
   path: '/date-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignStudioRoute = DesignStudioRouteImport.update({
+  id: '/design-studio',
+  path: '/design-studio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocumentCheckerRoute = DocumentCheckerRouteImport.update({
@@ -358,6 +377,11 @@ const PercentageCalculatorRoute = PercentageCalculatorRouteImport.update({
   path: '/percentage-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PhotoStudioRoute = PhotoStudioRouteImport.update({
+  id: '/photo-studio',
+  path: '/photo-studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PngToJpgRoute = PngToJpgRouteImport.update({
   id: '/png-to-jpg',
   path: '/png-to-jpg',
@@ -511,6 +535,7 @@ const LearnCourseIdLessonIdRoute = LearnCourseIdLessonIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
   '/avif-to-jpg': typeof AvifToJpgRoute
   '/bill-splitter': typeof BillSplitterRoute
@@ -518,6 +543,7 @@ export interface FileRoutesByFullPath {
   '/careers': typeof CareersRoute
   '/citation-generator': typeof CitationGeneratorRoute
   '/code-playground': typeof CodePlaygroundRoute
+  '/collage-maker': typeof CollageMakerRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-200kb': typeof CompressImageTo200kbRoute
   '/compress-image-to-20kb': typeof CompressImageTo20kbRoute
@@ -528,6 +554,7 @@ export interface FileRoutesByFullPath {
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/date-calculator': typeof DateCalculatorRoute
+  '/design-studio': typeof DesignStudioRoute
   '/document-checker': typeof DocumentCheckerRoute
   '/emi-calculator': typeof EmiCalculatorRoute
   '/file-inspector': typeof FileInspectorRoute
@@ -563,6 +590,7 @@ export interface FileRoutesByFullPath {
   '/pdf-to-jpg': typeof PdfToJpgRoute
   '/pdf-to-png': typeof PdfToPngRoute
   '/percentage-calculator': typeof PercentageCalculatorRoute
+  '/photo-studio': typeof PhotoStudioRoute
   '/png-to-jpg': typeof PngToJpgRoute
   '/png-to-pdf': typeof PngToPdfRoute
   '/pomodoro-timer': typeof PomodoroTimerRoute
@@ -596,6 +624,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
   '/avif-to-jpg': typeof AvifToJpgRoute
   '/bill-splitter': typeof BillSplitterRoute
@@ -603,6 +632,7 @@ export interface FileRoutesByTo {
   '/careers': typeof CareersRoute
   '/citation-generator': typeof CitationGeneratorRoute
   '/code-playground': typeof CodePlaygroundRoute
+  '/collage-maker': typeof CollageMakerRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-200kb': typeof CompressImageTo200kbRoute
   '/compress-image-to-20kb': typeof CompressImageTo20kbRoute
@@ -613,6 +643,7 @@ export interface FileRoutesByTo {
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/date-calculator': typeof DateCalculatorRoute
+  '/design-studio': typeof DesignStudioRoute
   '/document-checker': typeof DocumentCheckerRoute
   '/emi-calculator': typeof EmiCalculatorRoute
   '/file-inspector': typeof FileInspectorRoute
@@ -648,6 +679,7 @@ export interface FileRoutesByTo {
   '/pdf-to-jpg': typeof PdfToJpgRoute
   '/pdf-to-png': typeof PdfToPngRoute
   '/percentage-calculator': typeof PercentageCalculatorRoute
+  '/photo-studio': typeof PhotoStudioRoute
   '/png-to-jpg': typeof PngToJpgRoute
   '/png-to-pdf': typeof PngToPdfRoute
   '/pomodoro-timer': typeof PomodoroTimerRoute
@@ -682,6 +714,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
   '/avif-to-jpg': typeof AvifToJpgRoute
   '/bill-splitter': typeof BillSplitterRoute
@@ -689,6 +722,7 @@ export interface FileRoutesById {
   '/careers': typeof CareersRoute
   '/citation-generator': typeof CitationGeneratorRoute
   '/code-playground': typeof CodePlaygroundRoute
+  '/collage-maker': typeof CollageMakerRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-200kb': typeof CompressImageTo200kbRoute
   '/compress-image-to-20kb': typeof CompressImageTo20kbRoute
@@ -699,6 +733,7 @@ export interface FileRoutesById {
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/date-calculator': typeof DateCalculatorRoute
+  '/design-studio': typeof DesignStudioRoute
   '/document-checker': typeof DocumentCheckerRoute
   '/emi-calculator': typeof EmiCalculatorRoute
   '/file-inspector': typeof FileInspectorRoute
@@ -734,6 +769,7 @@ export interface FileRoutesById {
   '/pdf-to-jpg': typeof PdfToJpgRoute
   '/pdf-to-png': typeof PdfToPngRoute
   '/percentage-calculator': typeof PercentageCalculatorRoute
+  '/photo-studio': typeof PhotoStudioRoute
   '/png-to-jpg': typeof PngToJpgRoute
   '/png-to-pdf': typeof PngToPdfRoute
   '/pomodoro-timer': typeof PomodoroTimerRoute
@@ -769,6 +805,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/asset-library'
     | '/attendance-calculator'
     | '/avif-to-jpg'
     | '/bill-splitter'
@@ -776,6 +813,7 @@ export interface FileRouteTypes {
     | '/careers'
     | '/citation-generator'
     | '/code-playground'
+    | '/collage-maker'
     | '/compress-image-to-100kb'
     | '/compress-image-to-200kb'
     | '/compress-image-to-20kb'
@@ -786,6 +824,7 @@ export interface FileRouteTypes {
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
     | '/date-calculator'
+    | '/design-studio'
     | '/document-checker'
     | '/emi-calculator'
     | '/file-inspector'
@@ -821,6 +860,7 @@ export interface FileRouteTypes {
     | '/pdf-to-jpg'
     | '/pdf-to-png'
     | '/percentage-calculator'
+    | '/photo-studio'
     | '/png-to-jpg'
     | '/png-to-pdf'
     | '/pomodoro-timer'
@@ -854,6 +894,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/asset-library'
     | '/attendance-calculator'
     | '/avif-to-jpg'
     | '/bill-splitter'
@@ -861,6 +902,7 @@ export interface FileRouteTypes {
     | '/careers'
     | '/citation-generator'
     | '/code-playground'
+    | '/collage-maker'
     | '/compress-image-to-100kb'
     | '/compress-image-to-200kb'
     | '/compress-image-to-20kb'
@@ -871,6 +913,7 @@ export interface FileRouteTypes {
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
     | '/date-calculator'
+    | '/design-studio'
     | '/document-checker'
     | '/emi-calculator'
     | '/file-inspector'
@@ -906,6 +949,7 @@ export interface FileRouteTypes {
     | '/pdf-to-jpg'
     | '/pdf-to-png'
     | '/percentage-calculator'
+    | '/photo-studio'
     | '/png-to-jpg'
     | '/png-to-pdf'
     | '/pomodoro-timer'
@@ -939,6 +983,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/asset-library'
     | '/attendance-calculator'
     | '/avif-to-jpg'
     | '/bill-splitter'
@@ -946,6 +991,7 @@ export interface FileRouteTypes {
     | '/careers'
     | '/citation-generator'
     | '/code-playground'
+    | '/collage-maker'
     | '/compress-image-to-100kb'
     | '/compress-image-to-200kb'
     | '/compress-image-to-20kb'
@@ -956,6 +1002,7 @@ export interface FileRouteTypes {
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
     | '/date-calculator'
+    | '/design-studio'
     | '/document-checker'
     | '/emi-calculator'
     | '/file-inspector'
@@ -991,6 +1038,7 @@ export interface FileRouteTypes {
     | '/pdf-to-jpg'
     | '/pdf-to-png'
     | '/percentage-calculator'
+    | '/photo-studio'
     | '/png-to-jpg'
     | '/png-to-pdf'
     | '/pomodoro-timer'
@@ -1025,6 +1073,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AssetLibraryRoute: typeof AssetLibraryRoute
   AttendanceCalculatorRoute: typeof AttendanceCalculatorRoute
   AvifToJpgRoute: typeof AvifToJpgRoute
   BillSplitterRoute: typeof BillSplitterRoute
@@ -1032,6 +1081,7 @@ export interface RootRouteChildren {
   CareersRoute: typeof CareersRoute
   CitationGeneratorRoute: typeof CitationGeneratorRoute
   CodePlaygroundRoute: typeof CodePlaygroundRoute
+  CollageMakerRoute: typeof CollageMakerRoute
   CompressImageTo100kbRoute: typeof CompressImageTo100kbRoute
   CompressImageTo200kbRoute: typeof CompressImageTo200kbRoute
   CompressImageTo20kbRoute: typeof CompressImageTo20kbRoute
@@ -1042,6 +1092,7 @@ export interface RootRouteChildren {
   CompressPdfTo1mbRoute: typeof CompressPdfTo1mbRoute
   CompressPdfTo200kbRoute: typeof CompressPdfTo200kbRoute
   DateCalculatorRoute: typeof DateCalculatorRoute
+  DesignStudioRoute: typeof DesignStudioRoute
   DocumentCheckerRoute: typeof DocumentCheckerRoute
   EmiCalculatorRoute: typeof EmiCalculatorRoute
   FileInspectorRoute: typeof FileInspectorRoute
@@ -1077,6 +1128,7 @@ export interface RootRouteChildren {
   PdfToJpgRoute: typeof PdfToJpgRoute
   PdfToPngRoute: typeof PdfToPngRoute
   PercentageCalculatorRoute: typeof PercentageCalculatorRoute
+  PhotoStudioRoute: typeof PhotoStudioRoute
   PngToJpgRoute: typeof PngToJpgRoute
   PngToPdfRoute: typeof PngToPdfRoute
   PomodoroTimerRoute: typeof PomodoroTimerRoute
@@ -1116,6 +1168,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/asset-library': {
+      id: '/asset-library'
+      path: '/asset-library'
+      fullPath: '/asset-library'
+      preLoaderRoute: typeof AssetLibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/attendance-calculator': {
@@ -1165,6 +1224,13 @@ declare module '@tanstack/react-router' {
       path: '/code-playground'
       fullPath: '/code-playground'
       preLoaderRoute: typeof CodePlaygroundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/collage-maker': {
+      id: '/collage-maker'
+      path: '/collage-maker'
+      fullPath: '/collage-maker'
+      preLoaderRoute: typeof CollageMakerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compress-image-to-100kb': {
@@ -1235,6 +1301,13 @@ declare module '@tanstack/react-router' {
       path: '/date-calculator'
       fullPath: '/date-calculator'
       preLoaderRoute: typeof DateCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design-studio': {
+      id: '/design-studio'
+      path: '/design-studio'
+      fullPath: '/design-studio'
+      preLoaderRoute: typeof DesignStudioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/document-checker': {
@@ -1482,6 +1555,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PercentageCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/photo-studio': {
+      id: '/photo-studio'
+      path: '/photo-studio'
+      fullPath: '/photo-studio'
+      preLoaderRoute: typeof PhotoStudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/png-to-jpg': {
       id: '/png-to-jpg'
       path: '/png-to-jpg'
@@ -1697,6 +1777,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AssetLibraryRoute: AssetLibraryRoute,
   AttendanceCalculatorRoute: AttendanceCalculatorRoute,
   AvifToJpgRoute: AvifToJpgRoute,
   BillSplitterRoute: BillSplitterRoute,
@@ -1704,6 +1785,7 @@ const rootRouteChildren: RootRouteChildren = {
   CareersRoute: CareersRoute,
   CitationGeneratorRoute: CitationGeneratorRoute,
   CodePlaygroundRoute: CodePlaygroundRoute,
+  CollageMakerRoute: CollageMakerRoute,
   CompressImageTo100kbRoute: CompressImageTo100kbRoute,
   CompressImageTo200kbRoute: CompressImageTo200kbRoute,
   CompressImageTo20kbRoute: CompressImageTo20kbRoute,
@@ -1714,6 +1796,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompressPdfTo1mbRoute: CompressPdfTo1mbRoute,
   CompressPdfTo200kbRoute: CompressPdfTo200kbRoute,
   DateCalculatorRoute: DateCalculatorRoute,
+  DesignStudioRoute: DesignStudioRoute,
   DocumentCheckerRoute: DocumentCheckerRoute,
   EmiCalculatorRoute: EmiCalculatorRoute,
   FileInspectorRoute: FileInspectorRoute,
@@ -1749,6 +1832,7 @@ const rootRouteChildren: RootRouteChildren = {
   PdfToJpgRoute: PdfToJpgRoute,
   PdfToPngRoute: PdfToPngRoute,
   PercentageCalculatorRoute: PercentageCalculatorRoute,
+  PhotoStudioRoute: PhotoStudioRoute,
   PngToJpgRoute: PngToJpgRoute,
   PngToPdfRoute: PngToPdfRoute,
   PomodoroTimerRoute: PomodoroTimerRoute,

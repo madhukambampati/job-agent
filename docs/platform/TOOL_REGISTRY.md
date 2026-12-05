@@ -65,6 +65,10 @@ A tool is listed on the home page only when its status is `available`, which req
 | `learning-academy` | Learning Academy | `/learn` | `modules/learning-academy` | Local only | Yes | Available | Course, exercise, progress and completion unit tests, 5 e2e × 2 |
 | `free-learning-resources` | Free Learning Resources | `/learning-resources` | `modules/learning-academy` | Local only | Yes | Available | Resource sourcing unit test, 1 e2e × 2 |
 | `techvisual` | TechVisual Labs | `/techvisual` | `modules/techvisual` | Local only | Yes | Available | Simulation unit tests, 3 e2e × 2 |
+| `design-studio` | Design Studio | `/design-studio` | `modules/studios` | Local only | Yes | Available | Model, snapping, history, SVG, validation and template unit tests, 4 e2e × 2 |
+| `photo-studio` | Photo Studio | `/photo-studio` | `modules/studios` | Local only | Yes | Available | Pixel, selection and geometry unit tests, 2 e2e × 2 |
+| `collage-maker` | Collage Maker | `/collage-maker` | `modules/studios` | Local only | Yes | Available | Layout unit tests, 1 e2e × 2 |
+| `asset-library` | Asset Library | `/asset-library` | `modules/studios` | Local only (opt-in saving) | Yes | Available | 1 e2e × 2 (opt-in saving and deletion) |
 | `code-playground` | Code Playground (JavaScript) | `/code-playground` | `modules/techvisual` | Local only (sandboxed) | Yes | Available | 1 e2e × 2 (isolation, timeout, errors) |
 | `word-counter` | Word and Character Counter | `/word-counter` | `modules/everyday-tools` | Local only | Yes | Available | Grapheme and multi-script unit tests, 1 e2e × 2 |
 | `text-cleaner` | Text Cleaner and Case Converter | `/text-cleaner` | `modules/everyday-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 |

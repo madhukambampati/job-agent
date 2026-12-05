@@ -58,6 +58,9 @@ importers:
       '@platform/student-tools':
         specifier: workspace:*
         version: link:../../modules/student-tools
+      '@platform/studios':
+        specifier: workspace:*
+        version: link:../../modules/studios
       '@platform/techvisual':
         specifier: workspace:*
         version: link:../../modules/techvisual
@@ -394,6 +397,37 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@platform/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+    devDependencies:
+      '@types/react':
+        specifier: ^19.1.10
+        version: 19.3.3
+      react:
+        specifier: ^19.1.1
+        version: 19.3.1
+      typescript:
+        specifier: ~5.8.3
+        version: 5.8.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@27.4.0)(vite@7.3.8(@types/node@26.6.11)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/studios:
+    dependencies:
+      '@cantoo/pdf-lib':
+        specifier: 2.11.1
+        version: 2.11.1(html-entities@2.6.0)
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@platform/image-tools':
+        specifier: workspace:*
+        version: link:../image-tools
+      '@platform/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@platform/ui':
         specifier: workspace:*
         version: link:../../packages/ui
