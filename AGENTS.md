@@ -52,6 +52,7 @@ Pick up from the "Next implementation task" in `PROGRESS.md`. Do not restart wor
 - Public deployment, store publication, and any spend need explicit owner approval.
 
 ## 3. Engineering rules
+- **MCP server (`apps/mcp-server`):** it must never open a network connection, never overwrite an input, and never replace an existing file unless the caller passes `overwrite: true`. Offer a tool there only if it really works without a browser; otherwise list it under "What isn't included" in the server's README. After changing the catalogue, regenerate `docs/platform/MCP_TOOLS.md` with `bun scripts/tools-md.ts`. The build refuses bundled licences other than MIT, ISC, 0BSD, BSD or Apache-2.0.
 - Each module (`modules/*`) exposes a public interface through its `index.ts`, has its own tests, and imports other modules only through those interfaces.
 - Load processing engines lazily, per route and per tool. Heavy work runs in Web Workers with progress, cancellation and memory limits.
 - Validate files by signature, not extension. Bound sizes, dimensions, page counts and decompressed sizes.

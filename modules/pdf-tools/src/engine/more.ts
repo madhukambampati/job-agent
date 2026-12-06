@@ -486,8 +486,14 @@ export type ExtractedImage =
 export function extractImages(doc: PDFDocument, minSide = 16): { images: ExtractedImage[]; skipped: number } {
   const images: ExtractedImage[] = [];
   let skipped = 0;
+  // Transparency masks (/SMask) are stored as images too, but they belong to another image.
+  const masks = new Set<string>();
   for (const [, o] of doc.context.enumerateIndirectObjects()) {
-    if (!(o instanceof PDFRawStream) || nameOf(o.dict.get(PDFName.of("Subtype"))) !== "Image") continue;
+    const m = o instanceof PDFRawStream ? o.dict.get(PDFName.of("SMask")) : undefined;
+    if (m instanceof PDFRef) masks.add(m.toString());
+  }
+  for (const [ref, o] of doc.context.enumerateIndirectObjects()) {
+    if (!(o instanceof PDFRawStream) || nameOf(o.dict.get(PDFName.of("Subtype"))) !== "Image" || masks.has(ref.toString())) continue;
     const num = (k: string) => { const v = o.dict.get(PDFName.of(k)); return v instanceof PDFNumber ? v.asNumber() : 0; };
     const width = num("Width"), height = num("Height");
     if (width < minSide || height < minSide || o.dict.get(PDFName.of("ImageMask"))) continue;

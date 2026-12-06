@@ -80,6 +80,27 @@ tools/job-agent-local/    Optional local Node CLI (user's own API key); never pa
 tests/e2e/                Playwright + axe, desktop and mobile Chromium, against the production build
 ```
 
+## MCP server for agents
+`apps/mcp-server` (`toolkit-mcp`) offers the tools to AI agents over the Model Context Protocol (D-098 to D-101):
+
+- **Protocol:** our own JSON-RPC 2.0 over stdio, with no runtime dependency. It offers only the `tools` capability.
+- **Catalogue (`src/catalog.ts`):**
+  - text tools are generated from `dev-tools` META and SPECS, with each option becoming a JSON Schema property
+  - hand-written adapters cover the everyday, finance and student engines, the pdf-tools engine (on file paths) and the image-tools engine
+  - a PNG codec of our own (`src/png.ts`) runs on the runtime's zlib
+- **Shared engines:** a fix to an engine changes the website and the server together. Engines must stay free of DOM APIs to be usable here.
+- **Safety:**
+  - no network
+  - new output files only; inputs are never overwritten
+  - argument validation with readable `isError` results
+  - a 1,000,000-character result cap
+- **Builds (`scripts/build.ts`):**
+  - a Node/Bun `.mjs` bundle
+  - `bun --compile` standalone binaries for five platforms
+  - THIRD_PARTY_NOTICES.txt from the bundle's metafile, with a licence allow-list
+  - SHA256SUMS
+- **Docs:** `docs/platform/MCP_TOOLS.md` is generated from the catalogue, and a test keeps it current.
+
 ## Module contract
 Each tool has three parts:
 - **`engine.ts`:** pure functions with no DOM access. Unit tested with Vitest.

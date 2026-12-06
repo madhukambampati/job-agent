@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { PDFDocument, PDFName, StandardFonts } from "@cantoo/pdf-lib";
 import {
@@ -153,6 +155,17 @@ describe("inspection and extraction", () => {
     const img = r.images[0]!;
     expect(img.kind).toBe("pixels");
     if (img.kind === "pixels") expect(img.pixels.length).toBe(img.width * img.height * 3);
+  });
+
+  test("embedded images: a transparent PNG's alpha mask is not listed as a separate image", async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage();
+    const png = await doc.embedPng(readFileSync(join(__dirname, "../../image-tools/test/fixtures/photo.png")));
+    page.drawImage(png, { x: 0, y: 0 });
+    const r = extractImages(await openPdf(await doc.save()));
+    expect(r.images).toHaveLength(1);
+    expect(r.images[0]!.kind).toBe("pixels");
+    if (r.images[0]!.kind === "pixels") expect(r.images[0]!.channels).toBe(3);
   });
 
   test("flatten removes the form fields but keeps their text", async () => {

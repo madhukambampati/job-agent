@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./engine": "./src/engine/index.ts",
-    "./tool": "./src/TextTool.tsx"
+    "./tool": "./src/TextTool.tsx",
+    "./specs": "./src/specs.ts",
+    "./meta": "./src/meta.ts"
   },
   "scripts": {
     "test": "vitest run",

@@ -23,6 +23,8 @@ A collection of free tools that run in your browser: no account, no subscription
 - **File Inspector:** what a file really is from its content, SHA-256, image details and ZIP contents (with zip-bomb warnings).
 - **Job Search and Application Tracker:** résumé matching labelled as an estimated match, application drafts that are checked against your résumé, visa sponsorship read from each posting (with the sentence quoted) and a sponsorship filter, and a tracker, all local. Kept only for the tab unless you choose to remember it on the device. Live listings are not available yet.
 
+**For AI agents:** [apps/mcp-server](apps/mcp-server/README.md) offers 182 of these tools to Claude Code, Claude Desktop, Cursor or any MCP client, as one local program (`toolkit-mcp`) with no network access. It comes as a 1.1 MB file for Node or Bun, or as a standalone binary.
+
 **Finding tools:** the home page groups tools by task, the search (Ctrl K) finds any tool, `/tools` lists them all with filters, every tool page has numbered how-to steps, and `/help` answers common questions. Studios still being built are marked "Coming soon".
 
 **Works offline** after one visit (service worker); Settings shows how much is ready and can download the rest.
@@ -39,6 +41,7 @@ pnpm install
 pnpm dev            # web app on http://localhost:5173
 pnpm typecheck && pnpm lint && pnpm test
 pnpm build && pnpm e2e   # Playwright + axe on desktop and mobile Chromium
+pnpm --filter @platform/mcp-server build   # MCP server: dist/toolkit-mcp.mjs and a standalone binary (needs Bun)
 ```
 
 The optional local job agent (Node CLI that uses your own API key, never part of the website) lives in [tools/job-agent-local](tools/job-agent-local/README.md): `pnpm test:job-agent`, `pnpm eval:job-agent`.

@@ -1,0 +1,34 @@
+{
+  "name": "@platform/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The platform's local tools as one MCP server (stdio), for AI agents. No network, no uploads.",
+  "bin": {
+    "toolkit-mcp": "./dist/toolkit-mcp.mjs"
+  },
+  "scripts": {
+    "start": "bun src/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "bun scripts/build.ts",
+    "build:all": "bun scripts/build.ts --all",
+    "docs": "bun scripts/tools-md.ts"
+  },
+  "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
+    "@platform/dev-tools": "workspace:*",
+    "@platform/everyday-tools": "workspace:*",
+    "@platform/finance-tools": "workspace:*",
+    "@platform/image-tools": "workspace:*",
+    "@platform/pdf-tools": "workspace:*",
+    "@platform/student-tools": "workspace:*",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/node": "^24.3.1",
+    "typescript": "~5.8.3",
+    "vitest": "^5.1.0"
+  }
+}

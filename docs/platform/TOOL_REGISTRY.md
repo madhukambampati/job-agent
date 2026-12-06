@@ -1,5 +1,7 @@
 # Tool registry
 
+The tools offered to AI agents through the MCP server, with their arguments, are listed in [MCP_TOOLS.md](MCP_TOOLS.md).
+
 The source of truth is code. Each module exports `tools: ToolEntry[]` (see `packages/core/src/index.ts`), and `apps/web/src/lib/site.ts` combines them. In development, `validateRegistry` checks for duplicate IDs and routes and for missing fields. This page summarises the registry for people. Update it whenever a module's `tools` array changes.
 
 A tool is listed on the home page only when its status is `available`, which requires:

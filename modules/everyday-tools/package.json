@@ -14,7 +14,8 @@
     "./date-calculator": "./src/dates/DateCalculator.tsx",
     "./percentage": "./src/percent/PercentageCalculator.tsx",
     "./unit-converter": "./src/units/UnitConverter.tsx",
-    "./password": "./src/password/PasswordGenerator.tsx"
+    "./password": "./src/password/PasswordGenerator.tsx",
+    "./engine/*": "./src/*/engine.ts"
   },
   "scripts": {
     "test": "vitest run",

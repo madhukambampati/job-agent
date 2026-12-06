@@ -1,9 +1,31 @@
 # Progress
 
 ## Current phase
-**Test-report fixes and UI redesign: complete** (2026-12-06, below). **Phase 11, Audio and Recording Studios: complete in this environment** (4 pages, below). **Phase 12, Video Studio: complete in this environment** (2 pages and 14 presets, below). **Tool breadth pass, PDF: complete** (30 more PDF pages, below). **Tool breadth pass, Developer, Data, Text, Security and Utilities: complete** (39 pages, below). **Tool breadth pass 3: complete** (58 more pages, below). Next: Phase 13, Private AI. Blocked here as before: Firefox/WebKit, real devices and screen readers.
+**MCP server for agents: built and tested** (`apps/mcp-server`, 182 tools, below). **Test-report fixes and UI redesign: complete** (2026-12-06, below). **Phase 11, Audio and Recording Studios: complete in this environment** (4 pages, below). **Phase 12, Video Studio: complete in this environment** (2 pages and 14 presets, below). **Tool breadth pass, PDF: complete** (30 more PDF pages, below). **Tool breadth pass, Developer, Data, Text, Security and Utilities: complete** (39 pages, below). **Tool breadth pass 3: complete** (58 more pages, below). Next: Phase 13, Private AI. Blocked here as before: Firefox/WebKit, real devices and screen readers.
 
 ## Completed
+### MCP server for AI agents (2026-12-06)
+- **New `apps/mcp-server` (`toolkit-mcp`): 182 tools over the Model Context Protocol on stdio, for Claude Code, Claude Desktop, Cursor or any MCP client** (D-098 to D-101):
+  - developer 37, data 19, text 32, security 13, everyday 28, finance 7, student 4, government 4
+  - pdf 22: info, merge, split, extract, delete, rotate, reverse, interleave, page numbers, watermark, metadata removal, flatten, n-up, booklet, resize, crop, protect, unlock, attachments, extract images, images to PDF, text to PDF
+  - image 16: info, lossless metadata removal and DPI, and PNG effects
+- **How:** the same specs and engines as the website, behind a small JSON-RPC layer of our own. The server opens no network connection. Tools never write over their input, or over an existing file unless asked. There is also a shell mode: `toolkit-mcp list` and `toolkit-mcp call <tool> '<json>'`.
+- **New code for it:** a PNG decoder and encoder (all colour types and bit depths, interlaced), so image effects work without a browser.
+- **Fixed in the shared PDF engine, found by the new tests:** a transparent PNG's alpha mask was extracted as a second image. The website's "Extract images" had the same fault and is fixed too.
+- **Size, measured:**
+  - The tools bundle to 1.1 MB (`toolkit-mcp.mjs`, for Node 22+ or Bun).
+  - Standalone binaries are 86–111 MB (26–41 MB with xz), almost all of it the Bun runtime.
+  - **The ~20 MB target was not met** (see D-101 and the server's README).
+  - Binaries were built for five platforms. Only linux-x64 was run here; the other four are untested.
+- **Not offered, with reasons in the README:** image conversion and JPEG/WebP editing (they need browser codecs), HEIC conversion, audio and video, the studios, the regex tester, and PDF text extraction.
+- **Tests:** 146 in the new package, all passing:
+  - every text, data and developer tool run on its example, with known answers
+  - every PDF tool's output read back with pdf-lib (pages, rotation, encryption, metadata)
+  - image tools checked on their pixels and headers
+  - the PNG decoder checked against files from other encoders
+  - the official MCP SDK client driving the real server process
+- **Licences:** 42 bundled packages (40 MIT, 1 ISC, 1 0BSD). The build fails on anything else and writes THIRD_PARTY_NOTICES.txt.
+
 ### Tool breadth pass 3 (2026-12-06)
 - **41 more developer, text, security and everyday pages** (34 tools, 7 presets) on the shared tool page (D-094 to D-096):
   - Developer: JSON escape/unescape, text↔hex and text↔binary (with decode presets), cron explainer with the next five runs, chmod calculator, CSS minifier and formatter, JSON to XML, HTTP status codes, MIME type lookup, Morse code, Caesar cipher and ROT13.
@@ -279,6 +301,11 @@
 - The shared entry chunk grew from about 381 KB to 423 KB in Phase 1 (mostly the three message catalogues) and to 441 KB (138 KB gzipped) in Phase 2 (registry entries and the error pages), and to 460 KB (144 KB gzipped) in Phase 3 (registry entries). Loading the Telugu and Hindi catalogues on demand is a candidate optimisation.
 
 ## Known defects
+- **Lint (found 2026-12-06, older than the MCP server):** `pnpm lint` reports 15 errors and 1 warning:
+  - 13 errors in the dev-tools engines from tool breadth passes 2–4. Most are deliberate control or invisible characters inside regexes (removing invisible characters, CSV BOM handling); a few are an unnecessary escape, an empty block and an `any` in a test.
+  - 1 error in `modules/video/src/engine/captions.ts`.
+  - A warning about an unused eslint-disable in `VideoStudio.tsx`.
+  - Behaviour is covered by unit tests. They still need fixing, or an explained `eslint-disable` line where the character is intended. `apps/mcp-server` lints clean.
 - **Preview deploys (found 2026-12-06):** the preview stopped rebuilding on push after commit 80c2bc0 (Phase 10), although the project is still connected to this branch, so the owner saw an old build. A build of c3a9549 was started by hand through the Cloudflare API and succeeded. Until the GitHub trigger works again, each push is followed by a manual deploy of the preview only.
 - `@axe-core/playwright` resolves its `playwright-core` peer to 1.65.2 (the version `tools/job-agent-local` uses), next to the pinned 1.63.0 used by the e2e runner. axe imports it for types only, so there is no runtime effect. Forcing one version would break the job agent's own Playwright, so this is left as is.
 

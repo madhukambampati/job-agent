@@ -144,10 +144,11 @@ export function crop(i: Img, x: number, y: number, w: number, h: number): Img {
   return o;
 }
 
+export interface Tile { x: number; y: number; width: number; height: number; row: number; col: number }
 /** Splits an image into rows × columns tiles, left to right, top to bottom. Edge tiles take the remainder. */
-export function gridTiles(width: number, height: number, cols: number, rows: number): { x: number; y: number; width: number; height: number; row: number; col: number }[] {
+export function gridTiles(width: number, height: number, cols: number, rows: number): Tile[] {
   const xs = [...Array(cols + 1).keys()].map((c) => Math.round((c * width) / cols)), ys = [...Array(rows + 1).keys()].map((r) => Math.round((r * height) / rows));
-  const out = [];
+  const out: Tile[] = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ x: xs[c]!, y: ys[r]!, width: xs[c + 1]! - xs[c]!, height: ys[r + 1]! - ys[r]!, row: r + 1, col: c + 1 });
   return out;
 }
@@ -158,7 +159,7 @@ export function palette(i: Img, count = 6): { hex: string; share: number }[] {
   const step = Math.max(1, Math.floor((i.width * i.height) / 40000));
   for (let p = 0; p < i.data.length; p += 4 * step) if (i.data[p + 3]! > 127) px.push([i.data[p]!, i.data[p + 1]!, i.data[p + 2]!]);
   if (!px.length) throw new Error("The image is fully transparent.");
-  let boxes = [px];
+  const boxes = [px];
   while (boxes.length < count) {
     let best = -1, bestRange = 0, bestCh = 0;
     boxes.forEach((b, bi) => { if (b.length < 2) return; for (let c = 0; c < 3; c++) { let lo = 255, hi = 0; for (const q of b) { lo = Math.min(lo, q[c]!); hi = Math.max(hi, q[c]!); } if (hi - lo > bestRange) { bestRange = hi - lo; best = bi; bestCh = c; } } });
