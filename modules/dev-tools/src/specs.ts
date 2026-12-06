@@ -1,10 +1,11 @@
 /** How each tool page works: its input, options, the engine call and how the result is shown. */
 import * as E from "./engine";
+import { MORE_SPECS } from "./specs-more";
 
 export type Opt =
   | { key: string; label: string; type: "select"; choices: [string, string][]; default: string }
   | { key: string; label: string; type: "check"; default: boolean }
-  | { key: string; label: string; type: "number"; default: number; min: number; max: number }
+  | { key: string; label: string; type: "number"; default: number; min: number; max: number; step?: number }
   | { key: string; label: string; type: "text"; default: string; placeholder?: string };
 
 export type Values = Record<string, string | number | boolean>;
@@ -371,3 +372,4 @@ function randomInt(n: number): number {
   for (;;) { crypto.getRandomValues(a); if (a[0]! < lim) return a[0]! % n; }
 }
 
+Object.assign(SPECS, MORE_SPECS);

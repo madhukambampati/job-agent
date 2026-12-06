@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import {
-  AudioLines, MonitorPlay, BookOpen, Briefcase, CircleHelp, FileType2, FolderOpen, Home, Image, LayoutGrid, LayoutTemplate, Palette, Plane, Settings, ShieldCheck, Sparkles, SquareUser, Video, Database,
+  AudioLines, MonitorPlay, BookOpen, Briefcase, CircleHelp, FileType2, FolderOpen, Home, Image, LayoutGrid, LayoutTemplate, Palette, Plane, Settings, ShieldCheck, Sparkles, SquareUser, Video, Database, Braces, Table2, Type, KeyRound,
 } from "lucide-react";
 import { useT, type MessageKey } from "@/i18n";
 import { brand } from "@/lib/site";
@@ -44,6 +44,10 @@ const SECTIONS: { title?: MessageKey; items: Item[] }[] = [
       { to: "/passport-photo", label: "nav.passport", icon: SquareUser },
       { to: "/tools", label: "nav.pdf", icon: FileType2, search: { group: "pdf" } },
       { to: "/tools", label: "nav.image", icon: Sparkles, search: { group: "image" } },
+      { to: "/tools", label: "group.developer", icon: Braces, search: { group: "developer" } },
+      { to: "/tools", label: "group.data", icon: Table2, search: { group: "data" } },
+      { to: "/tools", label: "group.text", icon: Type, search: { group: "text" } },
+      { to: "/tools", label: "group.security", icon: KeyRound, search: { group: "security" } },
     ],
   },
   {

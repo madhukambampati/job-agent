@@ -5,3 +5,4 @@ export * from "./text";
 export * from "./numbers";
 export * from "./crypto";
 export * from "./xml";
+export * from "./more";

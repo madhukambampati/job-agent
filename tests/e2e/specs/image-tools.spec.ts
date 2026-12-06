@@ -57,7 +57,21 @@ const PRESETS = [
   { path: "/webp-to-jpg", file: "photo.webp", out: "jpeg", ext: "jpg", format: "image/jpeg" },
   { path: "/avif-to-jpg", file: "photo.avif", out: "jpeg", ext: "jpg", format: "image/jpeg" },
   { path: "/svg-to-png", file: "drawing.svg", out: "png", ext: "png", format: "image/png" },
+  { path: "/png-to-webp", file: "photo.png", out: "webp", ext: "webp", format: "image/webp" },
+  { path: "/jpg-to-webp", file: "photo.jpg", out: "webp", ext: "webp", format: "image/webp" },
+  { path: "/webp-to-png", file: "photo.webp", out: "png", ext: "png", format: "image/png" },
+  { path: "/bmp-to-jpg", file: "photo.bmp", out: "jpeg", ext: "jpg", format: "image/jpeg" },
+  { path: "/bmp-to-png", file: "photo.bmp", out: "png", ext: "png", format: "image/png" },
+  { path: "/tiff-to-jpg", file: "photo.tiff", out: "jpeg", ext: "jpg", format: "image/jpeg" },
+  { path: "/tiff-to-png", file: "photo.tiff", out: "png", ext: "png", format: "image/png" },
+  { path: "/gif-to-jpg", file: "animated.gif", out: "jpeg", ext: "jpg", format: "image/jpeg" },
+  { path: "/gif-to-png", file: "animated.gif", out: "png", ext: "png", format: "image/png" },
+  { path: "/ico-to-png", file: "photo.ico", out: "png", ext: "png", format: "image/png" },
 ] as const;
+/** Presets checked for their file type only: browsers can't decode TIFF output to compare pixels. */
+const TIFF_PRESETS = ["/jpg-to-tiff", "/png-to-tiff"] as const;
+const ALL_PRESETS = [...PRESETS.map((p) => p.path), ...TIFF_PRESETS];
+const SIZE_PRESETS = [10, 20, 30, 40, 50, 100, 150, 200, 300, 500].map((kb) => `/compress-image-to-${kb}kb`);
 
 test.describe("image converter presets", () => {
   for (const p of PRESETS) {
@@ -66,7 +80,7 @@ test.describe("image converter presets", () => {
       await expect(page.getByLabel("Output format")).toHaveValue(p.format);
       await choose(page, "Choose images", p.file);
       await page.getByRole("button", { name: /^Convert to/ }).click();
-      const out = await download(page, new RegExp(`^Download photo\\.${p.ext}$|^Download drawing\\.${p.ext}$`));
+      const out = await download(page, new RegExp(`^Download (photo|drawing|animated)\\.${p.ext}$`));
       const info = readImageInfo(new Uint8Array(out.bytes))!;
       expect(info.kind).toBe(p.out);
       const q = await quadrants(page, out.bytes, p.format);
@@ -74,6 +88,17 @@ test.describe("image converter presets", () => {
       if (p.file !== "drawing.svg") expect([q.width, q.height]).toEqual([80, 60]);
       else expect(q.width / q.height).toBeCloseTo(80 / 60, 2);
       expect(q.colours).toEqual(ORIGINAL);
+    });
+  }
+
+  for (const path of TIFF_PRESETS) {
+    test(`${path} makes a TIFF file`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByLabel("Output format")).toHaveValue("image/tiff");
+      await choose(page, "Choose images", path === "/jpg-to-tiff" ? "photo.jpg" : "photo.png");
+      await page.getByRole("button", { name: /^Convert to/ }).click();
+      const out = await download(page, /^Download photo\.tif$/);
+      expect(readImageInfo(new Uint8Array(out.bytes))!.kind).toBe("tiff");
     });
   }
 
@@ -234,7 +259,8 @@ test.describe("image tools", () => {
   });
 
   test("every image tool page is accessible before a file is chosen", async ({ page }) => {
-    for (const path of ["/image-converter", "/image-compressor", "/image-resizer", "/image-cropper", "/rotate-flip-image", "/image-metadata", "/image-dimensions-dpi", "/file-inspector", ...PRESETS.map((p) => p.path)]) {
+    test.setTimeout(240_000);
+    for (const path of ["/image-converter", "/image-compressor", "/image-resizer", "/image-cropper", "/rotate-flip-image", "/image-metadata", "/image-dimensions-dpi", "/file-inspector", ...ALL_PRESETS, ...SIZE_PRESETS]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectAccessible(page);
@@ -244,7 +270,7 @@ test.describe("image tools", () => {
   test("All tools lists converter shortcuts under the converter", async ({ page }) => {
     await page.goto("/tools");
     const shortcuts = page.getByRole("list", { name: "Image Converter shortcuts" });
-    await expect(shortcuts.getByRole("link")).toHaveCount(PRESETS.length);
+    await expect(shortcuts.getByRole("link")).toHaveCount(ALL_PRESETS.length);
     await shortcuts.getByRole("link", { name: "HEIC to JPG" }).click();
     await expect(page).toHaveURL(/\/heic-to-jpg$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("HEIC to JPG");

@@ -1,9 +1,20 @@
 # Progress
 
 ## Current phase
-**Test-report fixes and UI redesign: complete** (2026-12-06, below). **Phase 11, Audio and Recording Studios: complete in this environment** (4 pages, below). **Phase 12, Video Studio: complete in this environment** (2 pages and 14 presets, below). **Tool breadth pass, PDF: complete** (30 more PDF pages, below). **Tool breadth pass, Developer, Data, Text, Security and Utilities: complete** (39 pages, below). Next: Phase 13, Private AI. Blocked here as before: Firefox/WebKit, real devices and screen readers.
+**Test-report fixes and UI redesign: complete** (2026-12-06, below). **Phase 11, Audio and Recording Studios: complete in this environment** (4 pages, below). **Phase 12, Video Studio: complete in this environment** (2 pages and 14 presets, below). **Tool breadth pass, PDF: complete** (30 more PDF pages, below). **Tool breadth pass, Developer, Data, Text, Security and Utilities: complete** (39 pages, below). **Tool breadth pass 3: complete** (58 more pages, below). Next: Phase 13, Private AI. Blocked here as before: Firefox/WebKit, real devices and screen readers.
 
 ## Completed
+### Tool breadth pass 3 (2026-12-06)
+- **41 more developer, text, security and everyday pages** (34 tools, 7 presets) on the shared tool page (D-094 to D-096):
+  - Developer: JSON escape/unescape, text↔hex and text↔binary (with decode presets), cron explainer with the next five runs, chmod calculator, CSS minifier and formatter, JSON to XML, HTTP status codes, MIME type lookup, Morse code, Caesar cipher and ROT13.
+  - Text: word frequency (CSV download), remove line breaks (keeping paragraphs), add prefix/suffix, join lines, split text, word wrap, extract emails/links/phones/numbers/hashtags/mentions (with email and URL presets), strip HTML tags, fancy Unicode text, upside-down text, text repeater, random picker.
+  - Checks: IBAN, GSTIN and ISBN (format and check digits only, stated on each page).
+  - Everyday: BMI, tip splitter, discount (stacked), GST/VAT add or remove with CGST/SGST halves, average and statistics, aspect ratio, data sizes (decimal and binary), time zone converter (DST-aware), day of the week.
+- **17 more image pages:** PNG/JPG to WebP, WebP to PNG, GIF to JPG/PNG, BMP to JPG/PNG, TIFF to JPG/PNG, ICO to PNG, JPG/PNG to TIFF; compress to 10, 30, 40, 150 and 300 KB.
+- **Sidebar:** links to the Developer, Data, Text and Security groups.
+- **Found by the new tests and fixed:** word wrap ignored the space between words, so lines could run one character over; stripped HTML left a blank line between every block.
+- **Dropped:** a percentage calculator, because one already exists.
+- **Tests:** 24 new engine unit tests (dev-tools now 131) plus every new tool run on its example; e2e: every new page loads, works on its example and passes axe, a new behaviour test checks exact results (BMI, GST, time zones, cron, ROT13, IBAN, extraction, line breaks), and each new image shortcut converts a fixture with exact pixels checked (TIFF output: file type checked). A new ICO fixture was added. Full suite before the GIF/ICO tests were added: 337 passed, 3 skipped, 0 failed; the new GIF/ICO tests then passed on both devices.
 ### Tool breadth pass: Developer, Data, Text, Security and Utilities (2026-12-06)
 - **New module `modules/dev-tools`, 39 pages (35 tools, 4 presets), in four new home-page groups plus Everyday Utilities:**
   - Developer: JSON formatter/validator (errors give the line and column) and minifier, JSON to YAML, JSON to TypeScript, XML formatter, Base64 (with encode and decode presets), URL encoder (with a decode preset), HTML entities, JWT decoder, UUID v4/v7, Unix timestamp converter, number bases, URL parser.

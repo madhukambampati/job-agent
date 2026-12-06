@@ -100,7 +100,7 @@ export default function TextTool({ id }: { id: string }) {
               {(p) => o.type === "select" ? (
                 <select {...p} className={inputClass} value={String(opts[o.key])} onChange={(e) => set(o.key, e.target.value)}>{o.choices.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
               ) : o.type === "number" ? (
-                <input {...p} type="number" inputMode="numeric" min={o.min} max={o.max} className={inputClass} value={String(opts[o.key])} onChange={(e) => { const v = Number(e.target.value); if (e.target.value !== "" && Number.isFinite(v)) set(o.key, Math.min(o.max, Math.max(o.min, v))); }} />
+                <input {...p} type="number" inputMode={o.step && o.step < 1 ? "decimal" : "numeric"} step={o.step ?? 1} min={o.min} max={o.max} className={inputClass} value={String(opts[o.key])} onChange={(e) => { const v = Number(e.target.value); if (e.target.value !== "" && Number.isFinite(v)) set(o.key, Math.min(o.max, Math.max(o.min, v))); }} />
               ) : (
                 <input {...p} type={o.key === "key" ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={String(opts[o.key])} placeholder={o.placeholder} onChange={(e) => set(o.key, e.target.value)} />
               )}

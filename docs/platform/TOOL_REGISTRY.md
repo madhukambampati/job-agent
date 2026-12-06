@@ -16,6 +16,8 @@ A tool is listed on the home page only when its status is `available`, which req
 | `scientific-calculator` | Scientific Calculator Pro | `/scientific-calculator` | `modules/everyday-tools` | Local only | Yes | Available | Calculator unit suite, 4 e2e × 2 |
 | `image-converter` | Image Converter | `/image-converter` | `modules/image-tools` | Local only | Yes | Available | Engine suite (47 unit), 9 e2e × 2 (with the presets) |
 | `heic-to-jpg`, `heif-to-jpg`, `heic-to-png`, `jpg-to-png`, `png-to-jpg`, `webp-to-jpg`, `avif-to-jpg`, `svg-to-png` | HEIC to JPG, … (8 shortcut pages, `variantOf: image-converter`) | `/heic-to-jpg`, … | `modules/image-tools` | Local only | Yes | Available | 1 conversion e2e each × 2, checking format, size and pixels |
+| `png-to-webp`, `jpg-to-webp`, `webp-to-png`, `bmp-to-jpg`, `bmp-to-png`, `tiff-to-jpg`, `tiff-to-png`, `gif-to-jpg`, `gif-to-png`, `ico-to-png` | PNG to WebP, … (10 shortcut pages, `variantOf: image-converter`) | `/png-to-webp`, … | `modules/image-tools` | Local only | Yes | Available | 1 conversion e2e each × 2, checking format, size and pixels |
+| `jpg-to-tiff`, `png-to-tiff` | JPG to TIFF, PNG to TIFF (`variantOf: image-converter`) | `/jpg-to-tiff`, `/png-to-tiff` | `modules/image-tools` | Local only | Yes | Available | 1 e2e each × 2 checking the output is TIFF (browsers can't decode TIFF to compare pixels) |
 | `image-compressor` | Image Compressor | `/image-compressor` | `modules/image-tools` | Local only | Yes | Available | 2 e2e × 2 |
 | `image-resizer` | Image Resizer | `/image-resizer` | `modules/image-tools` | Local only | Yes | Available | Geometry unit tests, 2 e2e × 2 |
 | `image-cropper` | Image Cropper | `/image-cropper` | `modules/image-tools` | Local only | Yes | Available | Geometry unit tests, 1 e2e × 2 |
@@ -24,7 +26,7 @@ A tool is listed on the home page only when its status is `available`, which req
 | `image-dimensions-dpi` | Image Dimensions and DPI Checker | `/image-dimensions-dpi` | `modules/image-tools` | Local only | Yes | Available | DPI unit tests, 1 e2e × 2 |
 | `file-inspector` | File Inspector | `/file-inspector` | `modules/image-tools` | Local only | Yes | Available | Sniffing and ZIP unit tests, 1 e2e × 2 |
 | `compress-image-to-size` | Compress Image to a Size | `/compress-image-to-size` | `modules/image-tools` | Local only | Yes | Available | Target-size unit tests (search, padding, KB counting) |
-| `compress-image-to-20kb`, `-50kb`, `-100kb`, `-200kb`, `-500kb` | Compress Image to 20 KB, … (`variantOf: compress-image-to-size`) | `/compress-image-to-20kb`, … | `modules/image-tools` | Local only | Yes | Available | 1 e2e × 2 (under 20 KB with a 15 KB minimum, padded) |
+| `compress-image-to-20kb`, `-50kb`, `-100kb`, `-200kb`, `-500kb`; `-10kb`, `-30kb`, `-40kb`, `-150kb`, `-300kb` (page load and axe) | Compress Image to 20 KB, … (`variantOf: compress-image-to-size`) | `/compress-image-to-20kb`, … | `modules/image-tools` | Local only | Yes | Available | 1 e2e × 2 (under 20 KB with a 15 KB minimum, padded) |
 | `merge-pdf` | Merge PDF | `/merge-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Engine suite (23 unit), 1 e2e × 2 (text order read back) |
 | `split-pdf` | Split PDF | `/split-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Range and page-leak unit tests, 1 e2e × 2 |
 | `organize-pdf` | Organise PDF Pages | `/organize-pdf` | `modules/pdf-tools` | Local only | Yes | Available | 1 e2e × 2 (removal and rotation read back) |
@@ -109,6 +111,47 @@ A tool is listed on the home page only when its status is `available`, which req
 | `roman-numeral-converter` | Roman Numeral Converter | `/roman-numeral-converter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
 | `number-to-words` | Number to Words | `/number-to-words` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
 | `random-number-generator` | Random Number Generator | `/random-number-generator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `json-escape` | JSON Escape and Unescape | `/json-escape` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `text-to-hex` | Text to Hex Converter | `/text-to-hex` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `hex-to-text` | Hex to Text | `/hex-to-text` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe (preset of `text-to-hex`) |
+| `text-to-binary` | Text to Binary Converter | `/text-to-binary` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `binary-to-text` | Binary to Text | `/binary-to-text` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe (preset of `text-to-binary`) |
+| `cron-explainer` | Cron Expression Explainer | `/cron-explainer` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `chmod-calculator` | Chmod Calculator | `/chmod-calculator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `css-minifier` | CSS Minifier and Formatter | `/css-minifier` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `css-formatter` | CSS Formatter | `/css-formatter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe (preset of `css-minifier`) |
+| `json-to-xml` | JSON to XML | `/json-to-xml` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `http-status-codes` | HTTP Status Codes | `/http-status-codes` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `mime-type-lookup` | MIME Type Lookup | `/mime-type-lookup` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `morse-code` | Morse Code Translator | `/morse-code` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `caesar-cipher` | Caesar Cipher and ROT13 | `/caesar-cipher` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `rot13` | ROT13 | `/rot13` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe (preset of `caesar-cipher`) |
+| `word-frequency` | Word Frequency Counter | `/word-frequency` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `remove-line-breaks` | Remove Line Breaks | `/remove-line-breaks` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `add-prefix-suffix` | Add Prefix and Suffix to Lines | `/add-prefix-suffix` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `join-lines` | Join Lines | `/join-lines` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `split-text` | Split Text into Lines | `/split-text` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `word-wrap` | Word Wrap | `/word-wrap` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `extract-from-text` | Extract Emails, Links and Numbers | `/extract-from-text` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `extract-emails` | Email Extractor | `/extract-emails` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe (preset of `extract-from-text`) |
+| `extract-urls` | URL Extractor | `/extract-urls` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe (preset of `extract-from-text`) |
+| `strip-html-tags` | Strip HTML Tags | `/strip-html-tags` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `fancy-text` | Fancy Text Generator | `/fancy-text` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `upside-down-text` | Upside Down Text | `/upside-down-text` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `text-repeater` | Text Repeater | `/text-repeater` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `random-line-picker` | Random Picker | `/random-line-picker` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `iban-validator` | IBAN Checker | `/iban-validator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `gstin-validator` | GSTIN Checker | `/gstin-validator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `isbn-validator` | ISBN Checker and Converter | `/isbn-validator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `bmi-calculator` | BMI Calculator | `/bmi-calculator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `tip-calculator` | Tip and Bill Splitter | `/tip-calculator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `discount-calculator` | Discount Calculator | `/discount-calculator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `gst-calculator` | GST and VAT Calculator | `/gst-calculator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `statistics-calculator` | Average and Statistics Calculator | `/statistics-calculator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `aspect-ratio-calculator` | Aspect Ratio Calculator | `/aspect-ratio-calculator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `data-size-converter` | Data Size Converter | `/data-size-converter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `time-zone-converter` | Time Zone Converter | `/time-zone-converter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `day-of-week-calculator` | Day of the Week Finder | `/day-of-week-calculator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
 | `government-standards` | Official Photo and Document Requirements | `/government-standards` | `modules/gov-center` | Local only | Yes | Available | Registry unit tests (sourced, consistent), 1 e2e × 2 |
 | `passport-photo` | Passport and Application Photo Maker | `/passport-photo` | `modules/gov-center` | Local only | Yes | Available | Crop, sheet and validation unit tests, 4 e2e × 2 (India 413 × 531 at 300 DPI plus sheet; US 602 × 602 with head guides and dark-background warning; UK check-only; custom pixels and KB range) |
 | `signature-resizer` | Signature Resizer for Forms | `/signature-resizer` | `modules/gov-center` | Local only | Yes | Available | Ink-detection unit tests, 1 e2e × 2 (exact size, KB range, white corners) |

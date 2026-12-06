@@ -37,6 +37,18 @@ export const CONVERTER_PRESETS: Preset[] = [
   { id: "webp-to-jpg", from: "WebP", to: "JPG", input: ["webp"], output: "jpg", keywords: ["webp to jpeg"], description: "Convert WebP images to JPG for apps and forms that don't accept WebP." },
   { id: "avif-to-jpg", from: "AVIF", to: "JPG", input: ["avif"], output: "jpg", keywords: ["avif to jpeg"], description: "Convert AVIF images to JPG for apps and forms that don't accept AVIF." },
   { id: "svg-to-png", from: "SVG", to: "PNG", input: ["svg"], output: "png", keywords: ["vector", "rasterize", "icon", "logo"], description: "Draw SVG files as PNG images at up to 8× their size, keeping transparency." },
+  { id: "png-to-webp", from: "PNG", to: "WebP", input: ["png"], output: "webp", keywords: ["smaller", "web", "png to webp"], description: "Convert PNG images to WebP, usually much smaller, keeping transparency." },
+  { id: "jpg-to-webp", from: "JPG", to: "WebP", input: ["jpg", "jpeg"], output: "webp", keywords: ["jpeg to webp", "smaller", "web"], description: "Convert JPG photos to WebP for faster websites." },
+  { id: "webp-to-png", from: "WebP", to: "PNG", input: ["webp"], output: "png", keywords: ["webp to png", "lossless"], description: "Convert WebP images to PNG, keeping transparency." },
+  { id: "gif-to-jpg", from: "GIF", to: "JPG", input: ["gif"], output: "jpg", keywords: ["gif to jpeg"], description: "Convert a GIF (its first frame) to a JPG image." },
+  { id: "gif-to-png", from: "GIF", to: "PNG", input: ["gif"], output: "png", keywords: ["gif to png"], description: "Convert a GIF (its first frame) to a PNG image, keeping transparency." },
+  { id: "bmp-to-jpg", from: "BMP", to: "JPG", input: ["bmp"], output: "jpg", keywords: ["bitmap", "bmp to jpeg"], description: "Convert large BMP bitmaps to compact JPG files." },
+  { id: "bmp-to-png", from: "BMP", to: "PNG", input: ["bmp"], output: "png", keywords: ["bitmap"], description: "Convert BMP bitmaps to lossless PNG files." },
+  { id: "tiff-to-jpg", from: "TIFF", to: "JPG", input: ["tiff", "tif"], output: "jpg", keywords: ["tif", "scan", "tiff to jpeg"], description: "Convert TIFF scans and photos to JPG files that open anywhere." },
+  { id: "tiff-to-png", from: "TIFF", to: "PNG", input: ["tiff", "tif"], output: "png", keywords: ["tif", "scan"], description: "Convert TIFF images to lossless PNG files." },
+  { id: "ico-to-png", from: "ICO", to: "PNG", input: ["ico"], output: "png", keywords: ["icon", "favicon"], description: "Convert ICO icons (the largest image inside) to PNG." },
+  { id: "jpg-to-tiff", from: "JPG", to: "TIFF", input: ["jpg", "jpeg"], output: "tiff", keywords: ["tif", "print"], description: "Convert JPG images to TIFF files for print and archiving software." },
+  { id: "png-to-tiff", from: "PNG", to: "TIFF", input: ["png"], output: "tiff", keywords: ["tif", "print"], description: "Convert PNG images to TIFF files." },
 ];
 
 const TARGET_LIMITS = [
@@ -48,7 +60,7 @@ const TARGET_LIMITS = [
 ];
 
 /** "Compress to 50 KB" pages: the same tool with a different default limit. */
-export const TARGET_SIZE_PRESETS = [20, 50, 100, 200, 500].map((kb) => ({ kb, id: `compress-image-to-${kb}kb` }));
+export const TARGET_SIZE_PRESETS = [10, 20, 30, 40, 50, 100, 150, 200, 300, 500].map((kb) => ({ kb, id: `compress-image-to-${kb}kb` }));
 
 const targetSizeTools: ToolEntry[] = [
   {

@@ -138,4 +138,43 @@ test.describe("Developer, data, text and security tools", () => {
     await input(page, "Number or Roman numeral").fill("MCMXCIV");
     await expect(row(page, "Number")).toHaveText("1994");
   });
+  test("second batch: calculators, converters, validators and text clean-up", async ({ page }) => {
+    await page.goto("/bmi-calculator");
+    await input(page, "Weight (kg)").fill("70");
+    await input(page, "Height (cm)").fill("175");
+    await expect(row(page, "BMI")).toHaveText("22.9");
+    await expect(row(page, "Category (WHO adult ranges)")).toHaveText("Healthy weight");
+
+    await page.goto("/gst-calculator");
+    await input(page, "Amount").fill("1180");
+    await page.getByLabel("The amount").selectOption("remove");
+    await expect(row(page, "Before tax")).toHaveText("1,000.00");
+    await expect(row(page, "Tax")).toHaveText("180.00");
+
+    await page.goto("/time-zone-converter");
+    await input(page, "Date and time").fill("2026-12-06 09:00");
+    await expect(row(page, "America/Toronto")).toHaveText(/22:30 \(UTC-05:00\)/);
+
+    await page.goto("/cron-explainer");
+    await input(page, "Cron expression").fill("0 0 * * 0");
+    await expect(output(page, "In words")).toHaveValue("At 00:00, on Sunday.");
+
+    await page.goto("/rot13");
+    await input(page, "Text").fill("Hello");
+    await expect(output(page)).toHaveValue("Uryyb");
+
+    await page.goto("/iban-validator");
+    await input(page, "IBAN").fill("GB82WEST12345698765433");
+    await expect(row(page, "Result")).toHaveText("Not valid");
+    await expect(result(page).getByTestId("note")).toHaveText(/check digits/);
+
+    await page.goto("/extract-emails");
+    await input(page, "Text").fill("a@b.co, c@d.org; a@b.co");
+    await expect(output(page, "Found")).toHaveValue("a@b.co\nc@d.org");
+
+    await page.goto("/remove-line-breaks");
+    await input(page, "Text").fill("one\ntwo\n\nthree");
+    await expect(output(page)).toHaveValue("one two\n\nthree");
+    await expectAccessible(page);
+  });
 });
