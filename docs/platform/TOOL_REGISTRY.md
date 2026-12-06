@@ -40,6 +40,36 @@ A tool is listed on the home page only when its status is `available`, which req
 | `unlock-pdf` | Unlock PDF | `/unlock-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Owner-password unit test, 1 e2e × 2 (wrong password refused) |
 | `redact-pdf` | Redact PDF | `/redact-pdf` | `modules/pdf-tools` | Local only | Yes | Available | 2 e2e × 2 (find text; drawn box). The text is checked gone from the downloaded bytes |
 | `txt-to-pdf` | Text to PDF | `/txt-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Wrapping unit tests, 1 e2e × 2 |
+| `delete-pdf-pages` | Delete PDF Pages | `/delete-pdf-pages` | `modules/pdf-tools` | Local only | Yes | Available | Page-order unit tests, e2e × 2 |
+| `rotate-pdf` | Rotate PDF | `/rotate-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Page-order unit tests, e2e × 2 |
+| `reverse-pdf` | Reverse PDF Page Order | `/reverse-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Page-order unit tests, e2e × 2 |
+| `duplicate-pdf-pages` | Duplicate PDF Pages | `/duplicate-pdf-pages` | `modules/pdf-tools` | Local only | Yes | Available | Page-order unit tests, e2e × 2 |
+| `extract-odd-even-pages` | Extract Odd or Even Pages | `/extract-odd-even-pages` | `modules/pdf-tools` | Local only | Yes | Available | Page-order unit tests, e2e × 2 |
+| `interleave-pdf` | Merge Front and Back Scans | `/interleave-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Page-order unit tests, e2e × 2 |
+| `watermark-pdf` | Add Watermark to PDF | `/watermark-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Stamp unit tests (rotated pages, Bates, font refusal, fit), e2e × 2 |
+| `pdf-header-footer` | Add Header and Footer to PDF | `/pdf-header-footer` | `modules/pdf-tools` | Local only | Yes | Available | Stamp unit tests (rotated pages, Bates, font refusal, fit), e2e × 2 |
+| `add-date-to-pdf` | Add Date to PDF | `/add-date-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Stamp unit tests (rotated pages, Bates, font refusal, fit), e2e × 2 |
+| `bates-numbering` | Bates Numbering for PDF | `/bates-numbering` | `modules/pdf-tools` | Local only | Yes | Available | Stamp unit tests (rotated pages, Bates, font refusal, fit), e2e × 2 |
+| `n-up-pdf` | Several Pages per Sheet (N-up) | `/n-up-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Layout unit tests, e2e × 2 |
+| `pdf-booklet` | Make PDF Booklet | `/pdf-booklet` | `modules/pdf-tools` | Local only | Yes | Available | Layout unit tests, e2e × 2 |
+| `resize-pdf` | Resize PDF Pages | `/resize-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Layout unit tests, e2e × 2 |
+| `pdf-margins` | Add Margins to PDF | `/pdf-margins` | `modules/pdf-tools` | Local only | Yes | Available | Layout unit tests, e2e × 2 |
+| `crop-pdf` | Crop PDF | `/crop-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Layout unit tests, e2e × 2 |
+| `inspect-pdf` | PDF Inspector | `/inspect-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Inspection unit tests, e2e × 2 |
+| `pdf-page-counter` | PDF Page Counter | `/pdf-page-counter` | `modules/pdf-tools` | Local only | Yes | Available | Inspection unit tests, e2e × 2 (preset of `inspect-pdf`) |
+| `pdf-page-size` | PDF Page Size Checker | `/pdf-page-size` | `modules/pdf-tools` | Local only | Yes | Available | Inspection unit tests, e2e × 2 (preset of `inspect-pdf`) |
+| `pdf-version-checker` | PDF Version Checker | `/pdf-version-checker` | `modules/pdf-tools` | Local only | Yes | Available | Inspection unit tests, e2e × 2 (preset of `inspect-pdf`) |
+| `pdf-fonts` | PDF Font Checker | `/pdf-fonts` | `modules/pdf-tools` | Local only | Yes | Available | Inspection unit tests, e2e × 2 (preset of `inspect-pdf`) |
+| `pdf-attachments` | PDF Attachment Extractor | `/pdf-attachments` | `modules/pdf-tools` | Local only | Yes | Available | Inspection unit tests, e2e × 2 (preset of `inspect-pdf`) |
+| `pdf-color-check` | PDF Colour Space Checker | `/pdf-color-check` | `modules/pdf-tools` | Local only | Yes | Available | Inspection unit tests, e2e × 2 (preset of `inspect-pdf`) |
+| `pdf-size-analyzer` | PDF Size Analyser | `/pdf-size-analyzer` | `modules/pdf-tools` | Local only | Yes | Available | Inspection unit tests, e2e × 2 (preset of `inspect-pdf`) |
+| `pdf-to-text` | PDF to Text | `/pdf-to-text` | `modules/pdf-tools` | Local only | Yes | Available | e2e × 2 (text read back) |
+| `pdf-word-counter` | PDF Word Counter | `/pdf-word-counter` | `modules/pdf-tools` | Local only | Yes | Available | e2e × 2 (text read back) |
+| `pdf-to-html` | PDF to HTML | `/pdf-to-html` | `modules/pdf-tools` | Local only | Yes | Available | e2e × 2 (text read back) |
+| `flatten-pdf` | Flatten PDF Form | `/flatten-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Flatten unit test, e2e × 2 |
+| `extract-pdf-images` | Extract Images from PDF | `/extract-pdf-images` | `modules/pdf-tools` | Local only | Yes | Available | Extraction unit test, e2e × 2 |
+| `pdf-viewer` | PDF Viewer | `/pdf-viewer` | `modules/pdf-tools` | Local only | Yes | Available | e2e × 2 (search highlights) |
+| `remove-pdf-metadata` | Remove PDF Metadata | `/remove-pdf-metadata` | `modules/pdf-tools` | Local only | Yes | Available | Shares the metadata tool's tests; page load and axe e2e × 2 (preset of `pdf-metadata`) |
 | `government-standards` | Official Photo and Document Requirements | `/government-standards` | `modules/gov-center` | Local only | Yes | Available | Registry unit tests (sourced, consistent), 1 e2e × 2 |
 | `passport-photo` | Passport and Application Photo Maker | `/passport-photo` | `modules/gov-center` | Local only | Yes | Available | Crop, sheet and validation unit tests, 4 e2e × 2 (India 413 × 531 at 300 DPI plus sheet; US 602 × 602 with head guides and dark-background warning; UK check-only; custom pixels and KB range) |
 | `signature-resizer` | Signature Resizer for Forms | `/signature-resizer` | `modules/gov-center` | Local only | Yes | Available | Ink-detection unit tests, 1 e2e × 2 (exact size, KB range, white corners) |

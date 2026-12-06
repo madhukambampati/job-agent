@@ -1,9 +1,20 @@
 # Progress
 
 ## Current phase
-**Test-report fixes and UI redesign: complete** (2026-12-06, below). **Phase 11, Audio and Recording Studios: complete in this environment** (4 pages, below). **Phase 12, Video Studio: complete in this environment** (2 pages and 14 presets, below). Next: Phase 13, Private AI. Blocked here as before: Firefox/WebKit, real devices and screen readers.
+**Test-report fixes and UI redesign: complete** (2026-12-06, below). **Phase 11, Audio and Recording Studios: complete in this environment** (4 pages, below). **Phase 12, Video Studio: complete in this environment** (2 pages and 14 presets, below). **Tool breadth pass, PDF: complete** (30 more PDF pages, below). Next: breadth for Data, Developer, Text, Security and Utilities, then Phase 13, Private AI. Blocked here as before: Firefox/WebKit, real devices and screen readers.
 
 ## Completed
+### Tool breadth pass: PDF (2026-12-06)
+- **30 more PDF pages** (22 tools and 8 presets), all on this device with the existing PDF libraries:
+  - Page edits: delete pages, rotate (all or chosen pages), reverse, duplicate, extract odd or even pages, and merge front and back scans (with "backs scanned in reverse").
+  - Stamps: watermark (diagonal or flat), header and footer (six boxes, with {n}, {total}, {date}, {file}), date stamp, Bates numbering.
+  - Layout: 2/4/6/9/16-up, booklet imposition, resize to A3/A4/A5/Letter/Legal/Tabloid, add margins, crop (in mm, or by detecting white margins).
+  - Reading: a PDF inspector, with presets for page count, page sizes, version, fonts, attachments (saved on request), colour spaces and a size analyser; PDF to text, PDF to HTML and a word counter; a viewer with zoom, page jump, search with highlights and full-screen presentation.
+  - Other: flatten forms, extract images (JPEGs copied as stored), remove metadata.
+- **How (D-085 to D-089):** eight shared components, each route passing a mode; new engine code in `modules/pdf-tools/src/engine/more.ts` with 19 unit tests. Real limits are stated on each page, for example: crop hides edges but doesn't delete them; the built-in font can't draw non-Latin scripts; scans have no text layer.
+- **Bug found by the new tests and fixed:** a large diagonal watermark on a small page ran off the edge, and its last letters were lost. Stamps now shrink to fit the page.
+- **Tests:** 9 new e2e tests × 2 devices check the downloaded files in Node (page text and order, sizes, rotation, stamps, attachments, images, flattened forms). Full suite: 303 passed, 3 skipped, 0 failed. Unit tests: all packages pass (pdf-tools 42).
+
 ### Phase 12: Video Studio and video tools (2026-12-06)
 - **Video Studio** (`/video-studio`): multi-track timeline (video, overlay and audio tracks, up to 10); import video, audio and pictures; drag to move with snapping, drag edges to trim, split (S), duplicate, delete with ripple, undo and redo; text with fonts, box, shadow and animations (fade, slide up, pop, typewriter); colour cards; position, scale, rotation, opacity, crop, mirror, picture-in-picture preset; keyframes with easing; filters and colour correction; green screen (key colour picked from the frame's edges, tolerance, softness, spill suppression); transitions (fade, crossfade, wipe, slide, zoom); speed 0.25–4×; clip and track volume, mute and hide; background music and voice-overs on audio tracks; captions typed or imported from SRT/VTT, exported as SRT/VTT or burned in; 16:9, 9:16 (Reels, Shorts), 1:1 and 4:5; export MP4 or WebM at 480p–4K (only what the device can encode), no watermark; project file save/open with media relinking and an opt-in recovery copy.
 - **Video Quick Tools** (`/video-tools`) and 14 preset pages: trim, split, merge, compress (shows the saving, says when the result isn't smaller), crop (square, 9:16, 16:9, 4:5 or custom), resize, rotate and mirror, mute, MOV→MP4, MP4→WebM, WebM→MP4, extract audio (WAV or Opus), frames to PNG/JPG ZIP, video to GIF.

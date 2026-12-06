@@ -210,7 +210,7 @@ describe("registry and owner-restricted files", () => {
     const { validateRegistry } = await import("@platform/core");
     const { tools } = await import("../src/index");
     expect(validateRegistry(tools)).toEqual([]);
-    expect(tools.filter((t) => t.variantOf).map((t) => t.id).sort()).toEqual(["compress-pdf-to-1mb", "compress-pdf-to-200kb", "heic-to-pdf", "jpg-to-pdf", "pdf-to-jpg", "pdf-to-png", "png-to-pdf"]);
+    expect(tools.filter((t) => t.variantOf).map((t) => t.id).sort()).toEqual(["compress-pdf-to-1mb", "compress-pdf-to-200kb", "heic-to-pdf", "jpg-to-pdf", "pdf-attachments", "pdf-color-check", "pdf-fonts", "pdf-page-counter", "pdf-page-size", "pdf-size-analyzer", "pdf-to-jpg", "pdf-to-png", "pdf-version-checker", "png-to-pdf", "remove-pdf-metadata"]);
   });
 
   test("a PDF with only an owner password opens without one, and saving drops the restrictions", async () => {

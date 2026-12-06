@@ -1,0 +1,126 @@
+import { useState } from "react";
+import { Button, Field, inputClass } from "@platform/ui";
+import { openPdf, savePdf, stampPdf, type Stamp, type StampPosition } from "../engine";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { PagesField, usePagesValue } from "../components/pages-field";
+
+export type StampMode = "watermark" | "header-footer" | "date" | "bates";
+
+const POSITIONS: [StampPosition, string][] = [
+  ["top-left", "Top left"], ["top-center", "Top centre"], ["top-right", "Top right"],
+  ["center", "Centre"],
+  ["bottom-left", "Bottom left"], ["bottom-center", "Bottom centre"], ["bottom-right", "Bottom right"],
+];
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Text stamped on pages: watermarks, headers and footers, dates and Bates numbers. */
+export default function StampPdf({ mode }: { mode: StampMode }) {
+  const list = usePdfList(false);
+  const it = list.ready[0];
+  const [text, setText] = useState(mode === "watermark" ? "CONFIDENTIAL" : "");
+  const [diagonal, setDiagonal] = useState(true);
+  const [opacity, setOpacity] = useState(mode === "watermark" ? 0.25 : 1);
+  const [size, setSize] = useState(mode === "watermark" ? 60 : mode === "bates" ? 10 : 9);
+  const [color, setColor] = useState(mode === "watermark" ? "#cc0000" : "#333333");
+  const [bold, setBold] = useState(mode === "watermark");
+  const [position, setPosition] = useState<StampPosition>(mode === "date" ? "top-right" : "bottom-right");
+  const [hf, setHf] = useState({ "top-left": "{file}", "top-center": "", "top-right": "{date}", "bottom-left": "", "bottom-center": "Page {n} of {total}", "bottom-right": "" } as Record<string, string>);
+  const [date, setDate] = useState(today());
+  const [datePrefix, setDatePrefix] = useState("");
+  const [bates, setBates] = useState({ prefix: "DOC-", start: 1, digits: 6, suffix: "" });
+  const [pagesText, setPagesText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState<PdfResult[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const pv = usePagesValue(pagesText, it?.pages);
+
+  const stamps = (): Stamp[] => {
+    if (mode === "watermark") return [{ position: "center", text }];
+    if (mode === "header-footer") return Object.entries(hf).filter(([, t]) => t.trim()).map(([p, t]) => ({ position: p as StampPosition, text: t }));
+    if (mode === "date") return [{ position, text: `${datePrefix}${datePrefix && !datePrefix.endsWith(" ") ? " " : ""}{date}` }];
+    return [{ position, text: "{bates}" }];
+  };
+  const nothing = !stamps().some((s) => s.text.trim());
+
+  const run = async () => {
+    if (!it?.bytes) return;
+    setBusy(true); setError(null); setResults([]);
+    try {
+      const doc = await openPdf(it.bytes, it.password);
+      const n = await stampPdf(doc, {
+        stamps: stamps(), fontSize: size, opacity, color, bold, margin: mode === "watermark" ? 0 : 24,
+        angle: mode === "watermark" && diagonal ? 45 : 0, pages: pv.set ?? undefined, date, file: it.file.name,
+        bates: mode === "bates" ? bates : undefined,
+      });
+      const last = mode === "bates" ? `${bates.prefix}${String(bates.start + n - 1).padStart(bates.digits, "0")}${bates.suffix}` : "";
+      setResults([{ name: outName(it.file.name, `-${mode}`), blob: pdfBlob(await savePdf(doc)), note: `${n} page${n === 1 ? "" : "s"} stamped${last ? `, last number ${last}` : ""}` }]);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const posSelect = (
+    <Field label="Position">{(p) => <select {...p} className={inputClass} value={position} onChange={(e) => setPosition(e.target.value as StampPosition)}>{POSITIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}</Field>
+  );
+
+  return (
+    <div className="space-y-4">
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setResults([]); }} disabled={busy} />
+      <PdfFileList list={list} label="Chosen PDF" />
+      {it && (
+        <section aria-labelledby="stamp-options" className="space-y-3 rounded-2xl border bg-card p-4">
+          <h2 id="stamp-options" className="font-semibold">What to add</h2>
+          {mode === "watermark" && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Watermark text">{(p) => <input {...p} className={inputClass} value={text} maxLength={80} onChange={(e) => setText(e.target.value)} />}</Field>
+              <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" className="accent-[var(--primary)]" checked={diagonal} onChange={(e) => setDiagonal(e.target.checked)} /> Diagonal</label>
+            </div>
+          )}
+          {mode === "header-footer" && (
+            <>
+              <p className="text-sm text-muted-foreground">Leave a box empty to print nothing there. You can use {"{n}"} (page number), {"{total}"} (page count), {"{date}"} and {"{file}"} (file name).</p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {(["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"] as const).map((k) => (
+                  <Field key={k} label={POSITIONS.find((x) => x[0] === k)![1]}>{(p) => <input {...p} className={inputClass} value={hf[k]} maxLength={120} onChange={(e) => setHf({ ...hf, [k]: e.target.value })} />}</Field>
+                ))}
+              </div>
+              <Field label="Date for {date}" className="max-w-48">{(p) => <input {...p} type="date" className={inputClass} value={date} onChange={(e) => setDate(e.target.value || today())} />}</Field>
+            </>
+          )}
+          {mode === "date" && (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label="Date">{(p) => <input {...p} type="date" className={inputClass} value={date} onChange={(e) => setDate(e.target.value || today())} />}</Field>
+              <Field label="Text before the date (optional)">{(p) => <input {...p} className={inputClass} value={datePrefix} maxLength={60} onChange={(e) => setDatePrefix(e.target.value)} placeholder="Received:" />}</Field>
+              {posSelect}
+            </div>
+          )}
+          {mode === "bates" && (
+            <div className="grid gap-3 sm:grid-cols-5">
+              <Field label="Prefix">{(p) => <input {...p} className={inputClass} value={bates.prefix} maxLength={30} onChange={(e) => setBates({ ...bates, prefix: e.target.value })} />}</Field>
+              <Field label="First number">{(p) => <input {...p} inputMode="numeric" className={inputClass} value={bates.start} onChange={(e) => setBates({ ...bates, start: Math.max(0, Math.min(99_999_999, Number(e.target.value.replace(/\D/g, "")) || 0)) })} />}</Field>
+              <Field label="Digits">{(p) => <select {...p} className={inputClass} value={bates.digits} onChange={(e) => setBates({ ...bates, digits: Number(e.target.value) })}>{[3, 4, 5, 6, 7, 8].map((d) => <option key={d} value={d}>{d}</option>)}</select>}</Field>
+              <Field label="Suffix">{(p) => <input {...p} className={inputClass} value={bates.suffix} maxLength={30} onChange={(e) => setBates({ ...bates, suffix: e.target.value })} />}</Field>
+              {posSelect}
+              <p className="text-sm text-muted-foreground sm:col-span-5">First page: <strong>{bates.prefix}{String(bates.start).padStart(bates.digits, "0")}{bates.suffix}</strong></p>
+            </div>
+          )}
+          <details className="rounded-lg border p-3 text-sm">
+            <summary className="cursor-pointer font-medium">Look and pages</summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-4">
+              <Field label="Text size">{(p) => <select {...p} className={inputClass} value={size} onChange={(e) => setSize(Number(e.target.value))}>{[8, 9, 10, 11, 12, 14, 18, 24, 36, 48, 60, 72, 96].map((s) => <option key={s} value={s}>{s} pt</option>)}</select>}</Field>
+              <Field label="Colour">{(p) => <input {...p} type="color" className="h-10 w-full rounded border" value={color} onChange={(e) => setColor(e.target.value)} />}</Field>
+              <Field label="Opacity">{(p) => <select {...p} className={inputClass} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))}>{[1, 0.75, 0.5, 0.35, 0.25, 0.15].map((o) => <option key={o} value={o}>{Math.round(o * 100)}%</option>)}</select>}</Field>
+              <label className="flex items-end gap-2 pb-2"><input type="checkbox" className="accent-[var(--primary)]" checked={bold} onChange={(e) => setBold(e.target.checked)} /> Bold</label>
+            </div>
+            <div className="mt-3"><PagesField label="Only these pages (empty for all)" value={pagesText} onChange={setPagesText} error={pv.error} /></div>
+          </details>
+          <p className="text-xs text-muted-foreground">The built-in PDF font covers Latin letters, digits and common punctuation. Text is added on top of the page and can be selected in the result.</p>
+          <Button variant="primary" disabled={busy || nothing || !!pv.error} onClick={() => void run()}>{busy ? "Adding…" : mode === "watermark" ? "Add watermark" : mode === "header-footer" ? "Add header and footer" : mode === "date" ? "Add date" : "Add Bates numbers"}</Button>
+        </section>
+      )}
+      <PdfResults results={results} zipName="stamped.zip" error={error} />
+    </div>
+  );
+}

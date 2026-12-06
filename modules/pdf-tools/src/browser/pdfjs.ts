@@ -136,3 +136,17 @@ export async function findText(doc: PDFDocumentProxy, index: number, query: stri
   }
   return boxes;
 }
+
+/** The text of a page with line breaks where pdf.js reports the end of a line. */
+export async function pageLines(doc: PDFDocumentProxy, index: number): Promise<string> {
+  const page = await doc.getPage(index + 1);
+  const tc = await page.getTextContent();
+  let out = "";
+  for (const it of tc.items) {
+    if (!("str" in it)) continue;
+    out += it.str;
+    if (it.hasEOL) out += "\n";
+  }
+  page.cleanup();
+  return out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}

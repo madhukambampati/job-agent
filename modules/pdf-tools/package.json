@@ -17,7 +17,15 @@
     "./protect": "./src/tools/ProtectPdf.tsx",
     "./unlock": "./src/tools/UnlockPdf.tsx",
     "./redact": "./src/tools/RedactPdf.tsx",
-    "./txt-to-pdf": "./src/tools/TxtToPdf.tsx"
+    "./txt-to-pdf": "./src/tools/TxtToPdf.tsx",
+    "./page-tools": "./src/tools/PageTools.tsx",
+    "./stamp": "./src/tools/StampPdf.tsx",
+    "./layout": "./src/tools/LayoutPdf.tsx",
+    "./inspect": "./src/tools/InspectPdf.tsx",
+    "./text": "./src/tools/PdfText.tsx",
+    "./flatten": "./src/tools/FlattenPdf.tsx",
+    "./extract-images": "./src/tools/ExtractPdfImages.tsx",
+    "./viewer": "./src/tools/PdfViewer.tsx"
   },
   "scripts": {
     "test": "vitest run",

@@ -1,4 +1,5 @@
 import type { ToolEntry } from "@platform/core";
+import { moreTools } from "./more-tools";
 
 const common = { privacy: "local-only", offline: true, status: "available", category: "files", processing: "On this device" } as const;
 
@@ -235,4 +236,5 @@ export const tools: ToolEntry[] = [
     dependencies: [PDF_LIB],
     knownLimitations: ["The built-in PDF fonts cover English and Western European languages only. Text in other scripts is refused with a list of the characters; use the browser's Print → Save as PDF for those.", "Up to 5 MB of text."],
   },
+  ...moreTools,
 ];
