@@ -9,7 +9,9 @@
     "./audio-studio": "./src/audio/AudioStudio.tsx",
     "./audio-converter": "./src/audio/AudioConverter.tsx",
     "./voice-recorder": "./src/record/VoiceRecorder.tsx",
-    "./screen-recorder": "./src/record/ScreenRecorder.tsx"
+    "./screen-recorder": "./src/record/ScreenRecorder.tsx",
+    "./audio-browser": "./src/audio/browser.ts",
+    "./audio-project": "./src/audio/project.ts"
   },
   "scripts": {
     "test": "vitest run",

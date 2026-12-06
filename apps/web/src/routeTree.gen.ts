@@ -30,10 +30,13 @@ import { Route as CompressImageToSizeRouteImport } from './routes/compress-image
 import { Route as CompressPdfRouteImport } from './routes/compress-pdf'
 import { Route as CompressPdfTo1mbRouteImport } from './routes/compress-pdf-to-1mb'
 import { Route as CompressPdfTo200kbRouteImport } from './routes/compress-pdf-to-200kb'
+import { Route as CompressVideoRouteImport } from './routes/compress-video'
+import { Route as CropVideoRouteImport } from './routes/crop-video'
 import { Route as DateCalculatorRouteImport } from './routes/date-calculator'
 import { Route as DesignStudioRouteImport } from './routes/design-studio'
 import { Route as DocumentCheckerRouteImport } from './routes/document-checker'
 import { Route as EmiCalculatorRouteImport } from './routes/emi-calculator'
+import { Route as ExtractAudioFromVideoRouteImport } from './routes/extract-audio-from-video'
 import { Route as FileInspectorRouteImport } from './routes/file-inspector'
 import { Route as FlashcardsRouteImport } from './routes/flashcards'
 import { Route as GovernmentStandardsRouteImport } from './routes/government-standards'
@@ -58,6 +61,10 @@ import { Route as JpgToPngRouteImport } from './routes/jpg-to-png'
 import { Route as LearningResourcesRouteImport } from './routes/learning-resources'
 import { Route as MarkdownEditorRouteImport } from './routes/markdown-editor'
 import { Route as MergePdfRouteImport } from './routes/merge-pdf'
+import { Route as MergeVideosRouteImport } from './routes/merge-videos'
+import { Route as MovToMp4RouteImport } from './routes/mov-to-mp4'
+import { Route as Mp4ToWebmRouteImport } from './routes/mp4-to-webm'
+import { Route as MuteVideoRouteImport } from './routes/mute-video'
 import { Route as NewcomerCanadaRouteImport } from './routes/newcomer-canada'
 import { Route as OrganizePdfRouteImport } from './routes/organize-pdf'
 import { Route as PassportPhotoRouteImport } from './routes/passport-photo'
@@ -75,7 +82,9 @@ import { Route as PomodoroTimerRouteImport } from './routes/pomodoro-timer'
 import { Route as ProtectPdfRouteImport } from './routes/protect-pdf'
 import { Route as RedactPdfRouteImport } from './routes/redact-pdf'
 import { Route as RegexTesterRouteImport } from './routes/regex-tester'
+import { Route as ResizeVideoRouteImport } from './routes/resize-video'
 import { Route as RotateFlipImageRouteImport } from './routes/rotate-flip-image'
+import { Route as RotateVideoRouteImport } from './routes/rotate-video'
 import { Route as SavingsPlannerRouteImport } from './routes/savings-planner'
 import { Route as ScamAwarenessRouteImport } from './routes/scam-awareness'
 import { Route as ScientificCalculatorRouteImport } from './routes/scientific-calculator'
@@ -84,16 +93,23 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SettlementPlannerRouteImport } from './routes/settlement-planner'
 import { Route as SignatureResizerRouteImport } from './routes/signature-resizer'
 import { Route as SplitPdfRouteImport } from './routes/split-pdf'
+import { Route as SplitVideoRouteImport } from './routes/split-video'
 import { Route as StudentResourcesRouteImport } from './routes/student-resources'
 import { Route as SvgToPngRouteImport } from './routes/svg-to-png'
 import { Route as TextCleanerRouteImport } from './routes/text-cleaner'
 import { Route as TextCompareRouteImport } from './routes/text-compare'
 import { Route as ToolsRouteImport } from './routes/tools'
+import { Route as TrimVideoRouteImport } from './routes/trim-video'
 import { Route as TxtToPdfRouteImport } from './routes/txt-to-pdf'
 import { Route as UnitConverterRouteImport } from './routes/unit-converter'
 import { Route as UnlockPdfRouteImport } from './routes/unlock-pdf'
+import { Route as VideoStudioRouteImport } from './routes/video-studio'
+import { Route as VideoToFramesRouteImport } from './routes/video-to-frames'
+import { Route as VideoToGifRouteImport } from './routes/video-to-gif'
+import { Route as VideoToolsRouteImport } from './routes/video-tools'
 import { Route as VoiceRecorderRouteImport } from './routes/voice-recorder'
 import { Route as WageCalculatorRouteImport } from './routes/wage-calculator'
+import { Route as WebmToMp4RouteImport } from './routes/webm-to-mp4'
 import { Route as WebpToJpgRouteImport } from './routes/webp-to-jpg'
 import { Route as WordCounterRouteImport } from './routes/word-counter'
 import { Route as WorkHoursTrackerRouteImport } from './routes/work-hours-tracker'
@@ -208,6 +224,16 @@ const CompressPdfTo200kbRoute = CompressPdfTo200kbRouteImport.update({
   path: '/compress-pdf-to-200kb',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompressVideoRoute = CompressVideoRouteImport.update({
+  id: '/compress-video',
+  path: '/compress-video',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CropVideoRoute = CropVideoRouteImport.update({
+  id: '/crop-video',
+  path: '/crop-video',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DateCalculatorRoute = DateCalculatorRouteImport.update({
   id: '/date-calculator',
   path: '/date-calculator',
@@ -226,6 +252,11 @@ const DocumentCheckerRoute = DocumentCheckerRouteImport.update({
 const EmiCalculatorRoute = EmiCalculatorRouteImport.update({
   id: '/emi-calculator',
   path: '/emi-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtractAudioFromVideoRoute = ExtractAudioFromVideoRouteImport.update({
+  id: '/extract-audio-from-video',
+  path: '/extract-audio-from-video',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FileInspectorRoute = FileInspectorRouteImport.update({
@@ -348,6 +379,26 @@ const MergePdfRoute = MergePdfRouteImport.update({
   path: '/merge-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MergeVideosRoute = MergeVideosRouteImport.update({
+  id: '/merge-videos',
+  path: '/merge-videos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MovToMp4Route = MovToMp4RouteImport.update({
+  id: '/mov-to-mp4',
+  path: '/mov-to-mp4',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Mp4ToWebmRoute = Mp4ToWebmRouteImport.update({
+  id: '/mp4-to-webm',
+  path: '/mp4-to-webm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MuteVideoRoute = MuteVideoRouteImport.update({
+  id: '/mute-video',
+  path: '/mute-video',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewcomerCanadaRoute = NewcomerCanadaRouteImport.update({
   id: '/newcomer-canada',
   path: '/newcomer-canada',
@@ -433,9 +484,19 @@ const RegexTesterRoute = RegexTesterRouteImport.update({
   path: '/regex-tester',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResizeVideoRoute = ResizeVideoRouteImport.update({
+  id: '/resize-video',
+  path: '/resize-video',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RotateFlipImageRoute = RotateFlipImageRouteImport.update({
   id: '/rotate-flip-image',
   path: '/rotate-flip-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RotateVideoRoute = RotateVideoRouteImport.update({
+  id: '/rotate-video',
+  path: '/rotate-video',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SavingsPlannerRoute = SavingsPlannerRouteImport.update({
@@ -478,6 +539,11 @@ const SplitPdfRoute = SplitPdfRouteImport.update({
   path: '/split-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SplitVideoRoute = SplitVideoRouteImport.update({
+  id: '/split-video',
+  path: '/split-video',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudentResourcesRoute = StudentResourcesRouteImport.update({
   id: '/student-resources',
   path: '/student-resources',
@@ -503,6 +569,11 @@ const ToolsRoute = ToolsRouteImport.update({
   path: '/tools',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrimVideoRoute = TrimVideoRouteImport.update({
+  id: '/trim-video',
+  path: '/trim-video',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TxtToPdfRoute = TxtToPdfRouteImport.update({
   id: '/txt-to-pdf',
   path: '/txt-to-pdf',
@@ -518,6 +589,26 @@ const UnlockPdfRoute = UnlockPdfRouteImport.update({
   path: '/unlock-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VideoStudioRoute = VideoStudioRouteImport.update({
+  id: '/video-studio',
+  path: '/video-studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideoToFramesRoute = VideoToFramesRouteImport.update({
+  id: '/video-to-frames',
+  path: '/video-to-frames',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideoToGifRoute = VideoToGifRouteImport.update({
+  id: '/video-to-gif',
+  path: '/video-to-gif',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideoToolsRoute = VideoToolsRouteImport.update({
+  id: '/video-tools',
+  path: '/video-tools',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VoiceRecorderRoute = VoiceRecorderRouteImport.update({
   id: '/voice-recorder',
   path: '/voice-recorder',
@@ -526,6 +617,11 @@ const VoiceRecorderRoute = VoiceRecorderRouteImport.update({
 const WageCalculatorRoute = WageCalculatorRouteImport.update({
   id: '/wage-calculator',
   path: '/wage-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WebmToMp4Route = WebmToMp4RouteImport.update({
+  id: '/webm-to-mp4',
+  path: '/webm-to-mp4',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WebpToJpgRoute = WebpToJpgRouteImport.update({
@@ -591,10 +687,13 @@ export interface FileRoutesByFullPath {
   '/compress-pdf': typeof CompressPdfRoute
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
+  '/compress-video': typeof CompressVideoRoute
+  '/crop-video': typeof CropVideoRoute
   '/date-calculator': typeof DateCalculatorRoute
   '/design-studio': typeof DesignStudioRoute
   '/document-checker': typeof DocumentCheckerRoute
   '/emi-calculator': typeof EmiCalculatorRoute
+  '/extract-audio-from-video': typeof ExtractAudioFromVideoRoute
   '/file-inspector': typeof FileInspectorRoute
   '/flashcards': typeof FlashcardsRoute
   '/government-standards': typeof GovernmentStandardsRoute
@@ -619,6 +718,10 @@ export interface FileRoutesByFullPath {
   '/learning-resources': typeof LearningResourcesRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
+  '/merge-videos': typeof MergeVideosRoute
+  '/mov-to-mp4': typeof MovToMp4Route
+  '/mp4-to-webm': typeof Mp4ToWebmRoute
+  '/mute-video': typeof MuteVideoRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
   '/organize-pdf': typeof OrganizePdfRoute
   '/passport-photo': typeof PassportPhotoRoute
@@ -636,7 +739,9 @@ export interface FileRoutesByFullPath {
   '/protect-pdf': typeof ProtectPdfRoute
   '/redact-pdf': typeof RedactPdfRoute
   '/regex-tester': typeof RegexTesterRoute
+  '/resize-video': typeof ResizeVideoRoute
   '/rotate-flip-image': typeof RotateFlipImageRoute
+  '/rotate-video': typeof RotateVideoRoute
   '/savings-planner': typeof SavingsPlannerRoute
   '/scam-awareness': typeof ScamAwarenessRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
@@ -645,16 +750,23 @@ export interface FileRoutesByFullPath {
   '/settlement-planner': typeof SettlementPlannerRoute
   '/signature-resizer': typeof SignatureResizerRoute
   '/split-pdf': typeof SplitPdfRoute
+  '/split-video': typeof SplitVideoRoute
   '/student-resources': typeof StudentResourcesRoute
   '/svg-to-png': typeof SvgToPngRoute
   '/text-cleaner': typeof TextCleanerRoute
   '/text-compare': typeof TextCompareRoute
   '/tools': typeof ToolsRoute
+  '/trim-video': typeof TrimVideoRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
   '/unit-converter': typeof UnitConverterRoute
   '/unlock-pdf': typeof UnlockPdfRoute
+  '/video-studio': typeof VideoStudioRoute
+  '/video-to-frames': typeof VideoToFramesRoute
+  '/video-to-gif': typeof VideoToGifRoute
+  '/video-tools': typeof VideoToolsRoute
   '/voice-recorder': typeof VoiceRecorderRoute
   '/wage-calculator': typeof WageCalculatorRoute
+  '/webm-to-mp4': typeof WebmToMp4Route
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
   '/work-hours-tracker': typeof WorkHoursTrackerRoute
@@ -686,10 +798,13 @@ export interface FileRoutesByTo {
   '/compress-pdf': typeof CompressPdfRoute
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
+  '/compress-video': typeof CompressVideoRoute
+  '/crop-video': typeof CropVideoRoute
   '/date-calculator': typeof DateCalculatorRoute
   '/design-studio': typeof DesignStudioRoute
   '/document-checker': typeof DocumentCheckerRoute
   '/emi-calculator': typeof EmiCalculatorRoute
+  '/extract-audio-from-video': typeof ExtractAudioFromVideoRoute
   '/file-inspector': typeof FileInspectorRoute
   '/flashcards': typeof FlashcardsRoute
   '/government-standards': typeof GovernmentStandardsRoute
@@ -714,6 +829,10 @@ export interface FileRoutesByTo {
   '/learning-resources': typeof LearningResourcesRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
+  '/merge-videos': typeof MergeVideosRoute
+  '/mov-to-mp4': typeof MovToMp4Route
+  '/mp4-to-webm': typeof Mp4ToWebmRoute
+  '/mute-video': typeof MuteVideoRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
   '/organize-pdf': typeof OrganizePdfRoute
   '/passport-photo': typeof PassportPhotoRoute
@@ -731,7 +850,9 @@ export interface FileRoutesByTo {
   '/protect-pdf': typeof ProtectPdfRoute
   '/redact-pdf': typeof RedactPdfRoute
   '/regex-tester': typeof RegexTesterRoute
+  '/resize-video': typeof ResizeVideoRoute
   '/rotate-flip-image': typeof RotateFlipImageRoute
+  '/rotate-video': typeof RotateVideoRoute
   '/savings-planner': typeof SavingsPlannerRoute
   '/scam-awareness': typeof ScamAwarenessRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
@@ -740,16 +861,23 @@ export interface FileRoutesByTo {
   '/settlement-planner': typeof SettlementPlannerRoute
   '/signature-resizer': typeof SignatureResizerRoute
   '/split-pdf': typeof SplitPdfRoute
+  '/split-video': typeof SplitVideoRoute
   '/student-resources': typeof StudentResourcesRoute
   '/svg-to-png': typeof SvgToPngRoute
   '/text-cleaner': typeof TextCleanerRoute
   '/text-compare': typeof TextCompareRoute
   '/tools': typeof ToolsRoute
+  '/trim-video': typeof TrimVideoRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
   '/unit-converter': typeof UnitConverterRoute
   '/unlock-pdf': typeof UnlockPdfRoute
+  '/video-studio': typeof VideoStudioRoute
+  '/video-to-frames': typeof VideoToFramesRoute
+  '/video-to-gif': typeof VideoToGifRoute
+  '/video-tools': typeof VideoToolsRoute
   '/voice-recorder': typeof VoiceRecorderRoute
   '/wage-calculator': typeof WageCalculatorRoute
+  '/webm-to-mp4': typeof WebmToMp4Route
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
   '/work-hours-tracker': typeof WorkHoursTrackerRoute
@@ -782,10 +910,13 @@ export interface FileRoutesById {
   '/compress-pdf': typeof CompressPdfRoute
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
+  '/compress-video': typeof CompressVideoRoute
+  '/crop-video': typeof CropVideoRoute
   '/date-calculator': typeof DateCalculatorRoute
   '/design-studio': typeof DesignStudioRoute
   '/document-checker': typeof DocumentCheckerRoute
   '/emi-calculator': typeof EmiCalculatorRoute
+  '/extract-audio-from-video': typeof ExtractAudioFromVideoRoute
   '/file-inspector': typeof FileInspectorRoute
   '/flashcards': typeof FlashcardsRoute
   '/government-standards': typeof GovernmentStandardsRoute
@@ -810,6 +941,10 @@ export interface FileRoutesById {
   '/learning-resources': typeof LearningResourcesRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/merge-pdf': typeof MergePdfRoute
+  '/merge-videos': typeof MergeVideosRoute
+  '/mov-to-mp4': typeof MovToMp4Route
+  '/mp4-to-webm': typeof Mp4ToWebmRoute
+  '/mute-video': typeof MuteVideoRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
   '/organize-pdf': typeof OrganizePdfRoute
   '/passport-photo': typeof PassportPhotoRoute
@@ -827,7 +962,9 @@ export interface FileRoutesById {
   '/protect-pdf': typeof ProtectPdfRoute
   '/redact-pdf': typeof RedactPdfRoute
   '/regex-tester': typeof RegexTesterRoute
+  '/resize-video': typeof ResizeVideoRoute
   '/rotate-flip-image': typeof RotateFlipImageRoute
+  '/rotate-video': typeof RotateVideoRoute
   '/savings-planner': typeof SavingsPlannerRoute
   '/scam-awareness': typeof ScamAwarenessRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
@@ -836,16 +973,23 @@ export interface FileRoutesById {
   '/settlement-planner': typeof SettlementPlannerRoute
   '/signature-resizer': typeof SignatureResizerRoute
   '/split-pdf': typeof SplitPdfRoute
+  '/split-video': typeof SplitVideoRoute
   '/student-resources': typeof StudentResourcesRoute
   '/svg-to-png': typeof SvgToPngRoute
   '/text-cleaner': typeof TextCleanerRoute
   '/text-compare': typeof TextCompareRoute
   '/tools': typeof ToolsRoute
+  '/trim-video': typeof TrimVideoRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
   '/unit-converter': typeof UnitConverterRoute
   '/unlock-pdf': typeof UnlockPdfRoute
+  '/video-studio': typeof VideoStudioRoute
+  '/video-to-frames': typeof VideoToFramesRoute
+  '/video-to-gif': typeof VideoToGifRoute
+  '/video-tools': typeof VideoToolsRoute
   '/voice-recorder': typeof VoiceRecorderRoute
   '/wage-calculator': typeof WageCalculatorRoute
+  '/webm-to-mp4': typeof WebmToMp4Route
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
   '/work-hours-tracker': typeof WorkHoursTrackerRoute
@@ -879,10 +1023,13 @@ export interface FileRouteTypes {
     | '/compress-pdf'
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
+    | '/compress-video'
+    | '/crop-video'
     | '/date-calculator'
     | '/design-studio'
     | '/document-checker'
     | '/emi-calculator'
+    | '/extract-audio-from-video'
     | '/file-inspector'
     | '/flashcards'
     | '/government-standards'
@@ -907,6 +1054,10 @@ export interface FileRouteTypes {
     | '/learning-resources'
     | '/markdown-editor'
     | '/merge-pdf'
+    | '/merge-videos'
+    | '/mov-to-mp4'
+    | '/mp4-to-webm'
+    | '/mute-video'
     | '/newcomer-canada'
     | '/organize-pdf'
     | '/passport-photo'
@@ -924,7 +1075,9 @@ export interface FileRouteTypes {
     | '/protect-pdf'
     | '/redact-pdf'
     | '/regex-tester'
+    | '/resize-video'
     | '/rotate-flip-image'
+    | '/rotate-video'
     | '/savings-planner'
     | '/scam-awareness'
     | '/scientific-calculator'
@@ -933,16 +1086,23 @@ export interface FileRouteTypes {
     | '/settlement-planner'
     | '/signature-resizer'
     | '/split-pdf'
+    | '/split-video'
     | '/student-resources'
     | '/svg-to-png'
     | '/text-cleaner'
     | '/text-compare'
     | '/tools'
+    | '/trim-video'
     | '/txt-to-pdf'
     | '/unit-converter'
     | '/unlock-pdf'
+    | '/video-studio'
+    | '/video-to-frames'
+    | '/video-to-gif'
+    | '/video-tools'
     | '/voice-recorder'
     | '/wage-calculator'
+    | '/webm-to-mp4'
     | '/webp-to-jpg'
     | '/word-counter'
     | '/work-hours-tracker'
@@ -974,10 +1134,13 @@ export interface FileRouteTypes {
     | '/compress-pdf'
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
+    | '/compress-video'
+    | '/crop-video'
     | '/date-calculator'
     | '/design-studio'
     | '/document-checker'
     | '/emi-calculator'
+    | '/extract-audio-from-video'
     | '/file-inspector'
     | '/flashcards'
     | '/government-standards'
@@ -1002,6 +1165,10 @@ export interface FileRouteTypes {
     | '/learning-resources'
     | '/markdown-editor'
     | '/merge-pdf'
+    | '/merge-videos'
+    | '/mov-to-mp4'
+    | '/mp4-to-webm'
+    | '/mute-video'
     | '/newcomer-canada'
     | '/organize-pdf'
     | '/passport-photo'
@@ -1019,7 +1186,9 @@ export interface FileRouteTypes {
     | '/protect-pdf'
     | '/redact-pdf'
     | '/regex-tester'
+    | '/resize-video'
     | '/rotate-flip-image'
+    | '/rotate-video'
     | '/savings-planner'
     | '/scam-awareness'
     | '/scientific-calculator'
@@ -1028,16 +1197,23 @@ export interface FileRouteTypes {
     | '/settlement-planner'
     | '/signature-resizer'
     | '/split-pdf'
+    | '/split-video'
     | '/student-resources'
     | '/svg-to-png'
     | '/text-cleaner'
     | '/text-compare'
     | '/tools'
+    | '/trim-video'
     | '/txt-to-pdf'
     | '/unit-converter'
     | '/unlock-pdf'
+    | '/video-studio'
+    | '/video-to-frames'
+    | '/video-to-gif'
+    | '/video-tools'
     | '/voice-recorder'
     | '/wage-calculator'
+    | '/webm-to-mp4'
     | '/webp-to-jpg'
     | '/word-counter'
     | '/work-hours-tracker'
@@ -1069,10 +1245,13 @@ export interface FileRouteTypes {
     | '/compress-pdf'
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
+    | '/compress-video'
+    | '/crop-video'
     | '/date-calculator'
     | '/design-studio'
     | '/document-checker'
     | '/emi-calculator'
+    | '/extract-audio-from-video'
     | '/file-inspector'
     | '/flashcards'
     | '/government-standards'
@@ -1097,6 +1276,10 @@ export interface FileRouteTypes {
     | '/learning-resources'
     | '/markdown-editor'
     | '/merge-pdf'
+    | '/merge-videos'
+    | '/mov-to-mp4'
+    | '/mp4-to-webm'
+    | '/mute-video'
     | '/newcomer-canada'
     | '/organize-pdf'
     | '/passport-photo'
@@ -1114,7 +1297,9 @@ export interface FileRouteTypes {
     | '/protect-pdf'
     | '/redact-pdf'
     | '/regex-tester'
+    | '/resize-video'
     | '/rotate-flip-image'
+    | '/rotate-video'
     | '/savings-planner'
     | '/scam-awareness'
     | '/scientific-calculator'
@@ -1123,16 +1308,23 @@ export interface FileRouteTypes {
     | '/settlement-planner'
     | '/signature-resizer'
     | '/split-pdf'
+    | '/split-video'
     | '/student-resources'
     | '/svg-to-png'
     | '/text-cleaner'
     | '/text-compare'
     | '/tools'
+    | '/trim-video'
     | '/txt-to-pdf'
     | '/unit-converter'
     | '/unlock-pdf'
+    | '/video-studio'
+    | '/video-to-frames'
+    | '/video-to-gif'
+    | '/video-tools'
     | '/voice-recorder'
     | '/wage-calculator'
+    | '/webm-to-mp4'
     | '/webp-to-jpg'
     | '/word-counter'
     | '/work-hours-tracker'
@@ -1165,10 +1357,13 @@ export interface RootRouteChildren {
   CompressPdfRoute: typeof CompressPdfRoute
   CompressPdfTo1mbRoute: typeof CompressPdfTo1mbRoute
   CompressPdfTo200kbRoute: typeof CompressPdfTo200kbRoute
+  CompressVideoRoute: typeof CompressVideoRoute
+  CropVideoRoute: typeof CropVideoRoute
   DateCalculatorRoute: typeof DateCalculatorRoute
   DesignStudioRoute: typeof DesignStudioRoute
   DocumentCheckerRoute: typeof DocumentCheckerRoute
   EmiCalculatorRoute: typeof EmiCalculatorRoute
+  ExtractAudioFromVideoRoute: typeof ExtractAudioFromVideoRoute
   FileInspectorRoute: typeof FileInspectorRoute
   FlashcardsRoute: typeof FlashcardsRoute
   GovernmentStandardsRoute: typeof GovernmentStandardsRoute
@@ -1193,6 +1388,10 @@ export interface RootRouteChildren {
   LearningResourcesRoute: typeof LearningResourcesRoute
   MarkdownEditorRoute: typeof MarkdownEditorRoute
   MergePdfRoute: typeof MergePdfRoute
+  MergeVideosRoute: typeof MergeVideosRoute
+  MovToMp4Route: typeof MovToMp4Route
+  Mp4ToWebmRoute: typeof Mp4ToWebmRoute
+  MuteVideoRoute: typeof MuteVideoRoute
   NewcomerCanadaRoute: typeof NewcomerCanadaRoute
   OrganizePdfRoute: typeof OrganizePdfRoute
   PassportPhotoRoute: typeof PassportPhotoRoute
@@ -1210,7 +1409,9 @@ export interface RootRouteChildren {
   ProtectPdfRoute: typeof ProtectPdfRoute
   RedactPdfRoute: typeof RedactPdfRoute
   RegexTesterRoute: typeof RegexTesterRoute
+  ResizeVideoRoute: typeof ResizeVideoRoute
   RotateFlipImageRoute: typeof RotateFlipImageRoute
+  RotateVideoRoute: typeof RotateVideoRoute
   SavingsPlannerRoute: typeof SavingsPlannerRoute
   ScamAwarenessRoute: typeof ScamAwarenessRoute
   ScientificCalculatorRoute: typeof ScientificCalculatorRoute
@@ -1219,16 +1420,23 @@ export interface RootRouteChildren {
   SettlementPlannerRoute: typeof SettlementPlannerRoute
   SignatureResizerRoute: typeof SignatureResizerRoute
   SplitPdfRoute: typeof SplitPdfRoute
+  SplitVideoRoute: typeof SplitVideoRoute
   StudentResourcesRoute: typeof StudentResourcesRoute
   SvgToPngRoute: typeof SvgToPngRoute
   TextCleanerRoute: typeof TextCleanerRoute
   TextCompareRoute: typeof TextCompareRoute
   ToolsRoute: typeof ToolsRoute
+  TrimVideoRoute: typeof TrimVideoRoute
   TxtToPdfRoute: typeof TxtToPdfRoute
   UnitConverterRoute: typeof UnitConverterRoute
   UnlockPdfRoute: typeof UnlockPdfRoute
+  VideoStudioRoute: typeof VideoStudioRoute
+  VideoToFramesRoute: typeof VideoToFramesRoute
+  VideoToGifRoute: typeof VideoToGifRoute
+  VideoToolsRoute: typeof VideoToolsRoute
   VoiceRecorderRoute: typeof VoiceRecorderRoute
   WageCalculatorRoute: typeof WageCalculatorRoute
+  WebmToMp4Route: typeof WebmToMp4Route
   WebpToJpgRoute: typeof WebpToJpgRoute
   WordCounterRoute: typeof WordCounterRoute
   WorkHoursTrackerRoute: typeof WorkHoursTrackerRoute
@@ -1388,6 +1596,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompressPdfTo200kbRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/compress-video': {
+      id: '/compress-video'
+      path: '/compress-video'
+      fullPath: '/compress-video'
+      preLoaderRoute: typeof CompressVideoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/crop-video': {
+      id: '/crop-video'
+      path: '/crop-video'
+      fullPath: '/crop-video'
+      preLoaderRoute: typeof CropVideoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/date-calculator': {
       id: '/date-calculator'
       path: '/date-calculator'
@@ -1414,6 +1636,13 @@ declare module '@tanstack/react-router' {
       path: '/emi-calculator'
       fullPath: '/emi-calculator'
       preLoaderRoute: typeof EmiCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extract-audio-from-video': {
+      id: '/extract-audio-from-video'
+      path: '/extract-audio-from-video'
+      fullPath: '/extract-audio-from-video'
+      preLoaderRoute: typeof ExtractAudioFromVideoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/file-inspector': {
@@ -1584,6 +1813,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MergePdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/merge-videos': {
+      id: '/merge-videos'
+      path: '/merge-videos'
+      fullPath: '/merge-videos'
+      preLoaderRoute: typeof MergeVideosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mov-to-mp4': {
+      id: '/mov-to-mp4'
+      path: '/mov-to-mp4'
+      fullPath: '/mov-to-mp4'
+      preLoaderRoute: typeof MovToMp4RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mp4-to-webm': {
+      id: '/mp4-to-webm'
+      path: '/mp4-to-webm'
+      fullPath: '/mp4-to-webm'
+      preLoaderRoute: typeof Mp4ToWebmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mute-video': {
+      id: '/mute-video'
+      path: '/mute-video'
+      fullPath: '/mute-video'
+      preLoaderRoute: typeof MuteVideoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/newcomer-canada': {
       id: '/newcomer-canada'
       path: '/newcomer-canada'
@@ -1703,11 +1960,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegexTesterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/resize-video': {
+      id: '/resize-video'
+      path: '/resize-video'
+      fullPath: '/resize-video'
+      preLoaderRoute: typeof ResizeVideoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rotate-flip-image': {
       id: '/rotate-flip-image'
       path: '/rotate-flip-image'
       fullPath: '/rotate-flip-image'
       preLoaderRoute: typeof RotateFlipImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rotate-video': {
+      id: '/rotate-video'
+      path: '/rotate-video'
+      fullPath: '/rotate-video'
+      preLoaderRoute: typeof RotateVideoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/savings-planner': {
@@ -1766,6 +2037,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SplitPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/split-video': {
+      id: '/split-video'
+      path: '/split-video'
+      fullPath: '/split-video'
+      preLoaderRoute: typeof SplitVideoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/student-resources': {
       id: '/student-resources'
       path: '/student-resources'
@@ -1801,6 +2079,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trim-video': {
+      id: '/trim-video'
+      path: '/trim-video'
+      fullPath: '/trim-video'
+      preLoaderRoute: typeof TrimVideoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/txt-to-pdf': {
       id: '/txt-to-pdf'
       path: '/txt-to-pdf'
@@ -1822,6 +2107,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnlockPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/video-studio': {
+      id: '/video-studio'
+      path: '/video-studio'
+      fullPath: '/video-studio'
+      preLoaderRoute: typeof VideoStudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/video-to-frames': {
+      id: '/video-to-frames'
+      path: '/video-to-frames'
+      fullPath: '/video-to-frames'
+      preLoaderRoute: typeof VideoToFramesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/video-to-gif': {
+      id: '/video-to-gif'
+      path: '/video-to-gif'
+      fullPath: '/video-to-gif'
+      preLoaderRoute: typeof VideoToGifRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/video-tools': {
+      id: '/video-tools'
+      path: '/video-tools'
+      fullPath: '/video-tools'
+      preLoaderRoute: typeof VideoToolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/voice-recorder': {
       id: '/voice-recorder'
       path: '/voice-recorder'
@@ -1834,6 +2147,13 @@ declare module '@tanstack/react-router' {
       path: '/wage-calculator'
       fullPath: '/wage-calculator'
       preLoaderRoute: typeof WageCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/webm-to-mp4': {
+      id: '/webm-to-mp4'
+      path: '/webm-to-mp4'
+      fullPath: '/webm-to-mp4'
+      preLoaderRoute: typeof WebmToMp4RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/webp-to-jpg': {
@@ -1917,10 +2237,13 @@ const rootRouteChildren: RootRouteChildren = {
   CompressPdfRoute: CompressPdfRoute,
   CompressPdfTo1mbRoute: CompressPdfTo1mbRoute,
   CompressPdfTo200kbRoute: CompressPdfTo200kbRoute,
+  CompressVideoRoute: CompressVideoRoute,
+  CropVideoRoute: CropVideoRoute,
   DateCalculatorRoute: DateCalculatorRoute,
   DesignStudioRoute: DesignStudioRoute,
   DocumentCheckerRoute: DocumentCheckerRoute,
   EmiCalculatorRoute: EmiCalculatorRoute,
+  ExtractAudioFromVideoRoute: ExtractAudioFromVideoRoute,
   FileInspectorRoute: FileInspectorRoute,
   FlashcardsRoute: FlashcardsRoute,
   GovernmentStandardsRoute: GovernmentStandardsRoute,
@@ -1945,6 +2268,10 @@ const rootRouteChildren: RootRouteChildren = {
   LearningResourcesRoute: LearningResourcesRoute,
   MarkdownEditorRoute: MarkdownEditorRoute,
   MergePdfRoute: MergePdfRoute,
+  MergeVideosRoute: MergeVideosRoute,
+  MovToMp4Route: MovToMp4Route,
+  Mp4ToWebmRoute: Mp4ToWebmRoute,
+  MuteVideoRoute: MuteVideoRoute,
   NewcomerCanadaRoute: NewcomerCanadaRoute,
   OrganizePdfRoute: OrganizePdfRoute,
   PassportPhotoRoute: PassportPhotoRoute,
@@ -1962,7 +2289,9 @@ const rootRouteChildren: RootRouteChildren = {
   ProtectPdfRoute: ProtectPdfRoute,
   RedactPdfRoute: RedactPdfRoute,
   RegexTesterRoute: RegexTesterRoute,
+  ResizeVideoRoute: ResizeVideoRoute,
   RotateFlipImageRoute: RotateFlipImageRoute,
+  RotateVideoRoute: RotateVideoRoute,
   SavingsPlannerRoute: SavingsPlannerRoute,
   ScamAwarenessRoute: ScamAwarenessRoute,
   ScientificCalculatorRoute: ScientificCalculatorRoute,
@@ -1971,16 +2300,23 @@ const rootRouteChildren: RootRouteChildren = {
   SettlementPlannerRoute: SettlementPlannerRoute,
   SignatureResizerRoute: SignatureResizerRoute,
   SplitPdfRoute: SplitPdfRoute,
+  SplitVideoRoute: SplitVideoRoute,
   StudentResourcesRoute: StudentResourcesRoute,
   SvgToPngRoute: SvgToPngRoute,
   TextCleanerRoute: TextCleanerRoute,
   TextCompareRoute: TextCompareRoute,
   ToolsRoute: ToolsRoute,
+  TrimVideoRoute: TrimVideoRoute,
   TxtToPdfRoute: TxtToPdfRoute,
   UnitConverterRoute: UnitConverterRoute,
   UnlockPdfRoute: UnlockPdfRoute,
+  VideoStudioRoute: VideoStudioRoute,
+  VideoToFramesRoute: VideoToFramesRoute,
+  VideoToGifRoute: VideoToGifRoute,
+  VideoToolsRoute: VideoToolsRoute,
   VoiceRecorderRoute: VoiceRecorderRoute,
   WageCalculatorRoute: WageCalculatorRoute,
+  WebmToMp4Route: WebmToMp4Route,
   WebpToJpgRoute: WebpToJpgRoute,
   WordCounterRoute: WordCounterRoute,
   WorkHoursTrackerRoute: WorkHoursTrackerRoute,

@@ -34,7 +34,7 @@ const SECTIONS: { title?: MessageKey; items: Item[] }[] = [
       { to: "/collage-maker", label: "nav.collage", icon: LayoutTemplate },
       { to: "/audio-studio", label: "nav.audioStudio", icon: AudioLines },
       { to: "/screen-recorder", label: "nav.screenRecorder", icon: MonitorPlay },
-      { to: "/video-studio", label: "nav.videoStudio", icon: Video, soon: true },
+      { to: "/video-studio", label: "nav.videoStudio", icon: Video },
     ],
   },
   {

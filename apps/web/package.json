@@ -29,6 +29,7 @@
     "@platform/storage": "workspace:*",
     "@platform/student-tools": "workspace:*",
     "@platform/media": "workspace:*",
+    "@platform/video": "workspace:*",
     "@platform/studios": "workspace:*",
     "@platform/techvisual": "workspace:*",
     "@platform/ui": "workspace:*",

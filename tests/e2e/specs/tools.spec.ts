@@ -6,8 +6,7 @@ test.describe("home", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your All-in-One Creator Studio");
     await expect(page.getByRole("link", { name: "Open Design Studio" })).toBeVisible();
-    // Studios that don't work yet are labelled, not linked.
-    await expect(page.getByRole("link", { name: /Open Video Studio/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Open Video Studio" })).toBeVisible();
     await expect(page.getByRole("link", { name: /PDF Tools/ }).first()).toBeVisible();
     await page.getByRole("searchbox", { name: "Search tools" }).fill("regular expression");
     await page.keyboard.press("Enter");

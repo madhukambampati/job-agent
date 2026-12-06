@@ -147,6 +147,16 @@ export default defineConfig(({ mode }) => ({
       "tailwind-merge",
     ],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // mediabunny (MPL-2.0) ships unmodified in its own file, as AGENTS.md requires for copyleft code.
+        manualChunks(id) {
+          if (id.includes("/node_modules/mediabunny/")) return "mediabunny";
+        },
+      },
+    },
+  },
   server: {
     host: "0.0.0.0",
     strictPort: false,

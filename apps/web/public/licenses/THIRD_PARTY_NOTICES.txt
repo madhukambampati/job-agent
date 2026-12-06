@@ -2,7 +2,7 @@ Third-party software shipped by this site
 =========================================
 
 This site is static files that run in your browser. Most of its code is under the MIT
-licence or similar. The component below has terms that require this notice.
+licence or similar. The components below have terms that require this notice.
 
 libheif-js 1.23.5 (HEIC and HEIF decoding)
 ------------------------------------------
@@ -18,6 +18,15 @@ Source:   https://github.com/catdad-experiments/libheif-js and the npm package
 The files are served unmodified and loaded separately from the rest of the site (the image
 tools' HEIC worker loads them with importScripts), so they can be replaced with another
 compatible build of libheif-js. They are downloaded only when you open a HEIC or HEIF file.
+
+mediabunny 1.66.5 (reading and writing video and audio files)
+-------------------------------------------------------------
+Files:    assets/mediabunny-*.js
+Licence:  Mozilla Public License 2.0 (see mediabunny-MPL-2.0.txt in this folder)
+Source:   https://github.com/Vanilagy/mediabunny and the npm package mediabunny@1.66.5.
+          The file served here is that package's code, unchanged apart from the build's
+          minification, kept in a file of its own. Used by the Video Studio and video tools;
+          downloaded only when you open one of them.
 
 Other components: MIT (React, TanStack Router, utif, pako, fflate, micromark and others),
 ISC (lucide-react), BSD-2-Clause (mammoth), Apache-2.0 (pdfjs-dist) and SIL OFL-1.1 (Noto

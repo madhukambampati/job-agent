@@ -20,7 +20,7 @@ const APPDOCTOR_URL = (import.meta.env.VITE_APPDOCTOR_URL as string | undefined)
 type Studio = { name: MessageKey; body: MessageKey; icon: LucideIcon; art: ComponentType; to?: string; tint: string; iconTone: string };
 
 const STUDIOS: Studio[] = [
-  { name: "nav.videoStudio", body: "home.studio.video", icon: Video, art: FilmArt, tint: "from-indigo-100/80 to-violet-50 dark:from-indigo-950/60 dark:to-violet-950/30", iconTone: "bg-indigo-600 text-white" },
+  { name: "nav.videoStudio", body: "home.studio.video", icon: Video, art: FilmArt, to: "/video-studio", tint: "from-indigo-100/80 to-violet-50 dark:from-indigo-950/60 dark:to-violet-950/30", iconTone: "bg-indigo-600 text-white" },
   { name: "nav.designStudio", body: "home.studio.design", icon: Palette, art: TypeArt, to: "/design-studio", tint: "from-teal-100/80 to-emerald-50 dark:from-teal-950/60 dark:to-emerald-950/30", iconTone: "bg-teal-700 text-white" },
   { name: "nav.photoStudio", body: "home.studio.photo", icon: ImageIcon, art: MountainArt, to: "/photo-studio", tint: "from-orange-100/80 to-rose-50 dark:from-orange-950/50 dark:to-rose-950/30", iconTone: "bg-orange-700 text-white" },
   { name: "nav.audioStudio", body: "home.studio.audio", icon: AudioLines, art: MicArt, to: "/audio-studio", tint: "from-violet-100/80 to-fuchsia-50 dark:from-violet-950/60 dark:to-fuchsia-950/30", iconTone: "bg-violet-600 text-white" },

@@ -28,6 +28,7 @@ const DOCS = ["invoice-generator", "markdown-editor", "word-counter", "text-clea
 const EVERYDAY = ["scientific-calculator", "percentage-calculator", "date-calculator", "unit-converter", "password-generator"];
 const AUDIO = ["audio-studio", "audio-converter"];
 const RECORDING = ["voice-recorder", "screen-recorder"];
+const VIDEO = ["video-studio", "video-tools"];
 const LEARN = ["learning-academy", "free-learning-resources", "techvisual", "code-playground"];
 
 export const GROUPS: ToolGroup[] = [
@@ -41,8 +42,8 @@ export const GROUPS: ToolGroup[] = [
   { id: "learn", icon: BookOpen, title: "group.learn", blurb: "group.learn.blurb", tone: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300", match: ids(...LEARN) },
   { id: "careers", icon: Briefcase, title: "group.careers", blurb: "group.careers.blurb", tone: "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300", match: (t) => t.category === "careers" },
   { id: "abroad", icon: Plane, title: "group.abroad", blurb: "group.abroad.blurb", tone: "bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300", match: (t) => t.category === "move-abroad" },
-  { id: "create", icon: Wrench, title: "group.create", blurb: "group.create.blurb", tone: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950 dark:text-fuchsia-300", match: (t) => t.category === "create" && !AUDIO.includes(t.id) && !RECORDING.includes(t.id) },
-  { id: "video", icon: Video, title: "group.video", blurb: "group.video.blurb", tone: "bg-muted text-muted-foreground", soon: true },
+  { id: "create", icon: Wrench, title: "group.create", blurb: "group.create.blurb", tone: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950 dark:text-fuchsia-300", match: (t) => t.category === "create" && !AUDIO.includes(t.id) && !RECORDING.includes(t.id) && !ids(...VIDEO)(t) },
+  { id: "video", icon: Video, title: "group.video", blurb: "group.video.blurb", tone: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", match: ids(...VIDEO) },
   { id: "audio", icon: AudioLines, title: "group.audio", blurb: "group.audio.blurb", tone: "bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300", match: ids(...AUDIO) },
   { id: "recording", icon: Mic, title: "group.recording", blurb: "group.recording.blurb", tone: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300", match: ids(...RECORDING) },
   { id: "ocr", icon: ScanText, title: "group.ocr", blurb: "group.ocr.blurb", tone: "bg-muted text-muted-foreground", soon: true },

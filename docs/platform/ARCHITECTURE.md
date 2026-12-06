@@ -39,6 +39,10 @@ modules/
   media/                  Audio engine (WAV, gain, fades, resampling, EQ, silence, noise gate), multi-track project
                           model and mixer, Ogg Opus writer for WebCodecs output; Audio Studio, Audio Converter,
                           Voice Recorder, Screen Recorder (record/: consent-first MediaRecorder hook)
+  video/                  engine/: project model (tracks, clips, keyframes, transitions), frame timing, captions
+                          (SRT/VTT), chroma key, GIF encoder (all pure, unit tested); browser/: sources, drawFrame
+                          (shared by preview and export), preview engine, WebCodecs export via mediabunny (D-078);
+                          studio/: Video Studio UI; quick/: one-step tools on mediabunny's Conversion
   studios/                Design Studio (SVG document model, snapping, history, templates, export), Photo Studio
                           (pixel engine, layers, masks, selections), Collage Maker, shared opt-in asset library
   learning-academy/       Course data (original content), progress engine and opt-in store, course and lesson pages,
