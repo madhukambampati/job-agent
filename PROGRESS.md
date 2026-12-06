@@ -268,6 +268,7 @@
 - The shared entry chunk grew from about 381 KB to 423 KB in Phase 1 (mostly the three message catalogues) and to 441 KB (138 KB gzipped) in Phase 2 (registry entries and the error pages), and to 460 KB (144 KB gzipped) in Phase 3 (registry entries). Loading the Telugu and Hindi catalogues on demand is a candidate optimisation.
 
 ## Known defects
+- **Preview deploys (found 2026-12-06):** the preview stopped rebuilding on push after commit 80c2bc0 (Phase 10), although the project is still connected to this branch, so the owner saw an old build. A build of c3a9549 was started by hand through the Cloudflare API and succeeded. Until the GitHub trigger works again, each push is followed by a manual deploy of the preview only.
 - `@axe-core/playwright` resolves its `playwright-core` peer to 1.65.2 (the version `tools/job-agent-local` uses), next to the pinned 1.63.0 used by the e2e runner. axe imports it for types only, so there is no runtime effect. Forcing one version would break the job agent's own Playwright, so this is left as is.
 
 ## Blockers
