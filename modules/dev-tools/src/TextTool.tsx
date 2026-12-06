@@ -18,6 +18,7 @@ export default function TextTool({ id }: { id: string }) {
   const spec = SPECS[meta?.of ?? id];
   if (!spec) throw new Error(`Unknown tool ${id}`);
   const [text, setText] = useState("");
+  const [text2, setText2] = useState("");
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
   const [opts, setOpts] = useState<Values>(() => initial(id));
   const [nonce, setNonce] = useState(1);
@@ -36,7 +37,7 @@ export default function TextTool({ id }: { id: string }) {
     const t = setTimeout(async () => {
       setBusy(true);
       try {
-        const r = await spec.run({ text, bytes: file?.bytes, name: file?.name }, values);
+        const r = await spec.run({ text, text2, bytes: file?.bytes, name: file?.name }, values);
         if (live) setOut(r);
       } catch (e) {
         if (live) setOut({ error: e instanceof Error ? e.message : String(e) });
@@ -44,7 +45,7 @@ export default function TextTool({ id }: { id: string }) {
       if (live) setBusy(false);
     }, spec.input === "text" && text.length > 20000 ? 250 : 60);
     return () => { live = false; clearTimeout(t); };
-  }, [text, file, values, ready, spec]);
+  }, [text, text2, file, values, ready, spec]);
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(out.text ?? ""); setMsg("Copied."); } catch { setMsg("Copying was blocked by the browser: select the result and copy it."); }
@@ -69,15 +70,20 @@ export default function TextTool({ id }: { id: string }) {
               {(p) => <textarea {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={(e) => setText(e.target.value)} />}
             </Field>
           )}
+          {spec.second && (
+            <Field label={spec.second.label}>
+              {(p) => <textarea {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text2} onChange={(e) => setText2(e.target.value)} />}
+            </Field>
+          )}
           <div className="flex flex-wrap gap-2">
-            {(meta?.sample ?? spec.sample) && <Button onClick={() => setText(meta?.sample ?? spec.sample!)}>Try an example</Button>}
+            {(meta?.sample ?? spec.sample) && <Button onClick={() => { setText(meta?.sample ?? spec.sample!); if (spec.second?.sample) setText2(spec.second.sample); }}>Try an example</Button>}
             {!spec.short && (
               <label className="inline-flex cursor-pointer items-center rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-primary">
                 Open a text file
                 <input type="file" className="sr-only" accept=".txt,.json,.csv,.tsv,.xml,.yaml,.yml,.md,.html,.log,text/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(f.size > MAX_TEXT ? "" : await f.text()); if (f && f.size > MAX_TEXT) setMsg("That file is larger than 5 MB."); e.target.value = ""; }} />
               </label>
             )}
-            {text && <Button variant="ghost" onClick={() => setText("")}>Clear</Button>}
+            {(text || text2) && <Button variant="ghost" onClick={() => { setText(""); setText2(""); }}>Clear</Button>}
           </div>
         </div>
       )}

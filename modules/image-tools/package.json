@@ -15,6 +15,8 @@
     "./metadata": "./src/tools/ImageMetadata.tsx",
     "./dimensions": "./src/tools/ImageDimensions.tsx",
     "./inspector": "./src/tools/FileInspector.tsx",
+    "./effect": "./src/tools/ImageEffect.tsx",
+    "./inspect": "./src/tools/ImageInspect.tsx",
     "./ui": "./src/ui.ts"
   },
   "scripts": {

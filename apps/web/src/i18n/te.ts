@@ -208,6 +208,8 @@ export const te: Translations<MessageKey> = {
   "home.quickTools": "త్వరిత టూల్స్",
   "home.quickToolsIntro": "విద్యార్థులు, క్రియేటర్లు, అందరి కోసం రోజువారీ టూల్స్.",
   "home.viewAll": "అన్ని టూల్స్ చూడండి",
+  "home.shortcutCount": {"one": "+ {count} షార్ట్‌కట్ పేజీ", "other": "+ {count} షార్ట్‌కట్ పేజీలు"},
+  "home.pagesTotal": "మొత్తం {tools} టూల్స్, {pages} పేజీలు (HEIC to JPG వంటి షార్ట్‌కట్ పేజీలతో కలిపి).",
   "home.toolCount": {"one": "{count} టూల్", "other": "{count} టూల్స్"},
   "home.passportTitle": "పాస్‌పోర్ట్ & వీసా ఫోటో ప్రమాణాలు",
   "home.passportIntro": "దేశం, పత్రాన్ని ఎంచుకుని అధికారిక ఫోటో నియమాలు చూడండి, ఆపై మీ ఫోటోను తయారు చేయండి లేదా తనిఖీ చేయండి.",

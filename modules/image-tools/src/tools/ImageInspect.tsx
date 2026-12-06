@@ -1,0 +1,94 @@
+import { useEffect, useState } from "react";
+import { Button, Field, inputClass } from "@platform/ui";
+import { palette, toHex } from "../engine/effects";
+import { decodeImage, loadFile, checkDecodable, ImageError } from "../browser/decode";
+import { render } from "../browser/render";
+import { FilePicker } from "../components/FilePicker";
+
+/** Pages that read one image and show text or colours: Image to Base64, Colour palette, Colour picker. */
+export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "picker" }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [dataUrl, setDataUrl] = useState("");
+  const [colors, setColors] = useState<{ hex: string; share: number }[]>([]);
+  const [count, setCount] = useState(6);
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [msg, setMsg] = useState("");
+  const [wrap, setWrap] = useState<"url" | "css" | "html" | "raw">("url");
+
+  useEffect(() => {
+    if (!file) return;
+    let live = true;
+    setError(null);
+    void (async () => {
+      try {
+        const f = await loadFile(file);
+        checkDecodable(f);
+        if (mode === "base64") {
+          if (file.size > 5 * 1024 * 1024) throw new ImageError("Images over 5 MB make data URIs too long to be useful. Compress it first.");
+          const b64 = btoa(Array.from(f.bytes, (b) => String.fromCharCode(b)).join(""));
+          const mime = file.type || ({ jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon" } as Record<string, string>)[f.kind] || "application/octet-stream";
+          if (live) setDataUrl(`data:${mime};base64,${b64}`);
+          return;
+        }
+        const d = await decodeImage(f);
+        const r = render(d, { resize: { mode: "fit", width: mode === "picker" ? 800 : 400, height: mode === "picker" ? 800 : 400 } });
+        d.close();
+        if (!live) return;
+        if (mode === "palette") { const id = r.canvas.getContext("2d")!.getImageData(0, 0, r.canvas.width, r.canvas.height); setColors(palette({ data: id.data, width: id.width, height: id.height }, count)); }
+        else setCanvas(r.canvas);
+      } catch (e) { if (live) setError(e instanceof Error ? e.message : String(e)); }
+    })();
+    return () => { live = false; };
+  }, [file, mode, count]);
+
+  const copy = async (s: string) => { try { await navigator.clipboard.writeText(s); setMsg(`Copied ${s.length > 40 ? "to the clipboard" : s}.`); } catch { setMsg("Copying was blocked: select the text and copy it."); } };
+  const wrapped = wrap === "url" ? dataUrl : wrap === "css" ? `background-image: url("${dataUrl}");` : wrap === "html" ? `<img src="${dataUrl}" alt="">` : dataUrl.split(",")[1] ?? "";
+
+  return (
+    <div className="space-y-4">
+      <FilePicker multiple={false} label="Choose an image" onFiles={(f) => { setFile(f[0] ?? null); setPicked([]); setColors([]); setDataUrl(""); setCanvas(null); }} />
+      {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+      {mode === "base64" && dataUrl && (
+        <section aria-label="Result" className="space-y-2 rounded-2xl border bg-card p-4">
+          <Field label="Format">{(p) => <select {...p} className={inputClass} value={wrap} onChange={(e) => setWrap(e.target.value as "url")}><option value="url">Data URI</option><option value="css">CSS background</option><option value="html">HTML img tag</option><option value="raw">Base64 only</option></select>}</Field>
+          <Field label="Base64 result">{(p) => <textarea {...p} readOnly rows={6} className={`${inputClass} font-mono text-xs`} value={wrapped} />}</Field>
+          <p className="text-sm text-muted-foreground">{wrapped.length.toLocaleString("en")} characters, about a third larger than the file. Best for small icons; large images slow pages down.</p>
+          <Button onClick={() => void copy(wrapped)}>Copy</Button>
+        </section>
+      )}
+      {mode === "palette" && colors.length > 0 && (
+        <section aria-label="Result" className="space-y-3 rounded-2xl border bg-card p-4">
+          <Field label={`Number of colours: ${count}`}>{(p) => <input {...p} type="range" min={2} max={12} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-full accent-[var(--primary)]" />}</Field>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {colors.map((c) => (
+              <li key={c.hex} className="flex items-center gap-3 rounded-xl border p-2">
+                <span role="img" aria-label={`Colour ${c.hex}`} className="size-10 shrink-0 rounded-lg border" style={{ background: c.hex }} />
+                <span className="min-w-0 flex-1 font-mono text-sm">{c.hex}<span className="block text-xs text-muted-foreground">{Math.round(c.share * 100)}% of the image</span></span>
+                <Button variant="ghost" onClick={() => void copy(c.hex)} aria-label={`Copy ${c.hex}`}>Copy</Button>
+              </li>
+            ))}
+          </ul>
+          <Button onClick={() => void copy(colors.map((c) => c.hex).join(", "))}>Copy all</Button>
+        </section>
+      )}
+      {mode === "picker" && canvas && (
+        <section aria-label="Result" className="space-y-3 rounded-2xl border bg-card p-4">
+          <p className="text-sm">Click or tap the picture to read the colour at that point.</p>
+          <canvas
+            ref={(el) => { if (el && el !== canvas) { el.width = canvas.width; el.height = canvas.height; el.getContext("2d")!.drawImage(canvas, 0, 0); } }}
+            role="img" aria-label="Your image: click to pick a colour" className="max-w-full cursor-crosshair rounded-lg border"
+            onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const x = Math.floor(((e.clientX - r.left) / r.width) * canvas.width), y = Math.floor(((e.clientY - r.top) / r.height) * canvas.height); const d = canvas.getContext("2d")!.getImageData(x, y, 1, 1).data; setPicked((p) => [toHex(d[0]!, d[1]!, d[2]!), ...p.filter((h) => h !== toHex(d[0]!, d[1]!, d[2]!))].slice(0, 12)); }}
+          />
+          {picked.length > 0 && (
+            <ul aria-label="Picked colours" className="flex flex-wrap gap-2">
+              {picked.map((h) => <li key={h}><button type="button" onClick={() => void copy(h)} className="flex items-center gap-2 rounded-lg border px-2 py-1 font-mono text-sm hover:bg-muted"><span aria-hidden className="size-5 rounded border" style={{ background: h }} />{h}</button></li>)}
+            </ul>
+          )}
+        </section>
+      )}
+      <p aria-live="polite" className="text-sm text-muted-foreground">{msg}</p>
+    </div>
+  );
+}

@@ -10,3 +10,4 @@ export * from "./names";
 export * from "./bmp";
 export * from "./zipinfo";
 export * from "./target";
+export * from "./effects";

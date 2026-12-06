@@ -1,8 +1,8 @@
 /** A small XML pretty-printer and well-formedness checker (no DTDs, no external entities are ever loaded). */
 
-type Tok = { kind: "open" | "close" | "self" | "text" | "comment" | "cdata" | "pi" | "doctype"; raw: string; name?: string };
+export type Tok = { kind: "open" | "close" | "self" | "text" | "comment" | "cdata" | "pi" | "doctype"; raw: string; name?: string };
 
-function tokenize(xml: string): Tok[] {
+export function tokenize(xml: string): Tok[] {
   const toks: Tok[] = [];
   let i = 0;
   while (i < xml.length) {

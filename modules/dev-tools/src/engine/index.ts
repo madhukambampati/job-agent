@@ -6,3 +6,4 @@ export * from "./numbers";
 export * from "./crypto";
 export * from "./xml";
 export * from "./more";
+export * from "./more2";

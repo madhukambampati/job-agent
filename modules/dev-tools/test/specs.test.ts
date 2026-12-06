@@ -28,7 +28,7 @@ describe("every tool runs on its example", () => {
     const spec = SPECS[m.of ?? m.id]!;
     if (spec.input === "file") continue;
     test(m.id, async () => {
-      const out = await spec.run({ text: m.sample ?? spec.sample ?? "Secret pass 2026!" }, { ...defaults(m.id), key: "k" });
+      const out = await spec.run({ text: m.sample ?? spec.sample ?? "Secret pass 2026!", text2: spec.second?.sample }, { ...defaults(m.id), key: "k" });
       expect(out.error).toBeUndefined();
       expect(out.text || out.rows?.length || out.table?.rows.length).toBeTruthy();
     });

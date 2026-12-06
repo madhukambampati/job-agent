@@ -1,6 +1,7 @@
 /** How each tool page works: its input, options, the engine call and how the result is shown. */
 import * as E from "./engine";
 import { MORE_SPECS } from "./specs-more";
+import { MORE_SPECS_2 } from "./specs-more2";
 
 export type Opt =
   | { key: string; label: string; type: "select"; choices: [string, string][]; default: string }
@@ -21,7 +22,7 @@ export interface Out {
   meter?: { value: number; label: string };
 }
 
-export interface Input { text: string; bytes?: Uint8Array; name?: string }
+export interface Input { text: string; text2?: string; bytes?: Uint8Array; name?: string }
 
 export interface Spec {
   input: "text" | "file" | "none";
@@ -29,6 +30,8 @@ export interface Spec {
   placeholder?: string;
   /** Example input, offered with a "Try an example" button. */
   sample?: string;
+  /** A second text box (comparing two lists). */
+  second?: { label: string; sample?: string };
   /** Hide the typed text (passwords, keys). */
   secret?: boolean;
   /** A one-line input instead of a text area. */
@@ -372,4 +375,4 @@ function randomInt(n: number): number {
   for (;;) { crypto.getRandomValues(a); if (a[0]! < lim) return a[0]! % n; }
 }
 
-Object.assign(SPECS, MORE_SPECS);
+Object.assign(SPECS, MORE_SPECS, MORE_SPECS_2);

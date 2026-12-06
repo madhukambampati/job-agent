@@ -66,13 +66,14 @@ function QuickTools() {
         {GROUPS.map((g) => {
           const Icon = g.icon;
           const count = g.match ? tools.filter((x) => !x.variantOf && g.match!(x)).length : 0;
+          const shortcuts = g.match ? tools.filter((x) => x.variantOf && g.match!(x)).length : 0;
           const body = (
             <>
               <span aria-hidden className={`grid size-11 shrink-0 place-items-center rounded-xl ${g.tone}`}><Icon className="size-5" /></span>
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-2 font-semibold">{t(g.title)}
                   {g.soon ? <span className="rounded-full border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("soon")}</span>
-                    : <span className="text-xs font-normal text-muted-foreground">{t("home.toolCount", { count })}</span>}
+                    : <span className="text-xs font-normal text-muted-foreground">{t("home.toolCount", { count })}{shortcuts > 0 && <> {t("home.shortcutCount", { count: shortcuts })}</>}</span>}
                 </span>
                 <span className="mt-0.5 block text-sm text-muted-foreground">{t(g.blurb)}</span>
               </span>
@@ -171,6 +172,7 @@ function Home() {
   const tagline = brand.customTagline ? brand.tagline : t("brand.tagline");
   usePageTitle(undefined, tagline);
   const count = useMemo(() => availableTools(registry).filter((x) => !x.variantOf).length, []);
+  const pages = useMemo(() => availableTools(registry).length, []);
 
   return (
     <div className="mx-auto max-w-[96rem] space-y-6 px-4 py-6 sm:px-6 lg:py-8">
@@ -203,7 +205,7 @@ function Home() {
       </div>
 
       <p className="max-w-3xl text-sm text-muted-foreground">
-        {t("home.earlyBuild", { count })}
+        {t("home.earlyBuild", { count })} {t("home.pagesTotal", { tools: count, pages })}
         {locale !== "en" && <> {t("home.toolsInEnglish")}</>}
       </p>
     </div>

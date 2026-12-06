@@ -211,6 +211,8 @@ export const en = {
   "home.quickTools": "Quick Tools",
   "home.quickToolsIntro": "Everyday tools for students, creators and everyone.",
   "home.viewAll": "View all tools",
+  "home.shortcutCount": {"one": "+ {count} shortcut page", "other": "+ {count} shortcut pages"},
+  "home.pagesTotal": "{tools} tools and {pages} pages in all, counting shortcut pages such as HEIC to JPG.",
   "home.toolCount": {"one": "{count} tool", "other": "{count} tools"},
   "home.passportTitle": "Passport & Visa Photo Standards",
   "home.passportIntro": "Pick a country and document to see the official photo rules, then make or check your photo.",

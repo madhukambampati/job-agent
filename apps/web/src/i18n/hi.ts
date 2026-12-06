@@ -208,6 +208,8 @@ export const hi: Translations<MessageKey> = {
   "home.quickTools": "त्वरित टूल",
   "home.quickToolsIntro": "छात्रों, क्रिएटर्स और सभी के लिए रोज़मर्रा के टूल।",
   "home.viewAll": "सभी टूल देखें",
+  "home.shortcutCount": {"one": "+ {count} शॉर्टकट पेज", "other": "+ {count} शॉर्टकट पेज"},
+  "home.pagesTotal": "कुल {tools} टूल और {pages} पेज (HEIC to JPG जैसे शॉर्टकट पेज मिलाकर)।",
   "home.toolCount": {"one": "{count} टूल", "other": "{count} टूल"},
   "home.passportTitle": "पासपोर्ट और वीज़ा फ़ोटो मानक",
   "home.passportIntro": "देश और दस्तावेज़ चुनकर आधिकारिक फ़ोटो नियम देखें, फिर अपनी फ़ोटो बनाएँ या जाँचें।",
