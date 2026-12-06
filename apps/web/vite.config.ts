@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "path";
@@ -80,6 +81,38 @@ function pdfjsAssets(): Plugin {
   };
 }
 
+/**
+ * Offline support: writes dist/sw.js listing this build's files. The app shell (index.html, its
+ * entry script and style, fonts, icons) is cached when the worker installs; every other script,
+ * style and decoder is cached afterwards, unless the browser asks to save data. The PDF reader's
+ * data files (/pdfjs/) are cached as they are used.
+ */
+function serviceWorker(): Plugin {
+  let outDir = "dist", base = "/";
+  return {
+    name: "platform-sw",
+    apply: "build",
+    configResolved(c) {
+      outDir = path.resolve(c.root, c.build.outDir);
+      base = c.base;
+    },
+    closeBundle: {
+      order: "post",
+      handler() {
+        const html = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
+        const linked = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]!).filter((u) => u.startsWith(base) && !u.startsWith("//"));
+        const shell = [...new Set([`${base}index.html`, ...linked])];
+        const assets = fs.readdirSync(path.join(outDir, "assets")).map((f) => `${base}assets/${f}`).filter((u) => !shell.includes(u)).sort();
+        const version = crypto.createHash("sha256").update(JSON.stringify([shell, assets])).digest("hex").slice(0, 12);
+        const src = fs.readFileSync(path.resolve(__dirname, "sw/sw-template.js"), "utf8")
+          .replace("__VERSION__", version).replace("__BASE__", base)
+          .replace("__SHELL__", JSON.stringify(shell)).replace("__ASSETS__", JSON.stringify(assets));
+        fs.writeFileSync(path.join(outDir, "sw.js"), src);
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     sitePlugin(loadEnv(mode, process.cwd(), "VITE_").VITE_BRAND_NAME?.trim() || "Toolkit"),
@@ -90,6 +123,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     tailwindcss(),
     pdfjsAssets(),
+    serviceWorker(),
   ],
   resolve: {
     alias: {

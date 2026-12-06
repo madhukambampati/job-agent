@@ -1,0 +1,126 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { recorderMime } from "../audio/browser";
+
+export type RecorderState = "idle" | "asking" | "recording" | "paused" | "denied" | "unsupported" | "error";
+
+export const MAX_RECORDING_SECONDS = 60 * 60 * 2; // 2 hours
+
+export function recordingSupported(): boolean {
+  return typeof MediaRecorder !== "undefined" && !!globalThis.navigator?.mediaDevices?.getUserMedia;
+}
+
+/** Friendly text for getUserMedia / getDisplayMedia failures. */
+export function mediaErrorMessage(e: unknown, what: string): string {
+  const name = (e as { name?: string })?.name;
+  if (name === "NotAllowedError" || name === "SecurityError") return `Permission to use the ${what} was not given. You can allow it from the browser's address bar and try again.`;
+  if (name === "NotFoundError" || name === "OverconstrainedError") return `No ${what} was found. Check that one is connected.`;
+  if (name === "NotReadableError" || name === "AbortError") return `The ${what} is in use by another app or couldn't be started.`;
+  return `The ${what} couldn't be started.`;
+}
+
+/**
+ * Records a MediaStream that the caller obtained after the user pressed a clearly labelled button.
+ * Nothing starts on its own: `start` must be called from a user action. Tracks are stopped as soon as
+ * recording stops or the component unmounts, so the browser's recording indicator goes away.
+ */
+export function useStreamRecorder(kind: "audio" | "video") {
+  const [state, setState] = useState<RecorderState>(recordingSupported() ? "idle" : "unsupported");
+  const [elapsed, setElapsed] = useState(0);
+  const [error, setError] = useState("");
+  const [level, setLevel] = useState(0);
+  const rec = useRef<MediaRecorder | null>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const timer = useRef(0);
+  const meter = useRef<{ ctx: AudioContext; raf: number } | null>(null);
+  const done = useRef<((b: Blob | null) => void) | null>(null);
+  const accumulated = useRef(0);
+  const since = useRef(0);
+
+  const release = useCallback(() => {
+    clearInterval(timer.current);
+    if (meter.current) { cancelAnimationFrame(meter.current.raf); void meter.current.ctx.close(); meter.current = null; }
+    stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+    setLevel(0);
+  }, []);
+
+  useEffect(() => () => { try { rec.current?.stop(); } catch { /* not started */ } release(); }, [release]);
+
+  const watchLevel = (s: MediaStream) => {
+    if (!s.getAudioTracks().length) return;
+    try {
+      const ctx = new AudioContext();
+      const an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      ctx.createMediaStreamSource(s).connect(an);
+      const buf = new Float32Array(an.fftSize);
+      const tick = () => {
+        an.getFloatTimeDomainData(buf);
+        let p = 0;
+        for (const v of buf) p = Math.max(p, Math.abs(v));
+        setLevel(p);
+        meter.current!.raf = requestAnimationFrame(tick);
+      };
+      meter.current = { ctx, raf: requestAnimationFrame(tick) };
+    } catch { /* level meter is optional */ }
+  };
+
+  /** Starts recording `s`. Resolves with the recording when it stops (or null if it failed). */
+  const start = useCallback((s: MediaStream, onStop: (b: Blob | null) => void) => {
+    setError("");
+    const mime = recorderMime(kind);
+    let r: MediaRecorder;
+    try {
+      r = new MediaRecorder(s, mime ? { mimeType: mime } : undefined);
+    } catch {
+      s.getTracks().forEach((t) => t.stop());
+      setState("error"); setError("This browser can't record this kind of media.");
+      return;
+    }
+    stream.current = s; rec.current = r; chunks.current = []; done.current = onStop;
+    accumulated.current = 0; since.current = performance.now(); setElapsed(0);
+    r.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
+    r.onstop = () => {
+      const blob = chunks.current.length ? new Blob(chunks.current, { type: r.mimeType || mime || (kind === "audio" ? "audio/webm" : "video/webm") }) : null;
+      release();
+      setState("idle");
+      done.current?.(blob);
+    };
+    // The user can also end sharing from the browser's own controls.
+    s.getTracks().forEach((t) => t.addEventListener("ended", () => { if (r.state !== "inactive") r.stop(); }));
+    r.start(1000);
+    setState("recording");
+    watchLevel(s);
+    timer.current = window.setInterval(() => {
+      const t = accumulated.current + (r.state === "recording" ? (performance.now() - since.current) / 1000 : 0);
+      setElapsed(t);
+      if (t >= MAX_RECORDING_SECONDS && r.state !== "inactive") r.stop();
+    }, 250);
+  }, [kind, release]);
+
+  const stop = useCallback(() => { if (rec.current && rec.current.state !== "inactive") rec.current.stop(); }, []);
+  const pause = useCallback(() => {
+    const r = rec.current;
+    if (r?.state === "recording") { r.pause(); accumulated.current += (performance.now() - since.current) / 1000; setState("paused"); }
+  }, []);
+  const resume = useCallback(() => {
+    const r = rec.current;
+    if (r?.state === "paused") { r.resume(); since.current = performance.now(); setState("recording"); }
+  }, []);
+  const fail = useCallback((e: unknown, what: string) => {
+    const name = (e as { name?: string })?.name;
+    setState(name === "NotAllowedError" ? "denied" : "error");
+    setError(mediaErrorMessage(e, what));
+  }, []);
+
+  return { state, setState, elapsed, error, level, start, stop, pause, resume, fail };
+}
+
+/** Asks for the microphone. Call only from a button the user pressed. */
+export async function openMicrophone(deviceId?: string): Promise<MediaStream> {
+  return navigator.mediaDevices.getUserMedia({
+    audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    video: false,
+  });
+}

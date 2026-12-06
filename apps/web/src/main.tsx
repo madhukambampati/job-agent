@@ -11,9 +11,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { routeTree } from "./routeTree.gen";
 import { LocaleProvider } from "@platform/i18n/react";
 import { initWorkspaceStorage } from "./lib/workspace-storage";
+import { registerOffline } from "./lib/offline";
 import { AppErrorBoundary, NotFound, RouteError } from "@/components/route-error";
 
 void initWorkspaceStorage();
+registerOffline();
 
 const router = createRouter({
   routeTree,
@@ -37,7 +39,7 @@ if (!rootElement.innerHTML) {
       <AppErrorBoundary>
       <LocaleProvider>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+        <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
           <RouterProvider router={router} />
           <Toaster />
         </ThemeProvider>

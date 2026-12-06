@@ -80,7 +80,9 @@ A tool is listed on the home page only when its status is `available`, which req
 
 All 19 PDF pages get an axe check with no file chosen, and the metadata, merge and redaction pages are checked again with a file loaded. A digitally signed PDF is tested to show its warning. All image-tool pages also get an axe check with no file chosen (one e2e per device covering all 16 pages).
 
-"Offline: Yes" means the tool works without a network connection once its page has loaded. There is no service worker yet, so a fresh visit still needs the network.
+"Offline: Yes" means the tool works without a network connection after the site has been visited once: the service worker (D-068) caches every page and tool. Tested end to end in `tests/e2e/specs/offline.spec.ts`.
+
+Every tool page shows numbered "How to use" steps from `apps/web/src/lib/howto.ts`; add steps there when adding a tool.
 
 All 20 Phase 6 pages get an axe check (one e2e per device).
 

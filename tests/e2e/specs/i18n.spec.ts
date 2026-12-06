@@ -6,20 +6,22 @@ test.describe("language", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await page.getByRole("combobox", { name: "Language" }).selectOption("te");
     await expect(page.locator("html")).toHaveAttribute("lang", "te");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("నేర్చుకోండి. సృష్టించండి. పని చేయండి. జీవించండి.");
-    await expect(page.getByRole("link", { name: "అన్ని టూల్స్" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("మీ ఆల్-ఇన్-వన్ క్రియేటర్ స్టూడియో");
+    await expect(page.getByText("నేర్చుకోండి. సృష్టించండి. పని చేయండి. జీవించండి.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "అన్ని టూల్స్ చూడండి" })).toBeVisible();
     await expect(page.getByText("టూల్ పేజీలు ప్రస్తుతానికి ఇంగ్లీష్‌లో మాత్రమే ఉన్నాయి.")).toBeVisible();
-    // Tool names stay in English and are marked as such for screen readers.
-    await expect(page.getByRole("link", { name: /Invoice Generator/ }).locator('[lang="en"]').first()).toBeVisible();
 
     await page.getByRole("searchbox", { name: "టూల్స్ వెతకండి" }).fill("regex");
+    await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "1 టూల్ దొరికింది" })).toBeVisible();
+    // Tool names stay in English and are marked as such for screen readers.
+    await expect(page.getByRole("link", { name: /Regex Tester/ }).locator('[lang="en"]').first()).toBeVisible();
 
-    await page.reload();
+    await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "te");
     await expect(page).toHaveTitle(/నేర్చుకోండి/);
     await page.getByRole("combobox", { name: "భాష" }).selectOption("en");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Learn. Create. Work. Live.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your All-in-One Creator Studio");
   });
 
   test("Telugu home page is accessible", async ({ page }) => {

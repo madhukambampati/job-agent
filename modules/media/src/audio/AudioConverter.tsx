@@ -1,0 +1,135 @@
+import { useEffect, useState } from "react";
+import { Button, Field } from "@platform/ui";
+import { FilePicker, makeZip } from "@platform/image-tools/ui";
+import { AudioError, duration, findSilences, normalize, resample, slice, toChannels, type Audio } from "./engine";
+import { AUDIO_ACCEPT, baseName, decodeFile, download, exportAudio, extensionFor, formatTime, opusSupported, type ExportFormat } from "./browser";
+
+interface Result { name: string; blob: Blob; info: string }
+type Rate = "keep" | "48000" | "44100" | "22050" | "16000";
+type Channels = "keep" | "1" | "2";
+
+const selectClass = "w-full rounded-lg border bg-background px-3 py-2 text-sm";
+
+/** Removes silence at the very start and end only. */
+export function trimEnds(a: Audio, thresholdDb = -50): Audio {
+  const s = findSilences(a, thresholdDb, 0.05, 0.01);
+  const d = duration(a);
+  let from = 0, to = d;
+  const first = s[0], last = s.at(-1);
+  if (first && first[0] <= 0.011) from = Math.max(0, first[1] - 0.05);
+  if (last && last[1] >= d - 0.011) to = Math.min(d, last[0] + 0.05);
+  return to - from > 0.05 && (from > 0 || to < d) ? slice(a, from, to) : a;
+}
+
+export default function AudioConverter() {
+  const [files, setFiles] = useState<File[]>([]);
+  const [format, setFormat] = useState<ExportFormat>("pcm16");
+  const [rate, setRate] = useState<Rate>("keep");
+  const [channels, setChannels] = useState<Channels>("keep");
+  const [norm, setNorm] = useState(false);
+  const [trim, setTrim] = useState(false);
+  const [canOpus, setCanOpus] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [results, setResults] = useState<Result[]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
+  useEffect(() => { void opusSupported().then(setCanOpus); }, []);
+
+  const run = async () => {
+    setResults([]); setErrors([]);
+    const out: Result[] = [], errs: string[] = [], used = new Set<string>();
+    for (const [i, f] of files.entries()) {
+      setBusy(`Converting ${i + 1} of ${files.length}: ${f.name}`);
+      try {
+        let a = await decodeFile(f);
+        if (channels !== "keep") a = toChannels(a, Number(channels) as 1 | 2);
+        if (format !== "opus" && rate !== "keep" && Number(rate) !== a.sampleRate) a = resample(a, Number(rate));
+        if (trim) a = trimEnds(a);
+        if (norm) a = normalize(a, -1);
+        const blob = await exportAudio(a, format);
+        let name = `${baseName(f.name)}.${extensionFor(format)}`;
+        for (let n = 2; used.has(name); n++) name = `${baseName(f.name)}-${n}.${extensionFor(format)}`;
+        used.add(name);
+        out.push({ name, blob, info: `${formatTime(duration(a))} · ${format === "opus" ? 48000 : a.sampleRate} Hz · ${a.channels.length === 1 ? "mono" : "stereo"} · ${(blob.size / 1024).toFixed(0)} KB` });
+      } catch (e) {
+        errs.push(e instanceof AudioError ? e.message : `${f.name} couldn't be converted.`);
+      }
+    }
+    setResults(out); setErrors(errs); setBusy("");
+  };
+
+  return (
+    <div className="space-y-5">
+      <FilePicker accept={AUDIO_ACCEPT} label="Choose audio files" hint="WAV, MP3, M4A/AAC, Ogg, Opus, FLAC or WebM audio, up to 1 GB each." onFiles={(f) => { setFiles((old) => [...old, ...f].slice(0, 50)); setResults([]); }} disabled={!!busy} />
+      {files.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">{files.length} file{files.length > 1 ? "s" : ""} chosen</h2><Button variant="ghost" onClick={() => { setFiles([]); setResults([]); setErrors([]); }} disabled={!!busy}>Clear</Button></div>
+          <ul className="divide-y rounded-lg border text-sm">{files.map((f, i) => <li key={i} className="truncate px-3 py-1.5">{f.name}</li>)}</ul>
+        </div>
+      )}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Convert to">
+          {(f) => (
+            <select {...f} value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)} className={selectClass}>
+              <option value="pcm16">WAV, 16-bit</option>
+              <option value="pcm24">WAV, 24-bit</option>
+              <option value="float32">WAV, 32-bit float</option>
+              <option value="opus" disabled={!canOpus}>Opus (.opus), 128 kbps{canOpus ? "" : " – not supported here"}</option>
+            </select>
+          )}
+        </Field>
+        <Field label="Sample rate" hint={format === "opus" ? "Opus always uses 48 kHz." : undefined}>
+          {(f) => (
+            <select {...f} value={rate} onChange={(e) => setRate(e.target.value as Rate)} disabled={format === "opus"} className={selectClass}>
+              <option value="keep">Keep original</option>
+              <option value="48000">48 kHz (video)</option>
+              <option value="44100">44.1 kHz (CD)</option>
+              <option value="22050">22.05 kHz</option>
+              <option value="16000">16 kHz (speech)</option>
+            </select>
+          )}
+        </Field>
+        <Field label="Channels">
+          {(f) => (
+            <select {...f} value={channels} onChange={(e) => setChannels(e.target.value as Channels)} className={selectClass}>
+              <option value="keep">Keep original</option>
+              <option value="1">Mono</option>
+              <option value="2">Stereo</option>
+            </select>
+          )}
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-4 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={norm} onChange={(e) => setNorm(e.target.checked)} /> Normalize volume to −1 dB</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={trim} onChange={(e) => setTrim(e.target.checked)} /> Trim silence at the start and end</label>
+      </div>
+      <Button variant="primary" disabled={!files.length || !!busy} onClick={() => void run()}>Convert {files.length > 1 ? `${files.length} files` : ""}</Button>
+      <div aria-live="polite" className="space-y-2 text-sm">
+        {busy && <p className="text-muted-foreground">{busy}</p>}
+        {errors.map((e, i) => <p key={i} role="alert" className="font-medium text-destructive">{e}</p>)}
+      </div>
+      {results.length > 0 && (
+        <section className="space-y-2" aria-label="Converted files">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Ready: {results.length} file{results.length > 1 ? "s" : ""}</h2>
+            {results.length > 1 && <Button onClick={async () => download(await makeZip(results), "converted-audio.zip")}>Download all (ZIP)</Button>}
+          </div>
+          <ul className="divide-y rounded-lg border">
+            {results.map((r) => (
+              <li key={r.name} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{r.name}</span><span className="text-xs text-muted-foreground">{r.info}</span></span>
+                <AudioPreview blob={r.blob} label={`Play ${r.name}`} />
+                <Button onClick={() => download(r.blob, r.name)}>Download</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export function AudioPreview({ blob, label }: { blob: Blob; label: string }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => { const u = URL.createObjectURL(blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [blob]);
+  return url ? <audio controls src={url} aria-label={label} className="h-9 max-w-full" preload="metadata" /> : null;
+}

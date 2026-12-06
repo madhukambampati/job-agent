@@ -9,6 +9,7 @@ import { useCountry } from "@/lib/preferences";
 import { usePageTitle } from "@/lib/site";
 import { applyBackup, buildBackup, clearEverything, inspectBackup } from "@/lib/site-data";
 import { setRemember, useWorkspacePersistence } from "@/lib/workspace-storage";
+import { downloadForOffline, useOfflineStatus } from "@/lib/offline";
 
 export const Route = createFileRoute("/settings")({
   component: Settings,
@@ -183,6 +184,26 @@ function RestoreSection() {
   );
 }
 
+function OfflineSection() {
+  const t = useT();
+  const s = useOfflineStatus();
+  const done = s.total > 0 && s.cached >= s.total;
+  return (
+    <Section id="offline-heading" title={t("offline.title")}>
+      <p>{t("offline.intro")}</p>
+      {!s.supported ? (
+        <p className="text-muted-foreground">{t("offline.unsupported")}</p>
+      ) : (
+        <>
+          {s.total > 0 && <p role="status" className="font-medium">{t(done ? "offline.ready" : "offline.partial", { cached: s.cached, total: s.total })}</p>}
+          {s.saveData && !done && <p className="text-muted-foreground">{t("offline.saveData")}</p>}
+          {!done && <Button variant="secondary" onClick={downloadForOffline}>{t("offline.download")}</Button>}
+        </>
+      )}
+    </Section>
+  );
+}
+
 function Settings() {
   const t = useT();
   usePageTitle(t("settings.title"));
@@ -215,6 +236,7 @@ function Settings() {
         </p>
       </Section>
 
+      <OfflineSection />
       <BackupSection />
       <RestoreSection />
 

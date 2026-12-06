@@ -132,7 +132,7 @@ export default function MarkdownEditor() {
         ))}
       </div>
 
-      <div className={`grid gap-3 ${layout === "split" ? "md:grid-cols-2" : ""}`}>
+      <div className={`grid grid-cols-1 gap-3 [&>*]:min-w-0 ${layout === "split" ? "md:grid-cols-2" : ""}`}>
         <div className={layout === "preview" ? "hidden" : ""}>
           <label htmlFor="md-input" className="sr-only">Markdown source</label>
           <textarea

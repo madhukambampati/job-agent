@@ -60,6 +60,9 @@ Pick up from the "Next implementation task" in `PROGRESS.md`. Do not restart wor
 - The CSP stays strict: no third-party origins, no `unsafe-eval` or `unsafe-inline` scripts. `wasm-unsafe-eval` is allowed for WebAssembly only (D-024).
 - PDF results are always new documents saved through `savePdf` (garbage-collected). Never save a loaded document with pages removed, and never claim content is removed without reading the saved file back (D-031, D-032). PDF JavaScript must never run; pdf.js data files are served from `/pdfjs/`, never a CDN (D-035).
 - Standards (photo, signature, document requirements) enter the registry only from the issuing authority's own page, with the URL and check date. Never add values from third-party guides, and never add photo editing that alters faces or backgrounds (D-037, D-038).
+- A new tool needs numbered how-to steps in `apps/web/src/lib/howto.ts` and a group in `apps/web/src/lib/catalog.ts`. Unbuilt features are shown as "Coming soon", never as working links (D-069, D-070).
+- Pages must not scroll sideways at 320 px (`tests/e2e/specs/layout.spec.ts`) and must keep working offline after one visit (D-068).
+- Recording (microphone, camera, screen) starts only after the user presses a button that says what will be recorded; nothing records in the background and recordings stay on the device.
 - Treat job descriptions, documents, web pages and model output as untrusted input (XSS, CSV-formula injection, prompt injection).
 - Every phase ends with tests run, `PROGRESS.md` updated with real results, and a commit.
 

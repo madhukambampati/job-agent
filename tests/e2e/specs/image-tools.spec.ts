@@ -241,8 +241,8 @@ test.describe("image tools", () => {
     }
   });
 
-  test("home page lists converter shortcuts under the converter", async ({ page }) => {
-    await page.goto("/");
+  test("All tools lists converter shortcuts under the converter", async ({ page }) => {
+    await page.goto("/tools");
     const shortcuts = page.getByRole("list", { name: "Image Converter shortcuts" });
     await expect(shortcuts.getByRole("link")).toHaveCount(PRESETS.length);
     await shortcuts.getByRole("link", { name: "HEIC to JPG" }).click();

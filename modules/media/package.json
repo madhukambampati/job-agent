@@ -1,0 +1,32 @@
+{
+  "name": "@platform/media",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./audio-engine": "./src/audio/engine.ts",
+    "./audio-studio": "./src/audio/AudioStudio.tsx",
+    "./audio-converter": "./src/audio/AudioConverter.tsx",
+    "./voice-recorder": "./src/record/VoiceRecorder.tsx",
+    "./screen-recorder": "./src/record/ScreenRecorder.tsx"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*",
+    "@platform/image-tools": "workspace:*",
+    "@platform/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.10",
+    "react": "^19.1.1",
+    "typescript": "~5.8.3",
+    "vitest": "^5.1.0"
+  }
+}

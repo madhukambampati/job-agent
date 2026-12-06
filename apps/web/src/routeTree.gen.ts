@@ -41,6 +41,7 @@ import { Route as HeicToJpgRouteImport } from './routes/heic-to-jpg'
 import { Route as HeicToPdfRouteImport } from './routes/heic-to-pdf'
 import { Route as HeicToPngRouteImport } from './routes/heic-to-png'
 import { Route as HeifToJpgRouteImport } from './routes/heif-to-jpg'
+import { Route as HelpRouteImport } from './routes/help'
 import { Route as ImageCompressorRouteImport } from './routes/image-compressor'
 import { Route as ImageConverterRouteImport } from './routes/image-converter'
 import { Route as ImageCropperRouteImport } from './routes/image-cropper'
@@ -84,6 +85,7 @@ import { Route as StudentResourcesRouteImport } from './routes/student-resources
 import { Route as SvgToPngRouteImport } from './routes/svg-to-png'
 import { Route as TextCleanerRouteImport } from './routes/text-cleaner'
 import { Route as TextCompareRouteImport } from './routes/text-compare'
+import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as TxtToPdfRouteImport } from './routes/txt-to-pdf'
 import { Route as UnitConverterRouteImport } from './routes/unit-converter'
 import { Route as UnlockPdfRouteImport } from './routes/unlock-pdf'
@@ -255,6 +257,11 @@ const HeicToPngRoute = HeicToPngRouteImport.update({
 const HeifToJpgRoute = HeifToJpgRouteImport.update({
   id: '/heif-to-jpg',
   path: '/heif-to-jpg',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImageCompressorRoute = ImageCompressorRouteImport.update({
@@ -472,6 +479,11 @@ const TextCompareRoute = TextCompareRouteImport.update({
   path: '/text-compare',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsRoute = ToolsRouteImport.update({
+  id: '/tools',
+  path: '/tools',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TxtToPdfRoute = TxtToPdfRouteImport.update({
   id: '/txt-to-pdf',
   path: '/txt-to-pdf',
@@ -566,6 +578,7 @@ export interface FileRoutesByFullPath {
   '/heic-to-pdf': typeof HeicToPdfRoute
   '/heic-to-png': typeof HeicToPngRoute
   '/heif-to-jpg': typeof HeifToJpgRoute
+  '/help': typeof HelpRoute
   '/image-compressor': typeof ImageCompressorRoute
   '/image-converter': typeof ImageConverterRoute
   '/image-cropper': typeof ImageCropperRoute
@@ -609,6 +622,7 @@ export interface FileRoutesByFullPath {
   '/svg-to-png': typeof SvgToPngRoute
   '/text-cleaner': typeof TextCleanerRoute
   '/text-compare': typeof TextCompareRoute
+  '/tools': typeof ToolsRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
   '/unit-converter': typeof UnitConverterRoute
   '/unlock-pdf': typeof UnlockPdfRoute
@@ -655,6 +669,7 @@ export interface FileRoutesByTo {
   '/heic-to-pdf': typeof HeicToPdfRoute
   '/heic-to-png': typeof HeicToPngRoute
   '/heif-to-jpg': typeof HeifToJpgRoute
+  '/help': typeof HelpRoute
   '/image-compressor': typeof ImageCompressorRoute
   '/image-converter': typeof ImageConverterRoute
   '/image-cropper': typeof ImageCropperRoute
@@ -698,6 +713,7 @@ export interface FileRoutesByTo {
   '/svg-to-png': typeof SvgToPngRoute
   '/text-cleaner': typeof TextCleanerRoute
   '/text-compare': typeof TextCompareRoute
+  '/tools': typeof ToolsRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
   '/unit-converter': typeof UnitConverterRoute
   '/unlock-pdf': typeof UnlockPdfRoute
@@ -745,6 +761,7 @@ export interface FileRoutesById {
   '/heic-to-pdf': typeof HeicToPdfRoute
   '/heic-to-png': typeof HeicToPngRoute
   '/heif-to-jpg': typeof HeifToJpgRoute
+  '/help': typeof HelpRoute
   '/image-compressor': typeof ImageCompressorRoute
   '/image-converter': typeof ImageConverterRoute
   '/image-cropper': typeof ImageCropperRoute
@@ -788,6 +805,7 @@ export interface FileRoutesById {
   '/svg-to-png': typeof SvgToPngRoute
   '/text-cleaner': typeof TextCleanerRoute
   '/text-compare': typeof TextCompareRoute
+  '/tools': typeof ToolsRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
   '/unit-converter': typeof UnitConverterRoute
   '/unlock-pdf': typeof UnlockPdfRoute
@@ -836,6 +854,7 @@ export interface FileRouteTypes {
     | '/heic-to-pdf'
     | '/heic-to-png'
     | '/heif-to-jpg'
+    | '/help'
     | '/image-compressor'
     | '/image-converter'
     | '/image-cropper'
@@ -879,6 +898,7 @@ export interface FileRouteTypes {
     | '/svg-to-png'
     | '/text-cleaner'
     | '/text-compare'
+    | '/tools'
     | '/txt-to-pdf'
     | '/unit-converter'
     | '/unlock-pdf'
@@ -925,6 +945,7 @@ export interface FileRouteTypes {
     | '/heic-to-pdf'
     | '/heic-to-png'
     | '/heif-to-jpg'
+    | '/help'
     | '/image-compressor'
     | '/image-converter'
     | '/image-cropper'
@@ -968,6 +989,7 @@ export interface FileRouteTypes {
     | '/svg-to-png'
     | '/text-cleaner'
     | '/text-compare'
+    | '/tools'
     | '/txt-to-pdf'
     | '/unit-converter'
     | '/unlock-pdf'
@@ -1014,6 +1036,7 @@ export interface FileRouteTypes {
     | '/heic-to-pdf'
     | '/heic-to-png'
     | '/heif-to-jpg'
+    | '/help'
     | '/image-compressor'
     | '/image-converter'
     | '/image-cropper'
@@ -1057,6 +1080,7 @@ export interface FileRouteTypes {
     | '/svg-to-png'
     | '/text-cleaner'
     | '/text-compare'
+    | '/tools'
     | '/txt-to-pdf'
     | '/unit-converter'
     | '/unlock-pdf'
@@ -1104,6 +1128,7 @@ export interface RootRouteChildren {
   HeicToPdfRoute: typeof HeicToPdfRoute
   HeicToPngRoute: typeof HeicToPngRoute
   HeifToJpgRoute: typeof HeifToJpgRoute
+  HelpRoute: typeof HelpRoute
   ImageCompressorRoute: typeof ImageCompressorRoute
   ImageConverterRoute: typeof ImageConverterRoute
   ImageCropperRoute: typeof ImageCropperRoute
@@ -1147,6 +1172,7 @@ export interface RootRouteChildren {
   SvgToPngRoute: typeof SvgToPngRoute
   TextCleanerRoute: typeof TextCleanerRoute
   TextCompareRoute: typeof TextCompareRoute
+  ToolsRoute: typeof ToolsRoute
   TxtToPdfRoute: typeof TxtToPdfRoute
   UnitConverterRoute: typeof UnitConverterRoute
   UnlockPdfRoute: typeof UnlockPdfRoute
@@ -1385,6 +1411,13 @@ declare module '@tanstack/react-router' {
       path: '/heif-to-jpg'
       fullPath: '/heif-to-jpg'
       preLoaderRoute: typeof HeifToJpgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/image-compressor': {
@@ -1688,6 +1721,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TextCompareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools': {
+      id: '/tools'
+      path: '/tools'
+      fullPath: '/tools'
+      preLoaderRoute: typeof ToolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/txt-to-pdf': {
       id: '/txt-to-pdf'
       path: '/txt-to-pdf'
@@ -1808,6 +1848,7 @@ const rootRouteChildren: RootRouteChildren = {
   HeicToPdfRoute: HeicToPdfRoute,
   HeicToPngRoute: HeicToPngRoute,
   HeifToJpgRoute: HeifToJpgRoute,
+  HelpRoute: HelpRoute,
   ImageCompressorRoute: ImageCompressorRoute,
   ImageConverterRoute: ImageConverterRoute,
   ImageCropperRoute: ImageCropperRoute,
@@ -1851,6 +1892,7 @@ const rootRouteChildren: RootRouteChildren = {
   SvgToPngRoute: SvgToPngRoute,
   TextCleanerRoute: TextCleanerRoute,
   TextCompareRoute: TextCompareRoute,
+  ToolsRoute: ToolsRoute,
   TxtToPdfRoute: TxtToPdfRoute,
   UnitConverterRoute: UnitConverterRoute,
   UnlockPdfRoute: UnlockPdfRoute,

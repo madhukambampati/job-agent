@@ -20,6 +20,10 @@ A collection of free tools that run in your browser: no account, no subscription
 - **File Inspector:** what a file really is from its content, SHA-256, image details and ZIP contents (with zip-bomb warnings).
 - **Job Search and Application Tracker:** résumé matching labelled as an estimated match, application drafts that are checked against your résumé, visa sponsorship read from each posting (with the sentence quoted) and a sponsorship filter, and a tracker, all local. Kept only for the tab unless you choose to remember it on the device. Live listings are not available yet.
 
+**Finding tools:** the home page groups tools by task, the search (Ctrl K) finds any tool, `/tools` lists them all with filters, every tool page has numbered how-to steps, and `/help` answers common questions. Studios still being built are marked "Coming soon".
+
+**Works offline** after one visit (service worker); Settings shows how much is ready and can download the rest.
+
 **Settings** (`/settings`): language (English, plus draft Telugu and Hindi for the site shell), country (sets defaults such as invoice currency), passphrase-protected backup and restore of everything the site stores, and delete everything.
 
 See [docs/platform/TOOL_REGISTRY.md](docs/platform/TOOL_REGISTRY.md) for limitations and test coverage. Third-party licence notices for code shipped to browsers are in [apps/web/public/licenses](apps/web/public/licenses/THIRD_PARTY_NOTICES.txt).

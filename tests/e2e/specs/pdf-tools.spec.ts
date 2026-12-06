@@ -223,9 +223,10 @@ test.describe("PDF tool pages", () => {
     await readyPdf(page, 1);
     const area = page.getByTestId("redact-page");
     await expect(area.getByRole("img", { name: "Page 1" })).toBeVisible({ timeout: 20_000 });
-    await area.scrollIntoViewIfNeeded();
+    // The page image is taller than the viewport: bring its top edge into view (below the sticky header).
+    await area.evaluate((e) => e.scrollIntoView({ block: "start", behavior: "instant" }));
     const box = (await area.boundingBox())!;
-    await page.mouse.move(box.x + 5, box.y + 5);
+    await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.08);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.3, { steps: 5 });
     await page.mouse.up();

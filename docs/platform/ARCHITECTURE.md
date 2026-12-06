@@ -12,7 +12,12 @@ apps/web/                 React 19 + Vite 7 + TanStack Router (file routes, auto
   src/lib/site.ts         Brand, combined tool registry, page titles
   src/i18n/               Message catalogues: en.ts (source), te.ts, hi.ts (drafts, unreviewed)
   src/routes/settings.tsx Language, country, what is stored, backup, restore, delete everything
-  src/components/         CareerKit UI (React); its logic comes from modules/career-kit
+  src/components/         CareerKit UI (React); shell/ (sidebar, top bar, search, mobile menu), home/ (illustrations,
+                          passport widget)
+  src/lib/catalog.ts      Tool groups for the home page and All tools page (live and "coming soon")
+  src/lib/howto.ts        Numbered "How to use" steps per tool, shown by ToolPage
+  src/lib/offline.ts      Service worker registration, offline status, "Download for offline use"
+  sw/sw-template.js       Service worker source; vite.config.ts writes dist/sw.js with the build's file list
 packages/
   config/                 Brand from environment (VITE_BRAND_NAME): the product name is not hard-coded
   core/                   ToolEntry type, categories, registry validation, tool search
@@ -31,6 +36,8 @@ modules/
                           tracker (IRCC rule quoted), scam self-check, Job Bank search link (nothing fetched)
   techvisual/             Simulation engines (request steps, cluster, toy BPE), animation player, quiz, labs,
                           code playground client (talks to apps/web/public/sandbox/ by postMessage)
+  media/                  Audio engine (WAV, gain, fades, resampling, EQ, silence, noise gate), multi-track project
+                          model and mixer, Ogg Opus writer for WebCodecs output (Phase 11, pages in progress)
   studios/                Design Studio (SVG document model, snapping, history, templates, export), Photo Studio
                           (pixel engine, layers, masks, selections), Collage Maker, shared opt-in asset library
   learning-academy/       Course data (original content), progress engine and opt-in store, course and lesson pages,
@@ -127,6 +134,9 @@ Route-level code splitting keeps each tool in its own chunk, measured on 2026-12
 | Noto Sans Telugu / Devanagari (script subset, woff2) | about 124 KB / 121 KB, each downloaded only on pages in that language |
 
 The PDF and .docx résumé parsers load only when they are used.
+
+## Offline
+The service worker caches the shell on install and the rest of the build in the background (skipped with Save-Data until the user presses "Download for offline use" in Settings). Navigations are network-first with the cached page as fallback; hashed assets are cache-first; old caches are removed when a new build activates. Nothing user-created is cached by the worker.
 
 ## Languages
 - `packages/i18n` provides the translator; `apps/web/src/i18n` holds the catalogues. English is the source; a missing key falls back to English.

@@ -1,0 +1,53 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  AudioLines, BookOpen, Briefcase, Calculator, FileText, GraduationCap, Image, Landmark, Mic, Plane, ScanText, Sparkles, Video, Wallet, Wrench, FileType2,
+} from "lucide-react";
+import type { ToolEntry } from "@platform/core";
+import type { MessageKey } from "@/i18n";
+
+/**
+ * Quick-tool groups shown on the home page and as filters on All Tools. A group lists real tools
+ * (matched by id or module category); groups with `soon` are planned and shown as "Coming soon",
+ * never as links.
+ */
+export interface ToolGroup {
+  id: string;
+  icon: LucideIcon;
+  title: MessageKey;
+  blurb: MessageKey;
+  /** Tailwind classes for the icon tile. */
+  tone: string;
+  match?: (t: ToolEntry) => boolean;
+  soon?: boolean;
+}
+
+const ids = (...list: string[]) => (t: ToolEntry) => list.includes(t.id) || (t.variantOf !== undefined && list.includes(t.variantOf));
+const IMAGE = ["image-converter", "image-compressor", "compress-image-to-size", "image-resizer", "image-cropper", "rotate-flip-image", "image-metadata", "image-dimensions-dpi", "file-inspector"];
+const PDF = ["merge-pdf", "split-pdf", "organize-pdf", "images-to-pdf", "pdf-to-images", "compress-pdf", "pdf-page-numbers", "pdf-metadata", "protect-pdf", "unlock-pdf", "redact-pdf", "txt-to-pdf"];
+const DOCS = ["invoice-generator", "markdown-editor", "word-counter", "text-cleaner", "text-compare", "regex-tester"];
+const EVERYDAY = ["scientific-calculator", "percentage-calculator", "date-calculator", "unit-converter", "password-generator"];
+const LEARN = ["learning-academy", "free-learning-resources", "techvisual", "code-playground"];
+
+export const GROUPS: ToolGroup[] = [
+  { id: "image", icon: Image, title: "group.image", blurb: "group.image.blurb", tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", match: ids(...IMAGE) },
+  { id: "pdf", icon: FileType2, title: "group.pdf", blurb: "group.pdf.blurb", tone: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300", match: ids(...PDF) },
+  { id: "documents", icon: FileText, title: "group.documents", blurb: "group.documents.blurb", tone: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", match: ids(...DOCS) },
+  { id: "government", icon: Landmark, title: "group.government", blurb: "group.government.blurb", tone: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300", match: (t) => t.category === "government" },
+  { id: "students", icon: GraduationCap, title: "group.students", blurb: "group.students.blurb", tone: "bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300", match: (t) => t.category === "students" },
+  { id: "finance", icon: Wallet, title: "group.finance", blurb: "group.finance.blurb", tone: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300", match: (t) => t.category === "finance" },
+  { id: "everyday", icon: Calculator, title: "group.everyday", blurb: "group.everyday.blurb", tone: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300", match: ids(...EVERYDAY) },
+  { id: "learn", icon: BookOpen, title: "group.learn", blurb: "group.learn.blurb", tone: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300", match: ids(...LEARN) },
+  { id: "careers", icon: Briefcase, title: "group.careers", blurb: "group.careers.blurb", tone: "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300", match: (t) => t.category === "careers" },
+  { id: "abroad", icon: Plane, title: "group.abroad", blurb: "group.abroad.blurb", tone: "bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300", match: (t) => t.category === "move-abroad" },
+  { id: "create", icon: Wrench, title: "group.create", blurb: "group.create.blurb", tone: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950 dark:text-fuchsia-300", match: (t) => t.category === "create" },
+  { id: "video", icon: Video, title: "group.video", blurb: "group.video.blurb", tone: "bg-muted text-muted-foreground", soon: true },
+  { id: "audio", icon: AudioLines, title: "group.audio", blurb: "group.audio.blurb", tone: "bg-muted text-muted-foreground", soon: true },
+  { id: "recording", icon: Mic, title: "group.recording", blurb: "group.recording.blurb", tone: "bg-muted text-muted-foreground", soon: true },
+  { id: "ocr", icon: ScanText, title: "group.ocr", blurb: "group.ocr.blurb", tone: "bg-muted text-muted-foreground", soon: true },
+  { id: "ai", icon: Sparkles, title: "group.ai", blurb: "group.ai.blurb", tone: "bg-muted text-muted-foreground", soon: true },
+];
+
+export const groupById = (id: string | undefined) => GROUPS.find((g) => g.id === id && !g.soon);
+
+/** The first live group a tool belongs to (for breadcrumbs). */
+export const groupOf = (t: ToolEntry) => GROUPS.find((g) => !g.soon && g.match?.(t));

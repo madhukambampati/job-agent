@@ -12,12 +12,12 @@ export default function WebRequest() {
   const key = JSON.stringify(o);
   return (
     <div className="space-y-3">
-      <fieldset className="flex flex-wrap gap-4 rounded-2xl border bg-card p-4 text-sm">
+      <fieldset className="flex min-w-0 flex-wrap gap-4 rounded-2xl border bg-card p-4 text-sm">
         <legend className="px-1 font-semibold">Experiment</legend>
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--primary)]" checked={o.cached} onChange={(e) => setO({ ...o, cached: e.target.checked })} />Resolver already has the answer cached</label>
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--primary)]" checked={o.https} onChange={(e) => setO({ ...o, https: e.target.checked })} />Use HTTPS</label>
-        <label className="flex items-center gap-2">Failure
-          <select className="rounded border bg-background px-2 py-1" value={o.failure} onChange={(e) => setO({ ...o, failure: e.target.value as RequestOptions["failure"] })}>
+        <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2">Failure
+          <select className="min-w-0 max-w-full rounded border bg-background px-2 py-1" value={o.failure} onChange={(e) => setO({ ...o, failure: e.target.value as RequestOptions["failure"] })}>
             <option value="none">None</option><option value="nxdomain">The name doesn't exist (NXDOMAIN)</option><option value="server-503">Server overloaded (503)</option>
           </select>
         </label>

@@ -2,22 +2,61 @@ import { readFile } from "node:fs/promises";
 import { expect, expectAccessible, test } from "./fixtures";
 
 test.describe("home", () => {
-  test("lists working tools and searches them", async ({ page }) => {
+  test("shows the studios and tool groups, and searches tools", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Learn. Create. Work. Live.");
-    for (const name of ["Invoice Generator", "Markdown Editor", "Regex Tester", "Scientific Calculator Pro", "Job Search and Application Tracker"]) {
-      await expect(page.getByRole("link", { name: new RegExp(name) })).toBeVisible();
-    }
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your All-in-One Creator Studio");
+    await expect(page.getByRole("link", { name: "Open Design Studio" })).toBeVisible();
+    // Studios that don't work yet are labelled, not linked.
+    await expect(page.getByRole("link", { name: /Open Video Studio/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /PDF Tools/ }).first()).toBeVisible();
     await page.getByRole("searchbox", { name: "Search tools" }).fill("regular expression");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/tools\?q=regular/);
     await expect(page.getByRole("heading", { name: "1 tool found" })).toBeVisible();
     await page.getByRole("link", { name: /Regex Tester/ }).click();
     await expect(page).toHaveURL(/\/regex-tester$/);
     await expect(page).toHaveTitle(/Regex Tester/);
+    await expect(page.getByRole("heading", { name: "How to use" })).toBeVisible();
   });
 
-  test("is accessible", async ({ page }) => {
+  test("All tools lists working tools and filters by group", async ({ page }) => {
+    await page.goto("/tools");
+    for (const name of ["Invoice Generator", "Markdown Editor", "Regex Tester", "Scientific Calculator Pro", "Job Search and Application Tracker"]) {
+      await expect(page.getByRole("link", { name: new RegExp(name) })).toBeVisible();
+    }
+    await page.getByRole("list", { name: "Quick tools" }).getByRole("link", { name: "PDF Tools" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "PDF Tools" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Merge PDF/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Invoice Generator/ })).toHaveCount(0);
+  });
+
+  test("the passport widget shows official rules and opens the photo tool", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("combobox", { name: "Country" }).selectOption("United States");
+    await page.getByRole("combobox", { name: "Document" }).selectOption({ label: "US passport photo (printed)" });
+    await expect(page.getByText("Printed size 51 × 51 mm")).toBeVisible();
+    await page.getByRole("link", { name: "Make or check my photo" }).click();
+    await expect(page).toHaveURL(/\/passport-photo\?standard=us-passport-print/);
+  });
+
+  test("is accessible, and the tool page how-to steps can be hidden", async ({ page }) => {
     await page.goto("/");
     await expectAccessible(page);
+    await page.goto("/merge-pdf");
+    await page.getByRole("button", { name: "Hide steps" }).click();
+    await expect(page.getByText("Put them in order")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Show how to use" })).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test("the menu works on small screens", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "The sidebar is always visible on wide screens.");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "Help & Guides" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Help & Guides" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 });
 

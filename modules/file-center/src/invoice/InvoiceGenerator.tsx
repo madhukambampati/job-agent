@@ -205,7 +205,7 @@ export default function InvoiceGenerator({ defaultCurrency }: { defaultCurrency?
 
         <div className={`min-w-0 lg:sticky lg:top-20 ${showPreview ? "" : "hidden lg:block"}`}>
           <p className="no-print mb-2 text-xs text-muted-foreground">Preview. This is exactly what prints.</p>
-          <div className="overflow-x-auto rounded-2xl border shadow-sm">
+          <div tabIndex={0} role="region" aria-label="Invoice preview" className="overflow-x-auto rounded-2xl border shadow-sm focus-visible:outline-2 focus-visible:outline-primary">
             <InvoiceSheet ref={sheet} inv={inv} totals={totals} locale={locale} />
           </div>
         </div>
@@ -247,7 +247,7 @@ function InvoiceSheet({ inv, totals, locale, ref }: { inv: Invoice; totals: Tota
   const ok = Object.keys(totals.errors).length === 0;
   const label = inv.taxLabel || "Tax";
   return (
-    <div ref={ref} className="invoice-sheet min-w-[560px] bg-white p-8 text-neutral-900" aria-label="Invoice preview">
+    <div ref={ref} className="invoice-sheet min-w-[560px] bg-white p-8 text-neutral-900">
       <div className="flex items-start justify-between gap-6">
         <div className="min-w-0">
           {inv.logo && <img src={inv.logo} alt="" className="mb-3 max-h-16 max-w-48 object-contain" />}

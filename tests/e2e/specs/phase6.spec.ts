@@ -159,7 +159,7 @@ test.describe("students", () => {
     await expect(items).toHaveCount(14);
     await page.getByLabel("Show").selectOption("scholarship");
     await expect(items).toHaveCount(8);
-    await page.getByLabel("Search").fill("germany");
+    await page.getByLabel("Search", { exact: true }).fill("germany");
     await expect(items).toHaveCount(1);
     await expect(items.getByRole("link")).toHaveAttribute("href", "https://www.daad.de/en/studying-in-germany/scholarships/daad-scholarships/");
     await expect(items).toContainText("checked 2026-12-05");

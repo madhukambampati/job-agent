@@ -13,6 +13,7 @@ test.describe("Newcomer Hub (Canada)", () => {
   test("hub filters official resources by province and remembers it; Job Bank link uses only the keyword", async ({ page }) => {
     await page.goto("/newcomer-canada");
     const items = page.getByRole("list", { name: "Resources" }).getByRole("listitem");
+    await expect(items.first()).toBeVisible();
     const total = await items.count();
     await page.getByLabel("Province").selectOption("BC");
     await page.getByLabel("Topic").selectOption("housing");
