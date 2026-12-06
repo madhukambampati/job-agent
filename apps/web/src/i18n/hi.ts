@@ -238,4 +238,5 @@ export const hi: Translations<MessageKey> = {
   "home.appDoctorPending": "आधिकारिक पता पक्का होने के बाद लिंक जोड़ा जाएगा।",
   "home.nothingUploaded": "कुछ भी अपलोड नहीं",
   "home.passportPhotoAlt": "पासपोर्ट फ़ोटो की रूपरेखा",
+  "nav.screenRecorder": "स्क्रीन रिकॉर्डर",
 };

@@ -37,7 +37,8 @@ modules/
   techvisual/             Simulation engines (request steps, cluster, toy BPE), animation player, quiz, labs,
                           code playground client (talks to apps/web/public/sandbox/ by postMessage)
   media/                  Audio engine (WAV, gain, fades, resampling, EQ, silence, noise gate), multi-track project
-                          model and mixer, Ogg Opus writer for WebCodecs output (Phase 11, pages in progress)
+                          model and mixer, Ogg Opus writer for WebCodecs output; Audio Studio, Audio Converter,
+                          Voice Recorder, Screen Recorder (record/: consent-first MediaRecorder hook)
   studios/                Design Studio (SVG document model, snapping, history, templates, export), Photo Studio
                           (pixel engine, layers, masks, selections), Collage Maker, shared opt-in asset library
   learning-academy/       Course data (original content), progress engine and opt-in store, course and lesson pages,
@@ -98,7 +99,7 @@ A new tool needs only:
 - **Images and other files** (image tools) are read with `File.arrayBuffer()` and never leave the browser. Each file is identified by signature and checked against size, pixel and batch limits from its header before decoding (D-027). Results are offered as downloads made in the browser. Metadata removal verifies its own output (D-026).
 
 ## Security
-- **Production builds** get a CSP `<meta>` tag (D-011): `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'` (WebAssembly for the HEIC decoder, D-024), `worker-src 'self' blob:`, `connect-src 'self'`, `object-src 'none'`, `form-action 'none'`, plus `img-src` for data/blob/https (images the user chose to load).
+- **Production builds** get a CSP `<meta>` tag (D-011): `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'` (WebAssembly for the HEIC decoder, D-024), `worker-src 'self' blob:`, `connect-src 'self'`, `object-src 'none'`, `form-action 'none'`, plus `img-src` for data/blob/https (images the user chose to load) and `media-src 'self' blob:` (playing back audio and video made on the device, D-074).
 - **Referrer:** the page sets `no-referrer`.
 - **Errors:** router error and not-found pages render inside the site, and an outer boundary catches the rest (D-029).
 - **Third-party licences:** `apps/web/public/licenses/` serves the LGPL text and a notice for the HEIC decoder (D-023).

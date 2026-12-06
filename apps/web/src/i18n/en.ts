@@ -241,6 +241,7 @@ export const en = {
   "home.appDoctorPending": "Link added once the official address is confirmed.",
   "home.nothingUploaded": "Nothing uploaded",
   "home.passportPhotoAlt": "Outline of a passport photo",
+  "nav.screenRecorder": "Screen Recorder",
 } satisfies Messages;
 
 export type MessageKey = keyof typeof en;

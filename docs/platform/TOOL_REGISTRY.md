@@ -69,6 +69,10 @@ A tool is listed on the home page only when its status is `available`, which req
 | `photo-studio` | Photo Studio | `/photo-studio` | `modules/studios` | Local only | Yes | Available | Pixel, selection and geometry unit tests, 2 e2e × 2 |
 | `collage-maker` | Collage Maker | `/collage-maker` | `modules/studios` | Local only | Yes | Available | Layout unit tests, 1 e2e × 2 |
 | `asset-library` | Asset Library | `/asset-library` | `modules/studios` | Local only (opt-in saving) | Yes | Available | 1 e2e × 2 (opt-in saving and deletion) |
+| `audio-studio` | Audio & Podcast Studio | `/audio-studio` | `modules/media` | Local only | Yes | Available | Engine, clip model, mixer and Ogg unit tests, 4 e2e × 2 (fake microphone) |
+| `audio-converter` | Audio Converter | `/audio-converter` | `modules/media` | Local only | Yes | Available | Engine unit tests, 1 e2e × 2 (WAV and Opus outputs decoded) |
+| `voice-recorder` | Voice Recorder | `/voice-recorder` | `modules/media` | Local only (recording only after Start) | Yes | Available | 1 e2e × 2 (fake microphone) |
+| `screen-recorder` | Screen Recorder | `/screen-recorder` | `modules/media` | Local only (recording only after Start) | Yes | Available | 1 e2e × 2 (fake camera; screen capture not automatable headless) |
 | `code-playground` | Code Playground (JavaScript) | `/code-playground` | `modules/techvisual` | Local only (sandboxed) | Yes | Available | 1 e2e × 2 (isolation, timeout, errors) |
 | `word-counter` | Word and Character Counter | `/word-counter` | `modules/everyday-tools` | Local only | Yes | Available | Grapheme and multi-script unit tests, 1 e2e × 2 |
 | `text-cleaner` | Text Cleaner and Case Converter | `/text-cleaner` | `modules/everyday-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 |

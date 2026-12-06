@@ -46,6 +46,9 @@ importers:
       '@platform/learning-academy':
         specifier: workspace:*
         version: link:../../modules/learning-academy
+      '@platform/media':
+        specifier: workspace:*
+        version: link:../../modules/media
       '@platform/newcomer-hub':
         specifier: workspace:*
         version: link:../../modules/newcomer-hub

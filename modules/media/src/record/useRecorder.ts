@@ -33,9 +33,10 @@ export function useStreamRecorder(kind: "audio" | "video") {
   const chunks = useRef<Blob[]>([]);
   const timer = useRef(0);
   const meter = useRef<{ ctx: AudioContext; raf: number } | null>(null);
-  const done = useRef<((b: Blob | null) => void) | null>(null);
+  const done = useRef<((b: Blob | null, seconds: number) => void) | null>(null);
   const accumulated = useRef(0);
   const since = useRef(0);
+  const pausedAtStop = useRef(false);
 
   const release = useCallback(() => {
     clearInterval(timer.current);
@@ -67,7 +68,7 @@ export function useStreamRecorder(kind: "audio" | "video") {
   };
 
   /** Starts recording `s`. Resolves with the recording when it stops (or null if it failed). */
-  const start = useCallback((s: MediaStream, onStop: (b: Blob | null) => void) => {
+  const start = useCallback((s: MediaStream, onStop: (b: Blob | null, seconds: number) => void) => {
     setError("");
     const mime = recorderMime(kind);
     let r: MediaRecorder;
@@ -79,27 +80,28 @@ export function useStreamRecorder(kind: "audio" | "video") {
       return;
     }
     stream.current = s; rec.current = r; chunks.current = []; done.current = onStop;
-    accumulated.current = 0; since.current = performance.now(); setElapsed(0);
+    accumulated.current = 0; since.current = performance.now(); pausedAtStop.current = false; setElapsed(0);
     r.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
     r.onstop = () => {
+      const seconds = accumulated.current + (pausedAtStop.current ? 0 : (performance.now() - since.current) / 1000);
       const blob = chunks.current.length ? new Blob(chunks.current, { type: r.mimeType || mime || (kind === "audio" ? "audio/webm" : "video/webm") }) : null;
       release();
       setState("idle");
-      done.current?.(blob);
+      done.current?.(blob, seconds);
     };
     // The user can also end sharing from the browser's own controls.
-    s.getTracks().forEach((t) => t.addEventListener("ended", () => { if (r.state !== "inactive") r.stop(); }));
+    s.getTracks().forEach((t) => t.addEventListener("ended", () => { if (r.state !== "inactive") { pausedAtStop.current = r.state === "paused"; r.stop(); } }));
     r.start(1000);
     setState("recording");
     watchLevel(s);
     timer.current = window.setInterval(() => {
       const t = accumulated.current + (r.state === "recording" ? (performance.now() - since.current) / 1000 : 0);
       setElapsed(t);
-      if (t >= MAX_RECORDING_SECONDS && r.state !== "inactive") r.stop();
+      if (t >= MAX_RECORDING_SECONDS && r.state === "recording") r.stop();
     }, 250);
   }, [kind, release]);
 
-  const stop = useCallback(() => { if (rec.current && rec.current.state !== "inactive") rec.current.stop(); }, []);
+  const stop = useCallback(() => { if (rec.current && rec.current.state !== "inactive") { pausedAtStop.current = rec.current.state === "paused"; rec.current.stop(); } }, []);
   const pause = useCallback(() => {
     const r = rec.current;
     if (r?.state === "recording") { r.pause(); accumulated.current += (performance.now() - since.current) / 1000; setState("paused"); }

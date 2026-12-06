@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssetLibraryRouteImport } from './routes/asset-library'
 import { Route as AttendanceCalculatorRouteImport } from './routes/attendance-calculator'
+import { Route as AudioConverterRouteImport } from './routes/audio-converter'
+import { Route as AudioStudioRouteImport } from './routes/audio-studio'
 import { Route as AvifToJpgRouteImport } from './routes/avif-to-jpg'
 import { Route as BillSplitterRouteImport } from './routes/bill-splitter'
 import { Route as BudgetPlannerRouteImport } from './routes/budget-planner'
@@ -77,6 +79,7 @@ import { Route as RotateFlipImageRouteImport } from './routes/rotate-flip-image'
 import { Route as SavingsPlannerRouteImport } from './routes/savings-planner'
 import { Route as ScamAwarenessRouteImport } from './routes/scam-awareness'
 import { Route as ScientificCalculatorRouteImport } from './routes/scientific-calculator'
+import { Route as ScreenRecorderRouteImport } from './routes/screen-recorder'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SettlementPlannerRouteImport } from './routes/settlement-planner'
 import { Route as SignatureResizerRouteImport } from './routes/signature-resizer'
@@ -89,6 +92,7 @@ import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as TxtToPdfRouteImport } from './routes/txt-to-pdf'
 import { Route as UnitConverterRouteImport } from './routes/unit-converter'
 import { Route as UnlockPdfRouteImport } from './routes/unlock-pdf'
+import { Route as VoiceRecorderRouteImport } from './routes/voice-recorder'
 import { Route as WageCalculatorRouteImport } from './routes/wage-calculator'
 import { Route as WebpToJpgRouteImport } from './routes/webp-to-jpg'
 import { Route as WordCounterRouteImport } from './routes/word-counter'
@@ -112,6 +116,16 @@ const AssetLibraryRoute = AssetLibraryRouteImport.update({
 const AttendanceCalculatorRoute = AttendanceCalculatorRouteImport.update({
   id: '/attendance-calculator',
   path: '/attendance-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AudioConverterRoute = AudioConverterRouteImport.update({
+  id: '/audio-converter',
+  path: '/audio-converter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AudioStudioRoute = AudioStudioRouteImport.update({
+  id: '/audio-studio',
+  path: '/audio-studio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AvifToJpgRoute = AvifToJpgRouteImport.update({
@@ -439,6 +453,11 @@ const ScientificCalculatorRoute = ScientificCalculatorRouteImport.update({
   path: '/scientific-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScreenRecorderRoute = ScreenRecorderRouteImport.update({
+  id: '/screen-recorder',
+  path: '/screen-recorder',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -499,6 +518,11 @@ const UnlockPdfRoute = UnlockPdfRouteImport.update({
   path: '/unlock-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VoiceRecorderRoute = VoiceRecorderRouteImport.update({
+  id: '/voice-recorder',
+  path: '/voice-recorder',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WageCalculatorRoute = WageCalculatorRouteImport.update({
   id: '/wage-calculator',
   path: '/wage-calculator',
@@ -549,6 +573,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
+  '/audio-converter': typeof AudioConverterRoute
+  '/audio-studio': typeof AudioStudioRoute
   '/avif-to-jpg': typeof AvifToJpgRoute
   '/bill-splitter': typeof BillSplitterRoute
   '/budget-planner': typeof BudgetPlannerRoute
@@ -614,6 +640,7 @@ export interface FileRoutesByFullPath {
   '/savings-planner': typeof SavingsPlannerRoute
   '/scam-awareness': typeof ScamAwarenessRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
+  '/screen-recorder': typeof ScreenRecorderRoute
   '/settings': typeof SettingsRoute
   '/settlement-planner': typeof SettlementPlannerRoute
   '/signature-resizer': typeof SignatureResizerRoute
@@ -626,6 +653,7 @@ export interface FileRoutesByFullPath {
   '/txt-to-pdf': typeof TxtToPdfRoute
   '/unit-converter': typeof UnitConverterRoute
   '/unlock-pdf': typeof UnlockPdfRoute
+  '/voice-recorder': typeof VoiceRecorderRoute
   '/wage-calculator': typeof WageCalculatorRoute
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
@@ -640,6 +668,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
+  '/audio-converter': typeof AudioConverterRoute
+  '/audio-studio': typeof AudioStudioRoute
   '/avif-to-jpg': typeof AvifToJpgRoute
   '/bill-splitter': typeof BillSplitterRoute
   '/budget-planner': typeof BudgetPlannerRoute
@@ -705,6 +735,7 @@ export interface FileRoutesByTo {
   '/savings-planner': typeof SavingsPlannerRoute
   '/scam-awareness': typeof ScamAwarenessRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
+  '/screen-recorder': typeof ScreenRecorderRoute
   '/settings': typeof SettingsRoute
   '/settlement-planner': typeof SettlementPlannerRoute
   '/signature-resizer': typeof SignatureResizerRoute
@@ -717,6 +748,7 @@ export interface FileRoutesByTo {
   '/txt-to-pdf': typeof TxtToPdfRoute
   '/unit-converter': typeof UnitConverterRoute
   '/unlock-pdf': typeof UnlockPdfRoute
+  '/voice-recorder': typeof VoiceRecorderRoute
   '/wage-calculator': typeof WageCalculatorRoute
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
@@ -732,6 +764,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
+  '/audio-converter': typeof AudioConverterRoute
+  '/audio-studio': typeof AudioStudioRoute
   '/avif-to-jpg': typeof AvifToJpgRoute
   '/bill-splitter': typeof BillSplitterRoute
   '/budget-planner': typeof BudgetPlannerRoute
@@ -797,6 +831,7 @@ export interface FileRoutesById {
   '/savings-planner': typeof SavingsPlannerRoute
   '/scam-awareness': typeof ScamAwarenessRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
+  '/screen-recorder': typeof ScreenRecorderRoute
   '/settings': typeof SettingsRoute
   '/settlement-planner': typeof SettlementPlannerRoute
   '/signature-resizer': typeof SignatureResizerRoute
@@ -809,6 +844,7 @@ export interface FileRoutesById {
   '/txt-to-pdf': typeof TxtToPdfRoute
   '/unit-converter': typeof UnitConverterRoute
   '/unlock-pdf': typeof UnlockPdfRoute
+  '/voice-recorder': typeof VoiceRecorderRoute
   '/wage-calculator': typeof WageCalculatorRoute
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/word-counter': typeof WordCounterRoute
@@ -825,6 +861,8 @@ export interface FileRouteTypes {
     | '/'
     | '/asset-library'
     | '/attendance-calculator'
+    | '/audio-converter'
+    | '/audio-studio'
     | '/avif-to-jpg'
     | '/bill-splitter'
     | '/budget-planner'
@@ -890,6 +928,7 @@ export interface FileRouteTypes {
     | '/savings-planner'
     | '/scam-awareness'
     | '/scientific-calculator'
+    | '/screen-recorder'
     | '/settings'
     | '/settlement-planner'
     | '/signature-resizer'
@@ -902,6 +941,7 @@ export interface FileRouteTypes {
     | '/txt-to-pdf'
     | '/unit-converter'
     | '/unlock-pdf'
+    | '/voice-recorder'
     | '/wage-calculator'
     | '/webp-to-jpg'
     | '/word-counter'
@@ -916,6 +956,8 @@ export interface FileRouteTypes {
     | '/'
     | '/asset-library'
     | '/attendance-calculator'
+    | '/audio-converter'
+    | '/audio-studio'
     | '/avif-to-jpg'
     | '/bill-splitter'
     | '/budget-planner'
@@ -981,6 +1023,7 @@ export interface FileRouteTypes {
     | '/savings-planner'
     | '/scam-awareness'
     | '/scientific-calculator'
+    | '/screen-recorder'
     | '/settings'
     | '/settlement-planner'
     | '/signature-resizer'
@@ -993,6 +1036,7 @@ export interface FileRouteTypes {
     | '/txt-to-pdf'
     | '/unit-converter'
     | '/unlock-pdf'
+    | '/voice-recorder'
     | '/wage-calculator'
     | '/webp-to-jpg'
     | '/word-counter'
@@ -1007,6 +1051,8 @@ export interface FileRouteTypes {
     | '/'
     | '/asset-library'
     | '/attendance-calculator'
+    | '/audio-converter'
+    | '/audio-studio'
     | '/avif-to-jpg'
     | '/bill-splitter'
     | '/budget-planner'
@@ -1072,6 +1118,7 @@ export interface FileRouteTypes {
     | '/savings-planner'
     | '/scam-awareness'
     | '/scientific-calculator'
+    | '/screen-recorder'
     | '/settings'
     | '/settlement-planner'
     | '/signature-resizer'
@@ -1084,6 +1131,7 @@ export interface FileRouteTypes {
     | '/txt-to-pdf'
     | '/unit-converter'
     | '/unlock-pdf'
+    | '/voice-recorder'
     | '/wage-calculator'
     | '/webp-to-jpg'
     | '/word-counter'
@@ -1099,6 +1147,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssetLibraryRoute: typeof AssetLibraryRoute
   AttendanceCalculatorRoute: typeof AttendanceCalculatorRoute
+  AudioConverterRoute: typeof AudioConverterRoute
+  AudioStudioRoute: typeof AudioStudioRoute
   AvifToJpgRoute: typeof AvifToJpgRoute
   BillSplitterRoute: typeof BillSplitterRoute
   BudgetPlannerRoute: typeof BudgetPlannerRoute
@@ -1164,6 +1214,7 @@ export interface RootRouteChildren {
   SavingsPlannerRoute: typeof SavingsPlannerRoute
   ScamAwarenessRoute: typeof ScamAwarenessRoute
   ScientificCalculatorRoute: typeof ScientificCalculatorRoute
+  ScreenRecorderRoute: typeof ScreenRecorderRoute
   SettingsRoute: typeof SettingsRoute
   SettlementPlannerRoute: typeof SettlementPlannerRoute
   SignatureResizerRoute: typeof SignatureResizerRoute
@@ -1176,6 +1227,7 @@ export interface RootRouteChildren {
   TxtToPdfRoute: typeof TxtToPdfRoute
   UnitConverterRoute: typeof UnitConverterRoute
   UnlockPdfRoute: typeof UnlockPdfRoute
+  VoiceRecorderRoute: typeof VoiceRecorderRoute
   WageCalculatorRoute: typeof WageCalculatorRoute
   WebpToJpgRoute: typeof WebpToJpgRoute
   WordCounterRoute: typeof WordCounterRoute
@@ -1208,6 +1260,20 @@ declare module '@tanstack/react-router' {
       path: '/attendance-calculator'
       fullPath: '/attendance-calculator'
       preLoaderRoute: typeof AttendanceCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/audio-converter': {
+      id: '/audio-converter'
+      path: '/audio-converter'
+      fullPath: '/audio-converter'
+      preLoaderRoute: typeof AudioConverterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/audio-studio': {
+      id: '/audio-studio'
+      path: '/audio-studio'
+      fullPath: '/audio-studio'
+      preLoaderRoute: typeof AudioStudioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/avif-to-jpg': {
@@ -1665,6 +1731,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ScientificCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/screen-recorder': {
+      id: '/screen-recorder'
+      path: '/screen-recorder'
+      fullPath: '/screen-recorder'
+      preLoaderRoute: typeof ScreenRecorderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -1749,6 +1822,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnlockPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/voice-recorder': {
+      id: '/voice-recorder'
+      path: '/voice-recorder'
+      fullPath: '/voice-recorder'
+      preLoaderRoute: typeof VoiceRecorderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/wage-calculator': {
       id: '/wage-calculator'
       path: '/wage-calculator'
@@ -1819,6 +1899,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssetLibraryRoute: AssetLibraryRoute,
   AttendanceCalculatorRoute: AttendanceCalculatorRoute,
+  AudioConverterRoute: AudioConverterRoute,
+  AudioStudioRoute: AudioStudioRoute,
   AvifToJpgRoute: AvifToJpgRoute,
   BillSplitterRoute: BillSplitterRoute,
   BudgetPlannerRoute: BudgetPlannerRoute,
@@ -1884,6 +1966,7 @@ const rootRouteChildren: RootRouteChildren = {
   SavingsPlannerRoute: SavingsPlannerRoute,
   ScamAwarenessRoute: ScamAwarenessRoute,
   ScientificCalculatorRoute: ScientificCalculatorRoute,
+  ScreenRecorderRoute: ScreenRecorderRoute,
   SettingsRoute: SettingsRoute,
   SettlementPlannerRoute: SettlementPlannerRoute,
   SignatureResizerRoute: SignatureResizerRoute,
@@ -1896,6 +1979,7 @@ const rootRouteChildren: RootRouteChildren = {
   TxtToPdfRoute: TxtToPdfRoute,
   UnitConverterRoute: UnitConverterRoute,
   UnlockPdfRoute: UnlockPdfRoute,
+  VoiceRecorderRoute: VoiceRecorderRoute,
   WageCalculatorRoute: WageCalculatorRoute,
   WebpToJpgRoute: WebpToJpgRoute,
   WordCounterRoute: WordCounterRoute,

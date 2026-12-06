@@ -28,6 +28,7 @@
     "@platform/pdf-tools": "workspace:*",
     "@platform/storage": "workspace:*",
     "@platform/student-tools": "workspace:*",
+    "@platform/media": "workspace:*",
     "@platform/studios": "workspace:*",
     "@platform/techvisual": "workspace:*",
     "@platform/ui": "workspace:*",

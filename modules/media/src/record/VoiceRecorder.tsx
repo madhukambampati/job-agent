@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Button, Field } from "@platform/ui";
-import { AudioError, duration, normalize } from "../audio/engine";
+import { AudioError, normalize } from "../audio/engine";
 import { decodeFile, download, exportAudio, formatTime } from "../audio/browser";
 import { AudioPreview } from "../audio/AudioConverter";
 import { openMicrophone, useStreamRecorder } from "./useRecorder";
@@ -42,10 +42,8 @@ export default function VoiceRecorder() {
                 <Button variant="primary" disabled={r.state === "asking"} onClick={async () => {
                   r.setState("asking");
                   try {
-                    r.start(await openMicrophone(mic || undefined), async (b) => {
+                    r.start(await openMicrophone(mic || undefined), (b, seconds) => {
                       if (!b) return;
-                      let seconds = 0;
-                      try { seconds = duration(await decodeFile(b)); } catch { /* duration is informational */ }
                       setTakes((t) => [{ id: Date.now(), blob: b, seconds, at: new Date() }, ...t]);
                     });
                   } catch (e) { r.fail(e, "microphone"); }

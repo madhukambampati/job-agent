@@ -238,4 +238,5 @@ export const te: Translations<MessageKey> = {
   "home.appDoctorPending": "అధికారిక చిరునామా నిర్ధారించిన తర్వాత లింక్ జోడిస్తాం.",
   "home.nothingUploaded": "ఏదీ అప్‌లోడ్ కాదు",
   "home.passportPhotoAlt": "పాస్‌పోర్ట్ ఫోటో రూపురేఖ",
+  "nav.screenRecorder": "స్క్రీన్ రికార్డర్",
 };

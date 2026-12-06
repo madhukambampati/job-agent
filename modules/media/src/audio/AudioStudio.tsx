@@ -378,7 +378,7 @@ export default function AudioStudio() {
             <Button disabled={!rangeOk} onClick={() => { edit((p) => deleteRange(p, fromN, toN)); setNotice(`Removed ${formatTime(toN - fromN)} from every track and closed the gap.`); }}>Cut range from all tracks</Button>
           </div>
           <div className="flex flex-wrap items-end gap-2 border-t pt-3">
-            <Field label="Format" className="w-56">
+            <Field label="Format" className="w-full sm:w-80">
               {(f) => (
                 <select {...f} value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)} className="w-full rounded-lg border bg-background px-3 py-2 text-sm">
                   <option value="pcm16">WAV, 16-bit (most compatible)</option>

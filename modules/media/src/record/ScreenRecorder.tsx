@@ -1,0 +1,194 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { Button, Field } from "@platform/ui";
+import { download, formatTime } from "../audio/browser";
+import { mediaErrorMessage, useStreamRecorder } from "./useRecorder";
+import { LevelMeter, MicSelect, RecordingBadge } from "./parts";
+
+type Mode = "screen" | "screen-camera" | "camera";
+interface Take { id: number; blob: Blob; seconds: number; at: Date; mode: Mode }
+
+const MODES: Record<Mode, string> = { screen: "Screen (a tab, window or whole screen)", "screen-camera": "Screen with my camera in a corner", camera: "Camera only" };
+const extOf = (b: Blob) => (b.type.includes("mp4") ? "mp4" : "webm");
+
+export function displaySupported() {
+  return !!globalThis.navigator?.mediaDevices && "getDisplayMedia" in navigator.mediaDevices;
+}
+
+/**
+ * Draws the screen and a camera bubble onto a canvas and returns the canvas stream. The camera sits in
+ * the bottom-right corner at a quarter of the width.
+ */
+function composite(screen: MediaStream, camera: MediaStream): { stream: MediaStream; stop: () => void } {
+  const sv = document.createElement("video"), cv = document.createElement("video");
+  for (const [v, s] of [[sv, screen], [cv, camera]] as const) { v.srcObject = s; v.muted = true; v.playsInline = true; void v.play(); }
+  const canvas = document.createElement("canvas");
+  const settings = screen.getVideoTracks()[0]?.getSettings() ?? {};
+  canvas.width = Math.min(3840, settings.width ?? 1920);
+  canvas.height = Math.min(2160, settings.height ?? 1080);
+  const g = canvas.getContext("2d")!;
+  let raf = 0, live = true;
+  const draw = () => {
+    if (!live) return;
+    if (sv.videoWidth && (sv.videoWidth !== canvas.width || sv.videoHeight !== canvas.height)) { canvas.width = sv.videoWidth; canvas.height = sv.videoHeight; }
+    g.drawImage(sv, 0, 0, canvas.width, canvas.height);
+    if (cv.videoWidth) {
+      const w = Math.round(canvas.width / 4), h = Math.round((w * cv.videoHeight) / cv.videoWidth), m = Math.round(canvas.width / 60);
+      const x = canvas.width - w - m, y = canvas.height - h - m;
+      g.save();
+      g.beginPath();
+      g.roundRect(x, y, w, h, Math.round(w / 12));
+      g.clip();
+      g.drawImage(cv, x, y, w, h);
+      g.restore();
+    }
+    raf = requestAnimationFrame(draw);
+  };
+  raf = requestAnimationFrame(draw);
+  // requestAnimationFrame pauses in background tabs; a timer keeps frames coming while another tab is shown.
+  const timer = setInterval(() => { if (document.hidden) { cancelAnimationFrame(raf); draw(); } }, 1000 / 15);
+  const stream = canvas.captureStream(30);
+  return { stream, stop: () => { live = false; cancelAnimationFrame(raf); clearInterval(timer); stream.getTracks().forEach((t) => t.stop()); sv.srcObject = null; cv.srcObject = null; } };
+}
+
+export default function ScreenRecorder() {
+  const r = useStreamRecorder("video");
+  const [mode, setMode] = useState<Mode>("screen");
+  const [mic, setMic] = useState(true);
+  const [micId, setMicId] = useState("");
+  const [systemAudio, setSystemAudio] = useState(true);
+  const [takes, setTakes] = useState<Take[]>([]);
+  const [error, setError] = useState("");
+  const [starting, setStarting] = useState(false);
+  const preview = useRef<HTMLVideoElement>(null);
+  const cleanup = useRef<(() => void) | null>(null);
+  const id = useId();
+  const recording = r.state === "recording" || r.state === "paused";
+  const canScreen = displaySupported();
+
+  useEffect(() => () => cleanup.current?.(), []);
+
+  const start = async () => {
+    setError(""); setStarting(true);
+    const opened: MediaStream[] = [];
+    const stopAll = () => opened.forEach((s) => s.getTracks().forEach((t) => t.stop()));
+    try {
+      let video: MediaStream, extraStop = () => {};
+      if (mode === "camera") {
+        video = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        opened.push(video);
+      } else {
+        const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: systemAudio });
+        opened.push(screen);
+        if (mode === "screen-camera") {
+          const cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 } }, audio: false });
+          opened.push(cam);
+          const c = composite(screen, cam);
+          video = c.stream; extraStop = c.stop;
+          // Stopping the share from the browser's own bar ends the recording.
+          screen.getVideoTracks()[0]?.addEventListener("ended", () => c.stream.getVideoTracks()[0]?.stop());
+        } else video = screen;
+      }
+      // Mix the microphone and any shared tab or system audio into one track.
+      const audioIn: MediaStream[] = [];
+      const shared = opened[0]!.getAudioTracks();
+      if (shared.length) audioIn.push(new MediaStream(shared));
+      if (mic) {
+        const m = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: micId ? { exact: micId } : undefined, echoCancellation: true, noiseSuppression: true }, video: false });
+        opened.push(m); audioIn.push(m);
+      }
+      let audioTracks: MediaStreamTrack[] = [], ctx: AudioContext | null = null;
+      if (audioIn.length === 1) audioTracks = audioIn[0]!.getAudioTracks();
+      else if (audioIn.length > 1) {
+        ctx = new AudioContext();
+        const dest = ctx.createMediaStreamDestination();
+        audioIn.forEach((s) => ctx!.createMediaStreamSource(s).connect(dest));
+        audioTracks = dest.stream.getAudioTracks();
+      }
+      const out = new MediaStream([...video.getVideoTracks(), ...audioTracks]);
+      if (preview.current) { preview.current.srcObject = new MediaStream(video.getVideoTracks()); void preview.current.play().catch(() => {}); }
+      cleanup.current = () => { extraStop(); stopAll(); void ctx?.close(); if (preview.current) preview.current.srcObject = null; };
+      const takeMode = mode;
+      r.start(out, (b, seconds) => {
+        cleanup.current?.(); cleanup.current = null;
+        if (b) setTakes((t) => [{ id: Date.now(), blob: b, seconds, at: new Date(), mode: takeMode }, ...t]);
+      });
+    } catch (e) {
+      stopAll();
+      setError(mediaErrorMessage(e, mode === "camera" ? "camera" : mic ? "screen, camera or microphone" : "screen"));
+    }
+    setStarting(false);
+  };
+
+  return (
+    <div className="space-y-5">
+      <section className="space-y-4 rounded-xl border bg-card p-4" aria-labelledby={`${id}-h`}>
+        <h2 id={`${id}-h`} className="font-semibold">New recording</h2>
+        {r.state === "unsupported" ? <p className="text-sm text-muted-foreground">This browser can't record video.</p> : (
+          <>
+            {!recording && (
+              <>
+                <p className="rounded-lg border border-primary/30 bg-accent/50 p-3 text-sm">
+                  Recording starts only when you press <strong>Start recording</strong> and choose what to share in your browser's window.
+                  Your browser shows that it is recording until you press Stop or end sharing. The video stays on this device and is never uploaded.
+                </p>
+                <fieldset className="space-y-2">
+                  <legend className="mb-1 text-sm font-medium">What to record</legend>
+                  {(Object.keys(MODES) as Mode[]).map((m) => (
+                    <label key={m} className={`flex items-center gap-2 text-sm ${m !== "camera" && !canScreen ? "opacity-50" : ""}`}>
+                      <input type="radio" name={`${id}-mode`} value={m} checked={mode === m} disabled={m !== "camera" && !canScreen} onChange={() => setMode(m)} /> {MODES[m]}
+                    </label>
+                  ))}
+                  {!canScreen && <p className="text-xs text-muted-foreground">Screen recording isn't available in this browser (most phones can't share their screen with a web page). Camera recording still works.</p>}
+                </fieldset>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /> Record my microphone</label>
+                  {mode !== "camera" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={systemAudio} onChange={(e) => setSystemAudio(e.target.checked)} /> Include sound from the shared tab or screen, if the browser offers it</label>}
+                </div>
+                {mic && <Field label="Microphone" className="max-w-sm">{(f) => <MicSelect id={f.id} value={micId} onChange={setMicId} refreshKey={r.state} />}</Field>}
+              </>
+            )}
+            {recording && <div className="space-y-3"><RecordingBadge elapsed={r.elapsed} paused={r.state === "paused"} />{mic && <LevelMeter level={r.level} label="Sound level" />}</div>}
+            <video ref={preview} muted playsInline aria-label="Live preview of what is being recorded" className={`w-full max-w-2xl rounded-lg border bg-black ${recording ? "" : "hidden"}`} />
+            <div className="flex flex-wrap gap-2">
+              {!recording ? (
+                <Button variant="primary" disabled={starting} onClick={() => void start()}>{starting ? "Waiting for permission…" : "Start recording"}</Button>
+              ) : (
+                <>
+                  <Button variant="primary" onClick={r.stop}>Stop</Button>
+                  {r.state === "recording" ? <Button onClick={r.pause}>Pause</Button> : <Button onClick={r.resume}>Resume</Button>}
+                </>
+              )}
+            </div>
+            {(error || r.error) && <p role="alert" className="text-sm font-medium text-destructive">{error || r.error}</p>}
+          </>
+        )}
+      </section>
+
+      {takes.length > 0 && (
+        <section className="space-y-3" aria-labelledby={`${id}-t`}>
+          <h2 id={`${id}-t`} className="font-semibold">Your recordings (this tab only)</h2>
+          <ul className="grid gap-4 md:grid-cols-2">
+            {takes.map((t, i) => <TakeCard key={t.id} take={t} n={takes.length - i} onDelete={() => setTakes((all) => all.filter((x) => x.id !== t.id))} />)}
+          </ul>
+          <p className="text-xs text-muted-foreground">Recordings are kept in memory and disappear when you close the tab. WebM plays in Chrome, Edge, Firefox and VLC, and uploads to most video sites.</p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function TakeCard({ take, n, onDelete }: { take: Take; n: number; onDelete: () => void }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => { const u = URL.createObjectURL(take.blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [take.blob]);
+  const name = `recording-${take.at.toISOString().slice(0, 19).replace(/[T:]/g, "-")}.${extOf(take.blob)}`;
+  return (
+    <li className="space-y-2 rounded-xl border bg-card p-3">
+      {url && <video controls src={url} aria-label={`Recording ${n}`} className="w-full rounded-lg bg-black" preload="metadata" />}
+      <p className="text-sm"><span className="font-medium">Recording {n}</span> <span className="text-muted-foreground">· {take.at.toLocaleTimeString()} · {formatTime(take.seconds).replace(/\.\d+$/, "")} · {(take.blob.size / 1048576).toFixed(1)} MB</span></p>
+      <div className="flex gap-2">
+        <Button variant="primary" onClick={() => download(take.blob, name)}>Download {extOf(take.blob).toUpperCase()}</Button>
+        <Button variant="ghost" onClick={onDelete} aria-label={`Delete recording ${n}`}>Delete</Button>
+      </div>
+    </li>
+  );
+}
