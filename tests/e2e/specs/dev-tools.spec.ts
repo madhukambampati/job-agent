@@ -1,0 +1,141 @@
+import { readFile } from "node:fs/promises";
+import type { Page } from "@playwright/test";
+import { META } from "../../../modules/dev-tools/src/meta";
+import { expect, expectAccessible, test } from "./fixtures";
+
+// Developer, data, text, security and utility tools. Each page is checked for accessibility and
+// for working on its own example; a few outputs are checked exactly, including downloads.
+
+const result = (page: Page) => page.getByRole("region", { name: "Result" });
+const output = (page: Page, label = "Result") => result(page).getByLabel(label, { exact: true });
+const input = (page: Page, label: string) => page.getByLabel(label, { exact: true });
+const row = (page: Page, label: string) => result(page).locator(`dd[data-label="${label}"]`);
+
+async function download(page: Page, name: string) {
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: `Download ${name}`, exact: true }).click()]);
+  expect(dl.suggestedFilename()).toBe(name);
+  return readFile((await dl.path())!, "utf8");
+}
+
+test.describe("Developer, data, text and security tools", () => {
+  test("every page loads, works on its example and passes accessibility checks", async ({ page }) => {
+    test.setTimeout(300_000);
+    for (const m of META) {
+      await page.goto(`/${m.id}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const example = page.getByRole("button", { name: "Try an example" });
+      if (await example.count()) await example.click();
+      if (m.id === "hmac-generator") await expect(result(page).getByTestId("note")).toHaveText(/Type a secret key/);
+      else if (m.id !== "file-checksum" && m.id !== "password-strength-checker") {
+        await expect(result(page).locator("textarea, dd, td").first(), m.id).toBeVisible();
+        await expect(result(page).getByRole("alert"), m.id).toHaveCount(0);
+      }
+      await expectAccessible(page);
+    }
+  });
+
+  test("JSON formatter shows where the mistake is, then formats and downloads", async ({ page }) => {
+    await page.goto("/json-formatter");
+    await input(page, "JSON").fill('{\n  "b": 1,\n  "a": [1, 2],\n}');
+    await expect(result(page).getByRole("alert")).toContainText("line 4");
+    await input(page, "JSON").fill('{"b":1,"a":[1,2]}');
+    await page.getByLabel("Sort keys A–Z").check();
+    await expect(output(page)).toHaveValue('{\n  "a": [\n    1,\n    2\n  ],\n  "b": 1\n}');
+    expect(await download(page, "data.json")).toBe('{\n  "a": [\n    1,\n    2\n  ],\n  "b": 1\n}');
+    await page.goto("/json-minifier");
+    await input(page, "JSON").fill('{ "a" : [ 1 , 2 ] }');
+    await expect(output(page)).toHaveValue('{"a":[1,2]}');
+  });
+
+  test("CSV to JSON and JSON to CSV round trip with quotes and formulas", async ({ page }) => {
+    await page.goto("/csv-to-json");
+    await input(page, "CSV").fill('name,score,note\nAsha,91,"says ""hi"", twice"\n');
+    await expect(output(page, "JSON")).toHaveValue('[\n  {\n    "name": "Asha",\n    "score": 91,\n    "note": "says \\"hi\\", twice"\n  }\n]');
+    await page.goto("/json-to-csv");
+    await input(page, "JSON (an array of objects)").fill('[{"a":"=1+1","p":{"x":2}}]');
+    expect(await download(page, "data.csv")).toBe("a,p.x\r\n'=1+1,2\r\n");
+  });
+
+  test("Base64, JWT and timestamps", async ({ page }) => {
+    await page.goto("/base64-encode");
+    await input(page, "Text or Base64").fill("నమస్తే");
+    await expect(output(page)).toHaveValue(Buffer.from("నమస్తే").toString("base64"));
+    await page.getByRole("button", { name: "Use result as input" }).click();
+    await page.getByLabel("Direction").selectOption("decode");
+    await expect(output(page)).toHaveValue("నమస్తే");
+
+    await page.goto("/jwt-decoder");
+    await page.getByRole("button", { name: "Try an example" }).click();
+    await expect(row(page, "Algorithm")).toHaveText("HS256");
+    await expect(row(page, "Status")).toHaveText("Expired");
+    await expect(result(page)).toContainText("The signature is not checked");
+
+    await page.goto("/timestamp-converter");
+    await input(page, "Unix timestamp or date").fill("1700000000");
+    await expect(row(page, "ISO 8601 (UTC)")).toHaveText("2023-11-14T22:13:20.000Z");
+  });
+
+  test("text tools: case, sorting, find and replace", async ({ page }) => {
+    await page.goto("/case-converter");
+    await input(page, "Text").fill("first name\nlast name");
+    await page.getByLabel("Convert to").selectOption("snake");
+    await expect(output(page)).toHaveValue("first_name\nlast_name");
+
+    await page.goto("/sort-lines");
+    await input(page, "Lines").fill("item 10\nitem 2\nitem 1");
+    await expect(output(page, "Sorted")).toHaveValue("item 1\nitem 2\nitem 10");
+
+    await page.goto("/find-and-replace");
+    await input(page, "Text").fill("Cat and cat and category");
+    await page.getByLabel("Find", { exact: true }).fill("cat");
+    await page.getByLabel("Replace with").fill("dog");
+    await page.getByLabel("Whole words only").check();
+    await expect(output(page)).toHaveValue("dog and dog and category");
+    await expect(result(page).getByTestId("note")).toHaveText("2 replacements");
+    await expectAccessible(page);
+  });
+
+  test("security: hashes, file checksum comparison, password strength", async ({ page }) => {
+    await page.goto("/hash-generator");
+    await input(page, "Text").fill("abc");
+    await expect(row(page, "SHA-256")).toHaveText("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    await expect(row(page, "MD5 (not secure)")).toHaveText("900150983cd24fb0d6963f7d28e17f72");
+
+    await page.goto("/file-checksum");
+    await page.getByLabel("Expected checksum (optional, to compare)").fill("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    await page.getByLabel(/Choose a file/).setInputFiles({ name: "abc.txt", mimeType: "text/plain", buffer: Buffer.from("abc") });
+    await expect(result(page).getByTestId("note")).toContainText("Matches the expected SHA-256");
+
+    await page.goto("/password-strength-checker");
+    const pw = input(page, "Password");
+    await expect(pw).toHaveAttribute("type", "password");
+    await pw.fill("Passw0rd2024");
+    await expect(result(page).getByTestId("meter")).toHaveText(/Very weak|Weak/);
+    await pw.fill("correct horse battery staple violet");
+    await expect(result(page).getByTestId("meter")).toHaveText("Very strong");
+    await expectAccessible(page);
+  });
+
+  test("generators and utilities", async ({ page }) => {
+    await page.goto("/uuid-generator");
+    const first = await output(page, "UUIDs").inputValue();
+    expect(first.split("\n")).toHaveLength(5);
+    for (const u of first.split("\n")) expect(u).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    await page.getByRole("button", { name: "Generate new" }).click();
+    await expect(output(page, "UUIDs")).not.toHaveValue(first);
+
+    await page.goto("/color-converter");
+    await input(page, "Colour").fill("#1e90ff");
+    await expect(row(page, "RGB")).toHaveText("rgb(30, 144, 255)");
+    await expect(page.getByRole("img", { name: "Colour sample #1e90ff" })).toBeVisible();
+
+    await page.goto("/number-to-words");
+    await input(page, "Number").fill("1234567");
+    await page.getByLabel("Number system").selectOption("indian");
+    await expect(output(page, "In words")).toHaveValue("Twelve lakh thirty-four thousand five hundred and sixty-seven");
+
+    await page.goto("/roman-numeral-converter");
+    await input(page, "Number or Roman numeral").fill("MCMXCIV");
+    await expect(row(page, "Number")).toHaveText("1994");
+  });
+});

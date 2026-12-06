@@ -1,9 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  AudioLines, BookOpen, Briefcase, Calculator, FileText, GraduationCap, Image, Landmark, Mic, Plane, ScanText, Sparkles, Video, Wallet, Wrench, FileType2,
+  AudioLines, BookOpen, Briefcase, Calculator, FileText, GraduationCap, Image, Landmark, Mic, Plane, ScanText, Sparkles, Video, Wallet, Wrench, FileType2, Braces, Table2, Type, ShieldCheck,
 } from "lucide-react";
 import type { ToolEntry } from "@platform/core";
 import type { MessageKey } from "@/i18n";
+import { DEV_GROUPS } from "@platform/dev-tools";
 
 /**
  * Quick-tool groups shown on the home page and as filters on All Tools. A group lists real tools
@@ -25,7 +26,7 @@ const ids = (...list: string[]) => (t: ToolEntry) => list.includes(t.id) || (t.v
 const IMAGE = ["image-converter", "image-compressor", "compress-image-to-size", "image-resizer", "image-cropper", "rotate-flip-image", "image-metadata", "image-dimensions-dpi", "file-inspector"];
 const PDF = ["merge-pdf", "split-pdf", "organize-pdf", "images-to-pdf", "pdf-to-images", "compress-pdf", "pdf-page-numbers", "pdf-metadata", "protect-pdf", "unlock-pdf", "redact-pdf", "txt-to-pdf", "delete-pdf-pages", "rotate-pdf", "reverse-pdf", "duplicate-pdf-pages", "extract-odd-even-pages", "interleave-pdf", "watermark-pdf", "pdf-header-footer", "add-date-to-pdf", "bates-numbering", "n-up-pdf", "pdf-booklet", "resize-pdf", "pdf-margins", "crop-pdf", "inspect-pdf", "pdf-to-text", "pdf-word-counter", "pdf-to-html", "flatten-pdf", "extract-pdf-images", "pdf-viewer"];
 const DOCS = ["invoice-generator", "markdown-editor", "word-counter", "text-cleaner", "text-compare", "regex-tester"];
-const EVERYDAY = ["scientific-calculator", "percentage-calculator", "date-calculator", "unit-converter", "password-generator"];
+const EVERYDAY = ["scientific-calculator", "percentage-calculator", "date-calculator", "unit-converter", "password-generator", ...DEV_GROUPS.everyday];
 const AUDIO = ["audio-studio", "audio-converter"];
 const RECORDING = ["voice-recorder", "screen-recorder"];
 const VIDEO = ["video-studio", "video-tools"];
@@ -38,6 +39,10 @@ export const GROUPS: ToolGroup[] = [
   { id: "government", icon: Landmark, title: "group.government", blurb: "group.government.blurb", tone: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300", match: (t) => t.category === "government" },
   { id: "students", icon: GraduationCap, title: "group.students", blurb: "group.students.blurb", tone: "bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300", match: (t) => t.category === "students" },
   { id: "finance", icon: Wallet, title: "group.finance", blurb: "group.finance.blurb", tone: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300", match: (t) => t.category === "finance" },
+  { id: "developer", icon: Braces, title: "group.developer", blurb: "group.developer.blurb", tone: "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200", match: ids(...DEV_GROUPS.developer) },
+  { id: "data", icon: Table2, title: "group.data", blurb: "group.data.blurb", tone: "bg-lime-100 text-lime-800 dark:bg-lime-950 dark:text-lime-300", match: ids(...DEV_GROUPS.data) },
+  { id: "text", icon: Type, title: "group.text", blurb: "group.text.blurb", tone: "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300", match: ids(...DEV_GROUPS.text) },
+  { id: "security", icon: ShieldCheck, title: "group.security", blurb: "group.security.blurb", tone: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300", match: ids(...DEV_GROUPS.security, "password-generator") },
   { id: "everyday", icon: Calculator, title: "group.everyday", blurb: "group.everyday.blurb", tone: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300", match: ids(...EVERYDAY) },
   { id: "learn", icon: BookOpen, title: "group.learn", blurb: "group.learn.blurb", tone: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300", match: ids(...LEARN) },
   { id: "careers", icon: Briefcase, title: "group.careers", blurb: "group.careers.blurb", tone: "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300", match: (t) => t.category === "careers" },

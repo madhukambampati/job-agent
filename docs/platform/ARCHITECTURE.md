@@ -61,6 +61,12 @@ modules/
                           preparation, upload requirement checker
     src/engine/           Standards (with sources), validation, custom requirements, crop maths, edge statistics,
                           Otsu ink detection, print-sheet layout (unit tested in Node)
+  dev-tools/              Developer, data, text, security and utility tools
+    src/engine/           Pure functions: encodings, JSON/YAML/TS, CSV, text, numbers and colours, hashes
+                          and tokens, XML (unit tested with published vectors)
+    src/meta.ts           Names, descriptions, groups, limits, presets (imported by the registry)
+    src/specs.ts          Per-tool input, options and engine call (loaded only by tool pages)
+    src/TextTool.tsx      The one page component for all of them
   pdf-tools/              Merge, split, organise, images to/from PDF, compress, page numbers, metadata,
                           protect, unlock, redact, text to PDF, and (more.ts) page orders, stamps,
                           N-up/booklet/resize layout, crop, inspection, attachments, image extraction, flatten

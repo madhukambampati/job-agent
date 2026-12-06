@@ -70,6 +70,45 @@ A tool is listed on the home page only when its status is `available`, which req
 | `extract-pdf-images` | Extract Images from PDF | `/extract-pdf-images` | `modules/pdf-tools` | Local only | Yes | Available | Extraction unit test, e2e × 2 |
 | `pdf-viewer` | PDF Viewer | `/pdf-viewer` | `modules/pdf-tools` | Local only | Yes | Available | e2e × 2 (search highlights) |
 | `remove-pdf-metadata` | Remove PDF Metadata | `/remove-pdf-metadata` | `modules/pdf-tools` | Local only | Yes | Available | Shares the metadata tool's tests; page load and axe e2e × 2 (preset of `pdf-metadata`) |
+| `json-formatter` | JSON Formatter and Validator | `/json-formatter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `json-minifier` | JSON Minifier | `/json-minifier` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe (preset of `json-formatter`) |
+| `json-to-yaml` | JSON to YAML | `/json-to-yaml` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `json-to-typescript` | JSON to TypeScript | `/json-to-typescript` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `xml-formatter` | XML Formatter | `/xml-formatter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `base64` | Base64 Encoder and Decoder | `/base64` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `base64-encode` | Base64 Encode | `/base64-encode` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe (preset of `base64`) |
+| `base64-decode` | Base64 Decode | `/base64-decode` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe (preset of `base64`) |
+| `url-encoder` | URL Encoder and Decoder | `/url-encoder` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `url-decode` | URL Decode | `/url-decode` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe (preset of `url-encoder`) |
+| `html-entities` | HTML Entity Encoder and Decoder | `/html-entities` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `jwt-decoder` | JWT Decoder | `/jwt-decoder` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `uuid-generator` | UUID Generator | `/uuid-generator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `timestamp-converter` | Unix Timestamp Converter | `/timestamp-converter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `number-base-converter` | Number Base Converter | `/number-base-converter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `url-parser` | URL Parser | `/url-parser` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `csv-to-json` | CSV to JSON | `/csv-to-json` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `json-to-csv` | JSON to CSV | `/json-to-csv` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `csv-delimiter-converter` | CSV Separator Converter | `/csv-delimiter-converter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `csv-to-markdown` | CSV to Markdown Table | `/csv-to-markdown` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `csv-to-html-table` | CSV to HTML Table | `/csv-to-html-table` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `case-converter` | Case Converter | `/case-converter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `slug-generator` | Slug Generator | `/slug-generator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `sort-lines` | Sort Lines | `/sort-lines` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `remove-duplicate-lines` | Remove Duplicate Lines | `/remove-duplicate-lines` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `find-and-replace` | Find and Replace | `/find-and-replace` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `text-reverser` | Reverse Text | `/text-reverser` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `line-numbers` | Add or Remove Line Numbers | `/line-numbers` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `unicode-inspector` | Unicode Character Inspector | `/unicode-inspector` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `lorem-ipsum-generator` | Lorem Ipsum Generator | `/lorem-ipsum-generator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `hash-generator` | Hash Generator | `/hash-generator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `file-checksum` | File Checksum Checker | `/file-checksum` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `hmac-generator` | HMAC Generator | `/hmac-generator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `password-strength-checker` | Password Strength Checker | `/password-strength-checker` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `random-token-generator` | Random Token Generator | `/random-token-generator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `color-converter` | Colour Converter and Contrast Checker | `/color-converter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `roman-numeral-converter` | Roman Numeral Converter | `/roman-numeral-converter` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `number-to-words` | Number to Words | `/number-to-words` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
+| `random-number-generator` | Random Number Generator | `/random-number-generator` | `modules/dev-tools` | Local only | Yes | Available | Engine unit tests, runs on its example (unit and e2e × 2), axe |
 | `government-standards` | Official Photo and Document Requirements | `/government-standards` | `modules/gov-center` | Local only | Yes | Available | Registry unit tests (sourced, consistent), 1 e2e × 2 |
 | `passport-photo` | Passport and Application Photo Maker | `/passport-photo` | `modules/gov-center` | Local only | Yes | Available | Crop, sheet and validation unit tests, 4 e2e × 2 (India 413 × 531 at 300 DPI plus sheet; US 602 × 602 with head guides and dark-background warning; UK check-only; custom pixels and KB range) |
 | `signature-resizer` | Signature Resizer for Forms | `/signature-resizer` | `modules/gov-center` | Local only | Yes | Available | Ink-detection unit tests, 1 e2e × 2 (exact size, KB range, white corners) |

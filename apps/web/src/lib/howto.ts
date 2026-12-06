@@ -1,4 +1,5 @@
 import type { ToolEntry } from "@platform/core";
+import { devHowTo } from "@platform/dev-tools";
 
 /**
  * Step-by-step "How to use" instructions shown at the top of each tool page. English, like the
@@ -118,7 +119,7 @@ const STEPS: Record<string, string[]> = {
 
 /** Steps for a tool, falling back to the tool it is a preset of (e.g. HEIC to JPG → Image Converter). */
 export function howToFor(tool: ToolEntry): string[] {
-  return STEPS[tool.id] ?? (tool.variantOf ? STEPS[tool.variantOf] : undefined) ?? [];
+  return STEPS[tool.id] ?? (tool.variantOf ? STEPS[tool.variantOf] : undefined) ?? devHowTo(tool.id) ?? [];
 }
 
 export const HOWTO_IDS = Object.keys(STEPS);

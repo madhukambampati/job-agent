@@ -1,9 +1,26 @@
 # Progress
 
 ## Current phase
-**Test-report fixes and UI redesign: complete** (2026-12-06, below). **Phase 11, Audio and Recording Studios: complete in this environment** (4 pages, below). **Phase 12, Video Studio: complete in this environment** (2 pages and 14 presets, below). **Tool breadth pass, PDF: complete** (30 more PDF pages, below). Next: breadth for Data, Developer, Text, Security and Utilities, then Phase 13, Private AI. Blocked here as before: Firefox/WebKit, real devices and screen readers.
+**Test-report fixes and UI redesign: complete** (2026-12-06, below). **Phase 11, Audio and Recording Studios: complete in this environment** (4 pages, below). **Phase 12, Video Studio: complete in this environment** (2 pages and 14 presets, below). **Tool breadth pass, PDF: complete** (30 more PDF pages, below). **Tool breadth pass, Developer, Data, Text, Security and Utilities: complete** (39 pages, below). Next: Phase 13, Private AI. Blocked here as before: Firefox/WebKit, real devices and screen readers.
 
 ## Completed
+### Tool breadth pass: Developer, Data, Text, Security and Utilities (2026-12-06)
+- **New module `modules/dev-tools`, 39 pages (35 tools, 4 presets), in four new home-page groups plus Everyday Utilities:**
+  - Developer: JSON formatter/validator (errors give the line and column) and minifier, JSON to YAML, JSON to TypeScript, XML formatter, Base64 (with encode and decode presets), URL encoder (with a decode preset), HTML entities, JWT decoder, UUID v4/v7, Unix timestamp converter, number bases, URL parser.
+  - Data: CSV to JSON, JSON to CSV, separator converter, CSV to Markdown table, CSV to HTML table.
+  - Text: case converter, slug generator, sort lines, remove duplicate lines, find and replace, reverse text, line numbers, Unicode inspector, lorem ipsum.
+  - Security and privacy: hash generator, file checksum checker (compares with a published value), HMAC, password strength checker, random tokens.
+  - Utilities: colour converter with WCAG contrast, Roman numerals, number to words (international or Indian), random numbers.
+- **How (D-090 to D-093):** pure engine functions, a spec per tool and one shared page with live results, copy, download, "Try an example" and "Use result as input". No new dependencies; MD5, CSV, YAML writing, XML checking and UUID v7 are our own, verified against published test vectors.
+- **Found by the tests and fixed:**
+  - The Base64 and URL decode pages offered an example that couldn't be decoded. Presets now have their own examples.
+  - The scrollable results table couldn't be reached by keyboard on phones. It now can.
+- **Tests:**
+  - 66 unit tests, including every tool run on its example.
+  - 7 e2e tests on each of the two devices: every page passes axe and works on its example, and exact outputs and downloads are checked.
+  - Two older search tests expected one result for "regex", but Find and Replace now matches too. They were updated to expect two.
+  - Full suite: 313 passed, 3 skipped, 4 failed. The 4 failures were those two search tests on both devices. After updating them, the i18n and tools specs were rerun on their own: 61 passed.
+
 ### Tool breadth pass: PDF (2026-12-06)
 - **30 more PDF pages** (22 tools and 8 presets), all on this device with the existing PDF libraries:
   - Page edits: delete pages, rotate (all or chosen pages), reverse, duplicate, extract odd or even pages, and merge front and back scans (with "backs scanned in reverse").

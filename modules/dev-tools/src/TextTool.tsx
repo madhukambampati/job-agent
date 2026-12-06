@@ -1,0 +1,157 @@
+import { useEffect, useMemo, useState } from "react";
+import { Button, downloadFile, Field, inputClass } from "@platform/ui";
+import { META } from "./meta";
+import { SPECS, type Out, type Values } from "./specs";
+
+const MAX_TEXT = 5_000_000;
+const MAX_FILE = 1_000_000_000;
+
+function initial(id: string): Values {
+  const meta = META.find((m) => m.id === id);
+  const spec = SPECS[meta?.of ?? id]!;
+  return { ...Object.fromEntries((spec.options ?? []).map((o) => [o.key, o.default])), ...(meta?.defaults ?? {}) };
+}
+
+/** One page for every text-in, result-out tool: options, live result, copy and download. Nothing leaves the page. */
+export default function TextTool({ id }: { id: string }) {
+  const meta = META.find((m) => m.id === id);
+  const spec = SPECS[meta?.of ?? id];
+  if (!spec) throw new Error(`Unknown tool ${id}`);
+  const [text, setText] = useState("");
+  const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
+  const [opts, setOpts] = useState<Values>(() => initial(id));
+  const [nonce, setNonce] = useState(1);
+  const [out, setOut] = useState<Out>({});
+  const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  const ready = spec.input === "none" || (spec.input === "file" ? !!file : text.length > 0);
+  const values = useMemo(() => ({ ...opts, __nonce: nonce }), [opts, nonce]);
+
+  useEffect(() => {
+    if (!ready) { setOut({}); return; }
+    if (text.length > MAX_TEXT) { setOut({ error: "This is more than 5 MB of text, the most this tool handles." }); return; }
+    let live = true;
+    const t = setTimeout(async () => {
+      setBusy(true);
+      try {
+        const r = await spec.run({ text, bytes: file?.bytes, name: file?.name }, values);
+        if (live) setOut(r);
+      } catch (e) {
+        if (live) setOut({ error: e instanceof Error ? e.message : String(e) });
+      }
+      if (live) setBusy(false);
+    }, spec.input === "text" && text.length > 20000 ? 250 : 60);
+    return () => { live = false; clearTimeout(t); };
+  }, [text, file, values, ready, spec]);
+
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(out.text ?? ""); setMsg("Copied."); } catch { setMsg("Copying was blocked by the browser: select the result and copy it."); }
+  };
+  const set = (k: string, v: string | number | boolean) => setOpts((p) => ({ ...p, [k]: v }));
+
+  return (
+    <div className="space-y-4">
+      {spec.input === "text" && (
+        <div className="space-y-2">
+          {spec.short ? (
+            <Field label={spec.inputLabel ?? "Input"}>
+              {(p) => (
+                <div className="flex gap-2">
+                  <input {...p} type={spec.secret && !show ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={(e) => setText(e.target.value)} />
+                  {spec.secret && <Button onClick={() => setShow(!show)} aria-pressed={show}>{show ? "Hide" : "Show"}</Button>}
+                </div>
+              )}
+            </Field>
+          ) : (
+            <Field label={spec.inputLabel ?? "Input"}>
+              {(p) => <textarea {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={(e) => setText(e.target.value)} />}
+            </Field>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {(meta?.sample ?? spec.sample) && <Button onClick={() => setText(meta?.sample ?? spec.sample!)}>Try an example</Button>}
+            {!spec.short && (
+              <label className="inline-flex cursor-pointer items-center rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-primary">
+                Open a text file
+                <input type="file" className="sr-only" accept=".txt,.json,.csv,.tsv,.xml,.yaml,.yml,.md,.html,.log,text/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(f.size > MAX_TEXT ? "" : await f.text()); if (f && f.size > MAX_TEXT) setMsg("That file is larger than 5 MB."); e.target.value = ""; }} />
+              </label>
+            )}
+            {text && <Button variant="ghost" onClick={() => setText("")}>Clear</Button>}
+          </div>
+        </div>
+      )}
+      {spec.input === "file" && (
+        <div className="space-y-2">
+          <label className="block rounded-2xl border-2 border-dashed bg-card p-6 text-center text-sm hover:bg-muted">
+            <span className="font-medium">{spec.inputLabel ?? "Choose a file"}</span>
+            <input type="file" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > MAX_FILE) { setMsg("Files up to 1 GB can be checked."); return; } setBusy(true); setFile({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }); e.target.value = ""; }} />
+            <span className="mt-1 block text-xs text-muted-foreground">{file ? `${file.name} · ${file.bytes.length.toLocaleString("en")} bytes` : "Read on this device; never uploaded."}</span>
+          </label>
+        </div>
+      )}
+      {!!spec.options?.length && (
+        <fieldset className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3">
+          <legend className="px-1 text-sm font-semibold">Options</legend>
+          {spec.options.map((o) => o.type === "check" ? (
+            <label key={o.key} className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" className="accent-[var(--primary)]" checked={!!opts[o.key]} onChange={(e) => set(o.key, e.target.checked)} />{o.label}</label>
+          ) : (
+            <Field key={o.key} label={o.label}>
+              {(p) => o.type === "select" ? (
+                <select {...p} className={inputClass} value={String(opts[o.key])} onChange={(e) => set(o.key, e.target.value)}>{o.choices.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              ) : o.type === "number" ? (
+                <input {...p} type="number" inputMode="numeric" min={o.min} max={o.max} className={inputClass} value={String(opts[o.key])} onChange={(e) => { const v = Number(e.target.value); if (e.target.value !== "" && Number.isFinite(v)) set(o.key, Math.min(o.max, Math.max(o.min, v))); }} />
+              ) : (
+                <input {...p} type={o.key === "key" ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={String(opts[o.key])} placeholder={o.placeholder} onChange={(e) => set(o.key, e.target.value)} />
+              )}
+            </Field>
+          ))}
+        </fieldset>
+      )}
+      {spec.regenerate && <Button variant="primary" onClick={() => setNonce((n) => n + 1)}>{spec.regenerate}</Button>}
+
+      <section aria-label="Result" aria-busy={busy} className="space-y-3">
+        {out.error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm font-medium text-destructive">{out.error}</p>}
+        {!out.error && out.meter && (
+          <div className="space-y-1">
+            <div className="flex gap-1" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <div key={i} className={`h-2 flex-1 rounded ${i <= out.meter!.value ? ["bg-red-600", "bg-orange-500", "bg-yellow-500", "bg-lime-600", "bg-green-700"][out.meter!.value] : "bg-muted"}`} />)}</div>
+            <p className="text-sm font-semibold" data-testid="meter">{out.meter.label}</p>
+          </div>
+        )}
+        {!out.error && out.swatch && <div className="h-16 w-full max-w-xs rounded-xl border" style={{ background: out.swatch }} role="img" aria-label={`Colour sample ${out.swatch}`} />}
+        {!out.error && out.rows && (
+          <dl className="divide-y rounded-2xl border bg-card text-sm">
+            {out.rows.map(([k, v]) => (
+              <div key={k} className="grid gap-1 p-3 sm:grid-cols-[14rem_1fr]">
+                <dt className="text-muted-foreground">{k}</dt>
+                <dd className="break-all font-mono" data-label={k}>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {!out.error && out.table && (
+          <div className="max-h-[28rem] overflow-auto rounded-2xl border focus-visible:outline-2 focus-visible:outline-primary" tabIndex={0} role="region" aria-label="Result table">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 bg-muted"><tr>{out.table.head.map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+              <tbody>{out.table.rows.map((r, i) => <tr key={i} className="border-t">{r.map((c, j) => <td key={j} className="break-all px-3 py-1.5 font-mono">{c}</td>)}</tr>)}</tbody>
+            </table>
+          </div>
+        )}
+        {!out.error && out.text !== undefined && (
+          <div className="space-y-2">
+            <Field label={spec.outputLabel ?? "Result"}>
+              {(p) => <textarea {...p} readOnly rows={Math.min(18, Math.max(3, out.text!.split("\n").length + 1))} spellCheck={false} className={`${inputClass} font-mono`} value={out.text} />}
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => void copy()}>Copy</Button>
+              {spec.file && <Button onClick={() => downloadFile(spec.file!(opts, file?.name), out.text!, spec.mime ? `${spec.mime};charset=utf-8` : undefined)}>Download {spec.file(opts, file?.name)}</Button>}
+              {spec.input === "text" && <Button variant="ghost" onClick={() => setText(out.text!)}>Use result as input</Button>}
+            </div>
+          </div>
+        )}
+        {!out.error && out.note && <p className="text-sm text-muted-foreground" data-testid="note">{out.note}</p>}
+        <p role="status" className="text-sm">{msg}</p>
+      </section>
+    </div>
+  );
+}

@@ -14,6 +14,7 @@ import { tools as techvisualTools } from "@platform/techvisual";
 import { tools as studioTools } from "@platform/studios";
 import { tools as mediaTools } from "@platform/media";
 import { tools as videoTools } from "@platform/video";
+import { tools as devTools } from "@platform/dev-tools";
 
 export const brand = brandFromEnv(import.meta.env as Record<string, string | undefined>);
 
@@ -39,7 +40,7 @@ const careerKit: ToolEntry = {
 };
 
 /** Every tool the site knows about. Only "available" ones are listed to users. */
-export const registry: ToolEntry[] = [...fileTools, ...imageTools, ...pdfTools, ...govTools, ...studentTools, ...financeTools, ...everydayTools, ...newcomerTools, ...learningTools, ...techvisualTools, ...studioTools, ...mediaTools, ...videoTools, careerKit];
+export const registry: ToolEntry[] = [...fileTools, ...imageTools, ...pdfTools, ...govTools, ...studentTools, ...financeTools, ...everydayTools, ...newcomerTools, ...learningTools, ...techvisualTools, ...studioTools, ...mediaTools, ...videoTools, ...devTools, careerKit];
 
 if (import.meta.env.DEV) {
   const problems = validateRegistry(registry);
