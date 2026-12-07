@@ -16,6 +16,7 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
   const [picked, setPicked] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
   const [wrap, setWrap] = useState<"url" | "css" | "html" | "raw">("url");
+  const [pos, setPos] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     if (!file) return;
@@ -43,6 +44,15 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
     return () => { live = false; };
   }, [file, mode, count]);
 
+  const pick = (x: number, y: number) => {
+    if (!canvas) return;
+    const cx = Math.min(canvas.width - 1, Math.max(0, Math.round(x))), cy = Math.min(canvas.height - 1, Math.max(0, Math.round(y)));
+    setPos({ x: cx, y: cy });
+    const d = canvas.getContext("2d")!.getImageData(cx, cy, 1, 1).data;
+    const hex = toHex(d[0]!, d[1]!, d[2]!);
+    setPicked((p) => [hex, ...p.filter((h) => h !== hex)].slice(0, 12));
+    setMsg(`Colour at ${cx}, ${cy}: ${hex}`);
+  };
   const copy = async (s: string) => { try { await navigator.clipboard.writeText(s); setMsg(`Copied ${s.length > 40 ? "to the clipboard" : s}.`); } catch { setMsg("Copying was blocked: select the text and copy it."); } };
   const wrapped = wrap === "url" ? dataUrl : wrap === "css" ? `background-image: url("${dataUrl}");` : wrap === "html" ? `<img src="${dataUrl}" alt="">` : dataUrl.split(",")[1] ?? "";
 
@@ -75,12 +85,17 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
       )}
       {mode === "picker" && canvas && (
         <section aria-label="Result" className="space-y-3 rounded-2xl border bg-card p-4">
-          <p className="text-sm">Click or tap the picture to read the colour at that point.</p>
+          <p className="text-sm">Click or tap the picture to read the colour at that point, or type a position. Positions count from the top-left of this reduced copy.</p>
           <canvas
             ref={(el) => { if (el && el !== canvas) { el.width = canvas.width; el.height = canvas.height; el.getContext("2d")!.drawImage(canvas, 0, 0); } }}
             role="img" aria-label="Your image: click to pick a colour" className="max-w-full cursor-crosshair rounded-lg border"
-            onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const x = Math.floor(((e.clientX - r.left) / r.width) * canvas.width), y = Math.floor(((e.clientY - r.top) / r.height) * canvas.height); const d = canvas.getContext("2d")!.getImageData(x, y, 1, 1).data; setPicked((p) => [toHex(d[0]!, d[1]!, d[2]!), ...p.filter((h) => h !== toHex(d[0]!, d[1]!, d[2]!))].slice(0, 12)); }}
+            onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); pick(Math.floor(((e.clientX - r.left) / r.width) * canvas.width), Math.floor(((e.clientY - r.top) / r.height) * canvas.height)); }}
           />
+          <div className="flex flex-wrap items-end gap-2">
+            <Field label={`Across (0–${canvas.width - 1} px)`}>{(p) => <input {...p} type="number" inputMode="numeric" min={0} max={canvas.width - 1} value={pos.x} onChange={(e) => setPos((q) => ({ ...q, x: Number(e.target.value) }))} className={`${inputClass} w-28`} />}</Field>
+            <Field label={`Down (0–${canvas.height - 1} px)`}>{(p) => <input {...p} type="number" inputMode="numeric" min={0} max={canvas.height - 1} value={pos.y} onChange={(e) => setPos((q) => ({ ...q, y: Number(e.target.value) }))} className={`${inputClass} w-28`} />}</Field>
+            <Button onClick={() => pick(pos.x, pos.y)}>Pick this point</Button>
+          </div>
           {picked.length > 0 && (
             <ul aria-label="Picked colours" className="flex flex-wrap gap-2">
               {picked.map((h) => <li key={h}><button type="button" onClick={() => void copy(h)} className="flex items-center gap-2 rounded-lg border px-2 py-1 font-mono text-sm hover:bg-muted"><span aria-hidden className="size-5 rounded border" style={{ background: h }} />{h}</button></li>)}

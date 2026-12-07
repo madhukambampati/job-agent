@@ -7,6 +7,23 @@ import { devHowTo } from "@platform/dev-tools";
  */
 const STEPS: Record<string, string[]> = {
   // Image tools
+  "grayscale-image": ["Choose one or more images.", "Pick greyscale, or black and white with a threshold, and check the preview.", "Press Apply and download the results."],
+  "invert-image": ["Choose one or more images.", "Check the preview: every colour is reversed.", "Press Apply and download the results."],
+  "sepia-image": ["Choose one or more images.", "Set the strength and check the preview.", "Press Apply and download the results."],
+  "adjust-image": ["Choose one or more images.", "Move the brightness, contrast and saturation sliders while watching the preview.", "Press Apply and download the results."],
+  "blur-image": ["Choose one or more images.", "Set the blur radius and check the preview.", "Press Apply and download the results."],
+  "sharpen-image": ["Choose one or more images.", "Set the strength and radius; stop before halos appear around edges.", "Press Apply and download the results."],
+  "pixelate-image": ["Choose one or more images.", "Set the block size and check the preview.", "Press Apply and download the results."],
+  "add-border-to-image": ["Choose one or more images.", "Set the border width and colour.", "Press Apply and download the results."],
+  "square-image": ["Choose one or more images.", "Pick the fill colour, or a transparent fill.", "Press Apply and download the square images."],
+  "round-image-corners": ["Choose one or more images.", "Set the corner radius; 50% makes a circle or pill.", "Press Apply and download the PNG files."],
+  "remove-background-color": ["Choose an image with a plain background, such as a logo or a scanned signature.", "Pick the background colour and raise the tolerance until it disappears in the preview.", "Press Apply and download the transparent PNG."],
+  "add-text-to-image": ["Choose one or more images.", "Type the text and choose where it goes, its size, colour and opacity.", "Press Apply and download the results."],
+  "split-image-grid": ["Choose an image.", "Set the number of columns and rows.", "Press Apply and download the ZIP of tiles."],
+  "favicon-generator": ["Choose a square-ish logo or icon.", "Set padding and rounded corners if you want them.", "Press Apply, download the ZIP and copy its files and HTML into your website."],
+  "image-to-base64": ["Choose a small image.", "Pick the format: data URI, CSS background, HTML tag or Base64 only.", "Copy the result."],
+  "image-color-palette": ["Choose an image.", "Set how many colours you want.", "Copy a hex code, or all of them."],
+  "image-color-picker": ["Choose an image.", "Click or tap the picture, or type a position, to read the colour there.", "Click a picked colour to copy its hex code."],
   "image-converter": ["Choose one or more images, or drop them on the box. iPhone HEIC photos work too.", "Pick the format you want (JPG, PNG, WebP, AVIF, BMP or TIFF) and, where offered, the quality.", "Start the conversion, check the result and its size, then download."],
   "image-compressor": ["Choose the images you want to make smaller.", "Move the quality slider: lower means a smaller file. Optionally set a maximum width.", "Compare the before and after sizes, then download."],
   "compress-image-to-size": ["Choose your image.", "Type the size you need, for example 50 KB, as your form asks.", "Press Compress. The tool finds the best quality under that size; download the result."],

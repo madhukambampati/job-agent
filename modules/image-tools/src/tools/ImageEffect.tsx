@@ -103,7 +103,7 @@ export const EFFECTS: Record<string, Effect> = {
     options: [{ key: "cols", label: "Columns", type: "range", min: 1, max: 10, default: 3 }, { key: "rows", label: "Rows", type: "range", min: 1, max: 10, default: 3 }],
     files: async (img, v, name, enc) => {
       const tiles = X.gridTiles(img.width, img.height, Number(v.cols), Number(v.rows));
-      const out = [];
+      const out: { name: string; blob: Blob }[] = [];
       for (const t of tiles) out.push({ name: `${baseName(name)}-r${t.row}-c${t.col}`, blob: await enc(X.crop(img, t.x, t.y, t.width, t.height)) });
       return out;
     },

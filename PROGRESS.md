@@ -1,9 +1,16 @@
 # Progress
 
 ## Current phase
-**MCP server for agents: built and tested** (`apps/mcp-server`, 182 tools, below). **Test-report fixes and UI redesign: complete** (2026-12-06, below). **Phase 11, Audio and Recording Studios: complete in this environment** (4 pages, below). **Phase 12, Video Studio: complete in this environment** (2 pages and 14 presets, below). **Tool breadth pass, PDF: complete** (30 more PDF pages, below). **Tool breadth pass, Developer, Data, Text, Security and Utilities: complete** (39 pages, below). **Tool breadth pass 3: complete** (58 more pages, below). Next: Phase 13, Private AI. Blocked here as before: Firefox/WebKit, real devices and screen readers.
+**Tool breadth pass 4, image pages: complete** (17 pages, below). **MCP server for agents: built and tested** (`apps/mcp-server`, 182 tools, below). **Test-report fixes and UI redesign: complete** (2026-12-06, below). **Phase 11, Audio and Recording Studios: complete in this environment** (4 pages, below). **Phase 12, Video Studio: complete in this environment** (2 pages and 14 presets, below). **Tool breadth pass, PDF: complete** (30 more PDF pages, below). **Tool breadth pass, Developer, Data, Text, Security and Utilities: complete** (39 pages, below). **Tool breadth pass 3: complete** (58 more pages, below). Next: Phase 13, Private AI. Blocked here as before: Firefox/WebKit, real devices and screen readers.
 
 ## Completed
+### Tool breadth pass 4: image effects and inspection (2026-12-07)
+- **17 new image pages** (D-103 to D-105), all local and batch-capable where it makes sense:
+  - Effects: Grayscale, Invert, Sepia, Brightness/Contrast/Saturation, Blur, Sharpen, Pixelate, Add Text, Add Border, Make Square, Round Corners, Remove a Background Colour.
+  - ZIP outputs: Split Image into a Grid, Favicon Generator (ICO plus PNG sizes and the HTML to paste).
+  - Inspection: Image to Base64, Colour Palette, Colour Picker (click, or type a position).
+- **Bug fixed:** the colour palette could return a colour that was not in the image (D-105).
+- **Tests:** 17 new unit tests for the effect engine (image-tools now 69). Full e2e run: 361 passed, 3 skipped, 0 failed (2026-12-07). A new e2e spec, `image-effects.spec.ts`, 8 tests × 2 devices, checks every page's real output (colours, sizes, transparency, ZIP entry counts, Base64 bytes, exact palette colours, the picker by keyboard and click) and runs axe on all 17 pages.
 ### AppDoctor link (2026-12-06)
 - The owner confirmed https://appdoctor.pages.dev. The home page's Ecosystem panel links to it, opening a new tab (D-102). AppDoctor's repository and deployment were not touched.
 - **Tests:** a new e2e test checks the link's address and that it opens in a new tab. Full e2e run: 343 passed, 3 skipped, 2 failed. Both failures were one search test, on each device, expecting 2 results for "regex"; the new String Escaper rightly makes it 3. That test (English and Telugu) was updated and rerun: it passes.

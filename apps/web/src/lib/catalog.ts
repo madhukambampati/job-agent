@@ -23,7 +23,7 @@ export interface ToolGroup {
 }
 
 const ids = (...list: string[]) => (t: ToolEntry) => list.includes(t.id) || (t.variantOf !== undefined && list.includes(t.variantOf));
-const IMAGE = ["image-converter", "image-compressor", "compress-image-to-size", "image-resizer", "image-cropper", "rotate-flip-image", "image-metadata", "image-dimensions-dpi", "file-inspector"];
+const IMAGE = ["image-converter", "image-compressor", "compress-image-to-size", "image-resizer", "image-cropper", "rotate-flip-image", "image-metadata", "image-dimensions-dpi", "file-inspector", "grayscale-image", "invert-image", "sepia-image", "adjust-image", "blur-image", "sharpen-image", "pixelate-image", "add-border-to-image", "square-image", "round-image-corners", "remove-background-color", "add-text-to-image", "split-image-grid", "favicon-generator", "image-to-base64", "image-color-palette", "image-color-picker"];
 const PDF = ["merge-pdf", "split-pdf", "organize-pdf", "images-to-pdf", "pdf-to-images", "compress-pdf", "pdf-page-numbers", "pdf-metadata", "protect-pdf", "unlock-pdf", "redact-pdf", "txt-to-pdf", "delete-pdf-pages", "rotate-pdf", "reverse-pdf", "duplicate-pdf-pages", "extract-odd-even-pages", "interleave-pdf", "watermark-pdf", "pdf-header-footer", "add-date-to-pdf", "bates-numbering", "n-up-pdf", "pdf-booklet", "resize-pdf", "pdf-margins", "crop-pdf", "inspect-pdf", "pdf-to-text", "pdf-word-counter", "pdf-to-html", "flatten-pdf", "extract-pdf-images", "pdf-viewer"];
 const DOCS = ["invoice-generator", "markdown-editor", "word-counter", "text-cleaner", "text-compare", "regex-tester"];
 const EVERYDAY = ["scientific-calculator", "percentage-calculator", "date-calculator", "unit-converter", "password-generator", ...DEV_GROUPS.everyday];

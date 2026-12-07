@@ -165,7 +165,14 @@ export function palette(i: Img, count = 6): { hex: string; share: number }[] {
     boxes.forEach((b, bi) => { if (b.length < 2) return; for (let c = 0; c < 3; c++) { let lo = 255, hi = 0; for (const q of b) { lo = Math.min(lo, q[c]!); hi = Math.max(hi, q[c]!); } if (hi - lo > bestRange) { bestRange = hi - lo; best = bi; bestCh = c; } } });
     if (best < 0 || bestRange === 0) break;
     const b = boxes[best]!.sort((x, y) => x[bestCh]! - y[bestCh]!);
-    const mid = Math.floor(b.length / 2);
+    // Split at the median, moved to the nearest point where the value changes, so pixels of one
+    // colour are never shared between two boxes (that would report a mix of colours as a colour).
+    const half = Math.floor(b.length / 2);
+    let mid = -1;
+    for (let d = 0; d < b.length && mid < 0; d++) {
+      for (const k of [half - d, half + d]) if (k > 0 && k < b.length && b[k]![bestCh] !== b[k - 1]![bestCh]) { mid = k; break; }
+    }
+    if (mid < 0) break;
     boxes.splice(best, 1, b.slice(0, mid), b.slice(mid));
   }
   return boxes.map((b) => { const s = [0, 0, 0]; for (const q of b) for (let c = 0; c < 3; c++) s[c]! += q[c]!; return { hex: toHex(s[0]! / b.length, s[1]! / b.length, s[2]! / b.length), share: b.length / px.length }; }).sort((a, b) => b.share - a.share);

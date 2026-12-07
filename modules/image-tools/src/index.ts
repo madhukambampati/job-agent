@@ -92,6 +92,39 @@ const targetSizeTools: ToolEntry[] = [
   })),
 ];
 
+
+const EFFECT_LIMITS = [
+  "Re-encodes the image. Metadata is not copied; the DPI is kept unless you turn that off.",
+  "Up to 100 files at a time, 200 MB and 100 megapixels per image. The preview is reduced; the download is full size.",
+];
+
+interface EffectMeta { id: string; name: string; description: string; keywords: string[]; limits?: string[]; output?: string[] }
+
+/** Pages built on the shared effect page (tools/ImageEffect.tsx). */
+export const EFFECT_PAGES: EffectMeta[] = [
+  { id: "grayscale-image", name: "Black and White Image", description: "Turn photos grey, or pure two-tone black and white with an adjustable threshold, in batches.", keywords: ["grayscale", "greyscale", "black and white", "monochrome", "b&w", "threshold"] },
+  { id: "invert-image", name: "Invert Image Colours", description: "Make a negative of an image: every colour reversed.", keywords: ["invert", "negative", "reverse colors", "inverse"] },
+  { id: "sepia-image", name: "Sepia Filter", description: "Give photos a warm, old-photo brown tone with adjustable strength.", keywords: ["sepia", "vintage", "old photo", "filter", "brown"] },
+  { id: "adjust-image", name: "Brightness, Contrast and Saturation", description: "Brighten a dark photo, add contrast or make colours stronger or weaker, with a live preview.", keywords: ["brightness", "contrast", "saturation", "adjust", "lighten", "darken", "vivid"] },
+  { id: "blur-image", name: "Blur Image", description: "Soften a whole image with an adjustable blur.", keywords: ["blur", "soften", "gaussian", "background"], limits: ["Blur is not a safe way to hide text or faces: use Pixelate with large blocks, or Redact for documents.", ...EFFECT_LIMITS] },
+  { id: "sharpen-image", name: "Sharpen Image", description: "Make soft photos look crisper (unsharp mask), with strength and radius.", keywords: ["sharpen", "crisp", "unsharp", "clarity", "focus"], limits: ["Sharpening can't add detail that isn't there; too much adds halos.", ...EFFECT_LIMITS] },
+  { id: "pixelate-image", name: "Pixelate Image", description: "Turn an image into large blocks, with an adjustable block size.", keywords: ["pixelate", "mosaic", "censor", "8-bit", "blocks"], limits: ["Small blocks can sometimes be partly reversed; to hide text, use blocks larger than the letters.", ...EFFECT_LIMITS] },
+  { id: "add-border-to-image", name: "Add Border to Image", description: "Add a coloured border or frame of any width around photos.", keywords: ["border", "frame", "padding", "margin", "outline"] },
+  { id: "square-image", name: "Make Image Square", description: "Fit a whole photo into a square for profile pictures and posts by adding space, not cropping.", keywords: ["square", "instagram", "profile picture", "no crop", "pad", "1:1"] },
+  { id: "round-image-corners", name: "Round Image Corners", description: "Round the corners of an image, up to a circle, with transparent corners (PNG).", keywords: ["round corners", "rounded", "circle", "avatar", "border radius"], output: ["png"] },
+  { id: "remove-background-color", name: "Remove a Background Colour", description: "Make one solid colour transparent, such as the white behind a logo or a scanned signature.", keywords: ["transparent", "remove white background", "remove background", "logo", "signature", "chroma"], output: ["png"], limits: ["Removes one solid colour. It is not AI and can't separate a person from a busy background.", ...EFFECT_LIMITS] },
+  { id: "add-text-to-image", name: "Add Text to Image", description: "Write text or a copyright watermark on photos: corner, centre or tiled diagonally.", keywords: ["text", "watermark", "caption", "copyright", "write on photo"] },
+  { id: "split-image-grid", name: "Split Image into a Grid", description: "Cut an image into rows and columns of tiles, for grid posts or printing, as a ZIP.", keywords: ["split", "grid", "tiles", "slice", "instagram grid", "cut"], output: ["zip"] },
+  { id: "favicon-generator", name: "Favicon Generator", description: "Make favicon.ico, phone icons and the HTML to paste into a website from one image.", keywords: ["favicon", "ico", "icon", "apple touch icon", "website", "manifest"], output: ["ico", "png", "zip"] },
+];
+
+/** Pages that read one image and show the result as text or colours (tools/ImageInspect.tsx). */
+export const INSPECT_PAGES = [
+  { id: "image-to-base64", mode: "base64", name: "Image to Base64", description: "Turn a small image into a Base64 data URI, CSS background or HTML img tag.", keywords: ["base64", "data uri", "data url", "embed", "inline image", "css"], output: ["text"], limits: ["Images up to 5 MB. Base64 is about a third larger than the file; use it for small icons."] },
+  { id: "image-color-palette", mode: "palette", name: "Image Colour Palette", description: "Find the main colours of an image, with hex codes and how much of the picture each covers.", keywords: ["palette", "colors", "colours", "dominant color", "scheme", "hex"], output: ["text"], limits: ["Colours are grouped (median cut) from a reduced copy, so the share of each is approximate."] },
+  { id: "image-color-picker", mode: "picker", name: "Image Colour Picker", description: "Read the exact colour of any point in an image, as a hex code.", keywords: ["color picker", "colour picker", "eyedropper", "hex", "pick color"], output: ["text"], limits: ["Reads a reduced copy up to 800 pixels across, so a picked point can mix two neighbouring pixels."] },
+] as const;
+
 export const tools: ToolEntry[] = [
   {
     ...common,
@@ -239,5 +272,30 @@ export const tools: ToolEntry[] = [
       "Files up to 200 MB.",
     ],
   },
+  ...EFFECT_PAGES.map<ToolEntry>((e) => ({
+    ...common,
+    id: e.id,
+    name: e.name,
+    description: e.description,
+    route: `/${e.id}`,
+    keywords: ["image", "photo", ...e.keywords],
+    formats: { input: CONVERT_INPUT, output: e.output ?? CONVERT_OUTPUT },
+    processing: "On this device",
+    browserRequirements: ["Canvas"],
+    dependencies: ["libheif-js (HEIC/HEIF only)", "fflate (ZIP)"],
+    knownLimitations: e.limits ?? EFFECT_LIMITS,
+  })),
+  ...INSPECT_PAGES.map<ToolEntry>((e) => ({
+    ...common,
+    id: e.id,
+    name: e.name,
+    description: e.description,
+    route: `/${e.id}`,
+    keywords: ["image", "photo", ...e.keywords],
+    formats: { input: CONVERT_INPUT, output: [...e.output] },
+    processing: "On this device",
+    browserRequirements: ["Canvas"],
+    dependencies: ["libheif-js (HEIC/HEIF only)"],
+    knownLimitations: [...e.limits],
+  })),
 ];
-
