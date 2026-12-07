@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { isFavourite, recordToolUse, subscribeUsage, toggleFavourite, usageVersion } from "@platform/core";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, Globe, Lock, WifiOff } from "lucide-react";
+import { ChevronDown, Globe, Lock, Star, WifiOff } from "lucide-react";
 import { Limitations, usePreference } from "@platform/ui";
 import { useT } from "@/i18n";
 import { toolById, usePageTitle } from "@/lib/site";
@@ -36,12 +37,27 @@ function HowTo({ steps }: { steps: string[] }) {
   );
 }
 
+/** Star a tool. Favourites are kept on this device; only the tool's id is stored. */
+export function FavouriteButton({ id, name }: { id: string; name: string }) {
+  const t = useT();
+  useSyncExternalStore(subscribeUsage, usageVersion, usageVersion);
+  const on = isFavourite(id);
+  return (
+    <button type="button" aria-pressed={on} onClick={() => toggleFavourite(id)} title={t(on ? "fav.remove" : "fav.add", { name })}
+      className="grid size-10 shrink-0 place-items-center rounded-xl border bg-card hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary">
+      <Star aria-hidden className={`size-5 ${on ? "fill-amber-400 text-amber-500" : "text-muted-foreground"}`} />
+      <span className="sr-only">{t("fav.label")}</span>
+    </button>
+  );
+}
+
 /** Standard frame for a tool route: breadcrumb, title, promises, how-to steps, the tool, known limitations. */
 export function ToolPage({ id, children }: { id: string; children: ReactNode }) {
   const t = useT();
   const tool = toolById(id);
   const group = groupOf(tool);
   usePageTitle(tool.name);
+  useEffect(() => recordToolUse(id), [id]);
   const chip = "inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-foreground/80";
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
@@ -56,10 +72,11 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
         <header className="mb-5">
           <div className="flex items-start gap-3">
             {group && <span aria-hidden className={`hidden size-12 shrink-0 place-items-center rounded-xl sm:grid ${group.tone}`}><group.icon className="size-6" /></span>}
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 lang="en" className="font-display text-3xl font-semibold tracking-tight">{tool.name}</h1>
               <p lang="en" className="mt-1 max-w-3xl text-muted-foreground">{tool.description}</p>
             </div>
+            <FavouriteButton id={id} name={tool.name} />
           </div>
           <ul className="mt-3 flex flex-wrap gap-2">
             <li className={chip}>{tool.privacy === "local-only" ? <Lock aria-hidden className="size-3.5 text-primary" /> : <Globe aria-hidden className="size-3.5 text-primary" />}{tool.privacy === "local-only" ? t("home.localOnly") : t("home.publicData")}</li>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, downloadFile, Field, inputClass } from "@platform/ui";
+import { Button, downloadFile, Field, inputClass, useHandoff } from "@platform/ui";
 import { META } from "./meta";
 import { SPECS, type Out, type Values } from "./specs";
 
@@ -26,6 +26,7 @@ export default function TextTool({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const [msg, setMsg] = useState("");
+  const received = useHandoff((f) => void f[0]!.text().then((t) => setText(t.slice(0, MAX_TEXT))), (f) => f.type.startsWith("text/") && f.size <= MAX_TEXT);
 
   const ready = spec.input === "none" || (spec.input === "file" ? !!file : text.length > 0);
   const values = useMemo(() => ({ ...opts, __nonce: nonce }), [opts, nonce]);
@@ -156,7 +157,7 @@ export default function TextTool({ id }: { id: string }) {
           </div>
         )}
         {!out.error && out.note && <p className="text-sm text-muted-foreground" data-testid="note">{out.note}</p>}
-        <p role="status" className="text-sm">{msg}</p>
+        <p role="status" className="text-sm">{msg || received}</p>
       </section>
     </div>
   );

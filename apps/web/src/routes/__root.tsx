@@ -1,7 +1,8 @@
 import { useT } from "@/i18n";
 import { clearEverything } from "@/lib/site-data";
 import { brand } from "@/lib/site";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { setupHandoff } from "@/lib/handoff";
 import { createRootRoute, Link, Outlet, useRouter } from "@tanstack/react-router";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
@@ -32,6 +33,9 @@ function useInAppLinks() {
 function RootLayout() {
   const t = useT();
   useInAppLinks();
+  const router = useRouter();
+  // Configured during the first render, so result pages can list targets straight away.
+  useState(() => setupHandoff((to) => void router.navigate({ to }), () => router.state.location.pathname));
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-background focus:px-3 focus:py-2">{t("nav.skip")}</a>
@@ -51,6 +55,7 @@ function RootLayout() {
             </span>
             <span>{t("footer.promise")}</span>
             <span className="flex flex-wrap items-center gap-2">
+              <Link to="/my-data" className="rounded px-2 py-1 font-medium text-foreground underline-offset-2 hover:underline">{t("footer.myData")}</Link>
               <Link to="/settings" className="rounded px-2 py-1 font-medium text-foreground underline-offset-2 hover:underline">{t("footer.settings")}</Link>
               <button type="button" className="rounded border px-2 py-1 font-medium hover:bg-muted" onClick={() => void clearEverything()}>{t("footer.clear")}</button>
             </span>

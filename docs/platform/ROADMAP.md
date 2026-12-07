@@ -11,8 +11,9 @@ The brief defines phases 0–20. This page tracks their state. A phase is comple
 | 4 | Government Application Center | **Complete** (2026-12-05): sourced standards registry (US, UK, India passport photos), photo maker (crop/resize only, head guides, background estimate, print sheets), signature preparation, upload requirement checker, custom requirements. Exam requirements are user-entered from notices (no unverified presets). Blocked here: Firefox/WebKit, real devices |
 | 5 | CareerKit as `modules/career-kit`; static job-data pipeline (D-007) after the source-terms review (R1); sponsorship filters | Not started |
 | 6–13 | Learn (TechVisual as the Learning Academy engine), Create, Move Abroad, Government Applications, Finance, AI (local models only) and the remaining areas from the brief | Not started |
-| 14 | Browser extension, with an approval step before any submission (R11) | Not started |
-| 15–20 | Hardening, localisation, accessibility audit, performance budgets, deployment preparation | Not started. Any deployment, domain, or store publication needs explicit owner approval |
+| 14 | Browser extension, with an approval step before any submission (R11) | **On hold** at the owner's request (2026-12-07, D-112) |
+| 15 | Unified workspace: hand-off between tools, favourites and recents, My data page | **Complete** (2026-12-07, D-110, D-111) |
+| 16–20 | Global expansion, hardening, localisation, accessibility audit, performance budgets, deployment preparation | Not started. Any deployment, domain, or store publication needs explicit owner approval |
 
 ## Tools built so far
 See [TOOL_REGISTRY.md](TOOL_REGISTRY.md).

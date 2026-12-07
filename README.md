@@ -28,6 +28,8 @@ A collection of free tools that run in your browser: no account, no subscription
 
 **Finding tools:** the home page groups tools by task, the search (Ctrl K) finds any tool, `/tools` lists them all with filters, every tool page has numbered how-to steps, and `/help` answers common questions. Studios still being built are marked "Coming soon".
 
+**Working across tools:** under a result, "Use this result in another tool" opens a tool that accepts it (a resized photo straight into Images to PDF, OCR text into Text to PDF) without downloading or uploading anything. Star tools to keep them on the home page; recently used tools show there too (kept for the tab only, unless you choose to remember them). **My data** (`/my-data`, in the footer) shows everything the site keeps on your device, by area and size, and deletes any part of it.
+
 **Works offline** after one visit (service worker); Settings shows how much is ready and can download the rest.
 
 **Settings** (`/settings`): language (English, plus draft Telugu and Hindi for the site shell), country (sets defaults such as invoice currency), passphrase-protected backup and restore of everything the site stores, and delete everything.

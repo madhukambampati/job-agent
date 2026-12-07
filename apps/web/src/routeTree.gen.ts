@@ -176,6 +176,7 @@ import { Route as MorseCodeRouteImport } from './routes/morse-code'
 import { Route as MovToMp4RouteImport } from './routes/mov-to-mp4'
 import { Route as Mp4ToWebmRouteImport } from './routes/mp4-to-webm'
 import { Route as MuteVideoRouteImport } from './routes/mute-video'
+import { Route as MyDataRouteImport } from './routes/my-data'
 import { Route as NUpPdfRouteImport } from './routes/n-up-pdf'
 import { Route as NanoidGeneratorRouteImport } from './routes/nanoid-generator'
 import { Route as NatoAlphabetRouteImport } from './routes/nato-alphabet'
@@ -1156,6 +1157,11 @@ const MuteVideoRoute = MuteVideoRouteImport.update({
   path: '/mute-video',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MyDataRoute = MyDataRouteImport.update({
+  id: '/my-data',
+  path: '/my-data',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NUpPdfRoute = NUpPdfRouteImport.update({
   id: '/n-up-pdf',
   path: '/n-up-pdf',
@@ -2046,6 +2052,7 @@ export interface FileRoutesByFullPath {
   '/mov-to-mp4': typeof MovToMp4Route
   '/mp4-to-webm': typeof Mp4ToWebmRoute
   '/mute-video': typeof MuteVideoRoute
+  '/my-data': typeof MyDataRoute
   '/n-up-pdf': typeof NUpPdfRoute
   '/nanoid-generator': typeof NanoidGeneratorRoute
   '/nato-alphabet': typeof NatoAlphabetRoute
@@ -2359,6 +2366,7 @@ export interface FileRoutesByTo {
   '/mov-to-mp4': typeof MovToMp4Route
   '/mp4-to-webm': typeof Mp4ToWebmRoute
   '/mute-video': typeof MuteVideoRoute
+  '/my-data': typeof MyDataRoute
   '/n-up-pdf': typeof NUpPdfRoute
   '/nanoid-generator': typeof NanoidGeneratorRoute
   '/nato-alphabet': typeof NatoAlphabetRoute
@@ -2673,6 +2681,7 @@ export interface FileRoutesById {
   '/mov-to-mp4': typeof MovToMp4Route
   '/mp4-to-webm': typeof Mp4ToWebmRoute
   '/mute-video': typeof MuteVideoRoute
+  '/my-data': typeof MyDataRoute
   '/n-up-pdf': typeof NUpPdfRoute
   '/nanoid-generator': typeof NanoidGeneratorRoute
   '/nato-alphabet': typeof NatoAlphabetRoute
@@ -2988,6 +2997,7 @@ export interface FileRouteTypes {
     | '/mov-to-mp4'
     | '/mp4-to-webm'
     | '/mute-video'
+    | '/my-data'
     | '/n-up-pdf'
     | '/nanoid-generator'
     | '/nato-alphabet'
@@ -3301,6 +3311,7 @@ export interface FileRouteTypes {
     | '/mov-to-mp4'
     | '/mp4-to-webm'
     | '/mute-video'
+    | '/my-data'
     | '/n-up-pdf'
     | '/nanoid-generator'
     | '/nato-alphabet'
@@ -3614,6 +3625,7 @@ export interface FileRouteTypes {
     | '/mov-to-mp4'
     | '/mp4-to-webm'
     | '/mute-video'
+    | '/my-data'
     | '/n-up-pdf'
     | '/nanoid-generator'
     | '/nato-alphabet'
@@ -3928,6 +3940,7 @@ export interface RootRouteChildren {
   MovToMp4Route: typeof MovToMp4Route
   Mp4ToWebmRoute: typeof Mp4ToWebmRoute
   MuteVideoRoute: typeof MuteVideoRoute
+  MyDataRoute: typeof MyDataRoute
   NUpPdfRoute: typeof NUpPdfRoute
   NanoidGeneratorRoute: typeof NanoidGeneratorRoute
   NatoAlphabetRoute: typeof NatoAlphabetRoute
@@ -5245,6 +5258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MuteVideoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/my-data': {
+      id: '/my-data'
+      path: '/my-data'
+      fullPath: '/my-data'
+      preLoaderRoute: typeof MyDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/n-up-pdf': {
       id: '/n-up-pdf'
       path: '/n-up-pdf'
@@ -6424,6 +6444,7 @@ const rootRouteChildren: RootRouteChildren = {
   MovToMp4Route: MovToMp4Route,
   Mp4ToWebmRoute: Mp4ToWebmRoute,
   MuteVideoRoute: MuteVideoRoute,
+  MyDataRoute: MyDataRoute,
   NUpPdfRoute: NUpPdfRoute,
   NanoidGeneratorRoute: NanoidGeneratorRoute,
   NatoAlphabetRoute: NatoAlphabetRoute,

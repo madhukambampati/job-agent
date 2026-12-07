@@ -1,8 +1,8 @@
-import { useMemo, type ComponentType, type ReactNode } from "react";
+import { useMemo, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, AudioLines, Briefcase, Check, ChevronRight, Code2, HandHeart, Image as ImageIcon, Laptop, Layers, Lock, Palette, ShieldCheck, Video } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { availableTools } from "@platform/core";
+import { availableTools, favourites, recentTools, subscribeUsage, usageVersion } from "@platform/core";
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { brand, registry, usePageTitle } from "@/lib/site";
 import { GROUPS } from "@/lib/catalog";
@@ -93,6 +93,33 @@ function QuickTools() {
         })}
       </ul>
     </section>
+  );
+}
+
+/** Favourite and recently used tools, shown only when there are some (D-111). */
+function MyTools() {
+  const t = useT();
+  useSyncExternalStore(subscribeUsage, usageVersion, () => 0);
+  const byId = useMemo(() => new Map(availableTools(registry).map((x) => [x.id, x])), []);
+  const fav = favourites().flatMap((id) => byId.get(id) ?? []);
+  const recent = recentTools().flatMap((id) => byId.get(id) ?? []).filter((x) => !fav.includes(x)).slice(0, 8);
+  if (!fav.length && !recent.length) return null;
+  const list = (items: typeof fav, label: string, id: string) => items.length > 0 && (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="text-base font-semibold">{label}</h2>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {items.map((x) => (
+          <li key={x.id}><Link to={x.route} lang="en" className="inline-flex items-center rounded-lg border bg-card px-3 py-1.5 text-sm font-medium shadow-sm hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary">{x.name}</Link></li>
+        ))}
+      </ul>
+    </section>
+  );
+  return (
+    <div className="space-y-4 rounded-2xl border bg-card/60 p-5">
+      {list(fav, t("home.favourites"), "fav-heading")}
+      {list(recent, t("home.recent"), "recent-heading")}
+      <Link to="/my-data" className="inline-block text-sm text-primary underline-offset-2 hover:underline">{t("footer.myData")}</Link>
+    </div>
   );
 }
 
@@ -189,6 +216,8 @@ function Home() {
       </header>
 
       <GlobalSearch big id="tool-search" />
+
+      <MyTools />
 
       <ul aria-label={t("nav.studios")} className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         {STUDIOS.map((s) => <StudioCard key={s.name} s={s} />)}

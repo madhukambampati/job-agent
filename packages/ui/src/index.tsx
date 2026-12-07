@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { currentRoute, handoffTargets, sendFiles, takeFiles, targetsFor } from "@platform/core";
 
 /** Shared, accessible building blocks for tool pages. Styling uses the app's Tailwind theme tokens. */
 
@@ -195,4 +196,44 @@ export function validNumber(value: string, o: { min?: number; max?: number; inte
   const n = toNumber(value);
   if (n === null || (o.integer && !Number.isInteger(n)) || (o.min !== undefined && n < o.min) || (o.max !== undefined && n > o.max)) return null;
   return n;
+}
+
+/**
+ * "Use in another tool": hands result files to another tool in this tab's memory (nothing is
+ * stored or uploaded) and opens it. Shows only tools that accept every file.
+ */
+export function SendTo({ files, from }: { files: File[]; from?: string }) {
+  const id = useId();
+  const here = currentRoute();
+  const options = targetsFor(files, here);
+  const [route, setRoute] = useState("");
+  if (!options.length) return null;
+  const chosen = options.some((o) => o.route === route) ? route : options[0]!.route;
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <div>
+        <label htmlFor={id} className="mb-1 block text-sm font-medium">{files.length === 1 ? "Use this result in another tool" : `Use these ${files.length} results in another tool`}</label>
+        <select id={id} className={`${inputClass} w-auto`} value={chosen} onChange={(e) => setRoute(e.target.value)}>
+          {options.map((o) => <option key={o.route} value={o.route}>{o.name}</option>)}
+        </select>
+      </div>
+      <Button onClick={() => sendFiles(chosen, files, from ?? handoffTargets().find((t) => t.route === here)?.name ?? "another tool")}>Open</Button>
+    </div>
+  );
+}
+
+/** Calls `onFiles` once with files another tool handed to this page; returns a note to show, if any. */
+export function useHandoff(onFiles: (files: File[]) => void, accept?: (f: File) => boolean): string {
+  const [note, setNote] = useState("");
+  useLayoutEffect(() => {
+    const h = takeFiles(currentRoute());
+    if (!h) return;
+    const ok = accept ? h.files.filter(accept) : h.files;
+    if (!ok.length) return;
+    onFiles(ok);
+    setNote(`${ok.length === 1 ? `${ok[0]!.name} was` : `${ok.length} files were`} passed on from ${h.from}. Nothing was uploaded.`);
+    // Run once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return note;
 }

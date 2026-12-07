@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, downloadFile } from "@platform/ui";
+import { Button, downloadFile, SendTo } from "@platform/ui";
 import { formatBytes, sizeChange } from "../engine";
 import { makeZip } from "../browser/zip";
 import type { BatchItem, BatchResult } from "./batch";
@@ -73,23 +73,29 @@ export function BatchList({ items, onRemove, running, describe, actionLabel = "D
 /** Downloads every result; one file directly, several as a ZIP made in the browser. */
 export function DownloadAll({ results, zipName }: { results: BatchResult[]; zipName: string }) {
   const [busy, setBusy] = useState(false);
-  if (results.length < 2) return null;
+  const files = useMemo(() => results.map((r) => new File([r.blob], r.name, { type: r.blob.type })), [results]);
+  if (!results.length) return null;
   const total = results.reduce((n, r) => n + r.blob.size, 0);
   return (
-    <Button
-      variant="primary"
-      disabled={busy}
-      onClick={async () => {
-        setBusy(true);
-        try {
-          downloadFile(zipName, await makeZip(results));
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      {busy ? "Making ZIP…" : `Download all as ZIP (${results.length} files, ${formatBytes(total)})`}
-    </Button>
+    <div className="flex flex-wrap items-end gap-3">
+      {results.length > 1 && (
+        <Button
+          variant="primary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              downloadFile(zipName, await makeZip(results));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? "Making ZIP…" : `Download all as ZIP (${results.length} files, ${formatBytes(total)})`}
+        </Button>
+      )}
+      <SendTo files={files} />
+    </div>
   );
 }
 

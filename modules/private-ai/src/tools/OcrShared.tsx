@@ -1,4 +1,4 @@
-import { Button, downloadFile } from "@platform/ui";
+import { Button, downloadFile, SendTo } from "@platform/ui";
 import { OCR_LANGS, type OcrLang } from "../models";
 import type { OcrProgress } from "../ocr";
 
@@ -64,6 +64,7 @@ export function TextResults({ results, allName }: { results: TextResult[]; allNa
             <Button onClick={() => copy(r.text)}>Copy text</Button>
             <Button onClick={() => downloadFile(`${r.name.replace(/\.[^.]+$/, "")}.txt`, r.text)}>Download {r.name.replace(/\.[^.]+$/, "")}.txt</Button>
           </div>
+          {r.text && <SendTo files={[new File([r.text], `${r.name.replace(/\.[^.]+$/, "")}.txt`, { type: "text/plain" })]} />}
         </div>
       ))}
       {results.length > 1 && <Button variant="primary" onClick={() => downloadFile(allName, results.map((r) => `=== ${r.name} ===\n${r.text}`).join("\n\n"))}>Download all as {allName}</Button>}

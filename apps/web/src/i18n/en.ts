@@ -20,6 +20,13 @@ export const en = {
 
   "footer.promise": "Free. No account. Tools run in your browser and nothing you enter is uploaded.",
   "footer.settings": "Settings, backups and data",
+  "footer.myData": "My data",
+  "mydata.title": "My data on this device",
+  "home.favourites": "Your favourite tools",
+  "home.recent": "Recently used",
+  "fav.label": "Favourite",
+  "fav.add": "Add {name} to favourites",
+  "fav.remove": "Remove {name} from favourites",
   "footer.clear": "Clear all site data",
 
   "home.promise": "No account, no subscription, no watermarks. Your files and text stay in your browser.",

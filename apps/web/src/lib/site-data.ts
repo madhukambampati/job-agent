@@ -1,4 +1,5 @@
 import { clearAllSiteData, collectSiteData, createBackup, getKV, inspectBackup, readBackup, restoreSiteData } from "@platform/storage";
+import { clearHandoff } from "@platform/core";
 import { tNow } from "@/i18n";
 import { getState, isEmptyWorkspace, serialize } from "./store";
 import { REMEMBER_KEY, WORKSPACE_KEY } from "./workspace-storage";
@@ -6,6 +7,9 @@ import { REMEMBER_KEY, WORKSPACE_KEY } from "./workspace-storage";
 export async function clearEverything() {
   if (!window.confirm(tNow("data.confirmClear"))) return;
   await clearAllSiteData();
+  clearHandoff();
+  // Downloaded Private AI models are this site's data too.
+  try { await caches?.delete("private-ai-models-v1"); } catch { /* unavailable */ }
   window.location.reload();
 }
 

@@ -104,6 +104,11 @@ tests/e2e/                Playwright + axe, desktop and mobile Chromium, against
 ## Private AI models
 `modules/private-ai` runs models on the device only. Model files are copied at build from pinned npm packages to `/models/` (the build checks each against `src/manifest.ts`) and are never precached by the service worker. A tool's `ModelGate` lists what it needs with sizes and licences and downloads only on the user's click; `manager.ts` streams each file, checks its size and SHA-256, and stores it in the `private-ai-models-v1` cache. Tools read files back through `readFile`, which checks them again. OCR starts tesseract.js from a blob made of the verified worker and engine scripts; language data is served to it from the same cache, so no request leaves the page (D-106 to D-108). The Private AI Models page lists and removes stored models.
 
+## Workspace (Phase 15)
+- **Hand-off** (`packages/core/src/handoff.ts`, D-110): `configureHandoff` is called once by the web app with the receiving tools (`apps/web/src/lib/handoff.ts`). `SendTo` in `@platform/ui` offers the receivers that accept the result files and `useHandoff` in a receiving picker takes them. Files stay in memory, are taken once and expire after 5 minutes.
+- **Favourites and recents** (`packages/core/src/usage.ts`, D-111): `ToolPage` shows the star and records each visit. Recents are tab-only unless remembered.
+- **My data** (`/my-data`): `apps/web/src/lib/my-data.ts` groups IndexedDB and localStorage keys by area for display and deletion.
+
 ## Module contract
 Each tool has three parts:
 - **`engine.ts`:** pure functions with no DOM access. Unit tested with Vitest.
