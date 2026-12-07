@@ -31,3 +31,20 @@ Source:   https://github.com/Vanilagy/mediabunny and the npm package mediabunny@
 Other components: MIT (React, TanStack Router, utif, pako, fflate, micromark and others),
 ISC (lucide-react), BSD-2-Clause (mammoth), Apache-2.0 (pdfjs-dist) and SIL OFL-1.1 (Noto
 Sans fonts). See docs/platform/DEPENDENCY_LICENSES.md in the source repository.
+
+Tesseract OCR: tesseract.js 7.0.0, tesseract.js-core 7.0.0 and language data (text recognition)
+-----------------------------------------------------------------------------------------------
+Files:    models/ocr/tesseract-worker-7.0.0.min.js, models/ocr/tesseract-core-*-7.0.0.wasm.js,
+          models/ocr/{eng,hin,tel}-4.0.0-best-int.traineddata-gz, and the tesseract.js part of
+          the Image to Text and Scanned PDF to Text pages' scripts in assets/
+Licence:  Apache License 2.0 (see Apache-2.0.txt in this folder)
+Contains: Tesseract OCR (https://github.com/tesseract-ocr/tesseract) compiled to WebAssembly by
+          tesseract.js-core (https://github.com/naptha/tesseract.js-core), the tesseract.js
+          worker (https://github.com/naptha/tesseract.js), and the "tessdata_best" English,
+          Hindi and Telugu models (https://github.com/tesseract-ocr/tessdata_best), as
+          published in the npm packages @tesseract.js-data/eng, /hin and /tel 1.0.0.
+Changes:  none. The model files are the npm packages' files byte for byte, renamed; the
+          compressed language files end in ".traineddata-gz" instead of ".gz". The worker and
+          engine are joined into one script in your browser when a recognition starts.
+They are downloaded only after you agree on one of those pages, and can be removed on the
+Private AI Models page.

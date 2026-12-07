@@ -51,8 +51,8 @@ export const GROUPS: ToolGroup[] = [
   { id: "video", icon: Video, title: "group.video", blurb: "group.video.blurb", tone: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", match: ids(...VIDEO) },
   { id: "audio", icon: AudioLines, title: "group.audio", blurb: "group.audio.blurb", tone: "bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300", match: ids(...AUDIO) },
   { id: "recording", icon: Mic, title: "group.recording", blurb: "group.recording.blurb", tone: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300", match: ids(...RECORDING) },
-  { id: "ocr", icon: ScanText, title: "group.ocr", blurb: "group.ocr.blurb", tone: "bg-muted text-muted-foreground", soon: true },
-  { id: "ai", icon: Sparkles, title: "group.ai", blurb: "group.ai.blurb", tone: "bg-muted text-muted-foreground", soon: true },
+  { id: "ocr", icon: ScanText, title: "group.ocr", blurb: "group.ocr.blurb", tone: "bg-stone-200 text-stone-800 dark:bg-stone-800 dark:text-stone-200", match: ids("image-to-text", "pdf-ocr") },
+  { id: "ai", icon: Sparkles, title: "group.ai", blurb: "group.ai.blurb", tone: "bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300", match: (t) => t.category === "ai" },
 ];
 
 export const groupById = (id: string | undefined) => GROUPS.find((g) => g.id === id && !g.soon);

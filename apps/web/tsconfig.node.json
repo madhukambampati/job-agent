@@ -18,6 +18,8 @@
     ]
   },
   "include": [
-    "vite.config.ts"
+    "vite.config.ts",
+    "../../modules/private-ai/src/sources.ts",
+    "../../modules/private-ai/src/manifest.ts"
   ]
 }

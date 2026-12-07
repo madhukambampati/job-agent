@@ -6,6 +6,8 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import { SOURCES } from "../../modules/private-ai/src/sources";
+import { MANIFEST } from "../../modules/private-ai/src/manifest";
 
 /**
  * Content Security Policy for production builds (a <meta> tag, since static hosting may not
@@ -83,6 +85,44 @@ function pdfjsAssets(): Plugin {
 }
 
 /**
+ * Private AI model files (D-106): copied from their pinned npm packages to /models/ at build and
+ * served from node_modules in dev. The build fails if a file's size or SHA-256 differs from
+ * modules/private-ai/src/manifest.ts, so the site never serves a model the browser would reject.
+ * They are downloaded only when a user approves, never by the service worker.
+ */
+function modelAssets(): Plugin {
+  const req = createRequire(path.resolve(__dirname, "../../modules/private-ai/package.json"));
+  const fileOf = (s: (typeof SOURCES)[number]) => path.join(path.dirname(req.resolve(`${s.pkg}/package.json`)), s.file);
+  let outDir = "dist";
+  return {
+    name: "private-ai-models",
+    configResolved(c) {
+      outDir = path.resolve(c.root, c.build.outDir);
+    },
+    configureServer(server) {
+      server.middlewares.use((req2, res, next) => {
+        const m = /\/models\/(.+)$/.exec((req2.url ?? "").split("?")[0]!);
+        const s = m && SOURCES.find((x) => x.path === m[1]);
+        if (!s) return next();
+        res.setHeader("Content-Type", "application/octet-stream");
+        fs.createReadStream(fileOf(s)).pipe(res);
+      });
+    },
+    closeBundle() {
+      for (const s of SOURCES) {
+        const bytes = fs.readFileSync(fileOf(s));
+        const want = MANIFEST[s.path];
+        const got = crypto.createHash("sha256").update(bytes).digest("hex");
+        if (!want || want.bytes !== bytes.length || want.sha256 !== got) throw new Error(`Model file ${s.path} does not match its pinned manifest entry. Run: pnpm --filter @platform/private-ai manifest`);
+        const dest = path.join(outDir, "models", s.path);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(dest, bytes);
+      }
+    },
+  };
+}
+
+/**
  * Offline support: writes dist/sw.js listing this build's files. The app shell (index.html, its
  * entry script and style, fonts, icons) is cached when the worker installs; every other script,
  * style and decoder is cached afterwards, unless the browser asks to save data. The PDF reader's
@@ -124,6 +164,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     tailwindcss(),
     pdfjsAssets(),
+    modelAssets(),
     serviceWorker(),
   ],
   resolve: {

@@ -60,6 +60,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.pathname === `${BASE}sw.js`) return;
+  // Private AI models are stored by the model manager only after the user agrees; never cache them here.
+  if (url.pathname.startsWith(`${BASE}models/`)) return;
   // Other files of this site (PDF reader data, images, licences): network first, kept for offline use.
   event.respondWith(fetch(req).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(RUNTIME).then((c) => c.put(req, copy)); }

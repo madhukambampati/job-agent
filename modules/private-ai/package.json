@@ -1,0 +1,40 @@
+{
+  "name": "@platform/private-ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./manager": "./src/manager.ts",
+    "./models": "./src/models.ts",
+    "./image-ocr": "./src/tools/ImageOcr.tsx",
+    "./pdf-ocr": "./src/tools/PdfOcr.tsx",
+    "./model-manager": "./src/tools/ModelManager.tsx"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "manifest": "node --experimental-strip-types scripts/manifest.ts"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*",
+    "@platform/image-tools": "workspace:*",
+    "@platform/pdf-tools": "workspace:*",
+    "@platform/ui": "workspace:*",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/hin": "1.0.0",
+    "@tesseract.js-data/tel": "1.0.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.1",
+    "@types/react": "^19.1.10",
+    "react": "^19.1.1",
+    "typescript": "~5.8.3",
+    "vitest": "^5.1.0"
+  }
+}

@@ -170,7 +170,7 @@ export const en = {
   "group.ocr": "Scanner & OCR",
   "group.ocr.blurb": "Scan documents and extract text on your device",
   "group.ai": "Private AI Tools",
-  "group.ai.blurb": "Summarise and rewrite with models that run on your device",
+  "group.ai.blurb": "Optional AI that runs on your device: models download only when you agree",
   "soon": "Coming soon",
   "nav.menu": "Menu",
   "nav.close": "Close menu",

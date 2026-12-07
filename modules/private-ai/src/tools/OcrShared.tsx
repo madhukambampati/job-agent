@@ -1,0 +1,73 @@
+import { Button, downloadFile } from "@platform/ui";
+import { OCR_LANGS, type OcrLang } from "../models";
+import type { OcrProgress } from "../ocr";
+
+export const LANG_ORDER: OcrLang[] = ["eng", "hin", "tel"];
+
+/** Language checkboxes. At least one stays ticked. */
+export function LangPicker({ value, onChange, disabled }: { value: OcrLang[]; onChange: (v: OcrLang[]) => void; disabled?: boolean }) {
+  return (
+    <fieldset className="space-y-1" disabled={disabled}>
+      <legend className="text-sm font-medium">Languages in the document</legend>
+      <div className="flex flex-wrap gap-4">
+        {LANG_ORDER.map((l) => (
+          <label key={l} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={value.includes(l)}
+              onChange={(e) => {
+                const next = e.target.checked ? LANG_ORDER.filter((x) => x === l || value.includes(x)) : value.filter((x) => x !== l);
+                if (next.length) onChange(next);
+              }}
+            />
+            {OCR_LANGS[l].label}
+          </label>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">Tick only the languages that appear: each extra one is slower and can add mistakes.</p>
+    </fieldset>
+  );
+}
+
+export function OcrStatus({ progress, onCancel }: { progress: (OcrProgress & { label?: string }) | null; onCancel: () => void }) {
+  if (!progress) return null;
+  return (
+    <div className="space-y-2">
+      <progress className="w-full" max={1} value={progress.progress} aria-label="Recognition progress" />
+      <p className="text-sm" aria-live="polite">{progress.label ? `${progress.label}: ` : ""}{progress.status}… {Math.round(progress.progress * 100)}%</p>
+      <Button onClick={onCancel}>Stop</Button>
+    </div>
+  );
+}
+
+export interface TextResult {
+  name: string;
+  text: string;
+  confidence: number;
+  note?: string;
+}
+
+export function TextResults({ results, allName }: { results: TextResult[]; allName: string }) {
+  if (!results.length) return null;
+  const copy = (s: string) => void navigator.clipboard.writeText(s).catch(() => {});
+  return (
+    <section aria-label="Result" className="space-y-4 rounded-2xl border bg-card p-4">
+      {results.map((r, i) => (
+        <div key={i} className="space-y-2">
+          <h3 className="font-medium">{r.name}</h3>
+          <p className="text-sm text-muted-foreground">
+            {r.note ?? (r.text ? `Average confidence ${r.confidence}%.${r.confidence < 70 ? " Low: check the text carefully, or try a sharper, straighter scan." : ""}` : "No text was found.")}
+          </p>
+          <label className="sr-only" htmlFor={`ocr-${i}`}>Text from {r.name}</label>
+          <textarea id={`ocr-${i}`} readOnly rows={Math.min(14, Math.max(4, r.text.split("\n").length + 1))} className="w-full rounded-lg border bg-background p-2 font-mono text-sm" value={r.text} />
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => copy(r.text)}>Copy text</Button>
+            <Button onClick={() => downloadFile(`${r.name.replace(/\.[^.]+$/, "")}.txt`, r.text)}>Download {r.name.replace(/\.[^.]+$/, "")}.txt</Button>
+          </div>
+        </div>
+      ))}
+      {results.length > 1 && <Button variant="primary" onClick={() => downloadFile(allName, results.map((r) => `=== ${r.name} ===\n${r.text}`).join("\n\n"))}>Download all as {allName}</Button>}
+      <p className="text-xs text-muted-foreground">Recognised by a machine: check names, numbers and dates before you rely on them.</p>
+    </section>
+  );
+}

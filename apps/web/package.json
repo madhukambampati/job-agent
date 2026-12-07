@@ -28,6 +28,7 @@
     "@platform/media": "workspace:*",
     "@platform/newcomer-hub": "workspace:*",
     "@platform/pdf-tools": "workspace:*",
+    "@platform/private-ai": "workspace:*",
     "@platform/storage": "workspace:*",
     "@platform/student-tools": "workspace:*",
     "@platform/studios": "workspace:*",

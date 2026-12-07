@@ -16,6 +16,7 @@ import { Route as AddDateToPdfRouteImport } from './routes/add-date-to-pdf'
 import { Route as AddPrefixSuffixRouteImport } from './routes/add-prefix-suffix'
 import { Route as AddTextToImageRouteImport } from './routes/add-text-to-image'
 import { Route as AdjustImageRouteImport } from './routes/adjust-image'
+import { Route as AiModelsRouteImport } from './routes/ai-models'
 import { Route as AspectRatioCalculatorRouteImport } from './routes/aspect-ratio-calculator'
 import { Route as AssetLibraryRouteImport } from './routes/asset-library'
 import { Route as AttendanceCalculatorRouteImport } from './routes/attendance-calculator'
@@ -137,6 +138,7 @@ import { Route as ImageDimensionsDpiRouteImport } from './routes/image-dimension
 import { Route as ImageMetadataRouteImport } from './routes/image-metadata'
 import { Route as ImageResizerRouteImport } from './routes/image-resizer'
 import { Route as ImageToBase64RouteImport } from './routes/image-to-base64'
+import { Route as ImageToTextRouteImport } from './routes/image-to-text'
 import { Route as ImagesToPdfRouteImport } from './routes/images-to-pdf'
 import { Route as InspectPdfRouteImport } from './routes/inspect-pdf'
 import { Route as InterestCalculatorRouteImport } from './routes/interest-calculator'
@@ -193,6 +195,7 @@ import { Route as PdfFontsRouteImport } from './routes/pdf-fonts'
 import { Route as PdfHeaderFooterRouteImport } from './routes/pdf-header-footer'
 import { Route as PdfMarginsRouteImport } from './routes/pdf-margins'
 import { Route as PdfMetadataRouteImport } from './routes/pdf-metadata'
+import { Route as PdfOcrRouteImport } from './routes/pdf-ocr'
 import { Route as PdfPageCounterRouteImport } from './routes/pdf-page-counter'
 import { Route as PdfPageNumbersRouteImport } from './routes/pdf-page-numbers'
 import { Route as PdfPageSizeRouteImport } from './routes/pdf-page-size'
@@ -351,6 +354,11 @@ const AddTextToImageRoute = AddTextToImageRouteImport.update({
 const AdjustImageRoute = AdjustImageRouteImport.update({
   id: '/adjust-image',
   path: '/adjust-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiModelsRoute = AiModelsRouteImport.update({
+  id: '/ai-models',
+  path: '/ai-models',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AspectRatioCalculatorRoute = AspectRatioCalculatorRouteImport.update({
@@ -958,6 +966,11 @@ const ImageToBase64Route = ImageToBase64RouteImport.update({
   path: '/image-to-base64',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImageToTextRoute = ImageToTextRouteImport.update({
+  id: '/image-to-text',
+  path: '/image-to-text',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ImagesToPdfRoute = ImagesToPdfRouteImport.update({
   id: '/images-to-pdf',
   path: '/images-to-pdf',
@@ -1236,6 +1249,11 @@ const PdfMarginsRoute = PdfMarginsRouteImport.update({
 const PdfMetadataRoute = PdfMetadataRouteImport.update({
   id: '/pdf-metadata',
   path: '/pdf-metadata',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PdfOcrRoute = PdfOcrRouteImport.update({
+  id: '/pdf-ocr',
+  path: '/pdf-ocr',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PdfPageCounterRoute = PdfPageCounterRouteImport.update({
@@ -1868,6 +1886,7 @@ export interface FileRoutesByFullPath {
   '/add-prefix-suffix': typeof AddPrefixSuffixRoute
   '/add-text-to-image': typeof AddTextToImageRoute
   '/adjust-image': typeof AdjustImageRoute
+  '/ai-models': typeof AiModelsRoute
   '/aspect-ratio-calculator': typeof AspectRatioCalculatorRoute
   '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
@@ -1989,6 +2008,7 @@ export interface FileRoutesByFullPath {
   '/image-metadata': typeof ImageMetadataRoute
   '/image-resizer': typeof ImageResizerRoute
   '/image-to-base64': typeof ImageToBase64Route
+  '/image-to-text': typeof ImageToTextRoute
   '/images-to-pdf': typeof ImagesToPdfRoute
   '/inspect-pdf': typeof InspectPdfRoute
   '/interest-calculator': typeof InterestCalculatorRoute
@@ -2045,6 +2065,7 @@ export interface FileRoutesByFullPath {
   '/pdf-header-footer': typeof PdfHeaderFooterRoute
   '/pdf-margins': typeof PdfMarginsRoute
   '/pdf-metadata': typeof PdfMetadataRoute
+  '/pdf-ocr': typeof PdfOcrRoute
   '/pdf-page-counter': typeof PdfPageCounterRoute
   '/pdf-page-numbers': typeof PdfPageNumbersRoute
   '/pdf-page-size': typeof PdfPageSizeRoute
@@ -2178,6 +2199,7 @@ export interface FileRoutesByTo {
   '/add-prefix-suffix': typeof AddPrefixSuffixRoute
   '/add-text-to-image': typeof AddTextToImageRoute
   '/adjust-image': typeof AdjustImageRoute
+  '/ai-models': typeof AiModelsRoute
   '/aspect-ratio-calculator': typeof AspectRatioCalculatorRoute
   '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
@@ -2299,6 +2321,7 @@ export interface FileRoutesByTo {
   '/image-metadata': typeof ImageMetadataRoute
   '/image-resizer': typeof ImageResizerRoute
   '/image-to-base64': typeof ImageToBase64Route
+  '/image-to-text': typeof ImageToTextRoute
   '/images-to-pdf': typeof ImagesToPdfRoute
   '/inspect-pdf': typeof InspectPdfRoute
   '/interest-calculator': typeof InterestCalculatorRoute
@@ -2355,6 +2378,7 @@ export interface FileRoutesByTo {
   '/pdf-header-footer': typeof PdfHeaderFooterRoute
   '/pdf-margins': typeof PdfMarginsRoute
   '/pdf-metadata': typeof PdfMetadataRoute
+  '/pdf-ocr': typeof PdfOcrRoute
   '/pdf-page-counter': typeof PdfPageCounterRoute
   '/pdf-page-numbers': typeof PdfPageNumbersRoute
   '/pdf-page-size': typeof PdfPageSizeRoute
@@ -2489,6 +2513,7 @@ export interface FileRoutesById {
   '/add-prefix-suffix': typeof AddPrefixSuffixRoute
   '/add-text-to-image': typeof AddTextToImageRoute
   '/adjust-image': typeof AdjustImageRoute
+  '/ai-models': typeof AiModelsRoute
   '/aspect-ratio-calculator': typeof AspectRatioCalculatorRoute
   '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
@@ -2610,6 +2635,7 @@ export interface FileRoutesById {
   '/image-metadata': typeof ImageMetadataRoute
   '/image-resizer': typeof ImageResizerRoute
   '/image-to-base64': typeof ImageToBase64Route
+  '/image-to-text': typeof ImageToTextRoute
   '/images-to-pdf': typeof ImagesToPdfRoute
   '/inspect-pdf': typeof InspectPdfRoute
   '/interest-calculator': typeof InterestCalculatorRoute
@@ -2666,6 +2692,7 @@ export interface FileRoutesById {
   '/pdf-header-footer': typeof PdfHeaderFooterRoute
   '/pdf-margins': typeof PdfMarginsRoute
   '/pdf-metadata': typeof PdfMetadataRoute
+  '/pdf-ocr': typeof PdfOcrRoute
   '/pdf-page-counter': typeof PdfPageCounterRoute
   '/pdf-page-numbers': typeof PdfPageNumbersRoute
   '/pdf-page-size': typeof PdfPageSizeRoute
@@ -2801,6 +2828,7 @@ export interface FileRouteTypes {
     | '/add-prefix-suffix'
     | '/add-text-to-image'
     | '/adjust-image'
+    | '/ai-models'
     | '/aspect-ratio-calculator'
     | '/asset-library'
     | '/attendance-calculator'
@@ -2922,6 +2950,7 @@ export interface FileRouteTypes {
     | '/image-metadata'
     | '/image-resizer'
     | '/image-to-base64'
+    | '/image-to-text'
     | '/images-to-pdf'
     | '/inspect-pdf'
     | '/interest-calculator'
@@ -2978,6 +3007,7 @@ export interface FileRouteTypes {
     | '/pdf-header-footer'
     | '/pdf-margins'
     | '/pdf-metadata'
+    | '/pdf-ocr'
     | '/pdf-page-counter'
     | '/pdf-page-numbers'
     | '/pdf-page-size'
@@ -3111,6 +3141,7 @@ export interface FileRouteTypes {
     | '/add-prefix-suffix'
     | '/add-text-to-image'
     | '/adjust-image'
+    | '/ai-models'
     | '/aspect-ratio-calculator'
     | '/asset-library'
     | '/attendance-calculator'
@@ -3232,6 +3263,7 @@ export interface FileRouteTypes {
     | '/image-metadata'
     | '/image-resizer'
     | '/image-to-base64'
+    | '/image-to-text'
     | '/images-to-pdf'
     | '/inspect-pdf'
     | '/interest-calculator'
@@ -3288,6 +3320,7 @@ export interface FileRouteTypes {
     | '/pdf-header-footer'
     | '/pdf-margins'
     | '/pdf-metadata'
+    | '/pdf-ocr'
     | '/pdf-page-counter'
     | '/pdf-page-numbers'
     | '/pdf-page-size'
@@ -3421,6 +3454,7 @@ export interface FileRouteTypes {
     | '/add-prefix-suffix'
     | '/add-text-to-image'
     | '/adjust-image'
+    | '/ai-models'
     | '/aspect-ratio-calculator'
     | '/asset-library'
     | '/attendance-calculator'
@@ -3542,6 +3576,7 @@ export interface FileRouteTypes {
     | '/image-metadata'
     | '/image-resizer'
     | '/image-to-base64'
+    | '/image-to-text'
     | '/images-to-pdf'
     | '/inspect-pdf'
     | '/interest-calculator'
@@ -3598,6 +3633,7 @@ export interface FileRouteTypes {
     | '/pdf-header-footer'
     | '/pdf-margins'
     | '/pdf-metadata'
+    | '/pdf-ocr'
     | '/pdf-page-counter'
     | '/pdf-page-numbers'
     | '/pdf-page-size'
@@ -3732,6 +3768,7 @@ export interface RootRouteChildren {
   AddPrefixSuffixRoute: typeof AddPrefixSuffixRoute
   AddTextToImageRoute: typeof AddTextToImageRoute
   AdjustImageRoute: typeof AdjustImageRoute
+  AiModelsRoute: typeof AiModelsRoute
   AspectRatioCalculatorRoute: typeof AspectRatioCalculatorRoute
   AssetLibraryRoute: typeof AssetLibraryRoute
   AttendanceCalculatorRoute: typeof AttendanceCalculatorRoute
@@ -3853,6 +3890,7 @@ export interface RootRouteChildren {
   ImageMetadataRoute: typeof ImageMetadataRoute
   ImageResizerRoute: typeof ImageResizerRoute
   ImageToBase64Route: typeof ImageToBase64Route
+  ImageToTextRoute: typeof ImageToTextRoute
   ImagesToPdfRoute: typeof ImagesToPdfRoute
   InspectPdfRoute: typeof InspectPdfRoute
   InterestCalculatorRoute: typeof InterestCalculatorRoute
@@ -3909,6 +3947,7 @@ export interface RootRouteChildren {
   PdfHeaderFooterRoute: typeof PdfHeaderFooterRoute
   PdfMarginsRoute: typeof PdfMarginsRoute
   PdfMetadataRoute: typeof PdfMetadataRoute
+  PdfOcrRoute: typeof PdfOcrRoute
   PdfPageCounterRoute: typeof PdfPageCounterRoute
   PdfPageNumbersRoute: typeof PdfPageNumbersRoute
   PdfPageSizeRoute: typeof PdfPageSizeRoute
@@ -4084,6 +4123,13 @@ declare module '@tanstack/react-router' {
       path: '/adjust-image'
       fullPath: '/adjust-image'
       preLoaderRoute: typeof AdjustImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-models': {
+      id: '/ai-models'
+      path: '/ai-models'
+      fullPath: '/ai-models'
+      preLoaderRoute: typeof AiModelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/aspect-ratio-calculator': {
@@ -4933,6 +4979,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ImageToBase64RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/image-to-text': {
+      id: '/image-to-text'
+      path: '/image-to-text'
+      fullPath: '/image-to-text'
+      preLoaderRoute: typeof ImageToTextRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/images-to-pdf': {
       id: '/images-to-pdf'
       path: '/images-to-pdf'
@@ -5323,6 +5376,13 @@ declare module '@tanstack/react-router' {
       path: '/pdf-metadata'
       fullPath: '/pdf-metadata'
       preLoaderRoute: typeof PdfMetadataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pdf-ocr': {
+      id: '/pdf-ocr'
+      path: '/pdf-ocr'
+      fullPath: '/pdf-ocr'
+      preLoaderRoute: typeof PdfOcrRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pdf-page-counter': {
@@ -6204,6 +6264,7 @@ const rootRouteChildren: RootRouteChildren = {
   AddPrefixSuffixRoute: AddPrefixSuffixRoute,
   AddTextToImageRoute: AddTextToImageRoute,
   AdjustImageRoute: AdjustImageRoute,
+  AiModelsRoute: AiModelsRoute,
   AspectRatioCalculatorRoute: AspectRatioCalculatorRoute,
   AssetLibraryRoute: AssetLibraryRoute,
   AttendanceCalculatorRoute: AttendanceCalculatorRoute,
@@ -6325,6 +6386,7 @@ const rootRouteChildren: RootRouteChildren = {
   ImageMetadataRoute: ImageMetadataRoute,
   ImageResizerRoute: ImageResizerRoute,
   ImageToBase64Route: ImageToBase64Route,
+  ImageToTextRoute: ImageToTextRoute,
   ImagesToPdfRoute: ImagesToPdfRoute,
   InspectPdfRoute: InspectPdfRoute,
   InterestCalculatorRoute: InterestCalculatorRoute,
@@ -6381,6 +6443,7 @@ const rootRouteChildren: RootRouteChildren = {
   PdfHeaderFooterRoute: PdfHeaderFooterRoute,
   PdfMarginsRoute: PdfMarginsRoute,
   PdfMetadataRoute: PdfMetadataRoute,
+  PdfOcrRoute: PdfOcrRoute,
   PdfPageCounterRoute: PdfPageCounterRoute,
   PdfPageNumbersRoute: PdfPageNumbersRoute,
   PdfPageSizeRoute: PdfPageSizeRoute,

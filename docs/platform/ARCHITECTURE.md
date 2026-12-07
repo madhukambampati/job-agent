@@ -101,6 +101,9 @@ tests/e2e/                Playwright + axe, desktop and mobile Chromium, against
   - SHA256SUMS
 - **Docs:** `docs/platform/MCP_TOOLS.md` is generated from the catalogue, and a test keeps it current.
 
+## Private AI models
+`modules/private-ai` runs models on the device only. Model files are copied at build from pinned npm packages to `/models/` (the build checks each against `src/manifest.ts`) and are never precached by the service worker. A tool's `ModelGate` lists what it needs with sizes and licences and downloads only on the user's click; `manager.ts` streams each file, checks its size and SHA-256, and stores it in the `private-ai-models-v1` cache. Tools read files back through `readFile`, which checks them again. OCR starts tesseract.js from a blob made of the verified worker and engine scripts; language data is served to it from the same cache, so no request leaves the page (D-106 to D-108). The Private AI Models page lists and removes stored models.
+
 ## Module contract
 Each tool has three parts:
 - **`engine.ts`:** pure functions with no DOM access. Unit tested with Vitest.
