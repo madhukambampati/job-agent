@@ -13,7 +13,7 @@ test.describe("language", () => {
 
     await page.getByRole("searchbox", { name: "టూల్స్ వెతకండి" }).fill("regex");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { name: "2 టూల్స్ దొరికాయి" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "3 టూల్స్ దొరికాయి" })).toBeVisible();
     // Tool names stay in English and are marked as such for screen readers.
     await expect(page.getByRole("link", { name: /Regex Tester/ }).locator('[lang="en"]').first()).toBeVisible();
 

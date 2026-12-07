@@ -4,6 +4,10 @@
 **MCP server for agents: built and tested** (`apps/mcp-server`, 182 tools, below). **Test-report fixes and UI redesign: complete** (2026-12-06, below). **Phase 11, Audio and Recording Studios: complete in this environment** (4 pages, below). **Phase 12, Video Studio: complete in this environment** (2 pages and 14 presets, below). **Tool breadth pass, PDF: complete** (30 more PDF pages, below). **Tool breadth pass, Developer, Data, Text, Security and Utilities: complete** (39 pages, below). **Tool breadth pass 3: complete** (58 more pages, below). Next: Phase 13, Private AI. Blocked here as before: Firefox/WebKit, real devices and screen readers.
 
 ## Completed
+### AppDoctor link (2026-12-06)
+- The owner confirmed https://appdoctor.pages.dev. The home page's Ecosystem panel links to it, opening a new tab (D-102). AppDoctor's repository and deployment were not touched.
+- **Tests:** a new e2e test checks the link's address and that it opens in a new tab. Full e2e run: 343 passed, 3 skipped, 2 failed. Both failures were one search test, on each device, expecting 2 results for "regex"; the new String Escaper rightly makes it 3. That test (English and Telugu) was updated and rerun: it passes.
+
 ### MCP server for AI agents (2026-12-06)
 - **New `apps/mcp-server` (`toolkit-mcp`): 182 tools over the Model Context Protocol on stdio, for Claude Code, Claude Desktop, Cursor or any MCP client** (D-098 to D-101):
   - developer 37, data 19, text 32, security 13, everyday 28, finance 7, student 4, government 4

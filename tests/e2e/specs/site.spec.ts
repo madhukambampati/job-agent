@@ -14,4 +14,12 @@ test.describe("site", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectAccessible(page);
   });
+
+  test("the home page links to AppDoctor in a new tab", async ({ page }) => {
+    await page.goto("/");
+    const link = page.getByRole("link", { name: /AppDoctor/ });
+    await expect(link).toHaveAttribute("href", "https://appdoctor.pages.dev");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
 });

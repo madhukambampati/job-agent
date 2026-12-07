@@ -14,8 +14,8 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-/** AppDoctor is a separate live product; it is linked only once the owner sets its official address. */
-const APPDOCTOR_URL = (import.meta.env.VITE_APPDOCTOR_URL as string | undefined)?.trim() || "";
+/** AppDoctor is a separate live product at the official address the owner confirmed (D-102); VITE_APPDOCTOR_URL can override it. */
+const APPDOCTOR_URL = (import.meta.env.VITE_APPDOCTOR_URL as string | undefined)?.trim() || "https://appdoctor.pages.dev";
 
 type Studio = { name: MessageKey; body: MessageKey; icon: LucideIcon; art: ComponentType; to?: string; tint: string; iconTone: string };
 

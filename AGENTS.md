@@ -45,7 +45,7 @@ Pick up from the "Next implementation task" in `PROGRESS.md`. Do not restart wor
 - WCAG 2.2 AA is the target. Every interactive control is keyboard-reachable and labelled. Accessibility defects that block a task are release blockers.
 
 ## 2. Repository boundaries
-- **AppDoctor** is an independent live product. Do not modify its repository or deployment. Link to it only once the owner supplies the official URL.
+- **AppDoctor** is an independent live product. Do not modify its repository or deployment. Its official URL, confirmed by the owner, is https://appdoctor.pages.dev (D-102); link to it, never embed or change it.
 - **Vidya Mitra** is a separate mission-first project. Do not merge it here.
 - **annapurna-app** and other repositories in the owner's account are out of scope.
 - Do not force-push, rewrite published history, or delete remote branches. `main` is changed only through reviewed pull requests the owner merges.
