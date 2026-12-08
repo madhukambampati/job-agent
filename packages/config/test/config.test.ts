@@ -32,4 +32,14 @@ describe("brand", () => {
     expect(brandFromEnv({})).toMatchObject({ name: "Toolkit", temporaryName: true, customTagline: false });
     expect(brandFromEnv({ VITE_BRAND_NAME: "Acme", VITE_BRAND_TAGLINE: "Hi" })).toMatchObject({ name: "Acme", temporaryName: false, tagline: "Hi", customTagline: true });
   });
+
+  it("shows feedback and sponsorship contacts only when the owner sets valid ones", () => {
+    expect(brandFromEnv({})).toMatchObject({ feedbackUrl: "", businessContact: null });
+    expect(brandFromEnv({ VITE_FEEDBACK_URL: "https://example.org/feedback" }).feedbackUrl).toBe("https://example.org/feedback");
+    expect(brandFromEnv({ VITE_FEEDBACK_URL: "http://example.org" }).feedbackUrl).toBe("");
+    expect(brandFromEnv({ VITE_FEEDBACK_URL: "javascript:alert(1)" }).feedbackUrl).toBe("");
+    expect(brandFromEnv({ VITE_BUSINESS_CONTACT: " partners@example.org " }).businessContact).toEqual({ kind: "email", value: "partners@example.org" });
+    expect(brandFromEnv({ VITE_BUSINESS_CONTACT: "https://example.org/sponsor" }).businessContact).toEqual({ kind: "url", value: "https://example.org/sponsor" });
+    expect(brandFromEnv({ VITE_BUSINESS_CONTACT: "not a contact" }).businessContact).toBeNull();
+  });
 });

@@ -32,6 +32,8 @@ A collection of free tools that run in your browser: no account, no subscription
 
 **Works offline** after one visit (service worker); Settings shows how much is ready and can download the rest, and offers to install the site as an app where the browser allows it. Every tool has its own page file with its title and description, so search engines and link previews see them without running scripts.
 
+**Sponsorship** (`/sponsors`, in the footer) explains how the site could be sponsored and the rules that protect users; there are no sponsors yet. Owners can set `VITE_FEEDBACK_URL` and `VITE_BUSINESS_CONTACT` at build time to show a feedback link and a business contact.
+
 **Settings** (`/settings`): language (English, plus draft Telugu, Hindi, Spanish and Arabic for the site shell; Arabic is right to left), country (sets defaults such as invoice currency), passphrase-protected backup and restore of everything the site stores, and delete everything.
 
 See [docs/platform/TOOL_REGISTRY.md](docs/platform/TOOL_REGISTRY.md) for limitations and test coverage. Third-party licence notices for code shipped to browsers are in [apps/web/public/licenses](apps/web/public/licenses/THIRD_PARTY_NOTICES.txt).

@@ -265,6 +265,7 @@ import { Route as SplitImageGridRouteImport } from './routes/split-image-grid'
 import { Route as SplitPdfRouteImport } from './routes/split-pdf'
 import { Route as SplitTextRouteImport } from './routes/split-text'
 import { Route as SplitVideoRouteImport } from './routes/split-video'
+import { Route as SponsorsRouteImport } from './routes/sponsors'
 import { Route as SqlFormatterRouteImport } from './routes/sql-formatter'
 import { Route as SquareImageRouteImport } from './routes/square-image'
 import { Route as StatisticsCalculatorRouteImport } from './routes/statistics-calculator'
@@ -1605,6 +1606,11 @@ const SplitVideoRoute = SplitVideoRouteImport.update({
   path: '/split-video',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SponsorsRoute = SponsorsRouteImport.update({
+  id: '/sponsors',
+  path: '/sponsors',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SqlFormatterRoute = SqlFormatterRouteImport.update({
   id: '/sql-formatter',
   path: '/sql-formatter',
@@ -2153,6 +2159,7 @@ export interface FileRoutesByFullPath {
   '/split-pdf': typeof SplitPdfRoute
   '/split-text': typeof SplitTextRoute
   '/split-video': typeof SplitVideoRoute
+  '/sponsors': typeof SponsorsRoute
   '/sql-formatter': typeof SqlFormatterRoute
   '/square-image': typeof SquareImageRoute
   '/statistics-calculator': typeof StatisticsCalculatorRoute
@@ -2469,6 +2476,7 @@ export interface FileRoutesByTo {
   '/split-pdf': typeof SplitPdfRoute
   '/split-text': typeof SplitTextRoute
   '/split-video': typeof SplitVideoRoute
+  '/sponsors': typeof SponsorsRoute
   '/sql-formatter': typeof SqlFormatterRoute
   '/square-image': typeof SquareImageRoute
   '/statistics-calculator': typeof StatisticsCalculatorRoute
@@ -2786,6 +2794,7 @@ export interface FileRoutesById {
   '/split-pdf': typeof SplitPdfRoute
   '/split-text': typeof SplitTextRoute
   '/split-video': typeof SplitVideoRoute
+  '/sponsors': typeof SponsorsRoute
   '/sql-formatter': typeof SqlFormatterRoute
   '/square-image': typeof SquareImageRoute
   '/statistics-calculator': typeof StatisticsCalculatorRoute
@@ -3104,6 +3113,7 @@ export interface FileRouteTypes {
     | '/split-pdf'
     | '/split-text'
     | '/split-video'
+    | '/sponsors'
     | '/sql-formatter'
     | '/square-image'
     | '/statistics-calculator'
@@ -3420,6 +3430,7 @@ export interface FileRouteTypes {
     | '/split-pdf'
     | '/split-text'
     | '/split-video'
+    | '/sponsors'
     | '/sql-formatter'
     | '/square-image'
     | '/statistics-calculator'
@@ -3736,6 +3747,7 @@ export interface FileRouteTypes {
     | '/split-pdf'
     | '/split-text'
     | '/split-video'
+    | '/sponsors'
     | '/sql-formatter'
     | '/square-image'
     | '/statistics-calculator'
@@ -4053,6 +4065,7 @@ export interface RootRouteChildren {
   SplitPdfRoute: typeof SplitPdfRoute
   SplitTextRoute: typeof SplitTextRoute
   SplitVideoRoute: typeof SplitVideoRoute
+  SponsorsRoute: typeof SponsorsRoute
   SqlFormatterRoute: typeof SqlFormatterRoute
   SquareImageRoute: typeof SquareImageRoute
   StatisticsCalculatorRoute: typeof StatisticsCalculatorRoute
@@ -5907,6 +5920,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SplitVideoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sponsors': {
+      id: '/sponsors'
+      path: '/sponsors'
+      fullPath: '/sponsors'
+      preLoaderRoute: typeof SponsorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sql-formatter': {
       id: '/sql-formatter'
       path: '/sql-formatter'
@@ -6573,6 +6593,7 @@ const rootRouteChildren: RootRouteChildren = {
   SplitPdfRoute: SplitPdfRoute,
   SplitTextRoute: SplitTextRoute,
   SplitVideoRoute: SplitVideoRoute,
+  SponsorsRoute: SponsorsRoute,
   SqlFormatterRoute: SqlFormatterRoute,
   SquareImageRoute: SquareImageRoute,
   StatisticsCalculatorRoute: StatisticsCalculatorRoute,

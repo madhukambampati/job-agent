@@ -104,6 +104,7 @@ export const STATIC_PAGES: PageMeta[] = [
   { route: "/tools", title: "All tools", description: "Every tool works in your browser. Filter by group or search." },
   { route: "/help", title: "Help & Guides", description: "Short answers about how this site works and how to get the best results." },
   { route: "/settings", title: "Settings and your data", description: "Everything here stays in this browser. This site has no server that stores your data, and no account." },
+  { route: "/sponsors", title: "Sponsorship information", description: "How the site could be sponsored while staying free, private and fair. There are no sponsors yet." },
   { route: "/my-data", title: "My data on this device", description: "See and clear what this site keeps in your browser: favourites, recent tools and saved preferences." },
 ];
 

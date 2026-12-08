@@ -55,8 +55,12 @@ released. Results for the current commit are in PROGRESS.md under the latest pha
   backs up and deletes everything. Recording (camera, microphone, screen) starts only after the
   user presses a button and the browser asks for permission.
 - Web analytics on the Cloudflare project are off (checked through the Cloudflare API:
-  `web_analytics_tag` is empty). Keep them off unless the owner approves an aggregate,
-  cookie-free measurement (Phase 20).
+  `web_analytics_tag` is empty). Keep the one-click setup off: its script is third-party and
+  the CSP would block it. If the owner wants numbers, see D-122 (server-side request counts on a
+  custom domain, with Cloudflare's default RUM beacon switched off).
+- Owner settings at build time: `VITE_SITE_URL` (sitemap, canonical links), `VITE_FEEDBACK_URL`
+  (footer feedback link), `VITE_BUSINESS_CONTACT` (sponsorship enquiries). All optional; invalid
+  values are ignored.
 
 ## Licensing review (2026-12-08)
 

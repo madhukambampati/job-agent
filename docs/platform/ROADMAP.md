@@ -15,7 +15,9 @@ The brief defines phases 0–20. This page tracks their state. A phase is comple
 | 15 | Unified workspace: hand-off between tools, favourites and recents, My data page | **Complete** (2026-12-07, D-110, D-111) |
 | 16 | Global expansion: UK and Australia guides, Canada photo standard, Spanish and Arabic (RTL), lazy languages | **Complete** for what can be verified here (2026-12-08, D-113 to D-115) |
 | 17 | PWA, prerendered pages, search metadata, accessibility sweep, size budgets | **Complete** for what can be verified here (2026-12-08, D-116 to D-118) |
-| 18–20 | Release validation, deployment preparation (prepare only), feedback and improvement | Not started. Any deployment, domain, or store publication needs explicit owner approval |
+| 18 | Release validation: release gate, security, privacy, licensing and cost reviews, licence file, response headers | **Complete** for what can be verified here (2026-12-08, D-119, D-120, `docs/platform/RELEASE.md`) |
+| 19 | Production launch | **Prepared only** (launch plan and rollback in RELEASE.md). Needs the owner's approval for production, any domain and any store listing |
+| 20 | Growth: feedback, sponsorship information, measurement | **Done where no approval is needed** (D-121): sponsorship page, configurable feedback link. Measurement not enabled (D-122, needs owner); no sponsors activated |
 
 ## Tools built so far
 See [TOOL_REGISTRY.md](TOOL_REGISTRY.md).
