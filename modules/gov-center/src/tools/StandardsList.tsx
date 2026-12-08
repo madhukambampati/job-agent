@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Field, inputClass } from "@platform/ui";
-import { describeRequirement, printPixels, STANDARDS } from "../engine";
+import { describeRequirement, NO_GUARANTEE, printPixels, STANDARDS } from "../engine";
 
 /** Every standard in the registry, with its rules and source. */
 export default function StandardsList() {
@@ -12,6 +12,7 @@ export default function StandardsList() {
       <p className="text-sm text-muted-foreground">
         Each requirement below was read on the issuing authority's own page, which is linked with the date it was checked. Nothing is listed from unofficial guides. For an exam or form not listed here, use the requirement in its official notice with the photo, signature and document tools ("My own requirement").
       </p>
+      <p role="note" className="rounded-lg border-s-4 border-amber-500 bg-muted p-3 text-sm"><strong>No approval guarantee.</strong> {NO_GUARANTEE}</p>
       <Field label="Country" className="max-w-xs">
         {(p) => (
           <select {...p} className={inputClass} value={country} onChange={(e) => setCountry(e.target.value)}>

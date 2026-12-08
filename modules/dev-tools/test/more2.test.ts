@@ -25,6 +25,11 @@ describe("CSV", () => {
     expect(sql).toContain('CREATE TABLE "people" (\n  "id" INTEGER,\n  "name" TEXT,\n  "note" TEXT\n);');
     expect(sql).toContain(`INSERT INTO "people" ("id", "name", "note") VALUES (1, 'O''Neil', NULL);`);
     expect(E.tableToSql(E.readTable("a\n1\n2\n"), "t", { dialect: "mysql", batch: 5 })).toBe("INSERT INTO `t` (`a`) VALUES \n  (1),\n  (2);\n");
+    // QA audit: duplicate headers get unique names; leading zeros keep the column as text.
+    const dup = E.tableToSql(E.readTable("id,id,code\n1,2,007\n3,4,010\n"), "t", { create: true });
+    expect(dup).toContain('"id" INTEGER,\n  "id_2" INTEGER,\n  "code" TEXT');
+    expect(dup).toContain(`INSERT INTO "t" ("id", "id_2", "code") VALUES (1, 2, '007');`);
+    expect(E.uniqueNames(["a", "A", "", "a"])).toEqual(["a", "A_2", "column3", "a_3"]);
   });
   test("summary", () => {
     const s = E.summarizeTable(t());
@@ -34,6 +39,8 @@ describe("CSV", () => {
   test("Markdown and HTML tables", () => {
     expect(E.markdownTableToRows("| a | b \\| c |\n|---|:-:|\n| 1 | 2 |")).toEqual([["a", "b | c"], ["1", "2"]]);
     expect(E.htmlTables("<table><tr><th>A</th><td>B &amp; C</td></tr><tr><td><b>1</b></td><td>2</td></tr></table>")[0]).toEqual([["A", "B & C"], ["1", "2"]]);
+    // QA audit: <br> and block elements separate the lines of a cell.
+    expect(E.htmlTables("<table><tr><td>12 High St<br>Leeds<br/>LS1</td><td><p>One</p><p>Two</p></td></tr></table>")[0]).toEqual([["12 High St\nLeeds\nLS1", "One\nTwo"]]);
   });
 });
 

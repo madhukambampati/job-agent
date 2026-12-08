@@ -16,6 +16,7 @@
     "@platform/core": "workspace:*",
     "@platform/image-tools": "workspace:*",
     "@platform/media": "workspace:*",
+    "@platform/studios": "workspace:*",
     "@platform/ui": "workspace:*",
     "mediabunny": "1.66.5"
   },

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import {
   aspectLabel, applyMatrix, centredAspectRect, clampRect, encodeBmp, extensionMismatch, formatBytes, outputName,
-  planResize, printSize, readImageInfo, rotateBy, setDpi, sizeChange, sniff, stripMetadata, svgSize, transformMatrix,
+  looksComplete, planResize, printSize, readImageInfo, rotateBy, setDpi, sizeChange, sniff, stripMetadata, svgSize, transformMatrix,
   uniqueNames, withAspect, listZip, ppmToDpi, maxKbToBytes, minKbToBytes, searchQuality, nextScale, padJpeg,
 } from "../src/engine";
 
@@ -195,6 +195,21 @@ describe("setDpi", () => {
     expect(readImageInfo(setDpi(fx("photo.tiff"), 600)!)?.dpi).toMatchObject({ x: 600, y: 600 });
   });
 
+  test("adds resolution tags to a TIFF that has none, leaving the pixels alone (QA audit)", () => {
+    const src = fx("untagged.tiff");
+    expect(readImageInfo(src)?.dpi ?? null).toBeNull();
+    const out = setDpi(src, 300)!;
+    expect(out).not.toBeNull();
+    const info = readImageInfo(out)!;
+    expect(info).toMatchObject({ kind: "tiff", width: 4, height: 4, dpi: { x: 300, y: 300 } });
+    // The original bytes, pixel strip included, are unchanged; only the header's IFD offset moves.
+    expect([...out.subarray(8, src.length)]).toEqual([...src.subarray(8)]);
+    // Setting it again patches the tags now present instead of appending another IFD.
+    const again = setDpi(out, 72)!;
+    expect(again.length).toBe(out.length);
+    expect(readImageInfo(again)?.dpi).toMatchObject({ x: 72, y: 72 });
+  });
+
   test("unsupported formats and bad values return null", () => {
     expect(setDpi(fx("photo.webp"), 300)).toBeNull();
     expect(setDpi(fx("photo.jpg"), 0)).toBeNull();
@@ -365,3 +380,17 @@ describe("target size", () => {
     expect(padJpeg(fx("photo.png"), 99_999)).toBeNull();
   });
 });
+
+describe("looksComplete (QA audit: truncated files)", () => {
+  test("complete files pass; a file cut short fails; padding after the end is fine", () => {
+    for (const [name, kind] of [["photo.jpg", "jpeg"], ["photo.png", "png"], ["animated.gif", "gif"]] as const) {
+      const b = fx(name);
+      expect(looksComplete(b, kind), name).toBe(true);
+      expect(looksComplete(b.subarray(0, Math.floor(b.length * 0.7)), kind), `${name} cut`).toBe(false);
+    }
+    const padded = new Uint8Array([...fx("photo.jpg"), 0, 0, 0]);
+    expect(looksComplete(padded, "jpeg")).toBe(true);
+    expect(looksComplete(fx("photo.webp"), "webp")).toBeNull();
+  });
+});
+

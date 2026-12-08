@@ -95,7 +95,59 @@ function bmp(b: Uint8Array, dpi: number): Uint8Array | null {
 
 function tiff(b: Uint8Array, dpi: number): Uint8Array | null {
   const out = b.slice();
-  return patchExifResolution(out, 0, dpi) ? out : null;
+  return patchExifResolution(out, 0, dpi) ? out : addTiffResolution(b, dpi);
+}
+
+/**
+ * A TIFF without resolution tags: appends a copy of IFD0 with XResolution, YResolution and
+ * ResolutionUnit added (in tag order, as TIFF requires) and points the header at it. Every other
+ * entry keeps its value or offset, so pixel data and the rest of the file are untouched.
+ */
+function addTiffResolution(b: Uint8Array, dpi: number): Uint8Array | null {
+  if (b.length < 8) return null;
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const le = b[0] === 0x49;
+  if (v.getUint16(2, le) !== 42) return null; // BigTIFF (43) and anything else: not supported.
+  const ifd = v.getUint32(4, le);
+  if (ifd + 2 > b.length) return null;
+  const n = v.getUint16(ifd, le);
+  const end = ifd + 2 + n * 12;
+  if (end + 4 > b.length) return null;
+  const next = v.getUint32(end, le);
+  const entries: Uint8Array[] = [];
+  for (let i = 0; i < n; i++) {
+    const at = ifd + 2 + i * 12;
+    const tag = v.getUint16(at, le);
+    if (tag !== 0x011a && tag !== 0x011b && tag !== 0x0128) entries.push(b.subarray(at, at + 12));
+  }
+  const base = b.length + (b.length % 2); // IFDs and values start on a word boundary.
+  const rationalAt = base; // XResolution and YResolution share one RATIONAL value.
+  const newIfd = rationalAt + 8;
+  const [num, den] = rational(dpi);
+  const entry = (tag: number, type: number, value: number) => {
+    const e = new Uint8Array(12);
+    const d = new DataView(e.buffer);
+    d.setUint16(0, tag, le);
+    d.setUint16(2, type, le);
+    d.setUint32(4, 1, le);
+    if (type === 3) d.setUint16(8, value, le);
+    else d.setUint32(8, value, le);
+    return e;
+  };
+  entries.push(entry(0x011a, 5, rationalAt), entry(0x011b, 5, rationalAt), entry(0x0128, 3, 2));
+  const tagOf = (e: Uint8Array) => new DataView(e.buffer, e.byteOffset, 2).getUint16(0, le);
+  entries.sort((a, c) => tagOf(a) - tagOf(c));
+  const tail = new Uint8Array(newIfd - b.length + 2 + entries.length * 12 + 4);
+  const t = new DataView(tail.buffer);
+  const off = b.length;
+  t.setUint32(rationalAt - off, num, le);
+  t.setUint32(rationalAt - off + 4, den, le);
+  t.setUint16(newIfd - off, entries.length, le);
+  entries.forEach((e, i) => tail.set(e, newIfd - off + 2 + i * 12));
+  t.setUint32(newIfd - off + 2 + entries.length * 12, next, le);
+  const out = concat([b, tail]);
+  new DataView(out.buffer, out.byteOffset).setUint32(4, newIfd, le);
+  return out;
 }
 
 export const DPI_FORMATS = ["jpeg", "png", "bmp", "tiff"] as const;

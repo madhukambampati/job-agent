@@ -51,7 +51,10 @@ export default function ImageResizer() {
   const resize = async (f: LoadedFile) => {
     const format = out.same ? sameFormat(f.kind, formats) : out.format;
     const r = await processImage(f, { format, quality: out.quality, background: out.background, dpi: out.keepDpi ? f.info?.dpi?.x ?? null : null, resize: spec(), upscale });
-    const notes = [r.limitedByNoUpscale && "Not enlarged: the image is smaller than the requested size. Tick “Allow enlarging” to enlarge it.", r.limitedByMaxSide && "Limited to 16,384 pixels per side, the most browsers can create."].filter(Boolean);
+    const asked = spec();
+    const askedText = asked.mode === "percent" ? `${asked.percent}%` : asked.mode === "width" ? `${asked.width} px wide` : asked.mode === "height" ? `${asked.height} px high` : asked.mode === "long-edge" ? `${asked.size} px on the longest side` : `${asked.width} × ${asked.height} px`;
+    const original = f.info ? `${f.info.width} × ${f.info.height} px` : "smaller";
+    const notes = [r.limitedByNoUpscale && `Not enlarged: you asked for ${askedText}, but the original is only ${original}, so it was kept at ${r.width} × ${r.height} px. Tick “Allow enlarging” to make it bigger (it will look soft).`, r.limitedByMaxSide && "Limited to 16,384 pixels per side, the most browsers can create."].filter(Boolean);
     return { blob: r.blob, width: r.width, height: r.height, name: outputName(f.file.name, OUTPUT_EXT[format], `-${r.width}x${r.height}`), note: notes.join(" ") || undefined };
   };
 

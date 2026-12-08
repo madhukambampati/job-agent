@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableTools, searchTools, validateRegistry, type ToolEntry } from "../src/index";
+import { availableTools, searchTools, validateRegistry, wordForms, type ToolEntry } from "../src/index";
 
 const tool = (over: Partial<ToolEntry>): ToolEntry => ({
   id: "x",
@@ -37,6 +37,33 @@ describe("tool registry", () => {
 
   it("requires every query word to match", () => {
     expect(searchTools(tools, "regex markdown")).toEqual([]);
+  });
+
+  it("understands task phrases, plurals and word endings (QA audit)", () => {
+    const more = [
+      ...tools,
+      tool({ id: "bill-splitter", name: "Bill Splitter", route: "/bill-splitter", keywords: ["split bill"], description: "Share a bill" }),
+      tool({ id: "salary", name: "Salary Calculator", route: "/salary", keywords: ["wage"], description: "Pay" }),
+      tool({ id: "passport", name: "Passport Photo Maker", route: "/passport", keywords: ["visa photo"], description: "Photos to size" }),
+      tool({ id: "pdf-jpg", name: "PDF to JPG", route: "/pdf-jpg", description: "Pages as images" }),
+      tool({ id: "jpg-pdf", name: "JPG to PDF", route: "/jpg-pdf", description: "Images as pages" }),
+    ];
+    expect(searchTools(more, "Split bills")[0].id).toBe("bill-splitter");
+    expect(searchTools(more, "Calculate salary")[0].id).toBe("salary");
+    expect(searchTools(more, "How do I make a markdown note")[0].id).toBe("markdown-editor");
+    // "resize" is in no tool, but two of the three words still name the right one.
+    expect(searchTools(more, "Resize passport photo").map((t) => t.id)).toEqual(["passport"]);
+    expect(searchTools(more, "pdfs to jpg").map((t) => t.id)).toEqual(["pdf-jpg", "jpg-pdf"]);
+    // Half a two-word query is not enough: one common word must not flood the results.
+    expect(searchTools(more, "qr pdf")).toEqual([]);
+  });
+
+  it("derives singular and stem forms", () => {
+    expect(wordForms("bills")).toContain("bill");
+    expect(wordForms("copies")).toContain("copy");
+    expect(wordForms("boxes")).toContain("box");
+    expect(wordForms("calculate")).toContain("calculat");
+    expect(wordForms("pass")).toEqual(["pass"]);
   });
 
   it("ignores case and accents", () => {

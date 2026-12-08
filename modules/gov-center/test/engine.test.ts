@@ -17,9 +17,18 @@ function paint(d: Uint8ClampedArray, w: number, x0: number, y0: number, x1: numb
 }
 
 describe("standards registry", () => {
+  test("a shape range accepts any size inside it (Australia: 35–40 × 45–50 mm)", () => {
+    const au = standardById("australia-passport-print")!;
+    const facts = (width: number, height: number): FileFacts => ({ kind: "jpeg", bytes: 1000, width, height, dpi: null, pages: null });
+    expect(validate(au.requirement!, facts(350, 450)).find((c) => c.id === "pixels")?.status).toBe("pass");
+    expect(validate(au.requirement!, facts(400, 450)).find((c) => c.id === "pixels")?.status).toBe("pass");
+    expect(validate(au.requirement!, facts(350, 500)).find((c) => c.id === "pixels")?.status).toBe("pass");
+    expect(validate(au.requirement!, facts(500, 500)).find((c) => c.id === "pixels")?.status).toBe("fail");
+  });
+
   test("every standard is sourced, dated and consistent", () => {
     expect(checkStandards()).toEqual([]);
-    for (const s of STANDARDS) expect(new URL(s.source.url).hostname).toMatch(/(travel\.state\.gov|gov\.uk|passportindia\.gov\.in|canada\.ca)$/);
+    for (const s of STANDARDS) expect(new URL(s.source.url).hostname).toMatch(/(travel\.state\.gov|gov\.uk|passportindia\.gov\.in|canada\.ca|passports\.gov\.au)$/);
     // Canada forbids any change to the photo, so the tool only checks a copy.
     expect(standardById("canada-passport-print")!.editing).toBe("check");
   });

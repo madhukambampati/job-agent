@@ -44,6 +44,14 @@ test.describe("more languages", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("استوديو الإبداع الشامل الخاص بك");
     expect(chunks).toEqual(["ar"]);
     await expectAccessible(page);
+    // QA audit: at a narrow phone width the language menu shows its whole label and nothing overflows.
+    await page.setViewportSize({ width: 426, height: 800 });
+    const lang = page.getByRole("combobox", { name: "اللغة" }).first();
+    const box = (await lang.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(426);
+    expect(await lang.evaluate((el: HTMLSelectElement) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(426);
     // The choice is remembered and the language is ready before the first paint after a reload.
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("استوديو الإبداع الشامل الخاص بك");
@@ -52,6 +60,16 @@ test.describe("more languages", () => {
     await expectAccessible(page);
     await page.getByRole("combobox", { name: "اللغة" }).first().selectOption("en");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  });
+
+  test("Arabic: search in Arabic suggests English words; Help says its guides are English (QA audit)", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("combobox", { name: "Language" }).selectOption("ar");
+    await page.goto("/tools?q=" + encodeURIComponent("صورة"));
+    await expect(page.getByRole("note")).toContainText("أسماء الأدوات بالإنجليزية");
+    await page.goto("/help");
+    await expect(page.getByRole("note")).toContainText("الأدلة أدناه متاحة بالإنجليزية");
+    await expectAccessible(page);
   });
 
   test("Spanish home page and a tool page", async ({ page }) => {

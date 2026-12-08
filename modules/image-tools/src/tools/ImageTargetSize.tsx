@@ -16,17 +16,23 @@ const exact = (n: number) => `${n.toLocaleString()} bytes`;
  * Compresses images to fit a size limit ("under 50 KB", or "between 20 and 50 KB" as many
  * application forms ask). Quality is lowered first; dimensions only if quality alone can't get there.
  */
-export default function ImageTargetSize({ defaultMaxKb = 100, intro }: { defaultMaxKb?: number; intro?: string }) {
+/** Limits offered as one-click choices on the general page, which starts with no limit chosen. */
+const COMMON_KB = [20, 50, 100, 200, 500];
+
+export default function ImageTargetSize({ defaultMaxKb, intro }: { defaultMaxKb?: number; intro?: string }) {
   const batch = useBatch();
   const formats = useSupportedOutputs();
-  const [maxKb, setMaxKb] = useState(String(defaultMaxKb));
+  // The "Compress to 100 KB" style pages pre-fill their limit; the general page asks for yours (QA audit:
+  // it used to start at 100 KB, the same as one of the shortcut pages).
+  const [maxKb, setMaxKb] = useState(defaultMaxKb ? String(defaultMaxKb) : "");
   const [minKb, setMinKb] = useState("");
   const [format, setFormat] = useState<"image/jpeg" | "image/webp">("image/jpeg");
   const [allowResize, setAllowResize] = useState(true);
   const [pad, setPad] = useState(true);
 
   const max = num(maxKb), min = num(minKb);
-  const maxError = !Number.isFinite(max) || max < 1 || max > 50_000 ? "Enter a size from 1 to 50,000 KB." : undefined;
+  const noMax = !maxKb.trim();
+  const maxError = !noMax && (!Number.isFinite(max) || max < 1 || max > 50_000) ? "Enter a size from 1 to 50,000 KB." : undefined;
   const minError = minKb.trim() && (!Number.isFinite(min) || min < 0 || (Number.isFinite(max) && min >= max)) ? "The minimum must be smaller than the maximum." : undefined;
   const limits = { maxBytes: maxKbToBytes(max), minBytes: minKb.trim() && !minError ? minKbToBytes(min) : undefined };
 
@@ -53,7 +59,7 @@ export default function ImageTargetSize({ defaultMaxKb = 100, intro }: { default
       <section aria-labelledby="size-options" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="size-options" className="font-semibold">Size limit</h2>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Maximum size (KB)" error={maxError} hint="Counted as 1 KB = 1000 bytes, so it passes either way a form counts.">
+          <Field label="Maximum size (KB)" error={maxError} hint={noMax ? "Enter the limit your form gives. Counted as 1 KB = 1000 bytes." : "Counted as 1 KB = 1000 bytes, so it passes either way a form counts."}>
             {(p) => <input {...p} inputMode="decimal" className={inputClass} value={maxKb} onChange={(e) => setMaxKb(e.target.value)} />}
           </Field>
           <Field label="Minimum size (KB, optional)" error={minError} hint="Some forms also set a minimum. Counted as 1 KB = 1024 bytes.">
@@ -79,7 +85,7 @@ export default function ImageTargetSize({ defaultMaxKb = 100, intro }: { default
           </label>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" disabled={!batch.readable.length || batch.running || Boolean(maxError || minError)} onClick={() => void batch.run(run)}>
+          <Button variant="primary" disabled={!batch.readable.length || batch.running || noMax || Boolean(maxError || minError)} onClick={() => void batch.run(run)}>
             {batch.running ? "Compressing…" : `Compress to under ${Number.isFinite(max) ? max : "…"} KB${batch.readable.length > 1 ? ` (${batch.readable.length} images)` : ""}`}
           </Button>
           {batch.running && <Button onClick={batch.cancel}>Stop</Button>}
@@ -87,7 +93,13 @@ export default function ImageTargetSize({ defaultMaxKb = 100, intro }: { default
           <DownloadAll results={batch.results} zipName={`images-under-${Math.round(max)}kb.zip`} />
         </div>
         <BatchStatus items={batch.items} running={batch.running} />
-        {!maxError && <p className="text-xs text-muted-foreground">Each file will be at most {exact(limits.maxBytes)} ({formatBytes(limits.maxBytes)}).</p>}
+        {!defaultMaxKb && (
+          <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Common limits">
+            <span className="text-muted-foreground">Common limits:</span>
+            {COMMON_KB.map((kb) => <Button key={kb} className="!px-2 !py-1 text-xs" aria-pressed={maxKb.trim() === String(kb)} onClick={() => setMaxKb(String(kb))}>{kb} KB</Button>)}
+          </div>
+        )}
+        {!maxError && !noMax && <p className="text-xs text-muted-foreground">Each file will be at most {exact(limits.maxBytes)} ({formatBytes(limits.maxBytes)}).</p>}
       </section>
       <BatchList items={batch.items} onRemove={batch.remove} running={batch.running} describe={describeImage} />
     </div>

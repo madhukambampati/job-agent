@@ -7,7 +7,7 @@ export function words(s: string): string[] {
   return s
     .replace(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2")
     .replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, "$1 $2")
-    .split(/[^\p{L}\p{N}']+/u)
+    .split(/[^\p{L}\p{M}\p{N}']+/u)
     .filter(Boolean);
 }
 
@@ -22,7 +22,7 @@ export function convertCase(s: string, c: Case): string {
     case "lower": return s.toLocaleLowerCase();
     case "title": {
       let i = 0;
-      return s.replace(/[\p{L}\p{N}']+/gu, (w) => { const first = i++ === 0; return !first && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : cap(w); });
+      return s.replace(/[\p{L}\p{M}\p{N}']+/gu, (w) => { const first = i++ === 0; return !first && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : cap(w); });
     }
     case "sentence": return s.toLocaleLowerCase().replace(/(^\s*|[.!?]\s+)(\p{L})/gu, (_, a: string, b: string) => a + b.toLocaleUpperCase());
     case "alternating": { let i = 0; return [...s].map((ch) => (/\p{L}/u.test(ch) ? (i++ % 2 ? ch.toLocaleUpperCase() : ch.toLocaleLowerCase()) : ch)).join(""); }
@@ -51,8 +51,11 @@ export function slugify(s: string, sep = "-", maxLength = 80): string {
     .replace(/ß/g, "ss").replace(/æ/gi, "ae").replace(/ø/gi, "o").replace(/đ/gi, "d").replace(/ł/gi, "l")
     .replace(/&/g, " and ")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, sep)
-    .replace(new RegExp(`^${sep === "." ? "\\." : sep}+|${sep === "." ? "\\." : sep}+$`, "g"), "");
+    // Keep combining marks (\p{M}): Hindi, Telugu and other scripts write vowels with them. Latin
+    // accents were already removed above, so only marks that belong to the word remain.
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, sep)
+    .replace(new RegExp(`^${sep === "." ? "\\." : sep}+|${sep === "." ? "\\." : sep}+$`, "g"), "")
+    .normalize("NFC");
   if (base.length <= maxLength) return base;
   const cut = base.slice(0, maxLength);
   const at = cut.lastIndexOf(sep);
@@ -122,10 +125,12 @@ export function reverseText(text: string, by: "characters" | "words" | "lines"):
 }
 
 export function addLineNumbers(text: string, o: { start?: number; separator?: string; pad?: boolean; skipEmpty?: boolean } = {}): string {
-  const lines = text.split(/\r?\n/);
+  // A final line break ends the last line; it doesn't start a new one to number.
+  const trailing = /\r?\n$/.test(text);
+  const lines = (trailing ? text.replace(/\r?\n$/, "") : text).split(/\r?\n/);
   let n = o.start ?? 1;
   const width = String((o.start ?? 1) + lines.length - 1).length;
-  return lines.map((l) => (o.skipEmpty && !l.trim() ? l : `${o.pad ? String(n++).padStart(width, " ") : n++}${o.separator ?? ". "}${l}`)).join("\n");
+  return lines.map((l) => (o.skipEmpty && !l.trim() ? l : `${o.pad ? String(n++).padStart(width, " ") : n++}${o.separator ?? ". "}${l}`)).join("\n") + (trailing ? "\n" : "");
 }
 
 export const removeLineNumbers = (text: string) => text.split(/\r?\n/).map((l) => l.replace(/^\s*\d+[.):\]]?\s?/, "")).join("\n");

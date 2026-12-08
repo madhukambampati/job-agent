@@ -53,8 +53,9 @@ function StartPanel({ onStart }: { onStart: (d: M.Doc) => void }) {
         }}
       >
         <label className="text-sm">Preset
-          <select className={inputClass} onChange={(e) => { const p = SIZE_PRESETS[Number(e.target.value)]; if (p) { setW(String(p.w)); setH(String(p.h)); } }} defaultValue="">
-            <option value="" disabled>Choose a size…</option>
+          {/* Follows the width and height: typing a size of your own shows "Custom size" (QA audit). */}
+          <select className={inputClass} onChange={(e) => { const p = SIZE_PRESETS[Number(e.target.value)]; if (p) { setW(String(p.w)); setH(String(p.h)); } }} value={(() => { const i = SIZE_PRESETS.findIndex((p) => String(p.w) === w.trim() && String(p.h) === h.trim()); return i >= 0 ? String(i) : ""; })()}>
+            <option value="" disabled>{w.trim() || h.trim() ? "Custom size" : "Choose a size…"}</option>
             {SIZE_PRESETS.map((p, i) => <option key={p.label} value={i}>{p.label}</option>)}
           </select>
         </label>
@@ -77,7 +78,9 @@ export default function DesignStudio() {
   const [snap, setSnap] = useState(true);
   const [format, setFormat] = useState<DesignFormat>("png");
   const [scale, setScale] = useState(1);
-  const [which, setWhich] = useState<"current" | "all">("current");
+  // Until the user chooses, a PDF gets every page (QA audit: a carousel should be one PDF), images this page.
+  const [chosenPages, setWhich] = useState<"current" | "all" | null>(null);
+  const whichPages = chosenPages ?? (format === "pdf" ? "all" : "current");
   const [transparent, setTransparent] = useState(false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -196,7 +199,7 @@ export default function DesignStudio() {
   const doExport = async () => {
     setBusy(true); setMsg("Preparing your file…");
     try {
-      const pages = which === "all" ? doc.pages.map((_, i) => i) : [pg];
+      const pages = whichPages === "all" ? doc.pages.map((_, i) => i) : [pg];
       const r = await exportDesign(doc, pages, format, scale, transparent);
       downloadFile(r.name, r.blob, r.blob.type);
       setMsg(`Saved ${r.name} (${Math.max(1, Math.round(r.blob.size / 1024))} KB).`);
@@ -327,7 +330,7 @@ export default function DesignStudio() {
         )}
         {doc.pages.length > 1 && (
           <label className="text-sm">Pages
-            <select className={inputClass} value={which} onChange={(e) => setWhich(e.target.value as "current" | "all")}>
+            <select className={inputClass} value={whichPages} onChange={(e) => setWhich(e.target.value as "current" | "all")}>
               <option value="current">This page</option>
               <option value="all">All {doc.pages.length} pages{format === "pdf" ? "" : " (ZIP)"}</option>
             </select>

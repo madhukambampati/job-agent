@@ -15,7 +15,7 @@ export const SPONSOR_LABEL: Record<SponsorStatus, string> = {
   available: "Says sponsorship is offered",
   conditional: "Says sponsorship may be possible",
   unavailable: "Says no sponsorship",
-  unknown: "Doesn't say",
+  unknown: "Sponsorship unknown (the posting doesn't say)",
 };
 
 const TOPIC = /\b(?:sponsor\w*|visas?|work permits?|h-?1b|tier 2|skilled worker|citizens?(?:hip)?|green card|permanent resident|right to work|authori[sz](?:ed|ation) to work)\b/i;

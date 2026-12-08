@@ -34,8 +34,19 @@ export const CSP = [
 ].join("; ");
 
 function sitePlugin(brandName: string): Plugin {
+  let outDir = "dist";
   return {
     name: "platform-site",
+    configResolved(c) {
+      outDir = path.resolve(c.root, c.build.outDir);
+    },
+    // The public/_headers file is copied as is; fill in the policy so header and <meta> match.
+    closeBundle() {
+      const file = path.join(outDir, "_headers");
+      if (!fs.existsSync(file)) return;
+      const text = fs.readFileSync(file, "utf8");
+      if (text.includes("%CSP%")) fs.writeFileSync(file, text.replaceAll("%CSP%", CSP));
+    },
     transformIndexHtml: {
       order: "pre",
       handler(html, ctx) {

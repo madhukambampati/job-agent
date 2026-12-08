@@ -7,6 +7,23 @@ describe("loans", () => {
     expect(emi(1200, 0, 12)).toBe(100);
     expect(() => emi(1, 1, 0)).toThrow();
   });
+  it("matches the exact PMT formula even for huge loans at high rates (QA audit)", () => {
+    const p = 1e9, rate = 50, n = 360;
+    const s = amortize(p, rate, n);
+    const exactInterest = emi(p, rate, n) * n - p;
+    expect(Math.abs(s.totalInterest - exactInterest)).toBeLessThanOrEqual(0.01);
+    expect(s.rows).toHaveLength(n);
+    expect(s.rows.at(-1)!.balance).toBe(0);
+    // Every row adds up, payments differ from the EMI by at most a cent, and the principal sums to P.
+    const cents = (x: number) => Math.round(x * 100);
+    for (const r of s.rows) {
+      expect(cents(r.payment)).toBe(cents(r.principal) + cents(r.interest));
+      expect(Math.abs(r.payment - emi(p, rate, n))).toBeLessThanOrEqual(0.01);
+    }
+    expect(s.rows.reduce((a, r) => a + cents(r.principal), 0)).toBe(cents(p));
+    expect(amortize(1200, 0, 12).totalInterest).toBe(0);
+  });
+
   it("schedule ends at zero and adds up to the cent", () => {
     const s = amortize(100000, 12, 12);
     expect(s.rows).toHaveLength(12);

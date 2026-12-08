@@ -11,3 +11,4 @@ export * from "./bmp";
 export * from "./zipinfo";
 export * from "./target";
 export * from "./effects";
+export * from "./complete";

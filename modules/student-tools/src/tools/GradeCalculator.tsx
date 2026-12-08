@@ -9,7 +9,12 @@ interface Row { name: string; weight: string; score: string }
 export default function GradeCalculator() {
   const [rows, setRows] = useState<Row[]>([{ name: "Assignments", weight: "20", score: "" }, { name: "Midterm", weight: "30", score: "" }, { name: "Final exam", weight: "50", score: "" }]);
   const [target, setTarget] = useState("75");
-  const comps = rows.map((r) => ({ name: r.name, weight: toNumber(r.weight) ?? 0, score: r.score.trim() ? toNumber(r.score) : null }));
+  // A mark is a percentage from 0 (up to 200 for bonus marks); a weight can't be negative (QA audit).
+  const errors = rows.map((r) => ({
+    weight: r.weight.trim() && validNumber(r.weight, { min: 0, max: 1000 }) === null ? "Enter a weight of 0 or more." : null,
+    score: r.score.trim() && validNumber(r.score, { min: 0, max: 200 }) === null ? "Enter a mark from 0 to 200." : null,
+  }));
+  const comps = rows.map((r, i) => ({ name: r.name, weight: errors[i]!.weight ? 0 : toNumber(r.weight) ?? 0, score: r.score.trim() && !errors[i]!.score ? toNumber(r.score) : null }));
   const t = validNumber(target, { min: 0, max: 200 });
   const res = weightedGrade(comps, t ?? undefined);
   const set = (i: number, p: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
@@ -22,9 +27,11 @@ export default function GradeCalculator() {
           {rows.map((r, i) => (
             <li key={i} className="flex flex-wrap items-end gap-2">
               <label className="min-w-36 flex-1 text-xs text-muted-foreground">Assessment<input className={inputClass} value={r.name} onChange={(e) => set(i, { name: e.target.value })} /></label>
-              <label className="w-28 text-xs text-muted-foreground">Weight of {r.name || "part"} (%)<input inputMode="decimal" className={inputClass} value={r.weight} onChange={(e) => set(i, { weight: e.target.value })} /></label>
-              <label className="w-28 text-xs text-muted-foreground">Mark for {r.name || "part"} (%)<input inputMode="decimal" className={inputClass} value={r.score} onChange={(e) => set(i, { score: e.target.value })} /></label>
+              <label className="w-28 text-xs text-muted-foreground">Weight of {r.name || "part"} (%)<input inputMode="decimal" className={inputClass} value={r.weight} aria-invalid={!!errors[i]!.weight} aria-describedby={errors[i]!.weight ? `w-err-${i}` : undefined} onChange={(e) => set(i, { weight: e.target.value })} /></label>
+              <label className="w-28 text-xs text-muted-foreground">Mark for {r.name || "part"} (%)<input inputMode="decimal" className={inputClass} value={r.score} aria-invalid={!!errors[i]!.score} aria-describedby={errors[i]!.score ? `s-err-${i}` : undefined} onChange={(e) => set(i, { score: e.target.value })} /></label>
               <Button variant="ghost" aria-label={`Remove ${r.name || "part"}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}>×</Button>
+              {errors[i]!.weight && <p id={`w-err-${i}`} role="alert" className="basis-full text-sm text-destructive">{r.name || "This part"}: {errors[i]!.weight}</p>}
+              {errors[i]!.score && <p id={`s-err-${i}`} role="alert" className="basis-full text-sm text-destructive">{r.name || "This part"}: {errors[i]!.score}</p>}
             </li>
           ))}
         </ul>

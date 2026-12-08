@@ -184,6 +184,31 @@ test.describe("image tools", () => {
     await expectAccessible(page);
   });
 
+  test("PNG transparency survives conversion and rotation; JPG is flattened (QA audit)", async ({ page }) => {
+    // Alpha at the four corners: photo.png's top-left 10 × 10 corner is transparent.
+    const corners = (bytes: Buffer) => page.evaluate(async (data) => {
+      const bmp = await createImageBitmap(new Blob([new Uint8Array(data)], { type: "image/png" }), { premultiplyAlpha: "none" });
+      const c = new OffscreenCanvas(bmp.width, bmp.height);
+      const x = c.getContext("2d")!;
+      x.drawImage(bmp, 0, 0);
+      const a = (px: number, py: number) => x.getImageData(px, py, 1, 1).data[3];
+      return [a(0, 0), a(bmp.width - 1, 0), a(0, bmp.height - 1), a(bmp.width - 1, bmp.height - 1)];
+    }, [...bytes]);
+
+    await page.goto("/image-converter");
+    await choose(page, "Choose images", "photo.png");
+    await page.getByLabel("Output format").selectOption("image/png");
+    await page.getByRole("button", { name: /^Convert to PNG/ }).click();
+    expect(await corners((await download(page, /^Download photo\.png$/)).bytes)).toEqual([0, 255, 255, 255]);
+
+    await page.goto("/rotate-flip-image");
+    await choose(page, "Choose images", "photo.png");
+    await page.getByRole("button", { name: "↻ Rotate right" }).click();
+    await page.getByRole("button", { name: /^Apply/ }).click();
+    // A quarter turn clockwise moves the transparent top-left corner to the top right.
+    expect(await corners((await download(page, /^Download photo/)).bytes)).toEqual([255, 0, 255, 255]);
+  });
+
   test("rotate right turns the picture a quarter clockwise", async ({ page }) => {
     await page.goto("/rotate-flip-image");
     await choose(page, "Choose images", "photo.png");
@@ -247,6 +272,15 @@ test.describe("image tools", () => {
     await expectAccessible(page);
   });
 
+  test("DPI checker adds resolution to a TIFF that has none (QA audit)", async ({ page }) => {
+    await page.goto("/image-dimensions-dpi");
+    await choose(page, "Choose images", "untagged.tiff");
+    await page.getByLabel("New DPI").fill("300");
+    await page.getByRole("button", { name: "Set 300 DPI", exact: true }).click();
+    const out = await download(page, /^Download untagged.*\.tiff?$/);
+    expect(readImageInfo(new Uint8Array(out.bytes))).toMatchObject({ kind: "tiff", width: 4, height: 4, dpi: { x: 300, y: 300 } });
+  });
+
   test("file inspector spots a renamed file, lists a ZIP and computes SHA-256", async ({ page }) => {
     await page.goto("/file-inspector");
     await choose(page, "Choose files", "not-an-image.jpg", "sample.zip");
@@ -265,6 +299,21 @@ test.describe("image tools", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectAccessible(page);
     }
+  });
+
+  test("the general size compressor asks for a limit; shortcut pages link back to it (QA audit)", async ({ page }) => {
+    await page.goto("/compress-image-to-size");
+    await expect(page.getByLabel("Maximum size (KB)")).toHaveValue("");
+    await choose(page, "Choose images", "photo.jpg");
+    await expect(page.getByRole("button", { name: /^Compress/ })).toBeDisabled();
+    await page.getByRole("group", { name: "Common limits" }).getByRole("button", { name: "50 KB" }).click();
+    await expect(page.getByLabel("Maximum size (KB)")).toHaveValue("50");
+    await expect(page.getByRole("button", { name: /^Compress/ })).toBeEnabled();
+
+    await page.goto("/compress-image-to-100kb");
+    await expect(page.getByLabel("Maximum size (KB)")).toHaveValue("100");
+    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Compress Image to a Size" }).click();
+    await expect(page).toHaveURL(/\/compress-image-to-size$/);
   });
 
   test("All tools lists converter shortcuts under the converter", async ({ page }) => {

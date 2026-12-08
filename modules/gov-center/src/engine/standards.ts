@@ -23,6 +23,8 @@ export interface Requirement {
   maxHeightPx?: number;
   /** Width : height, e.g. [35, 45]. Checked within 1%. */
   aspect?: [number, number];
+  /** A range of shapes, when the authority gives size ranges: [narrowest, widest] as [width, height] pairs. */
+  aspectRange?: [[number, number], [number, number]];
   dpi?: number;
   maxPages?: number;
 }
@@ -125,12 +127,13 @@ export const STANDARDS: Standard[] = [
     country: "India",
     authority: "Ministry of External Affairs, Passport Seva",
     kind: "photo",
-    use: "Paper application form and visits to a Passport Seva Kendra",
-    source: { url: "https://www.passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf", title: "Instructions for filling of passport application form – passportindia.gov.in", checked: CHECKED },
+    use: "Paper applications at a District Passport Cell, Speed Post Centre or Common Service Centre (DPC/SPC/CSC)",
+    source: { url: "https://www.passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf", title: "Instructions for filling of passport application form – passportindia.gov.in", checked: "2026-12-08" },
     print: { widthMm: 35, heightMm: 45 },
     requirement: { aspect: [35, 45] },
     background: "Plain white",
     rules: [
+      "No photograph is needed for applications submitted at a Passport Seva Kendra (PSK) or Post Office Passport Seva Kendra (POPSK); it is only for DPC/SPC/CSC applications.",
       "Recent colour photograph, 4.5 cm long × 3.5 cm wide; not smaller than the box on the form.",
       "Plain white background; dark-coloured dress; no uniform.",
       "Natural expression, eyes open, both ears visible, head centred.",
@@ -157,7 +160,30 @@ export const STANDARDS: Standard[] = [
     ],
     editing: "check",
   },
+  {
+    id: "australia-passport-print",
+    name: "Australian passport photo (printed)",
+    country: "Australia",
+    authority: "Australian Passport Office (DFAT)",
+    kind: "photo",
+    use: "Passport applications (2 photos)",
+    source: { url: "https://www.passports.gov.au/help/passport-photos", title: "Passport photos – Australian Passport Office", checked: "2026-12-08" },
+    // 35–40 mm wide by 45–50 mm high: from 35 : 50 (narrowest) to 40 : 45 (widest).
+    requirement: { aspectRange: [[35, 50], [40, 45]] },
+    background: "Plain white or light grey, contrasting with your face",
+    rules: [
+      "2 good-quality photos. A professional passport photo provider is recommended; the Passport Office doesn't recommend online passport photo services or mobile apps. This site can't make them; use it only to check a copy.",
+      "35–40 mm wide and 45–50 mm high; face 32–36 mm from chin to crown.",
+      "Less than 6 months old; colour prints made by dye sublimation (not an inkjet printer) on heavy, glossy paper (at least 200 gsm).",
+      "No retouching (such as removing moles, wrinkles or scars), shadows, reflections or head tilt; face centred, looking straight at the camera, neutral expression.",
+      "No glasses unless you can't remove them for medical reasons.",
+    ],
+    editing: "check",
+  },
 ];
+
+/** Shown on every passport and photo standard: meeting the file rules is not an approval. */
+export const NO_GUARANTEE = "Meeting these rules doesn't guarantee your photo or document will be accepted. Only the issuing authority decides, and rules change: check the linked official page before you apply.";
 
 export const standardById = (id: string) => STANDARDS.find((s) => s.id === id);
 

@@ -14,14 +14,14 @@ export function readTable(text: string, header = true, delimiter: Delimiter | "a
   return header ? { head: all[0]!, rows: all.slice(1), delimiter: d } : { head: null, rows: all, delimiter: d };
 }
 
-export const writeTable = (t: Table, d: Delimiter = t.delimiter) => writeCsv(t.head ? [t.head, ...t.rows] : t.rows, d);
+export const writeTable = (t: Table, d: Delimiter = t.delimiter, safe = false) => writeCsv(t.head ? [t.head, ...t.rows] : t.rows, d, safe);
 
 /** A column given as a 1-based number or a header name (case-insensitive). */
 export function columnIndex(t: Table, col: string): number {
   const c = col.trim();
   if (/^\d+$/.test(c)) { const i = Number(c) - 1; const w = Math.max(t.head?.length ?? 0, ...t.rows.map((r) => r.length)); if (i < 0 || i >= w) throw new Error(`There is no column ${c}; the table has ${w}.`); return i; }
   const i = t.head?.findIndex((h) => h.trim().toLowerCase() === c.toLowerCase()) ?? -1;
-  if (i < 0) throw new Error(t.head ? `No column is named "${c}". Columns: ${t.head.join(", ")}.` : "Without a header row, give the column as a number (1 is the first).");
+  if (i < 0) throw new Error(t.head ? `No column is named "${c}". Your columns are: ${t.head.join(", ")}. Change the column option above to one of these.` : "Without a header row, give the column as a number (1 is the first).");
   return i;
 }
 
@@ -87,11 +87,24 @@ export function filterTable(t: Table, col: string, op: FilterOp, value: string, 
 const sqlId = (s: string, dialect: "standard" | "mysql") => (dialect === "mysql" ? "`" + s.replace(/`/g, "``") + "`" : '"' + s.replace(/"/g, '""') + '"');
 
 /** INSERT statements from CSV. Numbers stay numbers; empty cells become NULL if asked; text is quoted with '' escaping. */
+/** Column names made unique and non-empty: a second "id" becomes "id_2". */
+export function uniqueNames(names: string[]): string[] {
+  const used = new Set<string>();
+  return names.map((n, i) => {
+    const base = n.trim() || `column${i + 1}`;
+    let name = base;
+    for (let k = 2; used.has(name.toLowerCase()); k++) name = `${base}_${k}`;
+    used.add(name.toLowerCase());
+    return name;
+  });
+}
+
 export function tableToSql(t: Table, table: string, o: { dialect?: "standard" | "mysql"; nulls?: boolean; create?: boolean; batch?: number } = {}): string {
   const d = o.dialect ?? "standard";
-  const head = t.head ?? t.rows[0]!.map((_, i) => `column${i + 1}`);
+  const head = uniqueNames(t.head ?? t.rows[0]!.map((_, i) => `column${i + 1}`));
   const width = head.length;
-  const isNum = head.map((_, i) => t.rows.length > 0 && t.rows.every((r) => (r[i] ?? "").trim() === "" || /^-?\d+(\.\d+)?$/.test((r[i] ?? "").trim())));
+  // A column is numeric only if every value is a plain number; 007 or 0123 keep their zeros as text.
+  const isNum = head.map((_, i) => t.rows.length > 0 && t.rows.some((r) => (r[i] ?? "").trim() !== "") && t.rows.every((r) => (r[i] ?? "").trim() === "" || /^-?(0|[1-9]\d*)(\.\d+)?$/.test((r[i] ?? "").trim())));
   const val = (s: string | undefined, i: number) => { const v = (s ?? "").trim(); if (v === "" && o.nulls !== false) return "NULL"; return isNum[i] && v !== "" ? v : `'${(s ?? "").replace(/'/g, "''")}'`; };
   const out: string[] = [];
   if (o.create) out.push(`CREATE TABLE ${sqlId(table, d)} (\n${head.map((h, i) => `  ${sqlId(h, d)} ${isNum[i] ? (t.rows.every((r) => !/\./.test(r[i] ?? "")) ? "INTEGER" : "NUMERIC") : "TEXT"}`).join(",\n")}\n);`);
@@ -136,10 +149,16 @@ export function markdownTableToRows(md: string): string[][] {
 }
 
 /** Tables in HTML, each as rows of cell text. Colspan and rowspan are not expanded. */
+/** A table cell's text: line breaks and block elements (<br>, <p>, <div>, <li>) become new lines. */
+function cellText(cell: string): string {
+  const marked = cell.replace(/<br\s*\/?>/gi, "\u0000").replace(/<\/(p|div|li|h[1-6])\s*>/gi, "\u0000");
+  return stripHtml(marked, false).split("\u0000").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+}
+
 export function htmlTables(html: string): string[][][] {
   const tables = html.match(/<table\b[\s\S]*?<\/table\s*>/gi) ?? [];
   if (!tables.length) throw new Error("No <table> found in this HTML.");
-  return tables.map((t) => (t.match(/<tr\b[\s\S]*?(?=<tr\b|<\/table|<\/tbody|<\/thead|<\/tfoot)/gi) ?? []).map((tr) => (tr.match(/<t[dh]\b[^>]*>[\s\S]*?(?=<t[dh]\b|<\/tr|$)/gi) ?? []).map((cell) => stripHtml(cell, false).replace(/\s+/g, " ").trim())).filter((r) => r.length));
+  return tables.map((t) => (t.match(/<tr\b[\s\S]*?(?=<tr\b|<\/table|<\/tbody|<\/thead|<\/tfoot)/gi) ?? []).map((tr) => (tr.match(/<t[dh]\b[^>]*>[\s\S]*?(?=<t[dh]\b|<\/tr|$)/gi) ?? []).map(cellText)).filter((r) => r.length));
 }
 
 // ---------------------------------------------------------------- JSON

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Button } from "@platform/ui";
+import { Button, Field, inputClass } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
 import { importImage } from "../browser";
-import { addAsset, clearAssets, ensureLoaded, MAX_ASSETS, removeAsset, setRemember, useAssets, type Asset } from "./library";
+import { addAsset, clearAssets, duplicateAsset, ensureLoaded, MAX_ASSETS, removeAsset, renameAsset, searchAssets, setRemember, useAssets, type Asset } from "./library";
 
 /** Adds files to the shared library; returns the new assets. */
 export async function addFiles(files: File[]): Promise<{ added: Asset[]; errors: string[] }> {
@@ -44,7 +44,19 @@ export function AssetPanel({ onPick, pickLabel = "Use", compact = false }: { onP
   const { assets, error } = useAssets();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   useEffect(() => { void ensureLoaded(); }, []);
+  const shown = searchAssets(assets, query);
+  const saveName = () => {
+    if (!renaming) return;
+    const name = renaming.name.trim();
+    if (name) { renameAsset(renaming.id, name); setMsg(`Renamed to ${name}.`); }
+    setRenaming(null);
+  };
+  const duplicate = (a: Asset) => {
+    try { const c = duplicateAsset(a.id); if (c) setMsg(`Added ${c.name}.`); } catch (e) { setMsg(e instanceof Error ? e.message : "That image couldn't be copied."); }
+  };
 
   const add = async (files: File[]) => {
     setBusy(true);
@@ -59,17 +71,39 @@ export function AssetPanel({ onPick, pickLabel = "Use", compact = false }: { onP
       <FilePicker label={busy ? "Adding…" : "Add images to the library"} hint="JPG, PNG, WebP, AVIF, HEIC, TIFF, BMP, GIF or SVG. Large images are reduced to 4096 px on the longest side." onFiles={add} disabled={busy} />
       <p role="status" className="text-sm">{msg}</p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {assets.length > 1 && (
+        <Field label="Search the library" className={compact ? "" : "max-w-sm"}>
+          {(p) => <input {...p} type="search" className={inputClass} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Image name" />}
+        </Field>
+      )}
       {assets.length === 0 ? (
         <p className="text-sm text-muted-foreground">No images yet.</p>
+      ) : shown.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No image names match “{query}”.</p>
       ) : (
         <ul aria-label="Library images" className={`grid gap-2 ${compact ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4"}`}>
-          {assets.map((a) => (
+          {shown.map((a) => (
             <li key={a.id} className="rounded-lg border p-2 text-xs">
               <img src={a.dataUrl} alt={a.name} className="aspect-square w-full rounded object-contain bg-[repeating-conic-gradient(#e5e7eb_0_25%,#fff_0_50%)] bg-[length:16px_16px]" />
-              <p className="mt-1 truncate" title={a.name}>{a.name}</p>
+              {renaming?.id === a.id ? (
+                <form className="mt-1 space-y-1" onSubmit={(e) => { e.preventDefault(); saveName(); }}>
+                  <label className="block">
+                    <span className="sr-only">New name for {a.name}</span>
+                    <input autoFocus className={`${inputClass} !py-1 text-xs`} value={renaming.name} maxLength={100} onChange={(e) => setRenaming({ id: a.id, name: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") setRenaming(null); }} />
+                  </label>
+                  <div className="flex gap-1">
+                    <Button type="submit" className="!px-2 !py-1 text-xs" disabled={!renaming.name.trim()}>Save</Button>
+                    <Button className="!px-2 !py-1 text-xs" onClick={() => setRenaming(null)}>Cancel</Button>
+                  </div>
+                </form>
+              ) : (
+                <p className="mt-1 truncate" title={a.name}>{a.name}</p>
+              )}
               <p className="text-muted-foreground">{a.width} × {a.height}</p>
               <div className="mt-1 flex flex-wrap gap-1">
                 {onPick && <Button className="!px-2 !py-1 text-xs" onClick={() => onPick(a)} aria-label={`${pickLabel}: ${a.name}`}>{pickLabel}</Button>}
+                <Button className="!px-2 !py-1 text-xs" onClick={() => setRenaming({ id: a.id, name: a.name })} aria-label={`Rename ${a.name}`}>Rename</Button>
+                <Button className="!px-2 !py-1 text-xs" onClick={() => duplicate(a)} aria-label={`Duplicate ${a.name}`}>Duplicate</Button>
                 <Button className="!px-2 !py-1 text-xs" onClick={() => removeAsset(a.id)} aria-label={`Remove ${a.name} from the library`}>Remove</Button>
               </div>
             </li>

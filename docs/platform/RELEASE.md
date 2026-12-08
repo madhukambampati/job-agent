@@ -29,8 +29,9 @@ released. Results for the current commit are in PROGRESS.md under the latest pha
   fonts and connections are same-origin only; `wasm-unsafe-eval` allows WebAssembly and nothing
   else; `object-src 'none'`; `form-action 'none'`. The e2e fixture fails any test with a CSP
   violation, a console error or a request to another origin.
-- **Response headers** (`apps/web/public/_headers`, D-120): `frame-ancestors 'self'` (a `<meta>`
-  CSP can't set it), `nosniff`, `no-referrer`, and a Permissions-Policy that turns off
+- **Response headers** (`apps/web/public/_headers`, D-120, D-123): the full Content-Security-Policy
+  (filled in from `vite.config.ts` at build time) with `frame-ancestors 'self'` (a `<meta>`
+  CSP can't set it), `Strict-Transport-Security: max-age=31536000` (no preload until a domain is chosen), `nosniff`, `no-referrer`, and a Permissions-Policy that turns off
   geolocation, payments and USB, which no page uses. Long caching for hashed assets. These are
   applied by Cloudflare Pages only; the local preview server ignores them, and this environment
   can't fetch the preview site to confirm them (requests to pages.dev are refused here). **Check

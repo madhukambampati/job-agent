@@ -177,7 +177,7 @@ function JobCard({ job, fit, hasResume }: { job: Job; fit: Fit | null; hasResume
             ))}
             {job.sources.length > 1 && <span className="rounded-full bg-info/15 px-2.5 py-0.5 text-xs font-medium text-info">merged {job.sources.length} posts</span>}
             {job.autofill && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Answers prefilled</span>}
-            {job.sponsorship.status !== "unknown" && <span title={job.sponsorship.quote ?? undefined} className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${job.sponsorship.status === "unavailable" ? "bg-destructive/10 text-destructive" : "bg-info/15 text-info"}`}>Visa: {SPONSOR_LABEL[job.sponsorship.status].toLowerCase()}</span>}
+            <span title={job.sponsorship.quote ?? "Ask the employer before applying if you need a visa."} className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${job.sponsorship.status === "unavailable" ? "bg-destructive/10 text-destructive" : job.sponsorship.status === "unknown" ? "bg-muted text-muted-foreground" : "bg-info/15 text-info"}`}>Visa: {SPONSOR_LABEL[job.sponsorship.status].toLowerCase()}</span>
             {job.live ? <span className="rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-medium text-success">Live · posted {job.posted}</span> : <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Sample listing</span>}
           </div>
         </div>

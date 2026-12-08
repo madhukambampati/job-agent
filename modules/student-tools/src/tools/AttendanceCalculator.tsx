@@ -10,7 +10,8 @@ export default function AttendanceCalculator() {
   const [min, setMin] = useState("75");
   const h = validNumber(held, { min: 0, integer: true, max: 100000 }), a = validNumber(attended, { min: 0, integer: true, max: 100000 }), m = validNumber(min, { min: 0, max: 100 });
   const err = h !== null && a !== null && a > h ? "Attended can't be more than the classes held." : null;
-  const r = h !== null && a !== null && m !== null && !err ? attendance(a, h, m) : null;
+  // With no classes held there is no percentage yet (QA audit: it used to show 100%).
+  const r = h !== null && h > 0 && a !== null && m !== null && !err ? attendance(a, h, m) : null;
   return (
     <div className="space-y-4">
       <section aria-label="Attendance" className={card}>
@@ -20,6 +21,7 @@ export default function AttendanceCalculator() {
           <NumberField label="Minimum required" value={min} onChange={setMin} min={0} max={100} suffix="%" hint="From your institution's rules." />
         </div>
         {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
+        {h === 0 && !err && <p className="text-sm text-muted-foreground">No classes have been held yet, so there's no attendance percentage. Enter the classes held so far.</p>}
       </section>
       {r && m !== null && (
         <section aria-label="Attendance result" className={card} aria-live="polite">

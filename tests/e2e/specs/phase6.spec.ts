@@ -181,6 +181,18 @@ test.describe("students", () => {
     // The wrong card is due again at once; the right one waits a day.
     await expect(page.getByText("2 cards · 1 due now")).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("student.cards"))).toBeNull();
+
+    // QA audit: a card can be edited without losing its progress.
+    await page.getByRole("button", { name: "Edit card H2O" }).click();
+    await expect(page.getByRole("heading", { name: "Edit card" })).toBeVisible();
+    await expect(page.getByLabel("Front (question)")).toBeFocused();
+    await page.getByLabel("Back (answer)").fill("water (dihydrogen monoxide)");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    const list = page.getByRole("list", { name: "Cards" });
+    await expect(list).toContainText("H2O — water (dihydrogen monoxide)");
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByText("2 cards · 1 due now")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Add cards" })).toBeVisible();
   });
 
   test("APA and MLA citation", async ({ page }) => {

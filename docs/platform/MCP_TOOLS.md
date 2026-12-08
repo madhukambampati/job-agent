@@ -51,7 +51,7 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | --- | --- | --- |
 | `csv-to-json` (writes) | CSV to JSON | input, input_file, delimiter, header, types, output_file, overwrite |
 | `json-to-csv` (writes) | JSON to CSV | input, input_file, delimiter, safe, output_file, overwrite |
-| `csv-delimiter-converter` (writes) | CSV Separator Converter | input, input_file, from, to, output_file, overwrite |
+| `csv-delimiter-converter` (writes) | CSV Separator Converter | input, input_file, from, to, safe, output_file, overwrite |
 | `csv-to-markdown` (writes) | CSV to Markdown Table | input, input_file, delimiter, align, output_file, overwrite |
 | `csv-to-html-table` (writes) | CSV to HTML Table | input, input_file, delimiter, header, output_file, overwrite |
 | `csv-sort` (writes) | Sort CSV by Column | input, input_file, delimiter, header, column, order, as, output_file, overwrite |
@@ -61,8 +61,8 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | `csv-filter` (writes) | Filter CSV Rows | input, input_file, delimiter, header, column, op, value, case, output_file, overwrite |
 | `csv-to-sql` (writes) | CSV to SQL INSERT | input, input_file, delimiter, header, table, dialect, create, nulls, batch, output_file, overwrite |
 | `csv-summary` | CSV Column Summary | input, input_file, delimiter, header |
-| `markdown-table-to-csv` (writes) | Markdown Table to CSV | input, input_file, output_file, overwrite |
-| `html-table-to-csv` (writes) | HTML Table to CSV | input, input_file, which, output_file, overwrite |
+| `markdown-table-to-csv` (writes) | Markdown Table to CSV | input, input_file, safe, output_file, overwrite |
+| `html-table-to-csv` (writes) | HTML Table to CSV | input, input_file, which, safe, output_file, overwrite |
 | `json-flatten` (writes) | JSON Flatten and Unflatten | input, input_file, mode, sep, output_file, overwrite |
 | `json-query` | JSON Path Query | input, input_file, path |
 | `json-lines` (writes) | JSON Lines Converter | input, input_file, mode, output_file, overwrite |

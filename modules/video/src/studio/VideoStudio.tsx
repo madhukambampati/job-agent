@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CanvasSink } from "mediabunny";
 import { Button } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
+import { AssetPanel } from "@platform/studios/assets";
 import { download, formatTime } from "@platform/media/audio-browser";
 import {
   addClip, ASPECTS, clipEnd, closeGaps, emptyProject, findClip, MAX_TRACKS, moveClip, newClip, newId, newTrack, projectDuration, readProject, removeClip,
@@ -30,6 +31,14 @@ function useHistory(initial: VProject) {
   const undo = useCallback(() => setS((h) => (h.past.length ? { past: h.past.slice(0, -1), present: h.past.at(-1)!, future: [h.present, ...h.future] } : h)), []);
   const redo = useCallback(() => setS((h) => (h.future.length ? { past: [...h.past, h.present], present: h.future[0]!, future: h.future.slice(1) } : h)), []);
   return { project: s.present, commit, replace, undo, redo, canUndo: s.past.length > 0, canRedo: s.future.length > 0 };
+}
+
+/** A library image as a File, so it goes through the same import as a picked picture. */
+function assetFile(a: { name: string; dataUrl: string }): File {
+  const [head, data] = a.dataUrl.split(",", 2) as [string, string];
+  const type = /^data:([^;]+)/.exec(head)?.[1] ?? "image/png";
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  return new File([bytes], a.name, { type });
 }
 
 export default function VideoStudio() {
@@ -298,6 +307,10 @@ export default function VideoStudio() {
           <div className="flex flex-col gap-3 md:flex-row">
             <div className="md:w-60 md:shrink-0">
               <FilePicker accept={VIDEO_ACCEPT} label="Add media" hint="Video, audio or pictures. Nothing is uploaded." onFiles={(f) => void addFiles(f)} disabled={!!busy || exporting} />
+              <details className="mt-2 rounded-lg border p-2 text-sm">
+                <summary className="cursor-pointer font-medium">Shared asset library</summary>
+                <AssetPanel compact pickLabel="Add to media" onPick={(asset) => void addFiles([assetFile(asset)])} />
+              </details>
             </div>
             <div ref={hostRef} className="relative flex min-w-0 flex-1 items-center justify-center rounded-xl border bg-neutral-900 p-2">
               <canvas ref={canvasRef} width={previewSize.w} height={previewSize.h} role="img" aria-label={`Preview at ${formatTime(playhead)}`}

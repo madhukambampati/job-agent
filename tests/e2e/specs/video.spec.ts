@@ -139,6 +139,20 @@ test.describe("Video", () => {
     await expect(page.getByRole("region", { name: "Results" })).toContainText(/smaller|isn't smaller/);
   });
 
+  test("studio: pictures from the shared asset library go on the timeline (QA audit)", async ({ page }) => {
+    await page.goto("/asset-library");
+    await page.getByLabel("Add images to the library").setInputFiles(fileURLToPath(new URL("../../../modules/image-tools/test/fixtures/photo.png", import.meta.url)));
+    await page.getByLabel("Keep my asset library on this device").check();
+    await expect(page.getByText("Saved on this device.")).toBeVisible();
+    await page.goto("/video-studio");
+    await page.locator("summary", { hasText: "Shared asset library" }).click();
+    await page.getByRole("button", { name: "Add to media: photo.png" }).click();
+    const clips = page.getByRole("region", { name: "Timeline" }).getByRole("button", { name: / to .* on / });
+    await expect(clips).toHaveCount(1);
+    await expect(clips.first()).toHaveAccessibleName(/^photo\.png, 0:00\.00 to /);
+    await expectAccessible(page);
+  });
+
   test("studio: import, split, text, undo, captions, export and project file", async ({ page }) => {
     await page.goto("/video-studio");
     await page.getByLabel(/^Add media$/).first().setInputFiles(file("clip.webm"));

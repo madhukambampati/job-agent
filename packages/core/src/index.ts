@@ -73,29 +73,88 @@ export function availableTools(tools: readonly ToolEntry[]): ToolEntry[] {
 
 const fold = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
 
+/** Words that carry no meaning in a task phrase ("make a resume", "how to split bills"). */
+const STOP_WORDS = new Set([
+  "a", "an", "the", "my", "your", "our", "to", "for", "of", "in", "on", "into", "from", "with", "and", "or",
+  "how", "do", "i", "can", "me", "please", "make", "create", "get", "want", "need", "tool", "tools", "online", "free",
+]);
+
+/**
+ * Forms of a query word to look for: the word itself, its singular (bills → bill, copies → copy,
+ * boxes → box) and its stem without a verb or noun ending (calculate → calculat, resizing → resiz,
+ * converter → convert), so "Calculate salary" finds the Salary Calculator.
+ */
+export function wordForms(w: string): string[] {
+  const forms = new Set([w]);
+  if (w.length > 3) {
+    if (w.endsWith("ies")) forms.add(`${w.slice(0, -3)}y`);
+    else if (/(ses|xes|zes|ches|shes)$/.test(w)) forms.add(w.slice(0, -2));
+    else if (w.endsWith("s") && !w.endsWith("ss")) forms.add(w.slice(0, -1));
+  }
+  for (const base of [...forms]) {
+    const stem = base.replace(/(ing|ion|ions|er|ers|or|ors|ed|e)$/, "");
+    if (stem.length >= 4 && stem !== base) forms.add(stem);
+  }
+  return [...forms];
+}
+
+function orderedIn(text: string, words: string[][]): boolean {
+  let at = 0;
+  for (const forms of words) {
+    const found = forms.map((f) => text.indexOf(f, at)).filter((i) => i >= 0);
+    if (!found.length) return false;
+    at = Math.min(...found) + 1;
+  }
+  return true;
+}
+
 /**
  * Ranks tools for a free-text query: name matches first, then keywords, then description.
- * Every word of the query must appear somewhere in the tool's text.
+ * Filler words are ignored and plurals and word endings are forgiven. Tools that match every
+ * remaining word come first; when none does, tools matching the most words are returned instead,
+ * so a task phrase such as "Resize passport photo" still finds tools.
  */
 export function searchTools(tools: readonly ToolEntry[], query: string): ToolEntry[] {
-  const words = fold(query).split(/\s+/).filter(Boolean);
-  if (!words.length) return [...tools];
-  const scored: { tool: ToolEntry; score: number }[] = [];
+  const all = fold(query).split(/[\s,.;:!?/]+/).filter(Boolean);
+  if (!all.length) return [...tools];
+  const content = all.filter((w) => !STOP_WORDS.has(w));
+  const words = (content.length ? content : all).map(wordForms);
+  const phrase = words.map((f) => f[0]).join(" ");
+  const scored: { tool: ToolEntry; score: number; hits: number; strong: number }[] = [];
   for (const tool of tools) {
     const name = fold(tool.name);
     const keywords = fold(tool.keywords.join(" "));
     const rest = fold(`${tool.description} ${CATEGORY_LABELS[tool.category]} ${tool.formats.input.join(" ")} ${tool.formats.output.join(" ")}`);
     let score = 0;
-    let all = true;
-    for (const w of words) {
-      if (name.includes(w)) score += 10;
-      else if (keywords.includes(w)) score += 5;
-      else if (rest.includes(w)) score += 1;
-      else all = false;
+    let hits = 0;
+    let strong = 0;
+    for (const forms of words) {
+      const exact = forms[0];
+      const has = (text: string) => forms.some((f) => text.includes(f));
+      let s = 0;
+      if (has(name)) s = 10;
+      else if (has(keywords)) s = 5;
+      else if (has(rest)) s = 1;
+      if (s) {
+        hits++;
+        if (s >= 5) strong++;
+        // An exact word beats a forgiven form: "bills" ranks a tool that says "bills" first.
+        score += s + (name.includes(exact) || keywords.includes(exact) ? 1 : 0);
+      }
     }
-    if (all) scored.push({ tool, score });
+    // The query's words in the same order as the name ("pdf to jpg" → "PDF to JPG", not "JPG to PDF").
+    if (words.length > 1 && orderedIn(name, words)) score += 3;
+    if (name === phrase) score += 5;
+    if (hits) scored.push({ tool, score, hits, strong });
   }
-  return scored.sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name)).map((s) => s.tool);
+  const best = Math.max(0, ...scored.map((s) => s.hits));
+  // A partial match must still cover most of the query, so one common word can't flood the results.
+  const needed = best === words.length ? best : Math.max(best, Math.floor(words.length / 2) + 1);
+  return scored
+    // A partial match must also be about the right thing: its matching words in the name or keywords.
+    .filter((s) => s.hits >= needed && (s.hits === words.length || s.strong >= needed))
+    .sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name))
+    .map((s) => s.tool);
 }
 
 /** Checks registry invariants. Returns a list of problems (empty when valid). */

@@ -195,7 +195,7 @@ export function stripHtml(html: string, keepLines = true): string {
 export function wordFrequency(text: string, o: { ignoreCase?: boolean; skipCommon?: boolean; min?: number } = {}): [string, number][] {
   const COMMON = new Set("the a an and or but of to in on at for with by from is are was were be been it this that as not no so if then than there their they we you he she i my your our his her its me us them do does did have has had will would can could should may might".split(" "));
   const counts = new Map<string, number>();
-  for (const w of text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? []) {
+  for (const w of text.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’-][\p{L}\p{M}\p{N}]+)*/gu) ?? []) {
     const k = o.ignoreCase === false ? w : w.toLocaleLowerCase();
     if (o.skipCommon && COMMON.has(k.toLowerCase())) continue;
     if ([...k].length < (o.min ?? 1)) continue;

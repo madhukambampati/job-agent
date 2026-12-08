@@ -22,6 +22,17 @@ test.describe("install and search metadata", () => {
     expect(touch.ok()).toBe(true);
   });
 
+  test("the Cloudflare headers file sends the page's own CSP, frame-ancestors and HSTS (QA audit)", async ({ page, request }) => {
+    // The preview server doesn't apply _headers, so read the built file and compare it with the <meta> policy.
+    const text = await (await request.get("/_headers")).text();
+    await page.goto("/");
+    const meta = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+    expect(meta).toContain("connect-src 'self'");
+    expect(text).toContain(`Content-Security-Policy: ${meta}; frame-ancestors 'self'`);
+    expect(text).toContain("Strict-Transport-Security: max-age=31536000");
+    expect(text).not.toContain("%CSP%");
+  });
+
   test("tool pages are served with their own title and description before any script runs", async ({ request }) => {
     for (const [route, title, words] of [
       ["/merge-pdf", "Merge PDF", "Join several PDFs"],

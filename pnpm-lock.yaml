@@ -626,6 +626,9 @@ importers:
       '@platform/media':
         specifier: workspace:*
         version: link:../media
+      '@platform/studios':
+        specifier: workspace:*
+        version: link:../studios
       '@platform/ui':
         specifier: workspace:*
         version: link:../../packages/ui

@@ -108,3 +108,11 @@ describe("passwords", () => {
     expect(entropyBits(10, 36)).toBeCloseTo(51.7, 1);
   });
 });
+
+describe("text cleaner and non-Latin scripts (QA audit)", () => {
+  it("keeps Telugu words whole in snake_case and kebab-case", () => {
+    expect(convertCase("తెలుగు భాష నేర్చుకోండి", "snake")).toBe("తెలుగు_భాష_నేర్చుకోండి");
+    expect(convertCase("हिन्दी भाषा", "kebab")).toBe("हिन्दी-भाषा");
+  });
+});
+

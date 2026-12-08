@@ -81,6 +81,10 @@ describe("CSV", () => {
     expect(E.csvToMarkdown("a,b\n1,x|y")).toBe("| a | b |\n| --- | --- |\n| 1 | x\\|y |\n");
     expect(E.csvToHtml("a\n<b>")).toContain("<td>&lt;b&gt;</td>");
     expect(E.convertDelimiter("a,b\n1,2", "auto", ";")).toBe("a;b\r\n1;2\r\n");
+    // QA audit: formulas are neutralised by default; plain numbers (negative too) are not.
+    expect(E.convertDelimiter("a,b\n=SUM(A1),-5\n@x,+1.5", "auto", ";")).toBe("a;b\r\n'=SUM(A1);-5\r\n'@x;+1.5\r\n");
+    expect(E.convertDelimiter("a\n=1+1", "auto", ";", false)).toBe("a\r\n=1+1\r\n");
+    expect(E.csvField("-HYPERLINK(1)", ",", true)).toBe("'-HYPERLINK(1)");
   });
 });
 
@@ -192,3 +196,18 @@ describe("XML", () => {
     expect(E.minifyXml("<a>\n  <b>x</b>\n</a>")).toBe("<a><b>x</b></a>");
   });
 });
+
+describe("QA audit: text tools and non-Latin scripts", () => {
+  test("keeps Hindi and Telugu words whole in slugs, case conversion and word counts", () => {
+    expect(E.slugify("नमस्ते दुनिया")).toBe("नमस्ते-दुनिया");
+    expect(E.slugify("Café & తెలుగు భాష")).toBe("cafe-and-తెలుగు-భాష");
+    expect(E.convertCase("తెలుగు భాష నేర్చుకోండి", "snake")).toBe("తెలుగు_భాష_నేర్చుకోండి");
+    expect(E.words("हिन्दी भाषा")).toEqual(["हिन्दी", "भाषा"]);
+  });
+
+  test("doesn't number the empty line after a final line break", () => {
+    expect(E.addLineNumbers("a\nb\n")).toBe("1. a\n2. b\n");
+    expect(E.addLineNumbers("a\n\nb")).toBe("1. a\n2. \n3. b");
+  });
+});
+

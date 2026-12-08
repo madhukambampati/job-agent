@@ -24,8 +24,10 @@ function LanguagePicker() {
   const { locale, setLocale } = useLocale();
   return (
     <select aria-label={t("nav.language")} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}
-      className="h-9 w-24 shrink-0 rounded-lg border bg-card px-2 font-system sm:w-auto text-sm text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
-      {LOCALES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.code === "en" ? l.nativeName : `${l.nativeName} (${l.englishName})`}</option>)}
+      className="h-9 w-auto shrink-0 rounded-lg border bg-card px-2 font-system text-sm text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
+      {/* Each language in its own name, at its natural width (QA audit: "العربية (Arabic)" was clipped
+          on phones); Settings lists the English names too. */}
+      {LOCALES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.nativeName}</option>)}
     </select>
   );
 }

@@ -20,13 +20,14 @@ export function stats(text: string): TextStats {
 /** The most frequent words (3+ letters), lower-cased. */
 export function topWords(text: string, n = 10): [string, number][] {
   const m = new Map<string, number>();
-  for (const w of text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’-]{2,}/gu) ?? []) m.set(w, (m.get(w) ?? 0) + 1);
+  for (const w of text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’-]{2,}/gu) ?? []) m.set(w, (m.get(w) ?? 0) + 1);
   return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n);
 }
 
 export type CaseMode = "upper" | "lower" | "title" | "sentence" | "camel" | "snake" | "kebab" | "alternating";
 
-const words = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+// Combining marks (\p{M}) stay in the word: Telugu, Hindi and other scripts write vowels with them (QA audit).
+const words = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
 
 export function convertCase(s: string, mode: CaseMode): string {
   switch (mode) {

@@ -51,3 +51,19 @@ open(f"{out}/huge-dimensions.png", "wb").write(bytes(b))
 open(f"{out}/not-an-image.jpg", "w").write("This is plain text with a .jpg name.\n")
 with zipfile.ZipFile(f"{out}/sample.zip", "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("readme.txt", "hello\n"); z.writestr("folder/data.csv", "a,b\n1,2\n")
+# A valid baseline TIFF with no resolution tags at all (QA audit: the DPI checker must add them).
+# 4 x 4 red RGB, uncompressed, little-endian; tags: width, height, bits, compression, photometric,
+# strip offsets, samples per pixel, rows per strip, strip byte counts.
+def untagged_tiff():
+    w = h = 4; pixels = bytes([220, 30, 30]) * (w * h)
+    tags = [(256, 3, 1, w), (257, 3, 1, h), (258, 3, 3, 8 + 2 + 9 * 12 + 4), (259, 3, 1, 1), (262, 3, 1, 2),
+            (273, 4, 1, 0), (277, 3, 1, 3), (278, 3, 1, h), (279, 4, 1, len(pixels))]
+    ifd_end = 8 + 2 + len(tags) * 12 + 4
+    bits_at, pix_at = ifd_end, ifd_end + 6
+    out = bytearray(b"II*\x00" + struct.pack("<I", 8) + struct.pack("<H", len(tags)))
+    for tag, typ, count, value in tags:
+        value = bits_at if tag == 258 else pix_at if tag == 273 else value
+        out += struct.pack("<HHI", tag, typ, count) + (struct.pack("<HH", value, 0) if typ == 3 and count == 1 else struct.pack("<I", value))
+    out += struct.pack("<I", 0) + struct.pack("<HHH", 8, 8, 8) + pixels
+    return bytes(out)
+open(f"{out}/untagged.tiff", "wb").write(untagged_tiff())

@@ -92,6 +92,26 @@ export function renameAsset(id: string, name: string): void {
   void persist();
 }
 
+/** A second copy placed next to the original, e.g. to edit one and keep the other. */
+export function duplicateAsset(id: string): Asset | null {
+  const a = state.assets.find((x) => x.id === id);
+  if (!a) return null;
+  const copy = addAsset({ name: `${a.name.replace(/(\.[a-z0-9]+)?$/i, " (copy)$1")}`.slice(0, 100), dataUrl: a.dataUrl, width: a.width, height: a.height });
+  // addAsset puts it first; move it right after the original.
+  const rest = state.assets.filter((x) => x.id !== copy.id);
+  const at = rest.findIndex((x) => x.id === id);
+  set({ assets: [...rest.slice(0, at + 1), copy, ...rest.slice(at + 1)] });
+  void persist();
+  return copy;
+}
+
+/** Assets whose name contains every word of the query (case and accents ignored). */
+export function searchAssets(assets: Asset[], query: string): Asset[] {
+  const fold = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  return words.length ? assets.filter((a) => words.every((w) => fold(a.name).includes(w))) : assets;
+}
+
 export async function clearAssets(): Promise<void> {
   set({ assets: [] });
   try { const kv = await getKV(); await kv.del(ASSET_KEY); } catch { /* nothing saved */ }

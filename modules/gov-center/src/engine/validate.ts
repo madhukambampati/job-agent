@@ -39,7 +39,7 @@ export function validate(r: Requirement, f: FileFacts): Check[] {
     const range = r.minBytes !== undefined && r.maxBytes !== undefined ? `between ${exact(r.minBytes)} and ${exact(r.maxBytes)}` : r.minBytes !== undefined ? `at least ${exact(r.minBytes)}` : `at most ${exact(r.maxBytes!)}`;
     add("size", "File size", lo && hi ? "pass" : "fail", `${kb(f.bytes)} (${exact(f.bytes)}); needs ${range}`);
   }
-  const needsPixels = [r.widthPx, r.heightPx, r.minWidthPx, r.minHeightPx, r.maxWidthPx, r.maxHeightPx, r.aspect].some((v) => v !== undefined);
+  const needsPixels = [r.widthPx, r.heightPx, r.minWidthPx, r.minHeightPx, r.maxWidthPx, r.maxHeightPx, r.aspect, r.aspectRange].some((v) => v !== undefined);
   if (needsPixels) {
     if (f.width === null || f.height === null) add("pixels", "Dimensions", "unknown", "The pixel size couldn't be read from this file.");
     else {
@@ -51,6 +51,10 @@ export function validate(r: Requirement, f: FileFacts): Check[] {
       if (r.maxWidthPx !== undefined && w > r.maxWidthPx) msgs.push(`width must be at most ${r.maxWidthPx}`);
       if (r.maxHeightPx !== undefined && h > r.maxHeightPx) msgs.push(`height must be at most ${r.maxHeightPx}`);
       if (r.aspect && Math.abs(w / h / (r.aspect[0] / r.aspect[1]) - 1) > 0.01) msgs.push(`shape must be ${r.aspect[0]} : ${r.aspect[1]} (width : height)`);
+      if (r.aspectRange) {
+        const [[a, b], [c, d]] = r.aspectRange;
+        if (w / h < (a / b) * 0.99 || w / h > (c / d) * 1.01) msgs.push(`shape must be between ${a} : ${b} and ${c} : ${d} (width : height)`);
+      }
       add("pixels", "Dimensions", msgs.length ? "fail" : "pass", `${w} × ${h} pixels${msgs.length ? `; ${msgs.join(", ")}` : ""}`);
     }
   }
@@ -125,6 +129,7 @@ export function describeRequirement(r: Requirement): string[] {
   if (r.widthPx || r.heightPx) out.push(`Exactly ${r.widthPx ?? "any"} × ${r.heightPx ?? "any"} pixels`);
   if (r.minWidthPx || r.minHeightPx) out.push(`At least ${r.minWidthPx ?? "any"} × ${r.minHeightPx ?? "any"} pixels`);
   if (r.aspect) out.push(`Shape ${r.aspect[0]} : ${r.aspect[1]} (width : height)`);
+  if (r.aspectRange) out.push(`Shape between ${r.aspectRange[0].join(" : ")} and ${r.aspectRange[1].join(" : ")} (width : height)`);
   if (r.dpi) out.push(`${r.dpi} DPI`);
   if (r.maxPages) out.push(`At most ${r.maxPages} page${r.maxPages === 1 ? "" : "s"}`);
   return out;

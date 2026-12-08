@@ -22,26 +22,53 @@ export function emi(principal: number, annualRatePct: number, months: number): n
 export interface ScheduleRow { month: number; payment: number; interest: number; principal: number; balance: number }
 
 /**
- * Month-by-month repayment schedule in cents: interest is rounded each month, the payment is the
- * rounded EMI, and the last payment absorbs the rounding so the balance ends at exactly zero.
- * `extra` is an optional fixed prepayment added to every payment.
+ * Month-by-month repayment schedule in cents.
+ *
+ * Without prepayments every row comes from the exact formula: the balance after month m is
+ * P·(fₙ − fₘ)/(fₙ − 1) with f = (1 + i)^k (a form that stays accurate for huge loans and rates),
+ * and payments are the cumulative EMI rounded to the cent. So the payments add up to exactly
+ * EMI × n, the principal parts to exactly P, and the total interest matches the PMT formula to the
+ * cent however large the loan (QA audit). Rounding the EMI first and letting the last payment
+ * absorb the error drifts far off at high rates, because each cent compounds for the whole term.
+ *
+ * `extra` is a fixed prepayment added to every payment; the loan then ends early, so the schedule
+ * is worked out month by month instead, and the last payment absorbs the rounding.
  */
 export function amortize(principal: number, annualRatePct: number, months: number, extra = 0): { rows: ScheduleRow[]; totalInterest: number; totalPaid: number } {
-  const pay = round2(emi(principal, annualRatePct, months));
   const i = annualRatePct / 1200;
-  let bal = round2(principal);
   const rows: ScheduleRow[] = [];
-  for (let m = 1; bal > 0 && m <= months; m++) {
-    const interest = round2(bal * i);
-    let principalPart = round2(pay + extra - interest);
-    if (principalPart >= bal || m === months) principalPart = bal;
-    const payment = round2(principalPart + interest);
-    bal = round2(bal - principalPart);
-    rows.push({ month: m, payment, interest, principal: principalPart, balance: bal });
+  const cents = (n: number) => Math.round(n * 100);
+  if (!extra) {
+    const p = cents(principal);
+    const pay = emi(p, annualRatePct, months);
+    const fn = (1 + i) ** months;
+    const balanceAfter = (m: number) => (m >= months ? 0 : Math.round(i === 0 ? (p * (months - m)) / months : (p * (fn - (1 + i) ** m)) / (fn - 1)));
+    let prevBal = p, prevPaid = 0;
+    for (let m = 1; m <= months; m++) {
+      const paid = Math.round(pay * m);
+      const payment = paid - prevPaid;
+      const bal = balanceAfter(m);
+      const principalPart = prevBal - bal;
+      rows.push({ month: m, payment: payment / 100, interest: (payment - principalPart) / 100, principal: principalPart / 100, balance: bal / 100 });
+      prevBal = bal;
+      prevPaid = paid;
+    }
+    return { rows, totalInterest: (prevPaid - p) / 100, totalPaid: prevPaid / 100 };
   }
-  const totalInterest = round2(rows.reduce((s, r) => s + r.interest, 0));
-  const totalPaid = round2(rows.reduce((s, r) => s + r.payment, 0));
-  return { rows, totalInterest, totalPaid };
+  const pay = cents(emi(principal, annualRatePct, months)) + cents(extra);
+  let bal = cents(principal);
+  let interestSum = 0, paidSum = 0;
+  for (let m = 1; bal > 0 && m <= months; m++) {
+    const interest = Math.round(bal * i);
+    let principalPart = pay - interest;
+    if (principalPart >= bal || m === months) principalPart = bal;
+    const payment = principalPart + interest;
+    bal -= principalPart;
+    interestSum += interest;
+    paidSum += payment;
+    rows.push({ month: m, payment: payment / 100, interest: interest / 100, principal: principalPart / 100, balance: bal / 100 });
+  }
+  return { rows, totalInterest: interestSum / 100, totalPaid: paidSum / 100 };
 }
 
 export function simpleInterest(principal: number, annualRatePct: number, years: number) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attendance, cgpa, cite, clock, dueCards, EXAMPLE_SCALES, gpa, nextPhase, parseCards, review, sentenceCase, titleCase, weightedGrade, type Card } from "../src/engine";
+import { attendance, cgpa, cite, clock, dueCards, EXAMPLE_SCALES, gpa, nextPhase, parseCards, review, sentenceCase, titleCase, weightedGrade, type Card, editionText } from "../src/engine";
 
 const scale = EXAMPLE_SCALES["letter-4"].rows;
 
@@ -39,6 +39,7 @@ describe("attendance", () => {
     expect(45 / 60).toBe(0.75);
     expect(attendance(3, 4, 75)).toMatchObject({ pct: 75, canMiss: 0, mustAttend: 0 });
     expect(() => attendance(5, 4, 75)).toThrow();
+    expect(() => attendance(0, 0, 75)).toThrow(/No classes/);
   });
 });
 
@@ -100,3 +101,18 @@ describe("citations", () => {
     expect(titleCase("the rise of the machines")).toBe("The Rise of the Machines");
   });
 });
+
+describe("citation editions (QA audit)", () => {
+  it("leaves out the first edition and writes ordinals", () => {
+    expect(editionText("1st")).toBeNull();
+    expect(editionText("First edition")).toBeNull();
+    expect(editionText("1")).toBeNull();
+    expect(editionText("2")).toBe("2nd ed.");
+    expect(editionText("3rd ed.")).toBe("3rd ed.");
+    expect(editionText("11")).toBe("11th ed.");
+    expect(editionText("22")).toBe("22nd ed.");
+    expect(editionText("Revised")).toBe("Rev. ed.");
+    expect(editionText("")).toBeNull();
+  });
+});
+

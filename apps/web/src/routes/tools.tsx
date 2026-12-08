@@ -93,6 +93,8 @@ function AllTools() {
         <h2 id="results-heading" className="mb-3 text-lg font-semibold" aria-live="polite">
           {results.length ? t("home.found", { count: results.length }) : t("home.noMatch", { query: q })}
         </h2>
+        {/* QA audit: a search in another script finds nothing because tool names are English; say so. */}
+        {!results.length && /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(q) && <p role="note" className="mb-3 text-sm">{t("home.tryEnglish")}</p>}
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {results.map((x) => <ToolCard key={x.id} tool={x} variants={q.trim() ? [] : variants.get(x.id)} />)}
         </ul>

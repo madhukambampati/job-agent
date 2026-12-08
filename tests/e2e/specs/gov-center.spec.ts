@@ -37,16 +37,20 @@ test.describe("Government Application Center", () => {
   test("the requirements list links every entry to its official source", async ({ page }) => {
     await page.goto("/government-standards");
     const items = page.getByRole("list", { name: "Standards" }).getByRole("listitem").filter({ has: page.getByRole("heading") });
-    await expect(items).toHaveCount(5);
-    for (const host of ["travel.state.gov", "www.gov.uk", "www.passportindia.gov.in", "www.canada.ca"]) await expect(page.locator(`a[href^="https://${host}/"]`).first()).toBeVisible();
+    await expect(items).toHaveCount(6);
+    for (const host of ["travel.state.gov", "www.gov.uk", "www.passportindia.gov.in", "www.canada.ca", "www.passports.gov.au"]) await expect(page.locator(`a[href^="https://${host}/"]`).first()).toBeVisible();
     await page.getByLabel("Country").selectOption("Canada");
     await expect(items).toHaveCount(1);
     await expect(items.first()).toContainText("50 mm wide by 70 mm high");
     await page.getByLabel("Country").selectOption("India");
     await expect(items).toHaveCount(1);
+    // QA audit: no approval guarantee, and no photo is needed at a Passport Seva Kendra.
+    await expect(page.getByRole("note").filter({ hasText: "No approval guarantee." })).toBeVisible();
+    await expect(items.first()).toContainText("No photograph is needed for applications submitted at a Passport Seva Kendra (PSK)");
     await items.getByRole("link", { name: "Prepare this photo" }).click();
     await expect(page).toHaveURL(/passport-photo\?standard=india-passport-print/);
     await expect(page.getByLabel("Requirement")).toHaveValue("india-passport-print");
+    await expect(page.getByRole("note").filter({ hasText: "Only the issuing authority decides" })).toBeVisible();
   });
 
   test("Indian passport photo: 35 × 45 mm at 300 DPI, checked, with a print sheet", async ({ page }) => {

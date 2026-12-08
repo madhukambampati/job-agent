@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
-import { FORMAT_LABEL, parseCustom, STANDARDS, type Check, type CustomInput, type DocFormat, type Standard, type StandardKind } from "./engine";
+import { FORMAT_LABEL, NO_GUARANTEE, parseCustom, STANDARDS, type Check, type CustomInput, type DocFormat, type Standard, type StandardKind } from "./engine";
 
 const STATUS: Record<Check["status"], { text: string; cls: string }> = {
   pass: { text: "Meets", cls: "text-emerald-700 dark:text-emerald-400" },
@@ -27,9 +27,12 @@ export function CheckList({ checks, label }: { checks: Check[]; label: string })
 /** Where a standard comes from, so users can check it themselves. */
 export function SourceNote({ s }: { s: Standard }) {
   return (
-    <p className="text-xs text-muted-foreground">
-      Source: <a className="underline" href={s.source.url} target="_blank" rel="noopener noreferrer">{s.source.title}</a>, checked {s.source.checked}. Requirements change; check the source before you submit.
-    </p>
+    <>
+      <p className="text-xs text-muted-foreground">
+        Source: <a className="underline" href={s.source.url} target="_blank" rel="noopener noreferrer">{s.source.title}</a>, checked {s.source.checked}. Requirements change; check the source before you submit.
+      </p>
+      <p role="note" className="rounded-lg border-s-4 border-amber-500 bg-muted p-3 text-sm"><strong>No approval guarantee.</strong> {NO_GUARANTEE}</p>
+    </>
   );
 }
 

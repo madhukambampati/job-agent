@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@platform/ui";
-import { extensionMismatch, formatBytes, listZip, sniff, type ImageInfo, type ZipListing } from "../engine";
+import { extensionMismatch, formatBytes, listZip, looksComplete, sniff, type ImageInfo, type ZipListing } from "../engine";
 import { loadFile, type LoadedFile } from "../browser/decode";
 import { FilePicker } from "../components/FilePicker";
 import { errorMessage } from "../components/batch";
@@ -75,6 +75,7 @@ function Card({ it }: { it: Inspected }) {
   const kind = sniff(bytes);
   const mismatch = extensionMismatch(it.file.name, kind);
   const zip = kind.kind === "zip" ? listZip(bytes) : null;
+  const complete = looksComplete(bytes, kind.kind);
   const pdfVersion = kind.kind === "pdf" ? /^%PDF-(\d\.\d)/.exec(new TextDecoder().decode(bytes.subarray(0, 16)))?.[1] : null;
   const lines = kind.kind === "text" || kind.kind === "svg" ? new TextDecoder().decode(bytes).split(/\r\n|\r|\n/).length : null;
   return (
@@ -87,6 +88,12 @@ function Card({ it }: { it: Inspected }) {
           <>
             <dt>Warning</dt>
             <dd className="font-medium text-destructive">The name ends in “.{it.file.name.split(".").pop()}” but the content is {kind.kind === "text" ? "plain text" : `a ${kind.label}`}. Some sites will reject it, and it may not open as expected.</dd>
+          </>
+        )}
+        {complete === false && (
+          <>
+            <dt>Warning</dt>
+            <dd role="note" className="font-medium text-destructive">This {kind.label} looks cut off: it doesn't end the way a complete file does, so part of it is probably missing (an interrupted download or copy). It may not open, or may show only partly. Get the file again from its source.</dd>
           </>
         )}
         <dt>Size</dt>

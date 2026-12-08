@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useT } from "@/i18n";
+import { useLocale, useT } from "@/i18n";
 import { usePageTitle } from "@/lib/site";
 
 export const Route = createFileRoute("/help")({
@@ -22,12 +22,14 @@ const GUIDES: { id: string; q: string; a: ReactNode }[] = [
 
 function Help() {
   const t = useT();
+  const { locale } = useLocale();
   usePageTitle(t("help.title"));
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
       <header>
         <h1 className="font-display text-3xl font-semibold tracking-tight">{t("help.title")}</h1>
         <p className="mt-1 text-muted-foreground">{t("help.intro")}</p>
+        {locale !== "en" && <p role="note" className="mt-2 rounded-lg bg-muted p-3 text-sm">{t("help.englishOnly")}</p>}
       </header>
       <div lang="en" className="space-y-3">
         {GUIDES.map((g) => (

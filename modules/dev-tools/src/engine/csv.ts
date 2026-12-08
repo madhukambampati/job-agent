@@ -46,10 +46,15 @@ export function parseCsv(text: string, delimiter: Delimiter = ","): string[][] {
 
 const FORMULA = /^[=+\-@\t\r]/;
 
-/** Writes one field, quoting when needed. With `safe`, text that a spreadsheet would run as a formula gets a leading '. */
+const PLAIN_NUMBER = /^[+-]?(\d+([.,]\d+)*|\.\d+)([eE][+-]?\d+)?%?$/;
+
+/**
+ * Writes one field, quoting when needed. With `safe`, text that a spreadsheet would run as a formula
+ * (starting = + - @, tab or return) gets a leading '. Plain numbers such as -12.5 are left alone.
+ */
 export function csvField(v: unknown, delimiter: Delimiter = ",", safe = false): string {
   let s = v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);
-  if (safe && typeof v === "string" && FORMULA.test(s)) s = "'" + s;
+  if (safe && typeof v === "string" && FORMULA.test(s) && !PLAIN_NUMBER.test(s)) s = "'" + s;
   return s.includes(delimiter) || /["\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
@@ -94,9 +99,9 @@ export function jsonToCsv(value: unknown, delimiter: Delimiter = ",", safe = tru
   return writeCsv([cols, ...flat.map((r) => cols.map((c) => r[c]))], delimiter, safe);
 }
 
-export function convertDelimiter(text: string, from: Delimiter | "auto", to: Delimiter): string {
+export function convertDelimiter(text: string, from: Delimiter | "auto", to: Delimiter, safe = true): string {
   const rows = parseCsv(text, from === "auto" ? detectDelimiter(text) : from);
-  return writeCsv(rows, to);
+  return writeCsv(rows, to, safe);
 }
 
 const mdCell = (s: string) => s.replace(/\|/g, "\\|").replace(/\r?\n/g, "<br>");

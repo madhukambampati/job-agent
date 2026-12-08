@@ -1,8 +1,11 @@
-# Response headers for Cloudflare Pages (D-120). The Content-Security-Policy <meta> tag in each page
-# covers scripts, styles and connections; a header is needed for what a <meta> tag can't set.
-# frame-ancestors: only this site may frame its pages (the code sandbox is framed by the site).
+# Response headers for Cloudflare Pages (D-120, D-123). The build replaces %CSP% with the same policy
+# as the <meta> tag in each page (vite.config.ts), so the two can't drift; the header also enforces
+# what a <meta> tag can't: frame-ancestors (only this site may frame its pages; the code sandbox is
+# framed by the site). The sandbox runner's own stricter <meta> policy still applies on top.
+# HSTS: HTTPS only for a year; no preload, which would be hard to undo before a domain is chosen.
 /*
-  Content-Security-Policy: frame-ancestors 'self'
+  Content-Security-Policy: %CSP%; frame-ancestors 'self'
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: geolocation=(), payment=(), usb=()

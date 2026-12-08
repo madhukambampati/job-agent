@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Button, downloadFile, inputClass, readTextFile, useOptInStorage } from "@platform/ui";
 import { BOX_DAYS, cardsToTsv, dueCards, parseCards, review, type Card } from "../engine";
 import { card as cardCls } from "../ui";
@@ -17,14 +17,26 @@ export default function Flashcards() {
   const [studying, setStudying] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [clock, setClock] = useState(Date.now());
+  const [editing, setEditing] = useState<string | null>(null);
+  const frontRef = useRef<HTMLTextAreaElement>(null);
   const due = useMemo(() => dueCards(cards, clock), [cards, clock]);
   const current = studying ? due[0] : undefined;
 
   const add = () => {
     if (!front.trim() || !back.trim()) return;
-    setCards([...cards, { id: newId(), front: front.trim(), back: back.trim(), box: 0, due: 0 }]);
-    setFront(""); setBack("");
+    // Editing keeps the card's box and due date: fixing a typo shouldn't reset its progress.
+    if (editing) {
+      setCards(cards.map((c) => (c.id === editing ? { ...c, front: front.trim(), back: back.trim() } : c)));
+      setNotice("Card updated.");
+    } else setCards([...cards, { id: newId(), front: front.trim(), back: back.trim(), box: 0, due: 0 }]);
+    setFront(""); setBack(""); setEditing(null);
   };
+  const startEdit = (c: Card) => {
+    setEditing(c.id); setFront(c.front); setBack(c.back); setNotice(null);
+    frontRef.current?.focus();
+    frontRef.current?.scrollIntoView({ block: "center" });
+  };
+  const cancelEdit = () => { setEditing(null); setFront(""); setBack(""); };
   const importText = (text: string) => {
     const r = parseCards(text, newId);
     setCards([...cards, ...r.cards].slice(0, 5000));
@@ -63,12 +75,15 @@ export default function Flashcards() {
         )}
       </section>
       <section aria-labelledby="add" className={cardCls}>
-        <h2 id="add" className="font-semibold">Add cards</h2>
+        <h2 id="add" className="font-semibold">{editing ? "Edit card" : "Add cards"}</h2>
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="text-xs text-muted-foreground">Front (question)<textarea rows={2} className={inputClass} value={front} onChange={(e) => setFront(e.target.value)} maxLength={1000} /></label>
+          <label className="text-xs text-muted-foreground">Front (question)<textarea ref={frontRef} rows={2} className={inputClass} value={front} onChange={(e) => setFront(e.target.value)} maxLength={1000} /></label>
           <label className="text-xs text-muted-foreground">Back (answer)<textarea rows={2} className={inputClass} value={back} onChange={(e) => setBack(e.target.value)} maxLength={4000} /></label>
         </div>
-        <Button variant="primary" onClick={add} disabled={!front.trim() || !back.trim()}>Add card</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={add} disabled={!front.trim() || !back.trim()}>{editing ? "Save changes" : "Add card"}</Button>
+          {editing && <Button onClick={cancelEdit}>Cancel</Button>}
+        </div>
         <label className="block text-xs text-muted-foreground">Or paste many: one card per line, "front, back" or front and back separated by a tab
           <textarea rows={3} className={inputClass} value={paste} onChange={(e) => setPaste(e.target.value)} />
         </label>
@@ -88,7 +103,10 @@ export default function Flashcards() {
             {cards.map((c) => (
               <li key={c.id} className="flex items-start justify-between gap-2 border-t pt-1">
                 <span><strong>{c.front}</strong> — {c.back} <span className="text-xs text-muted-foreground">(box {c.box + 1})</span></span>
-                <Button variant="ghost" aria-label={`Delete card ${c.front.slice(0, 40)}`} onClick={() => setCards(cards.filter((x) => x.id !== c.id))}>×</Button>
+                <span className="flex shrink-0 gap-1">
+                  <Button variant="ghost" aria-label={`Edit card ${c.front.slice(0, 40)}`} onClick={() => startEdit(c)}>Edit</Button>
+                  <Button variant="ghost" aria-label={`Delete card ${c.front.slice(0, 40)}`} onClick={() => { setCards(cards.filter((x) => x.id !== c.id)); if (editing === c.id) cancelEdit(); }}>×</Button>
+                </span>
               </li>
             ))}
           </ul>

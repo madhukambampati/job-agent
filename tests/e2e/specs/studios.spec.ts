@@ -123,7 +123,8 @@ test.describe("Design and Photo Studios", () => {
     expect(svg).toContain("Your Name");
     expect(svg).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
     await dl.getByRole("combobox", { name: "Format" }).selectOption("pdf");
-    await dl.getByRole("combobox", { name: "Pages" }).selectOption("all");
+    // QA audit: PDF exports every page unless you choose otherwise.
+    await expect(dl.getByRole("combobox", { name: "Pages" })).toHaveValue("all");
     f = await download(page, "Download");
     const pdf = await openPdf(f.bytes);
     expect(pdf.getPageCount()).toBe(2);
@@ -251,6 +252,19 @@ test.describe("Design and Photo Studios", () => {
     await page.getByLabel("Add images to the library").setInputFiles([asFile("green.png", solidPng(50, 50, [0, 200, 0]))]);
     const list = page.getByRole("list", { name: "Library images" });
     await expect(list.getByRole("img", { name: "green.png" })).toBeVisible();
+    // QA audit: rename, duplicate and search.
+    await page.getByRole("button", { name: "Rename green.png" }).click();
+    await page.getByLabel("New name for green.png").fill("leaf.png");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(list.getByRole("img", { name: "leaf.png" })).toBeVisible();
+    await page.getByRole("button", { name: "Duplicate leaf.png" }).click();
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    await expect(list.getByRole("img", { name: "leaf (copy).png" })).toBeVisible();
+    await page.getByLabel("Search the library").fill("copy");
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await page.getByLabel("Search the library").fill("nothing like this");
+    await expect(page.getByText("No image names match")).toBeVisible();
+    await expectAccessible(page);
     // In-app navigation keeps it (memory), and another studio sees it.
     await page.goto("/asset-library");
     await expect(page.getByText("No images yet.")).toBeVisible(); // a full reload clears memory

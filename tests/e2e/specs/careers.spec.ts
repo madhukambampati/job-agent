@@ -14,8 +14,8 @@ test.describe("CareerKit", () => {
     await expect(northgate).toContainText("Visa: says no sponsorship");
     await expect(northgate).toContainText("Posting says: “We are not able to offer visa sponsorship for this role.”");
     await expect(page.locator("article").filter({ hasText: TIDEPOOL })).toContainText("Visa: says sponsorship is offered");
-    // A posting that says nothing gets no badge.
-    await expect(page.locator("article").filter({ hasText: /Maplewave/ }).first()).not.toContainText("Visa:");
+    // QA audit: a posting that says nothing is labelled unknown, never left blank.
+    await expect(page.locator("article").filter({ hasText: /Maplewave/ }).first()).toContainText("Visa: sponsorship unknown (the posting doesn't say)");
 
     await page.locator("#job-preferences > summary").click();
     await page.getByLabel("Visa sponsorship").selectOption("hide-unavailable");

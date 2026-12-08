@@ -150,7 +150,8 @@ export interface Processed {
 export async function processImage(f: LoadedFile, o: ProcessOptions): Promise<Processed> {
   const d = await decodeImage(f);
   try {
-    const r = render(d, { ...o, background: NO_ALPHA.includes(o.format) ? o.background ?? "#ffffff" : o.background ?? null });
+    // Only formats without an alpha channel are flattened; PNG, WebP, AVIF and TIFF keep transparency.
+    const r = render(d, { ...o, background: NO_ALPHA.includes(o.format) ? o.background ?? "#ffffff" : null });
     const blob = await encode(r.canvas, o.format, o);
     const out = { blob, width: r.canvas.width, height: r.canvas.height, limitedByNoUpscale: r.limitedByNoUpscale, limitedByMaxSide: r.limitedByMaxSide };
     r.canvas.width = r.canvas.height = 0;

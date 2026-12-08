@@ -61,7 +61,8 @@ export function weightedGrade(components: Component[], target?: number) {
  */
 export function attendance(attended: number, held: number, minPct: number) {
   if (held < attended) throw new RangeError("Attended can't be more than the classes held.");
-  const pct = held ? (attended / held) * 100 : 100;
+  if (held <= 0) throw new RangeError("No classes have been held yet.");
+  const pct = (attended / held) * 100;
   const m = minPct / 100;
   let mustAttend = 0, canMiss = 0;
   if (pct < minPct) {
@@ -220,6 +221,21 @@ function mlaAuthors(a: Person[]): string {
 
 export interface Formatted { text: string; html: string; missing: string[] }
 
+/**
+ * An edition as APA and MLA write it: "2nd ed.", "Rev. ed.". Both styles leave the first edition
+ * out, so "1", "1st" and "first" give null (QA audit). A bare number gets its ordinal.
+ */
+export function editionText(e: string | undefined): string | null {
+  const v = (e ?? "").trim().replace(/(^|\s)(ed\.?|edition)$/i, "").trim();
+  if (!v || /^(1|1st|first)$/i.test(v)) return null;
+  if (/^\d+$/.test(v)) {
+    const n = Number(v), t = n % 100;
+    const suf = t >= 11 && t <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+    return `${n}${suf} ed.`;
+  }
+  return /^revised$/i.test(v) ? "Rev. ed." : `${v} ed.`;
+}
+
 /** Formats a reference in APA 7th or MLA 9th edition. `html` uses <i> for italics; `missing` lists recommended fields left empty. */
 export function cite(s: Source, style: Style): Formatted {
   const missing: string[] = [];
@@ -247,7 +263,9 @@ export function cite(s: Source, style: Style): Formatted {
       push(". ");
       if (s.doi) push(doiUrl(s.doi.trim())); else if (s.url) push(s.url.trim());
     } else if (s.type === "book") {
-      push(t + (s.edition ? ` (${s.edition.trim()} ed.)` : ""), true);
+      push(t, true);
+      const ed = editionText(s.edition);
+      if (ed) push(` (${ed})`);
       if (!who) push(` ${date}`);
       push(". ");
       if (s.publisher) push(`${end(s.publisher.trim())} `);
@@ -265,7 +283,8 @@ export function cite(s: Source, style: Style): Formatted {
     const t = titleCase(title);
     if (s.type === "book") {
       push(t, true); push(". ");
-      if (s.edition) push(`${s.edition.trim()} ed., `);
+      const ed = editionText(s.edition);
+      if (ed) push(`${ed}, `);
       if (s.publisher) push(`${s.publisher.trim()}, `);
       if (s.year) push(`${s.year.trim()}.`);
     } else if (s.type === "article") {

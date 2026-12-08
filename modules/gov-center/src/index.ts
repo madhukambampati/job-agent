@@ -1,4 +1,8 @@
 import type { ToolEntry } from "@platform/core";
+import { STANDARDS } from "./engine/standards";
+
+/** The countries with built-in standards, in the order they are listed. */
+export const STANDARD_COUNTRIES = [...new Set(STANDARDS.map((s) => s.country))];
 
 const common = { privacy: "local-only", offline: true, status: "available", category: "government", processing: "On this device" } as const;
 
@@ -9,7 +13,7 @@ export const tools: ToolEntry[] = [
     ...common,
     id: "government-standards",
     name: "Official Photo and Document Requirements",
-    description: "Passport photo and upload requirements from official sources (United States, United Kingdom, India), with links to check them.",
+    description: `Passport photo and upload requirements from official sources (${STANDARD_COUNTRIES.join(", ")}), with links to check them.`,
     route: "/government-standards",
     keywords: ["passport", "photo", "requirements", "standards", "visa", "government", "size", "specification", "official"],
     formats: { input: [], output: [] },

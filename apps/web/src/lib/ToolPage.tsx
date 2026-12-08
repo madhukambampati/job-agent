@@ -56,6 +56,7 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
   const t = useT();
   const tool = toolById(id);
   const group = groupOf(tool);
+  const parent = tool.variantOf ? toolById(tool.variantOf) : undefined;
   usePageTitle(tool.name);
   usePageDescription(tool.description);
   useEffect(() => recordToolUse(id), [id]);
@@ -68,6 +69,13 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
           <span aria-hidden> › </span>
           {group ? <Link to="/tools" search={{ group: group.id }} className="hover:text-foreground hover:underline">{t(group.title)}</Link> : <Link to="/tools" className="hover:text-foreground hover:underline">{t("tools.title")}</Link>}
           <span aria-hidden> › </span>
+          {/* A shortcut page (such as HEIC to JPG) links back to the full tool it presets (QA audit). */}
+          {parent && (
+            <>
+              <Link to={parent.route} lang="en" className="hover:text-foreground hover:underline">{parent.name}</Link>
+              <span aria-hidden> › </span>
+            </>
+          )}
           <span lang="en" aria-current="page" className="text-foreground">{tool.name}</span>
         </nav>
         <header className="mb-5">

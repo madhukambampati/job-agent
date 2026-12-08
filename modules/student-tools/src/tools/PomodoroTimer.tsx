@@ -53,9 +53,19 @@ export default function PomodoroTimer() {
     setEndAt(Date.now() + dur(nxt));
   }, [now, endAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // While running, the tab shows the countdown before the page's own title; paused, reset or left,
+  // the page's title comes back exactly (QA audit: it used to stay stale after a reset).
+  const pageTitle = useRef<string | null>(null);
   useEffect(() => {
-    document.title = endAt !== null ? `${clock(remaining)} · ${NAME[phase]}` : document.title.replace(/^\d\d:\d\d · [^·]+· ?/, "");
+    if (endAt !== null) {
+      pageTitle.current ??= document.title;
+      document.title = `${clock(remaining)} · ${NAME[phase]} · ${pageTitle.current}`;
+    } else if (pageTitle.current !== null) {
+      document.title = pageTitle.current;
+      pageTitle.current = null;
+    }
   }, [remaining, phase, endAt]);
+  useEffect(() => () => { if (pageTitle.current !== null) document.title = pageTitle.current; }, []);
 
   const start = () => { setNow(Date.now()); setEndAt(Date.now() + (left ?? dur(phase))); setLeft(null); };
   const pause = () => { setLeft(Math.max(0, (endAt ?? 0) - Date.now())); setEndAt(null); };

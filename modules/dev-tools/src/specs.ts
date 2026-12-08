@@ -181,8 +181,8 @@ export const SPECS: Record<string, Spec> = {
   },
   "csv-delimiter-converter": {
     input: "text", inputLabel: "CSV, TSV or other separated data", sample: "name;city;score\nAsha;Pune;91,5\n",
-    options: [{ key: "from", label: "From", type: "select", choices: DELIMS, default: "auto" }, { key: "to", label: "To", type: "select", choices: DELIMS_OUT, default: "," }],
-    run: ({ text }, o) => ({ text: E.convertDelimiter(text, o.from as E.Delimiter, o.to as E.Delimiter) }), outputLabel: "Result", file: (o) => (o.to === "\t" ? "data.tsv" : "data.csv"), mime: "text/csv",
+    options: [{ key: "from", label: "From", type: "select", choices: DELIMS, default: "auto" }, { key: "to", label: "To", type: "select", choices: DELIMS_OUT, default: "," }, { key: "safe", label: "Protect against spreadsheet formulas (adds ' before = + - @)", type: "check", default: true }],
+    run: ({ text }, o) => ({ text: E.convertDelimiter(text, o.from as E.Delimiter, o.to as E.Delimiter, o.safe !== false) }), outputLabel: "Result", file: (o) => (o.to === "\t" ? "data.tsv" : "data.csv"), mime: "text/csv",
   },
   "csv-to-markdown": {
     input: "text", inputLabel: "CSV", sample: SAMPLE_CSV,
@@ -256,7 +256,7 @@ export const SPECS: Record<string, Spec> = {
     run: ({ text }) => {
       const info = E.inspectChars(text);
       const hidden = info.filter((c) => /Invisible|Control/.test(c.category) || c.codePoint === "U+00A0").length;
-      return { table: { head: ["Character", "Code point", "Kind", "UTF-8 bytes", "HTML", "JavaScript"], rows: info.map((c) => [c.char || "(invisible)", c.codePoint, c.category, c.utf8, c.html, c.js]) }, note: `${info.length} characters${hidden ? ` · ${hidden} invisible or special — often the cause of "identical" text not matching` : ""}${[...text].length > 2000 ? " · first 2000 shown" : ""}` };
+      return { table: { head: ["Character", "Code point", "Kind", "UTF-8 bytes", "HTML", "JavaScript"], rows: info.map((c) => [c.char || "(invisible)", c.codePoint, c.category, c.utf8, c.html, c.js]) }, note: `${info.length} code point${info.length === 1 ? "" : "s"} (each row is one Unicode code point) · ${[...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)].length} visible characters (graphemes; an emoji or accented letter can be several code points)${hidden ? ` · ${hidden} invisible or special — often the cause of "identical" text not matching` : ""}${[...text].length > 2000 ? " · first 2000 shown" : ""}` };
     },
   },
   "lorem-ipsum-generator": {
