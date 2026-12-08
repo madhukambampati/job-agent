@@ -8,6 +8,8 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { SOURCES } from "../../modules/private-ai/src/sources";
 import { MANIFEST } from "../../modules/private-ai/src/manifest";
+import { sitePages } from "./build/pages";
+import { thirdPartyLicenses } from "./build/notices";
 
 /**
  * Content Security Policy for production builds (a <meta> tag, since static hosting may not
@@ -154,6 +156,14 @@ function serviceWorker(): Plugin {
   };
 }
 
+/** Packages whose files are copied outside the bundle: pdf.js data (pdfjsAssets) and model files (modelAssets). */
+function copiedPackageDirs(): string[] {
+  const web = createRequire(import.meta.url);
+  const ai = createRequire(path.resolve(__dirname, "../../modules/private-ai/package.json"));
+  return [path.dirname(web.resolve("pdfjs-dist/package.json")), ...new Set(SOURCES.map((s) => path.dirname(ai.resolve(`${s.pkg}/package.json`))))];
+}
+const licences = thirdPartyLicenses(copiedPackageDirs);
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     sitePlugin(loadEnv(mode, process.cwd(), "VITE_").VITE_BRAND_NAME?.trim() || "Toolkit"),
@@ -166,7 +176,12 @@ export default defineConfig(({ mode }) => ({
     pdfjsAssets(),
     modelAssets(),
     serviceWorker(),
+    licences.main,
+    sitePages(loadEnv(mode, process.cwd(), "VITE_").VITE_BRAND_NAME?.trim() || "Toolkit", loadEnv(mode, process.cwd(), "VITE_").VITE_SITE_URL),
   ],
+  worker: {
+    plugins: () => [licences.worker()],
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

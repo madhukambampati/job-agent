@@ -25,7 +25,8 @@ export const test = base.extend<{ guard: { requests: string[] } }>({
 
 export { expect };
 
-export async function expectAccessible(page: Page) {
+/** Serious and critical axe (WCAG 2.1 A and AA) violations, after entrance animations settle. */
+export async function seriousViolations(page: Page): Promise<string[]> {
   // Let entrance animations settle first: mid-fade text reads as low contrast. CSS/WAAPI animations
   // show in getAnimations(); JS-driven ones (framer-motion) only as changing inline styles, so wait
   // until those are unchanged between two polls.
@@ -42,5 +43,9 @@ export async function expectAccessible(page: Page) {
   );
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+  return serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+}
+
+export async function expectAccessible(page: Page) {
+  expect(await seriousViolations(page)).toEqual([]);
 }

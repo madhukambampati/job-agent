@@ -14,7 +14,8 @@ The brief defines phases 0–20. This page tracks their state. A phase is comple
 | 14 | Browser extension, with an approval step before any submission (R11) | **On hold** at the owner's request (2026-12-07, D-112) |
 | 15 | Unified workspace: hand-off between tools, favourites and recents, My data page | **Complete** (2026-12-07, D-110, D-111) |
 | 16 | Global expansion: UK and Australia guides, Canada photo standard, Spanish and Arabic (RTL), lazy languages | **Complete** for what can be verified here (2026-12-08, D-113 to D-115) |
-| 17–20 | Hardening, localisation, accessibility audit, performance budgets, deployment preparation | Not started. Any deployment, domain, or store publication needs explicit owner approval |
+| 17 | PWA, prerendered pages, search metadata, accessibility sweep, size budgets | **Complete** for what can be verified here (2026-12-08, D-116 to D-118) |
+| 18–20 | Release validation, deployment preparation (prepare only), feedback and improvement | Not started. Any deployment, domain, or store publication needs explicit owner approval |
 
 ## Tools built so far
 See [TOOL_REGISTRY.md](TOOL_REGISTRY.md).

@@ -19,6 +19,8 @@ jobs:
         run: pnpm test
       - name: Build the web app
         run: pnpm build
+      - name: Size budgets for the built site
+        run: pnpm --filter @platform/web budget
       - name: Browsers for the job agent and the end-to-end suite
         run: |
           pnpm --filter job-agent exec playwright install --with-deps chromium

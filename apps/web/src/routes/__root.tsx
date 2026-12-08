@@ -57,6 +57,7 @@ function RootLayout() {
             <span className="flex flex-wrap items-center gap-2">
               <Link to="/my-data" className="rounded px-2 py-1 font-medium text-foreground underline-offset-2 hover:underline">{t("footer.myData")}</Link>
               <Link to="/settings" className="rounded px-2 py-1 font-medium text-foreground underline-offset-2 hover:underline">{t("footer.settings")}</Link>
+              <a href="/licenses/THIRD_PARTY_NOTICES.txt" className="rounded px-2 py-1 font-medium text-foreground underline-offset-2 hover:underline">{t("footer.licences")}</a>
               <button type="button" className="rounded border px-2 py-1 font-medium hover:bg-muted" onClick={() => void clearEverything()}>{t("footer.clear")}</button>
             </span>
           </div>

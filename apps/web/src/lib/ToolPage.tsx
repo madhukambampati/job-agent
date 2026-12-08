@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDown, Globe, Lock, Star, WifiOff } from "lucide-react";
 import { Limitations, usePreference } from "@platform/ui";
 import { useT } from "@/i18n";
-import { toolById, usePageTitle } from "@/lib/site";
+import { toolById, usePageDescription, usePageTitle } from "@/lib/site";
 import { groupOf } from "@/lib/catalog";
 import { howToFor } from "@/lib/howto";
 
@@ -57,6 +57,7 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
   const tool = toolById(id);
   const group = groupOf(tool);
   usePageTitle(tool.name);
+  usePageDescription(tool.description);
   useEffect(() => recordToolUse(id), [id]);
   const chip = "inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-foreground/80";
   return (

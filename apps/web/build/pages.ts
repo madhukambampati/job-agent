@@ -1,0 +1,149 @@
+/**
+ * Search and install metadata generated at build time (Phase 17, D-116).
+ *
+ * - One HTML file per tool page (dist/<route>.html) with that page's own title, description and
+ *   social tags, and a short plain-text summary inside #root that React replaces when it starts.
+ *   Search engines and link previews read it without running scripts. Static hosts such as
+ *   Cloudflare Pages serve /<route> from <route>.html; any other path still falls back to
+ *   index.html.
+ * - manifest.webmanifest, so browsers can install the site as an app.
+ * - robots.txt, and sitemap.xml plus canonical links only when VITE_SITE_URL names the site's
+ *   address (absolute URLs need one). Nothing here contacts a network.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { runnerImport, type Plugin } from "vite";
+
+export interface PageMeta {
+  /** Route path, e.g. "/merge-pdf". "/" is the home page (index.html itself). */
+  route: string;
+  title: string;
+  description: string;
+}
+
+export interface SiteOptions {
+  brandName: string;
+  /** Absolute site address without a trailing slash, e.g. "https://example.org". Optional. */
+  siteUrl?: string;
+}
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Routes that can become a file name: one lowercase segment. */
+export const prerenderable = (route: string) => /^\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(route);
+
+/** Normalises VITE_SITE_URL: https only, no path, query or trailing slash. Anything else is ignored. */
+export function siteUrlFrom(raw: string | undefined): string | undefined {
+  if (!raw?.trim()) return undefined;
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol !== "https:" || u.pathname !== "/" || u.search || u.hash) return undefined;
+    return u.origin;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Rewrites the built index.html for one page. Throws if the template lost a tag it relies on. */
+export function renderPage(template: string, page: PageMeta, opts: SiteOptions): string {
+  const title = `${page.title} · ${opts.brandName}`;
+  const swaps: [RegExp, (...m: string[]) => string][] = [
+    [/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`],
+    // data-default keeps the site's own description for the app to restore when you leave this page.
+    [/<meta name="description" content="([^"]*)" \/>/, (_m, site) => `<meta name="description" content="${esc(page.description)}" data-default="${site}" />`],
+    [/<meta property="og:title" content="[^"]*" \/>/, () => `<meta property="og:title" content="${esc(title)}" />`],
+    [/<meta property="og:description" content="[^"]*" \/>/, () => `<meta property="og:description" content="${esc(page.description)}" />`],
+    [/<div id="root"><\/div>/, () => `<div id="root"><main class="prerender"><h1>${esc(page.title)}</h1><p>${esc(page.description)}</p><p><a href="/tools">All tools</a></p></main></div>`],
+  ];
+  let out = template;
+  for (const [re, to] of swaps) {
+    if (!re.test(out)) throw new Error(`index.html is missing ${re.source}`);
+    out = out.replace(re, (...m) => to(...(m as string[])));
+  }
+  if (opts.siteUrl) {
+    const url = opts.siteUrl + page.route;
+    out = out.replace(/\s*<link rel="canonical" href="[^"]*" \/>/, "");
+    out = out.replace("</head>", () => `  <link rel="canonical" href="${esc(url)}" />\n    <meta property="og:url" content="${esc(url)}" />\n  </head>`);
+  }
+  return out;
+}
+
+export function robotsTxt(opts: SiteOptions): string {
+  return `User-agent: *\nAllow: /\n${opts.siteUrl ? `\nSitemap: ${opts.siteUrl}/sitemap.xml\n` : ""}`;
+}
+
+export function sitemapXml(routes: string[], siteUrl: string): string {
+  const urls = routes.map((r) => `  <url><loc>${esc(siteUrl + r)}</loc></url>`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+export function webManifest(opts: SiteOptions & { description: string }): string {
+  return JSON.stringify(
+    {
+      name: opts.brandName,
+      short_name: opts.brandName.length <= 12 ? opts.brandName : opts.brandName.slice(0, 12).trim(),
+      description: opts.description,
+      start_url: "/",
+      scope: "/",
+      display: "standalone",
+      background_color: "#f9fafe",
+      theme_color: "#4d49d7",
+      icons: [
+        { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { src: "/app-icon.png", sizes: "512x512", type: "image/png" },
+        { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      ],
+    },
+    null,
+    2,
+  ) + "\n";
+}
+
+/** Pages that are not in the tool registry, in English (the default language). */
+export const STATIC_PAGES: PageMeta[] = [
+  { route: "/tools", title: "All tools", description: "Every tool works in your browser. Filter by group or search." },
+  { route: "/help", title: "Help & Guides", description: "Short answers about how this site works and how to get the best results." },
+  { route: "/settings", title: "Settings and your data", description: "Everything here stays in this browser. This site has no server that stores your data, and no account." },
+  { route: "/my-data", title: "My data on this device", description: "See and clear what this site keeps in your browser: favourites, recent tools and saved preferences." },
+];
+
+export const SITE_DESCRIPTION = "Free tools that run in your browser. No account, no uploads.";
+
+export function sitePages(brandName: string, rawSiteUrl: string | undefined): Plugin {
+  const opts: SiteOptions = { brandName, siteUrl: siteUrlFrom(rawSiteUrl) };
+  let root = process.cwd(), outDir = "dist";
+  return {
+    name: "platform-site-pages",
+    apply: "build",
+    configResolved(c) {
+      root = c.root;
+      outDir = path.resolve(c.root, c.build.outDir);
+    },
+    transformIndexHtml(html) {
+      const tags = `    <link rel="manifest" href="/manifest.webmanifest" />\n    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />\n    <meta name="theme-color" content="#4d49d7" />\n`;
+      let out = html.replace("</head>", `${tags}  </head>`);
+      if (opts.siteUrl) out = out.replace("</head>", `  <link rel="canonical" href="${opts.siteUrl}/" />\n  </head>`);
+      return out;
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: webManifest({ ...opts, description: SITE_DESCRIPTION }) });
+      this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(opts) });
+    },
+    async writeBundle() {
+      const { module } = await runnerImport<{ registry: { route: string; name: string; description: string; status: string }[] }>(path.join(root, "src/lib/registry.ts"), { configFile: false, root });
+      const tools: PageMeta[] = module.registry.filter((t) => t.status === "available").map((t) => ({ route: t.route, title: t.name, description: t.description }));
+      const pages = [...tools, ...STATIC_PAGES];
+      const template = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
+      const seen = new Set<string>();
+      for (const p of pages) {
+        if (!prerenderable(p.route)) throw new Error(`Route ${p.route} cannot be prerendered`);
+        if (seen.has(p.route)) throw new Error(`Route ${p.route} is listed twice`);
+        seen.add(p.route);
+        const file = path.join(outDir, `${p.route.slice(1)}.html`);
+        if (fs.existsSync(file) || fs.existsSync(path.join(outDir, p.route.slice(1)))) throw new Error(`Route ${p.route} collides with a built file`);
+        fs.writeFileSync(file, renderPage(template, p, opts));
+      }
+      if (opts.siteUrl) fs.writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml(["/", ...pages.map((p) => p.route)], opts.siteUrl));
+    },
+  };
+}

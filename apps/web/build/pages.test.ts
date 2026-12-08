@@ -1,0 +1,72 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
+
+const template = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8").replaceAll("%VITE_BRAND_NAME_OR_DEFAULT%", "Toolkit");
+const page = { route: "/merge-pdf", title: "Merge PDF", description: 'Join PDFs "in order" <fast> & free, $1 $& kept.' };
+
+describe("per-page HTML", () => {
+  it("sets the title, description and social tags, escaped", () => {
+    const html = renderPage(template, page, { brandName: "Toolkit" });
+    expect(html).toContain("<title>Merge PDF · Toolkit</title>");
+    expect(html).toContain('<meta name="description" content="Join PDFs &quot;in order&quot; &lt;fast&gt; &amp; free, $1 $&amp; kept." data-default="Free PDF, image');
+    expect(html).toContain('<meta property="og:title" content="Merge PDF · Toolkit" />');
+    expect(html).toContain('<main class="prerender"><h1>Merge PDF</h1>');
+    expect(html).not.toContain("<fast>");
+    expect(html).not.toContain("canonical");
+  });
+
+  it("adds one canonical link only when the site address is known", () => {
+    const withHome = template.replace("</head>", '  <link rel="canonical" href="https://example.org/" />\n  </head>');
+    const html = renderPage(withHome, page, { brandName: "Toolkit", siteUrl: "https://example.org" });
+    expect(html.match(/rel="canonical"/g)).toHaveLength(1);
+    expect(html).toContain('<link rel="canonical" href="https://example.org/merge-pdf" />');
+  });
+
+  it("fails loudly if index.html changes shape", () => {
+    expect(() => renderPage("<html></html>", page, { brandName: "Toolkit" })).toThrow(/missing/);
+  });
+});
+
+describe("site address", () => {
+  it("accepts only a bare https origin", () => {
+    expect(siteUrlFrom("https://example.org/")).toBe("https://example.org");
+    expect(siteUrlFrom(" https://example.org ")).toBe("https://example.org");
+    expect(siteUrlFrom("http://example.org")).toBeUndefined();
+    expect(siteUrlFrom("https://example.org/app")).toBeUndefined();
+    expect(siteUrlFrom("not a url")).toBeUndefined();
+    expect(siteUrlFrom(undefined)).toBeUndefined();
+  });
+});
+
+describe("robots, sitemap and manifest", () => {
+  it("lists the sitemap only when there is an address for it", () => {
+    expect(robotsTxt({ brandName: "T" })).toBe("User-agent: *\nAllow: /\n");
+    expect(robotsTxt({ brandName: "T", siteUrl: "https://example.org" })).toContain("Sitemap: https://example.org/sitemap.xml");
+  });
+
+  it("writes absolute URLs in the sitemap", () => {
+    const xml = sitemapXml(["/", "/merge-pdf"], "https://example.org");
+    expect(xml).toContain("<loc>https://example.org/</loc>");
+    expect(xml).toContain("<loc>https://example.org/merge-pdf</loc>");
+  });
+
+  it("describes an installable app", () => {
+    const m = JSON.parse(webManifest({ brandName: "A very long brand name", description: "d" }));
+    expect(m.display).toBe("standalone");
+    expect(m.start_url).toBe("/");
+    expect(m.short_name.length).toBeLessThanOrEqual(12);
+    expect(m.icons.map((i: { sizes: string }) => i.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
+    expect(m.icons.some((i: { purpose?: string }) => i.purpose === "maskable")).toBe(true);
+    for (const i of m.icons) expect(fs.existsSync(path.resolve(__dirname, "../public", i.src.slice(1)))).toBe(true);
+  });
+
+  it("only prerenders single-segment routes", () => {
+    expect(prerenderable("/merge-pdf")).toBe(true);
+    expect(prerenderable("/")).toBe(false);
+    expect(prerenderable("/learn/x")).toBe(false);
+    expect(prerenderable("/../x")).toBe(false);
+    for (const p of STATIC_PAGES) expect(prerenderable(p.route)).toBe(true);
+  });
+});

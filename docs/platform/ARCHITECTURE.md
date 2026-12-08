@@ -179,6 +179,11 @@ Route-level code splitting keeps each tool in its own chunk, measured on 2026-12
 
 The PDF and .docx résumé parsers load only when they are used.
 
+**Budgets (Phase 17, D-117):** `pnpm --filter @platform/web budget` runs in CI after the build and fails if the first load (entry script, stylesheet, preloaded font) is over 235 KB gzipped, the entry script over 205 KB, the stylesheet over 24 KB, or any later script over 260 KB (the PDF worker is exempt). On 2026-12-08 the entry script was 623 KB (190 KB gzipped) and the first load 221 KB.
+
+## Search and install (Phase 17)
+`apps/web/build/pages.ts` runs at build time (D-116). It reads the tool registry (`src/lib/registry.ts`, plain data) and writes `dist/<route>.html` for every available tool and four static pages: the page's own title, description and social tags, and a plain summary in `#root` that the app replaces on start. It also writes `manifest.webmanifest` and `robots.txt`; with `VITE_SITE_URL` set to an https origin it adds `sitemap.xml`, canonical links and `og:url`. `ToolPage` keeps the description in step during in-app navigation. Settings offers "Install as an app" when the browser fires `beforeinstallprompt` (`src/lib/install.ts`). The service worker is unchanged: navigations go to the network first, so online visitors get each page's own file and offline ones get the cached app shell.
+
 ## Offline
 The service worker caches the shell on install and the rest of the build in the background (skipped with Save-Data until the user presses "Download for offline use" in Settings). Navigations are network-first with the cached page as fallback; hashed assets are cache-first; old caches are removed when a new build activates. Nothing user-created is cached by the worker.
 

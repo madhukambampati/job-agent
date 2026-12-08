@@ -30,7 +30,7 @@ A collection of free tools that run in your browser: no account, no subscription
 
 **Working across tools:** under a result, "Use this result in another tool" opens a tool that accepts it (a resized photo straight into Images to PDF, OCR text into Text to PDF) without downloading or uploading anything. Star tools to keep them on the home page; recently used tools show there too (kept for the tab only, unless you choose to remember them). **My data** (`/my-data`, in the footer) shows everything the site keeps on your device, by area and size, and deletes any part of it.
 
-**Works offline** after one visit (service worker); Settings shows how much is ready and can download the rest.
+**Works offline** after one visit (service worker); Settings shows how much is ready and can download the rest, and offers to install the site as an app where the browser allows it. Every tool has its own page file with its title and description, so search engines and link previews see them without running scripts.
 
 **Settings** (`/settings`): language (English, plus draft Telugu, Hindi, Spanish and Arabic for the site shell; Arabic is right to left), country (sets defaults such as invoice currency), passphrase-protected backup and restore of everything the site stores, and delete everything.
 

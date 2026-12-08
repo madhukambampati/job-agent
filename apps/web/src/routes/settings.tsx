@@ -9,6 +9,7 @@ import { useCountry } from "@/lib/preferences";
 import { usePageTitle } from "@/lib/site";
 import { applyBackup, buildBackup, clearEverything, inspectBackup } from "@/lib/site-data";
 import { setRemember, useWorkspacePersistence } from "@/lib/workspace-storage";
+import { installApp, useInstallState } from "@/lib/install";
 import { downloadForOffline, useOfflineStatus } from "@/lib/offline";
 
 export const Route = createFileRoute("/settings")({
@@ -187,6 +188,7 @@ function RestoreSection() {
 function OfflineSection() {
   const t = useT();
   const s = useOfflineStatus();
+  const install = useInstallState();
   const done = s.total > 0 && s.cached >= s.total;
   return (
     <Section id="offline-heading" title={t("offline.title")}>
@@ -199,6 +201,16 @@ function OfflineSection() {
           {s.saveData && !done && <p className="text-muted-foreground">{t("offline.saveData")}</p>}
           {!done && <Button variant="secondary" onClick={downloadForOffline}>{t("offline.download")}</Button>}
         </>
+      )}
+      {install === "installed" ? (
+        <p className="font-medium">{t("install.installed")}</p>
+      ) : install === "available" ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="secondary" onClick={() => void installApp()}>{t("install.button")}</Button>
+          <span className="text-muted-foreground">{t("install.note")}</span>
+        </div>
+      ) : (
+        <p className="text-muted-foreground">{t("install.menu")}</p>
       )}
     </Section>
   );

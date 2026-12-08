@@ -240,3 +240,17 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
   body.print-scoped .print-root { position: absolute; left: 0; top: 0; width: 100%; margin: 0; box-shadow: none; border: 0; }
   body.print-scoped .no-print { display: none !important; }
 }
+
+/* Plain summary written into #root by the build for each page (build/pages.ts); React replaces it. */
+.prerender {
+  max-width: 48rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+.prerender h1 {
+  font-size: 1.875rem;
+  font-weight: 600;
+}
+.prerender p {
+  margin-top: 0.75rem;
+}

@@ -51,7 +51,7 @@ Removing them took the web app from 134 known vulnerabilities at baseline to 0.
 
 ## Existing runtime dependencies of the web app (kept)
 All MIT except where noted:
-- React 19, TanStack Router and Query, @radix-ui/react-dialog, Tailwind CSS 4 (with tailwindcss-animate and tw-animate-css), framer-motion, sonner, clsx, tailwind-merge.
+- React 19, TanStack Router, @radix-ui/react-dialog, Tailwind CSS 4 (with tailwindcss-animate and tw-animate-css), framer-motion, clsx, tailwind-merge. (TanStack Query and sonner were removed in Phase 17: nothing used them.)
 - lucide-react: ISC.
 - mammoth: BSD-2-Clause. It reads .docx résumés and loads lazily.
 - pdfjs-dist: Apache-2.0. It reads PDF résumés and loads lazily.

@@ -7,16 +7,16 @@ import "@fontsource-variable/noto-sans-telugu/wght.css";
 import "@fontsource-variable/noto-sans-devanagari/wght.css";
 import "@fontsource-variable/noto-sans-arabic/wght.css";
 import { ThemeProvider } from "@/components/theme-provider";
-import { Toaster } from "@/components/ui/sonner";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { routeTree } from "./routeTree.gen";
 import { initialLocale, LocaleProvider } from "@platform/i18n/react";
 import { loadLocale } from "./i18n";
 import { initWorkspaceStorage } from "./lib/workspace-storage";
+import { listenForInstall } from "./lib/install";
 import { registerOffline } from "./lib/offline";
 import { AppErrorBoundary, NotFound, RouteError } from "@/components/route-error";
 
 void initWorkspaceStorage();
+listenForInstall();
 registerOffline();
 
 const router = createRouter({
@@ -26,7 +26,6 @@ const router = createRouter({
   defaultErrorComponent: RouteError,
   defaultNotFoundComponent: NotFound,
 });
-const queryClient = new QueryClient();
 
 declare module "@tanstack/react-router" {
   interface Register {
@@ -35,18 +34,18 @@ declare module "@tanstack/react-router" {
 }
 
 const rootElement = document.getElementById("root")!;
+// A page built for one tool (build/pages.ts) has a plain summary in #root, which the app replaces.
+// Any other content means the app is already mounted (a repeated module run in development).
+const mountable = !rootElement.firstElementChild || rootElement.firstElementChild.matches("main.prerender");
 // Load the reader's language before the first paint, so it doesn't flash English first.
-if (!rootElement.innerHTML) void loadLocale(initialLocale()).finally(() => {
+if (mountable) void loadLocale(initialLocale()).finally(() => {
   ReactDOM.createRoot(rootElement).render(
     <StrictMode>
       <AppErrorBoundary>
       <LocaleProvider>
-      <QueryClientProvider client={queryClient}>
         <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
           <RouterProvider router={router} />
-          <Toaster />
         </ThemeProvider>
-      </QueryClientProvider>
       </LocaleProvider>
       </AppErrorBoundary>
     </StrictMode>,
