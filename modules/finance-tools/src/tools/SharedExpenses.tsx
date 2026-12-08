@@ -1,0 +1,211 @@
+import { useMemo, useState } from "react";
+import { Button, downloadFile, inputClass, useOptInStorage } from "@platform/ui";
+import { ExpenseError, parseGroup, summarise, toCents, toCsv, type Expense, type Group, type SplitMode } from "../expenses";
+import { card, Note } from "../ui";
+
+let seq = 0;
+const newId = (p: string) => `${p}${Date.now().toString(36)}${(seq++).toString(36)}`;
+
+const START: Group = { version: 1, currency: "USD", people: [{ id: "p1", name: "Person 1" }, { id: "p2", name: "Person 2" }, { id: "p3", name: "Person 3" }], expenses: [] };
+const COMMON = ["USD", "EUR", "GBP", "INR", "CAD", "AUD", "NZD", "SGD", "AED", "JPY", "CNY", "ZAR"];
+const ALL = (() => {
+  try { return (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("currency") ?? COMMON; } catch { return COMMON; }
+})();
+const MODES: Record<SplitMode, string> = { equal: "Equally", shares: "By shares", percent: "By percentages", exact: "By exact amounts" };
+
+interface Draft { id: string | null; description: string; amount: string; payer: string; mode: SplitMode; split: Record<string, string> }
+
+/** Shared expenses: who paid what, who owes whom, and the fewest payments to settle up. */
+export default function SharedExpenses() {
+  const [remember, setRemember] = useOptInStorage<boolean>("finance.expenses.remember", false, true);
+  const [group, setGroup] = useOptInStorage<Group>("finance.expenses.group", START, remember);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [problem, setProblem] = useState("");
+  const [newName, setNewName] = useState("");
+  const s = useMemo(() => summarise(group), [group]);
+  const cur = (cents: number) => {
+    try { return new Intl.NumberFormat(undefined, { style: "currency", currency: group.currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100); } catch { return `${(cents / 100).toFixed(2)} ${group.currency}`; }
+  };
+  const nameOf = (id: string) => group.people.find((p) => p.id === id)?.name ?? "?";
+  const taken = (name: string, except?: string) => group.people.some((p) => p.id !== except && p.name.trim().toLowerCase() === name.trim().toLowerCase());
+
+  const addPerson = () => {
+    const n = newName.trim();
+    if (!n) return setProblem("Enter a name.");
+    if (taken(n)) return setProblem(`There is already someone called ${n}. Use a different name.`);
+    if (group.people.length >= 50) return setProblem("A group can have up to 50 people.");
+    setGroup({ ...group, people: [...group.people, { id: newId("p"), name: n.slice(0, 60) }] });
+    setNewName(""); setProblem("");
+  };
+  const rename = (id: string, name: string) => setGroup({ ...group, people: group.people.map((p) => (p.id === id ? { ...p, name: name.slice(0, 60) } : p)) });
+  const removePerson = (id: string) => {
+    if (group.expenses.some((e) => e.payer === id || (e.split[id] ?? 0) > 0)) return setProblem(`${nameOf(id)} is part of an expense. Edit or delete those expenses first.`);
+    setGroup({ ...group, people: group.people.filter((p) => p.id !== id) }); setProblem("");
+  };
+
+  const startNew = () => setDraft({ id: null, description: "", amount: "", payer: group.people[0]?.id ?? "", mode: "equal", split: Object.fromEntries(group.people.map((p) => [p.id, "1"])) });
+  const startEdit = (e: Expense) => setDraft({
+    id: e.id, description: e.description, amount: (e.amount / 100).toFixed(2), payer: e.payer, mode: e.mode,
+    split: Object.fromEntries(group.people.map((p) => [p.id, e.mode === "exact" ? ((e.split[p.id] ?? 0) / 100).toFixed(2) : String(e.split[p.id] ?? 0)])),
+  });
+  const saveDraft = () => {
+    if (!draft) return;
+    const amount = toCents(draft.amount);
+    if (amount === null || amount <= 0) return setProblem("Enter the amount, for example 120 or 19.99.");
+    const split: Record<string, number> = {};
+    for (const p of group.people) {
+      const raw = (draft.split[p.id] ?? "").trim();
+      if (draft.mode === "equal") { split[p.id] = raw === "1" ? 1 : 0; continue; }
+      if (!raw) { split[p.id] = 0; continue; }
+      const v = draft.mode === "exact" ? toCents(raw) : Number(raw);
+      if (v === null || !Number.isFinite(v) || v < 0) return setProblem(`Check the value for ${p.name}.`);
+      split[p.id] = v;
+    }
+    const e: Expense = { id: draft.id ?? newId("e"), description: draft.description.trim().slice(0, 120) || "Expense", amount, payer: draft.payer, mode: draft.mode, split };
+    const check = summarise({ people: group.people, expenses: [e] });
+    if (check.errors.length) return setProblem(check.errors[0]!);
+    if (!draft.id && group.expenses.length >= 1000) return setProblem("A group can have up to 1000 expenses.");
+    setGroup({ ...group, expenses: draft.id ? group.expenses.map((x) => (x.id === draft.id ? e : x)) : [...group.expenses, e] });
+    setDraft(null); setProblem("");
+  };
+
+  const open = async (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 2_000_000) return setProblem("That file is too large to be a shared-expenses file.");
+    try { setGroup(parseGroup(await f.text())); setProblem(""); setDraft(null); } catch (err) { setProblem(err instanceof ExpenseError ? err.message : "That file couldn't be read."); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+        <span>Remember this group on this device <span className="block text-xs text-muted-foreground">Off by default. Turning it off deletes the saved copy.</span></span>
+      </label>
+
+      <section aria-labelledby="se-people" className={card}>
+        <h2 id="se-people" className="font-semibold">People</h2>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {group.people.map((p, i) => (
+            <li key={p.id} className="flex items-end gap-2">
+              <label className="flex-1 text-xs font-medium text-muted-foreground">Name of person {i + 1}
+                <input className={inputClass} value={p.name} aria-invalid={!p.name.trim() || taken(p.name, p.id)} onChange={(e) => rename(p.id, e.target.value)} />
+              </label>
+              {group.people.length > 2 && <Button variant="ghost" aria-label={`Remove ${p.name || `person ${i + 1}`}`} onClick={() => removePerson(p.id)}>×</Button>}
+            </li>
+          ))}
+        </ul>
+        {group.people.some((p, _, all) => !p.name.trim() || all.some((q) => q.id !== p.id && q.name.trim().toLowerCase() === p.name.trim().toLowerCase())) && (
+          <p role="alert" className="text-sm text-destructive">Every person needs a name, and names must be different.</p>
+        )}
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="text-xs font-medium text-muted-foreground">New person
+            <input className={inputClass} value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addPerson(); }} />
+          </label>
+          <Button variant="secondary" onClick={addPerson}>Add person</Button>
+          <label className="ms-auto text-xs font-medium text-muted-foreground">Currency
+            <select className={inputClass} value={group.currency} onChange={(e) => setGroup({ ...group, currency: e.target.value })}>
+              {[...new Set([...COMMON, ...ALL])].map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section aria-labelledby="se-expenses" className={card}>
+        <h2 id="se-expenses" className="font-semibold">Expenses</h2>
+        {group.expenses.length === 0 ? <p className="text-sm text-muted-foreground">No expenses yet.</p> : (
+          <ul aria-label="Expenses" className="divide-y text-sm">
+            {group.expenses.map((e) => (
+              <li key={e.id} className="flex flex-wrap items-center gap-2 py-2">
+                <span className="min-w-0 flex-1"><span className="font-medium">{e.description}</span> <span className="text-muted-foreground">· paid by {nameOf(e.payer)} · split {MODES[e.mode].toLowerCase()}</span></span>
+                <span className="font-semibold tabular-nums">{cur(e.amount)}</span>
+                <Button variant="ghost" onClick={() => startEdit(e)} aria-label={`Edit ${e.description}`}>Edit</Button>
+                <Button variant="ghost" onClick={() => setGroup({ ...group, expenses: group.expenses.filter((x) => x.id !== e.id) })} aria-label={`Delete ${e.description}`}>Delete</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!draft && <Button onClick={startNew}>Add expense</Button>}
+        {draft && (
+          <form aria-label={draft.id ? "Edit expense" : "New expense"} className="space-y-3 rounded-xl border p-3" onSubmit={(e) => { e.preventDefault(); saveDraft(); }}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-xs font-medium text-muted-foreground">Description
+                <input className={inputClass} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+              </label>
+              <label className="text-xs font-medium text-muted-foreground">Amount ({group.currency})
+                <input className={inputClass} inputMode="decimal" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} />
+              </label>
+              <label className="text-xs font-medium text-muted-foreground">Paid by
+                <select className={inputClass} value={draft.payer} onChange={(e) => setDraft({ ...draft, payer: e.target.value })}>
+                  {group.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-medium text-muted-foreground">Split
+                <select className={inputClass} value={draft.mode} onChange={(e) => {
+                  const mode = e.target.value as SplitMode;
+                  const fill = mode === "equal" || mode === "shares" ? "1" : "";
+                  setDraft({ ...draft, mode, split: Object.fromEntries(group.people.map((p) => [p.id, fill])) });
+                }}>
+                  {(Object.keys(MODES) as SplitMode[]).map((m) => <option key={m} value={m}>{MODES[m]}</option>)}
+                </select>
+              </label>
+            </div>
+            <fieldset className="space-y-2">
+              <legend className="text-xs font-medium text-muted-foreground">{draft.mode === "equal" ? "Shared by" : draft.mode === "shares" ? "Shares" : draft.mode === "percent" ? "Percent of the amount" : `Amount each (${group.currency})`}</legend>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {group.people.map((p) => draft.mode === "equal" ? (
+                  <label key={p.id} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" className="accent-[var(--primary)]" checked={draft.split[p.id] === "1"} onChange={(e) => setDraft({ ...draft, split: { ...draft.split, [p.id]: e.target.checked ? "1" : "0" } })} />{p.name}
+                  </label>
+                ) : (
+                  <label key={p.id} className="text-xs font-medium text-muted-foreground">{p.name}
+                    <input className={inputClass} inputMode="decimal" value={draft.split[p.id] ?? ""} onChange={(e) => setDraft({ ...draft, split: { ...draft.split, [p.id]: e.target.value } })} />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="flex gap-2">
+              <Button type="submit">{draft.id ? "Save changes" : "Add"}</Button>
+              <Button type="button" variant="ghost" onClick={() => { setDraft(null); setProblem(""); }}>Cancel</Button>
+            </div>
+          </form>
+        )}
+        {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
+      </section>
+
+      <section aria-labelledby="se-balances" className={card}>
+        <h2 id="se-balances" className="font-semibold">Balances</h2>
+        {s.errors.map((m) => <p key={m} role="alert" className="text-sm text-destructive">{m} It is left out until fixed.</p>)}
+        <table className="w-full text-sm">
+          <caption className="sr-only">Paid, share and balance per person</caption>
+          <thead><tr className="text-start text-xs text-muted-foreground"><th className="text-start font-medium">Person</th><th className="text-end font-medium">Paid</th><th className="text-end font-medium">Share</th><th className="text-end font-medium">Balance</th></tr></thead>
+          <tbody>
+            {s.rows.map((r) => (
+              <tr key={r.id} className="border-t">
+                <td className="py-1">{r.name}</td>
+                <td className="text-end tabular-nums">{cur(r.paid)}</td>
+                <td className="text-end tabular-nums">{cur(r.share)}</td>
+                <td className="text-end font-semibold tabular-nums">{r.balance > 0 ? `gets back ${cur(r.balance)}` : r.balance < 0 ? `owes ${cur(-r.balance)}` : "settled"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="text-sm">Total spent: <span className="font-semibold tabular-nums">{cur(s.total)}</span></p>
+        <h3 className="pt-2 font-semibold">Settle up</h3>
+        {s.settlements.length === 0 ? <p className="text-sm text-muted-foreground">Nobody owes anything.</p> : (
+          <ul aria-label="Settle up" className="space-y-1 text-sm">
+            {s.settlements.map((t, i) => <li key={i}>{nameOf(t.from)} pays {nameOf(t.to)} <span className="font-semibold tabular-nums">{cur(t.amount)}</span></li>)}
+          </ul>
+        )}
+        <div className="flex flex-wrap gap-2 pt-2">
+          <Button variant="secondary" onClick={() => downloadFile("shared-expenses.csv", toCsv(group, s), "text/csv;charset=utf-8")}>Download CSV</Button>
+          <Button variant="secondary" onClick={() => downloadFile("shared-expenses.json", JSON.stringify(group, null, 2), "application/json")}>Save group file</Button>
+          <label className="inline-flex cursor-pointer items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted">Open group file
+            <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => { void open(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+          <Button variant="ghost" onClick={() => { setGroup(START); setDraft(null); setProblem(""); }}>Start over</Button>
+        </div>
+      </section>
+      <Note>Amounts are kept in whole cents, so balances always add up to zero. Settle-up suggestions use at most one payment fewer than the number of people who owe or are owed. Nothing is sent anywhere; the group file stays on your device unless you share it.</Note>
+    </div>
+  );
+}

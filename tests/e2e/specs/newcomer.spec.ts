@@ -105,11 +105,20 @@ test.describe("Newcomer guides: United Kingdom and Australia", () => {
     await page.goto("/newcomer-uk");
     await expect(page.getByRole("heading", { level: 1, name: "Newcomer Hub: United Kingdom" })).toBeVisible();
     const items = page.getByRole("list", { name: "Resources" }).getByRole("listitem");
-    await expect(items).toHaveCount(8);
+    await expect(items).toHaveCount(9);
+    await expect(page.getByText(/share code or your original immigration documents/).first()).toBeVisible();
     await expect(items.getByRole("link", { name: /Report Fraud/ })).toHaveAttribute("href", "https://www.reportfraud.police.uk/");
     await expectAccessible(page);
 
     await page.goto("/newcomer-australia");
+    // QA audit: All, then NSW, then Victoria used to show nothing until a reload.
+    await page.getByLabel("State").selectOption("all");
+    await page.getByLabel("State").selectOption("NSW");
+    await expect(items.filter({ hasText: "Consumer Affairs Victoria" })).toHaveCount(0);
+    await page.getByLabel("State").selectOption("VIC");
+    await expect(items.filter({ hasText: "Consumer Affairs Victoria" })).toHaveCount(1);
+    await expect(items.filter({ hasText: "NSW Fair Trading" })).toHaveCount(0);
+    await expect(items).not.toHaveCount(0);
     await page.getByLabel("State").selectOption("NSW");
     await page.getByLabel("Topic").selectOption("housing");
     await expect(items).toHaveCount(1);

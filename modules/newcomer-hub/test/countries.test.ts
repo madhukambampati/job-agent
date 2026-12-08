@@ -36,4 +36,11 @@ describe("country guides", () => {
     expect(filterGuide(au, "VIC", "all").some((r) => r.region === "all")).toBe(true);
     expect(filterGuide(COUNTRY_GUIDES.UK, "all", "all", "evisa").map((r) => r.id)).toContain("uk-evisa");
   });
+
+  it("doesn't tell UK renters they can't use their documents (QA audit, GOV.UK prove-right-to-rent)", () => {
+    const g = COUNTRY_GUIDES.UK;
+    expect(g.housingNote).not.toMatch(/not your passport/i);
+    expect(g.housingNote).toMatch(/share code or your original immigration documents/);
+    expect(g.resources.find((r) => r.id === "uk-right-to-rent")?.url).toBe("https://www.gov.uk/prove-right-to-rent");
+  });
 });

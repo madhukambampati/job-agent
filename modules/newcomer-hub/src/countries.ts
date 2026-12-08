@@ -56,6 +56,9 @@ export const UK: CountryGuide = {
     { id: "uk-gp", name: "Register with a GP surgery", provider: "NHS", operator: "government", topic: "health", region: "ENG",
       summary: "Everyone in England can register with a GP surgery for free, mostly online. You don't need ID, proof of address or proof of immigration status. A surgery that refuses must tell you why in writing within 14 days.",
       url: "https://www.nhs.uk/nhs-services/gps/how-to-register-with-a-gp-surgery/", checked: CHECKED },
+    { id: "uk-right-to-rent", name: "Prove your right to rent in England", provider: "GOV.UK", operator: "government", topic: "housing", region: "ENG",
+      summary: "Landlords in England must check your right to rent. If you're not a British or Irish citizen you can use a share code or your original immigration documents; you choose, and the landlord can't reject an eligible document because it isn't a share code. Not needed in Wales, Scotland or Northern Ireland.",
+      url: "https://www.gov.uk/prove-right-to-rent", checked: CHECKED },
     { id: "uk-renting", name: "Assured periodic tenancies: a guide for tenants", provider: "GOV.UK", operator: "government", topic: "housing", region: "ENG",
       summary: "The government's guide for most private renters in England: paying rent and deposits, pets, and ending a tenancy. It explains the rolling tenancies that replaced fixed terms from 1 May 2026. (The old \"How to rent\" address now leads here.)",
       url: "https://www.gov.uk/assured-periodic-tenancies-tenants", checked: CHECKED },
@@ -67,7 +70,7 @@ export const UK: CountryGuide = {
       url: "https://www.reportfraud.police.uk/", checked: CHECKED },
   ],
   jobBoard: { name: "Find a job", provider: "GOV.UK", url: "https://www.gov.uk/find-a-job", note: "Search for part-time work with the service's own filters. Check your eVisa's work conditions before you accept shifts." },
-  housingNote: "This site doesn't list rentals, prices or landlords, and never contacts anyone for you. Read the government's guide for tenants before you sign or pay a deposit, and use your eVisa share code (not your passport) to prove your right to rent.",
+  housingNote: "This site doesn't list rentals, prices or landlords, and never contacts anyone for you. Read the government's guide for tenants before you sign or pay a deposit, In England you must prove your right to rent: if you aren't a British or Irish citizen you can choose a share code or your original immigration documents, and a landlord can't refuse either.",
 };
 
 export const AUSTRALIA: CountryGuide = {

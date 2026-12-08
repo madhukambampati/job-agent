@@ -61,6 +61,57 @@ test.describe("finance", () => {
     await expect(page.getByLabel("Person 1 pays")).toHaveText("50.00");
   });
 
+  test("shared expenses: who paid, balances, settle up, edit, export and reopen (QA audit scenario)", async ({ page }) => {
+    await page.goto("/bill-splitter");
+    await page.getByLabel("Shared expenses (who paid, who owes)").check();
+    for (const [i, n] of ["A", "B", "C"].entries()) await page.getByLabel(`Name of person ${i + 1}`).fill(n);
+    const add = async (desc: string, amount: string, payer: string) => {
+      await page.getByRole("button", { name: "Add expense" }).click();
+      const form = page.getByRole("form", { name: "New expense" });
+      await form.getByLabel("Description").fill(desc);
+      await form.getByLabel(/^Amount/).fill(amount);
+      await form.getByLabel("Paid by").selectOption({ label: payer });
+      await form.getByRole("button", { name: "Add", exact: true }).click();
+    };
+    await add("Dinner", "90", "A");
+    await add("Taxi", "30", "B");
+    const settle = page.getByRole("list", { name: "Settle up" });
+    await expect(settle.getByRole("listitem")).toHaveText([/C pays A \$40\.00/, /B pays A \$10\.00/]);
+    await expect(page.getByRole("row", { name: /^A / })).toContainText("gets back $50.00");
+
+    // Edit: the taxi is split by percentages, B 50%, C 50%.
+    await page.getByRole("button", { name: "Edit Taxi" }).click();
+    const form = page.getByRole("form", { name: "Edit expense" });
+    await form.getByLabel("Split").selectOption("percent");
+    await form.getByLabel("A", { exact: true }).fill("0");
+    await form.getByLabel("B", { exact: true }).fill("50");
+    await form.getByLabel("C", { exact: true }).fill("40");
+    await form.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("alert")).toContainText("add up to 90%, not 100%");
+    await form.getByLabel("C", { exact: true }).fill("50");
+    await form.getByRole("button", { name: "Save changes" }).click();
+    await expect(settle.getByRole("listitem")).toHaveText([/C pays A \$45\.00/, /B pays A \$15\.00/]);
+    await expectAccessible(page);
+
+    const csvDl = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download CSV" }).click();
+    const csv = await readFile((await (await csvDl).path())!, "utf8");
+    expect(csv).toContain('"C","0.00","45.00","-45.00"');
+
+    const jsonDl = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save group file" }).click();
+    const file = (await (await jsonDl).path())!;
+    await page.getByRole("button", { name: "Delete Dinner" }).click();
+    await expect(settle.getByRole("listitem")).toHaveText([/C pays B \$15\.00/]);
+    await page.getByLabel("Open group file").setInputFiles(file);
+    await expect(settle.getByRole("listitem")).toHaveCount(2);
+
+    // Nothing is kept after a reload unless "Remember" is ticked.
+    await page.reload();
+    await page.getByLabel("Shared expenses (who paid, who owes)").check();
+    await expect(page.getByText("No expenses yet.")).toBeVisible();
+  });
+
   test("wage conversion and overtime", async ({ page }) => {
     await page.goto("/wage-calculator");
     await fill(page, "Pay", "20");

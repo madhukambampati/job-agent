@@ -1,10 +1,27 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Button, NumberField, validNumber, inputClass } from "@platform/ui";
 import { money, splitBill } from "../engine";
 import { card, grid, Note } from "../ui";
 
-/** Splits a bill (plus an optional tip) evenly or by shares, to the cent. */
+const SharedExpenses = lazy(() => import("./SharedExpenses"));
+
+/** Two modes: one bill split evenly or by shares, or a group's shared expenses with who paid and who owes. */
 export default function BillSplitter() {
+  const [mode, setMode] = useState<"one" | "group">("one");
+  return (
+    <div className="space-y-4">
+      <fieldset className="flex flex-wrap gap-4 text-sm">
+        <legend className="sr-only">What do you want to split?</legend>
+        <label className="flex items-center gap-2"><input type="radio" name="split-mode" className="accent-[var(--primary)]" checked={mode === "one"} onChange={() => setMode("one")} />Split one bill</label>
+        <label className="flex items-center gap-2"><input type="radio" name="split-mode" className="accent-[var(--primary)]" checked={mode === "group"} onChange={() => setMode("group")} />Shared expenses (who paid, who owes)</label>
+      </fieldset>
+      {mode === "one" ? <OneBill /> : <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}><SharedExpenses /></Suspense>}
+    </div>
+  );
+}
+
+/** Splits a bill (plus an optional tip) evenly or by shares, to the cent. */
+function OneBill() {
   const [total, setTotal] = useState("1250");
   const [tip, setTip] = useState("0");
   const [people, setPeople] = useState<{ name: string; share: string }[]>([{ name: "Person 1", share: "1" }, { name: "Person 2", share: "1" }, { name: "Person 3", share: "1" }]);
@@ -36,6 +53,7 @@ export default function BillSplitter() {
           ))}
         </ul>
         <Button onClick={() => setPeople([...people, { name: `Person ${people.length + 1}`, share: "1" }])} disabled={people.length >= 50}>Add person</Button>
+        {new Set(people.map((p) => p.name.trim().toLowerCase())).size < people.length && <p role="alert" className="text-sm text-destructive">Two people have the same name. Give everyone a different name so the amounts are clear.</p>}
         {res && <p className="text-sm font-medium">Total with tip: {money(res.grand)}</p>}
       </section>
       <Note>Shares are rounded to the cent so they add up exactly to the total; any leftover cent goes to whoever's share was rounded down the most.</Note>

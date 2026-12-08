@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { allocate, parseGroup, settle, summarise, toCents, toCsv, type Expense, type Group } from "../src/expenses";
+
+const people = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }];
+const eq = (id: string, amount: number, payer: string, among = ["a", "b", "c"]): Expense =>
+  ({ id, description: id, amount, payer, mode: "equal", split: Object.fromEntries(among.map((p) => [p, 1])) });
+
+describe("shared expenses", () => {
+  it("runs the QA audit's scenario: A paid 90, B paid 30, C nothing, split equally", () => {
+    const s = summarise({ people, expenses: [eq("dinner", 9000, "a"), eq("taxi", 3000, "b")] });
+    expect(s.total).toBe(12000);
+    expect(s.rows.map((r) => [r.name, r.paid, r.share, r.balance])).toEqual([["A", 9000, 4000, 5000], ["B", 3000, 4000, -1000], ["C", 0, 4000, -4000]]);
+    expect(s.settlements).toEqual([{ from: "c", to: "a", amount: 4000 }, { from: "b", to: "a", amount: 1000 }]);
+  });
+
+  it("balances always sum to zero, with odd cents", () => {
+    const s = summarise({ people, expenses: [eq("x", 1000, "a"), eq("y", 1, "b"), eq("z", 9999, "c", ["a", "c"])] });
+    expect(s.rows.reduce((n, r) => n + r.balance, 0)).toBe(0);
+    expect(s.rows.reduce((n, r) => n + r.share, 0)).toBe(s.total);
+  });
+
+  it("splits by shares, percentages and exact amounts", () => {
+    const shares: Expense = { id: "s", description: "Rent", amount: 100000, payer: "a", mode: "shares", split: { a: 2, b: 1, c: 1 } };
+    const pct: Expense = { id: "p", description: "Food", amount: 1000, payer: "b", mode: "percent", split: { a: 50, b: 25, c: 25 } };
+    const exact: Expense = { id: "e", description: "Tickets", amount: 3000, payer: "c", mode: "exact", split: { a: 1000, b: 2000 } };
+    const s = summarise({ people, expenses: [shares, pct, exact] });
+    expect(s.errors).toEqual([]);
+    expect(s.rows.map((r) => r.share)).toEqual([50000 + 500 + 1000, 25000 + 250 + 2000, 25000 + 250 + 0]);
+  });
+
+  it("reports bad expenses and leaves them out", () => {
+    const pct: Expense = { id: "p", description: "Food", amount: 1000, payer: "b", mode: "percent", split: { a: 50, b: 40 } };
+    const exact: Expense = { id: "e", description: "Tickets", amount: 3000, payer: "c", mode: "exact", split: { a: 1000 } };
+    const nobody: Expense = { id: "n", description: "Snacks", amount: 500, payer: "a", mode: "equal", split: {} };
+    const s = summarise({ people, expenses: [pct, exact, nobody, eq("ok", 300, "a")] });
+    expect(s.errors).toEqual([
+      'The percentages for "Food" add up to 90%, not 100%.',
+      'The exact amounts for "Tickets" add up to 10.00, not 30.00.',
+      "Choose at least one person to share this expense.",
+    ]);
+    expect(s.total).toBe(300);
+  });
+
+  it("settles in at most n-1 payments and clears every balance", () => {
+    const rows = [{ id: "a", balance: 700 }, { id: "b", balance: -300 }, { id: "c", balance: -300 }, { id: "d", balance: 200 }, { id: "e", balance: -300 }];
+    const t = settle(rows);
+    expect(t.length).toBeLessThanOrEqual(4);
+    const left = Object.fromEntries(rows.map((r) => [r.id, r.balance]));
+    for (const p of t) { left[p.from]! += p.amount; left[p.to]! -= p.amount; }
+    expect(Object.values(left).every((v) => v === 0)).toBe(true);
+  });
+
+  it("parses amounts to cents without floating-point error", () => {
+    expect(toCents("0.1")).toBe(10);
+    expect(toCents("1,234.56")).toBe(123456);
+    expect(toCents("19.99")).toBe(1999);
+    expect(toCents("-5")).toBeNull();
+    expect(toCents("1.234")).toBeNull();
+    expect(allocate(100, [1, 1, 1])).toEqual([34, 33, 33]);
+  });
+
+  it("round-trips through JSON and refuses other files", () => {
+    const g: Group = { version: 1, currency: "INR", people, expenses: [eq("dinner", 9000, "a")] };
+    expect(parseGroup(JSON.stringify(g))).toEqual(g);
+    expect(() => parseGroup("{}")).toThrow(/isn't a shared-expenses file/);
+    expect(() => parseGroup("nope")).toThrow(/isn't JSON/);
+  });
+
+  it("writes a CSV with formulas neutralised and negative balances kept as numbers", () => {
+    const g: Group = { version: 1, currency: "USD", people: [{ id: "a", name: "=HYPERLINK(1)" }, { id: "b", name: "B" }], expenses: [eq("x", 1000, "a", ["a", "b"])] };
+    const csv = toCsv(g, summarise(g));
+    expect(csv).toContain(`"'=HYPERLINK(1)"`);
+    expect(csv).toContain(`"B","0.00","5.00","-5.00"`);
+  });
+});
