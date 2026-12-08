@@ -78,10 +78,10 @@ function AllTools() {
       </header>
       <form role="search" className="relative max-w-2xl" onSubmit={(e) => e.preventDefault()}>
         <label htmlFor="tool-search" className="sr-only">{t("home.searchLabel")}</label>
-        <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+        <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
         <input id="tool-search" type="search" autoFocus={Boolean(q)} value={q} placeholder={t("home.searchPlaceholder")}
           onChange={(e) => void navigate({ search: (p) => ({ ...p, q: e.target.value || undefined }), replace: true })}
-          className="h-12 w-full rounded-xl border bg-card pl-11 pr-4 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary" />
+          className="h-12 w-full rounded-xl border bg-card ps-11 pe-4 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary" />
       </form>
       <ul aria-label={t("nav.quickTools")} className="flex flex-wrap gap-2">
         <li><Link to="/tools" search={(p) => ({ ...p, group: undefined })} className={chip(!g)} aria-current={!g ? "true" : undefined}>{t("tools.all")}</Link></li>

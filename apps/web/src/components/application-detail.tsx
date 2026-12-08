@@ -29,7 +29,7 @@ function SubmissionItem({ s, open, onToggle }: { s: Submission; open: boolean; o
   const cur = tabs[Math.min(tab, tabs.length - 1)];
   return (
     <li className="rounded-xl border bg-card">
-      <button onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left">
+      <button onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-start">
         <span className="text-sm font-semibold">v{s.version} <span className="font-normal text-muted-foreground">· {s.channel === "autofill" ? "Auto-fill" : "External page"}</span></span>
         <span className="font-mono text-[11px] text-muted-foreground">{fmt(s.at)} {open ? "▴" : "▾"}</span>
       </button>
@@ -76,7 +76,7 @@ export function ApplicationDetail({ app, job, onClose }: { app: Application; job
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50" onClick={onClose}>
-      <aside role="dialog" aria-modal="true" aria-label={`${job.title} details`} onClick={(e) => e.stopPropagation()} className="flex h-full w-full max-w-md flex-col overflow-y-auto border-l bg-background shadow-2xl">
+      <aside role="dialog" aria-modal="true" aria-label={`${job.title} details`} onClick={(e) => e.stopPropagation()} className="flex h-full w-full max-w-md flex-col overflow-y-auto border-s bg-background shadow-2xl">
         <header className="sticky top-0 z-10 border-b bg-background p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -107,7 +107,7 @@ export function ApplicationDetail({ app, job, onClose }: { app: Application; job
                 <button key={l} onClick={() => snooze(d as number)} className="rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted">{l}</button>
               ))}
               {!app.followUpDone && (
-                <button onClick={() => updateApplication(app.id, { followUpDone: true })} className="ml-auto rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary/90">Mark followed up</button>
+                <button onClick={() => updateApplication(app.id, { followUpDone: true })} className="ms-auto rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary/90">Mark followed up</button>
               )}
             </div>
             {!submittedish && <p className="mt-2 text-xs text-muted-foreground">Reminders show on the board once the role is Applied or later.</p>}
@@ -150,7 +150,7 @@ export function ApplicationDetail({ app, job, onClose }: { app: Application; job
           <section>
             <h4 className="text-sm font-semibold">History</h4>
             {app.history.length ? (
-              <ol className="mt-3 space-y-3 border-l pl-4">
+              <ol className="mt-3 space-y-3 border-s ps-4">
                 {app.history.map((h) => (
                   <li key={h.id} className="relative">
                     <span className={`absolute -left-[21px] top-1.5 size-2.5 rounded-full ring-4 ring-background ${kindTone[h.kind]}`} />

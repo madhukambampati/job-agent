@@ -51,12 +51,12 @@ export function GlobalSearch({ big = false, id = "global-search" }: { big?: bool
   return (
     <form role="search" className="relative w-full" onSubmit={(e) => { e.preventDefault(); void navigate({ to: "/tools", search: q.trim() ? { q: q.trim() } : {} }); }}>
       <label htmlFor={id} className="sr-only">{t("home.searchLabel")}</label>
-      <Search aria-hidden className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground ${big ? "size-5" : "size-4"}`} />
+      <Search aria-hidden className={`pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground ${big ? "size-5" : "size-4"}`} />
       <input ref={ref} id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("home.searchPlaceholder")}
         aria-describedby={big ? undefined : `${id}-hint`}
-        className={`w-full rounded-xl border bg-card pl-10 pr-16 text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary ${big ? "h-12 text-base" : "h-10 text-sm"}`} />
+        className={`w-full rounded-xl border bg-card ps-10 pe-16 text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary ${big ? "h-12 text-base" : "h-10 text-sm"}`} />
       {!big && <span id={`${id}-hint`} className="sr-only">{t("nav.searchShortcut")}</span>}
-      <kbd aria-hidden className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground sm:block">Ctrl K</kbd>
+      <kbd aria-hidden className="pointer-events-none absolute end-3 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground sm:block">Ctrl K</kbd>
     </form>
   );
 }
@@ -96,10 +96,10 @@ function MobileMenu() {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[70] bg-black/40" />
-        <Dialog.Content className="fixed inset-y-0 left-0 z-[71] w-[min(18rem,85vw)] overflow-y-auto border-r bg-sidebar p-4 shadow-xl" aria-describedby={undefined}>
+        <Dialog.Content className="fixed inset-y-0 start-0 z-[71] w-[min(18rem,85vw)] overflow-y-auto border-e bg-sidebar p-4 shadow-xl" aria-describedby={undefined}>
           <Dialog.Title className="sr-only">{t("nav.menu")}</Dialog.Title>
           <Dialog.Close asChild>
-            <button type="button" aria-label={t("nav.close")} className="absolute right-3 top-4 grid size-8 place-items-center rounded-lg hover:bg-accent"><X aria-hidden className="size-4" /></button>
+            <button type="button" aria-label={t("nav.close")} className="absolute end-3 top-4 grid size-8 place-items-center rounded-lg hover:bg-accent"><X aria-hidden className="size-4" /></button>
           </Dialog.Close>
           <Sidebar onNavigate={() => setOpen(false)} />
         </Dialog.Content>
@@ -117,9 +117,9 @@ export function TopBar() {
       <div className="flex items-center gap-2 px-3 py-2.5 sm:px-6">
         <MobileMenu />
         <span className="lg:hidden"><Logo compact /></span>
-        {!ownSearch && <div className="ml-auto hidden max-w-xl flex-1 md:block lg:ml-0"><GlobalSearch /></div>}
-        <TrustBadges className={`ml-auto hidden ${ownSearch ? "xl:flex" : "2xl:flex"}`} />
-        <div className="ml-auto flex items-center gap-2 md:ml-2">
+        {!ownSearch && <div className="ms-auto hidden max-w-xl flex-1 md:block lg:ms-0"><GlobalSearch /></div>}
+        <TrustBadges className={`ms-auto hidden ${ownSearch ? "xl:flex" : "2xl:flex"}`} />
+        <div className="ms-auto flex items-center gap-2 md:ms-2">
           <LanguagePicker />
           <ThemeToggle />
         </div>

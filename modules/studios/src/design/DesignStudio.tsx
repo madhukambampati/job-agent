@@ -32,7 +32,7 @@ function StartPanel({ onStart }: { onStart: (d: M.Doc) => void }) {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {TEMPLATES.filter((t) => t.group === g).map((t) => (
               <li key={t.id}>
-                <button type="button" className="w-full rounded-xl border p-2 text-left text-xs hover:border-primary" onClick={() => onStart(t.build())}>
+                <button type="button" className="w-full rounded-xl border p-2 text-start text-xs hover:border-primary" onClick={() => onStart(t.build())}>
                   <Thumb t={t} />
                   <span className="mt-1 block font-medium">{t.label}</span>
                   <span className="block text-muted-foreground">{t.size}</span>

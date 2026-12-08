@@ -115,7 +115,7 @@ export default function MarkdownEditor() {
           try { await navigator.clipboard.writeText(html); flash("HTML copied"); } catch { flash("Your browser blocked clipboard access."); }
         }}>Copy HTML</Button>
         <Button onClick={() => { if (layout === "write") setLayout("split"); requestAnimationFrame(() => printElement(preview.current)); }}>Print / PDF</Button>
-        <div role="radiogroup" aria-label="Layout" className="ml-auto inline-flex rounded-lg border p-0.5">
+        <div role="radiogroup" aria-label="Layout" className="ms-auto inline-flex rounded-lg border p-0.5">
           {(["write", "split", "preview"] as const).map((l) => (
             <button key={l} role="radio" aria-checked={layout === l} onClick={() => setLayout(l)}
               className={`rounded-md px-3 py-1 text-xs font-semibold capitalize ${layout === l ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>{l}</button>
@@ -175,7 +175,7 @@ export default function MarkdownEditor() {
             Load remote images (contacts their servers)
           </label>
         )}
-        <label className="ml-auto flex items-center gap-2">
+        <label className="ms-auto flex items-center gap-2">
           <input type="checkbox" checked={keep === "on"} onChange={(e) => setKeep(e.target.checked ? "on" : "off")} className="accent-[var(--primary)]" />
           Keep draft in this browser
         </label>

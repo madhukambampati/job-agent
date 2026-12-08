@@ -56,7 +56,7 @@ export default function CitationGenerator() {
       </section>
       <section aria-labelledby="ref" className={card}>
         <h2 id="ref" className="font-semibold">Reference</h2>
-        <p className="rounded-lg border bg-background p-3 pl-8 -indent-5" data-testid="citation" dangerouslySetInnerHTML={{ __html: out.html || "&nbsp;" }} />
+        <p className="rounded-lg border bg-background p-3 ps-8 -indent-5" data-testid="citation" dangerouslySetInnerHTML={{ __html: out.html || "&nbsp;" }} />
         {out.missing.length > 0 && <p className="text-sm text-amber-700 dark:text-amber-400">Missing: {out.missing.join(", ")}.</p>}
         {style === "apa" && <p className="text-xs text-muted-foreground">APA uses sentence case for titles. Capitalise proper nouns (names, places) yourself; words you typed with capitals inside them are kept.</p>}
         <div className="flex flex-wrap gap-2">
@@ -68,7 +68,7 @@ export default function CitationGenerator() {
       {list.length > 0 && (
         <section aria-labelledby="refs" className={card}>
           <h2 id="refs" className="font-semibold">{style === "apa" ? "References" : "Works Cited"} ({list.length})</h2>
-          <ol className="space-y-2" aria-label="Reference list">{sorted.map((r) => <li key={r.text} className="pl-8 -indent-5" dangerouslySetInnerHTML={{ __html: r.html }} />)}</ol>
+          <ol className="space-y-2" aria-label="Reference list">{sorted.map((r) => <li key={r.text} className="ps-8 -indent-5" dangerouslySetInnerHTML={{ __html: r.html }} />)}</ol>
           <div className="flex gap-2">
             <Button onClick={() => void copy(sorted.map((r) => r.text).join("\n"), sorted.map((r) => `<p>${r.html}</p>`).join(""))}>Copy all</Button>
             <Button variant="ghost" onClick={() => setList([])}>Clear list</Button>

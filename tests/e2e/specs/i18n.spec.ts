@@ -31,6 +31,60 @@ test.describe("language", () => {
   });
 });
 
+test.describe("more languages", () => {
+  test("English pages load no translation files; Arabic loads its own and turns the layout right to left", async ({ page }) => {
+    const chunks: string[] = [];
+    page.on("request", (r) => { const m = /\/assets\/(te|hi|es|ar)-[\w-]+\.js$/.exec(r.url()); if (m) chunks.push(m[1]); });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your All-in-One Creator Studio");
+    expect(chunks).toEqual([]);
+    await page.getByRole("combobox", { name: "Language" }).selectOption("ar");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("استوديو الإبداع الشامل الخاص بك");
+    expect(chunks).toEqual(["ar"]);
+    await expectAccessible(page);
+    // The choice is remembered and the language is ready before the first paint after a reload.
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("استوديو الإبداع الشامل الخاص بك");
+    await page.goto("/settings");
+    await expect(page.getByText("مسودات لم يراجعها متحدثون أصليون")).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole("combobox", { name: "اللغة" }).first().selectOption("en");
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  });
+
+  test("Spanish home page and a tool page", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("combobox", { name: "Language" }).selectOption("es");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu estudio creativo todo en uno");
+    await page.getByRole("searchbox", { name: "Buscar herramientas" }).fill("regex");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "3 herramientas encontradas" })).toBeVisible();
+    await expectAccessible(page);
+    await page.goto("/merge-pdf");
+    await expect(page.getByRole("button", { name: "Favorita", exact: true })).toBeVisible();
+  });
+});
+
+test.describe("right to left on a small screen", () => {
+  test.skip(({ isMobile }) => isMobile, "Uses its own 320 px viewport.");
+  test.use({ viewport: { width: 320, height: 844 } });
+
+  test("Arabic pages don't scroll sideways at 320 px", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ui.locale", "ar"));
+    const wide: string[] = [];
+    for (const r of ["/", "/tools", "/settings", "/my-data", "/merge-pdf", "/image-resizer", "/newcomer-uk", "/invoice-generator"]) {
+      await page.goto(r);
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (w > 320) wide.push(`${r}: ${w}px`);
+    }
+    expect(wide).toEqual([]);
+  });
+});
+
 test.describe("language from the browser", () => {
   test.use({ locale: "hi-IN" });
 

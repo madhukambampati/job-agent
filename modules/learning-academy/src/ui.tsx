@@ -26,10 +26,10 @@ export function BlockView({ b, onExercisePass }: { b: Block; onExercisePass?: ()
   switch (b.t) {
     case "p": return <p><Rich text={b.text} /></p>;
     case "h": return <h2 className="pt-2 text-lg font-semibold">{b.text}</h2>;
-    case "list": { const L = b.ordered ? "ol" : "ul"; return <L className={`${b.ordered ? "list-decimal" : "list-disc"} space-y-1 pl-6`}>{b.items.map((x, i) => <li key={i}><Rich text={x} /></li>)}</L>; }
+    case "list": { const L = b.ordered ? "ol" : "ul"; return <L className={`${b.ordered ? "list-decimal" : "list-disc"} space-y-1 ps-6`}>{b.items.map((x, i) => <li key={i}><Rich text={x} /></li>)}</L>; }
     case "code": return <figure>{b.caption && <figcaption className="text-xs font-medium text-muted-foreground">{b.caption}</figcaption>}<pre tabIndex={0} className="overflow-auto rounded-lg border bg-muted p-3 font-mono text-sm">{b.code}</pre></figure>;
-    case "example": return <aside className="rounded-xl border-l-4 border-primary bg-card p-3"><p className="font-semibold">Example: {b.title}</p><p><Rich text={b.text} /></p></aside>;
-    case "note": return <aside className="rounded-xl border-l-4 border-amber-500 bg-card p-3"><p><span className="font-semibold">Note: </span><Rich text={b.text} /></p></aside>;
+    case "example": return <aside className="rounded-xl border-s-4 border-primary bg-card p-3"><p className="font-semibold">Example: {b.title}</p><p><Rich text={b.text} /></p></aside>;
+    case "note": return <aside className="rounded-xl border-s-4 border-amber-500 bg-card p-3"><p><span className="font-semibold">Note: </span><Rich text={b.text} /></p></aside>;
     case "check": return <Quiz title="Quick check" questions={[b.q]} />;
     case "lab": {
       const lab = labById(b.id);

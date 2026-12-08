@@ -36,7 +36,7 @@ export default function AcademyHome() {
       </section>
       <section aria-labelledby="ac-labs" className={card}>
         <h2 id="ac-labs" className="text-lg font-semibold">TechVisual labs</h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm">{LABS.map((l) => <li key={l.id}><a className="underline" href={href(`techvisual/${l.id}`)}>{l.title}</a>{p.scores[`lab/${l.id}`] ? ` · quiz best ${p.scores[`lab/${l.id}`].best}%` : ""}</li>)}</ul>
+        <ul className="list-disc space-y-1 ps-5 text-sm">{LABS.map((l) => <li key={l.id}><a className="underline" href={href(`techvisual/${l.id}`)}>{l.title}</a>{p.scores[`lab/${l.id}`] ? ` · quiz best ${p.scores[`lab/${l.id}`].best}%` : ""}</li>)}</ul>
         <p className="text-sm"><a className="underline" href={href("code-playground")}>JavaScript playground</a></p>
       </section>
       <section aria-labelledby="ac-me" className={card}>
@@ -48,7 +48,7 @@ export default function AcademyHome() {
         </dl>
         <NumberField className="max-w-xs" label="Weekly goal (lessons, 0 for none)" value={String(p.weeklyGoal)} onChange={(v) => { const n = Number(v); if (Number.isInteger(n) && n >= 0 && n <= 50) setProgress((x) => ({ ...x, weeklyGoal: n })); }} min={0} max={50} integer />
         {p.weeklyGoal > 0 && <p className="text-sm">{week >= p.weeklyGoal ? "Goal reached for this week." : `${p.weeklyGoal - week} more to reach your goal.`}</p>}
-        {bookmarks.length > 0 && (<><h3 className="font-semibold">Bookmarks</h3><ul aria-label="Bookmarks" className="list-disc pl-5 text-sm">{bookmarks.map((b) => <li key={b.k}><a className="underline" href={href(`learn/${b.course.id}/${b.lesson.id}`)}>{b.lesson.title}</a> ({b.course.title})</li>)}</ul></>)}
+        {bookmarks.length > 0 && (<><h3 className="font-semibold">Bookmarks</h3><ul aria-label="Bookmarks" className="list-disc ps-5 text-sm">{bookmarks.map((b) => <li key={b.k}><a className="underline" href={href(`learn/${b.course.id}/${b.lesson.id}`)}>{b.lesson.title}</a> ({b.course.title})</li>)}</ul></>)}
         {p.history.length > 0 && (<details><summary className="cursor-pointer text-sm font-medium">Study history ({p.history.length})</summary><ol className="mt-2 max-h-48 overflow-auto text-sm">{p.history.slice(0, 50).map((h, i) => <li key={i}>{h.at}: {h.what === "lesson" ? "completed" : "quiz"} {h.key}</li>)}</ol></details>)}
         <Button variant="ghost" onClick={() => { if (window.confirm("Delete all learning progress, scores, notes and bookmarks?")) resetProgress(); }}>Delete my progress</Button>
       </section>

@@ -78,6 +78,6 @@ describe("checklist and scams", () => {
     expect(new Set(SIGNS.map((s) => s.id)).size).toBe(SIGNS.length);
   });
   it("registry entries are well formed", () => {
-    expect(tools.map((t) => t.route)).toEqual(["/newcomer-canada", "/settlement-planner", "/work-hours-tracker", "/scam-awareness"]);
+    expect(tools.map((t) => t.route)).toEqual(["/newcomer-canada", "/newcomer-uk", "/newcomer-australia", "/settlement-planner", "/work-hours-tracker", "/scam-awareness"]);
   });
 });

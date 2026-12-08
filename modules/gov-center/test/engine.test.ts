@@ -19,7 +19,9 @@ function paint(d: Uint8ClampedArray, w: number, x0: number, y0: number, x1: numb
 describe("standards registry", () => {
   test("every standard is sourced, dated and consistent", () => {
     expect(checkStandards()).toEqual([]);
-    for (const s of STANDARDS) expect(new URL(s.source.url).hostname).toMatch(/(travel\.state\.gov|gov\.uk|passportindia\.gov\.in)$/);
+    for (const s of STANDARDS) expect(new URL(s.source.url).hostname).toMatch(/(travel\.state\.gov|gov\.uk|passportindia\.gov\.in|canada\.ca)$/);
+    // Canada forbids any change to the photo, so the tool only checks a copy.
+    expect(standardById("canada-passport-print")!.editing).toBe("check");
   });
   test("catches broken entries", () => {
     const bad = { ...STANDARDS[0]!, id: "x", source: { url: "http://x", title: "", checked: "05/12/2026" }, print: undefined, requirement: { minBytes: 10, maxBytes: 5 }, rules: [] };

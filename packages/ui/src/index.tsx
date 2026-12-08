@@ -62,7 +62,7 @@ export function Limitations({ items }: { items: string[] }) {
   return (
     <details className="mt-8 rounded-xl border bg-card p-4 text-sm">
       <summary className="cursor-pointer font-medium">Known limitations</summary>
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+      <ul className="mt-2 list-disc space-y-1 ps-5 text-muted-foreground">
         {items.map((l) => <li key={l}>{l}</li>)}
       </ul>
     </details>

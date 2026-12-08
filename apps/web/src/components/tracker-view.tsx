@@ -57,7 +57,7 @@ function FollowUpAlerts({ items, onOpen }: { items: { app: Application; job: Job
         {due.map(({ app, job }) => (
           <li key={app.id} className="flex flex-wrap items-center gap-3 px-3.5 py-2.5">
             <span className={`w-20 shrink-0 rounded-md px-2 py-0.5 text-center text-[11px] font-semibold ${app.followUp < t ? "bg-destructive/15 text-destructive" : app.followUp === t ? "bg-warning/25 text-foreground" : "bg-muted text-muted-foreground"}`}>{label(app.followUp)}</span>
-            <button onClick={() => onOpen(app.id)} className="min-w-0 flex-1 truncate text-left text-sm font-medium hover:text-primary">{job.title} <span className="text-muted-foreground">· {job.company}</span></button>
+            <button onClick={() => onOpen(app.id)} className="min-w-0 flex-1 truncate text-start text-sm font-medium hover:text-primary">{job.title} <span className="text-muted-foreground">· {job.company}</span></button>
             <div className="flex gap-1.5">
               <button onClick={() => updateApplication(app.id, { followUp: inDays(7), followUpDone: false })} className="rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted">Snooze 1 wk</button>
               <button onClick={() => updateApplication(app.id, { followUpDone: true })} className="rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary/90">Followed up</button>
@@ -96,7 +96,7 @@ function BoardCard({ app, job, fit, onOpen }: TrackerItem & { onOpen: () => void
       onDragStart={(e) => { e.dataTransfer.setData("text/plain", app.id); e.dataTransfer.effectAllowed = "move"; }}
       className="group cursor-grab rounded-xl border bg-card p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing"
     >
-      <button onClick={onOpen} className="block w-full text-left">
+      <button onClick={onOpen} className="block w-full text-start">
         <p className="text-sm font-semibold leading-snug">{job.title}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">{job.company} · {job.primarySource}</p>
       </button>
@@ -164,7 +164,7 @@ function ListTable({ items, onOpen }: { items: TrackerItem[]; onOpen: (id: strin
   return (
     <div className="overflow-x-auto rounded-2xl border bg-card">
       <table className="block w-full text-sm md:table md:min-w-[730px]">
-        <thead className="hidden border-b md:table-header-group text-left text-xs uppercase tracking-wider text-muted-foreground">
+        <thead className="hidden border-b md:table-header-group text-start text-xs uppercase tracking-wider text-muted-foreground">
           <tr><th className="p-4">Role</th><th className="p-4">Status</th><th className="p-4">Follow up</th><th className="p-4">Documents</th><th className="p-4" /></tr>
         </thead>
         <tbody className="block md:table-row-group">
@@ -173,8 +173,8 @@ function ListTable({ items, onOpen }: { items: TrackerItem[]; onOpen: (id: strin
             return (
               <tr key={a.id} className="block border-b py-2 last:border-0 md:table-row">
                 <td className="block px-3 py-1.5 md:table-cell md:p-4">
-                  <button onClick={() => onOpen(a.id)} className="text-left font-semibold hover:text-primary">{job.title}</button>
-                  {fit !== null && <span className="ml-2 text-xs text-muted-foreground">{fit} fit</span>}
+                  <button onClick={() => onOpen(a.id)} className="text-start font-semibold hover:text-primary">{job.title}</button>
+                  {fit !== null && <span className="ms-2 text-xs text-muted-foreground">{fit} fit</span>}
                   {job.live
                     ? <a href={job.primaryUrl} target="_blank" rel="noreferrer" className="block text-xs text-muted-foreground hover:text-primary">{job.company} · {job.primarySource} ↗</a>
                     : <span className="block text-xs text-muted-foreground">{job.company} · Sample listing</span>}
@@ -189,7 +189,7 @@ function ListTable({ items, onOpen }: { items: TrackerItem[]; onOpen: (id: strin
                   {due && <p className={`mt-1 inline-block rounded px-1.5 text-[11px] font-semibold ${due.tone}`}>{due.text}</p>}
                 </td>
                 <td className="block px-3 py-1.5 md:table-cell md:p-4 text-muted-foreground">{a.documents.length ? a.documents.join(", ") : "None yet"}</td>
-                <td className="block px-3 py-1.5 md:table-cell md:p-4 text-right"><OpenReview job={job} /><button onClick={() => { if (window.confirm(`Remove ${job.title} and its tracker history?`)) removeApplication(a.id); }} className="rounded-lg px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10">Remove</button></td>
+                <td className="block px-3 py-1.5 md:table-cell md:p-4 text-end"><OpenReview job={job} /><button onClick={() => { if (window.confirm(`Remove ${job.title} and its tracker history?`)) removeApplication(a.id); }} className="rounded-lg px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10">Remove</button></td>
               </tr>
             );
           })}

@@ -155,7 +155,7 @@ export function Layers({ elements, selection, onSelect, onToggle, onOrder }: {
       {top.length === 0 && <li className="text-muted-foreground">No layers yet: add text, a shape or an image.</li>}
       {top.map((e, i) => (
         <li key={e.id} className={`flex items-center gap-1 rounded border px-1 ${selection.includes(e.id) ? "border-primary bg-primary/10" : ""}`}>
-          <button type="button" className="flex-1 truncate py-1 text-left" aria-pressed={selection.includes(e.id)} onClick={(ev) => onSelect(e.id, ev.shiftKey)}>
+          <button type="button" className="flex-1 truncate py-1 text-start" aria-pressed={selection.includes(e.id)} onClick={(ev) => onSelect(e.id, ev.shiftKey)}>
             {e.hidden ? "(hidden) " : ""}{e.locked ? "(locked) " : ""}{layerLabel(e)}{e.groupId ? " · grouped" : ""}
           </button>
           <button type="button" className="px-1" aria-label={`${e.hidden ? "Show" : "Hide"} ${layerLabel(e)}`} onClick={() => onToggle(e.id, "hidden")}>{e.hidden ? "Show" : "Hide"}</button>

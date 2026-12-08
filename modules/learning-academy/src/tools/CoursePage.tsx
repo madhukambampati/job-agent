@@ -33,8 +33,8 @@ export default function CoursePage({ courseId }: { courseId: string }) {
         <RememberToggle on={remember} set={setRemember} />
       </header>
       <div className="grid gap-4 md:grid-cols-2">
-        <section aria-labelledby="co-obj" className={card}><h2 id="co-obj" className="font-semibold">What you'll learn</h2><ul className="list-disc space-y-1 pl-5 text-sm">{c.objectives.map((o) => <li key={o}>{o}</li>)}</ul></section>
-        <section aria-labelledby="co-pre" className={card}><h2 id="co-pre" className="font-semibold">Before you start</h2><ul className="list-disc space-y-1 pl-5 text-sm">{c.prerequisites.map((o) => <li key={o}>{o}</li>)}</ul></section>
+        <section aria-labelledby="co-obj" className={card}><h2 id="co-obj" className="font-semibold">What you'll learn</h2><ul className="list-disc space-y-1 ps-5 text-sm">{c.objectives.map((o) => <li key={o}>{o}</li>)}</ul></section>
+        <section aria-labelledby="co-pre" className={card}><h2 id="co-pre" className="font-semibold">Before you start</h2><ul className="list-disc space-y-1 ps-5 text-sm">{c.prerequisites.map((o) => <li key={o}>{o}</li>)}</ul></section>
       </div>
       {c.chapters.map((ch, ci) => {
         const qk = `${c.id}/${ch.id}`;
@@ -73,7 +73,7 @@ export default function CoursePage({ courseId }: { courseId: string }) {
       </section>
       <section aria-labelledby="co-ref" className={card}>
         <h2 id="co-ref" className="font-semibold">References</h2>
-        <ul className="list-disc pl-5 text-sm">{c.references.map((r) => <li key={r.url}><a className="underline" href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a></li>)}</ul>
+        <ul className="list-disc ps-5 text-sm">{c.references.map((r) => <li key={r.url}><a className="underline" href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a></li>)}</ul>
         <p className="text-xs text-muted-foreground">The course text is original. References are for further reading.</p>
       </section>
       <section aria-labelledby="co-cert" className={card}>
@@ -84,7 +84,7 @@ export default function CoursePage({ courseId }: { courseId: string }) {
             <Field label="Name to show on the record" hint="Used only on this page; never saved or sent.">{(f) => <input {...f} className={inputClass} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />}</Field>
             <Button variant="primary" disabled={!name.trim()} onClick={() => setShowCert(true)}>Create completion record</Button>
           </>
-        ) : <ul aria-label="Still needed" className="list-disc pl-5 text-sm">{cert.missing.map((m) => <li key={m}>{m}</li>)}</ul>}
+        ) : <ul aria-label="Still needed" className="list-disc ps-5 text-sm">{cert.missing.map((m) => <li key={m}>{m}</li>)}</ul>}
         {showCert && cert.eligible && (
           <>
             <div ref={certRef} data-testid="certificate" className="space-y-3 rounded-xl border-4 border-double border-slate-400 bg-white p-8 text-center text-slate-900">

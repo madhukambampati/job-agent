@@ -218,7 +218,7 @@ function Settings() {
       <PreferencesSection />
 
       <Section id="stored-heading" title={t("settings.stored")}>
-        <ul className="list-disc space-y-1 pl-5">
+        <ul className="list-disc space-y-1 ps-5">
           <li>
             {t("settings.storedWorkspace")} {t(ws.remember ? "settings.storedWorkspaceOn" : "settings.storedWorkspaceOff")}{" "}
             {ws.ready && ws.available && (

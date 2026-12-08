@@ -18,7 +18,7 @@ export default function PlaygroundPage() {
       <Playground initial={START} />
       <section className="space-y-1 rounded-2xl border bg-card p-4 text-sm">
         <h2 className="font-semibold">How your code is isolated</h2>
-        <ul className="list-disc space-y-1 pl-5">
+        <ul className="list-disc space-y-1 ps-5">
           <li>It runs in a sandboxed frame with its own anonymous origin, so it can't read this site's saved data, cookies or pages.</li>
           <li>Inside that frame it runs in a background worker with network access blocked, so it can't send anything anywhere.</li>
           <li>A run that takes longer than 3 seconds is stopped by destroying the sandbox, so an endless loop can't freeze the page.</li>

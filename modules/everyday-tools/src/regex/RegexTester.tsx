@@ -65,7 +65,7 @@ export default function RegexTester() {
                 <span className="font-mono font-semibold">{f}</span> <span className="opacity-80">{FLAG_HELP[f].split(":")[0]}</span>
               </label>
             ))}
-            <Button className="ml-auto px-2 py-1 text-xs" onClick={async () => {
+            <Button className="ms-auto px-2 py-1 text-xs" onClick={async () => {
               try {
                 await navigator.clipboard.writeText(asLiteral(pattern, flags));
                 setCopied(true);
@@ -113,16 +113,16 @@ export default function RegexTester() {
         {res?.ok && res.matches.length > 0 && (
           <section className="overflow-x-auto rounded-2xl border bg-card p-4">
             <h2 className="mb-2 font-semibold">Match details</h2>
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-start text-sm">
               <thead className="text-xs text-muted-foreground">
-                <tr><th className="py-1 pr-3 font-medium">#</th><th className="py-1 pr-3 font-medium">Position</th><th className="py-1 pr-3 font-medium">Match</th><th className="py-1 font-medium">Groups</th></tr>
+                <tr><th className="py-1 pe-3 font-medium">#</th><th className="py-1 pe-3 font-medium">Position</th><th className="py-1 pe-3 font-medium">Match</th><th className="py-1 font-medium">Groups</th></tr>
               </thead>
               <tbody className="font-mono">
                 {res.matches.slice(0, 200).map((m, i) => (
                   <tr key={i} className="border-t align-top">
-                    <td className="py-1.5 pr-3 text-muted-foreground">{i + 1}</td>
-                    <td className="py-1.5 pr-3 whitespace-nowrap">{m.index}–{m.end}</td>
-                    <td className="py-1.5 pr-3 break-all">{m.text === "" ? <span className="text-muted-foreground">(empty)</span> : m.text}</td>
+                    <td className="py-1.5 pe-3 text-muted-foreground">{i + 1}</td>
+                    <td className="py-1.5 pe-3 whitespace-nowrap">{m.index}–{m.end}</td>
+                    <td className="py-1.5 pe-3 break-all">{m.text === "" ? <span className="text-muted-foreground">(empty)</span> : m.text}</td>
                     <td className="py-1.5">
                       {m.groups.length === 0 ? <span className="text-muted-foreground">none</span> : (
                         <ul className="space-y-0.5">
@@ -147,7 +147,7 @@ export default function RegexTester() {
           <ul className="mt-2 space-y-1">
             {EXAMPLES.map((ex) => (
               <li key={ex.name}>
-                <button type="button" className="w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => { setPattern(ex.pattern); setFlags(ex.flags); setText(ex.text); }}>
+                <button type="button" className="w-full rounded-lg px-2 py-1.5 text-start text-sm hover:bg-muted" onClick={() => { setPattern(ex.pattern); setFlags(ex.flags); setText(ex.text); }}>
                   {ex.name}
                 </button>
               </li>

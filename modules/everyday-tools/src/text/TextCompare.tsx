@@ -29,7 +29,7 @@ export default function TextCompare() {
           <ol aria-label="Differences" className="overflow-x-auto font-mono text-sm" tabIndex={0}>
             {res.map((x, i) => (
               <li key={i} className={`whitespace-pre px-2 ${x.op === "add" ? "bg-emerald-500/15" : x.op === "del" ? "bg-red-500/15" : ""}`}>
-                <span aria-hidden="true" className="mr-2 select-none text-muted-foreground">{x.op === "add" ? "+" : x.op === "del" ? "−" : " "}</span>
+                <span aria-hidden="true" className="me-2 select-none text-muted-foreground">{x.op === "add" ? "+" : x.op === "del" ? "−" : " "}</span>
                 <span className="sr-only">{x.op === "add" ? "Added: " : x.op === "del" ? "Removed: " : ""}</span>{x.text || " "}
               </li>
             ))}

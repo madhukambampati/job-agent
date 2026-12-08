@@ -3,10 +3,12 @@ import { checkTranslations, LOCALES } from "@platform/i18n";
 import { en } from "./en";
 import { hi } from "./hi";
 import { te } from "./te";
-import { translate } from "./index";
+import { es } from "./es";
+import { ar } from "./ar";
+import { isLoaded, loadLocale, translate } from "./index";
 
 describe("translation catalogues", () => {
-  for (const [locale, messages] of [["te", te], ["hi", hi]] as const) {
+  for (const [locale, messages] of [["te", te], ["hi", hi], ["es", es], ["ar", ar]] as const) {
     it(`${locale} covers every English key with matching placeholders`, () => {
       const report = checkTranslations(en, locale, messages);
       expect(report.missing).toEqual([]);
@@ -15,14 +17,26 @@ describe("translation catalogues", () => {
     });
   }
 
-  it("is honest that the drafts are unreviewed", () => {
-    expect(LOCALES.filter((l) => !l.reviewed).map((l) => l.code)).toEqual(["te", "hi"]);
+  it("is honest that the drafts are unreviewed, and marks Arabic right to left", () => {
+    expect(LOCALES.filter((l) => !l.reviewed).map((l) => l.code)).toEqual(["te", "hi", "es", "ar"]);
+    expect(LOCALES.filter((l) => l.dir === "rtl").map((l) => l.code)).toEqual(["ar"]);
   });
 
-  it("renders plural and interpolated messages in each language", () => {
+  it("falls back to English until a language is loaded, then uses it", async () => {
+    expect(isLoaded("es")).toBe(false);
+    expect(translate("es", "nav.settings")).toBe("Settings");
+    await loadLocale("es");
+    expect(isLoaded("es")).toBe(true);
+    expect(translate("es", "nav.settings")).toBe("Ajustes");
+  });
+
+  it("renders plural and interpolated messages in each language", async () => {
+    await Promise.all((["te", "hi", "ar"] as const).map(loadLocale));
     expect(translate("en", "home.found", { count: 1 })).toBe("1 tool found");
     expect(translate("en", "home.found", { count: 3 })).toBe("3 tools found");
     expect(translate("te", "home.found", { count: 3 })).toBe("3 టూల్స్ దొరికాయి");
     expect(translate("hi", "nav.home", { name: "Toolkit" })).toBe("Toolkit होम");
+    expect(translate("ar", "home.found", { count: 2 })).toBe("عُثر على أداتين");
+    expect(translate("ar", "home.found", { count: 5 })).toBe("عُثر على 5 أدوات");
   });
 });

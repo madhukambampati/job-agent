@@ -139,6 +139,24 @@ export const STANDARDS: Standard[] = [
     ],
     editing: "crop",
   },
+  {
+    id: "canada-passport-print",
+    name: "Canadian passport photo (printed)",
+    country: "Canada",
+    authority: "Immigration, Refugees and Citizenship Canada (IRCC)",
+    kind: "photo",
+    use: "New adult passports, and renewals in person or by mail",
+    source: { url: "https://www.canada.ca/en/immigration-refugees-citizenship/services/canadian-passports/photos.html", title: "Passport photo requirements – Canada.ca", checked: "2026-12-08" },
+    requirement: { aspect: [50, 70] },
+    background: "Plain white or light-coloured, clearly different from your face",
+    rules: [
+      "2 identical photos, taken in person by a commercial photographer or photo studio and professionally printed. This site can't make them; it can only check a copy's shape.",
+      "50 mm wide by 70 mm high; face 31–36 mm from chin to crown.",
+      "Taken no more than 6 months before you apply. Colour or black and white.",
+      "Original and not altered or edited in any way, including filters and AI tools; applications with altered photos are rejected.",
+    ],
+    editing: "check",
+  },
 ];
 
 export const standardById = (id: string) => STANDARDS.find((s) => s.id === id);

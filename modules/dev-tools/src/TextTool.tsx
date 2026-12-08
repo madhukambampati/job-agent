@@ -138,7 +138,7 @@ export default function TextTool({ id }: { id: string }) {
         )}
         {!out.error && out.table && (
           <div className="max-h-[28rem] overflow-auto rounded-2xl border focus-visible:outline-2 focus-visible:outline-primary" tabIndex={0} role="region" aria-label="Result table">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-start text-sm">
               <thead className="sticky top-0 bg-muted"><tr>{out.table.head.map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{out.table.rows.map((r, i) => <tr key={i} className="border-t">{r.map((c, j) => <td key={j} className="break-all px-3 py-1.5 font-mono">{c}</td>)}</tr>)}</tbody>
             </table>

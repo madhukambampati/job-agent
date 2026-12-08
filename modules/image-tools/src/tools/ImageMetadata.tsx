@@ -29,13 +29,13 @@ function Findings({ item }: { item: BatchItem }) {
       {tags.length > 0 && (
         <details>
           <summary className="cursor-pointer font-medium">Show the {tags.length} EXIF fields</summary>
-          <table className="mt-2 w-full text-left text-xs">
+          <table className="mt-2 w-full text-start text-xs">
             <caption className="sr-only">EXIF fields in {item.file.name}</caption>
-            <thead><tr><th scope="col" className="py-1 pr-3">Field</th><th scope="col" className="py-1">Value</th></tr></thead>
+            <thead><tr><th scope="col" className="py-1 pe-3">Field</th><th scope="col" className="py-1">Value</th></tr></thead>
             <tbody>
               {tags.map(([k, v]) => (
                 <tr key={k} className="border-t">
-                  <th scope="row" className="py-1 pr-3 font-normal">{k}{SENSITIVE_TAGS.has(k) && <span className="ml-1 rounded bg-muted px-1 text-[10px] uppercase">personal</span>}</th>
+                  <th scope="row" className="py-1 pe-3 font-normal">{k}{SENSITIVE_TAGS.has(k) && <span className="ms-1 rounded bg-muted px-1 text-[10px] uppercase">personal</span>}</th>
                   <td className="break-all py-1">{fmt(v)}</td>
                 </tr>
               ))}

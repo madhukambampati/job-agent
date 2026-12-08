@@ -7,7 +7,7 @@
  * - A message may be a plural set ({ one, other, ... }), chosen with Intl.PluralRules by `vars.count`.
  */
 
-export type Locale = "en" | "te" | "hi";
+export type Locale = "en" | "te" | "hi" | "es" | "ar";
 
 export interface LocaleInfo {
   code: Locale;
@@ -23,6 +23,8 @@ export const LOCALES: readonly LocaleInfo[] = [
   { code: "en", nativeName: "English", englishName: "English", dir: "ltr", reviewed: true },
   { code: "te", nativeName: "తెలుగు", englishName: "Telugu", dir: "ltr", reviewed: false },
   { code: "hi", nativeName: "हिन्दी", englishName: "Hindi", dir: "ltr", reviewed: false },
+  { code: "es", nativeName: "Español", englishName: "Spanish", dir: "ltr", reviewed: false },
+  { code: "ar", nativeName: "العربية", englishName: "Arabic", dir: "rtl", reviewed: false },
 ];
 
 export const DEFAULT_LOCALE: Locale = "en";

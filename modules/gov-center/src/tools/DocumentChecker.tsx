@@ -69,7 +69,7 @@ export default function DocumentChecker() {
             <li key={r.name} className="space-y-1 rounded-xl border bg-card p-3">
               <p className="font-medium">
                 {r.name}
-                {r.checks.length > 0 && <span className={summary(r.checks) === "pass" ? "ml-2 text-emerald-700 dark:text-emerald-400" : summary(r.checks) === "fail" ? "ml-2 text-destructive" : "ml-2 text-amber-700 dark:text-amber-400"}>
+                {r.checks.length > 0 && <span className={summary(r.checks) === "pass" ? "ms-2 text-emerald-700 dark:text-emerald-400" : summary(r.checks) === "fail" ? "ms-2 text-destructive" : "ms-2 text-amber-700 dark:text-amber-400"}>
                   {summary(r.checks) === "pass" ? "Meets the requirement" : summary(r.checks) === "fail" ? "Doesn't meet the requirement" : "Partly unknown"}
                 </span>}
               </p>

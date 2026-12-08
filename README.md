@@ -15,7 +15,7 @@ A collection of free tools that run in your browser: no account, no subscription
 - **Government Application Center:** official passport photo requirements with sources (US, UK, India); a photo maker that crops and sizes (never retouches) and makes print sheets; a signature resizer; and a checker for upload requirements such as "JPG, 20–50 KB, 200 × 230 pixels".
 - **Student tools:** GPA and CGPA on your own grade scale, grade and attendance calculators, a Pomodoro timer, flashcards with spaced repetition, APA and MLA citations, and official scholarship programmes with their sources.
 - **Money tools:** EMI and loan schedules, compound interest, savings goals, bill splitting, pay and overtime, and a monthly budget. Arithmetic only, never advice.
-- **Newcomer Hub (Canada pilot):** official resources by province and topic with sources, a settlement checklist, a student work-hours tracker against IRCC's weekly limit, scam warning signs, and a Job Bank search link. No listings are invented and nothing is fetched.
+- **Newcomer Hub (Canada, United Kingdom, Australia):** official resources by region and topic with sources (each country checked on its official sites), a Canada settlement checklist, a student work-hours tracker against IRCC's weekly limit, scam warning signs, and a Job Bank search link. No listings are invented and nothing is fetched.
 - **Design and Photo Studios:** a drag-and-drop design editor with 17 original templates (posters, invitations, cards, social posts, presentations, certificates, menus, résumés), layers, guides, grid, grouping, undo and PNG/JPG/WebP/SVG/PDF export; a layer-based photo editor (adjustments, filters, masks, selections, brushes, plain-background removal, crop, resize, rotate); a collage maker; and a shared image library that stays on the device.
 - **Learning Academy and TechVisual:** two complete original courses (the web, software testing) with lessons, quizzes, coding exercises, a final assessment, a guided project and a non-accredited completion record; interactive labs (web requests, a labelled cluster simulation, a tokenizer); and a JavaScript playground isolated in a sandboxed frame and worker. Progress stays on the device and is saved only on opt-in.
 - **Audio and recording:** a multi-track Audio & Podcast Studio (record, trim, split, fades, noise reduction, shorter pauses, EQ, WAV or Opus export), an audio converter, a voice recorder and a screen and camera recorder. Recording starts only when you press Start, and nothing is uploaded.
@@ -32,7 +32,7 @@ A collection of free tools that run in your browser: no account, no subscription
 
 **Works offline** after one visit (service worker); Settings shows how much is ready and can download the rest.
 
-**Settings** (`/settings`): language (English, plus draft Telugu and Hindi for the site shell), country (sets defaults such as invoice currency), passphrase-protected backup and restore of everything the site stores, and delete everything.
+**Settings** (`/settings`): language (English, plus draft Telugu, Hindi, Spanish and Arabic for the site shell; Arabic is right to left), country (sets defaults such as invoice currency), passphrase-protected backup and restore of everything the site stores, and delete everything.
 
 See [docs/platform/TOOL_REGISTRY.md](docs/platform/TOOL_REGISTRY.md) for limitations and test coverage. Third-party licence notices for code shipped to browsers are in [apps/web/public/licenses](apps/web/public/licenses/THIRD_PARTY_NOTICES.txt).
 

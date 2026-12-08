@@ -108,7 +108,7 @@ export function Sidebar({ onNavigate, footer }: { onNavigate?: () => void; foote
       <Link to="/" onClick={onNavigate} className="block rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-primary">
         <Logo />
       </Link>
-      <nav aria-label={t("nav.main")} className="mt-5 flex-1 space-y-4 overflow-y-auto pr-1">
+      <nav aria-label={t("nav.main")} className="mt-5 flex-1 space-y-4 overflow-y-auto pe-1">
         {SECTIONS.map((s, i) => (
           <div key={i}>
             {s.title && <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t(s.title)}</p>}

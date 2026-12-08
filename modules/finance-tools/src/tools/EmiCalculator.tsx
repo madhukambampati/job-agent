@@ -41,9 +41,9 @@ export default function EmiCalculator() {
               <Button onClick={csv}>Download CSV</Button>
             </div>
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Repayment schedule table">
-              <table className="w-full text-right text-sm tabular-nums">
-                <thead><tr className="text-xs text-muted-foreground"><th scope="col" className="text-left">Month</th><th scope="col">Payment</th><th scope="col">Interest</th><th scope="col">Principal</th><th scope="col">Balance</th></tr></thead>
-                <tbody>{rows.map((r) => <tr key={r.month} className="border-t"><td className="text-left">{r.month}</td><td>{money(r.payment)}</td><td>{money(r.interest)}</td><td>{money(r.principal)}</td><td>{money(r.balance)}</td></tr>)}</tbody>
+              <table className="w-full text-end text-sm tabular-nums">
+                <thead><tr className="text-xs text-muted-foreground"><th scope="col" className="text-start">Month</th><th scope="col">Payment</th><th scope="col">Interest</th><th scope="col">Principal</th><th scope="col">Balance</th></tr></thead>
+                <tbody>{rows.map((r) => <tr key={r.month} className="border-t"><td className="text-start">{r.month}</td><td>{money(r.payment)}</td><td>{money(r.interest)}</td><td>{money(r.principal)}</td><td>{money(r.balance)}</td></tr>)}</tbody>
               </table>
             </div>
             {s.rows.length > 12 && <Button variant="ghost" onClick={() => setShowAll(!showAll)}>{showAll ? "Show first 12 months" : `Show all ${s.rows.length} months`}</Button>}

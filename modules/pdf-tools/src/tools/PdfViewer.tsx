@@ -149,7 +149,7 @@ export default function PdfViewer() {
       )}
       <div ref={stage} hidden={present === null} className="fixed inset-0 z-50 flex items-center justify-center bg-black" onClick={(e) => { const x = e.clientX / window.innerWidth; setPresent((p) => (x < 0.3 ? Math.max(0, (p ?? 0) - 1) : Math.min(n - 1, (p ?? 0) + 1))); }}>
         <div data-slide />
-        <div className="absolute bottom-3 right-3 flex items-center gap-2 text-sm text-white">
+        <div className="absolute bottom-3 end-3 flex items-center gap-2 text-sm text-white">
           <span aria-live="polite">{present !== null ? `${present + 1} / ${n}` : ""}</span>
           <button type="button" className="rounded bg-white/20 px-3 py-1" onClick={(e) => { e.stopPropagation(); stopPresent(); }}>Exit</button>
         </div>

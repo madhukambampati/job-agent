@@ -20,7 +20,7 @@ export default function LabPage({ id, onQuizScore }: { id: string; onQuizScore?:
       <section aria-labelledby="lab-2" className={sec}><h2 id="lab-2" className="font-semibold">2. How it works</h2>{lab.explanation.map((p, i) => <p key={i}>{p}</p>)}</section>
       <section aria-labelledby="lab-3" className="space-y-2">
         <h2 id="lab-3" className="font-semibold">3–4. See it and experiment</h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm">{lab.experiment.map((e, i) => <li key={i}>{e}</li>)}</ul>
+        <ul className="list-disc space-y-1 ps-5 text-sm">{lab.experiment.map((e, i) => <li key={i}>{e}</li>)}</ul>
         <Suspense fallback={<p className="text-sm text-muted-foreground">Loading the simulation…</p>}><Interactive /></Suspense>
       </section>
       <section aria-labelledby="lab-5" className={sec}><h2 id="lab-5" className="font-semibold">5. When it goes wrong</h2><p>{lab.failure}</p></section>
@@ -32,7 +32,7 @@ export default function LabPage({ id, onQuizScore }: { id: string; onQuizScore?:
       </section>
       <section aria-labelledby="lab-ref" className={sec}>
         <h2 id="lab-ref" className="font-semibold">References</h2>
-        <ul className="list-disc pl-5 text-sm">{lab.references.map((r) => <li key={r.url}><a className="underline" href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a></li>)}</ul>
+        <ul className="list-disc ps-5 text-sm">{lab.references.map((r) => <li key={r.url}><a className="underline" href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a></li>)}</ul>
       </section>
     </article>
   );

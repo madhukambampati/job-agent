@@ -37,8 +37,11 @@ test.describe("Government Application Center", () => {
   test("the requirements list links every entry to its official source", async ({ page }) => {
     await page.goto("/government-standards");
     const items = page.getByRole("list", { name: "Standards" }).getByRole("listitem").filter({ has: page.getByRole("heading") });
-    await expect(items).toHaveCount(4);
-    for (const host of ["travel.state.gov", "www.gov.uk", "www.passportindia.gov.in"]) await expect(page.locator(`a[href^="https://${host}/"]`).first()).toBeVisible();
+    await expect(items).toHaveCount(5);
+    for (const host of ["travel.state.gov", "www.gov.uk", "www.passportindia.gov.in", "www.canada.ca"]) await expect(page.locator(`a[href^="https://${host}/"]`).first()).toBeVisible();
+    await page.getByLabel("Country").selectOption("Canada");
+    await expect(items).toHaveCount(1);
+    await expect(items.first()).toContainText("50 mm wide by 70 mm high");
     await page.getByLabel("Country").selectOption("India");
     await expect(items).toHaveCount(1);
     await items.getByRole("link", { name: "Prepare this photo" }).click();

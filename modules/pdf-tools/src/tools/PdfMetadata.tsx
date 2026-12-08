@@ -67,7 +67,7 @@ export default function PdfMetadata() {
           ) : (
             <p className="text-sm text-muted-foreground">No title, author or other document details are stored.</p>
           )}
-          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
             <li>PDF version {it.scan?.version ?? "unknown"}, {meta.pageCount} page{meta.pageCount === 1 ? "" : "s"}.</li>
             <li>{meta.hasXmp ? "Has an XMP metadata block (may repeat the details above and add editing history)." : "No XMP metadata block."}</li>
             {it.scan && it.scan.revisions > 1 && <li>Saved {it.scan.revisions} times with changes appended: earlier versions of the content may still be inside the file.</li>}

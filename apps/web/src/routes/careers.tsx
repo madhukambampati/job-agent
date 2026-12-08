@@ -88,9 +88,9 @@ function Home() {
                   document.getElementById(`workspace-tab-${next.id}`)?.focus({ preventScroll: true });
                   openTab(next.id);
                 }}
-                className={`min-w-0 break-words rounded-xl px-1.5 py-2 text-left transition-all duration-300 sm:px-4 ${view === t.id ? "bg-primary text-primary-foreground shadow" : "text-foreground hover:bg-muted"}`}
+                className={`min-w-0 break-words rounded-xl px-1.5 py-2 text-start transition-all duration-300 sm:px-4 ${view === t.id ? "bg-primary text-primary-foreground shadow" : "text-foreground hover:bg-muted"}`}
               >
-                <span className="whitespace-nowrap text-sm font-semibold">{t.short}{t.id === "tracker" && appCount > 0 && <span className="ml-1.5 rounded bg-current/10 px-1.5 text-xs">{appCount}</span>}</span>
+                <span className="whitespace-nowrap text-sm font-semibold">{t.short}{t.id === "tracker" && appCount > 0 && <span className="ms-1.5 rounded bg-current/10 px-1.5 text-xs">{appCount}</span>}</span>
               </button>
             ))}
           </div>

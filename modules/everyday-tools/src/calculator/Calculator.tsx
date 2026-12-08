@@ -149,7 +149,7 @@ export default function Calculator() {
             ))}
           </div>
           <div role="group" className="flex items-center gap-1" aria-label="Memory">
-            <span className="mr-1 text-xs text-muted-foreground" aria-live="polite">M = {formatResult(memory)}</span>
+            <span className="me-1 text-xs text-muted-foreground" aria-live="polite">M = {formatResult(memory)}</span>
             <Button className="px-2 py-1 text-xs" onClick={() => setMemory(0)} title="Memory clear">MC</Button>
             <Button className="px-2 py-1 text-xs" onClick={() => insert(formatResult(memory))} title="Memory recall">MR</Button>
             <Button className="px-2 py-1 text-xs" onClick={() => { const v = memoryValue(); if (v !== null) setMemory((m) => m + v); }} title="Memory add">M+</Button>
@@ -173,9 +173,9 @@ export default function Calculator() {
             inputMode="text"
             placeholder="Type or tap, e.g. 2sin(30) + 5!"
             aria-describedby="calc-result"
-            className="w-full bg-transparent text-right font-mono text-2xl outline-none"
+            className="w-full bg-transparent text-end font-mono text-2xl outline-none"
           />
-          <p id="calc-result" aria-live="polite" className={`mt-1 min-h-6 text-right font-mono text-sm ${error ? "text-destructive" : "text-muted-foreground"}`}>
+          <p id="calc-result" aria-live="polite" className={`mt-1 min-h-6 text-end font-mono text-sm ${error ? "text-destructive" : "text-muted-foreground"}`}>
             {error ?? (preview !== null && !justEvaluated ? `= ${preview}` : "")}
           </p>
         </div>
@@ -204,7 +204,7 @@ export default function Calculator() {
               {history.map((h, i) => (
                 <li key={`${i}-${h.expr}`}>
                   <button type="button" onClick={() => { setExpr(h.expr); setJustEvaluated(false); focusAt(h.expr.length); }}
-                    className="w-full rounded-lg px-2 py-1.5 text-right font-mono text-sm hover:bg-muted" aria-label={`Reuse ${h.expr} equals ${h.result}`}>
+                    className="w-full rounded-lg px-2 py-1.5 text-end font-mono text-sm hover:bg-muted" aria-label={`Reuse ${h.expr} equals ${h.result}`}>
                     <span className="block truncate text-muted-foreground">{h.expr}</span>
                     <span className="block font-semibold">= {h.result}</span>
                   </button>

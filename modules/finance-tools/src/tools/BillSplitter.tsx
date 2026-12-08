@@ -30,7 +30,7 @@ export default function BillSplitter() {
                 <input className={inputClass} value={p.name} onChange={(e) => set(i, { name: e.target.value })} />
               </label>
               <NumberField label={`Shares for ${p.name || `person ${i + 1}`}`} value={p.share} onChange={(v) => set(i, { share: v })} min={0} className="w-40" />
-              <output aria-label={`${p.name || `Person ${i + 1}`} pays`} className="w-28 pb-2 text-right font-semibold tabular-nums">{res ? money(res.shares[i]) : "—"}</output>
+              <output aria-label={`${p.name || `Person ${i + 1}`} pays`} className="w-28 pb-2 text-end font-semibold tabular-nums">{res ? money(res.shares[i]) : "—"}</output>
               {people.length > 1 && <Button variant="ghost" aria-label={`Remove ${p.name || `person ${i + 1}`}`} onClick={() => setPeople(people.filter((_, j) => j !== i))}>×</Button>}
             </li>
           ))}

@@ -319,7 +319,7 @@ export default function PhotoStudio() {
             <ul aria-label="Photo layers" className="space-y-1 text-xs">
               {[...doc.layers].reverse().map((l) => (
                 <li key={l.id} className={`flex items-center gap-1 rounded border px-1 ${l.id === layer.id ? "border-primary bg-primary/10" : ""}`}>
-                  <button type="button" className="flex-1 truncate py-1 text-left" aria-pressed={l.id === layer.id} onClick={() => setActive(l.id)}>{l.name}{hasEffects(l) ? " · edited" : ""}</button>
+                  <button type="button" className="flex-1 truncate py-1 text-start" aria-pressed={l.id === layer.id} onClick={() => setActive(l.id)}>{l.name}{hasEffects(l) ? " · edited" : ""}</button>
                   <label className="flex items-center gap-1"><input type="checkbox" checked={l.visible} aria-label={`Show ${l.name}`} onChange={() => commit({ ...doc, layers: doc.layers.map((x) => (x.id === l.id ? { ...x, visible: !x.visible } : x)) })} /></label>
                 </li>
               ))}

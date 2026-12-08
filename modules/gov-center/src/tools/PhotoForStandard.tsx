@@ -158,7 +158,7 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
         <StandardPicker kind="photo" value={sid} onChange={(v) => { setSid(v); reset(); }} />
         {std ? (
           <>
-            <ul className="list-disc space-y-1 pl-5 text-sm">
+            <ul className="list-disc space-y-1 ps-5 text-sm">
               {std.rules.map((r) => <li key={r}>{r}</li>)}
               {std.background && <li>Background: {std.background}.</li>}
             </ul>

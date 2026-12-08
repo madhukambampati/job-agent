@@ -10,7 +10,8 @@ interface Ctx {
 
 const LocaleContext = createContext<Ctx>({ locale: DEFAULT_LOCALE, setLocale: () => {} });
 
-function initialLocale(): Locale {
+/** The language the site will start in: the saved choice, else the browser's preference. */
+export function initialLocale(): Locale {
   try {
     const saved = localStorage.getItem(LOCALE_STORAGE_KEY);
     if (isLocale(saved)) return saved;

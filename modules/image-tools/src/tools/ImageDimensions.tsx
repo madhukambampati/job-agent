@@ -36,8 +36,8 @@ export default function ImageDimensions() {
       {batch.notice && <p role="alert" className="text-sm font-medium text-destructive">{batch.notice}</p>}
       {rows.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border bg-card focus-visible:outline-2 focus-visible:outline-primary" tabIndex={0} role="region" aria-label="Dimensions table (scrolls sideways on small screens)">
-          <table className="w-full text-left text-sm">
-            <caption className="p-3 text-left font-semibold">Dimensions and resolution</caption>
+          <table className="w-full text-start text-sm">
+            <caption className="p-3 text-start font-semibold">Dimensions and resolution</caption>
             <thead className="text-xs text-muted-foreground">
               <tr>
                 {["File", "Format", "Pixels (W × H)", "Megapixels", "Aspect ratio", "DPI in file", "Print size at that DPI", `Print size at ${Number.isFinite(dpi) ? dpi : "…"} DPI`, "File size"].map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}

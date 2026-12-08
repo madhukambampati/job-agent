@@ -84,6 +84,11 @@ html:lang(hi) body, html:lang(hi) .font-sans { font-family: system-ui, "Noto San
 html:lang(hi) .font-display, html:lang(hi) :is(h1, h2, h3, h4) { font-family: "Space Grotesk", system-ui, "Noto Sans Devanagari Variable", sans-serif; }
 html:lang(te) body, html:lang(te) .font-sans { font-family: system-ui, "Noto Sans Telugu Variable", sans-serif; }
 html:lang(te) .font-display, html:lang(te) :is(h1, h2, h3, h4) { font-family: "Space Grotesk", system-ui, "Noto Sans Telugu Variable", sans-serif; }
+/* English islands (tool names, descriptions, steps) inside a right-to-left page read left to right,
+   so their punctuation stays at the end of the sentence. */
+html[dir="rtl"] [lang="en"] { direction: ltr; unicode-bidi: isolate; }
+/* Arabic: Space Grotesk has no Arabic letters, so headings use the Arabic face directly. */
+html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:lang(ar) :is(h1, h2, h3, h4) { font-family: system-ui, "Noto Sans Arabic Variable", sans-serif; }
 
 :root {
   --radius: 0.75rem;

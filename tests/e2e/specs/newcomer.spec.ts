@@ -99,3 +99,27 @@ test.describe("Newcomer Hub (Canada)", () => {
     await expect(page.getByRole("link", { name: /Canadian Anti-Fraud Centre/ })).toHaveAttribute("href", "https://antifraudcentre-centreantifraude.ca/index-eng.htm");
   });
 });
+
+test.describe("Newcomer guides: United Kingdom and Australia", () => {
+  test("pages load, filter by region, link only to official https pages and pass accessibility checks", async ({ page }) => {
+    await page.goto("/newcomer-uk");
+    await expect(page.getByRole("heading", { level: 1, name: "Newcomer Hub: United Kingdom" })).toBeVisible();
+    const items = page.getByRole("list", { name: "Resources" }).getByRole("listitem");
+    await expect(items).toHaveCount(8);
+    await expect(items.getByRole("link", { name: /Report Fraud/ })).toHaveAttribute("href", "https://www.reportfraud.police.uk/");
+    await expectAccessible(page);
+
+    await page.goto("/newcomer-australia");
+    await page.getByLabel("State").selectOption("NSW");
+    await page.getByLabel("Topic").selectOption("housing");
+    await expect(items).toHaveCount(1);
+    await expect(items.getByRole("link", { name: /Renting a place to live/ })).toHaveAttribute("href", "https://www.nsw.gov.au/housing-and-construction/renting-a-place-to-live");
+    await page.reload();
+    await expect(page.getByLabel("State")).toHaveValue("NSW");
+    await page.getByLabel("Topic").selectOption("all");
+    for (const link of await page.getByRole("list", { name: "Resources" }).getByRole("link").all()) await expect(link).toHaveAttribute("href", /^https:\/\//);
+    await expect(page.getByRole("link", { name: /Open Workforce Australia/ })).toHaveAttribute("href", "https://www.workforceaustralia.gov.au/individuals/jobs/search");
+    await expectAccessible(page);
+  });
+});
+

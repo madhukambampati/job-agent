@@ -31,7 +31,7 @@ function StudioCard({ s }: { s: Studio }) {
   const Icon = s.icon, Art = s.art;
   return (
     <li className={`relative flex min-h-48 flex-col overflow-hidden rounded-2xl border bg-gradient-to-br p-5 shadow-sm ${s.tint}`}>
-      <div className="pointer-events-none absolute -right-2 bottom-14 h-24 w-32 opacity-90"><Art /></div>
+      <div className="pointer-events-none absolute -end-2 bottom-14 h-24 w-32 opacity-90"><Art /></div>
       <span aria-hidden className={`grid size-10 place-items-center rounded-xl shadow-sm ${s.iconTone}`}><Icon className="size-5" /></span>
       <h3 className="mt-3 text-lg font-semibold tracking-tight">{t(s.name)}</h3>
       <p className="relative mt-1 max-w-[62%] text-sm text-foreground/80">{t(s.body)}</p>

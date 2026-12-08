@@ -23,7 +23,7 @@ export default function Tokenizer() {
         <ol aria-label="Tokens" className="flex flex-wrap gap-1">
           {tokens.map((t, i) => (
             <li key={i} className="rounded border px-1.5 py-0.5 font-mono text-sm" style={{ background: `hsl(${HUES[t.word % HUES.length]} 80% 92%)`, color: "#0f172a", marginLeft: i > 0 && tokens[i - 1].word !== t.word ? "0.6rem" : undefined }}>
-              {t.text}<sub className="ml-0.5 text-[10px] text-slate-600">{t.id}</sub>
+              {t.text}<sub className="ms-0.5 text-[10px] text-slate-600">{t.id}</sub>
             </li>
           ))}
         </ol>

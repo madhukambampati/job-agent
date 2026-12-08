@@ -183,6 +183,7 @@ The PDF and .docx résumé parsers load only when they are used.
 The service worker caches the shell on install and the rest of the build in the background (skipped with Save-Data until the user presses "Download for offline use" in Settings). Navigations are network-first with the cached page as fallback; hashed assets are cache-first; old caches are removed when a new build activates. Nothing user-created is cached by the worker.
 
 ## Languages
+- English (`apps/web/src/i18n/en.ts`) is built in; `te`, `hi`, `es` and `ar` are loaded on demand by `loadLocale` (and before the first render for a saved choice). Arabic sets `dir="rtl"`: use logical classes (`ms-`, `pe-`, `start-`, `text-end`, `border-s`) rather than left/right, and keep English content in `lang="en"` elements (D-114).
 - `packages/i18n` provides the translator; `apps/web/src/i18n` holds the catalogues. English is the source; a missing key falls back to English.
 - Translated today: the site shell, home page, Careers storage notices and settings. Tool pages are English and marked `lang="en"`.
 - The locale comes from the saved choice, else the browser's languages, else English. `<html lang dir>` is set in a layout effect so fonts are chosen correctly on first paint (D-021).

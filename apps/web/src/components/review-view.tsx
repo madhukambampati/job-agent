@@ -91,9 +91,9 @@ function DocEditor({ label, file, value, original, resume, skills, postingSkills
           </button>
           <details className="relative">
             <summary className="cursor-pointer rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground" aria-label={`Download ${label}`}>Download</summary>
-            <div className="absolute right-0 z-20 mt-1 grid w-40 gap-1 rounded-lg border bg-popover p-1 shadow-lg">
-              <button className="rounded px-2 py-2 text-left text-sm font-medium hover:bg-muted" onClick={() => savePdf(file.replace(/\.txt$/, ""), value, isResume)}>Save as PDF</button>
-              <button className="rounded px-2 py-2 text-left text-sm hover:bg-muted" onClick={() => download(file, value)}>Download .txt</button>
+            <div className="absolute end-0 z-20 mt-1 grid w-40 gap-1 rounded-lg border bg-popover p-1 shadow-lg">
+              <button className="rounded px-2 py-2 text-start text-sm font-medium hover:bg-muted" onClick={() => savePdf(file.replace(/\.txt$/, ""), value, isResume)}>Save as PDF</button>
+              <button className="rounded px-2 py-2 text-start text-sm hover:bg-muted" onClick={() => download(file, value)}>Download .txt</button>
             </div>
           </details>
         </div>
@@ -109,14 +109,14 @@ function DocEditor({ label, file, value, original, resume, skills, postingSkills
             if (isResume && index === 0) return <h4 key={index} className="mb-1 font-display text-xl font-semibold">{contents}</h4>;
             if (isResume && documentHeadings.test(line)) return <h4 key={index} className="mb-1 border-b pb-1 text-xs font-semibold tracking-wide">{contents}</h4>;
             if (isResume && jobDates.test(line) && !line.startsWith("•")) return <p key={index} className="mt-1 font-semibold">{contents}</p>;
-            return <p key={index} className={line.startsWith("• ") ? "ml-4 -indent-4" : undefined}>{contents}</p>;
+            return <p key={index} className={line.startsWith("• ") ? "ms-4 -indent-4" : undefined}>{contents}</p>;
           })}
         </div>
       )}
       {flagged.length > 0 && (
         <div role="alert" className="mt-3 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-xs">
           <b>Check before sending:</b> only claim what your résumé supports.
-          <ul className="mt-1 list-disc pl-4 text-muted-foreground">{flagged.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul>
+          <ul className="mt-1 list-disc ps-4 text-muted-foreground">{flagged.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul>
         </div>
       )}
     </section>
@@ -272,7 +272,7 @@ export function ReviewView() {
             <h3 className="mt-1 text-2xl font-semibold">{job.title}</h3>
             <p className="text-sm text-muted-foreground">{job.company} · {job.location}{fit ? ` · estimated match ${fit.score}/100` : ""}</p>
           </div>
-          <p className="max-w-xs text-right text-xs text-muted-foreground">Drafts are assembled from your own résumé lines by fixed templates on this device. No AI and no upload.</p>
+          <p className="max-w-xs text-end text-xs text-muted-foreground">Drafts are assembled from your own résumé lines by fixed templates on this device. No AI and no upload.</p>
         </div>
         {matched.length > 0 && <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <strong>Matched</strong>
@@ -286,7 +286,7 @@ export function ReviewView() {
       </div>
       <aside className="min-w-0 rounded-xl border bg-card p-4 lg:sticky lg:top-28 lg:self-start">
         <h3 className="font-display text-lg font-semibold">Next steps</h3>
-        <ol className="mt-3 list-decimal space-y-4 pl-5 text-sm">
+        <ol className="mt-3 list-decimal space-y-4 ps-5 text-sm">
           <li>
             <p className="font-semibold">Download your documents</p>
             <button className="mt-1 rounded border px-3 py-2 font-medium hover:bg-muted" onClick={printBoth}>Save both as PDF</button>

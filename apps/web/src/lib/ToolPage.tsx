@@ -87,8 +87,9 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
         </header>
         <HowTo steps={howToFor(tool)} />
       </div>
-      {children}
-      <div className="no-print"><Limitations items={tool.knownLimitations} /></div>
+      {/* Tool pages are English for now (D-114): keep them a left-to-right island in RTL languages. */}
+      <div lang="en" dir="ltr">{children}</div>
+      <div lang="en" dir="ltr" className="no-print"><Limitations items={tool.knownLimitations} /></div>
     </div>
   );
 }

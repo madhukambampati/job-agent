@@ -38,11 +38,11 @@ function RootLayout() {
   useState(() => setupHandoff((to) => void router.navigate({ to }), () => router.state.location.pathname));
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-background focus:px-3 focus:py-2">{t("nav.skip")}</a>
-      <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-64 border-r bg-sidebar px-3 py-4 lg:block">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-background focus:px-3 focus:py-2">{t("nav.skip")}</a>
+      <aside className="no-print fixed inset-y-0 start-0 z-40 hidden w-64 border-e bg-sidebar px-3 py-4 lg:block">
         <Sidebar />
       </aside>
-      <div className="lg:pl-64">
+      <div className="lg:ps-64">
         <div className="no-print"><TopBar /></div>
         <main id="main" tabIndex={-1} className="outline-none">
           <Outlet />
@@ -51,7 +51,7 @@ function RootLayout() {
           <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <span>
               <span className="font-display font-semibold text-foreground">{brand.name}</span>
-              {brand.temporaryName && <span className="ml-1 text-xs">{t("brand.workingName")}</span>}
+              {brand.temporaryName && <span className="ms-1 text-xs">{t("brand.workingName")}</span>}
             </span>
             <span>{t("footer.promise")}</span>
             <span className="flex flex-wrap items-center gap-2">

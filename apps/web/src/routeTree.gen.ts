@@ -180,7 +180,9 @@ import { Route as MyDataRouteImport } from './routes/my-data'
 import { Route as NUpPdfRouteImport } from './routes/n-up-pdf'
 import { Route as NanoidGeneratorRouteImport } from './routes/nanoid-generator'
 import { Route as NatoAlphabetRouteImport } from './routes/nato-alphabet'
+import { Route as NewcomerAustraliaRouteImport } from './routes/newcomer-australia'
 import { Route as NewcomerCanadaRouteImport } from './routes/newcomer-canada'
+import { Route as NewcomerUkRouteImport } from './routes/newcomer-uk'
 import { Route as NumberBaseConverterRouteImport } from './routes/number-base-converter'
 import { Route as NumberFormatterRouteImport } from './routes/number-formatter'
 import { Route as NumberToWordsRouteImport } from './routes/number-to-words'
@@ -1177,9 +1179,19 @@ const NatoAlphabetRoute = NatoAlphabetRouteImport.update({
   path: '/nato-alphabet',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewcomerAustraliaRoute = NewcomerAustraliaRouteImport.update({
+  id: '/newcomer-australia',
+  path: '/newcomer-australia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewcomerCanadaRoute = NewcomerCanadaRouteImport.update({
   id: '/newcomer-canada',
   path: '/newcomer-canada',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewcomerUkRoute = NewcomerUkRouteImport.update({
+  id: '/newcomer-uk',
+  path: '/newcomer-uk',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NumberBaseConverterRoute = NumberBaseConverterRouteImport.update({
@@ -2056,7 +2068,9 @@ export interface FileRoutesByFullPath {
   '/n-up-pdf': typeof NUpPdfRoute
   '/nanoid-generator': typeof NanoidGeneratorRoute
   '/nato-alphabet': typeof NatoAlphabetRoute
+  '/newcomer-australia': typeof NewcomerAustraliaRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
+  '/newcomer-uk': typeof NewcomerUkRoute
   '/number-base-converter': typeof NumberBaseConverterRoute
   '/number-formatter': typeof NumberFormatterRoute
   '/number-to-words': typeof NumberToWordsRoute
@@ -2370,7 +2384,9 @@ export interface FileRoutesByTo {
   '/n-up-pdf': typeof NUpPdfRoute
   '/nanoid-generator': typeof NanoidGeneratorRoute
   '/nato-alphabet': typeof NatoAlphabetRoute
+  '/newcomer-australia': typeof NewcomerAustraliaRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
+  '/newcomer-uk': typeof NewcomerUkRoute
   '/number-base-converter': typeof NumberBaseConverterRoute
   '/number-formatter': typeof NumberFormatterRoute
   '/number-to-words': typeof NumberToWordsRoute
@@ -2685,7 +2701,9 @@ export interface FileRoutesById {
   '/n-up-pdf': typeof NUpPdfRoute
   '/nanoid-generator': typeof NanoidGeneratorRoute
   '/nato-alphabet': typeof NatoAlphabetRoute
+  '/newcomer-australia': typeof NewcomerAustraliaRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
+  '/newcomer-uk': typeof NewcomerUkRoute
   '/number-base-converter': typeof NumberBaseConverterRoute
   '/number-formatter': typeof NumberFormatterRoute
   '/number-to-words': typeof NumberToWordsRoute
@@ -3001,7 +3019,9 @@ export interface FileRouteTypes {
     | '/n-up-pdf'
     | '/nanoid-generator'
     | '/nato-alphabet'
+    | '/newcomer-australia'
     | '/newcomer-canada'
+    | '/newcomer-uk'
     | '/number-base-converter'
     | '/number-formatter'
     | '/number-to-words'
@@ -3315,7 +3335,9 @@ export interface FileRouteTypes {
     | '/n-up-pdf'
     | '/nanoid-generator'
     | '/nato-alphabet'
+    | '/newcomer-australia'
     | '/newcomer-canada'
+    | '/newcomer-uk'
     | '/number-base-converter'
     | '/number-formatter'
     | '/number-to-words'
@@ -3629,7 +3651,9 @@ export interface FileRouteTypes {
     | '/n-up-pdf'
     | '/nanoid-generator'
     | '/nato-alphabet'
+    | '/newcomer-australia'
     | '/newcomer-canada'
+    | '/newcomer-uk'
     | '/number-base-converter'
     | '/number-formatter'
     | '/number-to-words'
@@ -3944,7 +3968,9 @@ export interface RootRouteChildren {
   NUpPdfRoute: typeof NUpPdfRoute
   NanoidGeneratorRoute: typeof NanoidGeneratorRoute
   NatoAlphabetRoute: typeof NatoAlphabetRoute
+  NewcomerAustraliaRoute: typeof NewcomerAustraliaRoute
   NewcomerCanadaRoute: typeof NewcomerCanadaRoute
+  NewcomerUkRoute: typeof NewcomerUkRoute
   NumberBaseConverterRoute: typeof NumberBaseConverterRoute
   NumberFormatterRoute: typeof NumberFormatterRoute
   NumberToWordsRoute: typeof NumberToWordsRoute
@@ -5286,11 +5312,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NatoAlphabetRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/newcomer-australia': {
+      id: '/newcomer-australia'
+      path: '/newcomer-australia'
+      fullPath: '/newcomer-australia'
+      preLoaderRoute: typeof NewcomerAustraliaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/newcomer-canada': {
       id: '/newcomer-canada'
       path: '/newcomer-canada'
       fullPath: '/newcomer-canada'
       preLoaderRoute: typeof NewcomerCanadaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/newcomer-uk': {
+      id: '/newcomer-uk'
+      path: '/newcomer-uk'
+      fullPath: '/newcomer-uk'
+      preLoaderRoute: typeof NewcomerUkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/number-base-converter': {
@@ -6448,7 +6488,9 @@ const rootRouteChildren: RootRouteChildren = {
   NUpPdfRoute: NUpPdfRoute,
   NanoidGeneratorRoute: NanoidGeneratorRoute,
   NatoAlphabetRoute: NatoAlphabetRoute,
+  NewcomerAustraliaRoute: NewcomerAustraliaRoute,
   NewcomerCanadaRoute: NewcomerCanadaRoute,
+  NewcomerUkRoute: NewcomerUkRoute,
   NumberBaseConverterRoute: NumberBaseConverterRoute,
   NumberFormatterRoute: NumberFormatterRoute,
   NumberToWordsRoute: NumberToWordsRoute,

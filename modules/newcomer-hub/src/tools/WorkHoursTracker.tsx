@@ -91,7 +91,7 @@ export default function WorkHoursTracker() {
           <ul aria-label="Weeks" className="space-y-3">
             {weeks.map((w) => (
               <li key={w.start} className="rounded-xl border p-3 text-sm">
-                <p className="font-medium">Week of {w.start} to {w.end} <span className={`ml-2 ${STATUS[w.status][1]}`}>{STATUS[w.status][0]}</span></p>
+                <p className="font-medium">Week of {w.start} to {w.end} <span className={`ms-2 ${STATUS[w.status][1]}`}>{STATUS[w.status][0]}</span></p>
                 <p className="tabular-nums">Counted: {w.counted} h of {lim ?? IRCC_TERM_LIMIT} h{w.status !== "break" && ` · ${w.remaining} h left`}{w.onBreak > 0 && ` · on break days: ${w.onBreak} h`}{w.excluded > 0 && ` · employer outside Canada: ${w.excluded} h`}</p>
               </li>
             ))}

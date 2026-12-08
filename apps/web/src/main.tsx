@@ -5,11 +5,13 @@ import "./index.css";
 // Self-hosted Indic fonts. Each face has a unicode-range, so a browser downloads one only when the page shows that script.
 import "@fontsource-variable/noto-sans-telugu/wght.css";
 import "@fontsource-variable/noto-sans-devanagari/wght.css";
+import "@fontsource-variable/noto-sans-arabic/wght.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { routeTree } from "./routeTree.gen";
-import { LocaleProvider } from "@platform/i18n/react";
+import { initialLocale, LocaleProvider } from "@platform/i18n/react";
+import { loadLocale } from "./i18n";
 import { initWorkspaceStorage } from "./lib/workspace-storage";
 import { registerOffline } from "./lib/offline";
 import { AppErrorBoundary, NotFound, RouteError } from "@/components/route-error";
@@ -33,7 +35,8 @@ declare module "@tanstack/react-router" {
 }
 
 const rootElement = document.getElementById("root")!;
-if (!rootElement.innerHTML) {
+// Load the reader's language before the first paint, so it doesn't flash English first.
+if (!rootElement.innerHTML) void loadLocale(initialLocale()).finally(() => {
   ReactDOM.createRoot(rootElement).render(
     <StrictMode>
       <AppErrorBoundary>
@@ -48,4 +51,4 @@ if (!rootElement.innerHTML) {
       </AppErrorBoundary>
     </StrictMode>,
   );
-}
+});

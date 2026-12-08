@@ -111,6 +111,8 @@ const STEPS: Record<string, string[]> = {
   "code-playground": ["Type JavaScript in the editor or pick an example.", "Press Run. Code runs in a locked sandbox with no internet and a 3-second limit.", "Read the output and errors below."],
   // Move abroad
   "newcomer-canada": ["Pick your province and a topic: SIN, banking, health card, renting or settlement services.", "Read the summary and the date it was checked.", "Open the official link to apply or learn more."],
+  "newcomer-uk": ["Pick England or the whole UK, and a topic: visa, eVisa, National Insurance, GP, renting or fraud.", "Read the summary and the date it was checked.", "Open the official link to apply or learn more."],
+  "newcomer-australia": ["Pick your state and a topic: visa, tax file number, work rights, health cover, banking, renting or scams.", "Read the summary and the date it was checked.", "Open the official link to apply or learn more."],
   "settlement-planner": ["Go through the tasks, from before you leave to your first month.", "Open each task's official page.", "Tick tasks as you finish them. Choose 'Remember' to keep your progress on this device."],
   "work-hours-tracker": ["Add each shift with start, end and break.", "See weekly totals, for example to stay within student work limits.", "Download your hours as CSV."],
   "scam-awareness": ["Pick the kind of message or offer: rental, job or government.", "Tick the warning signs you notice.", "If it looks like a scam, use the official reporting links."],

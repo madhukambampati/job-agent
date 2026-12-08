@@ -12,8 +12,8 @@ const inch = (pt: number) => (pt / 72).toFixed(2);
 function Table({ caption, head, rows }: { caption: string; head: string[]; rows: (string | number)[][] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <caption className="mb-1 text-left font-semibold">{caption}</caption>
+      <table className="w-full text-start text-sm">
+        <caption className="mb-1 text-start font-semibold">{caption}</caption>
         <thead><tr className="border-b">{head.map((h) => <th key={h} scope="col" className="px-2 py-1 font-medium text-muted-foreground">{h}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => <tr key={i} className="border-b last:border-0">{r.map((c, j) => <td key={j} className="px-2 py-1 align-top">{c}</td>)}</tr>)}</tbody>
       </table>

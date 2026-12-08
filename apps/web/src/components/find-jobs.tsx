@@ -294,7 +294,7 @@ export function FindJobs() {
             <span><strong className="text-foreground">{results.length}</strong> {results.length === 1 ? "role" : "roles"}</span>
             {includeSamples && <span className="rounded bg-muted px-2 py-1 text-xs">Fictional samples</span>}
             <span className="text-xs">{listingCount} listings · {portals} sources{duplicates ? ` · ${duplicates} merged` : ""}</span>
-            <label className="ml-auto flex items-center gap-2 text-xs">Sort
+            <label className="ms-auto flex items-center gap-2 text-xs">Sort
               <select value={sort} onChange={(e) => setSort(e.target.value === "fit" ? "fit" : "target")} className="rounded border bg-background px-2 py-1.5 text-foreground">
                 <option value="target">Target role first</option><option value="fit">Best fit</option>
               </select>

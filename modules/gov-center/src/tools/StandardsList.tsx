@@ -28,7 +28,7 @@ export default function StandardsList() {
             {s.print && <p><span className="font-medium">Printed size:</span> {s.print.widthMm} × {s.print.heightMm} mm{s.print.headMinMm ? `, head ${s.print.headMinMm}–${s.print.headMaxMm} mm` : ""} ({printPixels(s.print).width} × {printPixels(s.print).height} pixels at 300 DPI)</p>}
             {s.requirement && describeRequirement(s.requirement).length > 0 && <p><span className="font-medium">File:</span> {describeRequirement(s.requirement).join(" · ")}</p>}
             {s.background && <p><span className="font-medium">Background:</span> {s.background}</p>}
-            <ul className="list-disc space-y-1 pl-5">{s.rules.map((r) => <li key={r}>{r}</li>)}</ul>
+            <ul className="list-disc space-y-1 ps-5">{s.rules.map((r) => <li key={r}>{r}</li>)}</ul>
             <p className="text-xs text-muted-foreground">
               Source: <a className="underline" href={s.source.url} target="_blank" rel="noopener noreferrer">{s.source.title}</a> (checked {s.source.checked})
             </p>

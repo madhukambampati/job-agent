@@ -10,7 +10,9 @@
     "./hub": "./src/tools/CanadaHub.tsx",
     "./planner": "./src/tools/SettlementPlanner.tsx",
     "./hours": "./src/tools/WorkHoursTracker.tsx",
-    "./scams": "./src/tools/ScamAwareness.tsx"
+    "./scams": "./src/tools/ScamAwareness.tsx",
+    "./countries": "./src/countries.ts",
+    "./guide": "./src/tools/CountryGuide.tsx"
   },
   "scripts": {
     "test": "vitest run",

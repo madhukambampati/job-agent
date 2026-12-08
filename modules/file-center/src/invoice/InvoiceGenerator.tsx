@@ -253,7 +253,7 @@ function InvoiceSheet({ inv, totals, locale, ref }: { inv: Invoice; totals: Tota
           {inv.logo && <img src={inv.logo} alt="" className="mb-3 max-h-16 max-w-48 object-contain" />}
           <PartyBlock label="From" party={inv.seller} />
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <p className="text-3xl font-bold tracking-tight">{inv.title || "Invoice"}</p>
           <dl className="mt-2 grid grid-cols-[auto_auto] justify-end gap-x-3 text-sm">
             <dt className="text-neutral-500">Number</dt><dd className="font-medium">{inv.number || "—"}</dd>
@@ -266,22 +266,22 @@ function InvoiceSheet({ inv, totals, locale, ref }: { inv: Invoice; totals: Tota
 
       <table className="mt-6 w-full text-sm">
         <thead>
-          <tr className="border-b-2 border-neutral-800 text-left text-xs uppercase tracking-wider text-neutral-500">
-            <th className="py-2 pr-2 font-semibold">Description</th>
-            <th className="py-2 px-2 text-right font-semibold">Qty</th>
-            <th className="py-2 px-2 text-right font-semibold">Unit price</th>
-            <th className="py-2 px-2 text-right font-semibold">{label}</th>
-            <th className="py-2 pl-2 text-right font-semibold">Amount</th>
+          <tr className="border-b-2 border-neutral-800 text-start text-xs uppercase tracking-wider text-neutral-500">
+            <th className="py-2 pe-2 font-semibold">Description</th>
+            <th className="py-2 px-2 text-end font-semibold">Qty</th>
+            <th className="py-2 px-2 text-end font-semibold">Unit price</th>
+            <th className="py-2 px-2 text-end font-semibold">{label}</th>
+            <th className="py-2 ps-2 text-end font-semibold">Amount</th>
           </tr>
         </thead>
         <tbody>
           {inv.items.map((it, i) => (
             <tr key={it.id} className="border-b border-neutral-200 align-top">
-              <td className="py-2 pr-2">{it.description || <span className="text-neutral-500">Item {i + 1}</span>}</td>
-              <td className="py-2 px-2 text-right tabular-nums">{it.quantity}</td>
-              <td className="py-2 px-2 text-right tabular-nums">{it.unitPrice}</td>
-              <td className="py-2 px-2 text-right tabular-nums">{it.taxRate ? `${it.taxRate}%` : ""}</td>
-              <td className="py-2 pl-2 text-right tabular-nums">{ok && totals.lines[i] ? money(totals.lines[i].net) : "—"}</td>
+              <td className="py-2 pe-2">{it.description || <span className="text-neutral-500">Item {i + 1}</span>}</td>
+              <td className="py-2 px-2 text-end tabular-nums">{it.quantity}</td>
+              <td className="py-2 px-2 text-end tabular-nums">{it.unitPrice}</td>
+              <td className="py-2 px-2 text-end tabular-nums">{it.taxRate ? `${it.taxRate}%` : ""}</td>
+              <td className="py-2 ps-2 text-end tabular-nums">{ok && totals.lines[i] ? money(totals.lines[i].net) : "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -290,15 +290,15 @@ function InvoiceSheet({ inv, totals, locale, ref }: { inv: Invoice; totals: Tota
       <div className="mt-4 flex justify-end">
         {ok ? (
           <dl className="grid w-72 grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm tabular-nums">
-            <dt className="text-neutral-600">Subtotal</dt><dd className="text-right">{money(totals.subtotal)}</dd>
-            {totals.discount > 0n && <><dt className="text-neutral-600">Discount{inv.discount.type === "percent" ? ` (${inv.discount.value}%)` : ""}</dt><dd className="text-right">−{money(totals.discount)}</dd></>}
+            <dt className="text-neutral-600">Subtotal</dt><dd className="text-end">{money(totals.subtotal)}</dd>
+            {totals.discount > 0n && <><dt className="text-neutral-600">Discount{inv.discount.type === "percent" ? ` (${inv.discount.value}%)` : ""}</dt><dd className="text-end">−{money(totals.discount)}</dd></>}
             {totals.taxes.filter((t) => t.tax !== 0n).map((t) => (
-              <Fragment key={t.rate}><dt className="text-neutral-600">{label} {t.rate}% on {money(t.taxable)}</dt><dd className="text-right">{money(t.tax)}</dd></Fragment>
+              <Fragment key={t.rate}><dt className="text-neutral-600">{label} {t.rate}% on {money(t.taxable)}</dt><dd className="text-end">{money(t.tax)}</dd></Fragment>
             ))}
-            {totals.shipping > 0n && <><dt className="text-neutral-600">Shipping</dt><dd className="text-right">{money(totals.shipping)}</dd></>}
-            <dt className="mt-1 border-t border-neutral-800 pt-1 font-bold">Total</dt><dd className="mt-1 border-t border-neutral-800 pt-1 text-right font-bold">{money(totals.total)}</dd>
-            {totals.paid > 0n && <><dt className="text-neutral-600">Paid</dt><dd className="text-right">−{money(totals.paid)}</dd>
-              <dt className="font-bold">Balance due</dt><dd className="text-right font-bold">{money(totals.balanceDue)}</dd></>}
+            {totals.shipping > 0n && <><dt className="text-neutral-600">Shipping</dt><dd className="text-end">{money(totals.shipping)}</dd></>}
+            <dt className="mt-1 border-t border-neutral-800 pt-1 font-bold">Total</dt><dd className="mt-1 border-t border-neutral-800 pt-1 text-end font-bold">{money(totals.total)}</dd>
+            {totals.paid > 0n && <><dt className="text-neutral-600">Paid</dt><dd className="text-end">−{money(totals.paid)}</dd>
+              <dt className="font-bold">Balance due</dt><dd className="text-end font-bold">{money(totals.balanceDue)}</dd></>}
           </dl>
         ) : (
           <p className="text-sm text-red-700">Totals will appear when the highlighted fields are fixed.</p>
