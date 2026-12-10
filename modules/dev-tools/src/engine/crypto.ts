@@ -113,7 +113,7 @@ export function passwordStrength(pw: string): Strength {
   if (/[A-Z]/.test(pw)) pool += 26;
   if (/\d/.test(pw)) pool += 10;
   if (/[^A-Za-z0-9]/.test(pw)) pool += 33;
-  if (/[^\x00-\x7f]/.test(pw)) pool += 100;
+  if (chars.some((c) => c.codePointAt(0)! > 0x7f)) pool += 100;
   let effective = chars.length;
   const lower = pw.toLowerCase().replace(/[@4]/g, "a").replace(/3/g, "e").replace(/[1!]/g, "i").replace(/0/g, "o").replace(/[5$]/g, "s").replace(/7/g, "t");
   for (const w of COMMON) if (lower.includes(w)) { effective -= w.length - 1; warnings.push(`Contains a very common password or word ("${w}"), which is tried first.`); break; }

@@ -40,7 +40,7 @@ export function formatJson(text: string, indent: number | "\t" = 2, sortKeys = f
 
 export const minifyJson = (text: string) => JSON.stringify(parseJson(text));
 
-const YAML_PLAIN = /^[A-Za-z_][\w .\/-]*$/;
+const YAML_PLAIN = /^[A-Za-z_][\w ./-]*$/;
 const YAML_RESERVED = /^(true|false|yes|no|on|off|null|~|y|n)$/i;
 
 function yamlScalar(v: unknown): string {
@@ -97,7 +97,7 @@ export function jsonToTypescript(text: string, rootName = "Root"): string {
     const arrays: unknown[] = [];
     for (const v of values) {
       if (v === null) kinds.add("null");
-      else if (Array.isArray(v)) arrays.push(...v), kinds.add("array");
+      else if (Array.isArray(v)) { arrays.push(...v); kinds.add("array"); }
       else if (typeof v === "object") objects.push(v as Record<string, unknown>);
       else kinds.add(typeof v);
     }

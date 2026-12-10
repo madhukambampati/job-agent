@@ -226,7 +226,7 @@ export default function VideoStudio() {
     if (!recoveryOn) return;
     const h = setTimeout(() => { try { localStorage.setItem(RECOVERY_KEY, JSON.stringify(saved())); } catch { /* storage full: recovery is best effort */ } }, 800);
     return () => clearTimeout(h);
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  });
   const setRecoveryPref = (on: boolean) => {
     setRecoveryOn(on);
     try {

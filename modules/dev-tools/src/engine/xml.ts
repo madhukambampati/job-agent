@@ -48,7 +48,7 @@ export function formatXml(xml: string, indent = "  "): string {
       if (!stack.length && roots++) throw new Error("An XML document has one root element; this one has more.");
       // <a>text</a> stays on one line.
       const n1 = toks[i + 1], n2 = toks[i + 2];
-      if (n1?.kind === "text" && n2?.kind === "close" && n2.name === t.name && !n1.raw.includes("\n")) { out.push(pad + t.raw + n1.raw.trim() + n2.raw); i += 2; if (!stack.length) {} continue; }
+      if (n1?.kind === "text" && n2?.kind === "close" && n2.name === t.name && !n1.raw.includes("\n")) { out.push(pad + t.raw + n1.raw.trim() + n2.raw); i += 2; continue; }
       if (n1?.kind === "close" && n1.name === t.name) { out.push(pad + t.raw + n1.raw); i += 1; continue; }
       out.push(pad + t.raw); stack.push(t.name!); continue;
     }

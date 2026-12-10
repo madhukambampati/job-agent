@@ -14,6 +14,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm lint
       - name: Unit tests (shared packages and tool modules)
         run: pnpm test
       - name: MCP tools and catalogue documentation
@@ -26,14 +27,14 @@ jobs:
         run: |
           pnpm --filter job-agent exec playwright install --with-deps chromium
           pnpm --filter @platform/e2e exec playwright install --with-deps chromium
-      - name: End-to-end and accessibility tests (desktop and mobile)
+      - name: Regression and language scenarios (desktop and mobile)
+        run: pnpm --filter @platform/e2e test regression.spec.ts i18n.spec.ts
+      - name: Full end-to-end and accessibility suite (desktop and mobile)
         run: pnpm e2e
       - name: Job agent tests
         run: pnpm test:job-agent
       - name: Job agent evals (deterministic suites, fail below floors)
         run: pnpm eval:job-agent
-      # Keep the lint gate, while still collecting functional results if lint fails.
-      - run: pnpm lint
       - uses: actions/upload-artifact@v4
         if: always()
         with:

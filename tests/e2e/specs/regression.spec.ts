@@ -36,7 +36,7 @@ test("Clear removes copy feedback and summary results offer copy and download", 
 test("custom government paths display the approval disclaimer", async ({ page }) => {
   for (const route of ["/passport-photo", "/document-checker", "/signature-resizer"]) {
     await page.goto(route);
-    if (await page.getByLabel("Requirement", { exact: true }).count()) await page.getByLabel("Requirement", { exact: true }).selectOption("custom");
+    if (route !== "/signature-resizer") await page.getByRole("combobox", { name: "Requirement", exact: true }).selectOption("custom");
     await expect(page.getByRole("note").filter({ hasText: "No approval guarantee." })).toBeVisible();
     await expectAccessible(page);
   }
@@ -56,7 +56,10 @@ test("blank lookups list results and sitemap is XML", async ({ page, request }) 
 test("Arabic Help has translated FAQs", async ({ page }) => {
   await page.goto("/help");
   await page.getByLabel("Language", { exact: true }).selectOption("ar");
-  await expect(page.getByText("كيف أبدأ؟", { exact: true })).toBeVisible();
+  const question = page.locator("summary").filter({ hasText: "كيف أبدأ؟" });
+  await expect(question).toBeVisible();
+  await question.click();
+  await expect(page.locator("#start").getByRole("link", { name: "كل الأدوات", exact: true })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expectAccessible(page);
 });

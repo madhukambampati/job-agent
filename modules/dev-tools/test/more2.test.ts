@@ -63,11 +63,12 @@ describe("JSON", () => {
     expect(() => E.ndjsonToJson("{")).toThrow(/Line 1/);
   });
   test("schema", () => {
-    const s = E.jsonSchema({ id: 1, at: "2025-01-02", list: [{ a: 1 }, { a: 2.5, b: "x" }] }) as any;
-    expect(s.properties.id).toEqual({ type: "integer" });
-    expect(s.properties.at).toEqual({ type: "string", format: "date" });
-    expect(s.properties.list.items.required).toEqual(["a"]);
-    expect(s.properties.list.items.properties.a).toEqual({ type: "number" });
+    expect(E.jsonSchema({ id: 1, at: "2025-01-02", list: [{ a: 1 }, { a: 2.5, b: "x" }] })).toMatchObject({
+      properties: {
+        id: { type: "integer" }, at: { type: "string", format: "date" },
+        list: { items: { required: ["a"], properties: { a: { type: "number" } } } },
+      },
+    });
   });
   test("XML to JSON", () => {
     expect(E.xmlToJson('<r a="1"><b>x &amp; y</b><b>2</b><c/></r>', { types: true })).toEqual({ r: { "@a": 1, b: ["x & y", 2], c: null } });

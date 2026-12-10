@@ -20,7 +20,7 @@ released. Results for the current commit are in PROGRESS.md under the latest pha
 | Every page | `tests/e2e/specs/all-pages.spec.ts` (part of `pnpm e2e`) | all built pages start, with no serious axe violation, console error or cross-origin request |
 | Dependency advisories | `pnpm audit` | no known vulnerabilities, or each one reviewed and recorded |
 | Licences | `dist/licenses/third-party-licenses.txt` | written by the build; nothing outside the allowed list (D-119) |
-| Lint | `pnpm lint` | no new problems (16 known ones are listed in PROGRESS.md) |
+| Lint | `pnpm lint` | no problems |
 | Manual | a real phone (Android Chrome, iOS Safari) and one desktop Firefox and Safari | home, one tool per group, install, offline reload |
 
 ## Security review (2026-12-08)

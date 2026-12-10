@@ -20,7 +20,7 @@ export function detectDelimiter(text: string): Delimiter {
 export function parseCsv(text: string, delimiter: Delimiter = ","): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], field = "", i = 0, quoted = false;
-  const s = text.replace(/^﻿/, "");
+  const s = text.replace(/^\uFEFF/, "");
   while (i < s.length) {
     const c = s[i]!;
     if (quoted) {

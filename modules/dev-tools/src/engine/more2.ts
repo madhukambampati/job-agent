@@ -428,7 +428,7 @@ function punyDecode(input: string): string {
 }
 
 export function domainToAscii(d: string): string {
-  const ascii = d.trim().toLowerCase().replace(/\.$/, "").split(".").map((l) => (/^[\x00-\x7f]*$/.test(l) ? l : "xn--" + punyEncode(l.normalize("NFC")))).join(".");
+  const ascii = d.trim().toLowerCase().replace(/\.$/, "").split(".").map((l) => ([...l].every((c) => c.codePointAt(0)! <= 0x7f) ? l : "xn--" + punyEncode(l.normalize("NFC")))).join(".");
   if (ascii.length > 253 || ascii.split(".").some((l) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l))) throw new Error("Enter a valid domain name, without a URL, path or query string.");
   try { if (new URL(`https://${ascii}`).hostname !== ascii) throw new Error(); }
   catch { throw new Error("This isn't a valid domain name or Punycode label."); }
@@ -601,13 +601,14 @@ export function smartQuotes(t: string, toSmart: boolean): string {
     .replace(/\.\.\./g, "…").replace(/ -- /g, " — ");
 }
 
-const INVISIBLE = /[­͏؜ᅟᅠ឴឵᠋-᠎​-‏‪-‮⁠-⁤⁦-⁯ㅤ︀-️﻿ﾠ]/g;
+// Match individual invisible code points, not grapheme sequences.
+const INVISIBLE = /\u00ad|\u034f|\u061c|[\u115f-\u1160]|[\u17b4-\u17b5]|[\u180b-\u180e]|[\u200b-\u200f]|[\u202a-\u202e]|[\u2060-\u2064]|[\u2066-\u206f]|\u3164|[\ufe00-\ufe0f]|\ufeff|\uffa0/g;
 
 export function removeInvisible(t: string, keepJoiners = true): { text: string; removed: number; nbsp: number } {
   let removed = 0;
   const text = t.replace(INVISIBLE, (c) => { if (keepJoiners && (c === "‍" || c === "‌" || (c >= "︀" && c <= "️"))) return c; removed++; return ""; });
-  const nbsp = (text.match(/[   ]/g) ?? []).length;
-  return { text: text.replace(/[   ]/g, " "), removed, nbsp };
+  const nbsp = (text.match(/[\u00a0\u202f\u2007]/g) ?? []).length;
+  return { text: text.replace(/[\u00a0\u202f\u2007]/g, " "), removed, nbsp };
 }
 
 const syllables = (w: string) => {

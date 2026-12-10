@@ -32,7 +32,7 @@ export function toVtt(caps: Caption[]): string {
 
 /** Reads SRT or WebVTT. Styling tags are removed; cues with bad times are skipped and counted. */
 export function parseSubtitles(text: string): { captions: Caption[]; skipped: number } {
-  const body = text.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+  const body = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   if (body.length > 5_000_000) throw new VideoError("That subtitle file is too large.");
   const blocks = body.split(/\n{2,}/);
   const captions: Caption[] = [];

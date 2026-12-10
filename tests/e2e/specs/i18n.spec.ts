@@ -62,13 +62,14 @@ test.describe("more languages", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   });
 
-  test("Arabic: search in Arabic suggests English words; Help says its guides are English (QA audit)", async ({ page }) => {
+  test("Arabic: native search finds image tools and Help shows draft Arabic guides", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("combobox", { name: "Language" }).selectOption("ar");
     await page.goto("/tools?q=" + encodeURIComponent("صورة"));
-    await expect(page.getByRole("note")).toContainText("أسماء الأدوات بالإنجليزية");
+    await expect(page.locator('a[href="/image-resizer"]')).toBeVisible();
     await page.goto("/help");
-    await expect(page.getByRole("note")).toContainText("الأدلة أدناه متاحة بالإنجليزية");
+    await expect(page.getByRole("note")).toContainText("ترجمة مسودة");
+    await expect(page.locator("summary").filter({ hasText: "كيف أبدأ؟" })).toBeVisible();
     await expectAccessible(page);
   });
 

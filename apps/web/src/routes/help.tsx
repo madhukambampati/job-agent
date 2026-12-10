@@ -7,7 +7,7 @@ export const Route = createFileRoute("/help")({
   component: Help,
 });
 
-/** Guides are English for now, like the tool pages. */
+/** English source guides; Arabic drafts below share these stable section identifiers. */
 const GUIDES: { id: string; q: string; a: ReactNode }[] = [
   { id: "start", q: "How do I start?", a: <>Search for what you need at the top of any page (press <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd>), or open <Link to="/tools" className="underline">All tools</Link>. Every tool page begins with numbered “How to use” steps.</> },
   { id: "upload", q: "Are my files uploaded?", a: <>No. Files and text are read and processed inside your browser tab. They are not sent to a server. You can check this yourself: tools keep working with the internet switched off once they have loaded.</> },
