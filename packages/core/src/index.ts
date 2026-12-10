@@ -4,6 +4,8 @@
  * experimental tools are never presented as working.
  */
 
+import { translateSearch } from "./search-aliases";
+
 export type ToolCategory =
   | "learn"
   | "create"
@@ -115,7 +117,7 @@ function orderedIn(text: string, words: string[][]): boolean {
  * so a task phrase such as "Resize passport photo" still finds tools.
  */
 export function searchTools(tools: readonly ToolEntry[], query: string): ToolEntry[] {
-  const all = fold(query).split(/[\s,.;:!?/]+/).filter(Boolean);
+  const all = translateSearch(query).split(/[\s,.;:!?/]+/).filter(Boolean);
   if (!all.length) return [...tools];
   const content = all.filter((w) => !STOP_WORDS.has(w));
   const words = (content.length ? content : all).map(wordForms);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Ban, Droplets, Gift, HardDrive, Lock, Menu, Moon, Search, Sun, X } from "lucide-react";
@@ -36,25 +36,12 @@ function LanguagePicker() {
 export function GlobalSearch({ big = false, id = "global-search" }: { big?: boolean; id?: string }) {
   const t = useT();
   const navigate = useNavigate();
-  const ref = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
-  useEffect(() => {
-    if (big) return; // the page-level box doesn't take the shortcut
-    const onKey = (e: KeyboardEvent) => {
-      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
-      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing)) {
-        e.preventDefault();
-        ref.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [big]);
   return (
     <form role="search" className="relative w-full" onSubmit={(e) => { e.preventDefault(); void navigate({ to: "/tools", search: q.trim() ? { q: q.trim() } : {} }); }}>
       <label htmlFor={id} className="sr-only">{t("home.searchLabel")}</label>
       <Search aria-hidden className={`pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground ${big ? "size-5" : "size-4"}`} />
-      <input ref={ref} id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("home.searchPlaceholder")}
+      <input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("home.searchPlaceholder")}
         aria-describedby={big ? undefined : `${id}-hint`}
         className={`w-full rounded-xl border bg-card ps-10 pe-16 text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary ${big ? "h-12 text-base" : "h-10 text-sm"}`} />
       {!big && <span id={`${id}-hint`} className="sr-only">{t("nav.searchShortcut")}</span>}
@@ -111,6 +98,21 @@ function MobileMenu() {
 }
 
 export function TopBar() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return;
+      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+      if ((e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+        e.preventDefault();
+        const input = [...document.querySelectorAll<HTMLInputElement>('form[role="search"] input[type="search"]')].find((el) => el.getClientRects().length > 0);
+        if (input) input.focus();
+        else void navigate({ to: "/tools", search: {} }).then(() => requestAnimationFrame(() => document.getElementById("tool-search")?.focus()));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate]);
   // Home and All Tools have their own large search box.
   const path = useRouterState({ select: (s) => s.location.pathname });
   const ownSearch = path === "/" || path === "/tools";

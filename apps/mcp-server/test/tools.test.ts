@@ -35,7 +35,10 @@ describe("text, data and developer tools: every one runs on its example", () => 
     const spec = SPECS[m.id]!;
     it(m.id, async () => {
       const args: Record<string, unknown> = {};
-      if (spec.input === "text") args.input = m.sample ?? spec.sample ?? "Hello world 123";
+      if (spec.input === "text") {
+        const defaults = Object.fromEntries((spec.options ?? []).map((o) => [o.key, o.default]));
+        args.input = m.sample ?? (typeof spec.sample === "function" ? spec.sample(defaults) : spec.sample) ?? "Hello world 123";
+      }
       if (spec.second?.sample) args.input2 = spec.second.sample;
       if (spec.input === "file") args.file = join(FIX, "photo.png");
       const r = await call(m.id, args);

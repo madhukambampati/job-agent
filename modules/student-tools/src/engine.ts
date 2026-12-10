@@ -20,12 +20,13 @@ export interface Course { name: string; credits: number; grade: string }
 
 /** Credit-weighted GPA. Courses with an unknown grade or no credits are returned in `skipped`. */
 export function gpa(courses: Course[], scale: ScaleRow[]): { gpa: number | null; credits: number; qualityPoints: number; skipped: number[] } {
+  if (scale.some((r) => !Number.isFinite(r.points) || r.points < 0)) return { gpa: null, credits: 0, qualityPoints: 0, skipped: courses.map((_, i) => i) };
   const map = new Map(scale.map((r) => [r.grade.trim().toUpperCase(), r.points]));
   let credits = 0, qp = 0;
   const skipped: number[] = [];
   courses.forEach((c, i) => {
     const pts = map.get(c.grade.trim().toUpperCase());
-    if (pts === undefined || !(c.credits > 0)) { skipped.push(i); return; }
+    if (pts === undefined || !Number.isFinite(c.credits) || !(c.credits > 0)) { skipped.push(i); return; }
     credits += c.credits;
     qp += c.credits * pts;
   });

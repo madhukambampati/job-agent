@@ -164,7 +164,7 @@ export function extraTools(): Tool[] {
     make("compound-interest-calculator", "finance", "Compound interest calculator", "Growth of savings with compound interest and optional monthly deposits, year by year.",
       { principal: NUM("Starting amount.", { minimum: 0 }), annual_rate: NUM("Interest rate per year, %.", { minimum: -100, maximum: 100 }), years: { type: "integer", minimum: 1, maximum: 100 }, compounding_per_year: { type: "integer", enum: [1, 2, 4, 12, 365], default: 12 }, monthly_deposit: NUM("Added every month.", { default: 0, minimum: 0 }) }, ["principal", "annual_rate", "years"], (a) => {
         const r = F.compound({ principal: num(a, "principal", 0, 0), annualRatePct: num(a, "annual_rate", 0, -100, 100), years: num(a, "years", 1, 1, 100), perYear: num(a, "compounding_per_year", 12), monthly: num(a, "monthly_deposit", 0, 0) });
-        return [`Final balance: ${n2(r.balance)}`, `Deposits: ${n2(r.deposits)} · Interest earned: ${n2(r.interest)}`, "", "| Year | Deposits | Interest | Balance |", "| --- | --- | --- | --- |", ...r.rows.map((x) => `| ${x.year} | ${n2(x.deposits)} | ${n2(x.interest)} | ${n2(x.balance)} |`)].join("\n");
+        return [`Final balance: ${F.money(r.exact.balance)}`, `Deposits: ${F.money(r.exact.deposits)} · Interest earned: ${F.money(r.exact.interest)}`, "", "| Year | Deposits | Interest | Balance |", "| --- | --- | --- | --- |", ...r.rows.map((x) => `| ${x.year} | ${F.money(x.exact.deposits)} | ${F.money(x.exact.interest)} | ${F.money(x.exact.balance)} |`)].join("\n");
       }),
 
     make("simple-interest-calculator", "finance", "Simple interest calculator", "Interest that doesn't compound: principal × rate × time.",

@@ -6,6 +6,24 @@ const eq = (id: string, amount: number, payer: string, among = ["a", "b", "c"]):
   ({ id, description: id, amount, payer, mode: "equal", split: Object.fromEntries(among.map((p) => [p, 1])) });
 
 describe("shared expenses", () => {
+  it("records partial and full payments, preserving them through save/open and CSV", () => {
+    const g: Group = { version: 1, currency: "USD", people, expenses: [eq("dinner", 9000, "a"), eq("taxi", 3000, "b")], settlements: [{ id: "p1", from: "c", to: "a", amount: 1500 }] };
+    const partial = summarise(g);
+    expect(partial.total).toBe(12000);
+    expect(partial.rows.map((r) => r.balance)).toEqual([3500, -1000, -2500]);
+    expect(parseGroup(JSON.stringify(g))).toEqual(g);
+    expect(toCsv(g, partial)).toContain('"C","A","15.00"');
+    const paid = { ...g, settlements: [...g.settlements!, { id: "p2", from: "c", to: "a", amount: 2500 }, { id: "p3", from: "b", to: "a", amount: 1000 }] };
+    expect(summarise(paid).settlements).toEqual([]);
+    expect(summarise(paid).rows.every((r) => r.balance === 0)).toBe(true);
+    // Removing a record restores the debt; overpayments are represented as a reversed balance.
+    expect(summarise({ ...g, settlements: [] }).rows[2]!.balance).toBe(-4000);
+    expect(summarise({ ...g, settlements: [{ id: "over", from: "c", to: "a", amount: 4500 }] }).rows[2]!.balance).toBe(500);
+  });
+  it("rejects invalid payment records on import", () => {
+    const g: Group = { version: 1, currency: "USD", people, expenses: [] };
+    for (const p of [{ from: "a", to: "a", amount: 100 }, { from: "a", to: "missing", amount: 100 }, { from: "a", to: "b", amount: -1 }, { from: "a", to: "b", amount: 1.5 }]) expect(() => parseGroup(JSON.stringify({ ...g, settlements: [{ id: "p", ...p }] }))).toThrow(/payment/);
+  });
   it("runs the QA audit's scenario: A paid 90, B paid 30, C nothing, split equally", () => {
     const s = summarise({ people, expenses: [eq("dinner", 9000, "a"), eq("taxi", 3000, "b")] });
     expect(s.total).toBe(12000);

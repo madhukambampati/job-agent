@@ -29,7 +29,8 @@ export interface Spec {
   inputLabel?: string;
   placeholder?: string;
   /** Example input, offered with a "Try an example" button. */
-  sample?: string;
+  sample?: string | ((options: Values) => string);
+  allowEmpty?: boolean;
   /** A second text box (comparing two lists). */
   second?: { label: string; sample?: string };
   /** Hide the typed text (passwords, keys). */
@@ -64,7 +65,7 @@ export const SPECS: Record<string, Spec> = {
       { key: "sort", label: "Sort keys A–Z", type: "check", default: false },
     ],
     run: ({ text }, o) => {
-      const out = o.mode === "minify" ? E.minifyJson(text) : E.formatJson(text, o.indent === "tab" ? "\t" : Number(o.indent), !!o.sort);
+      const out = E.formatJson(text, o.mode === "minify" ? 0 : o.indent === "tab" ? "\t" : Number(o.indent), !!o.sort);
       return { text: out, note: `Valid JSON · ${out.length.toLocaleString("en")} characters` };
     },
     outputLabel: "Result", file: (o) => (o.mode === "minify" ? "data.min.json" : "data.json"), mime: "application/json",
@@ -82,7 +83,7 @@ export const SPECS: Record<string, Spec> = {
     outputLabel: "Result", file: () => "data.xml", mime: "application/xml",
   },
   base64: {
-    input: "text", inputLabel: "Text or Base64", sample: "Hello, नमस्ते, 👋",
+    input: "text", inputLabel: "Text or Base64", sample: (o) => o.mode === "decode" ? E.base64Encode("Hello, नमस्ते, 👋", !!o.urlsafe) : "Hello, नमस्ते, 👋",
     options: [
       { key: "mode", label: "Direction", type: "select", choices: [["encode", "Text → Base64"], ["decode", "Base64 → text"]], default: "encode" },
       { key: "urlsafe", label: "URL-safe (- and _, no padding)", type: "check", default: false },

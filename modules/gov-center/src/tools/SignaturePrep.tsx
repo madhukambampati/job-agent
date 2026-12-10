@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, downloadFile, useOptInStorage } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
 import { cleanInk, describeRequirement, EMPTY_CUSTOM, fitInside, inkBounds, otsu, parseCustom, summary, validate, type Check, type CustomInput } from "../engine";
 import { drawCrop, fileFacts, ImageError, jpegWithin, loadFile } from "../browser/image";
-import { CheckList, CustomRequirementForm } from "../components";
+import { ApprovalNote, CheckList, CustomRequirementForm } from "../components";
 import { decodeImage } from "@platform/image-tools/ui";
 
 /** Longest side used for analysing a signature photo. */
@@ -22,13 +22,16 @@ export default function SignaturePrep() {
   const [checks, setChecks] = useState<Check[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const generation = useRef(0);
   const { requirement: req, errors } = parseCustom(custom);
   const ok = Object.keys(errors).length === 0;
 
   useEffect(() => () => { if (out) URL.revokeObjectURL(out.url); }, [out]);
+  const invalidate = () => { generation.current++; setOut(null); setChecks([]); setError(null); };
 
   const make = async () => {
     if (!file) return;
+    const version = generation.current;
     setBusy(true);
     setError(null);
     setOut(null);
@@ -66,10 +69,12 @@ export default function SignaturePrep() {
       const jpg = await jpegWithin(outC, { minBytes: req.minBytes, maxBytes: req.maxBytes }, req.dpi ?? 300);
       outC.width = outC.height = 0;
       const name = `${file.name.replace(/\.[^.]+$/, "").slice(0, 80) || "signature"}-${W}x${H}.jpg`;
+      const resultChecks = validate(req, await fileFacts(jpg.blob, name));
+      if (version !== generation.current) return;
       setOut({ name, blob: jpg.blob, url: URL.createObjectURL(jpg.blob), note: `${W} × ${H} pixels, ${jpg.blob.size.toLocaleString()} bytes${jpg.padded ? ` (${jpg.padded.toLocaleString()} bytes of padding)` : ""}. The signature is fitted without stretching; spare space is white.` });
-      setChecks(validate(req, await fileFacts(jpg.blob, name)));
+      setChecks(resultChecks);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
+      if (version === generation.current) setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setBusy(false);
     }
@@ -77,14 +82,15 @@ export default function SignaturePrep() {
 
   return (
     <div className="space-y-4">
-      <FilePicker multiple={false} label="Choose a signature photo or scan" hint="Sign in dark ink on plain white paper. The picture stays on your device." onFiles={(f) => { setFile(f[0] ?? null); setOut(null); setChecks([]); }} disabled={busy} />
+      <ApprovalNote />
+      <FilePicker multiple={false} label="Choose a signature photo or scan" hint="Sign in dark ink on plain white paper. The picture stays on your device." onFiles={(f) => { invalidate(); setFile(f[0] ?? null); }} disabled={busy} />
       {file && <p className="text-sm text-muted-foreground">Chosen: {file.name}</p>}
       <section aria-labelledby="sig-req" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="sig-req" className="font-semibold">What the form asks for</h2>
-        <CustomRequirementForm value={custom} onChange={setCustom} fields={["widthPx", "heightPx", "minKb", "maxKb", "dpi"]} />
+        <CustomRequirementForm value={custom} onChange={(v) => { invalidate(); setCustom(v); }} fields={["widthPx", "heightPx", "minKb", "maxKb", "dpi"]} />
         {describeRequirement(req).length > 0 && <p className="text-sm text-muted-foreground">{describeRequirement(req).join(" · ")}</p>}
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={clean} onChange={(e) => setClean(e.target.checked)} />
+          <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={clean} onChange={(e) => { invalidate(); setClean(e.target.checked); }} />
           <span>Make the paper white and the ink solid <span className="block text-xs text-muted-foreground">Removes shadows and paper tint. Turn off to keep the picture as it is (only cropped and resized).</span></span>
         </label>
         {clean && (
@@ -92,7 +98,7 @@ export default function SignaturePrep() {
             <legend className="sr-only">Ink colour</legend>
             {(["black", "blue"] as const).map((v) => (
               <label key={v} className="flex items-center gap-1">
-                <input type="radio" name="ink" className="accent-[var(--primary)]" checked={ink === v} onChange={() => setInk(v)} />
+                <input type="radio" name="ink" className="accent-[var(--primary)]" checked={ink === v} onChange={() => { invalidate(); setInk(v); }} />
                 {v === "black" ? "Black ink" : "Blue ink"}
               </label>
             ))}

@@ -4,6 +4,8 @@
  * cents only where a schedule needs it, so totals add up exactly.
  */
 
+import { decimalGrowth } from "./decimal-growth";
+
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export function isAmount(n: number | null): n is number {
@@ -15,8 +17,7 @@ export function emi(principal: number, annualRatePct: number, months: number): n
   if (months <= 0) throw new RangeError("The term must be at least one month.");
   const i = annualRatePct / 1200;
   if (i === 0) return principal / months;
-  const f = (1 + i) ** months;
-  return (principal * i * f) / (f - 1);
+  return (principal * i) / -Math.expm1(-months * Math.log1p(i));
 }
 
 export interface ScheduleRow { month: number; payment: number; interest: number; principal: number; balance: number }
@@ -41,8 +42,8 @@ export function amortize(principal: number, annualRatePct: number, months: numbe
   if (!extra) {
     const p = cents(principal);
     const pay = emi(p, annualRatePct, months);
-    const fn = (1 + i) ** months;
-    const balanceAfter = (m: number) => (m >= months ? 0 : Math.round(i === 0 ? (p * (months - m)) / months : (p * (fn - (1 + i) ** m)) / (fn - 1)));
+    const logRate = Math.log1p(i);
+    const balanceAfter = (m: number) => (m >= months ? 0 : Math.round(i === 0 ? (p * (months - m)) / months : p * Math.expm1((m - months) * logRate) / Math.expm1(-months * logRate)));
     let prevBal = p, prevPaid = 0;
     for (let m = 1; m <= months; m++) {
       const paid = Math.round(pay * m);
@@ -76,25 +77,28 @@ export function simpleInterest(principal: number, annualRatePct: number, years: 
   return { interest, total: principal + interest };
 }
 
-export interface GrowthRow { year: number; deposits: number; interest: number; balance: number }
+export interface GrowthRow { year: number; deposits: number; interest: number; balance: number; exact: { balance: string; deposits: string; interest: string } }
 
 /**
  * Compound growth with optional monthly deposits made at the end of each month. The nominal
  * annual rate compounds `perYear` times a year; deposits earn the equivalent monthly rate.
  */
-export function compound(o: { principal: number; annualRatePct: number; years: number; perYear: number; monthly?: number }): { rows: GrowthRow[]; balance: number; deposits: number; interest: number } {
+export function compound(o: { principal: number; annualRatePct: number; years: number; perYear: number; monthly?: number }): { rows: GrowthRow[]; balance: number; deposits: number; interest: number; exact: GrowthRow["exact"] } {
   const r = o.annualRatePct / 100;
-  const monthlyRate = (1 + r / o.perYear) ** (o.perYear / 12) - 1;
+  const monthlyLogRate = Math.log1p(r / o.perYear) * o.perYear / 12;
+  const monthlyRate = Math.expm1(monthlyLogRate);
   const months = Math.round(o.years * 12);
   let bal = o.principal;
   let deposits = o.principal;
   const rows: GrowthRow[] = [];
+  const exactAt = decimalGrowth(o.principal, o.annualRatePct, o.perYear, o.monthly ?? 0);
   for (let m = 1; m <= months; m++) {
-    bal = bal * (1 + monthlyRate) + (o.monthly ?? 0);
-    deposits += o.monthly ?? 0;
-    if (m % 12 === 0 || m === months) rows.push({ year: Math.ceil(m / 12), deposits, interest: bal - deposits, balance: bal });
+    const growth = Math.exp(monthlyLogRate * m);
+    bal = o.principal * growth + (o.monthly ?? 0) * (monthlyRate === 0 ? m : Math.expm1(monthlyLogRate * m) / monthlyRate);
+    deposits = o.principal + (o.monthly ?? 0) * m;
+    if (m % 12 === 0 || m === months) rows.push({ year: Math.ceil(m / 12), deposits, interest: bal - deposits, balance: bal, exact: exactAt(m) });
   }
-  return { rows, balance: bal, deposits, interest: bal - deposits };
+  return { rows, balance: bal, deposits, interest: bal - deposits, exact: exactAt(months) };
 }
 
 /** Monthly deposit needed to reach `target` in `months`, starting from `current`, at a nominal annual rate compounded monthly. */
@@ -189,4 +193,11 @@ export function rentCap(monthlyIncome: number, pct: number) {
   return (monthlyIncome * pct) / 100;
 }
 
-export const money = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const money = (n: number | string) => {
+  const formatter = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (typeof n === "number") return formatter.format(n);
+  const [whole, fraction = "00"] = n.split(".");
+  const digit = new Intl.NumberFormat(undefined, { useGrouping: false });
+  const integral = BigInt(whole!);
+  return formatter.formatToParts(integral === 0n && whole!.startsWith("-") ? -0 : integral).map((p) => p.type === "fraction" ? [...fraction].map((d) => digit.format(Number(d))).join("") : p.value).join("");
+};

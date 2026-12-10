@@ -4,6 +4,10 @@ import { attendance, cgpa, cite, clock, dueCards, EXAMPLE_SCALES, gpa, nextPhase
 const scale = EXAMPLE_SCALES["letter-4"].rows;
 
 describe("GPA", () => {
+  it("rejects negative or non-finite grade points", () => {
+    const courses = [{ name: "Math", credits: 4, grade: "A" }];
+    for (const points of [-1, Infinity, NaN]) expect(gpa(courses, [{ grade: "A", points }]).gpa).toBeNull();
+  });
   it("weights by credits and skips unknown grades", () => {
     const r = gpa([{ name: "Math", credits: 4, grade: "A" }, { name: "Art", credits: 2, grade: "b" }, { name: "PE", credits: 1, grade: "Pass" }], scale);
     expect(r.gpa).toBeCloseTo((16 + 6) / 6, 10);

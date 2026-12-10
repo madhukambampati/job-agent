@@ -32,6 +32,12 @@ describe("standards registry", () => {
     // Canada forbids any change to the photo, so the tool only checks a copy.
     expect(standardById("canada-passport-print")!.editing).toBe("check");
   });
+  test("India's PSK photo exception is age-qualified and linked to current instructions", () => {
+    const india = standardById("india-passport-print")!;
+    expect(india.rules.join(" ")).toMatch(/aged 4 and above/);
+    expect(india.rules.join(" ")).toMatch(/Children below 4 must bring/);
+    expect(india.additionalSources?.[0]?.url).toBe("https://www.passportindia.gov.in/psp/ApplyReissue");
+  });
   test("catches broken entries", () => {
     const bad = { ...STANDARDS[0]!, id: "x", source: { url: "http://x", title: "", checked: "05/12/2026" }, print: undefined, requirement: { minBytes: 10, maxBytes: 5 }, rules: [] };
     expect(checkStandards([bad, bad]).length).toBeGreaterThanOrEqual(5);

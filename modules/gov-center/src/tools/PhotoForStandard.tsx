@@ -6,7 +6,7 @@ import {
   type Check, type CustomInput, type Rect, type Requirement, type SheetName,
 } from "../engine";
 import { drawCrop, fileFacts, ImageError, jpegWithin, loadFile, previewCanvas, type LoadedFile } from "../browser/image";
-import { CheckList, CustomRequirementForm, SourceNote, StandardPicker } from "../components";
+import { ApprovalNote, CheckList, CustomRequirementForm, SourceNote, StandardPicker } from "../components";
 
 interface Output {
   name: string;
@@ -168,6 +168,7 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
         ) : (
           <>
             <CustomRequirementForm value={custom} onChange={setCustom} fields={["widthPx", "heightPx", "minKb", "maxKb", "dpi"]} />
+            <ApprovalNote />
             {!customOk && <p className="text-sm text-muted-foreground">Enter at least the width and height in pixels.</p>}
             {customOk && <p className="text-sm text-muted-foreground">{describeRequirement(customReq).join(" · ")}</p>}
           </>

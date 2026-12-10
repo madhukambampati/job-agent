@@ -38,6 +38,7 @@ export default function ImageConverter({ defaultFormat = "image/jpeg" as OutputF
   return (
     <div className="space-y-4">
       {intro && <p className="max-w-3xl text-sm">{intro}</p>}
+      {intro && <p className="text-sm text-muted-foreground">This shortcut preselects the output format below. You can also open other supported image formats or change the output in Options.</p>}
       <FilePicker label="Choose images" hint="JPG, PNG, WebP, HEIC, HEIF, AVIF, GIF, BMP, TIFF or SVG." onFiles={batch.add} disabled={batch.running} />
       {batch.notice && <p role="alert" className="text-sm font-medium text-destructive">{batch.notice}</p>}
       <section aria-labelledby="convert-options" className="space-y-3 rounded-2xl border bg-card p-4">

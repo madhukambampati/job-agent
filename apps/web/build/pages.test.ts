@@ -51,6 +51,13 @@ describe("robots, sitemap and manifest", () => {
     expect(xml).toContain("<loc>https://example.org/</loc>");
     expect(xml).toContain("<loc>https://example.org/merge-pdf</loc>");
   });
+  it("serves an empty XML sitemap until the owner configures a production address", () => {
+    const xml = sitemapXml(["/", "/merge-pdf"]);
+    expect(xml).toContain('<?xml version="1.0"');
+    expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    expect(xml).not.toContain("<loc>");
+    expect(xml).not.toContain("<html");
+  });
 
   it("describes an installable app", () => {
     const m = JSON.parse(webManifest({ brandName: "A very long brand name", description: "d" }));

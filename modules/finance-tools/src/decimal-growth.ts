@@ -1,0 +1,44 @@
+/** Fixed-point arithmetic for compound growth. Keep 80 decimal places until display rounding. */
+const SCALE = 10n ** 80n;
+const multiply = (a: bigint, b: bigint) => a * b / SCALE;
+function power(base: bigint, n: number): bigint {
+  let out = SCALE;
+  for (; n > 0; n = Math.floor(n / 2), base = multiply(base, base)) if (n % 2) out = multiply(out, base);
+  return out;
+}
+function decimal(n: number): bigint {
+  const [mantissa, exponent = "0"] = String(n).split("e");
+  const [whole, fraction = ""] = mantissa!.split(".");
+  const shift = 80 + Number(exponent) - fraction.length;
+  const digits = BigInt(whole! + fraction);
+  return shift >= 0 ? digits * 10n ** BigInt(shift) : digits / 10n ** BigInt(-shift);
+}
+function twelfthRoot(n: bigint): bigint {
+  let lo = 0n, hi = 2n * SCALE;
+  while (power(hi, 12) < n) hi *= 2n;
+  while (hi - lo > 1n) {
+    const mid = (lo + hi) / 2n;
+    if (power(mid, 12) <= n) lo = mid; else hi = mid;
+  }
+  return lo;
+}
+function amount(n: bigint): string {
+  const sign = n < 0n ? "-" : "";
+  if (n < 0n) n = -n;
+  const cents = (n + SCALE / 200n) / (SCALE / 100n);
+  return `${cents ? sign : ""}${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
+}
+
+export function decimalGrowth(principal: number, ratePct: number, perYear: number, monthly: number) {
+  const p = decimal(principal), deposit = decimal(monthly);
+  const period = SCALE + decimal(ratePct) / BigInt(100 * perYear);
+  const month = perYear === 12 ? period : twelfthRoot(power(period, perYear));
+  return (months: number) => {
+    // Whole compounding periods use the nominal rate directly, without an intermediate root.
+    const periods = months * perYear / 12;
+    const growth = Number.isInteger(periods) ? power(period, periods) : power(month, months);
+    const balance = multiply(p, growth) + (month === SCALE ? deposit * BigInt(months) : deposit * (growth - SCALE) / (month - SCALE));
+    const deposits = p + deposit * BigInt(months);
+    return { balance: amount(balance), deposits: amount(deposits), interest: amount(balance - deposits) };
+  };
+}

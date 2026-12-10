@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { amortize, budgetTotals, compound, convertPay, emi, monthsToGoal, overtimePay, parseAmount, savingsDeposit, simpleInterest, splitBill } from "../src/engine";
 
 describe("loans", () => {
+  it("keeps interest at a near-zero rate instead of cancelling significant digits", () => {
+    const s = amortize(1000000, 0.000001, 360);
+    // Independent high-precision PMT reference: 0.150416674166608793... interest.
+    expect(s.totalInterest).toBe(0.15);
+    expect(s.rows.at(-1)!.balance).toBe(0);
+  });
   it("EMI matches the standard formula (100,000 at 12% for 12 months = 8,884.88)", () => {
     expect(emi(100000, 12, 12)).toBeCloseTo(8884.88, 2);
     expect(emi(1200, 0, 12)).toBe(100);
@@ -42,6 +48,14 @@ describe("loans", () => {
 });
 
 describe("interest and savings", () => {
+  it("retains cents at extreme growth, against independent Decimal references", () => {
+    for (const [perYear, balance] of [[1, "191751059232884.09"], [12, "2411882274268964.67"], [365, "3235633845412318.59"]] as const) {
+      expect(compound({ principal: 1e9, annualRatePct: 50, years: 30, perYear }).exact.balance).toBe(balance);
+    }
+    expect(compound({ principal: 1000, annualRatePct: 0, years: 2, perYear: 12, monthly: 100 }).exact).toEqual({ balance: "3400.00", deposits: "3400.00", interest: "0.00" });
+    expect(compound({ principal: 0, annualRatePct: 12, years: 1, perYear: 12, monthly: 100 }).exact.balance).toBe("1268.25");
+    expect(compound({ principal: 1000, annualRatePct: -10, years: 2, perYear: 1 }).exact).toEqual({ balance: "810.00", deposits: "1000.00", interest: "-190.00" });
+  });
   it("simple interest", () => expect(simpleInterest(1000, 5, 3)).toEqual({ interest: 150, total: 1150 }));
   it("annual compounding: 1000 at 10% for 2 years = 1210", () => {
     const r = compound({ principal: 1000, annualRatePct: 10, years: 2, perYear: 1 });

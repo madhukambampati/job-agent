@@ -46,7 +46,8 @@ test.describe("Government Application Center", () => {
     await expect(items).toHaveCount(1);
     // QA audit: no approval guarantee, and no photo is needed at a Passport Seva Kendra.
     await expect(page.getByRole("note").filter({ hasText: "No approval guarantee." })).toBeVisible();
-    await expect(items.first()).toContainText("No photograph is needed for applications submitted at a Passport Seva Kendra (PSK)");
+    await expect(items.first()).toContainText("Applicants aged 4 and above");
+    await expect(items.first()).toContainText("Children below 4 must bring");
     await items.getByRole("link", { name: "Prepare this photo" }).click();
     await expect(page).toHaveURL(/passport-photo\?standard=india-passport-print/);
     await expect(page.getByLabel("Requirement")).toHaveValue("india-passport-print");
@@ -127,6 +128,9 @@ test.describe("Government Application Center", () => {
     for (const [x, y] of [[0, 0], [1, 1], [0, 1]] as const) for (const v of await pixel(page, sig, x, y)) expect(v).toBeGreaterThan(245);
     await expect(page.getByText("Meets every requirement you entered.")).toBeVisible();
     await expectAccessible(page);
+    await page.getByLabel("Width (pixels)").fill("0");
+    await expect(page.getByText("Meets every requirement you entered.")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Download sign-/ })).toHaveCount(0);
   });
 
   test("document checker flags type, size and pages", async ({ page }) => {

@@ -1,0 +1,42 @@
+/** Common task words in the four draft interface languages. Tool names remain English. */
+const concepts: [string, string[]][] = [
+  ["pdf", ["पीडीएफ", "పిడిఎఫ్", "بي دي إف"]],
+  ["image", ["imagen", "imágenes", "तस्वीर", "छवि", "చిత్రం", "చిత్రాలు", "صورة", "صور", "الصورة"]],
+  ["photo", ["foto", "fotografía", "फोटो", "ఫోటో", "ఫోటోలు", "صورة شخصية"]],
+  ["resize", ["cambiar tamaño", "redimensionar", "आकार बदलें", "आकार बदलना", "परिमाण", "పరిమాణం మార్చు", "పరిమాణం మార్చండి", "تغيير الحجم", "تغيير حجم"]],
+  ["compress", ["comprimir", "compresión", "संपीड़ित", "कंप्रेस", "కుదించు", "కంప్రెస్", "ضغط", "تصغير"]],
+  ["convert", ["convertir", "conversor", "बदलें", "रूपांतरण", "మార్చు", "మార్చండి", "تحويل"]],
+  ["merge", ["unir", "combinar", "जोड़ें", "मिलाएं", "కలపండి", "కలపడం", "دمج"]],
+  ["split", ["dividir", "अलग करें", "बाँटें", "విభజించు", "విభజించండి", "تقسيم"]],
+  ["rotate", ["girar", "घुमाएं", "తిప్పండి", "تدوير"]],
+  ["crop", ["recortar", "काटें", "కత్తిరించు", "اقتصاص"]],
+  ["passport", ["pasaporte", "पासपोर्ट", "పాస్‌పోర్ట్", "పాస్పోర్ట్", "جواز السفر", "جواز سفر"]],
+  ["signature", ["firma", "हस्ताक्षर", "సంతకం", "توقيع", "التوقيع"]],
+  ["document", ["documento", "दस्तावेज़", "పత్రం", "مستند", "وثيقة"]],
+  ["text", ["texto", "पाठ", "टेक्स्ट", "వచనం", "టెక్స్ట్", "نص", "النص"]],
+  ["video", ["vídeo", "वीडियो", "వీడియో", "فيديو", "الفيديو"]],
+  ["audio", ["sonido", "ऑडियो", "ఆడియో", "صوت", "الصوت"]],
+  ["record", ["grabar", "रिकॉर्ड", "రికార్డ్", "تسجيل"]],
+  ["invoice", ["factura", "चालान", "ఇన్వాయిస్", "فاتورة"]],
+  ["bill", ["cuenta", "बिल", "బిల్లు", "الفاتورة"]],
+  ["loan", ["préstamo", "ऋण", "రుణం", "قرض"]],
+  ["interest", ["interés", "ब्याज", "వడ్డీ", "فائدة"]],
+  ["salary", ["salario", "वेतन", "జీతం", "راتب"]],
+  ["budget", ["presupuesto", "बजट", "బడ్జెట్", "ميزانية"]],
+  ["calculator", ["calculadora", "कैलकुलेटर", "గణన", "حاسبة", "حساب"]],
+  ["resume", ["currículum", "जीवनवृत्त", "రెజ్యూమ్", "السيرة الذاتية", "سيرة ذاتية"]],
+  ["job", ["empleo", "नौकरी", "ఉద్యోగం", "وظيفة", "وظائف"]],
+  ["password", ["contraseña", "पासवर्ड", "పాస్‌వర్డ్", "كلمة المرور"]],
+  ["count", ["contar", "गिनती", "లెక్కించు", "عدد"]],
+  ["word", ["palabras", "शब्द", "పదాలు", "كلمات"]],
+  ["qr", ["क्यूआर", "క్యూఆర్", "رمز الاستجابة السريعة"]],
+  ["", ["de", "el", "la", "las", "los", "mi", "un", "una", "का", "की", "के", "को", "मेरा", "నా", "యొక్క", "చేయండి", "من", "إلى", "في"]],
+];
+
+const fold = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
+const aliases = concepts.flatMap(([word, terms]) => terms.map((term) => [fold(term), word] as const)).sort((a, b) => b[0].length - a[0].length);
+export function translateSearch(query: string): string {
+  let text = fold(query);
+  for (const [term, word] of aliases) text = text.replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${term}(?![\\p{L}\\p{M}\\p{N}])`, "gu"), word);
+  return text;
+}

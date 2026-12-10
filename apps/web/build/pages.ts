@@ -7,8 +7,8 @@
  *   Cloudflare Pages serve /<route> from <route>.html; any other path still falls back to
  *   index.html.
  * - manifest.webmanifest, so browsers can install the site as an app.
- * - robots.txt, and sitemap.xml plus canonical links only when VITE_SITE_URL names the site's
- *   address (absolute URLs need one). Nothing here contacts a network.
+ * - robots.txt and an XML sitemap. Sitemap URLs and canonical links are included only when
+ *   VITE_SITE_URL names the site's address; otherwise the sitemap has no URLs. No network calls.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -72,8 +72,8 @@ export function robotsTxt(opts: SiteOptions): string {
   return `User-agent: *\nAllow: /\n${opts.siteUrl ? `\nSitemap: ${opts.siteUrl}/sitemap.xml\n` : ""}`;
 }
 
-export function sitemapXml(routes: string[], siteUrl: string): string {
-  const urls = routes.map((r) => `  <url><loc>${esc(siteUrl + r)}</loc></url>`).join("\n");
+export function sitemapXml(routes: string[], siteUrl?: string): string {
+  const urls = siteUrl ? routes.map((r) => `  <url><loc>${esc(siteUrl + r)}</loc></url>`).join("\n") : "  <!-- No production address configured; no URLs published. -->";
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
@@ -144,7 +144,7 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
         if (fs.existsSync(file) || fs.existsSync(path.join(outDir, p.route.slice(1)))) throw new Error(`Route ${p.route} collides with a built file`);
         fs.writeFileSync(file, renderPage(template, p, opts));
       }
-      if (opts.siteUrl) fs.writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml(["/", ...pages.map((p) => p.route)], opts.siteUrl));
+      fs.writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml(["/", ...pages.map((p) => p.route)], opts.siteUrl));
     },
   };
 }

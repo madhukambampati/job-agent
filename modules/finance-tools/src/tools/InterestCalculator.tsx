@@ -44,11 +44,11 @@ export default function InterestCalculator() {
         )}
       </section>
       {c && <>
-        <Results label="Growth results" items={[["Final balance", money(c.balance)], ["Total deposited", money(c.deposits)], ["Interest earned", money(c.interest)]]} />
+        <Results label="Growth results" items={[["Final balance", money(c.exact.balance)], ["Total deposited", money(c.exact.deposits)], ["Interest earned", money(c.exact.interest)]]} />
         <div className="overflow-x-auto rounded-2xl border bg-card p-4" tabIndex={0} role="region" aria-label="Year by year">
           <table className="w-full text-end text-sm tabular-nums">
             <thead><tr className="text-xs text-muted-foreground"><th scope="col" className="text-start">Year</th><th scope="col">Deposited</th><th scope="col">Interest</th><th scope="col">Balance</th></tr></thead>
-            <tbody>{c.rows.map((r) => <tr key={r.year} className="border-t"><td className="text-start">{r.year}</td><td>{money(r.deposits)}</td><td>{money(r.interest)}</td><td>{money(r.balance)}</td></tr>)}</tbody>
+            <tbody>{c.rows.map((r) => <tr key={r.year} className="border-t"><td className="text-start">{r.year}</td><td>{money(r.exact.deposits)}</td><td>{money(r.exact.interest)}</td><td>{money(r.exact.balance)}</td></tr>)}</tbody>
           </table>
         </div>
       </>}

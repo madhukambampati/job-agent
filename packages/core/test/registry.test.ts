@@ -26,6 +26,13 @@ const tools = [
 ];
 
 describe("tool registry", () => {
+  it("finds common tasks in all draft interface languages", () => {
+    const candidates = [tool({ id: "photo", name: "Passport Photo Resizer", keywords: ["image", "resize"] }), tool({ id: "pdf", name: "Merge PDF", keywords: ["combine"] }), tool({ id: "interest", name: "Interest Calculator" })];
+    for (const query of ["redimensionar foto de pasaporte", "पासपोर्ट फोटो का आकार बदलें", "పాస్‌పోర్ట్ ఫోటో పరిమాణం మార్చు", "تغيير حجم صورة جواز السفر"]) expect(searchTools(candidates, query)[0]?.id, query).toBe("photo");
+    for (const query of ["unir PDF", "पीडीएफ जोड़ें", "PDF కలపండి", "دمج PDF"]) expect(searchTools(candidates, query)[0]?.id, query).toBe("pdf");
+    for (const query of ["calculadora interés", "ब्याज कैलकुलेटर", "వడ్డీ గణన", "حاسبة فائدة"]) expect(searchTools(candidates, query)[0]?.id, query).toBe("interest");
+    expect(searchTools(candidates, "परिचितनहीं")).toEqual([]);
+  });
   it("lists only available tools", () => {
     expect(availableTools(tools).map((t) => t.id)).toEqual(["regex-tester", "markdown-editor"]);
   });

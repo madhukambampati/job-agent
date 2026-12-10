@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useOptInStorage } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
 import { describeRequirement, EMPTY_CUSTOM, parseCustom, standardById, summary, validate, type Check, type CustomInput, type FileFacts } from "../engine";
 import { fileFacts } from "../browser/image";
-import { CheckList, CustomRequirementForm, SourceNote, StandardPicker } from "../components";
+import { ApprovalNote, CheckList, CustomRequirementForm, SourceNote, StandardPicker } from "../components";
 
 interface Row {
   name: string;
@@ -21,11 +21,15 @@ export default function DocumentChecker() {
   const [rows, setRows] = useState<Row[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const generation = useRef(0);
   const std = sid === "custom" ? null : standardById(sid)!;
   const { requirement: customReq, errors } = parseCustom(custom);
   const req = std ? std.requirement! : customReq;
 
   const run = async (list: File[], r = req) => {
+    const version = ++generation.current;
+    setRows([]);
+    if (sid === "custom" && r === req && Object.keys(errors).length) return;
     const out: Row[] = [];
     for (const f of list) {
       try {
@@ -35,17 +39,18 @@ export default function DocumentChecker() {
         out.push({ name: f.name, facts: null, checks: [], error: e instanceof Error ? e.message : "This file couldn't be read." });
       }
     }
-    setRows(out);
+    if (version === generation.current) setRows(out);
   };
 
   return (
     <div className="space-y-4">
       <section aria-labelledby="doc-req" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="doc-req" className="font-semibold">Requirement</h2>
-        <StandardPicker value={sid} onChange={(v) => { setSid(v); const s = v === "custom" ? null : standardById(v); void run(files, s ? s.requirement! : customReq); }} />
+        <StandardPicker value={sid} onChange={(v) => { setSid(v); const s = v === "custom" ? null : standardById(v); if (!s && Object.keys(errors).length) { generation.current++; setRows([]); } else void run(files, s ? s.requirement! : customReq); }} />
         {std ? <SourceNote s={std} /> : (
           <>
-            <CustomRequirementForm value={custom} onChange={(v) => { setCustom(v); const p = parseCustom(v); if (!Object.keys(p.errors).length) void run(files, p.requirement); }} />
+            <CustomRequirementForm value={custom} onChange={(v) => { setCustom(v); const p = parseCustom(v); if (!Object.keys(p.errors).length) void run(files, p.requirement); else { generation.current++; setRows([]); } }} />
+            <ApprovalNote />
             {Object.keys(errors).length === 0 && describeRequirement(customReq).length === 0 && <p className="text-sm text-muted-foreground">Enter at least one value to check against.</p>}
           </>
         )}

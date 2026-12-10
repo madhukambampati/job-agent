@@ -20,6 +20,19 @@ const GUIDES: { id: string; q: string; a: ReactNode }[] = [
   { id: "language", q: "Can I use it in my language?", a: <>The menus and home page are available in English, Telugu, Hindi, Spanish and Arabic (draft translations; Arabic reads right to left). Tool pages are in English for now. Change the language at the top of the page.</> },
 ];
 
+/** Arabic draft, like the existing interface catalogue; awaiting native-speaker review. */
+const AR_GUIDES: Record<string, { q: string; a: ReactNode }> = {
+  start: { q: "كيف أبدأ؟", a: <>ابحث عن الأداة في أعلى الصفحة، أو اضغط Ctrl+K أو /، أو افتح <Link to="/tools" className="underline">كل الأدوات</Link>. تبدأ كل صفحة أداة بخطوات مرقمة تشرح طريقة الاستخدام.</> },
+  upload: { q: "هل تُرفع ملفاتي؟", a: "لا. تُقرأ الملفات والنصوص وتُعالج داخل علامة تبويب المتصفح، ولا تُرسل إلى خادم. يمكنك التحقق من ذلك بفصل الإنترنت بعد تحميل الأداة." },
+  account: { q: "هل أحتاج إلى حساب؟ وهل الاستخدام مجاني؟", a: "لا تحتاج إلى حساب أو اشتراك، ولا تُضاف علامات مائية. يعمل الموقع دون خوادم مدفوعة أو قواعد بيانات مدفوعة." },
+  saving: { q: "هل يُحفظ عملي؟", a: <>يُحفظ فقط إذا اخترت ذلك. يتوفر خيار للتذكر على هذا الجهاز في الأدوات التي تدعم الحفظ، وهو متوقف افتراضيًا. يؤدي إيقافه إلى حذف النسخة المحفوظة. يمكنك إنشاء نسخة احتياطية مشفرة أو حذف البيانات من <Link to="/settings" className="underline">الإعدادات</Link>.</> },
+  offline: { q: "هل يعمل دون اتصال؟", a: <>بعد الزيارة الأولى، يحتفظ الموقع بنسخة من ملفات البرنامج، وليس ملفاتك الشخصية. افتح <Link to="/settings" className="underline">الإعدادات ← الاستخدام دون اتصال</Link> للتحقق من اكتمال التنزيل أو تنزيل الملفات المتبقية. عند تفعيل توفير البيانات، تُحفظ الصفحات الأساسية فقط حتى تختار تنزيل البقية.</> },
+  passport: { q: "هل ستُقبل صورة جواز سفري؟", a: "تقص الأداة الصورة وتضبط حجمها وفق المتطلبات المنشورة، وتفحص خصائص الملف. لا تُعدّل ملامح الوجه. تتخذ الجهة المصدرة القرار النهائي؛ راجع المصدر الرسمي المرتبط بكل معيار." },
+  pdf: { q: "ملف PDF لا يفتح أو حجمه كبير جدًا", a: <>يجب فتح ملفات PDF المحمية باستخدام كلمة مرورها أولًا عبر <Link to="/unlock-pdf" className="underline">أداة فتح PDF</Link>. لتقليل الحجم، جرّب <Link to="/compress-pdf" className="underline">ضغط PDF</Link>. يحافظ التنظيف على وضوح النص، بينما قد يقلل تحويل الصفحات إلى صور حجم المستندات الممسوحة أكثر.</> },
+  soon: { q: "لماذا تظهر عبارة «قريبًا» لبعض الأدوات؟", a: "بعض الأدوات ما زالت قيد التطوير لتعمل على جهازك مجانًا ودون رفع الملفات. لا تصبح روابط قابلة للاستخدام حتى تعمل. أدوات الفيديو والصوت والتسجيل والتعرف على النصوص متاحة بالفعل." },
+  language: { q: "هل يمكنني استخدام الموقع بلغتي؟", a: "القوائم والصفحة الرئيسية متاحة بالإنجليزية والتيلجو والهندية والإسبانية والعربية، والترجمات مسودات. العربية من اليمين إلى اليسار. معظم صفحات الأدوات بالإنجليزية حاليًا. يمكنك تغيير اللغة أعلى الصفحة، والبحث بكلمات شائعة من هذه اللغات." },
+};
+
 function Help() {
   const t = useT();
   const { locale } = useLocale();
@@ -29,17 +42,18 @@ function Help() {
       <header>
         <h1 className="font-display text-3xl font-semibold tracking-tight">{t("help.title")}</h1>
         <p className="mt-1 text-muted-foreground">{t("help.intro")}</p>
-        {locale !== "en" && <p role="note" className="mt-2 rounded-lg bg-muted p-3 text-sm">{t("help.englishOnly")}</p>}
+        {locale !== "en" && locale !== "ar" && <p role="note" className="mt-2 rounded-lg bg-muted p-3 text-sm">{t("help.englishOnly")}</p>}
+        {locale === "ar" && <p role="note" className="mt-2 rounded-lg bg-muted p-3 text-sm">هذه ترجمة مسودة لم يراجعها متحدث أصلي بعد.</p>}
       </header>
-      <div lang="en" className="space-y-3">
-        {GUIDES.map((g) => (
+      <div lang={locale === "ar" ? "ar" : "en"} className="space-y-3">
+        {GUIDES.map((guide) => { const g = { ...guide, ...(locale === "ar" ? AR_GUIDES[guide.id] : {}) }; return (
           <details key={g.id} id={g.id} className="group rounded-2xl border bg-card p-4 shadow-sm open:shadow-md">
             <summary className="cursor-pointer list-none font-semibold marker:hidden">
               <span className="flex items-center justify-between gap-3">{g.q}<span aria-hidden className="text-muted-foreground transition group-open:rotate-45">+</span></span>
             </summary>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{g.a}</p>
           </details>
-        ))}
+        ); })}
       </div>
     </div>
   );

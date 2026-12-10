@@ -49,7 +49,7 @@ export default function BudgetPlanner() {
       </label>
       {section("income")}
       {section("expense")}
-      {t.invalid.length > 0 && <p role="alert" className="text-sm text-destructive">{t.invalid.length} amount{t.invalid.length === 1 ? " isn't a number" : "s aren't numbers"} and {t.invalid.length === 1 ? "is" : "are"} left out of the totals.</p>}
+      {t.invalid.length > 0 && <p role="alert" className="text-sm text-destructive">{t.invalid.length} amount{t.invalid.length === 1 ? " is invalid" : "s are invalid"} and left out of the totals. Enter zero or a positive number.</p>}
       <Results label="Budget totals" items={[["Income", money(t.income)], ["Expenses", money(t.expenses)], [t.left < 0 ? "Over budget by" : "Left over", money(Math.abs(t.left))]]} />
       {t.byGroup.length > 0 && (
         <section aria-labelledby="groups" className={card}>

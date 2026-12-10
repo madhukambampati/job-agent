@@ -138,12 +138,20 @@ export function explainCron(expr: string, from = new Date(), count = 5): CronInf
 export function chmod(input: string): { octal: string; symbolic: string; table: [string, string, string, string][] } {
   const t = input.trim();
   let bits: number;
-  if (/^[0-7]{3,4}$/.test(t)) bits = parseInt(t.slice(-3), 8);
-  else if (/^[-d]?[r-][w-][x-][r-][w-][x-][r-][w-][x-]$/.test(t)) {
+  if (/^[0-7]{3,4}$/.test(t)) bits = parseInt(t, 8);
+  else if (/^[-d]?[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-]$/.test(t)) {
     const s = t.length === 10 ? t.slice(1) : t;
-    bits = [...s].reduce((acc, c) => acc * 2 + (c === "-" ? 0 : 1), 0);
+    bits = [...s].reduce((acc, c) => acc * 2 + (c === "-" || c === "S" || c === "T" ? 0 : 1), 0);
+    if (/[sS]/.test(s[2]!)) bits |= 0o4000;
+    if (/[sS]/.test(s[5]!)) bits |= 0o2000;
+    if (/[tT]/.test(s[8]!)) bits |= 0o1000;
   } else throw new Error("Type permissions as three octal digits (such as 755) or as rwxr-xr-x.");
-  const sym = [6, 3, 0].map((sh) => { const v = (bits >> sh) & 7; return (v & 4 ? "r" : "-") + (v & 2 ? "w" : "-") + (v & 1 ? "x" : "-"); }).join("");
+  const sym = [6, 3, 0].map((sh, index) => {
+    const v = (bits >> sh) & 7;
+    const special = bits & [0o4000, 0o2000, 0o1000][index]!;
+    const execute = special ? index === 2 ? (v & 1 ? "t" : "T") : (v & 1 ? "s" : "S") : v & 1 ? "x" : "-";
+    return (v & 4 ? "r" : "-") + (v & 2 ? "w" : "-") + execute;
+  }).join("");
   const yes = (v: number, m: number) => (v & m ? "Yes" : "No");
   const table = (["Owner", "Group", "Others"] as const).map((who, i) => { const v = (bits >> (6 - 3 * i)) & 7; return [who, yes(v, 4), yes(v, 2), yes(v, 1)] as [string, string, string, string]; });
   return { octal: bits.toString(8).padStart(3, "0"), symbolic: sym, table };
@@ -296,7 +304,7 @@ export function validateIban(input: string): { valid: boolean; formatted: string
   const s = input.replace(/[\s-]/g, "").toUpperCase();
   const LEN: Record<string, number> = { AD: 24, AE: 23, AT: 20, BE: 16, BG: 22, BH: 22, BR: 29, CH: 21, CY: 28, CZ: 24, DE: 22, DK: 18, EE: 20, ES: 24, FI: 18, FR: 27, GB: 22, GI: 23, GR: 27, HR: 21, HU: 28, IE: 22, IL: 23, IS: 26, IT: 27, KW: 30, KZ: 20, LI: 21, LT: 20, LU: 20, LV: 21, MC: 27, MT: 31, NL: 18, NO: 15, PK: 24, PL: 28, PT: 25, QA: 29, RO: 24, SA: 24, SE: 24, SI: 19, SK: 24, SM: 27, TR: 26, UA: 29 };
   const formatted = s.replace(/(.{4})/g, "$1 ").trim();
-  const country = s.slice(0, 2);
+  const country = /^[A-Z]{2}/.test(s) ? s.slice(0, 2) : "—";
   if (!/^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(s)) return { valid: false, formatted, country, reason: "An IBAN starts with a two-letter country code and two check digits, then letters and digits." };
   if (LEN[country] && s.length !== LEN[country]) return { valid: false, formatted, country, reason: `IBANs from ${country} have ${LEN[country]} characters; this has ${s.length}.` };
   const moved = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));

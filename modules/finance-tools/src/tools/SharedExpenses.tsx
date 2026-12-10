@@ -15,11 +15,12 @@ const MODES: Record<SplitMode, string> = { equal: "Equally", shares: "By shares"
 
 interface Draft { id: string | null; description: string; amount: string; payer: string; mode: SplitMode; split: Record<string, string> }
 
-/** Shared expenses: who paid what, who owes whom, and the fewest payments to settle up. */
+/** Shared expenses, recorded repayments and suggested payments to settle the remaining balances. */
 export default function SharedExpenses() {
   const [remember, setRemember] = useOptInStorage<boolean>("finance.expenses.remember", false, true);
   const [group, setGroup] = useOptInStorage<Group>("finance.expenses.group", START, remember);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [payment, setPayment] = useState<{ from: string; to: string; amount: string } | null>(null);
   const [problem, setProblem] = useState("");
   const [newName, setNewName] = useState("");
   const s = useMemo(() => summarise(group), [group]);
@@ -39,6 +40,7 @@ export default function SharedExpenses() {
   };
   const rename = (id: string, name: string) => setGroup({ ...group, people: group.people.map((p) => (p.id === id ? { ...p, name: name.slice(0, 60) } : p)) });
   const removePerson = (id: string) => {
+    if (group.settlements?.some((p) => p.from === id || p.to === id)) return setProblem(`${nameOf(id)} is part of a payment record. Delete those records first.`);
     if (group.expenses.some((e) => e.payer === id || (e.split[id] ?? 0) > 0)) return setProblem(`${nameOf(id)} is part of an expense. Edit or delete those expenses first.`);
     setGroup({ ...group, people: group.people.filter((p) => p.id !== id) }); setProblem("");
   };
@@ -72,7 +74,16 @@ export default function SharedExpenses() {
   const open = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 2_000_000) return setProblem("That file is too large to be a shared-expenses file.");
-    try { setGroup(parseGroup(await f.text())); setProblem(""); setDraft(null); } catch (err) { setProblem(err instanceof ExpenseError ? err.message : "That file couldn't be read."); }
+    try { setGroup(parseGroup(await f.text())); setProblem(""); setDraft(null); setPayment(null); } catch (err) { setProblem(err instanceof ExpenseError ? err.message : "That file couldn't be read."); }
+  };
+
+  const recordPayment = () => {
+    if (!payment) return;
+    const amount = toCents(payment.amount);
+    if (amount === null || amount <= 0 || payment.from === payment.to || !group.people.some((p) => p.id === payment.from) || !group.people.some((p) => p.id === payment.to)) return setProblem("Choose two different people and a positive payment amount.");
+    if ((group.settlements?.length ?? 0) >= 1000) return setProblem("A group can have up to 1000 payment records.");
+    setGroup({ ...group, settlements: [...(group.settlements ?? []), { id: newId("payment"), from: payment.from, to: payment.to, amount }] });
+    setPayment(null); setProblem("");
   };
 
   return (
@@ -169,7 +180,7 @@ export default function SharedExpenses() {
             </div>
           </form>
         )}
-        {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
+        {problem && !payment && <p role="alert" className="text-sm text-destructive">{problem}</p>}
       </section>
 
       <section aria-labelledby="se-balances" className={card}>
@@ -193,16 +204,31 @@ export default function SharedExpenses() {
         <h3 className="pt-2 font-semibold">Settle up</h3>
         {s.settlements.length === 0 ? <p className="text-sm text-muted-foreground">Nobody owes anything.</p> : (
           <ul aria-label="Settle up" className="space-y-1 text-sm">
-            {s.settlements.map((t, i) => <li key={i}>{nameOf(t.from)} pays {nameOf(t.to)} <span className="font-semibold tabular-nums">{cur(t.amount)}</span></li>)}
+            {s.settlements.map((t, i) => <li key={i} className="flex flex-wrap items-center gap-2">{nameOf(t.from)} pays {nameOf(t.to)} <span className="font-semibold tabular-nums">{cur(t.amount)}</span><Button aria-label={`Record payment from ${nameOf(t.from)} to ${nameOf(t.to)}`} onClick={() => setPayment({ from: t.from, to: t.to, amount: (t.amount / 100).toFixed(2) })}>Record payment</Button></li>)}
           </ul>
         )}
+        <p className="text-xs text-muted-foreground">Record money already paid outside this tool. You can enter a partial payment; balances update immediately. This does not transfer money.</p>
+        {!payment && group.people.length > 1 && <Button onClick={() => setPayment({ from: group.people[0]!.id, to: group.people[1]!.id, amount: "" })}>Record another payment</Button>}
+        {payment && <form aria-label="Record payment" className="space-y-3 rounded-xl border p-3" onSubmit={(e) => { e.preventDefault(); recordPayment(); }}>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="text-xs font-medium">Payment from<select className={inputClass} value={payment.from} onChange={(e) => setPayment({ ...payment, from: e.target.value })}>{group.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+            <label className="text-xs font-medium">Payment to<select className={inputClass} value={payment.to} onChange={(e) => setPayment({ ...payment, to: e.target.value })}>{group.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+            <label className="text-xs font-medium">Payment amount ({group.currency})<input className={inputClass} inputMode="decimal" value={payment.amount} onChange={(e) => setPayment({ ...payment, amount: e.target.value })} /></label>
+          </div>
+          <div className="flex flex-wrap gap-2"><Button type="submit">Save payment record</Button><Button type="button" variant="ghost" onClick={() => { setPayment(null); setProblem(""); }}>Cancel payment</Button></div>
+        </form>}
+        {group.settlements && group.settlements.length > 0 && <section aria-label="Recorded payments" className="space-y-2">
+          <h3 className="font-semibold">Recorded payments</h3>
+          <ul className="space-y-1 text-sm">{group.settlements.map((p) => <li key={p.id} className="flex flex-wrap items-center gap-2">{nameOf(p.from)} paid {nameOf(p.to)} {cur(p.amount)}<Button variant="ghost" aria-label={`Delete payment from ${nameOf(p.from)} to ${nameOf(p.to)}`} onClick={() => setGroup({ ...group, settlements: group.settlements!.filter((x) => x.id !== p.id) })}>Delete record</Button></li>)}</ul>
+        </section>}
+        {payment && problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
         <div className="flex flex-wrap gap-2 pt-2">
           <Button variant="secondary" onClick={() => downloadFile("shared-expenses.csv", toCsv(group, s), "text/csv;charset=utf-8")}>Download CSV</Button>
           <Button variant="secondary" onClick={() => downloadFile("shared-expenses.json", JSON.stringify(group, null, 2), "application/json")}>Save group file</Button>
           <label className="inline-flex cursor-pointer items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted">Open group file
             <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => { void open(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
-          <Button variant="ghost" onClick={() => { setGroup(START); setDraft(null); setProblem(""); }}>Start over</Button>
+          <Button variant="ghost" onClick={() => { setGroup(START); setDraft(null); setPayment(null); setProblem(""); }}>Start over</Button>
         </div>
       </section>
       <Note>Amounts are kept in whole cents, so balances always add up to zero. Settle-up suggestions use at most one payment fewer than the number of people who owe or are owed. Nothing is sent anywhere; the group file stays on your device unless you share it.</Note>

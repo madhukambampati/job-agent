@@ -186,6 +186,10 @@ test.describe("More PDF tools", () => {
 
   test("viewer: pages, search with highlights", async ({ page }) => {
     await open(page, "/pdf-viewer", await samplePdf(3, { text: (i) => `Chapter ${i + 1} needle` }), 3);
+    await page.getByRole("button", { name: "Present full screen" }).click();
+    await expect(page.getByRole("button", { name: "Exit", exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Exit", exact: true })).toBeHidden();
     await expect(page.getByRole("img", { name: "Page 3" })).toBeAttached();
     await page.getByLabel("Find").fill("needle");
     await page.getByRole("button", { name: "Search" }).click();

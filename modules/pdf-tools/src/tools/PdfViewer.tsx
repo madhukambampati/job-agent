@@ -103,6 +103,7 @@ export default function PdfViewer() {
       if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); setPresent((p) => Math.max(0, (p ?? 0) - 1)); }
       if (e.key === "Home") setPresent(0);
       if (e.key === "End") setPresent(n - 1);
+      if (e.key === "Escape") { setPresent(null); if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); }
     };
     const onFs = () => { if (!document.fullscreenElement) setPresent(null); };
     window.addEventListener("keydown", onKey);

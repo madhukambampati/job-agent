@@ -30,10 +30,15 @@ export function SourceNote({ s }: { s: Standard }) {
     <>
       <p className="text-xs text-muted-foreground">
         Source: <a className="underline" href={s.source.url} target="_blank" rel="noopener noreferrer">{s.source.title}</a>, checked {s.source.checked}. Requirements change; check the source before you submit.
+        {s.additionalSources?.map((source) => <span key={source.url} className="block">Also: <a className="underline" href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a>, checked {source.checked}.</span>)}
       </p>
-      <p role="note" className="rounded-lg border-s-4 border-amber-500 bg-muted p-3 text-sm"><strong>No approval guarantee.</strong> {NO_GUARANTEE}</p>
+      <ApprovalNote />
     </>
   );
+}
+
+export function ApprovalNote() {
+  return <p role="note" className="rounded-lg border-s-4 border-amber-500 bg-muted p-3 text-sm"><strong>No approval guarantee.</strong> {NO_GUARANTEE}</p>;
 }
 
 export function StandardPicker({ kind, value, onChange, allowCustom = true }: { kind?: StandardKind; value: string; onChange: (id: string) => void; allowCustom?: boolean }) {

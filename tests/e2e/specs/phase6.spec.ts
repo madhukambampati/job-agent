@@ -78,6 +78,19 @@ test.describe("finance", () => {
     const settle = page.getByRole("list", { name: "Settle up" });
     await expect(settle.getByRole("listitem")).toHaveText([/C pays A \$40\.00/, /B pays A \$10\.00/]);
     await expect(page.getByRole("row", { name: /^A / })).toContainText("gets back $50.00");
+    await page.getByRole("button", { name: "Record payment from C to A" }).click();
+    const payment = page.getByRole("form", { name: "Record payment", exact: true });
+    await payment.getByLabel(/^Payment amount/).fill("15");
+    await payment.getByRole("button", { name: "Save payment record" }).click();
+    await expect(page.getByRole("row", { name: /^C / })).toContainText("owes $25.00");
+    await expect(page.getByRole("region", { name: "Recorded payments" })).toContainText("C paid A $15.00");
+    await page.getByRole("button", { name: "Record payment from C to A" }).click();
+    await payment.getByRole("button", { name: "Save payment record" }).click();
+    await expect(page.getByRole("row", { name: /^C / })).toContainText("settled");
+    const removePayment = page.getByRole("button", { name: "Delete payment from C to A" });
+    await removePayment.first().click();
+    await removePayment.first().click();
+    await expect(page.getByRole("row", { name: /^C / })).toContainText("owes $40.00");
 
     // Edit: the taxi is split by percentages, B 50%, C 50%.
     await page.getByRole("button", { name: "Edit Taxi" }).click();

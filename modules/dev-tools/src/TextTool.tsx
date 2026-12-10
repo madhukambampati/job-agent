@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, downloadFile, Field, inputClass, useHandoff } from "@platform/ui";
 import { META } from "./meta";
 import { SPECS, type Out, type Values } from "./specs";
@@ -26,13 +26,18 @@ export default function TextTool({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const [msg, setMsg] = useState("");
+  const revision = useRef(0);
   const received = useHandoff((f) => void f[0]!.text().then((t) => setText(t.slice(0, MAX_TEXT))), (f) => f.type.startsWith("text/") && f.size <= MAX_TEXT);
 
-  const ready = spec.input === "none" || (spec.input === "file" ? !!file : text.length > 0);
+  const ready = spec.input === "none" || (spec.input === "file" ? !!file : !!spec.allowEmpty || text.length > 0);
   const values = useMemo(() => ({ ...opts, __nonce: nonce }), [opts, nonce]);
+  const example = typeof spec.sample === "function" ? spec.sample(values) : meta?.sample ?? spec.sample;
+  const resultText = out.text ?? out.rows?.map(([label, value]) => `${label}: ${value}`).join("\n") ?? (out.table ? [out.table.head, ...out.table.rows].map((row) => row.join("\t")).join("\n") : undefined);
+
+  useEffect(() => { revision.current++; setMsg(""); }, [text, text2, file, values]);
 
   useEffect(() => {
-    if (!ready) { setOut({}); return; }
+    if (!ready) { setOut({}); setBusy(false); return; }
     if (text.length > MAX_TEXT) { setOut({ error: "This is more than 5 MB of text, the most this tool handles." }); return; }
     let live = true;
     const t = setTimeout(async () => {
@@ -49,7 +54,8 @@ export default function TextTool({ id }: { id: string }) {
   }, [text, text2, file, values, ready, spec]);
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(out.text ?? ""); setMsg("Copied."); } catch { setMsg("Copying was blocked by the browser: select the result and copy it."); }
+    const version = revision.current;
+    try { await navigator.clipboard.writeText(resultText ?? ""); if (version === revision.current) setMsg("Copied."); } catch { if (version === revision.current) setMsg("Copying was blocked by the browser: select the result and copy it."); }
   };
   const set = (k: string, v: string | number | boolean) => setOpts((p) => ({ ...p, [k]: v }));
 
@@ -77,14 +83,14 @@ export default function TextTool({ id }: { id: string }) {
             </Field>
           )}
           <div className="flex flex-wrap gap-2">
-            {(meta?.sample ?? spec.sample) && <Button onClick={() => { setText(meta?.sample ?? spec.sample!); if (spec.second?.sample) setText2(spec.second.sample); }}>Try an example</Button>}
+            {example && <Button onClick={() => { setText(example); if (spec.second?.sample) setText2(spec.second.sample); }}>Try an example</Button>}
             {!spec.short && (
               <label className="inline-flex cursor-pointer items-center rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-primary">
                 Open a text file
                 <input type="file" className="sr-only" accept=".txt,.json,.csv,.tsv,.xml,.yaml,.yml,.md,.html,.log,text/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(f.size > MAX_TEXT ? "" : await f.text()); if (f && f.size > MAX_TEXT) setMsg("That file is larger than 5 MB."); e.target.value = ""; }} />
               </label>
             )}
-            {(text || text2) && <Button variant="ghost" onClick={() => { setText(""); setText2(""); }}>Clear</Button>}
+            {(text || text2) && <Button variant="ghost" onClick={() => { setText(""); setText2(""); setMsg(""); }}>Clear</Button>}
           </div>
         </div>
       )}
@@ -157,6 +163,10 @@ export default function TextTool({ id }: { id: string }) {
           </div>
         )}
         {!out.error && out.note && <p className="text-sm text-muted-foreground" data-testid="note">{out.note}</p>}
+        {!out.error && out.text === undefined && resultText !== undefined && <div className="flex flex-wrap gap-2">
+          <Button onClick={() => void copy()}>Copy result</Button>
+          <Button onClick={() => downloadFile(spec.file?.(opts, file?.name) ?? `${id}.txt`, resultText, "text/plain;charset=utf-8")}>Download result</Button>
+        </div>}
         <p role="status" className="text-sm">{msg || received}</p>
       </section>
     </div>

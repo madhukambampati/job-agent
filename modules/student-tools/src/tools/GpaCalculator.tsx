@@ -15,6 +15,7 @@ export default function GpaCalculator() {
   const [factor, setFactor] = useState("");
   const courses = rows.map((r) => ({ name: r.name, credits: toNumber(r.credits) ?? 0, grade: r.grade }));
   const res = gpa(courses, scale);
+  const invalidScale = scale.some((r) => !Number.isFinite(r.points) || r.points < 0);
   const filled = rows.filter((r) => r.grade.trim()).length;
   const termVals = terms.map((t) => ({ gpa: validNumber(t.gpa, { min: 0 }), credits: validNumber(t.credits, { min: 0 }) })).filter((t): t is { gpa: number; credits: number } => t.gpa !== null && t.credits !== null);
   const cum = cgpa(termVals);
@@ -41,6 +42,7 @@ export default function GpaCalculator() {
           ))}
         </ul>
         <Button onClick={() => { setScaleId("custom"); setScale([...scale, { grade: "", points: 0 }]); }}>Add grade</Button>
+        {invalidScale && <p role="alert" className="text-sm text-destructive">Grade points must be zero or a positive number. Correct the scale before calculating GPA.</p>}
       </section>
       <section aria-labelledby="courses" className={card}>
         <h2 id="courses" className="font-semibold">This term's courses</h2>

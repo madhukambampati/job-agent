@@ -12,19 +12,19 @@ const SAMPLE_CONTACTS = "Write to support@example.com or sales@example.org.\nCal
 export const MORE_SPECS: Record<string, Spec> = {
   // ---------------- Developer
   "json-escape": {
-    input: "text", inputLabel: "Text", sample: 'He said "hi"\nthen left\t(tab) and C:\\path',
+    input: "text", inputLabel: "Text", sample: (o) => o.mode === "unescape" ? E.jsonEscape('He said "hi"\nthen left\t(tab) and C:\\path') : 'He said "hi"\nthen left\t(tab) and C:\\path',
     options: [{ key: "mode", label: "Direction", type: "select", choices: [["escape", "Escape for a JSON string"], ["unescape", "Unescape"]], default: "escape" }],
     run: ({ text }, o) => ({ text: o.mode === "unescape" ? E.jsonUnescape(text) : E.jsonEscape(text) }),
     outputLabel: "Result",
   },
   "text-to-hex": {
-    input: "text", inputLabel: "Text or hexadecimal", sample: "Hi 👋",
+    input: "text", inputLabel: "Text or hexadecimal", sample: (o) => o.mode === "decode" ? E.textToHex("Hi 👋", s(o.sep)) : "Hi 👋",
     options: [{ key: "mode", label: "Direction", type: "select", choices: [["encode", "Text to hex"], ["decode", "Hex to text"]], default: "encode" }, { key: "sep", label: "Separator", type: "select", choices: [[" ", "Space"], ["", "None"], [":", "Colon"]], default: " " }],
     run: ({ text }, o) => (o.mode === "decode" ? { text: E.hexToText(text) } : { text: E.textToHex(text, s(o.sep)), note: "UTF-8 bytes, so letters outside English take 2–4 bytes each." }),
     outputLabel: "Result",
   },
   "text-to-binary": {
-    input: "text", inputLabel: "Text or binary", sample: "Hello",
+    input: "text", inputLabel: "Text or binary", sample: (o) => o.mode === "decode" ? E.textToBinary("Hello") : "Hello",
     options: [{ key: "mode", label: "Direction", type: "select", choices: [["encode", "Text to binary"], ["decode", "Binary to text"]], default: "encode" }],
     run: ({ text }, o) => ({ text: o.mode === "decode" ? E.binaryToText(text) : E.textToBinary(text) }),
     outputLabel: "Result",
@@ -54,15 +54,15 @@ export const MORE_SPECS: Record<string, Spec> = {
     outputLabel: "XML", file: () => "data.xml", mime: "application/xml",
   },
   "http-status-codes": {
-    input: "text", short: true, inputLabel: "Code or word (leave empty for all)", placeholder: "404, 5xx or timeout", sample: "4xx",
+    input: "text", short: true, inputLabel: "Code or word (leave empty for all)", allowEmpty: true, placeholder: "404, 5xx or timeout", sample: "4xx",
     run: ({ text }) => { const rows = E.httpStatus(text); if (!rows.length) throw new Error("No status code matches."); return { table: { head: ["Code", "Name", "Meaning"], rows } }; },
   },
   "mime-type-lookup": {
-    input: "text", short: true, inputLabel: "File extension or type (leave empty for all)", placeholder: ".docx or image", sample: "docx",
+    input: "text", short: true, inputLabel: "File extension or type (leave empty for all)", allowEmpty: true, placeholder: ".docx or image", sample: "docx",
     run: ({ text }) => { const rows = E.mimeLookup(text); if (!rows.length) throw new Error("Not in this list of common types."); return { table: { head: ["Extension", "MIME type"], rows } }; },
   },
   "morse-code": {
-    input: "text", inputLabel: "Text or Morse code", sample: "SOS help",
+    input: "text", inputLabel: "Text or Morse code", sample: (o) => o.mode === "decode" ? E.toMorse("SOS help").text : "SOS help",
     options: [{ key: "mode", label: "Direction", type: "select", choices: [["encode", "Text to Morse"], ["decode", "Morse to text"]], default: "encode" }],
     run: ({ text }, o) => { if (o.mode === "decode") return { text: E.fromMorse(text) }; const r = E.toMorse(text); return { text: r.text, note: r.skipped.length ? `No Morse code for: ${r.skipped.join(" ")}` : "Letters are separated by spaces and words by /." }; },
     outputLabel: "Result",

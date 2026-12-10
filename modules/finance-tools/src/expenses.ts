@@ -19,7 +19,8 @@ export interface Expense {
   split: Record<string, number>;
 }
 
-export interface Group { version: 1; currency: string; people: Person[]; expenses: Expense[] }
+export interface Settlement { id: string; from: string; to: string; amount: number }
+export interface Group { version: 1; currency: string; people: Person[]; expenses: Expense[]; settlements?: Settlement[] }
 
 export class ExpenseError extends Error {}
 
@@ -28,7 +29,8 @@ export function toCents(s: string): number | null {
   const t = s.trim().replace(/[\s,_]/g, "");
   if (!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(t)) return null;
   const [w, f = ""] = t.split(".");
-  return Number(w || "0") * 100 + Number((f + "00").slice(0, 2));
+  const cents = Number(w || "0") * 100 + Number((f + "00").slice(0, 2));
+  return Number.isSafeInteger(cents) ? cents : null;
 }
 
 /** Splits `cents` by non-negative weights into integers that add up exactly (largest remainder; ties to the earlier person). */
@@ -77,7 +79,7 @@ export interface Summary {
 }
 
 /** Balances and settle-up suggestions. Expenses with errors are listed and left out. */
-export function summarise(g: Pick<Group, "people" | "expenses">): Summary {
+export function summarise(g: Pick<Group, "people" | "expenses" | "settlements">): Summary {
   const paid: Record<string, number> = {}, share: Record<string, number> = {};
   for (const p of g.people) { paid[p.id] = 0; share[p.id] = 0; }
   const errors: string[] = [];
@@ -93,6 +95,12 @@ export function summarise(g: Pick<Group, "people" | "expenses">): Summary {
     }
   }
   const rows = g.people.map((p) => ({ id: p.id, name: p.name, paid: paid[p.id]!, share: share[p.id]!, balance: paid[p.id]! - share[p.id]! }));
+  for (const payment of g.settlements ?? []) {
+    const from = rows.find((p) => p.id === payment.from), to = rows.find((p) => p.id === payment.to);
+    if (!from || !to || from === to || !Number.isSafeInteger(payment.amount) || payment.amount <= 0) { errors.push("A payment record needs two different group members and a positive amount in whole cents."); continue; }
+    from.balance += payment.amount;
+    to.balance -= payment.amount;
+  }
   return { rows, total, settlements: settle(rows), errors };
 }
 
@@ -131,7 +139,13 @@ export function parseGroup(text: string): Group {
     for (const [k, v] of Object.entries(e.split ?? {})) if (ids.has(k) && typeof v === "number" && Number.isFinite(v)) split[k] = v;
     return { id: String(e.id), description: String(e.description ?? "").slice(0, 120), amount: e.amount, payer: String(e.payer), mode: e.mode, split };
   });
-  return { version: 1, currency: /^[A-Z]{3}$/.test(o.currency) ? o.currency : "USD", people, expenses };
+  if (o.settlements !== undefined && (!Array.isArray(o.settlements) || o.settlements.length > 1000)) throw new ExpenseError("This file has invalid payment records or more than 1000 payments.");
+  const settlements = (o.settlements ?? []).map((p) => {
+    if (!p || !ids.has(String(p.from)) || !ids.has(String(p.to)) || p.from === p.to || !Number.isSafeInteger(p.amount) || p.amount <= 0) throw new ExpenseError("This file has a payment record that can't be read.");
+    return { id: String(p.id), from: String(p.from), to: String(p.to), amount: p.amount };
+  });
+  if (new Set(settlements.map((p) => p.id)).size !== settlements.length) throw new ExpenseError("This file lists the same payment record twice.");
+  return { version: 1, currency: /^[A-Z]{3}$/.test(o.currency) ? o.currency : "USD", people, expenses, ...(o.settlements !== undefined ? { settlements } : {}) };
 }
 
 /** CSV of the expenses and the summary; cells that a spreadsheet would run as a formula are neutralised. */
@@ -144,6 +158,8 @@ export function toCsv(g: Group, s: Summary): string {
   const name = (id: string) => g.people.find((p) => p.id === id)?.name ?? id;
   const lines = [["Description", "Amount", "Paid by", "Split"].map(cell).join(",")];
   for (const e of g.expenses) lines.push([e.description, fmt(e.amount), name(e.payer), e.mode].map(cell).join(","));
+  lines.push("", ["Recorded payment from", "To", "Amount"].map(cell).join(","));
+  for (const p of g.settlements ?? []) lines.push([name(p.from), name(p.to), fmt(p.amount)].map(cell).join(","));
   lines.push("", ["Person", "Paid", "Share", "Balance"].map(cell).join(","));
   for (const r of s.rows) lines.push([r.name, fmt(r.paid), fmt(r.share), fmt(r.balance)].map(cell).join(","));
   lines.push("", ["From", "To", "Amount"].map(cell).join(","));

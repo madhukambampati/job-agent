@@ -14,7 +14,7 @@ export function readTable(text: string, header = true, delimiter: Delimiter | "a
   return header ? { head: all[0]!, rows: all.slice(1), delimiter: d } : { head: null, rows: all, delimiter: d };
 }
 
-export const writeTable = (t: Table, d: Delimiter = t.delimiter, safe = false) => writeCsv(t.head ? [t.head, ...t.rows] : t.rows, d, safe);
+export const writeTable = (t: Table, d: Delimiter = t.delimiter, safe = true) => writeCsv(t.head ? [t.head, ...t.rows] : t.rows, d, safe);
 
 /** A column given as a 1-based number or a header name (case-insensitive). */
 export function columnIndex(t: Table, col: string): number {
@@ -427,8 +427,14 @@ function punyDecode(input: string): string {
   return String.fromCodePoint(...out);
 }
 
-export const domainToAscii = (d: string) => d.trim().toLowerCase().split(".").map((l) => (/^[\x00-\x7f]*$/.test(l) ? l : "xn--" + punyEncode(l.normalize("NFC")))).join(".");
-export const domainToUnicode = (d: string) => d.trim().split(".").map((l) => (/^xn--/i.test(l) ? punyDecode(l.slice(4).toLowerCase()) : l)).join(".");
+export function domainToAscii(d: string): string {
+  const ascii = d.trim().toLowerCase().replace(/\.$/, "").split(".").map((l) => (/^[\x00-\x7f]*$/.test(l) ? l : "xn--" + punyEncode(l.normalize("NFC")))).join(".");
+  if (ascii.length > 253 || ascii.split(".").some((l) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l))) throw new Error("Enter a valid domain name, without a URL, path or query string.");
+  try { if (new URL(`https://${ascii}`).hostname !== ascii) throw new Error(); }
+  catch { throw new Error("This isn't a valid domain name or Punycode label."); }
+  return ascii;
+}
+export const domainToUnicode = (d: string) => domainToAscii(d).split(".").map((l) => (/^xn--/i.test(l) ? punyDecode(l.slice(4)) : l)).join(".");
 
 export interface Subnet { network: string; broadcast: string; mask: string; wildcard: string; prefix: number; first: string; last: string; hosts: number; total: number; kind: string; binaryMask: string }
 
@@ -581,7 +587,10 @@ export function filterLines(text: string, pattern: string, o: { keep?: boolean; 
 
 const NATO: Record<string, string> = { A: "Alfa", B: "Bravo", C: "Charlie", D: "Delta", E: "Echo", F: "Foxtrot", G: "Golf", H: "Hotel", I: "India", J: "Juliett", K: "Kilo", L: "Lima", M: "Mike", N: "November", O: "Oscar", P: "Papa", Q: "Quebec", R: "Romeo", S: "Sierra", T: "Tango", U: "Uniform", V: "Victor", W: "Whiskey", X: "X-ray", Y: "Yankee", Z: "Zulu", "0": "Zero", "1": "One", "2": "Two", "3": "Three", "4": "Four", "5": "Five", "6": "Six", "7": "Seven", "8": "Eight", "9": "Niner", "-": "Dash", ".": "Dot", "@": "At", "/": "Slash" };
 
-export const natoSpell = (t: string) => removeAccents(t).toUpperCase().split(/\s+/).filter(Boolean).map((w) => [...w].map((c) => NATO[c] ?? c).join(" ")).join("\n");
+export const natoSpell = (t: string) => t.split(/\s+/).filter(Boolean).map((word) => {
+  if (/[^\p{Script=Latin}\p{M}\d@./-]/u.test(word)) return word;
+  return [...removeAccents(word).toUpperCase()].map((c) => NATO[c] ?? c).join(" ");
+}).join("\n");
 
 export function smartQuotes(t: string, toSmart: boolean): string {
   if (!toSmart) return t.replace(/[‘’‚‛]/g, "'").replace(/[“”„‟]/g, '"').replace(/…/g, "...").replace(/[–—]/g, "-");
@@ -701,7 +710,7 @@ export function validateSin(input: string): { valid: boolean; kind?: string; rea
   return { valid: true, kind };
 }
 
-export const defang = (t: string) => t.replace(/\bhttp(s?):\/\//gi, "hxxp$1[://]").replace(/\bftp:\/\//gi, "fxp[://]").replace(/(\w)\.(?=\w)/g, "$1[.]").replace(/@/g, "[@]");
+export const defang = (t: string) => t.replace(/\bhttp(s?):\/\//gi, "hxxp$1[://]").replace(/\bftp:\/\//gi, "fxp[://]").replace(/(\w)\.(?=\w)/g, "$1[.]").replace(/\[@\]|@/g, "[@]");
 export const refang = (t: string) => t.replace(/hxxp(s?)(\[:\/\/\]|:\/\/|\[:\]\/\/)/gi, "http$1://").replace(/fxp\[:\/\/\]/gi, "ftp://").replace(/\[\.\]|\(\.\)|\{\.\}|\[dot\]/gi, ".").replace(/\[@\]|\[at\]/gi, "@").replace(/\[:\/\/\]/g, "://");
 
 export function identifyHash(input: string): { length: number; candidates: string[] } {
@@ -823,12 +832,13 @@ const norm = (n: bigint, d: bigint): Frac => { if (d === 0n) throw new Error("Di
 /** Evaluates + − × ÷ and brackets over fractions (3/4), mixed numbers (1 1/2) and decimals (0.25), exactly. */
 export function fractionCalc(expr: string): Frac {
   const src = expr.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
-  const toks = src.match(/\d+\s+\d+\s*\/\s*\d+|\d+\.\d+|\d+|[-+*/()]/g) ?? [];
+  const toks = src.match(/\d+\s+\d+\s*\/\s*\d+|\d+\/\d+|\d+\.\d+|\d+|[-+*/()]/g) ?? [];
   if (toks.join("").replace(/\s/g, "") !== src.replace(/\s/g, "")) throw new Error("Use numbers, fractions like 3/4 or 1 1/2, and + − × ÷ ( ).");
   let i = 0;
   const lit = (t: string): Frac => {
     const mixed = /^(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(t);
     if (mixed) return norm(BigInt(mixed[1]!) * BigInt(mixed[3]!) + BigInt(mixed[2]!), BigInt(mixed[3]!));
+    if (t.includes("/")) { const [n, d] = t.split("/"); return norm(BigInt(n!), BigInt(d!)); }
     if (t.includes(".")) { const [a, b] = t.split("."); return norm(BigInt(a! + b!), 10n ** BigInt(b!.length)); }
     return { n: BigInt(t), d: 1n };
   };

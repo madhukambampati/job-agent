@@ -69,7 +69,9 @@ function schemaFor(spec: Spec): JsonSchema {
   const properties: JsonSchema["properties"] = {};
   const required: string[] = [];
   if (spec.input === "text") {
-    properties.input = { type: "string", description: `${spec.inputLabel ?? "Input"}.${spec.sample ? ` Example: ${spec.sample.length > 160 ? spec.sample.slice(0, 160) + "…" : spec.sample}` : ""}` };
+    const defaults: Values = Object.fromEntries((spec.options ?? []).map((o) => [o.key, o.default]));
+    const sample = typeof spec.sample === "function" ? spec.sample(defaults) : spec.sample;
+    properties.input = { type: "string", description: `${spec.inputLabel ?? "Input"}.${sample ? ` Example: ${sample.length > 160 ? sample.slice(0, 160) + "…" : sample}` : ""}` };
     properties.input_file = { type: "string", description: "Instead of input: path of a UTF-8 text file to read the input from." };
   }
   if (spec.second) {

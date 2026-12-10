@@ -91,6 +91,21 @@ test.describe("Video", () => {
     expect([p.width, p.height]).toEqual([320, 240]);
   });
 
+  test("repeated resize reuses the same selected source", async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.goto("/resize-video");
+    await page.getByLabel(/^Choose a video$/).first().setInputFiles(file("clip.mp4"));
+    await expect(page.getByLabel(/^Preview of /)).toBeVisible();
+    for (const height of [480, 360, 480]) {
+      await page.getByLabel("New size").selectOption(String(height));
+      await page.getByRole("button", { name: "Resize video", exact: true }).click();
+      await expect(page.getByRole("region", { name: "Results" })).toBeVisible({ timeout: 60_000 });
+      const p = await probe((await download(page, /^Download (?!all)/)).bytes);
+      expect(p.height).toBe(height);
+      await expect(page.getByRole("alert")).toHaveCount(0);
+    }
+  });
+
   test("split, extract audio, frames and GIF", async ({ page }) => {
     await page.goto("/split-video");
     await page.getByLabel(/^Choose a video$/).first().setInputFiles(file("clip.webm"));

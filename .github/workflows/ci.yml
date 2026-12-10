@@ -14,9 +14,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: pnpm lint
       - name: Unit tests (shared packages and tool modules)
         run: pnpm test
+      - name: MCP tools and catalogue documentation
+        run: pnpm --filter @platform/mcp-server test
       - name: Build the web app
         run: pnpm build
       - name: Size budgets for the built site
@@ -31,6 +32,8 @@ jobs:
         run: pnpm test:job-agent
       - name: Job agent evals (deterministic suites, fail below floors)
         run: pnpm eval:job-agent
+      # Keep the lint gate, while still collecting functional results if lint fails.
+      - run: pnpm lint
       - uses: actions/upload-artifact@v4
         if: always()
         with:

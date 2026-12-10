@@ -48,6 +48,7 @@ export interface Standard {
   /** What the file is for, e.g. "Paper application form". */
   use: string;
   source: { url: string; title: string; checked: string };
+  additionalSources?: { url: string; title: string; checked: string }[];
   /** For printed photos. */
   print?: PrintSize;
   /** For digital uploads. */
@@ -129,11 +130,12 @@ export const STANDARDS: Standard[] = [
     kind: "photo",
     use: "Paper applications at a District Passport Cell, Speed Post Centre or Common Service Centre (DPC/SPC/CSC)",
     source: { url: "https://www.passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf", title: "Instructions for filling of passport application form – passportindia.gov.in", checked: "2026-12-08" },
+    additionalSources: [{ url: "https://www.passportindia.gov.in/psp/ApplyReissue", title: "Passport Seva: photo exception for children below 4", checked: "2026-12-09" }],
     print: { widthMm: 35, heightMm: 45 },
     requirement: { aspect: [35, 45] },
     background: "Plain white",
     rules: [
-      "No photograph is needed for applications submitted at a Passport Seva Kendra (PSK) or Post Office Passport Seva Kendra (POPSK); it is only for DPC/SPC/CSC applications.",
+      "Applicants aged 4 and above do not need to bring a photograph to a PSK/POPSK. Children below 4 must bring a recent 4.5 × 3.5 cm passport photograph with a white background; check the current instructions for the appointment.",
       "Recent colour photograph, 4.5 cm long × 3.5 cm wide; not smaller than the box on the form.",
       "Plain white background; dark-coloured dress; no uniform.",
       "Natural expression, eyes open, both ears visible, head centred.",
@@ -197,8 +199,10 @@ export function checkStandards(list: Standard[] = STANDARDS): string[] {
   for (const s of list) {
     if (ids.has(s.id)) problems.push(`${s.id}: duplicate`);
     ids.add(s.id);
-    if (!/^https:\/\//.test(s.source.url)) problems.push(`${s.id}: source must be an https URL`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(s.source.checked)) problems.push(`${s.id}: checked date must be YYYY-MM-DD`);
+    for (const source of [s.source, ...(s.additionalSources ?? [])]) {
+      if (!/^https:\/\//.test(source.url)) problems.push(`${s.id}: source must be an https URL`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(source.checked)) problems.push(`${s.id}: checked date must be YYYY-MM-DD`);
+    }
     if (!s.print && !s.requirement) problems.push(`${s.id}: needs a print size or a requirement`);
     if (s.editing === "crop" && !s.print && !s.requirement?.aspect && !s.requirement?.widthPx) problems.push(`${s.id}: cropping needs a shape`);
     const r = s.requirement;
