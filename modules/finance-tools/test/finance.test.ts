@@ -7,6 +7,15 @@ describe("loans", () => {
     // Independent high-precision PMT reference: 0.150416674166608793... interest.
     expect(s.totalInterest).toBe(0.15);
     expect(s.rows.at(-1)!.balance).toBe(0);
+    expect(s.rows.every((row) => row.interest >= 0 && row.principal >= 0)).toBe(true);
+  });
+  it("distributes rounded principal and interest without negative rows", () => {
+    for (const principal of [0.01, 1000, 1e6, 1e9]) for (const rate of [0, 0.000001, 7, 50, 100]) {
+      const s = amortize(principal, rate, 360);
+      expect(s.rows.every((r) => r.interest >= 0 && r.principal >= 0 && r.balance >= 0)).toBe(true);
+      expect(s.rows.reduce((sum, r) => sum + Math.round(r.interest * 100), 0)).toBe(Math.round(s.totalInterest * 100));
+      expect(s.rows.at(-1)!.balance).toBe(0);
+    }
   });
   it("EMI matches the standard formula (100,000 at 12% for 12 months = 8,884.88)", () => {
     expect(emi(100000, 12, 12)).toBeCloseTo(8884.88, 2);

@@ -27,7 +27,9 @@ export interface ScheduleRow { month: number; payment: number; interest: number;
  *
  * Without prepayments every row comes from the exact formula: the balance after month m is
  * P·(fₙ − fₘ)/(fₙ − 1) with f = (1 + i)^k (a form that stays accurate for huge loans and rates),
- * and payments are the cumulative EMI rounded to the cent. So the payments add up to exactly
+ * and payments and cumulative interest are rounded to cents. Interest is bounded by each payment
+ * and the total interest, so neither interest nor principal becomes negative through rounding.
+ * The payments add up to exactly
  * EMI × n, the principal parts to exactly P, and the total interest matches the PMT formula to the
  * cent however large the loan (QA audit). Rounding the EMI first and letting the last payment
  * absorb the error drifts far off at high rates, because each cent compounds for the whole term.
@@ -43,16 +45,20 @@ export function amortize(principal: number, annualRatePct: number, months: numbe
     const p = cents(principal);
     const pay = emi(p, annualRatePct, months);
     const logRate = Math.log1p(i);
-    const balanceAfter = (m: number) => (m >= months ? 0 : Math.round(i === 0 ? (p * (months - m)) / months : p * Math.expm1((m - months) * logRate) / Math.expm1(-months * logRate)));
-    let prevBal = p, prevPaid = 0;
+    const balanceAfter = (m: number) => (m >= months ? 0 : i === 0 ? (p * (months - m)) / months : p * Math.expm1((m - months) * logRate) / Math.expm1(-months * logRate));
+    const totalInterest = Math.round(pay * months) - p;
+    let prevBal = p, prevPaid = 0, prevInterest = 0;
     for (let m = 1; m <= months; m++) {
       const paid = Math.round(pay * m);
       const payment = paid - prevPaid;
-      const bal = balanceAfter(m);
-      const principalPart = prevBal - bal;
-      rows.push({ month: m, payment: payment / 100, interest: (payment - principalPart) / 100, principal: principalPart / 100, balance: bal / 100 });
+      const cumulativeInterest = Math.max(prevInterest, paid - p, Math.min(totalInterest, prevInterest + payment, Math.round(pay * m - (p - balanceAfter(m)))));
+      const interest = cumulativeInterest - prevInterest;
+      const principalPart = payment - interest;
+      const bal = prevBal - principalPart;
+      rows.push({ month: m, payment: payment / 100, interest: interest / 100, principal: principalPart / 100, balance: bal / 100 });
       prevBal = bal;
       prevPaid = paid;
+      prevInterest = cumulativeInterest;
     }
     return { rows, totalInterest: (prevPaid - p) / 100, totalPaid: prevPaid / 100 };
   }
