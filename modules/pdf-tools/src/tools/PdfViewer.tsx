@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Button } from "@platform/ui";
 import { findText, renderPage, type Box } from "../browser/pdfjs";
@@ -61,6 +61,7 @@ export default function PdfViewer() {
   const [searched, setSearched] = useState("");
   const [present, setPresent] = useState<number | null>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const fullscreenRequest = useRef<Promise<void> | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setHits(new Map()); setPresent(null); setJump(null); setSearched(""); }, [doc]);
@@ -97,14 +98,15 @@ export default function PdfViewer() {
   }, [doc, n]);
   useEffect(() => { if (present !== null) void renderSlide(present); }, [present, renderSlide]);
   const stopPresent = useCallback(async () => {
-    // Keep the controls covered until the browser has finished handling Escape.
-    // Otherwise its native search-field action can clear a newly entered query.
+    // Escape can arrive before requestFullscreen settles. Close that late entry too,
+    // and keep the controls covered until the browser has actually left fullscreen.
+    await fullscreenRequest.current;
     if (document.fullscreenElement) {
       try { await document.exitFullscreen(); } catch { /* the overlay can still close */ }
     }
     setPresent(null);
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (present === null) return;
     const onKey = (e: KeyboardEvent) => {
       if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); setPresent((p) => Math.min(n - 1, (p ?? 0) + 1)); }
@@ -113,14 +115,18 @@ export default function PdfViewer() {
       if (e.key === "End") setPresent(n - 1);
       if (e.key === "Escape") { e.preventDefault(); void stopPresent(); }
     };
-    const onFs = () => { if (!document.fullscreenElement) setPresent(null); };
+    const onFs = () => { if (!document.fullscreenElement) void stopPresent(); };
     window.addEventListener("keydown", onKey);
     document.addEventListener("fullscreenchange", onFs);
     return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("fullscreenchange", onFs); };
   }, [present, n, stopPresent]);
-  const startPresent = async () => {
+  const startPresent = () => {
     setPresent(0);
-    try { await stage.current?.requestFullscreen(); } catch { /* full screen refused: the overlay still covers the window */ }
+    try {
+      const pending = stage.current?.requestFullscreen().catch(() => {});
+      fullscreenRequest.current = pending ?? null;
+      void pending?.then(() => { if (fullscreenRequest.current === pending) fullscreenRequest.current = null; });
+    } catch { /* full screen refused: the overlay still covers the window */ }
   };
 
   return (
