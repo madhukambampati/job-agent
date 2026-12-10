@@ -30,7 +30,8 @@ jobs:
       - name: Regression and language scenarios (desktop and mobile)
         run: pnpm --filter @platform/e2e test regression.spec.ts i18n.spec.ts
       - name: Repeated PDF fullscreen and search transitions (desktop and mobile)
-        run: pnpm --filter @platform/e2e test pdf-more.spec.ts --grep 'viewer: pages, search' --repeat-each=10 --workers=2
+        run: |
+          pnpm --filter @platform/e2e test pdf-more.spec.ts --grep 'viewer: pages, search' --repeat-each=10 --workers=2
       - name: Full end-to-end and accessibility suite (desktop and mobile)
         run: pnpm e2e
       - name: Job agent tests
