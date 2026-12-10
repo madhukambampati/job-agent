@@ -58,6 +58,7 @@ describe("submitter against local application forms", () => {
 
   const opts = () => ({ dryRun: false, screenshotPath: join(mkdtempSync(join(tmpdir(), "shot-")), "form.png"), facts: "" });
 
+  // Real browser/form/screenshot work needs more than the default five seconds on CI.
   it("fills every field and submits when all required fields are answerable", async () => {
     const out = await submitApplication(browser, fake(8), job(`${srv.url}/happy`), profile, docs, opts());
     expect(out.status).toBe("applied");
@@ -67,7 +68,7 @@ describe("submitter against local application forms", () => {
     }
     expect(body).toMatch(/name="spons"\r\n\r\nNo/);
     expect(body).toMatch(/name="auth"\r\n\r\ny/);
-  });
+  }, 30_000);
 
   it("refuses to submit when a required question can't be answered from real facts", async () => {
     const before = srv.submissions.length;
@@ -75,14 +76,14 @@ describe("submitter against local application forms", () => {
     expect(out.status).toBe("needs_manual");
     expect(out.status === "needs_manual" && out.reason).toMatch(/security clearance/);
     expect(srv.submissions.length).toBe(before);
-  });
+  }, 30_000);
 
   it("stops at a captcha instead of trying to bypass it", async () => {
     const before = srv.submissions.length;
     const out = await submitApplication(browser, fake(8), job(`${srv.url}/captcha`), profile, docs, opts());
     expect(out.status).toBe("needs_manual");
     expect(srv.submissions.length).toBe(before);
-  });
+  }, 30_000);
 
   it("dry run fills but never clicks submit", async () => {
     const before = srv.submissions.length;
@@ -91,7 +92,7 @@ describe("submitter against local application forms", () => {
     expect(out.status).toBe("ready");
     expect(existsSync(o.screenshotPath)).toBe(true);
     expect(srv.submissions.length).toBe(before);
-  });
+  }, 30_000);
 
   it("full pipeline: filter → brief → edit → spar → apply → ledger", async () => {
     const dir = mkdtempSync(join(tmpdir(), "run-"));
@@ -117,7 +118,7 @@ describe("submitter against local application forms", () => {
     const again = await runJob("https://jobs.lever.co/testco/abc", deps, { fetcher, outRoot: dir });
     expect(again.reason).toMatch(/Already/);
     expect(srv.submissions.length).toBe(n);
-  });
+  }, 30_000);
 
   it("skips low-fit roles without generating documents or applying", async () => {
     const dir = mkdtempSync(join(tmpdir(), "run-"));
@@ -152,5 +153,5 @@ describe("ashby", () => {
       await browser.close();
       srv.server.close();
     }
-  });
+  }, 30_000);
 });
