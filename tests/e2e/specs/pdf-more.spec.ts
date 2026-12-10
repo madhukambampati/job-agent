@@ -186,12 +186,17 @@ test.describe("More PDF tools", () => {
 
   test("viewer: pages, search with highlights", async ({ page }) => {
     await open(page, "/pdf-viewer", await samplePdf(3, { text: (i) => `Chapter ${i + 1} needle` }), 3);
+    await page.getByLabel("Find").fill("Chapter");
     await page.getByRole("button", { name: "Present full screen" }).click();
     await expect(page.getByRole("button", { name: "Exit", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Exit", exact: true })).toBeHidden();
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+    await expect(page.getByLabel("Find")).toHaveValue("Chapter");
     await expect(page.getByRole("img", { name: "Page 3" })).toBeAttached();
     await page.getByLabel("Find").fill("needle");
+    await expect(page.getByLabel("Find")).toHaveValue("needle");
+    await expect(page.getByRole("button", { name: "Search", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page.getByRole("status").filter({ hasText: "3 matches on 3 pages" })).toBeVisible();
     await expect(page.getByRole("img", { name: "Page 1" }).locator("canvas")).toBeAttached({ timeout: 20_000 });

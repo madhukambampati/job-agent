@@ -96,6 +96,14 @@ export default function PdfViewer() {
     stage.current?.querySelector("[data-slide]")?.replaceChildren(canvas);
   }, [doc, n]);
   useEffect(() => { if (present !== null) void renderSlide(present); }, [present, renderSlide]);
+  const stopPresent = useCallback(async () => {
+    // Keep the controls covered until the browser has finished handling Escape.
+    // Otherwise its native search-field action can clear a newly entered query.
+    if (document.fullscreenElement) {
+      try { await document.exitFullscreen(); } catch { /* the overlay can still close */ }
+    }
+    setPresent(null);
+  }, []);
   useEffect(() => {
     if (present === null) return;
     const onKey = (e: KeyboardEvent) => {
@@ -103,18 +111,17 @@ export default function PdfViewer() {
       if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); setPresent((p) => Math.max(0, (p ?? 0) - 1)); }
       if (e.key === "Home") setPresent(0);
       if (e.key === "End") setPresent(n - 1);
-      if (e.key === "Escape") { setPresent(null); if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); }
+      if (e.key === "Escape") { e.preventDefault(); void stopPresent(); }
     };
     const onFs = () => { if (!document.fullscreenElement) setPresent(null); };
     window.addEventListener("keydown", onKey);
     document.addEventListener("fullscreenchange", onFs);
     return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("fullscreenchange", onFs); };
-  }, [present, n]);
+  }, [present, n, stopPresent]);
   const startPresent = async () => {
     setPresent(0);
     try { await stage.current?.requestFullscreen(); } catch { /* full screen refused: the overlay still covers the window */ }
   };
-  const stopPresent = () => { if (document.fullscreenElement) void document.exitFullscreen(); setPresent(null); };
 
   return (
     <div className="space-y-4">
@@ -152,7 +159,7 @@ export default function PdfViewer() {
         <div data-slide />
         <div className="absolute bottom-3 end-3 flex items-center gap-2 text-sm text-white">
           <span aria-live="polite">{present !== null ? `${present + 1} / ${n}` : ""}</span>
-          <button type="button" className="rounded bg-white/20 px-3 py-1" onClick={(e) => { e.stopPropagation(); stopPresent(); }}>Exit</button>
+          <button type="button" className="rounded bg-white/20 px-3 py-1" onClick={(e) => { e.stopPropagation(); void stopPresent(); }}>Exit</button>
         </div>
       </div>
     </div>
