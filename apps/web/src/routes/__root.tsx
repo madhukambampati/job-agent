@@ -43,7 +43,7 @@ function RootLayout() {
       <aside className="no-print fixed inset-y-0 start-0 z-40 hidden w-64 border-e bg-sidebar px-3 py-4 lg:block">
         <Sidebar />
       </aside>
-      <div className="pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:ps-64">
+      <div className="pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:ps-64">
         <div className="no-print"><TopBar /></div>
         <main id="main" tabIndex={-1} className="outline-none">
           <Outlet />

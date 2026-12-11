@@ -257,10 +257,10 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
 
 /* Keep keyboard-focused controls above the fixed phone navigation. */
 @media (width < 64rem) {
-  html { scroll-padding-block-end: calc(7rem + env(safe-area-inset-bottom)); }
+  html { scroll-padding-block-end: calc(6rem + env(safe-area-inset-bottom)); }
 }
 
-/* The current destination anchors the floating dock; Search remains an ordinary action. */
+/* The current destination is indicated without giving Search extra visual weight. */
 .toolkit-dock a[aria-current="page"]::after {
   content: "";
   position: absolute;
