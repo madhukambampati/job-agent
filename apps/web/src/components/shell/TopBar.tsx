@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Ban, ChevronDown, Droplets, Gift, HandHeart, HardDrive, Languages, Lock, Menu, Moon, Search, Sun, X } from "lucide-react";
+import { Ban, ChevronDown, Coffee, Droplets, Gift, HardDrive, Languages, Lock, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { LOCALES, type Locale } from "@platform/i18n";
 import { useLocale, useT } from "@/i18n";
 import { useTheme } from "@/components/theme-provider";
@@ -130,7 +130,7 @@ export function TopBar() {
         <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
           <span className="hidden items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-sm font-semibold text-emerald-900 min-[1400px]:inline-flex dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"><span aria-hidden className="size-2 rounded-full bg-emerald-600" />{t("badge.local")}</span>
           <LanguagePicker />
-          <a href={brand.ownerXUrl} target="_blank" rel="noopener noreferrer" aria-label={t("support.link")} title={t("support.link")} className="grid size-11 shrink-0 place-items-center rounded-full text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary"><HandHeart aria-hidden className="size-5" /></a>
+          <a href={brand.supportUrl} target="_blank" rel="noopener noreferrer" aria-label={t("support.link")} title={t("support.link")} className="grid size-11 shrink-0 place-items-center rounded-full text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary"><Coffee aria-hidden className="size-5" /></a>
           <ThemeToggle />
         </div>
       </div>
