@@ -43,7 +43,7 @@ describe("brand", () => {
     expect(brandFromEnv({ VITE_BUSINESS_CONTACT: "not a contact" }).businessContact).toBeNull();
   });
   it("uses the approved X profile and rejects unsafe or misleading overrides", () => {
-    const approved = "https://x.com/Madhu9603008588";
+    const approved = "https://x.com/madhubabukm";
     expect(brandFromEnv().ownerXUrl).toBe(approved);
     expect(brandFromEnv({ VITE_OWNER_X_URL: "https://x.com/toolkit_test/" }).ownerXUrl).toBe("https://x.com/toolkit_test");
     for (const url of ["javascript:alert(1)", "http://x.com/owner", "https://x.com.evil.example/owner", "https://owner@x.com/profile", "https://x.com/profile?tracking=1", "https://x.com/messages/compose", "https://x.com:8443/owner"]) {
