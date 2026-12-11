@@ -257,5 +257,17 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
 
 /* Keep keyboard-focused controls above the fixed phone navigation. */
 @media (width < 64rem) {
-  html { scroll-padding-block-end: calc(6rem + env(safe-area-inset-bottom)); }
+  html { scroll-padding-block-end: calc(7rem + env(safe-area-inset-bottom)); }
+}
+
+/* The current destination anchors the floating dock; Search remains an ordinary action. */
+.toolkit-dock a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-start: calc(50% - 7px);
+  inline-size: 14px;
+  block-size: 2px;
+  border-radius: 999px;
+  background: var(--primary);
 }

@@ -1,25 +1,27 @@
-# Toolkit reference UI adaptation
+# Toolkit visual direction
 
-Source: the user's Jellykit screenshot, visually inspected, and https://jellykit.site/ captured with Firecrawl on 2026-12-10 (Toronto). This is a component-pattern reference, not a request to copy Jellykit's identity or audience claims.
+Toolkit uses its own indigo identity, generous spacing and practical studio/workspace layout. The owner requested a distinct visual treatment on 2026-12-11 after reviewing the earlier reference-based support and navigation controls.
 
-## Observed reference patterns
+## Palette and surfaces
 
-- A bordered language control combines a translation icon, a short locale code and a chevron. The menu still needs each language's native name.
-- A compact local-processing badge and a rounded audience badge sit near the main introduction.
-- Mobile navigation exposes Home, Browse, a prominent Search action, Recent and Settings. Large touch targets and labels accompany icons.
-- Support and contact actions are easy to find. Sponsorship has a clearly separated, labelled surface.
-- The supplied screenshot shows warm neutral surfaces, strong text and restrained accent fills. Scraped colors: primary `#F6DC84`, secondary `#FBF5DF`, background `#FDFCF9`, text `#2A2723`, borders `#E2E0DD`. Inter is the reported reference font. These are reference observations, not Toolkit's replacement theme.
+- Use the existing theme tokens in `apps/web/src/index.css`: primary `oklch(0.5 0.21 277)`, near-white background `oklch(0.985 0.005 275)`, dark foreground `oklch(0.2 0.03 262)`, white cards and quiet cool borders. Dark mode uses the corresponding existing tokens.
+- Support uses an indigo pill action, a narrow indigo edge and a small hand-heart icon. The header support action is a simple indigo icon with a circular hover state.
+- Sponsorship uses a neutral surface, a small uppercase label, a display heading and an underlined enquiry link. The empty slot stays visibly honest about having no sponsors.
+- Language and theme controls use soft circular or pill shapes. The language picker remains a native select with native-language options and a visible short locale code.
 
-## Toolkit implementation choices
+## Navigation
 
-- Keep Toolkit's configurable name, logo, existing fonts, indigo theme, dark mode and right-to-left support. Use a warm accent for the support prompt.
-- Keep a native accessible language select, visually presented as the compact icon/code control. Preserve native option names and keyboard operation.
-- Provide the five primary destinations on small screens, with corresponding desktop navigation and a real recent-tools page backed by the existing local usage store.
-- Display **Free for everyone**, as the owner requested. Do not copy the reference's user figure or add analytics, counters or tracking.
-- Direct sponsorship and support enquiries to the owner-supplied profile: https://x.com/madhubabukm. No checkout is implied; support copy must make the X destination clear.
-- Show an honest empty sponsorship panel: no advertiser logos, invented partners, prices or availability claims. Keep sponsorship outside tools that process personal files or finances.
-- Account for the bottom navigation and safe-area inset so controls and footer content remain reachable at 320 px, in dark mode and in Arabic RTL.
+- Desktop destinations use a fine indigo underline for the current page.
+- Phones use a floating, bordered dock with rounded corners and room around its edges. The current destination has a soft indigo surface and a small indigo indicator.
+- Search has the same icon scale and visual weight as the other actions. Home, Browse, Search, Recent and Settings keep their existing behavior and accessible names.
+- Reserve space below content and account for safe-area insets. Logical CSS properties support Arabic RTL. Check 320 px layouts, translated labels, dark mode, keyboard operation and contrast.
 
-## Evidence and limits
+## Community and contact
 
-Layout observations use the supplied screenshot. Scraped token values may vary by viewport; screenshot spacing is a visual estimate. No Jellykit logos, images, sponsor assets or audience statistics are used in Toolkit. Draft translations require native review as already documented by this repository.
+- Display **Free for everyone** until the owner supplies a verified audience count and its source. This revision adds no counter, analytics, tracking or backend. Any measurement implementation needs a separate privacy/cost review and owner approval.
+- Support and sponsorship enquiries use the owner-approved https://x.com/madhubabukm profile. The support link is a contact action; no payment checkout is implied.
+- Sponsorship stays outside tools that handle files, financial information or résumés. No advertiser, audience figure, price or availability is invented.
+
+## Existing identity
+
+Keep the configurable Toolkit name, logo, fonts, sidebar and studio illustrations. Earlier reference screenshots informed the requested feature list; the current palette, community components and floating navigation follow Toolkit's own design system. Draft translations still require native review.
