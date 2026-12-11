@@ -15,18 +15,18 @@ export function PrimaryNavigation({ mobile = false }: { mobile?: boolean }) {
     { to: "/settings", label: t("nav.settings"), icon: Settings },
   ];
   const itemClass = mobile
-    ? "flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-primary [&.active]:text-primary"
-    : "inline-flex min-h-11 items-center justify-center rounded-lg px-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary [&.active]:bg-primary/10 [&.active]:text-primary";
+    ? "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl pb-2 pt-1 text-[11px] font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary [&.active]:bg-primary/10 [&.active]:text-primary"
+    : "inline-flex min-h-11 items-center justify-center border-b-2 border-transparent px-2 text-sm font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-primary [&.active]:border-primary [&.active]:text-primary";
   return (
     <nav aria-label={t("nav.quick")} className={mobile
-      ? "no-print fixed inset-x-0 bottom-0 z-50 border-t bg-background pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_#00000008] lg:hidden"
+      ? "toolkit-dock no-print fixed inset-x-3 bottom-[calc(.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-lg rounded-[1.25rem] border bg-card shadow-lg shadow-black/10 lg:hidden"
       : "hidden lg:block"}>
-      <ul className={mobile ? "mx-auto grid max-w-xl grid-cols-5 gap-1 px-2 py-1" : "flex items-center gap-0.5"}>
+      <ul className={mobile ? "grid grid-cols-5 gap-1 p-1.5" : "flex items-center gap-0.5"}>
         {items.map(({ to, label, icon: Icon }) => <li key={label} className="min-w-0">
-          {to ? <Link to={to} search={{}} activeOptions={{ exact: true, includeSearch: false }} activeProps={{ "aria-current": "page" }} className={itemClass}>
+          {to ? <Link to={to} search={{}} activeOptions={{ exact: true, includeSearch: false }} activeProps={{ "aria-current": "page", className: "active" }} className={itemClass}>
             {mobile && <Icon aria-hidden className="size-5 shrink-0" />}<span className="max-w-full break-words text-center">{label}</span>
           </Link> : <button type="button" onClick={focusSearch} aria-label={`${t("nav.search")} — ${t("home.searchLabel")}`} className={`${itemClass} w-full ${mobile ? "" : "gap-1.5"}`}>
-            <span className={mobile ? "grid size-11 place-items-center rounded-xl border border-amber-300 bg-amber-200 text-amber-950 shadow-sm" : ""}><Icon aria-hidden className={mobile ? "size-6" : "size-4"} /></span>
+            <Icon aria-hidden className={mobile ? "size-5 shrink-0" : "size-4"} />
             <span>{label}</span>
           </button>}
         </li>)}

@@ -217,7 +217,7 @@ function Home() {
 
       <GlobalSearch big id="tool-search" />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <SupportPrompt />
         <SponsorSlot />
       </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Ban, Candy, ChevronDown, Droplets, Gift, HardDrive, Languages, Lock, Menu, Moon, Search, Sun, X } from "lucide-react";
+import { Ban, ChevronDown, Droplets, Gift, HandHeart, HardDrive, Languages, Lock, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { LOCALES, type Locale } from "@platform/i18n";
 import { useLocale, useT } from "@/i18n";
 import { useTheme } from "@/components/theme-provider";
@@ -16,7 +16,7 @@ function ThemeToggle() {
   const dark = theme === "dark" || (theme === "system" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   return (
     <button type="button" onClick={() => setTheme(dark ? "light" : "dark")} aria-label={t("nav.toggleTheme")}
-      className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card text-foreground/80 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
+      className="grid size-11 shrink-0 place-items-center rounded-full border bg-card text-foreground/80 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
       {dark ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
     </button>
   );
@@ -26,12 +26,12 @@ function LanguagePicker() {
   const t = useT();
   const { locale, setLocale } = useLocale();
   return (
-    <span className="relative inline-flex h-11 w-[5.5rem] shrink-0 items-center justify-center gap-1.5 rounded-xl border bg-card font-semibold shadow-sm focus-within:outline-2 focus-within:outline-primary">
+    <span className="relative inline-flex h-11 w-[5.5rem] shrink-0 items-center justify-center gap-1.5 rounded-full border border-transparent bg-muted/60 font-semibold hover:border-primary/30 focus-within:outline-2 focus-within:outline-primary">
       <Languages aria-hidden className="size-4" />
       <span aria-hidden lang="en" dir="ltr">{locale.toUpperCase()}</span>
       <ChevronDown aria-hidden className="size-3.5" />
       <select aria-label={t("nav.language")} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}
-        className="absolute inset-0 h-full w-full cursor-pointer rounded-xl opacity-0">
+        className="absolute inset-0 h-full w-full cursor-pointer rounded-full opacity-0">
         {LOCALES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.nativeName}</option>)}
       </select>
     </span>
@@ -130,7 +130,7 @@ export function TopBar() {
         <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
           <span className="hidden items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-sm font-semibold text-emerald-900 min-[1400px]:inline-flex dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"><span aria-hidden className="size-2 rounded-full bg-emerald-600" />{t("badge.local")}</span>
           <LanguagePicker />
-          <a href={brand.ownerXUrl} target="_blank" rel="noopener noreferrer" aria-label={t("support.link")} title={t("support.link")} className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-300 bg-amber-200 text-amber-950 shadow-sm hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-primary"><Candy aria-hidden className="size-5" /></a>
+          <a href={brand.ownerXUrl} target="_blank" rel="noopener noreferrer" aria-label={t("support.link")} title={t("support.link")} className="grid size-11 shrink-0 place-items-center rounded-full text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary"><HandHeart aria-hidden className="size-5" /></a>
           <ThemeToggle />
         </div>
       </div>
