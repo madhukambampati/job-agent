@@ -18,7 +18,9 @@ export interface BrandConfig {
   siteUrl: string;
   /** Where "Send feedback" leads (VITE_FEEDBACK_URL, https only). Empty: no feedback link is shown. */
   feedbackUrl: string;
-  /** Owner-approved X profile for support and sponsor enquiries; never a payment checkout. */
+  /** Owner-approved external Buy Me a Coffee page. */
+  supportUrl: string;
+  /** Owner-approved X profile for sponsor enquiries. */
   ownerXUrl: string;
   /** Optional additional sponsorship contact (VITE_BUSINESS_CONTACT): an email address or an https page. */
   businessContact: { kind: "email" | "url"; value: string } | null;
@@ -62,6 +64,7 @@ export function brandFromEnv(env: Env = {}): BrandConfig {
     philosophy: "Everything in one place. Free, and it runs on your device.",
     siteUrl: env.VITE_SITE_URL?.trim() || "",
     feedbackUrl: httpsUrl(env.VITE_FEEDBACK_URL),
+    supportUrl: "https://buymeacoffee.com/madhubabu",
     ownerXUrl: ownerXFrom(env.VITE_OWNER_X_URL),
     businessContact: contactFrom(env.VITE_BUSINESS_CONTACT),
   };

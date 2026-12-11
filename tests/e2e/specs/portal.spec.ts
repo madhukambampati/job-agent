@@ -32,19 +32,22 @@ test("five navigation actions work, including Search from a tool and Recent hist
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your All-in-One Creator Studio");
 });
 
-test("support and empty sponsorship spots lead to X, with an honest community badge", async ({ page, guard }) => {
+test("coffee support and X sponsorship links use their approved destinations, with an honest community badge", async ({ page, guard }) => {
   await page.goto("/");
   await expect(page.getByText("Free for everyone", { exact: true })).toBeVisible();
   await expect(page.getByText(/4,000,000|million users/i)).toHaveCount(0);
-  for (const name of ["Support this project on X", "Send some encouragement on X", "Sponsor this space — DM me on X"]) {
-    const link = page.getByRole("link", { name, exact: true });
-    await expect(link).toHaveAttribute("href", profile);
+  const support = page.getByRole("link", { name: "Buy me a coffee", exact: true });
+  await expect(support).toHaveCount(2);
+  const sponsor = page.getByRole("link", { name: "Sponsor this space — DM me on X", exact: true });
+  await expect(sponsor).toHaveAttribute("href", profile);
+  for (const link of await support.all()) await expect(link).toHaveAttribute("href", "https://buymeacoffee.com/madhubabu");
+  for (const link of [...await support.all(), sponsor]) {
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   }
   await expect(page.getByText("No sponsors yet.", { exact: false }).first()).toBeVisible();
   await expectAccessible(page);
-  expect(guard.requests.some((url) => new URL(url).hostname === "x.com")).toBe(false);
+  expect(guard.requests.some((url) => ["x.com", "buymeacoffee.com"].includes(new URL(url).hostname))).toBe(false);
   await page.goto("/merge-pdf");
   await expect(page.getByRole("heading", { name: "Sponsored by", exact: true })).toHaveCount(0);
 });

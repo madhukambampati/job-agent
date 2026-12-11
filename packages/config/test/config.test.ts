@@ -29,7 +29,7 @@ describe("countries", () => {
 
 describe("brand", () => {
   it("uses a placeholder name until one is configured", () => {
-    expect(brandFromEnv({})).toMatchObject({ name: "Toolkit", temporaryName: true, customTagline: false });
+    expect(brandFromEnv({})).toMatchObject({ name: "Toolkit", temporaryName: true, customTagline: false, supportUrl: "https://buymeacoffee.com/madhubabu" });
     expect(brandFromEnv({ VITE_BRAND_NAME: "Acme", VITE_BRAND_TAGLINE: "Hi" })).toMatchObject({ name: "Acme", temporaryName: false, tagline: "Hi", customTagline: true });
   });
 
