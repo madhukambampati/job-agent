@@ -148,6 +148,8 @@ export const en = {
   "install.installed": "Installed as an app on this device.",
   "install.menu": "To install this site as an app, use your browser's menu: \"Install app\" or \"Add to Home Screen\".",
   "brand.subtitle": "Create · Edit · Convert · Prepare",
+  "group.watermark": "Watermark Remover",
+  "group.watermark.blurb": "Repair selected areas in images, PDFs and videos.",
   "group.image": "Image Tools",
   "group.image.blurb": "Convert, resize, compress, crop and inspect images",
   "group.pdf": "PDF Tools",

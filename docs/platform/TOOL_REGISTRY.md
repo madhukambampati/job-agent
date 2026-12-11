@@ -12,6 +12,9 @@ A tool is listed on the home page only when its status is `available`, which req
 
 | ID | Name | Route | Module | Privacy | Offline | Status | Tests |
 |---|---|---|---|---|---|---|---|
+| `image-watermark-remover` | Image Watermark Remover | `/image-watermark-remover` | `modules/image-tools` | Local only | Yes | Available | Shared repair unit tests; saved PNG pixels/dimensions, clean patch, invalid input, axe, desktop/mobile |
+| `pdf-watermark-remover` | PDF Watermark Remover | `/pdf-watermark-remover` | `modules/pdf-tools` | Local only | Yes | Available | Shared repair unit tests; downloaded PDF pixels/text/page count and current/all-page scope, axe, desktop/mobile |
+| `video-watermark-remover` | Video Watermark Remover | `/video-watermark-remover` | `modules/video` | Local only | Yes | Available | Shared repair unit tests; actual exported frame pixels, timing, dimensions, MP4 codec/audio, axe, desktop/mobile |
 | `invoice-generator` | Invoice Generator | `/invoice-generator` | `modules/file-center` | Local only | Yes | Available | 30 unit, 6 e2e × 2 devices |
 | `markdown-editor` | Markdown Editor | `/markdown-editor` | `modules/everyday-tools` | Local only | Yes | Available | Markdown unit suite, 5 e2e × 2 |
 | `regex-tester` | Regex Tester | `/regex-tester` | `modules/everyday-tools` | Local only | Yes | Available | Regex unit suite, 4 e2e × 2 |

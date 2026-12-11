@@ -145,6 +145,8 @@ export const es: Translations<MessageKey> = {
   "install.installed": "Instalada como aplicación en este dispositivo.",
   "install.menu": "Para instalar este sitio como aplicación, usa el menú del navegador: \"Instalar aplicación\" o \"Añadir a pantalla de inicio\".",
   "brand.subtitle": "Crear · Editar · Convertir · Preparar",
+  "group.watermark": "Quitar marcas de agua",
+  "group.watermark.blurb": "Repara áreas seleccionadas de imágenes, PDF y vídeos.",
   "group.image": "Herramientas de imagen",
   "group.image.blurb": "Convertir, redimensionar, comprimir, recortar e inspeccionar imágenes",
   "group.pdf": "Herramientas PDF",
