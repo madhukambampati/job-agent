@@ -19,9 +19,9 @@ export function PrimaryNavigation({ mobile = false }: { mobile?: boolean }) {
     : "inline-flex min-h-11 items-center justify-center border-b-2 border-transparent px-2 text-sm font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-primary [&.active]:border-primary [&.active]:text-primary";
   return (
     <nav aria-label={t("nav.quick")} className={mobile
-      ? "toolkit-dock no-print fixed inset-x-3 bottom-[calc(.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-lg rounded-[1.25rem] border bg-card shadow-lg shadow-black/10 lg:hidden"
+      ? "toolkit-dock no-print fixed inset-x-0 bottom-0 z-50 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
       : "hidden lg:block"}>
-      <ul className={mobile ? "grid grid-cols-5 gap-1 p-1.5" : "flex items-center gap-0.5"}>
+      <ul className={mobile ? "mx-auto grid max-w-lg grid-cols-5 gap-1 p-1.5" : "flex items-center gap-0.5"}>
         {items.map(({ to, label, icon: Icon }) => <li key={label} className="min-w-0">
           {to ? <Link to={to} search={{}} activeOptions={{ exact: true, includeSearch: false }} activeProps={{ "aria-current": "page", className: "active" }} className={itemClass}>
             {mobile && <Icon aria-hidden className="size-5 shrink-0" />}<span className="max-w-full break-words text-center">{label}</span>

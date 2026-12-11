@@ -12,7 +12,7 @@ Toolkit uses its own indigo identity, generous spacing and practical studio/work
 ## Navigation
 
 - Desktop destinations use a fine indigo underline for the current page.
-- Phones use a floating, bordered dock with rounded corners and room around its edges. The current destination has a soft indigo surface and a small indigo indicator.
+- Phones use a solid, edge-anchored bottom bar with a fine top border. Keep safe-area padding inside its opaque surface, so no strip of page content shows beneath it. The current destination has a soft indigo surface and a small indigo indicator.
 - Search has the same icon scale and visual weight as the other actions. Home, Browse, Search, Recent and Settings keep their existing behavior and accessible names.
 - Reserve space below content and account for safe-area insets. Logical CSS properties support Arabic RTL. Check 320 px layouts, translated labels, dark mode, keyboard operation and contrast.
 
@@ -24,4 +24,4 @@ Toolkit uses its own indigo identity, generous spacing and practical studio/work
 
 ## Existing identity
 
-Keep the configurable Toolkit name, logo, fonts, sidebar and studio illustrations. Earlier reference screenshots informed the requested feature list; the current palette, community components and floating navigation follow Toolkit's own design system. Draft translations still require native review.
+Keep the configurable Toolkit name, logo, fonts, sidebar and studio illustrations. Earlier reference screenshots informed the requested feature list; the current palette, community components and navigation follow Toolkit's own design system. Draft translations still require native review.

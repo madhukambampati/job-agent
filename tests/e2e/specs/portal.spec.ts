@@ -69,3 +69,28 @@ test("compact language selection and bottom navigation fit 320 px in dark Arabic
   }
   await expectAccessible(page);
 });
+
+test("phone navigation leaves no exposed strip below it and page-end actions stay reachable", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chromium", "Phone navigation behavior");
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Quick navigation", exact: true }).filter({ visible: true });
+  const sponsor = page.getByRole("link", { name: "Sponsor this space — DM me on X", exact: true });
+  const clearData = page.getByRole("contentinfo").getByRole("button", { name: "Clear all site data", exact: true });
+  // Changing visible heights covers expanded/collapsed browser space, not native Safari chrome.
+  for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 500 }, { width: 844, height: 390 }, { width: 320, height: 568 }]) {
+    await page.setViewportSize(viewport);
+    const bar = (await nav.boundingBox())!;
+    expect(bar.x).toBe(0);
+    expect(bar.width).toBe(viewport.width);
+    expect(bar.y + bar.height).toBe(viewport.height);
+    await sponsor.scrollIntoViewIfNeeded();
+    await sponsor.click({ trial: true });
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    const footerAction = (await clearData.boundingBox())!;
+    expect(footerAction.y).toBeGreaterThanOrEqual(0);
+    expect(footerAction.y + footerAction.height).toBeLessThanOrEqual(bar.y);
+    await clearData.focus();
+    await page.keyboard.press("Tab");
+    await expect(nav.getByRole("link", { name: "Home", exact: true })).toBeFocused();
+  }
+});
