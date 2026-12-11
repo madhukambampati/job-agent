@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<!--
+  Code sandbox. Loaded only in <iframe sandbox="allow-scripts"> (no allow-same-origin), so this page
+  has an opaque origin: it cannot read the site's storage, cookies or pages. Code runs in a worker
+  made here, which inherits this policy: no network (connect-src 'none'), no eval, no other scripts.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+<title>Code sandbox</title>
+</head>
+<body>
+<script src="../runner.js"></script>
+</body>
+</html>

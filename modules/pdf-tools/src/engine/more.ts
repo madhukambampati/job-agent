@@ -1,6 +1,6 @@
 import {
-  decodePDFRawStream, degrees, PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFString, PDFHexString, rgb,
-  StandardFonts, type PDFFont, type PDFPage, type PDFEmbeddedPage, type PDFObject,
+  decodePDFRawStream, degrees, PDFArray, PDFBool, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFString, PDFHexString, rgb,
+  StandardFonts, PDFTextField, PDFDropdown, PDFOptionList, type PDFFont, type PDFPage, type PDFEmbeddedPage, type PDFObject,
 } from "@cantoo/pdf-lib";
 import { newPdf, PdfError } from "./pdf";
 
@@ -199,7 +199,21 @@ export function flattenForms(doc: PDFDocument): number {
   try { form = doc.getForm(); } catch { return 0; }
   const n = form.getFields().length;
   if (!n) return 0;
-  try { form.updateFieldAppearances(); } catch { /* keep existing appearances */ }
+  try {
+    const font = doc.embedStandardFont(StandardFonts.Helvetica);
+    const supported = new Set(font.getCharacterSet());
+    const refreshAll = form.acroForm.dict.lookupMaybe(PDFName.of("NeedAppearances"), PDFBool)?.asBoolean() === true;
+    for (const field of form.getFields()) {
+      if (!refreshAll && !field.needsAppearancesUpdate()) continue;
+      const values = field instanceof PDFTextField ? [field.getText() ?? ""] : field instanceof PDFDropdown || field instanceof PDFOptionList ? field.getSelected() : [];
+      if (values.some((value) => [...value].some((ch) => !/[\n\r\t]/.test(ch) && !supported.has(ch.codePointAt(0)!)))) throw new Error("The fallback font cannot represent a field value");
+      if (refreshAll) form.markFieldAsDirty(field.ref);
+    }
+    form.updateFieldAppearances(font);
+    if (form.getFields().some((field) => field.needsAppearancesUpdate())) throw new Error("Missing field appearance");
+  } catch {
+    throw new Error("This form cannot be safely flattened because a field's visible appearance could not be generated. Keep the original and save it with appearances in a PDF editor first. No flattened file was created.");
+  }
   form.flatten({ updateFieldAppearances: false });
   return n;
 }

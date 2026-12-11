@@ -116,6 +116,20 @@ function orderedIn(text: string, words: string[][]): boolean {
  * remaining word come first; when none does, tools matching the most words are returned instead,
  * so a task phrase such as "Resize passport photo" still finds tools.
  */
+/** A single insertion, deletion, substitution or adjacent swap in a meaningful Latin word. */
+function oneTypo(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (!/^[a-z]{4,}$/.test(a) || Math.abs(a.length - b.length) > 1) return false;
+  if (a.length === b.length) {
+    const diff = [...a].map((c, i) => c === b[i] ? -1 : i).filter((i) => i >= 0);
+    return diff.length === 1 || (diff.length === 2 && diff[1] === diff[0]! + 1 && a[diff[0]!] === b[diff[1]!] && a[diff[1]!] === b[diff[0]!]);
+  }
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  let at = 0;
+  while (at < short.length && short[at] === long[at]) at++;
+  return short.slice(at) === long.slice(at + 1);
+}
+
 export function searchTools(tools: readonly ToolEntry[], query: string): ToolEntry[] {
   const all = translateSearch(query).split(/[\s,.;:!?/]+/).filter(Boolean);
   if (!all.length) return [...tools];
@@ -152,11 +166,21 @@ export function searchTools(tools: readonly ToolEntry[], query: string): ToolEnt
   const best = Math.max(0, ...scored.map((s) => s.hits));
   // A partial match must still cover most of the query, so one common word can't flood the results.
   const needed = best === words.length ? best : Math.max(best, Math.floor(words.length / 2) + 1);
-  return scored
+  const exact = scored
     // A partial match must also be about the right thing: its matching words in the name or keywords.
     .filter((s) => s.hits >= needed && (s.hits === words.length || s.strong >= needed))
     .sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name))
     .map((s) => s.tool);
+  if (exact.length || words.length > 6) return exact;
+  // Only fall back when ordinary search finds nothing. Every query word must still match;
+  // short acronyms and numbers are never guessed, and matches come from names/keywords.
+  return tools.map((tool) => {
+    const name = fold(tool.name).match(/[a-z0-9]+/g) ?? [];
+    const keywords = fold(tool.keywords.join(" ")).match(/[a-z0-9]+/g) ?? [];
+    const matches = (forms: string[], source: string[]) => forms.some((f) => source.some((w) => wordForms(w).some((candidate) => oneTypo(f, candidate))));
+    const scores = words.map((forms) => matches(forms, name) ? 2 : matches(forms, keywords) ? 1 : 0);
+    return { tool, score: scores.every(Boolean) ? scores.reduce<number>((a, b) => a + b, 0) : 0 };
+  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name)).map((x) => x.tool);
 }
 
 /** Checks registry invariants. Returns a list of problems (empty when valid). */

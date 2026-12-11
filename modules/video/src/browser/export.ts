@@ -14,7 +14,7 @@ export type Container = "mp4" | "webm";
 export type QualityName = "high" | "medium" | "small";
 const QUALITIES: Record<QualityName, Quality> = { high: QUALITY_HIGH, medium: QUALITY_MEDIUM, small: QUALITY_LOW };
 
-export const VIDEO_CODECS: Record<Container, VideoCodec[]> = { mp4: ["avc", "vp9", "av1", "hevc"], webm: ["vp9", "vp8", "av1"] };
+export const VIDEO_CODECS: Record<Container, VideoCodec[]> = { mp4: ["avc"], webm: ["vp9", "vp8", "av1"] };
 export const AUDIO_CODECS: Record<Container, AudioCodec[]> = { mp4: ["aac", "opus"], webm: ["opus"] };
 export const CODEC_NAMES: Record<string, string> = { avc: "H.264", hevc: "H.265", vp8: "VP8", vp9: "VP9", av1: "AV1", aac: "AAC", opus: "Opus" };
 

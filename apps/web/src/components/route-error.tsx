@@ -3,6 +3,17 @@ import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-route
 import { useT } from "@/i18n";
 import { usePageTitle } from "@/lib/site";
 
+/** Show meaningful feedback while a lazily loaded route is arriving. */
+export function RoutePending() {
+  const t = useT();
+  return <div role="status" className="mx-auto max-w-4xl space-y-4 px-4 py-10 sm:px-6">
+    <p className="text-sm text-muted-foreground">{t("route.loading")}</p>
+    <div aria-hidden className="space-y-3 motion-safe:animate-pulse">
+      <div className="h-8 w-2/3 rounded-lg bg-muted" /><div className="h-28 rounded-2xl border bg-muted/40" />
+    </div>
+  </div>;
+}
+
 /**
  * Shown in place of a page that crashed while rendering or loading. The rest of the site (navigation,
  * footer) keeps working. Nothing is reported anywhere: the details stay on screen for the user.

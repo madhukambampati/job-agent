@@ -184,6 +184,52 @@ describe("inspection and extraction", () => {
     expect((await pdfText(out))[0]).toContain("Jane Example");
   });
 
+  test("flatten regenerates a missing appearance from a filled value", async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([300, 200]);
+    const form = doc.getForm();
+    const field = form.createTextField("name");
+    field.addToPage(page, { x: 20, y: 100, width: 200, height: 24 });
+    field.setText("Toolkit Tester");
+    for (const widget of field.acroField.getWidgets()) widget.dict.delete(PDFName.of("AP"));
+    form.acroForm.dict.set(PDFName.of("NeedAppearances"), doc.context.obj(true));
+    const loaded = await openPdf(await doc.save({ updateFieldAppearances: false }));
+    expect(flattenForms(loaded)).toBe(1);
+    const out = await savePdf(loaded);
+    expect((await pdfText(out))[0]).toContain("Toolkit Tester");
+    expect((await openPdf(out)).getForm().getFields()).toHaveLength(0);
+  });
+
+  test("flatten honours NeedAppearances when a stored appearance is stale", async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([300, 200]);
+    const form = doc.getForm();
+    const field = form.createTextField("answer");
+    field.addToPage(page, { x: 20, y: 100, width: 200, height: 24 });
+    field.setText("Old answer");
+    form.updateFieldAppearances();
+    field.setText("Current answer");
+    form.acroForm.dict.set(PDFName.of("NeedAppearances"), doc.context.obj(true));
+    const loaded = await openPdf(await doc.save({ updateFieldAppearances: false }));
+    expect(flattenForms(loaded)).toBe(1);
+    const text = (await pdfText(await savePdf(loaded)))[0];
+    expect(text).toContain("Current answer");
+    expect(text).not.toContain("Old answer");
+  });
+
+  test("flatten refuses to silently erase a value whose missing appearance cannot be generated", async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([300, 200]);
+    const form = doc.getForm();
+    const field = form.createTextField("name");
+    field.addToPage(page, { x: 20, y: 100, width: 200, height: 24 });
+    field.setText("తెలుగు"); // The built-in fallback font cannot encode these glyphs.
+    for (const widget of field.acroField.getWidgets()) widget.dict.delete(PDFName.of("AP"));
+    const loaded = await openPdf(await doc.save({ updateFieldAppearances: false }));
+    expect(() => flattenForms(loaded)).toThrow(/cannot be safely flattened/);
+    expect(loaded.getForm().getFields()).toHaveLength(1);
+  });
+
   test("pickPages with a duplicate order copies pages twice", async () => {
     const src = await openPdf(await samplePdf(2));
     const out = await pickPages(src, duplicateOrder(2, new Set([0]), 1, "after").map((index) => ({ index })));

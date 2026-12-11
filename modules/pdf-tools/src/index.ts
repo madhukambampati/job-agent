@@ -216,8 +216,8 @@ export const tools: ToolEntry[] = [
     dependencies: [PDF_LIB, PDFJS],
     knownLimitations: [
       "Pages with redactions are redrawn as pictures, so everything under a box is gone. " + RASTER,
-      "Find marks text the PDF stores as text. Words inside scanned images can't be found: draw boxes over them.",
-      "The saved file is read back to confirm redacted pages have no text and that searched words no longer appear.",
+      "Find marks whole text runs, which can include neighbouring words, to avoid guessing character widths. Review all boxes. Words inside scanned images or split across runs may need drawn boxes.",
+      "Redacted pages use lossless images. The saved file is read back to confirm marked areas render solid black, redacted pages have no text and searched words no longer appear. Review the downloaded PDF before sharing.",
       "Bookmarks, document details and form fields are not carried over.",
       PASSWORD,
       SIGNED,
