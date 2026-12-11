@@ -49,7 +49,7 @@ function outputFormat(k: OutKind) {
 const MIME: Record<OutKind, string> = { mp4: "video/mp4", webm: "video/webm", wav: "audio/wav", opus: "audio/ogg" };
 
 /** Runs one mediabunny Conversion. Tracks that can be copied are copied without re-encoding. */
-async function convert(s: MediaSource, kind: OutKind, o: { video?: ConversionVideoOptions; audio?: ConversionAudioOptions; trim?: { start: number; end: number } },
+export async function convert(s: MediaSource, kind: OutKind, o: { video?: ConversionVideoOptions; audio?: ConversionAudioOptions; trim?: { start: number; end: number } },
   onProgress: (f: number) => void, signal: AbortSignal): Promise<{ blob: Blob; note: string }> {
   const input = new Input({ source: new BlobSource(s.file), formats: ALL_FORMATS });
   const output = new Output({ format: outputFormat(kind), target: new BufferTarget() });
@@ -59,7 +59,7 @@ async function convert(s: MediaSource, kind: OutKind, o: { video?: ConversionVid
     let compatibilityNote = "";
     const sourceVideo = await input.getPrimaryVideoTrack();
     const sourceAudio = await input.getPrimaryAudioTrack();
-    const videoChange = video && (video.forceTranscode || video.width || video.height || video.crop || video.rotate || video.flip);
+    const videoChange = video && (video.forceTranscode || video.process || video.width || video.height || video.crop || video.rotate || video.flip);
     // MP4 conversion must not silently remux WebM's VP9 video into an Apple-incompatible file.
     if (!video?.discard && sourceVideo && (kind === "mp4" || kind === "webm") && (videoChange || kind === "webm" || sourceVideo.codec !== "avc")) {
       const { video: codec } = await pickCodecs(kind, video?.width ?? s.width, video?.height ?? s.height);
@@ -96,7 +96,7 @@ async function convert(s: MediaSource, kind: OutKind, o: { video?: ConversionVid
   }
 }
 
-function canvasBlob(c: HTMLCanvasElement | OffscreenCanvas, type: string, quality?: number): Promise<Blob> {
+export function canvasBlob(c: HTMLCanvasElement | OffscreenCanvas, type: string, quality?: number): Promise<Blob> {
   if (c instanceof OffscreenCanvas) return c.convertToBlob({ type, quality });
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new VideoError("The picture couldn't be saved."))), type, quality));
 }

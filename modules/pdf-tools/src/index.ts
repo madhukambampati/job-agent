@@ -46,6 +46,14 @@ const IMAGES_LIMITS = [
 
 export const tools: ToolEntry[] = [
   {
+    ...common, id: "pdf-watermark-remover", name: "PDF Watermark Remover", route: "/pdf-watermark-remover",
+    description: "Replace a selected watermark area on chosen PDF pages using surrounding colours or a clean patch. Preview and save a new PDF locally.",
+    keywords: ["watermark remover", "remove watermark", "pdf", "clean patch", "logo removal"],
+    formats: { input: ["pdf"], output: ["pdf"] }, browserRequirements: ["Canvas", "Web Workers"], dependencies: [PDF_LIB, PDFJS],
+    knownLimitations: ["Manual repair estimates pixels; it cannot reconstruct text or detail hidden under a mark. Preview each affected page.", "Processed pages become lossless pictures at up to 150 DPI / 12 megapixels and lose selectable text, links, form fields and screen-reader text. The same percentage area is used on selected pages.", "Up to 200 processed pages and 200 MB of new page images per run; selected areas up to 2 million pixels. Untouched page content is copied; bookmarks, metadata and form fields are not carried over.", PASSWORD, SIGNED, LIMITS],
+  },
+
+  {
     ...common,
     id: "merge-pdf",
     name: "Merge PDF",

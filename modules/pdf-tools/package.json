@@ -26,7 +26,8 @@
     "./flatten": "./src/tools/FlattenPdf.tsx",
     "./extract-images": "./src/tools/ExtractPdfImages.tsx",
     "./viewer": "./src/tools/PdfViewer.tsx",
-    "./pdfjs": "./src/browser/pdfjs.ts"
+    "./pdfjs": "./src/browser/pdfjs.ts",
+    "./watermark-remover": "./src/tools/PdfWatermark.tsx"
   },
   "scripts": {
     "test": "vitest run",

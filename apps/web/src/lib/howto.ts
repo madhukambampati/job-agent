@@ -7,6 +7,9 @@ import { STANDARD_COUNTRIES } from "@platform/gov-center";
  * tool pages. Keep each step one short, concrete action, in the order the page shows it.
  */
 const STEPS: Record<string, string[]> = {
+  "image-watermark-remover": ["Choose an image; the original stays unchanged.", "Draw or enter the watermark area, then choose surrounding-colour blending or a clean patch.", "Preview the removal, check the edges and download the cleaned PNG."],
+  "pdf-watermark-remover": ["Choose a PDF and unlock it if necessary.", "Select the area and repair method, then preview each affected page.", "Choose all pages, the current page or a range. Save and review the new PDF; repaired pages become pictures."],
+  "video-watermark-remover": ["Choose a video up to five minutes and select a preview frame.", "Select the fixed watermark area and repair method, then preview several moments.", "Choose MP4 or WebM, export, and review the full cleaned video before downloading."],
   // Image tools
   "grayscale-image": ["Choose one or more images.", "Pick greyscale, or black and white with a threshold, and check the preview.", "Press Apply and download the results."],
   "invert-image": ["Choose one or more images.", "Check the preview: every colour is reversed.", "Press Apply and download the results."],

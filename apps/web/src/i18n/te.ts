@@ -145,6 +145,8 @@ export const te: Translations<MessageKey> = {
   "install.installed": "ఈ పరికరంలో యాప్‌గా ఇన్‌స్టాల్ అయింది.",
   "install.menu": "ఈ సైట్‌ను యాప్‌గా ఇన్‌స్టాల్ చేయడానికి మీ బ్రౌజర్ మెనూలో \"Install app\" లేదా \"Add to Home Screen\" ఎంచుకోండి.",
   "brand.subtitle": "సృష్టించండి · సవరించండి · మార్చండి · సిద్ధం చేయండి",
+  "group.watermark": "వాటర్‌మార్క్ తొలగింపు",
+  "group.watermark.blurb": "చిత్రాలు, PDFలు, వీడియోల్లో ఎంచుకున్న భాగాలను సరిచేయండి.",
   "group.image": "ఇమేజ్ టూల్స్",
   "group.image.blurb": "చిత్రాలను మార్చండి, పరిమాణం మార్చండి, కుదించండి, కత్తిరించండి",
   "group.pdf": "PDF టూల్స్",

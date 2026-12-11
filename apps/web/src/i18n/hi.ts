@@ -145,6 +145,8 @@ export const hi: Translations<MessageKey> = {
   "install.installed": "इस डिवाइस पर ऐप के रूप में इंस्टॉल है।",
   "install.menu": "इस साइट को ऐप के रूप में इंस्टॉल करने के लिए अपने ब्राउज़र के मेनू में \"Install app\" या \"Add to Home Screen\" चुनें।",
   "brand.subtitle": "बनाएँ · संपादित करें · बदलें · तैयार करें",
+  "group.watermark": "वॉटरमार्क हटाएँ",
+  "group.watermark.blurb": "चित्रों, PDF और वीडियो में चुने हुए हिस्सों को सुधारें।",
   "group.image": "इमेज टूल",
   "group.image.blurb": "इमेज बदलें, आकार बदलें, कंप्रेस करें, क्रॉप करें",
   "group.pdf": "PDF टूल",

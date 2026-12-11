@@ -7,6 +7,9 @@ import { registry } from "./site";
  */
 const IMAGE = ["image/*"], PDF = ["application/pdf"], TEXT = ["text/plain"];
 const LIST: [id: string, accepts: string[], multiple: boolean][] = [
+  ["image-watermark-remover", IMAGE, false],
+  ["pdf-watermark-remover", PDF, false],
+  ["video-watermark-remover", ["video/*"], false],
   ["images-to-pdf", IMAGE, true],
   ["image-compressor", IMAGE, true],
   ["compress-image-to-size", IMAGE, true],

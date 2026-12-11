@@ -17,7 +17,9 @@
     "./inspector": "./src/tools/FileInspector.tsx",
     "./effect": "./src/tools/ImageEffect.tsx",
     "./inspect": "./src/tools/ImageInspect.tsx",
-    "./ui": "./src/ui.ts"
+    "./ui": "./src/ui.ts",
+    "./repair": "./src/repair.ts",
+    "./watermark": "./src/tools/ImageWatermark.tsx"
   },
   "scripts": {
     "test": "vitest run",

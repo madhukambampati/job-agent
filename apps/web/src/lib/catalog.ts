@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  AudioLines, BookOpen, Briefcase, Calculator, FileText, GraduationCap, Image, Landmark, Mic, Plane, ScanText, Sparkles, Video, Wallet, Wrench, FileType2, Braces, Table2, Type, ShieldCheck,
+  Eraser, AudioLines, BookOpen, Briefcase, Calculator, FileText, GraduationCap, Image, Landmark, Mic, Plane, ScanText, Sparkles, Video, Wallet, Wrench, FileType2, Braces, Table2, Type, ShieldCheck,
 } from "lucide-react";
 import type { ToolEntry } from "@platform/core";
 import type { MessageKey } from "@/i18n";
@@ -23,16 +23,17 @@ export interface ToolGroup {
 }
 
 const ids = (...list: string[]) => (t: ToolEntry) => list.includes(t.id) || (t.variantOf !== undefined && list.includes(t.variantOf));
-const IMAGE = ["image-converter", "image-compressor", "compress-image-to-size", "image-resizer", "image-cropper", "rotate-flip-image", "image-metadata", "image-dimensions-dpi", "file-inspector", "grayscale-image", "invert-image", "sepia-image", "adjust-image", "blur-image", "sharpen-image", "pixelate-image", "add-border-to-image", "square-image", "round-image-corners", "remove-background-color", "add-text-to-image", "split-image-grid", "favicon-generator", "image-to-base64", "image-color-palette", "image-color-picker"];
-const PDF = ["merge-pdf", "split-pdf", "organize-pdf", "images-to-pdf", "pdf-to-images", "compress-pdf", "pdf-page-numbers", "pdf-metadata", "protect-pdf", "unlock-pdf", "redact-pdf", "txt-to-pdf", "delete-pdf-pages", "rotate-pdf", "reverse-pdf", "duplicate-pdf-pages", "extract-odd-even-pages", "interleave-pdf", "watermark-pdf", "pdf-header-footer", "add-date-to-pdf", "bates-numbering", "n-up-pdf", "pdf-booklet", "resize-pdf", "pdf-margins", "crop-pdf", "inspect-pdf", "pdf-to-text", "pdf-word-counter", "pdf-to-html", "flatten-pdf", "extract-pdf-images", "pdf-viewer"];
+const IMAGE = ["image-watermark-remover", "image-converter", "image-compressor", "compress-image-to-size", "image-resizer", "image-cropper", "rotate-flip-image", "image-metadata", "image-dimensions-dpi", "file-inspector", "grayscale-image", "invert-image", "sepia-image", "adjust-image", "blur-image", "sharpen-image", "pixelate-image", "add-border-to-image", "square-image", "round-image-corners", "remove-background-color", "add-text-to-image", "split-image-grid", "favicon-generator", "image-to-base64", "image-color-palette", "image-color-picker"];
+const PDF = ["pdf-watermark-remover", "merge-pdf", "split-pdf", "organize-pdf", "images-to-pdf", "pdf-to-images", "compress-pdf", "pdf-page-numbers", "pdf-metadata", "protect-pdf", "unlock-pdf", "redact-pdf", "txt-to-pdf", "delete-pdf-pages", "rotate-pdf", "reverse-pdf", "duplicate-pdf-pages", "extract-odd-even-pages", "interleave-pdf", "watermark-pdf", "pdf-header-footer", "add-date-to-pdf", "bates-numbering", "n-up-pdf", "pdf-booklet", "resize-pdf", "pdf-margins", "crop-pdf", "inspect-pdf", "pdf-to-text", "pdf-word-counter", "pdf-to-html", "flatten-pdf", "extract-pdf-images", "pdf-viewer"];
 const DOCS = ["invoice-generator", "markdown-editor", "word-counter", "text-cleaner", "text-compare", "regex-tester"];
 const EVERYDAY = ["scientific-calculator", "percentage-calculator", "date-calculator", "unit-converter", "password-generator", ...DEV_GROUPS.everyday];
 const AUDIO = ["audio-studio", "audio-converter"];
 const RECORDING = ["voice-recorder", "screen-recorder"];
-const VIDEO = ["video-studio", "video-tools"];
+const VIDEO = ["video-watermark-remover", "video-studio", "video-tools"];
 const LEARN = ["learning-academy", "free-learning-resources", "techvisual", "code-playground"];
 
 export const GROUPS: ToolGroup[] = [
+  { id: "watermark", icon: Eraser, title: "group.watermark", blurb: "group.watermark.blurb", tone: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", match: ids("image-watermark-remover", "pdf-watermark-remover", "video-watermark-remover") },
   { id: "image", icon: Image, title: "group.image", blurb: "group.image.blurb", tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", match: ids(...IMAGE) },
   { id: "pdf", icon: FileType2, title: "group.pdf", blurb: "group.pdf.blurb", tone: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300", match: ids(...PDF) },
   { id: "documents", icon: FileText, title: "group.documents", blurb: "group.documents.blurb", tone: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", match: ids(...DOCS) },

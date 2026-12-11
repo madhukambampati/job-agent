@@ -1,0 +1,73 @@
+import { useEffect, useRef, useState } from "react";
+import { Button, downloadFile, SendTo } from "@platform/ui";
+import { decodeImage, loadFile } from "../browser/decode";
+import { render } from "../browser/render";
+import { FilePicker } from "../components/FilePicker";
+import { DEFAULT_AREA, DEFAULT_DONOR, RepairArea, RepairClient, RepairControls, useBlobUrl, type PercentRect, type RepairMethod } from "../repair";
+
+export default function ImageWatermark() {
+  const [original, setOriginal] = useState<{ blob: Blob; canvas: HTMLCanvasElement; name: string } | null>(null);
+  const [area, setArea] = useState<PercentRect>(DEFAULT_AREA);
+  const [donor, setDonor] = useState(DEFAULT_DONOR);
+  const [method, setMethod] = useState<RepairMethod>("blend");
+  const [result, setResult] = useState<File | null>(null);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const client = useRef(new RepairClient());
+  const abort = useRef<AbortController | null>(null);
+  const generation = useRef(0);
+  const before = useBlobUrl(original?.blob ?? null), after = useBlobUrl(result);
+  useEffect(() => () => { generation.current++; abort.current?.abort(); client.current.dispose(); }, []);
+  useEffect(() => () => { if (original) original.canvas.width = original.canvas.height = 0; }, [original]);
+  const invalidate = () => { setResult(null); setError(""); };
+
+  const choose = async (files: File[]) => {
+    if (!files[0]) return;
+    const id = ++generation.current;
+    invalidate(); setOriginal(null); setBusy("Opening image…");
+    try {
+      const loaded = await loadFile(files[0]);
+      if (loaded.info && loaded.info.width * loaded.info.height > 20_000_000) throw new Error("Use an image up to 20 megapixels. Resize a copy first for larger photos.");
+      const decoded = await decodeImage(loaded);
+      let canvas: HTMLCanvasElement;
+      try {
+        if (decoded.width * decoded.height > 20_000_000) throw new Error("Use an image up to 20 megapixels. Resize a copy first for larger photos.");
+        canvas = render(decoded).canvas;
+      } finally { decoded.close(); }
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => b ? resolve(b) : reject(new Error("The preview could not be created.")), "image/png"));
+      if (id !== generation.current) { canvas.width = canvas.height = 0; return; }
+      setOriginal({ canvas, blob, name: files[0].name }); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR);
+    } catch (e) { if (id === generation.current) setError(e instanceof Error ? e.message : "The image could not be opened."); }
+    finally { if (id === generation.current) setBusy(""); }
+  };
+  const preview = async () => {
+    if (!original) return;
+    invalidate(); setBusy("Replacing selected pixels…");
+    const ctrl = abort.current = new AbortController();
+    const canvas = document.createElement("canvas"); canvas.width = original.canvas.width; canvas.height = original.canvas.height;
+    try {
+      const context = canvas.getContext("2d"); if (!context) throw new Error("The browser could not create a drawing surface.");
+      context.drawImage(original.canvas, 0, 0);
+      await client.current.paint(context, canvas.width, canvas.height, area, method, donor, ctrl.signal);
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => b ? resolve(b) : reject(new Error("The result could not be saved.")), "image/png"));
+      if (!ctrl.signal.aborted) setResult(new File([blob], `${original.name.replace(/\.[^.]+$/, "")}-cleaned.png`, { type: "image/png" }));
+    } catch (e) { setError(ctrl.signal.aborted ? "Cancelled." : e instanceof Error ? e.message : "The selected area could not be replaced."); }
+    finally { canvas.width = canvas.height = 0; setBusy(""); abort.current = null; }
+  };
+  return <div className="space-y-4">
+    <p className="text-sm text-muted-foreground">Manually replace a watermark area, with a before-and-after preview. Best for small marks on simple backgrounds. This estimates pixels; it cannot recover covered detail. Files stay on this device.</p>
+    <FilePicker multiple={false} label="Choose an image" disabled={!!busy} onFiles={(files) => void choose(files)} hint="Up to 20 megapixels. Animated files use their first frame; output is a new PNG without source metadata." />
+    {original && <>
+      <RepairControls area={area} onArea={(v) => { invalidate(); setArea(v); }} method={method} onMethod={(v) => { invalidate(); setMethod(v); }} donor={donor} onDonor={(v) => { invalidate(); setDonor(v); }} disabled={!!busy} />
+      {before && <RepairArea src={before} width={original.canvas.width} height={original.canvas.height} area={area} onArea={(v) => { invalidate(); setArea(v); }} donor={method === "patch" ? donor : undefined} disabled={!!busy} />}
+      <div className="flex flex-wrap gap-2"><Button variant="primary" disabled={!!busy} onClick={() => void preview()}>Preview removal</Button><Button disabled={!!busy} onClick={() => { invalidate(); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR); setMethod("blend"); }}>Reset</Button>{busy && <Button onClick={() => abort.current?.abort()} disabled={!abort.current}>Cancel</Button>}</div>
+    </>}
+    <p role="status" className="text-sm text-muted-foreground">{busy}</p>
+    {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+    {result && after && <section aria-label="Removal result" className="space-y-3 rounded-2xl border bg-card p-4">
+      <h2 className="font-semibold">After removal</h2><img src={after} alt="Image after replacing the selected area" className="mx-auto max-h-[70vh] max-w-full rounded-lg border" />
+      <p className="text-sm text-muted-foreground">Check edges and detail before downloading. Change the area or method and preview again if needed; each attempt starts from the original.</p>
+      <Button onClick={() => downloadFile(result.name, result)}>Download cleaned PNG</Button><SendTo files={[result]} />
+    </section>}
+  </div>;
+}

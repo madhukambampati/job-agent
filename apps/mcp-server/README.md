@@ -84,6 +84,7 @@ These web tools need things only a browser has, or a library this binary deliber
 - **The studios and editors** (design, photo, audio, video, Markdown editor, invoice), **the regex tester**
   (its timeout depends on a browser worker), and **pages that show official sources** (passport rules,
   newcomer resources). These are interactive, or need their source dates in view.
+- **Watermark removers (images, PDFs and videos).** Their area selection, preview, decoding and repair worker require the browser; they are not offered in this server.
 - **PDF text extraction.** pdf.js would add several MB. It's a candidate for later.
 
 ## Protocol

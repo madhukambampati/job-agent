@@ -127,6 +127,14 @@ export const INSPECT_PAGES = [
 
 export const tools: ToolEntry[] = [
   {
+    ...common, id: "image-watermark-remover", name: "Image Watermark Remover", route: "/image-watermark-remover",
+    description: "Manually replace a watermark area with surrounding colours or a clean patch, preview the result and save a new PNG on your device.",
+    keywords: ["watermark remover", "remove watermark", "image", "photo", "logo removal", "clean patch"],
+    formats: { input: CONVERT_INPUT, output: ["png"] }, processing: "On this device", browserRequirements: ["Canvas", "Web Workers"], dependencies: HEIC_DEP,
+    knownLimitations: ["Manual area selection; no automatic detection or AI reconstruction. Best for small marks on plain backgrounds; cannot recover hidden text or detail.", "Up to 20 megapixels per image, and 2 million pixels per selected area. Clean patches must not overlap the area.", "Output is a new PNG without source metadata. Animated files use their first frame."],
+  },
+
+  {
     ...common,
     id: "image-converter",
     name: "Image Converter",

@@ -139,6 +139,7 @@ import { Route as ImageMetadataRouteImport } from './routes/image-metadata'
 import { Route as ImageResizerRouteImport } from './routes/image-resizer'
 import { Route as ImageToBase64RouteImport } from './routes/image-to-base64'
 import { Route as ImageToTextRouteImport } from './routes/image-to-text'
+import { Route as ImageWatermarkRemoverRouteImport } from './routes/image-watermark-remover'
 import { Route as ImagesToPdfRouteImport } from './routes/images-to-pdf'
 import { Route as InspectPdfRouteImport } from './routes/inspect-pdf'
 import { Route as InterestCalculatorRouteImport } from './routes/interest-calculator'
@@ -210,6 +211,7 @@ import { Route as PdfToPngRouteImport } from './routes/pdf-to-png'
 import { Route as PdfToTextRouteImport } from './routes/pdf-to-text'
 import { Route as PdfVersionCheckerRouteImport } from './routes/pdf-version-checker'
 import { Route as PdfViewerRouteImport } from './routes/pdf-viewer'
+import { Route as PdfWatermarkRemoverRouteImport } from './routes/pdf-watermark-remover'
 import { Route as PdfWordCounterRouteImport } from './routes/pdf-word-counter'
 import { Route as PercentageCalculatorRouteImport } from './routes/percentage-calculator'
 import { Route as PhotoStudioRouteImport } from './routes/photo-studio'
@@ -307,6 +309,7 @@ import { Route as VideoStudioRouteImport } from './routes/video-studio'
 import { Route as VideoToFramesRouteImport } from './routes/video-to-frames'
 import { Route as VideoToGifRouteImport } from './routes/video-to-gif'
 import { Route as VideoToolsRouteImport } from './routes/video-tools'
+import { Route as VideoWatermarkRemoverRouteImport } from './routes/video-watermark-remover'
 import { Route as VoiceRecorderRouteImport } from './routes/voice-recorder'
 import { Route as WageCalculatorRouteImport } from './routes/wage-calculator'
 import { Route as WatermarkPdfRouteImport } from './routes/watermark-pdf'
@@ -976,6 +979,11 @@ const ImageToTextRoute = ImageToTextRouteImport.update({
   path: '/image-to-text',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImageWatermarkRemoverRoute = ImageWatermarkRemoverRouteImport.update({
+  id: '/image-watermark-remover',
+  path: '/image-watermark-remover',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ImagesToPdfRoute = ImagesToPdfRouteImport.update({
   id: '/images-to-pdf',
   path: '/images-to-pdf',
@@ -1329,6 +1337,11 @@ const PdfVersionCheckerRoute = PdfVersionCheckerRouteImport.update({
 const PdfViewerRoute = PdfViewerRouteImport.update({
   id: '/pdf-viewer',
   path: '/pdf-viewer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PdfWatermarkRemoverRoute = PdfWatermarkRemoverRouteImport.update({
+  id: '/pdf-watermark-remover',
+  path: '/pdf-watermark-remover',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PdfWordCounterRoute = PdfWordCounterRouteImport.update({
@@ -1817,6 +1830,11 @@ const VideoToolsRoute = VideoToolsRouteImport.update({
   path: '/video-tools',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VideoWatermarkRemoverRoute = VideoWatermarkRemoverRouteImport.update({
+  id: '/video-watermark-remover',
+  path: '/video-watermark-remover',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VoiceRecorderRoute = VoiceRecorderRouteImport.update({
   id: '/voice-recorder',
   path: '/voice-recorder',
@@ -2039,6 +2057,7 @@ export interface FileRoutesByFullPath {
   '/image-resizer': typeof ImageResizerRoute
   '/image-to-base64': typeof ImageToBase64Route
   '/image-to-text': typeof ImageToTextRoute
+  '/image-watermark-remover': typeof ImageWatermarkRemoverRoute
   '/images-to-pdf': typeof ImagesToPdfRoute
   '/inspect-pdf': typeof InspectPdfRoute
   '/interest-calculator': typeof InterestCalculatorRoute
@@ -2110,6 +2129,7 @@ export interface FileRoutesByFullPath {
   '/pdf-to-text': typeof PdfToTextRoute
   '/pdf-version-checker': typeof PdfVersionCheckerRoute
   '/pdf-viewer': typeof PdfViewerRoute
+  '/pdf-watermark-remover': typeof PdfWatermarkRemoverRoute
   '/pdf-word-counter': typeof PdfWordCounterRoute
   '/percentage-calculator': typeof PercentageCalculatorRoute
   '/photo-studio': typeof PhotoStudioRoute
@@ -2207,6 +2227,7 @@ export interface FileRoutesByFullPath {
   '/video-to-frames': typeof VideoToFramesRoute
   '/video-to-gif': typeof VideoToGifRoute
   '/video-tools': typeof VideoToolsRoute
+  '/video-watermark-remover': typeof VideoWatermarkRemoverRoute
   '/voice-recorder': typeof VoiceRecorderRoute
   '/wage-calculator': typeof WageCalculatorRoute
   '/watermark-pdf': typeof WatermarkPdfRoute
@@ -2357,6 +2378,7 @@ export interface FileRoutesByTo {
   '/image-resizer': typeof ImageResizerRoute
   '/image-to-base64': typeof ImageToBase64Route
   '/image-to-text': typeof ImageToTextRoute
+  '/image-watermark-remover': typeof ImageWatermarkRemoverRoute
   '/images-to-pdf': typeof ImagesToPdfRoute
   '/inspect-pdf': typeof InspectPdfRoute
   '/interest-calculator': typeof InterestCalculatorRoute
@@ -2428,6 +2450,7 @@ export interface FileRoutesByTo {
   '/pdf-to-text': typeof PdfToTextRoute
   '/pdf-version-checker': typeof PdfVersionCheckerRoute
   '/pdf-viewer': typeof PdfViewerRoute
+  '/pdf-watermark-remover': typeof PdfWatermarkRemoverRoute
   '/pdf-word-counter': typeof PdfWordCounterRoute
   '/percentage-calculator': typeof PercentageCalculatorRoute
   '/photo-studio': typeof PhotoStudioRoute
@@ -2525,6 +2548,7 @@ export interface FileRoutesByTo {
   '/video-to-frames': typeof VideoToFramesRoute
   '/video-to-gif': typeof VideoToGifRoute
   '/video-tools': typeof VideoToolsRoute
+  '/video-watermark-remover': typeof VideoWatermarkRemoverRoute
   '/voice-recorder': typeof VoiceRecorderRoute
   '/wage-calculator': typeof WageCalculatorRoute
   '/watermark-pdf': typeof WatermarkPdfRoute
@@ -2676,6 +2700,7 @@ export interface FileRoutesById {
   '/image-resizer': typeof ImageResizerRoute
   '/image-to-base64': typeof ImageToBase64Route
   '/image-to-text': typeof ImageToTextRoute
+  '/image-watermark-remover': typeof ImageWatermarkRemoverRoute
   '/images-to-pdf': typeof ImagesToPdfRoute
   '/inspect-pdf': typeof InspectPdfRoute
   '/interest-calculator': typeof InterestCalculatorRoute
@@ -2747,6 +2772,7 @@ export interface FileRoutesById {
   '/pdf-to-text': typeof PdfToTextRoute
   '/pdf-version-checker': typeof PdfVersionCheckerRoute
   '/pdf-viewer': typeof PdfViewerRoute
+  '/pdf-watermark-remover': typeof PdfWatermarkRemoverRoute
   '/pdf-word-counter': typeof PdfWordCounterRoute
   '/percentage-calculator': typeof PercentageCalculatorRoute
   '/photo-studio': typeof PhotoStudioRoute
@@ -2844,6 +2870,7 @@ export interface FileRoutesById {
   '/video-to-frames': typeof VideoToFramesRoute
   '/video-to-gif': typeof VideoToGifRoute
   '/video-tools': typeof VideoToolsRoute
+  '/video-watermark-remover': typeof VideoWatermarkRemoverRoute
   '/voice-recorder': typeof VoiceRecorderRoute
   '/wage-calculator': typeof WageCalculatorRoute
   '/watermark-pdf': typeof WatermarkPdfRoute
@@ -2996,6 +3023,7 @@ export interface FileRouteTypes {
     | '/image-resizer'
     | '/image-to-base64'
     | '/image-to-text'
+    | '/image-watermark-remover'
     | '/images-to-pdf'
     | '/inspect-pdf'
     | '/interest-calculator'
@@ -3067,6 +3095,7 @@ export interface FileRouteTypes {
     | '/pdf-to-text'
     | '/pdf-version-checker'
     | '/pdf-viewer'
+    | '/pdf-watermark-remover'
     | '/pdf-word-counter'
     | '/percentage-calculator'
     | '/photo-studio'
@@ -3164,6 +3193,7 @@ export interface FileRouteTypes {
     | '/video-to-frames'
     | '/video-to-gif'
     | '/video-tools'
+    | '/video-watermark-remover'
     | '/voice-recorder'
     | '/wage-calculator'
     | '/watermark-pdf'
@@ -3314,6 +3344,7 @@ export interface FileRouteTypes {
     | '/image-resizer'
     | '/image-to-base64'
     | '/image-to-text'
+    | '/image-watermark-remover'
     | '/images-to-pdf'
     | '/inspect-pdf'
     | '/interest-calculator'
@@ -3385,6 +3416,7 @@ export interface FileRouteTypes {
     | '/pdf-to-text'
     | '/pdf-version-checker'
     | '/pdf-viewer'
+    | '/pdf-watermark-remover'
     | '/pdf-word-counter'
     | '/percentage-calculator'
     | '/photo-studio'
@@ -3482,6 +3514,7 @@ export interface FileRouteTypes {
     | '/video-to-frames'
     | '/video-to-gif'
     | '/video-tools'
+    | '/video-watermark-remover'
     | '/voice-recorder'
     | '/wage-calculator'
     | '/watermark-pdf'
@@ -3632,6 +3665,7 @@ export interface FileRouteTypes {
     | '/image-resizer'
     | '/image-to-base64'
     | '/image-to-text'
+    | '/image-watermark-remover'
     | '/images-to-pdf'
     | '/inspect-pdf'
     | '/interest-calculator'
@@ -3703,6 +3737,7 @@ export interface FileRouteTypes {
     | '/pdf-to-text'
     | '/pdf-version-checker'
     | '/pdf-viewer'
+    | '/pdf-watermark-remover'
     | '/pdf-word-counter'
     | '/percentage-calculator'
     | '/photo-studio'
@@ -3800,6 +3835,7 @@ export interface FileRouteTypes {
     | '/video-to-frames'
     | '/video-to-gif'
     | '/video-tools'
+    | '/video-watermark-remover'
     | '/voice-recorder'
     | '/wage-calculator'
     | '/watermark-pdf'
@@ -3951,6 +3987,7 @@ export interface RootRouteChildren {
   ImageResizerRoute: typeof ImageResizerRoute
   ImageToBase64Route: typeof ImageToBase64Route
   ImageToTextRoute: typeof ImageToTextRoute
+  ImageWatermarkRemoverRoute: typeof ImageWatermarkRemoverRoute
   ImagesToPdfRoute: typeof ImagesToPdfRoute
   InspectPdfRoute: typeof InspectPdfRoute
   InterestCalculatorRoute: typeof InterestCalculatorRoute
@@ -4022,6 +4059,7 @@ export interface RootRouteChildren {
   PdfToTextRoute: typeof PdfToTextRoute
   PdfVersionCheckerRoute: typeof PdfVersionCheckerRoute
   PdfViewerRoute: typeof PdfViewerRoute
+  PdfWatermarkRemoverRoute: typeof PdfWatermarkRemoverRoute
   PdfWordCounterRoute: typeof PdfWordCounterRoute
   PercentageCalculatorRoute: typeof PercentageCalculatorRoute
   PhotoStudioRoute: typeof PhotoStudioRoute
@@ -4119,6 +4157,7 @@ export interface RootRouteChildren {
   VideoToFramesRoute: typeof VideoToFramesRoute
   VideoToGifRoute: typeof VideoToGifRoute
   VideoToolsRoute: typeof VideoToolsRoute
+  VideoWatermarkRemoverRoute: typeof VideoWatermarkRemoverRoute
   VoiceRecorderRoute: typeof VoiceRecorderRoute
   WageCalculatorRoute: typeof WageCalculatorRoute
   WatermarkPdfRoute: typeof WatermarkPdfRoute
@@ -5051,6 +5090,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ImageToTextRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/image-watermark-remover': {
+      id: '/image-watermark-remover'
+      path: '/image-watermark-remover'
+      fullPath: '/image-watermark-remover'
+      preLoaderRoute: typeof ImageWatermarkRemoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/images-to-pdf': {
       id: '/images-to-pdf'
       path: '/images-to-pdf'
@@ -5546,6 +5592,13 @@ declare module '@tanstack/react-router' {
       path: '/pdf-viewer'
       fullPath: '/pdf-viewer'
       preLoaderRoute: typeof PdfViewerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pdf-watermark-remover': {
+      id: '/pdf-watermark-remover'
+      path: '/pdf-watermark-remover'
+      fullPath: '/pdf-watermark-remover'
+      preLoaderRoute: typeof PdfWatermarkRemoverRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pdf-word-counter': {
@@ -6227,6 +6280,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VideoToolsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/video-watermark-remover': {
+      id: '/video-watermark-remover'
+      path: '/video-watermark-remover'
+      fullPath: '/video-watermark-remover'
+      preLoaderRoute: typeof VideoWatermarkRemoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/voice-recorder': {
       id: '/voice-recorder'
       path: '/voice-recorder'
@@ -6487,6 +6547,7 @@ const rootRouteChildren: RootRouteChildren = {
   ImageResizerRoute: ImageResizerRoute,
   ImageToBase64Route: ImageToBase64Route,
   ImageToTextRoute: ImageToTextRoute,
+  ImageWatermarkRemoverRoute: ImageWatermarkRemoverRoute,
   ImagesToPdfRoute: ImagesToPdfRoute,
   InspectPdfRoute: InspectPdfRoute,
   InterestCalculatorRoute: InterestCalculatorRoute,
@@ -6558,6 +6619,7 @@ const rootRouteChildren: RootRouteChildren = {
   PdfToTextRoute: PdfToTextRoute,
   PdfVersionCheckerRoute: PdfVersionCheckerRoute,
   PdfViewerRoute: PdfViewerRoute,
+  PdfWatermarkRemoverRoute: PdfWatermarkRemoverRoute,
   PdfWordCounterRoute: PdfWordCounterRoute,
   PercentageCalculatorRoute: PercentageCalculatorRoute,
   PhotoStudioRoute: PhotoStudioRoute,
@@ -6655,6 +6717,7 @@ const rootRouteChildren: RootRouteChildren = {
   VideoToFramesRoute: VideoToFramesRoute,
   VideoToGifRoute: VideoToGifRoute,
   VideoToolsRoute: VideoToolsRoute,
+  VideoWatermarkRemoverRoute: VideoWatermarkRemoverRoute,
   VoiceRecorderRoute: VoiceRecorderRoute,
   WageCalculatorRoute: WageCalculatorRoute,
   WatermarkPdfRoute: WatermarkPdfRoute,
