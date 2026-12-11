@@ -179,7 +179,8 @@ test("audit COORD-D1: invoice is visible at narrow print widths without opening 
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
     const text = (await pdfText(new Uint8Array(bytes))).join(" ");
     expect(text).toContain("Audit Print Studio");
-    expect(text).toContain("Verified services");
+    // Linux print fonts can emit the fi ligature as its own text run.
+    expect(text.replace(/\s+/g, "")).toContain("Verifiedservices");
     expect(text).toContain("50.00");
   }
 });
