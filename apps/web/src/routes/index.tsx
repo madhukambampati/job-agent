@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, AudioLines, Briefcase, Check, ChevronRight, Code2, HandHeart, Image as ImageIcon, Laptop, Layers, Lock, Palette, ShieldCheck, Video } from "lucide-react";
+import { ArrowRight, AudioLines, Briefcase, Check, ChevronRight, Code2, Users, Image as ImageIcon, Laptop, Layers, Lock, Palette, ShieldCheck, Video } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { availableTools, favourites, recentTools, subscribeUsage, usageVersion } from "@platform/core";
 import { useLocale, useT, type MessageKey } from "@/i18n";
@@ -8,6 +8,7 @@ import { brand, registry, usePageTitle } from "@/lib/site";
 import { GROUPS } from "@/lib/catalog";
 import { GlobalSearch } from "@/components/shell/TopBar";
 import { FilmArt, MicArt, MountainArt, TypeArt } from "@/components/home/Illustrations";
+import { SponsorSlot, SupportPrompt } from "@/components/home/Community";
 import { PassportWidget } from "@/components/home/PassportWidget";
 
 export const Route = createFileRoute("/")({
@@ -186,9 +187,7 @@ function Aside() {
           </li>
         </ul>
       </Panel>
-      <Panel id="sponsor-heading" title={t("home.sponsorTitle")} icon={HandHeart} className="border-dashed bg-violet-50/60 dark:bg-violet-950/20">
-        <p className="text-sm text-muted-foreground">{t("home.sponsorBody")}</p>
-      </Panel>
+
     </aside>
   );
 }
@@ -210,12 +209,18 @@ function Home() {
           <p className="mt-2 text-base text-muted-foreground sm:text-lg">{t("home.subtitle")}</p>
         </div>
         <ul className="flex flex-wrap gap-2 text-sm">
+          <li className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 font-semibold"><Users aria-hidden className="size-4" />{t("community.free")}</li>
           <li className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-medium text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"><ShieldCheck aria-hidden className="size-4" />{t("badge.noSignup")}</li>
           <li className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 font-medium text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200"><Lock aria-hidden className="size-4" />{t("home.nothingUploaded")}</li>
         </ul>
       </header>
 
       <GlobalSearch big id="tool-search" />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <SupportPrompt />
+        <SponsorSlot />
+      </div>
 
       <MyTools />
 

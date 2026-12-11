@@ -6,6 +6,7 @@ import { setupHandoff } from "@/lib/handoff";
 import { createRootRoute, Link, Outlet, useRouter } from "@tanstack/react-router";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
+import { PrimaryNavigation } from "@/components/shell/PrimaryNavigation";
 
 /**
  * Plain same-origin links (modules use <a href>, not the router's Link) navigate inside the app
@@ -42,7 +43,7 @@ function RootLayout() {
       <aside className="no-print fixed inset-y-0 start-0 z-40 hidden w-64 border-e bg-sidebar px-3 py-4 lg:block">
         <Sidebar />
       </aside>
-      <div className="lg:ps-64">
+      <div className="pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:ps-64">
         <div className="no-print"><TopBar /></div>
         <main id="main" tabIndex={-1} className="outline-none">
           <Outlet />
@@ -65,6 +66,7 @@ function RootLayout() {
           </div>
         </footer>
       </div>
+      <PrimaryNavigation mobile />
     </div>
   );
 }

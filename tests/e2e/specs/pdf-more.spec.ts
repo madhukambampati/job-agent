@@ -196,8 +196,8 @@ test.describe("More PDF tools", () => {
     await expect(page.getByRole("img", { name: "Page 3" })).toBeAttached();
     await page.getByLabel("Find").fill("needle");
     await expect(page.getByLabel("Find")).toHaveValue("needle");
-    await expect(page.getByRole("button", { name: "Search", exact: true })).toBeEnabled();
-    await page.getByRole("button", { name: "Search" }).click();
+    await expect(page.getByRole("main").getByRole("button", { name: "Search", exact: true })).toBeEnabled();
+    await page.getByRole("main").getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "3 matches on 3 pages" })).toBeVisible();
     await expect(page.getByRole("img", { name: "Page 1" }).locator("canvas")).toBeAttached({ timeout: 20_000 });
     await expectAccessible(page);

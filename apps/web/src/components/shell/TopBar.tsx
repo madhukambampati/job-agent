@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Ban, Droplets, Gift, HardDrive, Lock, Menu, Moon, Search, Sun, X } from "lucide-react";
+import { Ban, Candy, ChevronDown, Droplets, Gift, HardDrive, Languages, Lock, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { LOCALES, type Locale } from "@platform/i18n";
 import { useLocale, useT } from "@/i18n";
 import { useTheme } from "@/components/theme-provider";
 import { Logo, Sidebar } from "./Sidebar";
+import { PrimaryNavigation } from "./PrimaryNavigation";
+import { useToolSearch } from "@/lib/tool-search";
+import { brand } from "@/lib/site";
 
 function ThemeToggle() {
   const t = useT();
@@ -13,7 +16,7 @@ function ThemeToggle() {
   const dark = theme === "dark" || (theme === "system" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   return (
     <button type="button" onClick={() => setTheme(dark ? "light" : "dark")} aria-label={t("nav.toggleTheme")}
-      className="grid size-9 shrink-0 place-items-center rounded-lg border bg-card text-foreground/80 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
+      className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card text-foreground/80 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
       {dark ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
     </button>
   );
@@ -23,12 +26,15 @@ function LanguagePicker() {
   const t = useT();
   const { locale, setLocale } = useLocale();
   return (
-    <select aria-label={t("nav.language")} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}
-      className="h-9 w-auto shrink-0 rounded-lg border bg-card px-2 font-system text-sm text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
-      {/* Each language in its own name, at its natural width (QA audit: "العربية (Arabic)" was clipped
-          on phones); Settings lists the English names too. */}
-      {LOCALES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.nativeName}</option>)}
-    </select>
+    <span className="relative inline-flex h-11 w-[5.5rem] shrink-0 items-center justify-center gap-1.5 rounded-xl border bg-card font-semibold shadow-sm focus-within:outline-2 focus-within:outline-primary">
+      <Languages aria-hidden className="size-4" />
+      <span aria-hidden lang="en" dir="ltr">{locale.toUpperCase()}</span>
+      <ChevronDown aria-hidden className="size-3.5" />
+      <select aria-label={t("nav.language")} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}
+        className="absolute inset-0 h-full w-full cursor-pointer rounded-xl opacity-0">
+        {LOCALES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.nativeName}</option>)}
+      </select>
+    </span>
   );
 }
 
@@ -79,7 +85,7 @@ function MobileMenu() {
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
-        <button type="button" aria-label={t("nav.menu")} className="grid size-9 shrink-0 place-items-center rounded-lg border bg-card lg:hidden focus-visible:outline-2 focus-visible:outline-primary">
+        <button type="button" aria-label={t("nav.menu")} className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card lg:hidden focus-visible:outline-2 focus-visible:outline-primary">
           <Menu aria-hidden className="size-5" />
         </button>
       </Dialog.Trigger>
@@ -98,21 +104,20 @@ function MobileMenu() {
 }
 
 export function TopBar() {
-  const navigate = useNavigate();
+  const focusSearch = useToolSearch();
+  const t = useT();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return;
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
       if ((e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) {
         e.preventDefault();
-        const input = [...document.querySelectorAll<HTMLInputElement>('form[role="search"] input[type="search"]')].find((el) => el.getClientRects().length > 0);
-        if (input) input.focus();
-        else void navigate({ to: "/tools", search: {} }).then(() => requestAnimationFrame(() => document.getElementById("tool-search")?.focus()));
+        focusSearch();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigate]);
+  }, [focusSearch]);
   // Home and All Tools have their own large search box.
   const path = useRouterState({ select: (s) => s.location.pathname });
   const ownSearch = path === "/" || path === "/tools";
@@ -121,13 +126,15 @@ export function TopBar() {
       <div className="flex items-center gap-2 px-3 py-2.5 sm:px-6">
         <MobileMenu />
         <span className="lg:hidden"><Logo compact /></span>
-        {!ownSearch && <div className="ms-auto hidden max-w-xl flex-1 md:block lg:ms-0"><GlobalSearch /></div>}
-        <TrustBadges className={`ms-auto hidden ${ownSearch ? "xl:flex" : "2xl:flex"}`} />
-        <div className="ms-auto flex items-center gap-2 md:ms-2">
+        <PrimaryNavigation />
+        <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
+          <span className="hidden items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-sm font-semibold text-emerald-900 min-[1400px]:inline-flex dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"><span aria-hidden className="size-2 rounded-full bg-emerald-600" />{t("badge.local")}</span>
           <LanguagePicker />
+          <a href={brand.ownerXUrl} target="_blank" rel="noopener noreferrer" aria-label={t("support.link")} title={t("support.link")} className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-300 bg-amber-200 text-amber-950 shadow-sm hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-primary"><Candy aria-hidden className="size-5" /></a>
           <ThemeToggle />
         </div>
       </div>
+      {!ownSearch && <div className="hidden max-w-2xl px-3 pb-2.5 sm:px-6 md:block"><GlobalSearch /></div>}
     </header>
   );
 }

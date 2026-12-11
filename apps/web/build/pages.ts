@@ -102,6 +102,7 @@ export function webManifest(opts: SiteOptions & { description: string }): string
 /** Pages that are not in the tool registry, in English (the default language). */
 export const STATIC_PAGES: PageMeta[] = [
   { route: "/tools", title: "All tools", description: "Every tool works in your browser. Filter by group or search." },
+  { route: "/recent", title: "Recently used tools", description: "Return to tools you opened on this device. Recent tools stay in this tab unless you choose to remember them." },
   { route: "/help", title: "Help & Guides", description: "Short answers about how this site works and how to get the best results." },
   { route: "/settings", title: "Settings and your data", description: "Everything here stays in this browser. This site has no server that stores your data, and no account." },
   { route: "/sponsors", title: "Sponsorship information", description: "How the site could be sponsored while staying free, private and fair. There are no sponsors yet." },

@@ -13,6 +13,7 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: "off",
     acceptDownloads: true,
+    ...(process.env.TOOLKIT_BROWSER_CHANNEL ? { channel: process.env.TOOLKIT_BROWSER_CHANNEL } : {}),
   },
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },

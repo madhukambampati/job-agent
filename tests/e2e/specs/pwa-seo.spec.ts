@@ -22,9 +22,12 @@ test.describe("install and search metadata", () => {
     expect(touch.ok()).toBe(true);
   });
 
-  test("the Cloudflare headers file sends the page's own CSP, frame-ancestors and HSTS (QA audit)", async ({ page, request }) => {
-    // The preview server doesn't apply _headers, so read the built file and compare it with the <meta> policy.
-    const text = await (await request.get("/_headers")).text();
+  test("the Cloudflare headers file sends the page's own CSP, frame-ancestors and HSTS (QA audit)", async ({ page, request, baseURL }) => {
+    // On Cloudflare, _headers is configuration rather than a public file. Check the actual
+    // response there; the local Vite server instead exposes the built configuration.
+    const hosted = new URL(baseURL!).protocol === "https:";
+    const response = await request.get(hosted ? "/" : "/_headers");
+    const text = hosted ? `Content-Security-Policy: ${response.headers()["content-security-policy"]}\nStrict-Transport-Security: ${response.headers()["strict-transport-security"]}` : await response.text();
     await page.goto("/");
     const meta = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
     expect(meta).toContain("connect-src 'self'");

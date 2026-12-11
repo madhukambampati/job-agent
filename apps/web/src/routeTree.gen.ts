@@ -228,6 +228,7 @@ import { Route as RandomNumberGeneratorRouteImport } from './routes/random-numbe
 import { Route as RandomTokenGeneratorRouteImport } from './routes/random-token-generator'
 import { Route as RatioCalculatorRouteImport } from './routes/ratio-calculator'
 import { Route as ReadabilityCheckerRouteImport } from './routes/readability-checker'
+import { Route as RecentRouteImport } from './routes/recent'
 import { Route as RedactPdfRouteImport } from './routes/redact-pdf'
 import { Route as RegexTesterRouteImport } from './routes/regex-tester'
 import { Route as RemoveAccentsRouteImport } from './routes/remove-accents'
@@ -1420,6 +1421,11 @@ const ReadabilityCheckerRoute = ReadabilityCheckerRouteImport.update({
   path: '/readability-checker',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecentRoute = RecentRouteImport.update({
+  id: '/recent',
+  path: '/recent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RedactPdfRoute = RedactPdfRouteImport.update({
   id: '/redact-pdf',
   path: '/redact-pdf',
@@ -2122,6 +2128,7 @@ export interface FileRoutesByFullPath {
   '/random-token-generator': typeof RandomTokenGeneratorRoute
   '/ratio-calculator': typeof RatioCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
+  '/recent': typeof RecentRoute
   '/redact-pdf': typeof RedactPdfRoute
   '/regex-tester': typeof RegexTesterRoute
   '/remove-accents': typeof RemoveAccentsRoute
@@ -2439,6 +2446,7 @@ export interface FileRoutesByTo {
   '/random-token-generator': typeof RandomTokenGeneratorRoute
   '/ratio-calculator': typeof RatioCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
+  '/recent': typeof RecentRoute
   '/redact-pdf': typeof RedactPdfRoute
   '/regex-tester': typeof RegexTesterRoute
   '/remove-accents': typeof RemoveAccentsRoute
@@ -2757,6 +2765,7 @@ export interface FileRoutesById {
   '/random-token-generator': typeof RandomTokenGeneratorRoute
   '/ratio-calculator': typeof RatioCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
+  '/recent': typeof RecentRoute
   '/redact-pdf': typeof RedactPdfRoute
   '/regex-tester': typeof RegexTesterRoute
   '/remove-accents': typeof RemoveAccentsRoute
@@ -3076,6 +3085,7 @@ export interface FileRouteTypes {
     | '/random-token-generator'
     | '/ratio-calculator'
     | '/readability-checker'
+    | '/recent'
     | '/redact-pdf'
     | '/regex-tester'
     | '/remove-accents'
@@ -3393,6 +3403,7 @@ export interface FileRouteTypes {
     | '/random-token-generator'
     | '/ratio-calculator'
     | '/readability-checker'
+    | '/recent'
     | '/redact-pdf'
     | '/regex-tester'
     | '/remove-accents'
@@ -3710,6 +3721,7 @@ export interface FileRouteTypes {
     | '/random-token-generator'
     | '/ratio-calculator'
     | '/readability-checker'
+    | '/recent'
     | '/redact-pdf'
     | '/regex-tester'
     | '/remove-accents'
@@ -4028,6 +4040,7 @@ export interface RootRouteChildren {
   RandomTokenGeneratorRoute: typeof RandomTokenGeneratorRoute
   RatioCalculatorRoute: typeof RatioCalculatorRoute
   ReadabilityCheckerRoute: typeof ReadabilityCheckerRoute
+  RecentRoute: typeof RecentRoute
   RedactPdfRoute: typeof RedactPdfRoute
   RegexTesterRoute: typeof RegexTesterRoute
   RemoveAccentsRoute: typeof RemoveAccentsRoute
@@ -5661,6 +5674,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReadabilityCheckerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recent': {
+      id: '/recent'
+      path: '/recent'
+      fullPath: '/recent'
+      preLoaderRoute: typeof RecentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/redact-pdf': {
       id: '/redact-pdf'
       path: '/redact-pdf'
@@ -6556,6 +6576,7 @@ const rootRouteChildren: RootRouteChildren = {
   RandomTokenGeneratorRoute: RandomTokenGeneratorRoute,
   RatioCalculatorRoute: RatioCalculatorRoute,
   ReadabilityCheckerRoute: ReadabilityCheckerRoute,
+  RecentRoute: RecentRoute,
   RedactPdfRoute: RedactPdfRoute,
   RegexTesterRoute: RegexTesterRoute,
   RemoveAccentsRoute: RemoveAccentsRoute,

@@ -2,7 +2,7 @@
    Nothing here talks to another origin: it only caches this site's own files on this device. */
 const VERSION = "__VERSION__";
 const BASE = "__BASE__";
-const SHELL = __SHELL__; // index.html, its entry script/style, fonts and icons: cached at install
+const SHELL = __SHELL__; // canonical base URL, entry script/style, fonts and icons: cached at install
 const ASSETS = __ASSETS__; // every other built script, style, font and decoder: cached after install
 const PRECACHE = `precache-${VERSION}`;
 const RUNTIME = "runtime-v1";
@@ -47,7 +47,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (req.mode === "navigate") {
     // Network first so updates show at once; the cached page when offline. Every route is the same SPA page.
-    event.respondWith(fetch(req).catch(async () => (await caches.match(req, { ignoreVary: true })) || (await caches.match(`${BASE}index.html`)) || Response.error()));
+    event.respondWith(fetch(req).catch(async () => (await caches.match(req, { ignoreVary: true })) || (await caches.match(BASE)) || Response.error()));
     return;
   }
   if (url.pathname.startsWith(`${BASE}assets/`)) {

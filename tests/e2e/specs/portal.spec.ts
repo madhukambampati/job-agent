@@ -1,0 +1,71 @@
+import { expect, expectAccessible, test } from "./fixtures";
+
+const profile = "https://x.com/Madhu9603008588";
+
+test("five navigation actions work, including Search from a tool and Recent history", async ({ page }) => {
+  await page.goto("/recent");
+  await expect(page.getByRole("heading", { name: "Your next favourite tool is waiting" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Quick navigation", exact: true }).filter({ visible: true });
+  await expect(nav.getByRole("link")).toHaveCount(4);
+  for (const name of ["Home", "Browse", "Recent", "Settings"]) await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+  await nav.getByRole("link", { name: "Browse", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "All tools" })).toBeVisible();
+  await page.goto("/json-formatter");
+  await nav.getByRole("button", { name: "Search — Search tools", exact: true }).click();
+  await expect(page.getByRole("searchbox", { name: "Search tools" }).filter({ visible: true })).toBeFocused();
+  await nav.getByRole("link", { name: "Recent", exact: true }).click();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: /JSON Formatter/ })).toBeVisible();
+  await expect(main).toContainText("Recent tools stay in this tab by default");
+  expect(await page.evaluate(() => localStorage.getItem("site.recent"))).toBeNull();
+  await expectAccessible(page);
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await main.getByRole("button", { name: "Clear recent tools" }).click();
+  await expect(main.getByRole("link", { name: /JSON Formatter/ })).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await main.getByRole("button", { name: "Clear recent tools" }).click();
+  await expect(main.getByRole("status")).toHaveText("Recent tools cleared.");
+  await expect(main.getByRole("heading", { name: "Your next favourite tool is waiting" })).toBeVisible();
+  await nav.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(nav.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("aria-current", "page");
+  await nav.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your All-in-One Creator Studio");
+});
+
+test("support and empty sponsorship spots lead to X, with an honest community badge", async ({ page, guard }) => {
+  await page.goto("/");
+  await expect(page.getByText("Free for everyone", { exact: true })).toBeVisible();
+  await expect(page.getByText(/4,000,000|million users/i)).toHaveCount(0);
+  for (const name of ["Support this project on X", "Send some encouragement on X", "Sponsor this space — DM me on X"]) {
+    const link = page.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", profile);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  await expect(page.getByText("No sponsors yet.", { exact: false }).first()).toBeVisible();
+  await expectAccessible(page);
+  expect(guard.requests.some((url) => new URL(url).hostname === "x.com")).toBe(false);
+  await page.goto("/merge-pdf");
+  await expect(page.getByRole("heading", { name: "Sponsored by", exact: true })).toHaveCount(0);
+});
+
+test("compact language selection and bottom navigation fit 320 px in dark Arabic", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("vite-ui-theme", "dark"));
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  const language = page.getByRole("combobox", { name: "Language", exact: true });
+  await expect(language.locator("option")).toHaveText(["English", "తెలుగు", "हिन्दी", "Español", "العربية"]);
+  await language.selectOption("ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("combobox", { name: "اللغة", exact: true }).locator("..").locator('[aria-hidden][lang="en"]')).toHaveText("AR");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const nav = page.getByRole("navigation", { name: "التنقل السريع", exact: true }).filter({ visible: true });
+  await expect(nav).toBeVisible();
+  for (const action of await nav.getByRole("link").all()) {
+    const box = (await action.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await expectAccessible(page);
+});
