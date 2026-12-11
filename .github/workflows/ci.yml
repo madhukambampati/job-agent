@@ -31,8 +31,8 @@ jobs:
         run: pnpm test:job-agent
       - name: Job agent evals (deterministic suites, fail below floors)
         run: pnpm eval:job-agent
-      - name: Regression, language and portal scenarios (desktop and mobile)
-        run: pnpm --filter @platform/e2e test regression.spec.ts i18n.spec.ts portal.spec.ts growth.spec.ts
+      - name: Regression, language, portal and watermark scenarios (desktop and mobile)
+        run: pnpm --filter @platform/e2e test regression.spec.ts i18n.spec.ts portal.spec.ts growth.spec.ts watermark.spec.ts
       - name: Repeated PDF fullscreen and search transitions (desktop and mobile)
         run: |
           pnpm --filter @platform/e2e test pdf-more.spec.ts --grep 'viewer: pages, search' --repeat-each=10 --workers=2
