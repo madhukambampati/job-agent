@@ -108,6 +108,7 @@ test("PDF removal changes saved page pixels and excludes covered content; page s
   await expectAccessible(page);
   await page.getByRole("button", { name: "Remove and save PDF", exact: true }).click();
   const output = (await download(page, "Download marked-cleaned.pdf")).bytes;
+  await expect(page.getByRole("combobox", { name: "Use this result in another tool", exact: true })).toHaveCount(1);
   expect((await PDFDocument.load(output)).getPageCount()).toBe(2);
   const text = await pdfText(new Uint8Array(output));
   expect(text[0]).toBe(""); expect(text[1]).toContain("KEEP PAGE 2"); expect(text[1]).toContain("MARK");

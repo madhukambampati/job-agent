@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, inputClass, SendTo } from "@platform/ui";
+import { Button, Field, inputClass } from "@platform/ui";
 import { DEFAULT_AREA, DEFAULT_DONOR, RepairArea, RepairClient, RepairControls, useBlobUrl, type PercentRect, type RepairMethod } from "@platform/image-tools/repair";
 import { addRasterPage, newPdf, openPdf, parseRanges, pickPages, savePdf } from "../engine";
 import { canvasToBlob, openForView, pageText, renderPage } from "../browser/pdfjs";
@@ -108,6 +108,5 @@ export default function PdfWatermark() {
       {!after && !busy && <p className="text-sm text-muted-foreground">Preview the removal before saving a new PDF.</p>}
     </>}
     <p role="status" className="text-sm text-muted-foreground">{busy || (loading ? "Loading preview…" : "")}</p><PdfResults results={results} error={error} zipName="cleaned.zip" />
-    {results.length > 0 && <SendTo files={results.map((r) => new File([r.blob], r.name, { type: "application/pdf" }))} />}
   </div>;
 }
