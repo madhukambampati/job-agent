@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { ALL_FORMATS, BufferSource, Input } from "mediabunny";
+import { ALL_FORMATS, BufferSource, EncodedPacketSink, Input } from "mediabunny";
 import { PDFDocument, rgb } from "@cantoo/pdf-lib";
 import { encodeBmp } from "../../../modules/image-tools/src/engine/bmp";
 import { pdfRegionPixels, pdfText } from "../../../modules/pdf-tools/test/samples";
@@ -141,7 +141,42 @@ async function videoFacts(bytes: Buffer) {
   try { const track = await input.getPrimaryVideoTrack(); return { duration: await input.computeDuration(), width: track?.displayWidth, height: track?.displayHeight, codec: track?.codec, audio: (await input.getPrimaryAudioTrack())?.codec }; }
   finally { input.dispose(); }
 }
-test("video removal replaces a fixed area in real exported frames and keeps dimensions and timing", async ({ page }) => {
+/** Demux saved bytes in Node, then decode native frames without a video element/compositor. */
+async function decodedFrames(page: Page, bytes: Buffer) {
+  const input = new Input({ source: new BufferSource(bytes), formats: ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryVideoTrack();
+    if (!track) throw new Error("No saved video track");
+    const config = await track.getDecoderConfig();
+    if (!config) throw new Error("No saved decoder configuration");
+    const description = config.description;
+    const serialised = { ...config, description: description ? [...(ArrayBuffer.isView(description) ? new Uint8Array(description.buffer, description.byteOffset, description.byteLength) : new Uint8Array(description))] : undefined };
+    const packets = [];
+    for await (const packet of new EncodedPacketSink(track).packets()) packets.push({ type: packet.type, timestamp: packet.microsecondTimestamp, duration: packet.microsecondDuration, data: [...packet.data] });
+    return await page.evaluate(async ({ config, packets }) => {
+      const frames: { time: number; marked: number[]; outside: number[] }[] = [];
+      let failure = "";
+      const decoder = new VideoDecoder({
+        output: (frame) => {
+          try {
+            const canvas = new OffscreenCanvas(frame.displayWidth, frame.displayHeight), context = canvas.getContext("2d")!;
+            context.drawImage(frame, 0, 0);
+            frames.push({ time: frame.timestamp / 1e6, marked: [...context.getImageData(125, 102, 1, 1).data], outside: [...context.getImageData(10, 10, 1, 1).data] });
+          } finally { frame.close(); }
+        },
+        error: (error) => { failure = error.message; },
+      });
+      try {
+        decoder.configure({ ...config, description: config.description ? new Uint8Array(config.description) : undefined });
+        for (const packet of packets) decoder.decode(new EncodedVideoChunk({ ...packet, data: new Uint8Array(packet.data) }));
+        await decoder.flush();
+        if (failure) throw new Error(failure);
+        return frames.sort((a, b) => a.time - b.time);
+      } finally { if (decoder.state !== "closed") decoder.close(); }
+    }, { config: serialised, packets });
+  } finally { input.dispose(); }
+}
+test("video removal replaces a fixed area in real exported frames and keeps dimensions and timing", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await page.goto("/video-watermark-remover");
   const input = Buffer.from(await markedVideo(page));
@@ -155,17 +190,19 @@ test("video removal replaces a fixed area in real exported frames and keeps dime
   const output = (await download(page, "Download cleaned video")).bytes;
   const facts = await videoFacts(output), original = await videoFacts(input);
   expect([facts.width, facts.height]).toEqual([160, 120]); expect(Math.abs(facts.duration - original.duration)).toBeLessThan(0.2);
-  const samples = await page.evaluate(async (data) => {
-    const url = URL.createObjectURL(new Blob([new Uint8Array(data)], { type: "video/webm" }));
-    const video = document.createElement("video"); video.muted = true; video.src = url;
-    try {
-      await new Promise<void>((resolve, reject) => { video.onloadeddata = () => resolve(); video.onerror = () => reject(new Error("Saved video could not be decoded")); });
-      const canvas = new OffscreenCanvas(160, 120), ctx = canvas.getContext("2d")!, result: number[][] = [];
-      for (const time of [0.1, 0.5, 0.9]) { const seek = new Promise<void>((resolve) => { video.onseeked = () => resolve(); }); video.currentTime = time; await seek; ctx.drawImage(video, 0, 0); result.push([...ctx.getImageData(125, 102, 1, 1).data]); }
-      return result;
-    } finally { video.removeAttribute("src"); video.load(); URL.revokeObjectURL(url); }
-  }, [...output]);
-  for (const pixel of samples) for (let c = 0; c < 3; c++) expect(Math.abs(pixel[c]! - background[c]!)).toBeLessThan(12);
+  const sourceFrames = await decodedFrames(page, input), resultFrames = await decodedFrames(page, output);
+  await testInfo.attach("decoded-frame-colours", { body: JSON.stringify({ sourceFrames, resultFrames }), contentType: "application/json" });
+  const distance = (a: number[], b: number[]) => Math.max(...a.slice(0, 3).map((value, channel) => Math.abs(value - b[channel]!)));
+  expect(sourceFrames.filter((frame) => distance(frame.outside, background) < 12 && distance(frame.marked, [0, 0, 0]) < 12).length, "the source must contain at least five marked blue frames").toBeGreaterThanOrEqual(5);
+  expect(resultFrames.length, "decode actual saved frames, independent of HTML video seeking").toBeGreaterThanOrEqual(5);
+  const sourceStart = sourceFrames[0]!.time, resultStart = resultFrames[0]!.time;
+  for (const frame of resultFrames) {
+    const time = frame.time - resultStart;
+    const original = sourceFrames.reduce((best, candidate) => Math.abs(candidate.time - sourceStart - time) < Math.abs(best.time - sourceStart - time) ? candidate : best);
+    expect(Math.abs(original.time - sourceStart - time), "frame timing").toBeLessThan(0.06);
+    expect(distance(frame.outside, original.outside), `unchanged background at ${time}s: ${frame.outside}`).toBeLessThan(12);
+    expect(distance(frame.marked, original.outside), `repaired pixels at ${time}s: ${frame.marked}`).toBeLessThan(12);
+  }
 });
 
 test("video watermark MP4 export preserves supported sound and reports H.264", async ({ page }) => {
