@@ -33,7 +33,7 @@ export const QUICK_PRESETS: QuickPreset[] = [
 ];
 
 export const tools: ToolEntry[] = [
-  { ...common, id: "video-watermark-remover", name: "Video Watermark Remover", route: "/video-watermark-remover",
+  { ...common, id: "video-watermark-remover", name: "Video Watermark Repair", route: "/video-watermark-remover",
     description: "Replace a fixed watermark area in every video frame, preview the repair and export a new MP4 or WebM on your device.",
     keywords: ["watermark remover", "remove watermark", "video", "logo removal", "clean patch"],
     knownLimitations: ["Manual fixed-area repair; no motion tracking, automatic detection or recovery of detail hidden by a mark. Preview several moments and review the entire result.", "Up to 5 minutes, 500 MB and 4K; up to 2 million selected pixels per frame. Every frame is re-encoded, which can take longer than the clip.", "MP4 uses H.264. Where AAC cannot be encoded, sound uses Opus with a visible compatibility notice; some Apple apps cannot play that sound.", ...QUICK_LIMITS.slice(0, 1)] },

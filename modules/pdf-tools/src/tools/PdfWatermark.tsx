@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, inputClass } from "@platform/ui";
-import { DEFAULT_AREA, DEFAULT_DONOR, RepairArea, RepairClient, RepairControls, useBlobUrl, type PercentRect, type RepairMethod } from "@platform/image-tools/repair";
+import { Button, downloadFile, Field, inputClass } from "@platform/ui";
+import { ComparePreview, DEFAULT_AREA, DEFAULT_DONOR, RepairArea, RepairClient, RepairControls, useBlobUrl, type PercentRect, type RepairMethod } from "@platform/image-tools/repair";
 import { addRasterPage, newPdf, openPdf, parseRanges, pickPages, savePdf } from "../engine";
 import { canvasToBlob, openForView, pageText, renderPage } from "../browser/pdfjs";
 import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
@@ -65,7 +65,7 @@ export default function PdfWatermark() {
   const run = async (preview: boolean) => {
     if (!item?.view || !item.bytes) return;
     setError(null); setResults([]); setAfter(null);
-    const ctrl = abort.current = new AbortController(); setBusy(preview ? "Preparing removal preview…" : "Preparing new PDF…");
+    const ctrl = abort.current = new AbortController(); setBusy(preview ? "Preparing repair preview…" : "Preparing new PDF…");
     try {
       if (preview) { const result = await repair(page, ctrl.signal); if (!ctrl.signal.aborted) setAfter(result.blob); }
       else {
@@ -97,16 +97,17 @@ export default function PdfWatermark() {
   };
   return <div className="space-y-4">
     <p className="text-sm text-muted-foreground">Replace a small watermark area with estimated surrounding colours or a clean patch. Processed pages become pictures and lose selectable text, links, fields and screen-reader text. This cannot recover text beneath a mark. Everything stays on this device.</p>
+    <p className="text-sm">Use only on documents you own or have permission to modify. Large or diagonal marks over detailed content may leave visible patches.</p>
     <PdfPicker multiple={false} label="Choose a PDF" onFiles={list.add} disabled={!!busy} /><PdfFileList list={list} label="Chosen PDF" />
     {item?.view && <>
       <fieldset disabled={!!busy || loading} className="flex flex-wrap items-center gap-2 text-sm"><legend className="sr-only">Preview page</legend><Button disabled={page === 0} onClick={() => setPage(page - 1)}>Previous page</Button><span>Page {page + 1} of {item.pages}</span><Button disabled={page >= item.pages! - 1} onClick={() => setPage(page + 1)}>Next page</Button></fieldset>
       <RepairControls area={area} onArea={(v) => { invalidate(); setArea(v); }} method={method} onMethod={(v) => { invalidate(); setMethod(v); }} donor={donor} onDonor={(v) => { invalidate(); setDonor(v); }} disabled={!!busy} />
       {original && beforeUrl && <RepairArea src={beforeUrl} width={original.width} height={original.height} area={area} onArea={(v) => { invalidate(); setArea(v); }} donor={method === "patch" ? donor : undefined} disabled={!!busy} label={`Original page ${page + 1}`} />}
-      {afterUrl && <figure className="space-y-2"><figcaption className="font-semibold">After removal — page {page + 1}</figcaption><img src={afterUrl} alt={`Repaired page ${page + 1}`} className="mx-auto max-h-[70vh] max-w-full rounded-lg border" /></figure>}
+      {afterUrl && beforeUrl && original && <ComparePreview before={beforeUrl} after={afterUrl} width={original.width} height={original.height} label={`Before and after repair — page ${page + 1}`} />}
       <fieldset disabled={!!busy} className="space-y-3"><legend className="font-semibold">Pages to process</legend><Field label="Apply the same area to">{(p) => <select {...p} className={inputClass} value={scope} onChange={(e) => { setResults([]); setScope(e.target.value); }}><option value="all">All pages</option><option value="current">Current page only</option><option value="range">Custom page range</option></select>}</Field>{scope === "range" && <Field label="Page range" hint="For example 1-3, 5. Up to 200 processed pages per run.">{(p) => <input {...p} className={inputClass} value={range} onChange={(e) => { setResults([]); setRange(e.target.value); }} />}</Field>}<p className="text-sm text-muted-foreground">Preview each affected page first. The area uses the same percentages on every selected page, even when page sizes differ. Untouched pages keep their content. Bookmarks, document metadata and form fields are not carried over. Digital signatures become invalid.</p></fieldset>
-      <div className="flex flex-wrap gap-2"><Button disabled={!!busy || loading} onClick={() => void run(true)}>Preview removal</Button><Button variant="primary" disabled={!!busy || loading || !after} onClick={() => void run(false)}>Remove and save PDF</Button>{busy && <Button onClick={() => abort.current?.abort()}>Cancel</Button>}</div>
-      {!after && !busy && <p className="text-sm text-muted-foreground">Preview the removal before saving a new PDF.</p>}
+      <div className="flex flex-wrap gap-2"><Button disabled={!!busy || loading} onClick={() => void run(true)}>Preview repair</Button><Button variant="primary" disabled={!!busy || loading || !after} onClick={() => void run(false)}>Repair and save PDF</Button><Button disabled={!!busy} onClick={() => { invalidate(); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR); setMethod("blend"); }}>Reset</Button><Button disabled={!!busy || (!after && !results.length)} onClick={invalidate}>Undo repair</Button><Button disabled={!!busy} onClick={() => downloadFile(item.file.name, item.file)}>Download original</Button>{busy && <Button onClick={() => abort.current?.abort()}>Cancel</Button>}</div>
+      {!after && !busy && <p className="text-sm text-muted-foreground">Preview the repair before saving a new PDF. Each retry starts from the original.</p>}
     </>}
-    <p role="status" className="text-sm text-muted-foreground">{busy || (loading ? "Loading preview…" : "")}</p><PdfResults results={results} error={error} zipName="cleaned.zip" />
+    <p role="status" className="text-sm text-muted-foreground">{busy || (loading ? "Loading preview…" : "")}</p>{(busy || loading) && <progress aria-label="PDF repair progress" className="w-full" />}<PdfResults results={results} error={error} zipName="cleaned.zip" />
   </div>;
 }

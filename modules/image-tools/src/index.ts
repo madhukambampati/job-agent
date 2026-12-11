@@ -127,7 +127,7 @@ export const INSPECT_PAGES = [
 
 export const tools: ToolEntry[] = [
   {
-    ...common, id: "image-watermark-remover", name: "Image Watermark Remover", route: "/image-watermark-remover",
+    ...common, id: "image-watermark-remover", name: "Image Watermark Repair", route: "/image-watermark-remover",
     description: "Manually replace a watermark area with surrounding colours or a clean patch, preview the result and save a new PNG on your device.",
     keywords: ["watermark remover", "remove watermark", "image", "photo", "logo removal", "clean patch"],
     formats: { input: CONVERT_INPUT, output: ["png"] }, processing: "On this device", browserRequirements: ["Canvas", "Web Workers"], dependencies: HEIC_DEP,

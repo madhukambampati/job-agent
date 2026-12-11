@@ -3,10 +3,10 @@ import { Button, downloadFile, SendTo } from "@platform/ui";
 import { decodeImage, loadFile } from "../browser/decode";
 import { render } from "../browser/render";
 import { FilePicker } from "../components/FilePicker";
-import { DEFAULT_AREA, DEFAULT_DONOR, RepairArea, RepairClient, RepairControls, useBlobUrl, type PercentRect, type RepairMethod } from "../repair";
+import { ComparePreview, DEFAULT_AREA, DEFAULT_DONOR, RepairArea, RepairClient, RepairControls, useBlobUrl, type PercentRect, type RepairMethod } from "../repair";
 
 export default function ImageWatermark() {
-  const [original, setOriginal] = useState<{ blob: Blob; canvas: HTMLCanvasElement; name: string } | null>(null);
+  const [original, setOriginal] = useState<{ file: File; blob: Blob; canvas: HTMLCanvasElement; name: string } | null>(null);
   const [area, setArea] = useState<PercentRect>(DEFAULT_AREA);
   const [donor, setDonor] = useState(DEFAULT_DONOR);
   const [method, setMethod] = useState<RepairMethod>("blend");
@@ -36,7 +36,7 @@ export default function ImageWatermark() {
       } finally { decoded.close(); }
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => b ? resolve(b) : reject(new Error("The preview could not be created.")), "image/png"));
       if (id !== generation.current) { canvas.width = canvas.height = 0; return; }
-      setOriginal({ canvas, blob, name: files[0].name }); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR);
+      setOriginal({ file: files[0], canvas, blob, name: files[0].name }); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR);
     } catch (e) { if (id === generation.current) setError(e instanceof Error ? e.message : "The image could not be opened."); }
     finally { if (id === generation.current) setBusy(""); }
   };
@@ -55,19 +55,21 @@ export default function ImageWatermark() {
     finally { canvas.width = canvas.height = 0; setBusy(""); abort.current = null; }
   };
   return <div className="space-y-4">
-    <p className="text-sm text-muted-foreground">Manually replace a watermark area, with a before-and-after preview. Best for small marks on simple backgrounds. This estimates pixels; it cannot recover covered detail. Files stay on this device.</p>
+    <p className="text-sm text-muted-foreground">Manual repair for small marks on simple backgrounds. Large or diagonal marks over text, faces or texture usually cannot be repaired cleanly. This estimates replacement pixels and cannot recover covered detail. Your files stay on this device.</p>
+    <p className="text-sm">Use only on images you own or have permission to modify.</p>
     <FilePicker multiple={false} label="Choose an image" disabled={!!busy} onFiles={(files) => void choose(files)} hint="Up to 20 megapixels. Animated files use their first frame; output is a new PNG without source metadata." />
     {original && <>
       <RepairControls area={area} onArea={(v) => { invalidate(); setArea(v); }} method={method} onMethod={(v) => { invalidate(); setMethod(v); }} donor={donor} onDonor={(v) => { invalidate(); setDonor(v); }} disabled={!!busy} />
       {before && <RepairArea src={before} width={original.canvas.width} height={original.canvas.height} area={area} onArea={(v) => { invalidate(); setArea(v); }} donor={method === "patch" ? donor : undefined} disabled={!!busy} />}
-      <div className="flex flex-wrap gap-2"><Button variant="primary" disabled={!!busy} onClick={() => void preview()}>Preview removal</Button><Button disabled={!!busy} onClick={() => { invalidate(); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR); setMethod("blend"); }}>Reset</Button>{busy && <Button onClick={() => abort.current?.abort()} disabled={!abort.current}>Cancel</Button>}</div>
+      <div className="flex flex-wrap gap-2"><Button variant="primary" disabled={!!busy} onClick={() => void preview()}>Preview repair</Button><Button disabled={!!busy} onClick={() => { invalidate(); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR); setMethod("blend"); }}>Reset</Button>{busy && <Button onClick={() => abort.current?.abort()} disabled={!abort.current}>Cancel</Button>}</div>
     </>}
     <p role="status" className="text-sm text-muted-foreground">{busy}</p>
+    {busy && <progress aria-label="Image repair progress" className="w-full" />}
     {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
-    {result && after && <section aria-label="Removal result" className="space-y-3 rounded-2xl border bg-card p-4">
-      <h2 className="font-semibold">After removal</h2><img src={after} alt="Image after replacing the selected area" className="mx-auto max-h-[70vh] max-w-full rounded-lg border" />
+    {result && after && original && before && <section aria-label="Repair result" className="space-y-3 rounded-2xl border bg-card p-4">
+      <ComparePreview before={before} after={after} width={original.canvas.width} height={original.canvas.height} />
       <p className="text-sm text-muted-foreground">Check edges and detail before downloading. Change the area or method and preview again if needed; each attempt starts from the original.</p>
-      <Button onClick={() => downloadFile(result.name, result)}>Download cleaned PNG</Button><SendTo files={[result]} />
+      <div className="flex flex-wrap gap-2"><Button variant="primary" onClick={() => downloadFile(result.name, result)}>Download cleaned PNG</Button><Button onClick={() => downloadFile(original.file.name, original.file)}>Download original</Button><Button onClick={invalidate}>Undo repair</Button><Button onClick={() => void preview()}>Retry repair</Button></div><SendTo files={[result]} />
     </section>}
   </div>;
 }

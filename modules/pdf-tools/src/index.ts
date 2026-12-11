@@ -46,7 +46,7 @@ const IMAGES_LIMITS = [
 
 export const tools: ToolEntry[] = [
   {
-    ...common, id: "pdf-watermark-remover", name: "PDF Watermark Remover", route: "/pdf-watermark-remover",
+    ...common, id: "pdf-watermark-remover", name: "PDF Watermark Repair", route: "/pdf-watermark-remover",
     description: "Replace a selected watermark area on chosen PDF pages using surrounding colours or a clean patch. Preview and save a new PDF locally.",
     keywords: ["watermark remover", "remove watermark", "pdf", "clean patch", "logo removal"],
     formats: { input: ["pdf"], output: ["pdf"] }, browserRequirements: ["Canvas", "Web Workers"], dependencies: [PDF_LIB, PDFJS],

@@ -31,10 +31,10 @@ async function sampleImage(page: Page, bytes: Buffer) {
 test("watermark section lists three working tools and fits a narrow dark RTL screen", async ({ page }) => {
   await page.goto("/tools?group=watermark");
   await expect(page.locator("a[data-tool-result]")).toHaveCount(3);
-  for (const name of ["Image Watermark Remover", "PDF Watermark Remover", "Video Watermark Remover"]) await expect(page.locator("a[data-tool-result]").filter({ hasText: name })).toBeVisible();
+  for (const name of ["Image Watermark Repair", "PDF Watermark Repair", "Video Watermark Repair"]) await expect(page.locator("a[data-tool-result]").filter({ hasText: name })).toBeVisible();
   for (const kind of ["image", "pdf", "video"]) {
     await page.goto(`/${kind}-watermark-remover`);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Watermark Remover");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Watermark Repair");
     await expectAccessible(page);
   }
   await page.setViewportSize({ width: 320, height: 740 });
@@ -60,20 +60,57 @@ test("image removal changes actual saved pixels, preserves size and supports cle
   expect(Number(await page.getByLabel("Area X (%)", { exact: true }).inputValue())).toBeCloseTo(65, 0);
   expect(Number(await page.getByLabel("Area height (%)", { exact: true }).inputValue())).toBeCloseTo(20, 0);
   await page.getByRole("button", { name: "Finish drawing", exact: true }).click();
-  await page.getByRole("button", { name: "Preview removal", exact: true }).click();
+  await page.getByRole("button", { name: "Preview repair", exact: true }).click();
   const first = await download(page, "Download cleaned PNG");
   expect(first.name).toBe("mark-cleaned.png");
   expect(await sampleImage(page, first.bytes)).toEqual({ width: 160, height: 120, marked: background, outside: background });
+  const slider = page.getByRole("slider", { name: "Compare original and repaired image", exact: true });
+  await slider.focus(); await slider.press("End"); await expect(slider).toHaveValue("100");
+  await slider.press("Home"); await expect(slider).toHaveValue("0");
+  await page.getByRole("combobox", { name: "Preview zoom", exact: true }).selectOption("200");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect((await download(page, "Download original")).bytes).toEqual(markedImage());
+  await page.getByRole("button", { name: "Undo repair", exact: true }).click();
+  await expect(slider).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Download cleaned PNG", exact: true })).toHaveCount(0);
   await expectAccessible(page);
-  await page.getByLabel("Removal method", { exact: true }).selectOption("patch");
+  await page.getByLabel("Repair method", { exact: true }).selectOption("patch");
   await expect(page.getByRole("button", { name: "Download cleaned PNG" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Preview removal", exact: true }).click();
+  await page.getByRole("button", { name: "Preview repair", exact: true }).click();
   expect((await sampleImage(page, (await download(page, "Download cleaned PNG")).bytes)).marked).toEqual(background);
   await page.getByLabel("Clean patch X (%)", { exact: true }).fill("65");
   await page.getByLabel("Clean patch Y (%)", { exact: true }).fill("75");
-  await page.getByRole("button", { name: "Preview removal", exact: true }).click();
+  await page.getByRole("button", { name: "Preview repair", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("outside the selected area");
   await expect(page.getByRole("button", { name: "Download cleaned PNG" })).toHaveCount(0);
+});
+
+test("repair selection supports large move/resize handles, rounded values and keyboard controls", async ({ page }) => {
+  await page.goto("/image-watermark-remover");
+  await page.getByLabel("Choose an image", { exact: true }).setInputFiles({ name: "mark.bmp", mimeType: "image/bmp", buffer: markedImage() });
+  await expect(page.getByRole("img", { name: "Original preview", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Draw area", exact: true }).click();
+  const image = (await page.getByRole("img", { name: "Original preview", exact: true }).boundingBox())!;
+  const drag = async (kind: string, dx: number, dy: number) => {
+    const handle = page.locator(`[data-repair-handle="${kind}"]`);
+    await handle.scrollIntoViewIfNeeded();
+    const box = (await handle.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy); await page.mouse.up();
+  };
+  await drag("move", -image.width * 0.123, -image.height * 0.102);
+  const x = page.getByLabel("Area X (%)", { exact: true });
+  expect(Number(await x.inputValue())).toBeCloseTo(52.7, 0);
+  await drag("resize", image.width * 0.043, image.height * 0.032);
+  expect(Number(await page.getByLabel("Area width (%)", { exact: true }).inputValue())).toBeCloseTo(34.3, 0);
+  for (const label of ["Area X (%)", "Area Y (%)", "Area width (%)", "Area height (%)"]) expect(await page.getByLabel(label, { exact: true }).inputValue()).toMatch(/^\d+(\.\d)?$/);
+  await page.getByRole("button", { name: "Finish drawing", exact: true }).click();
+  const previous = Number(await x.inputValue());
+  const move = page.getByRole("button", { name: "Move area left", exact: true });
+  await move.focus(); await move.press("Enter");
+  expect(Number(await x.inputValue())).toBeCloseTo(previous - 1, 1);
+  await expectAccessible(page);
 });
 
 test("image remover rejects non-images and oversized areas without output", async ({ page }) => {
@@ -83,7 +120,7 @@ test("image remover rejects non-images and oversized areas without output", asyn
   await page.getByLabel("Choose an image", { exact: true }).setInputFiles({ name: "mark.bmp", mimeType: "image/bmp", buffer: markedImage() });
   await expect(page.getByRole("img", { name: "Original preview", exact: true })).toBeVisible();
   for (const [label, value] of [["Area X (%)", "0"], ["Area Y (%)", "0"], ["Area width (%)", "100"], ["Area height (%)", "100"]]) await page.getByLabel(label!, { exact: true }).fill(value!);
-  await page.getByRole("button", { name: "Preview removal", exact: true }).click();
+  await page.getByRole("button", { name: "Preview repair", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("clean background");
   await expect(page.getByRole("button", { name: "Download cleaned PNG" })).toHaveCount(0);
 });
@@ -101,12 +138,12 @@ test("PDF removal changes saved page pixels and excludes covered content; page s
   await page.goto("/pdf-watermark-remover");
   await page.getByLabel("Choose a PDF", { exact: true }).setInputFiles({ name: "marked.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
   await expect(page.getByRole("img", { name: "Original page 1", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Remove and save PDF" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Repair and save PDF" })).toBeDisabled();
   await page.getByLabel("Apply the same area to", { exact: true }).selectOption("current");
-  await page.getByRole("button", { name: "Preview removal", exact: true }).click();
-  await expect(page.getByAltText("Repaired page 1", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Preview repair", exact: true }).click();
+  await expect(page.getByAltText("Result after repair", { exact: true })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Remove and save PDF", exact: true }).click();
+  await page.getByRole("button", { name: "Repair and save PDF", exact: true }).click();
   const output = (await download(page, "Download marked-cleaned.pdf")).bytes;
   await expect(page.getByRole("combobox", { name: "Use this result in another tool", exact: true })).toHaveCount(1);
   expect((await PDFDocument.load(output)).getPageCount()).toBe(2);
@@ -115,9 +152,9 @@ test("PDF removal changes saved page pixels and excludes covered content; page s
   const pixels = (await pdfRegionPixels(new Uint8Array(output), [{ x: 220, y: 330, width: 5, height: 5 }]))[0]!;
   for (let i = 0; i < pixels.length; i += 4) for (let c = 0; c < 3; c++) expect(Math.abs(pixels[i + c]! - background[c]!)).toBeLessThanOrEqual(1);
   await page.getByLabel("Apply the same area to", { exact: true }).selectOption("all");
-  await page.getByRole("button", { name: "Preview removal", exact: true }).click();
-  await expect(page.getByAltText("Repaired page 1", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Remove and save PDF", exact: true }).click();
+  await page.getByRole("button", { name: "Preview repair", exact: true }).click();
+  await expect(page.getByAltText("Result after repair", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Repair and save PDF", exact: true }).click();
   expect(await pdfText(new Uint8Array((await download(page, "Download marked-cleaned.pdf")).bytes))).toEqual(["", ""]);
 });
 
@@ -183,10 +220,10 @@ test("video removal replaces a fixed area in real exported frames and keeps dime
   await page.getByLabel("Choose a video", { exact: true }).setInputFiles({ name: "marked.webm", mimeType: "video/webm", buffer: input });
   await expect(page.getByRole("img", { name: /^Original frame at/ })).toBeVisible();
   await page.getByLabel("Save as", { exact: true }).selectOption("webm");
-  await page.getByRole("button", { name: "Preview removal", exact: true }).click();
-  await expect(page.getByAltText("Video frame after replacing the selected area")).toBeVisible();
+  await page.getByRole("button", { name: "Preview repair", exact: true }).click();
+  await expect(page.getByAltText("Result after repair")).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Remove and save video", exact: true }).click();
+  await page.getByRole("button", { name: "Repair and save video", exact: true }).click();
   const output = (await download(page, "Download cleaned video")).bytes;
   const facts = await videoFacts(output), original = await videoFacts(input);
   expect([facts.width, facts.height]).toEqual([160, 120]); expect(Math.abs(facts.duration - original.duration)).toBeLessThan(0.2);
@@ -210,13 +247,13 @@ test("video watermark MP4 export preserves supported sound and reports H.264", a
   await page.goto("/video-watermark-remover");
   await page.getByLabel("Choose a video", { exact: true }).setInputFiles(fileURLToPath(new URL("../fixtures/clip.mp4", import.meta.url)));
   await expect(page.getByRole("img", { name: /^Original frame at/ })).toBeVisible();
-  await page.getByRole("button", { name: "Preview removal", exact: true }).click();
-  await expect(page.getByAltText("Video frame after replacing the selected area")).toBeVisible();
-  await page.getByRole("button", { name: "Remove and save video", exact: true }).click();
+  await page.getByRole("button", { name: "Preview repair", exact: true }).click();
+  await expect(page.getByAltText("Result after repair")).toBeVisible();
+  await page.getByRole("button", { name: "Repair and save video", exact: true }).click();
   const output = await videoFacts((await download(page, "Download cleaned video")).bytes);
   expect(output.codec).toBe("avc");
   expect(["aac", "opus"]).toContain(output.audio);
-  if (output.audio === "opus") await expect(page.getByRole("region", { name: "Removal result" })).toContainText("can't encode AAC"); expect([output.width, output.height]).toEqual([320, 240]); expect(output.duration).toBeGreaterThan(2.8); expect(output.duration).toBeLessThan(3.3);
+  if (output.audio === "opus") await expect(page.getByRole("region", { name: "Repair result" })).toContainText("can't encode AAC"); expect([output.width, output.height]).toEqual([320, 240]); expect(output.duration).toBeGreaterThan(2.8); expect(output.duration).toBeLessThan(3.3);
 });
 
 test.describe("repair cancellation", () => {
@@ -229,13 +266,13 @@ test("cancelling a repair discards output and the worker can be used again", asy
   const held = new Promise<void>((resolve) => { release = resolve; });
   await page.route("**/assets/repair.worker-*.js", async (route) => { arrived = true; await held; await route.continue().catch(() => {}); });
   try {
-    await page.getByRole("button", { name: "Preview removal", exact: true }).click();
+    await page.getByRole("button", { name: "Preview repair", exact: true }).click();
     await expect.poll(() => arrived).toBe(true);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(page.getByRole("alert")).toContainText("Cancelled");
     await expect(page.getByRole("button", { name: "Download cleaned PNG" })).toHaveCount(0);
   } finally { release(); await page.unroute("**/assets/repair.worker-*.js"); }
-  await page.getByRole("button", { name: "Preview removal", exact: true }).click();
+  await page.getByRole("button", { name: "Preview repair", exact: true }).click();
   expect((await sampleImage(page, (await download(page, "Download cleaned PNG")).bytes)).marked).toEqual(background);
 });
 
@@ -245,7 +282,7 @@ test("an image repair and reload work offline after the tool and worker are cach
   await page.goto("/image-watermark-remover");
   await page.getByLabel("Choose an image", { exact: true }).setInputFiles({ name: "mark.bmp", mimeType: "image/bmp", buffer: markedImage() });
   await expect(page.getByRole("img", { name: "Original preview", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Preview removal", exact: true }).click();
+  await page.getByRole("button", { name: "Preview repair", exact: true }).click();
   await expect(page.getByRole("button", { name: "Download cleaned PNG", exact: true })).toBeVisible();
   test.setTimeout(120_000);
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -270,10 +307,10 @@ test("an image repair and reload work offline after the tool and worker are cach
   await context.setOffline(true);
   try {
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Image Watermark Remover");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Image Watermark Repair");
     await page.getByLabel("Choose an image", { exact: true }).setInputFiles({ name: "mark.bmp", mimeType: "image/bmp", buffer: markedImage() });
     await expect(page.getByRole("img", { name: "Original preview", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Preview removal", exact: true }).click();
+    await page.getByRole("button", { name: "Preview repair", exact: true }).click();
     expect((await sampleImage(page, (await download(page, "Download cleaned PNG")).bytes)).marked).toEqual(background);
   } finally { await context.setOffline(false); }
 });

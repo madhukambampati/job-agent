@@ -155,7 +155,7 @@ export const ar: Translations<MessageKey> = {
   "install.installed": "مثبّت كتطبيق على هذا الجهاز.",
   "install.menu": "لتثبيت هذا الموقع كتطبيق، استخدم قائمة المتصفح: \"تثبيت التطبيق\" أو \"الإضافة إلى الشاشة الرئيسية\".",
   "brand.subtitle": "أنشئ · عدّل · حوّل · جهّز",
-  "group.watermark": "إزالة العلامات المائية",
+  "group.watermark": "إصلاح العلامات المائية",
   "group.watermark.blurb": "إصلاح مناطق محددة في الصور وملفات PDF والفيديو.",
   "group.image": "أدوات الصور",
   "group.image.blurb": "حوّل الصور وغيّر حجمها واضغطها واقتصّها وافحصها",
