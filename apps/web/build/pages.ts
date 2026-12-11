@@ -4,8 +4,8 @@
  * - One HTML file per tool page (dist/<route>.html) with that page's own title, description and
  *   social tags, and a short plain-text summary inside #root that React replaces when it starts.
  *   Search engines and link previews read it without running scripts. Static hosts such as
- *   Cloudflare Pages serve /<route> from <route>.html; any other path still falls back to
- *   index.html.
+ *   Cloudflare Pages serve /<route> from <route>.html. Known nested learning routes get
+ *   real HTML files too; unmatched paths use the root 404.html.
  * - manifest.webmanifest, so browsers can install the site as an app.
  * - robots.txt and an XML sitemap. Sitemap URLs and canonical links are included only when
  *   VITE_SITE_URL names the site's address; otherwise the sitemap has no URLs. No network calls.
@@ -77,9 +77,11 @@ export function sitemapXml(routes: string[], siteUrl?: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
-/** Exact client routes that have no standalone tool HTML file. No catch-all soft 404. */
-export function dynamicRouteRewrites(routes: readonly string[]): string {
-  return routes.map((route) => `${route} /index.html 200`).join("\n") + "\n/sandbox/runner.html /sandbox/runner/ 301\n";
+/** Actual files for each known nested route and its slash alias. Never proxy to index.html:
+ * Cloudflare canonicalises that target to /, losing the requested learning route. */
+export function dynamicRouteFiles(route: string): string[] {
+  if (!/^\/(?:learn|techvisual)\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/.test(route)) throw new Error(`Invalid static app route: ${route}`);
+  return [`${route.slice(1)}.html`, `${route.slice(1)}/index.html`];
 }
 
 export function notFoundHtml(template: string, brandName: string): string {
@@ -158,8 +160,17 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
       }
       fs.writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml(["/", ...pages.map((p) => p.route)], opts.siteUrl));
       fs.writeFileSync(path.join(outDir, "404.html"), notFoundHtml(template, brandName));
-      const { module: extra } = await runnerImport<{ STATIC_APP_ROUTES: string[] }>(path.join(root, "src/lib/static-routes.ts"), { configFile: false, root });
-      fs.writeFileSync(path.join(outDir, "_redirects"), dynamicRouteRewrites(extra.STATIC_APP_ROUTES));
+      const { module: extra } = await runnerImport<{ STATIC_APP_PAGES: PageMeta[] }>(path.join(root, "src/lib/static-routes.ts"), { configFile: false, root });
+      for (const page of extra.STATIC_APP_PAGES) {
+        const html = renderPage(template, page, opts);
+        for (const relative of dynamicRouteFiles(page.route)) {
+          const file = path.join(outDir, relative);
+          if (fs.existsSync(file)) throw new Error(`Route ${page.route} collides with a built file`);
+          fs.mkdirSync(path.dirname(file), { recursive: true });
+          fs.writeFileSync(file, html);
+        }
+      }
+      fs.writeFileSync(path.join(outDir, "_redirects"), "/sandbox/runner.html /sandbox/runner/ 301\n");
     },
   };
 }
