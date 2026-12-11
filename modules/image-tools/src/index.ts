@@ -165,7 +165,7 @@ export const tools: ToolEntry[] = [
     ...common,
     id: "image-compressor",
     name: "Image Compressor",
-    description: "Make photos and images smaller by choosing a quality and, optionally, a smaller size. Shows the saving for each file and never hands you a bigger one.",
+    description: "Compare actual file sizes after adjusting image quality or dimensions. If a processed copy is larger, the original is the primary download.",
     route: "/image-compressor",
     keywords: ["compress", "reduce", "smaller", "size", "kb", "mb", "optimize", "optimise", "quality", "shrink", "batch"],
     formats: { input: CONVERT_INPUT, output: ["jpg", "png", "webp", "avif (if supported)"] },

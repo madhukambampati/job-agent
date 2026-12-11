@@ -31,7 +31,7 @@ async function quick(page: Page, route: string, fixture: string, action: string,
   await expect(page.getByLabel(/^Preview of /)).toBeVisible();
   await setup?.();
   await page.getByRole("button", { name: action, exact: true }).click();
-  await expect(page.getByRole("region", { name: "Results" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("region", { name: /^Results?$/ })).toBeVisible({ timeout: 60_000 });
   return download(page, /^Download (?!all)/);
 }
 
@@ -152,7 +152,7 @@ test.describe("Video", () => {
     const small = await probe((await quick(page, "/compress-video", "clip.mp4", "Compress video", () => page.getByLabel("Quality").selectOption("smallest"))).bytes);
     expect(small.format).toBe("MP4");
     expect(small.duration).toBeCloseTo(3, 0);
-    await expect(page.getByRole("region", { name: "Results" })).toContainText(/smaller|isn't smaller/);
+    await expect(page.getByRole("region", { name: /^Results?$/ })).toContainText(/smaller|isn't smaller/);
   });
 
   test("studio: pictures from the shared asset library go on the timeline (QA audit)", async ({ page }) => {

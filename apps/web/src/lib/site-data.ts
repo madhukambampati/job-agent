@@ -1,8 +1,8 @@
-import { clearAllSiteData, collectSiteData, createBackup, getKV, inspectBackup, readBackup, restoreSiteData } from "@platform/storage";
+import { clearAllSiteData, collectSiteData, createBackup, getKV, inspectBackup, readBackup, restoreSiteData, validateBackupData, type BackupData } from "@platform/storage";
 import { clearHandoff } from "@platform/core";
 import { tNow } from "@/i18n";
 import { getState, isEmptyWorkspace, serialize } from "./store";
-import { REMEMBER_KEY, WORKSPACE_KEY } from "./workspace-storage";
+import { pauseWorkspaceForRestore, REMEMBER_KEY, WORKSPACE_KEY } from "./workspace-storage";
 
 export async function clearEverything() {
   if (!window.confirm(tNow("data.confirmClear"))) return;
@@ -22,13 +22,21 @@ export async function buildBackup(passphrase?: string): Promise<string> {
 }
 
 export { inspectBackup };
+export { readBackup as reviewBackup };
 
 /** Replaces this device's data with a backup. Returns whether it contained a careers workspace. */
-export async function applyBackup(text: string, passphrase?: string): Promise<{ hadWorkspace: boolean }> {
-  const data = await readBackup(text, passphrase || undefined);
+export async function applyBackup(source: string | BackupData, passphrase?: string): Promise<{ hadWorkspace: boolean }> {
+  const data = typeof source === "string" ? await readBackup(source, passphrase || undefined) : validateBackupData(source);
   const hadWorkspace = typeof data.kv[WORKSPACE_KEY] === "string";
   // Restoring is an explicit choice to put this data on the device, so a restored workspace is remembered.
   if (hadWorkspace) data.localStorage[REMEMBER_KEY] = "on";
-  await restoreSiteData(data, await getKV());
+  const resume = await pauseWorkspaceForRestore();
+  try {
+    await restoreSiteData(data, await getKV());
+  } catch (error) {
+    resume();
+    throw error;
+  }
+  // Resume only by reloading and hydrating the restored workspace.
   return { hadWorkspace };
 }

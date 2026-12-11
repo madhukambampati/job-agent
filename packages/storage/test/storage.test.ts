@@ -3,6 +3,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import {
   BackupError, collectSiteData, createBackup, deleteKV, inspectBackup, memoryKV, openKV, readBackup, restoreSiteData, type BackupData,
+  recoverInterruptedRestore, RESTORE_JOURNAL_KEY,
 } from "../src";
 
 class MemoryStorage implements Storage {
@@ -100,13 +101,70 @@ describe("backups", () => {
     await expect(readBackup('{"format":"platform-backup","version":1,"encrypted":false,"data":{"localStorage":[],"kv":{}}}')).rejects.toMatchObject({ code: "corrupt" });
   });
 
-  it("drops non-string localStorage values", async () => {
+  it("refuses non-string localStorage values instead of silently dropping data", async () => {
     const text = JSON.stringify({ format: "platform-backup", version: 1, createdAt: "", encrypted: false, data: { localStorage: { a: "1", b: 2 }, kv: {} } });
-    expect((await readBackup(text)).localStorage).toEqual({ a: "1" });
+    await expect(readBackup(text)).rejects.toMatchObject({ code: "corrupt" });
+  });
+
+  it("rejects unsupported versions and bounded invalid encryption before deriving a key", async () => {
+    const plain = JSON.parse(await createBackup(sample));
+    for (const version of [-1, 0, 0.5]) {
+      await expect(readBackup(JSON.stringify({ ...plain, version }))).rejects.toMatchObject({ code: "unsupported-version" });
+    }
+    const encrypted = JSON.parse(await createBackup(sample, "bounded-test"));
+    for (const iterations of [0, 2.5, 100_000_000]) {
+      expect(() => inspectBackup(JSON.stringify({ ...encrypted, crypto: { ...encrypted.crypto, iterations } }))).toThrow(BackupError);
+    }
+    await expect(readBackup(JSON.stringify({ ...plain, data: { localStorage: {}, kv: { [RESTORE_JOURNAL_KEY]: {} } } }))).rejects.toMatchObject({ code: "corrupt" });
   });
 });
 
 describe("collect and restore", () => {
+  it("aborts an IndexedDB replacement without losing existing entries", async () => {
+    const kv = await openKV("atomic-restore", new IDBFactory());
+    await kv.set("keep", { private: "existing" });
+    await expect(kv.replace([["new", 1], ["not-cloneable", () => {}]])).rejects.toBeDefined();
+    expect(await kv.entries()).toEqual([["keep", { private: "existing" }]]);
+    kv.close();
+  });
+
+  it("rolls back preferences if a database replacement fails", async () => {
+    const kv = memoryKV(), ls = new MemoryStorage();
+    await kv.set("existing", "workspace"); ls.setItem("theme", "old");
+    const failing = { ...kv, replace: async () => { throw new Error("quota"); } };
+    await expect(restoreSiteData(sample, failing, ls)).rejects.toThrow("quota");
+    expect(await kv.entries()).toEqual([["existing", "workspace"]]);
+    expect([...Array(ls.length)].map((_, i) => [ls.key(i), ls.getItem(ls.key(i)!)] )).toEqual([["theme", "old"]]);
+  });
+
+  it("keeps both stores when writing imported preferences exceeds quota", async () => {
+    class QuotaStorage extends MemoryStorage {
+      override setItem(k: string, v: string) { if (k === "new") throw new DOMException("Full", "QuotaExceededError"); super.setItem(k, v); }
+    }
+    const ls = new QuotaStorage(), kv = memoryKV();
+    ls.setItem("old", "safe"); await kv.set("old", "workspace");
+    await expect(restoreSiteData({ localStorage: { new: "large" }, kv: { new: "workspace" } }, kv, ls)).rejects.toMatchObject({ name: "QuotaExceededError" });
+    expect(ls.getItem("old")).toBe("safe"); expect(ls.getItem("new")).toBeNull();
+    expect(await kv.entries()).toEqual([["old", "workspace"]]);
+  });
+
+  it("recovers preferences after interruption before the atomic database commit", async () => {
+    const kv = memoryKV(), ls = new MemoryStorage();
+    await kv.set("existing", "workspace");
+    await kv.set(RESTORE_JOURNAL_KEY, { version: 1, previousLocal: { old: "safe" } });
+    ls.setItem("partly-imported", "new");
+    expect(await recoverInterruptedRestore(kv, ls)).toBe(true);
+    expect(ls.getItem("old")).toBe("safe"); expect(ls.getItem("partly-imported")).toBeNull();
+    expect(await kv.entries()).toEqual([["existing", "workspace"]]);
+    expect(await recoverInterruptedRestore(kv, ls)).toBe(false);
+  });
+
+  it("validates before replacing either store", async () => {
+    const kv = memoryKV(), ls = new MemoryStorage();
+    ls.setItem("old", "safe"); await kv.set("old", "workspace");
+    await expect(restoreSiteData({ localStorage: { bad: 2 }, kv: {} } as unknown as BackupData, kv, ls)).rejects.toBeInstanceOf(BackupError);
+    expect(ls.getItem("old")).toBe("safe"); expect(await kv.entries()).toEqual([["old", "workspace"]]);
+  });
   it("collects everything and restores it, replacing what was there", async () => {
     const ls = new MemoryStorage();
     const kv = memoryKV();

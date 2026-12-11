@@ -11,6 +11,8 @@ export interface BatchResult {
   height?: number;
   /** Shown under the result, e.g. "Kept the original: it was already smaller." */
   note?: string;
+  /** Actual compression accounting; the original remains in memory for recovery/download. */
+  compression?: { original: File; targetBytes?: number; minimumBytes?: number };
 }
 
 export interface BatchItem {

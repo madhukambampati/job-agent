@@ -204,3 +204,4 @@ export function validateRegistry(tools: readonly ToolEntry[]): string[] {
 
 export * from "./handoff";
 export * from "./usage";
+export * from "./compression";

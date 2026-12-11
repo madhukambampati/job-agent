@@ -46,6 +46,7 @@ export interface WorkspacePersistence {
 let status: WorkspacePersistence = { ready: false, remember: false, available: true, migrated: false };
 const listeners = new Set<() => void>();
 let kv: KV | null = null;
+let restorePaused = false;
 
 function update(patch: Partial<WorkspacePersistence>) {
   status = { ...status, ...patch };
@@ -70,7 +71,7 @@ function writeRemember(on: boolean) {
 }
 
 async function save() {
-  if (!kv || !status.remember) return;
+  if (!kv || !status.remember || restorePaused) return;
   try {
     await kv.set(WORKSPACE_KEY, serialize(getState()));
     setSyncStatus({ kind: "guest" });
@@ -85,6 +86,13 @@ let queue: Promise<void> = Promise.resolve();
 function enqueueSave() {
   queue = queue.then(save);
   return queue;
+}
+
+/** Drain writes before a restore; keep stale in-memory state from overwriting restored data. */
+export async function pauseWorkspaceForRestore(): Promise<() => void> {
+  restorePaused = true;
+  await queue;
+  return () => { restorePaused = false; };
 }
 
 /** Loads a remembered workspace (or migrates a legacy one) and starts saving changes if asked to. */

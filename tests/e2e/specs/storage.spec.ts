@@ -119,7 +119,9 @@ test.describe("settings and backups", () => {
 
     await page.getByLabel("Backup passphrase").fill("river-lotus-42");
     await page.getByRole("button", { name: "Restore this backup" }).click();
-    await expect(page.getByText(/Restored\. Your résumé and tracker are remembered/)).toBeVisible();
+    await page.getByRole("checkbox", { name: "I understand this replaces the data currently saved by Toolkit on this device.", exact: true }).check();
+  await page.getByRole("button", { name: "Restore backup now", exact: true }).click();
+  await expect(page.getByText(/Restored\. Your résumé and tracker are remembered/)).toBeVisible();
     const restored = page.waitForEvent("load");
     await page.getByRole("button", { name: "Reload to finish" }).click();
     await restored;

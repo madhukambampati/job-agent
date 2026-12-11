@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
-import { Button, Field } from "@platform/ui";
+import { useEffect, useMemo, useState } from "react";
+import { Button, CompressionResult, Field } from "@platform/ui";
 import { FilePicker, makeZip } from "@platform/image-tools/ui";
 import { AudioError, duration, findSilences, normalize, resample, slice, toChannels, type Audio } from "./engine";
 import { AUDIO_ACCEPT, baseName, decodeFile, download, exportAudio, extensionFor, formatTime, opusSupported, type ExportFormat } from "./browser";
 
-interface Result { name: string; blob: Blob; info: string }
+interface Result { name: string; blob: Blob; info: string; original?: File }
+
+function CompressedAudio({ result }: { result: Result }) {
+  const file = useMemo(() => new File([result.blob], result.name, { type: result.blob.type }), [result]);
+  return <CompressionResult original={result.original!} processed={file} quality={`${result.info}. Opus is lossy; review the sound before downloading.`}><AudioPreview blob={result.blob} label={`Play ${result.name}`} /></CompressionResult>;
+}
 type Rate = "keep" | "48000" | "44100" | "22050" | "16000";
 type Channels = "keep" | "1" | "2";
 
@@ -49,7 +54,7 @@ export default function AudioConverter() {
         let name = `${baseName(f.name)}.${extensionFor(format)}`;
         for (let n = 2; used.has(name); n++) name = `${baseName(f.name)}-${n}.${extensionFor(format)}`;
         used.add(name);
-        out.push({ name, blob, info: `${formatTime(duration(a))} · ${format === "opus" ? 48000 : a.sampleRate} Hz · ${a.channels.length === 1 ? "mono" : "stereo"} · ${(blob.size / 1024).toFixed(0)} KB` });
+        out.push({ name, blob, info: `${formatTime(duration(a))} · ${format === "opus" ? 48000 : a.sampleRate} Hz · ${a.channels.length === 1 ? "mono" : "stereo"} · ${f.size.toLocaleString()} → ${blob.size.toLocaleString()} bytes`, ...(format === "opus" ? { original: f } : {}) });
       } catch (e) {
         errs.push(e instanceof AudioError ? e.message : `${f.name} couldn't be converted.`);
       }
@@ -111,14 +116,16 @@ export default function AudioConverter() {
         <section className="space-y-2" aria-label="Converted files">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Ready: {results.length} file{results.length > 1 ? "s" : ""}</h2>
-            {results.length > 1 && <Button onClick={async () => download(await makeZip(results), "converted-audio.zip")}>Download all (ZIP)</Button>}
+            {results.length > 1 && <Button onClick={async () => download(await makeZip(results.map(r => r.original && r.blob.size >= r.original.size ? { ...r, blob: r.original, name: r.original.name } : r)), "converted-audio.zip")}>Download all (ZIP)</Button>}
           </div>
           <ul className="divide-y rounded-lg border">
             {results.map((r) => (
               <li key={r.name} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+                {r.original ? <div className="w-full"><CompressedAudio result={r} /></div> : <>
                 <span className="min-w-0 flex-1"><span className="block truncate font-medium">{r.name}</span><span className="text-xs text-muted-foreground">{r.info}</span></span>
                 <AudioPreview blob={r.blob} label={`Play ${r.name}`} />
                 <Button onClick={() => download(r.blob, r.name)}>Download</Button>
+                </>}
               </li>
             ))}
           </ul>

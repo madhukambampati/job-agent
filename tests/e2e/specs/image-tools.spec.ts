@@ -124,14 +124,14 @@ test.describe("image converter presets", () => {
 });
 
 test.describe("image tools", () => {
-  test("compressor never hands back a bigger file", async ({ page }) => {
+  test("compressor makes the original primary when the processed PNG is bigger", async ({ page }) => {
     await page.goto("/image-compressor");
     await choose(page, "Choose images", "photo.png");
     await page.getByLabel("Output format").selectOption("same");
     await page.getByRole("button", { name: "Compress" }).click();
-    const out = await download(page, /^Download photo/);
-    expect(out.bytes.length).toBeLessThanOrEqual((await readFile(fx("photo.png"))).length);
-    await expect(page.getByRole("list", { name: "Chosen files" })).toContainText("Kept the original");
+    await expect(page.getByRole("heading", { name: /This made the file bigger|No size reduction/ })).toBeVisible();
+    const out = await download(page, /^Download original photo\.png$/);
+    expect(out.bytes).toEqual(await readFile(fx("photo.png")));
     await expectAccessible(page);
   });
 

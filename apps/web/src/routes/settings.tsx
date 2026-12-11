@@ -2,12 +2,12 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { countryOptions } from "@platform/config";
 import { LOCALES, type Locale } from "@platform/i18n";
-import { BackupError, MAX_BACKUP_BYTES, type BackupErrorCode } from "@platform/storage";
+import { BackupError, MAX_BACKUP_BYTES, type BackupData, type BackupErrorCode } from "@platform/storage";
 import { Button, downloadFile, Field, inputClass, readTextFile } from "@platform/ui";
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { useCountry } from "@/lib/preferences";
 import { usePageTitle } from "@/lib/site";
-import { applyBackup, buildBackup, clearEverything, inspectBackup } from "@/lib/site-data";
+import { applyBackup, buildBackup, clearEverything, inspectBackup, reviewBackup } from "@/lib/site-data";
 import { setRemember, useWorkspacePersistence } from "@/lib/workspace-storage";
 import { installApp, useInstallState } from "@/lib/install";
 import { downloadForOffline, useOfflineStatus } from "@/lib/offline";
@@ -19,6 +19,7 @@ export const Route = createFileRoute("/settings")({
 const BACKUP_ERRORS: Record<BackupErrorCode, MessageKey> = {
   "not-backup": "restore.notBackup",
   "newer-version": "restore.newer",
+  "unsupported-version": "restore.unsupported",
   "needs-passphrase": "restore.needsPassphrase",
   "wrong-passphrase": "restore.wrongPassphrase",
   corrupt: "restore.corrupt",
@@ -125,6 +126,9 @@ function RestoreSection() {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<{ name: string; text: string; encrypted: boolean } | null>(null);
+  const [review, setReview] = useState<BackupData | null>(null);
+  const [approved, setApproved] = useState(false);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
   const [pass, setPass] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -133,25 +137,39 @@ function RestoreSection() {
   const errorText = (e: unknown, fallback: MessageKey) => t(e instanceof BackupError ? BACKUP_ERRORS[e.code] : fallback);
 
   async function choose(file: File) {
-    setMsg(null);
+    setMsg(null); setBusy(true); setPending(null);
+    setReview(null); setApproved(false); setDone(false); setPass("");
     try {
       const text = await readTextFile(file, MAX_BACKUP_BYTES);
       setPending({ name: file.name, text, encrypted: inspectBackup(text).encrypted });
     } catch (e) {
       setPending(null);
       setMsg({ text: e instanceof BackupError ? errorText(e, "restore.failed") : e instanceof Error ? e.message : t("restore.failed"), error: true });
-    }
+    } finally { setBusy(false); }
   }
 
   async function restore() {
     if (!pending) return;
-    if (!window.confirm(t("restore.confirm"))) return;
     setBusy(true);
+    setMsg({ text: t("restore.checking") });
     try {
-      const { hadWorkspace } = await applyBackup(pending.text, pass);
+      const data = await reviewBackup(pending.text, pass);
+      setReview(data); setApproved(false); setMsg(null);
+      requestAnimationFrame(() => reviewHeading.current?.focus());
+    } catch (e) { setMsg({ text: errorText(e, "restore.failed"), error: true }); }
+    finally { setBusy(false); }
+  }
+
+  async function commitRestore() {
+    if (!review || !approved) return;
+    setBusy(true); setMsg({ text: t("restore.applying") });
+    try {
+      const { hadWorkspace } = await applyBackup(review);
+      const summary = t("restore.summary", { preferences: Object.keys(review.localStorage).length, workspaces: Object.keys(review.kv).length });
       setPending(null);
+      setReview(null); setApproved(false); setPass("");
       setDone(true);
-      setMsg({ text: t(hadWorkspace ? "restore.doneWorkspace" : "restore.done") });
+      setMsg({ text: `${t(hadWorkspace ? "restore.doneWorkspace" : "restore.done")} ${summary}` });
     } catch (e) {
       setMsg({ text: errorText(e, "restore.failed"), error: true });
     } finally {
@@ -162,23 +180,33 @@ function RestoreSection() {
   return (
     <Section id="restore-heading" title={t("restore.title")}>
       <p>{t("restore.intro")}</p>
-      <input ref={input} type="file" accept=".json,application/json" className="hidden" onChange={(e) => {
+      <input ref={input} type="file" accept=".json,application/json" disabled={busy} className="hidden" onChange={(e) => {
         const f = e.target.files?.[0];
         e.target.value = "";
         if (f) void choose(f);
       }} />
-      <Button variant="secondary" onClick={() => input.current?.click()}>{t("restore.choose")}</Button>
+      <Button variant="secondary" disabled={busy} onClick={() => input.current?.click()}>{t("restore.choose")}</Button>
       {pending && (
         <div className="space-y-3 rounded-xl border p-3">
           <p>{t("restore.selected", { name: pending.name })}{pending.encrypted ? ` ${t("restore.protected")}` : ""}</p>
           {pending.encrypted && (
             <Field label={t("restore.passphrase")}>
-              {(p) => <input {...p} type="password" autoComplete="current-password" className={inputClass} value={pass} onChange={(e) => setPass(e.target.value)} />}
+              {(p) => <input {...p} type="password" autoComplete="current-password" className={inputClass} value={pass} disabled={busy} onChange={(e) => { setPass(e.target.value); setReview(null); setApproved(false); }} />}
             </Field>
           )}
-          <Button variant="primary" onClick={() => void restore()} disabled={busy || (pending.encrypted && !pass)}>{t("restore.apply")}</Button>
+          {!review && <Button variant="primary" onClick={() => void restore()} disabled={busy || (pending.encrypted && !pass)}>{t("restore.apply")}</Button>}
         </div>
       )}
+      {review && <section aria-labelledby="restore-review-heading" className="space-y-3 rounded-xl border border-warning bg-warning/10 p-4">
+        <h3 id="restore-review-heading" ref={reviewHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{t("restore.review")}</h3>
+        <p>{t("restore.summary", { preferences: Object.keys(review.localStorage).length, workspaces: Object.keys(review.kv).length })}</p>
+        <p>{t("restore.confirm")}</p>
+        <label className="flex items-start gap-2 font-medium"><input type="checkbox" className="mt-1 size-4 accent-[var(--primary)]" disabled={busy} checked={approved} onChange={(e) => setApproved(e.target.checked)} />{t("restore.approval")}</label>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" disabled={busy || !approved} onClick={() => void commitRestore()}>{t("restore.commit")}</Button>
+          <Button disabled={busy} onClick={() => { setReview(null); setApproved(false); setMsg({ text: t("restore.cancelled") }); }}>{t("restore.cancel")}</Button>
+        </div>
+      </section>}
       <Status msg={msg} />
       {done && <Button variant="primary" onClick={() => window.location.reload()}>{t("restore.reload")}</Button>}
     </Section>

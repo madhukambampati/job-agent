@@ -17,6 +17,8 @@ test("audit G-D2: a plain backup restores into a fresh browser after confirmatio
   await (await chooser).setFiles({ name: "fresh.json", mimeType: "application/json", buffer: Buffer.from(text) });
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Restore this backup", exact: true }).click();
+  await page.getByRole("checkbox", { name: "I understand this replaces the data currently saved by Toolkit on this device.", exact: true }).check();
+  await page.getByRole("button", { name: "Restore backup now", exact: true }).click();
   await expect(page.getByText(/^Restored\./)).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("site.favourites"))).toBe('["word-counter"]');
 });
@@ -125,6 +127,8 @@ test("audit G-D2: fresh-profile encrypted restore reports wrong passphrase and r
   expect(await page.evaluate(() => localStorage.getItem("site.favourites"))).toBeNull();
   await page.getByLabel("Backup passphrase", { exact: true }).fill("audit-river-42");
   await page.getByRole("button", { name: "Restore this backup", exact: true }).click();
+  await page.getByRole("checkbox", { name: "I understand this replaces the data currently saved by Toolkit on this device.", exact: true }).check();
+  await page.getByRole("button", { name: "Restore backup now", exact: true }).click();
   await expect(page.getByText(/^Restored\./)).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("site.favourites"))).toBe('["word-counter"]');
   await page.getByRole("button", { name: "Reload to finish", exact: true }).click();

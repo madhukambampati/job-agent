@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, getFirstEncodableAudioCodec, Input, Mp4OutputFormat, OggOutputFormat, Output, QUALITY_LOW, QUALITY_MEDIUM, QUALITY_VERY_LOW,
   WavOutputFormat, WebMOutputFormat, type ConversionAudioOptions, type ConversionVideoOptions, type Rotation,
 } from "mediabunny";
-import { Button } from "@platform/ui";
+import { Button, CompressionResult } from "@platform/ui";
 import { FilePicker, makeZip } from "@platform/image-tools/ui";
 import { baseName, download, formatTime } from "@platform/media/audio-browser";
 import { addClip, ASPECTS, emptyProject, newClip, newId, trackEnd, VideoError, type Aspect, type Resolution } from "../engine/project";
@@ -34,7 +34,7 @@ const MERGE_ACCEPT = `${VIDEO_ONLY},image/*,.jpg,.jpeg,.png,.webp`;
 const MAX_FRAMES = 300;
 const MAX_GIF_SECONDS = 15;
 
-interface Result { name: string; blob: Blob; url: string }
+interface Result { name: string; blob: Blob; url: string; original?: File; quality?: string }
 const mb = (n: number) => `${(n / 1048576).toFixed(n < 10485760 ? 2 : 1)} MB`;
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 const errText = (e: unknown) => ((e as Error)?.name === "AbortError" ? "Cancelled." : e instanceof VideoError ? e.message : e instanceof Error && e.message ? e.message : "Something went wrong.");
@@ -87,7 +87,17 @@ export async function convert(s: MediaSource, kind: OutKind, o: { video?: Conver
     if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
     const buf = (output.target as BufferTarget).buffer;
     if (!buf) throw new VideoError("Nothing was written.");
-    return { blob: new Blob([buf], { type: MIME[kind] }), note: [compatibilityNote, lostAudio ? "The sound couldn't be kept in this file type in this browser, so it was left out." : ""].filter(Boolean).join(" ") };
+    const blob = new Blob([buf], { type: MIME[kind] });
+    const saved = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
+    let codecs = "";
+    try {
+      const savedVideo = await saved.getPrimaryVideoTrack(), savedAudio = await saved.getPrimaryAudioTrack();
+      if (kind === "mp4" && sourceVideo && !video?.discard && savedVideo?.codec !== "avc") throw new VideoError("The saved MP4 could not be verified as H.264. Nothing was kept.");
+      if (sourceAudio && !audio?.discard && !lostAudio && !savedAudio?.codec) throw new VideoError("The saved sound track could not be verified. Nothing was kept.");
+      codecs = [savedVideo ? `Video: ${savedVideo.codec === "avc" ? "H.264" : savedVideo.codec?.toUpperCase() ?? "unknown"}` : "", savedAudio ? `Audio: ${savedAudio.codec?.toUpperCase() ?? "unknown"}` : "No audio track"].filter(Boolean).join(" · ");
+      if (kind === "mp4" && savedAudio?.codec === "opus" && !compatibilityNote) compatibilityNote = "The saved sound is Opus; some Apple apps can't play it. AAC is not available for this export.";
+    } finally { saved.dispose(); }
+    return { blob, note: [codecs, compatibilityNote, lostAudio ? "The sound couldn't be kept in this file type in this browser, so it was left out." : ""].filter(Boolean).join(" ") };
   } catch (e) {
     if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
     throw e;
@@ -113,6 +123,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [results, setResults] = useState<Result[]>([]);
+  const compressionFile = useMemo(() => results[0]?.original ? new File([results[0].blob], results[0].name, { type: results[0].blob.type }) : null, [results]);
   const abort = useRef<AbortController | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const live = useRef(files);
@@ -183,7 +194,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
     const ctrl = (abort.current = new AbortController());
     setProgress(0);
     const out: Result[] = [];
-    const add = (blob: Blob, name: string) => out.push({ name, blob, url: URL.createObjectURL(blob) });
+    const add = (blob: Blob, name: string) => out.push({ name, blob, url: URL.createObjectURL(blob), ...(mode === "compress" && s ? { original: s.file, quality: `Re-encoded at ${quality} quality${maxHeight ? `; at most ${maxHeight} pixels high` : "; original dimensions"}. Re-encoding can lose detail.` } : {}) });
     const stem = s ? baseName(s.name) : "video";
     let msg = "";
     try {
@@ -226,7 +237,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
           const scale = maxHeight && s!.height > maxHeight ? maxHeight / s!.height : 1;
           const r = await vid({ video: { forceTranscode: true, bitrate: q, ...(scale < 1 ? { width: even(s!.width * scale), height: even(s!.height * scale) } : {}) }, audio: { bitrate: q } }, "smaller");
           const saved = 1 - r.blob.size / s!.file.size;
-          msg = [msg, saved > 0.01 ? `${mb(s!.file.size)} → ${mb(r.blob.size)} (${Math.round(saved * 100)}% smaller).` : `The result (${mb(r.blob.size)}) isn't smaller than the original (${mb(s!.file.size)}): this video is already well compressed. Keep the original, or try "Smallest" with a lower size.`].filter(Boolean).join(" ");
+          msg = [msg, saved > 0 ? `${mb(s!.file.size)} → ${mb(r.blob.size)} (${(saved * 100).toFixed(1)}% smaller).` : `The result (${mb(r.blob.size)}) isn't smaller than the original (${mb(s!.file.size)}). Keep the original, or try "Smallest" with a lower size.`].filter(Boolean).join(" ");
           break;
         }
         case "crop": {
@@ -478,7 +489,9 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
       )}
 
       {files.length > 0 && (
-        !running ? (
+        <>
+        {containerChoice && container === "mp4" && files.some(f => f.hasAudio) && <p className="max-w-2xl rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">MP4 uses H.264 video. Sound uses AAC when this browser can encode it; otherwise it uses Opus, which may not play in QuickTime or some iPhone/iPad apps. The exported file reports the selected audio codec. Choose WebM or remove sound if that fallback is unsuitable.</p>}
+        {!running ? (
           <Button variant="primary" onClick={() => void run()} disabled={!!busy || (multi && files.length < 2)}>{info.action}</Button>
         ) : (
           <div className="max-w-xl space-y-2">
@@ -487,10 +500,14 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
             </div>
             <Button onClick={() => abort.current?.abort()}>Cancel</Button>
           </div>
-        )
+        )}
+        </>
       )}
 
-      {results.length > 0 && (
+      {compressionFile && results[0]?.original && <CompressionResult original={results[0].original} processed={compressionFile} quality={[results[0].quality, note].filter(Boolean).join(" ")} onRetry={() => setResults([])}>
+        <video src={results[0].url} controls aria-label="Result" className="max-h-72 max-w-full rounded bg-black" />
+      </CompressionResult>}
+      {results.length > 0 && !compressionFile && (
         <section className="space-y-3 rounded-xl border bg-card p-4" aria-label="Results">
           <h2 className="font-semibold">Done</h2>
           {note && <p className="text-sm">{note}</p>}
@@ -517,7 +534,7 @@ function SaveAs({ container, setContainer }: { container: Container; setContaine
   return (
     <Labeled label="Save as">{(id) => (
       <select id={id} value={container} onChange={(e) => setContainer(e.target.value as Container)} className={selectClass}>
-        <option value="mp4">MP4 (plays everywhere)</option>
+        <option value="mp4">MP4 (H.264; audio support varies)</option>
         <option value="webm">WebM</option>
       </select>
     )}</Labeled>

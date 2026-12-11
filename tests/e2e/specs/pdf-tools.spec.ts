@@ -118,7 +118,7 @@ test.describe("PDF tool pages", () => {
     await choose(page, "Choose a PDF", asFile("big.pdf", big));
     await readyPdf(page, 2);
     await page.getByRole("button", { name: "Compress PDF" }).click();
-    const cleaned = await download(page, /^Download big(-compressed)?\.pdf$/);
+    const cleaned = await download(page, /^Download(?: original)? big(-compressed)?\.pdf$/);
     expect(await pdfText(cleaned.bytes)).toEqual(["KEEP-1", "KEEP-2"]);
 
     await page.goto("/compress-pdf-to-200kb");
@@ -129,7 +129,7 @@ test.describe("PDF tool pages", () => {
     const out = await download(page, "big-200kb.pdf");
     expect(out.bytes.length).toBeLessThanOrEqual(200_000);
     expect((await openPdf(out.bytes)).getPageCount()).toBe(2);
-    await expect(page.getByText(/Text is no longer selectable/)).toBeVisible();
+    await expect(page.getByText(/Pages are pictures: selectable text/)).toBeVisible();
   });
 
   test("page numbers are added in the chosen style, skipping a cover", async ({ page }) => {

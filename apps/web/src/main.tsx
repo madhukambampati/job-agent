@@ -9,13 +9,15 @@ import "@fontsource-variable/noto-sans-arabic/wght.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { routeTree } from "./routeTree.gen";
 import { initialLocale, LocaleProvider } from "@platform/i18n/react";
-import { loadLocale } from "./i18n";
+import { loadLocale, tNow } from "./i18n";
 import { initWorkspaceStorage } from "./lib/workspace-storage";
 import { listenForInstall } from "./lib/install";
 import { registerOffline } from "./lib/offline";
 import { AppErrorBoundary, NotFound, RouteError, RoutePending } from "@/components/route-error";
 
-void initWorkspaceStorage();
+// Finish interrupted-restore recovery before language/theme/preferences first render.
+let storageIssue = false;
+const storageReady = initWorkspaceStorage().catch(() => { storageIssue = true; });
 listenForInstall();
 registerOffline();
 
@@ -41,10 +43,11 @@ const rootElement = document.getElementById("root")!;
 // Any other content means the app is already mounted (a repeated module run in development).
 const mountable = !rootElement.firstElementChild || rootElement.firstElementChild.matches("main.prerender");
 // Load the reader's language before the first paint, so it doesn't flash English first.
-if (mountable) void loadLocale(initialLocale()).finally(() => {
+if (mountable) void storageReady.then(() => loadLocale(initialLocale())).finally(() => {
   ReactDOM.createRoot(rootElement).render(
     <StrictMode>
       <AppErrorBoundary>
+      {storageIssue && <p role="alert" className="m-4 rounded-xl border border-destructive p-4 text-destructive">{tNow("restore.recoveryBlocked")}</p>}
       <LocaleProvider>
         <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
           <RouterProvider router={router} />

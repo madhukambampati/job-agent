@@ -1,5 +1,5 @@
-import { useId, useLayoutEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { currentRoute, handoffTargets, sendFiles, takeFiles, targetsFor } from "@platform/core";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { compressionStats, currentRoute, handoffTargets, sendFiles, takeFiles, targetsFor } from "@platform/core";
 
 /** Shared, accessible building blocks for tool pages. Styling uses the app's Tailwind theme tokens. */
 
@@ -81,6 +81,38 @@ export function downloadFile(name: string, content: string | Blob, type = "text/
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** A completed encoder is not proof of successful compression. Always keep the original. */
+export function CompressionResult({ original, processed, targetBytes, minimumBytes, quality, children, onRetry }: {
+  original: File; processed: File; targetBytes?: number; minimumBytes?: number; quality?: string; children?: ReactNode; onRetry?: () => void;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const id = useId();
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); if (matchMedia("(max-width: 767px)").matches) heading.current?.scrollIntoView({ block: "start" }); }, [processed]);
+  if (!processed.size) return <section aria-label="Result" className="space-y-3 rounded-xl border p-4"><p role="alert">Processing returned an empty file. Keep the original and try another method.</p><Button variant="primary" onClick={() => downloadFile(original.name, original)}>Download original</Button></section>;
+  const stats = compressionStats(original.size, processed.size, targetBytes, minimumBytes);
+  const preferred = stats.smaller && stats.targetReached !== false;
+  const status = stats.grew ? "This made the file bigger" : !stats.smaller ? "No size reduction" : stats.targetReached === false ? "Size target not reached" : "File reduced";
+  const bytes = (n: number) => `${n.toLocaleString()} bytes`;
+  return <section aria-label="Result" className={`space-y-4 rounded-2xl border bg-card p-4 sm:p-5 ${preferred ? "border-success/40" : "border-warning/60"}`}>
+    <h2 ref={heading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{status}</h2>
+    <p className="break-words text-sm font-medium">{processed.name}</p>
+    <p role="status" className="text-sm">{stats.grew ? `The processed file is ${Math.abs(stats.percentSaved).toFixed(1)}% larger. Keep the original, or try a different method or quality setting.` : !stats.smaller ? "The file was already this size. Keeping the original avoids unnecessary changes." : `Saved ${bytes(stats.savedBytes)} (${stats.percentSaved.toFixed(1)}%).`}</p>
+    <dl className="grid grid-cols-2 gap-3 rounded-xl bg-muted/50 p-3 text-sm">
+      <div><dt className="text-muted-foreground">Original size</dt><dd className="font-medium">{bytes(original.size)}</dd></div>
+      <div><dt className="text-muted-foreground">Processed size</dt><dd className="font-medium">{bytes(processed.size)}</dd></div>
+      {targetBytes !== undefined && <div className="col-span-2"><dt className="text-muted-foreground">Requested limit</dt><dd className="font-medium">{minimumBytes !== undefined ? `${bytes(minimumBytes)} – ` : ""}{bytes(targetBytes)} · {stats.targetReached ? "Target reached" : "Target not reached"}</dd></div>}
+    </dl>
+    {quality && <p id={id} className="text-sm text-muted-foreground">{quality}</p>}
+    {!preferred && <p className="text-sm text-muted-foreground">The processed copy remains available below; it may have quality changes even though it did not meet the compression goal.</p>}
+    {children}
+    <div className="flex flex-wrap gap-2">
+      {!preferred && <Button variant="primary" onClick={() => downloadFile(original.name, original)} aria-label={`Download original ${original.name}`}>Download original</Button>}
+      <Button variant={preferred ? "primary" : "secondary"} aria-describedby={quality ? id : undefined} aria-label={`Download ${preferred ? "" : "processed copy "}${processed.name}`} onClick={() => downloadFile(processed.name, processed)}>{preferred ? "Download" : "Download processed copy"}</Button>
+      {onRetry && <Button onClick={onRetry}>Try another setting</Button>}
+    </div>
+  </section>;
 }
 
 /** Reads a user-chosen file as text, refusing files over `maxBytes`. */

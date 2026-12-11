@@ -39,7 +39,7 @@ export default function ImageTargetSize({ defaultMaxKb, intro }: { defaultMaxKb?
   const run = async (f: LoadedFile): Promise<BatchResult> => {
     // A JPG that already meets the limits is handed back untouched.
     if (format === "image/jpeg" && f.kind === "jpeg" && f.file.size <= limits.maxBytes && (!limits.minBytes || f.file.size >= limits.minBytes)) {
-      return { blob: new Blob([f.bytes as BlobPart], { type: "image/jpeg" }), name: f.file.name, width: f.info?.displayWidth, height: f.info?.displayHeight, note: `Already within the limit (${exact(f.file.size)}), so it is unchanged.` };
+      return { blob: new Blob([f.bytes as BlobPart], { type: "image/jpeg" }), name: f.file.name, width: f.info?.displayWidth, height: f.info?.displayHeight, note: `Already within the limit (${exact(f.file.size)}), so it is unchanged.`, compression: { original: f.file, targetBytes: limits.maxBytes, minimumBytes: limits.minBytes } };
     }
     const r = await compressToSize(f, limits, { format, allowResize, pad, dpi: f.info?.dpi?.x ?? null });
     const notes = [`${exact(r.blob.size)} at quality ${Math.round(r.quality * 100)}.`];
@@ -48,7 +48,7 @@ export default function ImageTargetSize({ defaultMaxKb, intro }: { defaultMaxKb?
     if (limits.minBytes && r.blob.size < limits.minBytes) {
       notes.push(format === "image/jpeg" && !pad ? "This is below the minimum. Turn on padding to reach it." : "This is below the minimum: even at the best quality the picture is smaller. Choose JPG with padding turned on.");
     }
-    return { blob: r.blob, width: r.width, height: r.height, name: outputName(f.file.name, format === "image/jpeg" ? "jpg" : "webp", `-${Math.round(max)}kb`), note: notes.join(" ") };
+    return { blob: r.blob, width: r.width, height: r.height, name: outputName(f.file.name, format === "image/jpeg" ? "jpg" : "webp", `-${Math.round(max)}kb`), note: notes.join(" "), compression: { original: f.file, targetBytes: limits.maxBytes, minimumBytes: limits.minBytes } };
   };
 
   return (

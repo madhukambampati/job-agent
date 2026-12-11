@@ -26,7 +26,7 @@ interface Envelope {
   crypto?: { kdf: "PBKDF2-SHA-256"; iterations: number; salt: string; iv: string; cipher: "AES-256-GCM"; ciphertext: string };
 }
 
-export type BackupErrorCode = "not-backup" | "newer-version" | "needs-passphrase" | "wrong-passphrase" | "corrupt" | "too-large";
+export type BackupErrorCode = "not-backup" | "newer-version" | "unsupported-version" | "needs-passphrase" | "wrong-passphrase" | "corrupt" | "too-large";
 
 export class BackupError extends Error {
   constructor(public code: BackupErrorCode, message: string) {
@@ -53,18 +53,23 @@ async function deriveKey(passphrase: string, salt: Uint8Array<ArrayBuffer>, iter
   return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 
-function validateData(d: unknown): BackupData {
+/** Validate the whole payload before any destination data is touched. */
+export function validateBackupData(d: unknown): BackupData {
   if (!d || typeof d !== "object") throw new BackupError("corrupt", "The backup file is damaged.");
   const { localStorage: ls, kv } = d as Partial<BackupData>;
   if (!ls || typeof ls !== "object" || Array.isArray(ls) || !kv || typeof kv !== "object" || Array.isArray(kv)) {
     throw new BackupError("corrupt", "The backup file is damaged.");
   }
-  const cleanLs: Record<string, string> = {};
-  for (const [k, v] of Object.entries(ls)) if (typeof v === "string") cleanLs[k] = v;
-  return { localStorage: cleanLs, kv: { ...kv } };
+  const unsafe = (key: string) => ["__proto__", "constructor", "prototype", "system.restore-journal"].includes(key);
+  if (Object.entries(ls).some(([k, v]) => unsafe(k) || typeof v !== "string") || Object.keys(kv).some(unsafe)) {
+    throw new BackupError("corrupt", "The backup contains invalid stored values. Nothing was restored.");
+  }
+  try { return structuredClone({ localStorage: { ...ls }, kv: { ...kv } }) as BackupData; }
+  catch { throw new BackupError("corrupt", "The backup contains values this browser cannot restore."); }
 }
 
 export async function createBackup(data: BackupData, passphrase?: string, now = new Date()): Promise<string> {
+  data = validateBackupData(data);
   const base = { format: BACKUP_FORMAT, version: BACKUP_VERSION, createdAt: now.toISOString() } as const;
   if (!passphrase) return JSON.stringify({ ...base, encrypted: false, data } satisfies Envelope, null, 2);
   const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -83,11 +88,13 @@ export async function createBackup(data: BackupData, passphrase?: string, now = 
 /** Says whether a backup needs a passphrase, without decrypting it. */
 export function inspectBackup(text: string): { encrypted: boolean; createdAt: string } {
   const env = parseEnvelope(text);
+  if (!env.encrypted) validateBackupData(env.data);
+  else validateCrypto(env.crypto);
   return { encrypted: env.encrypted, createdAt: env.createdAt };
 }
 
 function parseEnvelope(text: string): Envelope {
-  if (text.length > MAX_BACKUP_BYTES) throw new BackupError("too-large", "This file is too large to be a backup from this site.");
+  if (text.length > MAX_BACKUP_BYTES || new TextEncoder().encode(text).length > MAX_BACKUP_BYTES) throw new BackupError("too-large", "This file is too large to be a backup from this site.");
   let env: Partial<Envelope>;
   try {
     env = JSON.parse(text);
@@ -98,16 +105,24 @@ function parseEnvelope(text: string): Envelope {
   if (typeof env.version !== "number" || env.version > BACKUP_VERSION) {
     throw new BackupError("newer-version", "This backup was made by a newer version of the site. Reload the page to update, then try again.");
   }
+  if (env.version !== BACKUP_VERSION) throw new BackupError("unsupported-version", "This backup version is not supported. Nothing was restored.");
+  if (typeof env.encrypted !== "boolean" || typeof env.createdAt !== "string") throw new BackupError("corrupt", "The backup file is damaged.");
   return env as Envelope;
+}
+
+function validateCrypto(c: Envelope["crypto"]): NonNullable<Envelope["crypto"]> {
+  if (!c || c.kdf !== "PBKDF2-SHA-256" || c.cipher !== "AES-256-GCM" || !Number.isInteger(c.iterations) || c.iterations < 10_000 || c.iterations > 1_000_000 ||
+      typeof c.ciphertext !== "string" || typeof c.salt !== "string" || typeof c.iv !== "string") throw new BackupError("corrupt", "The backup encryption details are damaged or unsupported.");
+  try {
+    if (fromB64(c.salt).length !== 16 || fromB64(c.iv).length !== 12 || fromB64(c.ciphertext).length < 16) throw new Error();
+  } catch { throw new BackupError("corrupt", "The backup encryption details are damaged."); }
+  return c;
 }
 
 export async function readBackup(text: string, passphrase?: string): Promise<BackupData> {
   const env = parseEnvelope(text);
-  if (!env.encrypted) return validateData(env.data);
-  const c = env.crypto;
-  if (!c || typeof c.ciphertext !== "string" || typeof c.salt !== "string" || typeof c.iv !== "string" || typeof c.iterations !== "number") {
-    throw new BackupError("corrupt", "The backup file is damaged.");
-  }
+  if (!env.encrypted) return validateBackupData(env.data);
+  const c = validateCrypto(env.crypto);
   if (!passphrase) throw new BackupError("needs-passphrase", "This backup is protected. Enter its passphrase.");
   let plain: ArrayBuffer;
   try {
@@ -118,7 +133,7 @@ export async function readBackup(text: string, passphrase?: string): Promise<Bac
     throw new BackupError("wrong-passphrase", "The passphrase is wrong, or the file has been changed.");
   }
   try {
-    return validateData(JSON.parse(new TextDecoder().decode(plain)));
+    return validateBackupData(JSON.parse(new TextDecoder().decode(plain)));
   } catch (e) {
     if (e instanceof BackupError) throw e;
     throw new BackupError("corrupt", "The backup file is damaged.");

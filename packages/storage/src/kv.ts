@@ -12,6 +12,8 @@ export interface KV {
   del(key: string): Promise<void>;
   entries(): Promise<[string, unknown][]>;
   clear(): Promise<void>;
+  /** Replace all values atomically: on failure the previous values remain. */
+  replace(entries: [string, unknown][]): Promise<void>;
   close(): void;
 }
 
@@ -64,6 +66,11 @@ export function memoryKV(): KV {
     async del(key) { map.delete(key); },
     async entries() { return [...map.entries()]; },
     async clear() { map.clear(); },
+    async replace(entries) {
+      const next = structuredClone(entries);
+      map.clear();
+      for (const [key, value] of next) map.set(key, value);
+    },
     close() {},
   };
 }
@@ -106,6 +113,22 @@ export async function openKV(name = DB_NAME, factory: IDBFactory | null = global
       return keys.map((k, i) => [String(k), values[i]] as [string, unknown]);
     },
     clear: async () => { await run("readwrite", (s) => s.clear()); },
+    replace: async (entries) => {
+      // Every request is queued synchronously in one transaction. A quota/clone failure
+      // aborts the clear and all puts together rather than leaving a partial workspace.
+      const tx = db.transaction(STORE, "readwrite");
+      const finished = done(tx);
+      try {
+        const store = tx.objectStore(STORE);
+        store.clear();
+        for (const [key, value] of entries) store.put(value, key);
+      } catch (error) {
+        tx.abort();
+        await finished.catch(() => {});
+        throw error;
+      }
+      await finished;
+    },
     close: () => db.close(),
   };
 }

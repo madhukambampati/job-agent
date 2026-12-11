@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
-import { formatBytes, OUTPUT_EXT, outputName } from "../engine";
+import { OUTPUT_EXT, outputName } from "../engine";
 import { processImage, type OutputFormat } from "../browser/render";
 import type { LoadedFile } from "../browser/decode";
 import { FilePicker } from "../components/FilePicker";
@@ -22,8 +22,8 @@ function targetFormat(kind: string, target: Target, formats: OutputFormat[]): Ou
 
 /**
  * Makes images smaller by re-encoding at a chosen quality and, optionally, a smaller size. A
- * result that isn't smaller than the original is never offered: the original is kept instead.
- * (Compressing to an exact size such as "under 50 KB" is a separate tool, planned for Phase 3.)
+ * result that isn't smaller keeps the original as the primary download; a processed copy
+ * remains available with an explicit warning. Exact size limits use the existing target-size tool.
  */
 export default function ImageCompressor() {
   const batch = useBatch();
@@ -40,18 +40,8 @@ export default function ImageCompressor() {
       dpi: f.info?.dpi?.x ?? null,
       resize: maxEdge ? { mode: "long-edge", size: maxEdge } : undefined,
     });
-    const sameKind = OUTPUT_EXT[format] === (f.kind === "jpeg" ? "jpg" : f.kind);
-    if (r.blob.size >= f.file.size && sameKind && !maxEdge) {
-      return {
-        blob: new Blob([f.bytes as BlobPart], { type: f.file.type || `image/${f.kind}` }),
-        name: f.file.name,
-        width: f.info?.displayWidth,
-        height: f.info?.displayHeight,
-        note: `Kept the original: compressing at this quality gave ${formatBytes(r.blob.size)}, which isn't smaller. Try a lower quality${f.kind === "png" ? " or WebP/JPG output" : ""}.`,
-      };
-    }
     const note = r.blob.size >= f.file.size ? "The result is not smaller than the original. Try a lower quality or a smaller size." : format === "image/png" ? "PNG is lossless, so the quality setting doesn't apply; savings come only from resizing or re-saving." : undefined;
-    return { blob: r.blob, width: r.width, height: r.height, name: outputName(f.file.name, OUTPUT_EXT[format], "-compressed"), note };
+    return { blob: r.blob, width: r.width, height: r.height, name: outputName(f.file.name, OUTPUT_EXT[format], "-compressed"), note: [note, `${r.width} × ${r.height} pixels; ${format === "image/png" ? "lossless PNG" : `quality ${Math.round(quality * 100)}`} output.`].filter(Boolean).join(" "), compression: { original: f.file } };
   };
 
   return (
