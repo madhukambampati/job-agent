@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { addRasterPage, newPdf, openPdf, pickPages, savePdf } from "../engine";
-import { findText, openForView, pageText, rasterize, renderPage, type Box } from "../browser/pdfjs";
+import { findText, openForView, pageText, rasterize, redactionAreasAreBlack, renderPage, type Box } from "../browser/pdfjs";
 import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
 
 type Boxes = Record<number, Box[]>;
@@ -47,7 +47,7 @@ export default function RedactPdf() {
     const on: number[] = [];
     try {
       for (let i = 0; i < pages; i++) {
-        const b = await findText(it.view, i, query);
+        const b = await findText(it.view, i, query, true);
         if (b.length) {
           addBoxes(i, b);
           count += b.length;
@@ -100,7 +100,10 @@ export default function RedactPdf() {
       const check = await openForView(bytes);
       const problems: string[] = [];
       try {
-        for (const i of redactedPages) if ((await pageText(check, i)).trim()) problems.push(`page ${i + 1} still has text`);
+        for (const i of redactedPages) {
+          if ((await pageText(check, i)).trim()) problems.push(`page ${i + 1} still has text`);
+          if (!(await redactionAreasAreBlack(check, i, boxes[i]!))) problems.push(`page ${i + 1} has an area that is not solid black`);
+        }
         for (let i = 0; i < check.numPages; i++) {
           const text = (await pageText(check, i)).toLowerCase();
           for (const t of terms) if (text.includes(t.toLowerCase())) problems.push(`"${t}" still appears on page ${i + 1}`);
@@ -113,7 +116,7 @@ export default function RedactPdf() {
         return;
       }
       const notes = [`${redactedPages.length} page${redactedPages.length === 1 ? "" : "s"} redacted (${redactedPages.map((i) => i + 1).join(", ")}), ${total} area${total === 1 ? "" : "s"}.`];
-      notes.push(`Checked: redacted pages contain no text${terms.length ? ` and ${terms.map((t) => `"${t}"`).join(", ")} no longer appear${terms.length === 1 ? "s" : ""} anywhere` : ""}.`);
+      notes.push(`Checked: redacted pages contain no text, marked areas render solid black${terms.length ? ` and ${terms.map((t) => `"${t}"`).join(", ")} no longer appear${terms.length === 1 ? "s" : ""} anywhere` : ""}. Review every marked area in the downloaded PDF before sharing it.`);
       setResults([{ name: outName(it.file.name, "-redacted"), blob: pdfBlob(bytes), note: notes.join(" ") }]);
     } catch (e) {
       setError(errorText(e));
@@ -130,6 +133,7 @@ export default function RedactPdf() {
         <>
           <section aria-labelledby="find-heading" className="space-y-3 rounded-2xl border bg-card p-4">
             <h2 id="find-heading" className="font-semibold">Find text to redact</h2>
+            <p className="text-sm text-muted-foreground">Search marks the entire PDF text run containing a match, which can include neighbouring words. This avoids guessing individual character widths. Review the boxes before saving; use drawn boxes for a smaller area or text split across runs.</p>
             <form
               className="flex flex-wrap items-end gap-2"
               onSubmit={(e) => {

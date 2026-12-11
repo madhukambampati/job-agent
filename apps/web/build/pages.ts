@@ -77,6 +77,17 @@ export function sitemapXml(routes: string[], siteUrl?: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
+/** Exact client routes that have no standalone tool HTML file. No catch-all soft 404. */
+export function dynamicRouteRewrites(routes: readonly string[]): string {
+  return routes.map((route) => `${route} /index.html 200`).join("\n") + "\n/sandbox/runner.html /sandbox/runner/ 301\n";
+}
+
+export function notFoundHtml(template: string, brandName: string): string {
+  const clean = template.replace(/\s*<link rel="canonical"[^>]*>/g, "").replace(/\s*<meta property="og:url"[^>]*>/g, "");
+  return renderPage(clean, { route: "/404", title: "Page not found", description: "This address does not match a page. Browse all tools to find what you need." }, { brandName })
+    .replace("</head>", '  <meta name="robots" content="noindex" />\n</head>');
+}
+
 export function webManifest(opts: SiteOptions & { description: string }): string {
   return JSON.stringify(
     {
@@ -146,6 +157,9 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
         fs.writeFileSync(file, renderPage(template, p, opts));
       }
       fs.writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml(["/", ...pages.map((p) => p.route)], opts.siteUrl));
+      fs.writeFileSync(path.join(outDir, "404.html"), notFoundHtml(template, brandName));
+      const { module: extra } = await runnerImport<{ STATIC_APP_ROUTES: string[] }>(path.join(root, "src/lib/static-routes.ts"), { configFile: false, root });
+      fs.writeFileSync(path.join(outDir, "_redirects"), dynamicRouteRewrites(extra.STATIC_APP_ROUTES));
     },
   };
 }

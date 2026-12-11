@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Search, WifiOff, Lock, Globe } from "lucide-react";
 import { availableTools, searchTools, type ToolEntry } from "@platform/core";
@@ -6,12 +6,13 @@ import { useLocale, useT } from "@/i18n";
 import { registry, usePageTitle } from "@/lib/site";
 import { GROUPS, groupById, groupOf } from "@/lib/catalog";
 
-type ToolsSearch = { group?: string; q?: string };
+type ToolsSearch = { group?: string; q?: string; sort?: "name" | "category" };
 
 export const Route = createFileRoute("/tools")({
   validateSearch: (s: Record<string, unknown>): ToolsSearch => ({
     group: typeof s.group === "string" && groupById(s.group) ? s.group : undefined,
     q: typeof s.q === "string" && s.q.trim() ? s.q.slice(0, 200) : undefined,
+    sort: s.sort === "name" || s.sort === "category" ? s.sort : undefined,
   }),
   component: AllTools,
 });
@@ -22,7 +23,7 @@ function ToolCard({ tool, variants = [] }: { tool: ToolEntry; variants?: ToolEnt
   const Icon = g?.icon;
   return (
     <li className="flex h-full flex-col rounded-xl border bg-card shadow-sm transition hover:border-primary/50 hover:shadow-md">
-      <Link to={tool.route} className="group flex flex-1 items-start gap-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-primary">
+      <Link to={tool.route} data-tool-result className="group flex flex-1 items-start gap-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-primary">
         {g && Icon && <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-lg ${g.tone}`}><Icon className="size-5" /></span>}
         <span className="flex min-w-0 flex-1 flex-col">
           <span lang="en" className="font-semibold group-hover:text-primary">{tool.name}</span>
@@ -51,7 +52,9 @@ function AllTools() {
   const t = useT();
   const { locale } = useLocale();
   usePageTitle(t("tools.title"));
-  const { group, q = "" } = Route.useSearch();
+  const { group, q = "", sort } = Route.useSearch();
+  const searchInput = useRef<HTMLInputElement>(null);
+  const resultList = useRef<HTMLUListElement>(null);
   const navigate = useNavigate({ from: "/tools" });
   const tools = useMemo(() => availableTools(registry), []);
   const variants = useMemo(() => {
@@ -62,8 +65,12 @@ function AllTools() {
   const g = groupById(group);
   const results = useMemo(() => {
     const base = q.trim() ? searchTools(tools, q) : tools.filter((x) => !x.variantOf);
-    return g ? base.filter((x) => g.match!(x)) : base;
-  }, [tools, q, g]);
+    const filtered = g ? base.filter((x) => g.match!(x)) : base;
+    if (sort === "name") return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === "category") return [...filtered].sort((a, b) => (groupOf(a)?.id ?? "").localeCompare(groupOf(b)?.id ?? "") || a.name.localeCompare(b.name));
+    return filtered;
+  }, [tools, q, g, sort]);
+  const resultLinks = () => Array.from(resultList.current?.querySelectorAll<HTMLAnchorElement>("a[data-tool-result]") ?? []);
   const live = GROUPS.filter((x) => !x.soon);
   const chip = (on: boolean) => `inline-block rounded-full border px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary/60"}`;
 
@@ -79,10 +86,17 @@ function AllTools() {
       <form role="search" className="relative max-w-2xl" onSubmit={(e) => e.preventDefault()}>
         <label htmlFor="tool-search" className="sr-only">{t("home.searchLabel")}</label>
         <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-        <input id="tool-search" type="search" autoFocus={Boolean(q)} value={q} placeholder={t("home.searchPlaceholder")}
+        <input ref={searchInput} id="tool-search" type="search" autoFocus={Boolean(q)} value={q} placeholder={t("home.searchPlaceholder")} aria-describedby="tool-search-help"
           onChange={(e) => void navigate({ search: (p) => ({ ...p, q: e.target.value || undefined }), replace: true })}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              const links = resultLinks();
+              if (links.length) { e.preventDefault(); (e.key === "ArrowDown" ? links[0] : links.at(-1))?.focus(); }
+            }
+          }}
           className="h-12 w-full rounded-xl border bg-card ps-11 pe-4 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary" />
       </form>
+      <p id="tool-search-help" className="text-sm text-muted-foreground">{t("tools.searchHelp")}</p>
       <ul aria-label={t("nav.quickTools")} className="flex flex-wrap gap-2">
         <li><Link to="/tools" search={(p) => ({ ...p, group: undefined })} className={chip(!g)} aria-current={!g ? "true" : undefined}>{t("tools.all")}</Link></li>
         {live.map((x) => (
@@ -90,12 +104,23 @@ function AllTools() {
         ))}
       </ul>
       <section aria-labelledby="results-heading">
+        <label className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <span>{t("tools.sort")}</span>
+          <select value={sort ?? ""} className="min-h-11 rounded-lg border bg-card px-3" onChange={(e) => void navigate({ search: (p) => ({ ...p, sort: e.target.value === "name" || e.target.value === "category" ? e.target.value : undefined }), replace: true })}>
+            <option value="">{t("tools.defaultSort")}</option><option value="name">{t("tools.nameSort")}</option><option value="category">{t("tools.categorySort")}</option>
+          </select>
+        </label>
         <h2 id="results-heading" className="mb-3 text-lg font-semibold" aria-live="polite">
           {results.length ? t("home.found", { count: results.length }) : t("home.noMatch", { query: q })}
         </h2>
         {/* QA audit: a search in another script finds nothing because tool names are English; say so. */}
         {!results.length && /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(q) && <p role="note" className="mb-3 text-sm">{t("home.tryEnglish")}</p>}
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul ref={resultList} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" onKeyDown={(e) => {
+          if (!(e.target instanceof Element) || !e.target.closest("a[data-tool-result]")) return;
+          const links = resultLinks(), at = links.indexOf(e.target.closest("a[data-tool-result]") as HTMLAnchorElement);
+          if (e.key === "Escape") { e.preventDefault(); searchInput.current?.focus(); }
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); links[Math.max(0, Math.min(links.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))]?.focus(); }
+        }}>
           {results.map((x) => <ToolCard key={x.id} tool={x} variants={q.trim() ? [] : variants.get(x.id)} />)}
         </ul>
       </section>

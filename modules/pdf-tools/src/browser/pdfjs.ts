@@ -90,7 +90,7 @@ export interface Box {
 }
 
 /**
- * Renders a page to a JPEG picture for a "pages as pictures" PDF, with optional solid black
+ * Renders a page as a picture for a "pages as pictures" PDF, with optional solid black
  * boxes painted over it (redaction: what is under a box is gone from the picture).
  */
 export async function rasterize(doc: PDFDocumentProxy, index: number, dpi: number, quality: number, boxes: Box[] = []): Promise<RasterPage> {
@@ -103,14 +103,16 @@ export async function rasterize(doc: PDFDocumentProxy, index: number, dpi: numbe
     ctx.fillStyle = "#000000";
     for (const b of boxes) ctx.fillRect(Math.floor(b.x * k) - 1, Math.floor(b.y * k) - 1, Math.ceil(b.width * k) + 2, Math.ceil(b.height * k) + 2);
   }
-  const blob = await canvasToBlob(r.canvas, "image/jpeg", quality);
-  const out: RasterPage = { bytes: new Uint8Array(await blob.arrayBuffer()), kind: "jpeg", px: [r.canvas.width, r.canvas.height], pt: [vp.width, vp.height] };
+  // Redaction stays lossless: JPEG can introduce ringing around solid mask edges.
+  const kind = boxes.length ? "png" : "jpeg";
+  const blob = await canvasToBlob(r.canvas, kind === "png" ? "image/png" : "image/jpeg", quality);
+  const out: RasterPage = { bytes: new Uint8Array(await blob.arrayBuffer()), kind, px: [r.canvas.width, r.canvas.height], pt: [vp.width, vp.height] };
   r.canvas.width = r.canvas.height = 0;
   return out;
 }
 
 /** Positions of every occurrence of `query` on a page, as boxes (case-insensitive). */
-export async function findText(doc: PDFDocumentProxy, index: number, query: string): Promise<Box[]> {
+export async function findText(doc: PDFDocumentProxy, index: number, query: string, wholeItems = false): Promise<Box[]> {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const page = await doc.getPage(index + 1);
@@ -127,6 +129,21 @@ export async function findText(doc: PDFDocumentProxy, index: number, query: stri
     const left = t[4], baseline = t[5];
     const width = item.width * vp.scale;
     for (let at = text.indexOf(q); at >= 0; at = text.indexOf(q, at + 1)) {
+      if (wholeItems) {
+        // A PDF text run has an exact advance width, but no reliable per-character positions.
+        // For redaction cover the whole run, including rotated text, instead of estimating
+        // character widths. The larger marked area is shown before the user applies it.
+        const advance = Math.hypot(t[0], t[1]);
+        if (!(advance > 0 && fontHeight > 0 && width > 0)) throw new PdfError("damaged", "This text's position could not be marked safely. Draw a box over it instead.");
+        const style = tc.styles[item.fontName];
+        const ascent = Math.max(1, style?.ascent ?? 1), descent = Math.min(-0.3, style?.descent ?? -0.3);
+        const corners = [0, width].flatMap((along) => [descent, ascent].map((up) => ({ x: left + along * t[0] / advance + up * t[2], y: baseline + along * t[1] / advance + up * t[3] })));
+        const pad = Math.max(2, fontHeight * 0.2);
+        const x0 = Math.max(0, Math.min(...corners.map((p) => p.x)) - pad), y0 = Math.max(0, Math.min(...corners.map((p) => p.y)) - pad);
+        const x1 = Math.min(vp.width, Math.max(...corners.map((p) => p.x)) + pad), y1 = Math.min(vp.height, Math.max(...corners.map((p) => p.y)) + pad);
+        boxes.push({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
+        continue;
+      }
       // Character positions are estimated in proportion to the string; the box is padded so it
       // covers the match even when glyph widths vary.
       const x0 = left + (width * at) / text.length, x1 = left + (width * (at + q.length)) / text.length;
@@ -135,6 +152,23 @@ export async function findText(doc: PDFDocumentProxy, index: number, query: stri
     }
   }
   return boxes;
+}
+
+/** Re-render the saved PDF and require each marked area's interior to be solid black. */
+export async function redactionAreasAreBlack(doc: PDFDocumentProxy, index: number, boxes: Box[]): Promise<boolean> {
+  const vp = (await doc.getPage(index + 1)).getViewport({ scale: 1 });
+  const { canvas } = await renderPage(doc, index, 150);
+  try {
+    const kx = canvas.width / vp.width, ky = canvas.height / vp.height;
+    for (const b of boxes) {
+      const x = Math.max(0, Math.ceil(b.x * kx) + 1), y = Math.max(0, Math.ceil(b.y * ky) + 1);
+      const endX = Math.min(canvas.width, Math.floor((b.x + b.width) * kx) - 1), endY = Math.min(canvas.height, Math.floor((b.y + b.height) * ky) - 1);
+      if (endX <= x || endY <= y) return false;
+      const px = canvas.getContext("2d")!.getImageData(x, y, endX - x, endY - y).data;
+      for (let p = 0; p < px.length; p += 4) if (px[p]! > 16 || px[p + 1]! > 16 || px[p + 2]! > 16 || px[p + 3] !== 255) return false;
+    }
+    return true;
+  } finally { canvas.width = canvas.height = 0; }
 }
 
 /** The text of a page with line breaks where pdf.js reports the end of a line. */

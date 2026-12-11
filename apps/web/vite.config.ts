@@ -158,7 +158,7 @@ function serviceWorker(): Plugin {
         // Pages redirects /index.html to /. Replaying that redirected response during an
         // offline navigation fails in Chrome; cache the canonical navigation URL instead.
         const shell = [...new Set([base, ...linked])];
-        const assets = fs.readdirSync(path.join(outDir, "assets")).map((f) => `${base}assets/${f}`).filter((u) => !shell.includes(u)).sort();
+        const assets = [...fs.readdirSync(path.join(outDir, "assets")).map((f) => `${base}assets/${f}`), `${base}sandbox/runner/`, `${base}sandbox/runner.js`].filter((u) => !shell.includes(u)).sort();
         const version = crypto.createHash("sha256").update(JSON.stringify([shell, assets])).digest("hex").slice(0, 12);
         const src = fs.readFileSync(path.resolve(__dirname, "sw/sw-template.js"), "utf8")
           .replace("__VERSION__", version).replace("__BASE__", base)

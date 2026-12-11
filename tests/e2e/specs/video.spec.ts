@@ -74,8 +74,9 @@ test.describe("Video", () => {
 
     p = await probe((await quick(page, "/webm-to-mp4", "clip.webm", "Convert video")).bytes);
     expect(p.format).toBe("MP4");
-    expect(p.video).not.toBeNull();
-    expect(p.audio).not.toBeNull();
+    expect(p.video).toBe("avc");
+    expect(["aac", "opus"]).toContain(p.audio);
+    if (p.audio === "opus") await expect(page.getByRole("region", { name: "Results" })).toContainText("some Apple apps can't play it");
 
     p = await probe((await quick(page, "/mute-video", "clip.webm", "Remove sound")).bytes);
     expect(p.format).toBe("WebM");

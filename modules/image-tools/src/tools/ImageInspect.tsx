@@ -34,7 +34,7 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
           return;
         }
         const d = await decodeImage(f);
-        const r = render(d, { resize: { mode: "fit", width: mode === "picker" ? 800 : 400, height: mode === "picker" ? 800 : 400 } });
+        const r = render(d, { resize: { mode: "fit", width: mode === "picker" ? 800 : 400, height: mode === "picker" ? 800 : 400 }, nearestNeighbour: mode === "palette" });
         d.close();
         if (!live) return;
         if (mode === "palette") { const id = r.canvas.getContext("2d")!.getImageData(0, 0, r.canvas.width, r.canvas.height); setColors(palette({ data: id.data, width: id.width, height: id.height }, count)); }
@@ -70,6 +70,7 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
       )}
       {mode === "palette" && colors.length > 0 && (
         <section aria-label="Result" className="space-y-3 rounded-2xl border bg-card p-4">
+          <p className="text-sm text-muted-foreground">Approximate colours and shares from sampled source pixels. Increase the number of colours to separate smaller regions.</p>
           <Field label={`Number of colours: ${count}`}>{(p) => <input {...p} type="range" min={2} max={12} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-full accent-[var(--primary)]" />}</Field>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {colors.map((c) => (

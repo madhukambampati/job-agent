@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, Input, Mp4OutputFormat, OggOutputFormat, Output, QUALITY_LOW, QUALITY_MEDIUM, QUALITY_VERY_LOW,
+  ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, getFirstEncodableAudioCodec, Input, Mp4OutputFormat, OggOutputFormat, Output, QUALITY_LOW, QUALITY_MEDIUM, QUALITY_VERY_LOW,
   WavOutputFormat, WebMOutputFormat, type ConversionAudioOptions, type ConversionVideoOptions, type Rotation,
 } from "mediabunny";
 import { Button } from "@platform/ui";
@@ -55,13 +55,26 @@ async function convert(s: MediaSource, kind: OutKind, o: { video?: ConversionVid
   const output = new Output({ format: outputFormat(kind), target: new BufferTarget() });
   try {
     let video = o.video;
-    if (video && !video.discard && (kind === "mp4" || kind === "webm") && (video.forceTranscode || video.width || video.height || video.crop || video.rotate || video.flip || kind === "webm")) {
-      const { video: codec } = await pickCodecs(kind, video.width ?? s.width, video.height ?? s.height);
-      if (!codec) throw new VideoError(`This browser can't encode ${kind.toUpperCase()} video at that size. Try the other file type or a smaller size.`);
+    let audio = o.audio;
+    let compatibilityNote = "";
+    const sourceVideo = await input.getPrimaryVideoTrack();
+    const sourceAudio = await input.getPrimaryAudioTrack();
+    const videoChange = video && (video.forceTranscode || video.width || video.height || video.crop || video.rotate || video.flip);
+    // MP4 conversion must not silently remux WebM's VP9 video into an Apple-incompatible file.
+    if (!video?.discard && sourceVideo && (kind === "mp4" || kind === "webm") && (videoChange || kind === "webm" || sourceVideo.codec !== "avc")) {
+      const { video: codec } = await pickCodecs(kind, video?.width ?? s.width, video?.height ?? s.height);
+      if (!codec) throw new VideoError(`This browser can't encode ${kind === "mp4" ? "H.264 for MP4" : "WebM"} video at that size. Try the other file type or a smaller size.`);
       video = { ...video, codec };
     }
+    const audioChange = audio && (audio.forceTranscode || audio.bitrate || audio.quality || audio.numberOfChannels || audio.sampleRate || audio.process);
+    if (kind === "mp4" && !audio?.discard && sourceAudio && (sourceAudio.codec !== "aac" || audioChange)) {
+      const codec = await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: sourceAudio.numberOfChannels, sampleRate: sourceAudio.sampleRate });
+      if (!codec) throw new VideoError("This browser can't encode sound for MP4. Try WebM or remove the sound first.");
+      audio = { ...audio, codec };
+      if (codec === "opus") compatibilityNote = "This browser can't encode AAC, so the sound is Opus (plays in Chrome, Edge, Firefox and VLC; some Apple apps can't play it).";
+    }
     const first = s.video ? await s.video.getFirstTimestamp() : 0;
-    const conversion = await Conversion.init({ input, output, video, audio: o.audio, trim: o.trim ? { start: o.trim.start + first, end: o.trim.end + first } : undefined });
+    const conversion = await Conversion.init({ input, output, video, audio, trim: o.trim ? { start: o.trim.start + first, end: o.trim.end + first } : undefined });
     if (!conversion.isValid) {
       const why = conversion.discardedTracks.map((d) => d.reason).join(", ");
       throw new VideoError(`This file can't be converted that way in this browser${why ? ` (${why.replace(/_/g, " ")})` : ""}. Try the other file type.`);
@@ -74,7 +87,7 @@ async function convert(s: MediaSource, kind: OutKind, o: { video?: ConversionVid
     if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
     const buf = (output.target as BufferTarget).buffer;
     if (!buf) throw new VideoError("Nothing was written.");
-    return { blob: new Blob([buf], { type: MIME[kind] }), note: lostAudio ? "The sound couldn't be kept in this file type in this browser, so it was left out." : "" };
+    return { blob: new Blob([buf], { type: MIME[kind] }), note: [compatibilityNote, lostAudio ? "The sound couldn't be kept in this file type in this browser, so it was left out." : ""].filter(Boolean).join(" ") };
   } catch (e) {
     if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
     throw e;
@@ -149,7 +162,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
     for (const [i, f] of list.entries()) {
       setBusy(`Opening ${f.name}${list.length > 1 ? ` (${i + 1} of ${list.length})` : ""}…`);
       try {
-        const src = await openSource(newId("s"), f);
+        const src = await openSource(newId("s"), f, multi);
         if (src.kind === "audio") { closeSource(src); throw new VideoError(`${f.name} has no video. For audio files, use the Audio Converter.`); }
         if (src.kind === "image" && !multi) { closeSource(src); throw new VideoError(`${f.name} is a picture, not a video.`); }
         opened.push(src);

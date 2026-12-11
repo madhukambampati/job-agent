@@ -32,12 +32,12 @@ async function canvasUrl(c: HTMLCanvasElement | OffscreenCanvas): Promise<string
 }
 
 /** Opens a file, checks it can be used, and reads its basic facts. Nothing leaves the device. */
-export async function openSource(id: string, file: File): Promise<MediaSource> {
+export async function openSource(id: string, file: File, allowImages = true): Promise<MediaSource> {
   if (file.size > MAX_FILE_BYTES) throw new VideoError(`${file.name} is larger than 4 GB, which is more than a browser can safely edit.`);
   if (file.size === 0) throw new VideoError(`${file.name} is empty.`);
   const url = URL.createObjectURL(file);
   try {
-    if (isImage(file)) {
+    if (allowImages && isImage(file)) {
       const image = await createImageBitmap(file).catch(() => { throw new VideoError(`${file.name} couldn't be read as a picture.`); });
       if (image.width * image.height > 100e6) throw new VideoError(`${file.name} is too large a picture (over 100 megapixels).`);
       return { id, name: file.name, file, kind: "image", duration: 5, width: image.width, height: image.height, hasAudio: false, url, thumb: url, image };

@@ -1,10 +1,22 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
+import { dynamicRouteRewrites, notFoundHtml, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
 
 const template = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8").replaceAll("%VITE_BRAND_NAME_OR_DEFAULT%", "Toolkit");
 const page = { route: "/merge-pdf", title: "Merge PDF", description: 'Join PDFs "in order" <fast> & free, $1 $& kept.' };
+
+it("has an indexable-route allowlist and a real noindex not-found document", () => {
+  const rules = dynamicRouteRewrites(["/learn/example", "/learn/example/lesson", "/techvisual/example"]);
+  expect(rules).toContain("/learn/");
+  expect(rules).toContain("/techvisual/");
+  expect(rules).not.toContain("*");
+  expect(rules).not.toContain(":course");
+  const html = notFoundHtml(template.replace("</head>", '<link rel="canonical" href="https://example.org/" /></head>'), "Toolkit");
+  expect(html).toContain("Page not found · Toolkit");
+  expect(html).toContain('name="robots" content="noindex"');
+  expect(html).not.toContain('rel="canonical"');
+});
 
 describe("per-page HTML", () => {
   it("sets the title, description and social tags, escaped", () => {

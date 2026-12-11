@@ -302,7 +302,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["txt"] },
     browserRequirements: [],
     dependencies: [PDFJS],
-    knownLimitations: ["Only the PDF's text layer is read. Scanned pages have none: text in them needs OCR, which isn't available yet.", "Reading order follows the PDF and can be jumbled for multi-column pages or tables.", PASSWORD, LIMITS],
+    knownLimitations: ["Only the PDF's text layer is read. Scanned pages have none: use Scanned PDF to Text (OCR) to recognise printed text on this device.", "Reading order follows the PDF and can be jumbled for multi-column pages or tables.", PASSWORD, LIMITS],
   },
   {
     ...common,
@@ -314,7 +314,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: [] },
     browserRequirements: [],
     dependencies: [PDFJS],
-    knownLimitations: ["Only the PDF's text layer is read. Scanned pages have none: text in them needs OCR, which isn't available yet.", "Reading order follows the PDF and can be jumbled for multi-column pages or tables.", PASSWORD, LIMITS],
+    knownLimitations: ["Only the PDF's text layer is read. Scanned pages have none: use Scanned PDF to Text (OCR) to recognise printed text on this device.", "Reading order follows the PDF and can be jumbled for multi-column pages or tables.", PASSWORD, LIMITS],
   },
   {
     ...common,
@@ -326,7 +326,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["html"] },
     browserRequirements: [],
     dependencies: [PDFJS],
-    knownLimitations: ["Only the PDF's text layer is read. Scanned pages have none: text in them needs OCR, which isn't available yet.", "Reading order follows the PDF and can be jumbled for multi-column pages or tables.", PASSWORD, LIMITS],
+    knownLimitations: ["Only the PDF's text layer is read. Scanned pages have none: use Scanned PDF to Text (OCR) to recognise printed text on this device.", "Reading order follows the PDF and can be jumbled for multi-column pages or tables.", PASSWORD, LIMITS],
   },
   {
     ...common,
@@ -338,7 +338,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: [],
     dependencies: [PDF_LIB],
-    knownLimitations: ["Flattening can't be undone in the result: keep the original if answers may change.", "Fields without a stored appearance may show differently after flattening.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Flattening can't be undone in the result: keep the original if answers may change.", "Missing field appearances are regenerated when supported. If a value's appearance cannot be generated, no result is produced; save the original with appearances in a PDF editor first.", PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,

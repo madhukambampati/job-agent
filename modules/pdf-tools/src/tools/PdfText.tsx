@@ -44,7 +44,7 @@ export default function PdfText({ mode }: { mode: TextMode }) {
       <PdfFileList list={list} label="Chosen PDF" />
       {it && <Button variant="primary" disabled={!!busy} onClick={() => void run()}>{busy || (mode === "words" ? "Count words" : mode === "html" ? "Convert to HTML" : "Extract text")}</Button>}
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
-      {empty && <p role="status" className="text-sm font-medium">No text was found. The pages are probably scans or pictures; text in them needs OCR, which isn't available yet.</p>}
+      {empty && <p role="status" className="text-sm font-medium">No text was found. The pages may be scans or pictures. Try <a href="/pdf-ocr" className="underline underline-offset-2">Scanned PDF to Text (OCR)</a> to recognise printed text on this device.</p>}
       {pages && !empty && mode === "words" && (
         <section aria-label="Counts" className="space-y-3 rounded-2xl border bg-card p-4">
           <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">

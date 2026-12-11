@@ -6,16 +6,17 @@ import AxeBuilder from "@axe-core/playwright";
  * request went to a different origin (privacy) or the page logged a CSP violation or an
  * uncaught error.
  */
-export const test = base.extend<{ guard: { requests: string[] } }>({
+export const test = base.extend<{ guard: { requests: string[]; expectedNotFound: Set<string> } }>({
   guard: [async ({ page, baseURL }, use) => {
     const requests: string[] = [];
     const problems: string[] = [];
+    const expectedNotFound = new Set<string>();
     page.on("request", (r) => requests.push(r.url()));
     page.on("console", (m) => {
-      if (m.type() === "error") problems.push(`console: ${m.text()}`);
+      if (m.type() === "error" && !(expectedNotFound.has(m.location().url) && /Failed to load resource: the server responded with a status of 404/.test(m.text()))) problems.push(`console: ${m.text()}`);
     });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
-    await use({ requests });
+    await use({ requests, expectedNotFound });
     const origin = new URL(baseURL!).origin;
     const foreign = requests.filter((u) => !u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:"));
     expect(foreign, "requests to other origins").toEqual([]);

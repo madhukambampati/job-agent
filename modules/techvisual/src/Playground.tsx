@@ -4,7 +4,7 @@ import { Button } from "@platform/ui";
 export interface Line { kind: "log" | "warn" | "error" | "info"; text: string }
 
 const TIMEOUT_MS = 3000;
-const sandboxUrl = () => `${import.meta.env.BASE_URL ?? "/"}sandbox/runner.html`;
+const sandboxUrl = () => `${import.meta.env.BASE_URL ?? "/"}sandbox/runner/`;
 
 /**
  * JavaScript editor whose code runs in an isolated sandbox: a sandboxed iframe with an opaque origin

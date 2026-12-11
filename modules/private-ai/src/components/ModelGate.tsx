@@ -23,6 +23,7 @@ export function ModelGate({ packs, children }: { packs: ModelPack[]; children: (
   const [missing, setMissing] = useState<{ pack: ModelPack; bytes: number }[] | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [declined, setDeclined] = useState(false);
   const abort = useRef<AbortController | null>(null);
 
   const check = useCallback(async () => {
@@ -42,6 +43,10 @@ export function ModelGate({ packs, children }: { packs: ModelPack[]; children: (
   if (blocked) return <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{blocked}</p>;
   if (!env || missing === null) return <p className="text-sm text-muted-foreground">Checking which models are on this device…</p>;
   if (missing.length === 0) return <>{children({ env, caps, ready: true })}</>;
+  if (declined) return <section aria-label="Model download declined" className="space-y-3 rounded-2xl border bg-card p-4">
+    <p role="status">No models were downloaded. This tool needs the listed models before it can recognise text.</p>
+    <Button onClick={() => setDeclined(false)}>Review download details</Button>
+  </section>;
 
   const total = missing.reduce((n, m) => n + m.bytes, 0);
   const start = async () => {
@@ -88,7 +93,10 @@ export function ModelGate({ packs, children }: { packs: ModelPack[]; children: (
           <Button onClick={() => abort.current?.abort()}>Cancel download</Button>
         </div>
       ) : (
-        <Button variant="primary" onClick={() => void start()}>Download {formatBytes(total)} and continue</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => void start()}>Download {formatBytes(total)} and continue</Button>
+          <Button onClick={() => setDeclined(true)}>Not now</Button>
+        </div>
       )}
     </section>
   );

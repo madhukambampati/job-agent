@@ -46,6 +46,8 @@ function stepDown(d: Decoded, src: Rect, target: Size): { source: CanvasImageSou
 }
 
 export interface RenderOptions {
+  /** Preserve source colours when sampling a palette; skips interpolated downscaling. */
+  nearestNeighbour?: boolean;
   /** Region of the upright image to use. Defaults to all of it. */
   crop?: Rect;
   resize?: ResizeMode;
@@ -72,12 +74,13 @@ export function render(d: Decoded, o: RenderOptions = {}): Rendered {
   const outSize = rotatedSize(plan.output, t.rotate);
   const c = canvas(outSize.width, outSize.height);
   const ctx = ctx2d(c);
+  if (o.nearestNeighbour) ctx.imageSmoothingEnabled = false;
   if (o.background) {
     ctx.fillStyle = o.background;
     ctx.fillRect(0, 0, c.width, c.height);
   }
   ctx.setTransform(...transformMatrix(plan.output, t));
-  const stepped = stepDown(d, src, plan.output);
+  const stepped = o.nearestNeighbour ? { source: d.source, rect: src } : stepDown(d, src, plan.output);
   ctx.drawImage(stepped.source, stepped.rect.x, stepped.rect.y, stepped.rect.width, stepped.rect.height, 0, 0, plan.output.width, plan.output.height);
   return { canvas: c, limitedByNoUpscale: plan.limitedByNoUpscale, limitedByMaxSide: plan.limitedByMaxSide };
 }

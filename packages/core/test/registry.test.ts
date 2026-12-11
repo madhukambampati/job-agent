@@ -26,6 +26,13 @@ const tools = [
 ];
 
 describe("tool registry", () => {
+  it("forgives a single typo only when exact search has no results", () => {
+    const candidates = [tool({ id: "image", name: "Image Converter", keywords: ["image", "photo"] }), tool({ id: "word", name: "Word Counter" })];
+    for (const query of ["imge", "iamge", "imagee", "inage"]) expect(searchTools(candidates, query)[0]?.id).toBe("image");
+    expect(searchTools(candidates, "qr code")).toEqual([]);
+    expect(searchTools(candidates, "imge unrelated")).toEqual([]);
+    expect(searchTools(candidates, "photo").map((t) => t.id)).toEqual(["image"]);
+  });
   it("finds common tasks in all draft interface languages", () => {
     const candidates = [tool({ id: "photo", name: "Passport Photo Resizer", keywords: ["image", "resize"] }), tool({ id: "pdf", name: "Merge PDF", keywords: ["combine"] }), tool({ id: "interest", name: "Interest Calculator" })];
     for (const query of ["redimensionar foto de pasaporte", "पासपोर्ट फोटो का आकार बदलें", "పాస్‌పోర్ట్ ఫోటో పరిమాణం మార్చు", "تغيير حجم صورة جواز السفر"]) expect(searchTools(candidates, query)[0]?.id, query).toBe("photo");

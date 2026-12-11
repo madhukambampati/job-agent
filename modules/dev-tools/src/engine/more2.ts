@@ -767,7 +767,7 @@ export interface CertInfo { subject: string; issuer: string; serial: string; not
 
 export function pemBlocks(text: string): Uint8Array[] {
   const blocks = [...text.matchAll(/-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/g)].map((m) => m[1]!.replace(/\s+/g, ""));
-  if (!blocks.length) throw new Error("Paste a certificate in PEM form (-----BEGIN CERTIFICATE----- … -----END CERTIFICATE-----). Private keys aren't needed and shouldn't be pasted.");
+  if (!blocks.length) throw new Error("Not a valid PEM certificate: no certificate block was found. Paste a certificate in PEM form (-----BEGIN CERTIFICATE----- … -----END CERTIFICATE-----). Private keys aren't needed and shouldn't be pasted.");
   return blocks.map((b) => { try { return Uint8Array.from(atob(b), (c) => c.charCodeAt(0)); } catch { throw new Error("The certificate's Base64 is damaged."); } });
 }
 

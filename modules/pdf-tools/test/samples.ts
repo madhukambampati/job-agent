@@ -80,3 +80,21 @@ export async function pdfText(bytes: Uint8Array, password?: string): Promise<str
   await doc.loadingTask.destroy();
   return out;
 }
+
+/** Independent saved-output pixel check, using pdf.js's Node canvas factory. */
+export async function pdfRegionPixels(bytes: Uint8Array, boxes: { x: number; y: number; width: number; height: number }[], scale = 2): Promise<Uint8ClampedArray[]> {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const doc = await pdfjs.getDocument({ data: bytes.slice(), verbosity: 0 }).promise;
+  try {
+    const page = await doc.getPage(1);
+    const viewport = page.getViewport({ scale });
+    type Drawing = { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D };
+    // pdf.js exposes the platform-specific factory as `object` in its declarations.
+    const factory = doc.canvasFactory as { create(width: number, height: number): Drawing; destroy(drawing: Drawing): void };
+    const drawing = factory.create(Math.ceil(viewport.width), Math.ceil(viewport.height));
+    try {
+      await page.render({ canvas: drawing.canvas, canvasContext: drawing.context, viewport }).promise;
+      return boxes.map((b) => drawing.context.getImageData(Math.ceil(b.x * scale), Math.ceil(b.y * scale), Math.floor(b.width * scale), Math.floor(b.height * scale)).data);
+    } finally { factory.destroy(drawing); }
+  } finally { await doc.loadingTask.destroy(); }
+}

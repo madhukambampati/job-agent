@@ -13,7 +13,7 @@ import { loadLocale } from "./i18n";
 import { initWorkspaceStorage } from "./lib/workspace-storage";
 import { listenForInstall } from "./lib/install";
 import { registerOffline } from "./lib/offline";
-import { AppErrorBoundary, NotFound, RouteError } from "@/components/route-error";
+import { AppErrorBoundary, NotFound, RouteError, RoutePending } from "@/components/route-error";
 
 void initWorkspaceStorage();
 listenForInstall();
@@ -25,6 +25,9 @@ const router = createRouter({
   scrollRestoration: true,
   defaultErrorComponent: RouteError,
   defaultNotFoundComponent: NotFound,
+  defaultPendingComponent: RoutePending,
+  defaultPendingMs: 150,
+  defaultPendingMinMs: 200,
 });
 
 declare module "@tanstack/react-router" {
