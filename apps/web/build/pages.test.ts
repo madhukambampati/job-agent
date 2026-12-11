@@ -1,17 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { dynamicRouteRewrites, notFoundHtml, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
+import { dynamicRouteFiles, notFoundHtml, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
 
 const template = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8").replaceAll("%VITE_BRAND_NAME_OR_DEFAULT%", "Toolkit");
 const page = { route: "/merge-pdf", title: "Merge PDF", description: 'Join PDFs "in order" <fast> & free, $1 $& kept.' };
 
 it("has an indexable-route allowlist and a real noindex not-found document", () => {
-  const rules = dynamicRouteRewrites(["/learn/example", "/learn/example/lesson", "/techvisual/example"]);
-  expect(rules).toContain("/learn/");
-  expect(rules).toContain("/techvisual/");
-  expect(rules).not.toContain("*");
-  expect(rules).not.toContain(":course");
+  expect(dynamicRouteFiles("/learn/example")).toEqual(["learn/example.html", "learn/example/index.html"]);
+  expect(dynamicRouteFiles("/learn/example/lesson")).toContain("learn/example/lesson/index.html");
+  expect(dynamicRouteFiles("/techvisual/example")).toContain("techvisual/example.html");
+  expect(() => dynamicRouteFiles("/learn/:course")).toThrow();
+  expect(() => dynamicRouteFiles("/learn/../index")).toThrow();
   const html = notFoundHtml(template.replace("</head>", '<link rel="canonical" href="https://example.org/" /></head>'), "Toolkit");
   expect(html).toContain("Page not found · Toolkit");
   expect(html).toContain('name="robots" content="noindex"');
