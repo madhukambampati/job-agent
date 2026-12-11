@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import {
-  AudioLines, MonitorPlay, BookOpen, Briefcase, CircleHelp, FileType2, FolderOpen, Home, Image, LayoutGrid, LayoutTemplate, Palette, Plane, Settings, ShieldCheck, Sparkles, SquareUser, Video, Database, Braces, Table2, Type, KeyRound,
+  AudioLines, MonitorPlay, BookOpen, Briefcase, CircleHelp, FileType2, FolderOpen, History, Home, Image, LayoutGrid, LayoutTemplate, Palette, Plane, Settings, ShieldCheck, Sparkles, SquareUser, Video, Database, Braces, Table2, Type, KeyRound,
 } from "lucide-react";
 import { useT, type MessageKey } from "@/i18n";
 import { brand } from "@/lib/site";
@@ -25,7 +25,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
 type Item = { to: string; label: MessageKey; icon: LucideIcon; search?: Record<string, string>; soon?: boolean; exact?: boolean };
 
 const SECTIONS: { title?: MessageKey; items: Item[] }[] = [
-  { items: [{ to: "/", label: "crumb.home", icon: Home, exact: true }] },
+  { items: [{ to: "/", label: "crumb.home", icon: Home, exact: true }, { to: "/recent", label: "nav.recent", icon: History, exact: true }] },
   {
     title: "nav.studios",
     items: [

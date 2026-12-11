@@ -18,7 +18,9 @@ export interface BrandConfig {
   siteUrl: string;
   /** Where "Send feedback" leads (VITE_FEEDBACK_URL, https only). Empty: no feedback link is shown. */
   feedbackUrl: string;
-  /** Sponsorship contact (VITE_BUSINESS_CONTACT): an email address or an https page. Empty until the owner supplies one. */
+  /** Owner-approved X profile for support and sponsor enquiries; never a payment checkout. */
+  ownerXUrl: string;
+  /** Optional additional sponsorship contact (VITE_BUSINESS_CONTACT): an email address or an https page. */
   businessContact: { kind: "email" | "url"; value: string } | null;
 }
 
@@ -38,6 +40,16 @@ function contactFrom(raw: string | undefined): BrandConfig["businessContact"] {
   return url ? { kind: "url", value: url } : null;
 }
 
+function ownerXFrom(raw: string | undefined): string {
+  const fallback = "https://x.com/Madhu9603008588";
+  if (!raw?.trim()) return fallback;
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol === "https:" && u.hostname === "x.com" && !u.port && !u.username && !u.password && !u.search && !u.hash && /^\/[a-z0-9_]{1,15}\/?$/i.test(u.pathname)) return `https://x.com${u.pathname.replace(/\/$/, "")}`;
+  } catch { /* Ignore an invalid override and retain the owner's approved profile. */ }
+  return fallback;
+}
+
 type Env = Record<string, string | undefined>;
 
 export function brandFromEnv(env: Env = {}): BrandConfig {
@@ -50,6 +62,7 @@ export function brandFromEnv(env: Env = {}): BrandConfig {
     philosophy: "Everything in one place. Free, and it runs on your device.",
     siteUrl: env.VITE_SITE_URL?.trim() || "",
     feedbackUrl: httpsUrl(env.VITE_FEEDBACK_URL),
+    ownerXUrl: ownerXFrom(env.VITE_OWNER_X_URL),
     businessContact: contactFrom(env.VITE_BUSINESS_CONTACT),
   };
 }

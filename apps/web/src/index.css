@@ -254,3 +254,8 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
 .prerender p {
   margin-top: 0.75rem;
 }
+
+/* Keep keyboard-focused controls above the fixed phone navigation. */
+@media (width < 64rem) {
+  html { scroll-padding-block-end: calc(6rem + env(safe-area-inset-bottom)); }
+}

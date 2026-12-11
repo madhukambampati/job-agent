@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SponsorSlot } from "@/components/home/Community";
 import { useT } from "@/i18n";
 import { brand, registry, usePageTitle } from "@/lib/site";
 
@@ -31,13 +32,14 @@ function Sponsors() {
   const t = useT();
   usePageTitle(t("sponsors.title"));
   const tools = registry.filter((x) => x.status === "available" && !x.variantOf).length;
-  const contact = brand.businessContact;
+  const contact = brand.businessContact ?? { kind: "url" as const, value: brand.ownerXUrl };
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
       <header>
         <h1 className="font-display text-3xl font-semibold tracking-tight">{t("sponsors.title")}</h1>
         <p className="mt-1 text-muted-foreground">{t("sponsors.intro")}</p>
       </header>
+      <SponsorSlot />
       <div lang="en" className="space-y-5">
         <section aria-labelledby="sp-product" className="rounded-2xl border bg-card p-5 shadow-sm">
           <h2 id="sp-product" className="text-lg font-semibold">What {brand.name} is</h2>

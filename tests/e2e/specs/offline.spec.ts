@@ -23,6 +23,12 @@ test("a loaded PDF tool works and the site reopens while offline", async ({ page
   test.setTimeout(120_000);
   await page.goto("/merge-pdf");
   await waitOfflineReady(page);
+  // Hosting may redirect /index.html to /. A redirected cached response cannot be replayed
+  // as a Chrome navigation, even though in-page tools can still use their cached scripts.
+  expect(await page.evaluate(async () => {
+    const shell = await caches.match(new URL("/", location.origin).href);
+    return shell ? { redirected: shell.redirected, status: shell.status } : null;
+  })).toEqual({ redirected: false, status: 200 });
   await context.setOffline(true);
 
   // First use of the PDF reader happens only now, offline.

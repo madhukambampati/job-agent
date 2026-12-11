@@ -44,13 +44,14 @@ test.describe("more languages", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("استوديو الإبداع الشامل الخاص بك");
     expect(chunks).toEqual(["ar"]);
     await expectAccessible(page);
-    // QA audit: at a narrow phone width the language menu shows its whole label and nothing overflows.
+    // Compact language control keeps native option names and fits a narrow phone width.
     await page.setViewportSize({ width: 426, height: 800 });
     const lang = page.getByRole("combobox", { name: "اللغة" }).first();
     const box = (await lang.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(426);
-    expect(await lang.evaluate((el: HTMLSelectElement) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await expect(lang.locator('option[value="ar"]')).toHaveText("العربية");
+    await expect(lang.locator("..").locator('[aria-hidden][lang="en"]')).toHaveText("AR");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(426);
     // The choice is remembered and the language is ready before the first paint after a reload.
     await page.reload();

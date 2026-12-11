@@ -1,0 +1,39 @@
+import { useState, useSyncExternalStore } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, History, Trash2 } from "lucide-react";
+import { availableTools, clearRecent, recentTools, rememberRecent, subscribeUsage, usageVersion } from "@platform/core";
+import { useT } from "@/i18n";
+import { registry, usePageDescription, usePageTitle } from "@/lib/site";
+
+export const Route = createFileRoute("/recent")({ component: Recent });
+
+function Recent() {
+  const t = useT();
+  usePageTitle(t("recent.title"));
+  usePageDescription(t("recent.private"));
+  useSyncExternalStore(subscribeUsage, usageVersion, () => 0);
+  const [cleared, setCleared] = useState(false);
+  const byId = new Map(availableTools(registry).map((tool) => [tool.id, tool]));
+  const tools = recentTools().flatMap((id) => byId.get(id) ?? []);
+  return <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
+    <header>
+      <h1 className="flex items-center gap-2 font-display text-3xl font-semibold"><History aria-hidden className="size-7 shrink-0" />{t("recent.title")}</h1>
+      <p className="mt-2 text-muted-foreground">{t(rememberRecent() ? "recent.remembered" : "recent.private")}</p>
+      <Link to="/settings" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">{t("recent.settings")}</Link>
+    </header>
+    {tools.length ? <>
+      <ul className="grid gap-3 sm:grid-cols-2">{tools.map((tool) => <li key={tool.id}>
+        <Link to={tool.route} lang="en" className="flex h-full items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
+          <span><span className="block font-semibold">{tool.name}</span><span className="mt-1 block text-sm text-muted-foreground">{tool.description}</span></span>
+          <ArrowRight aria-hidden className="mt-1 size-4 shrink-0" />
+        </Link>
+      </li>)}</ul>
+      <button type="button" onClick={() => { if (window.confirm(t("recent.confirm"))) { clearRecent(); setCleared(true); } }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"><Trash2 aria-hidden className="size-4" />{t("recent.clear")}</button>
+    </> : <section className="rounded-2xl border border-dashed bg-card p-6">
+      <h2 className="text-lg font-semibold">{t("recent.empty")}</h2>
+      <p className="mt-2 text-sm text-muted-foreground">{t("recent.start")}</p>
+      <Link to="/tools" search={{}} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 font-semibold text-primary-foreground">{t("nav.browse")}<ArrowRight aria-hidden className="size-4" /></Link>
+    </section>}
+    <p role="status" className="text-sm text-muted-foreground">{cleared ? t("recent.cleared") : ""}</p>
+  </div>;
+}

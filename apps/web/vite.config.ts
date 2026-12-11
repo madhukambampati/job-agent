@@ -136,7 +136,7 @@ function modelAssets(): Plugin {
 }
 
 /**
- * Offline support: writes dist/sw.js listing this build's files. The app shell (index.html, its
+ * Offline support: writes dist/sw.js listing this build's files. The app shell (the canonical base URL, its
  * entry script and style, fonts, icons) is cached when the worker installs; every other script,
  * style and decoder is cached afterwards, unless the browser asks to save data. The PDF reader's
  * data files (/pdfjs/) are cached as they are used.
@@ -155,7 +155,9 @@ function serviceWorker(): Plugin {
       handler() {
         const html = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
         const linked = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]!).filter((u) => u.startsWith(base) && !u.startsWith("//"));
-        const shell = [...new Set([`${base}index.html`, ...linked])];
+        // Pages redirects /index.html to /. Replaying that redirected response during an
+        // offline navigation fails in Chrome; cache the canonical navigation URL instead.
+        const shell = [...new Set([base, ...linked])];
         const assets = fs.readdirSync(path.join(outDir, "assets")).map((f) => `${base}assets/${f}`).filter((u) => !shell.includes(u)).sort();
         const version = crypto.createHash("sha256").update(JSON.stringify([shell, assets])).digest("hex").slice(0, 12);
         const src = fs.readFileSync(path.resolve(__dirname, "sw/sw-template.js"), "utf8")

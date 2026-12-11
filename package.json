@@ -14,7 +14,8 @@
     "test:job-agent": "pnpm --filter job-agent test",
     "eval:job-agent": "pnpm --filter job-agent eval -- --ci",
     "lint": "apps/web/node_modules/.bin/eslint apps/web apps/mcp-server modules packages tests/e2e",
-    "e2e": "pnpm --filter @platform/e2e test"
+    "e2e": "pnpm --filter @platform/e2e test",
+    "e2e:live": "pnpm --filter @platform/e2e exec playwright test --config=playwright.live.config.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
