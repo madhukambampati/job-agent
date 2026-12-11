@@ -1,3 +1,4 @@
+import { STATIC_APP_PAGES } from "../../../apps/web/src/lib/static-routes";
 import { expect, expectAccessible, test } from "./fixtures";
 
 test.describe("site", () => {
@@ -26,4 +27,18 @@ test.describe("site", () => {
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
+});
+
+// Checks raw hosted responses before React can hide a homepage redirect or a missing file.
+test("known course, lesson and lab links return their own static page with both slash forms", async ({ page }) => {
+  test.setTimeout(90_000);
+  for (const meta of STATIC_APP_PAGES) for (const route of [meta.route, `${meta.route}/`]) {
+    const response = await page.request.get(route);
+    expect(response.status(), route).toBe(200);
+    expect(new URL(response.url()).pathname.replace(/\/$/, ""), route).toBe(meta.route);
+    const html = await response.text();
+    const escaped = meta.title.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    expect(html, route).toContain(`<h1>${escaped}</h1>`);
+    expect(html, route).not.toContain('name="robots" content="noindex"');
+  }
 });
