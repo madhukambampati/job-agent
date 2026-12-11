@@ -1,6 +1,6 @@
 import { expect, expectAccessible, test } from "./fixtures";
 
-const profile = "https://x.com/Madhu9603008588";
+const profile = "https://x.com/madhubabukm";
 
 test("five navigation actions work, including Search from a tool and Recent history", async ({ page }) => {
   await page.goto("/recent");

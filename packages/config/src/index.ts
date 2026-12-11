@@ -41,7 +41,7 @@ function contactFrom(raw: string | undefined): BrandConfig["businessContact"] {
 }
 
 function ownerXFrom(raw: string | undefined): string {
-  const fallback = "https://x.com/Madhu9603008588";
+  const fallback = "https://x.com/madhubabukm";
   if (!raw?.trim()) return fallback;
   try {
     const u = new URL(raw.trim());

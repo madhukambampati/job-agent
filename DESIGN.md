@@ -16,7 +16,7 @@ Source: the user's Jellykit screenshot, visually inspected, and https://jellykit
 - Keep a native accessible language select, visually presented as the compact icon/code control. Preserve native option names and keyboard operation.
 - Provide the five primary destinations on small screens, with corresponding desktop navigation and a real recent-tools page backed by the existing local usage store.
 - Display **Free for everyone**, as the owner requested. Do not copy the reference's user figure or add analytics, counters or tracking.
-- Direct sponsorship and support enquiries to the owner-supplied profile: https://x.com/Madhu9603008588. No checkout is implied; support copy must make the X destination clear.
+- Direct sponsorship and support enquiries to the owner-supplied profile: https://x.com/madhubabukm. No checkout is implied; support copy must make the X destination clear.
 - Show an honest empty sponsorship panel: no advertiser logos, invented partners, prices or availability claims. Keep sponsorship outside tools that process personal files or finances.
 - Account for the bottom navigation and safe-area inset so controls and footer content remain reachable at 320 px, in dark mode and in Arabic RTL.
 
