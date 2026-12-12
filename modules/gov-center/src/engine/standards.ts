@@ -129,7 +129,7 @@ export const STANDARDS: Standard[] = [
     authority: "Ministry of External Affairs, Passport Seva",
     kind: "photo",
     use: "Paper applications at a District Passport Cell, Speed Post Centre or Common Service Centre (DPC/SPC/CSC)",
-    source: { url: "https://www.passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf", title: "Instructions for filling of passport application form – passportindia.gov.in", checked: "2026-12-12" },
+    source: { url: "https://www.passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf", title: "Instructions for filling of passport application form – passportindia.gov.in", checked: "2026-12-08" },
     additionalSources: [{ url: "https://www.passportindia.gov.in/psp/ApplyReissue", title: "Passport Seva: photo exception for children below 4", checked: "2026-12-09" }],
     print: { widthMm: 35, heightMm: 45 },
     requirement: { aspect: [35, 45] },
@@ -170,7 +170,7 @@ export const STANDARDS: Standard[] = [
     authority: "Australian Passport Office (DFAT)",
     kind: "photo",
     use: "Passport applications (2 photos)",
-    source: { url: "https://www.passports.gov.au/help/passport-photos", title: "Passport photos – Australian Passport Office", checked: "2026-12-08" },
+    source: { url: "https://www.passports.gov.au/help/passport-photos", title: "Passport photos – Australian Passport Office", checked: "2026-12-12" },
     // 35–40 mm wide by 45–50 mm high: from 35 : 50 (narrowest) to 40 : 45 (widest).
     requirement: { aspectRange: [[35, 50], [40, 45]] },
     background: "Plain white or light grey, contrasting with your face",

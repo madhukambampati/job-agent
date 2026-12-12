@@ -32,6 +32,15 @@ describe("standards registry", () => {
     // Canada forbids any change to the photo, so the tool only checks a copy.
     expect(standardById("canada-passport-print")!.editing).toBe("check");
   });
+  test("keep printed US, Canadian and Australian photos in check-only mode", () => {
+    for (const id of ["us-passport-print", "canada-passport-print", "australia-passport-print"]) {
+      const standard = standardById(id)!;
+      expect(standard.editing).toBe("check");
+      expect(standard.source.checked >= "2026-12-12").toBe(true);
+    }
+    expect(standardById("canada-passport-print")!.rules.join(" ")).toMatch(/guarantor/);
+    expect(standardById("australia-passport-print")!.rules.join(" ")).toMatch(/under 3/);
+  });
   test("India's PSK photo exception is age-qualified and linked to current instructions", () => {
     const india = standardById("india-passport-print")!;
     expect(india.rules.join(" ")).toMatch(/aged 4 and above/);
