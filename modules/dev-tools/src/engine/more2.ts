@@ -806,8 +806,12 @@ export async function readCertificate(bytes: Uint8Array): Promise<CertInfo> {
 const bgcd = (a: bigint, b: bigint): bigint => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
 
 export function gcdLcm(text: string): { numbers: bigint[]; gcd: bigint; lcm: bigint } {
-  const numbers = (text.match(/-?\d+/g) ?? []).map(BigInt).filter((n) => n !== 0n);
-  if (numbers.length < 2) throw new Error("Type at least two whole numbers other than 0.");
+  const list = text.trim();
+  if (!/^\d+(?:(?:\s*[,;]\s*|\s+)\d+)+$/.test(list)) throw new Error("Enter at least two positive whole numbers separated by commas or spaces. Check every value.");
+  const tokens = list.split(/[\s,;]+/);
+  if (tokens.length > 1000 || tokens.some(n => n.length > 1000) || list.length > 20000) throw new Error("Use up to 1,000 numbers of up to 1,000 digits each and 20,000 characters in total.");
+  const numbers = tokens.map(BigInt);
+  if (numbers.some(n => n === 0n)) throw new Error("Enter positive whole numbers greater than zero.");
   const g = numbers.reduce(bgcd);
   const l = numbers.reduce((a, b) => { const x = (a * b) / bgcd(a, b); return x < 0n ? -x : x; });
   return { numbers, gcd: g, lcm: l };
@@ -900,14 +904,14 @@ export function numberFormats(input: string, sig = 3): [string, string][] {
   const exp = v === 0 ? 0 : Math.floor(Math.log10(Math.abs(v)));
   const eng = Math.floor(exp / 3) * 3;
   const fix = (x: number) => String(Number(x.toPrecision(12)));
-  const indian = (() => { if (Math.abs(v) >= 1e21) return "—"; const [i, f] = Math.abs(v).toFixed(Math.min(6, (t.split(".")[1] ?? "").length)).split("."); const last3 = i!.slice(-3), rest = i!.slice(0, -3); return (v < 0 ? "-" : "") + (rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," : "") + last3 + (f ? "." + f : ""); })();
+  const grouped = (locale: string) => new Intl.NumberFormat(locale, { maximumSignificantDigits: 21, useGrouping: true }).format(v);
   return [
-    ["International grouping", v.toLocaleString("en-US", { maximumFractionDigits: 10 })],
-    ["Indian grouping (lakh, crore)", indian],
-    ["European style", v.toLocaleString("de-DE", { maximumFractionDigits: 10 })],
+    ["International grouping", grouped("en-US")],
+    ["Indian grouping (lakh, crore)", grouped("en-IN")],
+    ["European style", grouped("de-DE")],
     ["Scientific notation", v.toExponential().replace(/e\+?/, " × 10^")],
     ["Engineering notation", `${fix(v / 10 ** eng)} × 10^${eng}`],
-    [`Rounded to ${sig} significant figures`, Number(v.toPrecision(sig)).toLocaleString("en-US", { maximumFractionDigits: 20 })],
-    ["Compact", new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 }).format(v)],
+    [`Rounded to ${sig} significant figures`, v.toLocaleString("en-US", { maximumSignificantDigits: sig })],
+    ["Compact", Math.abs(v) < 1000 ? grouped("en-US") : new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 }).format(v)],
   ];
 }

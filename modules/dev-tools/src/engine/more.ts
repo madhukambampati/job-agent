@@ -254,7 +254,7 @@ const EXTRACT: Record<ExtractKind, RegExp> = {
   numbers: /-?\d+(?:[.,]\d+)*/g,
   phones: /\+?\d[\d\s().-]{7,}\d/g,
   hashtags: /(?<![\p{L}\p{N}_])#[\p{L}\p{N}_]+/gu,
-  mentions: /(?<![\p{L}\p{N}_@.])@[A-Za-z0-9_.]{2,}/gu,
+  mentions: /(?<![\p{L}\p{N}_@.])@[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*/gu,
 };
 
 export function extract(text: string, kind: ExtractKind, unique = true): string[] {
@@ -264,7 +264,13 @@ export function extract(text: string, kind: ExtractKind, unique = true): string[
 
 const FLIP: Record<string, string> = { a: "ɐ", b: "q", c: "ɔ", d: "p", e: "ǝ", f: "ɟ", g: "ƃ", h: "ɥ", i: "ᴉ", j: "ɾ", k: "ʞ", l: "l", m: "ɯ", n: "u", o: "o", p: "d", q: "b", r: "ɹ", s: "s", t: "ʇ", u: "n", v: "ʌ", w: "ʍ", x: "x", y: "ʎ", z: "z", A: "∀", B: "ꓭ", C: "Ɔ", D: "ꓷ", E: "Ǝ", F: "Ⅎ", G: "⅁", H: "H", I: "I", J: "ſ", K: "ꓘ", L: "˥", M: "W", N: "N", O: "O", P: "Ԁ", Q: "Ό", R: "ꓤ", S: "S", T: "⊥", U: "∩", V: "Λ", W: "M", X: "X", Y: "⅄", Z: "Z", "1": "Ɩ", "2": "ᄅ", "3": "Ɛ", "4": "ㄣ", "5": "ϛ", "6": "9", "7": "ㄥ", "8": "8", "9": "6", "0": "0", ".": "˙", ",": "'", "'": ",", '"': "„", "?": "¿", "!": "¡", "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<", _: "‾", "&": "⅋" };
 
-export const upsideDown = (text: string) => [...text].reverse().map((c) => FLIP[c] ?? c).join("").split("\n").reverse().join("\n");
+export function upsideDown(text: string): string {
+  const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, {granularity:"grapheme"}) : null;
+  return text.split("\n").map(line => {
+    const parts = segmenter ? Array.from(segmenter.segment(line), s => s.segment) : line.match(/\P{M}\p{M}*|\p{M}+/gu) ?? [];
+    return parts.reverse().map(c => (FLIP[c[0]!] ?? c[0]!) + c.slice(1)).join("");
+  }).join("\n");
+}
 
 const STYLES: Record<string, [number, number, number?]> = {
   // [capital A, small a, digit 0] code points of Unicode's mathematical alphanumeric blocks.
@@ -301,6 +307,7 @@ export function fancyText(text: string): [string, string][] {
 // ---------------------------------------------------------------- Validators (format and check digits only)
 
 export function validateIban(input: string): { valid: boolean; formatted: string; country: string; reason?: string } {
+  if (/[^A-Za-z0-9\s-]/.test(input)) return { valid: false, formatted: "", country: "—", reason: "Use only the Latin letters A–Z and digits 0–9 in an IBAN." };
   const s = input.replace(/[\s-]/g, "").toUpperCase();
   const LEN: Record<string, number> = { AD: 24, AE: 23, AT: 20, BE: 16, BG: 22, BH: 22, BR: 29, CH: 21, CY: 28, CZ: 24, DE: 22, DK: 18, EE: 20, ES: 24, FI: 18, FR: 27, GB: 22, GI: 23, GR: 27, HR: 21, HU: 28, IE: 22, IL: 23, IS: 26, IT: 27, KW: 30, KZ: 20, LI: 21, LT: 20, LU: 20, LV: 21, MC: 27, MT: 31, NL: 18, NO: 15, PK: 24, PL: 28, PT: 25, QA: 29, RO: 24, SA: 24, SE: 24, SI: 19, SK: 24, SM: 27, TR: 26, UA: 29 };
   const formatted = s.replace(/(.{4})/g, "$1 ").trim();
@@ -405,9 +412,15 @@ export function zonedTime(local: string, zone: string): Date {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})$/.exec(local.trim());
   if (!m) throw new Error("Type the date and time as YYYY-MM-DD HH:MM, for example 2026-12-06 14:30.");
   const guess = Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!);
-  let t = guess - zoneOffset(zone, new Date(guess)) * 60000;
-  t = guess - zoneOffset(zone, new Date(t)) * 60000;
-  return new Date(t);
+  const check = new Date(guess);
+  if (check.getUTCFullYear() !== +m[1]! || check.getUTCMonth() !== +m[2]! - 1 || check.getUTCDate() !== +m[3]! || +m[4]! > 23 || +m[5]! > 59) throw new Error("Enter a real calendar date and a time from 00:00 to 23:59.");
+  // Both sides of an offset transition can map to the same wall time, or neither can.
+  const offsets = new Set([-1,0,1].map(d => zoneOffset(zone, new Date(guess + d * 86400000))));
+  const instants = Array.from(offsets, offset => new Date(guess - offset * 60000))
+    .filter(t => t.getTime() + zoneOffset(zone,t) * 60000 === guess);
+  if (!instants.length) throw new Error("This local time does not exist because the clocks move forward. Choose a time outside the skipped interval.");
+  if (instants.length > 1) throw new Error("This local time occurs twice when the clocks move back. Choose an unambiguous time or use UTC.");
+  return instants[0]!;
 }
 
 export function formatInZone(d: Date, zone: string): string {

@@ -26,6 +26,8 @@ export default function TextTool({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const [msg, setMsg] = useState("");
+  const [fileError, setFileError] = useState("");
+  const fileRevision = useRef(0);
   const revision = useRef(0);
   const received = useHandoff((f) => void f[0]!.text().then((t) => setText(t.slice(0, MAX_TEXT))), (f) => f.type.startsWith("text/") && f.size <= MAX_TEXT);
 
@@ -63,18 +65,19 @@ export default function TextTool({ id }: { id: string }) {
     <div className="space-y-4">
       {spec.input === "text" && (
         <div className="space-y-2">
+          {fileError && <p role="alert" className="text-sm text-destructive">{fileError}</p>}
           {spec.short ? (
             <Field label={spec.inputLabel ?? "Input"}>
               {(p) => (
                 <div className="flex gap-2">
-                  <input {...p} type={spec.secret && !show ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={(e) => setText(e.target.value)} />
+                  <input {...p} type={spec.secret && !show ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={e => { fileRevision.current++; setFileError(""); setText(e.target.value); }} />
                   {spec.secret && <Button onClick={() => setShow(!show)} aria-pressed={show}>{show ? "Hide" : "Show"}</Button>}
                 </div>
               )}
             </Field>
           ) : (
             <Field label={spec.inputLabel ?? "Input"}>
-              {(p) => <textarea {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={(e) => setText(e.target.value)} />}
+              {(p) => <textarea {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={e => { fileRevision.current++; setFileError(""); setText(e.target.value); }} />}
             </Field>
           )}
           {spec.second && (
@@ -87,10 +90,17 @@ export default function TextTool({ id }: { id: string }) {
             {!spec.short && (
               <label className="inline-flex cursor-pointer items-center rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-primary">
                 Open a text file
-                <input type="file" className="sr-only" accept=".txt,.json,.csv,.tsv,.xml,.yaml,.yml,.md,.html,.log,text/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(f.size > MAX_TEXT ? "" : await f.text()); if (f && f.size > MAX_TEXT) setMsg("That file is larger than 5 MB."); e.target.value = ""; }} />
+                <input type="file" className="sr-only" accept=".txt,.json,.csv,.tsv,.xml,.yaml,.yml,.md,.html,.log,text/*" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = "";
+                  if (!f) return;
+                  const version = ++fileRevision.current;
+                  if (f.size > MAX_TEXT) { setFileError("That file is larger than 5 MB. Choose a smaller text file. Your current input is unchanged."); return; }
+                  try {
+                    const contents = await f.text();
+                    if (fileRevision.current === version) { setFileError(""); setText(contents); }
+                  } catch { if (fileRevision.current === version) setFileError("Could not read that file. Try a different text file."); } }} />
               </label>
             )}
-            {(text || text2) && <Button variant="ghost" onClick={() => { setText(""); setText2(""); setMsg(""); }}>Clear</Button>}
+            {(text || text2) && <Button variant="ghost" onClick={() => { fileRevision.current++; setFileError(""); setText(""); setText2(""); setMsg(""); }}>Clear</Button>}
           </div>
         </div>
       )}
@@ -113,7 +123,7 @@ export default function TextTool({ id }: { id: string }) {
               {(p) => o.type === "select" ? (
                 <select {...p} className={inputClass} value={String(opts[o.key])} onChange={(e) => set(o.key, e.target.value)}>{o.choices.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
               ) : o.type === "number" ? (
-                <input {...p} type="number" inputMode={o.step && o.step < 1 ? "decimal" : "numeric"} step={o.step ?? 1} min={o.min} max={o.max} className={inputClass} value={String(opts[o.key])} onChange={(e) => { const v = Number(e.target.value); if (e.target.value !== "" && Number.isFinite(v)) set(o.key, Math.min(o.max, Math.max(o.min, v))); }} />
+                <input {...p} type="number" inputMode={o.step && o.step < 1 ? "decimal" : "numeric"} step={o.step ?? 1} min={o.min} max={o.max} className={inputClass} value={String(opts[o.key])} onChange={(e) => { if (id === "dice-roller" && o.key === "count") { set(o.key, e.target.value); return; } const v = Number(e.target.value); if (e.target.value !== "" && Number.isFinite(v)) set(o.key, Math.min(o.max, Math.max(o.min, v))); }} />
               ) : (
                 <input {...p} type={o.key === "key" ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={String(opts[o.key])} placeholder={o.placeholder} onChange={(e) => set(o.key, e.target.value)} />
               )}

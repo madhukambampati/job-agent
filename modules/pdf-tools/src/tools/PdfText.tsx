@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Button } from "@platform/ui";
+import { countWords } from "../engine/word-count";
 import { pageLines } from "../browser/pdfjs";
 import { errorText, outName, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
 
 export type TextMode = "text" | "words" | "html";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const countWords = (s: string) => (s.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? []).length;
 
 /** Reads the text layer of a PDF: as plain text, as simple HTML, or as word and character counts. */
 export default function PdfText({ mode }: { mode: TextMode }) {

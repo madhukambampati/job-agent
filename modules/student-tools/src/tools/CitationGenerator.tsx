@@ -56,6 +56,7 @@ export default function CitationGenerator() {
       </section>
       <section aria-labelledby="ref" className={card}>
         <h2 id="ref" className="font-semibold">Reference</h2>
+        {out.error && <p role="alert" className="text-sm text-destructive">{out.error}</p>}
         <p className="rounded-lg border bg-background p-3 ps-8 -indent-5" data-testid="citation" dangerouslySetInnerHTML={{ __html: out.html || "&nbsp;" }} />
         {out.missing.length > 0 && <p className="text-sm text-amber-700 dark:text-amber-400">Missing: {out.missing.join(", ")}.</p>}
         {style === "apa" && <p className="text-xs text-muted-foreground">APA uses sentence case for titles. Capitalise proper nouns (names, places) yourself; words you typed with capitals inside them are kept.</p>}

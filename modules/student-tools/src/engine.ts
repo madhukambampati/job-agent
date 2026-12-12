@@ -220,7 +220,21 @@ function mlaAuthors(a: Person[]): string {
   return `${first}, et al`;
 }
 
-export interface Formatted { text: string; html: string; missing: string[] }
+export interface Formatted { text: string; html: string; missing: string[]; error?: string }
+
+function dateError(s: Source): string | undefined {
+  const y = s.year?.trim(), m = s.month?.trim(), d = s.day?.trim();
+  if (y && (!/^\d{1,4}$/.test(y) || Number(y) < 1)) return "Enter a year from 1 to 9999 or leave it blank.";
+  if (s.type !== "website") return;
+  if (m && (!/^\d{1,2}$/.test(m) || +m < 1 || +m > 12)) return "Enter a month from 1 to 12.";
+  if (d && !m) return "Include a month when entering a day.";
+  if ((d || m) && !y) return "Include a publication year with the month or day.";
+  if (d && m && y) {
+    const leap = +y % 4 === 0 && (+y % 100 !== 0 || +y % 400 === 0);
+    const last = [31,leap ? 29 : 28,31,30,31,30,31,31,30,31,30,31][+m-1]!;
+    if (!/^\d{1,2}$/.test(d) || +d < 1 || +d > last) return `Enter a day from 1 to ${last} for that month.`;
+  }
+}
 
 /**
  * An edition as APA and MLA write it: "2nd ed.", "Rev. ed.". Both styles leave the first edition
@@ -239,6 +253,8 @@ export function editionText(e: string | undefined): string | null {
 
 /** Formats a reference in APA 7th or MLA 9th edition. `html` uses <i> for italics; `missing` lists recommended fields left empty. */
 export function cite(s: Source, style: Style): Formatted {
+  const error = dateError(s);
+  if (error) return { text:"", html:"", missing:[], error };
   const missing: string[] = [];
   if (!s.title.trim()) missing.push("title");
   if (!s.authors.some((a) => a.family.trim())) missing.push("author");
