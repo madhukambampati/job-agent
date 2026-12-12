@@ -1,5 +1,7 @@
 # Toolkit preview validation · 12 December 2026
 
+For the later 313-entry build, see [document workflows](DOCUMENT_WORKFLOWS.md) and the [new language sample](TOOL_LOCALIZATION.md). Measurements below describe the earlier revision.
+
 **Recommendation — release to the existing preview for owner testing. Hold production.** The preview branch starts from afc85d6 (index-COYNg55F.js). The measured deployment used index-DhWSer78.js. The narrow-screen follow-up uses index-B7Iy0iZk.js. This report covers development and local validation. The deployment receipt and hosted checks are recorded separately with the owner's evidence.
 
 The [implementation ledger](PREMIUM_UX_IMPLEMENTATION.md) maps the brief to code and outstanding work. The [follow-up audit](QA_FOLLOWUP_COYNG55F.md) records a disposition for each issue on the old build, including the cases that already worked. The original 309 entries were 238 tools plus 71 shortcuts. Creator Hub brings the registry to 239 tools and 71 shortcuts. No independent AppDoctor, production, billing or account changes are part of this release.
@@ -57,5 +59,5 @@ Five alternating fresh-context runs per version used the same local machine at 1
 1. Repeat the entire browser suite against one final revision, monitor parallel download cancellations, and test Firefox, WebKit, physical iOS and mid-range Android including orientation changes, large text, real keyboard and assistive technology.
 2. Review [language diagnostics](TOOL_LOCALIZATION.md) for the reconstructed 65 cases. The English comparison exceeds 90% in aggregate, with Video Studio below 83%. Help, technical errors, some editor controls and creator content still need translation and native review.
 3. Extend the [creator library](CREATOR_HUB.md) beyond 38 original hooks and ten scripts with editorial review. The seven working modules share local drafts. Recording, editing and design use existing tools. No automatic publishing, paid dependency or usage count.
-4. Separate signing, QR generation and document capture were absent from the original inventory and remain unavailable as standalone actions. Test additional mixed formats and uncommon devices. Exact alpha preservation is limited to the PNG cases identified in the audit.
+4. Separate signing, QR generation and document capture were absent from the original inventory and were implemented in the subsequent document-workflows batch. Test additional mixed formats and uncommon devices. Exact alpha preservation is limited to the PNG cases identified in the audit.
 5. Keep preview pages excluded from indexing. The configured build can generate public canonical routes including lessons. Production indexing and field validation require a confirmed production origin and a separate owner decision.

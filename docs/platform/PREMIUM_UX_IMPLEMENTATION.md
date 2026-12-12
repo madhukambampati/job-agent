@@ -40,9 +40,9 @@ Every row remains pending until implemented and verified. Partial delivery must 
 | 11 | 40-42 | Nine widths and landscape, manual keyboard/zoom, axe/contrast/reduced motion, browser limits, real output/privacy checks, lab performance comparison; actual Android/screen-reader limits distinguished | Chrome lab checks complete with limitations. Initial release attempt identified one serious contrast finding in Regex Tester and an interaction latency issue in search. The remediation and retests are recorded in PREVIEW_VALIDATION.md. No physical Android or iOS device measurements. |
 | 12 | 43-48 | Canonical routes/sitemap only for supplied production origin, preview noindex, ten journeys plus route/shortcut/offline/full regression; 28 before/after views; deployment to approved preview and final evidence/readiness reports | Preview candidate tested with scoped reruns. A clean final full run is pending. Meta noindex is explicit without a configured production origin. Properly configured builds include public lesson and lab routes in the canonical sitemap. PREVIEW_VALIDATION.md records tested journeys and limitations. |
 
-## Inventory gaps retained for flagship follow-up
+## Inventory follow-up on 12 December 2026
 
-The existing inventory has no standalone QR generator, PDF signing or camera document-scanner route. Homepage/drop suggestions therefore do not fabricate those actions. Review these requested common workflows in batch 8 and either implement real local tools or report an explicit limitation. OCR and photo preparation already have working routes. Design Studio image handoff is implemented and verified using its existing image layer engine. The three absent standalone tools remain explicit; no unsupported target was registered.
+[QR generation, visible PDF signatures and document scanning](DOCUMENT_WORKFLOWS.md) now have their own routes and homepage actions. Scan and sign accept compatible files in memory. OCR and photo preparation remain available. Design Studio accepts images through the existing image layer engine. Browser-based signing places a mark only. Camera and device-specific support still need physical testing.
 
 ## Completion evidence requirements
 

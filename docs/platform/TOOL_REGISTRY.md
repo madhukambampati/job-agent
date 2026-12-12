@@ -1,8 +1,14 @@
 # Tool registry
 
+## Preview inventory on 12 December 2026
+
+The verified registry contains 242 base tools and 71 shortcut routes, for 313 distinct entries. The [document tools](DOCUMENT_WORKFLOWS.md) add Scan Document, Sign PDF and QR Code Generator. Creator Hub was added in the earlier preview. The homepage count excludes shortcut variants.
+
+## Earlier checkpoints
+
 The tools offered to AI agents through the MCP server, with their arguments, are listed in [MCP_TOOLS.md](MCP_TOOLS.md).
 
-Current premium baseline inventory: 309 available routes, comprising 238 base tools and 71 shortcut pages. Category groups overlap and must not be added together as a unique-tool total. The previous 235-tool report predates the three manual watermark repair tools.
+Original premium baseline inventory: 309 available routes, comprising 238 base tools and 71 shortcut pages. Category groups overlap and must not be added together as a unique-tool total. The previous 235-tool report predates the three manual watermark repair tools.
 
 Premium localization now integrates the four existing government workflows, Photo Studio and the asset library alongside five previously converted tools (eleven interiors). Tool/route counts are unchanged. Actual saved-output checks and remaining policy/translation limitations are recorded in [GOVERNMENT_LOCALIZATION.md](GOVERNMENT_LOCALIZATION.md) and [PHOTO_LOCALIZATION.md](PHOTO_LOCALIZATION.md).
 

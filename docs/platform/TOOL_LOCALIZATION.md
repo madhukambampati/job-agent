@@ -1,6 +1,23 @@
 # Tool-content localization
 
-This extends the existing locale system; it is not a second application. Work is in progress. The full 13-page main-content acceptance target and native-language quality are not yet established.
+The shared locale system supports five languages. Draft translations still need native review.
+
+## Document workflows sample on 12 December 2026
+
+The content packs contain 1,867 English source phrases with Telugu, Hindi, Spanish and Arabic translations. The latest set includes new document workflows, transfer notices, Recent names and removal labels, search alternatives, directory descriptions and Video Studio audio and export limits. A separate browser test follows a photo through Spanish file selection, PDF output, localized signing option and history removal.
+
+We ran the [reconstructed list](MULTILINGUAL_MATRIX.json) in local desktop Chrome. The original 13 URLs were unavailable. The table aggregates visible main-content text nodes with letters across 13 pages per locale. Each node is compared against the English set for that page. Directory cards contribute many of these nodes.
+
+Locale | Visible | Unchanged | Different | Minimum | Directory | Video Studio | Overflow
+---|---:|---:|---:|---:|---:|---:|---:
+te | 1761 | 123 | 93.0% | 90.2% | 91% | 93.1% | 0
+hi | 1761 | 123 | 93.0% | 90.2% | 91% | 93.1% | 0
+es | 1765 | 127 | 92.8% | 90.2% | 91% | 90.8% | 0
+ar | 1762 | 123 | 93.0% | 90.2% | 91% | 93.1% | 0
+
+Every non-English page reached 90% in this diagnostic. It counts unchanged units, proper names and keyboard labels against the result and cannot measure meaning or detect missing messages. This sample excludes many dialogs, errors, generated outputs and editor states. Some directory descriptions, learning content, creator resources and advanced controls still use English. The disclosure remains visible.
+
+## Earlier implementation notes
 
 ## Authoring and boundaries
 
