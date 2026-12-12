@@ -43,7 +43,7 @@ function assetFile(a: { name: string; dataUrl: string }): File {
   return new File([bytes], a.name, { type });
 }
 
-export default function VideoStudio() {
+export default function VideoStudio({onFrame}:{onFrame?:(file:File)=>void} = {}) {
   const tx = useToolText();
   const { project, commit, replace, undo, redo, canUndo, canRedo } = useHistory(emptyProject());
   const [sources, setSources] = useState(() => new Map<string, MediaSource>());
@@ -318,6 +318,13 @@ export default function VideoStudio() {
               </details>
             </div>
             <div ref={hostRef} className={`relative flex min-w-0 flex-1 items-center justify-center rounded-xl border bg-neutral-900 p-2 ${!total ? "min-h-[26rem]" : ""}`}>
+              {onFrame && sources.size>0 && total>0 && <Button className="absolute end-2 top-2 z-10" disabled={exporting || !!busy} onClick={()=>{
+                stop();
+                canvasRef.current?.toBlob(blob=>{
+                  if(!blob?.size){setError(tx("Could not capture the frame."));return;}
+                  onFrame(new File([blob],"thumbnail.png",{type:"image/png"}));
+                },"image/png");
+              }}>{tx("Use preview frame")}</Button>}
               <canvas ref={canvasRef} width={previewSize.w} height={previewSize.h} role="img" aria-label={tx("Preview at {time}", { time: formatTime(playhead) })}
                 className="max-h-[52vh] max-w-full rounded bg-black" style={{ aspectRatio: `${previewSize.w} / ${previewSize.h}` }} />
               {!total && !sources.size && !busy && !pending && <section aria-label={tx("Quick Video Edit")} className="absolute inset-0 flex flex-col justify-center gap-3 rounded-xl bg-card p-4 text-center">

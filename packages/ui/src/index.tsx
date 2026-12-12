@@ -1,5 +1,5 @@
 import { SourceText as ToolText, useSourceText as useToolText } from "@platform/i18n/react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { compressionStats, currentRoute, handoffTargets, sendFiles, takeFiles, targetsFor } from "@platform/core";
 export { SourceText as ToolText, SourceTextProvider, useSourceText as useToolText } from "@platform/i18n/react";
 
@@ -282,15 +282,25 @@ export function SendTo({ files, from }: { files: File[]; from?: string }) {
   );
 }
 
+// An embedded studio has its own one-shot handoff. It never consumes a pending route transfer.
+const EmbeddedSource = createContext<null | { current: {files:File[]; from:string} | null }>(null);
+
+export function StudioInput({file,from,children}:{file?:File;from:string;children:ReactNode}) {
+  const pending=useRef(file?{files:[file],from}:null);
+  return <EmbeddedSource.Provider value={pending}>{children}</EmbeddedSource.Provider>;
+}
+
 /** Calls `onFiles` once with files another tool handed to this page; returns a note to show, if any. */
 export function useHandoff(onFiles: (files: File[]) => void, accept?: (f: File) => boolean): string {
   const tx = useToolText();
+  const source = useContext(EmbeddedSource);
   const [note, setNote] = useState<{from:string; count:number; name:string}>();
   useLayoutEffect(() => {
-    const h = takeFiles(currentRoute());
+    const h = source ? source.current : takeFiles(currentRoute());
     if (!h) return;
     const ok = accept ? h.files.filter(accept) : h.files;
     if (!ok.length) return;
+    if (source) source.current=null;
     onFiles(ok);
     setNote({from:h.from, count:ok.length, name:ok[0]!.name});
     // Run once, on arrival.

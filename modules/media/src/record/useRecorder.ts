@@ -91,7 +91,11 @@ export function useStreamRecorder(kind: "audio" | "video") {
     };
     // The user can also end sharing from the browser's own controls.
     s.getTracks().forEach((t) => t.addEventListener("ended", () => { if (r.state !== "inactive") { pausedAtStop.current = r.state === "paused"; r.stop(); } }));
-    r.start(1000);
+    try { r.start(1000); }
+    catch {
+      release(); setState("error"); setError("Recording could not start. Check the selected input and retry.");
+      return false;
+    }
     setState("recording");
     watchLevel(s);
     timer.current = window.setInterval(() => {
@@ -99,6 +103,7 @@ export function useStreamRecorder(kind: "audio" | "video") {
       setElapsed(t);
       if (t >= MAX_RECORDING_SECONDS && r.state === "recording") r.stop();
     }, 250);
+    return true;
   }, [kind, release]);
 
   const stop = useCallback(() => { if (rec.current && rec.current.state !== "inactive") { pausedAtStop.current = rec.current.state === "paused"; rec.current.stop(); } }, []);

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentType } from "react";
 import { Button, inputClass, OutputFile, SendTo, useToolText } from "@platform/ui";
 import { Calendar, usePlanner } from "./Calendar";
 import { Prompter } from "./Prompter";
@@ -8,7 +8,7 @@ import { Explorer } from "./Explorer";
 import { brandScript, type Brief } from "./brief";
 import type { Hook } from "./library";
 
-const steps = ["Hook library", "Content ideas", "Script builder", "Captions", "Storyboard", "Teleprompter", "Content calendar"] as const;
+const steps = ["Hook library", "Content ideas", "Script builder", "Storyboard", "Teleprompter", "Record & edit", "Captions", "Content calendar"] as const;
 type Step = typeof steps[number];
 const keys = Object.keys(niches) as Niche[];
 const scriptFields = ["Hook", "Context", "Main content", "Call to action"] as const;
@@ -19,7 +19,7 @@ const shot = (voice = "") => ({ voice, type: directions[0]!, duration: "5", onsc
 const buttons = "flex flex-wrap items-center gap-2";
 const topicTitle = (k: Niche) => niches[k][0];
 
-export default function CreatorHub() {
+export default function CreatorHub({Production}:{Production:ComponentType<{onCaptions:()=>void; script:string}>}) {
   const tx = useToolText();
   const [step, setStep] = useState<Step>("Hook library");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -44,8 +44,11 @@ export default function CreatorHub() {
   const template = scripts[type]!;
   const clearFor = (s: string) => !s.trim() || window.confirm(tx("Replace the current text?"));
   const goto = (next: Step) => {
+    if(step==="Record & edit"&&next!==step&&!confirm(tx("Leave this workspace? Download media and projects first. Your writing stays in the Hub.")))return;
     setVoiceMode(step === "Storyboard" && shots.some(s => s.voice.trim())); say(""); output(null); setStep(next);
-    requestAnimationFrame(() => { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({block:"start"}); });
+    requestAnimationFrame(() => {
+      heading.current?.parentElement?.querySelector<HTMLElement>(".ch-tabs [aria-current]")?.scrollIntoView({block:"nearest",inline:"nearest"});
+      heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({block:"start"}); });
   };
   const copy = async (s: string) => {
     try { await navigator.clipboard.writeText(s); say("Copied."); return true; }
@@ -55,10 +58,10 @@ export default function CreatorHub() {
     setParts(prev => prev.map((x,j) => j === i ? v : x)); output(null);
   }
   function create(h:Hook, line:string, full:boolean) {
-    if(!clearFor(full?script:parts[0]))return false;
+    if(!clearFor(full||brief?script:parts[0]))return false;
     setNiche(h[1]);
     const next=brief && idea ? brandScript(brief,idea,line,tx) : [line,...template.slice(2,5).map(x=>tx(String(x)))];
-    if(full) setParts(next);
+    if(full || brief) setParts(next);
     else changePart(0,line);
     goto("Script builder");
     return true;
@@ -174,7 +177,9 @@ export default function CreatorHub() {
       </div>
       {exportBox}
     </div>}
+    {step==="Record & edit" && <Production onCaptions={()=>goto("Captions")} script={shots.some(s=>s.voice.trim())?shots.map(s=>s.voice).join("\n\n"):script}/>}
     {step === "Teleprompter" && <>
+      <Button variant="primary" onClick={()=>goto("Record & edit")}>{tx("Record with script")}</Button>
       <div className={buttons}>
         <Button aria-pressed={!voiceMode} onClick={() => setVoiceMode(false)}>{tx("Script")}</Button>
         <Button disabled={!shots.some(s => s.voice.trim())} aria-pressed={voiceMode} onClick={() => setVoiceMode(true)}>{tx("Voice-over")}</Button>

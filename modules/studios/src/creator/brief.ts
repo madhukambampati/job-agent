@@ -40,7 +40,7 @@ export function brandScript(b:Brief, idea:string, line:string, tx:Translate) {
 }
 
 export function matchHooks(b:Brief,tx:Translate) {
-  const words = (b.audience+" "+b.product).toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  const words:string[] = (b.audience+" "+b.product).toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
   const score=(h:Hook)=>words.reduce((n,w)=>n+Number(w.length>1 && (h[5]+" "+tx(h[5])).toLowerCase().includes(w)),0);
   return filterHooks("",[b.niche,"",b.goal,b.platform],null,tx).sort((a,b)=>score(b)-score(a));
 }

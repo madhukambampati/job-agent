@@ -27,11 +27,12 @@ type Props={
 export function Explorer(p:Props) {
   const {brief,filters,query,starred,stars}=p;
   const {locale,setLocale}=useLocale(), tx=useToolText();
+  const [expanded,expand]=useState(false);
   const [finder,find]=useState(false),[preview,show]=useState<Hook|null>(null);
   const [view,mode]=useState(()=>matchMedia("(max-width: 600px)").matches?2:0);
   const [pageSize,more]=useState(6),[editing,edit]=useState(""),[copied,notify]=useState("");
   const [localOnly,local]=useState(false),[paused,pause]=useState(false);
-  const [inView,see]=useState(false);
+  const [inView,see]=useState(false), [finished,finish]=useState(false);
   const deck=useRef<HTMLUListElement>(null),hero=useRef<HTMLDivElement>(null),results=useRef<HTMLDivElement>(null);
   const [position,positionAt]=useState(0);
   useEffect(()=>{
@@ -47,7 +48,13 @@ export function Explorer(p:Props) {
   const cards=items.slice(0,pageSize);
   const jump=(index:number)=>{
     const el=deck.current?.children[index] as HTMLElement|undefined;
-    if(el)el.scrollIntoView({block:"nearest",inline:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+    if(el&&deck.current){
+      const track=deck.current;
+      const step=el.offsetWidth+16;
+      const sign=getComputedStyle(track).direction==="rtl"?-1:1;
+      const left=index<position&&position===cards.length-1?Math.max(0,Math.abs(track.scrollLeft)-step):index*step;
+      track.scrollTo({left:sign*left,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+    }
   };
   const reset=()=>{
     more(6);positionAt(0);edit("");notify("");
@@ -70,9 +77,9 @@ export function Explorer(p:Props) {
         <button type="button" className="ch-find" onClick={openFinder}><Icon name="spark"/>{tx("Find hooks for my brand")}<Icon name="next"/></button>
       </div>
       <div className="ch-stack" aria-hidden="true">
-        {(["creator","kitchen","travel"] as const).map(kind=><div key={kind}><div><Art kind={kind}/><span/><i/></div></div>)}
+        {(["creator","kitchen","travel"] as const).map(kind=><div key={kind}><div onAnimationEnd={()=>{if(kind==="travel")finish(true);}}><Art kind={kind}/><span/><i/></div></div>)}
       </div>
-      <button type="button" className="ch-motion" aria-label={tx(paused?"Resume motion":"Pause motion")} onClick={()=>pause(!paused)}><Icon name={paused?"play":"pause"} fill/></button>
+      {!finished&&<button type="button" className="ch-motion" aria-label={tx(paused?"Resume motion":"Pause motion")} onClick={()=>pause(!paused)}><Icon name={paused?"play":"pause"} fill/></button>}
     </div>
     {brief&&<div className="ch-match">
       <div className="min-w-0 flex-1"><p className="mb-1 text-xs font-semibold">{brief.platform} · {tx(brief.goal)} · <bdi>{brief.product}</bdi></p>
@@ -87,12 +94,15 @@ export function Explorer(p:Props) {
         <Icon name="heart" fill={starred}/>{tx(starred?"Show all hooks":"Favorites only")}</Button>
       {viewChanger}
     </div>
-    <div className="ch-filters">
+    <div className="ch-filters" data-expanded={expanded}>
+      <Button className="ch-toggle" aria-expanded={expanded} aria-controls="hook-filters" onClick={()=>expand(!expanded)}><Icon name="filter"/>{tx("Filters")}{filters.some(Boolean)?" ("+filters.filter(Boolean).length+")":""}</Button>
+      <div id="hook-filters">
       {options.map((values,i)=><select key={labels[i]} className={inputClass} value={filters[i]} aria-label={tx(labels[i])} onChange={e=>{
         p.setFilters(filters.map((s,j)=>i===j?e.target.value:s));reset();
       }}><option value="">{tx(labels[i])} · {tx("All")}</option>
         {values.map(s=><option value={s} key={s}>{tx(i?s:niches[s as Niche][0])}</option>)}</select>)}
-      <select aria-label={tx("Language")} value={locale} className={inputClass} onChange={e=>{
+      </div>
+      <select aria-label={tx("Hook language")} value={locale} className={inputClass} onChange={e=>{
         const l=e.target.value as Locale;
         setLocale(l);local(l!=="en");reset();
       }}>{LOCALES.map(l=><option key={l.code} value={l.code}>{l.nativeName}</option>)}</select>
@@ -110,7 +120,10 @@ export function Explorer(p:Props) {
     <ul ref={deck} className={["ch-grid","ch-list","ch-swipe"][view]} onScroll={e=>{
       if(view!==2)return;
       const track=e.currentTarget, step=(track.firstElementChild as HTMLElement)?.offsetWidth+16;
-      if(step)positionAt(Math.min(cards.length-1,Math.round(Math.abs(track.scrollLeft)/step)));
+      if(step){
+        const x=Math.abs(track.scrollLeft);
+        positionAt(x+track.clientWidth>=track.scrollWidth-2?cards.length-1:Math.round(x/step));
+      }
     }}>
       {cards.map((h,i)=>{
         const [id,niche,tone,objective]=h, saved=stars.includes(id), active=editing===id, line=text(h), advice=guide(h,tx);
@@ -148,7 +161,7 @@ export function Explorer(p:Props) {
     {items.length>pageSize&&<div className="mt-4 text-center"><Button onClick={()=>{more(n=>n+6);if(view===2)requestAnimationFrame(()=>jump(pageSize));}}>{tx("Show more")}</Button></div>}
     {locale!=="en"&&<p className="mt-4 text-sm text-muted-foreground">{tx("Some examples are in English. You can edit them in any language.")}</p>}
     {finder&&<Suspense fallback={<p role="status">{tx("Loading…")}</p>}><Finder brief={brief} close={()=>find(false)} apply={(b,s)=>{
-      clear();p.changeBrief(b,s);p.setFilters([b.niche,"",b.goal,b.platform]);find(false);
+      clear();p.changeBrief(b,s);p.setFilters([b.niche,"",b.goal,b.platform]);expand(true);find(false);
       requestAnimationFrame(()=>{results.current?.focus({preventScroll:true});results.current?.scrollIntoView({block:"center"});});
     }}/></Suspense>}
     {preview&&<Reel item={preview} line={text(preview)} close={()=>show(null)} create={()=>start(preview)}/>}

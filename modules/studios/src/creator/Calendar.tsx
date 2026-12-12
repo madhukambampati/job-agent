@@ -1,3 +1,4 @@
+import { Month } from "./Month";
 import { useState } from "react";
 import { useLocale } from "@platform/i18n/react";
 import { Button, inputClass, OutputFile, readTextFile, SendTo, useToolText } from "@platform/ui";
@@ -60,6 +61,7 @@ export function Calendar({ store, idea, platform }: { store: ReturnType<typeof u
   const sorted = plan.posts.map((post, i) => ({ post, i })).sort((a,b) => a.post.day.localeCompare(b.post.day));
   return <div className="space-y-5">
     <p className="text-sm text-muted-foreground">{tx("Plan up to 366 posts. Dates are reminders for you. Nothing is published or scheduled automatically.")}</p>
+    <Month key={validDay(draft.day)?draft.day.slice(0,7):"draft"} posts={plan.posts} value={draft.day} pick={day=>write({...draft,day})}/>
     <form className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e => {
       e.preventDefault();
       if (!draft.title.trim() || !validDay(draft.day)) { fail("Enter a post title and a valid date."); return; }

@@ -113,3 +113,16 @@ html:has(.ch-pop[open]){overflow:hidden}
 .ch-tabs{display:flex;gap:3px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;min-width:0;border-bottom:1px solid var(--border);padding-bottom:6px}
 .ch-tabs button{min-height:42px;flex:1 0 auto;padding:9px 12px;white-space:nowrap;border-radius:10px}
 .ch-tabs button:focus-visible{outline-offset:-3px}
+#hook-filters{display:contents}
+.ch-filters .ch-toggle{display:none}
+.ch-filters #hook-filters select:last-child{grid-column:auto}
+@container(max-width:650px){
+ .ch-filters .ch-toggle{display:inline-flex}
+ .ch-filters>select:last-child{order:-1;grid-column:auto}
+ .ch-filters .ch-toggle{order:-2}
+ .ch-filters[data-expanded=false] #hook-filters{display:none}
+ .ch-hero{min-height:182px;padding:16px}
+ .ch-stack{inset-inline-end:4%;width:30%;top:21%}
+ .ch-count{min-height:48px}
+ .ch-tabs{scrollbar-width:none}
+}
