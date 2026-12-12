@@ -17,10 +17,14 @@ test.describe("language", () => {
     await page.getByRole("searchbox", { name: "టూల్స్ వెతకండి" }).fill("regex");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "3 టూల్స్ దొరికాయి" })).toBeVisible();
-    // Localized title plus a correctly marked English fallback for the description.
+    // Both the title and description have Telugu drafts. Test English fallback on a different tool.
     const result = page.locator('a[data-tool-result][href="/regex-tester"]');
     await expect(result.locator("[data-tool-name]")).toHaveText("Regex తనిఖీ");
-    await expect(result.locator('[lang="en"]').first()).toBeVisible();
+    await expect(result).toContainText("JavaScript రెగ్యులర్ ఎక్స్‌ప్రెషన్‌లను పరీక్షించండి.");
+    await expect(result.locator('[lang="en"]')).toHaveCount(0);
+    await page.goto("/tools?q=date%20calculator");
+    const fallback = page.locator('a[data-tool-result][href="/date-calculator"] [lang="en"]');
+    await expect(fallback).toContainText("Exact age in years");
 
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "te");
