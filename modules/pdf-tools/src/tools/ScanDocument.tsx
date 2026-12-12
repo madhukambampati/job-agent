@@ -2,19 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
 import { FilePicker, decodeImage, loadFile, render } from "@platform/image-tools/ui";
 import { imagesToPdf, openPdf, savePdf, type PdfImage } from "../engine";
-import { edges, fullPage, scanBounds, turnCrop, type Crop, type Edge, type Turn } from "../engine/scan";
+import { scanLimits, scanTypes, photoKinds, edges, fullPage, scanBounds, turnCrop, type Crop, type Edge, type Turn } from "../engine/scan";
 import { canvasToBlob } from "../browser/pdfjs";
 import { PdfPreview, PdfResults, pdfBlob, type PdfResult } from "../components/pdf-list";
 import { ScanCamera } from "./ScanCamera";
 
 interface Scan { id: number; file: File; thumb: HTMLCanvasElement; rotation: Turn; crop: Crop }
-const maxPages = 20, maxBytes = 100_000_000;
+const {maxFiles:maxPages,maxBytes} = scanLimits;
 const opposite: Record<Edge,Edge> = {top:"bottom", right:"left", bottom:"top", left:"right"};
 const labels: Record<Edge,string> = {top:"Crop top", right:"Crop right", bottom:"Crop bottom", left:"Crop left"};
 
 async function photo(file: File, side: number, rotate: Turn) {
   const loaded = await loadFile(file);
-  if (!loaded.info || !["jpeg","png","webp","heic","heif","avif","gif","bmp","tiff"].includes(loaded.kind)) throw new Error();
+  if (!loaded.info || !photoKinds.includes(loaded.kind)) throw new Error();
   const decoded = await decodeImage(loaded);
   try {
     return render(decoded, {
@@ -126,7 +126,7 @@ export default function ScanDocument() {
   }
 
   return <div className="space-y-4">
-    <FilePicker label={tx("Choose photos")} accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,image/gif,image/bmp,image/tiff,.heic,.heif" hint={tx("Up to 20 photos, 100 MB total. Each page is saved as JPEG at up to 2,400 pixels on its longest side.")} onFiles={add} disabled={busy} />
+    <FilePicker label={tx("Choose photos")} accept={[...scanTypes,".heic",".heif"].join(",")} hint={tx("Up to 20 photos, 100 MB total. Each page is saved as JPEG at up to 2,400 pixels on its longest side.")} onFiles={add} disabled={busy} />
     <ScanCamera onCapture={file=>void add([file])} disabled={busy || items.length>=maxPages}/>
     <p className="text-sm text-muted-foreground">{tx("These pages are images. Use PDF OCR to extract text.")} {tx("For animations and multi-page photos, only the first frame is used.")}</p>
     {error && <p className="text-sm text-destructive" role="alert">{error}</p>}

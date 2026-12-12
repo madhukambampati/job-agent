@@ -119,8 +119,7 @@ function AllTools() {
           {results.length ? t("home.found", { count: results.length }) : t("home.noMatch", { query: q })}
         </h2>
         {suggestion && <Link to="/tools" search={p => ({ ...p, q: suggestion })} className="mb-3 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-primary underline">{t("search.didYouMean", { query: suggestion })}</Link>}
-        {!results.length && <div className="mb-4 space-y-2 rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">{t("search.empty")}</p><ul className="flex flex-wrap gap-2">{["merge-pdf", "image-converter", "invoice-generator"].map(id => { const tool = tools.find(x => x.id === id)!; return <li key={id}><Link to={tool.route} lang="en" className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm hover:bg-accent">{tool.name}</Link></li>; })}</ul></div>}
-        {/* QA audit: a search in another script finds nothing because tool names are English; say so. */}
+        {!results.length && <div className="mb-4 space-y-2 rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">{t("search.empty")}</p><ul className="flex flex-wrap gap-2">{["merge-pdf", "image-converter", "invoice-generator"].map(id => { const tool = tools.find(x => x.id === id)!; return <li key={id}><Link to={tool.route} className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm hover:bg-accent"><ToolText text={tool.name} /></Link></li>; })}</ul></div>}
         {!results.length && /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(q) && <p role="note" className="mb-3 text-sm">{t("home.tryEnglish")}</p>}
         <ul ref={resultList} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" onKeyDown={(e) => {
           if (!(e.target instanceof Element) || !e.target.closest("a[data-tool-result]")) return;

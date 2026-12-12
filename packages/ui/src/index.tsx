@@ -271,9 +271,9 @@ export function SendTo({ files, from }: { files: File[]; from?: string }) {
   const chosen = options.some((o) => o.route === route) ? route : options[0]!.route;
   return (
     <div className="flex flex-wrap items-end gap-2">
-      <div>
+      <div className="min-w-0 max-w-full">
         <label htmlFor={id} className="mb-1 block text-sm font-medium">{files.length === 1 ? tx("Use this result in another tool") : tx("Use these {count} results in another tool", { count: files.length })}</label>
-        <select id={id} className={`${inputClass} w-auto`} value={chosen} onChange={(e) => setRoute(e.target.value)}>
+        <select id={id} className={`${inputClass} w-auto max-w-full`} value={chosen} onChange={(e) => setRoute(e.target.value)}>
           {options.map((o) => <option key={o.route} value={o.route}>{tx(o.name)}</option>)}
         </select>
       </div>
@@ -284,16 +284,21 @@ export function SendTo({ files, from }: { files: File[]; from?: string }) {
 
 /** Calls `onFiles` once with files another tool handed to this page; returns a note to show, if any. */
 export function useHandoff(onFiles: (files: File[]) => void, accept?: (f: File) => boolean): string {
-  const [note, setNote] = useState("");
+  const tx = useToolText();
+  const [note, setNote] = useState<{from:string; count:number; name:string}>();
   useLayoutEffect(() => {
     const h = takeFiles(currentRoute());
     if (!h) return;
     const ok = accept ? h.files.filter(accept) : h.files;
     if (!ok.length) return;
     onFiles(ok);
-    setNote(`${ok.length === 1 ? `${ok[0]!.name} was` : `${ok.length} files were`} passed on from ${h.from}. Nothing was uploaded.`);
+    setNote({from:h.from, count:ok.length, name:ok[0]!.name});
     // Run once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return note;
+  if (!note) return "";
+  const from = tx(note.from);
+  return note.count === 1
+    ? tx("{name} was passed on from {from}. Nothing was uploaded.", {name:note.name, from})
+    : tx("{count} files were passed on from {from}. Nothing was uploaded.", {count:note.count, from});
 }

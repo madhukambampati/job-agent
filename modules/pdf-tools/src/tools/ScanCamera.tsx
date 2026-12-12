@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, useToolText } from "@platform/ui";
 import { canvasToBlob } from "../browser/pdfjs";
 
@@ -10,13 +10,16 @@ export function ScanCamera({ disabled, onCapture }: { disabled: boolean; onCaptu
   const token = useRef(0);
   const [state, setState] = useState<"off" | "asking" | "live" | "failed" | "capturing">("off");
 
-  function stop(failed = false) {
+  const release = useCallback(() => {
     ++token.current;
     stream.current?.getTracks().forEach(t => t.stop());
     stream.current = null;
     if (video.current) video.current.srcObject = null;
+  }, []);
+  const stop = useCallback((failed = false) => {
+    release();
     setState(failed ? "failed" : "off");
-  }
+  }, [release]);
   useEffect(() => {
     const hide = () => { if (document.hidden) stop(); };
     const close = () => stop();
@@ -25,11 +28,10 @@ export function ScanCamera({ disabled, onCapture }: { disabled: boolean; onCaptu
     return () => {
       document.removeEventListener("visibilitychange", hide);
       window.removeEventListener("pagehide", close);
-      ++token.current;
-      stream.current?.getTracks().forEach(t => t.stop());
+      release();
     };
-  }, []);
-  useEffect(() => { if (disabled) stop(); }, [disabled]);
+  }, [stop, release]);
+  useEffect(() => { if (disabled) stop(); }, [disabled, stop]);
 
   async function open() {
     const id = ++token.current;

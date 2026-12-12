@@ -41,9 +41,7 @@ export function SmartFileDrop() {
     if (!usable.length || usable.length !== selected.length) return null;
     const handed = usable.map(f => f.file);
     const targets = targetsFor(handed).filter(a => selected.every(f => f.group === "archive" || f.group === "unknown") ? a.route === "/file-inspector" : priority.includes(a.route)).sort((a, b) => priority.indexOf(a.route) - priority.indexOf(b.route));
-    const canScan = handed.length <= 20 && handed.reduce((sum, f) => sum + f.size, 0) <= 100_000_000 &&
-      handed.every(f => /^image\/(jpeg|png|webp|heic|heif|avif|gif|bmp|tiff)$/.test(f.type));
-    const compatible = targets.filter(a => a.route === "/scan-document" ? canScan : a.route === "/json-formatter" ? selected.every(f => f.dataFormat === "json" || f.dataFormat === "json-array") : a.route === "/json-to-csv" ? selected.every(f => f.dataFormat === "json-array") : a.route === "/csv-to-json" ? selected.every(f => f.dataFormat === "csv") : true);
+    const compatible = targets.filter(a => a.route === "/json-formatter" ? selected.every(f => f.dataFormat === "json" || f.dataFormat === "json-array") : a.route === "/json-to-csv" ? selected.every(f => f.dataFormat === "json-array") : a.route === "/csv-to-json" ? selected.every(f => f.dataFormat === "csv") : true);
     if (!compatible.length) return <p className="text-sm text-muted-foreground">{t("drop.noActions")}</p>;
     return <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{compatible.map(a => <li key={a.route}><button type="button" className={`${actionClass} w-full`} onClick={() => open(a.route, handed)}><ToolText text={a.name} /><ArrowRight aria-hidden className="size-4 shrink-0" /></button></li>)}</ul>;
   };

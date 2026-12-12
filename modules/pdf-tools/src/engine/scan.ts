@@ -1,3 +1,7 @@
+export const scanLimits = { maxFiles:20, maxBytes:100_000_000 };
+export const photoKinds = ["jpeg","png","webp","heic","heif","avif","gif","bmp","tiff"];
+export const scanTypes = photoKinds.map(kind => "image/" + kind);
+
 export type Turn = 0 | 90 | 180 | 270;
 export const edges = ["top","right","bottom","left"] as const;
 export type Edge = typeof edges[number];

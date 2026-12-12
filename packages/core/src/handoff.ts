@@ -13,6 +13,8 @@ export interface HandoffTarget {
   accepts: string[];
   /** Whether the tool takes several files at once. */
   multiple: boolean;
+  maxFiles?: number;
+  maxBytes?: number;
 }
 
 export interface Handoff {
@@ -46,9 +48,15 @@ export const currentRoute = () => current();
 const matches = (type: string, pattern: string) => pattern === type || (pattern.endsWith("/*") && type.startsWith(pattern.slice(0, -1)));
 
 /** Tools that can take every one of these files, other than the current page. */
-export function targetsFor(files: { type: string }[], currentRoute = ""): HandoffTarget[] {
+export function targetsFor(files: { type: string; size?: number }[], currentRoute = ""): HandoffTarget[] {
   if (!files.length) return [];
-  return targets.filter((t) => t.route !== currentRoute && (t.multiple || files.length === 1) && files.every((f) => t.accepts.some((p) => matches(f.type || "application/octet-stream", p))));
+  const bytes = files.reduce((sum, file) => sum + (file.size ?? Infinity), 0);
+  return targets.filter(t =>
+    t.route !== currentRoute && (t.multiple || files.length === 1) &&
+    (t.maxFiles === undefined || files.length <= t.maxFiles) &&
+    (t.maxBytes === undefined || bytes <= t.maxBytes) &&
+    files.every(f => t.accepts.some(pattern => matches(f.type || "application/octet-stream", pattern)))
+  );
 }
 
 /** Keeps the files for `route` and opens it. Returns false if no navigator is configured. */

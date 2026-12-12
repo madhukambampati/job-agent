@@ -228,3 +228,22 @@ test("scanner only requests video on demand, handles denial and releases tracks"
   expect(pdf.getPage(0).getSize()).toEqual({width:360,height:270});
   expect(sent).toEqual([]);
 });
+
+test("scan handoff, recent tools and removal keep the Spanish tool name", async ({page}) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("ui.locale","es"));
+  await page.reload();
+  await page.getByLabel("Elegir archivos",{exact:true}).setInputFiles(printed);
+  await page.getByRole("button",{name:"Escanear documento",exact:true}).click();
+  await expect(page.getByText(/Se recibió ocr-sample.png desde Archivos de la página de inicio/)).toBeVisible();
+  await page.getByRole("button",{name:"Crear PDF",exact:true}).click();
+  const send = page.locator('#main select:has(option[value="/sign-pdf"])');
+  await expect(send.locator('option[value="/sign-pdf"]')).toHaveText("Firmar PDF");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await capture(page,"es-scan");
+  await page.goto("/recent");
+  const link = page.locator('#main a[href="/scan-document"]');
+  await expect(link).toContainText("Escanear documento");
+  await page.getByRole("button",{name:"Quitar Escanear documento de las herramientas recientes"}).click();
+  await expect(link).toHaveCount(0);
+});

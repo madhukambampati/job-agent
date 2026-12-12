@@ -65,7 +65,7 @@ describe("hand-off between tools", () => {
     targets: [
       { route: "/merge-pdf", name: "Merge PDF", accepts: ["application/pdf"], multiple: true },
       { route: "/pdf-ocr", name: "Scanned PDF to Text", accepts: ["application/pdf"], multiple: false },
-      { route: "/image-resizer", name: "Image Resizer", accepts: ["image/*"], multiple: true },
+      { route: "/image-resizer", name: "Image Resizer", accepts: ["image/*"], multiple: true, maxBytes: 3, maxFiles: 2 },
     ],
   });
   const pdf = new File(["%PDF"], "a.pdf", { type: "application/pdf" });
@@ -76,6 +76,11 @@ describe("hand-off between tools", () => {
     expect(targetsFor([pdf, pdf]).map((t) => t.route)).toEqual(["/merge-pdf"]);
     expect(targetsFor([pdf, png])).toEqual([]);
     expect(targetsFor([png], "/image-resizer")).toEqual([]);
+    expect(targetsFor([png,png])).toHaveLength(1);
+    expect(targetsFor([png,png,png])).toEqual([]);
+    expect(targetsFor([{type:"image/png",size:3}])).toHaveLength(1);
+    expect(targetsFor([png,{type:"image/png",size:3}])).toEqual([]);
+    expect(targetsFor([{type:"image/png"}])).toEqual([]);
   });
 
   it("delivers files once, to the right page, and drops stale ones", () => {

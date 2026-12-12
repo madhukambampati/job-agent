@@ -1,3 +1,4 @@
+import { scanLimits, scanTypes } from "@platform/pdf-tools";
 import { configureHandoff, type HandoffTarget } from "@platform/core";
 import { registry } from "./site";
 
@@ -12,7 +13,7 @@ const LIST: [id: string, accepts: string[], multiple: boolean][] = [
   ["pdf-watermark-remover", PDF, false],
   ["video-watermark-remover", ["video/*"], false],
   ["sign-pdf", PDF, false],
-  ["scan-document", IMAGE, true],
+  ["scan-document", scanTypes, true],
   ["images-to-pdf", IMAGE, true],
   ["image-compressor", IMAGE, true],
   ["compress-image-to-size", IMAGE, true],
@@ -71,7 +72,7 @@ export function handoffTargets(): HandoffTarget[] {
   const byId = new Map(registry.filter((t) => t.status === "available").map((t) => [t.id, t]));
   return LIST.flatMap(([id, accepts, multiple]) => {
     const t = byId.get(id);
-    return t ? [{ route: t.route, name: t.name, accepts, multiple }] : [];
+    return t ? [{ route: t.route, name: t.name, accepts, multiple, ...(id === "scan-document" ? scanLimits : {}) }] : [];
   });
 }
 
