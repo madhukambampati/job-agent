@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentType } from "react";
+import { useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Button, inputClass, OutputFile, SendTo, useToolText } from "@platform/ui";
 import { Calendar, usePlanner } from "./Calendar";
 import { Prompter } from "./Prompter";
@@ -49,10 +49,17 @@ export default function CreatorHub({Production}:{Production:ComponentType<{onCap
       setVoiceMode(shots.some(s=>s.voice.trim()) && (step==="Storyboard" || !script));
     }
     say(""); output(null); setStep(next);
-    requestAnimationFrame(() => {
-      heading.current?.parentElement?.querySelector<HTMLElement>(".ch-tabs [aria-current]")?.scrollIntoView({block:"nearest",inline:"nearest"});
-      heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({block:"start"}); });
   };
+  // Commit focus before the user can move into a control on the new step.
+  const lastStep = useRef(step);
+  useLayoutEffect(() => {
+    if (lastStep.current === step) return;
+    lastStep.current = step;
+    const title = heading.current;
+    title?.parentElement?.querySelector<HTMLElement>(".ch-tabs [aria-current]")?.scrollIntoView({block:"nearest",inline:"nearest"});
+    title?.focus({preventScroll:true});
+    title?.scrollIntoView({block:"start"});
+  }, [step]);
   const copy = async (s: string) => {
     try { await navigator.clipboard.writeText(s); say("Copied."); return true; }
     catch { say("Copy was unavailable. Select the text and copy it manually."); return false; }

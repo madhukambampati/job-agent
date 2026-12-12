@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { countryOptions } from "@platform/config";
 import { LOCALES, type Locale } from "@platform/i18n";
@@ -129,6 +129,9 @@ function RestoreSection() {
   const [review, setReview] = useState<BackupData | null>(null);
   const [approved, setApproved] = useState(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (review) reviewHeading.current?.focus();
+  }, [review]);
   const [pass, setPass] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -155,7 +158,6 @@ function RestoreSection() {
     try {
       const data = await reviewBackup(pending.text, pass);
       setReview(data); setApproved(false); setMsg(null);
-      requestAnimationFrame(() => reviewHeading.current?.focus());
     } catch (e) { setMsg({ text: errorText(e, "restore.failed"), error: true }); }
     finally { setBusy(false); }
   }

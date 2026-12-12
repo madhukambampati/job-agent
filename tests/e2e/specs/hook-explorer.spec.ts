@@ -257,3 +257,30 @@ test("calendar month navigation handles leap days and moves a saved post",async(
   await expect(page.locator('#main time[datetime="2028-03-01"]')).toBeVisible();
   await expect(page.locator('#main time[datetime="2028-02-29"]')).toHaveCount(0);
 });
+
+test("a delayed visual frame cannot take keyboard focus from the teleprompter", async ({page}) => {
+  await page.goto("/creator-hub");
+  await press(page, "Create script");
+  const start = page.getByRole("button",{name:"Open teleprompter",exact:true});
+  await expect(start).toBeEnabled();
+  // Hold the navigation frame until the reader has moved to the prompter.
+  await start.evaluate(button => {
+    const request = window.requestAnimationFrame;
+    const deferred: FrameRequestCallback[] = [];
+    window.requestAnimationFrame = callback => deferred.push(callback);
+    Object.assign(window, {resumeFrames: () => {
+      window.requestAnimationFrame = request;
+      for (const callback of deferred) request(callback);
+    }});
+    button.click();
+  });
+  const reader = page.getByRole("region",{name:"Reading view"});
+  await reader.focus();
+  await page.evaluate(async () => {
+    (window as unknown as {resumeFrames: () => void}).resumeFrames();
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  });
+  await expect(reader).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button",{name:"Pause",exact:true})).toBeVisible();
+});

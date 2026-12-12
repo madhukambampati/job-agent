@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 import { isFavourite, recordToolUse, subscribeUsage, toggleFavourite, usageVersion } from "@platform/core";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Globe, Lock, Star, WifiOff } from "lucide-react";
@@ -61,7 +61,8 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
   const parent = tool.variantOf ? toolById(tool.variantOf) : undefined;
   usePageTitle(tx(tool.name));
   usePageDescription(tx(tool.description));
-  useEffect(() => recordToolUse(id), [id]);
+  // Record an opened tool before a quick navigation can unload this page.
+  useLayoutEffect(() => recordToolUse(id), [id]);
   const chip = "inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-foreground/80";
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">

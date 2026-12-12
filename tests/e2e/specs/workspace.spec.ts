@@ -15,6 +15,8 @@ test.describe("Cross-module workspace", () => {
     await expect(star).toHaveAttribute("aria-pressed", "true");
     await expect(star).toHaveAttribute("title", "Remove Merge PDF from favourites");
     await page.goto("/image-resizer");
+    // The SEO summary has the same title before the tool has started.
+    await expect(page.locator("main.prerender")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1, name: "Image Resizer" })).toBeVisible();
     await page.goto("/");
     const fav = page.getByRole("region", { name: "Your favourite tools" });
