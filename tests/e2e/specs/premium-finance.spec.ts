@@ -1,0 +1,72 @@
+import { readFile } from "node:fs/promises";
+import { expect, expectAccessible, test } from "./fixtures";
+
+const inputs = { en: "100,000.00", te: "౧,౦౦,౦౦౦.౦౦", hi: "१,००,०००.००", es: "100.000,00", ar: "١٠٠٬٠٠٠٫٠٠" };
+for (const [locale, input] of Object.entries(inputs)) test(`financial numbers: ${locale} input produces the independently expected EMI`, async ({ page }) => {
+  await page.addInitScript(locale => localStorage.setItem("ui.locale", locale), locale);
+  await page.goto("/emi-calculator");
+  await page.getByLabel("Loan amount", { exact: true }).fill(input);
+  await page.getByLabel("Interest rate (per year)", { exact: true }).fill("12");
+  await page.getByLabel("Term (years)", { exact: true }).fill("1");
+  const result = page.getByRole("region", { name: "Loan results", exact: true });
+  let value = await result.locator("dd").first().innerText();
+  value = [...value].map(ch => { const n = ch.charCodeAt(0); return n >= 0x660 && n <= 0x669 ? String(n - 0x660) : ch; }).join("").replace(/[\u061c\u200e\u200f\s]/g, "");
+  value = locale === "es" ? value.replace(/\./g, "").replace(",", ".") : value.replace(/[,\u066c]/g, "").replace(/\u066b/g, ".");
+  expect(Number(value)).toBe(8884.88);
+  await page.getByLabel("Loan amount", { exact: true }).fill("84, తెలుగు, 30");
+  await expect(result).toHaveCount(0);
+  await expect(page.getByLabel("Loan amount", { exact: true })).toHaveAttribute("aria-invalid", "true");
+  await expectAccessible(page);
+});
+
+test("currency, Indian grouping and language switches preserve entered amounts", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ui.locale", "es"));
+  await page.goto("/emi-calculator");
+  await page.getByLabel("Loan amount", { exact: true }).fill("100.000,00");
+  await page.getByLabel("Interest rate (per year)", { exact: true }).fill("12");
+  await page.getByLabel("Term (years)", { exact: true }).fill("1");
+  const display = page.getByRole("region", { name: "Financial display settings", exact: true });
+  await display.getByRole("combobox", { name: "Display currency", exact: true }).selectOption("INR");
+  await display.getByRole("combobox", { name: "Number format", exact: true }).selectOption("indian");
+  await expect(page.getByLabel("Loan amount", { exact: true })).toHaveValue("1,00,000.00");
+  await expect(page.getByRole("region", { name: "Loan results", exact: true })).toContainText("₹8,884.88");
+  await page.getByRole("combobox", { name: "Idioma", exact: true }).selectOption("en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(display.getByRole("combobox", { name: "Display currency", exact: true })).toHaveValue("INR");
+  await display.getByRole("combobox", { name: "Number format", exact: true }).selectOption("locale");
+  await expect(page.getByLabel("Loan amount", { exact: true })).toHaveValue("100,000.00");
+  await expect(page.getByRole("region", { name: "Loan results", exact: true })).toContainText("₹8,884.88");
+  await page.getByLabel("Loan amount", { exact: true }).fill("0x10");
+  await expect(page.getByRole("region", { name: "Loan results", exact: true })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("es");
+  await expect(page.getByLabel("Loan amount", { exact: true })).toHaveAttribute("aria-invalid", "true");
+});
+
+test("whole-yen shares, versioned group export and legacy precision are preserved", async ({ page }) => {
+  await page.goto("/bill-splitter");
+  await page.getByRole("combobox", { name: "Display currency", exact: true }).selectOption("JPY");
+  await page.getByLabel("Bill total", { exact: true }).fill("100");
+  await expect(page.getByLabel("Person 1 pays", { exact: true })).toHaveText("¥34");
+  await expect(page.getByLabel("Person 2 pays", { exact: true })).toHaveText("¥33");
+  await expect(page.getByLabel("Person 3 pays", { exact: true })).toHaveText("¥33");
+  await page.getByLabel("Shared expenses (who paid, who owes)", { exact: true }).check();
+  await page.getByRole("combobox", { name: "Currency", exact: true }).selectOption("JPY");
+  await page.getByRole("button", { name: "Add expense", exact: true }).click();
+  const form = page.getByRole("form", { name: "New expense", exact: true });
+  await form.getByLabel("Description", { exact: true }).fill("Synthetic meal");
+  await form.getByLabel(/^Amount/).fill("100");
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save group file", exact: true }).click();
+  const saved = JSON.parse(await readFile((await (await pending).path())!, "utf8"));
+  expect(saved.version).toBe(2); expect(saved.precision).toBe(0); expect(saved.expenses[0].amount).toBe(100);
+  const legacy = { version: 1, currency: "JPY", people: saved.people, expenses: [{ ...saved.expenses[0], amount: 10000 }] };
+  await page.getByLabel("Open group file", { exact: true }).setInputFiles({ name: "legacy-synthetic.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(legacy)) });
+  await expect(page.getByText("This group keeps its original 2-decimal precision", { exact: false })).toBeVisible();
+  await expect(page.getByRole("row", { name: /^Person 1 / })).toContainText("¥66.66");
+  const before = await page.getByRole("row", { name: /^Person 1 / }).textContent();
+  await page.getByLabel("Open group file", { exact: true }).setInputFiles({ name: "invalid.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ ...saved, precision: 7 })) });
+  await expect(page.getByRole("alert")).toContainText("unsupported currency precision");
+  await expect(page.getByRole("row", { name: /^Person 1 / })).toHaveText(before);
+  await expectAccessible(page);
+});

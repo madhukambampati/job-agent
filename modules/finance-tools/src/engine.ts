@@ -6,7 +6,10 @@
 
 import { decimalGrowth } from "./decimal-growth";
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const unitScale = (digits: number) => {
+  if (!Number.isInteger(digits) || digits < 0 || digits > 4) throw new RangeError("Currency precision must be from zero to four decimal places.");
+  return 10 ** digits;
+};
 
 export function isAmount(n: number | null): n is number {
   return n !== null && Number.isFinite(n) && n >= 0;
@@ -37,10 +40,10 @@ export interface ScheduleRow { month: number; payment: number; interest: number;
  * `extra` is a fixed prepayment added to every payment; the loan then ends early, so the schedule
  * is worked out month by month instead, and the last payment absorbs the rounding.
  */
-export function amortize(principal: number, annualRatePct: number, months: number, extra = 0): { rows: ScheduleRow[]; totalInterest: number; totalPaid: number } {
+export function amortize(principal: number, annualRatePct: number, months: number, extra = 0, digits = 2): { rows: ScheduleRow[]; totalInterest: number; totalPaid: number } {
   const i = annualRatePct / 1200;
   const rows: ScheduleRow[] = [];
-  const cents = (n: number) => Math.round(n * 100);
+  const scale = unitScale(digits), cents = (n: number) => Math.round(n * scale);
   if (!extra) {
     const p = cents(principal);
     const pay = emi(p, annualRatePct, months);
@@ -55,12 +58,12 @@ export function amortize(principal: number, annualRatePct: number, months: numbe
       const interest = cumulativeInterest - prevInterest;
       const principalPart = payment - interest;
       const bal = prevBal - principalPart;
-      rows.push({ month: m, payment: payment / 100, interest: interest / 100, principal: principalPart / 100, balance: bal / 100 });
+      rows.push({ month: m, payment: payment / scale, interest: interest / scale, principal: principalPart / scale, balance: bal / scale });
       prevBal = bal;
       prevPaid = paid;
       prevInterest = cumulativeInterest;
     }
-    return { rows, totalInterest: (prevPaid - p) / 100, totalPaid: prevPaid / 100 };
+    return { rows, totalInterest: (prevPaid - p) / scale, totalPaid: prevPaid / scale };
   }
   const pay = cents(emi(principal, annualRatePct, months)) + cents(extra);
   let bal = cents(principal);
@@ -73,9 +76,9 @@ export function amortize(principal: number, annualRatePct: number, months: numbe
     bal -= principalPart;
     interestSum += interest;
     paidSum += payment;
-    rows.push({ month: m, payment: payment / 100, interest: interest / 100, principal: principalPart / 100, balance: bal / 100 });
+    rows.push({ month: m, payment: payment / scale, interest: interest / scale, principal: principalPart / scale, balance: bal / scale });
   }
-  return { rows, totalInterest: interestSum / 100, totalPaid: paidSum / 100 };
+  return { rows, totalInterest: interestSum / scale, totalPaid: paidSum / scale };
 }
 
 export function simpleInterest(principal: number, annualRatePct: number, years: number) {
@@ -89,7 +92,7 @@ export interface GrowthRow { year: number; deposits: number; interest: number; b
  * Compound growth with optional monthly deposits made at the end of each month. The nominal
  * annual rate compounds `perYear` times a year; deposits earn the equivalent monthly rate.
  */
-export function compound(o: { principal: number; annualRatePct: number; years: number; perYear: number; monthly?: number }): { rows: GrowthRow[]; balance: number; deposits: number; interest: number; exact: GrowthRow["exact"] } {
+export function compound(o: { principal: number; annualRatePct: number; years: number; perYear: number; monthly?: number; digits?: number }): { rows: GrowthRow[]; balance: number; deposits: number; interest: number; exact: GrowthRow["exact"] } {
   const r = o.annualRatePct / 100;
   const monthlyLogRate = Math.log1p(r / o.perYear) * o.perYear / 12;
   const monthlyRate = Math.expm1(monthlyLogRate);
@@ -97,7 +100,8 @@ export function compound(o: { principal: number; annualRatePct: number; years: n
   let bal = o.principal;
   let deposits = o.principal;
   const rows: GrowthRow[] = [];
-  const exactAt = decimalGrowth(o.principal, o.annualRatePct, o.perYear, o.monthly ?? 0);
+  unitScale(o.digits ?? 2);
+  const exactAt = decimalGrowth(o.principal, o.annualRatePct, o.perYear, o.monthly ?? 0, o.digits ?? 2);
   for (let m = 1; m <= months; m++) {
     const growth = Math.exp(monthlyLogRate * m);
     bal = o.principal * growth + (o.monthly ?? 0) * (monthlyRate === 0 ? m : Math.expm1(monthlyLogRate * m) / monthlyRate);
@@ -132,18 +136,18 @@ export function monthsToGoal(target: number, current: number, annualRatePct: num
  * Splits a bill into shares in cents that add up exactly to the total (largest remainder).
  * `weights` default to equal shares.
  */
-export function splitBill(total: number, tipPct: number, people: number, weights?: number[]): { grand: number; shares: number[] } {
+export function splitBill(total: number, tipPct: number, people: number, weights?: number[], digits = 2): { grand: number; shares: number[] } {
   if (!Number.isInteger(people) || people < 1) throw new RangeError("Enter at least one person.");
   const w = weights && weights.length === people ? weights : Array<number>(people).fill(1);
   const sum = w.reduce((a, b) => a + b, 0);
   if (sum <= 0) throw new RangeError("At least one share must be more than zero.");
-  const cents = Math.round(total * 100 * (1 + tipPct / 100));
+  const scale = unitScale(digits), cents = Math.round(total * scale * (1 + tipPct / 100));
   const raw = w.map((x) => (cents * x) / sum);
   const base = raw.map(Math.floor);
   let left = cents - base.reduce((a, b) => a + b, 0);
   const order = raw.map((v, i) => ({ i, frac: v - Math.floor(v) })).sort((a, b) => b.frac - a.frac || a.i - b.i);
   for (const { i } of order) { if (left <= 0) break; base[i]++; left--; }
-  return { grand: cents / 100, shares: base.map((c) => c / 100) };
+  return { grand: cents / scale, shares: base.map((c) => c / scale) };
 }
 
 export type Period = "hour" | "day" | "week" | "month" | "year";
@@ -172,7 +176,8 @@ export function overtimePay(hours: number, rate: number, threshold: number, mult
 export interface BudgetLine { id: string; label: string; amount: string; kind: "income" | "expense"; group?: string }
 
 /** Totals for a budget. Amounts that aren't numbers are reported, not silently dropped. */
-export function budgetTotals(lines: BudgetLine[]) {
+export function budgetTotals(lines: BudgetLine[], digits = 2) {
+  const scale = unitScale(digits);
   let income = 0, expenses = 0;
   const invalid: string[] = [];
   const byGroup = new Map<string, number>();
@@ -180,10 +185,11 @@ export function budgetTotals(lines: BudgetLine[]) {
     if (!l.amount.trim()) continue;
     const n = parseAmount(l.amount);
     if (n === null) { invalid.push(l.id); continue; }
-    if (l.kind === "income") income += n;
-    else { expenses += n; const g = l.group?.trim() || "Other"; byGroup.set(g, (byGroup.get(g) ?? 0) + n); }
+    const units = Math.round((n + Number.EPSILON) * scale);
+    if (l.kind === "income") income += units;
+    else { expenses += units; const g = l.group?.trim() || "Other"; byGroup.set(g, (byGroup.get(g) ?? 0) + units); }
   }
-  return { income: round2(income), expenses: round2(expenses), left: round2(income - expenses), invalid, byGroup: [...byGroup].map(([group, amount]) => ({ group, amount: round2(amount), share: expenses ? amount / expenses : 0 })).sort((a, b) => b.amount - a.amount) };
+  return { income: income / scale, expenses: expenses / scale, left: (income - expenses) / scale, invalid, byGroup: [...byGroup].map(([group, amount]) => ({ group, amount: amount / scale, share: expenses ? amount / expenses : 0 })).sort((a, b) => b.amount - a.amount) };
 }
 
 /** Parses "1,234.50" or "1 234.50" (spaces and commas as grouping). Returns null for anything else or negatives. */

@@ -1,12 +1,13 @@
+import { FinanceNumberField as NumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { useState } from "react";
-import { NumberField, validNumber } from "@platform/ui";
-import { compound, money, simpleInterest } from "../engine";
+import { compound, simpleInterest } from "../engine";
 import { card, grid, Note, Results } from "../ui";
 
 const FREQ = [[1, "Yearly"], [2, "Half-yearly"], [4, "Quarterly"], [12, "Monthly"], [365, "Daily"]] as const;
 
 /** Compound and simple interest, with optional monthly deposits. */
 export default function InterestCalculator() {
+  const { money, validNumber, digits } = useFinanceFormatting();
   const [mode, setMode] = useState<"compound" | "simple">("compound");
   const [principal, setPrincipal] = useState("10000");
   const [rate, setRate] = useState("7");
@@ -16,10 +17,11 @@ export default function InterestCalculator() {
   const p = validNumber(principal, { min: 0 }), r = validNumber(rate, { min: 0, max: 100 }), y = validNumber(years, { min: 1 / 12, max: 100 });
   const m = monthly.trim() ? validNumber(monthly, { min: 0 }) : 0;
   const ok = p !== null && r !== null && y !== null && m !== null;
-  const c = ok && mode === "compound" ? compound({ principal: p, annualRatePct: r, years: y, perYear, monthly: m }) : null;
+  const c = ok && mode === "compound" ? compound({ principal: p, annualRatePct: r, years: y, perYear, monthly: m, digits }) : null;
   const s = ok && mode === "simple" ? simpleInterest(p, r, y) : null;
   return (
     <div className="space-y-4">
+      <FinanceOptions />
       <fieldset className="flex gap-4 text-sm">
         <legend className="sr-only">Interest type</legend>
         {(["compound", "simple"] as const).map((v) => (

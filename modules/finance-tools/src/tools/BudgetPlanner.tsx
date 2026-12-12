@@ -1,5 +1,7 @@
+import { canonicalLocaleNumber } from "../format";
+import { FinanceNumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { Button, downloadFile, inputClass, useOptInStorage } from "@platform/ui";
-import { budgetTotals, money, type BudgetLine } from "../engine";
+import { budgetTotals, type BudgetLine } from "../engine";
 import { card, Note, Results } from "../ui";
 
 let next = 0;
@@ -14,9 +16,10 @@ const START: BudgetLine[] = [
 
 /** A monthly budget: income, expenses by group, and what is left. Saved only if asked. */
 export default function BudgetPlanner() {
+  const { money, validNumber, digits } = useFinanceFormatting();
   const [remember, setRemember] = useOptInStorage<boolean>("finance.budget.remember", false, true);
   const [lines, setLines] = useOptInStorage<BudgetLine[]>("finance.budget.lines", START, remember);
-  const t = budgetTotals(lines);
+  const t = budgetTotals(lines.map(l => ({ ...l, amount: l.amount.trim() ? String(validNumber(canonicalLocaleNumber(l.amount, "en") ?? l.amount, { min: 0 }) ?? "invalid") : "" })), digits);
   const set = (i: string, patch: Partial<BudgetLine>) => setLines(lines.map((l) => (l.id === i ? { ...l, ...patch } : l)));
   const section = (kind: BudgetLine["kind"]) => (
     <section aria-labelledby={`b-${kind}`} className={card}>
@@ -30,9 +33,7 @@ export default function BudgetPlanner() {
             {kind === "expense" && <label className="w-32 text-xs font-medium text-muted-foreground">Group
               <input className={inputClass} value={l.group ?? ""} onChange={(e) => set(l.id, { group: e.target.value })} />
             </label>}
-            <label className="w-32 text-xs font-medium text-muted-foreground">Amount for {l.label || "item"}
-              <input inputMode="decimal" aria-invalid={t.invalid.includes(l.id)} className={inputClass} value={l.amount} onChange={(e) => set(l.id, { amount: e.target.value })} />
-            </label>
+            <FinanceNumberField className="w-40" label={`Amount for ${l.label || "item"}`} min={0} required={false} value={canonicalLocaleNumber(l.amount, "en") ?? l.amount} onChange={amount => set(l.id, { amount })} />
             <Button variant="ghost" aria-label={`Remove ${l.label || "item"}`} onClick={() => setLines(lines.filter((x) => x.id !== l.id))}>×</Button>
           </li>
         ))}
@@ -43,6 +44,7 @@ export default function BudgetPlanner() {
   const exportCsv = () => downloadFile("budget.csv", ["Type,Item,Group,Amount", ...lines.map((l) => [l.kind, l.label, l.group ?? "", l.amount].map((v) => `"${String(v).replace(/"/g, '""').replace(/^([=+\-@\t\r])/, "'$1")}"`).join(","))].join("\n"), "text/csv;charset=utf-8");
   return (
     <div className="space-y-4">
+      <FinanceOptions />
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
         <span>Remember this budget on this device <span className="block text-xs text-muted-foreground">Off by default. Turning it off deletes the saved copy.</span></span>

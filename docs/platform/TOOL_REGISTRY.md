@@ -172,10 +172,10 @@ A tool is listed on the home page only when its status is `available`, which req
 | `signature-resizer` | Signature Resizer for Forms | `/signature-resizer` | `modules/gov-center` | Local only | Yes | Available | Ink-detection unit tests, 1 e2e × 2 (exact size, KB range, white corners) |
 | `document-checker` | Upload Requirement Checker | `/document-checker` | `modules/gov-center` | Local only | Yes | Available | Validation unit tests, 1 e2e × 2 (type, size, PDF pages) |
 | `job-search` | Job Search and Application Tracker | `/careers` | `apps/web` UI on `modules/career-kit` logic | Local only | Yes | Available | 21 unit; 5 e2e × 2, plus 3 storage e2e × 2 |
-| `emi-calculator` | EMI and Loan Repayment Calculator | `/emi-calculator` | `modules/finance-tools` | Local only | Yes | Available | Schedule-to-zero and prepayment unit tests, 1 e2e × 2 (EMI value, 12 rows, CSV, input errors) |
+| `emi-calculator` | EMI and Loan Repayment Calculator | `/emi-calculator` | `modules/finance-tools` | Local only | Yes | Available | Schedule-to-zero/prepayment and currency precision unit checks; five numeric locales, CSV and safe format-switch browser checks |
 | `interest-calculator` | Compound and Simple Interest Calculator | `/interest-calculator` | `modules/finance-tools` | Local only | Yes | Available | Annuity-formula unit tests, 1 e2e × 2 |
 | `savings-planner` | Savings Goal Planner | `/savings-planner` | `modules/finance-tools` | Local only | Yes | Available | Deposit/months agreement unit tests; axe e2e |
-| `bill-splitter` | Bill Splitter | `/bill-splitter` | `modules/finance-tools` | Local only | Yes | Available | Exact-cent unit tests (even, shares and shared expenses with settle-up, D-124), 3 e2e × 2 |
+| `bill-splitter` | Bill Splitter | `/bill-splitter` | `modules/finance-tools` | Local only | Yes | Available | Minor-unit allocation, locale input and versioned/legacy group unit and saved-output browser checks |
 | `wage-calculator` | Salary, Hourly Wage and Overtime Calculator | `/wage-calculator` | `modules/finance-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 |
 | `budget-planner` | Monthly Budget Planner | `/budget-planner` | `modules/finance-tools` | Local only | Yes | Available | Totals and invalid-amount unit tests, 1 e2e × 2 (not saved unless asked) |
 | `gpa-calculator` | GPA and CGPA Calculator | `/gpa-calculator` | `modules/student-tools` | Local only | Yes | Available | Unit tests, 1 e2e × 2 (editable scale changes the result) |

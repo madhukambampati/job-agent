@@ -8,7 +8,7 @@ export function Results({ label, items }: { label: string; items: [string, React
         {items.map(([k, v]) => (
           <div key={k}>
             <dt className="text-xs text-muted-foreground">{k}</dt>
-            <dd className="font-display text-xl font-semibold tabular-nums">{v}</dd>
+            <dd className="break-words [overflow-wrap:anywhere] font-display text-xl font-semibold tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>

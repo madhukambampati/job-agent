@@ -1,6 +1,7 @@
+import { FinanceNumberField as NumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { lazy, Suspense, useState } from "react";
-import { Button, NumberField, validNumber, inputClass } from "@platform/ui";
-import { money, splitBill } from "../engine";
+import { Button, inputClass } from "@platform/ui";
+import { splitBill } from "../engine";
 import { card, grid, Note } from "../ui";
 
 const SharedExpenses = lazy(() => import("./SharedExpenses"));
@@ -22,16 +23,18 @@ export default function BillSplitter() {
 
 /** Splits a bill (plus an optional tip) evenly or by shares, to the cent. */
 function OneBill() {
+  const { money, validNumber, digits } = useFinanceFormatting();
   const [total, setTotal] = useState("1250");
   const [tip, setTip] = useState("0");
   const [people, setPeople] = useState<{ name: string; share: string }[]>([{ name: "Person 1", share: "1" }, { name: "Person 2", share: "1" }, { name: "Person 3", share: "1" }]);
   const t = validNumber(total, { min: 0 }), tp = validNumber(tip, { min: 0, max: 100 });
   const shares = people.map((p) => validNumber(p.share, { min: 0 }));
   const ok = t !== null && tp !== null && shares.every((s) => s !== null) && shares.some((s) => (s ?? 0) > 0);
-  const res = ok ? splitBill(t, tp, people.length, shares as number[]) : null;
+  const res = ok ? splitBill(t, tp, people.length, shares as number[], digits) : null;
   const set = (i: number, patch: Partial<{ name: string; share: string }>) => setPeople(people.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   return (
     <div className="space-y-4">
+      <FinanceOptions />
       <section aria-label="Bill" className={card}>
         <div className={grid}>
           <NumberField label="Bill total" value={total} onChange={setTotal} min={0} />

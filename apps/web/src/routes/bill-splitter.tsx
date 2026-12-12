@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import BillSplitter from "@platform/finance-tools/bill-splitter";
-import { ToolPage } from "@/lib/ToolPage";
+import { FinancialTool } from "@/components/FinancialTool";
 
 export const Route = createFileRoute("/bill-splitter")({
   component: () => (
-    <ToolPage id="bill-splitter">
+    <FinancialTool id="bill-splitter">
       <BillSplitter />
-    </ToolPage>
+    </FinancialTool>
   ),
 });

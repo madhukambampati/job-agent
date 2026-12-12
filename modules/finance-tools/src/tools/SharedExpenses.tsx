@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { Button, downloadFile, inputClass, useOptInStorage } from "@platform/ui";
-import { ExpenseError, parseGroup, summarise, toCents, toCsv, type Expense, type Group, type SplitMode } from "../expenses";
+import { ExpenseError, formatExpenseAmount, parseGroup, summarise, toCents, toCsv, type Expense, type Group, type SplitMode } from "../expenses";
 import { card, Note } from "../ui";
+import { FinanceNumberField, useFinanceFormatting } from "../FinanceFormatting";
+import { currencyDigits, formatAmount, parseCanonicalNumber } from "../format";
 
 let seq = 0;
 const newId = (p: string) => `${p}${Date.now().toString(36)}${(seq++).toString(36)}`;
@@ -17,15 +19,19 @@ interface Draft { id: string | null; description: string; amount: string; payer:
 
 /** Shared expenses, recorded repayments and suggested payments to settle the remaining balances. */
 export default function SharedExpenses() {
+  const { formatLocale } = useFinanceFormatting();
   const [remember, setRemember] = useOptInStorage<boolean>("finance.expenses.remember", false, true);
   const [group, setGroup] = useOptInStorage<Group>("finance.expenses.group", START, remember);
+  const precision = group.precision ?? 2;
+  const localCents = (raw: string) => { const n = parseCanonicalNumber(raw); return n === null ? null : toCents(/e/i.test(raw) ? String(n) : raw, precision); };
+  const inputAmount = (n: number) => formatExpenseAmount(n, precision);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [payment, setPayment] = useState<{ from: string; to: string; amount: string } | null>(null);
   const [problem, setProblem] = useState("");
   const [newName, setNewName] = useState("");
   const s = useMemo(() => summarise(group), [group]);
   const cur = (cents: number) => {
-    try { return new Intl.NumberFormat(undefined, { style: "currency", currency: group.currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100); } catch { return `${(cents / 100).toFixed(2)} ${group.currency}`; }
+    try { return formatAmount(inputAmount(cents), formatLocale, group.currency, precision); } catch { return `${inputAmount(cents)} ${group.currency}`; }
   };
   const nameOf = (id: string) => group.people.find((p) => p.id === id)?.name ?? "?";
   const taken = (name: string, except?: string) => group.people.some((p) => p.id !== except && p.name.trim().toLowerCase() === name.trim().toLowerCase());
@@ -47,24 +53,24 @@ export default function SharedExpenses() {
 
   const startNew = () => setDraft({ id: null, description: "", amount: "", payer: group.people[0]?.id ?? "", mode: "equal", split: Object.fromEntries(group.people.map((p) => [p.id, "1"])) });
   const startEdit = (e: Expense) => setDraft({
-    id: e.id, description: e.description, amount: (e.amount / 100).toFixed(2), payer: e.payer, mode: e.mode,
-    split: Object.fromEntries(group.people.map((p) => [p.id, e.mode === "exact" ? ((e.split[p.id] ?? 0) / 100).toFixed(2) : String(e.split[p.id] ?? 0)])),
+    id: e.id, description: e.description, amount: inputAmount(e.amount), payer: e.payer, mode: e.mode,
+    split: Object.fromEntries(group.people.map((p) => [p.id, e.mode === "exact" ? inputAmount(e.split[p.id] ?? 0) : String(e.split[p.id] ?? 0)])),
   });
   const saveDraft = () => {
     if (!draft) return;
-    const amount = toCents(draft.amount);
-    if (amount === null || amount <= 0) return setProblem("Enter the amount, for example 120 or 19.99.");
+    const amount = localCents(draft.amount);
+    if (amount === null || amount <= 0) return setProblem(`Enter a positive amount with no more than ${precision} decimal places.`);
     const split: Record<string, number> = {};
     for (const p of group.people) {
       const raw = (draft.split[p.id] ?? "").trim();
       if (draft.mode === "equal") { split[p.id] = raw === "1" ? 1 : 0; continue; }
       if (!raw) { split[p.id] = 0; continue; }
-      const v = draft.mode === "exact" ? toCents(raw) : Number(raw);
+      const v = draft.mode === "exact" ? localCents(raw) : parseCanonicalNumber(raw);
       if (v === null || !Number.isFinite(v) || v < 0) return setProblem(`Check the value for ${p.name}.`);
       split[p.id] = v;
     }
     const e: Expense = { id: draft.id ?? newId("e"), description: draft.description.trim().slice(0, 120) || "Expense", amount, payer: draft.payer, mode: draft.mode, split };
-    const check = summarise({ people: group.people, expenses: [e] });
+    const check = summarise({ people: group.people, expenses: [e], precision });
     if (check.errors.length) return setProblem(check.errors[0]!);
     if (!draft.id && group.expenses.length >= 1000) return setProblem("A group can have up to 1000 expenses.");
     setGroup({ ...group, expenses: draft.id ? group.expenses.map((x) => (x.id === draft.id ? e : x)) : [...group.expenses, e] });
@@ -79,7 +85,7 @@ export default function SharedExpenses() {
 
   const recordPayment = () => {
     if (!payment) return;
-    const amount = toCents(payment.amount);
+    const amount = localCents(payment.amount);
     if (amount === null || amount <= 0 || payment.from === payment.to || !group.people.some((p) => p.id === payment.from) || !group.people.some((p) => p.id === payment.to)) return setProblem("Choose two different people and a positive payment amount.");
     if ((group.settlements?.length ?? 0) >= 1000) return setProblem("A group can have up to 1000 payment records.");
     setGroup({ ...group, settlements: [...(group.settlements ?? []), { id: newId("payment"), from: payment.from, to: payment.to, amount }] });
@@ -114,11 +120,15 @@ export default function SharedExpenses() {
           </label>
           <Button variant="secondary" onClick={addPerson}>Add person</Button>
           <label className="ms-auto text-xs font-medium text-muted-foreground">Currency
-            <select className={inputClass} value={group.currency} onChange={(e) => setGroup({ ...group, currency: e.target.value })}>
+            <select className={inputClass} value={group.currency} onChange={(e) => {
+              const digits = currencyDigits(e.target.value), empty = !group.expenses.length && !group.settlements?.length;
+              setGroup({ ...group, currency: e.target.value, ...(empty ? { version: 2, precision: digits } : {}) }); setDraft(null); setPayment(null);
+            }}>
               {[...new Set([...COMMON, ...ALL])].map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
         </div>
+        {precision !== currencyDigits(group.currency) && <p className="text-xs text-muted-foreground">This group keeps its original {precision}-decimal precision so existing records are unchanged. Start an empty group to use this currency's usual precision. Changing the currency label does not convert amounts.</p>}
       </section>
 
       <section aria-labelledby="se-expenses" className={card}>
@@ -142,9 +152,7 @@ export default function SharedExpenses() {
               <label className="text-xs font-medium text-muted-foreground">Description
                 <input className={inputClass} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
               </label>
-              <label className="text-xs font-medium text-muted-foreground">Amount ({group.currency})
-                <input className={inputClass} inputMode="decimal" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} />
-              </label>
+              <FinanceNumberField label={`Amount (${group.currency})`} min={0} required={false} value={draft.amount} onChange={amount => setDraft({ ...draft, amount })} />
               <label className="text-xs font-medium text-muted-foreground">Paid by
                 <select className={inputClass} value={draft.payer} onChange={(e) => setDraft({ ...draft, payer: e.target.value })}>
                   {group.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -168,9 +176,7 @@ export default function SharedExpenses() {
                     <input type="checkbox" className="accent-[var(--primary)]" checked={draft.split[p.id] === "1"} onChange={(e) => setDraft({ ...draft, split: { ...draft.split, [p.id]: e.target.checked ? "1" : "0" } })} />{p.name}
                   </label>
                 ) : (
-                  <label key={p.id} className="text-xs font-medium text-muted-foreground">{p.name}
-                    <input className={inputClass} inputMode="decimal" value={draft.split[p.id] ?? ""} onChange={(e) => setDraft({ ...draft, split: { ...draft.split, [p.id]: e.target.value } })} />
-                  </label>
+                  <FinanceNumberField key={p.id} label={p.name} min={0} required={false} value={draft.split[p.id] ?? ""} onChange={amount => setDraft({ ...draft, split: { ...draft.split, [p.id]: amount } })} />
                 ))}
               </div>
             </fieldset>
@@ -204,7 +210,7 @@ export default function SharedExpenses() {
         <h3 className="pt-2 font-semibold">Settle up</h3>
         {s.settlements.length === 0 ? <p className="text-sm text-muted-foreground">Nobody owes anything.</p> : (
           <ul aria-label="Settle up" className="space-y-1 text-sm">
-            {s.settlements.map((t, i) => <li key={i} className="flex flex-wrap items-center gap-2">{nameOf(t.from)} pays {nameOf(t.to)} <span className="font-semibold tabular-nums">{cur(t.amount)}</span><Button aria-label={`Record payment from ${nameOf(t.from)} to ${nameOf(t.to)}`} onClick={() => setPayment({ from: t.from, to: t.to, amount: (t.amount / 100).toFixed(2) })}>Record payment</Button></li>)}
+            {s.settlements.map((t, i) => <li key={i} className="flex flex-wrap items-center gap-2">{nameOf(t.from)} pays {nameOf(t.to)} <span className="font-semibold tabular-nums">{cur(t.amount)}</span><Button aria-label={`Record payment from ${nameOf(t.from)} to ${nameOf(t.to)}`} onClick={() => setPayment({ from: t.from, to: t.to, amount: inputAmount(t.amount) })}>Record payment</Button></li>)}
           </ul>
         )}
         <p className="text-xs text-muted-foreground">Record money already paid outside this tool. You can enter a partial payment; balances update immediately. This does not transfer money.</p>
@@ -213,7 +219,7 @@ export default function SharedExpenses() {
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="text-xs font-medium">Payment from<select className={inputClass} value={payment.from} onChange={(e) => setPayment({ ...payment, from: e.target.value })}>{group.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
             <label className="text-xs font-medium">Payment to<select className={inputClass} value={payment.to} onChange={(e) => setPayment({ ...payment, to: e.target.value })}>{group.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-            <label className="text-xs font-medium">Payment amount ({group.currency})<input className={inputClass} inputMode="decimal" value={payment.amount} onChange={(e) => setPayment({ ...payment, amount: e.target.value })} /></label>
+            <FinanceNumberField label={`Payment amount (${group.currency})`} min={0} required={false} value={payment.amount} onChange={amount => setPayment({ ...payment, amount })} />
           </div>
           <div className="flex flex-wrap gap-2"><Button type="submit">Save payment record</Button><Button type="button" variant="ghost" onClick={() => { setPayment(null); setProblem(""); }}>Cancel payment</Button></div>
         </form>}
@@ -231,7 +237,7 @@ export default function SharedExpenses() {
           <Button variant="ghost" onClick={() => { setGroup(START); setDraft(null); setPayment(null); setProblem(""); }}>Start over</Button>
         </div>
       </section>
-      <Note>Amounts are kept in whole cents, so balances always add up to zero. Settle-up suggestions use at most one payment fewer than the number of people who owe or are owed. Nothing is sent anywhere; the group file stays on your device unless you share it.</Note>
+      <Note>Amounts use integer currency units with {precision} decimal places, so balances add up to zero. Existing group files retain their saved precision. Settle-up suggestions use at most one payment fewer than the number of people who owe or are owed. Nothing is sent anywhere; the group file stays on your device unless you share it.</Note>
     </div>
   );
 }

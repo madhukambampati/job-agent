@@ -1,10 +1,12 @@
+import { FinanceNumberField as NumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { useState } from "react";
-import { Button, downloadFile, NumberField, validNumber } from "@platform/ui";
-import { amortize, emi, money } from "../engine";
+import { Button, downloadFile } from "@platform/ui";
+import { amortize, emi } from "../engine";
 import { card, grid, Note, Results } from "../ui";
 
 /** Loan EMI and repayment schedule, with optional prepayment. */
 export default function EmiCalculator() {
+  const { money, validNumber, digits } = useFinanceFormatting();
   const [amount, setAmount] = useState("500000");
   const [rate, setRate] = useState("9.5");
   const [years, setYears] = useState("5");
@@ -14,11 +16,12 @@ export default function EmiCalculator() {
   const x = extra.trim() ? validNumber(extra, { min: 0 }) : 0;
   const months = y !== null ? Math.round(y * 12) : 0;
   const ok = p !== null && r !== null && y !== null && x !== null && months >= 1;
-  const s = ok ? amortize(p, r, months, x) : null;
+  const s = ok ? amortize(p, r, months, x, digits) : null;
   const rows = s ? (showAll ? s.rows : s.rows.slice(0, 12)) : [];
-  const csv = () => s && downloadFile("loan-schedule.csv", ["Month,Payment,Interest,Principal,Balance", ...s.rows.map((r) => [r.month, r.payment.toFixed(2), r.interest.toFixed(2), r.principal.toFixed(2), r.balance.toFixed(2)].join(","))].join("\n"), "text/csv;charset=utf-8");
+  const csv = () => s && downloadFile("loan-schedule.csv", ["Month,Payment,Interest,Principal,Balance", ...s.rows.map((r) => [r.month, r.payment.toFixed(digits), r.interest.toFixed(digits), r.principal.toFixed(digits), r.balance.toFixed(digits)].join(","))].join("\n"), "text/csv;charset=utf-8");
   return (
     <div className="space-y-4">
+      <FinanceOptions />
       <section aria-label="Loan details" className={card}>
         <div className={grid}>
           <NumberField label="Loan amount" value={amount} onChange={setAmount} min={1} />

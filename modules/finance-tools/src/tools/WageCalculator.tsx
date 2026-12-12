@@ -1,12 +1,13 @@
+import { FinanceNumberField as NumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { useState } from "react";
-import { NumberField, validNumber } from "@platform/ui";
-import { convertPay, money, overtimePay, PERIODS, type Period } from "../engine";
+import { convertPay, overtimePay, PERIODS, type Period } from "../engine";
 import { card, grid, Note, Results } from "../ui";
 
 const LABEL: Record<Period, string> = { hour: "Per hour", day: "Per day", week: "Per week", month: "Per month", year: "Per year" };
 
 /** Converts pay between hourly, daily, weekly, monthly and yearly, and estimates overtime. */
 export default function WageCalculator() {
+  const { money, validNumber } = useFinanceFormatting();
   const [amount, setAmount] = useState("25");
   const [per, setPer] = useState<Period>("hour");
   const [hpw, setHpw] = useState("40");
@@ -21,6 +22,7 @@ export default function WageCalculator() {
   const ot = conv && wk !== null && th !== null && mu !== null ? overtimePay(wk, conv.hour, th, mu) : null;
   return (
     <div className="space-y-4">
+      <FinanceOptions />
       <section aria-label="Pay details" className={card}>
         <div className={grid}>
           <NumberField label="Pay" value={amount} onChange={setAmount} min={0} />

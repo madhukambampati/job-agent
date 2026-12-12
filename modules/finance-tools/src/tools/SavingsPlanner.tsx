@@ -1,10 +1,11 @@
+import { FinanceNumberField as NumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { useState } from "react";
-import { NumberField, validNumber } from "@platform/ui";
-import { money, monthsToGoal, savingsDeposit } from "../engine";
+import { monthsToGoal, savingsDeposit } from "../engine";
 import { card, grid, Note, Results } from "../ui";
 
 /** How much to save each month for a goal, or how long a monthly amount takes. */
 export default function SavingsPlanner() {
+  const { money, validNumber } = useFinanceFormatting();
   const [target, setTarget] = useState("100000");
   const [current, setCurrent] = useState("0");
   const [rate, setRate] = useState("0");
@@ -17,6 +18,7 @@ export default function SavingsPlanner() {
   const time = t !== null && c !== null && r !== null && d !== null ? monthsToGoal(t, c, r, d) : undefined;
   return (
     <div className="space-y-4">
+      <FinanceOptions />
       <section aria-label="Goal" className={card}>
         <div className={grid}>
           <NumberField label="Goal amount" value={target} onChange={setTarget} min={1} />

@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import EmiCalculator from "@platform/finance-tools/emi";
-import { ToolPage } from "@/lib/ToolPage";
+import { FinancialTool } from "@/components/FinancialTool";
 
 export const Route = createFileRoute("/emi-calculator")({
   component: () => (
-    <ToolPage id="emi-calculator">
+    <FinancialTool id="emi-calculator">
       <EmiCalculator />
-    </ToolPage>
+    </FinancialTool>
   ),
 });

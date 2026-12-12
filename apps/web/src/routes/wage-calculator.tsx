@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import WageCalculator from "@platform/finance-tools/wage";
-import { ToolPage } from "@/lib/ToolPage";
+import { FinancialTool } from "@/components/FinancialTool";
 
 export const Route = createFileRoute("/wage-calculator")({
   component: () => (
-    <ToolPage id="wage-calculator">
+    <FinancialTool id="wage-calculator">
       <WageCalculator />
-    </ToolPage>
+    </FinancialTool>
   ),
 });

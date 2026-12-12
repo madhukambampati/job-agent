@@ -22,14 +22,14 @@ function twelfthRoot(n: bigint): bigint {
   }
   return lo;
 }
-function amount(n: bigint): string {
+function amount(n: bigint, digits: number): string {
   const sign = n < 0n ? "-" : "";
   if (n < 0n) n = -n;
-  const cents = (n + SCALE / 200n) / (SCALE / 100n);
-  return `${cents ? sign : ""}${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
+  const scale = 10n ** BigInt(digits), minor = (n + SCALE / (scale * 2n)) / (SCALE / scale);
+  return `${minor ? sign : ""}${minor / scale}${digits ? `.${String(minor % scale).padStart(digits, "0")}` : ""}`;
 }
 
-export function decimalGrowth(principal: number, ratePct: number, perYear: number, monthly: number) {
+export function decimalGrowth(principal: number, ratePct: number, perYear: number, monthly: number, digits = 2) {
   const p = decimal(principal), deposit = decimal(monthly);
   const period = SCALE + decimal(ratePct) / BigInt(100 * perYear);
   const month = perYear === 12 ? period : twelfthRoot(power(period, perYear));
@@ -39,6 +39,6 @@ export function decimalGrowth(principal: number, ratePct: number, perYear: numbe
     const growth = Number.isInteger(periods) ? power(period, periods) : power(month, months);
     const balance = multiply(p, growth) + (month === SCALE ? deposit * BigInt(months) : deposit * (growth - SCALE) / (month - SCALE));
     const deposits = p + deposit * BigInt(months);
-    return { balance: amount(balance), deposits: amount(deposits), interest: amount(balance - deposits) };
+    return { balance: amount(balance, digits), deposits: amount(deposits, digits), interest: amount(balance - deposits, digits) };
   };
 }

@@ -221,11 +221,12 @@ export function toNumber(s: string): number | null {
  * A labelled numeric text field. Kept as text so people can type freely; `min`/`max` and
  * `integer` produce an inline error instead of a silently clamped value.
  */
-export function NumberField({ label, value, onChange, hint, min, max, integer, suffix, className = "", required = true }: {
+export function NumberField({ label, value, onChange, hint, min, max, integer, suffix, className = "", required = true, parseValue, onBlur }: {
   label: ReactNode; value: string; onChange: (v: string) => void; hint?: ReactNode; min?: number; max?: number;
   integer?: boolean; suffix?: string; className?: string; required?: boolean;
+  parseValue?: (raw: string) => number | null; onBlur?: () => void;
 }) {
-  const n = toNumber(value);
+  const n = parseValue ? parseValue(value) : toNumber(value);
   const error = !value.trim() ? (required ? "Enter a number." : undefined)
     : n === null ? "Enter a number, for example 1200 or 12.5."
     : integer && !Number.isInteger(n) ? "Enter a whole number."
@@ -235,7 +236,7 @@ export function NumberField({ label, value, onChange, hint, min, max, integer, s
     <Field label={label} hint={hint} error={error} className={className}>
       {(p) => (
         <div className="flex items-center gap-2">
-          <input {...p} inputMode="decimal" autoComplete="off" className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} />
+          <input {...p} inputMode="decimal" autoComplete="off" className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} />
           {suffix && <span className="shrink-0 text-sm text-muted-foreground">{suffix}</span>}
         </div>
       )}

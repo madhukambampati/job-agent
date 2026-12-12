@@ -6,6 +6,20 @@ const eq = (id: string, amount: number, payer: string, among = ["a", "b", "c"]):
   ({ id, description: id, amount, payer, mode: "equal", split: Object.fromEntries(among.map((p) => [p, 1])) });
 
 describe("shared expenses", () => {
+  it("preserves legacy precision and round-trips explicit currency units without reinterpreting records", () => {
+    const legacy: Group = { version: 1, currency: "JPY", people, expenses: [eq("legacy", 10000, "a")] };
+    expect(parseGroup(JSON.stringify(legacy))).toEqual(legacy);
+    const yen: Group = { version: 2, precision: 0, currency: "JPY", people, expenses: [eq("meal", 100, "a")] };
+    const saved = parseGroup(JSON.stringify(yen)), s = summarise(saved);
+    expect(saved).toEqual(yen);
+    expect(s.rows.map(r => r.share)).toEqual([34, 33, 33]);
+    expect(toCsv(saved, s)).toContain('"meal","100"');
+    expect(toCents("1.234", 3)).toBe(1234); expect(toCents("100.5", 0)).toBeNull();
+    expect(() => parseGroup(JSON.stringify({ ...yen, precision: 7 }))).toThrow(/precision/);
+    expect(() => parseGroup(JSON.stringify({ ...legacy, precision: 0 }))).toThrow(/precision/);
+    expect(() => parseGroup(JSON.stringify({ ...yen, currency: "bad" }))).toThrow(/currency/);
+  });
+
   it("records partial and full payments, preserving them through save/open and CSV", () => {
     const g: Group = { version: 1, currency: "USD", people, expenses: [eq("dinner", 9000, "a"), eq("taxi", 3000, "b")], settlements: [{ id: "p1", from: "c", to: "a", amount: 1500 }] };
     const partial = summarise(g);
