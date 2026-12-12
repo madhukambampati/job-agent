@@ -348,4 +348,15 @@ export const es: Translations<MessageKey> = {
   "home.professionalStudios": "Estudios creativos profesionales",
   "home.studiosBody": "Más espacio para fotos, diseño, vídeo y sonido.",
   "home.moreCategories": "Más categorías",
+
+  // Local search and navigation.
+  "search.live": "Sugerencias de búsqueda",
+  "search.suggestions": "{count} herramientas sugeridas. Usa las flechas para navegar.",
+  "search.empty": "Sin coincidencia exacta. Prueba otra tarea o una de estas herramientas.",
+  "search.didYouMean": "¿Querías decir «{query}»?",
+  "search.all": "Ver todos los resultados ({count})",
+  "nav.collapse": "Contraer barra lateral",
+  "nav.expand": "Expandir barra lateral",
+  "recent.remove": "Quitar {name} de las herramientas recientes",
+  "recent.removed": "Se quitó de las herramientas recientes.",
 };

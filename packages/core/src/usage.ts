@@ -74,3 +74,8 @@ export function clearRecent(): void {
   try { s().local?.removeItem(RECENT_KEY); s().session?.removeItem(RECENT_KEY); } catch { /* blocked */ }
   emit();
 }
+
+export function removeRecent(id: string): void {
+  writeList(recentStore(), RECENT_KEY, recentTools().filter(tool => tool !== id));
+  emit();
+}

@@ -348,4 +348,15 @@ export const te: Translations<MessageKey> = {
   "home.professionalStudios": "వృత్తిపరమైన క్రియేటివ్ స్టూడియోలు",
   "home.studiosBody": "ఫొటోలు, డిజైన్, వీడియో, ధ్వని కోసం మరింత స్థలం.",
   "home.moreCategories": "మరిన్ని వర్గాలు",
+
+  // Local search and navigation.
+  "search.live": "శోధన సూచనలు",
+  "search.suggestions": "{count} టూల్స్ సూచించబడ్డాయి. బాణం కీలతో ఎంచుకోండి.",
+  "search.empty": "సరైన ఫలితం లేదు. మరో పని లేదా ఈ టూల్స్‌లో ఒకటి ప్రయత్నించండి.",
+  "search.didYouMean": "మీ ఉద్దేశం “{query}”నా?",
+  "search.all": "అన్ని ఫలితాలు చూడండి ({count})",
+  "nav.collapse": "సైడ్‌బార్ మూసివేయండి",
+  "nav.expand": "సైడ్‌బార్ తెరవండి",
+  "recent.remove": "ఇటీవలి టూల్స్ నుంచి {name} తొలగించండి",
+  "recent.removed": "ఇటీవలి టూల్స్ నుంచి తొలగించాము.",
 };

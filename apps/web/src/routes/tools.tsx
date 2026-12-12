@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Search, WifiOff, Lock, Globe } from "lucide-react";
-import { availableTools, searchTools, type ToolEntry } from "@platform/core";
+import { availableTools, searchTools, suggestSearch, type ToolEntry } from "@platform/core";
 import { useLocale, useT } from "@/i18n";
 import { registry, usePageTitle } from "@/lib/site";
 import { GROUPS, groupById, groupOf } from "@/lib/catalog";
@@ -71,6 +71,7 @@ function AllTools() {
     return filtered;
   }, [tools, q, g, sort]);
   const resultLinks = () => Array.from(resultList.current?.querySelectorAll<HTMLAnchorElement>("a[data-tool-result]") ?? []);
+  const suggestion = useMemo(() => q.trim().length > 2 ? suggestSearch(tools, q) : null, [q, tools]);
   const live = GROUPS.filter((x) => !x.soon);
   const chip = (on: boolean) => `inline-block rounded-full border px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary/60"}`;
 
@@ -113,6 +114,8 @@ function AllTools() {
         <h2 id="results-heading" className="mb-3 text-lg font-semibold" aria-live="polite">
           {results.length ? t("home.found", { count: results.length }) : t("home.noMatch", { query: q })}
         </h2>
+        {suggestion && <Link to="/tools" search={p => ({ ...p, q: suggestion })} className="mb-3 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-primary underline">{t("search.didYouMean", { query: suggestion })}</Link>}
+        {!results.length && <div className="mb-4 space-y-2 rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">{t("search.empty")}</p><ul className="flex flex-wrap gap-2">{["merge-pdf", "image-converter", "invoice-generator"].map(id => { const tool = tools.find(x => x.id === id)!; return <li key={id}><Link to={tool.route} lang="en" className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm hover:bg-accent">{tool.name}</Link></li>; })}</ul></div>}
         {/* QA audit: a search in another script finds nothing because tool names are English; say so. */}
         {!results.length && /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(q) && <p role="note" className="mb-3 text-sm">{t("home.tryEnglish")}</p>}
         <ul ref={resultList} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" onKeyDown={(e) => {

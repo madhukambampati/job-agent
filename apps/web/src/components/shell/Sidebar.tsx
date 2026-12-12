@@ -111,10 +111,7 @@ export function Sidebar({ onNavigate, footer }: { onNavigate?: () => void; foote
       </Link>
       <nav aria-label={t("nav.main")} className="mt-5 flex-1 space-y-4 overflow-y-auto pe-1">
         {SECTIONS.map((s, i) => (
-          <div key={i}>
-            {s.title && <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t(s.title)}</p>}
-            <ul className="space-y-0.5">{s.items.map((it) => <NavItem key={it.label} item={it} onNavigate={onNavigate} />)}</ul>
-          </div>
+          s.title ? <details key={i} open><summary className="cursor-pointer rounded-lg px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t(s.title)}</summary><ul className="space-y-0.5">{s.items.map(it => <NavItem key={it.label} item={it} onNavigate={onNavigate} />)}</ul></details> : <ul key={i} className="space-y-0.5">{s.items.map(it => <NavItem key={it.label} item={it} onNavigate={onNavigate} />)}</ul>
         ))}
       </nav>
       <div className="mt-4 space-y-2">

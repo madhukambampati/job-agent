@@ -35,16 +35,17 @@ function RootLayout() {
   const t = useT();
   useInAppLinks();
   const router = useRouter();
+  const [collapsed, setCollapsed] = useState(false);
   // Configured during the first render, so result pages can list targets straight away.
   useState(() => setupHandoff((to) => void router.navigate({ to }), () => router.state.location.pathname));
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-background focus:px-3 focus:py-2">{t("nav.skip")}</a>
-      <aside className="no-print fixed inset-y-0 start-0 z-40 hidden w-64 border-e bg-sidebar px-3 py-4 lg:block">
+      <aside id="desktop-sidebar" className={`no-print fixed inset-y-0 start-0 z-40 hidden w-64 border-e bg-sidebar px-3 py-4 ${collapsed ? "" : "lg:block"}`}>
         <Sidebar />
       </aside>
-      <div className="pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:ps-64">
-        <div className="no-print"><TopBar /></div>
+      <div className={`pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0 ${collapsed ? "" : "lg:ps-64"}`}>
+        <div className="no-print"><TopBar collapsed={collapsed} onToggleSidebar={() => setCollapsed(!collapsed)} /></div>
         <main id="main" tabIndex={-1} className="outline-none">
           <Outlet />
         </main>

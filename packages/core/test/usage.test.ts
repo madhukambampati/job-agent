@@ -1,9 +1,20 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearRecent, configureHandoff, favourites, isFavourite, recentTools, recordToolUse, rememberRecent, sendFiles, setRememberRecent, setUsageStores, takeFiles, targetsFor, toggleFavourite, HANDOFF_TTL_MS, MAX_RECENT } from "../src/index";
+import { clearRecent, configureHandoff, favourites, isFavourite, recentTools, recordToolUse, rememberRecent, removeRecent, sendFiles, setRememberRecent, setUsageStores, takeFiles, targetsFor, toggleFavourite, HANDOFF_TTL_MS, MAX_RECENT } from "../src/index";
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), m }; };
 
 describe("favourites and recent tools", () => {
+  it("removes one recent item in the selected storage without changing favourites", () => {
+    for (const remembered of [false, true]) {
+      setRememberRecent(remembered);
+      toggleFavourite("b");
+      recordToolUse("a"); recordToolUse("b"); recordToolUse("c");
+      removeRecent("b");
+      expect(recentTools()).toEqual(["c", "a"]);
+      expect(favourites()).toContain("b");
+      toggleFavourite("b");
+    }
+  });
   let local: ReturnType<typeof mem>, session: ReturnType<typeof mem>;
   beforeEach(() => { local = mem(); session = mem(); setUsageStores({ local, session }); });
 

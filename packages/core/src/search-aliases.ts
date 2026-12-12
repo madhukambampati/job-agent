@@ -1,4 +1,17 @@
-/** Common task words in the four draft interface languages. Tool names remain English. */
+/** Local task intent and multilingual aliases; no remote query service or user-data transmission. */
+const tasks: [string, string[]][] = [
+  ["compress pdf", ["make my pdf smaller", "make pdf smaller", "reduce pdf file size", "shrink pdf", "reducir mi pdf", "reducir pdf", "pdf छोटा करें", "pdf का आकार कम करें", "నా pdf చిన్నదిగా చేయి", "pdf చిన్నదిగా చేయండి", "تصغير ملف pdf"]],
+  ["merge pdf", ["combine documents", "combine pdf files", "join documents", "combinar documentos", "दस्तावेज़ जोड़ें", "పత్రాలు కలపండి", "دمج المستندات"]],
+  ["image compressor", ["reduce photo size", "make photo smaller", "make my photo smaller", "reduce image file size", "reducir tamaño de foto", "फोटो का साइज कम करें", "ఫోటో సైజు తగ్గించు", "تقليل حجم الصورة"]],
+  ["heic jpg", ["convert iphone photo", "iphone photo to jpg", "convertir foto de iphone", "iphone फोटो बदलें", "ఐఫోన్ ఫోటో మార్చు", "تحويل صورة آيفون"]],
+  ["invoice generator", ["invoice maker", "bill maker", "make an invoice", "make invoice", "crear factura", "hacer factura", "बिल बनाएं", "चालान बनाएं", "బిల్లు తయారు చేయి", "ఇన్వాయిస్ తయారు చేయండి", "إنشاء فاتورة"]],
+  ["remove background", ["remove bg", "bg remover", "background remover", "quitar fondo", "fondo transparente", "बैकग्राउंड हटाएँ", "నేపథ్యం తొలగించు", "إزالة الخلفية"]],
+  ["design studio", ["poster maker", "make a poster", "crear cartel", "पोस्टर बनाएं", "పోస్టర్ తయారు చేయి", "إنشاء ملصق"]],
+  ["merge videos", ["join videos", "combine videos", "unir vídeos", "unir videos", "वीडियो जोड़ें", "వీడియోలు కలపండి", "دمج الفيديوهات"]],
+  ["passport photo maker", ["passport photo size", "tamaño foto pasaporte", "पासपोर्ट फोटो आकार", "పాస్‌పోర్ట్ ఫోటో సైజు", "مقاس صورة جواز السفر"]],
+  ["image text ocr", ["extract text from image", "read text from photo", "extraer texto de imagen", "चित्र से पाठ निकालें", "చిత్రం నుంచి టెక్స్ట్", "استخراج النص من الصورة"]],
+  ["watermark repair", ["watermark remover", "remove watermark", "repair watermark", "reparar marca de agua", "वॉटरमार्क सुधार", "వాటర్‌మార్క్ మరమ్మతు", "إصلاح العلامة المائية"]],
+];
 const concepts: [string, string[]][] = [
   ["pdf", ["पीडीएफ", "పిడిఎఫ్", "بي دي إف"]],
   ["image", ["imagen", "imágenes", "तस्वीर", "छवि", "చిత్రం", "చిత్రాలు", "صورة", "صور", "الصورة"]],
@@ -34,9 +47,11 @@ const concepts: [string, string[]][] = [
 ];
 
 const fold = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
-const aliases = concepts.flatMap(([word, terms]) => terms.map((term) => [fold(term), word] as const)).sort((a, b) => b[0].length - a[0].length);
+const buildAliases = (entries: [string, string[]][]) => entries.flatMap(([word, terms]) => terms.map((term) => [fold(term), word] as const)).sort((a, b) => b[0].length - a[0].length);
+const aliases = buildAliases(concepts);
+const taskAliases = buildAliases(tasks);
 export function translateSearch(query: string): string {
-  let text = fold(query);
-  for (const [term, word] of aliases) text = text.replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${term}(?![\\p{L}\\p{M}\\p{N}])`, "gu"), word);
+  let text = fold(query).replace(/\s+/g, " ").trim();
+  for (const [term, word] of [...taskAliases, ...aliases]) text = text.replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${term}(?![\\p{L}\\p{M}\\p{N}])`, "gu"), word);
   return text;
 }

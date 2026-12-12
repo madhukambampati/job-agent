@@ -348,4 +348,15 @@ export const hi: Translations<MessageKey> = {
   "home.professionalStudios": "पेशेवर क्रिएटिव स्टूडियो",
   "home.studiosBody": "फ़ोटो, डिज़ाइन, वीडियो और ध्वनि के लिए अधिक जगह।",
   "home.moreCategories": "और श्रेणियाँ",
+
+  // Local search and navigation.
+  "search.live": "खोज सुझाव",
+  "search.suggestions": "{count} टूल सुझाए गए। तीर कुंजियों से चुनें।",
+  "search.empty": "सटीक परिणाम नहीं मिला। दूसरा काम या इनमें से कोई टूल चुनें।",
+  "search.didYouMean": "क्या आपका मतलब “{query}” था?",
+  "search.all": "सभी परिणाम देखें ({count})",
+  "nav.collapse": "साइडबार समेटें",
+  "nav.expand": "साइडबार खोलें",
+  "recent.remove": "हाल के टूल से {name} हटाएँ",
+  "recent.removed": "हाल के टूल से हटा दिया गया।",
 };

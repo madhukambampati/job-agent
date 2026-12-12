@@ -130,6 +130,27 @@ function oneTypo(a: string, b: string): boolean {
   return short.slice(at) === long.slice(at + 1);
 }
 
+const vocabularyCache = new WeakMap<readonly ToolEntry[], { words: string[]; forms: Set<string> }>();
+/** A conservative local spelling hint; returns null for valid words, aliases and weak matches. */
+export function suggestSearch(tools: readonly ToolEntry[], query: string): string | null {
+  const terms = translateSearch(query).split(/[\s,.;:!?/]+/).filter(Boolean);
+  let vocabulary = vocabularyCache.get(tools);
+  if (!vocabulary) {
+    const words = [...new Set(tools.flatMap(t => [t.name, ...t.keywords].join(" ").toLowerCase().split(/[^a-z]+/).filter(Boolean)))];
+    vocabulary = { words, forms: new Set(words.flatMap(wordForms)) };
+    vocabularyCache.set(tools, vocabulary);
+  }
+  let changed = false;
+  const corrected = terms.map(term => {
+    if (STOP_WORDS.has(term) || wordForms(term).some(f => vocabulary.forms.has(f))) return term;
+    const candidates = vocabulary.words.filter(word => oneTypo(term, word));
+    if (candidates.length !== 1) return term;
+    changed = true;
+    return candidates[0]!;
+  }).join(" ");
+  return changed && searchTools(tools, corrected).length ? corrected : null;
+}
+
 export function searchTools(tools: readonly ToolEntry[], query: string): ToolEntry[] {
   const all = translateSearch(query).split(/[\s,.;:!?/]+/).filter(Boolean);
   if (!all.length) return [...tools];

@@ -348,4 +348,15 @@ export const ar: Translations<MessageKey> = {
   "home.professionalStudios": "استوديوهات إبداعية احترافية",
   "home.studiosBody": "مساحة أوسع للصور والتصميم والفيديو والصوت.",
   "home.moreCategories": "المزيد من الفئات",
+
+  // Local search and navigation.
+  "search.live": "اقتراحات البحث",
+  "search.suggestions": "{count} أدوات مقترحة. استخدم مفاتيح الأسهم للتنقل.",
+  "search.empty": "لا توجد نتيجة مطابقة. جرّب مهمة أخرى أو إحدى هذه الأدوات.",
+  "search.didYouMean": "هل تقصد «{query}»؟",
+  "search.all": "عرض كل النتائج ({count})",
+  "nav.collapse": "طي الشريط الجانبي",
+  "nav.expand": "توسيع الشريط الجانبي",
+  "recent.remove": "إزالة {name} من الأدوات الأخيرة",
+  "recent.removed": "تمت الإزالة من الأدوات الأخيرة.",
 };

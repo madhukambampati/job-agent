@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableTools, searchTools, validateRegistry, wordForms, type ToolEntry } from "../src/index";
+import { availableTools, searchTools, suggestSearch, validateRegistry, wordForms, type ToolEntry } from "../src/index";
 
 const tool = (over: Partial<ToolEntry>): ToolEntry => ({
   id: "x",
@@ -26,6 +26,23 @@ const tools = [
 ];
 
 describe("tool registry", () => {
+  it("matches plain-language tasks and localized intent to real tool names", () => {
+    const candidates = [tool({ id: "compress-pdf", name: "Compress PDF" }), tool({ id: "merge-pdf", name: "Merge PDF" }), tool({ id: "invoice", name: "Invoice Generator" }), tool({ id: "image", name: "Compress Image" }), tool({ id: "design", name: "Design Studio" }), tool({ id: "heic", name: "HEIC to JPG" }), tool({ id: "repair", name: "Image Watermark Repair" })];
+    for (const query of ["make my PDF smaller", "నా PDF చిన్నదిగా చేయి", "pdf का आकार कम करें", "reducir mi pdf", "تصغير ملف pdf"]) expect(searchTools(candidates, query)[0]?.id, query).toBe("compress-pdf");
+    for (const query of ["bill maker", "invoice maker", "make an invoice", "బిల్లు తయారు చేయి", "बिल बनाएं", "crear factura", "إنشاء فاتورة"]) expect(searchTools(candidates, query)[0]?.id, query).toBe("invoice");
+    expect(searchTools(candidates, "combine documents")[0]?.id).toBe("merge-pdf");
+    expect(searchTools(candidates, "reduce photo size")[0]?.id).toBe("image");
+    expect(searchTools(candidates, "poster maker")[0]?.id).toBe("design");
+    expect(searchTools(candidates, "convert iPhone photo")[0]?.id).toBe("heic");
+    expect(searchTools(candidates, "watermark remover")[0]?.id).toBe("repair");
+  });
+  it("offers a spelling correction only for an unambiguous useful edit", () => {
+    const candidates = [tool({ name: "Image Converter", keywords: ["image", "photo"] })];
+    expect(suggestSearch(candidates, "imge")).toBe("image");
+    expect(suggestSearch(candidates, "image")).toBeNull();
+    expect(suggestSearch(candidates, "photo")).toBeNull();
+    expect(suggestSearch(candidates, "unrelated")).toBeNull();
+  });
   it("forgives a single typo only when exact search has no results", () => {
     const candidates = [tool({ id: "image", name: "Image Converter", keywords: ["image", "photo"] }), tool({ id: "word", name: "Word Counter" })];
     for (const query of ["imge", "iamge", "imagee", "inage"]) expect(searchTools(candidates, query)[0]?.id).toBe("image");

@@ -351,6 +351,17 @@ export const en = {
   "home.professionalStudios": "Professional creative studios",
   "home.studiosBody": "More room for photos, design, video and sound.",
   "home.moreCategories": "More categories",
+
+  // Local search and navigation.
+  "search.live": "Search suggestions",
+  "search.suggestions": "{count} suggested tools. Use arrow keys to navigate.",
+  "search.empty": "No exact result. Try another task or one of these tools.",
+  "search.didYouMean": "Did you mean “{query}”?",
+  "search.all": "View all results ({count})",
+  "nav.collapse": "Collapse sidebar",
+  "nav.expand": "Expand sidebar",
+  "recent.remove": "Remove {name} from recent tools",
+  "recent.removed": "Removed from recent tools.",
 } satisfies Messages;
 
 export type MessageKey = keyof typeof en;
