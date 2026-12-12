@@ -6,6 +6,12 @@ const common: Omit<ToolEntry, "id" | "name" | "route" | "description" | "keyword
 };
 
 export const tools: ToolEntry[] = [
+  { ...common, id: "creator-hub", name: "Creator Hub", route: "/creator-hub",
+    description: "Find a hook, write a script, plan shots and rehearse with a teleprompter.",
+    keywords: ["creator", "hooks", "scripts", "shorts", "ugc", "reels", "teleprompter", "content calendar", "storyboard", "captions", "hashtags", "ideas", "tiktok"],
+    formats: { input:["json"], output:["txt","json"] }, browserRequirements: [],
+    knownLimitations: ["Curated ideas and tags are examples. No trend tracking, publishing or automatic scheduling.", "Only calendar entries and favorite hooks can be kept on this device by choice. Save other drafts before leaving."],
+  },
   { ...common, id: "design-studio", name: "Design Studio", route: "/design-studio",
     description: "Make posters, invitations, slides and social posts. Start with a template or a blank canvas and export an image or PDF.",
     keywords: ["design", "canva alternative", "poster", "flyer", "invitation", "wedding card", "birthday card", "visiting card", "business card", "logo", "instagram post", "carousel", "youtube thumbnail", "presentation", "certificate", "brochure", "menu", "resume design", "festival poster", "graphic design"],

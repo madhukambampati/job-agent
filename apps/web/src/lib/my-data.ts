@@ -24,6 +24,7 @@ export interface DataGroup {
 const RULES: { id: string; label: string; about: string; route?: string; test: (k: string) => boolean }[] = [
   { id: "restore", label: "Backup restore recovery", about: "Previous settings kept temporarily to recover an interrupted restore. Removed when restoration or recovery finishes.", route: "/settings", test: (k) => k === "system.restore-journal" },
   { id: "careers", label: "Careers workspace", about: "Your résumé, drafts and application tracker, kept because you turned on remembering them.", route: "/careers", test: (k) => k.startsWith("careers.") || k.startsWith("job-agent.") },
+  { id: "creator", label: "Creator Hub", about: "Your calendar and favorite hooks, saved by choice.", route: "/creator-hub", test: (k) => k === "studio.creator.planner" },
   { id: "design", label: "Design Studio draft", about: "The design you were working on, kept because you asked.", route: "/design-studio", test: (k) => k.startsWith("studio.design") },
   { id: "assets", label: "Studio asset library", about: "Pictures you added to the Design and Photo Studios' library.", route: "/design-studio", test: (k) => k.startsWith("studio.assets") },
   { id: "video", label: "Video Studio recovery", about: "A copy of your video project's timeline (not the media files), for recovery after a crash.", route: "/video-studio", test: (k) => k.startsWith("video.") },

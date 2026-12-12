@@ -224,6 +224,13 @@ function Home() {
         <p className="text-sm text-muted-foreground">{t("home.studiosBody")}</p>
         <ul aria-label={t("nav.studios")} className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">{STUDIOS.map(s => <StudioCard key={s.name} s={s} />)}</ul>
       </section>
+      <section aria-labelledby="creator-title">
+        <Link to="/creator-hub" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-accent p-5 text-accent-foreground hover:border-primary sm:p-6">
+          <div className="min-w-0 flex-1"><h2 id="creator-title" className="text-2xl font-semibold"><ToolText text="Creator Hub" /></h2>
+            <p className="mt-2 max-w-2xl text-sm"><ToolText text="Find a hook, write a script, plan shots and rehearse with a teleprompter." /></p></div>
+          <ArrowRight aria-hidden className="size-6 shrink-0 text-primary rtl:rotate-180" />
+        </Link>
+      </section>
       <LearningPaths />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"><PassportWidget /><Aside /></div>
       <div className="grid gap-4 md:grid-cols-2"><SupportPrompt /><SponsorSlot /></div>

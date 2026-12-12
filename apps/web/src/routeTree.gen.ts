@@ -62,6 +62,7 @@ import { Route as CompressPdfRouteImport } from './routes/compress-pdf'
 import { Route as CompressPdfTo1mbRouteImport } from './routes/compress-pdf-to-1mb'
 import { Route as CompressPdfTo200kbRouteImport } from './routes/compress-pdf-to-200kb'
 import { Route as CompressVideoRouteImport } from './routes/compress-video'
+import { Route as CreatorHubRouteImport } from './routes/creator-hub'
 import { Route as CronExplainerRouteImport } from './routes/cron-explainer'
 import { Route as CropPdfRouteImport } from './routes/crop-pdf'
 import { Route as CropVideoRouteImport } from './routes/crop-video'
@@ -592,6 +593,11 @@ const CompressPdfTo200kbRoute = CompressPdfTo200kbRouteImport.update({
 const CompressVideoRoute = CompressVideoRouteImport.update({
   id: '/compress-video',
   path: '/compress-video',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreatorHubRoute = CreatorHubRouteImport.update({
+  id: '/creator-hub',
+  path: '/creator-hub',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CronExplainerRoute = CronExplainerRouteImport.update({
@@ -1980,6 +1986,7 @@ export interface FileRoutesByFullPath {
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/compress-video': typeof CompressVideoRoute
+  '/creator-hub': typeof CreatorHubRoute
   '/cron-explainer': typeof CronExplainerRoute
   '/crop-pdf': typeof CropPdfRoute
   '/crop-video': typeof CropVideoRoute
@@ -2301,6 +2308,7 @@ export interface FileRoutesByTo {
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/compress-video': typeof CompressVideoRoute
+  '/creator-hub': typeof CreatorHubRoute
   '/cron-explainer': typeof CronExplainerRoute
   '/crop-pdf': typeof CropPdfRoute
   '/crop-video': typeof CropVideoRoute
@@ -2623,6 +2631,7 @@ export interface FileRoutesById {
   '/compress-pdf-to-1mb': typeof CompressPdfTo1mbRoute
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/compress-video': typeof CompressVideoRoute
+  '/creator-hub': typeof CreatorHubRoute
   '/cron-explainer': typeof CronExplainerRoute
   '/crop-pdf': typeof CropPdfRoute
   '/crop-video': typeof CropVideoRoute
@@ -2946,6 +2955,7 @@ export interface FileRouteTypes {
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
     | '/compress-video'
+    | '/creator-hub'
     | '/cron-explainer'
     | '/crop-pdf'
     | '/crop-video'
@@ -3267,6 +3277,7 @@ export interface FileRouteTypes {
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
     | '/compress-video'
+    | '/creator-hub'
     | '/cron-explainer'
     | '/crop-pdf'
     | '/crop-video'
@@ -3588,6 +3599,7 @@ export interface FileRouteTypes {
     | '/compress-pdf-to-1mb'
     | '/compress-pdf-to-200kb'
     | '/compress-video'
+    | '/creator-hub'
     | '/cron-explainer'
     | '/crop-pdf'
     | '/crop-video'
@@ -3910,6 +3922,7 @@ export interface RootRouteChildren {
   CompressPdfTo1mbRoute: typeof CompressPdfTo1mbRoute
   CompressPdfTo200kbRoute: typeof CompressPdfTo200kbRoute
   CompressVideoRoute: typeof CompressVideoRoute
+  CreatorHubRoute: typeof CreatorHubRoute
   CronExplainerRoute: typeof CronExplainerRoute
   CropPdfRoute: typeof CropPdfRoute
   CropVideoRoute: typeof CropVideoRoute
@@ -4549,6 +4562,13 @@ declare module '@tanstack/react-router' {
       path: '/compress-video'
       fullPath: '/compress-video'
       preLoaderRoute: typeof CompressVideoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/creator-hub': {
+      id: '/creator-hub'
+      path: '/creator-hub'
+      fullPath: '/creator-hub'
+      preLoaderRoute: typeof CreatorHubRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cron-explainer': {
@@ -6470,6 +6490,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompressPdfTo1mbRoute: CompressPdfTo1mbRoute,
   CompressPdfTo200kbRoute: CompressPdfTo200kbRoute,
   CompressVideoRoute: CompressVideoRoute,
+  CreatorHubRoute: CreatorHubRoute,
   CronExplainerRoute: CronExplainerRoute,
   CropPdfRoute: CropPdfRoute,
   CropVideoRoute: CropVideoRoute,

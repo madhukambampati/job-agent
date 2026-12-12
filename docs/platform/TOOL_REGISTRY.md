@@ -316,3 +316,6 @@ Other behaviour worth knowing that is not in the limitation lists:
 
 ## Languages
 Tool pages, names, descriptions and limitations are in English only. The site shell, home page and settings are also available in Telugu and Hindi (unreviewed drafts). Tool search matches English keywords.
+
+### Creator Hub addition (2026-12-12)
+The new local /creator-hub route adds one base tool to Create. 239 base tools and 71 shortcut entries make 310 available tool routes. See [Creator Hub](CREATOR_HUB.md) for the seven sections and storage limits.

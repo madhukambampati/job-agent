@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./creator": "./src/creator/CreatorHub.tsx",
     "./design-model": "./src/design/model.ts",
     "./templates": "./src/design/templates.ts",
     "./photo-engine": "./src/photo/engine.ts",

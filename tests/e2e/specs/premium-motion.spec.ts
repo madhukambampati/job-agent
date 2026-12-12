@@ -3,7 +3,7 @@ import { expect, expectAccessible, test } from "./fixtures";
 test("discovery motion pauses for hover, focus, explicit controls and offscreen content", async ({ page }, info) => {
   await page.goto("/");
   const root = page.getByRole("region", { name: "Discover what you can do", exact: true });
-  await expect(root).toContainText("238 available tools");
+  await expect(root).toContainText("239 available tools");
   const row = root.locator(".marquee-row").first(), track = row.locator(".marquee-track");
   await row.scrollIntoViewIfNeeded(); await page.mouse.move(1, 1);
   const state = () => track.evaluate(el => el.getAnimations()[0]?.playState);
@@ -56,7 +56,7 @@ test("mini-demos have at most two loops and reduced motion keeps real static lin
   expect(await root.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === "running").length)).toBe(0);
   await expect(root.locator(".marquee-copy").first()).toBeHidden();
   await expect(root.locator('a[href="/merge-pdf"]').first()).toBeVisible();
-  await expect(root).toContainText("238 available tools");
+  await expect(root).toContainText("239 available tools");
   await expectAccessible(page);
 });
 

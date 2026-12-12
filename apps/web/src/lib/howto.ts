@@ -7,6 +7,7 @@ import { STANDARD_COUNTRIES } from "@platform/gov-center";
  * tool pages. Keep each step one short, concrete action, in the order the page shows it.
  */
 const STEPS: Record<string, string[]> = {
+  "creator-hub": ["Pick a hook or start with your own words.", "Edit the script, plan shots and rehearse at your own pace.", "Export your draft or keep a calendar of posts."],
   "image-watermark-remover": ["Choose an image; the original stays unchanged.", "Draw or enter the watermark area, then choose surrounding-colour blending or a clean patch.", "Compare the repair, zoom in to check the edges and download the cleaned PNG."],
   "pdf-watermark-remover": ["Choose a PDF and unlock it if necessary.", "Select the area and repair method, then preview each affected page.", "Choose all pages, the current page or a range. Save and review the new PDF; repaired pages become pictures."],
   "video-watermark-remover": ["Choose a video up to five minutes and select a preview frame.", "Select the fixed watermark area and repair method, then preview several moments.", "Choose MP4 or WebM, export, and review the full cleaned video before downloading."],
