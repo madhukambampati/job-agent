@@ -19,8 +19,9 @@ export function clipLabel(c: VClip, sources: Map<string, MediaSource>) {
 
 const tick = (z: number) => (z >= 120 ? 1 : z >= 40 ? 5 : z >= 15 ? 10 : 30);
 
-export function Timeline({ project, sources, zoom, playhead, selected, activeTrack, onSelect, onSeek, onCommit, onActiveTrack, onTrackChange, onRemoveTrack, onKeyAction }: {
+export function Timeline({ project, sources, zoom, playhead, selected, activeTrack, disabled = false, onSelect, onSeek, onCommit, onActiveTrack, onTrackChange, onRemoveTrack, onKeyAction }: {
   project: VProject; sources: Map<string, MediaSource>; zoom: number; playhead: number; selected: string | null; activeTrack: string;
+  disabled?: boolean;
   onSelect: (id: string | null) => void; onSeek: (t: number) => void; onCommit: (p: VProject) => void; onActiveTrack: (id: string) => void;
   onTrackChange: (id: string, patch: { mute?: boolean; hidden?: boolean }) => void; onRemoveTrack?: (id: string) => void;
   onKeyAction: (c: VClip, action: "left" | "right" | "delete", big: boolean) => void;
@@ -76,16 +77,16 @@ export function Timeline({ project, sources, zoom, playhead, selected, activeTra
   };
 
   return (
-    <div className="flex overflow-hidden rounded-xl border bg-card">
-      <div className="w-32 shrink-0 border-r sm:w-40">
+    <div inert={disabled} className={`flex overflow-hidden rounded-xl border bg-card ${disabled ? "opacity-60" : ""}`}>
+      <div className="w-40 shrink-0 border-e sm:w-44">
         <div className="h-7 border-b" />
         {[...shown.tracks].reverse().map((t) => (
-          <div key={t.id} className={`flex h-16 flex-col justify-center gap-1 border-b px-2 ${t.id === activeTrack ? "bg-accent/60" : ""}`}>
-            <button type="button" onClick={() => onActiveTrack(t.id)} aria-pressed={t.id === activeTrack} className="truncate text-left text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary">{t.name}</button>
+          <div key={t.id} className={`flex h-24 flex-col justify-center gap-1 border-b px-2 ${t.id === activeTrack ? "bg-accent/60" : ""}`}>
+            <button type="button" onClick={() => onActiveTrack(t.id)} aria-pressed={t.id === activeTrack} className="min-h-9 truncate text-start text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary">{t.name}</button>
             <div className="flex gap-1">
-              <button type="button" onClick={() => onTrackChange(t.id, { mute: !t.mute })} aria-pressed={t.mute} aria-label={`Mute ${t.name}`} className={`rounded px-1.5 text-[10px] font-bold ${t.mute ? "bg-destructive text-white" : "border"}`}>M</button>
-              {t.kind === "video" && <button type="button" onClick={() => onTrackChange(t.id, { hidden: !t.hidden })} aria-pressed={t.hidden} aria-label={`Hide ${t.name}`} className={`rounded px-1.5 text-[10px] font-bold ${t.hidden ? "bg-foreground text-background" : "border"}`}>H</button>}
-              {onRemoveTrack && t.clips.length === 0 && <button type="button" onClick={() => onRemoveTrack(t.id)} aria-label={`Remove ${t.name}`} className="rounded px-1 text-[10px] text-muted-foreground hover:text-destructive">✕</button>}
+              <button type="button" onClick={() => onTrackChange(t.id, { mute: !t.mute })} aria-pressed={t.mute} aria-label={`Mute ${t.name}`} className={`min-h-11 min-w-11 rounded px-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-primary ${t.mute ? "bg-destructive text-destructive-foreground" : "border"}`}>Mute</button>
+              {t.kind === "video" && <button type="button" onClick={() => onTrackChange(t.id, { hidden: !t.hidden })} aria-pressed={t.hidden} aria-label={`Hide ${t.name}`} className={`min-h-11 min-w-11 rounded px-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-primary ${t.hidden ? "bg-foreground text-background" : "border"}`}>Hide</button>}
+              {onRemoveTrack && t.clips.length === 0 && <button type="button" onClick={() => onRemoveTrack(t.id)} aria-label={`Remove ${t.name}`} className="min-h-11 min-w-11 rounded px-1 text-xs text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-primary">✕</button>}
             </div>
           </div>
         ))}
@@ -98,22 +99,22 @@ export function Timeline({ project, sources, zoom, playhead, selected, activeTra
             ))}
           </div>
           {[...shown.tracks].reverse().map((t) => (
-            <div key={t.id} className={`relative h-16 border-b ${t.id === activeTrack ? "bg-accent/30" : ""} ${t.hidden || t.mute ? "opacity-60" : ""}`}
+            <div key={t.id} className={`relative h-24 border-b ${t.id === activeTrack ? "bg-accent/30" : ""} ${t.hidden || t.mute ? "bg-muted/50" : ""}`}
               onPointerDown={(e) => { if (e.target === e.currentTarget) { onActiveTrack(t.id); onSelect(null); seek(e); } }}>
               {t.clips.map((c) => {
                 const s = sources.get(c.sourceId), isSel = c.id === selected, label = clipLabel(c, sources);
                 return (
-                  <div key={c.id} className={`absolute top-1.5 h-[52px] overflow-hidden rounded-md border ${KIND_STYLE[c.kind]} ${isSel ? "ring-2 ring-primary" : ""}`} style={{ left: c.start * zoom, width: Math.max(6, c.duration * zoom) }}>
+                  <div key={c.id} className={`absolute top-1.5 h-[80px] overflow-hidden rounded-md border ${KIND_STYLE[c.kind]} ${isSel ? "ring-2 ring-primary" : ""}`} style={{ left: c.start * zoom, width: Math.max(6, c.duration * zoom) }}>
                     {s?.thumb && c.kind === "video" && <div aria-hidden className="pointer-events-none absolute inset-0 bg-repeat-x opacity-50" style={{ backgroundImage: `url(${s.thumb})`, backgroundSize: "auto 100%" }} />}
                     {c.transition && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-white/70 to-transparent" style={{ width: Math.min(c.duration, c.transition.duration) * zoom }} />}
                     <button type="button" className="absolute inset-0 cursor-grab touch-none px-2 text-left focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
-                      aria-label={`${label}, ${formatTime(c.start)} to ${formatTime(clipEnd(c))} on ${t.name}`} aria-pressed={isSel}
+                      aria-label={`${label}${c.muted || t.mute ? " · muted" : ""}, ${formatTime(c.start)} to ${formatTime(clipEnd(c))} on ${t.name}`} aria-pressed={isSel}
                       onPointerDown={(e) => down(e, c, "move")} onClick={() => onSelect(c.id)} onKeyDown={(e) => key(e, c)}>
-                      <span className="relative block truncate text-[11px] font-semibold drop-shadow">{label}</span>
+                      <span className="relative block truncate rounded bg-card px-1 text-xs font-semibold text-foreground">{label}{c.muted || t.mute ? " · muted" : ""}</span>
                       {c.speed !== 1 && <span className="relative text-[10px]">{c.speed}×</span>}
                     </button>
-                    <span aria-hidden className="absolute inset-y-0 left-0 w-2 cursor-ew-resize touch-none bg-black/20 hover:bg-primary/60" onPointerDown={(e) => down(e, c, "start")} />
-                    <span aria-hidden className="absolute inset-y-0 right-0 w-2 cursor-ew-resize touch-none bg-black/20 hover:bg-primary/60" onPointerDown={(e) => down(e, c, "end")} />
+                    <span aria-hidden className="absolute inset-y-0 left-0 w-6 cursor-ew-resize touch-none border-s-2 border-primary/60 hover:bg-primary/30 sm:w-2" onPointerDown={(e) => down(e, c, "start")} />
+                    <span aria-hidden className="absolute inset-y-0 right-0 w-6 cursor-ew-resize touch-none border-e-2 border-primary/60 hover:bg-primary/30 sm:w-2" onPointerDown={(e) => down(e, c, "end")} />
                   </div>
                 );
               })}

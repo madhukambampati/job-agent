@@ -28,3 +28,7 @@ Owner supplied 11 December 2026, against deployed `index-COYNg55F`. The external
 | Low | Australia preset omits under-3 exemption | Queued; verify current official source |
 
 External workstreams not run in that round: audio/recorders, OCR/AI, learning/careers/abroad, navigation/languages, shortcut pages, data tools, manual watermark tools, mobile/accessibility/offline. They remain part of the owner's full regression scope; no pass is inferred from this partial audit.
+
+## Video finding — independently investigated during flagship work
+
+The reported small synthetic video + unmuted WAV case already produced audible AAC MP4 and Opus WebM before the premium Video Studio changes (four checks). No original reporter media or device was supplied, so the precise original case is not declared reproduced. A separate confirmed variant was reproduced: WebCodecs audio decoding unavailable while native audio decoding works caused the importer to discard audio metadata and export silently. Fixed by retaining metadata and using the existing native decoder; genuine decode failure now blocks export and explains mute/replace/WAV recovery. Saved video/audio tracks are reopened before result publication. Before evidence: `video-native-audio-before.log` and `studio-native-audio-before-*.json`; after evidence: `studio-native-audio-after-*.json`, saved MP4/WebM and decoded signal measurements. Explicit AAC-unavailable Opus preflight and audible H.264/Opus output pass in both Chromium viewport projects. Original-media/device confirmation remains untested.

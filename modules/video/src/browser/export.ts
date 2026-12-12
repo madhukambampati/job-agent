@@ -1,5 +1,5 @@
 import {
-  AudioBufferSource, BufferTarget, CanvasSink, CanvasSource, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec, Mp4OutputFormat, Output,
+  ALL_FORMATS, AudioBufferSource, BufferSource, BufferTarget, CanvasSink, CanvasSource, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec, Input, Mp4OutputFormat, Output,
   QUALITY_HIGH, QUALITY_MEDIUM, QUALITY_LOW, WebMOutputFormat, type AudioCodec, type Quality, type VideoCodec, type WrappedCanvas,
 } from "mediabunny";
 import { changeSpeed, slice, type Audio } from "@platform/media/audio-engine";
@@ -39,23 +39,29 @@ const audioCache = new WeakMap<MediaSource, Promise<Audio | null>>();
 export function sourceAudio(s: MediaSource): Promise<Audio | null> {
   let p = audioCache.get(s);
   if (!p) {
-    p = s.hasAudio || s.kind === "audio" ? decodeFile(s.file).catch(() => null) : Promise.resolve(null);
+    p = s.hasAudio || s.kind === "audio" ? decodeFile(s.file).catch(() => {
+      audioCache.delete(s);
+      throw new VideoError(`Sound from ${s.name} could not be decoded. Try a WAV source, replace the media, or mute this clip to export without its sound. The original file is unchanged.`);
+    }) : Promise.resolve(null);
     audioCache.set(s, p);
   }
   return p;
 }
 
 /** Mixes the audio of every unmuted clip (video sound, music, voice-overs) with the audio engine. */
-export async function mixAudio(p: VProject, sources: Map<string, MediaSource>, rate = 48000): Promise<Audio | null> {
+export async function mixAudio(p: VProject, sources: Map<string, MediaSource>, rate = 48000, signal?: AbortSignal): Promise<Audio | null> {
   const derived = new Map<string, Audio>();
   const ap: AudioProject = { ...emptyAudioProject(), tracks: [] };
   for (const t of p.tracks) {
+    if (t.mute) continue;
     const at: AudioTrack = { id: audioId("t"), name: t.name, gainDb: 0, pan: 0, mute: t.mute, solo: false, clips: [] };
     for (const c of t.clips) {
+      if (signal?.aborted) throw new DOMException("Export cancelled", "AbortError");
       if ((c.kind !== "video" && c.kind !== "audio") || c.muted) continue;
       const s = sources.get(c.sourceId);
-      if (!s) continue;
+      if (!s) throw new VideoError("Some timeline media is missing. Relink the original files in Project, or remove the missing clips before exporting.");
       const a = await sourceAudio(s);
+      if (signal?.aborted) throw new DOMException("Export cancelled", "AbortError");
       if (!a) continue;
       let id = c.sourceId, offset = c.offset;
       if (c.speed !== 1) {
@@ -92,6 +98,7 @@ export function exportWarning(p: VProject, o: ExportOptions): string {
 export async function exportVideo(p: VProject, sources: Map<string, MediaSource>, o: ExportOptions, onProgress: (f: number, stage: string) => void, signal?: AbortSignal): Promise<ExportResult> {
   const duration = projectDuration(p);
   if (!(duration > 0)) throw new VideoError("Add something to the timeline first.");
+  if (p.tracks.some(t => t.clips.some(c => ["video", "audio", "image"].includes(c.kind) && !sources.has(c.sourceId)))) throw new VideoError("Some timeline media is missing. Relink the original files in Project, or remove the missing clips before exporting.");
   const { width, height } = outputSize(p.aspect, o.resolution);
   const big = exportWarning(p, o);
   if (big.startsWith("This export would be")) throw new VideoError(big);
@@ -99,7 +106,7 @@ export async function exportVideo(p: VProject, sources: Map<string, MediaSource>
   if (!codecs.video) throw new VideoError(`This browser can't encode ${o.container.toUpperCase()} video at ${width}×${height}. Try WebM, MP4 or a lower resolution.`);
 
   onProgress(0, "Preparing audio…");
-  const mix = await mixAudio(p, sources);
+  const mix = await mixAudio(p, sources, 48000, signal);
   if (mix && !codecs.audio) throw new VideoError(`This browser can't encode audio for ${o.container.toUpperCase()}. Try WebM, or mute the clips.`);
 
   const output = new Output({ format: o.container === "mp4" ? new Mp4OutputFormat({ fastStart: "in-memory" }) : new WebMOutputFormat(), target: new BufferTarget() });
@@ -167,11 +174,19 @@ export async function exportVideo(p: VProject, sources: Map<string, MediaSource>
     throw e;
   }
   const buf = (output.target as BufferTarget).buffer!;
-  return {
-    blob: new Blob([buf], { type: o.container === "mp4" ? "video/mp4" : "video/webm" }),
-    videoCodec: CODEC_NAMES[codecs.video] ?? codecs.video, audioCodec: mix && codecs.audio ? CODEC_NAMES[codecs.audio] ?? codecs.audio : null,
-    width, height, seconds: plan.times.length / p.fps,
-  };
+  onProgress(0.99, "Checking the saved video and sound tracks…");
+  const saved = new Input({ source: new BufferSource(new Uint8Array(buf)), formats: ALL_FORMATS });
+  try {
+    const video = await saved.getPrimaryVideoTrack(), audio = await saved.getPrimaryAudioTrack(), seconds = await saved.computeDuration();
+    if (!video?.codec || video.displayWidth !== width || video.displayHeight !== height || !(seconds > 0)) throw new VideoError("The saved video could not be verified. Keep the sources and retry with a different format or resolution.");
+    if (o.container === "mp4" && video.codec !== "avc") throw new VideoError("The saved MP4 is not verified H.264. Try a different format or resolution.");
+    if (mix && (!audio?.codec || !(await audio.computeDuration() > 0))) throw new VideoError("The saved file is missing its expected sound track. Nothing was offered for download; retry or choose the other format.");
+    return {
+      blob: new Blob([buf], { type: o.container === "mp4" ? "video/mp4" : "video/webm" }),
+      videoCodec: CODEC_NAMES[video.codec] ?? video.codec, audioCodec: audio?.codec ? CODEC_NAMES[audio.codec] ?? audio.codec : null,
+      width, height, seconds,
+    };
+  } finally { saved.dispose(); }
 }
 
 export const lastClipEnd = (p: VProject) => Math.max(0, ...p.tracks.flatMap((t) => t.clips.map(clipEnd)));

@@ -39,7 +39,7 @@ export const tools: ToolEntry[] = [
     knownLimitations: ["Manual fixed-area repair; no motion tracking, automatic detection or recovery of detail hidden by a mark. Preview several moments and review the entire result.", "Up to 5 minutes, 500 MB and 4K; up to 2 million selected pixels per frame. Every frame is re-encoded, which can take longer than the clip.", "MP4 uses H.264. Where AAC cannot be encoded, sound uses Opus with a visible compatibility notice; some Apple apps cannot play that sound.", ...QUICK_LIMITS.slice(0, 1)] },
 
   { ...common, id: "video-studio", name: "Video Studio", route: "/video-studio",
-    description: "Edit videos on a multi-track timeline in your browser: trim, split, move and layer clips, picture-in-picture, text with animations, colour cards, transitions, filters and colour correction, green screen, keyframes, speed, background music and voice-overs, captions (typed or imported SRT/VTT), Reels, Shorts and landscape formats. Export MP4 or WebM without a watermark.",
+    description: "Edit videos on a multitrack timeline with text, captions, transitions and audio. Import media, make your edits and export MP4 or WebM locally.",
     keywords: ["video editor", "edit video", "capcut alternative", "timeline", "reels", "shorts", "youtube", "instagram", "text on video", "subtitles", "captions", "green screen", "chroma key", "picture in picture", "transitions", "filters", "background music", "voice over", "no watermark"],
     formats: { input: ["mp4", "mov", "webm", "mkv", "mp3", "m4a", "wav", "ogg", "jpg", "png", "webp"], output: ["mp4", "webm", "srt", "vtt", "json (project)"] },
     knownLimitations: [
@@ -48,6 +48,7 @@ export const tools: ToolEntry[] = [
       "Your media stays on this device. Project files save your edits only, so you choose the same media again when you reopen a project.",
       "Reverse playback isn't available. Automatic captions need a local speech model and aren't available yet; type captions or import SRT/VTT.",
       "Where a browser can't encode AAC, MP4 sound is saved as Opus, which some Apple apps can't play; WebM is offered as well.",
+      "Studio sound decoding handles source files up to 1 GB; larger video files can be edited with their sound muted. Audio decoding failures stop export with recovery instructions.",
       "Up to 10 tracks and 300 clips. The preview can't play louder than 100%; louder clip volumes apply in the export.",
     ] },
   { ...common, id: "video-tools", name: "Video Quick Tools", route: "/video-tools",

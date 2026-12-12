@@ -19,6 +19,7 @@ const HISTORY = 80;
 const ZOOMS = [8, 15, 30, 60, 120, 240];
 const RECOVERY_KEY = "video.recovery";
 const RECOVERY_OPT = "video.recovery.on";
+const QUICK_TASKS = [["Trim", "/trim-video"], ["Merge", "/merge-videos"], ["Crop", "/crop-video"], ["Compress", "/compress-video"], ["Rotate", "/rotate-video"], ["Mute", "/mute-video"], ["Convert", "/video-tools?task=convert"]] as const;
 type Tab = "edit" | "captions" | "export" | "project";
 interface SavedFile { app: "toolkit-video"; version: 1; project: VProject; sources: { id: string; name: string; size: number }[] }
 
@@ -119,9 +120,10 @@ export default function VideoStudio() {
 
   // ---- edits
   const edit = useCallback((fn: (p: VProject) => VProject) => {
+    if (exporting) return;
     stop();
     try { commit(fn(live.current.project)); setError(""); } catch (e) { setError(errText(e)); }
-  }, [commit, stop]);
+  }, [commit, stop, exporting]);
   const patchClip = (patch: Partial<VClip>) => sel && edit((p) => updateClip(p, sel.clip.id, patch));
 
   const placeSource = (p: VProject, s: MediaSource): VProject => {
@@ -267,6 +269,7 @@ export default function VideoStudio() {
   // ---- keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (exporting || busy) return;
       const el = e.target as HTMLElement;
       if (el.closest("input, select, textarea, [contenteditable=true]")) return;
       const mod = e.ctrlKey || e.metaKey;
@@ -277,7 +280,7 @@ export default function VideoStudio() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo, togglePlay, split, stop]);
+  }, [undo, redo, togglePlay, split, stop, exporting, busy]);
 
   const tabs: [Tab, string][] = [["edit", sel ? "Edit clip" : "Edit"], ["captions", `Captions${project.captions.length ? ` (${project.captions.length})` : ""}`], ["export", "Export"], ["project", "Project"]];
 
@@ -312,9 +315,14 @@ export default function VideoStudio() {
                 <AssetPanel compact pickLabel="Add to media" onPick={(asset) => void addFiles([assetFile(asset)])} />
               </details>
             </div>
-            <div ref={hostRef} className="relative flex min-w-0 flex-1 items-center justify-center rounded-xl border bg-neutral-900 p-2">
+            <div ref={hostRef} className={`relative flex min-w-0 flex-1 items-center justify-center rounded-xl border bg-neutral-900 p-2 ${!total ? "min-h-80" : ""}`}>
               <canvas ref={canvasRef} width={previewSize.w} height={previewSize.h} role="img" aria-label={`Preview at ${formatTime(playhead)}`}
                 className="max-h-[52vh] max-w-full rounded bg-black" style={{ aspectRatio: `${previewSize.w} / ${previewSize.h}` }} />
+              {!total && !sources.size && !busy && !pending && <section aria-label="Quick Video Edit" className="absolute inset-0 flex flex-col justify-center gap-3 rounded-xl bg-card p-4 text-center">
+                <h2 className="font-semibold">One task or a full timeline?</h2>
+                <p className="text-sm text-muted-foreground">Add media to use this advanced studio, or open a quick tool for a single task.</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{QUICK_TASKS.map(([name, href]) => <a key={href} href={href} className="inline-flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-medium text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">{name}</a>)}</div>
+              </section>}
             </div>
           </div>
 
@@ -327,7 +335,7 @@ export default function VideoStudio() {
                   </div>
                   <p className="truncate font-medium" title={s.name}>{s.name}</p>
                   <p className="text-muted-foreground">{s.kind === "image" ? `${s.width}×${s.height}` : formatTime(s.duration).replace(/\.\d+$/, "")}</p>
-                  <button type="button" className="mt-1 w-full rounded border px-1 py-0.5 hover:bg-muted" onClick={() => edit((p) => placeSource(p, s))}>Add to timeline<span className="sr-only">: {s.name}</span></button>
+                  <button type="button" disabled={exporting || Boolean(busy)} className="mt-1 min-h-11 w-full rounded border px-1 py-0.5 hover:bg-muted disabled:opacity-50" onClick={() => edit((p) => placeSource(p, s))}>Add to timeline<span className="sr-only">: {s.name}</span></button>
                 </li>
               ))}
             </ul>
@@ -339,7 +347,7 @@ export default function VideoStudio() {
             {!busy && !error && notice && <p className="text-muted-foreground">{notice}</p>}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2" role="toolbar" aria-label="Playback and editing">
+          <fieldset disabled={exporting || Boolean(busy)} className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2" role="toolbar" aria-label="Playback and editing">
             <Button variant="primary" onClick={togglePlay} disabled={!total} aria-keyshortcuts="Space">{playing ? "Pause" : "Play"}</Button>
             <Button onClick={() => seek(0)} disabled={!total}>Start</Button>
             <span className="font-mono text-sm tabular-nums" aria-label="Playhead position">{formatTime(playhead)} / {formatTime(total)}</span>
@@ -356,10 +364,12 @@ export default function VideoStudio() {
             <label className="ml-auto flex items-center gap-2 text-sm">Zoom
               <input type="range" min={0} max={ZOOMS.length - 1} value={ZOOMS.indexOf(zoom)} onChange={(e) => setZoom(ZOOMS[Number(e.target.value)]!)} aria-valuetext={`${zoom} pixels per second`} />
             </label>
-          </div>
+          </fieldset>
 
-          <Timeline project={project} sources={sources} zoom={zoom} playhead={playhead} selected={selected} activeTrack={activeTrack}
-            onSelect={(id) => { setSelected(id); if (id) setTab("edit"); }} onSeek={seek} onCommit={(p) => { stop(); commit(p); }} onActiveTrack={setActiveTrack}
+          {total > 0 && <label className="block text-sm">Select a timeline clip<select className="mt-1 min-h-11 w-full min-w-0 rounded-lg border bg-background px-3 py-2" disabled={exporting} value={selected ?? ""} onChange={e => { setSelected(e.target.value || null); if (e.target.value) setTab("edit"); }}><option value="">Choose a clip to edit</option>{project.tracks.map(t => <optgroup key={t.id} label={t.name}>{t.clips.map(c => <option key={c.id} value={c.id}>{clipLabel(c, sources)} · {formatTime(c.start)}–{formatTime(clipEnd(c))}</option>)}</optgroup>)}</select></label>}
+
+          <Timeline disabled={exporting || Boolean(busy)} project={project} sources={sources} zoom={zoom} playhead={playhead} selected={selected} activeTrack={activeTrack}
+            onSelect={(id) => { if (exporting) return; setSelected(id); if (id) setTab("edit"); }} onSeek={t => { if (!exporting) seek(t); }} onCommit={(p) => { if (!exporting) { stop(); commit(p); } }} onActiveTrack={setActiveTrack}
             onTrackChange={(id, patch) => edit((p) => updateTrack(p, id, patch))}
             onRemoveTrack={(id) => edit((p) => (p.tracks.filter((t) => t.kind === p.tracks.find((x) => x.id === id)?.kind).length > 1 ? { ...p, tracks: p.tracks.filter((t) => t.id !== id) } : p))}
             onKeyAction={(c, a, big) => (a === "delete" ? remove(c.id) : edit((p) => moveClip(p, c.id, c.start + (a === "left" ? -1 : 1) * (big ? 1 : 1 / p.fps))))} />
@@ -369,8 +379,8 @@ export default function VideoStudio() {
         <aside className="min-w-0 space-y-3 rounded-xl border bg-card p-3" aria-label="Editing panel">
           <div role="tablist" aria-label="Panels" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1 text-xs font-medium">
             {tabs.map(([k, label]) => (
-              <button key={k} type="button" role="tab" id={`vs-tab-${k}`} aria-selected={tab === k} aria-controls={`vs-panel-${k}`} onClick={() => setTab(k)}
-                className={`rounded-md px-1 py-1.5 ${tab === k ? "bg-background shadow-sm" : "text-muted-foreground"}`}>{label}</button>
+              <button key={k} type="button" role="tab" disabled={exporting} id={`vs-tab-${k}`} aria-selected={tab === k} aria-controls={`vs-panel-${k}`} onClick={() => setTab(k)}
+                className={`min-h-11 rounded-md px-1 py-1.5 disabled:opacity-60 ${tab === k ? "bg-background shadow-sm" : "text-muted-foreground"}`}>{label}</button>
             ))}
           </div>
           <div role="tabpanel" id={`vs-panel-${tab}`} aria-labelledby={`vs-tab-${tab}`}>

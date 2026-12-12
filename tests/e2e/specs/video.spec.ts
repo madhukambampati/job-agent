@@ -204,8 +204,8 @@ test.describe("Video", () => {
     await page.getByLabel("File type").selectOption("webm");
     await page.getByLabel("Resolution").selectOption("480");
     await page.getByRole("button", { name: "Export video" }).click();
-    await expect(page.getByRole("button", { name: "Download video" })).toBeVisible({ timeout: 90_000 });
-    const out = await probe((await download(page, "Download video")).bytes);
+    await expect(page.getByRole("button", { name: /^Download video-/ })).toBeVisible({ timeout: 90_000 });
+    const out = await probe((await download(page, /^Download video-/)).bytes);
     expect(out.format).toBe("WebM");
     expect([out.width, out.height]).toEqual([854, 480]);
     // The text clip was added at the playhead (1.5 s) for 3 s, so the video runs to 4.5 s.

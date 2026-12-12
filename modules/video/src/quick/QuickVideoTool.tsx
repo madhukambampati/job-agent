@@ -116,7 +116,10 @@ function pixels(c: HTMLCanvasElement | OffscreenCanvas): Uint8ClampedArray {
 }
 
 export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; to?: Container }) {
-  const [mode, setMode] = useState<QuickMode>(fixed ?? "trim");
+  const [mode, setMode] = useState<QuickMode>(() => {
+    const task = typeof location === "undefined" ? "" : new URLSearchParams(location.search).get("task") ?? "";
+    return fixed ?? (Object.hasOwn(QUICK_MODES, task) ? task as QuickMode : "trim");
+  });
   const [files, setFiles] = useState<MediaSource[]>([]);
   const [busy, setBusy] = useState("");
   const [progress, setProgress] = useState<number | null>(null);

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { Button } from "@platform/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, focusResult, OutputFile, SendTo } from "@platform/ui";
 import { download, formatTime } from "@platform/media/audio-browser";
 import { ASPECTS, FPS_CHOICES, newId, outputSize, projectDuration, type Aspect, type Caption, type Resolution, type VProject } from "../engine/project";
 import { parseSubtitles, shiftCaptions, toSrt, toVtt } from "../engine/captions";
-import { encodableResolutions, exportVideo, exportWarning, type Container, type ExportResult, type QualityName } from "../browser/export";
+import { CODEC_NAMES, encodableResolutions, exportVideo, exportWarning, pickCodecs, type Container, type ExportResult, type QualityName } from "../browser/export";
 import type { MediaSource } from "../browser/sources";
 import { Labeled, NumberField, Section, selectClass } from "./controls";
 
@@ -92,8 +92,14 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
   const [progress, setProgress] = useState<{ f: number; stage: string } | null>(null);
   const [result, setResult] = useState<(ExportResult & { url: string; name: string }) | null>(null);
   const [error, setError] = useState("");
+  const [codecs, setCodecs] = useState<Awaited<ReturnType<typeof pickCodecs>> | null>(null);
+  const [codecError, setCodecError] = useState("");
+  const resultHeading = useRef<HTMLHeadingElement>(null);
   const abort = useRef<AbortController | null>(null);
   const duration = projectDuration(project);
+  const audioClips = project.tracks.filter(t => !t.mute).flatMap(t => t.clips).filter(c => !c.muted && (c.kind === "audio" || c.kind === "video" && sources.get(c.sourceId)?.hasAudio)).length;
+  const resultFile = useMemo(() => result ? new File([result.blob], result.name, { type: result.blob.type }) : null, [result]);
+  useEffect(() => { if (result) focusResult(resultHeading.current); }, [result]);
 
   useEffect(() => {
     let live = true;
@@ -104,10 +110,18 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
 
   const size = outputSize(project.aspect, resolution);
+  useEffect(() => {
+    let live = true;
+    setCodecs(null); setCodecError("");
+    void pickCodecs(container, size.width, size.height, project.fps).then(c => { if (live) setCodecs(c); }).catch(() => { if (live) setCodecError("This browser could not check export support. Try another format or reload the page."); });
+    return () => { live = false; };
+  }, [container, size.width, size.height, project.fps]);
   const warn = exportWarning(project, { container, resolution, quality });
   const run = async () => {
+    if (abort.current) return;
     setError(""); setResult(null); onBusy(true);
     abort.current = new AbortController();
+    setProgress({ f: 0, stage: "Checking export settings…" });
     try {
       const r = await exportVideo(project, sources, { container, resolution, quality }, (f, stage) => setProgress({ f, stage }), abort.current.signal);
       const name = `video-${size.width}x${size.height}.${container}`;
@@ -120,7 +134,7 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2">
+      <fieldset disabled={Boolean(progress)} className="grid gap-3 sm:grid-cols-3"><legend className="sr-only">Video export settings</legend>
         <Labeled label="File type">{(id) => <select id={id} value={container} onChange={(e) => setContainer(e.target.value as Container)} className={selectClass}><option value="mp4">MP4</option><option value="webm">WebM</option></select>}</Labeled>
         <Labeled label="Resolution">{(id) => (
           <select id={id} value={resolution} onChange={(e) => setResolution(Number(e.target.value) as Resolution)} className={selectClass} disabled={!allowed?.length}>
@@ -128,27 +142,33 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
           </select>
         )}</Labeled>
         <Labeled label="Quality">{(id) => <select id={id} value={quality} onChange={(e) => setQuality(e.target.value as QualityName)} className={selectClass}><option value="high">High</option><option value="medium">Medium</option><option value="small">Smaller file</option></select>}</Labeled>
-      </div>
+      </fieldset>
       <p className="text-xs text-muted-foreground">{size.width} × {size.height}, {project.fps} fps, {formatTime(duration)}. Rendering happens on this device and can take longer than the video itself. No watermark is added.</p>
+      <p className="text-sm">{audioClips ? `${audioClips} unmuted audio clip${audioClips === 1 ? "" : "s"}. Sound is mixed and checked during export.` : "No unmuted clips contain an audio track. This export will have no sound."}</p>
+      {codecs ? <p className="text-xs text-muted-foreground">Video: {codecs.video ? CODEC_NAMES[codecs.video] ?? codecs.video : "unsupported"}{audioClips ? ` · Audio: ${codecs.audio ? CODEC_NAMES[codecs.audio] ?? codecs.audio : "unsupported"}` : ""}.</p> : <p role="status" className="text-xs text-muted-foreground">Checking supported export codecs…</p>}
+      {container === "mp4" && audioClips > 0 && codecs?.audio === "opus" && <p role="note" className="rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">AAC encoding is unavailable here. This MP4 will use H.264 video with Opus audio, which some apps and devices cannot play. Choose WebM or use a browser with AAC encoding for your destination.</p>}
+      {codecs && audioClips > 0 && !codecs.audio && <p role="alert" className="text-sm text-destructive">This browser cannot encode sound in this format. Choose the other file type, or mute the audio clips to export without sound.</p>}
+      {codecError && <p role="alert" className="text-sm text-destructive">{codecError}</p>}
       {allowed && !allowed.length && <p role="alert" className="text-sm font-medium text-destructive">This browser can't encode {container.toUpperCase()} video. Try the other file type, or a recent Chrome, Edge or Firefox.</p>}
       {warn && <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">{warn}</p>}
       {!progress ? (
-        <Button variant="primary" disabled={!duration || !allowed?.length} onClick={() => void run()}>Export video</Button>
+        <Button variant="primary" disabled={!duration || !allowed?.length || !codecs?.video || audioClips > 0 && !codecs?.audio} onClick={() => void run()}>Export video</Button>
       ) : (
         <div className="space-y-2">
-          <div role="progressbar" aria-label="Export progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.f * 100)} className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${progress.f * 100}%` }} /></div>
+          <div role="progressbar" aria-label="Export progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.f * 100)} className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-warning" style={{ width: `${progress.f * 100}%` }} /></div>
           <p className="text-sm text-muted-foreground" aria-live="polite">{progress.stage}</p>
-          <Button onClick={() => abort.current?.abort()}>Cancel</Button>
+          <Button onClick={() => { abort.current?.abort(); setProgress(p => p ? { ...p, stage: "Stopping after the current step…" } : p); }}>Cancel</Button>
         </div>
       )}
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       {result && (
-        <div className="space-y-2 rounded-lg border p-3">
-          <p className="text-sm font-medium">Ready: {result.name} · {(result.blob.size / 1048576).toFixed(1)} MB · {result.videoCodec}{result.audioCodec ? ` + ${result.audioCodec}` : ", no sound"}</p>
+        <section aria-label="Exported video result" className="space-y-3 rounded-xl border p-3">
+          <h2 ref={resultHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">Video ready</h2>
+          <OutputFile name={result.name} blob={result.blob} note={`${result.width} × ${result.height} · ${formatTime(result.seconds)} · ${result.videoCodec}${result.audioCodec ? ` + ${result.audioCodec}` : " · no audio track"}`} />
           <video src={result.url} controls aria-label="Exported video" className="max-h-64 w-full rounded bg-black" />
-          <Button variant="primary" onClick={() => download(result.blob, result.name)}>Download video</Button>
-          {result.audioCodec === "Opus" && container === "mp4" && <p className="text-xs text-muted-foreground">This browser can't encode AAC, so the sound is Opus. It plays in Chrome, Edge, Firefox and VLC; some Apple apps can't play Opus in MP4. Choose WebM, or export from Safari or Chrome on Windows/Mac for AAC.</p>}
-        </div>
+          {result.audioCodec === "Opus" && result.name.endsWith(".mp4") && <p className="text-sm text-muted-foreground">This saved MP4 contains Opus audio. Some apps and devices cannot play this combination; check it in your destination app before sharing.</p>}
+          {resultFile && <SendTo files={[resultFile]} from="Video Studio" />}
+        </section>
       )}
     </div>
   );

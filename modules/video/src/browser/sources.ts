@@ -53,7 +53,8 @@ export async function openSource(id: string, file: File, allowImages = true): Pr
     if (video && !(await video.canDecode())) {
       throw new VideoError(`This browser can't decode the video in ${file.name} (${video.codec ?? "unknown codec"}). Try converting it to MP4 (H.264) first, or use another browser.`);
     }
-    if (audio && !(await audio.canDecode())) audio = null;
+    // Studio sound uses the native audio/WAV engine. WebCodecs audio support can differ;
+    // never erase a real track merely because that separate decoder cannot handle it.
     if (!video && !audio) throw new VideoError(`${file.name} has no video or audio this browser can play.`);
     const duration = await input.computeDuration();
     if (!(duration > 0)) throw new VideoError(`${file.name} has no playable length.`);
