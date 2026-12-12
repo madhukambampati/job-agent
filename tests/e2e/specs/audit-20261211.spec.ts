@@ -31,7 +31,7 @@ test("audit G-D1/G-D4/G-D5: typo search, sorting and arrow-key navigation work",
   await input.fill("");
   await page.getByRole("combobox", { name: "Sort tools", exact: true }).selectOption("name");
   await expect.poll(() => page.locator("a[data-tool-result]").count()).toBeGreaterThan(200);
-  const names = await page.locator("a[data-tool-result]").evaluateAll((links) => links.map((link) => link.querySelector('[lang="en"]')!.textContent!));
+  const names = await page.locator("a[data-tool-result]").evaluateAll((links) => links.map((link) => link.querySelector("[data-tool-name]")!.textContent!));
   expect(names.length).toBeGreaterThan(200);
   expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
   await input.fill("word");

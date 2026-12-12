@@ -12,12 +12,17 @@ const ROUTES = [
 test.skip(({ isMobile }) => isMobile, "Uses its own 320 px viewport.");
 test.use({ viewport: { width: 320, height: 844 } });
 
-test("no page overflows a 320 px viewport", async ({ page }) => {
+// Short-lived browser contexts keep the 320 px sweep bounded on low-memory devices.
+const groupSize = 32;
+for (let start = 0; start < ROUTES.length; start += groupSize) test(`320 px reflow, routes ${start + 1}–${Math.min(start + groupSize, ROUTES.length)}`, async ({ page }) => {
   test.setTimeout(300_000);
   const wide: string[] = [];
-  for (const r of ROUTES) {
+  for (const r of ROUTES.slice(start, start + groupSize)) {
     await page.goto(r);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect(page.locator("main.prerender")).toHaveCount(0);
+    await expect(page.locator("#main h1").first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => true));
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
     if (w > 320) wide.push(`${r}: ${w}px`);
   }

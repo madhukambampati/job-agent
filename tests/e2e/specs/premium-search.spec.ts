@@ -66,3 +66,14 @@ test("sidebar width and individual recent removal preserve the remaining workspa
   expect(await page.evaluate(() => localStorage.getItem("site.recent"))).toBeNull();
   await expectAccessible(page);
 });
+
+test("the displayed Spanish title also works as a query on home and in the directory",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("ui.locale","es"));
+  await page.goto("/");
+  const query="Seleccionar un color de la imagen";
+  const input = page.getByRole("searchbox").first();
+  await input.fill(query);
+  await expect(page.locator('a[data-live-result][href="/image-color-picker"],a[data-live-result][href="/image-colour-picker"]')).toContainText(query);
+  await input.press("Enter");
+  await expect(page.locator('a[data-tool-result]').filter({hasText:query}).first()).toBeVisible();
+});

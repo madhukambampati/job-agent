@@ -138,7 +138,7 @@ test.describe("PDF tool pages", () => {
     const out = await download(page, "big-200kb.pdf");
     expect(out.bytes.length).toBeLessThanOrEqual(200_000);
     expect((await openPdf(out.bytes)).getPageCount()).toBe(2);
-    await expect(page.getByText(/Pages are pictures: selectable text/)).toBeVisible();
+    await expect(page.getByText(/Pages are pictures at .*DPI and JPEG quality .*Selectable text, links, form fields and screen-reader text are lost/)).toBeVisible();
   });
 
   test("page numbers are added in the chosen style, skipping a cover", async ({ page }) => {

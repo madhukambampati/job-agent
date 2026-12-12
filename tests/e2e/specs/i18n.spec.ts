@@ -1,3 +1,6 @@
+import { ar } from "../../../apps/web/src/i18n/ar";
+import { te } from "../../../apps/web/src/i18n/te";
+import { hi } from "../../../apps/web/src/i18n/hi";
 import { expect, expectAccessible, test } from "./fixtures";
 
 test.describe("language", () => {
@@ -9,13 +12,15 @@ test.describe("language", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("మీకు కావలసినవన్నీ. మీ బ్రౌజర్‌లోనే.");
     await expect(page.getByRole("heading", { name: "మీ ఫైల్‌తో ప్రారంభించండి", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "అన్ని టూల్స్ చూడండి" })).toBeVisible();
-    await expect(page.getByText("టూల్ పేజీలు ప్రస్తుతానికి ఇంగ్లీష్‌లో మాత్రమే ఉన్నాయి.")).toBeVisible();
+    await expect(page.getByText(te["home.toolsInEnglish"]!)).toBeVisible();
 
     await page.getByRole("searchbox", { name: "టూల్స్ వెతకండి" }).fill("regex");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "3 టూల్స్ దొరికాయి" })).toBeVisible();
-    // Tool names stay in English and are marked as such for screen readers.
-    await expect(page.getByRole("link", { name: /Regex Tester/ }).locator('[lang="en"]').first()).toBeVisible();
+    // Localized title plus a correctly marked English fallback for the description.
+    const result = page.locator('a[data-tool-result][href="/regex-tester"]');
+    await expect(result.locator("[data-tool-name]")).toHaveText("Regex తనిఖీ");
+    await expect(result.locator('[lang="en"]').first()).toBeVisible();
 
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "te");
@@ -42,7 +47,8 @@ test.describe("more languages", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("كل ما تحتاجه. داخل متصفحك.");
-    expect(chunks).toEqual(["ar"]);
+    // Independent shell and tool-content chunks, both for the selected locale.
+    expect(chunks).toEqual(["ar", "ar"]);
     await expectAccessible(page);
     // Compact language control keeps native option names and fits a narrow phone width.
     await page.setViewportSize({ width: 426, height: 800 });
@@ -57,7 +63,7 @@ test.describe("more languages", () => {
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("كل ما تحتاجه. داخل متصفحك.");
     await page.goto("/settings");
-    await expect(page.getByText("مسودات لم يراجعها متحدثون أصليون")).toBeVisible();
+    await expect(page.getByText(ar["settings.languageDraft"]!)).toBeVisible();
     await expectAccessible(page);
     await page.getByRole("combobox", { name: "اللغة" }).first().selectOption("en");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
@@ -112,7 +118,7 @@ test.describe("language from the browser", () => {
     await page.goto("/settings");
     await expect(page.locator("html")).toHaveAttribute("lang", "hi");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("सेटिंग्स और आपका डेटा");
-    await expect(page.getByText("तेलुगु और हिंदी अनुवाद ड्राफ़्ट हैं")).toBeVisible();
+    await expect(page.getByText(hi["settings.languageDraft"]!)).toBeVisible();
   });
 
   test("Hindi settings page is accessible", async ({ page }) => {

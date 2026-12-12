@@ -23,6 +23,8 @@ test.describe("Developer, data, text and security tools", () => {
     for (const m of META) {
       await page.goto(`/${m.id}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // Wait for the interactive tool before testing for an optional example button.
+      await expect(result(page)).toBeAttached();
       const example = page.getByRole("button", { name: "Try an example" });
       if (await example.count()) await example.click();
       if (m.id === "hmac-generator") await expect(result(page).getByTestId("note")).toHaveText(/Type a secret key/);
