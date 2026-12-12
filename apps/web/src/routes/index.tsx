@@ -127,7 +127,7 @@ function MyTools() {
   );
 }
 
-const QUICK_ACTIONS = ["merge-pdf", "compress-pdf", "image-converter", "image-compressor", "photo-studio", "invoice-generator", "passport-photo", "bill-splitter", "split-pdf", "pdf-to-jpg", "jpg-to-pdf", "heic-to-jpg", "image-resizer", "remove-background-color", "image-watermark-remover", "collage-maker", "video-tools", "trim-video", "compress-video", "image-to-text", "emi-calculator"];
+const QUICK_ACTIONS = ["merge-pdf", "compress-pdf", "image-converter", "image-compressor", "photo-studio", "invoice-generator", "passport-photo", "bill-splitter", "split-pdf", "pdf-to-jpg", "jpg-to-pdf", "heic-to-jpg", "image-resizer", "remove-background-color", "image-watermark-remover", "collage-maker", "video-tools", "trim-video", "compress-video", "qr-code-generator", "image-to-text", "emi-calculator"];
 
 function RecommendedActions() {
   const t = useT();

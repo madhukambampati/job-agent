@@ -8,6 +8,14 @@ const common = { privacy: "local-only", offline: true, status: "available" } as 
 
 export const tools: ToolEntry[] = [
   {
+    ...common, id: "qr-code-generator", name: "QR Code Generator", route: "/qr-code-generator", category: "everyday",
+    description: "Make a QR code for text or a link and save it as PNG or SVG.",
+    keywords: ["qr", "qrcode", "generate qr code", "barcode", "qr maker", "url to qr", "código qr", "رمز الاستجابة السريعة", "क्यूआर", "క్యూఆర్"],
+    formats: { input: ["text"], output: ["png", "svg"] }, processing: "On this device",
+    browserRequirements: [], dependencies: ["uqr (MIT)"],
+    knownLimitations: ["Anyone who scans the code can read its contents. Avoid private information."],
+  },
+  {
     ...common,
     id: "scientific-calculator",
     name: "Scientific Calculator Pro",

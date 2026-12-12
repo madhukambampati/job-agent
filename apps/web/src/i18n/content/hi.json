@@ -1764,5 +1764,19 @@
   "Head (chin to crown) {min}–{max} mm": "सिर (ठोड़ी से शीर्ष) {min}–{max} मिमी",
   "Manual area selection; no automatic detection or AI reconstruction. Best for small marks on plain backgrounds; cannot recover hidden text or detail.": "क्षेत्र स्वयं चुनें। अपने आप पहचान या AI पुनर्निर्माण नहीं होता। सादी पृष्ठभूमि पर छोटे निशानों के लिए बेहतर है। छिपे अक्षर और विवरण वापस नहीं मिलते।",
   "Up to 20 megapixels per image, and 2 million pixels per selected area. Clean patches must not overlap the area.": "प्रति चित्र 20 मेगापिक्सेल और चयन के लिए 20 लाख पिक्सेल तक। साफ़ हिस्सा चयन पर नहीं आना चाहिए।",
-  "Output is a new PNG without source metadata. Animated files use their first frame.": "परिणाम मूल मेटाडेटा के बिना नया PNG है। एनिमेशन का केवल पहला फ़्रेम लिया जाता है।"
+  "Output is a new PNG without source metadata. Animated files use their first frame.": "परिणाम मूल मेटाडेटा के बिना नया PNG है। एनिमेशन का केवल पहला फ़्रेम लिया जाता है।",
+  "QR Code Generator": "क्यूआर कोड जनरेटर",
+  "Make a QR code for text or a link and save it as PNG or SVG.": "टेक्स्ट या लिंक से क्यूआर कोड बनाएँ और PNG या SVG में सहेजें।",
+  "Enter text or a web address.": "टेक्स्ट या वेब पता डालें।",
+  "Text or web address": "टेक्स्ट या वेब पता",
+  "Create and scan the code to check it.": "कोड बनाकर स्कैन करें और जाँचें।",
+  "Download a PNG or SVG.": "PNG या SVG डाउनलोड करें।",
+  "Anyone who scans the code can read its contents. Avoid private information.": "स्कैन करने वाला कोई भी व्यक्ति इसे पढ़ सकता है। निजी जानकारी न डालें।",
+  "Shorten the text to 1,024 bytes or less.": "टेक्स्ट को 1,024 बाइट या उससे कम करें।",
+  "Create QR code": "क्यूआर कोड बनाएँ",
+  "Could not create the code. Try shorter text.": "कोड नहीं बन सका। छोटा टेक्स्ट आज़माएँ।",
+  "Scan to check your code": "स्कैन करके कोड जाँचें",
+  "QR code preview": "क्यूआर कोड का पूर्वावलोकन",
+  "Clear": "मिटाएँ",
+  "Preview": "पूर्वावलोकन"
 }

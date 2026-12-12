@@ -59,3 +59,9 @@ All MIT except where noted:
 
 ## `tools/job-agent-local`
 This is a local Node tool and is never shipped to browsers. Its dependencies are unchanged from the baseline audit (see `PHASE0_AUDIT.md`).
+
+### Local QR creation and verification · 12 December 2026
+
+- uqr 0.1.2 (MIT, pinned) encodes bytes as a QR matrix. No transitive runtime dependencies. The lazily loaded generator including its UI measured 5.6 KB gzip. The app draws the PNG on canvas and emits SVG geometry without interpolating private payloads. No network provider. Recheck maintenance, UTF-8 fidelity and license before upgrades.
+- jsqr 1.4.0 (Apache-2.0, pinned) is a test-only decoder, independent of uqr. No runtime app bundle impact. It decodes the exported PNG and SVG from synthetic test inputs only.
+- The workspace audit reported zero advisories on this date. Both libraries are used with bounded inputs. Desktop and mobile Chrome emulation were tested.

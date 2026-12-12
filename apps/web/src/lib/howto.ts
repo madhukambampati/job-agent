@@ -42,6 +42,7 @@ const STEPS: Record<string, string[]> = {
   "image-dimensions-dpi": ["Choose an image.", "See its size in pixels, its DPI and its printed size.", "Change the DPI if a form asks for it (for example 300) and download. The image is not re-compressed."],
   "file-inspector": ["Choose any file.", "See its real type (read from the file itself, not its name), size and details.", "Use this to check a file before you upload it to a form."],
   // PDF tools
+  "qr-code-generator": ["Enter text or a web address.", "Create and scan the code to check it.", "Download a PNG or SVG."],
   "merge-pdf": ["Choose two or more PDFs, or drop them on the box.", "Put them in order with the ↑ and ↓ buttons.", "Press Merge, then download the single PDF."],
   "split-pdf": ["Choose a PDF.", "Pick how to split it: every page, or your own page ranges such as 1-3, 5.", "Press Split and download the files, one at a time or as a ZIP."],
   "organize-pdf": ["Choose a PDF. A thumbnail of every page appears.", "Rotate, reorder or remove pages.", "Save and download the new PDF."],

@@ -1764,5 +1764,19 @@
   "Head (chin to crown) {min}–{max} mm": "الرأس (من الذقن إلى أعلى الرأس) {min}–{max} مم",
   "Manual area selection; no automatic detection or AI reconstruction. Best for small marks on plain backgrounds; cannot recover hidden text or detail.": "حدّد المنطقة يدويًا. لا يوجد اكتشاف تلقائي أو إعادة بناء بالذكاء الاصطناعي. يناسب العلامات الصغيرة على خلفيات موحّدة ولا يستعيد النص أو التفاصيل المخفية.",
   "Up to 20 megapixels per image, and 2 million pixels per selected area. Clean patches must not overlap the area.": "الحد 20 ميغابكسل للصورة ومليونا بكسل للمنطقة. يجب ألا تتداخل الرقعة النظيفة مع التحديد.",
-  "Output is a new PNG without source metadata. Animated files use their first frame.": "النتيجة ملف PNG جديد بلا بيانات وصفية من الأصل. لا يُستخدم من الرسوم المتحركة إلا الإطار الأول."
+  "Output is a new PNG without source metadata. Animated files use their first frame.": "النتيجة ملف PNG جديد بلا بيانات وصفية من الأصل. لا يُستخدم من الرسوم المتحركة إلا الإطار الأول.",
+  "QR Code Generator": "منشئ رموز الاستجابة السريعة",
+  "Make a QR code for text or a link and save it as PNG or SVG.": "أنشئ رمز استجابة سريعة لنص أو رابط واحفظه بصيغة PNG أو SVG.",
+  "Enter text or a web address.": "أدخل نصًا أو عنوان موقع.",
+  "Text or web address": "نص أو عنوان موقع",
+  "Create and scan the code to check it.": "أنشئ الرمز وامسحه ضوئيًا للتحقق منه.",
+  "Download a PNG or SVG.": "نزّل ملف PNG أو SVG.",
+  "Anyone who scans the code can read its contents. Avoid private information.": "يمكن لأي شخص يمسح الرمز قراءة محتواه. تجنب المعلومات الخاصة.",
+  "Shorten the text to 1,024 bytes or less.": "اختصر النص إلى ١٠٢٤ بايت أو أقل.",
+  "Create QR code": "إنشاء رمز الاستجابة السريعة",
+  "Could not create the code. Try shorter text.": "تعذر إنشاء الرمز. جرّب نصًا أقصر.",
+  "Scan to check your code": "امسح الرمز للتحقق منه",
+  "QR code preview": "معاينة رمز الاستجابة السريعة",
+  "Clear": "مسح",
+  "Preview": "معاينة"
 }

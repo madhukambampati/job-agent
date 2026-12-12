@@ -1764,5 +1764,19 @@
   "Head (chin to crown) {min}–{max} mm": "తల (గడ్డం నుంచి తల పైభాగం) {min}–{max} మి.మీ.",
   "Manual area selection; no automatic detection or AI reconstruction. Best for small marks on plain backgrounds; cannot recover hidden text or detail.": "ప్రాంతాన్ని మీరే ఎంచుకోండి. స్వయంచాలక గుర్తింపు లేదా AI పునర్నిర్మాణం లేదు. ఏకరీతి నేపథ్యంపై చిన్న గుర్తులకు అనుకూలం. మరుగైన వచనం, వివరాలు తిరిగి రావు.",
   "Up to 20 megapixels per image, and 2 million pixels per selected area. Clean patches must not overlap the area.": "చిత్రానికి 20 మెగాపిక్సెల్‌లు, ఎంచుకున్న ప్రాంతానికి 20 లక్షల పిక్సెల్‌ల వరకు. నమూనా భాగం ప్రాంతంతో కలవకూడదు.",
-  "Output is a new PNG without source metadata. Animated files use their first frame.": "ఫలితం అసలు మెటాడేటా లేని కొత్త PNG. యానిమేషన్‌కు మొదటి ఫ్రేమ్ మాత్రమే వాడతాం."
+  "Output is a new PNG without source metadata. Animated files use their first frame.": "ఫలితం అసలు మెటాడేటా లేని కొత్త PNG. యానిమేషన్‌కు మొదటి ఫ్రేమ్ మాత్రమే వాడతాం.",
+  "QR Code Generator": "క్యూఆర్ కోడ్ తయారీ",
+  "Make a QR code for text or a link and save it as PNG or SVG.": "వచనం లేదా లింక్‌తో క్యూఆర్ కోడ్ తయారు చేసి PNG లేదా SVGగా సేవ్ చేయండి.",
+  "Enter text or a web address.": "వచనం లేదా వెబ్ చిరునామా నమోదు చేయండి.",
+  "Text or web address": "వచనం లేదా వెబ్ చిరునామా",
+  "Create and scan the code to check it.": "కోడ్ తయారు చేసి, స్కాన్ చేసి తనిఖీ చేయండి.",
+  "Download a PNG or SVG.": "PNG లేదా SVG డౌన్‌లోడ్ చేయండి.",
+  "Anyone who scans the code can read its contents. Avoid private information.": "స్కాన్ చేసిన ఎవరైనా వివరాలు చదవగలరు. వ్యక్తిగత సమాచారం ఇవ్వకండి.",
+  "Shorten the text to 1,024 bytes or less.": "వచనాన్ని 1,024 బైట్లకు లేదా అంతకంటే తక్కువకు తగ్గించండి.",
+  "Create QR code": "క్యూఆర్ కోడ్ తయారు చేయండి",
+  "Could not create the code. Try shorter text.": "కోడ్ తయారు కాలేదు. తక్కువ వచనంతో ప్రయత్నించండి.",
+  "Scan to check your code": "మీ కోడ్‌ను స్కాన్ చేసి తనిఖీ చేయండి",
+  "QR code preview": "క్యూఆర్ కోడ్ ప్రివ్యూ",
+  "Clear": "తుడిచేయి",
+  "Preview": "ముందుచూపు"
 }

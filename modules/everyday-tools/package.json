@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./qr-code-generator": "./src/qr/QrGenerator.tsx",
     ".": "./src/index.ts",
     "./calculator": "./src/calculator/Calculator.tsx",
     "./markdown": "./src/markdown/MarkdownEditor.tsx",
@@ -23,9 +24,10 @@
   },
   "dependencies": {
     "@platform/core": "workspace:*",
+    "@platform/ui": "workspace:*",
     "micromark": "4.0.3",
     "micromark-extension-gfm": "3.0.0",
-    "@platform/ui": "workspace:*"
+    "uqr": "0.1.2"
   },
   "peerDependencies": {
     "react": "^19.0.0"

@@ -225,6 +225,7 @@ import { Route as PomodoroTimerRouteImport } from './routes/pomodoro-timer'
 import { Route as PrimeFactorizationRouteImport } from './routes/prime-factorization'
 import { Route as ProtectPdfRouteImport } from './routes/protect-pdf'
 import { Route as PunycodeConverterRouteImport } from './routes/punycode-converter'
+import { Route as QrCodeGeneratorRouteImport } from './routes/qr-code-generator'
 import { Route as QueryStringConverterRouteImport } from './routes/query-string-converter'
 import { Route as RandomLinePickerRouteImport } from './routes/random-line-picker'
 import { Route as RandomNumberGeneratorRouteImport } from './routes/random-number-generator'
@@ -1410,6 +1411,11 @@ const PunycodeConverterRoute = PunycodeConverterRouteImport.update({
   path: '/punycode-converter',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QrCodeGeneratorRoute = QrCodeGeneratorRouteImport.update({
+  id: '/qr-code-generator',
+  path: '/qr-code-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QueryStringConverterRoute = QueryStringConverterRouteImport.update({
   id: '/query-string-converter',
   path: '/query-string-converter',
@@ -2149,6 +2155,7 @@ export interface FileRoutesByFullPath {
   '/prime-factorization': typeof PrimeFactorizationRoute
   '/protect-pdf': typeof ProtectPdfRoute
   '/punycode-converter': typeof PunycodeConverterRoute
+  '/qr-code-generator': typeof QrCodeGeneratorRoute
   '/query-string-converter': typeof QueryStringConverterRoute
   '/random-line-picker': typeof RandomLinePickerRoute
   '/random-number-generator': typeof RandomNumberGeneratorRoute
@@ -2471,6 +2478,7 @@ export interface FileRoutesByTo {
   '/prime-factorization': typeof PrimeFactorizationRoute
   '/protect-pdf': typeof ProtectPdfRoute
   '/punycode-converter': typeof PunycodeConverterRoute
+  '/qr-code-generator': typeof QrCodeGeneratorRoute
   '/query-string-converter': typeof QueryStringConverterRoute
   '/random-line-picker': typeof RandomLinePickerRoute
   '/random-number-generator': typeof RandomNumberGeneratorRoute
@@ -2794,6 +2802,7 @@ export interface FileRoutesById {
   '/prime-factorization': typeof PrimeFactorizationRoute
   '/protect-pdf': typeof ProtectPdfRoute
   '/punycode-converter': typeof PunycodeConverterRoute
+  '/qr-code-generator': typeof QrCodeGeneratorRoute
   '/query-string-converter': typeof QueryStringConverterRoute
   '/random-line-picker': typeof RandomLinePickerRoute
   '/random-number-generator': typeof RandomNumberGeneratorRoute
@@ -3118,6 +3127,7 @@ export interface FileRouteTypes {
     | '/prime-factorization'
     | '/protect-pdf'
     | '/punycode-converter'
+    | '/qr-code-generator'
     | '/query-string-converter'
     | '/random-line-picker'
     | '/random-number-generator'
@@ -3440,6 +3450,7 @@ export interface FileRouteTypes {
     | '/prime-factorization'
     | '/protect-pdf'
     | '/punycode-converter'
+    | '/qr-code-generator'
     | '/query-string-converter'
     | '/random-line-picker'
     | '/random-number-generator'
@@ -3762,6 +3773,7 @@ export interface FileRouteTypes {
     | '/prime-factorization'
     | '/protect-pdf'
     | '/punycode-converter'
+    | '/qr-code-generator'
     | '/query-string-converter'
     | '/random-line-picker'
     | '/random-number-generator'
@@ -4085,6 +4097,7 @@ export interface RootRouteChildren {
   PrimeFactorizationRoute: typeof PrimeFactorizationRoute
   ProtectPdfRoute: typeof ProtectPdfRoute
   PunycodeConverterRoute: typeof PunycodeConverterRoute
+  QrCodeGeneratorRoute: typeof QrCodeGeneratorRoute
   QueryStringConverterRoute: typeof QueryStringConverterRoute
   RandomLinePickerRoute: typeof RandomLinePickerRoute
   RandomNumberGeneratorRoute: typeof RandomNumberGeneratorRoute
@@ -5705,6 +5718,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PunycodeConverterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/qr-code-generator': {
+      id: '/qr-code-generator'
+      path: '/qr-code-generator'
+      fullPath: '/qr-code-generator'
+      preLoaderRoute: typeof QrCodeGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/query-string-converter': {
       id: '/query-string-converter'
       path: '/query-string-converter'
@@ -6653,6 +6673,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrimeFactorizationRoute: PrimeFactorizationRoute,
   ProtectPdfRoute: ProtectPdfRoute,
   PunycodeConverterRoute: PunycodeConverterRoute,
+  QrCodeGeneratorRoute: QrCodeGeneratorRoute,
   QueryStringConverterRoute: QueryStringConverterRoute,
   RandomLinePickerRoute: RandomLinePickerRoute,
   RandomNumberGeneratorRoute: RandomNumberGeneratorRoute,

@@ -1764,5 +1764,19 @@
   "Head (chin to crown) {min}–{max} mm": "Cabeza (de la barbilla a la coronilla) {min}–{max} mm",
   "Manual area selection; no automatic detection or AI reconstruction. Best for small marks on plain backgrounds; cannot recover hidden text or detail.": "Selecciona el área a mano. No hay detección automática ni reconstrucción con IA. Funciona mejor con marcas pequeñas sobre fondos uniformes. No recupera texto ni detalles ocultos.",
   "Up to 20 megapixels per image, and 2 million pixels per selected area. Clean patches must not overlap the area.": "Hasta 20 megapíxeles por imagen y 2 millones de píxeles por área. El parche limpio no puede solaparse con la selección.",
-  "Output is a new PNG without source metadata. Animated files use their first frame.": "Se crea un PNG sin metadatos de origen. De las animaciones se usa solo el primer fotograma."
+  "Output is a new PNG without source metadata. Animated files use their first frame.": "Se crea un PNG sin metadatos de origen. De las animaciones se usa solo el primer fotograma.",
+  "QR Code Generator": "Generador de códigos QR",
+  "Make a QR code for text or a link and save it as PNG or SVG.": "Crea un código QR para un texto o enlace y guárdalo como PNG o SVG.",
+  "Enter text or a web address.": "Escribe un texto o una dirección web.",
+  "Text or web address": "Texto o dirección web",
+  "Create and scan the code to check it.": "Genera el código y escanéalo para comprobarlo.",
+  "Download a PNG or SVG.": "Descarga el PNG o el SVG.",
+  "Anyone who scans the code can read its contents. Avoid private information.": "Quien escanee el código podrá leer su contenido. Evita incluir datos privados.",
+  "Shorten the text to 1,024 bytes or less.": "Reduce el texto a 1024 bytes o menos.",
+  "Create QR code": "Crear código QR",
+  "Could not create the code. Try shorter text.": "No se pudo crear el código. Prueba un texto más corto.",
+  "Scan to check your code": "Escanea el código para comprobarlo",
+  "QR code preview": "Vista previa del código QR",
+  "Clear": "Borrar",
+  "Preview": "Vista previa"
 }
