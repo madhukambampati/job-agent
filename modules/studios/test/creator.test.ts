@@ -21,3 +21,30 @@ test("plan validation is bounded, reads plain data and checks real calendar date
   for (const bad of [null, {}, { ...valid, version: 2 }, { ...valid, stars: ["missing"] }, { ...valid, posts: Array(367).fill(post) }, ...[{title:""}, {day:"2026-02-30"}, {status:"Posted"}, {platform:"elsewhere"}].map(p => ({ ...valid, posts:[{...post,...p}] }))]) expect(() => decodePlan(JSON.stringify(bad))).toThrow();
   expect(() => decodePlan("{")).toThrow();
 });
+
+import { brandScript, discover, goals, ideas, industries, matchHooks, type Translate } from "../src/creator/brief";
+const t:Translate=(s,vars)=>s.replace(/\{(\w+)\}/g,(_,key)=>String(vars?.[key]??""));
+
+test("every combination of industry, editorial objective and platform has a compatible original opening",()=>{
+  expect(hooks).toHaveLength(182);
+  expect(new Set(hooks.map(h=>h[5].trim().toLowerCase().replace(/\W/g,""))).size).toBe(hooks.length);
+  for(const niche of industries) for(const platform of platforms) for(const goal of goals){
+    const b={niche,goal,platform,audience:"People on trains",product:"Coffee mug"};
+    const group=matchHooks(b,t);
+    expect(group.length).toBeGreaterThan(0);
+    expect(group.every(h=>h[1]===niche && h[3]===goal && h[4].split(" ").includes(channels[platforms.indexOf(platform)]))).toBe(true);
+    const script=brandScript(b,ideas(b,t)[0]!,group[0]![5],t);
+    expect(script).toHaveLength(4);
+    expect(script.join(" ")).toContain(b.audience);
+    expect(script.join(" ")).toContain(b.product);
+    expect(script.join(" ")).not.toContain("{product}");
+  }
+});
+test("exploration filters localized hooks, retains old favorites and never overwrites library text",()=>{
+  const first=hooks[0]!;
+  const edited=(s:string)=>s===first[5]?"Idea nueva":s;
+  expect(discover("nueva",[],null,edited,null,true)).toEqual([first]);
+  expect(discover("",[],[first[0]],t,null,false)).toEqual([first]);
+  expect(hooks[0]![5]).toContain("made twice");
+  expect(decodePlan(JSON.stringify({...empty(),stars:hooks.map(h=>h[0])})).stars.length).toBe(hooks.length);
+});
