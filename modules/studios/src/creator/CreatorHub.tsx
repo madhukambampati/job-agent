@@ -45,7 +45,10 @@ export default function CreatorHub({Production}:{Production:ComponentType<{onCap
   const clearFor = (s: string) => !s.trim() || window.confirm(tx("Replace the current text?"));
   const goto = (next: Step) => {
     if(step==="Record & edit"&&next!==step&&!confirm(tx("Leave this workspace? Download media and projects first. Your writing stays in the Hub.")))return;
-    setVoiceMode(step === "Storyboard" && shots.some(s => s.voice.trim())); say(""); output(null); setStep(next);
+    if(next==="Teleprompter" || (next==="Record & edit" && step!=="Teleprompter")){
+      setVoiceMode(shots.some(s=>s.voice.trim()) && (step==="Storyboard" || !script));
+    }
+    say(""); output(null); setStep(next);
     requestAnimationFrame(() => {
       heading.current?.parentElement?.querySelector<HTMLElement>(".ch-tabs [aria-current]")?.scrollIntoView({block:"nearest",inline:"nearest"});
       heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({block:"start"}); });
@@ -177,7 +180,7 @@ export default function CreatorHub({Production}:{Production:ComponentType<{onCap
       </div>
       {exportBox}
     </div>}
-    {step==="Record & edit" && <Production onCaptions={()=>goto("Captions")} script={shots.some(s=>s.voice.trim())?shots.map(s=>s.voice).join("\n\n"):script}/>}
+    {step==="Record & edit" && <Production onCaptions={()=>goto("Captions")} script={voiceMode?shots.map(s=>s.voice).join("\n\n").trim():script}/>}
     {step === "Teleprompter" && <>
       <Button variant="primary" onClick={()=>goto("Record & edit")}>{tx("Record with script")}</Button>
       <div className={buttons}>

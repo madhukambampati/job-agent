@@ -31,7 +31,7 @@ export function Explorer(p:Props) {
   const [finder,find]=useState(false),[preview,show]=useState<Hook|null>(null);
   const [view,mode]=useState(()=>matchMedia("(max-width: 600px)").matches?2:0);
   const [pageSize,more]=useState(6),[editing,edit]=useState(""),[copied,notify]=useState("");
-  const [localOnly,local]=useState(false),[paused,pause]=useState(false);
+  const [originals,compare]=useState(false),[paused,pause]=useState(false);
   const [inView,see]=useState(false), [finished,finish]=useState(false);
   const deck=useRef<HTMLUListElement>(null),hero=useRef<HTMLDivElement>(null),results=useRef<HTMLDivElement>(null);
   const [position,positionAt]=useState(0);
@@ -43,8 +43,8 @@ export function Explorer(p:Props) {
     observer.observe(el);document.addEventListener("visibilitychange",check);
     return ()=>{observer.disconnect();document.removeEventListener("visibilitychange",check);};
   },[]);
-  const items=discover(query,filters,starred?stars:null,tx,brief,localOnly&&locale!=="en");
-  const activeFilters=filters.some(Boolean)||!!query||starred||localOnly;
+  const items=discover(query,filters,starred?stars:null,tx,brief,p.customized);
+  const activeFilters=filters.some(Boolean)||!!query||starred;
   const cards=items.slice(0,pageSize);
   const jump=(index:number)=>{
     const el=deck.current?.children[index] as HTMLElement|undefined;
@@ -61,7 +61,7 @@ export function Explorer(p:Props) {
     deck.current?.scrollTo({left:0});
   };
   const clear=()=>{
-    p.search("");p.setFilters(defaultFilters);p.filterStars(false);local(false);reset();
+    p.search("");p.setFilters(defaultFilters);p.filterStars(false);reset();
   };
   const text=(h:Hook)=>p.customized[h[0]]??tx(h[5]);
   const start=(h:Hook)=>{if(p.create(h,text(h),true))show(null);};
@@ -104,13 +104,13 @@ export function Explorer(p:Props) {
       </div>
       <select aria-label={tx("Hook language")} value={locale} className={inputClass} onChange={e=>{
         const l=e.target.value as Locale;
-        setLocale(l);local(l!=="en");reset();
+        setLocale(l);compare(false);reset();
       }}>{LOCALES.map(l=><option key={l.code} value={l.code}>{l.nativeName}</option>)}</select>
     </div>
     <div className="ch-count">
       <p className="font-semibold" role="status">{tx("{count} hooks",{count:items.length})}</p>
       {activeFilters&&<Button variant="ghost" onClick={clear}>{tx("Clear filters")}</Button>}
-      {locale!=="en"&&<label className="inline-flex items-center gap-2"><input type="checkbox" className="size-4" checked={localOnly} onChange={e=>{local(e.target.checked);reset();}}/>{tx("Translated hooks only")}</label>}
+      {locale!=="en"&&<label className="inline-flex items-center gap-2"><input type="checkbox" className="size-4" checked={originals} onChange={e=>compare(e.target.checked)}/>{tx("Show English originals")}</label>}
       {view===2&&cards.length>0&&<div className="ms-auto flex items-center gap-2" dir="ltr">
         <button type="button" disabled={!position} aria-label={tx("Previous hook")} onClick={()=>jump(position-1)}><Icon name="prev"/></button>
         <span>{Math.min(cards.length,position+1)} / {cards.length}</span>
@@ -142,6 +142,7 @@ export function Explorer(p:Props) {
             {active?<label>{tx("Customize hook")}<textarea dir="auto" className={inputClass} value={line} rows={4} maxLength={1000}
               onChange={e=>{p.customize({...p.customized,[id]:e.target.value});notify("");}}/></label>:
               <h3 dir="auto">{line}</h3>}
+            {originals&&locale!=="en"&&line!==h[5]&&<p className="text-sm text-muted-foreground" lang="en" dir="ltr">{h[5]}</p>}
             <details>
               <summary>{tx("Why it works")}</summary>
               <p>{advice.why}</p>
@@ -159,7 +160,7 @@ export function Explorer(p:Props) {
       })}
     </ul>
     {items.length>pageSize&&<div className="mt-4 text-center"><Button onClick={()=>{more(n=>n+6);if(view===2)requestAnimationFrame(()=>jump(pageSize));}}>{tx("Show more")}</Button></div>}
-    {locale!=="en"&&<p className="mt-4 text-sm text-muted-foreground">{tx("Some examples are in English. You can edit them in any language.")}</p>}
+    {locale!=="en"&&<p className="mt-4 text-sm text-muted-foreground">{tx("Translations are drafts. Check the wording before recording.")}</p>}
     {finder&&<Suspense fallback={<p role="status">{tx("Loading…")}</p>}><Finder brief={brief} close={()=>find(false)} apply={(b,s)=>{
       clear();p.changeBrief(b,s);p.setFilters([b.niche,"",b.goal,b.platform]);expand(true);find(false);
       requestAnimationFrame(()=>{results.current?.focus({preventScroll:true});results.current?.scrollIntoView({block:"center"});});

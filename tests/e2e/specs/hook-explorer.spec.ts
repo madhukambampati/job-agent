@@ -192,10 +192,15 @@ test("localized discovery offers translated openings across all four additional 
     await page.locator(".ch-filters>select").selectOption(language);
     await expect(page.getByRole("heading",{name:t("Hook Explorer"),exact:true})).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir",language==="ar"?"rtl":"ltr");
-    await expect(page.getByRole("checkbox",{name:t("Translated hooks only")})).toBeChecked();
+    const comparison=page.getByRole("checkbox",{name:t("Show English originals")});
+    await expect(comparison).not.toBeChecked();
+    await expect(page.locator(".ch-count p")).toHaveText(t("{count} hooks").replace("{count}","182"));
     const needle=t("What happens if I toast just half the spices?");
     await page.locator(".ch-search input").fill(needle);
     await expect(page.locator(".ch-card h3")).toHaveText(needle);
+    await comparison.check();
+    await expect(page.locator(".ch-card [lang=en]")).toHaveText("What happens if I toast just half the spices?");
+    await comparison.uncheck();
     await page.locator(".ch-search input").clear();
     await page.evaluate(()=>document.fonts.ready.then(()=>window.scrollTo(0,0)));
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -206,6 +211,27 @@ test("localized discovery offers translated openings across all four additional 
     await expect.poll(()=>panel.evaluate(p=>p.scrollWidth<=p.clientWidth)).toBe(true);
     await page.keyboard.press("Escape");
   }
+});
+
+test("recording notes match the chosen prompter source after a storyboard edit",async({page})=>{
+  page.on("dialog",dialog=>dialog.accept());
+  await page.goto("/creator-hub");
+  await press(page,"Create script");
+  await page.getByRole("textbox",{name:"Hook",exact:true}).fill("My revised script");
+  await press(page,"Create storyboard");
+  await page.getByRole("group",{name:/Scene 1/}).getByLabel("Voice-over").fill("My alternate voice-over");
+  await press(page,"Read voice-over");
+  await expect(page.getByRole("region",{name:"Reading view"})).toContainText("My alternate voice-over");
+  await press(page,"Script");
+  await press(page,"Record with script");
+  const notes=page.locator("#main details[open]").filter({hasText:"Script"}).first();
+  await expect(notes).toContainText("My revised script");
+  await expect(notes).not.toContainText("My alternate voice-over");
+  await press(page,"Storyboard");
+  await press(page,"Read voice-over");
+  await press(page,"Record with script");
+  await expect(notes).toContainText("My alternate voice-over");
+  await expect(notes).not.toContainText("My revised script");
 });
 
 test("calendar month navigation handles leap days and moves a saved post",async({page})=>{

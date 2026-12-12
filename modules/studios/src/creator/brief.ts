@@ -45,14 +45,13 @@ export function matchHooks(b:Brief,tx:Translate) {
   return filterHooks("",[b.niche,"",b.goal,b.platform],null,tx).sort((a,b)=>score(b)-score(a));
 }
 
-export function discover(query:string, filters:string[], stars:string[]|null, tx:Translate, brief:Brief|null, localOnly:boolean) {
+export function discover(query:string, filters:string[], stars:string[]|null, tx:Translate, brief:Brief|null, customized:Record<string,string>={}) {
   const priority=brief?matchHooks(brief,tx):[];
   const rank=new Map(priority.map((h,i)=>[h[0],i]));
   const words=query.toLowerCase().trim().split(/\s+/);
   const found=filterHooks("",filters,stars,tx).filter(h=>{
-    if (localOnly && tx(h[5])===h[5]) return false;
     const values=[h[5],niches[h[1]][0],h[2],h[3]];
-    const haystack=[...values,...values.map(s=>tx(s))].join(" ").toLowerCase();
+    const haystack=[...values,...values.map(s=>tx(s)),customized[h[0]]??""].join(" ").toLowerCase();
     return words.every(w=>haystack.includes(w));
   });
   // Keep the first saved ID first, then give every niche a turn before showing the next batch.

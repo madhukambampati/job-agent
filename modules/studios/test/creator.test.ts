@@ -43,8 +43,26 @@ test("every combination of industry, editorial objective and platform has a comp
 test("exploration filters localized hooks, retains old favorites and never overwrites library text",()=>{
   const first=hooks[0]!;
   const edited=(s:string)=>s===first[5]?"Idea nueva":s;
-  expect(discover("nueva",[],null,edited,null,true)).toEqual([first]);
-  expect(discover("",[],[first[0]],t,null,false)).toEqual([first]);
+  expect(discover("nueva",[],null,edited,null)).toEqual([first]);
+  expect(discover("",[],[first[0]],t,null)).toEqual([first]);
+  expect(discover("windmill harbor",[],null,t,null,{[first[0]]:"My harbor windmill"})).toEqual([first]);
   expect(hooks[0]![5]).toContain("made twice");
   expect(decodePlan(JSON.stringify({...empty(),stars:hooks.map(h=>h[0])})).stars.length).toBe(hooks.length);
+});
+
+test("each translated library has distinct searchable hooks and preserves editable blanks", async () => {
+  const { default: rows } = await import("../../../scripts/i18n/tool-phrases.json");
+  const catalogue = new Map(rows.map(row => [row[0],row]));
+  for (let i = 1; i <= 4; i++) {
+    const local: Translate = key => catalogue.get(key)?.[i] ?? key;
+    const lines = hooks.map(h => local(h[5]));
+    expect(new Set(lines).size).toBe(hooks.length);
+    for (const hook of hooks) {
+      const text = local(hook[5]);
+      expect(text.trim()).not.toBe("");
+      expect(text).not.toBe(hook[5]);
+      expect(text.match(/\[[^\]]+\]/g)?.length ?? 0).toBe(hook[5].match(/\[[^\]]+\]/g)?.length ?? 0);
+      expect(discover(text, [], null, local, null)).toContain(hook);
+    }
+  }
 });
