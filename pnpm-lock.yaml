@@ -284,6 +284,9 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@platform/pdf-tools':
+        specifier: workspace:*
+        version: link:../pdf-tools
       '@platform/ui':
         specifier: workspace:*
         version: link:../../packages/ui

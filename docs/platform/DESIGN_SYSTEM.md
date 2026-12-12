@@ -36,3 +36,9 @@ CSS first; use transform and opacity, with reduced-motion disabling nonessential
 ## Change discipline
 
 Prefer semantic tokens over isolated hardcoded colours. Recheck contrast for alpha overlays and actual surfaces, both themes, localized content and focus states. New cards/results should reuse shared primitives. Keep studio engines lazy, preserve user files and inspect exported output independently. Visual screenshots and full route regression remain release checks.
+
+## Shared task results and editing workspaces
+
+File outputs show actual names, formats and byte sizes with a named Download action. Empty output is an error; completion alone is not evidence of valid processing. Compression results keep originals primary when growth or missed limits occur. Optional how-to content starts collapsed; material compatibility and data-loss warnings stay visible. Results receive focus and phone scrolling where appropriate.
+
+Photo Quick Edit and the advanced workspace reuse one layer engine. Canvas artwork retains user-selected colours; interface controls use shared tokens. Design text-fit and decoration warnings are advisory and preserve the actual words. Invoice direct downloads use local picture pages with an explicit accessibility/selectability limitation; the browser print option remains available. No decorative motion is introduced into editors.

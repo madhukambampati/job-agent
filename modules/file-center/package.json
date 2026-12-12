@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@platform/core": "workspace:*",
+    "@platform/pdf-tools": "workspace:*",
     "@platform/ui": "workspace:*"
   },
   "peerDependencies": {

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type Ref } from "react";
-import { Button, downloadFile, Field, inputClass, printElement, readTextFile, useOptInStorage, usePreference } from "@platform/ui";
+import { Button, downloadFile, Field, inputClass, OutputFile, printElement, readTextFile, SendTo, useOptInStorage, usePreference } from "@platform/ui";
 import {
   computeTotals, detectImage, emptyInvoice, formatMoney, InvoiceInputError, itemsCsv, MAX_LOGO_BYTES, newItemId, nextInvoiceNumber,
   parseInvoiceJson, type Invoice, type LineItem, type Party, type Totals,
@@ -28,8 +28,7 @@ interface BusinessProfile {
 const MAX_ITEMS = 500;
 
 /** `defaultCurrency` (from the user's country preference) applies when no business details are remembered. */
-export default function InvoiceGenerator({ defaultCurrency }: { defaultCurrency?: string } = {}) {
-  const locale = typeof navigator !== "undefined" ? navigator.language : "en";
+export default function InvoiceGenerator({ defaultCurrency, locale = typeof navigator !== "undefined" ? navigator.language : "en" }: { defaultCurrency?: string; locale?: string } = {}) {
   const [remember, setRemember] = usePreference<"on" | "off">("invoice.remember", "off", ["on", "off"]);
   const [profile, setProfile] = useOptInStorage<BusinessProfile | null>("invoice.business", null, remember === "on");
   const [inv, setInv] = useState<Invoice>(() => {
@@ -38,11 +37,17 @@ export default function InvoiceGenerator({ defaultCurrency }: { defaultCurrency?
   });
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
+  const [currencySearch, setCurrencySearch] = useState("");
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfResult, setPdfResult] = useState<{ blob: Blob; pages: number; name: string } | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const logoInput = useRef<HTMLInputElement>(null);
   const openInput = useRef<HTMLInputElement>(null);
   const totals = useMemo(() => computeTotals(inv), [inv]);
   const currencies = useMemo(() => currencyOptions(locale), [locale]);
+  const common = ["USD", "INR", "EUR", "GBP", "CAD", "AUD", "JPY", "AED", "SAR"];
+  const matches = currencies.filter(c => c.code === inv.currency || c.label.toLocaleLowerCase(locale).includes(currencySearch.trim().toLocaleLowerCase(locale)));
   const hasErrors = Object.keys(totals.errors).length > 0;
 
   const profileOf = (i: Invoice): BusinessProfile => ({ seller: i.seller, logo: i.logo, currency: i.currency, title: i.title, taxLabel: i.taxLabel, terms: i.terms, nextNumber: i.number });
@@ -59,6 +64,18 @@ export default function InvoiceGenerator({ defaultCurrency }: { defaultCurrency?
   const setItem = (id: string, key: keyof LineItem, value: string) => setInv((p) => ({ ...p, items: p.items.map((it) => (it.id === id ? { ...it, [key]: value } : it)) }));
   const say = (text: string, error = false) => { setMessage({ text, error }); setTimeout(() => setMessage(null), 3500); };
   const fileBase = (inv.number || "invoice").replace(/[^\p{L}\p{N}._-]+/gu, "-");
+  async function downloadPdf() {
+    if (hasErrors) return say("Fix the highlighted fields first.", true);
+    setPdfBusy(true); setPdfResult(null); setMessage({ text: "Preparing your PDF on this device…" });
+    try {
+      const { invoicePdf } = await import("./pdf");
+      const r = await invoicePdf(inv, totals, locale, page => setMessage({ text: `Prepared ${page} PDF page${page === 1 ? "" : "s"}…` }));
+      const name = `${fileBase.slice(0, 120)}.pdf`;
+      setPdfResult({ ...r, name }); downloadFile(name, r.blob, r.blob.type);
+      setMessage({ text: `PDF ready: ${r.pages} page${r.pages === 1 ? "" : "s"}. Review the saved file before sending it.` });
+    } catch (e) { setMessage({ text: e instanceof Error ? e.message : "The PDF could not be created. Try Print / Save as PDF.", error: true }); }
+    setPdfBusy(false);
+  }
 
   async function onLogo(file: File) {
     if (file.size > MAX_LOGO_BYTES) return say("Choose a logo of 1 MB or less.", true);
@@ -94,8 +111,14 @@ export default function InvoiceGenerator({ defaultCurrency }: { defaultCurrency?
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3" aria-label="Invoice mode">
+        <Button variant={!advanced ? "primary" : "secondary"} aria-pressed={!advanced} onClick={() => setAdvanced(false)}>Quick Invoice</Button>
+        <Button variant={advanced ? "primary" : "secondary"} aria-pressed={advanced} onClick={() => setAdvanced(true)}>Advanced Invoice</Button>
+        <p className="text-sm text-muted-foreground">Start with your business, client and items. Advanced options add discounts, shipping, payment details and terms.</p>
+      </div>
       <div className="no-print flex flex-wrap items-center gap-2">
-        <Button variant="primary" onClick={() => {
+        <Button variant="primary" disabled={pdfBusy} onClick={() => void downloadPdf()}>{pdfBusy ? "Preparing PDF…" : "Download PDF"}</Button>
+        <Button onClick={() => {
           if (hasErrors) return say("Fix the highlighted fields first.", true);
           printElement(sheet.current);
         }}>Print / Save as PDF</Button>
@@ -115,8 +138,10 @@ export default function InvoiceGenerator({ defaultCurrency }: { defaultCurrency?
         <Button onClick={() => downloadFile(`${fileBase}-items.csv`, itemsCsv(inv, totals), "text/csv;charset=utf-8")}>Export items (CSV)</Button>
         <Button onClick={newInvoice}>New invoice</Button>
         <Button className="lg:hidden" onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview}>{showPreview ? "Hide preview" : "Show preview"}</Button>
-        <span role="status" aria-live="polite" className={`text-sm ${message?.error ? "font-medium text-destructive" : "text-muted-foreground"}`}>{message?.text}</span>
+        <span role={message?.error ? "alert" : "status"} aria-live={message?.error ? "assertive" : "polite"} className={`text-sm ${message?.error ? "font-medium text-destructive" : "text-muted-foreground"}`}>{message?.text}</span>
       </div>
+      <p className="text-xs text-muted-foreground">Direct PDF downloads use picture pages: text is not selectable or screen-reader accessible. Print / Save as PDF preserves the browser print layout and selectable text. Both options stay on this device.</p>
+      {pdfResult && <section aria-label="Downloaded invoice PDF" className="space-y-3"><OutputFile name={pdfResult.name} blob={pdfResult.blob} note={`${pdfResult.pages} A4 page${pdfResult.pages === 1 ? "" : "s"} · picture PDF · last exported version`} /><SendTo files={[new File([pdfResult.blob], pdfResult.name, { type: "application/pdf" })]} from="Invoice Generator" /></section>}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <form className="no-print min-w-0 space-y-4" onSubmit={(e) => e.preventDefault()} aria-label="Invoice details">
@@ -151,10 +176,12 @@ export default function InvoiceGenerator({ defaultCurrency }: { defaultCurrency?
             <Field label="Invoice number">{(p) => <input {...p} value={inv.number} onChange={(e) => set("number", e.target.value)} className={inputClass} />}</Field>
             <Field label="Issue date">{(p) => <input {...p} type="date" value={inv.issueDate} onChange={(e) => set("issueDate", e.target.value)} className={inputClass} />}</Field>
             <Field label="Due date" error={totals.errors.dueDate}>{(p) => <input {...p} type="date" value={inv.dueDate} onChange={(e) => set("dueDate", e.target.value)} className={inputClass} />}</Field>
+            <Field label="Search currencies" hint="Search by currency code or name. Currency is independent of the interface language.">{p => <input {...p} type="search" className={inputClass} value={currencySearch} onChange={e => setCurrencySearch(e.target.value)} placeholder="e.g. INR or euro" />}</Field>
             <Field label="Currency" error={totals.errors.currency}>
               {(p) => (
                 <select {...p} value={inv.currency} onChange={(e) => set("currency", e.target.value)} className={inputClass}>
-                  {currencies.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+                  <optgroup label="Common currencies">{matches.filter(c => common.includes(c.code)).sort((a, b) => common.indexOf(a.code) - common.indexOf(b.code)).map(c => <option key={c.code} value={c.code}>{c.label}</option>)}</optgroup>
+                  <optgroup label="All other currencies">{matches.filter(c => !common.includes(c.code)).map(c => <option key={c.code} value={c.code}>{c.label}</option>)}</optgroup>
                 </select>
               )}
             </Field>
@@ -180,6 +207,9 @@ export default function InvoiceGenerator({ defaultCurrency }: { defaultCurrency?
             <Button className="mt-3" disabled={inv.items.length >= MAX_ITEMS} onClick={() => set("items", [...inv.items, { id: newItemId(), description: "", quantity: "1", unitPrice: "", taxRate: inv.items.at(-1)?.taxRate ?? "0" }])}>+ Add item</Button>
           </fieldset>
 
+          {!advanced && (totals.discount > 0n || totals.shipping > 0n || totals.paid > 0n || inv.notes || inv.terms) && <p className="text-sm font-medium">Advanced values are included in this invoice. Open Advanced Invoice to review them; switching modes never clears your data.</p>}
+          <details className="space-y-3 rounded-xl border p-3" open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
+          <summary className="cursor-pointer text-sm font-semibold">Advanced invoice options</summary>
           <fieldset className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2">
             <legend className="px-1 font-semibold">Adjustments</legend>
             <Field label="Discount" error={totals.errors.discount}>
@@ -195,12 +225,12 @@ export default function InvoiceGenerator({ defaultCurrency }: { defaultCurrency?
             <Field label="Shipping (not taxed)" error={totals.errors.shipping}>{(p) => <input {...p} inputMode="decimal" value={inv.shipping} onChange={(e) => set("shipping", e.target.value)} className={inputClass} placeholder="0.00" />}</Field>
             <Field label="Amount already paid" error={totals.errors.amountPaid}>{(p) => <input {...p} inputMode="decimal" value={inv.amountPaid} onChange={(e) => set("amountPaid", e.target.value)} className={inputClass} placeholder="0.00" />}</Field>
           </fieldset>
-
           <fieldset className="grid gap-3 rounded-2xl border bg-card p-4">
             <legend className="px-1 font-semibold">Notes and terms</legend>
             <Field label="Notes">{(p) => <textarea {...p} rows={2} value={inv.notes} onChange={(e) => set("notes", e.target.value)} className={inputClass} placeholder="Thank you for your business." />}</Field>
             <Field label="Payment terms and details">{(p) => <textarea {...p} rows={3} value={inv.terms} onChange={(e) => set("terms", e.target.value)} className={inputClass} placeholder="e.g. Payment due within 30 days. Bank transfer to …" />}</Field>
           </fieldset>
+          </details>
         </form>
 
         <div className={`min-w-0 lg:sticky lg:top-20 print:static print:block ${showPreview ? "" : "hidden lg:block"}`}>
