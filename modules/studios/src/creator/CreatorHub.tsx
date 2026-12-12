@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
-import { useLocale } from "@platform/i18n/react";
 import { Button, inputClass, OutputFile, SendTo, useToolText } from "@platform/ui";
 import { Calendar, usePlanner } from "./Calendar";
 import { Prompter } from "./Prompter";
-import { hooks, scripts, platforms, formats, niches, type Niche } from "./library";
-import { filterHooks, today } from "./model";
+import { hooks, scripts, formats, niches, type Niche } from "./library";
+import { today } from "./model";
+import { Explorer } from "./Explorer";
+import { brandScript, type Brief } from "./brief";
+import type { Hook } from "./library";
 
 const steps = ["Hook library", "Content ideas", "Script builder", "Captions", "Storyboard", "Teleprompter", "Content calendar"] as const;
 type Step = typeof steps[number];
@@ -18,7 +20,7 @@ const buttons = "flex flex-wrap items-center gap-2";
 const topicTitle = (k: Niche) => niches[k][0];
 
 export default function CreatorHub() {
-  const tx = useToolText(), { locale } = useLocale();
+  const tx = useToolText();
   const [step, setStep] = useState<Step>("Hook library");
   const heading = useRef<HTMLHeadingElement>(null);
   const store = usePlanner();
@@ -28,7 +30,7 @@ export default function CreatorHub() {
   const [niche, setNiche] = useState<Niche>("creator");
   const [parts, setParts] = useState(["","","",""]);
   const [idea, setIdea] = useState(""), [caption, setCaption] = useState("");
-  const [type, choose] = useState(0), [pageSize, more] = useState(6);
+  const [type, choose] = useState(0);
   const [day] = useState(() => Math.floor(Date.parse(today()) / 86400000));
   const [format, setFormat] = useState<number>(day % formats.length);
   const [shots, setShots] = useState([shot()]);
@@ -36,24 +38,37 @@ export default function CreatorHub() {
   const [message, say] = useState("");
   const [file, output] = useState<File | null>(null);
   const [tags, setTags] = useState("");
-  const [selected, select] = useState("");
+  const [brief, setBrief] = useState<Brief|null>(null);
   const [customized, customize] = useState<Record<string,string>>({});
   const script = parts.filter(p => p.trim()).join("\n\n");
   const template = scripts[type]!;
-  const collection = filterHooks(query, filters, starred ? plan.stars : null, tx);
-  const choices = [keys, [...new Set(hooks.map(h => h[2]))], [...new Set(hooks.map(h => h[3]))], platforms];
-  const labels = ["Niche", "Tone", "Objective", "Platform"];
   const clearFor = (s: string) => !s.trim() || window.confirm(tx("Replace the current text?"));
   const goto = (next: Step) => {
     setVoiceMode(step === "Storyboard" && shots.some(s => s.voice.trim())); say(""); output(null); setStep(next);
     requestAnimationFrame(() => { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({block:"start"}); });
   };
   const copy = async (s: string) => {
-    try { await navigator.clipboard.writeText(s); say("Copied."); }
-    catch { say("Copy was unavailable. Select the text and copy it manually."); }
+    try { await navigator.clipboard.writeText(s); say("Copied."); return true; }
+    catch { say("Copy was unavailable. Select the text and copy it manually."); return false; }
   };
   function changePart(i: number, v: string) {
     setParts(prev => prev.map((x,j) => j === i ? v : x)); output(null);
+  }
+  function create(h:Hook, line:string, full:boolean) {
+    if(!clearFor(full?script:parts[0]))return false;
+    setNiche(h[1]);
+    const next=brief && idea ? brandScript(brief,idea,line,tx) : [line,...template.slice(2,5).map(x=>tx(String(x)))];
+    if(full) setParts(next);
+    else changePart(0,line);
+    goto("Script builder");
+    return true;
+  }
+  function moveShot(i:number,d:number) {
+    const list=shots.slice();
+    const target=i+d;
+    if(target<0||target>=list.length)return;
+    list.splice(target,0,...list.splice(i,1));
+    setShots(list);output(null);
   }
   function editShot(i: number, patch: Partial<ReturnType<typeof shot>>) {
     setShots(s => s.map((x,j) => j === i ? {...x, ...patch} : x)); output(null);
@@ -61,62 +76,22 @@ export default function CreatorHub() {
   function saveText(name: string, content: string) {
     output(new File([content], name + ".txt", { type: "text/plain" }));
   }
-  const exportBox = file && <div className="space-y-3"><OutputFile name={file.name} blob={file} /><SendTo files={[file]} /></div>;
+  const resultBox = file && <div className="space-y-3"><OutputFile name={file.name} blob={file} /><SendTo files={[file]} /></div>;
+  const exportBox = file?.name === "creator-draft.txt" ? null : resultBox;
   const nicheChoice = <label className={field}>{tx("Niche")}<select className={inputClass} value={niche} onChange={e => setNiche(e.target.value as Niche)}>
     {keys.map(k => <option key={k} value={k}>{tx(topicTitle(k))}</option>)}
   </select></label>;
   const durationOK = shots.every(s => /^\d{1,3}$/.test(s.duration) && +s.duration > 0 && +s.duration <= 600);
   return <div className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
-    <nav aria-label={tx("Creator workspace")} className="grid grid-cols-2 gap-1 rounded-2xl border bg-card p-1 sm:grid-cols-4 xl:grid-cols-7">
-      {steps.map(name => <Button key={name} aria-current={step === name ? "page" : undefined} variant={step === name ? "primary" : "ghost"} className="min-w-0 [overflow-wrap:anywhere]" onClick={() => goto(name)}>{tx(name)}</Button>)}
+    <nav aria-label={tx("Creator workspace")} className="ch-tabs">
+      {steps.map(name => <Button key={name} aria-current={step === name ? "page" : undefined} variant={step === name ? "primary" : "ghost"} className="min-w-0 [overflow-wrap:anywhere]" onClick={e => { e.currentTarget.scrollIntoView({inline:"nearest",block:"nearest"}); goto(name); }}>{tx(name)}</Button>)}
     </nav>
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 ref={heading} tabIndex={-1} className="scroll-mt-24 text-2xl font-semibold tracking-tight">{tx(step)}</h2>
-      <label className="inline-flex min-h-11 items-center gap-2 text-sm"><input className="size-5 shrink-0 accent-[var(--primary)]" type="checkbox" checked={remember} onChange={e => {
-        if (!e.target.checked && !confirm(tx("Delete the device copy? Your calendar and favorites stay open until you leave."))) return;
-        change(plan, e.target.checked);
-      }} />{tx("Keep calendar and favorites on this device")}</label>
-    </div>
+    <h2 ref={heading} tabIndex={-1} className={(step==="Hook library"?"sr-only ":"")+"scroll-mt-36 text-2xl font-semibold tracking-tight"}>{tx(step)}</h2>
     {storageWarning && <p role="alert" className="text-destructive">{tx(storageWarning)}</p>}
-    <p className="text-sm text-muted-foreground">{tx("Draft scripts and shots stay in this page only. Download them before leaving.")}</p>
-    {step === "Hook library" && <>
-      <div className={card}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className={field+" sm:col-span-2 lg:col-span-4"}>{tx("Search hooks")}<input type="search" className={inputClass} value={query} onChange={e => { search(e.target.value); more(6); }} /></label>
-          {choices.map((values,i) => <label key={labels[i]} className={field}>{tx(labels[i]!)}<select className={inputClass} value={filters[i]} onChange={e => { setFilters(filters.map((s,j) => i === j ? e.target.value : s)); more(6); }}>
-            <option value="">{tx("All")}</option>{values.map(s => <option value={s} key={s}>{tx(i ? s : topicTitle(s as Niche))}</option>)}
-          </select></label>)}
-        </div>
-        <div className={buttons}><Button aria-pressed={starred} onClick={() => filterStars(!starred)}>{starred ? tx("Show all hooks") : tx("Favorites only")}</Button>
-          <Button variant="ghost" onClick={() => { setFilters(["","","",""]); search(""); filterStars(false); more(6); }}>{tx("Clear filters")}</Button>
-          <p className="ms-auto text-sm text-muted-foreground" role="status">{tx("{count} hooks", { count:collection.length })}</p></div>
-      </div>
-      {locale !== "en" && <p className="text-sm text-muted-foreground">{tx("Some examples are in English. You can edit them in any language.")}</p>}
-      {!collection.length && <p>{tx("No matching hooks. Try a different topic or clear the filters.")}</p>}
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {collection.slice(0,pageSize).map(([id,key,tone,objective,,line]) => {
-          const active = selected === id, favorite = plan.stars.includes(id), text = customized[id] ?? tx(line);
-          return <li key={id} className={card+" flex flex-col"}>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium text-primary">{tx(topicTitle(key))} · {tx(tone)}</p>
-              <Button aria-label={tx("{action}: {name}",{action:tx("Favorite"),name:tx(line)})} variant="ghost" aria-pressed={favorite} onClick={() => change({ ...plan, stars: favorite ? plan.stars.filter(s => s !== id) : [...plan.stars,id] })}><span aria-hidden className="text-xl text-primary">{favorite ? "★" : "☆"}</span></Button>
-            </div>
-            {active ? <label className={field}>{tx("Customize hook")}<textarea dir="auto" rows={4} maxLength={1000} className={inputClass} value={text} onChange={e => customize({...customized,[id]:e.target.value})} /></label> :
-              <p dir="auto" className="flex-1 text-lg font-semibold leading-snug">{text}</p>}
-            <p className="text-sm text-muted-foreground">{tx(objective)}</p>
-            <div className={buttons}>
-              <Button variant="primary" disabled={!text.trim()} onClick={() => {
-                if (!clearFor(parts[0]!)) return;
-                setNiche(key); changePart(0,text); goto("Script builder");
-              }}>{tx("Use hook")}</Button>
-              {!active && <Button onClick={() => { select(id); }}>{tx("Customize")}</Button>}
-              <Button variant="ghost" disabled={!text.trim()} onClick={() => void copy(text)}>{tx("Copy")}</Button>
-            </div>
-          </li>;
-        })}
-      </ul>
-      {collection.length > pageSize && <Button onClick={() => more(n => n + 6)}>{tx("Show more")}</Button>}
-    </>}
+    {step === "Hook library" && <Explorer {...{query, search, starred, filterStars, filters, setFilters, brief, idea, customized, customize, copy, create}}
+      stars={plan.stars} toggle={id=>change({...plan,stars:plan.stars.includes(id)?plan.stars.filter(s=>s!==id):[...plan.stars,id]})}
+      changeBrief={(b,s)=>{setBrief(b);if(b){setNiche(b.niche);setIdea(s);}else setIdea("");}}/>}
+    {step!=="Hook library"&&<p className="text-sm text-muted-foreground">{tx("Draft scripts and shots stay in this page only. Download them before leaving.")}</p>}
     {step === "Content ideas" && <div className={card}>
       {nicheChoice}
       <h3 className="text-lg font-semibold">{tx("Today’s idea")} · {tx(formats[format]!)}</h3>
@@ -125,7 +100,7 @@ export default function CreatorHub() {
         <Button onClick={() => setFormat((format+1)%formats.length)}>{tx("Next format")}</Button>
         <Button onClick={() => { if (clearFor(idea)) setIdea(tx(formats[format]!)+" — "+tx(niches[niche][2])); }}>{tx("Customize idea")}</Button>
       </div>
-      <label className="block text-sm">{tx("Your idea")}<textarea className={inputClass} dir="auto" value={idea} rows={3} maxLength={360} onChange={e => setIdea(e.target.value)} /></label>
+      <label className="block text-sm">{tx("Your idea")}<textarea className={inputClass} dir="auto" value={idea} rows={3} maxLength={360} onChange={e => { setIdea(e.target.value); output(null); }} /></label>
       <div className={buttons}>
         <Button variant="primary" onClick={() => { setFilters([niche,"","",""]); filterStars(false); search(""); goto("Hook library"); }}>{tx("Find a hook")}</Button>
         <Button onClick={() => goto("Content calendar")}>{tx("Plan a post")}</Button>
@@ -140,7 +115,10 @@ export default function CreatorHub() {
           <Button variant="primary" disabled={!script} onClick={() => goto("Teleprompter")}>{tx("Open teleprompter")}</Button>
           <Button disabled={!script} onClick={() => {
             if (shots.some(s => s.voice || s.onscreen || s.visual || s.done) && !confirm(tx("Replace the existing shots with script scenes?"))) return;
-            setShots(parts.filter(v => v.trim()).map(v => shot(v))); goto("Storyboard");
+            const scenes=parts.filter(v=>v.trim());
+            setShots(scenes.map((v,i)=>({...shot(v),duration:String(Math.floor(template[1]/scenes.length)+Number(i<template[1]%scenes.length)),
+              type:directions[[4,1,0,4][i]],visual:i===0?tx(template[5]):"",onscreen:i===0||i===scenes.length-1?v:""})));
+            goto("Storyboard");
           }}>{tx("Create storyboard")}</Button>
           <Button disabled={!script} onClick={() => saveText("script", script)}>{tx("Export script")}</Button>
           <Button disabled={!script} onClick={() => void copy(script)}>{tx("Copy")}</Button>
@@ -163,20 +141,29 @@ export default function CreatorHub() {
         <Button key={s} onClick={() => { if (clearFor(caption)) { setCaption(tx(s)); output(null); } }}>{tx(["Story","Tutorial","Behind the scenes"][i]!)}</Button>)}</div>
       <label className="block">{tx("Caption")}<textarea dir="auto" className={inputClass} rows={5} value={caption} maxLength={4000} onChange={e => { setCaption(e.target.value); output(null); }} /></label>
       <p dir="ltr">{niches[niche][1]}</p>
+      {script&&<Button onClick={()=>{
+        if(clearFor(caption)){setCaption([parts[0],idea||parts[1],parts[3]].filter(Boolean).join("\n\n").slice(0,4000));output(null);}
+      }}>{tx("Use script for caption")}</Button>}
       <Button onClick={() => { if (clearFor(tags)) { setTags(niches[niche][1]); output(null); } }}>{tx("Use suggested tags")}</Button>
       <label className="block">{tx("Hashtags")}<input dir="auto" className={inputClass} maxLength={500} value={tags} onChange={e => { setTags(e.target.value); output(null); }} /></label>
-      <div className={buttons}><Button disabled={!(caption+tags).trim()} onClick={() => void copy([caption,tags].join("\n").trim())}>{tx("Copy")}</Button><Button disabled={!(caption+tags).trim()} onClick={() => saveText("caption",[caption,tags].join("\n").trim())}>{tx("Export caption")}</Button></div>
+      <div className={buttons}>
+        <Button onClick={()=>goto("Content calendar")}>{tx("Plan a post")}</Button>
+        <Button disabled={!(caption+tags).trim()} onClick={() => void copy([caption,tags].join("\n").trim())}>{tx("Copy")}</Button><Button disabled={!(caption+tags).trim()} onClick={() => saveText("caption",[caption,tags].join("\n").trim())}>{tx("Export caption")}</Button></div>
       {exportBox}
     </div>}
     {step === "Storyboard" && <div className="space-y-4">
       <p role="status" className="font-semibold">{durationOK ? tx("{done} of {total} recorded · {seconds} seconds", {done:shots.filter(s => s.done).length,total:shots.length,seconds:shots.reduce((n,s) => n+Number(s.duration),0)}) : tx("Enter 1 to 600 whole seconds for each scene.")}</p>
-      {shots.map((s,i) => <fieldset className={card} key={i}>
+      <h3 className="text-xl font-semibold">{tx("Shot planner")}</h3>
+      {durationOK&&<ol className="flex flex-wrap gap-1">{shots.map((s,i)=><li key={i} style={{flexGrow:Number(s.duration)}}><a href={"#shot-"+i} className="block rounded-lg border bg-accent p-3 text-sm text-accent-foreground">{i+1} · {tx(s.type)} · {s.duration} s {s.done?"✓":""}</a></li>)}</ol>}
+      {shots.map((s,i) => <fieldset id={"shot-"+i} className={card+" scroll-mt-40"} key={i}>
         <legend className="px-2 font-semibold">{tx("Scene {number}", { number:i+1 })}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={field}>{tx("Shot type")}<select className={inputClass} value={s.type} onChange={e => editShot(i,{type:e.target.value})}>{directions.map(d => <option key={d} value={d}>{tx(d)}</option>)}</select></label>
           <label className={field}>{tx("Seconds")}<input className={inputClass} inputMode="numeric" maxLength={3} value={s.duration} aria-invalid={!/^\d{1,3}$/.test(s.duration) || +s.duration < 1 || +s.duration > 600} onChange={e => editShot(i,{duration:e.target.value})} /></label>
           {([["voice","Voice-over"],["onscreen","On-screen text"],["visual","Visual requirements"]] as const).map(([key,name]) => <label key={key} className={field}>{tx(name)}<textarea dir="auto" className={inputClass} rows={3} maxLength={5000} value={s[key]} onChange={e => editShot(i,{[key]:e.target.value})}/></label>)}
           <div className={buttons}><label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={s.done} onChange={e => editShot(i,{done:e.target.checked})} />{tx("Recorded")}</label>
+          <Button disabled={i===0} onClick={()=>moveShot(i,-1)}>{tx("Move earlier")}</Button>
+          <Button disabled={i===shots.length-1} onClick={()=>moveShot(i,1)}>{tx("Move later")}</Button>
           <Button disabled={shots.length===1} onClick={() => { if (confirm(tx("Remove this scene?"))) { setShots(shots.filter((_,j) => i!==j)); output(null); } }}>{tx("Remove")}</Button></div>
         </div>
       </fieldset>)}
@@ -194,13 +181,27 @@ export default function CreatorHub() {
       </div>
       <Prompter key={voiceMode ? "shots" : "script"} text={voiceMode ? shots.map(s => s.voice).join("\n\n").trim() : script} edit={() => goto(voiceMode ? "Storyboard" : "Script builder")} />
     </>}
-    <div hidden={step !== "Content calendar"}><Calendar store={store} idea={idea || parts[0]!} /></div>
-    <p role="status" className="text-sm font-medium">{tx(message)}</p>
+    <div hidden={step !== "Content calendar"}><Calendar store={store} platform={brief?.platform} idea={caption.trim() || idea || parts[0]!} /></div>
+    {message&&step!=="Hook library"&&<p role="status" className="text-sm font-medium">{tx(message)}</p>}
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <label className="inline-flex min-h-11 items-center gap-2 text-sm"><input className="size-5 shrink-0 accent-[var(--primary)]" type="checkbox" checked={remember} onChange={e => {
+        if (!e.target.checked && !confirm(tx("Delete the device copy? Your calendar and favorites stay open until you leave."))) return;
+        change(plan, e.target.checked);
+      }} />{tx("Keep calendar and favorites on this device")}</label>
+    </div>
     <aside className="space-y-3 rounded-2xl border bg-accent p-5 text-accent-foreground">
       <h3 className="font-semibold">{tx("Record, edit and design")}</h3>
       <p className="text-sm">{tx("Open another tool in a new tab to keep this draft here. Use Video Studio for the edit and the Video thumbnail template in Design Studio for the cover.")}</p>
-      <div className={buttons}>{[["/voice-recorder","Voice Recorder"],["/screen-recorder","Screen Recorder"],["/video-studio","Video Studio"],["/design-studio","Design Studio"]].map(([href,name]) =>
+      <div className={buttons}>{[["/voice-recorder","Voice Recorder"],["/screen-recorder","Screen Recorder"],["/video-studio","Video Studio"],["/design-studio","Design Studio"],["/photo-studio","Photo Studio"]].map(([href,name]) =>
         <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border bg-card px-3 py-2 text-sm font-semibold text-primary hover:underline">{tx(name!)} <span className="ms-2" aria-hidden>↗</span></a>)}</div>
+      {script&&<div className={buttons}>
+        <Button onClick={()=>goto("Captions")}>{tx("Write caption")}</Button>
+        <Button variant="primary" disabled={!durationOK} onClick={()=>{
+          const rows=shots.map((s,i)=>[tx("Scene {number}",{number:i+1}),tx(s.type),s.duration+" s",s.voice,s.onscreen,s.visual,tx(s.done?"Recorded":"Planned")].filter(Boolean).join(" · "));
+          saveText("creator-draft",[idea,tx("Script"),script,tx("Shot planner"),...rows,tx("Caption"),caption,tags].filter(Boolean).join("\n\n"));
+        }}>{tx("Export full draft")}</Button>
+      </div>}
+      {file?.name==="creator-draft.txt"&&resultBox}
     </aside>
   </div>;
 }

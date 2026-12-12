@@ -86,7 +86,7 @@ for (const [i,locale] of ["te", "hi", "es", "ar"].entries()) test(`Creator start
   const tx = (s:string) => messages.find((row:string[])=>row[0]===s)?.[i+1] ?? s;
   await page.addInitScript(l=>localStorage.setItem("ui.locale",l),locale);
   await page.goto("/creator-hub");
-  await page.getByRole("button",{name:tx("Use hook"),exact:true}).first().click();
+  await page.getByRole("button",{name:tx("Create script"),exact:true}).first().click();
   await button(page,tx("Apply template")).click();
   await button(page,tx("Open teleprompter")).click();
   const stage = page.getByRole("region",{name:tx("Reading view")});

@@ -1,3 +1,4 @@
+import { originals } from "./originals";
 /** Original editorial prompts. Keys stay stable when a hook is revised or reordered. */
 export const platforms = ["Instagram", "YouTube Shorts", "TikTok", "Facebook"] as const;
 export const channels = ["IG", "YT", "TT", "FB"] as const;
@@ -56,6 +57,7 @@ export const hooks: readonly Hook[] = [
   ["product-fit","product","Direct","Demonstrate","IG TT FB","The size chart says [measurement]. Here’s what actually fits inside."],
   ["product-limit","product","Curious","Teach","YT FB","Before you choose between these two, check where the hinge sits."],
   ["product-use","product","Playful","Invite replies","IG TT YT","The instructions show one use. What would you do with this leftover piece?"],
+  ...originals,
 ];
 export const scripts = [
   ["Reel", 20, "I started with [problem].", "First I tried [step]. Then I changed [detail]. Here is the difference.", "Which version would you keep?", "Match the opening and closing camera angles."],

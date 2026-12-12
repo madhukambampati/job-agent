@@ -65,7 +65,11 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
   const chip = "inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-foreground/80";
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <div className="no-print">
+      {id === "creator-hub" ? <header className="mb-3 flex items-center gap-3">
+        <h1 className="flex-1 font-display text-2xl font-semibold tracking-tight"><ToolText text={tool.name}/></h1>
+        <span className="hidden text-sm font-medium text-muted-foreground sm:inline">{t("home.localOnly")} · {t("badge.noSignup")}</span>
+        <FavouriteButton id={id} name={tx(tool.name)}/>
+      </header> : <div className="no-print">
         <nav aria-label="Breadcrumb" className="mb-3 text-sm text-muted-foreground">
           <Link to="/" className="hover:text-foreground hover:underline">{t("crumb.home")}</Link>
           <span aria-hidden> › </span>
@@ -97,9 +101,10 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
           </ul>
         </header>
         <HowTo steps={howToFor(tool)} />
-      </div>
+      </div>}
       {/* Converted controls follow the interface direction; other interiors retain their honest English island. */}
       <div lang={localizedInterior ? undefined : "en"} dir={localizedInterior ? undefined : "ltr"}>{children}</div>
+      {id==="creator-hub"&&<div className="mt-6"><HowTo steps={howToFor(tool)} /></div>}
       <div className="no-print"><Limitations items={tool.knownLimitations} /></div>
     </div>
   );

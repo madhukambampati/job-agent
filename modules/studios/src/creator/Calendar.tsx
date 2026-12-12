@@ -42,7 +42,7 @@ export function usePlanner() {
   return { plan, change, remember, storageWarning };
 }
 
-export function Calendar({ store, idea }: { store: ReturnType<typeof usePlanner>; idea: string }) {
+export function Calendar({ store, idea, platform }: { store: ReturnType<typeof usePlanner>; idea: string; platform?:Post["platform"] }) {
   const { plan, change } = store, tx = useToolText(), { locale } = useLocale();
   const blank = (): Post => ({ title: "", day: today(), platform: platforms[0], status: "Idea" });
   const [draft, write] = useState<Post>(blank);
@@ -73,7 +73,7 @@ export function Calendar({ store, idea }: { store: ReturnType<typeof usePlanner>
       <label className="text-sm">{tx("Platform")}<select className={inputClass} value={draft.platform} onChange={e => write({ ...draft, platform: e.target.value as Post["platform"] })}>{platforms.map(p => <option key={p}>{p}</option>)}</select></label>
       <label className="text-sm">{tx("Status")}<select className={inputClass} value={draft.status} onChange={e => write({ ...draft, status: e.target.value as Post["status"] })}>{states.map(s => <option key={s} value={s}>{tx(s)}</option>)}</select></label>
       <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3"><Button type="submit" variant="primary">{tx(index < 0 ? "Add post" : "Update post")}</Button>
-        {idea && <Button onClick={() => write({ ...draft, title: idea.slice(0,360) })}>{tx("Use current idea")}</Button>}
+        {idea && <Button onClick={() => write({ ...draft, title: idea.slice(0,360), platform:platform??draft.platform })}>{tx("Use current idea")}</Button>}
         {index >= 0 && <Button onClick={reset}>{tx("Cancel")}</Button>}
       </div>
     </form>
