@@ -362,6 +362,23 @@ export const en = {
   "nav.expand": "Expand sidebar",
   "recent.remove": "Remove {name} from recent tools",
   "recent.removed": "Removed from recent tools.",
+
+  // Teaching motion, draft localized descriptions.
+  "motion.title": "Discover what you can do",
+  "motion.inventory": "{count} available tools. No account needed.",
+  "motion.pause": "Pause motion",
+  "motion.resume": "Resume motion",
+  "motion.tools": "Explore tool shortcuts",
+  "motion.exampleNote": "Illustrative examples. Compression uses a verified synthetic sample; your results will vary. Motion pauses while you use these controls.",
+  "motion.pdfBody": "Combine 2 pages and 1 page into a single 3-page document.",
+  "motion.imageBody": "Sample: 14,454-byte BMP → 668-byte WebP at quality 75. Lossy; sizes vary by browser.",
+  "motion.repairBody": "Small mark on a plain background. Manual repair cannot recover hidden detail.",
+  "motion.invoiceBody": "Two items at USD 25 plus three at USD 10: USD 80 before tax.",
+  "motion.passportBody": "Place your portrait in a crop frame. Check the chosen official requirements before exporting.",
+  "motion.videoBody": "Keep seconds 1–4 of a 5-second sample: a 3-second clip.",
+  "motion.emiBody": "Example: INR 100,000 at 12% yearly over 12 months → INR 8,884.88/month, excluding fees.",
+  "motion.designBody": "Combine editable text, colours and layers into an original poster.",
+  "motion.showExamples": "See tools in action",
 } satisfies Messages;
 
 export type MessageKey = keyof typeof en;

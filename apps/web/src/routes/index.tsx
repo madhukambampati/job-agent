@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, AudioLines, Briefcase, Check, ChevronRight, Code2, Users, Image as ImageIcon, Laptop, Layers, Lock, Palette, ShieldCheck, Video } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -7,7 +7,7 @@ import { useLocale, useT, type MessageKey } from "@/i18n";
 import { brand, registry, usePageTitle } from "@/lib/site";
 import { GROUPS } from "@/lib/catalog";
 import { GlobalSearch } from "@/components/shell/TopBar";
-import { FilmArt, MicArt, MountainArt, TypeArt } from "@/components/home/Illustrations";
+import Discovery from "@/components/home/Discovery";
 import { SponsorSlot, SupportPrompt } from "@/components/home/Community";
 import { SmartFileDrop } from "@/components/home/SmartFileDrop";
 import { PassportWidget } from "@/components/home/PassportWidget";
@@ -19,24 +19,23 @@ export const Route = createFileRoute("/")({
 /** AppDoctor is a separate live product at the official address the owner confirmed (D-102); VITE_APPDOCTOR_URL can override it. */
 const APPDOCTOR_URL = (import.meta.env.VITE_APPDOCTOR_URL as string | undefined)?.trim() || "https://appdoctor.pages.dev";
 
-type Studio = { name: MessageKey; body: MessageKey; icon: LucideIcon; art: ComponentType; to?: string; tint: string; iconTone: string };
+type Studio = { name: MessageKey; body: MessageKey; icon: LucideIcon; to?: string; tint: string; iconTone: string };
 
 const STUDIOS: Studio[] = [
-  { name: "nav.videoStudio", body: "home.studio.video", icon: Video, art: FilmArt, to: "/video-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
-  { name: "nav.designStudio", body: "home.studio.design", icon: Palette, art: TypeArt, to: "/design-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
-  { name: "nav.photoStudio", body: "home.studio.photo", icon: ImageIcon, art: MountainArt, to: "/photo-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
-  { name: "nav.audioStudio", body: "home.studio.audio", icon: AudioLines, art: MicArt, to: "/audio-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
+  { name: "nav.videoStudio", body: "home.studio.video", icon: Video, to: "/video-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
+  { name: "nav.designStudio", body: "home.studio.design", icon: Palette, to: "/design-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
+  { name: "nav.photoStudio", body: "home.studio.photo", icon: ImageIcon, to: "/photo-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
+  { name: "nav.audioStudio", body: "home.studio.audio", icon: AudioLines, to: "/audio-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
 ];
 
 function StudioCard({ s }: { s: Studio }) {
   const t = useT();
-  const Icon = s.icon, Art = s.art;
+  const Icon = s.icon;
   return (
     <li className={`relative flex min-h-48 flex-col overflow-hidden rounded-2xl border p-5 shadow-sm ${s.tint}`}>
-      <div className="pointer-events-none absolute -end-2 bottom-14 h-24 w-32 opacity-90"><Art /></div>
       <span aria-hidden className={`grid size-10 place-items-center rounded-xl shadow-sm ${s.iconTone}`}><Icon className="size-5" /></span>
       <h3 className="mt-3 text-lg font-semibold tracking-tight">{t(s.name)}</h3>
-      <p className="relative mt-1 max-w-[62%] text-sm text-foreground/80">{t(s.body)}</p>
+      <p className="relative mt-1 text-sm text-foreground/80">{t(s.body)}</p>
       <div className="relative mt-auto pt-4">
         {s.to ? (
           <Link to={s.to} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
@@ -215,6 +214,7 @@ function Home() {
         <li className="inline-flex items-center gap-2"><ShieldCheck aria-hidden className="size-4 text-primary" />{t("badge.noSignup")}</li>
         <li className="inline-flex items-center gap-2"><Lock aria-hidden className="size-4 text-primary" />{t("home.nothingUploaded")}</li>
       </ul>
+      <Discovery />
       <MyTools />
       <RecommendedActions />
       <QuickTools />

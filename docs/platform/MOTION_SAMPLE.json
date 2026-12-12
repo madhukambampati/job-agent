@@ -1,0 +1,15 @@
+{
+  "fixture": "modules/image-tools/test/fixtures/photo.bmp",
+  "originalBytes": 14454,
+  "processedBytes": 668,
+  "output": "WebP",
+  "quality": 75,
+  "dimensions": [
+    80,
+    60
+  ],
+  "browser": "158.0.8127.109",
+  "verification": "Downloaded bytes independently decoded with createImageBitmap; synthetic original fixture.",
+  "inputSha256": "88edad991e07904dbaff91a7035143ad5cc7c7ca5537cae03375b516552a9ad1",
+  "outputSha256": "19ec695d5dde99ba53f6b5cf98bd997e48ca097088f439b93f58a48b9cd7e46b"
+}

@@ -35,7 +35,8 @@ export async function seriousViolations(page: Page): Promise<string[]> {
     () => {
       const w = window as unknown as { __styleSnapshot?: string };
       const snap = [...document.querySelectorAll<HTMLElement>("[style]")].map((e) => e.style.cssText).join("|");
-      const stable = w.__styleSnapshot === snap && document.getAnimations().every((a) => a.playState !== "running");
+      // A continuously moving discovery marquee has no settled end; finite entrances still must settle.
+      const stable = w.__styleSnapshot === snap && document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity);
       w.__styleSnapshot = snap;
       return stable;
     },

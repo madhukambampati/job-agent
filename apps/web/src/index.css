@@ -291,3 +291,51 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Teaching motion: reserved dimensions, transforms/opacity only, no editor motion. */
+.marquee-row { overflow: hidden; min-block-size: 48px; mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }
+.marquee-track { display: flex; inline-size: max-content; animation: toolkit-marquee 30s linear infinite; }
+.marquee-1 .marquee-track { animation-duration: 32s; animation-direction: reverse; }
+.marquee-group { display: flex; align-items: center; gap: .5rem; padding-inline-end: .5rem; }
+.marquee-row:hover .marquee-track, .motion-discovery:focus-within .marquee-track { animation-play-state: paused; }
+.marquee-row[data-keyboard="true"] { overflow-x: auto; scrollbar-width: none; mask-image: none; }
+.marquee-row[data-keyboard="true"] .marquee-track { animation: none; transform: none; }
+.marquee-row[data-keyboard="true"] .marquee-copy { display: none; }
+.motion-discovery[data-paused="true"] *, .motion-discovery[data-hidden="true"] *, [data-motion-item][data-visible="false"] * { animation-play-state: paused !important; }
+@keyframes toolkit-marquee { to { transform: translateX(-50%); } }
+.demo-art { position: relative; display: flex; align-items: center; justify-content: center; block-size: 100px; overflow: hidden; border-radius: 12px; background: var(--background); color: var(--primary); }
+.demo-input, .demo-output { position: absolute; display: grid; place-items: center; min-block-size: 52px; padding: 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.demo-input { opacity: 0; }
+.demo-input-a { inset-inline-start: 8%; animation: toolkit-combine-a 3.4s ease-in-out 2 forwards; }
+.demo-input-b { inset-inline-end: 8%; animation: toolkit-combine-b 3.4s ease-in-out 2 forwards; }
+.demo-output { border-color: var(--primary); background: var(--accent); color: var(--accent-foreground); animation: toolkit-demo-result 3.4s ease-in-out 2 forwards; }
+.demo-flat { position: relative; inline-size: 78%; block-size: 66px; border-radius: 8px; background: #14a0dc; }
+.demo-mark { position: absolute; inset-inline-end: 12%; inset-block-end: 20%; inline-size: 28%; block-size: 16%; background: #000; opacity: 0; animation: toolkit-repair 3.4s ease-in-out 2 forwards; }
+.demo-crop { inline-size: 54px; block-size: 70px; overflow: hidden; border: 2px dashed var(--primary); border-radius: 3px; background: var(--accent); }
+.demo-crop svg { inline-size: 100%; block-size: 100%; opacity: .8; animation: toolkit-crop 3.4s ease-in-out 2 forwards; }
+.demo-timeline { position: absolute; inset-inline: 10%; inset-block-end: 8px; display: flex; gap: 3px; block-size: 12px; }
+.demo-timeline i { flex: 1; background: var(--primary); opacity: .3; }
+.demo-trim { position: absolute; inset-inline: 20%; inset-block: -2px; border: 2px solid var(--warning); animation: toolkit-trim 3.4s ease-in-out 2 forwards; }
+@keyframes toolkit-combine-a { 0%, 20% { opacity: 1; transform: translateX(0); } 60%, 100% { opacity: 0; transform: translateX(25px) scale(.8); } }
+@keyframes toolkit-combine-b { 0%, 20% { opacity: 1; transform: translateX(0); } 60%, 100% { opacity: 0; transform: translateX(-25px) scale(.8); } }
+@keyframes toolkit-demo-result { 0%, 35% { opacity: 0; transform: scale(.9); } 65%, 100% { opacity: 1; transform: scale(1); } }
+@keyframes toolkit-repair { 0%, 25% { opacity: 1; } 65%, 100% { opacity: 0; } }
+@keyframes toolkit-crop { 0%, 20% { transform: translateX(-14px) scale(1.3); } 65%, 100% { transform: translateX(0) scale(1); } }
+@keyframes toolkit-trim { 0%, 20% { transform: scaleX(1.6); } 65%, 100% { transform: scaleX(1); } }
+.motion-discovery[data-reduced="true"] .marquee-row { mask-image: none; overflow: visible; }
+.motion-discovery[data-reduced="true"] .marquee-track { animation: none; inline-size: auto; }
+.motion-discovery[data-reduced="true"] .marquee-group { flex-wrap: wrap; }
+.motion-discovery[data-reduced="true"] .marquee-copy { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .marquee-row { mask-image: none; overflow: visible; }
+  .marquee-track { animation: none; inline-size: auto; }
+  .marquee-group { flex-wrap: wrap; }
+  .marquee-copy { display: none; }
+}
+.marquee-row { padding-block: 4px; min-block-size: 52px; }
+.motion-discovery[data-reduced="true"] * { animation: none !important; }
+.motion-discovery li:hover .demo-art * { animation-play-state: paused; }
+/* Emphasize the real inventory once; never display invented intermediate tool counts. */
+[data-tool-counter][data-seen="true"] { animation: toolkit-count-reveal 650ms ease-out 1 both; }
+[data-motion-item][data-visible="false"] { animation-play-state: paused; }
+@keyframes toolkit-count-reveal { from { transform: translateY(3px) scale(.99); } to { transform: translateY(0) scale(1); } }

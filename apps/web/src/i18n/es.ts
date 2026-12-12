@@ -359,4 +359,21 @@ export const es: Translations<MessageKey> = {
   "nav.expand": "Expandir barra lateral",
   "recent.remove": "Quitar {name} de las herramientas recientes",
   "recent.removed": "Se quitó de las herramientas recientes.",
+
+  // Teaching motion, draft localized descriptions.
+  "motion.title": "Descubre lo que puedes hacer",
+  "motion.inventory": "{count} herramientas disponibles. Sin cuenta.",
+  "motion.pause": "Pausar movimiento",
+  "motion.resume": "Reanudar movimiento",
+  "motion.tools": "Explorar accesos a herramientas",
+  "motion.exampleNote": "Ejemplos ilustrativos. La compresión usa una muestra sintética verificada; tus resultados variarán. El movimiento se pausa al usar estos controles.",
+  "motion.pdfBody": "Combina 2 páginas y 1 página en un documento de 3 páginas.",
+  "motion.imageBody": "Muestra: BMP de 14.454 bytes → WebP de 668 bytes con calidad 75. Con pérdida; varía según el navegador.",
+  "motion.repairBody": "Marca pequeña sobre fondo liso. La reparación manual no recupera detalles ocultos.",
+  "motion.invoiceBody": "Dos artículos de 25 USD y tres de 10 USD: 80 USD antes de impuestos.",
+  "motion.passportBody": "Coloca el retrato en el marco. Comprueba los requisitos oficiales elegidos antes de exportar.",
+  "motion.videoBody": "Conserva los segundos 1–4 de una muestra de 5 segundos: un clip de 3 segundos.",
+  "motion.emiBody": "Ejemplo: 100.000 INR al 12 % anual durante 12 meses → 8.884,88 INR/mes, sin comisiones.",
+  "motion.designBody": "Combina texto editable, colores y capas para crear un cartel original.",
+  "motion.showExamples": "Ver las herramientas en acción",
 };
