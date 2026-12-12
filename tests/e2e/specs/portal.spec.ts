@@ -11,6 +11,7 @@ test("five navigation actions work, including Search from a tool and Recent hist
   await nav.getByRole("link", { name: "Browse", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "All tools" })).toBeVisible();
   await page.goto("/json-formatter");
+  await expect(page.getByRole("heading", { level: 1, name: /JSON Formatter/ })).toBeVisible();
   await nav.getByRole("button", { name: "Search — Search tools", exact: true }).click();
   await expect(page.getByRole("searchbox", { name: "Search tools" }).filter({ visible: true })).toBeFocused();
   await nav.getByRole("link", { name: "Recent", exact: true }).click();

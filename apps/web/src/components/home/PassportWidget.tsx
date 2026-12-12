@@ -31,7 +31,7 @@ export function PassportWidget() {
   return (
     <section aria-labelledby="passport-heading" className="rounded-2xl border bg-card p-5 shadow-sm">
       <div className="flex items-start gap-3">
-        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300"><SquareUser className="size-6" /></span>
+        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><SquareUser className="size-6" /></span>
         <div>
           <h2 id="passport-heading" className="text-xl font-semibold tracking-tight">{t("home.passportTitle")}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{t("home.passportIntro")}</p>

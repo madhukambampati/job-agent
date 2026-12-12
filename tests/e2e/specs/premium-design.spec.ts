@@ -1,0 +1,45 @@
+import { expect, expectAccessible, test } from "./fixtures";
+
+test("premium theme uses accessible semantic foreground and control pairs in both modes", async ({ page }, testInfo) => {
+  await page.goto("/settings");
+  for (const dark of [false, true]) {
+    const ratios = await page.evaluate((dark) => {
+      document.documentElement.classList.toggle("dark", dark);
+      const css = getComputedStyle(document.documentElement);
+      const luminance = (value: string) => {
+        const raw = value.trim().replace("#", "");
+        const hex = raw.length === 3 ? [...raw].map(c => c + c).join("") : raw;
+        const channels = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+        return channels[0]! * 0.2126 + channels[1]! * 0.7152 + channels[2]! * 0.0722;
+      };
+      const pairs = [
+        ["foreground", "background", 4.5], ["muted-foreground", "background", 4.5], ["muted-foreground", "card", 4.5],
+        ["primary-foreground", "primary", 4.5], ["primary-foreground", "primary-hover", 4.5],
+        ["accent-foreground", "accent", 4.5], ["success-foreground", "success", 4.5],
+        ["destructive-foreground", "destructive", 4.5], ["warning-foreground", "warning", 4.5],
+        ["sidebar-foreground", "sidebar", 4.5], ["ring", "background", 3], ["input", "card", 3],
+      ] as const;
+      return pairs.map(([fg, bg, required]) => {
+        const a = luminance(css.getPropertyValue(`--${fg}`)), b = luminance(css.getPropertyValue(`--${bg}`));
+        return { fg, bg, required, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+      });
+    }, dark);
+    for (const { fg, bg, required, ratio } of ratios) expect(ratio, `${dark ? "dark" : "light"} ${fg} on ${bg}`).toBeGreaterThanOrEqual(required);
+    await testInfo.attach(dark ? "dark-contrast" : "light-contrast", { body: JSON.stringify(ratios, null, 2), contentType: "application/json" });
+    await expectAccessible(page);
+  }
+});
+
+test("premium shared surfaces fit the requested viewport range and reduced-motion mode", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ["/", "/tools", "/settings", "/compress-pdf", "/image-watermark-remover"]) {
+      await page.goto(route);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} at ${width}px`).toBe(true);
+      expect(await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running").length)).toBe(0);
+    }
+  }
+});

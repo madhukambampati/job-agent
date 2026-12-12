@@ -2,6 +2,8 @@
 
 The tools offered to AI agents through the MCP server, with their arguments, are listed in [MCP_TOOLS.md](MCP_TOOLS.md).
 
+Current premium baseline inventory: 309 available routes, comprising 238 base tools and 71 shortcut pages. Category groups overlap and must not be added together as a unique-tool total. The previous 235-tool report predates the three manual watermark repair tools.
+
 The source of truth is code. Each module exports `tools: ToolEntry[]` (see `packages/core/src/index.ts`), and `apps/web/src/lib/site.ts` combines them. In development, `validateRegistry` checks for duplicate IDs and routes and for missing fields. This page summarises the registry for people. Update it whenever a module's `tools` array changes.
 
 A tool is listed on the home page only when its status is `available`, which requires:
@@ -12,9 +14,9 @@ A tool is listed on the home page only when its status is `available`, which req
 
 | ID | Name | Route | Module | Privacy | Offline | Status | Tests |
 |---|---|---|---|---|---|---|---|
-| `image-watermark-remover` | Image Watermark Remover | `/image-watermark-remover` | `modules/image-tools` | Local only | Yes | Available | Shared repair unit tests; saved PNG pixels/dimensions, clean patch, invalid input, axe, desktop/mobile |
-| `pdf-watermark-remover` | PDF Watermark Remover | `/pdf-watermark-remover` | `modules/pdf-tools` | Local only | Yes | Available | Shared repair unit tests; downloaded PDF pixels/text/page count and current/all-page scope, axe, desktop/mobile |
-| `video-watermark-remover` | Video Watermark Remover | `/video-watermark-remover` | `modules/video` | Local only | Yes | Available | Shared repair unit tests; actual exported frame pixels, timing, dimensions, MP4 codec/audio, axe, desktop/mobile |
+| `image-watermark-remover` | Image Watermark Repair | `/image-watermark-remover` | `modules/image-tools` | Local only | Yes | Available | Shared repair unit tests; saved PNG pixels/dimensions, clean patch, invalid input, axe, desktop/mobile |
+| `pdf-watermark-remover` | PDF Watermark Repair | `/pdf-watermark-remover` | `modules/pdf-tools` | Local only | Yes | Available | Shared repair unit tests; downloaded PDF pixels/text/page count and current/all-page scope, axe, desktop/mobile |
+| `video-watermark-remover` | Video Watermark Repair | `/video-watermark-remover` | `modules/video` | Local only | Yes | Available | Shared repair unit tests; actual exported frame pixels, timing, dimensions, MP4 codec/audio, axe, desktop/mobile |
 | `invoice-generator` | Invoice Generator | `/invoice-generator` | `modules/file-center` | Local only | Yes | Available | 30 unit, 6 e2e × 2 devices |
 | `markdown-editor` | Markdown Editor | `/markdown-editor` | `modules/everyday-tools` | Local only | Yes | Available | Markdown unit suite, 5 e2e × 2 |
 | `regex-tester` | Regex Tester | `/regex-tester` | `modules/everyday-tools` | Local only | Yes | Available | Regex unit suite, 4 e2e × 2 |

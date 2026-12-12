@@ -21,17 +21,17 @@ const APPDOCTOR_URL = (import.meta.env.VITE_APPDOCTOR_URL as string | undefined)
 type Studio = { name: MessageKey; body: MessageKey; icon: LucideIcon; art: ComponentType; to?: string; tint: string; iconTone: string };
 
 const STUDIOS: Studio[] = [
-  { name: "nav.videoStudio", body: "home.studio.video", icon: Video, art: FilmArt, to: "/video-studio", tint: "from-indigo-100/80 to-violet-50 dark:from-indigo-950/60 dark:to-violet-950/30", iconTone: "bg-indigo-600 text-white" },
-  { name: "nav.designStudio", body: "home.studio.design", icon: Palette, art: TypeArt, to: "/design-studio", tint: "from-teal-100/80 to-emerald-50 dark:from-teal-950/60 dark:to-emerald-950/30", iconTone: "bg-teal-700 text-white" },
-  { name: "nav.photoStudio", body: "home.studio.photo", icon: ImageIcon, art: MountainArt, to: "/photo-studio", tint: "from-orange-100/80 to-rose-50 dark:from-orange-950/50 dark:to-rose-950/30", iconTone: "bg-orange-700 text-white" },
-  { name: "nav.audioStudio", body: "home.studio.audio", icon: AudioLines, art: MicArt, to: "/audio-studio", tint: "from-violet-100/80 to-fuchsia-50 dark:from-violet-950/60 dark:to-fuchsia-950/30", iconTone: "bg-violet-600 text-white" },
+  { name: "nav.videoStudio", body: "home.studio.video", icon: Video, art: FilmArt, to: "/video-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
+  { name: "nav.designStudio", body: "home.studio.design", icon: Palette, art: TypeArt, to: "/design-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
+  { name: "nav.photoStudio", body: "home.studio.photo", icon: ImageIcon, art: MountainArt, to: "/photo-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
+  { name: "nav.audioStudio", body: "home.studio.audio", icon: AudioLines, art: MicArt, to: "/audio-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
 ];
 
 function StudioCard({ s }: { s: Studio }) {
   const t = useT();
   const Icon = s.icon, Art = s.art;
   return (
-    <li className={`relative flex min-h-48 flex-col overflow-hidden rounded-2xl border bg-gradient-to-br p-5 shadow-sm ${s.tint}`}>
+    <li className={`relative flex min-h-48 flex-col overflow-hidden rounded-2xl border p-5 shadow-sm ${s.tint}`}>
       <div className="pointer-events-none absolute -end-2 bottom-14 h-24 w-32 opacity-90"><Art /></div>
       <span aria-hidden className={`grid size-10 place-items-center rounded-xl shadow-sm ${s.iconTone}`}><Icon className="size-5" /></span>
       <h3 className="mt-3 text-lg font-semibold tracking-tight">{t(s.name)}</h3>
@@ -155,10 +155,10 @@ function Aside() {
   const row = "flex items-center gap-3 rounded-xl p-2.5 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary";
   return (
     <aside className="space-y-4">
-      <Panel id="workspace-heading" title={t("home.workspaceTitle")} icon={Laptop} className="border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/30">
+      <Panel id="workspace-heading" title={t("home.workspaceTitle")} icon={Laptop} className="border-border bg-accent">
         <ul className="space-y-2 text-sm">
           {(["home.workspace1", "home.workspace2", "home.workspace3", "home.workspace4", "home.workspace5"] as const).map((k) => (
-            <li key={k} className="flex items-start gap-2"><Check aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{t(k)}</li>
+            <li key={k} className="flex items-start gap-2"><Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />{t(k)}</li>
           ))}
         </ul>
       </Panel>
@@ -166,7 +166,7 @@ function Aside() {
         <ul className="-mx-2 space-y-1">
           <li>
             <Link to="/careers" search={{ view: "find" }} className={row}>
-              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300"><Briefcase className="size-5" /></span>
+              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><Briefcase className="size-5" /></span>
               <span className="min-w-0 flex-1"><span className="block font-semibold">{t("home.careerKit")}</span><span className="block text-xs text-muted-foreground">{t("home.careerKitBody")}</span></span>
               <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
             </Link>
@@ -174,13 +174,13 @@ function Aside() {
           <li>
             {APPDOCTOR_URL ? (
               <a href={APPDOCTOR_URL} target="_blank" rel="noopener noreferrer" className={row}>
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"><Code2 className="size-5" /></span>
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><Code2 className="size-5" /></span>
                 <span className="min-w-0 flex-1"><span className="block font-semibold">{t("home.appDoctor")}</span><span className="block text-xs text-muted-foreground">{t("home.appDoctorBody")}</span></span>
                 <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
               </a>
             ) : (
               <div className="flex items-center gap-3 p-2.5">
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"><Code2 className="size-5" /></span>
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><Code2 className="size-5" /></span>
                 <span className="min-w-0 flex-1"><span className="block font-semibold">{t("home.appDoctor")}</span><span className="block text-xs text-muted-foreground">{t("home.appDoctorPending")}</span></span>
               </div>
             )}
@@ -210,8 +210,8 @@ function Home() {
         </div>
         <ul className="flex flex-wrap gap-2 text-sm">
           <li className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 font-semibold"><Users aria-hidden className="size-4" />{t("community.free")}</li>
-          <li className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-medium text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"><ShieldCheck aria-hidden className="size-4" />{t("badge.noSignup")}</li>
-          <li className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 font-medium text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200"><Lock aria-hidden className="size-4" />{t("home.nothingUploaded")}</li>
+          <li className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-accent px-3 py-1.5 font-medium text-accent-foreground"><ShieldCheck aria-hidden className="size-4" />{t("badge.noSignup")}</li>
+          <li className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 font-medium text-foreground"><Lock aria-hidden className="size-4" />{t("home.nothingUploaded")}</li>
         </ul>
       </header>
 

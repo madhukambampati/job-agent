@@ -11,8 +11,8 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   const t = useT();
   return (
     <span className="flex items-center gap-2.5">
-      <span aria-hidden className="grid size-9 shrink-0 sm:size-10 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-sm shadow-indigo-500/30">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" /></svg>
+      <span aria-hidden className="grid size-9 shrink-0 sm:size-10 place-items-center rounded-xl bg-navy text-brand shadow-sm">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><rect x="3" y="7" width="18" height="14" rx="3" /><path d="M3 12h18M10 12v3h4v-3" /></svg>
       </span>
       <span className={`min-w-0 leading-tight ${compact ? "max-[379px]:hidden" : ""}`}>
         <span className="block font-display text-lg font-semibold tracking-tight text-foreground">{brand.name}</span>
@@ -118,11 +118,11 @@ export function Sidebar({ onNavigate, footer }: { onNavigate?: () => void; foote
         ))}
       </nav>
       <div className="mt-4 space-y-2">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900 dark:bg-emerald-950/40">
-          <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+        <div className="rounded-xl border border-border bg-accent p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold text-accent-foreground">
             <ShieldCheck aria-hidden className="size-4" /> {t("nav.privateTitle")}
           </p>
-          <p className="mt-1 text-xs text-emerald-900/80 dark:text-emerald-200/80">{t("nav.privateBody")}</p>
+          <p className="mt-1 text-xs text-foreground">{t("nav.privateBody")}</p>
         </div>
         <ul className="space-y-0.5">
           <li><Link to="/settings" onClick={onNavigate} className={`${itemClass} [&.active]:text-primary`}><Settings aria-hidden className="size-[18px]" />{t("nav.settings")}</Link></li>
