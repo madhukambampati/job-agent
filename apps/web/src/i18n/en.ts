@@ -216,6 +216,7 @@ export const en = {
   "nav.pdf": "PDF Tools",
   "nav.image": "Image Tools",
   "nav.learn": "Learning Academy",
+  "nav.externalSite": "External website",
   "nav.techvisual": "Visual Labs",
   "nav.abroad": "Move Abroad",
   "nav.assets": "Asset Library",

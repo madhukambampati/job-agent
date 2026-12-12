@@ -1,3 +1,4 @@
+import { ToolLink } from "@/components/ToolLink";
 import { ToolText } from "@platform/ui";
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -113,7 +114,7 @@ function MyTools() {
       <h2 id={id} className="text-base font-semibold">{label}</h2>
       <ul className="mt-2 flex flex-wrap gap-2">
         {items.map((x) => (
-          <li key={x.id}><Link to={x.route} lang="en" className="inline-flex items-center rounded-lg border bg-card px-3 py-1.5 text-sm font-medium shadow-sm hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary">{x.name}</Link></li>
+          <li key={x.id}><ToolLink to={x.route} lang="en" className="inline-flex items-center rounded-lg border bg-card px-3 py-1.5 text-sm font-medium shadow-sm hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary">{x.name}</ToolLink></li>
         ))}
       </ul>
     </section>

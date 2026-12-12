@@ -1,4 +1,5 @@
 import { Button, NumberField } from "@platform/ui";
+import { TECHVISUAL_URL } from "@platform/techvisual";
 import { LABS } from "@platform/techvisual/labs";
 import { COURSES, courseById } from "../courses";
 import { allLessons, courseMinutes, courseProgress, lessonsThisWeek, nextLesson, streak } from "../engine";
@@ -35,7 +36,12 @@ export default function AcademyHome() {
         <p className="text-sm text-muted-foreground">More courses will be added one at a time, each complete (no placeholder courses). Meanwhile, see the <a className="underline" href={href("learning-resources")}>free learning resources</a> from other organisations.</p>
       </section>
       <section aria-labelledby="ac-labs" className={card}>
-        <h2 id="ac-labs" className="text-lg font-semibold">TechVisual labs</h2>
+        <h2 id="ac-labs" className="text-lg font-semibold">
+          <a href={TECHVISUAL_URL} rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary">
+            TechVisual <span aria-hidden>↗</span>
+          </a>
+        </h2>
+        <p className="text-sm font-medium">Practice here in Toolkit</p>
         <ul className="list-disc space-y-1 ps-5 text-sm">{LABS.map((l) => <li key={l.id}><a className="underline" href={href(`techvisual/${l.id}`)}>{l.title}</a>{p.scores[`lab/${l.id}`] ? ` · quiz best ${p.scores[`lab/${l.id}`].best}%` : ""}</li>)}</ul>
         <p className="text-sm"><a className="underline" href={href("code-playground")}>JavaScript playground</a></p>
       </section>

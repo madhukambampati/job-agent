@@ -213,6 +213,7 @@ export const te: Translations<MessageKey> = {
   "nav.pdf": "PDF టూల్స్",
   "nav.image": "ఇమేజ్ టూల్స్",
   "nav.learn": "లెర్నింగ్ అకాడమీ",
+  "nav.externalSite": "బాహ్య వెబ్‌సైట్",
   "nav.techvisual": "విజువల్ ల్యాబ్‌లు",
   "nav.abroad": "విదేశాలకు వెళ్లడం",
   "nav.assets": "అసెట్ లైబ్రరీ",

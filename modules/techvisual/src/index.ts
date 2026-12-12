@@ -1,5 +1,8 @@
 import type { ToolEntry } from "@platform/core";
 
+// The standalone site is an explicit user destination. Keep the local lab routes available offline.
+export const TECHVISUAL_URL = "https://claude-techvisual-master-bui.techvisual.pages.dev/";
+
 const common: Omit<ToolEntry, "id" | "name" | "route" | "description" | "keywords" | "knownLimitations"> = {
   privacy: "local-only", offline: true, status: "available", category: "learn",
   formats: { input: [], output: [] }, processing: "Instant, on this device", browserRequirements: [], dependencies: [],

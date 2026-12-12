@@ -213,6 +213,7 @@ export const es: Translations<MessageKey> = {
   "nav.pdf": "Herramientas PDF",
   "nav.image": "Herramientas de imagen",
   "nav.learn": "Academia",
+  "nav.externalSite": "Sitio web externo",
   "nav.techvisual": "Laboratorios visuales",
   "nav.abroad": "Mudarse al extranjero",
   "nav.assets": "Biblioteca de recursos",

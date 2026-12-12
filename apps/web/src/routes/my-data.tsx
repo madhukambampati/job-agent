@@ -1,3 +1,4 @@
+import { ToolLink } from "@/components/ToolLink";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { availableTools, clearRecent, favourites, recentTools, rememberRecent, setRememberRecent, subscribeUsage, toggleFavourite, usageVersion } from "@platform/core";
@@ -34,7 +35,7 @@ function Tools() {
         <ul className="flex flex-wrap gap-2">
           {fav.map((x) => (
             <li key={x.id} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-sm">
-              <Link to={x.route} className="font-medium hover:underline">{x.name}</Link>
+              <ToolLink to={x.route} className="font-medium hover:underline">{x.name}</ToolLink>
               <button type="button" className="rounded px-1 text-muted-foreground hover:bg-muted" aria-label={`Remove ${x.name} from favourites`} onClick={() => toggleFavourite(x.id)}>✕</button>
             </li>
           ))}

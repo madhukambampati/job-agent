@@ -8,6 +8,34 @@ async function runCode(page: Page, code: string, scope = page.getByRole("region"
 }
 
 test.describe("Learning Academy and TechVisual", () => {
+  test("TechVisual opens the original site by choice while the built-in labs stay local", async ({ page }) => {
+    const site = "https://claude-techvisual-master-bui.techvisual.pages.dev/";
+    const external = `a[href="${site}"][rel~="noreferrer"]`;
+    await page.goto("/learn");
+    await expect(page.locator(`#ac-labs ${external}`)).toBeVisible();
+    await expect(page.locator('main a[href^="/techvisual/"]')).toHaveCount(3);
+    await page.locator('main a[href="/techvisual/web-request"]').click();
+    await expect(page).toHaveURL(/\/techvisual\/web-request$/);
+
+    await page.goto("/tools?q=techvisual");
+    await expect(page.locator(`${external}[data-tool-result]`)).toBeVisible();
+    await page.locator('main a[href="/techvisual"]').click();
+    await expect(page.getByRole("list", { name: "Labs" })).toBeVisible();
+    await expect(page.locator(`main ${external}`)).toBeVisible();
+    await page.getByRole("button", { name: "Favourite", exact: true }).click();
+
+    await page.goto("/");
+    for (const id of ["fav-heading", "recent-heading"]) {
+      await expect(page.locator(`section[aria-labelledby="${id}"] ${external}`)).toBeVisible();
+    }
+    await page.getByRole("searchbox", { name: "Search tools", exact: true }).fill("TechVisual");
+    await expect(page.locator(`${external}[data-live-result]`)).toBeVisible();
+    await page.goto("/recent");
+    await expect(page.locator(`main ${external}`)).toBeVisible();
+    await page.goto("/my-data");
+    await expect(page.locator(`main ${external}`).first()).toBeVisible();
+  });
+
   test("pages load and pass accessibility checks", async ({ page }) => {
     test.setTimeout(90_000);
     for (const r of ["/learn", "/learn/how-the-web-works", "/learn/software-testing-fundamentals/partitions-and-boundaries", "/learning-resources", "/techvisual", "/techvisual/web-request", "/techvisual/load-balancing", "/techvisual/tokenization", "/code-playground"]) {

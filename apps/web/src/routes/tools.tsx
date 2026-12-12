@@ -1,3 +1,4 @@
+import { ToolLink } from "@/components/ToolLink";
 import { useSearchTools } from "@/lib/tool-search";
 import { useMemo, useRef } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -24,20 +25,26 @@ function ToolCard({ tool, variants = [] }: { tool: ToolEntry; variants?: ToolEnt
   const tx = useToolText();
   const g = groupOf(tool);
   const Icon = g?.icon;
+  const external = tool.id === "techvisual";
   return (
     <li className="flex h-full flex-col rounded-xl border bg-card shadow-sm transition hover:border-primary/50 hover:shadow-md">
-      <Link to={tool.route} data-tool-result className="group flex flex-1 items-start gap-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-primary">
+      <ToolLink to={tool.route} data-tool-result className="group flex flex-1 items-start gap-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-primary">
         {g && Icon && <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-lg ${g.tone}`}><Icon className="size-5" /></span>}
         <span className="flex min-w-0 flex-1 flex-col">
           <span data-tool-name className="font-semibold group-hover:text-primary"><ToolText text={tool.name} /></span>
-          <span className="mt-1 text-sm text-muted-foreground"><ToolText text={tool.description} /></span>
-          <span className="mt-auto flex flex-wrap gap-x-3 gap-y-1 pt-3 text-xs text-muted-foreground">
+          <span className="mt-1 text-sm text-muted-foreground">{external ? t("home.pathLearn") : <ToolText text={tool.description} />}</span>
+          {!external && <span className="mt-auto flex flex-wrap gap-x-3 gap-y-1 pt-3 text-xs text-muted-foreground">
             {tool.offline && <span className="inline-flex items-center gap-1"><WifiOff aria-hidden className="size-3.5" />{t("home.offline")}</span>}
             <span className="inline-flex items-center gap-1">{tool.privacy === "local-only" ? <Lock aria-hidden className="size-3.5" /> : <Globe aria-hidden className="size-3.5" />}{tool.privacy === "local-only" ? t("home.localOnly") : t("home.publicData")}</span>
-          </span>
+          </span>}
         </span>
-        <ArrowRight aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" />
-      </Link>
+        {!external && <ArrowRight aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" />}
+      </ToolLink>
+      {external && (
+        <Link to={tool.route} className="mx-4 mb-2 inline-flex min-h-11 items-center gap-2 rounded-lg border-t text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
+          <WifiOff aria-hidden className="size-4 shrink-0" /> Toolkit · {t("nav.techvisual")} · {t("home.offline")}
+        </Link>
+      )}
       {variants.length > 0 && (
         <ul aria-label={t("home.shortcuts", { name: tx(tool.name) })} className="flex flex-wrap gap-1.5 px-4 pb-4">
           {variants.map((v) => (

@@ -213,6 +213,7 @@ export const ar: Translations<MessageKey> = {
   "nav.pdf": "أدوات PDF",
   "nav.image": "أدوات الصور",
   "nav.learn": "أكاديمية التعلّم",
+  "nav.externalSite": "موقع خارجي",
   "nav.techvisual": "المختبرات المرئية",
   "nav.abroad": "الانتقال إلى الخارج",
   "nav.assets": "مكتبة الملفات",

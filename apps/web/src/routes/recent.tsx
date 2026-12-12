@@ -1,3 +1,4 @@
+import { ToolLink } from "@/components/ToolLink";
 import { ToolText, useToolText } from "@platform/ui";
 import { useState, useSyncExternalStore } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -24,10 +25,10 @@ function Recent() {
     </header>
     {tools.length ? <>
       <ul className="grid gap-3 sm:grid-cols-2">{tools.map((tool) => <li key={tool.id} className="flex items-start gap-1 rounded-2xl border bg-card shadow-sm">
-        <Link to={tool.route} className="flex h-full min-w-0 flex-1 items-start justify-between gap-3 rounded-2xl p-4 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
-          <span><span className="block font-semibold"><ToolText text={tool.name} /></span><span className="mt-1 block text-sm text-muted-foreground"><ToolText text={tool.description} /></span></span>
-          <ArrowRight aria-hidden className="mt-1 size-4 shrink-0" />
-        </Link>
+        <ToolLink to={tool.route} className="flex h-full min-w-0 flex-1 items-start justify-between gap-3 rounded-2xl p-4 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
+          <span><span className="block font-semibold"><ToolText text={tool.name} /></span><span className="mt-1 block text-sm text-muted-foreground">{tool.id === "techvisual" ? t("home.pathLearn") : <ToolText text={tool.description} />}</span></span>
+          {tool.id !== "techvisual" && <ArrowRight aria-hidden className="mt-1 size-4 shrink-0" />}
+        </ToolLink>
         <button type="button" aria-label={t("recent.remove", { name: tx(tool.name) })} className="m-1 grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary" onClick={() => { removeRecent(tool.id); setNotice(t("recent.removed")); }}><Trash2 aria-hidden className="size-4" /></button>
       </li>)}</ul>
       <button type="button" onClick={() => { if (window.confirm(t("recent.confirm"))) { clearRecent(); setNotice(t("recent.cleared")); } }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"><Trash2 aria-hidden className="size-4" />{t("recent.clear")}</button>

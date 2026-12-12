@@ -213,6 +213,7 @@ export const hi: Translations<MessageKey> = {
   "nav.pdf": "PDF टूल",
   "nav.image": "इमेज टूल",
   "nav.learn": "लर्निंग अकादमी",
+  "nav.externalSite": "बाहरी वेबसाइट",
   "nav.techvisual": "विज़ुअल लैब",
   "nav.abroad": "विदेश जाना",
   "nav.assets": "एसेट लाइब्रेरी",
