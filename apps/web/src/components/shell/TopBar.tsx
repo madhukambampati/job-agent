@@ -1,7 +1,6 @@
 import { ToolText } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import * as Dialog from "@radix-ui/react-dialog";
 import { Ban, ChevronDown, Coffee, Droplets, Gift, HardDrive, Languages, Lock, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from "lucide-react";
 import { LOCALES, type Locale } from "@platform/i18n";
 import { searchTools, suggestSearch } from "@platform/core";
@@ -101,30 +100,38 @@ export function TrustBadges({ className = "" }: { className?: string }) {
   );
 }
 
+// A native modal keeps focus inside the drawer, supports Escape and works offline.
+// Mount the second sidebar only when needed, including on a first offline visit.
 function MobileMenu() {
   const t = useT();
+  const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const path = useRouterState({ select: (s) => s.location.href });
-  useEffect(() => setOpen(false), [path]);
-  return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>
-        <button type="button" aria-label={t("nav.menu")} className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card lg:hidden focus-visible:outline-2 focus-visible:outline-primary">
-          <Menu aria-hidden className="size-5" />
-        </button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[70] bg-black/40" />
-        <Dialog.Content className="fixed inset-y-0 start-0 z-[71] w-[min(18rem,85vw)] overflow-y-auto border-e bg-sidebar p-4 shadow-xl" aria-describedby={undefined}>
-          <Dialog.Title className="sr-only">{t("nav.menu")}</Dialog.Title>
-          <Dialog.Close asChild>
-            <button type="button" aria-label={t("nav.close")} className="absolute end-3 top-4 grid size-8 place-items-center rounded-lg hover:bg-accent"><X aria-hidden className="size-4" /></button>
-          </Dialog.Close>
-          <Sidebar onNavigate={() => setOpen(false)} />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
+  useEffect(() => { dialog.current?.close(); }, [path]);
+  useEffect(() => {
+    if (!open) return;
+    const el = dialog.current!;
+    const wide = window.matchMedia("(min-width: 64rem)");
+    const close = () => el.close();
+    wide.addEventListener("change", close);
+    el.showModal();
+    return () => wide.removeEventListener("change", close);
+  }, [open]);
+  return <>
+    <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
+      aria-label={t("nav.menu")} className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card lg:hidden focus-visible:outline-2 focus-visible:outline-primary">
+      <Menu aria-hidden className="size-5" />
+    </button>
+    <dialog ref={dialog} aria-label={t("nav.menu")} onClose={() => setOpen(false)}
+      onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}
+      className="mobile-menu fixed inset-y-0 start-0 m-0 h-dvh max-h-none w-[min(18rem,85vw)] overflow-y-auto overscroll-contain border-e bg-sidebar p-0 text-foreground shadow-xl backdrop:bg-black/40">
+      {open && <div className="min-h-full p-4">
+        <button type="button" onClick={() => dialog.current?.close()} aria-label={t("nav.close")}
+          className="absolute end-2 top-3 grid size-11 place-items-center rounded-lg hover:bg-accent"><X aria-hidden className="size-4" /></button>
+        <Sidebar onNavigate={() => dialog.current?.close()} />
+      </div>}
+    </dialog>
+  </>;
 }
 
 export function TopBar({ collapsed = false, onToggleSidebar }: { collapsed?: boolean; onToggleSidebar?: () => void }) {

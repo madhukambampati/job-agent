@@ -53,7 +53,17 @@ test.describe("home", () => {
   test("the menu works on small screens", async ({ page, isMobile }) => {
     test.skip(!isMobile, "The sidebar is always visible on wide screens.");
     await page.goto("/");
-    await page.getByRole("button", { name: "Menu" }).click();
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
+    await menu.focus();
+    await menu.press("Enter");
+    await expect(page.getByRole("button",{name:"Close menu"})).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await menu.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.mouse.click(page.viewportSize()!.width - 5, 100);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await menu.click();
     await page.getByRole("dialog").getByRole("link", { name: "Help & Guides" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Help & Guides" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
