@@ -1,3 +1,4 @@
+import { useToolText } from "@platform/ui";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, CircleCheck, Info, SquareUser } from "lucide-react";
@@ -9,19 +10,19 @@ const PHOTOS = STANDARDS.filter((s) => s.kind === "photo");
 const COUNTRIES = [...new Set(PHOTOS.map((s) => s.country))].sort();
 
 /** The official rules for one photo standard, from the same data the photo tool uses. */
-function rulesOf(s: Standard): string[] {
+function rulesOf(s: Standard, tx: ReturnType<typeof useToolText>): string[] {
   const out: string[] = [];
   if (s.print) {
-    out.push(`Printed size ${s.print.widthMm} × ${s.print.heightMm} mm`);
-    if (s.print.headMinMm && s.print.headMaxMm) out.push(`Head (chin to crown) ${s.print.headMinMm}–${s.print.headMaxMm} mm`);
+    out.push(tx("Printed size {w} × {h} mm", { w: s.print.widthMm, h: s.print.heightMm }));
+    if (s.print.headMinMm && s.print.headMaxMm) out.push(tx("Head (chin to crown) {min}–{max} mm", { min: s.print.headMinMm, max: s.print.headMaxMm }));
   }
-  if (s.requirement) out.push(...describeRequirement(s.requirement));
-  if (s.background) out.push(`Background: ${s.background}`);
+  if (s.requirement) out.push(...describeRequirement(s.requirement, tx));
+  if (s.background) out.push(tx("Background: {background}.", {background:tx(s.background)}));
   return out;
 }
 
 export function PassportWidget() {
-  const t = useT();
+  const t = useT(), tx = useToolText();
   const [country, setCountry] = useState(COUNTRIES[0]!);
   const options = useMemo(() => PHOTOS.filter((s) => s.country === country), [country]);
   const [id, setId] = useState(options[0]!.id);
@@ -42,22 +43,22 @@ export function PassportWidget() {
           <label className="block text-sm font-medium">
             {t("home.passportCountry")}
             <select className={select} value={country} onChange={(e) => { const c = e.target.value; setCountry(c); setId(PHOTOS.find((s) => s.country === c)!.id); }}>
-              {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              {COUNTRIES.map((c) => <option key={c} value={c}>{tx(c)}</option>)}
             </select>
           </label>
           <label className="block text-sm font-medium">
             {t("home.passportType")}
             <select className={select} value={std.id} onChange={(e) => setId(e.target.value)}>
-              {options.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              {options.map((s) => <option key={s.id} value={s.id}>{tx(s.name)}</option>)}
             </select>
           </label>
           <div className="mx-auto w-24"><PassportArt label={t("home.passportPhotoAlt")} /></div>
         </div>
         <div className="min-w-0 space-y-3">
           <div className="rounded-xl border p-4">
-            <h3 className="text-sm font-semibold">{t("home.passportRules", { name: std.name })}</h3>
+            <h3 className="text-sm font-semibold">{t("home.passportRules", { name: tx(std.name) })}</h3>
             <ul className="mt-2 space-y-1.5 text-sm">
-              {rulesOf(std).map((r) => (
+              {rulesOf(std, tx).map((r) => (
                 <li key={r} className="flex items-start gap-2"><CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /><span>{r}</span></li>
               ))}
             </ul>

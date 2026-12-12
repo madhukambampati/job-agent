@@ -1,5 +1,5 @@
 {
-  "status": "Reconstructed matrix. All 65 initial-render cases executed in desktop Chrome. Translation target unmet.",
+  "status": "Reconstructed matrix. All 65 initial-render cases executed in desktop Chrome. At least 91% of visible text nodes differ from English in aggregate per locale. Full translation quality and coverage remain unverified.",
   "provenance": "The supplied PDF reports 13 pages × 5 languages but omits the complete page list. The owner confirmed they do not have it. These representative routes cover the documented first-use and flagship journeys; this is not claimed to reproduce the unavailable external matrix exactly.",
   "languages": ["en", "te", "hi", "es", "ar"],
   "pages": ["/", "/tools", "/settings", "/merge-pdf", "/compress-pdf", "/image-converter", "/invoice-generator", "/passport-photo", "/emi-calculator", "/photo-studio", "/design-studio", "/video-studio", "/image-watermark-remover"],

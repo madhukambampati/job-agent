@@ -55,4 +55,27 @@ The original 13 routes were unavailable. The replacement Playwright check (visib
 | /video-studio | 82.8% | 82.8% | 80.5% | 82.8% |
 | /image-watermark-remover | 85.7% | 85.7% | 85.7% | 85.7% |
 
-Approximately 66% of the counted nodes differ overall for each language. The directory contributes most of the unchanged text. The 90% content target is **unmet**. Keep the incomplete-translation notice. Review remaining titles, descriptions, help, dynamic errors and buttons with native speakers before removing it.
+Approximately 66% of the counted nodes differ overall for each language. The directory contributes most of the unchanged text. At this earlier stage the sample was below 90%. Keep the incomplete-translation notice. Review remaining titles, descriptions, help, dynamic errors and buttons with native speakers before removing it.
+
+### Preview candidate, 12 December 2026
+
+After translating the registered names, another 108 descriptions and selected discovery, passport and repair text, the repeat covered all 65 initial views with no horizontal overflow. Each cell estimates how often a visible main-content node differs from the English version. The last row counts all nodes together, so the long directory has a large influence.
+
+| Route | Telugu | Hindi | Spanish | Arabic |
+|---|---:|---:|---:|---:|
+| / | 94.7% | 94.7% | 94.7% | 94.7% |
+| /tools | 89% | 89% | 89% | 89% |
+| /settings | 100% | 100% | 100% | 100% |
+| /merge-pdf | 100% | 100% | 100% | 100% |
+| /compress-pdf | 100% | 100% | 100% | 100% |
+| /image-converter | 100% | 100% | 100% | 100% |
+| /invoice-generator | 98.8% | 98.8% | 96.6% | 98.9% |
+| /passport-photo | 92.7% | 92.7% | 92.7% | 92.7% |
+| /emi-calculator | 100% | 100% | 100% | 100% |
+| /photo-studio | 100% | 100% | 100% | 100% |
+| /design-studio | 90.2% | 90.2% | 90.2% | 90.2% |
+| /video-studio | 82.8% | 82.8% | 80.5% | 82.8% |
+| /image-watermark-remover | 100% | 100% | 100% | 100% |
+| All nodes | 91.3% | 91.3% | 91.1% | 91.3% |
+
+The aggregate diagnostic exceeds 90% in each language. Individual pages still fall short and mixed strings, repeated fragments and loanwords limit this measure. Translation quality, unaided task completion, user-generated outputs, assistive names, failure states and technical help remain separate checks. Do not infer site-wide coverage or remove the incomplete language disclosure from this result. Prioritize Video Studio and remaining tool interiors for native-language review.

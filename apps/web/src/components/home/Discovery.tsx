@@ -1,3 +1,4 @@
+import { ToolText } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { availableTools } from "@platform/core";
@@ -43,7 +44,7 @@ export default function Discovery() {
         e.currentTarget.dataset.keyboard = "true";
         requestAnimationFrame(() => target.scrollIntoView({ block: "nearest", inline: "nearest" }));
       }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) delete e.currentTarget.dataset.keyboard; }}>
-        <div className="marquee-track">{[false, true].map(copy => <ul key={String(copy)} aria-hidden={copy || undefined} className={`marquee-group ${copy ? "marquee-copy" : ""}`}>{ids.flatMap(id => byId.get(id) ?? []).map(tool => <li key={tool.id}><Link to={tool.route} tabIndex={copy ? -1 : undefined} lang="en" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border bg-card px-4 text-sm font-medium hover:border-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">{tool.name}</Link></li>)}</ul>)}</div>
+        <div className="marquee-track">{[false, true].map(copy => <ul key={String(copy)} aria-hidden={copy || undefined} className={`marquee-group ${copy ? "marquee-copy" : ""}`}>{ids.flatMap(id => byId.get(id) ?? []).map(tool => <li key={tool.id}><Link to={tool.route} tabIndex={copy ? -1 : undefined} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border bg-card px-4 text-sm font-medium hover:border-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"><ToolText text={tool.name} /></Link></li>)}</ul>)}</div>
       </div>)}
     </div>
     <details className="rounded-xl border bg-card p-3"><summary className="cursor-pointer py-1 text-sm font-semibold text-primary">{t("motion.showExamples")}</summary>
@@ -56,7 +57,7 @@ export default function Discovery() {
           </>}
           {sample.kind === "video" && <div className="demo-timeline"><i /><i /><i /><i /><i /><span className="demo-trim" /></div>}
         </div>
-        <h3 lang="en" className="mt-3 text-sm font-semibold group-hover:text-primary">{sample.tool.name}</h3><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t(sample.body)}</p>
+        <h3 className="mt-3 text-sm font-semibold group-hover:text-primary"><ToolText text={sample.tool.name} /></h3><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t(sample.body)}</p>
       </Link>
     </li>)}</ul></details>
   </section>;
