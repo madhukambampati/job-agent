@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./sign-pdf": "./src/tools/SignPdf.tsx",
     ".": "./src/index.ts",
     "./engine": "./src/engine/index.ts",
     "./merge": "./src/tools/MergePdf.tsx",

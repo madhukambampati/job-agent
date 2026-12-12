@@ -1,3 +1,5 @@
+import { samplePdf, pdfText } from "../../../modules/pdf-tools/test/samples";
+import { PDFDocument } from "@cantoo/pdf-lib";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import jsQR from "jsqr";
@@ -46,5 +48,69 @@ test("QR PNG and SVG round-trip UTF-8 and never send contents", async ({ page })
   await expectAccessible(page);
   await text.fill("changed");
   await expect(page.getByRole("button", { name: /Download qr-code/ })).toHaveCount(0);
+  expect(sent).toEqual([]);
+});
+
+test("position a signature on a rotated page, keep source text and remove stale downloads", async ({ page }) => {
+  const sent = trackPrivateRequests(page);
+  const source = await samplePdf(2, {rotate:[0,90]});
+  await page.goto("/sign-pdf");
+  await page.getByLabel("Choose a PDF", { exact:true }).setInputFiles({ name:"private-synthetic.pdf", mimeType:"application/pdf", buffer:Buffer.from(source) });
+  await page.getByLabel("Page", {exact:true}).selectOption("1");
+  await page.getByLabel("Your name").fill("Synthetic Name");
+  const slider = page.getByRole("slider",{name:/Horizontal position/});
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveValue("69");
+  const place = page.getByRole("button", {name:"Place signature"});
+  await place.scrollIntoViewIfNeeded();
+  const rect = (await place.boundingBox())!;
+  await place.click({position:{x:rect.width * 0.4,y:rect.height * 0.62}});
+  await expect(slider).toHaveValue("40");
+  await page.getByRole("button", {name:"Save signed PDF"}).click();
+  const saved = await download(page,/Download private-synthetic-signed\.pdf/);
+  expect(await pdfText(new Uint8Array(saved))).toEqual(["PAGE-1","PAGE-2"]);
+  const pdf = await PDFDocument.load(saved);
+  expect(pdf.getPage(1).getRotation().angle).toBe(90);
+  await expectAccessible(page);
+  await page.getByLabel("Your name").fill("Updated");
+  await expect(page.getByRole("button",{name:/Download .*\.pdf/})).toHaveCount(0);
+  await page.goto("/pdf-viewer");
+  await page.getByLabel("Choose a PDF", { exact:true }).setInputFiles({name:"signed.pdf", mimeType:"application/pdf",buffer:saved});
+  const rendered = page.locator('[data-page="2"] canvas');
+  await rendered.scrollIntoViewIfNeeded();
+  await rendered.screenshot({path:test.info().outputPath("render.png")});
+  await expect.poll(() => rendered.evaluate((c: HTMLCanvasElement) => {
+    const d=c.getContext("2d")!.getImageData(0.24*c.width,0.54*c.height,0.32*c.width,0.16*c.height).data;
+    let count=0;
+    for(let i=0;i<d.length;i+=4) if(d[i+3]!>200 && d[i]!<100 && d[i+2]! > d[i]!+20) count++;
+    return count;
+  })).toBeGreaterThan(10);
+  expect(sent).toEqual([]);
+});
+
+test("draw and undo a signature, and hand off the signed file locally", async ({page})=>{
+  const sent=trackPrivateRequests(page);
+  await page.goto("/sign-pdf");
+  await page.getByLabel("Choose a PDF",{exact:true}).setInputFiles({name:"form.pdf",mimeType:"application/pdf",buffer:Buffer.from(await samplePdf(1))});
+  await page.getByRole("button",{name:"Draw signature"}).click();
+  const ink=page.getByRole("img",{name:"Signature",exact:true});
+  const save=page.getByRole("button",{name:"Save signed PDF"});
+  const draw=async()=>{
+    await ink.scrollIntoViewIfNeeded();
+    const r=(await ink.boundingBox())!;
+    await page.mouse.move(r.x+10,r.y+20);
+    await page.mouse.down();
+    await page.mouse.move(r.x+r.width/2,r.y+r.height/2,{steps:5});
+    await page.mouse.move(r.x+r.width*.85,r.y+10,{steps:5});
+    await page.mouse.up();
+  };
+  await draw();
+  await expect(save).toBeEnabled();
+  await page.getByRole("button",{name:"Undo",exact:true}).click();
+  await expect(save).toBeDisabled();
+  await draw(); await save.click();
+  await page.getByLabel("Use this result in another tool").selectOption("/compress-pdf");
+  await page.getByRole("button",{name:"Open",exact:true}).click();
+  await expect(page.getByText("form-signed.pdf",{exact:true})).toBeVisible();
   expect(sent).toEqual([]);
 });

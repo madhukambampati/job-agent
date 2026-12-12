@@ -79,9 +79,10 @@ export function toPageSpace(p: PDFPage, vx: number, vy: number): [number, number
   const [vw, vh] = shownSize(p);
   const r = rotationOf(p);
   let x: number, y: number;
-  if (r === 90) [x, y] = [vy, vw - vx];
+  // /Rotate is clockwise. Undo the viewer rotation before restoring the crop origin.
+  if (r === 90) [x, y] = [vh - vy, vx];
   else if (r === 180) [x, y] = [vw - vx, vh - vy];
-  else if (r === 270) [x, y] = [vh - vy, vx];
+  else if (r === 270) [x, y] = [vy, vw - vx];
   else [x, y] = [vx, vy];
   return [b.x + x, b.y + y];
 }

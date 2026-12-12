@@ -46,6 +46,13 @@ const IMAGES_LIMITS = [
 
 export const tools: ToolEntry[] = [
   {
+    ...common, id: "sign-pdf", name: "Sign PDF", route: "/sign-pdf",
+    description: "Place a drawn or typed signature on a PDF page.",
+    keywords: ["sign", "signature", "e-sign", "esign", "add signature", "firmar", "توقيع", "हस्ताक्षर", "సంతకం"],
+    formats: { input: ["pdf"], output: ["pdf"] }, browserRequirements: [], dependencies: [PDF_LIB, PDFJS],
+    knownLimitations: ["This adds a visible mark only. It does not verify identity or create a digital certificate.", SIGNED, PASSWORD, LIMITS],
+  },
+  {
     ...common, id: "pdf-watermark-remover", name: "PDF Watermark Repair", route: "/pdf-watermark-remover",
     description: "Replace a selected watermark area on chosen PDF pages using surrounding colours or a clean patch. Preview and save a new PDF locally.",
     keywords: ["watermark remover", "remove watermark", "pdf", "clean patch", "logo removal"],

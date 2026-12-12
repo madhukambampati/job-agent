@@ -50,6 +50,10 @@ export function usePdfList(multiple = true) {
   const open = useCallback(async (id: number, bytes: Uint8Array, password?: string) => {
     try {
       const view = await openForView(bytes, password);
+      if (!list.current.some(it => it.id === id)) {
+        void view.loadingTask.destroy();
+        return;
+      }
       update(id, { status: "ready", view, pages: view.numPages, password, error: undefined });
     } catch (e) {
       if (e instanceof PdfError && (e.code === "needs-password" || e.code === "wrong-password")) update(id, { status: "needs-password", error: password ? errorText(e, tx) : undefined });
@@ -59,7 +63,7 @@ export function usePdfList(multiple = true) {
 
   const add = useCallback((files: File[]) => {
     const base = multiple ? list.current : [];
-    for (const it of base.filter(() => !multiple)) void it.view?.loadingTask.destroy();
+    if (!multiple) for (const it of list.current) void it.view?.loadingTask.destroy();
     const room = multiple ? MAX_FILES - base.length : 1;
     setNotice(files.length > room ? tx("Only {max} files can be used at once. {skipped} were not added.", { max: MAX_FILES, skipped: files.length - Math.max(room, 0) }) : null);
     const fresh: PdfItem[] = files.slice(0, Math.max(room, 0)).map((file) => ({ id: ++ids, file, status: "loading" }));
@@ -102,7 +106,10 @@ export function usePdfList(multiple = true) {
     commit([]);
     setNotice(null);
   };
-  useEffect(() => () => list.current.forEach((it) => void it.view?.loadingTask.destroy()), []);
+  useEffect(() => () => {
+    for (const it of list.current) void it.view?.loadingTask.destroy();
+    list.current = [];
+  }, []);
   const ready = items.filter((i) => i.status === "ready");
   return { items, ready, add, unlock, remove, move, moveTo, clear, notice };
 }

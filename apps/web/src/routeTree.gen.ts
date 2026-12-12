@@ -260,6 +260,7 @@ import { Route as SepiaImageRouteImport } from './routes/sepia-image'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SettlementPlannerRouteImport } from './routes/settlement-planner'
 import { Route as SharpenImageRouteImport } from './routes/sharpen-image'
+import { Route as SignPdfRouteImport } from './routes/sign-pdf'
 import { Route as SignatureResizerRouteImport } from './routes/signature-resizer'
 import { Route as SinValidatorRouteImport } from './routes/sin-validator'
 import { Route as SlugGeneratorRouteImport } from './routes/slug-generator'
@@ -1587,6 +1588,11 @@ const SharpenImageRoute = SharpenImageRouteImport.update({
   path: '/sharpen-image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignPdfRoute = SignPdfRouteImport.update({
+  id: '/sign-pdf',
+  path: '/sign-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignatureResizerRoute = SignatureResizerRouteImport.update({
   id: '/signature-resizer',
   path: '/signature-resizer',
@@ -2190,6 +2196,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/settlement-planner': typeof SettlementPlannerRoute
   '/sharpen-image': typeof SharpenImageRoute
+  '/sign-pdf': typeof SignPdfRoute
   '/signature-resizer': typeof SignatureResizerRoute
   '/sin-validator': typeof SinValidatorRoute
   '/slug-generator': typeof SlugGeneratorRoute
@@ -2513,6 +2520,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/settlement-planner': typeof SettlementPlannerRoute
   '/sharpen-image': typeof SharpenImageRoute
+  '/sign-pdf': typeof SignPdfRoute
   '/signature-resizer': typeof SignatureResizerRoute
   '/sin-validator': typeof SinValidatorRoute
   '/slug-generator': typeof SlugGeneratorRoute
@@ -2837,6 +2845,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/settlement-planner': typeof SettlementPlannerRoute
   '/sharpen-image': typeof SharpenImageRoute
+  '/sign-pdf': typeof SignPdfRoute
   '/signature-resizer': typeof SignatureResizerRoute
   '/sin-validator': typeof SinValidatorRoute
   '/slug-generator': typeof SlugGeneratorRoute
@@ -3162,6 +3171,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/settlement-planner'
     | '/sharpen-image'
+    | '/sign-pdf'
     | '/signature-resizer'
     | '/sin-validator'
     | '/slug-generator'
@@ -3485,6 +3495,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/settlement-planner'
     | '/sharpen-image'
+    | '/sign-pdf'
     | '/signature-resizer'
     | '/sin-validator'
     | '/slug-generator'
@@ -3808,6 +3819,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/settlement-planner'
     | '/sharpen-image'
+    | '/sign-pdf'
     | '/signature-resizer'
     | '/sin-validator'
     | '/slug-generator'
@@ -4132,6 +4144,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SettlementPlannerRoute: typeof SettlementPlannerRoute
   SharpenImageRoute: typeof SharpenImageRoute
+  SignPdfRoute: typeof SignPdfRoute
   SignatureResizerRoute: typeof SignatureResizerRoute
   SinValidatorRoute: typeof SinValidatorRoute
   SlugGeneratorRoute: typeof SlugGeneratorRoute
@@ -5963,6 +5976,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SharpenImageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-pdf': {
+      id: '/sign-pdf'
+      path: '/sign-pdf'
+      fullPath: '/sign-pdf'
+      preLoaderRoute: typeof SignPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signature-resizer': {
       id: '/signature-resizer'
       path: '/signature-resizer'
@@ -6708,6 +6728,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SettlementPlannerRoute: SettlementPlannerRoute,
   SharpenImageRoute: SharpenImageRoute,
+  SignPdfRoute: SignPdfRoute,
   SignatureResizerRoute: SignatureResizerRoute,
   SinValidatorRoute: SinValidatorRoute,
   SlugGeneratorRoute: SlugGeneratorRoute,
