@@ -49,7 +49,11 @@ test("local search supports multilingual task intent, typo hints and useful empt
 test("sidebar width and individual recent removal preserve the remaining workspace", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/merge-pdf");
-  await expect(page.getByRole("heading", { level: 1, name: "Merge PDF", exact: true })).toBeVisible();
+  // The build also writes an H1 into the static summary. Only the interactive
+  // tool records a visit, so wait for it before measuring or leaving the page.
+  const recent = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("site.recent") ?? "[]"));
+  await expect(page.locator("#main h1")).toHaveText("Merge PDF");
+  await expect.poll(recent).toEqual(["merge-pdf"]);
   const width = async () => (await page.getByRole("main").boundingBox())!.width;
   const original = await width();
   await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
@@ -58,11 +62,15 @@ test("sidebar width and individual recent removal preserve the remaining workspa
   await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
   expect(await width()).toBe(original);
   await page.goto("/image-resizer");
-  await expect(page.getByRole("heading", { level: 1, name: "Image Resizer", exact: true })).toBeVisible();
+  await expect(page.locator("#main h1")).toHaveText("Image Resizer");
+  await expect.poll(recent).toEqual(["image-resizer", "merge-pdf"]);
   await page.goto("/recent");
+  const remainingLink = page.getByRole("main").getByRole("link", { name: /^Image Resizer/ });
+  await expect(remainingLink).toBeVisible();
   await page.getByRole("button", { name: "Remove Merge PDF from recent tools", exact: true }).click();
   await expect(page.getByRole("main").getByRole("link", { name: /^Merge PDF/ })).toHaveCount(0);
-  await expect(page.getByRole("main").getByRole("link", { name: /^Image Resizer/ })).toBeVisible();
+  await expect(remainingLink).toBeVisible();
+  await expect.poll(recent).toEqual(["image-resizer"]);
   expect(await page.evaluate(() => localStorage.getItem("site.recent"))).toBeNull();
   await expectAccessible(page);
 });
