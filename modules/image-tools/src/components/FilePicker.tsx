@@ -4,7 +4,7 @@ import { Button, useHandoff } from "@platform/ui";
 /** Whether a file matches an `accept` list ("image/*", "application/pdf", ".pdf"). */
 export function acceptsFile(accept: string, f: File): boolean {
   const name = f.name.toLowerCase();
-  return accept.split(",").map((a) => a.trim().toLowerCase()).filter(Boolean).some((a) => (a.startsWith(".") ? name.endsWith(a) : a.endsWith("/*") ? f.type.startsWith(a.slice(0, -1)) : f.type === a));
+  return !accept.trim() || accept.split(",").map((a) => a.trim().toLowerCase()).filter(Boolean).some((a) => a === "*" || a === "*/*" || (a.startsWith(".") ? name.endsWith(a) : a.endsWith("/*") ? f.type.startsWith(a.slice(0, -1)) : f.type === a));
 }
 
 /**

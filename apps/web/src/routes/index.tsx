@@ -9,6 +9,7 @@ import { GROUPS } from "@/lib/catalog";
 import { GlobalSearch } from "@/components/shell/TopBar";
 import { FilmArt, MicArt, MountainArt, TypeArt } from "@/components/home/Illustrations";
 import { SponsorSlot, SupportPrompt } from "@/components/home/Community";
+import { SmartFileDrop } from "@/components/home/SmartFileDrop";
 import { PassportWidget } from "@/components/home/PassportWidget";
 
 export const Route = createFileRoute("/")({
@@ -52,19 +53,7 @@ function StudioCard({ s }: { s: Studio }) {
 function QuickTools() {
   const t = useT();
   const tools = useMemo(() => availableTools(registry), []);
-  return (
-    <section aria-labelledby="quick-heading">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 id="quick-heading" className="text-2xl font-semibold tracking-tight">{t("home.quickTools")}</h2>
-          <p className="text-sm text-muted-foreground">{t("home.quickToolsIntro")}</p>
-        </div>
-        <Link to="/tools" className="inline-flex items-center gap-1 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
-          {t("home.viewAll")} <ArrowRight aria-hidden className="size-4" />
-        </Link>
-      </div>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-        {GROUPS.map((g) => {
+  const renderGroup = (g: (typeof GROUPS)[number]) => {
           const Icon = g.icon;
           const count = g.match ? tools.filter((x) => !x.variantOf && g.match!(x)).length : 0;
           const shortcuts = g.match ? tools.filter((x) => x.variantOf && g.match!(x)).length : 0;
@@ -91,8 +80,22 @@ function QuickTools() {
               )}
             </li>
           );
-        })}
+  };
+  return (
+    <section aria-labelledby="quick-heading">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 id="quick-heading" className="text-2xl font-semibold tracking-tight">{t("home.quickTools")}</h2>
+          <p className="text-sm text-muted-foreground">{t("home.quickToolsIntro")}</p>
+        </div>
+        <Link to="/tools" className="inline-flex items-center gap-1 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
+          {t("home.viewAll")} <ArrowRight aria-hidden className="size-4" />
+        </Link>
+      </div>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+        {GROUPS.slice(0, 8).map(renderGroup)}
       </ul>
+      <details className="mt-3 rounded-xl border bg-card p-3"><summary className="cursor-pointer py-1 text-sm font-semibold text-primary">{t("home.moreCategories")}</summary><ul className="mt-3 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">{GROUPS.slice(8).map(renderGroup)}</ul></details>
     </section>
   );
 }
@@ -103,7 +106,7 @@ function MyTools() {
   useSyncExternalStore(subscribeUsage, usageVersion, () => 0);
   const byId = useMemo(() => new Map(availableTools(registry).map((x) => [x.id, x])), []);
   const fav = favourites().flatMap((id) => byId.get(id) ?? []);
-  const recent = recentTools().flatMap((id) => byId.get(id) ?? []).filter((x) => !fav.includes(x)).slice(0, 8);
+  const recent = recentTools().flatMap((id) => byId.get(id) ?? []).slice(0, 8);
   if (!fav.length && !recent.length) return null;
   const list = (items: typeof fav, label: string, id: string) => items.length > 0 && (
     <section aria-labelledby={id}>
@@ -124,21 +127,19 @@ function MyTools() {
   );
 }
 
-function Steps() {
+const QUICK_ACTIONS = ["merge-pdf", "compress-pdf", "image-converter", "image-compressor", "photo-studio", "invoice-generator", "passport-photo", "bill-splitter", "split-pdf", "pdf-to-jpg", "jpg-to-pdf", "heic-to-jpg", "image-resizer", "remove-background-color", "image-watermark-remover", "collage-maker", "video-tools", "trim-video", "compress-video", "image-to-text", "emi-calculator"];
+
+function RecommendedActions() {
   const t = useT();
-  return (
-    <section aria-labelledby="steps-heading" className="rounded-2xl border bg-card p-5 shadow-sm">
-      <h2 id="steps-heading" className="text-base font-semibold">{t("home.newHere")}</h2>
-      <ol className="mt-3 grid gap-3 md:grid-cols-3">
-        {(["home.step1", "home.step2", "home.step3"] as const).map((k, i) => (
-          <li key={k} className="flex items-start gap-3 text-sm">
-            <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{i + 1}</span>
-            <span className="pt-1">{t(k)}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
+  const tools = QUICK_ACTIONS.flatMap(id => registry.find(x => x.id === id && x.status === "available") ?? []);
+  const list = (items: typeof tools) => <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">{items.map(tool => <li key={tool.id}><Link to={tool.route} lang="en" className="flex min-h-16 h-full items-center justify-between gap-2 rounded-xl border bg-card px-3 py-3 text-sm font-semibold shadow-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary"><span>{tool.name}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-primary" /></Link></li>)}</ul>;
+  return <section aria-labelledby="recommended-heading" className="space-y-3"><div><h2 id="recommended-heading" className="text-2xl font-semibold">{t("home.recommended")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("home.recommendedBody")}</p></div>{list(tools.slice(0, 8))}<details className="rounded-xl border bg-card p-3"><summary className="cursor-pointer rounded-lg py-1 text-sm font-semibold text-primary">{t("home.moreActions")}</summary><div className="mt-3">{list(tools.slice(8))}</div></details></section>;
+}
+
+function LearningPaths() {
+  const t = useT();
+  const links = [{ to: "/learn", title: "nav.learn", body: "home.pathLearn" }, { to: "/careers", title: "nav.careers", body: "home.pathCareers" }, { to: "/newcomer-canada", title: "nav.abroad", body: "home.pathAbroad" }] as const;
+  return <section aria-labelledby="learning-paths-heading" className="space-y-3"><h2 id="learning-paths-heading" className="text-2xl font-semibold">{t("home.paths")}</h2><ul className="grid gap-3 md:grid-cols-3">{links.map(x => <li key={x.to}><Link to={x.to} className="block h-full rounded-2xl border bg-card p-5 hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"><h3 className="font-semibold">{t(x.title)}</h3><p className="mt-2 text-sm text-muted-foreground">{t(x.body)}</p><ArrowRight aria-hidden className="mt-3 size-4 text-primary" /></Link></li>)}</ul></section>;
 }
 
 function Panel({ id, title, icon: Icon, children, className = "" }: { id: string; title: string; icon: LucideIcon; children: ReactNode; className?: string }) {
@@ -195,48 +196,36 @@ function Aside() {
 function Home() {
   const t = useT();
   const { locale } = useLocale();
-  const tagline = brand.customTagline ? brand.tagline : t("brand.tagline");
+  const tagline = brand.customTagline ? brand.tagline : t("home.title");
   usePageTitle(undefined, tagline);
   const count = useMemo(() => availableTools(registry).filter((x) => !x.variantOf).length, []);
   const pages = useMemo(() => availableTools(registry).length, []);
 
   return (
     <div className="mx-auto max-w-[96rem] space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold text-primary">{tagline}</p>
-          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight sm:text-4xl xl:text-5xl">{t("home.title")}</h1>
-          <p className="mt-2 text-base text-muted-foreground sm:text-lg">{t("home.subtitle")}</p>
-        </div>
-        <ul className="flex flex-wrap gap-2 text-sm">
-          <li className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 font-semibold"><Users aria-hidden className="size-4" />{t("community.free")}</li>
-          <li className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-accent px-3 py-1.5 font-medium text-accent-foreground"><ShieldCheck aria-hidden className="size-4" />{t("badge.noSignup")}</li>
-          <li className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 font-medium text-foreground"><Lock aria-hidden className="size-4" />{t("home.nothingUploaded")}</li>
-        </ul>
+      <header className="max-w-4xl space-y-3 py-2 sm:py-4">
+        <p className="text-sm font-semibold tracking-wide text-primary">{brand.name}</p>
+        <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl xl:text-6xl">{t("home.title")}</h1>
+        <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">{t("home.subtitle")}</p>
       </header>
-
-      <GlobalSearch big id="tool-search" />
-
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <SupportPrompt />
-        <SponsorSlot />
-      </div>
-
-      <MyTools />
-
-      <ul aria-label={t("nav.studios")} className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-        {STUDIOS.map((s) => <StudioCard key={s.name} s={s} />)}
+      <div className="max-w-4xl"><GlobalSearch big id="tool-search" /></div>
+      <SmartFileDrop />
+      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+        <li className="inline-flex items-center gap-2 font-medium text-foreground"><Users aria-hidden className="size-4 text-primary" />{t("community.free")}</li>
+        <li className="inline-flex items-center gap-2"><ShieldCheck aria-hidden className="size-4 text-primary" />{t("badge.noSignup")}</li>
+        <li className="inline-flex items-center gap-2"><Lock aria-hidden className="size-4 text-primary" />{t("home.nothingUploaded")}</li>
       </ul>
-
-      <Steps />
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-6">
-          <QuickTools />
-          <PassportWidget />
-        </div>
-        <Aside />
-      </div>
+      <MyTools />
+      <RecommendedActions />
+      <QuickTools />
+      <section aria-labelledby="studios-heading" className="space-y-3">
+        <h2 id="studios-heading" className="text-2xl font-semibold">{t("home.professionalStudios")}</h2>
+        <p className="text-sm text-muted-foreground">{t("home.studiosBody")}</p>
+        <ul aria-label={t("nav.studios")} className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">{STUDIOS.map(s => <StudioCard key={s.name} s={s} />)}</ul>
+      </section>
+      <LearningPaths />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"><PassportWidget /><Aside /></div>
+      <div className="grid gap-4 md:grid-cols-2"><SupportPrompt /><SponsorSlot /></div>
 
       <p className="max-w-3xl text-sm text-muted-foreground">
         {t("home.earlyBuild", { count })} {t("home.pagesTotal", { tools: count, pages })}

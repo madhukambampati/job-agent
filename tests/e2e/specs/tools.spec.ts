@@ -4,7 +4,7 @@ import { expect, expectAccessible, test } from "./fixtures";
 test.describe("home", () => {
   test("shows the studios and tool groups, and searches tools", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your All-in-One Creator Studio");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Everything you need. Right in your browser.");
     await expect(page.getByRole("link", { name: "Open Design Studio" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Open Video Studio" })).toBeVisible();
     await expect(page.getByRole("link", { name: /PDF Tools/ }).first()).toBeVisible();

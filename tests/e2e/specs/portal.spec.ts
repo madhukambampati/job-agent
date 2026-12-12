@@ -30,7 +30,7 @@ test("five navigation actions work, including Search from a tool and Recent hist
   await nav.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(nav.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("aria-current", "page");
   await nav.getByRole("link", { name: "Home", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your All-in-One Creator Studio");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Everything you need. Right in your browser.");
 });
 
 test("coffee support and X sponsorship links use their approved destinations, with an honest community badge", async ({ page, guard }) => {
