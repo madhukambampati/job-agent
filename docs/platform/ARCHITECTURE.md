@@ -213,3 +213,9 @@ Finance engine precision arguments are optional and default to the existing two 
 The file-center invoice uses the public shared `@platform/i18n/numbers` helpers for exact locale input/presentation. Finance retains its previous formatting interface as reexports; amounts remain canonical strings and existing saved grouped values are not reinterpreted on locale changes. Direct picture-PDF export takes the host source-text translator; Arabic columns/parties mirror while user-written content is preserved.
 
 Independent saved-print extraction found Unicode mapping failures in Chromium's Telugu/Hindi/Arabic PDFs. No font experiment is shipped. The warning is visible and a standalone HTML export preserves the actual Unicode DOM text, headings, table headers and RTL direction without scripts, remote fonts or other external resources. Its element/attribute allowlist, existing data-logo validation and restrictive exported-file CSP keep user text inert. PDF/HTML results support the existing in-memory handoff. See INVOICE_MULTILINGUAL_OUTPUT.md for evidence and limits.
+
+## Government interface and numeric editing
+
+Government tools reuse the selected source-text catalogue through public UI hooks. Their pure validation/description APIs accept an optional translator with unchanged English defaults. The React tools retain checked file facts and requirements separately from translated check text, so labels can follow language changes without re-reading or changing the files. Existing sourced preset data and check dates are not modified by localization.
+
+The lazy public `@platform/ui/locale-number` subpath shares the visible-draft/canonical-value input between government forms and invoices. It reuses `@platform/i18n/numbers`; invoices pass their existing legacy-value presentation helper. Result files use the established shared output and memory-only handoff APIs. There is no new storage key, processing service or external package.

@@ -1,9 +1,10 @@
+import { useToolText } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from "react";
-import { Button, downloadFile, Field, inputClass, useOptInStorage } from "@platform/ui";
+import { Button, Field, focusResult, inputClass, OutputFile, SendTo, useOptInStorage } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
 import {
   centredCrop, clampCrop, describeRequirement, EMPTY_CUSTOM, edgeStats, layoutSheet, parseCustom, printPixels, SHEETS, standardById, summary, validate,
-  type Check, type CustomInput, type Rect, type Requirement, type SheetName,
+  type CustomInput, type FileFacts, type GovText, type Rect, type Requirement, type SheetName,
 } from "../engine";
 import { drawCrop, fileFacts, ImageError, jpegWithin, loadFile, previewCanvas, type LoadedFile } from "../browser/image";
 import { ApprovalNote, CheckList, CustomRequirementForm, SourceNote, StandardPicker } from "../components";
@@ -12,7 +13,7 @@ interface Output {
   name: string;
   blob: Blob;
   url: string;
-  note: string;
+  detail: { type: "photo"; width: number; height: number; padded: number } | { type: "sheet"; count: number; width: number; height: number; sheet: SheetName };
 }
 
 const DPI = 300;
@@ -23,6 +24,7 @@ const DPI = 300;
  * any change, it only checks the file.
  */
 export default function PhotoForStandard({ defaultStandard = "india-passport-print" }: { defaultStandard?: string }) {
+  const tx = useToolText();
   const [sid, setSid] = useState(() => {
     const q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("standard") : null;
     return q && standardById(q)?.kind === "photo" ? q : defaultStandard;
@@ -32,14 +34,15 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
   const [preview, setPreview] = useState<{ url: string; w: number; h: number; full: [number, number] } | null>(null);
   const [crop, setCrop] = useState<Rect | null>(null);
   const [sheet, setSheet] = useState<SheetName>("4x6");
-  const [checks, setChecks] = useState<Check[]>([]);
-  const [bg, setBg] = useState<string | null>(null);
+  const [checked, setChecked] = useState<{ requirement: Requirement; facts: FileFacts } | null>(null);
+  const [bg, setBg] = useState<{ brightness: number; variation: number; saturation: number } | null>(null);
   const [outputs, setOutputs] = useState<Output[]>([]);
+  const resultHeading = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const std = sid === "custom" ? null : standardById(sid)!;
-  const parsed = parseCustom(custom);
+  const parsed = parseCustom(custom, tx);
   const customReq: Requirement = parsed.requirement;
   const customOk = Object.keys(parsed.errors).length === 0 && Boolean(customReq.widthPx && customReq.heightPx);
   const mode: "crop" | "check" = std ? std.editing : "crop";
@@ -51,13 +54,15 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
   }, [std, customReq.widthPx, customReq.heightPx]);
   const aspect = target ? target.width / target.height : 1;
   const requirement: Requirement = std ? { ...std.requirement, ...(target ? { widthPx: target.width, heightPx: target.height } : {}) } : customReq;
+  const checks = checked ? validate(checked.requirement, checked.facts, tx) : [];
 
   useEffect(() => () => outputs.forEach((o) => URL.revokeObjectURL(o.url)), [outputs]);
+  useEffect(() => { if (outputs.length) focusResult(resultHeading.current); }, [outputs]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
 
   const reset = () => {
     setOutputs([]);
-    setChecks([]);
+    setChecked(null);
     setBg(null);
     setError(null);
   };
@@ -75,16 +80,16 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
       const blob = await new Promise<Blob | null>((r) => p.canvas.toBlob(r, "image/jpeg", 0.9));
       const s = p.canvas.width / p.width;
       const stats = edgeStats(p.canvas.getContext("2d")!.getImageData(0, 0, p.canvas.width, p.canvas.height).data, p.canvas.width, p.canvas.height);
-      setBg(describeBackground(stats));
+      setBg(stats);
       p.canvas.width = p.canvas.height = 0;
       if (blob) setPreview({ url: URL.createObjectURL(blob), w: Math.round(p.width * s), h: Math.round(p.height * s), full: [p.width, p.height] });
       if (mode === "check") {
         const facts = await fileFacts(f);
-        setChecks(validate(requirement, facts));
+        setChecked({ requirement, facts });
       }
     } catch (e) {
       setFile(null);
-      setError(e instanceof ImageError ? e.message : `This file couldn't be read as an image. ${e instanceof Error ? e.message : ""}`);
+      setError(e instanceof ImageError ? tx(e.message) : `${tx("This file could not be read as an image.")} ${e instanceof Error ? e.message : ""}`);
     }
   };
 
@@ -95,7 +100,9 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
 
   // Re-check a photo already chosen when the requirement changes in check mode.
   useEffect(() => {
-    if (file && mode === "check") void fileFacts(file.file).then((f) => setChecks(validate(requirement, f)));
+    let cancelled = false;
+    if (file && mode === "check") void fileFacts(file.file).then((facts) => { if (!cancelled) setChecked({ requirement, facts }); }).catch(e => { if (!cancelled) setError(e instanceof Error ? e.message : "This file could not be read."); });
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sid, mode, file]);
 
@@ -108,15 +115,15 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
       const canvas = await drawCrop(file, crop, target.width, target.height);
       const limits = std ? { minBytes: std.requirement?.minBytes, maxBytes: std.requirement?.maxBytes } : { minBytes: customReq.minBytes, maxBytes: customReq.maxBytes };
       const dpi = std ? DPI : customReq.dpi ?? DPI;
-      const digital = await jpegWithin(canvas, limits, dpi);
+      const digital = await jpegWithin(canvas, limits, dpi, tx);
       const stats = edgeStats(canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
-      setBg(describeBackground(stats));
+      setBg(stats);
       const base = (file.file.name.replace(/\.[^.]+$/, "") || "photo").slice(0, 80);
       const out: Output[] = [];
       const digitalName = `${base}-${target.width}x${target.height}.jpg`;
-      out.push({ name: digitalName, blob: digital.blob, url: URL.createObjectURL(digital.blob), note: `${target.width} × ${target.height} pixels, ${digital.blob.size.toLocaleString()} bytes${digital.padded ? ` (${digital.padded.toLocaleString()} bytes of padding)` : ""}` });
+      out.push({ name: digitalName, blob: digital.blob, url: URL.createObjectURL(digital.blob), detail: { type: "photo", width: target.width, height: target.height, padded: digital.padded } });
       // Check the file that will be downloaded, not the canvas.
-      setChecks(validate(requirement, await fileFacts(digital.blob, digitalName)));
+      setChecked({ requirement, facts: await fileFacts(digital.blob, digitalName) });
 
       if (std?.print) {
         const l = layoutSheet(std.print.widthMm, std.print.heightMm, sheet, DPI);
@@ -138,14 +145,14 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
           ctx.lineWidth = 1;
           ctx.strokeRect(c.x - 0.5, c.y - 0.5, l.photoW + 1, l.photoH + 1);
         }
-        const sheetJpg = await jpegWithin(sc, {}, DPI);
+        const sheetJpg = await jpegWithin(sc, {}, DPI, tx);
         sc.width = sc.height = 0;
-        out.push({ name: `${base}-sheet-${sheet}.jpg`, blob: sheetJpg.blob, url: URL.createObjectURL(sheetJpg.blob), note: `${l.copies.length} copies at exactly ${std.print.widthMm} × ${std.print.heightMm} mm when printed at ${DPI} DPI on ${SHEETS[sheet].label}. Print at 100% ("actual size"), not "fit to page".` });
+        out.push({ name: `${base}-sheet-${sheet}.jpg`, blob: sheetJpg.blob, url: URL.createObjectURL(sheetJpg.blob), detail: { type: "sheet", count: l.copies.length, width: std.print.widthMm, height: std.print.heightMm, sheet } });
       }
       canvas.width = canvas.height = 0;
       setOutputs(out);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
+      setError(e instanceof ImageError ? tx(e.message) : e instanceof Error ? e.message : tx("Something went wrong."));
     } finally {
       setBusy(false);
     }
@@ -154,27 +161,27 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
   return (
     <div className="space-y-4">
       <section aria-labelledby="std-heading" className="space-y-3 rounded-2xl border bg-card p-4">
-        <h2 id="std-heading" className="font-semibold">Which photo?</h2>
+        <h2 id="std-heading" className="font-semibold">{tx("Which photo?")}</h2>
         <StandardPicker kind="photo" value={sid} onChange={(v) => { setSid(v); reset(); }} />
-        {std && <p className="text-sm text-muted-foreground">{std.print ? `${std.print.widthMm} × ${std.print.heightMm} mm · ` : ""}{describeRequirement(requirement).join(" · ")}</p>}
-        <FilePicker multiple={false} label="Choose a photo" hint="JPG, PNG, HEIC and more. The photo stays on your device." onFiles={(f) => void choose(f)} disabled={busy} />
+        {std && <p className="text-sm text-muted-foreground">{std.print && <><bdi dir="ltr">{std.print.widthMm} × {std.print.heightMm} mm</bdi>{" · "}</>}{describeRequirement(requirement, tx).join(" · ")}</p>}
+        <FilePicker multiple={false} label={tx("Choose a photo")} hint={tx("JPG, PNG, HEIC and more. The photo stays on your device.")} onFiles={(f) => void choose(f)} disabled={busy} />
         {std ? (
           <>
-            <details open className="rounded-xl border p-3"><summary className="cursor-pointer text-sm font-semibold">Official photo requirements</summary>
+            <details open className="rounded-xl border p-3"><summary className="cursor-pointer text-sm font-semibold">{tx("Official photo requirements")}</summary>
             <ul className="list-disc space-y-1 ps-5 text-sm">
-              {std.rules.map((r) => <li key={r}>{r}</li>)}
-              {std.background && <li>Background: {std.background}.</li>}
+              {std.rules.map((r) => <li key={r}>{tx(r)}</li>)}
+              {std.background && <li>{tx("Background: {background}.", { background: tx(std.background) })}</li>}
             </ul>
             </details>
             <SourceNote s={std} />
-            {mode === "check" && <p className="rounded-lg bg-muted p-3 text-sm">This authority crops the photo itself, or doesn't allow it to be changed, so this tool <strong>only checks</strong> your file. Use the original photo straight from the camera.</p>}
+            {mode === "check" && <p className="rounded-lg bg-muted p-3 text-sm">{tx("This authority crops the photo itself, or doesn't allow it to be changed, so this tool only checks your file. Use the original photo straight from the camera.")}</p>}
           </>
         ) : (
           <>
             <CustomRequirementForm value={custom} onChange={setCustom} fields={["widthPx", "heightPx", "minKb", "maxKb", "dpi"]} />
             <ApprovalNote />
-            {!customOk && <p className="text-sm text-muted-foreground">Enter at least the width and height in pixels.</p>}
-            {customOk && <p className="text-sm text-muted-foreground">{describeRequirement(customReq).join(" · ")}</p>}
+            {!customOk && <p className="text-sm text-muted-foreground">{tx("Enter at least the width and height in pixels.")}</p>}
+            {customOk && <p className="text-sm text-muted-foreground">{describeRequirement(customReq, tx).join(" · ")}</p>}
           </>
         )}
       </section>
@@ -183,13 +190,13 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
 
       {preview && mode === "crop" && crop && (std || customOk) && (
         <section aria-labelledby="crop-heading" className="space-y-3 rounded-2xl border bg-card p-4">
-          <h2 id="crop-heading" className="font-semibold">Position the photo</h2>
+          <h2 id="crop-heading" className="font-semibold">{tx("Position the photo")}</h2>
           <p className="text-sm text-muted-foreground">
-            Drag the box (or use the arrow keys) and the size slider to frame your head and shoulders. The photo itself is only cropped and resized, never retouched.
-            {std?.print?.headMinMm && ` Put the top of your head on the top dashed line and your chin between the two lower lines (head ${std.print.headMinMm}–${std.print.headMaxMm} mm).`}
+            {tx("Drag the box (or use the arrow keys) and the size slider to frame your head and shoulders. The photo itself is only cropped and resized, never retouched.")}
+            {std?.print?.headMinMm && <> {tx("Put the top of your head on the top dashed line and your chin between the two lower lines (head {min}–{max} mm).", { min: std.print.headMinMm, max: std.print.headMaxMm! })}</>}
           </p>
           <CropBox preview={preview} crop={crop} aspect={aspect} onChange={setCrop} guide={std?.print?.headMinMm ? { min: std.print.headMinMm / std.print.heightMm, max: std.print.headMaxMm! / std.print.heightMm } : null} />
-          <Field label="Size of the box" className="max-w-sm">
+          <Field label={tx("Size of the box")} className="max-w-sm">
             {(p) => (
               <input
                 {...p}
@@ -207,44 +214,44 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
             )}
           </Field>
           {std?.print && (
-            <Field label="Print sheet" className="max-w-sm">
+            <Field label={tx("Print sheet")} className="max-w-sm">
               {(p) => (
                 <select {...p} className={inputClass} value={sheet} onChange={(e) => setSheet(e.target.value as SheetName)}>
-                  {(Object.keys(SHEETS) as SheetName[]).map((k) => <option key={k} value={k}>{SHEETS[k].label}</option>)}
+                  {(Object.keys(SHEETS) as SheetName[]).map((k) => <option key={k} value={k}>{tx(SHEETS[k].label)}</option>)}
                 </select>
               )}
             </Field>
           )}
-          {target && crop.width < target.width && <p className="text-sm text-amber-700 dark:text-amber-400">The framed area is {crop.width} pixels wide, less than the {target.width} needed, so the result will be enlarged and may look soft. Use a higher-resolution photo if you can.</p>}
-          <Button variant="primary" disabled={busy} onClick={() => void make()}>{busy ? "Preparing…" : "Make photo"}</Button>
+          {target && crop.width < target.width && <p className="text-sm text-amber-700 dark:text-amber-400">{tx("The framed area is {actual} pixels wide, less than the {required} needed, so the result will be enlarged and may look soft. Use a higher-resolution photo if you can.", { actual: crop.width, required: target.width })}</p>}
+          <Button variant="primary" disabled={busy} onClick={() => void make()}>{busy ? tx("Preparing…") : tx("Make photo")}</Button>
         </section>
       )}
 
       {preview && mode === "check" && (
         <figure className="w-48">
-          <img src={preview.url} alt="The chosen photo" className="rounded border" />
+          <img src={preview.url} alt={tx("The chosen photo")} className="rounded border" />
         </figure>
       )}
 
       {(checks.length > 0 || bg) && (
         <section aria-labelledby="check-heading" className="space-y-2 rounded-2xl border bg-card p-4">
-          <h2 id="check-heading" className="font-semibold">Checks{checks.length ? `: ${summary(checks) === "pass" ? "meets the stated file requirements" : summary(checks) === "fail" ? "does not meet the requirements" : "some things can't be checked"}` : ""}</h2>
-          <CheckList checks={checks} label="File checks" />
-          {bg && <p className="text-sm text-muted-foreground">{bg}</p>}
-          <p className="text-xs text-muted-foreground">Only the file is checked. Pose, expression, lighting, glasses and whether the photo is recent are for you to check against the rules above.</p>
+          <h2 id="check-heading" className="font-semibold">{checks.length ? tx(summary(checks) === "pass" ? "Checks: meets the stated file requirements" : summary(checks) === "fail" ? "Checks: does not meet the requirements" : "Checks: some things can't be checked") : tx("Checks")}</h2>
+          <CheckList checks={checks} label={tx("File checks")} />
+          {bg && <p className="text-sm text-muted-foreground">{describeBackground(bg, tx)}</p>}
+          <p className="text-xs text-muted-foreground">{tx("Only the file is checked. Pose, expression, lighting, glasses and whether the photo is recent are for you to check against the rules above.")}</p>
         </section>
       )}
 
       {outputs.length > 0 && (
         <section aria-labelledby="out-heading" className="space-y-3">
-          <h2 id="out-heading" className="font-semibold">Result</h2>
-          <ul aria-label="Results" className="grid gap-3 sm:grid-cols-2">
+          <h2 id="out-heading" ref={resultHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{tx("Result")}</h2>
+          <ul aria-label={tx("Results")} className="grid gap-3 sm:grid-cols-2">
             {outputs.map((o) => (
-              <li key={o.name} className="space-y-2 rounded-xl border bg-card p-3 text-sm">
-                <img src={o.url} alt={`Preview of ${o.name}`} className="max-h-64 rounded border object-contain" />
-                <p className="font-medium">{o.name}</p>
-                <p className="text-muted-foreground">{o.note}</p>
-                <Button onClick={() => downloadFile(o.name, o.blob)} aria-label={`Download ${o.name}`}>Download</Button>
+              <li key={o.name} className="min-w-0">
+                <OutputFile name={o.name} blob={o.blob} note={o.detail.type === "photo" ? tx("{width} × {height} pixels, {bytes} bytes{padding}", { width: o.detail.width, height: o.detail.height, bytes: o.blob.size, padding: o.detail.padded ? tx(" ({bytes} bytes of padding)", { bytes: o.detail.padded }) : "" }) : tx("{count} copies at exactly {width} × {height} mm when printed at {dpi} DPI on {sheet}. Print at 100% (actual size), not fit to page.", { count: o.detail.count, width: o.detail.width, height: o.detail.height, dpi: DPI, sheet: tx(SHEETS[o.detail.sheet].label) })}>
+                  <img src={o.url} alt={tx("Preview of {name}", { name: o.name })} className="max-h-64 max-w-full rounded border object-contain" />
+                  <SendTo files={[new File([o.blob], o.name, { type: o.blob.type })]} from="passport-photo" />
+                </OutputFile>
               </li>
             ))}
           </ul>
@@ -254,15 +261,16 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
   );
 }
 
-function describeBackground(s: { brightness: number; variation: number; saturation: number }): string {
+function describeBackground(s: { brightness: number; variation: number; saturation: number }, tx: GovText): string {
   const pct = Math.round(s.brightness * 100);
   const plain = s.variation < 0.08 && s.saturation < 0.15;
   const light = s.brightness > 0.8;
-  return `Background estimate (from the edges of the photo): ${pct}% brightness, ${plain ? "even" : "uneven or coloured"}. ${light && plain ? "It looks plain and light." : "It may not be plain and light enough: retake the photo against a plain white wall with even lighting. This tool doesn't change backgrounds, because authorities reject edited photos."}`;
+  return tx("Background estimate (from the edges of the photo): {brightness}% brightness, {appearance}. {guidance}", { brightness: pct, appearance: tx(plain ? "even" : "uneven or coloured"), guidance: tx(light && plain ? "It looks plain and light." : "It may not be plain and light enough: retake the photo against a plain white wall with even lighting. This tool doesn't change backgrounds, because authorities reject edited photos.") });
 }
 
 /** The photo with a movable fixed-shape crop box. Coordinates in `crop` are full-image pixels. */
 function CropBox({ preview, crop, aspect, onChange, guide }: { preview: { url: string; w: number; h: number; full: [number, number] }; crop: Rect; aspect: number; onChange: (r: Rect) => void; guide: { min: number; max: number } | null }) {
+  const tx = useToolText();
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; start: Rect } | null>(null);
   const [W, H] = preview.full;
@@ -279,14 +287,16 @@ function CropBox({ preview, crop, aspect, onChange, guide }: { preview: { url: s
   };
   const top = guide ? (1 - guide.max) / 2 : 0;
   return (
-    <div ref={ref} className="relative max-w-full touch-none select-none overflow-hidden rounded border" style={{ width: Math.min(560, preview.w), aspectRatio: `${W} / ${H}` }}>
-      <img src={preview.url} alt="Your photo" className="pointer-events-none h-full w-full" draggable={false} />
+    <div ref={ref} dir="ltr" className="relative max-w-full touch-none select-none overflow-hidden rounded border" style={{ width: Math.min(560, preview.w), aspectRatio: `${W} / ${H}` }}>
+      <img src={preview.url} alt={tx("Your photo")} className="pointer-events-none h-full w-full" draggable={false} />
       <div
         role="slider"
         tabIndex={0}
-        aria-label="Crop position"
-        aria-valuetext={`Left ${crop.x}, top ${crop.y}, ${crop.width} by ${crop.height} pixels`}
+        aria-label={tx("Crop position")}
+        aria-valuetext={tx("Left {x}, top {y}, {width} by {height} pixels", { x: crop.x, y: crop.y, width: crop.width, height: crop.height })}
         aria-valuenow={crop.x}
+        aria-valuemin={0}
+        aria-valuemax={Math.max(0, W - crop.width)}
         onKeyDown={onKey}
         onPointerDown={(e: RPointerEvent) => {
           e.currentTarget.setPointerCapture(e.pointerId);

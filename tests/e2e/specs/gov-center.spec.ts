@@ -90,7 +90,7 @@ test.describe("Government Application Center", () => {
 
   test("UK digital photo is only checked, never changed", async ({ page }) => {
     await page.goto("/passport-photo?standard=uk-passport-digital");
-    await expect(page.getByText("only checks", { exact: true })).toBeVisible();
+    await expect(page.getByText("This authority crops the photo itself, or doesn't allow it to be changed, so this tool only checks your file. Use the original photo straight from the camera.", { exact: true })).toBeVisible();
     await page.getByLabel("Choose a photo", { exact: true }).setInputFiles([asFile("small.png", portraitPng(500, 700), "image/png")]);
     const checks = page.getByRole("list", { name: "File checks" });
     await expect(checks).toContainText("width must be at least 600", { timeout: 20_000 });

@@ -78,7 +78,7 @@ const STEPS: Record<string, string[]> = {
   // Government and forms
   "government-standards": [`Browse the official standards (${STANDARD_COUNTRIES.join(", ")}).`, "Open it to see the official photo, signature or file rules and the source link.", "Use the linked tools to prepare a matching photo, signature or file."],
   "passport-photo": ["Pick the country and document, for example US passport (printed).", "Choose a clear, front-facing photo with a plain, light background.", "Adjust the crop so the head fits the official size, then read the check list.", "Download the photo, or a print sheet with several copies. Photos are never retouched."],
-  "signature-resizer": ["Sign on white paper and take a photo or scan, then choose it here.", "The tool cleans the background; adjust the crop if needed.", "Pick the form's size rules and download the signature file."],
+  "signature-resizer": ["Sign on white paper and take a photo or scan, then choose it here.", "The tool crops to the detected ink. Review the cleanup setting before preparing the file.", "Pick the form's size rules and download the signature file."],
   "document-checker": ["Pick the form's rules from the list, or type your own (size, type, pixels).", "Choose your file.", "Read the pass or fail list, and fix anything marked with the linked tools."],
   // Documents and text
   "invoice-generator": ["Fill in your details, your client's details and the invoice number.", "Add each item with its quantity, price and tax rate. Discounts, shipping and totals are worked out for you.", "Print it to PDF, or save it to edit later."],

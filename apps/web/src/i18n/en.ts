@@ -78,7 +78,7 @@ export const en = {
   "settings.intro": "Everything here stays in this browser. This site has no server that stores your data, and no account.",
   "settings.preferences": "Preferences",
   "settings.language": "Language",
-  "settings.languageDraft": "Telugu, Hindi, Spanish and Arabic translations are drafts that have not yet been reviewed by native speakers. Tool pages are in English for now.",
+  "settings.languageDraft": "Some tool content is still in English. Telugu, Hindi, Spanish and Arabic translations are drafts awaiting native-speaker review.",
   "settings.country": "Country",
   "settings.countryNone": "Not set",
   "settings.countryHint": "Used for defaults such as the invoice currency. It is never detected automatically and never sent anywhere.",

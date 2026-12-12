@@ -75,7 +75,7 @@ export const es: Translations<MessageKey> = {
   "settings.intro": "Todo lo de aquí se queda en este navegador. Este sitio no tiene un servidor que guarde tus datos, ni cuentas.",
   "settings.preferences": "Preferencias",
   "settings.language": "Idioma",
-  "settings.languageDraft": "Las traducciones al telugu, hindi, español y árabe son borradores que aún no han revisado hablantes nativos. Por ahora, las páginas de herramientas están en inglés.",
+  "settings.languageDraft": "Parte del contenido sigue en inglés. Las traducciones al telugu, hindi, español y árabe son borradores pendientes de revisión por hablantes nativos.",
   "settings.country": "País",
   "settings.countryNone": "Sin definir",
   "settings.countryHint": "Se usa para valores predeterminados como la moneda de las facturas. Nunca se detecta automáticamente ni se envía a ningún sitio.",

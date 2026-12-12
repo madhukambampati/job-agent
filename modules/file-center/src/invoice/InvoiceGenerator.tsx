@@ -1,5 +1,6 @@
 import { useToolText } from "@platform/ui";
-import { displayInvoiceNumber, invoiceNumberInput } from "./numbers";
+import { displayInvoiceNumber } from "./numbers";
+import { LocaleNumberField } from "@platform/ui/locale-number";
 import { invoiceHtml } from "./html";
 import { Fragment, useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { Button, downloadFile, Field, inputClass, OutputFile, printElement, readTextFile, SendTo, useOptInStorage, usePreference } from "@platform/ui";
@@ -255,12 +256,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
 }
 
 function InvoiceNumberField({ locale, value, onChange, label, error, className }: { locale: string; value: string; onChange: (v: string) => void; label: string; error?: string; className?: string }) {
-  const [draft, setDraft] = useState<{ raw: string; value: string; locale: string } | null>(null);
-  const editing = draft?.value === value && draft.locale === locale;
-  return <Field label={label} error={error} className={className}>{p => <input {...p} dir="ltr" inputMode="decimal" autoComplete="off" value={editing ? draft!.raw : displayInvoiceNumber(value, locale)} onChange={e => {
-    const raw = e.target.value, canonical = invoiceNumberInput(raw, locale) ?? raw;
-    setDraft({ raw, value: canonical, locale }); onChange(canonical);
-  }} onBlur={() => setDraft(null)} className={inputClass} />}</Field>;
+  return <LocaleNumberField locale={locale} label={label} error={error} value={value} onChange={onChange} className={className} formatValue={displayInvoiceNumber} />;
 }
 
 function multiline(s: string) {

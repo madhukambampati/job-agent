@@ -1,6 +1,8 @@
 import { decodeImage, encode, ImageError, loadFile, type LoadedFile } from "@platform/image-tools/ui";
 import { padJpeg, searchQuality } from "@platform/image-tools/engine";
 import type { FileFacts, Rect } from "../engine";
+import type { GovText } from "../engine";
+import { formatMessage } from "@platform/i18n";
 
 export { ImageError, loadFile, type LoadedFile };
 
@@ -47,7 +49,7 @@ export async function previewCanvas(f: LoadedFile, maxSide = 900): Promise<{ can
  * Encodes a canvas as JPEG within byte limits: the best quality under the maximum, then padding up
  * to the minimum if needed (the picture doesn't change). Without limits, quality 0.92.
  */
-export async function jpegWithin(c: HTMLCanvasElement, limits: { minBytes?: number; maxBytes?: number }, dpi = 300): Promise<{ blob: Blob; quality: number; padded: number }> {
+export async function jpegWithin(c: HTMLCanvasElement, limits: { minBytes?: number; maxBytes?: number }, dpi = 300, tx: GovText = (source, vars) => formatMessage(source, "en", vars)): Promise<{ blob: Blob; quality: number; padded: number }> {
   let blob: Blob, quality = 0.92;
   if (limits.maxBytes !== undefined) {
     const blobs = new Map<number, Blob>();
@@ -56,7 +58,7 @@ export async function jpegWithin(c: HTMLCanvasElement, limits: { minBytes?: numb
       blobs.set(q, b);
       return b.size;
     }, limits.maxBytes);
-    if (!hit) throw new ImageError(`At these dimensions the smallest JPG is ${Math.ceil(sizeAtLowest / 1000)} KB, over the ${Math.floor(limits.maxBytes / 1000)} KB limit.`);
+    if (!hit) throw new ImageError(tx("At these dimensions the smallest JPG is {actual} KB, over the {limit} KB limit.", { actual: Math.ceil(sizeAtLowest / 1000), limit: limits.maxBytes / 1000 }));
     blob = blobs.get(hit.quality)!;
     quality = hit.quality;
   } else blob = await encode(c, "image/jpeg", { quality, dpi });
