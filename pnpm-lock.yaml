@@ -576,9 +576,6 @@ importers:
 
   modules/studios:
     dependencies:
-      '@cantoo/pdf-lib':
-        specifier: 2.11.1
-        version: 2.11.1(html-entities@2.6.0)
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -588,6 +585,9 @@ importers:
       '@platform/image-tools':
         specifier: workspace:*
         version: link:../image-tools
+      '@platform/pdf-tools':
+        specifier: workspace:*
+        version: link:../pdf-tools
       '@platform/storage':
         specifier: workspace:*
         version: link:../../packages/storage

@@ -45,18 +45,24 @@ const safe = (s: string) => s.replace(/[^\p{L}\p{N} _-]+/gu, "").trim().replace(
 export async function exportDesign(doc: Doc, pages: number[], format: DesignFormat, scale: number, transparent: boolean): Promise<{ name: string; blob: Blob }> {
   const base = safe(doc.title);
   if (format === "pdf") {
-    const { PDFDocument } = await import("@cantoo/pdf-lib");
-    const pdf = await PDFDocument.create({ updateMetadata: false });
+    const { newPdf, openPdf, savePdf } = await import("@platform/pdf-tools/engine");
+    const pdf = await newPdf();
     pdf.setTitle(doc.title);
     pdf.setProducer("Design Studio (in the browser)");
     for (const p of pages) {
       const c = await renderPage(doc, p, scale, false);
       const png = await pdf.embedPng(new Uint8Array(await (await canvasBlob(c, "png")).arrayBuffer()));
+      c.width = c.height = 0;
       // 96 px per inch on screen → 72 points per inch.
       const pg = pdf.addPage([doc.width * 0.75, doc.height * 0.75]);
       pg.drawImage(png, { x: 0, y: 0, width: doc.width * 0.75, height: doc.height * 0.75 });
     }
-    return { name: `${base}.pdf`, blob: new Blob([(await pdf.save()) as BlobPart], { type: "application/pdf" }) };
+    const bytes = await savePdf(pdf);
+    const check = await openPdf(bytes);
+    if (check.getPageCount() !== pages.length || check.getPages().some(page => page.getWidth() !== doc.width * 0.75 || page.getHeight() !== doc.height * 0.75)) {
+      throw new Error("The PDF could not be verified. Try a smaller size or download images.");
+    }
+    return { name: `${base}.pdf`, blob: new Blob([bytes as BlobPart], { type: "application/pdf" }) };
   }
   const files: { name: string; blob: Blob }[] = [];
   for (const p of pages) {

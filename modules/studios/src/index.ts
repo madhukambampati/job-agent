@@ -7,7 +7,7 @@ const common: Omit<ToolEntry, "id" | "name" | "route" | "description" | "keyword
 
 export const tools: ToolEntry[] = [
   { ...common, id: "design-studio", name: "Design Studio", route: "/design-studio",
-    description: "Design posters, flyers, invitations, visiting cards, social posts, carousels, thumbnails, presentations, certificates, brochures, menus and résumés on a drag-and-drop canvas with layers, guides, grid, grouping and undo. Original templates; download PNG, JPG, WebP, SVG or PDF.",
+    description: "Make posters, invitations, slides and social posts. Start with a template or a blank canvas and export an image or PDF.",
     keywords: ["design", "canva alternative", "poster", "flyer", "invitation", "wedding card", "birthday card", "visiting card", "business card", "logo", "instagram post", "carousel", "youtube thumbnail", "presentation", "certificate", "brochure", "menu", "resume design", "festival poster", "graphic design"],
     formats: { input: ["json", "jpg", "png", "webp", "heic"], output: ["png", "jpg", "webp", "svg", "pdf", "json"] },
     dependencies: ["@cantoo/pdf-lib (MIT) for PDF export"],

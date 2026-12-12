@@ -1,3 +1,4 @@
+import { useToolText } from "@platform/ui";
 import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { measureText } from "../browser";
 import { bounds, expandToGroups, pageToSvg, resizeBox, snapMove, unionBounds, type Box, type Doc, type Element, type Guide } from "./model";
@@ -42,6 +43,7 @@ export function DesignCanvas({ doc, page, selection, setSelection, zoom, showGri
   const [guides, setGuides] = useState<Guide[]>([]);
   const p = doc.pages[page];
   const markup = useMemo(() => elementMarkup(doc, page), [doc, page]);
+  const tx = useToolText();
   const els = p.elements;
   const selected = els.filter((e) => selection.includes(e.id));
   const selBox = unionBounds(selected.filter((e) => !e.hidden).map(bounds));
@@ -128,12 +130,12 @@ export function DesignCanvas({ doc, page, selection, setSelection, zoom, showGri
   const showHandles = single && !single.locked && !single.rotation && !single.hidden;
 
   return (
-    <div className="overflow-auto rounded-xl border bg-[repeating-conic-gradient(#e5e7eb_0_25%,#f9fafb_0_50%)] bg-[length:20px_20px] p-4" style={{ maxHeight: "75vh" }}>
+    <div dir="ltr" className="overflow-auto rounded-xl border bg-[repeating-conic-gradient(#e5e7eb_0_25%,#f9fafb_0_50%)] bg-[length:20px_20px] p-4" style={{ maxHeight: "75vh" }}>
       <svg
         ref={svgRef}
         role="application"
-        aria-label={`Design canvas, page ${page + 1} of ${doc.pages.length}. Arrow keys move the selection; Delete removes it.`}
-        aria-roledescription="design canvas"
+        aria-label={tx("Design canvas, page {page} of {total}. Arrow keys move the selection; Delete removes it.", { page: page + 1, total: doc.pages.length })}
+        aria-roledescription={tx("design canvas")}
         tabIndex={0}
         onKeyDown={onKey}
         width={doc.width * zoom}
@@ -154,7 +156,7 @@ export function DesignCanvas({ doc, page, selection, setSelection, zoom, showGri
           </g>
         ))}
         {showGrid && (
-          <g pointerEvents="none" stroke="#6366f1" strokeOpacity={0.18} strokeWidth={k}>
+          <g pointerEvents="none" stroke="#0ea5a4" strokeOpacity={0.18} strokeWidth={k}>
             {Array.from({ length: Math.floor(doc.width / gridSize) }, (_, i) => <line key={`x${i}`} x1={(i + 1) * gridSize} y1={0} x2={(i + 1) * gridSize} y2={doc.height} />)}
             {Array.from({ length: Math.floor(doc.height / gridSize) }, (_, i) => <line key={`y${i}`} x1={0} y1={(i + 1) * gridSize} x2={doc.width} y2={(i + 1) * gridSize} />)}
           </g>
@@ -163,15 +165,15 @@ export function DesignCanvas({ doc, page, selection, setSelection, zoom, showGri
           ? <line key={i} x1={g.at} y1={0} x2={g.at} y2={doc.height} stroke="#db2777" strokeWidth={k} pointerEvents="none" />
           : <line key={i} x1={0} y1={g.at} x2={doc.width} y2={g.at} stroke="#db2777" strokeWidth={k} pointerEvents="none" />)}
         {selBox && (
-          <rect x={selBox.x} y={selBox.y} width={selBox.w} height={selBox.h} fill="none" stroke="#2563eb" strokeWidth={2 * k} strokeDasharray={`${6 * k} ${4 * k}`} pointerEvents="none" />
+          <rect x={selBox.x} y={selBox.y} width={selBox.w} height={selBox.h} fill="none" stroke="#0f766e" strokeWidth={2 * k} strokeDasharray={`${6 * k} ${4 * k}`} pointerEvents="none" />
         )}
         {showHandles && selBox && HANDLES.map((h) => {
           const pos = handlePos(single.type === "line" ? { ...selBox, y: selBox.y, h: 0 } : selBox, h);
           if (single.type === "line" && h !== "e" && h !== "w") return null;
-          return <rect key={h} data-handle={h} x={pos.x - 6 * k} y={pos.y - 6 * k} width={12 * k} height={12 * k} fill="#ffffff" stroke="#2563eb" strokeWidth={2 * k} style={{ cursor: `${h}-resize` }} onPointerDown={(ev) => startResize(ev, h)} />;
+          return <rect key={h} data-handle={h} x={pos.x - 6 * k} y={pos.y - 6 * k} width={12 * k} height={12 * k} fill="#ffffff" stroke="#0f766e" strokeWidth={2 * k} style={{ cursor: `${h}-resize` }} onPointerDown={(ev) => startResize(ev, h)} />;
         })}
         {drag?.kind === "marquee" && (
-          <rect x={Math.min(drag.startX, drag.x)} y={Math.min(drag.startY, drag.y)} width={Math.abs(drag.x - drag.startX)} height={Math.abs(drag.y - drag.startY)} fill="#2563eb" fillOpacity={0.08} stroke="#2563eb" strokeWidth={k} pointerEvents="none" />
+          <rect x={Math.min(drag.startX, drag.x)} y={Math.min(drag.startY, drag.y)} width={Math.abs(drag.x - drag.startX)} height={Math.abs(drag.y - drag.startY)} fill="#0f766e" fillOpacity={0.08} stroke="#0f766e" strokeWidth={k} pointerEvents="none" />
         )}
       </svg>
     </div>
