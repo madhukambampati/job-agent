@@ -1,3 +1,4 @@
+import { useToolText } from "@platform/ui";
 import { useEffect, useRef, useState } from "react";
 import { CanvasSink } from "mediabunny";
 import { Button, downloadFile, Field, inputClass, SendTo } from "@platform/ui";
@@ -8,6 +9,7 @@ import type { Container } from "../browser/export";
 import { canvasBlob, convert } from "./QuickVideoTool";
 
 export default function VideoWatermark() {
+  const tx = useToolText();
   const [source, setSource] = useState<MediaSource | null>(null);
   const [area, setArea] = useState<PercentRect>(DEFAULT_AREA);
   const [donor, setDonor] = useState(DEFAULT_DONOR);
@@ -96,22 +98,22 @@ export default function VideoWatermark() {
     finally { setBusy(""); setProgress(null); abort.current = null; }
   };
   return <div className="space-y-4">
-    <p className="text-sm text-muted-foreground">Replace a fixed watermark area throughout a video. Preview a still frame first, then export a new MP4 or WebM on this device. This estimates pixels; it cannot restore covered detail or track a moving watermark.</p>
-    <p className="text-sm">Use only on videos you own or have permission to modify. Large or diagonal marks over moving detail often leave visible patches.</p>
-    <FilePicker multiple={false} accept="video/*,.mp4,.mov,.webm,.mkv" label="Choose a video" disabled={!!busy} onFiles={(files) => void choose(files)} hint="Up to 5 minutes, 500 MB and 4K. Short clips work best on phones. No upload or model download." />
+    <p className="text-sm text-muted-foreground">{tx("Replace a fixed watermark area throughout a video. Preview a still frame first, then export a new MP4 or WebM on this device. This estimates pixels; it cannot restore covered detail or track a moving watermark.")}</p>
+    <p className="text-sm">{tx("Use only on videos you own or have permission to modify. Large or diagonal marks over moving detail often leave visible patches.")}</p>
+    <FilePicker multiple={false} accept="video/*,.mp4,.mov,.webm,.mkv" label={tx("Choose a video")} disabled={!!busy} onFiles={(files) => void choose(files)} hint={tx("Up to 5 minutes, 500 MB and 4K. Short clips work best on phones. No upload or model download.")} />
     {source && <>
-      <video ref={video} src={source.url} controls playsInline aria-label="Original video" className="mx-auto max-h-80 max-w-full rounded-xl bg-black" />
-      <Button onClick={() => void captureCurrentFrame()} disabled={!!busy}>Use current frame</Button>
+      <video ref={video} src={source.url} controls playsInline aria-label={tx("Original video")} className="mx-auto max-h-80 max-w-full rounded-xl bg-black" />
+      <Button onClick={() => void captureCurrentFrame()} disabled={!!busy}>{tx("Use current frame")}</Button>
       <RepairControls area={area} onArea={(v) => { invalidate(); setArea(v); }} method={method} onMethod={(v) => { invalidate(); setMethod(v); }} donor={donor} onDonor={(v) => { invalidate(); setDonor(v); }} disabled={!!busy} />
       {frame && beforeUrl && <RepairArea src={beforeUrl} width={frame.width} height={frame.height} area={area} onArea={(v) => { invalidate(); setArea(v); }} donor={method === "patch" ? donor : undefined} disabled={!!busy} label={`Original frame at ${frame.time.toFixed(2)} seconds`} />}
-      {afterUrl && beforeUrl && frame && <ComparePreview before={beforeUrl} after={afterUrl} width={frame.width} height={frame.height} label="Before and after repair — preview frame" />}
-      <Field label="Save as">{(p) => <select {...p} disabled={!!busy} className={inputClass} value={container} onChange={(e) => { setResult(null); setContainer(e.target.value as Container); }}><option value="mp4">MP4 (H.264)</option><option value="webm">WebM</option></select>}</Field>
-      <p className="text-sm text-muted-foreground">The same area and method apply to every frame; a patch copies from that frame. Check several moments before exporting and review the whole result. Export re-encodes the picture and can take longer than the clip. Sound is kept when the browser supports it; any fallback is disclosed.</p>
-      {container === "mp4" && <p className="text-sm text-muted-foreground">MP4 uses H.264 video. Sound uses AAC when this browser can encode it; otherwise it may use Opus, which some Apple apps and older players cannot play. The saved codecs are checked and shown after export.</p>}
-      <div className="flex flex-wrap gap-2"><Button disabled={!!busy} onClick={() => void preview()}>Preview repair</Button><Button variant="primary" disabled={!!busy || !after} onClick={() => void run()}>Repair and save video</Button><Button disabled={!!busy} onClick={() => { invalidate(); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR); setMethod("blend"); }}>Reset</Button><Button disabled={!!busy || (!after && !result)} onClick={invalidate}>Undo repair</Button><Button disabled={!!busy} onClick={() => downloadFile(source.file.name, source.file)}>Download original</Button>{busy && <Button disabled={!abort.current} onClick={() => abort.current?.abort()}>Cancel</Button>}</div>
-      {busy && <progress aria-label="Video repair progress" max={1} value={progress ?? undefined} className="w-full" />}
+      {afterUrl && beforeUrl && frame && <ComparePreview before={beforeUrl} after={afterUrl} width={frame.width} height={frame.height} label={tx("Before and after repair — preview frame")} />}
+      <Field label={tx("Save as")}>{(p) => <select {...p} disabled={!!busy} className={inputClass} value={container} onChange={(e) => { setResult(null); setContainer(e.target.value as Container); }}><option value="mp4">{tx("MP4 (H.264)")}</option><option value="webm">WebM</option></select>}</Field>
+      <p className="text-sm text-muted-foreground">{tx("The same area and method apply to every frame; a patch copies from that frame. Check several moments before exporting and review the whole result. Export re-encodes the picture and can take longer than the clip. Sound is kept when the browser supports it; any fallback is disclosed.")}</p>
+      {container === "mp4" && <p className="text-sm text-muted-foreground">{tx("MP4 uses H.264 video. Sound uses AAC when this browser can encode it; otherwise it may use Opus, which some Apple apps and older players cannot play. The saved codecs are checked and shown after export.")}</p>}
+      <div className="flex flex-wrap gap-2"><Button disabled={!!busy} onClick={() => void preview()}>{tx("Preview repair")}</Button><Button variant="primary" disabled={!!busy || !after} onClick={() => void run()}>{tx("Repair and save video")}</Button><Button disabled={!!busy} onClick={() => { invalidate(); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR); setMethod("blend"); }}>{tx("Reset")}</Button><Button disabled={!!busy || (!after && !result)} onClick={invalidate}>{tx("Undo repair")}</Button><Button disabled={!!busy} onClick={() => downloadFile(source.file.name, source.file)}>{tx("Download original")}</Button>{busy && <Button disabled={!abort.current} onClick={() => abort.current?.abort()}>{tx("Cancel")}</Button>}</div>
+      {busy && <progress aria-label={tx("Video repair progress")} max={1} value={progress ?? undefined} className="w-full" />}
     </>}
-    <p role="status" className="text-sm text-muted-foreground">{busy}</p>{error && <p role="alert" className="font-medium text-destructive">{error}</p>}
-    {result && resultUrl && <section aria-label="Repair result" className="space-y-3 rounded-2xl border bg-card p-4"><h2 className="font-semibold">Cleaned video</h2><video src={resultUrl} controls playsInline aria-label="Cleaned video" className="mx-auto max-h-80 max-w-full rounded-xl bg-black" />{note && <p className="text-sm">{note}</p>}<Button onClick={() => downloadFile(result.name, result)}>Download cleaned video</Button><SendTo files={[result]} /></section>}
+    <p role="status" className="text-sm text-muted-foreground">{tx(busy)}</p>{error && <p role="alert" className="font-medium text-destructive">{tx(error)}</p>}
+    {result && resultUrl && <section aria-label={tx("Repair result")} className="space-y-3 rounded-2xl border bg-card p-4"><h2 className="font-semibold">{tx("Cleaned video")}</h2><video src={resultUrl} controls playsInline aria-label={tx("Cleaned video")} className="mx-auto max-h-80 max-w-full rounded-xl bg-black" />{note && <p className="text-sm">{note}</p>}<Button onClick={() => downloadFile(result.name, result)}>{tx("Download cleaned video")}</Button><SendTo files={[result]} /></section>}
   </div>;
 }

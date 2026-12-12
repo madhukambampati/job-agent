@@ -1,3 +1,4 @@
+import { useToolText } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, focusResult, OutputFile, SendTo } from "@platform/ui";
 import { download, formatTime } from "@platform/media/audio-browser";
@@ -8,24 +9,26 @@ import type { MediaSource } from "../browser/sources";
 import { Labeled, NumberField, Section, selectClass } from "./controls";
 
 export function ProjectSettings({ project, onChange }: { project: VProject; onChange: (patch: Partial<VProject>) => void }) {
+  const tx = useToolText();
   return (
     <div className="grid grid-cols-2 gap-2">
-      <Labeled label="Format">{(id) => (
+      <Labeled label={tx("Format")}>{(id) => (
         <select id={id} value={project.aspect} onChange={(e) => onChange({ aspect: e.target.value as Aspect })} className={selectClass}>
-          {Object.entries(ASPECTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          {Object.entries(ASPECTS).map(([k, v]) => <option key={k} value={k}>{tx(v.label)}</option>)}
         </select>
       )}</Labeled>
-      <Labeled label="Frame rate">{(id) => (
+      <Labeled label={tx("Frame rate")}>{(id) => (
         <select id={id} value={project.fps} onChange={(e) => onChange({ fps: Number(e.target.value) })} className={selectClass}>
           {FPS_CHOICES.map((f) => <option key={f} value={f}>{f} fps</option>)}
         </select>
       )}</Labeled>
-      <Labeled label="Background">{(id) => <input id={id} type="color" value={project.background.slice(0, 7)} onChange={(e) => onChange({ background: e.target.value })} className="h-9 w-full rounded border" />}</Labeled>
+      <Labeled label={tx("Background")}>{(id) => <input id={id} type="color" value={project.background.slice(0, 7)} onChange={(e) => onChange({ background: e.target.value })} className="h-9 w-full rounded border" />}</Labeled>
     </div>
   );
 }
 
 export function CaptionsPanel({ project, playhead, onChange, onSeek }: { project: VProject; playhead: number; onChange: (patch: Partial<VProject>) => void; onSeek: (t: number) => void }) {
+  const tx = useToolText();
   const [msg, setMsg] = useState("");
   const [shift, setShift] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -35,11 +38,11 @@ export function CaptionsPanel({ project, playhead, onChange, onSeek }: { project
   const st = project.captionStyle;
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">Type captions yourself or import an .srt or .vtt file. Automatic captions need a local speech model and aren't available yet.</p>
+      <p className="text-xs text-muted-foreground">{tx("Type captions yourself or import an .srt or .vtt file. Automatic captions need a local speech model and aren't available yet.")}</p>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => { const start = playhead; set([...project.captions, { id: newId("cap"), start, end: start + 2, text: "New caption" }]); setMsg(`Caption added at ${formatTime(start)}.`); }}>Add caption at playhead</Button>
-        <Button onClick={() => fileRef.current?.click()}>Import SRT or VTT</Button>
-        <input ref={fileRef} type="file" accept=".srt,.vtt,text/vtt" className="hidden" aria-label="Subtitle file" onChange={async (e) => {
+        <Button onClick={() => { const start = playhead; set([...project.captions, { id: newId("cap"), start, end: start + 2, text: "New caption" }]); setMsg(`Caption added at ${formatTime(start)}.`); }}>{tx("Add caption at playhead")}</Button>
+        <Button onClick={() => fileRef.current?.click()}>{tx("Import SRT or VTT")}</Button>
+        <input ref={fileRef} type="file" accept=".srt,.vtt,text/vtt" className="hidden" aria-label={tx("Subtitle file")} onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
           if (!f) return;
@@ -50,31 +53,31 @@ export function CaptionsPanel({ project, playhead, onChange, onSeek }: { project
             setMsg(`Imported ${captions.length} caption${captions.length === 1 ? "" : "s"}${skipped ? `; ${skipped} with invalid times skipped` : ""}.`);
           } catch (err) { setMsg(err instanceof Error ? err.message : "That file couldn't be read."); }
         }} />
-        <Button disabled={!caps.length} onClick={() => download(new Blob([toSrt(caps)], { type: "application/x-subrip" }), "captions.srt")}>Download SRT</Button>
-        <Button disabled={!caps.length} onClick={() => download(new Blob([toVtt(caps)], { type: "text/vtt" }), "captions.vtt")}>Download VTT</Button>
+        <Button disabled={!caps.length} onClick={() => download(new Blob([toSrt(caps)], { type: "application/x-subrip" }), "captions.srt")}>{tx("Download SRT")}</Button>
+        <Button disabled={!caps.length} onClick={() => download(new Blob([toVtt(caps)], { type: "text/vtt" }), "captions.vtt")}>{tx("Download VTT")}</Button>
       </div>
       {msg && <p role="status" className="text-sm text-muted-foreground">{msg}</p>}
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={project.burnCaptions} onChange={(e) => onChange({ burnCaptions: e.target.checked })} /> Show captions in the video (burned in)</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={project.burnCaptions} onChange={(e) => onChange({ burnCaptions: e.target.checked })} /> {tx("Show captions in the video (burned in)")}</label>
       <div className="grid grid-cols-2 gap-2">
-        <NumberField label="Text size" suffix="% of height" value={st.size * 100} min={2} max={15} step={0.5} onCommit={(v) => onChange({ captionStyle: { ...st, size: v / 100 } })} className="w-full" />
-        <Labeled label="Position">{(id) => <select id={id} value={st.position} onChange={(e) => onChange({ captionStyle: { ...st, position: e.target.value as "top" | "bottom" } })} className={selectClass}><option value="bottom">Bottom</option><option value="top">Top</option></select>}</Labeled>
-        <Labeled label="Text colour">{(id) => <input id={id} type="color" value={st.color.slice(0, 7)} onChange={(e) => onChange({ captionStyle: { ...st, color: e.target.value } })} className="h-9 w-full rounded border" />}</Labeled>
-        <label className="flex items-end gap-2 pb-1.5 text-sm"><input type="checkbox" checked={!!st.background} onChange={(e) => onChange({ captionStyle: { ...st, background: e.target.checked ? "rgba(0,0,0,0.6)" : "" } })} /> Dark box</label>
+        <NumberField label={tx("Text size")} suffix="% of height" value={st.size * 100} min={2} max={15} step={0.5} onCommit={(v) => onChange({ captionStyle: { ...st, size: v / 100 } })} className="w-full" />
+        <Labeled label={tx("Position")}>{(id) => <select id={id} value={st.position} onChange={(e) => onChange({ captionStyle: { ...st, position: e.target.value as "top" | "bottom" } })} className={selectClass}><option value="bottom">{tx("Bottom")}</option><option value="top">{tx("Top")}</option></select>}</Labeled>
+        <Labeled label={tx("Text colour")}>{(id) => <input id={id} type="color" value={st.color.slice(0, 7)} onChange={(e) => onChange({ captionStyle: { ...st, color: e.target.value } })} className="h-9 w-full rounded border" />}</Labeled>
+        <label className="flex items-end gap-2 pb-1.5 text-sm"><input type="checkbox" checked={!!st.background} onChange={(e) => onChange({ captionStyle: { ...st, background: e.target.checked ? "rgba(0,0,0,0.6)" : "" } })} /> {tx("Dark box")}</label>
       </div>
       {caps.length > 0 && (
         <div className="flex items-end gap-2">
-          <NumberField label="Shift all by" suffix="s" value={shift} min={-600} max={600} step={0.1} onCommit={setShift} />
-          <Button disabled={!shift} onClick={() => { set(shiftCaptions(project.captions, shift)); setMsg(`Moved all captions ${shift > 0 ? "later" : "earlier"} by ${Math.abs(shift)} s.`); setShift(0); }}>Shift</Button>
+          <NumberField label={tx("Shift all by")} suffix="s" value={shift} min={-600} max={600} step={0.1} onCommit={setShift} />
+          <Button disabled={!shift} onClick={() => { set(shiftCaptions(project.captions, shift)); setMsg(`Moved all captions ${shift > 0 ? "later" : "earlier"} by ${Math.abs(shift)} s.`); setShift(0); }}>{tx("Shift")}</Button>
         </div>
       )}
-      <ol className="max-h-80 space-y-2 overflow-y-auto" aria-label="Captions">
+      <ol className="max-h-80 space-y-2 overflow-y-auto" aria-label={tx("Captions")}>
         {caps.map((c, i) => (
           <li key={c.id} className="space-y-1 rounded-lg border p-2">
             <div className="flex flex-wrap items-end gap-2">
               <NumberField label={`#${i + 1} start`} suffix="s" value={c.start} min={0} onCommit={(v) => upd(c.id, { start: v, end: Math.max(v + 0.1, c.end) })} className="w-24" />
-              <NumberField label="end" suffix="s" value={c.end} min={c.start + 0.1} onCommit={(v) => upd(c.id, { end: v })} className="w-24" />
-              <Button variant="ghost" onClick={() => onSeek(c.start)}>Go to</Button>
-              <Button variant="ghost" onClick={() => set(project.captions.filter((x) => x.id !== c.id))} aria-label={`Delete caption ${i + 1}`}>Delete</Button>
+              <NumberField label={tx("end")} suffix="s" value={c.end} min={c.start + 0.1} onCommit={(v) => upd(c.id, { end: v })} className="w-24" />
+              <Button variant="ghost" onClick={() => onSeek(c.start)}>{tx("Go to")}</Button>
+              <Button variant="ghost" onClick={() => set(project.captions.filter((x) => x.id !== c.id))} aria-label={`Delete caption ${i + 1}`}>{tx("Delete")}</Button>
             </div>
             <textarea value={c.text} rows={2} maxLength={500} onChange={(e) => upd(c.id, { text: e.target.value })} aria-label={`Caption ${i + 1} text`} className="w-full rounded border bg-background px-2 py-1 text-sm" />
           </li>
@@ -85,6 +88,7 @@ export function CaptionsPanel({ project, playhead, onChange, onSeek }: { project
 }
 
 export function ExportPanel({ project, sources, onBusy }: { project: VProject; sources: Map<string, MediaSource>; onBusy: (b: boolean) => void }) {
+  const tx = useToolText();
   const [container, setContainer] = useState<Container>("mp4");
   const [resolution, setResolution] = useState<Resolution>(1080);
   const [quality, setQuality] = useState<QualityName>("high");
@@ -134,39 +138,39 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
 
   return (
     <div className="space-y-3">
-      <fieldset disabled={Boolean(progress)} className="grid gap-3 sm:grid-cols-3"><legend className="sr-only">Video export settings</legend>
-        <Labeled label="File type">{(id) => <select id={id} value={container} onChange={(e) => setContainer(e.target.value as Container)} className={selectClass}><option value="mp4">MP4</option><option value="webm">WebM</option></select>}</Labeled>
-        <Labeled label="Resolution">{(id) => (
+      <fieldset disabled={Boolean(progress)} className="grid gap-3 sm:grid-cols-3"><legend className="sr-only">{tx("Video export settings")}</legend>
+        <Labeled label={tx("File type")}>{(id) => <select id={id} value={container} onChange={(e) => setContainer(e.target.value as Container)} className={selectClass}><option value="mp4">MP4</option><option value="webm">WebM</option></select>}</Labeled>
+        <Labeled label={tx("Resolution")}>{(id) => (
           <select id={id} value={resolution} onChange={(e) => setResolution(Number(e.target.value) as Resolution)} className={selectClass} disabled={!allowed?.length}>
-            {([480, 720, 1080, 2160] as Resolution[]).map((r) => <option key={r} value={r} disabled={allowed ? !allowed.includes(r) : false}>{r === 2160 ? "4K" : `${r}p`}{allowed && !allowed.includes(r) ? " (not supported here)" : ""}</option>)}
+            {([480, 720, 1080, 2160] as Resolution[]).map((r) => <option key={r} value={r} disabled={allowed ? !allowed.includes(r) : false}>{r === 2160 ? "4K" : `${r}p`}{allowed && !allowed.includes(r) ? tx(" (not supported here)") : ""}</option>)}
           </select>
         )}</Labeled>
-        <Labeled label="Quality">{(id) => <select id={id} value={quality} onChange={(e) => setQuality(e.target.value as QualityName)} className={selectClass}><option value="high">High</option><option value="medium">Medium</option><option value="small">Smaller file</option></select>}</Labeled>
+        <Labeled label={tx("Quality")}>{(id) => <select id={id} value={quality} onChange={(e) => setQuality(e.target.value as QualityName)} className={selectClass}><option value="high">{tx("High")}</option><option value="medium">{tx("Medium")}</option><option value="small">{tx("Smaller file")}</option></select>}</Labeled>
       </fieldset>
-      <p className="text-xs text-muted-foreground">{size.width} × {size.height}, {project.fps} fps, {formatTime(duration)}. Rendering happens on this device and can take longer than the video itself. No watermark is added.</p>
-      <p className="text-sm">{audioClips ? `${audioClips} unmuted audio clip${audioClips === 1 ? "" : "s"}. Sound is mixed and checked during export.` : "No unmuted clips contain an audio track. This export will have no sound."}</p>
-      {codecs ? <p className="text-xs text-muted-foreground">Video: {codecs.video ? CODEC_NAMES[codecs.video] ?? codecs.video : "unsupported"}{audioClips ? ` · Audio: ${codecs.audio ? CODEC_NAMES[codecs.audio] ?? codecs.audio : "unsupported"}` : ""}.</p> : <p role="status" className="text-xs text-muted-foreground">Checking supported export codecs…</p>}
-      {container === "mp4" && audioClips > 0 && codecs?.audio === "opus" && <p role="note" className="rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">AAC encoding is unavailable here. This MP4 will use H.264 video with Opus audio, which some apps and devices cannot play. Choose WebM or use a browser with AAC encoding for your destination.</p>}
-      {codecs && audioClips > 0 && !codecs.audio && <p role="alert" className="text-sm text-destructive">This browser cannot encode sound in this format. Choose the other file type, or mute the audio clips to export without sound.</p>}
+      <p className="text-xs text-muted-foreground">{size.width} × {size.height}, {project.fps} fps, {formatTime(duration)}. {tx("Rendering happens on this device and can take longer than the video itself. No watermark is added.")}</p>
+      <p className="text-sm">{audioClips ? `${audioClips} unmuted audio clip${audioClips === 1 ? "" : "s"}. Sound is mixed and checked during export.` : tx("No unmuted clips contain an audio track. This export will have no sound.")}</p>
+      {codecs ? <p className="text-xs text-muted-foreground">Video: {codecs.video ? CODEC_NAMES[codecs.video] ?? codecs.video : tx("unsupported")}{audioClips ? ` · Audio: ${codecs.audio ? CODEC_NAMES[codecs.audio] ?? codecs.audio : "unsupported"}` : ""}.</p> : <p role="status" className="text-xs text-muted-foreground">{tx("Checking supported export codecs…")}</p>}
+      {container === "mp4" && audioClips > 0 && codecs?.audio === "opus" && <p role="note" className="rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">{tx("AAC encoding is unavailable here. This MP4 will use H.264 video with Opus audio, which some apps and devices cannot play. Choose WebM or use a browser with AAC encoding for your destination.")}</p>}
+      {codecs && audioClips > 0 && !codecs.audio && <p role="alert" className="text-sm text-destructive">{tx("This browser cannot encode sound in this format. Choose the other file type, or mute the audio clips to export without sound.")}</p>}
       {codecError && <p role="alert" className="text-sm text-destructive">{codecError}</p>}
       {allowed && !allowed.length && <p role="alert" className="text-sm font-medium text-destructive">This browser can't encode {container.toUpperCase()} video. Try the other file type, or a recent Chrome, Edge or Firefox.</p>}
       {warn && <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">{warn}</p>}
       {!progress ? (
-        <Button variant="primary" disabled={!duration || !allowed?.length || !codecs?.video || audioClips > 0 && !codecs?.audio} onClick={() => void run()}>Export video</Button>
+        <Button variant="primary" disabled={!duration || !allowed?.length || !codecs?.video || audioClips > 0 && !codecs?.audio} onClick={() => void run()}>{tx("Export video")}</Button>
       ) : (
         <div className="space-y-2">
-          <div role="progressbar" aria-label="Export progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.f * 100)} className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-warning" style={{ width: `${progress.f * 100}%` }} /></div>
+          <div role="progressbar" aria-label={tx("Export progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.f * 100)} className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-warning" style={{ width: `${progress.f * 100}%` }} /></div>
           <p className="text-sm text-muted-foreground" aria-live="polite">{progress.stage}</p>
-          <Button onClick={() => { abort.current?.abort(); setProgress(p => p ? { ...p, stage: "Stopping after the current step…" } : p); }}>Cancel</Button>
+          <Button onClick={() => { abort.current?.abort(); setProgress(p => p ? { ...p, stage: "Stopping after the current step…" } : p); }}>{tx("Cancel")}</Button>
         </div>
       )}
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       {result && (
-        <section aria-label="Exported video result" className="space-y-3 rounded-xl border p-3">
-          <h2 ref={resultHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">Video ready</h2>
+        <section aria-label={tx("Exported video result")} className="space-y-3 rounded-xl border p-3">
+          <h2 ref={resultHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{tx("Video ready")}</h2>
           <OutputFile name={result.name} blob={result.blob} note={`${result.width} × ${result.height} · ${formatTime(result.seconds)} · ${result.videoCodec}${result.audioCodec ? ` + ${result.audioCodec}` : " · no audio track"}`} />
-          <video src={result.url} controls aria-label="Exported video" className="max-h-64 w-full rounded bg-black" />
-          {result.audioCodec === "Opus" && result.name.endsWith(".mp4") && <p className="text-sm text-muted-foreground">This saved MP4 contains Opus audio. Some apps and devices cannot play this combination; check it in your destination app before sharing.</p>}
+          <video src={result.url} controls aria-label={tx("Exported video")} className="max-h-64 w-full rounded bg-black" />
+          {result.audioCodec === "Opus" && result.name.endsWith(".mp4") && <p className="text-sm text-muted-foreground">{tx("This saved MP4 contains Opus audio. Some apps and devices cannot play this combination; check it in your destination app before sharing.")}</p>}
           {resultFile && <SendTo files={[resultFile]} from="Video Studio" />}
         </section>
       )}

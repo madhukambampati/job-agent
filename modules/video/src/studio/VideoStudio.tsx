@@ -1,3 +1,4 @@
+import { useToolText } from "@platform/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CanvasSink } from "mediabunny";
 import { Button } from "@platform/ui";
@@ -43,6 +44,7 @@ function assetFile(a: { name: string; dataUrl: string }): File {
 }
 
 export default function VideoStudio() {
+  const tx = useToolText();
   const { project, commit, replace, undo, redo, canUndo, canRedo } = useHistory(emptyProject());
   const [sources, setSources] = useState(() => new Map<string, MediaSource>());
   const [selected, setSelected] = useState<string | null>(null);
@@ -282,25 +284,25 @@ export default function VideoStudio() {
     return () => window.removeEventListener("keydown", onKey);
   }, [undo, redo, togglePlay, split, stop, exporting, busy]);
 
-  const tabs: [Tab, string][] = [["edit", sel ? "Edit clip" : "Edit"], ["captions", `Captions${project.captions.length ? ` (${project.captions.length})` : ""}`], ["export", "Export"], ["project", "Project"]];
+  const tabs: [Tab, string][] = [["edit", sel ? tx("Edit clip") : tx("Edit")], ["captions", `${tx("Captions")}${project.captions.length ? ` (${project.captions.length})` : ""}`], ["export", tx("Export")], ["project", tx("Project")]];
 
   return (
     <div className="space-y-4">
       {recovery && !pending && (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-accent/50 p-3 text-sm">
-          <span className="flex-1">A recovery copy of your last project is saved in this browser. Restore it? You'll choose its media files again.</span>
-          <Button variant="primary" onClick={() => { setPending(recovery); setRecovery(null); }}>Restore</Button>
-          <Button onClick={() => setRecovery(null)}>Not now</Button>
+          <span className="flex-1">{tx("A recovery copy of your last project is saved in this browser. Restore it? You'll choose its media files again.")}</span>
+          <Button variant="primary" onClick={() => { setPending(recovery); setRecovery(null); }}>{tx("Restore")}</Button>
+          <Button onClick={() => setRecovery(null)}>{tx("Not now")}</Button>
         </div>
       )}
       {pending && (
         <div className="space-y-2 rounded-xl border border-primary/40 bg-accent/40 p-4">
-          <h2 className="font-semibold">Choose this project's media files</h2>
+          <h2 className="font-semibold">{tx("Choose this project's media files")}</h2>
           <p className="text-sm">Project files don't contain your videos. Choose: {pending.sources.map((s) => s.name).join(", ") || "(no files)"}.</p>
           <div className="flex flex-wrap gap-2">
-            <FilePicker accept={VIDEO_ACCEPT} label="Choose media files" onFiles={(f) => void relink(f)} disabled={!!busy} />
-            <Button onClick={() => void relink([])}>Open without media</Button>
-            <Button variant="ghost" onClick={() => setPending(null)}>Cancel</Button>
+            <FilePicker accept={VIDEO_ACCEPT} label={tx("Choose media files")} onFiles={(f) => void relink(f)} disabled={!!busy} />
+            <Button onClick={() => void relink([])}>{tx("Open without media")}</Button>
+            <Button variant="ghost" onClick={() => setPending(null)}>{tx("Cancel")}</Button>
           </div>
         </div>
       )}
@@ -309,25 +311,25 @@ export default function VideoStudio() {
         <div className="min-w-0 space-y-3">
           <div className="flex flex-col gap-3 md:flex-row">
             <div className="md:w-60 md:shrink-0">
-              <FilePicker accept={VIDEO_ACCEPT} label="Add media" hint="Video, audio or pictures. Nothing is uploaded." onFiles={(f) => void addFiles(f)} disabled={!!busy || exporting} />
+              <FilePicker accept={VIDEO_ACCEPT} label={tx("Add media")} hint={tx("Video, audio or pictures. Nothing is uploaded.")} onFiles={(f) => void addFiles(f)} disabled={!!busy || exporting} />
               <details className="mt-2 rounded-lg border p-2 text-sm">
-                <summary className="cursor-pointer font-medium">Shared asset library</summary>
+                <summary className="cursor-pointer font-medium">{tx("Shared asset library")}</summary>
                 <AssetPanel compact pickLabel="Add to media" onPick={(asset) => void addFiles([assetFile(asset)])} />
               </details>
             </div>
-            <div ref={hostRef} className={`relative flex min-w-0 flex-1 items-center justify-center rounded-xl border bg-neutral-900 p-2 ${!total ? "min-h-80" : ""}`}>
-              <canvas ref={canvasRef} width={previewSize.w} height={previewSize.h} role="img" aria-label={`Preview at ${formatTime(playhead)}`}
+            <div ref={hostRef} className={`relative flex min-w-0 flex-1 items-center justify-center rounded-xl border bg-neutral-900 p-2 ${!total ? "min-h-[26rem]" : ""}`}>
+              <canvas ref={canvasRef} width={previewSize.w} height={previewSize.h} role="img" aria-label={tx("Preview at {time}", { time: formatTime(playhead) })}
                 className="max-h-[52vh] max-w-full rounded bg-black" style={{ aspectRatio: `${previewSize.w} / ${previewSize.h}` }} />
-              {!total && !sources.size && !busy && !pending && <section aria-label="Quick Video Edit" className="absolute inset-0 flex flex-col justify-center gap-3 rounded-xl bg-card p-4 text-center">
-                <h2 className="font-semibold">One task or a full timeline?</h2>
-                <p className="text-sm text-muted-foreground">Add media to use this advanced studio, or open a quick tool for a single task.</p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{QUICK_TASKS.map(([name, href]) => <a key={href} href={href} className="inline-flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-medium text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">{name}</a>)}</div>
+              {!total && !sources.size && !busy && !pending && <section aria-label={tx("Quick Video Edit")} className="absolute inset-0 flex flex-col justify-center gap-3 rounded-xl bg-card p-4 text-center">
+                <h2 className="font-semibold">{tx("One task or a full timeline?")}</h2>
+                <p className="text-sm text-muted-foreground">{tx("Add media to use this advanced studio, or open a quick tool for a single task.")}</p>
+                <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{QUICK_TASKS.map(([name, href]) => <a key={href} href={href} className="inline-flex min-h-11 min-w-0 [overflow-wrap:anywhere] items-center justify-center rounded-lg border px-2 text-sm font-medium text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">{tx(name)}</a>)}</div>
               </section>}
             </div>
           </div>
 
           {sources.size > 0 && (
-            <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Media">
+            <ul className="flex gap-2 overflow-x-auto pb-1" aria-label={tx("Media")}>
               {[...sources.values()].map((s) => (
                 <li key={s.id} className="w-36 shrink-0 rounded-lg border bg-card p-1.5 text-xs">
                   <div className="mb-1 grid h-16 place-items-center overflow-hidden rounded bg-muted">
@@ -335,49 +337,48 @@ export default function VideoStudio() {
                   </div>
                   <p className="truncate font-medium" title={s.name}>{s.name}</p>
                   <p className="text-muted-foreground">{s.kind === "image" ? `${s.width}×${s.height}` : formatTime(s.duration).replace(/\.\d+$/, "")}</p>
-                  <button type="button" disabled={exporting || Boolean(busy)} className="mt-1 min-h-11 w-full rounded border px-1 py-0.5 hover:bg-muted disabled:opacity-50" onClick={() => edit((p) => placeSource(p, s))}>Add to timeline<span className="sr-only">: {s.name}</span></button>
+                  <button type="button" disabled={exporting || Boolean(busy)} className="mt-1 min-h-11 w-full rounded border px-1 py-0.5 hover:bg-muted disabled:opacity-50" onClick={() => edit((p) => placeSource(p, s))}>{tx("Add to timeline")}<span className="sr-only">: {s.name}</span></button>
                 </li>
               ))}
             </ul>
           )}
 
           <div aria-live="polite" className="min-h-5 text-sm">
-            {busy && <p className="text-muted-foreground">{busy}</p>}
-            {!busy && error && <p role="alert" className="font-medium text-destructive">{error}</p>}
-            {!busy && !error && notice && <p className="text-muted-foreground">{notice}</p>}
+            {busy && <p className="text-muted-foreground">{tx(busy)}</p>}
+            {!busy && error && <p role="alert" className="font-medium text-destructive">{tx(error)}</p>}
+            {!busy && !error && notice && <p className="text-muted-foreground">{tx(notice)}</p>}
           </div>
 
-          <fieldset disabled={exporting || Boolean(busy)} className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2" role="toolbar" aria-label="Playback and editing">
-            <Button variant="primary" onClick={togglePlay} disabled={!total} aria-keyshortcuts="Space">{playing ? "Pause" : "Play"}</Button>
-            <Button onClick={() => seek(0)} disabled={!total}>Start</Button>
-            <span className="font-mono text-sm tabular-nums" aria-label="Playhead position">{formatTime(playhead)} / {formatTime(total)}</span>
+          <fieldset disabled={exporting || Boolean(busy)} className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2" role="toolbar" aria-label={tx("Playback and editing")}>
+            <Button variant="primary" onClick={togglePlay} disabled={!total} aria-keyshortcuts="Space">{playing ? tx("Pause") : tx("Play")}</Button>
+            <Button onClick={() => seek(0)} disabled={!total}>{tx("Start")}</Button>
+            <span className="font-mono text-sm tabular-nums" aria-label={tx("Playhead position")}>{formatTime(playhead)} / {formatTime(total)}</span>
             <span className="h-6 w-px bg-border" aria-hidden />
-            <Button onClick={split} aria-keyshortcuts="S">Split</Button>
-            <Button onClick={() => sel && remove(sel.clip.id, true)} disabled={!sel}>Delete and close gap</Button>
-            <Button onClick={() => { stop(); undo(); }} disabled={!canUndo} aria-keyshortcuts="Control+Z">Undo</Button>
-            <Button onClick={() => { stop(); redo(); }} disabled={!canRedo} aria-keyshortcuts="Control+Shift+Z">Redo</Button>
+            <Button onClick={split} aria-keyshortcuts="S">{tx("Split")}</Button>
+            <Button onClick={() => sel && remove(sel.clip.id, true)} disabled={!sel}>{tx("Delete and close gap")}</Button>
+            <Button onClick={() => { stop(); undo(); }} disabled={!canUndo} aria-keyshortcuts="Control+Z">{tx("Undo")}</Button>
+            <Button onClick={() => { stop(); redo(); }} disabled={!canRedo} aria-keyshortcuts="Control+Shift+Z">{tx("Redo")}</Button>
             <span className="h-6 w-px bg-border" aria-hidden />
-            <Button onClick={addText}>Add text</Button>
-            <Button onClick={addCard}>Add colour card</Button>
-            <Button onClick={() => addTrack("video")} disabled={project.tracks.length >= MAX_TRACKS}>Add overlay track</Button>
-            <Button onClick={() => addTrack("audio")} disabled={project.tracks.length >= MAX_TRACKS}>Add audio track</Button>
-            <label className="ml-auto flex items-center gap-2 text-sm">Zoom
-              <input type="range" min={0} max={ZOOMS.length - 1} value={ZOOMS.indexOf(zoom)} onChange={(e) => setZoom(ZOOMS[Number(e.target.value)]!)} aria-valuetext={`${zoom} pixels per second`} />
+            <Button onClick={addText}>{tx("Add text")}</Button>
+            <Button onClick={addCard}>{tx("Add colour card")}</Button>
+            <Button onClick={() => addTrack("video")} disabled={project.tracks.length >= MAX_TRACKS}>{tx("Add overlay track")}</Button>
+            <Button onClick={() => addTrack("audio")} disabled={project.tracks.length >= MAX_TRACKS}>{tx("Add audio track")}</Button>
+            <label className="ms-auto flex items-center gap-2 text-sm">{tx("Zoom")}<input type="range" min={0} max={ZOOMS.length - 1} value={ZOOMS.indexOf(zoom)} onChange={(e) => setZoom(ZOOMS[Number(e.target.value)]!)} aria-valuetext={`${zoom} pixels per second`} />
             </label>
           </fieldset>
 
-          {total > 0 && <label className="block text-sm">Select a timeline clip<select className="mt-1 min-h-11 w-full min-w-0 rounded-lg border bg-background px-3 py-2" disabled={exporting} value={selected ?? ""} onChange={e => { setSelected(e.target.value || null); if (e.target.value) setTab("edit"); }}><option value="">Choose a clip to edit</option>{project.tracks.map(t => <optgroup key={t.id} label={t.name}>{t.clips.map(c => <option key={c.id} value={c.id}>{clipLabel(c, sources)} · {formatTime(c.start)}–{formatTime(clipEnd(c))}</option>)}</optgroup>)}</select></label>}
+          {total > 0 && <label className="block text-sm">{tx("Select a timeline clip")}<select className="mt-1 min-h-11 w-full min-w-0 rounded-lg border bg-background px-3 py-2" disabled={exporting} value={selected ?? ""} onChange={e => { setSelected(e.target.value || null); if (e.target.value) setTab("edit"); }}><option value="">{tx("Choose a clip to edit")}</option>{project.tracks.map(t => <optgroup key={t.id} label={t.name}>{t.clips.map(c => <option key={c.id} value={c.id}>{clipLabel(c, sources)} · {formatTime(c.start)}–{formatTime(clipEnd(c))}</option>)}</optgroup>)}</select></label>}
 
           <Timeline disabled={exporting || Boolean(busy)} project={project} sources={sources} zoom={zoom} playhead={playhead} selected={selected} activeTrack={activeTrack}
             onSelect={(id) => { if (exporting) return; setSelected(id); if (id) setTab("edit"); }} onSeek={t => { if (!exporting) seek(t); }} onCommit={(p) => { if (!exporting) { stop(); commit(p); } }} onActiveTrack={setActiveTrack}
             onTrackChange={(id, patch) => edit((p) => updateTrack(p, id, patch))}
             onRemoveTrack={(id) => edit((p) => (p.tracks.filter((t) => t.kind === p.tracks.find((x) => x.id === id)?.kind).length > 1 ? { ...p, tracks: p.tracks.filter((t) => t.id !== id) } : p))}
             onKeyAction={(c, a, big) => (a === "delete" ? remove(c.id) : edit((p) => moveClip(p, c.id, c.start + (a === "left" ? -1 : 1) * (big ? 1 : 1 / p.fps))))} />
-          {!total && !pending && <p className="text-center text-sm text-muted-foreground">Add media to start. Video and pictures go on the selected video track, audio on an audio track. Overlay tracks are drawn on top of the tracks below them.</p>}
+          {!total && !pending && <p className="text-center text-sm text-muted-foreground">{tx("Add media to start. Video and pictures go on the selected video track, audio on an audio track. Overlay tracks are drawn on top of the tracks below them.")}</p>}
         </div>
 
-        <aside className="min-w-0 space-y-3 rounded-xl border bg-card p-3" aria-label="Editing panel">
-          <div role="tablist" aria-label="Panels" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1 text-xs font-medium">
+        <aside className="min-w-0 space-y-3 rounded-xl border bg-card p-3" aria-label={tx("Editing panel")}>
+          <div role="tablist" aria-label={tx("Panels")} className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-lg bg-muted p-1 text-xs font-medium">
             {tabs.map(([k, label]) => (
               <button key={k} type="button" role="tab" disabled={exporting} id={`vs-tab-${k}`} aria-selected={tab === k} aria-controls={`vs-panel-${k}`} onClick={() => setTab(k)}
                 className={`min-h-11 rounded-md px-1 py-1.5 disabled:opacity-60 ${tab === k ? "bg-background shadow-sm" : "text-muted-foreground"}`}>{label}</button>
@@ -393,7 +394,7 @@ export default function VideoStudio() {
               </>
             ) : (
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">Select a clip on the timeline to edit it. Drag clips to move them, drag their edges to trim.</p>
+                <p className="text-sm text-muted-foreground">{tx("Select a clip on the timeline to edit it. Drag clips to move them, drag their edges to trim.")}</p>
                 <ProjectSettings project={project} onChange={(patch) => edit((p) => ({ ...p, ...patch }))} />
               </div>
             ))}
@@ -403,15 +404,14 @@ export default function VideoStudio() {
               <div className="space-y-3 text-sm">
                 <ProjectSettings project={project} onChange={(patch) => edit((p) => ({ ...p, ...patch }))} />
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => download(new Blob([JSON.stringify(saved(), null, 1)], { type: "application/json" }), "video-project.json")}>Save project file</Button>
+                  <Button onClick={() => download(new Blob([JSON.stringify(saved(), null, 1)], { type: "application/json" }), "video-project.json")}>{tx("Save project file")}</Button>
                   <label className="inline-flex cursor-pointer items-center rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-primary">
-                    Open project file
-                    <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void openProjectFile(f); }} />
+                    {tx("Open project file")}<input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void openProjectFile(f); }} />
                   </label>
                 </div>
-                <p className="text-xs text-muted-foreground">The project file holds your edits, text and captions, not the media. When you open it you choose the same files again.</p>
-                <label className="flex items-start gap-2"><input type="checkbox" checked={recoveryOn} onChange={(e) => setRecoveryPref(e.target.checked)} className="mt-1" /> Keep a recovery copy of this project in this browser (edits only, never your media), so it can be restored if the page closes.</label>
-                <Button variant="ghost" onClick={() => { if (window.confirm("Start a new project? Unsaved edits will be lost.")) { for (const s of sources.values()) closeSource(s); setSources(new Map()); replace(emptyProject(project.aspect)); setSelected(null); setPlayhead(0); } }}>New project</Button>
+                <p className="text-xs text-muted-foreground">{tx("The project file holds your edits, text and captions, not the media. When you open it you choose the same files again.")}</p>
+                <label className="flex items-start gap-2"><input type="checkbox" checked={recoveryOn} onChange={(e) => setRecoveryPref(e.target.checked)} className="mt-1" /> {tx("Keep a recovery copy of this project in this browser (edits only, never your media), so it can be restored if the page closes.")}</label>
+                <Button variant="ghost" onClick={() => { if (window.confirm(tx("Start a new project? Unsaved edits will be lost."))) { for (const s of sources.values()) closeSource(s); setSources(new Map()); replace(emptyProject(project.aspect)); setSelected(null); setPlayhead(0); } }}>{tx("New project")}</Button>
               </div>
             )}
           </div>
@@ -419,13 +419,13 @@ export default function VideoStudio() {
       </div>
 
       <details className="rounded-xl border bg-card p-4 text-sm">
-        <summary className="cursor-pointer font-medium">Keyboard shortcuts</summary>
+        <summary className="cursor-pointer font-medium">{tx("Keyboard shortcuts")}</summary>
         <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-          <li><kbd>Space</kbd> play or pause</li>
-          <li><kbd>S</kbd> split at the playhead</li>
-          <li><kbd>←</kbd> <kbd>→</kbd> nudge the focused clip by one frame (with <kbd>Shift</kbd>: 1 s)</li>
-          <li><kbd>Delete</kbd> remove the focused clip</li>
-          <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo</li>
+          <li><kbd>{tx("Space")}</kbd> {tx("play or pause")}</li>
+          <li><kbd>S</kbd> {tx("split at the playhead")}</li>
+          <li><kbd>←</kbd> <kbd>→</kbd> {tx("move one frame, or one second with Shift")}</li>
+          <li><kbd>{tx("Delete")}</kbd> {tx("remove the focused clip")}</li>
+          <li><kbd>{"Ctrl"}</kbd>+<kbd>Z</kbd> {tx("Undo")}, <kbd>{"Ctrl"}</kbd>+<kbd>{"Shift"}</kbd>+<kbd>Z</kbd> {tx("Redo")}</li>
         </ul>
       </details>
     </div>

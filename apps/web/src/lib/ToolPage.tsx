@@ -57,7 +57,7 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
   const tx = useToolText();
   const tool = toolById(id);
   const group = groupOf(tool);
-  const localizedInterior = ["emi-calculator", "merge-pdf", "compress-pdf", "image-converter", "invoice-generator", "passport-photo", "signature-resizer", "document-checker", "government-standards", "photo-studio", "asset-library", "design-studio"].includes(tool.variantOf ?? id);
+  const localizedInterior = ["emi-calculator", "merge-pdf", "compress-pdf", "image-converter", "invoice-generator", "passport-photo", "signature-resizer", "document-checker", "government-standards", "photo-studio", "asset-library", "design-studio", "video-studio", "image-watermark-remover", "pdf-watermark-remover", "video-watermark-remover"].includes(tool.variantOf ?? id);
   const parent = tool.variantOf ? toolById(tool.variantOf) : undefined;
   usePageTitle(tx(tool.name));
   usePageDescription(tx(tool.description));

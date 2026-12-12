@@ -1,3 +1,4 @@
+import { useToolText } from "@platform/ui";
 import { useEffect, useRef, useState } from "react";
 import { Button, downloadFile, SendTo } from "@platform/ui";
 import { decodeImage, loadFile } from "../browser/decode";
@@ -6,6 +7,7 @@ import { FilePicker } from "../components/FilePicker";
 import { ComparePreview, DEFAULT_AREA, DEFAULT_DONOR, RepairArea, RepairClient, RepairControls, useBlobUrl, type PercentRect, type RepairMethod } from "../repair";
 
 export default function ImageWatermark() {
+  const tx = useToolText();
   const [original, setOriginal] = useState<{ file: File; blob: Blob; canvas: HTMLCanvasElement; name: string } | null>(null);
   const [area, setArea] = useState<PercentRect>(DEFAULT_AREA);
   const [donor, setDonor] = useState(DEFAULT_DONOR);
@@ -55,21 +57,21 @@ export default function ImageWatermark() {
     finally { canvas.width = canvas.height = 0; setBusy(""); abort.current = null; }
   };
   return <div className="space-y-4">
-    <p className="text-sm text-muted-foreground">Manual repair for small marks on simple backgrounds. Large or diagonal marks over text, faces or texture usually cannot be repaired cleanly. This estimates replacement pixels and cannot recover covered detail. Your files stay on this device.</p>
-    <p className="text-sm">Use only on images you own or have permission to modify.</p>
-    <FilePicker multiple={false} label="Choose an image" disabled={!!busy} onFiles={(files) => void choose(files)} hint="Up to 20 megapixels. Animated files use their first frame; output is a new PNG without source metadata." />
+    <p className="text-sm text-muted-foreground">{tx("Manual repair for small marks on simple backgrounds. Large or diagonal marks over text, faces or texture usually cannot be repaired cleanly. This estimates replacement pixels and cannot recover covered detail. Your files stay on this device.")}</p>
+    <p className="text-sm">{tx("Use only on images you own or have permission to modify.")}</p>
+    <FilePicker multiple={false} label={tx("Choose an image")} disabled={!!busy} onFiles={(files) => void choose(files)} hint={tx("Up to 20 megapixels. Animated files use their first frame; output is a new PNG without source metadata.")} />
     {original && <>
       <RepairControls area={area} onArea={(v) => { invalidate(); setArea(v); }} method={method} onMethod={(v) => { invalidate(); setMethod(v); }} donor={donor} onDonor={(v) => { invalidate(); setDonor(v); }} disabled={!!busy} />
       {before && <RepairArea src={before} width={original.canvas.width} height={original.canvas.height} area={area} onArea={(v) => { invalidate(); setArea(v); }} donor={method === "patch" ? donor : undefined} disabled={!!busy} />}
-      <div className="flex flex-wrap gap-2"><Button variant="primary" disabled={!!busy} onClick={() => void preview()}>Preview repair</Button><Button disabled={!!busy} onClick={() => { invalidate(); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR); setMethod("blend"); }}>Reset</Button>{busy && <Button onClick={() => abort.current?.abort()} disabled={!abort.current}>Cancel</Button>}</div>
+      <div className="flex flex-wrap gap-2"><Button variant="primary" disabled={!!busy} onClick={() => void preview()}>{tx("Preview repair")}</Button><Button disabled={!!busy} onClick={() => { invalidate(); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR); setMethod("blend"); }}>{tx("Reset")}</Button>{busy && <Button onClick={() => abort.current?.abort()} disabled={!abort.current}>{tx("Cancel")}</Button>}</div>
     </>}
-    <p role="status" className="text-sm text-muted-foreground">{busy}</p>
-    {busy && <progress aria-label="Image repair progress" className="w-full" />}
-    {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
-    {result && after && original && before && <section aria-label="Repair result" className="space-y-3 rounded-2xl border bg-card p-4">
+    <p role="status" className="text-sm text-muted-foreground">{tx(busy)}</p>
+    {busy && <progress aria-label={tx("Image repair progress")} className="w-full" />}
+    {error && <p role="alert" className="text-sm font-medium text-destructive">{tx(error)}</p>}
+    {result && after && original && before && <section aria-label={tx("Repair result")} className="space-y-3 rounded-2xl border bg-card p-4">
       <ComparePreview before={before} after={after} width={original.canvas.width} height={original.canvas.height} />
-      <p className="text-sm text-muted-foreground">Check edges and detail before downloading. Change the area or method and preview again if needed; each attempt starts from the original.</p>
-      <div className="flex flex-wrap gap-2"><Button variant="primary" onClick={() => downloadFile(result.name, result)}>Download cleaned PNG</Button><Button onClick={() => downloadFile(original.file.name, original.file)}>Download original</Button><Button onClick={invalidate}>Undo repair</Button><Button onClick={() => void preview()}>Retry repair</Button></div><SendTo files={[result]} />
+      <p className="text-sm text-muted-foreground">{tx("Check edges and detail before downloading. Change the area or method and preview again if needed; each attempt starts from the original.")}</p>
+      <div className="flex flex-wrap gap-2"><Button variant="primary" onClick={() => downloadFile(result.name, result)}>{tx("Download cleaned PNG")}</Button><Button onClick={() => downloadFile(original.file.name, original.file)}>{tx("Download original")}</Button><Button onClick={invalidate}>{tx("Undo repair")}</Button><Button onClick={() => void preview()}>{tx("Retry repair")}</Button></div><SendTo files={[result]} />
     </section>}
   </div>;
 }

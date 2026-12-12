@@ -31,3 +31,6 @@ The government/invoice batch passes 58 combined browser cases, plus ten final go
 
 ### Design Studio
 The source catalogue now has 1,009 messages. The editor and template choices use the shared provider. Sample artwork remains in English and is identified as such. Fonts and colours affect user art independently of the interface. Low-level validation messages and several advanced numeric fields still require work. Desktop and mobile Chromium tests verify native-digit custom sizes, document text, two-page PDF dimensions and draft isolation. This is separate from the 65-page-language measurement.
+
+### Video and repair
+1,233 source messages after the video and repair changes. Video Studio and the three repair routes use the selected locale. Localized manual selection controls, keyboard alternatives, comparison, fixed-region and PDF rasterization warnings are included. The video timeline keeps time flowing left-to-right even in Arabic. Technical error paths, some caption, codec, help and limitation strings remain English. The 58 passing Chromium tests are focused behavior checks and do not establish a whole-site translation percentage.
