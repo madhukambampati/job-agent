@@ -101,7 +101,7 @@ export function parseCustom(c: CustomInput, tx: GovText = english): { requiremen
     if (!s) return undefined;
     const n = Number(s);
     if (!Number.isFinite(n) || (opts.int && !Number.isInteger(n)) || n < (opts.min ?? 0) || n > (opts.max ?? 1e9)) {
-      errors[k] = tx(opts.int ? "Enter a whole number." : "Enter a number.");
+      errors[k] = opts.int ? tx("Enter a whole number from {min} to {max}.", { min: opts.min ?? 0, max: opts.max ?? 1e9 }) : tx("Enter a number.");
       return undefined;
     }
     return n;

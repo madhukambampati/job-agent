@@ -1356,5 +1356,9 @@
   "Begin with [step]. Check [detail] before finishing with [step].": "మొదట [అడుగు]. చివరి [అడుగు] ముందు [వివరం] తనిఖీ చేయండి.",
   "Save the checklist for next time.": "తర్వాత కోసం జాబితా సేవ్ చేయండి.",
   "Record each step from the same viewpoint.": "ప్రతి అడుగూ ఒకే కోణంలో తీయండి.",
-  "Save these steps for [task]. Which one would you try first?": "[పని] కోసం ఈ దశలు ఉంచండి. ముందు ఏది ప్రయత్నిస్తారు?"
+  "Save these steps for [task]. Which one would you try first?": "[పని] కోసం ఈ దశలు ఉంచండి. ముందు ఏది ప్రయత్నిస్తారు?",
+  "Check your form’s rules before editing. If it requires an unaltered signature, use the original scan. Only clean the paper and ink if the form permits it.": "మార్చే ముందు ఫారం నియమాలు చూడండి. సంతకం మార్చకూడదంటే అసలు స్కాన్‌నే వాడండి. అనుమతి ఉంటేనే కాగితం, సిరాను శుభ్రపరచండి.",
+  "Enter a whole number from {min} to {max}.": "{min} నుంచి {max} వరకు పూర్ణ సంఖ్య నమోదు చేయండి.",
+  "The photographer must mark the back of one photo with the date taken and the studio’s name and full address. For a new passport, a guarantor must also certify the likeness and sign at the bottom. Adult renewals do not need a guarantor.": "ఒక ఫోటో వెనుక తీసిన తేదీ, స్టూడియో పేరు, పూర్తి చిరునామా ఫోటోగ్రాఫర్ రాయాలి లేదా ముద్రించాలి. కొత్త పాస్‌పోర్టుకు హామీదారు పోలికను ధృవీకరించి కింద సంతకం చేయాలి. పెద్దల రెన్యూవల్‌కు హామీదారు అవసరం లేదు.",
+  "Children under 3 may have their mouth open. No one else may appear in the photo.": "3 ఏళ్లలోపు పిల్లల నోరు తెరిచి ఉండవచ్చు. ఫోటోలో మరెవరూ కనిపించకూడదు."
 }

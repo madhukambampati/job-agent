@@ -102,6 +102,7 @@ for (const locale of languages) {
     await page.addInitScript(l => localStorage.setItem("ui.locale", l), locale);
     await page.goto("/signature-resizer");
     await page.getByLabel(tx("Choose a signature photo or scan"), { exact: true }).setInputFiles(file("Private-synthetic-sign.png", signaturePng(), "image/png"));
+    await page.getByRole("checkbox", { name: tx("Make the paper white and the ink solid") }).check();
     await page.getByLabel(tx("Width (pixels)"), { exact: true }).fill(native140[locale]);
     await page.getByLabel(tx("Height (pixels)"), { exact: true }).fill(native60[locale]);
     await page.getByLabel(tx("Minimum size (KB)"), { exact: true }).fill("10");
@@ -151,8 +152,8 @@ for (const locale of languages) {
     const standards = page.getByRole("list", { name: tx("Standards"), exact: true }).locator(":scope > li");
     await expect(standards).toHaveCount(1);
     await expect(standards.getByRole("heading")).toHaveText(tx("Canadian passport photo (printed)"));
-    if (locale === "en") await expect(standards).toContainText("Dec 8, 2026");
-    if (locale === "ar") await expect(standards).toContainText(/(?:8|٨) ديسمبر (?:2026|٢٠٢٦)/);
+    if (locale === "en") await expect(standards).toContainText("Dec 12, 2026");
+    if (locale === "ar") await expect(standards).toContainText(/(?:12|١٢) ديسمبر (?:2026|٢٠٢٦)/);
     await expect(standards.locator('a[href^="https://www.canada.ca/"]')).toBeVisible();
     await expect(standards).toContainText(tx("50 mm wide by 70 mm high; face 31–36 mm from chin to crown."));
     await standards.getByRole("link", { name: tx("Check a photo for this"), exact: true }).click();

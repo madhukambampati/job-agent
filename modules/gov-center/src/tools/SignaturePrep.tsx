@@ -17,7 +17,7 @@ const WORK_SIDE = 2000;
 export default function SignaturePrep() {
   const tx = useToolText();
   const [custom, setCustom] = useOptInStorage<CustomInput>("gov.signature.custom", EMPTY_CUSTOM, true);
-  const [clean, setClean] = useState(true);
+  const [clean, setClean] = useState(false);
   const [ink, setInk] = useState<"black" | "blue" | "original">("black");
   const [file, setFile] = useState<File | null>(null);
   const [out, setOut] = useState<{ name: string; blob: Blob; url: string; width: number; height: number; padded: number } | null>(null);
@@ -94,6 +94,7 @@ export default function SignaturePrep() {
         <h2 id="sig-req" className="font-semibold">{tx("What the form asks for")}</h2>
         <CustomRequirementForm value={custom} onChange={(v) => { invalidate(); setCustom(v); }} fields={["widthPx", "heightPx", "minKb", "maxKb", "dpi"]} />
         {describeRequirement(req, tx).length > 0 && <p className="text-sm text-muted-foreground">{describeRequirement(req, tx).join(" · ")}</p>}
+        <p role="note" className="rounded-lg bg-muted p-3 text-sm">{tx("Check your form’s rules before editing. If it requires an unaltered signature, use the original scan. Only clean the paper and ink if the form permits it.")}</p>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={clean} onChange={(e) => { invalidate(); setClean(e.target.checked); }} />
           <span>{tx("Make the paper white and the ink solid")}<span className="block text-xs text-muted-foreground">{tx("Removes shadows and paper tint. Turn off to keep the picture as it is (only cropped and resized).")}</span></span>

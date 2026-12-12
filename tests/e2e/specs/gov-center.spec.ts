@@ -42,6 +42,9 @@ test.describe("Government Application Center", () => {
     await page.getByLabel("Country").selectOption("Canada");
     await expect(items).toHaveCount(1);
     await expect(items.first()).toContainText("50 mm wide by 70 mm high");
+    await expect(items.first()).toContainText("guarantor");
+    await page.getByLabel("Country").selectOption("Australia");
+    await expect(items.first()).toContainText("under 3");
     await page.getByLabel("Country").selectOption("India");
     await expect(items).toHaveCount(1);
     // QA audit: no approval guarantee, and no photo is needed at a Passport Seva Kendra.
@@ -77,15 +80,13 @@ test.describe("Government Application Center", () => {
     await expect(page.getByText(/copies at exactly 35 × 45 mm/)).toBeVisible();
   });
 
-  test("US printed photo is square with head guides; a dark background is flagged", async ({ page }) => {
+  test("US printed passport photo retains physical guidance and only checks the original", async ({ page }) => {
     await page.goto("/passport-photo?standard=us-passport-print");
-    await expect(page.getByText(/\(25–35 mm\)/).first()).toBeVisible();
+    await expect(page.getByText(/25–35 mm/).first()).toBeVisible();
     await page.getByLabel("Choose a photo", { exact: true }).setInputFiles([asFile("dark.png", portraitPng(900, 1100, 70), "image/png")]);
-    await expect(page.getByTestId("crop-box")).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: "Make photo" }).click();
-    const photo = await download(page, "dark-602x602.jpg");
-    expect(readImageInfo(photo)!.width).toBe(602);
-    await expect(page.getByText(/may not be plain and light enough/)).toBeVisible();
+    await expect(page.getByRole("list", { name: "File checks" })).toBeVisible();
+    await expect(page.getByTestId("crop-box")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Make photo" })).toHaveCount(0);
   });
 
   test("UK digital photo is only checked, never changed", async ({ page }) => {
@@ -116,6 +117,10 @@ test.describe("Government Application Center", () => {
   test("signature: cropped to the ink, white paper, exact size and KB range", async ({ page }) => {
     await page.goto("/signature-resizer");
     await page.getByLabel("Choose a signature photo or scan", { exact: true }).setInputFiles([asFile("sign.png", signaturePng(), "image/png")]);
+    await expect(page.getByText(/Check your form’s rules/)).toBeVisible();
+    const cleanup = page.getByRole("checkbox", { name: /Make the paper white/ });
+    await expect(cleanup).not.toBeChecked();
+    await cleanup.check();
     await page.getByLabel("Width (pixels)").fill("140");
     await page.getByLabel("Height (pixels)").fill("60");
     await page.getByLabel("Minimum size (KB)").fill("10");
@@ -129,6 +134,7 @@ test.describe("Government Application Center", () => {
     await expect(page.getByText("Meets every requirement you entered.")).toBeVisible();
     await expectAccessible(page);
     await page.getByLabel("Width (pixels)").fill("0");
+    await expect(page.getByText("Enter a whole number from 1 to 100,000.")).toBeVisible();
     await expect(page.getByText("Meets every requirement you entered.")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Download sign-/ })).toHaveCount(0);
   });

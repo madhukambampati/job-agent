@@ -1356,5 +1356,9 @@
   "Begin with [step]. Check [detail] before finishing with [step].": "Empieza con [paso]. Revisa [detalle] antes de acabar con [paso].",
   "Save the checklist for next time.": "Guarda la lista para la próxima vez.",
   "Record each step from the same viewpoint.": "Graba cada paso desde el mismo ángulo.",
-  "Save these steps for [task]. Which one would you try first?": "Guarda estos pasos para [tarea]. ¿Cuál probarías primero?"
+  "Save these steps for [task]. Which one would you try first?": "Guarda estos pasos para [tarea]. ¿Cuál probarías primero?",
+  "Check your form’s rules before editing. If it requires an unaltered signature, use the original scan. Only clean the paper and ink if the form permits it.": "Consulta las normas del formulario antes de editar. Si exige una firma sin cambios, usa el escaneo original. Limpia el papel y la tinta solo si está permitido.",
+  "Enter a whole number from {min} to {max}.": "Introduce un número entero entre {min} y {max}.",
+  "The photographer must mark the back of one photo with the date taken and the studio’s name and full address. For a new passport, a guarantor must also certify the likeness and sign at the bottom. Adult renewals do not need a guarantor.": "El fotógrafo debe indicar al dorso de una foto la fecha de la toma, el nombre y la dirección completa del estudio. Para un pasaporte nuevo, un garante también debe certificar el parecido y firmar al pie. Los adultos no necesitan garante para renovar.",
+  "Children under 3 may have their mouth open. No one else may appear in the photo.": "Los menores de 3 años pueden tener la boca abierta. No debe aparecer nadie más en la foto."
 }
