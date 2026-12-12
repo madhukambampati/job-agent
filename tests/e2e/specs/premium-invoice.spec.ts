@@ -34,7 +34,7 @@ test("invoice direct PDF retains independently checked amounts and the print wor
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download PDF", exact: true }).click();
   const download = await pending;
-  const directPath = `/private/tmp/toolkit-premium-20261211/invoice-direct-${info.project.name}.pdf`;
+  const directPath = info.outputPath(`invoice-direct-${info.project.name}.pdf`);
   await download.saveAs(directPath);
   const bytes = await readFile(directPath), pdf = await PDFDocument.load(bytes);
   expect(pdf.getPageCount()).toBe(1);
@@ -43,7 +43,7 @@ test("invoice direct PDF retains independently checked amounts and the print wor
   await expect(page.getByRole("region", { name: "Downloaded invoice PDF" })).toContainText("1 A4 page · picture PDF");
   await expectAccessible(page);
   await page.getByRole("button", { name: "Print / Save as PDF", exact: true }).click();
-  const printed = await page.pdf({ format: "A4", path: `/private/tmp/toolkit-premium-20261211/invoice-print-${info.project.name}.pdf` });
+  const printed = await page.pdf({ format: "A4", path: info.outputPath(`invoice-print-${info.project.name}.pdf`) });
   const printedText = (await pdfText(new Uint8Array(printed))).join(" ");
   expect(printedText).toContain("Synthetic Design Studio");
   expect(printedText).toContain("104.00"); expect(printedText).toContain("100.00");
@@ -59,7 +59,7 @@ test("invoice direct PDF retains independently checked amounts and the print wor
   expect(ink).toBeGreaterThan(1000);
   // Capture the decoded PDF pixels; element screenshots include surrounding UI beyond a clipped scroller.
   const png = await rendered.evaluate((c: HTMLCanvasElement) => c.toDataURL("image/png").split(",")[1]!);
-  await writeFile(`/private/tmp/toolkit-premium-20261211/screenshots-progress/invoice-direct-${info.project.name}.png`, Buffer.from(png, "base64"));
+  await writeFile(info.outputPath(`invoice-direct-${info.project.name}.png`), Buffer.from(png, "base64"));
   expect(transmissions).toEqual([]);
 });
 
@@ -75,7 +75,7 @@ test("invoice local export paginates multilingual fields and refuses invalid amo
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download PDF", exact: true }).click();
   const download = await pending;
-  await download.saveAs(`/private/tmp/toolkit-premium-20261211/invoice-multilingual-${info.project.name}.pdf`);
+  await download.saveAs(info.outputPath(`invoice-multilingual-${info.project.name}.pdf`));
   const bytes = await readFile((await download.path())!);
   const pages = (await PDFDocument.load(bytes)).getPageCount();
   expect(pages).toBeGreaterThan(2);
@@ -90,6 +90,6 @@ test("invoice local export paginates multilingual fields and refuses invalid amo
     const rendered = page.locator(`[data-page="${index}"] canvas`);
     await expect(rendered).toBeVisible();
     const png = await rendered.evaluate((c: HTMLCanvasElement) => c.toDataURL("image/png").split(",")[1]!);
-    await writeFile(`/private/tmp/toolkit-premium-20261211/screenshots-progress/invoice-multilingual-${info.project.name}-page-${index}.png`, Buffer.from(png, "base64"));
+    await writeFile(info.outputPath(`invoice-multilingual-${info.project.name}-page-${index}.png`), Buffer.from(png, "base64"));
   }
 });

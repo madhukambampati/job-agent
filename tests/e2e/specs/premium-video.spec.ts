@@ -35,7 +35,7 @@ test("studio discloses Opus fallback before exporting and saves audible H.264 MP
     return Math.sqrt(samples.reduce((sum, n) => sum + n * n, 0) / samples.length);
   }, [...bytes]);
   expect(rms).toBeGreaterThan(0.03);
-  await writeFile(`/private/tmp/toolkit-premium-20261211/studio-opus-fallback-${info.project.name}.json`, JSON.stringify({ video: "avc", audio: "opus", rms, bytes: bytes.length }));
+  await writeFile(info.outputPath(`studio-opus-fallback-${info.project.name}.json`), JSON.stringify({ video: "avc", audio: "opus", rms, bytes: bytes.length }));
   await expectAccessible(page);
 });
 
@@ -62,7 +62,7 @@ test("studio keeps native-decodable embedded audio when WebCodecs audio decoding
     const context = new OfflineAudioContext(2, 1, 48000), decoded = await context.decodeAudioData(new Uint8Array(data).buffer), samples = decoded.getChannelData(0);
     return Math.sqrt(samples.reduce((sum, n) => sum + n * n, 0) / samples.length);
   }, [...bytes]);
-  await writeFile(`/private/tmp/toolkit-premium-20261211/studio-native-audio-after-${info.project.name}.json`, JSON.stringify({ audio, bytes: bytes.length, rms }));
+  await writeFile(info.outputPath(`studio-native-audio-after-${info.project.name}.json`), JSON.stringify({ audio, bytes: bytes.length, rms }));
   expect(audio, "native audio decoding remains usable and must not be silently omitted").not.toBeNull();
   expect(rms).toBeGreaterThan(0.03);
 });
@@ -122,11 +122,11 @@ for (const container of ["mp4", "webm"]) test(`studio audio: video and an unmute
   await page.getByLabel("Resolution", { exact: true }).selectOption("480");
   await page.getByRole("button", { name: "Export video", exact: true }).click();
   await expect(page.getByRole("button", { name: /^Download video-/ })).toBeVisible({ timeout: 75_000 });
-  await page.screenshot({ path: `/private/tmp/toolkit-premium-20261211/screenshots-progress/video-audio-${container}-${info.project.name}.png`, fullPage: true });
+  await page.screenshot({ path: info.outputPath(`video-audio-${container}-${info.project.name}.png`), fullPage: true });
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: /^Download video-/ }).click();
   const download = await pending;
-  const path = `/private/tmp/toolkit-premium-20261211/studio-audio-${container}-${info.project.name}.${container}`;
+  const path = info.outputPath(`studio-audio-${container}-${info.project.name}.${container}`);
   await download.saveAs(path);
   const bytes = await readFile(path), input = new Input({ source: new BufferSource(new Uint8Array(bytes)), formats: ALL_FORMATS });
   let report: { video: string | null; audio: string | null; duration: number; decoded?: { duration: number; peak: number; rms: number; channels: number } };
@@ -138,7 +138,7 @@ for (const container of ["mp4", "webm"]) test(`studio audio: video and an unmute
     for (let c = 0; c < decoded.numberOfChannels; c++) for (const value of decoded.getChannelData(c)) { peak = Math.max(peak, Math.abs(value)); squares += value * value; samples++; }
     return { duration: decoded.duration, peak, rms: Math.sqrt(squares / samples), channels: decoded.numberOfChannels };
   }, [...bytes]);
-  await writeFile(`/private/tmp/toolkit-premium-20261211/studio-audio-${container}-${info.project.name}.json`, JSON.stringify(report, null, 2));
+  await writeFile(info.outputPath(`studio-audio-${container}-${info.project.name}.json`), JSON.stringify(report, null, 2));
   expect(report.audio, "the saved file must include the unmuted timeline audio").not.toBeNull();
   expect(report.decoded?.peak).toBeGreaterThan(0.25);
   expect(report.decoded?.rms).toBeGreaterThan(0.15);

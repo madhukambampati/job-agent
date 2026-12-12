@@ -61,8 +61,8 @@ for (const locale of locales) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expectAccessible(page); expect(uploads).toEqual([]);
     expect(await page.evaluate(() => Object.values(localStorage).join(" "))).not.toContain(script[locale]);
-    await writeFile(`/private/tmp/toolkit-premium-20261211/photo-native-${locale}-${info.project.name}.png`, output.bytes);
-    await page.screenshot({ path: `/private/tmp/toolkit-premium-20261211/screenshots-progress/photo-native-${locale}-${info.project.name}.png`, fullPage: true });
+    await writeFile(info.outputPath(`photo-native-${locale}-${info.project.name}.png`), output.bytes);
+    await page.screenshot({ path: info.outputPath(`photo-native-${locale}-${info.project.name}.png`), fullPage: true });
   });
 
   test(`asset localization ${locale}: preserved names, opt-in and actual deletion`, async ({ page }) => {
@@ -112,7 +112,7 @@ for (const locale of ["en", "es"] as const) test(`unsupported WebP export ${loca
   const pending = page.waitForEvent("download", { timeout: 1500 }).catch(() => null);
   await page.getByRole("button", { name: tx("Download photo"), exact: true }).click();
   const file = await pending;
-  if (file) { const bytes = new Uint8Array(await readFile((await file.path())!)); await writeFile(`/private/tmp/toolkit-premium-20261211/photo-fallback-before-${info.project.name}.json`, JSON.stringify({ name: file.suggestedFilename(), actual: readImageInfo(bytes).kind })); }
+  if (file) { const bytes = new Uint8Array(await readFile((await file.path())!)); await writeFile(info.outputPath(`photo-fallback-before-${info.project.name}.json`), JSON.stringify({ name: file.suggestedFilename(), actual: readImageInfo(bytes).kind })); }
   expect(file, "Unsupported encoding must not mislabel the fallback PNG").toBeNull();
   await expect(page.getByRole("status").filter({ hasText: locale === "en" ? "Choose PNG" : "Elige PNG" })).toBeVisible();
 });

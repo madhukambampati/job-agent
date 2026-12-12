@@ -94,8 +94,8 @@ for (const locale of languages) {
     await expectAccessible(page);
     expect(transmissions).toEqual([]);
     expect(await page.evaluate(() => Object.values(localStorage).join(" "))).not.toContain("Private-synthetic-portrait");
-    await writeFile(`/private/tmp/toolkit-premium-20261211/gov-photo-${locale}-${info.project.name}.jpg`, output.bytes);
-    await page.screenshot({ path: `/private/tmp/toolkit-premium-20261211/screenshots-progress/passport-${locale}-${info.project.name}.png`, fullPage: true });
+    await writeFile(info.outputPath(`gov-photo-${locale}-${info.project.name}.jpg`), output.bytes);
+    await page.screenshot({ path: info.outputPath(`passport-${locale}-${info.project.name}.png`), fullPage: true });
   });
 
   test(`government localization ${locale}: native numeric signature settings and real saved pixels`, async ({ page }, info) => {
@@ -124,7 +124,7 @@ for (const locale of languages) {
     await expect(page.getByText(tx("Meets every requirement you entered."), { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expectAccessible(page);
-    await writeFile(`/private/tmp/toolkit-premium-20261211/gov-signature-${locale}-${info.project.name}.jpg`, output.bytes);
+    await writeFile(info.outputPath(`gov-signature-${locale}-${info.project.name}.jpg`), output.bytes);
     await page.getByLabel(tx("Width (pixels)"), { exact: true }).fill("invalid");
     await expect(page.getByLabel(tx("Width (pixels)"), { exact: true })).toHaveAttribute("aria-invalid", "true");
     await expect(page.getByRole("button", { name: tx("Prepare signature"), exact: true })).toBeDisabled();
@@ -162,6 +162,6 @@ for (const locale of languages) {
     await expect(page.getByText(tx("This authority crops the photo itself, or doesn't allow it to be changed, so this tool only checks your file. Use the original photo straight from the camera."), { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expectAccessible(page);
-    await page.screenshot({ path: `/private/tmp/toolkit-premium-20261211/screenshots-progress/passport-check-${locale}-${info.project.name}.png`, fullPage: true });
+    await page.screenshot({ path: info.outputPath(`passport-check-${locale}-${info.project.name}.png`), fullPage: true });
   });
 }

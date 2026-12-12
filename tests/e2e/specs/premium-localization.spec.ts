@@ -37,7 +37,7 @@ for (const locale of Object.keys(labels) as (keyof typeof labels)[]) {
     monthly = [...monthly].map(c => c >= "٠" && c <= "٩" ? String(c.charCodeAt(0) - 0x660) : c).join("");
     monthly = locale === "es" ? monthly.replace(/\./g, "").replace(",", ".") : monthly.replace(/[,٬]/g, "").replace("٫", ".");
     expect(Number(monthly)).toBe(8884.88);
-    await page.screenshot({ path: `/private/tmp/toolkit-premium-20261211/screenshots-progress/emi-result-${locale}-${info.project.name}.png`, fullPage: true });
+    await page.screenshot({ path: info.outputPath(`emi-result-${locale}-${info.project.name}.png`), fullPage: true });
     expect(await page.getByRole("heading", { level: 1 }).innerText()).not.toContain("undefined");
     if (locale !== "en") await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("EMI and Loan Repayment Calculator");
     await page.getByLabel(amount, { exact: true }).fill("84, తెలుగు, 30");
@@ -46,7 +46,7 @@ for (const locale of Object.keys(labels) as (keyof typeof labels)[]) {
     if (locale !== "en") await expect(page.locator('[id$="-error"]').first()).not.toHaveText(/Enter a number/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expectAccessible(page);
-    await page.screenshot({ path: `/private/tmp/toolkit-premium-20261211/screenshots-progress/emi-${locale}-${info.project.name}.png`, fullPage: true });
+    await page.screenshot({ path: info.outputPath(`emi-${locale}-${info.project.name}.png`), fullPage: true });
   });
 
   test(`localized PDF merge: ${locale} real order, unchanged file names, preview and download`, async ({ page }, info) => {
@@ -70,8 +70,8 @@ for (const locale of Object.keys(labels) as (keyof typeof labels)[]) {
     await expect(page.getByRole("region", { name: preview, exact: true }).getByRole("img")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expectAccessible(page);
-    await page.screenshot({ path: `/private/tmp/toolkit-premium-20261211/screenshots-progress/merge-${locale}-${info.project.name}.png`, fullPage: true });
-    await writeFile(`/private/tmp/toolkit-premium-20261211/locale-merge-${locale}-${info.project.name}.json`, JSON.stringify({ locale, filename: saved.suggestedFilename(), independentlyReadPages: ["ALPHA", "BETA"], uploads }));
+    await page.screenshot({ path: info.outputPath(`merge-${locale}-${info.project.name}.png`), fullPage: true });
+    await writeFile(info.outputPath(`locale-merge-${locale}-${info.project.name}.json`), JSON.stringify({ locale, filename: saved.suggestedFilename(), independentlyReadPages: ["ALPHA", "BETA"], uploads }));
     expect(uploads).toEqual([]);
   });
 

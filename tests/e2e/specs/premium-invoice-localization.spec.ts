@@ -43,7 +43,7 @@ for (const [locale, input] of Object.entries(inputs)) test(`invoice ${locale}: l
   const json = JSON.parse(await readFile((await (await jsonPending).path())!, "utf8"));
   expect(json.items[0].quantity).toBe("2"); expect(json.items[0].unitPrice).toBe("50.00"); expect(json.seller.name).toBe("Invoice");
   const htmlPending = page.waitForEvent("download"); await page.getByRole("button", { name: text("Download HTML (selectable text)"), exact: true }).click();
-  const htmlFile = await htmlPending, htmlPath = `/private/tmp/toolkit-premium-20261211/invoice-localized-${locale}-${info.project.name}.html`;
+  const htmlFile = await htmlPending, htmlPath = info.outputPath(`invoice-localized-${locale}-${info.project.name}.html`);
   await htmlFile.saveAs(htmlPath); const html = await readFile(htmlPath, "utf8");
   expect(html).not.toContain("<script"); expect(html).not.toContain('<img src="https://');
   const exported = await page.context().newPage(), resourceRequests: string[] = [];
@@ -63,29 +63,29 @@ for (const [locale, input] of Object.entries(inputs)) test(`invoice ${locale}: l
   });
   expect(Math.max(...moneyLines.tops) - Math.min(...moneyLines.tops)).toBeLessThan(moneyLines.lineHeight);
   if (isMobile) expect(await lines.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
-  await exported.screenshot({ path: `/private/tmp/toolkit-premium-20261211/screenshots-progress/invoice-html-${locale}-${info.project.name}.png`, fullPage: true });
+  await exported.screenshot({ path: info.outputPath(`invoice-html-${locale}-${info.project.name}.png`), fullPage: true });
   await exported.close();
   const pending = page.waitForEvent("download"); await page.getByRole("button", { name: text("Download PDF"), exact: true }).click();
-  const saved = await pending, path = `/private/tmp/toolkit-premium-20261211/invoice-localized-${locale}-${info.project.name}.pdf`;
+  const saved = await pending, path = info.outputPath(`invoice-localized-${locale}-${info.project.name}.pdf`);
   await saved.saveAs(path); const bytes = await readFile(path), pdf = await PDFDocument.load(bytes);
   expect(pdf.getPageCount()).toBe(1); expect(pdf.getTitle()).toContain(text("Invoice"));
   await expectAccessible(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: text("Print / Save as PDF"), exact: true }).click();
-  const printed = await page.pdf({ format: "A4", path: `/private/tmp/toolkit-premium-20261211/invoice-localized-print-${locale}-${info.project.name}.pdf` });
+  const printed = await page.pdf({ format: "A4", path: info.outputPath(`invoice-localized-print-${locale}-${info.project.name}.pdf`) });
   const printedText = (await pdfText(new Uint8Array(printed))).join(" ");
-  await writeFile(`/private/tmp/toolkit-premium-20261211/invoice-localized-print-${locale}-${info.project.name}.txt`, printedText);
+  await writeFile(info.outputPath(`invoice-localized-print-${locale}-${info.project.name}.txt`), printedText);
   expect(printedText).toContain("User-written Tax Invoice"); expect(printedText).toContain("Invoice");
   if (locale === "en" || locale === "es") expect(printedText.normalize("NFC").replace(/[\s\u061c\u200e\u200f]/g, "")).toContain(text("Balance due").normalize("NFC").replace(/\s/g, ""));
   // Telugu/Hindi/Arabic copy failures are preserved as known browser output limitations in the report.
   // Their full Unicode labels are independently verified in the standalone HTML above.
   if (["te", "hi", "ar"].includes(locale)) info.annotations.push({ type: "known-output-limitation", description: "Chromium PDF print can corrupt copied complex-script text; explicit warning and UTF-8 HTML alternative are verified." });
-  await page.screenshot({ path: `/private/tmp/toolkit-premium-20261211/screenshots-progress/invoice-form-${locale}-${info.project.name}.png`, fullPage: true });
+  await page.screenshot({ path: info.outputPath(`invoice-form-${locale}-${info.project.name}.png`), fullPage: true });
   await page.goto("/pdf-viewer");
   await page.getByLabel("Choose a PDF", { exact: true }).setInputFiles({ name: "synthetic-invoice.pdf", mimeType: "application/pdf", buffer: bytes });
   const canvas = page.locator('[data-page="1"] canvas'); await expect(canvas).toBeVisible();
   const png = await canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL("image/png").split(",")[1]!);
-  await writeFile(`/private/tmp/toolkit-premium-20261211/screenshots-progress/invoice-pdf-${locale}-${info.project.name}.png`, Buffer.from(png, "base64"));
+  await writeFile(info.outputPath(`invoice-pdf-${locale}-${info.project.name}.png`), Buffer.from(png, "base64"));
   const ink = await canvas.evaluate((c: HTMLCanvasElement) => {
     const rgba = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
     let count = 0; for (let i = 0; i < rgba.length; i += 4) if (rgba[i]! < 180 && rgba[i + 1]! < 180 && rgba[i + 2]! < 180) count++; return count;
