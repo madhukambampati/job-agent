@@ -20,3 +20,12 @@ describe("explicit tool source catalogues", () => {
     }
   });
 });
+
+it("covers every registered tool and shortcut title in every content locale", async () => {
+  const { registry } = await import("../lib/registry");
+  const active = registry.filter(tool => tool.status === "available");
+  for (const map of [te,hi,es,ar]) {
+    const titles: Record<string, string> = map;
+    expect(active.filter(tool => !titles[tool.name]?.trim()).map(tool => tool.route)).toEqual([]);
+  }
+});
