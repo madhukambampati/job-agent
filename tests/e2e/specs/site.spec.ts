@@ -1,3 +1,4 @@
+import { siteUrlFrom } from "../../../apps/web/build/pages";
 import { STATIC_APP_PAGES } from "../../../apps/web/src/lib/static-routes";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -30,8 +31,10 @@ test.describe("site", () => {
 });
 
 // Checks raw hosted responses before React can hide a homepage redirect or a missing file.
-test("known course, lesson and lab links return their own static page with both slash forms", async ({ page }) => {
+test("known course, lesson and lab links return their own static page with both slash forms", async ({ page, baseURL }) => {
   test.setTimeout(90_000);
+  const preview = new URL(baseURL!).hostname === "toolkit-preview-7d5.pages.dev";
+  const origin = preview ? undefined : siteUrlFrom(process.env.VITE_SITE_URL);
   for (const meta of STATIC_APP_PAGES) for (const route of [meta.route, `${meta.route}/`]) {
     const response = await page.request.get(route);
     expect(response.status(), route).toBe(200);
@@ -39,6 +42,12 @@ test("known course, lesson and lab links return their own static page with both 
     const html = await response.text();
     const escaped = meta.title.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     expect(html, route).toContain(`<h1>${escaped}</h1>`);
-    expect(html, route).not.toContain('name="robots" content="noindex"');
+    if (origin) {
+      expect(html, route).not.toContain('name="robots" content="noindex"');
+      expect(html, route).toContain(`rel="canonical" href="${origin}${meta.route}"`);
+    } else {
+      expect(html, route).toContain('name="robots" content="noindex"');
+      expect(html, route).not.toContain('rel="canonical"');
+    }
   }
 });

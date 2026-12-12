@@ -296,7 +296,11 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
 .marquee-row { overflow: hidden; min-block-size: 48px; mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }
 .marquee-track { display: flex; inline-size: max-content; animation: toolkit-marquee 30s linear infinite; }
 .marquee-1 .marquee-track { animation-duration: 32s; animation-direction: reverse; }
-.marquee-group { display: flex; align-items: center; gap: .5rem; padding-inline-end: .5rem; }
+.marquee-group { display: flex; min-inline-size: 0; align-items: center; gap: .5rem; padding-inline-end: .5rem; }
+/* The moving track is max-content. When it becomes a static list, long labels
+   must fit the available line even before the preferred font is ready. */
+.marquee-group li, .marquee-group a { max-inline-size: 100%; }
+.marquee-group a { white-space: normal; overflow-wrap: anywhere; }
 .marquee-row:hover .marquee-track, .motion-discovery:focus-within .marquee-track { animation-play-state: paused; }
 .marquee-row[data-keyboard="true"] { overflow-x: auto; scrollbar-width: none; mask-image: none; }
 .marquee-row[data-keyboard="true"] .marquee-track { animation: none; transform: none; }

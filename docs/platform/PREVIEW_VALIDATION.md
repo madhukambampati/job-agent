@@ -1,6 +1,6 @@
 # Toolkit preview validation · 12 December 2026
 
-**Recommendation — release to the existing preview for owner testing. Hold production.** The preview branch starts from afc85d6 (index-COYNg55F.js). The final local web build uses index-DhWSer78.js. This report covers development and local validation. The deployment receipt and hosted checks are recorded separately with the owner's evidence.
+**Recommendation — release to the existing preview for owner testing. Hold production.** The preview branch starts from afc85d6 (index-COYNg55F.js). The measured deployment used index-DhWSer78.js. The narrow-screen follow-up uses index-B7Iy0iZk.js. This report covers development and local validation. The deployment receipt and hosted checks are recorded separately with the owner's evidence.
 
 The [implementation ledger](PREMIUM_UX_IMPLEMENTATION.md) maps the brief to code and outstanding work. The [follow-up audit](QA_FOLLOWUP_COYNG55F.md) records a disposition for each issue on the old build, including the cases that already worked. The original 309 entries were 238 tools plus 71 shortcuts. Creator Hub brings the registry to 239 tools and 71 shortcuts. No independent AppDoctor, production, billing or account changes are part of this release.
 
@@ -29,6 +29,12 @@ The following checks used synthetic fixtures and automated actions in installed 
 * Additional checks covered B-D1 redaction, COORD-D1 printing, OCR on scanned PDF, PDF and image-repair offline use, private model boundaries, media and studio imports, downloads and Creator Hub. Launching a route alone gives no guarantee about each of its inputs and exports. Microphones, screens and cameras on physical devices are unverified.
 * A synthetic video and an unmuted WAV on Audio 1 produced two-channel 480p exports. Reopened MP4 reported AVC/AAC and WebM reported VP9/Opus. Both decoded to non-silent audio, RMS about 0.276. The exact reported case worked with these inputs even on the older build. An independent loss of embedded audio when the primary decoder was unavailable was reproduced and fixed. A fallback uses native decoding or asks for explicit silent export. AAC availability still varies by device. The reporter's original files and device were unavailable.
 * The shared browser fixture records unexpected cross-origin requests, console errors and exceptions. Selected synthetic handoff and export workflows also check for filename and request-body leakage. No external upload was observed on the passing paths. Files are handed off in memory. Reload loses unpersisted work. This sample does not audit all possible requests or browser extensions.
+
+## Hosted checks and CI follow-up
+
+The existing alias served the measured build with a byte-identical entry script. The 81 passing hosted checks and single desktop skip covered fresh restore, file handoff, PDFs and invoice, creator workflows, multilingual navigation, audio, sponsorship, video and three repair formats. The phone navigation case passed on mobile emulation. The macOS audio reader independently confirmed both MP4s contained two-channel 48 kHz AAC. The two direct invoice samples were both single-page A4 PDFs.
+
+The Linux workflow on dfd05ed passed build, unit, focused regression and repeated PDF viewer checks. The 744-case full run had 718 passes, 23 skips and three failures. Two static learning tests still expected preview pages to allow indexing. They now require noindex with no canonical for preview and check the declared canonical origin for a configured build. One 320 px desktop reduced-motion failure was reproduced with wide font metrics at 323 px. The static discovery links can now wrap at word boundaries or within a long unbroken name. Normal, blocked and wider font probes all stayed at 320 px on retest. A new test uses an intentionally wide label. See the hosted release receipt for the last revision.
 
 ## Accessibility, visual review and performance
 

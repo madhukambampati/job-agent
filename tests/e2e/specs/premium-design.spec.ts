@@ -37,9 +37,25 @@ test("premium shared surfaces fit the requested viewport range and reduced-motio
     await page.setViewportSize({ width, height: 900 });
     for (const route of ["/", "/tools", "/settings", "/compress-pdf", "/image-watermark-remover"]) {
       await page.goto(route);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator("#main h1").first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} at ${width}px`).toBe(true);
       expect(await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running").length)).toBe(0);
     }
   }
+});
+
+test("a wide tool label wraps inside the reduced-motion list on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const chip = page.locator(".marquee-group a").first();
+  await expect(chip).toBeVisible();
+  // Stress fallback font metrics without relying on locally installed fonts.
+  const widths = await chip.evaluate((link) => {
+    link.textContent = "A long localized label " + "W".repeat(40);
+    return [link.scrollWidth, link.clientWidth, document.documentElement.scrollWidth, window.innerWidth];
+  });
+  expect(widths[0]).toBeLessThanOrEqual(widths[1]!);
+  expect(widths[2]).toBeLessThanOrEqual(widths[3]!);
 });
