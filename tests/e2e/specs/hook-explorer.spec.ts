@@ -27,6 +27,8 @@ test("Hook Explorer views, playback, filters, copy, save and reduced motion",asy
   await press(page,"Grid view");
   const first=page.locator(".ch-card").first();
   const opening=await first.locator("h3").innerText();
+  const previewButton=first.locator(".ch-visual button").first();
+  await expect(previewButton).toHaveAccessibleName("Small business Preview "+opening);
   await first.getByText("Why it works").click();
   await expect(first.getByText("Sample CTA")).toBeVisible();
   await first.getByRole("button",{name:"Copy",exact:true}).click();
@@ -34,7 +36,7 @@ test("Hook Explorer views, playback, filters, copy, save and reduced motion",asy
   await first.getByRole("button",{name:/^Favorite:/}).click();
   await press(page,"Favorites only");
   await expect(page.locator(".ch-card")).toHaveCount(1);
-  await first.getByRole("button",{name:/^Reel preview:/}).click();
+  await previewButton.click();
   const reel=page.getByRole("dialog",{name:"Reel preview"});
   await expect(reel).toContainText(opening);
   await expect(reel.getByRole("button",{name:"Shot",exact:true})).toHaveAttribute("aria-pressed","true",{timeout:6000});
@@ -51,7 +53,7 @@ test("Hook Explorer views, playback, filters, copy, save and reduced motion",asy
   await expect(first.locator("h3")).toContainText("pan");
   await page.emulateMedia({reducedMotion:"reduce"});
   await expect(page.locator(".ch-stack > div > div").first()).toHaveCSS("animation-name","none");
-  await first.getByRole("button",{name:/^Reel preview:/}).click();
+  await previewButton.click();
   await expect(reel.getByRole("button",{name:"Play",exact:true})).toBeVisible();
   await expectAccessible(page);
 });
@@ -198,6 +200,7 @@ test("localized discovery offers translated openings across all four additional 
     const needle=t("What happens if I toast just half the spices?");
     await page.locator(".ch-search input").fill(needle);
     await expect(page.locator(".ch-card h3")).toHaveText(needle);
+    await expect(page.locator(".ch-visual button").first()).toHaveAccessibleName([t("Food"),t("Preview"),needle].join(" "));
     await comparison.check();
     await expect(page.locator(".ch-card [lang=en]")).toHaveText("What happens if I toast just half the spices?");
     await comparison.uncheck();

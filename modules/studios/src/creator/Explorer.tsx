@@ -129,10 +129,11 @@ export function Explorer(p:Props) {
         const [id,niche,tone,objective]=h, saved=stars.includes(id), active=editing===id, line=text(h), advice=guide(h,tx);
         return <li key={id} className="ch-card">
           <div className="ch-visual">
-            <button type="button" disabled={!line.trim()} onClick={()=>show(h)} aria-label={tx("{action}: {name}",{action:tx("Reel preview"),name:line})}>
+            <button type="button" disabled={!line.trim()} onClick={()=>show(h)}>
               <Art kind={niche} variant={i<12?0:1+i%2}/>
               <span className="ch-label">{tx(niches[niche][0])}</span>
               <span className="ch-play"><Icon name="play" fill/>{tx("Preview")}</span>
+              <span className="sr-only">{line}</span>
             </button>
             <button type="button" aria-label={tx("{action}: {name}",{action:tx("Favorite"),name:line})} title={tx(saved?"Saved":"Save")} className="ch-save" aria-pressed={saved} onClick={()=>{p.toggle(id);if(starred)reset();}}>
               <Icon name="heart" fill={saved}/></button>
