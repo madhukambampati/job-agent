@@ -44,10 +44,16 @@ test.describe("PDF tool pages", () => {
     await page.goto("/merge-pdf");
     await choose(page, "Choose PDFs", asFile("a.pdf", await samplePdf(2, { text: (i) => `ALPHA-${i + 1}` })), asFile("b.pdf", await samplePdf(1, { text: () => "BETA-1" })));
     await readyPdf(page, 1);
+    await expect(page.getByText("2 documents · 3 total pages.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("img", { name: "First page of a.pdf", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Move b.pdf up" }).click();
     await page.getByRole("button", { name: "Merge 2 PDFs" }).click();
     const out = await download(page, "b-merged.pdf");
     expect(await pdfText(out.bytes)).toEqual(["BETA-1", "ALPHA-1", "ALPHA-2"]);
+    const preview = page.getByRole("region", { name: "Saved PDF preview", exact: true });
+    await expect(preview.getByRole("img", { name: "Saved PDF page 1", exact: true })).toBeVisible();
+    await preview.getByRole("combobox", { name: "Page", exact: true }).selectOption("2");
+    await expect(preview.getByRole("img", { name: "Saved PDF page 3", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Process another file", exact: true }).click();
     await expect(page.getByRole("list", { name: "Chosen PDFs", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Merge PDFs", exact: true })).toBeDisabled();

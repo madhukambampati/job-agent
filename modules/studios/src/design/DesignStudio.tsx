@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, downloadFile, inputClass, readTextFile } from "@platform/ui";
+import { Button, downloadFile, inputClass, readTextFile, useHandoff } from "@platform/ui";
 import { getKV } from "@platform/storage";
 import { AssetPanel, addFiles } from "../assets/AssetPanel";
-import { measureText } from "../browser";
+import { importImage, measureText } from "../browser";
+import { textOverflows } from "./text-layout";
 import type { Asset } from "../assets/library";
 import { DesignCanvas } from "./Canvas";
 import { exportDesign, FORMATS, type DesignFormat } from "./exporting";
@@ -91,7 +92,19 @@ export default function DesignStudio() {
   const replaceTarget = useRef<string | null>(null);
   const area = useRef<HTMLDivElement>(null);
   const [areaW, setAreaW] = useState(900);
+  const incoming = useRef(false);
   const editing = hist !== null;
+  const handoffNote = useHandoff(files => { incoming.current = true; void (async () => {
+    setBusy(true);
+    try {
+      const image = await importImage(files[0]!);
+      const d = M.blankDoc(image.width, image.height);
+      const element = M.makeElement("image", d, { src: image.dataUrl, name: image.name, x: 0, y: 0, w: image.width, h: image.height });
+      setHist(M.initHistory(M.addElement(d, 0, element))); setSel([element.id]); setPage(0);
+      setMsg(image.reduced ? "Image opened at the studio editing limit. The original file is unchanged." : "Image ready. Add text, shapes or another image.");
+    } catch (e) { setMsg(e instanceof Error ? e.message : "That image could not be opened."); }
+    setBusy(false);
+  })(); });
   useEffect(() => {
     const el = area.current;
     if (!el) return;
@@ -108,7 +121,7 @@ export default function DesignStudio() {
       try {
         const kv = await getKV();
         const raw = await kv.get<string>(DRAFT_KEY);
-        if (raw && !hist) { setHist(M.initHistory(M.parseDoc(raw))); setMsg("Restored the design you kept on this device."); }
+        if (raw && !hist && !incoming.current) { setHist(M.initHistory(M.parseDoc(raw))); setMsg("Restored the design you kept on this device."); }
       } catch { /* nothing usable saved */ }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -212,6 +225,9 @@ export default function DesignStudio() {
 
   return (
     <div className="space-y-3">
+      {handoffNote && <p role="status" className="text-sm">{handoffNote}</p>}
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3"><p className="min-w-0 flex-1 text-sm">Click an item on the canvas or choose it in Layers, then edit its Properties. Undo and Redo are in the toolbar.</p><Button variant="primary" disabled={busy} onClick={() => void doExport()}>Export design</Button></div>
+      {els.some(e => e.type === "text" && !e.hidden && textOverflows(e, measureText)) && <p role="status" className="text-sm font-medium text-amber-800 dark:text-amber-300">Some text extends outside its box. Select the text and use Fit text to box, or adjust its dimensions before exporting.</p>}
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-sm">Design name<input className={`${inputClass} !py-1`} value={doc.title} maxLength={200} onChange={(e) => apply((d) => ({ ...d, title: e.target.value }))} /></label>
         <Button className={tb} onClick={() => { if (confirm("Start a new design? Unsaved changes to this one will be lost.")) { setHist(null); setSel([]); } }}>New design</Button>
@@ -293,7 +309,7 @@ export default function DesignStudio() {
         <aside className="space-y-4">
           <section className="rounded-xl border p-3">
             <h3 className="mb-2 text-sm font-semibold">Properties</h3>
-            <Properties selected={selected} patch={patch} onReplaceImage={() => { replaceTarget.current = selected[0]?.id ?? null; fileIn.current?.click(); }} />
+            <Properties selected={selected} elements={els} patch={patch} onReplaceImage={() => { replaceTarget.current = selected[0]?.id ?? null; fileIn.current?.click(); }} />
           </section>
           <section className="rounded-xl border p-3">
             <h3 className="mb-2 text-sm font-semibold">Layers</h3>

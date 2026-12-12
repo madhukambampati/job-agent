@@ -22,7 +22,11 @@ export interface Layer {
   blend: Blend;
   /** Visibility mask: 255 shows, 0 hides. Undefined means fully shown. */
   mask?: px.Mask;
+  /** Editable until a pixel/geometry operation changes this layer. */
+  text?: PhotoText;
 }
+
+export interface PhotoText { text: string; font: "sans-serif" | "serif" | "monospace"; size: number; color: string; outline: string; outlineWidth: number; x: number; y: number }
 
 export interface PhotoDoc { width: number; height: number; layers: Layer[] }
 
@@ -74,7 +78,7 @@ export function transformDoc(doc: PhotoDoc, fn: (p: px.Pixels) => px.Pixels): Ph
       mask = { width: t.width, height: t.height, data: new Uint8Array(t.width * t.height) };
       for (let i = 0; i < mask.data.length; i++) mask.data[i] = t.data[i * 4 + 3];
     }
-    return { ...l, pixels, mask };
+    return { ...l, pixels, mask, text: undefined };
   });
   return { width: layers[0].pixels.width, height: layers[0].pixels.height, layers };
 }

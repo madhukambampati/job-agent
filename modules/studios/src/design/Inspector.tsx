@@ -1,5 +1,7 @@
 import { Button, inputClass } from "@platform/ui";
 import { FONTS, PALETTES, type Element } from "./model";
+import { measureText } from "../browser";
+import { fitTextSize, textCollisions, textOverflows } from "./text-layout";
 
 /** What a layer is called in lists: text layers show their words. */
 export const layerLabel = (e: Element) => (e.type === "text" ? e.text.replace(/\s+/g, " ").trim().slice(0, 40) || "Empty text" : e.name);
@@ -57,7 +59,7 @@ export function Palettes({ onPick }: { onPick: (c: string) => void }) {
 }
 
 /** Properties of the selected elements. Shared fields apply to all; type fields to the first. */
-export function Properties({ selected, patch, onReplaceImage }: { selected: Element[]; patch: Patch; onReplaceImage: () => void }) {
+export function Properties({ selected, elements = [], patch, onReplaceImage }: { selected: Element[]; elements?: Element[]; patch: Patch; onReplaceImage: () => void }) {
   const e = selected[0];
   if (!e) return <p className="text-sm text-muted-foreground">Select something on the canvas, or in the layers list, to edit it.</p>;
   const multi = selected.length > 1;
@@ -94,6 +96,9 @@ export function Properties({ selected, patch, onReplaceImage }: { selected: Elem
       )}
       {e.type === "text" && (
         <>
+          {textOverflows(e, measureText) && <p role="status" className="rounded-lg border border-amber-500 p-2 text-sm">Text extends outside its box. Reduce the size, enlarge the box or use Fit text.</p>}
+          {!!textCollisions(e, elements).length && <p role="status" className="rounded-lg border border-amber-500 p-2 text-sm">Text may overlap a decoration: {textCollisions(e, elements).join(", ")}. Check the canvas before exporting.</p>}
+          <Button disabled={multi} onClick={() => patch(x => x.type === "text" ? { size: fitTextSize(x, measureText) } : {})}>Fit text to box</Button>
           {!multi && (
             <label className="block text-xs">
               <span className="font-medium">Text</span>

@@ -19,6 +19,7 @@ const LIST: [id: string, accepts: string[], multiple: boolean][] = [
   ["image-cropper", IMAGE, false],
   ["rotate-flip-image", IMAGE, true],
   ["photo-studio", IMAGE, false],
+  ["design-studio", IMAGE, false],
   ["collage-maker", IMAGE, true],
   ["passport-photo", IMAGE, false],
   ["image-metadata", IMAGE, true],

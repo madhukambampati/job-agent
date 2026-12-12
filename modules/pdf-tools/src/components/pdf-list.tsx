@@ -80,6 +80,12 @@ export function usePdfList(multiple = true) {
     [arr[i], arr[j]] = [arr[j]!, arr[i]!];
     commit(arr);
   };
+  const moveTo = (id: number, target: number) => {
+    const arr = [...list.current], from = arr.findIndex(i => i.id === id), to = arr.findIndex(i => i.id === target);
+    if (from < 0 || to < 0 || from === to) return;
+    arr.splice(to, 0, arr.splice(from, 1)[0]!);
+    commit(arr);
+  };
   const clear = () => {
     for (const it of list.current) void it.view?.loadingTask.destroy();
     commit([]);
@@ -87,7 +93,7 @@ export function usePdfList(multiple = true) {
   };
   useEffect(() => () => list.current.forEach((it) => void it.view?.loadingTask.destroy()), []);
   const ready = items.filter((i) => i.status === "ready");
-  return { items, ready, add, unlock, remove, move, clear, notice };
+  return { items, ready, add, unlock, remove, move, moveTo, clear, notice };
 }
 
 export function PdfPicker({ multiple = true, label, onFiles, disabled, hint }: { multiple?: boolean; label: string; onFiles: (f: File[]) => void; disabled?: boolean; hint?: string }) {
@@ -121,13 +127,14 @@ export function pdfWarnings(it: PdfItem): string[] {
   return w;
 }
 
-export function PdfFileList({ list, reorder, label = "Chosen PDFs" }: { list: ReturnType<typeof usePdfList>; reorder?: boolean; label?: string }) {
+export function PdfFileList({ list, reorder, thumbnails = false, disabled = false, label = "Chosen PDFs" }: { list: ReturnType<typeof usePdfList>; reorder?: boolean; thumbnails?: boolean; disabled?: boolean; label?: string }) {
   if (!list.items.length) return null;
   return (
     <ul className="space-y-2" aria-label={label}>
       {list.items.map((it, i) => (
-        <li key={it.id} className="rounded-xl border bg-card p-3 text-sm">
+        <li key={it.id} className="rounded-xl border bg-card p-3 text-sm" onDragOver={e => { if (reorder && !disabled && e.dataTransfer.types.includes("application/x-toolkit-pdf")) e.preventDefault(); }} onDrop={e => { if (!reorder || disabled) return; const id = Number(e.dataTransfer.getData("application/x-toolkit-pdf")); if (id) { e.preventDefault(); list.moveTo(id, it.id); } }}>
           <div className="flex flex-wrap items-center gap-3">
+            {thumbnails && it.view && <PageThumb doc={it.view} index={0} width={52} alt={`First page of ${it.file.name}`} />}
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{it.file.name}</p>
               <p className="text-muted-foreground">
@@ -139,11 +146,12 @@ export function PdfFileList({ list, reorder, label = "Chosen PDFs" }: { list: Re
             </div>
             {reorder && list.items.length > 1 && (
               <>
-                <Button variant="ghost" onClick={() => list.move(it.id, -1)} disabled={i === 0} aria-label={`Move ${it.file.name} up`}>↑</Button>
-                <Button variant="ghost" onClick={() => list.move(it.id, 1)} disabled={i === list.items.length - 1} aria-label={`Move ${it.file.name} down`}>↓</Button>
+                <Button variant="ghost" draggable={!disabled} disabled={disabled} onDragStart={e => { e.dataTransfer.setData("application/x-toolkit-pdf", String(it.id)); e.dataTransfer.effectAllowed = "move"; }} title="Drag to another document, or use the up/down buttons" aria-label={`Drag ${it.file.name} to reorder`}>⠿</Button>
+                <Button variant="ghost" onClick={() => list.move(it.id, -1)} disabled={disabled || i === 0} aria-label={`Move ${it.file.name} up`}>↑</Button>
+                <Button variant="ghost" onClick={() => list.move(it.id, 1)} disabled={disabled || i === list.items.length - 1} aria-label={`Move ${it.file.name} down`}>↓</Button>
               </>
             )}
-            <Button variant="ghost" onClick={() => list.remove(it.id)} aria-label={`Remove ${it.file.name}`}>✕</Button>
+            <Button variant="ghost" disabled={disabled} onClick={() => list.remove(it.id)} aria-label={`Remove ${it.file.name}`}>✕</Button>
           </div>
           {it.status === "error" && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{it.error}</p>}
           {it.status === "needs-password" && <PasswordForm item={it} onUnlock={(pw) => list.unlock(it.id, pw)} />}
@@ -152,6 +160,24 @@ export function PdfFileList({ list, reorder, label = "Chosen PDFs" }: { list: Re
       ))}
     </ul>
   );
+}
+
+/** Uses the saved output, not source-page thumbnails. No remote PDF viewer is embedded. */
+export function PdfPreview({ blob }: { blob: Blob }) {
+  const [doc, setDoc] = useState<PDFDocumentProxy | null>(null), [page, setPage] = useState(0), [error, setError] = useState("");
+  useEffect(() => {
+    let cancelled = false, opened: PDFDocumentProxy | undefined;
+    setDoc(null); setPage(0); setError("");
+    void blob.arrayBuffer().then(b => openForView(new Uint8Array(b))).then(d => { opened = d; if (cancelled) void d.loadingTask.destroy(); else setDoc(d); }).catch(() => { if (!cancelled) setError("The preview could not open. Download the PDF to inspect it in your reader."); });
+    return () => { cancelled = true; if (opened) void opened.loadingTask.destroy(); };
+  }, [blob]);
+  return <section aria-label="Saved PDF preview" className="space-y-2 rounded-xl border p-3">
+    <h3 className="text-sm font-semibold">Preview the saved PDF</h3>
+    {error ? <p role="status" className="text-sm">{error}</p> : doc ? <>
+      <label className="flex items-center gap-2 text-sm">Page <select className={`${inputClass} !w-auto`} value={page} onChange={e => setPage(Number(e.target.value))}>{Array.from({ length: doc.numPages }, (_, i) => <option key={i} value={i}>{i + 1} of {doc.numPages}</option>)}</select></label>
+      <PageThumb key={`${page}-${doc.fingerprints[0]}`} doc={doc} index={page} width={220} alt={`Saved PDF page ${page + 1}`} />
+    </> : <p role="status" className="text-sm">Opening preview…</p>}
+  </section>;
 }
 
 export interface PdfResult {

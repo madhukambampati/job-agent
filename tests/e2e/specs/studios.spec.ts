@@ -32,6 +32,71 @@ async function rgba(page: Page, bytes: Uint8Array, fx: number, fy: number) {
 const near = (a: number[], b: number[], tol = 12) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
 
 test.describe("Design and Photo Studios", () => {
+  test("quick photo: editable text, exact crop, undo and a real Design Studio handoff", async ({ page }) => {
+    await page.goto("/photo-studio");
+    const source = solidPng(400, 300, [255, 255, 255]);
+    await page.getByLabel("Open a photo", { exact: true }).setInputFiles(asFile("synthetic.png", source));
+    await page.getByRole("button", { name: "Add Text", exact: true }).click();
+    const text = page.getByRole("form", { name: "Edit photo text" });
+    await text.getByRole("textbox", { name: "Text", exact: true }).fill("HELLO");
+    await text.getByLabel("Text colour", { exact: true }).fill("#000000");
+    await text.getByLabel("Text size (px)", { exact: true }).fill("40");
+    await text.getByLabel("Text X (px)", { exact: true }).fill("20");
+    await text.getByLabel("Text Y (px)", { exact: true }).fill("20");
+    await text.getByLabel("Outline width (px)", { exact: true }).fill("0");
+    await text.getByRole("button", { name: "Apply text", exact: true }).click();
+    const edited = await download(page, "Download photo");
+    expect(readImageInfo(edited.bytes).width).toBe(400);
+    // Inspect the downloaded pixels, not just canvas/UI state.
+    const dark = await page.evaluate(async data => {
+      const bmp = await createImageBitmap(new Blob([new Uint8Array(data)]));
+      const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext("2d")!; x.drawImage(bmp, 0, 0); bmp.close();
+      const p = x.getImageData(20, 20, 150, 65).data;
+      return [...p].filter((v, i) => i % 4 === 0 && v < 40).length;
+    }, [...edited.bytes]);
+    expect(dark).toBeGreaterThan(100);
+    await page.getByRole("button", { name: "Crop", exact: true }).click();
+    const crop = page.getByRole("form", { name: "Crop photo" });
+    await crop.getByLabel("Crop width", { exact: true }).fill("200");
+    await crop.getByLabel("Crop height", { exact: true }).fill("150");
+    await crop.getByRole("button", { name: "Apply crop" }).click();
+    const cropped = await download(page, "Download photo");
+    expect(readImageInfo(cropped.bytes)).toMatchObject({ width: 200, height: 150 });
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(page.getByRole("form", { name: "Edit photo text" })).toBeVisible();
+    expect(readImageInfo((await download(page, "Download photo")).bytes)).toMatchObject({ width: 400, height: 300 });
+    const original = await download(page, "Download original");
+    expect(original.bytes).toEqual(source);
+    const next = page.getByRole("region", { name: "Continue with exported photo" });
+    await next.getByRole("combobox").selectOption("/design-studio");
+    await next.getByRole("button", { name: "Open", exact: true }).click();
+    await expect(page).toHaveURL(/\/design-studio$/);
+    await expect(page.getByTestId("design-canvas")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "passed on from Photo Studio" })).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test("design: long text warns, fits without changing words, and exports the saved layout", async ({ page }) => {
+    await page.goto("/design-studio");
+    await page.getByRole("button", { name: /^Event poster/ }).click();
+    await page.getByRole("button", { name: "Add text", exact: true }).click();
+    const properties = page.getByLabel("Properties", { exact: true });
+    const words = "A VERY LONG HEADING THAT MUST FIT INSIDE THIS SMALL BOX";
+    await properties.getByRole("textbox", { name: "Text", exact: true }).fill(words);
+    await properties.getByLabel("Width", { exact: true }).fill("200");
+    await properties.getByLabel("Height", { exact: true }).fill("80");
+    await expect(properties.getByRole("status").filter({ hasText: "Text extends outside" })).toBeVisible();
+    await properties.getByRole("button", { name: "Fit text to box", exact: true }).click();
+    await expect(properties.getByRole("status").filter({ hasText: "Text extends outside" })).toHaveCount(0);
+    await expect(properties.getByRole("textbox", { name: "Text", exact: true })).toHaveValue(words);
+    const dl = page.getByRole("region", { name: "Download", exact: true });
+    await dl.getByRole("combobox", { name: "Format", exact: true }).selectOption("svg");
+    const saved = await download(page, "Download");
+    expect(new TextDecoder().decode(saved.bytes)).toContain("font-size=");
+    expect(new TextDecoder().decode(saved.bytes)).toContain("SMALL");
+    await expectAccessible(page);
+  });
+
   test("pages load and pass accessibility checks", async ({ page }) => {
     for (const r of ["/design-studio", "/photo-studio", "/collage-maker", "/asset-library"]) {
       await page.goto(r);
@@ -169,6 +234,7 @@ test.describe("Design and Photo Studios", () => {
     await page.goto("/photo-studio");
     await page.getByLabel("Open a photo", { exact: true }).setInputFiles([asFile("portrait.png", portraitPng(600, 800, 245))]);
     await expect(page.getByTestId("photo-canvas")).toBeVisible();
+    await page.getByRole("button", { name: "Advanced editing", exact: true }).click();
     await page.getByRole("button", { name: "Remove plain background" }).click();
     await expect(page.getByRole("status")).toContainText("Removed a plain background");
     let f = await download(page, "Download");
@@ -199,6 +265,7 @@ test.describe("Design and Photo Studios", () => {
   test("photo: brush, rectangle selection pixelate and JPG export", async ({ page }) => {
     await page.goto("/photo-studio");
     await page.getByLabel("Open a photo", { exact: true }).setInputFiles([asFile("grey.png", solidPng(400, 300, [128, 128, 128]))]);
+    await page.getByRole("button", { name: "Advanced editing", exact: true }).click();
     const c = page.getByTestId("photo-canvas");
     await expect(c).toBeVisible();
     await page.getByRole("button", { name: "New drawing layer" }).click();

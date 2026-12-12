@@ -18,7 +18,7 @@ export const tools: ToolEntry[] = [
       "Your design is gone when you close the page unless you save the project file or tick \"Keep this design on this device\".",
     ] },
   { ...common, id: "photo-studio", name: "Photo Studio", route: "/photo-studio",
-    description: "Layer-based photo editing: brightness, contrast, saturation, exposure, warmth, hue, filters, blur, sharpen, pixelate, brush and eraser, layer masks, magic-wand and rectangle selections, plain-background removal and replacement, soften brush, crop, resize, rotate, flip, auto enhance and 2× upscaling. Transparent PNG export.",
+    description: "Quick photo editing with Crop, Add Text, fonts, outlines and undo. Switch to advanced layers, adjustments, filters, brush, masks, selections, plain-background removal, resizing and rotation. Download PNG, JPG or WebP.",
     keywords: ["photo editor", "image editor", "photoshop alternative", "layers", "brightness", "contrast", "saturation", "filters", "blur", "pixelate", "remove background", "transparent png", "mask", "magic wand", "retouch", "sharpen", "upscale", "enhance"],
     formats: { input: ["jpg", "png", "webp", "avif", "heic", "tiff", "bmp", "gif"], output: ["png", "jpg", "webp"] },
     knownLimitations: [
@@ -26,6 +26,7 @@ export const tools: ToolEntry[] = [
       "Background removal only works on plain, even backdrops; it doesn't recognise people or objects (no AI).",
       "Upscaling and enhancement are classical image processing and can't add real detail. Restoration and watermark removal are not offered.",
       "Undo keeps the last 15 steps. Edits are lost when you close the page unless you download the result.",
+      "Text stays editable until painting, cropping or another pixel operation turns that layer into pixels; Undo restores the editable layer. Fonts use your device's available families.",
       "Not for passport, visa or ID photos: authorities reject altered photos.",
     ] },
   { ...common, id: "collage-maker", name: "Collage Maker", route: "/collage-maker",

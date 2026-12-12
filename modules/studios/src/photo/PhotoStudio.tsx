@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { Button, downloadFile, inputClass } from "@platform/ui";
+import { Button, downloadFile, inputClass, SendTo } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
 import { AssetPanel } from "../assets/AssetPanel";
 import { addAsset, type Asset } from "../assets/library";
 import { baseName, canvas, canvasBlob, ctx2d, flatten, importImage, pixelsFromDataUrl, toImageData, type ExportFormat } from "../browser";
 import * as px from "./engine";
 import { BLENDS, hasEffects, newLayer, placeCentred, renderLayer, transformDoc, type Blend, type Layer, type PhotoDoc } from "./layers";
+import { drawPhotoText, PhotoCrop, PhotoTextEditor } from "./TextEditor";
 
 /** Photos are edited at up to this many pixels on the longest side, to keep every change fast. */
 export const PHOTO_MAX_SIDE = 2500;
@@ -46,6 +47,11 @@ export default function PhotoStudio() {
   const [format, setFormat] = useState<ExportFormat>("png");
   const [resizeW, setResizeW] = useState("");
   const [compare, setCompare] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
+  const [cropOpen, setCropOpen] = useState(false);
+  const [original, setOriginal] = useState<px.Pixels | null>(null);
+  const [originalFile, setOriginalFile] = useState<File | null>(null);
+  const [exported, setExported] = useState<File | null>(null);
   const view = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<{ doc: PhotoDoc; layer: Layer; last: [number, number]; soft?: px.Pixels; mask?: px.Mask } | null>(null);
@@ -91,6 +97,12 @@ export default function PhotoStudio() {
     const x = ctx2d(c);
     x.clearRect(0, 0, c.width, c.height);
     const tmp = canvas(doc.width, doc.height), tx = ctx2d(tmp);
+    if (compare && original) {
+      const before = canvas(original.width, original.height); ctx2d(before).putImageData(toImageData(original), 0, 0);
+      const scale = Math.min(doc.width / original.width, doc.height / original.height);
+      x.drawImage(before, 0, 0, original.width * scale, original.height * scale);
+      return;
+    }
     doc.layers.forEach((l, i) => {
       if (!l.visible) return;
       tx.putImageData(toImageData(compare ? l.pixels : rendered[i]), 0, 0);
@@ -99,7 +111,7 @@ export default function PhotoStudio() {
       x.drawImage(tmp, 0, 0);
     });
     x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
-  }, [doc, rendered, compare]);
+  }, [doc, rendered, compare, original]);
 
   useEffect(() => {
     const c = overlay.current;
@@ -124,6 +136,8 @@ export default function PhotoStudio() {
       const l = newLayer(baseName(f.name), im.pixels);
       setHist({ past: [], present: { width: im.width, height: im.height, layers: [l] }, future: [] });
       setActive(l.id); setSel(null);
+      setOriginal(im.pixels); setOriginalFile(f); setCompare(false); setCropOpen(false);
+      setExported(null);
       setMsg(im.reduced ? `Opened at ${im.width} × ${im.height} pixels (reduced to ${PHOTO_MAX_SIDE} px on the longest side for editing).` : `Opened ${f.name}, ${im.width} × ${im.height} pixels.`);
     } catch (e) { setMsg(e instanceof Error ? e.message : "That image couldn't be opened."); }
     setBusy(false);
@@ -137,6 +151,8 @@ export default function PhotoStudio() {
       const l = newLayer(baseName(a.name), pixels);
       setHist({ past: [], present: { width: pixels.width, height: pixels.height, layers: [l] }, future: [] });
       setActive(l.id);
+      setOriginal(pixels); setOriginalFile(null); setCompare(false); setCropOpen(false);
+      setExported(null);
       return;
     }
     const l = newLayer(baseName(a.name), placeCentred(await pixelsFromDataUrl(a.dataUrl), doc.width, doc.height));
@@ -174,7 +190,7 @@ export default function PhotoStudio() {
       L.pixels.data.set(px.applyMasked(s.doc.layers.find((l) => l.id === L.id)!.pixels, s.soft, s.mask).data);
     }
     // A fresh object so the render cache and React see the change.
-    const fresh = { ...L, pixels: { ...L.pixels }, mask: L.mask ? { ...L.mask } : undefined };
+    const fresh = { ...L, pixels: { ...L.pixels }, mask: L.mask ? { ...L.mask } : undefined, text: tool === "mask-hide" || tool === "mask-reveal" ? L.text : undefined };
     s.layer = fresh;
     replace({ ...s.doc, layers: s.doc.layers.map((l) => (l.id === L.id ? fresh : l)) });
   };
@@ -219,7 +235,7 @@ export default function PhotoStudio() {
     try {
       updateLayer((l) => {
         const out = op(l.pixels);
-        return { ...l, pixels: sel ? px.applyMasked(l.pixels, out, sel) : out };
+        return { ...l, pixels: sel ? px.applyMasked(l.pixels, out, sel) : out, text: undefined };
       });
       setMsg(`${label}${sel ? " (selection only)" : ""}.`);
     } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
@@ -236,7 +252,7 @@ export default function PhotoStudio() {
     const cover = px.maskCoverage(r.mask);
     if (cover < 0.02 || r.uniformity < 0.4) { setMsg("No plain background was found around the edges. This tool only works on photos taken against a plain, even backdrop; try the magic wand or the eraser instead."); return; }
     const m = px.featherMask(r.mask, 1.5);
-    updateLayer((l) => ({ ...l, pixels: px.eraseMasked(l.pixels, m) }));
+    updateLayer((l) => ({ ...l, pixels: px.eraseMasked(l.pixels, m), text: undefined }));
     setMsg(`Removed a plain background covering ${Math.round(cover * 100)}% of the picture. Check the edges and use the eraser or "Mask: reveal" to fix them.`);
   };
 
@@ -269,6 +285,7 @@ export default function PhotoStudio() {
       const blob = await canvasBlob(c, format, 0.92);
       const name = `${baseName(doc.layers[0].name)}-edited.${format === "jpeg" ? "jpg" : format}`;
       downloadFile(name, blob, blob.type);
+      setExported(new File([blob], name, { type: blob.type }));
       setMsg(`Saved ${name}, ${doc.width} × ${doc.height} pixels, ${Math.max(1, Math.round(blob.size / 1024))} KB.${format === "jpeg" ? " JPG has no transparency, so transparent areas are white." : ""}`);
     } catch (e) { setMsg(e instanceof Error ? e.message : "Saving failed."); }
     setBusy(false);
@@ -291,19 +308,32 @@ export default function PhotoStudio() {
   return (
     <div className="space-y-3">
       <p className="text-xs">Not for passport, visa or ID photos: authorities reject altered photos.</p>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3" aria-label="Quick photo edit">
+        <span className="me-auto text-sm font-semibold">{advanced ? "Advanced editing" : "Quick edit"}</span>
+        <Button aria-expanded={cropOpen} onClick={() => { setCropOpen(v => !v); setCompare(false); }}>Crop</Button>
+        <Button onClick={() => {
+          const text = { text: "Your text", font: "sans-serif" as const, size: Math.max(12, Math.min(160, Math.round(doc.width / 12))), color: "#ffffff", outline: "#0f2040", outlineWidth: 1, x: Math.round(doc.width * 0.05), y: Math.round(doc.height * 0.1) };
+          const l = { ...newLayer("Text: Your text", drawPhotoText(text, doc.width, doc.height).pixels), text };
+          commit({ ...doc, layers: [...doc.layers, l] }, "Added an editable text layer."); setActive(l.id); setCompare(false);
+        }}>Add Text</Button>
+        <Button variant="primary" disabled={busy} onClick={() => void exportImage()}>Download photo</Button>
+        <Button aria-pressed={advanced} onClick={() => { setAdvanced(v => !v); setTool("rect"); }}>{advanced ? "Switch to Quick Edit" : "Advanced editing"}</Button>
+      </div>
+      {cropOpen && <PhotoCrop key={`${doc.width}-${doc.height}`} width={doc.width} height={doc.height} onApply={r => { geometry(`Cropped to ${r.w} × ${r.h}.`, p => px.crop(p, r)); setCropOpen(false); setCompare(false); }} />}
+      {layer.text && <PhotoTextEditor key={`${layer.id}-${hist.past.length}-${hist.future.length}`} value={layer.text} width={doc.width} height={doc.height} onApply={text => { const r = drawPhotoText(text, doc.width, doc.height); updateLayer(l => ({ ...l, pixels: r.pixels, text, name: `Text: ${text.text.slice(0, 30)}` })); setCompare(false); setMsg(r.overflow ? "Text extends beyond the photo. Reduce the size, add a line break or move it before downloading." : "Text updated."); }} />}
       <div role="toolbar" aria-label="Photo tools" className="flex flex-wrap gap-1 rounded-xl border p-2">
-        {TOOLS.map((t) => <Button key={t.id} className={tb} variant={tool === t.id ? "primary" : "secondary"} aria-pressed={tool === t.id} title={t.hint} onClick={() => setTool(t.id)}>{t.label}</Button>)}
+        {advanced && TOOLS.map((t) => <Button key={t.id} className={tb} variant={tool === t.id ? "primary" : "secondary"} aria-pressed={tool === t.id} title={t.hint} onClick={() => setTool(t.id)}>{t.label}</Button>)}
         <span className="mx-1 w-px bg-border" />
         <Button className={tb} disabled={!hist.past.length} onClick={undo}>Undo</Button>
         <Button className={tb} disabled={!hist.future.length} onClick={redo}>Redo</Button>
         <Button className={tb} aria-pressed={compare} onClick={() => setCompare((c) => !c)}>{compare ? "Show edits" : "Compare with original"}</Button>
       </div>
-      <p className="text-xs text-muted-foreground">{TOOLS.find((t) => t.id === tool)?.hint}</p>
-      <div className="flex flex-wrap gap-4 text-xs">
+      <p className="text-xs text-muted-foreground">{compare ? "Before editing, at the imported editing resolution. The original download is unchanged." : advanced ? TOOLS.find((t) => t.id === tool)?.hint : "Crop, add text or adjust your photo, then download. Advanced editing includes layers, masks, brushes and retouching."}</p>
+      {advanced && <div className="flex flex-wrap gap-4 text-xs">
         {(tool === "wand") && <><div className="w-48"><Slider label="Tolerance" value={tolerance} min={0} max={100} onChange={setTolerance} suffix="%" /></div><label className="flex items-center gap-1"><input type="checkbox" checked={contiguous} onChange={(e) => setContiguous(e.target.checked)} /> Connected pixels only</label></>}
         {tool !== "rect" && tool !== "wand" && <><div className="w-48"><Slider label="Brush size" value={brush} min={2} max={300} onChange={setBrush} suffix=" px" /></div><div className="w-48"><Slider label="Hardness" value={Math.round(hardness * 100)} min={0} max={100} onChange={(v) => setHardness(v / 100)} suffix="%" /></div></>}
         <label className="flex items-center gap-1"><input type="color" value={colour} onChange={(e) => setColour(e.target.value)} className="h-7 w-10 rounded border" /> Brush colour</label>
-      </div>
+      </div>}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div tabIndex={0} role="region" aria-label="Photo canvas" className="overflow-auto rounded-xl border bg-[repeating-conic-gradient(#e5e7eb_0_25%,#fff_0_50%)] bg-[length:20px_20px] p-2" style={{ maxHeight: "75vh" }}>
@@ -314,7 +344,7 @@ export default function PhotoStudio() {
         </div>
 
         <aside className="space-y-3">
-          <section className="rounded-xl border p-3">
+          <section className="rounded-xl border p-3" aria-label="Photo layers and opacity">
             <h3 className="mb-2 text-sm font-semibold">Layers</h3>
             <ul aria-label="Photo layers" className="space-y-1 text-xs">
               {[...doc.layers].reverse().map((l) => (
@@ -324,18 +354,18 @@ export default function PhotoStudio() {
                 </li>
               ))}
             </ul>
-            <div className="mt-2 flex flex-wrap gap-1">
+            {advanced && <div className="mt-2 flex flex-wrap gap-1">
               <Button className={tb} onClick={() => { const l = newLayer(`Drawing ${doc.layers.length}`, px.blank(doc.width, doc.height)); commit({ ...doc, layers: [...doc.layers, l] }); setActive(l.id); setTool("brush"); }}>New drawing layer</Button>
               <Button className={tb} onClick={() => { const l = { ...layer, id: `${layer.id}-copy-${Date.now()}`, name: `${layer.name} copy` }; commit({ ...doc, layers: [...doc.layers.slice(0, idx + 1), l, ...doc.layers.slice(idx + 1)] }); setActive(l.id); }}>Duplicate layer</Button>
               <Button className={tb} disabled={idx === doc.layers.length - 1} onClick={() => { const ls = [...doc.layers]; [ls[idx], ls[idx + 1]] = [ls[idx + 1], ls[idx]]; commit({ ...doc, layers: ls }); }}>Layer up</Button>
               <Button className={tb} disabled={idx === 0} onClick={() => { const ls = [...doc.layers]; [ls[idx], ls[idx - 1]] = [ls[idx - 1], ls[idx]]; commit({ ...doc, layers: ls }); }}>Layer down</Button>
               <Button className={tb} disabled={doc.layers.length < 2} onClick={() => { commit({ ...doc, layers: doc.layers.filter((l) => l.id !== layer.id) }); setActive(""); }}>Delete layer</Button>
-            </div>
+            </div>}
             <div className="mt-2 grid grid-cols-2 gap-2">
               <Slider label="Opacity" value={Math.round(layer.opacity * 100)} min={0} max={100} suffix="%" onChange={(v) => updateLayer((l) => ({ ...l, opacity: v / 100 }), false)} onDone={sliderDone} />
-              <label className="block text-xs"><span className="font-medium">Blend</span>
+              {advanced && <label className="block text-xs"><span className="font-medium">Blend</span>
                 <select className={`${inputClass} !py-1`} value={layer.blend} onChange={(e) => updateLayer((l) => ({ ...l, blend: e.target.value as Blend }))}>{BLENDS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select>
-              </label>
+              </label>}
             </div>
             {layer.mask && <Button className={`${tb} mt-2`} onClick={() => updateLayer((l) => ({ ...l, mask: undefined }))}>Remove layer mask</Button>}
           </section>
@@ -343,15 +373,15 @@ export default function PhotoStudio() {
           <section className="rounded-xl border p-3" aria-label="Adjustments">
             <h3 className="mb-2 text-sm font-semibold">Adjust "{layer.name}"</h3>
             <p className="mb-2 text-xs text-muted-foreground">Adjustments stay editable until you reset them; they apply to the whole layer.</p>
-            {([["brightness", "Brightness", -100, 100], ["contrast", "Contrast", -100, 100], ["saturation", "Saturation", -100, 100], ["exposure", "Exposure (stops)", -2, 2], ["temperature", "Warmth", -100, 100], ["tint", "Tint", -100, 100], ["hue", "Hue", -180, 180]] as const).map(([k, label, min, max]) => (
+            {([["brightness", "Brightness", -100, 100], ["contrast", "Contrast", -100, 100], ["saturation", "Saturation", -100, 100], ["exposure", "Exposure (stops)", -2, 2], ["temperature", "Warmth", -100, 100], ["tint", "Tint", -100, 100], ["hue", "Hue", -180, 180]] as const).filter(([k]) => advanced || ["brightness", "contrast", "saturation"].includes(k)).map(([k, label, min, max]) => (
               <Slider key={k} label={label} min={min} max={max} step={k === "exposure" ? 0.1 : 1} value={layer.adj[k]} onChange={(v) => updateLayer((l) => ({ ...l, adj: { ...l.adj, [k]: v } }), false)} onDone={sliderDone} />
             ))}
             <label className="mt-2 block text-xs"><span className="font-medium">Filter</span>
               <select className={`${inputClass} !py-1`} value={layer.filter} onChange={(e) => updateLayer((l) => ({ ...l, filter: e.target.value as px.FilterName }))}>{px.FILTERS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select>
             </label>
             {layer.filter !== "none" && <Slider label="Filter strength" value={Math.round(layer.filterStrength * 100)} min={0} max={100} suffix="%" onChange={(v) => updateLayer((l) => ({ ...l, filterStrength: v / 100 }), false)} onDone={sliderDone} />}
-            <Slider label="Blur" value={layer.blur} min={0} max={40} suffix=" px" onChange={(v) => updateLayer((l) => ({ ...l, blur: v }), false)} onDone={sliderDone} />
-            <Slider label="Sharpen" value={layer.sharpen} min={0} max={3} step={0.1} onChange={(v) => updateLayer((l) => ({ ...l, sharpen: v }), false)} onDone={sliderDone} />
+            {advanced && <><Slider label="Blur" value={layer.blur} min={0} max={40} suffix=" px" onChange={(v) => updateLayer((l) => ({ ...l, blur: v }), false)} onDone={sliderDone} />
+            <Slider label="Sharpen" value={layer.sharpen} min={0} max={3} step={0.1} onChange={(v) => updateLayer((l) => ({ ...l, sharpen: v }), false)} onDone={sliderDone} /></>}
             <div className="mt-2 flex flex-wrap gap-1">
               <Button className={tb} onClick={() => updateLayer((l) => ({ ...l, adj: { ...px.NO_ADJUSTMENTS }, filter: "none", filterStrength: 1, blur: 0, sharpen: 0 }))}>Reset adjustments</Button>
             </div>
@@ -359,7 +389,7 @@ export default function PhotoStudio() {
         </aside>
       </div>
 
-      <section className="grid gap-3 rounded-xl border p-3 md:grid-cols-2 lg:grid-cols-4" aria-label="Edits">
+      {advanced && <section className="grid gap-3 rounded-xl border p-3 md:grid-cols-2 lg:grid-cols-4" aria-label="Edits">
         <div className="space-y-1">
           <h3 className="text-sm font-semibold">Selection</h3>
           <p className="text-xs text-muted-foreground">{sel ? `${Math.round(px.maskCoverage(sel) * 100)}% selected. Edits below apply to the selection only.` : "Nothing selected: edits apply to the whole layer."}</p>
@@ -377,7 +407,7 @@ export default function PhotoStudio() {
             <Button className={tb} onClick={() => onLayer("Pixelated", (p) => px.pixelate(p, Math.max(8, Math.round(doc.width / 60))))}>Pixelate (hide faces or text)</Button>
             <Button className={tb} onClick={() => onLayer("Auto-enhanced", (p) => px.autoLevels(p))}>Auto enhance</Button>
             <Button className={tb} onClick={() => onLayer("Sharpened", (p) => px.sharpen(p, 0.8))}>Sharpen</Button>
-            <Button className={tb} disabled={!sel} onClick={() => sel && updateLayer((l) => ({ ...l, pixels: px.eraseMasked(l.pixels, sel) }))}>Delete selected pixels</Button>
+            <Button className={tb} disabled={!sel} onClick={() => sel && updateLayer((l) => ({ ...l, pixels: px.eraseMasked(l.pixels, sel), text: undefined }))}>Delete selected pixels</Button>
             <Button className={tb} disabled={!sel} onClick={() => { const rgb = px.parseHex(colour) ?? [0, 0, 0]; onLayer("Filled", (p) => px.blank(p.width, p.height, [rgb[0], rgb[1], rgb[2], 255])); }}>Fill selection with brush colour</Button>
           </div>
           <p className="text-xs text-muted-foreground">Pixelate and blur are not secure redaction for text you must hide: use "Fill selection" for that.</p>
@@ -420,7 +450,7 @@ export default function PhotoStudio() {
             geometry(`Upscaled to ${w} × ${h} with bicubic interpolation and light sharpening. This is not AI: it enlarges what is there and can't invent detail.`, (p) => px.sharpen(px.resize(p, w, h), 0.5, 1.5, 3));
           }}>Upscale 2× (not AI)</Button>
         </div>
-      </section>
+      </section>}
 
       <details className="rounded-xl border p-3">
         <summary className="cursor-pointer text-sm font-semibold">Add an image layer from the shared asset library</summary>
@@ -434,12 +464,14 @@ export default function PhotoStudio() {
           </select>
         </label>
         <Button variant="primary" disabled={busy} onClick={() => void exportImage()}>Download</Button>
+        {originalFile && <Button onClick={() => downloadFile(originalFile.name, originalFile, originalFile.type)}>Download original</Button>}
         <Button disabled={busy} onClick={async () => {
           try { const c = flattenTo(); addAsset({ name: `${baseName(doc.layers[0].name)} edited.png`, dataUrl: c.toDataURL("image/png"), width: c.width, height: c.height }); setMsg("Added the edited picture to the asset library."); }
           catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
         }}>Add to asset library</Button>
         <Button onClick={() => { if (confirm("Close this photo? Unsaved edits will be lost.")) { setHist({ past: [], present: null, future: [] }); setSel(null); } }}>Close photo</Button>
       </section>
+      {exported && <section aria-label="Continue with exported photo" className="rounded-xl border p-3"><p className="mb-2 text-sm">Continue with your last exported photo: {exported.name}</p><SendTo files={[exported]} from="Photo Studio" /></section>}
       <p role="status" className="text-sm">{msg}</p>
     </div>
   );
