@@ -36,7 +36,7 @@ export const hi: Translations<MessageKey> = {
   "home.searchPlaceholder": "आप क्या करना चाहते हैं? जैसे “PDF छोटा करें”",
   "home.found": { one: "{count} टूल मिला", other: "{count} टूल मिले" },
   "home.noMatch": "“{query}” से कोई टूल मेल नहीं खाता",
-  "home.tryEnglish": "टूल के नाम अंग्रेज़ी में हैं। “pdf”, “photo”, “resize” या “salary” जैसा कोई अंग्रेज़ी शब्द आज़माएँ।",
+  "home.tryEnglish": "कोई दूसरा कार्य-वाक्य या PDF, JPG जैसा प्रारूप नाम आज़माएँ। कुछ टूल अभी अंग्रेज़ी में सूचीबद्ध हैं।",
   "home.offline": "एक बार लोड होने के बाद ऑफ़लाइन चलता है",
   "home.localOnly": "कुछ भी अपलोड नहीं होता",
   "home.publicData": "केवल सार्वजनिक डेटा का उपयोग करता है",
@@ -45,7 +45,7 @@ export const hi: Translations<MessageKey> = {
     other: "यह एक शुरुआती संस्करण है जिसमें {count} काम करने वाले टूल हैं। और टूल बनाए जा रहे हैं, और कोई टूल तभी सूची में आता है जब वह काम करता हो और उसका परीक्षण हो चुका हो।",
   },
   "home.shortcuts": "{name} के शॉर्टकट",
-  "home.toolsInEnglish": "टूल पेज अभी केवल अंग्रेज़ी में हैं।",
+  "home.toolsInEnglish": "कुछ टूल की सामग्री अभी अंग्रेज़ी में है। अनुवाद मसौदे हैं और उनकी समीक्षा बाकी है।",
 
   "category.learn": "सीखें",
   "category.create": "बनाएँ",

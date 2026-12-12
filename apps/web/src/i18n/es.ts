@@ -36,7 +36,7 @@ export const es: Translations<MessageKey> = {
   "home.searchPlaceholder": "¿Qué quieres hacer? Prueba «reducir mi PDF»",
   "home.found": { one: "{count} herramienta encontrada", other: "{count} herramientas encontradas" },
   "home.noMatch": "Ninguna herramienta coincide con «{query}»",
-  "home.tryEnglish": "Los nombres de las herramientas están en inglés. Prueba con una palabra en inglés como «pdf», «photo», «resize» o «salary».",
+  "home.tryEnglish": "Prueba otra tarea o un formato como PDF o JPG. Algunas herramientas aún aparecen en inglés.",
   "home.offline": "Funciona sin conexión una vez cargada",
   "home.localOnly": "No se sube nada",
   "home.publicData": "Solo usa datos públicos",
@@ -45,7 +45,7 @@ export const es: Translations<MessageKey> = {
     other: "Esta es una versión temprana con {count} herramientas que funcionan. Se están creando más, y una herramienta solo aparece cuando funciona y se ha probado.",
   },
   "home.shortcuts": "Accesos directos de {name}",
-  "home.toolsInEnglish": "Por ahora, las páginas de herramientas están en inglés.",
+  "home.toolsInEnglish": "Parte del contenido sigue en inglés. Las traducciones son borradores pendientes de revisión.",
 
   "category.learn": "Aprender",
   "category.create": "Crear",

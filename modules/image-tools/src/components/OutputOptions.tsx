@@ -1,3 +1,4 @@
+import { useToolText } from "@platform/ui";
 import { useEffect, useState } from "react";
 import { Field, inputClass } from "@platform/ui";
 import { FORMAT_LABEL, LOSSY, NO_ALPHA, supportedOutputs, type OutputFormat } from "../browser/render";
@@ -34,32 +35,33 @@ export function OutputOptions({ value, onChange, formats, sameAsInput, allowSame
   /** Single column, for narrow side panels. */
   compact?: boolean;
 }) {
+  const tx = useToolText();
   const set = (patch: Partial<OutputSettings & { same?: boolean }>) => onChange({ ...value, ...patch });
   const showQuality = value.same || LOSSY.includes(value.format);
   const showBackground = value.same || NO_ALPHA.includes(value.format);
   return (
     <div className={compact ? "grid gap-3" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4"}>
-      <Field label="Output format">
+      <Field label={tx("Output format")}>
         {(p) => (
           <select {...p} className={inputClass} value={value.same ? "same" : value.format} onChange={(e) => (e.target.value === "same" ? set({ same: true }) : set({ same: false, format: e.target.value as OutputFormat }))}>
-            {allowSame && <option value="same">{sameAsInput ?? "Same as original"}</option>}
+            {allowSame && <option value="same">{sameAsInput ?? tx("Same as original")}</option>}
             {formats.map((f) => <option key={f} value={f}>{FORMAT_LABEL[f]}</option>)}
           </select>
         )}
       </Field>
       {showQuality && (
-        <Field label={`Quality: ${Math.round(value.quality * 100)}`} hint="Lower means smaller files. 80–90 is usually indistinguishable from the original.">
+        <Field label={tx("Quality: {quality}", { quality: Math.round(value.quality * 100) })} hint={tx("Lower means smaller files. 80–90 is usually indistinguishable from the original.")}>
           {(p) => <input {...p} type="range" min={10} max={100} step={1} value={Math.round(value.quality * 100)} onChange={(e) => set({ quality: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />}
         </Field>
       )}
       {showBackground && (
-        <Field label="Background for transparent areas" hint="JPG and BMP have no transparency.">
+        <Field label={tx("Background for transparent areas")} hint={tx("JPG and BMP have no transparency.")}>
           {(p) => <input {...p} type="color" value={value.background} onChange={(e) => set({ background: e.target.value })} className="h-10 w-full cursor-pointer rounded-lg border bg-background p-1" />}
         </Field>
       )}
       <label className="flex items-start gap-2 self-center text-sm">
         <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={value.keepDpi} onChange={(e) => set({ keepDpi: e.target.checked })} />
-        <span>Keep the original DPI <span className="block text-xs text-muted-foreground">Written into JPG, PNG, BMP and TIFF output.</span></span>
+        <span>{tx("Keep the original DPI")}<span className="block text-xs text-muted-foreground">{tx("Written into JPG, PNG, BMP and TIFF output.")}</span></span>
       </label>
     </div>
   );

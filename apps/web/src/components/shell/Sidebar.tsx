@@ -16,7 +16,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       </span>
       <span className={`min-w-0 leading-tight ${compact ? "max-[379px]:hidden" : ""}`}>
         <span className="block font-display text-lg font-semibold tracking-tight text-foreground">{brand.name}</span>
-        {!compact && <span className="block truncate text-xs text-muted-foreground">{t("brand.subtitle")}</span>}
+        {!compact && <span className="block text-xs leading-relaxed text-muted-foreground">{t("brand.subtitle")}</span>}
       </span>
     </span>
   );

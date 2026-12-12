@@ -1,5 +1,7 @@
+import { SourceText as ToolText, useSourceText as useToolText } from "@platform/i18n/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { compressionStats, currentRoute, handoffTargets, sendFiles, takeFiles, targetsFor } from "@platform/core";
+export { SourceText as ToolText, SourceTextProvider, useSourceText as useToolText } from "@platform/i18n/react";
 
 /** Shared, accessible building blocks for tool pages. Styling uses the app's Tailwind theme tokens. */
 
@@ -58,12 +60,13 @@ export function ToolHeader({ title, description, privacy = "Runs entirely in you
 }
 
 export function Limitations({ items }: { items: string[] }) {
+  const tx = useToolText();
   if (!items.length) return null;
   return (
     <details className="mt-8 rounded-xl border bg-card p-4 text-sm">
-      <summary className="cursor-pointer font-medium">Known limitations</summary>
+      <summary className="cursor-pointer font-medium">{tx("Known limitations")}</summary>
       <ul className="mt-2 list-disc space-y-1 ps-5 text-muted-foreground">
-        {items.map((l) => <li key={l}>{l}</li>)}
+        {items.map((l) => <li key={l}><ToolText text={l} /></li>)}
       </ul>
     </details>
   );
@@ -93,13 +96,14 @@ export function focusResult(element: HTMLElement | null) {
 export function OutputFile({ name, blob, note, children, actionLabel = "Download" }: {
   name: string; blob: Blob; note?: string; children?: ReactNode; actionLabel?: string;
 }) {
+  const tx = useToolText();
   const format = ({ "application/pdf": "PDF", "application/zip": "ZIP", "application/json": "JSON", "text/plain": "Text", "text/csv": "CSV", "image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WebP", "image/svg+xml": "SVG", "video/mp4": "MP4", "video/webm": "WebM", "audio/wav": "WAV", "audio/ogg": "Ogg", "audio/opus": "Opus" } as Record<string, string>)[blob.type.split(";")[0]!] || /\.([a-z\d]{1,8})$/i.exec(name)?.[1]?.toUpperCase() || blob.type || "File";
   return <div className="min-w-0 space-y-3 rounded-xl border bg-card p-4 text-sm">
     <p className="break-all font-semibold">{name}</p>
-    <dl className="flex flex-wrap gap-x-6 gap-y-2"><div><dt className="text-xs text-muted-foreground">Format</dt><dd className="font-medium">{format}</dd></div><div><dt className="text-xs text-muted-foreground">File size</dt><dd className="font-medium">{blob.size.toLocaleString()} bytes</dd></div></dl>
+    <dl className="flex flex-wrap gap-x-6 gap-y-2"><div><dt className="text-xs text-muted-foreground">{tx("Format")}</dt><dd className="font-medium">{format}</dd></div><div><dt className="text-xs text-muted-foreground">{tx("File size")}</dt><dd className="font-medium">{tx("{count} bytes", { count: blob.size })}</dd></div></dl>
     {note && <p className="text-sm text-muted-foreground">{note}</p>}
     {children}
-    {!blob.size ? <p role="alert" className="font-medium text-destructive">The output file is empty. Keep the original and retry with different settings.</p> : <Button variant="primary" aria-label={`${actionLabel} ${name}`} onClick={() => downloadFile(name, blob)}>{actionLabel}</Button>}
+    {!blob.size ? <p role="alert" className="font-medium text-destructive">{tx("The output file is empty. Keep the original and retry with different settings.")}</p> : <Button variant="primary" aria-label={`${tx(actionLabel)} ${name}`} onClick={() => downloadFile(name, blob)}>{tx(actionLabel)}</Button>}
   </div>;
 }
 
@@ -107,30 +111,31 @@ export function OutputFile({ name, blob, note, children, actionLabel = "Download
 export function CompressionResult({ original, processed, targetBytes, minimumBytes, quality, children, onRetry }: {
   original: File; processed: File; targetBytes?: number; minimumBytes?: number; quality?: string; children?: ReactNode; onRetry?: () => void;
 }) {
+  const tx = useToolText();
   const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
   useEffect(() => focusResult(heading.current), [processed]);
-  if (!processed.size) return <section aria-label="Result" className="space-y-3 rounded-xl border p-4"><p role="alert">Processing returned an empty file. Keep the original and try another method.</p><Button variant="primary" onClick={() => downloadFile(original.name, original)}>Download original</Button></section>;
+  if (!processed.size) return <section aria-label={tx("Result")} className="space-y-3 rounded-xl border p-4"><p role="alert">{tx("Processing returned an empty file. Keep the original and try another method.")}</p><Button variant="primary" onClick={() => downloadFile(original.name, original)}>{tx("Download original")}</Button></section>;
   const stats = compressionStats(original.size, processed.size, targetBytes, minimumBytes);
   const preferred = stats.smaller && stats.targetReached !== false;
   const status = stats.grew ? "This made the file bigger" : !stats.smaller ? "No size reduction" : stats.targetReached === false ? "Size target not reached" : "File reduced";
-  const bytes = (n: number) => `${n.toLocaleString()} bytes`;
-  return <section aria-label="Result" className={`space-y-4 rounded-2xl border bg-card p-4 sm:p-5 ${preferred ? "border-success/40" : "border-warning/60"}`}>
-    <h2 ref={heading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{status}</h2>
+  const bytes = (n: number) => tx("{count} bytes", { count: n });
+  return <section aria-label={tx("Result")} className={`space-y-4 rounded-2xl border bg-card p-4 sm:p-5 ${preferred ? "border-success/40" : "border-warning/60"}`}>
+    <h2 ref={heading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{tx(status)}</h2>
     <p className="break-words text-sm font-medium">{processed.name}</p>
-    <p role="status" className="text-sm">{stats.grew ? `The processed file is ${Math.abs(stats.percentSaved).toFixed(1)}% larger. Keep the original, or try a different method or quality setting.` : !stats.smaller ? "The file was already this size. Keeping the original avoids unnecessary changes." : `Saved ${bytes(stats.savedBytes)} (${stats.percentSaved.toFixed(1)}%).`}</p>
+    <p role="status" className="text-sm">{stats.grew ? tx("The processed file is {percent}% larger. Keep the original, or try a different method or quality setting.", { percent: Math.abs(Math.round(stats.percentSaved * 10) / 10) }) : !stats.smaller ? tx("The file was already this size. Keeping the original avoids unnecessary changes.") : tx("Saved {size} ({percent}%).", { size: bytes(stats.savedBytes), percent: Math.round(stats.percentSaved * 10) / 10 })}</p>
     <dl className="grid grid-cols-2 gap-3 rounded-xl bg-muted/50 p-3 text-sm">
-      <div><dt className="text-muted-foreground">Original size</dt><dd className="font-medium">{bytes(original.size)}</dd></div>
-      <div><dt className="text-muted-foreground">Processed size</dt><dd className="font-medium">{bytes(processed.size)}</dd></div>
-      {targetBytes !== undefined && <div className="col-span-2"><dt className="text-muted-foreground">Requested limit</dt><dd className="font-medium">{minimumBytes !== undefined ? `${bytes(minimumBytes)} – ` : ""}{bytes(targetBytes)} · {stats.targetReached ? "Target reached" : "Target not reached"}</dd></div>}
+      <div><dt className="text-muted-foreground">{tx("Original size")}</dt><dd className="font-medium">{bytes(original.size)}</dd></div>
+      <div><dt className="text-muted-foreground">{tx("Processed size")}</dt><dd className="font-medium">{bytes(processed.size)}</dd></div>
+      {targetBytes !== undefined && <div className="col-span-2"><dt className="text-muted-foreground">{tx("Requested limit")}</dt><dd className="font-medium">{minimumBytes !== undefined ? `${bytes(minimumBytes)} – ` : ""}{bytes(targetBytes)} · {stats.targetReached ? tx("Target reached") : tx("Target not reached")}</dd></div>}
     </dl>
     {quality && <p id={id} className="text-sm text-muted-foreground">{quality}</p>}
-    {!preferred && <p className="text-sm text-muted-foreground">The processed copy remains available below; it may have quality changes even though it did not meet the compression goal.</p>}
+    {!preferred && <p className="text-sm text-muted-foreground">{tx("The processed copy remains available below; it may have quality changes even though it did not meet the compression goal.")}</p>}
     {children}
     <div className="flex flex-wrap gap-2">
-      {!preferred && <Button variant="primary" onClick={() => downloadFile(original.name, original)} aria-label={`Download original ${original.name}`}>Download original</Button>}
-      <Button variant={preferred ? "primary" : "secondary"} aria-describedby={quality ? id : undefined} aria-label={`Download ${preferred ? "" : "processed copy "}${processed.name}`} onClick={() => downloadFile(processed.name, processed)}>{preferred ? "Download" : "Download processed copy"}</Button>
-      {onRetry && <Button onClick={onRetry}>Try another setting</Button>}
+      {!preferred && <Button variant="primary" onClick={() => downloadFile(original.name, original)} aria-label={`${tx("Download original")} ${original.name}`}>{tx("Download original")}</Button>}
+      <Button variant={preferred ? "primary" : "secondary"} aria-describedby={quality ? id : undefined} aria-label={`${tx(preferred ? "Download" : "Download processed copy")} ${processed.name}`} onClick={() => downloadFile(processed.name, processed)}>{preferred ? tx("Download") : tx("Download processed copy")}</Button>
+      {onRetry && <Button onClick={onRetry}>{tx("Try another setting")}</Button>}
     </div>
   </section>;
 }
@@ -226,17 +231,18 @@ export function NumberField({ label, value, onChange, hint, min, max, integer, s
   integer?: boolean; suffix?: string; className?: string; required?: boolean;
   parseValue?: (raw: string) => number | null; onBlur?: () => void;
 }) {
+  const tx = useToolText();
   const n = parseValue ? parseValue(value) : toNumber(value);
-  const error = !value.trim() ? (required ? "Enter a number." : undefined)
-    : n === null ? "Enter a number, for example 1200 or 12.5."
-    : integer && !Number.isInteger(n) ? "Enter a whole number."
-    : min !== undefined && n < min ? `Enter ${min} or more.`
-    : max !== undefined && n > max ? `Enter ${max} or less.` : undefined;
+  const error = !value.trim() ? (required ? tx("Enter a number.") : undefined)
+    : n === null ? tx("Enter a number, for example 1200 or 12.5.")
+    : integer && !Number.isInteger(n) ? tx("Enter a whole number.")
+    : min !== undefined && n < min ? tx("Enter {min} or more.", { min })
+    : max !== undefined && n > max ? tx("Enter {max} or less.", { max }) : undefined;
   return (
     <Field label={label} hint={hint} error={error} className={className}>
       {(p) => (
         <div className="flex items-center gap-2">
-          <input {...p} inputMode="decimal" autoComplete="off" className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} />
+          <input {...p} dir="ltr" inputMode="decimal" autoComplete="off" className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} />
           {suffix && <span className="shrink-0 text-sm text-muted-foreground">{suffix}</span>}
         </div>
       )}
@@ -256,6 +262,7 @@ export function validNumber(value: string, o: { min?: number; max?: number; inte
  * stored or uploaded) and opens it. Shows only tools that accept every file.
  */
 export function SendTo({ files, from }: { files: File[]; from?: string }) {
+  const tx = useToolText();
   const id = useId();
   const here = currentRoute();
   const options = targetsFor(files, here);
@@ -265,12 +272,12 @@ export function SendTo({ files, from }: { files: File[]; from?: string }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div>
-        <label htmlFor={id} className="mb-1 block text-sm font-medium">{files.length === 1 ? "Use this result in another tool" : `Use these ${files.length} results in another tool`}</label>
+        <label htmlFor={id} className="mb-1 block text-sm font-medium">{files.length === 1 ? tx("Use this result in another tool") : tx("Use these {count} results in another tool", { count: files.length })}</label>
         <select id={id} className={`${inputClass} w-auto`} value={chosen} onChange={(e) => setRoute(e.target.value)}>
-          {options.map((o) => <option key={o.route} value={o.route}>{o.name}</option>)}
+          {options.map((o) => <option key={o.route} value={o.route}>{tx(o.name)}</option>)}
         </select>
       </div>
-      <Button onClick={() => sendFiles(chosen, files, from ?? handoffTargets().find((t) => t.route === here)?.name ?? "another tool")}>Open</Button>
+      <Button onClick={() => sendFiles(chosen, files, from ?? handoffTargets().find((t) => t.route === here)?.name ?? "another tool")}>{tx("Open")}</Button>
     </div>
   );
 }

@@ -190,7 +190,7 @@ The service worker caches the shell on install and the rest of the build in the 
 ## Languages
 - English (`apps/web/src/i18n/en.ts`) is built in; `te`, `hi`, `es` and `ar` are loaded on demand by `loadLocale` (and before the first render for a saved choice). Arabic sets `dir="rtl"`: use logical classes (`ms-`, `pe-`, `start-`, `text-end`, `border-s`) rather than left/right, and keep English content in `lang="en"` elements (D-114).
 - `packages/i18n` provides the translator; `apps/web/src/i18n` holds the catalogues. English is the source; a missing key falls back to English.
-- Translated today: the site shell, home page, Careers storage notices and settings. Tool pages are English and marked `lang="en"`.
+- Tool-content localization is progressing through explicit source phrases in `scripts/i18n/tool-phrases.json`; `node scripts/i18n/build-tool-catalogues.mjs` generates separate chosen-language JSON chunks under `apps/web/src/i18n/content`. `SourceTextProvider` uses the existing LocaleProvider, loading/cache/version notifications and interpolation helpers. Public `@platform/ui` hooks/components let modules translate interface copy without depending on the host app. Files, filenames and user-written text are never translated or sent to a service. Missing static paragraphs are marked English; unconverted tool interiors keep their English/LTR boundary. Initial four converted interiors follow the interface direction, while numeric text inputs remain LTR. Complete content/metadata/studio coverage and native-language review remain pending.
 - The locale comes from the saved choice, else the browser's languages, else English. `<html lang dir>` is set in a layout effect so fonts are chosen correctly on first paint (D-021).
 
 ## Code sandbox

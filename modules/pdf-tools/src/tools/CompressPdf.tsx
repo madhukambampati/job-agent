@@ -1,12 +1,12 @@
+import { useToolText } from "@platform/ui";
 import { useRef, useState } from "react";
 import { Button, CompressionResult, Field, inputClass, SendTo } from "@platform/ui";
 import { addRasterPage, newPdf, openPdf, savePdf } from "../engine";
 import { rasterize } from "../browser/pdfjs";
-import { errorText, formatBytes, outName, pdfBlob, PdfFileList, PdfPicker, usePdfList } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, usePdfList } from "../components/pdf-list";
 
 type Mode = "clean" | "images" | "target";
 
-const exact = (n: number) => `${n.toLocaleString()} bytes`;
 /** Resolutions tried, best first, when aiming for a size. */
 const TARGET_DPIS = [150, 120, 100, 85, 72, 60, 50];
 
@@ -18,6 +18,8 @@ class Stopped extends Error {}
  * documents a lot but makes the text unselectable.
  */
 export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000 }: { defaultMode?: Mode; defaultMaxKb?: number }) {
+  const tx = useToolText();
+  const rasterNote = (resolution: number, quality: number) => tx("Pages are pictures at {dpi} DPI and JPEG quality {quality}%. Selectable text, links, form fields and screen-reader text are lost.", { dpi: resolution, quality });
   const list = usePdfList(false);
   const it = list.ready[0];
   const [mode, setMode] = useState<Mode>(defaultMode);
@@ -30,7 +32,7 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
   const stop = useRef(false);
 
   const max = Number(maxKb);
-  const maxError = mode === "target" && (!maxKb.trim() || !Number.isFinite(max) || max < 10 || max > 200_000) ? "Enter a size from 10 to 200,000 KB." : undefined;
+  const maxError = mode === "target" && (!maxKb.trim() || !Number.isFinite(max) || max < 10 || max > 200_000) ? tx("Enter a size from 10 to 200,000 KB.") : undefined;
   const maxBytes = Math.floor(max * 1000);
 
   /** Every page redrawn as a JPEG. */
@@ -38,14 +40,14 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
     const doc = await newPdf();
     for (let i = 0; i < it!.pages!; i++) {
       if (stop.current) throw new Stopped();
-      setBusy(`${label}: page ${i + 1} of ${it!.pages}…`);
+      setBusy(tx("{stage}: page {page} of {pages}…", { stage: label, page: i + 1, pages: it!.pages! }));
       await addRasterPage(doc, await rasterize(it!.view!, i, d, q));
     }
     return savePdf(doc);
   };
 
   const cleaned = async () => {
-    setBusy("Removing unused data…");
+    setBusy(tx("Removing unused data…"));
     return savePdf(await openPdf(it!.bytes!, it!.password));
   };
 
@@ -57,28 +59,28 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
     const original = it.bytes.length;
     const done = async (bytes: Uint8Array, note: string, suffix = "-compressed") => {
       const reopened = await openPdf(bytes, bytes === it.bytes ? it.password : undefined);
-      if (reopened.getPageCount() !== it.pages) throw new Error("The saved PDF page count could not be verified. Keep the original.");
+      if (reopened.getPageCount() !== it.pages) throw new Error(tx("The saved PDF page count could not be verified. Keep the original."));
       if (stop.current) throw new Stopped();
       setResult({ file: new File([pdfBlob(bytes)], outName(it.file.name, suffix), { type: "application/pdf" }), note, ...(mode === "target" ? { targetBytes: maxBytes } : {}) });
     };
     try {
       if (mode === "clean") {
         const b = await cleaned();
-        if (b.length >= original && !it.password) await done(it.bytes, `Already as small as clean-up can make it (${exact(original)}), so it is unchanged. Try "Pages as pictures" for scanned documents.`, "");
-        else await done(b, `${exact(b.length)}, ${pct(b.length, original)} of the original. Text and links are kept.`);
+        if (b.length >= original && !it.password) await done(it.bytes, tx("The file is unchanged. Clean-up could not reduce its size. Try pages as pictures for scanned documents."), "");
+        else await done(b, tx("Clean-up keeps selectable text and links."));
       } else if (mode === "images") {
-        const b = await asPictures(dpi, quality / 100, "Redrawing");
-        await done(b, `${exact(b.length)}, ${pct(b.length, original)} of the original. Pages are pictures: selectable text, links, form fields and screen-reader text are lost.`);
+        const b = await asPictures(dpi, quality / 100, tx("Redrawing"));
+        await done(b, rasterNote(dpi, quality));
       } else {
         // 1. Lossless clean-up may already be enough.
         const c = await cleaned();
-        if (original <= maxBytes && !it.password) return await done(it.bytes, `Already under the limit (${exact(original)}), so it is unchanged.`, "");
-        if (c.length <= maxBytes) return await done(c, `${exact(c.length)}: clean-up alone was enough, so text and links are kept.`);
+        if (original <= maxBytes && !it.password) return await done(it.bytes, tx("Already under the requested limit. The original is unchanged."), "");
+        if (c.length <= maxBytes) return await done(c, tx("Clean-up reached the size limit; selectable text and links are kept."));
         // 2. Highest resolution that fits at low quality, then the best quality that still fits.
         let best: { b: Uint8Array; d: number; q: number } | null = null;
         let smallest = { b: c, d: 0 };
         for (const d of TARGET_DPIS) {
-          const b = await asPictures(d, 0.2, `Trying ${d} DPI`);
+          const b = await asPictures(d, 0.2, tx("Trying {dpi} DPI", { dpi: d }));
           if (b.length < smallest.b.length) smallest = { b, d };
           if (b.length <= maxBytes) {
             best = { b, d, q: 0.2 };
@@ -86,23 +88,23 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
           }
         }
         if (!best) {
-          await done(smallest.b, `The requested limit was not reached. The smallest attempt is ${formatBytes(smallest.b.length)} (${exact(smallest.b.length)}). ${smallest.d ? `At ${smallest.d} DPI and low JPEG quality, pages are pictures: selectable text, links, form fields and screen-reader text are lost.` : "Clean-up keeps text and links."} Keep the original, split the PDF, or remove pages you do not need.`, "-size-attempt");
+          await done(smallest.b, `${tx("The requested limit was not reached. Keep the original, split the PDF, or remove pages you do not need.")} ${smallest.d ? rasterNote(smallest.d, 20) : tx("Clean-up keeps selectable text and links.")}`, "-size-attempt");
           return;
         }
         let lo = 0.2, hi = 0.9;
         for (let step = 0; step < 4; step++) {
           const q = (lo + hi) / 2;
-          const b = await asPictures(best.d, q, `Improving quality (${step + 1} of 4)`);
+          const b = await asPictures(best.d, q, tx("Improving quality ({step} of 4)", { step: step + 1 }));
           if (b.length <= maxBytes) {
             best = { b, d: best.d, q };
             lo = q;
           } else hi = q;
         }
-        await done(best.b, `${exact(best.b.length)} at ${best.d} DPI, JPEG quality ${Math.round(best.q * 100)}. Pages are pictures: selectable text, links, form fields and screen-reader text are lost.`, `-${Math.round(max)}kb`);
+        await done(best.b, rasterNote(best.d, Math.round(best.q * 100)), `-${Math.round(max)}kb`);
       }
     } catch (e) {
-      if (e instanceof Stopped) setError("Stopped.");
-      else setError(errorText(e));
+      if (e instanceof Stopped) setError(tx("Stopped."));
+      else setError(errorText(e, tx));
     } finally {
       setBusy(null);
     }
@@ -110,12 +112,12 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setResult(null); setError(null); }} disabled={Boolean(busy)} />
-      <PdfFileList list={list} label="Chosen PDF" disabled={Boolean(busy)} />
+      <PdfPicker multiple={false} label={tx("Choose a PDF")} onFiles={(f) => { list.add(f); setResult(null); setError(null); }} disabled={Boolean(busy)} />
+      <PdfFileList list={list} label={tx("Chosen PDF")} disabled={Boolean(busy)} />
       <section aria-labelledby="compress-options" className="space-y-3 rounded-2xl border bg-card p-4">
-        <h2 id="compress-options" className="font-semibold">Choose your compression goal</h2>
+        <h2 id="compress-options" className="font-semibold">{tx("Choose your compression goal")}</h2>
         <fieldset className="space-y-2 text-sm" disabled={Boolean(busy)}>
-          <legend className="sr-only">Compression method</legend>
+          <legend className="sr-only">{tx("Compression method")}</legend>
           {([
             ["clean", "Preserve quality — Clean up (keeps text)", "The safe default: removes unused and duplicate data. Nothing visible changes, but savings are often small."],
             ["images", "Pages as pictures — Make scans smaller", "Redraws each page as a JPEG. Text can no longer be selected or searched; quality may decrease."],
@@ -123,38 +125,38 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
           ] as const).map(([v, label, hint]) => (
             <label key={v} className="flex items-start gap-2">
               <input type="radio" name="compress-mode" className="mt-1 accent-[var(--primary)]" checked={mode === v} onChange={() => setMode(v)} />
-              <span>{label}<span className="block text-xs text-muted-foreground">{hint}</span></span>
+              <span>{tx(label)}<span className="block text-xs text-muted-foreground">{tx(hint)}</span></span>
             </label>
           ))}
         {mode === "images" && (
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Resolution">
+            <Field label={tx("Resolution")}>
               {(p) => (
                 <select {...p} className={inputClass} value={dpi} onChange={(e) => setDpi(Number(e.target.value))}>
                   {[72, 100, 120, 150, 200].map((d) => <option key={d} value={d}>{d} DPI</option>)}
                 </select>
               )}
             </Field>
-            <Field label={`JPEG quality: ${quality}`}>
+            <Field label={tx("JPEG quality: {quality}", { quality })}>
               {(p) => <input {...p} type="range" min={20} max={95} step={5} value={quality} onChange={(e) => setQuality(Number(e.target.value))} />}
             </Field>
           </div>
         )}
         {mode === "target" && (
-          <Field label="Maximum size (KB)" error={maxError} hint="1 KB = 1000 bytes, so it passes either way a form counts. 1 MB = 1000 KB." className="max-w-xs">
+          <Field label={tx("Maximum size (KB)")} error={maxError} hint={tx("1 KB = 1000 bytes, so it passes either way a form counts. 1 MB = 1000 KB.")} className="max-w-xs">
             {(p) => <input {...p} inputMode="decimal" className={inputClass} value={maxKb} onChange={(e) => setMaxKb(e.target.value)} />}
           </Field>
         )}
-        {mode !== "clean" && <p className="text-xs text-amber-700 dark:text-amber-400">Pages become pictures: text can't be selected, searched or read aloud by screen readers, and links and form fields are lost. Keep the original.</p>}
+        {mode !== "clean" && <p className="text-xs text-amber-700 dark:text-amber-400">{tx("Pages become pictures: text can't be selected, searched or read aloud by screen readers, and links and form fields are lost. Keep the original.")}</p>}
         </fieldset>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" disabled={!it || Boolean(busy) || Boolean(maxError)} onClick={() => void run()}>
-            {busy ? "Compressing…" : mode === "target" && !maxError ? `Compress to under ${max} KB` : "Compress PDF"}
+            {busy ? tx("Compressing…") : mode === "target" && !maxError ? tx("Compress to under {max} KB", { max }) : tx("Compress PDF")}
           </Button>
-          {busy && <Button onClick={() => (stop.current = true)}>Stop</Button>}
+          {busy && <Button onClick={() => (stop.current = true)}>{tx("Stop")}</Button>}
         </div>
         <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{busy ?? ""}</p>
-        {it && <p className="text-xs text-muted-foreground">Original: {formatBytes(it.file.size)} ({exact(it.file.size)}).</p>}
+        {it && <p className="text-xs text-muted-foreground">{tx("Original: {size}", { size: tx("{count} bytes", { count: it.file.size }) })}</p>}
       </section>
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       {result && it && <>
@@ -164,5 +166,3 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
     </div>
   );
 }
-
-const pct = (a: number, b: number) => `${Math.round((a / b) * 100)}%`;

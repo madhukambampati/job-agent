@@ -1,3 +1,4 @@
+import { useToolText } from "@platform/ui";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Button, focusResult, inputClass, OutputFile } from "@platform/ui";
@@ -9,7 +10,16 @@ export const MAX_FILES = 50;
 
 export const formatBytes = (n: number) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
-export const errorText = (e: unknown) => (e instanceof PdfError ? e.message : e instanceof Error ? `Something went wrong: ${e.message}` : "Something went wrong.");
+export const errorText = (e: unknown, tx: (s: string) => string = s => s) => {
+  if (e instanceof PdfError) {
+    if (e.code === "wrong-password") return tx("That password doesn't open this PDF.");
+    if (e.code === "needs-password") return tx("This PDF is protected with a password. Enter it to continue.");
+    if (e.code === "not-pdf") return tx("This file is not a PDF.");
+    if (e.code === "too-large") return tx("This PDF is larger than 200 MB, the most these tools handle.");
+    return e.message;
+  }
+  return e instanceof Error ? `${tx("Something went wrong.")} ${e.message}` : tx("Something went wrong.");
+};
 
 export interface PdfItem {
   id: number;
@@ -27,6 +37,7 @@ let ids = 0;
 
 /** The chosen PDFs: reads each, counts its pages, and asks for a password when one is needed. */
 export function usePdfList(multiple = true) {
+  const tx = useToolText();
   const [items, setItemsState] = useState<PdfItem[]>([]);
   const list = useRef<PdfItem[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -41,29 +52,29 @@ export function usePdfList(multiple = true) {
       const view = await openForView(bytes, password);
       update(id, { status: "ready", view, pages: view.numPages, password, error: undefined });
     } catch (e) {
-      if (e instanceof PdfError && (e.code === "needs-password" || e.code === "wrong-password")) update(id, { status: "needs-password", error: password ? e.message : undefined });
-      else update(id, { status: "error", error: errorText(e) });
+      if (e instanceof PdfError && (e.code === "needs-password" || e.code === "wrong-password")) update(id, { status: "needs-password", error: password ? errorText(e, tx) : undefined });
+      else update(id, { status: "error", error: errorText(e, tx) });
     }
-  }, [update]);
+  }, [update, tx]);
 
   const add = useCallback((files: File[]) => {
     const base = multiple ? list.current : [];
     for (const it of base.filter(() => !multiple)) void it.view?.loadingTask.destroy();
     const room = multiple ? MAX_FILES - base.length : 1;
-    setNotice(files.length > room ? `Only ${MAX_FILES} files can be used at once. ${files.length - Math.max(room, 0)} were not added.` : null);
+    setNotice(files.length > room ? tx("Only {max} files can be used at once. {skipped} were not added.", { max: MAX_FILES, skipped: files.length - Math.max(room, 0) }) : null);
     const fresh: PdfItem[] = files.slice(0, Math.max(room, 0)).map((file) => ({ id: ++ids, file, status: "loading" }));
     commit([...(multiple ? base : []), ...fresh]);
     for (const it of fresh) {
       void (async () => {
-        if (it.file.size > MAX_PDF_BYTES) return update(it.id, { status: "error", error: "This file is larger than 200 MB, the most these tools handle." });
+        if (it.file.size > MAX_PDF_BYTES) return update(it.id, { status: "error", error: tx("This PDF is larger than 200 MB, the most these tools handle.") });
         const bytes = new Uint8Array(await it.file.arrayBuffer());
         const scan = scanPdf(bytes);
-        if (!scan.isPdf) return update(it.id, { status: "error", error: `${it.file.name} is not a PDF.`, bytes, scan });
+        if (!scan.isPdf) return update(it.id, { status: "error", error: tx("{name} is not a PDF.", { name: it.file.name }), bytes, scan });
         update(it.id, { bytes, scan });
         await open(it.id, bytes);
       })();
     }
-  }, [multiple, commit, update, open]);
+  }, [multiple, commit, update, open, tx]);
 
   const unlock = (id: number, password: string) => {
     const it = list.current.find((i) => i.id === id);
@@ -97,10 +108,12 @@ export function usePdfList(multiple = true) {
 }
 
 export function PdfPicker({ multiple = true, label, onFiles, disabled, hint }: { multiple?: boolean; label: string; onFiles: (f: File[]) => void; disabled?: boolean; hint?: string }) {
-  return <FilePicker multiple={multiple} accept="application/pdf,.pdf" label={label} onFiles={onFiles} disabled={disabled} hint={hint ?? "Nothing is uploaded: the files are read in your browser."} />;
+  const tx = useToolText();
+  return <FilePicker multiple={multiple} accept="application/pdf,.pdf" label={label} onFiles={onFiles} disabled={disabled} hint={hint ?? tx("Nothing is uploaded: the files are read in your browser.")} />;
 }
 
 function PasswordForm({ item, onUnlock }: { item: PdfItem; onUnlock: (pw: string) => void }) {
+  const tx = useToolText();
   const [pw, setPw] = useState("");
   const id = useId();
   return (
@@ -111,9 +124,9 @@ function PasswordForm({ item, onUnlock }: { item: PdfItem; onUnlock: (pw: string
         if (pw) onUnlock(pw);
       }}
     >
-      <label htmlFor={id} className="w-full text-xs font-medium">Password for {item.file.name}</label>
+      <label htmlFor={id} className="w-full text-xs font-medium">{tx("Password for {name}", { name: item.file.name })}</label>
       <input id={id} type="password" autoComplete="off" className={`${inputClass} max-w-64`} value={pw} onChange={(e) => setPw(e.target.value)} />
-      <Button type="submit" disabled={!pw}>Open</Button>
+      <Button type="submit" disabled={!pw}>{tx("Open")}</Button>
       {item.error && <p role="alert" className="w-full text-xs font-medium text-destructive">{item.error}</p>}
     </form>
   );
@@ -128,34 +141,35 @@ export function pdfWarnings(it: PdfItem): string[] {
 }
 
 export function PdfFileList({ list, reorder, thumbnails = false, disabled = false, label = "Chosen PDFs" }: { list: ReturnType<typeof usePdfList>; reorder?: boolean; thumbnails?: boolean; disabled?: boolean; label?: string }) {
+  const tx = useToolText();
   if (!list.items.length) return null;
   return (
-    <ul className="space-y-2" aria-label={label}>
+    <ul className="space-y-2" aria-label={tx(label)}>
       {list.items.map((it, i) => (
         <li key={it.id} className="rounded-xl border bg-card p-3 text-sm" onDragOver={e => { if (reorder && !disabled && e.dataTransfer.types.includes("application/x-toolkit-pdf")) e.preventDefault(); }} onDrop={e => { if (!reorder || disabled) return; const id = Number(e.dataTransfer.getData("application/x-toolkit-pdf")); if (id) { e.preventDefault(); list.moveTo(id, it.id); } }}>
           <div className="flex flex-wrap items-center gap-3">
-            {thumbnails && it.view && <PageThumb doc={it.view} index={0} width={52} alt={`First page of ${it.file.name}`} />}
+            {thumbnails && it.view && <PageThumb doc={it.view} index={0} width={52} alt={tx("First page of {name}", { name: it.file.name })} />}
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{it.file.name}</p>
               <p className="text-muted-foreground">
                 {formatBytes(it.file.size)}
-                {it.pages ? ` · ${it.pages} page${it.pages === 1 ? "" : "s"}` : ""}
-                {it.status === "loading" ? " · Reading…" : ""}
-                {it.status === "needs-password" ? " · Password needed" : ""}
+                {it.pages ? ` · ${tx(it.pages === 1 ? "{count} page" : "{count} pages", { count: it.pages })}` : ""}
+                {it.status === "loading" ? tx(" · Reading…") : ""}
+                {it.status === "needs-password" ? tx(" · Password needed") : ""}
               </p>
             </div>
             {reorder && list.items.length > 1 && (
               <>
-                <Button variant="ghost" draggable={!disabled} disabled={disabled} onDragStart={e => { e.dataTransfer.setData("application/x-toolkit-pdf", String(it.id)); e.dataTransfer.effectAllowed = "move"; }} title="Drag to another document, or use the up/down buttons" aria-label={`Drag ${it.file.name} to reorder`}>⠿</Button>
-                <Button variant="ghost" onClick={() => list.move(it.id, -1)} disabled={disabled || i === 0} aria-label={`Move ${it.file.name} up`}>↑</Button>
-                <Button variant="ghost" onClick={() => list.move(it.id, 1)} disabled={disabled || i === list.items.length - 1} aria-label={`Move ${it.file.name} down`}>↓</Button>
+                <Button variant="ghost" draggable={!disabled} disabled={disabled} onDragStart={e => { e.dataTransfer.setData("application/x-toolkit-pdf", String(it.id)); e.dataTransfer.effectAllowed = "move"; }} title={tx("Drag to another document, or use the up/down buttons")} aria-label={tx("Drag {name} to reorder", { name: it.file.name })}>⠿</Button>
+                <Button variant="ghost" onClick={() => list.move(it.id, -1)} disabled={disabled || i === 0} aria-label={tx("Move {name} up", { name: it.file.name })}>↑</Button>
+                <Button variant="ghost" onClick={() => list.move(it.id, 1)} disabled={disabled || i === list.items.length - 1} aria-label={tx("Move {name} down", { name: it.file.name })}>↓</Button>
               </>
             )}
-            <Button variant="ghost" disabled={disabled} onClick={() => list.remove(it.id)} aria-label={`Remove ${it.file.name}`}>✕</Button>
+            <Button variant="ghost" disabled={disabled} onClick={() => list.remove(it.id)} aria-label={tx("Remove {name}", { name: it.file.name })}>✕</Button>
           </div>
           {it.status === "error" && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{it.error}</p>}
           {it.status === "needs-password" && <PasswordForm item={it} onUnlock={(pw) => list.unlock(it.id, pw)} />}
-          {it.status === "ready" && pdfWarnings(it).map((w) => <p key={w} className="mt-1 text-xs text-amber-700 dark:text-amber-400">{w}</p>)}
+          {it.status === "ready" && pdfWarnings(it).map((w) => <p key={w} className="mt-1 text-xs text-amber-700 dark:text-amber-400">{tx(w)}</p>)}
         </li>
       ))}
     </ul>
@@ -164,6 +178,7 @@ export function PdfFileList({ list, reorder, thumbnails = false, disabled = fals
 
 /** Uses the saved output, not source-page thumbnails. No remote PDF viewer is embedded. */
 export function PdfPreview({ blob }: { blob: Blob }) {
+  const tx = useToolText();
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null), [page, setPage] = useState(0), [error, setError] = useState("");
   useEffect(() => {
     let cancelled = false, opened: PDFDocumentProxy | undefined;
@@ -171,12 +186,12 @@ export function PdfPreview({ blob }: { blob: Blob }) {
     void blob.arrayBuffer().then(b => openForView(new Uint8Array(b))).then(d => { opened = d; if (cancelled) void d.loadingTask.destroy(); else setDoc(d); }).catch(() => { if (!cancelled) setError("The preview could not open. Download the PDF to inspect it in your reader."); });
     return () => { cancelled = true; if (opened) void opened.loadingTask.destroy(); };
   }, [blob]);
-  return <section aria-label="Saved PDF preview" className="space-y-2 rounded-xl border p-3">
-    <h3 className="text-sm font-semibold">Preview the saved PDF</h3>
-    {error ? <p role="status" className="text-sm">{error}</p> : doc ? <>
-      <label className="flex items-center gap-2 text-sm">Page <select className={`${inputClass} !w-auto`} value={page} onChange={e => setPage(Number(e.target.value))}>{Array.from({ length: doc.numPages }, (_, i) => <option key={i} value={i}>{i + 1} of {doc.numPages}</option>)}</select></label>
-      <PageThumb key={`${page}-${doc.fingerprints[0]}`} doc={doc} index={page} width={220} alt={`Saved PDF page ${page + 1}`} />
-    </> : <p role="status" className="text-sm">Opening preview…</p>}
+  return <section aria-label={tx("Saved PDF preview")} className="space-y-2 rounded-xl border p-3">
+    <h3 className="text-sm font-semibold">{tx("Preview the saved PDF")}</h3>
+    {error ? <p role="status" className="text-sm">{tx("The preview could not open. Download the PDF to inspect it in your reader.")}</p> : doc ? <>
+      <label className="flex items-center gap-2 text-sm">{tx("Page")}<select className={`${inputClass} !w-auto`} value={page} onChange={e => setPage(Number(e.target.value))}>{Array.from({ length: doc.numPages }, (_, i) => <option key={i} value={i}>{tx("{page} of {pages}", { page: i + 1, pages: doc.numPages })}</option>)}</select></label>
+      <PageThumb key={`${page}-${doc.fingerprints[0]}`} doc={doc} index={page} width={220} alt={tx("Saved PDF page {page}", { page: page + 1 })} />
+    </> : <p role="status" className="text-sm">{tx("Opening preview…")}</p>}
   </section>;
 }
 
@@ -188,15 +203,16 @@ export interface PdfResult {
 
 /** Each result with its own download button, plus "Download all as ZIP" when there are several. */
 export function PdfResults({ results, zipName, error, onRestart, busy = false }: { results: PdfResult[]; zipName: string; error?: string | null; onRestart?: () => void; busy?: boolean }) {
+  const tx = useToolText();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (results.length) focusResult(heading.current); }, [results]);
   if (!results.length && !error) return null;
   return (
     <section aria-labelledby="results-heading" className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 ref={heading} id="results-heading" tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">Result</h2>{results.length > 0 && onRestart && <Button disabled={busy} onClick={onRestart}>Process another file</Button>}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 ref={heading} id="results-heading" tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{tx("Result")}</h2>{results.length > 0 && onRestart && <Button disabled={busy} onClick={onRestart}>{tx("Process another file")}</Button>}</div>
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       {results.length > 0 && (
-        <ul className="space-y-2" aria-label="Results">
+        <ul className="space-y-2" aria-label={tx("Results")}>
           {results.map((r) => (
             <li key={r.name}><OutputFile name={r.name} blob={r.blob} note={r.note} /></li>
           ))}
@@ -209,6 +225,7 @@ export function PdfResults({ results, zipName, error, onRestart, busy = false }:
 
 /** A page thumbnail rendered by pdf.js when it scrolls into view. */
 export function PageThumb({ doc, index, width = 140, rotate = 0, alt }: { doc: PDFDocumentProxy; index: number; width?: number; rotate?: number; alt: string }) {
+  const tx = useToolText();
   const ref = useRef<HTMLDivElement>(null);
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -238,7 +255,7 @@ export function PageThumb({ doc, index, width = 140, rotate = 0, alt }: { doc: P
   }, [doc, index, width]);
   return (
     <div ref={ref} className="grid place-items-center overflow-hidden rounded border bg-white" style={{ width, height: width * 1.3 }}>
-      {url ? <img src={url} alt={alt} className="max-h-full max-w-full object-contain transition-transform" style={{ transform: `rotate(${rotate}deg)` }} /> : <span className="text-xs text-neutral-600">Page {index + 1}</span>}
+      {url ? <img src={url} alt={alt} className="max-h-full max-w-full object-contain transition-transform" style={{ transform: `rotate(${rotate}deg)` }} /> : <span className="text-xs text-neutral-600">{tx("Page {page}", { page: index + 1 })}</span>}
     </div>
   );
 }

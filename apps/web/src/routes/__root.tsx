@@ -1,4 +1,5 @@
-import { useT } from "@/i18n";
+import { useContentMessages, useT } from "@/i18n";
+import { SourceTextProvider } from "@platform/i18n/react";
 import { clearEverything } from "@/lib/site-data";
 import { brand } from "@/lib/site";
 import { useEffect, useState } from "react";
@@ -33,13 +34,14 @@ function useInAppLinks() {
 
 function RootLayout() {
   const t = useT();
+  const messages = useContentMessages();
   useInAppLinks();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   // Configured during the first render, so result pages can list targets straight away.
   useState(() => setupHandoff((to) => void router.navigate({ to }), () => router.state.location.pathname));
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <SourceTextProvider messages={messages}><div className="min-h-screen bg-background text-foreground">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-background focus:px-3 focus:py-2">{t("nav.skip")}</a>
       <aside id="desktop-sidebar" className={`no-print fixed inset-y-0 start-0 z-40 hidden w-64 border-e bg-sidebar px-3 py-4 ${collapsed ? "" : "lg:block"}`}>
         <Sidebar />
@@ -68,7 +70,7 @@ function RootLayout() {
         </footer>
       </div>
       <PrimaryNavigation mobile />
-    </div>
+    </div></SourceTextProvider>
   );
 }
 

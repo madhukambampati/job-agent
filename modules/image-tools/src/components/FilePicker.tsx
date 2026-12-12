@@ -1,3 +1,4 @@
+import { useToolText } from "@platform/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, useHandoff } from "@platform/ui";
 
@@ -19,6 +20,7 @@ export function FilePicker({ multiple = true, accept = "image/*,.heic,.heif,.avi
   onFiles: (files: File[]) => void;
   disabled?: boolean;
 }) {
+  const tx = useToolText();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const hintId = useId();
@@ -72,9 +74,9 @@ export function FilePicker({ multiple = true, accept = "image/*,.heic,.heif,.avi
       />
       <Button variant="primary" onClick={() => input.current?.click()} disabled={disabled} aria-describedby={hintId}>{label}</Button>
       <p id={hintId} className="text-sm text-muted-foreground">
-        {multiple ? "or drop files here, or paste with Ctrl+V." : "or drop a file here, or paste with Ctrl+V."} {hint}
+        {multiple ? tx("or drop files here, or paste with Ctrl+V.") : tx("or drop a file here, or paste with Ctrl+V.")} {hint}
       </p>
-      <p className="text-xs text-muted-foreground">Your files stay on this device.</p>
+      <p className="text-xs text-muted-foreground">{tx("Your files stay on this device.")}</p>
       {received && <p role="status" className="text-sm font-medium text-primary">{received}</p>}
     </div>
   );

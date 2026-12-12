@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkTranslations, createTranslator, matchLocale, placeholders, type Messages } from "../src";
+import { checkTranslations, createTranslator, formatMessage, matchLocale, placeholders, type Messages } from "../src";
 
 const en = {
   hello: "Hello, {name}",
@@ -13,6 +13,10 @@ const t = createTranslator<keyof typeof en>(en, {
 });
 
 describe("translate", () => {
+  it("keeps fractional numeric limits and user variables intact", () => {
+    expect(formatMessage("Mínimo {min}: {name}", "es", { min: 0.000000123456, name: "<b>Invoice {min}</b>" })).toBe("Mínimo 0,000000123456: <b>Invoice {min}</b>");
+    expect(formatMessage("{count} pages", "hi", { count: 123456 })).toBe("1,23,456 pages");
+  });
   it("uses the translation and fills placeholders", () => {
     expect(t("en", "hello", { name: "Asha" })).toBe("Hello, Asha");
     expect(t("hi", "hello", { name: "Asha" })).toBe("नमस्ते, Asha");

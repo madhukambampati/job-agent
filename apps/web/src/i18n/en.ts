@@ -2,8 +2,8 @@ import type { Messages } from "@platform/i18n";
 
 /**
  * English source messages for the site shell, home page, settings and storage notices.
- * Tool pages are English-only for now (see TOOL_REGISTRY.md). Add keys here first; other
- * languages may lag and fall back to these.
+ * Explicit tool-content phrases live in content/*.json, generated from scripts/i18n/tool-phrases.json.
+ * Both use the same locale provider and English fallback; draft coverage remains incomplete.
  */
 export const en = {
   "brand.tagline": "Learn. Create. Work. Live.",
@@ -39,7 +39,7 @@ export const en = {
   "home.searchPlaceholder": "What do you want to do? Try “make my PDF smaller”",
   "home.found": { one: "{count} tool found", other: "{count} tools found" },
   "home.noMatch": "No tools match “{query}”",
-  "home.tryEnglish": "Tool names are in English. Try an English word such as “pdf”, “photo”, “resize” or “salary”.",
+  "home.tryEnglish": "Try another task phrase or a format name such as PDF or JPG. Some tools are still listed in English.",
   "home.offline": "Works offline once loaded",
   "home.localOnly": "Nothing uploaded",
   "home.publicData": "Uses public data only",
@@ -48,7 +48,7 @@ export const en = {
     other: "This is an early build with {count} working tools. More are being built, and a tool is listed only once it works and has been tested.",
   },
   "home.shortcuts": "{name} shortcuts",
-  "home.toolsInEnglish": "Tool pages are in English for now.",
+  "home.toolsInEnglish": "Some tool content is still in English. Translations are drafts awaiting review.",
 
   "category.learn": "Learn",
   "category.create": "Create",

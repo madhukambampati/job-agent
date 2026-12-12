@@ -1,3 +1,4 @@
+import { ToolText } from "@platform/ui";
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, AudioLines, Briefcase, Check, ChevronRight, Code2, Users, Image as ImageIcon, Laptop, Layers, Lock, Palette, ShieldCheck, Video } from "lucide-react";
@@ -131,7 +132,7 @@ const QUICK_ACTIONS = ["merge-pdf", "compress-pdf", "image-converter", "image-co
 function RecommendedActions() {
   const t = useT();
   const tools = QUICK_ACTIONS.flatMap(id => registry.find(x => x.id === id && x.status === "available") ?? []);
-  const list = (items: typeof tools) => <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">{items.map(tool => <li key={tool.id}><Link to={tool.route} lang="en" className="flex min-h-16 h-full items-center justify-between gap-2 rounded-xl border bg-card px-3 py-3 text-sm font-semibold shadow-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary"><span>{tool.name}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-primary" /></Link></li>)}</ul>;
+  const list = (items: typeof tools) => <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">{items.map(tool => <li key={tool.id}><Link to={tool.route} className="flex min-h-16 h-full items-center justify-between gap-2 rounded-xl border bg-card px-3 py-3 text-sm font-semibold shadow-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary"><span><ToolText text={tool.name} /></span><ArrowRight aria-hidden className="size-4 shrink-0 text-primary" /></Link></li>)}</ul>;
   return <section aria-labelledby="recommended-heading" className="space-y-3"><div><h2 id="recommended-heading" className="text-2xl font-semibold">{t("home.recommended")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("home.recommendedBody")}</p></div>{list(tools.slice(0, 8))}<details className="rounded-xl border bg-card p-3"><summary className="cursor-pointer rounded-lg py-1 text-sm font-semibold text-primary">{t("home.moreActions")}</summary><div className="mt-3">{list(tools.slice(8))}</div></details></section>;
 }
 

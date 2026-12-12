@@ -702,6 +702,9 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../core
+      '@platform/i18n':
+        specifier: workspace:*
+        version: link:../i18n
     devDependencies:
       '@types/react':
         specifier: ^19.1.10

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
-import { DEFAULT_LOCALE, isLocale, LOCALES, matchLocale, type Locale, type Vars } from "./index";
+import { DEFAULT_LOCALE, formatMessage, isLocale, LOCALES, matchLocale, type Locale, type Vars } from "./index";
 
 export const LOCALE_STORAGE_KEY = "ui.locale";
 
@@ -51,4 +51,25 @@ export function useLocale() {
 export function useTranslator<K extends string>(translate: (locale: Locale, key: K, vars?: Vars) => string) {
   const { locale } = useLocale();
   return useCallback((key: K, vars?: Vars) => translate(locale, key, vars), [translate, locale]);
+}
+
+/** Explicit interface source text only. Never pass file contents, names or user-written copy. */
+export type SourceMessages = Readonly<Record<string, string>>;
+const SourceContext = createContext<SourceMessages>({});
+
+/** Uses the same locale provider as the shell; the host loads only the chosen language. */
+export function SourceTextProvider({ messages, children }: { messages: SourceMessages; children: ReactNode }) {
+  return <SourceContext.Provider value={messages}>{children}</SourceContext.Provider>;
+}
+
+export function useSourceText() {
+  const { locale } = useLocale(), messages = useContext(SourceContext);
+  return useCallback((source: string, vars?: Vars) => formatMessage(Object.hasOwn(messages, source) ? messages[source]! : source, locale, vars), [locale, messages]);
+}
+
+/** Static paragraphs can mark an untranslated fallback accurately without forcing an RTL tool LTR. */
+export function SourceText({ text, vars }: { text: string; vars?: Vars }) {
+  const { locale } = useLocale(), messages = useContext(SourceContext);
+  const translated = Object.hasOwn(messages, text) ? messages[text] : undefined;
+  return <span lang={translated || locale === "en" ? undefined : "en"} dir={translated || locale === "en" ? undefined : "ltr"}>{formatMessage(translated ?? text, locale, vars)}</span>;
 }

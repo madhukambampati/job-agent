@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { isFavourite, recordToolUse, subscribeUsage, toggleFavourite, usageVersion } from "@platform/core";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Globe, Lock, Star, WifiOff } from "lucide-react";
-import { Limitations, usePreference } from "@platform/ui";
+import { Limitations, ToolText, usePreference, useToolText } from "@platform/ui";
 import { useT } from "@/i18n";
 import { toolById, usePageDescription, usePageTitle } from "@/lib/site";
 import { groupOf } from "@/lib/catalog";
@@ -24,11 +24,11 @@ function HowTo({ steps }: { steps: string[] }) {
         </button>
       </div>
       {open === "on" && (
-        <ol id="howto-steps" lang="en" className={`mt-3 grid gap-3 ${steps.length >= 4 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
+        <ol id="howto-steps" className={`mt-3 grid gap-3 ${steps.length >= 4 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
           {steps.map((s, i) => (
             <li key={i} className="flex items-start gap-3 rounded-xl bg-card p-3 text-sm shadow-sm">
               <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{i + 1}</span>
-              <span className="pt-0.5">{s}</span>
+              <span className="pt-0.5"><ToolText text={s} /></span>
             </li>
           ))}
         </ol>
@@ -54,11 +54,13 @@ export function FavouriteButton({ id, name }: { id: string; name: string }) {
 /** Standard frame for a tool route: breadcrumb, title, promises, how-to steps, the tool, known limitations. */
 export function ToolPage({ id, children }: { id: string; children: ReactNode }) {
   const t = useT();
+  const tx = useToolText();
   const tool = toolById(id);
   const group = groupOf(tool);
+  const localizedInterior = ["emi-calculator", "merge-pdf", "compress-pdf", "image-converter"].includes(tool.variantOf ?? id);
   const parent = tool.variantOf ? toolById(tool.variantOf) : undefined;
-  usePageTitle(tool.name);
-  usePageDescription(tool.description);
+  usePageTitle(tx(tool.name));
+  usePageDescription(tx(tool.description));
   useEffect(() => recordToolUse(id), [id]);
   const chip = "inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-foreground/80";
   return (
@@ -72,20 +74,20 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
           {/* A shortcut page (such as HEIC to JPG) links back to the full tool it presets (QA audit). */}
           {parent && (
             <>
-              <Link to={parent.route} lang="en" className="hover:text-foreground hover:underline">{parent.name}</Link>
+              <Link to={parent.route} className="hover:text-foreground hover:underline"><ToolText text={parent.name} /></Link>
               <span aria-hidden> › </span>
             </>
           )}
-          <span lang="en" aria-current="page" className="text-foreground">{tool.name}</span>
+          <span aria-current="page" className="text-foreground"><ToolText text={tool.name} /></span>
         </nav>
         <header className="mb-5">
           <div className="flex items-start gap-3">
             {group && <span aria-hidden className={`hidden size-12 shrink-0 place-items-center rounded-xl sm:grid ${group.tone}`}><group.icon className="size-6" /></span>}
             <div className="min-w-0 flex-1">
-              <h1 lang="en" className="font-display text-3xl font-semibold tracking-tight">{tool.name}</h1>
-              <p lang="en" className="mt-1 max-w-3xl text-muted-foreground">{tool.description}</p>
+              <h1 className="font-display text-3xl font-semibold tracking-tight"><ToolText text={tool.name} /></h1>
+              <p className="mt-1 max-w-3xl text-muted-foreground"><ToolText text={tool.description} /></p>
             </div>
-            <FavouriteButton id={id} name={tool.name} />
+            <FavouriteButton id={id} name={tx(tool.name)} />
           </div>
           <ul className="mt-3 flex flex-wrap gap-2">
             <li className={chip}>{tool.privacy === "local-only" ? <Lock aria-hidden className="size-3.5 text-primary" /> : <Globe aria-hidden className="size-3.5 text-primary" />}{tool.privacy === "local-only" ? t("home.localOnly") : t("home.publicData")}</li>
@@ -96,9 +98,9 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
         </header>
         <HowTo steps={howToFor(tool)} />
       </div>
-      {/* Tool pages are English for now (D-114): keep them a left-to-right island in RTL languages. */}
-      <div lang="en" dir="ltr">{children}</div>
-      <div lang="en" dir="ltr" className="no-print"><Limitations items={tool.knownLimitations} /></div>
+      {/* Converted controls follow the interface direction; other interiors retain their honest English island. */}
+      <div lang={localizedInterior ? undefined : "en"} dir={localizedInterior ? undefined : "ltr"}>{children}</div>
+      <div className="no-print"><Limitations items={tool.knownLimitations} /></div>
     </div>
   );
 }

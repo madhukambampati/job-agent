@@ -1,0 +1,8 @@
+{
+  "status": "Reconstructed matrix; implementation and execution in progress",
+  "provenance": "The supplied PDF reports 13 pages × 5 languages but omits the complete page list. The owner confirmed they do not have it. These representative routes cover the documented first-use and flagship journeys; this is not claimed to reproduce the unavailable external matrix exactly.",
+  "languages": ["en", "te", "hi", "es", "ar"],
+  "pages": ["/", "/tools", "/settings", "/merge-pdf", "/compress-pdf", "/image-converter", "/invoice-generator", "/passport-photo", "/emi-calculator", "/photo-studio", "/design-studio", "/video-studio", "/image-watermark-remover"],
+  "plannedChecks": ["Actual visible main-content translation coverage", "Title and description", "Inputs, errors, progress and saved outputs where applicable", "Translated accessibility names", "Arabic RTL ordering", "No viewport overflow", "Language switches and deep-link reload", "No file-content network requests"],
+  "acceptanceTarget": ">=90% translated sampled main content; native-language quality is a separate unreviewed requirement"
+}

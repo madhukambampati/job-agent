@@ -2,6 +2,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { createTranslator, type Locale, type Translations } from "@platform/i18n";
 import { useLocale } from "@platform/i18n/react";
 import { en, type MessageKey } from "./en";
+import type { SourceMessages } from "@platform/i18n/react";
 
 export type { MessageKey };
 
@@ -16,6 +17,12 @@ const loaders: Record<Exclude<Locale, "en">, () => Promise<Translations<MessageK
   ar: () => import("./ar").then((m) => m.ar),
 };
 const loaded: Partial<Record<Locale, Translations<MessageKey>>> = {};
+const content: Partial<Record<Locale, SourceMessages>> = {};
+const contentLoaders = {
+  te: () => import("./content/te.json"), hi: () => import("./content/hi.json"),
+  es: () => import("./content/es.json"), ar: () => import("./content/ar.json"),
+};
+const emptyContent: SourceMessages = {};
 const pending = new Map<Locale, Promise<void>>();
 const listeners = new Set<() => void>();
 let version = 0;
@@ -29,8 +36,9 @@ export function loadLocale(l: Locale): Promise<void> {
   if (isLoaded(l)) return Promise.resolve();
   let p = pending.get(l);
   if (!p) {
-    p = loaders[l as Exclude<Locale, "en">]()
-      .then((m) => { loaded[l] = m; version++; listeners.forEach((f) => f()); })
+    const code = l as Exclude<Locale, "en">;
+    p = Promise.all([loaders[code](), contentLoaders[code]()])
+      .then(([m, c]) => { loaded[l] = m; content[l] = c.default; version++; listeners.forEach((f) => f()); })
       .catch(() => { pending.delete(l); });
     pending.set(l, p);
   }
@@ -46,6 +54,14 @@ export function useT() {
   useEffect(() => { void loadLocale(locale); }, [locale]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- v re-binds t when a catalogue arrives
   return useCallback((key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars), [locale, v]);
+}
+
+/** Tool source phrases share the shell's locale, loading, offline behavior and render notification. */
+export function useContentMessages() {
+  const { locale } = useLocale();
+  useSyncExternalStore(subscribe, () => version, () => version);
+  useEffect(() => { void loadLocale(locale); }, [locale]);
+  return content[locale] ?? emptyContent;
 }
 
 /** Translate outside React (e.g. confirm dialogs), using the current <html lang>. */

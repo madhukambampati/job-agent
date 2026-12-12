@@ -36,7 +36,7 @@ export const ar: Translations<MessageKey> = {
   "home.searchPlaceholder": "ماذا تريد أن تفعل؟ جرّب «تصغير ملف PDF»",
   "home.found": { zero: "لم يُعثر على أي أداة", one: "عُثر على أداة واحدة", two: "عُثر على أداتين", few: "عُثر على {count} أدوات", many: "عُثر على {count} أداة", other: "عُثر على {count} أداة" },
   "home.noMatch": "لا توجد أداة تطابق «{query}»",
-  "home.tryEnglish": "أسماء الأدوات بالإنجليزية. جرّب كلمة إنجليزية مثل «pdf» أو «photo» أو «resize» أو «salary».",
+  "home.tryEnglish": "جرب وصفًا آخر للمهمة أو اسم تنسيق مثل PDF أو JPG. بعض الأدوات لا تزال مدرجة بالإنجليزية.",
   "home.offline": "يعمل دون اتصال بعد تحميله",
   "home.localOnly": "لا يُرفع شيء",
   "home.publicData": "يستخدم بيانات عامة فقط",
@@ -45,7 +45,7 @@ export const ar: Translations<MessageKey> = {
     other: "هذه نسخة مبكرة فيها {count} أداة تعمل. نعمل على المزيد، ولا تُدرج أي أداة إلا بعد أن تعمل وتُختبر.",
   },
   "home.shortcuts": "اختصارات {name}",
-  "home.toolsInEnglish": "صفحات الأدوات باللغة الإنجليزية حاليًا.",
+  "home.toolsInEnglish": "لا يزال بعض محتوى الأدوات بالإنجليزية. الترجمات مسودات بانتظار المراجعة.",
 
   "category.learn": "تعلّم",
   "category.create": "أبدِع",

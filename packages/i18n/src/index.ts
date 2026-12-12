@@ -50,12 +50,12 @@ export function matchLocale(preferred: readonly string[]): Locale {
 
 const PLACEHOLDER = /\{(\w+)\}/g;
 
-function fill(template: string, locale: Locale, vars?: Vars): string {
+export function formatMessage(template: string, locale: Locale, vars?: Vars): string {
   if (!vars) return template;
   return template.replace(PLACEHOLDER, (m, name: string) => {
     const v = vars[name];
     if (v === undefined) return m;
-    return typeof v === "number" ? new Intl.NumberFormat(locale).format(v) : v;
+    return typeof v === "number" ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 21 }).format(v) : v;
   });
 }
 
@@ -63,10 +63,10 @@ export function createTranslator<K extends string>(source: Messages<K>, translat
   return function translate(locale: Locale, key: K, vars?: Vars): string {
     const msg = translations[locale]?.[key] ?? source[key];
     if (msg === undefined) return key;
-    if (typeof msg === "string") return fill(msg, locale, vars);
+    if (typeof msg === "string") return formatMessage(msg, locale, vars);
     const count = typeof vars?.count === "number" ? vars.count : 0;
     const rule = new Intl.PluralRules(locale).select(count);
-    return fill(msg[rule] ?? msg.other, locale, vars);
+    return formatMessage(msg[rule] ?? msg.other, locale, vars);
   };
 }
 

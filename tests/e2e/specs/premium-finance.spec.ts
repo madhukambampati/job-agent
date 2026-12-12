@@ -1,35 +1,40 @@
+import te from "../../../apps/web/src/i18n/content/te.json" with { type: "json" };
+import hi from "../../../apps/web/src/i18n/content/hi.json" with { type: "json" };
+import es from "../../../apps/web/src/i18n/content/es.json" with { type: "json" };
+import ar from "../../../apps/web/src/i18n/content/ar.json" with { type: "json" };
 import { readFile } from "node:fs/promises";
 import { expect, expectAccessible, test } from "./fixtures";
 
 const inputs = { en: "100,000.00", te: "౧,౦౦,౦౦౦.౦౦", hi: "१,००,०००.००", es: "100.000,00", ar: "١٠٠٬٠٠٠٫٠٠" };
 for (const [locale, input] of Object.entries(inputs)) test(`financial numbers: ${locale} input produces the independently expected EMI`, async ({ page }) => {
+  const text = (key: string) => ({ te, hi, es, ar } as Record<string, Record<string, string>>)[locale]?.[key] ?? key;
   await page.addInitScript(locale => localStorage.setItem("ui.locale", locale), locale);
   await page.goto("/emi-calculator");
-  await page.getByLabel("Loan amount", { exact: true }).fill(input);
-  await page.getByLabel("Interest rate (per year)", { exact: true }).fill("12");
-  await page.getByLabel("Term (years)", { exact: true }).fill("1");
-  const result = page.getByRole("region", { name: "Loan results", exact: true });
+  await page.getByLabel(text("Loan amount"), { exact: true }).fill(input);
+  await page.getByLabel(text("Interest rate (per year)"), { exact: true }).fill("12");
+  await page.getByLabel(text("Term (years)"), { exact: true }).fill("1");
+  const result = page.getByRole("region", { name: text("Loan results"), exact: true });
   let value = await result.locator("dd").first().innerText();
   value = [...value].map(ch => { const n = ch.charCodeAt(0); return n >= 0x660 && n <= 0x669 ? String(n - 0x660) : ch; }).join("").replace(/[\u061c\u200e\u200f\s]/g, "");
   value = locale === "es" ? value.replace(/\./g, "").replace(",", ".") : value.replace(/[,\u066c]/g, "").replace(/\u066b/g, ".");
   expect(Number(value)).toBe(8884.88);
-  await page.getByLabel("Loan amount", { exact: true }).fill("84, తెలుగు, 30");
+  await page.getByLabel(text("Loan amount"), { exact: true }).fill("84, తెలుగు, 30");
   await expect(result).toHaveCount(0);
-  await expect(page.getByLabel("Loan amount", { exact: true })).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel(text("Loan amount"), { exact: true })).toHaveAttribute("aria-invalid", "true");
   await expectAccessible(page);
 });
 
 test("currency, Indian grouping and language switches preserve entered amounts", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ui.locale", "es"));
   await page.goto("/emi-calculator");
-  await page.getByLabel("Loan amount", { exact: true }).fill("100.000,00");
-  await page.getByLabel("Interest rate (per year)", { exact: true }).fill("12");
-  await page.getByLabel("Term (years)", { exact: true }).fill("1");
-  const display = page.getByRole("region", { name: "Financial display settings", exact: true });
-  await display.getByRole("combobox", { name: "Display currency", exact: true }).selectOption("INR");
-  await display.getByRole("combobox", { name: "Number format", exact: true }).selectOption("indian");
-  await expect(page.getByLabel("Loan amount", { exact: true })).toHaveValue("1,00,000.00");
-  await expect(page.getByRole("region", { name: "Loan results", exact: true })).toContainText("₹8,884.88");
+  await page.getByLabel(es["Loan amount"], { exact: true }).fill("100.000,00");
+  await page.getByLabel(es["Interest rate (per year)"], { exact: true }).fill("12");
+  await page.getByLabel(es["Term (years)"], { exact: true }).fill("1");
+  const display = page.getByRole("region", { name: /^(Financial display settings|Formato financiero)$/, exact: true });
+  await display.getByRole("combobox", { name: es["Display currency"], exact: true }).selectOption("INR");
+  await display.getByRole("combobox", { name: es["Number format"], exact: true }).selectOption("indian");
+  await expect(page.getByLabel(es["Loan amount"], { exact: true })).toHaveValue("1,00,000.00");
+  await expect(page.getByRole("region", { name: es["Loan results"], exact: true })).toContainText("₹8,884.88");
   await page.getByRole("combobox", { name: "Idioma", exact: true }).selectOption("en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(display.getByRole("combobox", { name: "Display currency", exact: true })).toHaveValue("INR");
@@ -39,7 +44,7 @@ test("currency, Indian grouping and language switches preserve entered amounts",
   await page.getByLabel("Loan amount", { exact: true }).fill("0x10");
   await expect(page.getByRole("region", { name: "Loan results", exact: true })).toHaveCount(0);
   await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("es");
-  await expect(page.getByLabel("Loan amount", { exact: true })).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel(es["Loan amount"], { exact: true })).toHaveAttribute("aria-invalid", "true");
 });
 
 test("whole-yen shares, versioned group export and legacy precision are preserved", async ({ page }) => {
