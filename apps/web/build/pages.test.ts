@@ -89,3 +89,18 @@ describe("robots, sitemap and manifest", () => {
     for (const p of STATIC_PAGES) expect(prerenderable(p.route)).toBe(true);
   });
 });
+
+it("excludes preview hosts and private workspace pages but includes public lessons once", () => {
+  expect(siteUrlFrom("https://toolkit-preview-7d5.pages.dev")).toBeUndefined();
+  expect(siteUrlFrom("https://preview.toolkit-preview-7d5.pages.dev")).toBeUndefined();
+  expect(siteUrlFrom("https://test:example@example.org")).toBeUndefined();
+  const opts = { brandName: "Toolkit", siteUrl: "https://example.org" };
+  expect(renderPage(template, page, { brandName: "Toolkit" })).toContain('name="robots" content="noindex"');
+  expect(renderPage(template, page, opts)).not.toContain("noindex");
+  const hidden = renderPage(template, { ...page, route: "/settings" }, opts);
+  expect(hidden).toContain("noindex");
+  expect(hidden).not.toContain("canonical");
+  const xml = sitemapXml(["/recent", "/settings", "/my-data", "/learn/a/b", "/learn/a/b"], opts.siteUrl);
+  expect(xml.match(/<loc>/g)).toHaveLength(1);
+  expect(xml).toContain("https://example.org/learn/a/b");
+});

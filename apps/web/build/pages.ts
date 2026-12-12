@@ -37,11 +37,17 @@ export function siteUrlFrom(raw: string | undefined): string | undefined {
   if (!raw?.trim()) return undefined;
   try {
     const u = new URL(raw.trim());
-    if (u.protocol !== "https:" || u.pathname !== "/" || u.search || u.hash) return undefined;
+    if (u.protocol !== "https:" || u.pathname !== "/" || u.search || u.hash || u.username || u.password) return undefined;
+    if (/(^|\.)toolkit-preview-7d5\.pages\.dev$/.test(u.hostname)) return undefined;
     return u.origin;
   } catch {
     return undefined;
   }
+}
+
+const privatePages = new Set(["/my-data", "/settings", "/recent", "/404"]);
+function noIndex(html: string) {
+  return html.includes('name="robots"') ? html : html.replace("</head>", '  <meta name="robots" content="noindex" />\n</head>');
 }
 
 /** Rewrites the built index.html for one page. Throws if the template lost a tag it relies on. */
@@ -60,6 +66,9 @@ export function renderPage(template: string, page: PageMeta, opts: SiteOptions):
     if (!re.test(out)) throw new Error(`index.html is missing ${re.source}`);
     out = out.replace(re, (...m) => to(...(m as string[])));
   }
+  if (!opts.siteUrl || privatePages.has(page.route)) {
+    return noIndex(out.replace(/\s*<link rel="canonical"[^>]*>/g, "").replace(/\s*<meta property="og:url"[^>]*>/g, ""));
+  }
   if (opts.siteUrl) {
     const url = opts.siteUrl + page.route;
     out = out.replace(/\s*<link rel="canonical" href="[^"]*" \/>/, "");
@@ -73,7 +82,7 @@ export function robotsTxt(opts: SiteOptions): string {
 }
 
 export function sitemapXml(routes: string[], siteUrl?: string): string {
-  const urls = siteUrl ? routes.map((r) => `  <url><loc>${esc(siteUrl + r)}</loc></url>`).join("\n") : "  <!-- No production address configured; no URLs published. -->";
+  const urls = siteUrl ? [...new Set(routes)].filter(r => !privatePages.has(r)).map((r) => `  <url><loc>${esc(siteUrl + r)}</loc></url>`).join("\n") : "  <!-- No production address configured; no URLs published. -->";
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
@@ -86,8 +95,7 @@ export function dynamicRouteFiles(route: string): string[] {
 
 export function notFoundHtml(template: string, brandName: string): string {
   const clean = template.replace(/\s*<link rel="canonical"[^>]*>/g, "").replace(/\s*<meta property="og:url"[^>]*>/g, "");
-  return renderPage(clean, { route: "/404", title: "Page not found", description: "This address does not match a page. Browse all tools to find what you need." }, { brandName })
-    .replace("</head>", '  <meta name="robots" content="noindex" />\n</head>');
+  return renderPage(clean, { route: "/404", title: "Page not found", description: "This address does not match a page. Browse all tools to find what you need." }, { brandName });
 }
 
 export function webManifest(opts: SiteOptions & { description: string }): string {
@@ -99,8 +107,8 @@ export function webManifest(opts: SiteOptions & { description: string }): string
       start_url: "/",
       scope: "/",
       display: "standalone",
-      background_color: "#f9fafe",
-      theme_color: "#4d49d7",
+      background_color: "#F7FAFC",
+      theme_color: "#0F2040",
       icons: [
         { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
         { src: "/app-icon.png", sizes: "512x512", type: "image/png" },
@@ -135,10 +143,10 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
       outDir = path.resolve(c.root, c.build.outDir);
     },
     transformIndexHtml(html) {
-      const tags = `    <link rel="manifest" href="/manifest.webmanifest" />\n    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />\n    <meta name="theme-color" content="#4d49d7" />\n`;
+      const tags = `    <link rel="manifest" href="/manifest.webmanifest" />\n    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />\n    <meta name="theme-color" content="#0F2040" />\n`;
       let out = html.replace("</head>", `${tags}  </head>`);
       if (opts.siteUrl) out = out.replace("</head>", `  <link rel="canonical" href="${opts.siteUrl}/" />\n  </head>`);
-      return out;
+      return opts.siteUrl ? out : noIndex(out);
     },
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: webManifest({ ...opts, description: SITE_DESCRIPTION }) });
@@ -158,9 +166,10 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
         if (fs.existsSync(file) || fs.existsSync(path.join(outDir, p.route.slice(1)))) throw new Error(`Route ${p.route} collides with a built file`);
         fs.writeFileSync(file, renderPage(template, p, opts));
       }
-      fs.writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml(["/", ...pages.map((p) => p.route)], opts.siteUrl));
       fs.writeFileSync(path.join(outDir, "404.html"), notFoundHtml(template, brandName));
       const { module: extra } = await runnerImport<{ STATIC_APP_PAGES: PageMeta[] }>(path.join(root, "src/lib/static-routes.ts"), { configFile: false, root });
+      const publicRoutes = ["/", ...pages.map(p => p.route), ...extra.STATIC_APP_PAGES.map(p => p.route)];
+      fs.writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml(publicRoutes, opts.siteUrl));
       for (const page of extra.STATIC_APP_PAGES) {
         const html = renderPage(template, page, opts);
         for (const relative of dynamicRouteFiles(page.route)) {
