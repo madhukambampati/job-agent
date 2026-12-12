@@ -72,7 +72,7 @@ export default function PdfToImages({ defaultFormat = "image/jpeg" }: { defaultF
         </Button>
         <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{busy ? "" : results.length ? `${results.length} image${results.length === 1 ? "" : "s"} ready.` : ""}</p>
       </section>
-      <PdfResults results={results} zipName={it ? outName(it.file.name, "-images", "zip") : "pages.zip"} error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName={it ? outName(it.file.name, "-images", "zip") : "pages.zip"} error={error} />
     </div>
   );
 }

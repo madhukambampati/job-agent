@@ -80,7 +80,7 @@ export default function ProtectPdf() {
         </Button>
         <p className="text-xs text-muted-foreground">Uses AES-256 encryption. The password is not stored anywhere and can't be recovered: if you forget it, the file can't be opened.</p>
       </form>
-      <PdfResults results={results} zipName="protected.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="protected.zip" error={error} />
     </div>
   );
 }

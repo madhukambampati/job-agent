@@ -135,7 +135,7 @@ test.describe("Audio and recording", () => {
     await page.getByLabel("Trim silence at the start and end").check();
     await page.getByRole("button", { name: /^Convert/ }).click();
     await expect(page.getByRole("heading", { name: "Ready: 1 file" })).toBeVisible();
-    const out = decodeWav((await download(page, "Download")).bytes);
+    const out = decodeWav((await download(page, "Download padded.wav")).bytes);
     expect(out.sampleRate).toBe(16000);
     expect(out.channels).toHaveLength(1);
     expect(duration(out)).toBeGreaterThan(1);
@@ -147,7 +147,7 @@ test.describe("Audio and recording", () => {
     else {
       await page.getByLabel("Convert to").selectOption("opus");
       await page.getByRole("button", { name: /^Convert/ }).click();
-      const file = await download(page, "Download");
+      const file = await download(page, /^Download (processed copy )?padded\.opus$/);
       expect(file.name).toBe("padded.opus");
       const pages = readOggPages(file.bytes);
       expect(pages.every((p) => p.crcOk)).toBe(true);

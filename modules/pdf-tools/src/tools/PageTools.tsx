@@ -104,7 +104,7 @@ export default function PageTools({ mode }: { mode: PageMode }) {
           <Button variant="primary" disabled={!canRun || busy} onClick={() => void run()}>{busy ? "Working…" : ACTION[mode]}</Button>
         </section>
       )}
-      <PdfResults results={results} zipName="pages.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="pages.zip" error={error} />
     </div>
   );
 }

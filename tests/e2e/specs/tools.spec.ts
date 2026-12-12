@@ -42,6 +42,7 @@ test.describe("home", () => {
     await page.goto("/");
     await expectAccessible(page);
     await page.goto("/merge-pdf");
+    await page.getByRole("button", { name: "Show how to use", exact: true }).click();
     await page.getByRole("button", { name: "Hide steps" }).click();
     await expect(page.getByText("Put them in order")).toHaveCount(0);
     await page.reload();

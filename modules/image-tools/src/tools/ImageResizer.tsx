@@ -100,11 +100,11 @@ export default function ImageResizer() {
           </Button>
           {batch.running && <Button onClick={batch.cancel}>Stop</Button>}
           {batch.items.length > 0 && !batch.running && <Button variant="ghost" onClick={batch.clear}>Clear all</Button>}
-          <DownloadAll results={batch.results} zipName="resized-images.zip" />
+
         </div>
         <BatchStatus items={batch.items} running={batch.running} />
       </section>
-      <BatchList items={batch.items} onRemove={batch.remove} running={batch.running} describe={describeImage} />
+      <BatchList actions={<DownloadAll results={batch.results} zipName="resized-images.zip" />} items={batch.items} onRemove={batch.remove} onRestart={batch.clear} running={batch.running} describe={describeImage} />
     </div>
   );
 }

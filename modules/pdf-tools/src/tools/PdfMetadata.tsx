@@ -81,7 +81,7 @@ export default function PdfMetadata() {
           <p className="text-xs text-muted-foreground">The pages themselves are not changed. Text on the pages, such as a name in a header, stays.</p>
         </section>
       )}
-      <PdfResults results={results} zipName="clean.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="clean.zip" error={error} />
     </div>
   );
 }

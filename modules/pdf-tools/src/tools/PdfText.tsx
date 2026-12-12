@@ -65,7 +65,7 @@ export default function PdfText({ mode }: { mode: TextMode }) {
           <textarea readOnly value={pages.map((t, i) => `--- Page ${i + 1} ---\n${t}`).join("\n\n")} rows={14} className="w-full rounded-lg border bg-background p-2 font-mono text-xs" />
         </label>
       )}
-      <PdfResults results={results} zipName="text.zip" error={null} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="text.zip" error={null} />
     </div>
   );
 }

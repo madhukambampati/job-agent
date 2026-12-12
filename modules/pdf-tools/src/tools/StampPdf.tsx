@@ -120,7 +120,7 @@ export default function StampPdf({ mode }: { mode: StampMode }) {
           <Button variant="primary" disabled={busy || nothing || !!pv.error} onClick={() => void run()}>{busy ? "Adding…" : mode === "watermark" ? "Add watermark" : mode === "header-footer" ? "Add header and footer" : mode === "date" ? "Add date" : "Add Bates numbers"}</Button>
         </section>
       )}
-      <PdfResults results={results} zipName="stamped.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="stamped.zip" error={error} />
     </div>
   );
 }

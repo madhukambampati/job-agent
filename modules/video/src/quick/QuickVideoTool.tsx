@@ -3,7 +3,7 @@ import {
   ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, getFirstEncodableAudioCodec, Input, Mp4OutputFormat, OggOutputFormat, Output, QUALITY_LOW, QUALITY_MEDIUM, QUALITY_VERY_LOW,
   WavOutputFormat, WebMOutputFormat, type ConversionAudioOptions, type ConversionVideoOptions, type Rotation,
 } from "mediabunny";
-import { Button, CompressionResult } from "@platform/ui";
+import { Button, CompressionResult, focusResult, OutputFile } from "@platform/ui";
 import { FilePicker, makeZip } from "@platform/image-tools/ui";
 import { baseName, download, formatTime } from "@platform/media/audio-browser";
 import { addClip, ASPECTS, emptyProject, newClip, newId, trackEnd, VideoError, type Aspect, type Resolution } from "../engine/project";
@@ -124,6 +124,8 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
   const [note, setNote] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const compressionFile = useMemo(() => results[0]?.original ? new File([results[0].blob], results[0].name, { type: results[0].blob.type }) : null, [results]);
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (results.length && !compressionFile) focusResult(resultHeading.current); }, [results, compressionFile]);
   const abort = useRef<AbortController | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const live = useRef(files);
@@ -509,17 +511,14 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
       </CompressionResult>}
       {results.length > 0 && !compressionFile && (
         <section className="space-y-3 rounded-xl border bg-card p-4" aria-label="Results">
-          <h2 className="font-semibold">Done</h2>
+          <h2 ref={resultHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">Results</h2>
           {note && <p className="text-sm">{note}</p>}
-          {results.length === 1 && results[0]!.blob.type.startsWith("video/") && <video src={results[0]!.url} controls aria-label="Result" className="max-h-72 rounded bg-black" />}
-          {results.length === 1 && results[0]!.blob.type === "image/gif" && <img src={results[0]!.url} alt="The animated GIF" className="max-h-72 rounded border" />}
-          {results.length === 1 && results[0]!.blob.type.startsWith("audio/") && <audio src={results[0]!.url} controls aria-label="Result" />}
+          {results.length === 1 && results[0]!.blob.type.startsWith("video/") && <video src={results[0]!.url} controls aria-label="Result" className="max-h-72 max-w-full rounded bg-black" />}
+          {results.length === 1 && results[0]!.blob.type === "image/gif" && <img src={results[0]!.url} alt="The animated GIF" className="max-h-72 max-w-full rounded border" />}
+          {results.length === 1 && results[0]!.blob.type.startsWith("audio/") && <audio src={results[0]!.url} controls aria-label="Result" className="max-w-full" />}
           <ul className="space-y-1 text-sm">
             {results.map((r) => (
-              <li key={r.url} className="flex flex-wrap items-center gap-2">
-                <span className="min-w-0 flex-1 truncate">{r.name} · {mb(r.blob.size)}</span>
-                <Button onClick={() => download(r.blob, r.name)} aria-label={`Download ${r.name}`}>Download</Button>
-              </li>
+              <li key={r.url}><OutputFile name={r.name} blob={r.blob} /></li>
             ))}
           </ul>
           {results.length > 1 && <Button variant="primary" onClick={async () => download(await makeZip(results), "video-parts.zip")}>Download all as ZIP ({mb(total)})</Button>}

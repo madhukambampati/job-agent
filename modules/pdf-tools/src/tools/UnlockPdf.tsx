@@ -52,7 +52,7 @@ export default function UnlockPdf() {
           <p className="text-xs text-muted-foreground">The title, author and other document details are not kept in the unlocked copy (a limitation of the PDF library used). Pages, text and links are.</p>
         </section>
       )}
-      <PdfResults results={results} zipName="unlocked.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="unlocked.zip" error={error} />
     </div>
   );
 }

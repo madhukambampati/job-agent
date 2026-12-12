@@ -74,6 +74,7 @@ export function FilePicker({ multiple = true, accept = "image/*,.heic,.heif,.avi
       <p id={hintId} className="text-sm text-muted-foreground">
         {multiple ? "or drop files here, or paste with Ctrl+V." : "or drop a file here, or paste with Ctrl+V."} {hint}
       </p>
+      <p className="text-xs text-muted-foreground">Your files stay on this device.</p>
       {received && <p role="status" className="text-sm font-medium text-primary">{received}</p>}
     </div>
   );

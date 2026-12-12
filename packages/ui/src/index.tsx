@@ -83,13 +83,33 @@ export function downloadFile(name: string, content: string | Blob, type = "text/
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Move completed output into keyboard/phone view without interrupting an operation in progress. */
+export function focusResult(element: HTMLElement | null) {
+  element?.focus({ preventScroll: true });
+  if (typeof matchMedia === "function" && matchMedia("(max-width: 767px)").matches) element?.scrollIntoView({ block: "start" });
+}
+
+/** Neutral file presentation: processing engines, not a finished progress bar, establish validity. */
+export function OutputFile({ name, blob, note, children, actionLabel = "Download" }: {
+  name: string; blob: Blob; note?: string; children?: ReactNode; actionLabel?: string;
+}) {
+  const format = ({ "application/pdf": "PDF", "application/zip": "ZIP", "application/json": "JSON", "text/plain": "Text", "text/csv": "CSV", "image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WebP", "image/svg+xml": "SVG", "video/mp4": "MP4", "video/webm": "WebM", "audio/wav": "WAV", "audio/ogg": "Ogg", "audio/opus": "Opus" } as Record<string, string>)[blob.type.split(";")[0]!] || /\.([a-z\d]{1,8})$/i.exec(name)?.[1]?.toUpperCase() || blob.type || "File";
+  return <div className="min-w-0 space-y-3 rounded-xl border bg-card p-4 text-sm">
+    <p className="break-all font-semibold">{name}</p>
+    <dl className="flex flex-wrap gap-x-6 gap-y-2"><div><dt className="text-xs text-muted-foreground">Format</dt><dd className="font-medium">{format}</dd></div><div><dt className="text-xs text-muted-foreground">File size</dt><dd className="font-medium">{blob.size.toLocaleString()} bytes</dd></div></dl>
+    {note && <p className="text-sm text-muted-foreground">{note}</p>}
+    {children}
+    {!blob.size ? <p role="alert" className="font-medium text-destructive">The output file is empty. Keep the original and retry with different settings.</p> : <Button variant="primary" aria-label={`${actionLabel} ${name}`} onClick={() => downloadFile(name, blob)}>{actionLabel}</Button>}
+  </div>;
+}
+
 /** A completed encoder is not proof of successful compression. Always keep the original. */
 export function CompressionResult({ original, processed, targetBytes, minimumBytes, quality, children, onRetry }: {
   original: File; processed: File; targetBytes?: number; minimumBytes?: number; quality?: string; children?: ReactNode; onRetry?: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
-  useEffect(() => { heading.current?.focus({ preventScroll: true }); if (matchMedia("(max-width: 767px)").matches) heading.current?.scrollIntoView({ block: "start" }); }, [processed]);
+  useEffect(() => focusResult(heading.current), [processed]);
   if (!processed.size) return <section aria-label="Result" className="space-y-3 rounded-xl border p-4"><p role="alert">Processing returned an empty file. Keep the original and try another method.</p><Button variant="primary" onClick={() => downloadFile(original.name, original)}>Download original</Button></section>;
   const stats = compressionStats(original.size, processed.size, targetBytes, minimumBytes);
   const preferred = stats.smaller && stats.targetReached !== false;

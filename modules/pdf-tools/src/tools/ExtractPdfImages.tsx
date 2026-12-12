@@ -48,7 +48,7 @@ export default function ExtractPdfImages() {
       <PdfFileList list={list} label="Chosen PDF" />
       {it && <Button variant="primary" disabled={busy} onClick={() => void run()}>{busy ? "Extracting…" : "Extract images"}</Button>}
       {note && <p role="status" className="text-sm">{note}</p>}
-      <PdfResults results={results} zipName={it ? outName(it.file.name, "-images", "zip") : "images.zip"} error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName={it ? outName(it.file.name, "-images", "zip") : "images.zip"} error={error} />
       <p className="text-xs text-muted-foreground">Images smaller than 16 pixels and transparency masks are left out. Images are saved at the resolution stored in the PDF, which may differ from how large they look on the page.</p>
     </div>
   );

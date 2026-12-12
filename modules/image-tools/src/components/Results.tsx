@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, CompressionResult, downloadFile, SendTo } from "@platform/ui";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Button, CompressionResult, downloadFile, focusResult, OutputFile, SendTo } from "@platform/ui";
 import { compressionStats } from "@platform/core";
 import { formatBytes, sizeChange } from "../engine";
 import { makeZip } from "../browser/zip";
@@ -40,22 +40,33 @@ function preferredResult(result: BatchResult): BatchResult {
 }
 
 /** One row per chosen file: original details, status, and the result with its own download button. */
-export function BatchList({ items, onRemove, running, describe, actionLabel = "Download" }: {
+export function BatchList({ items, onRemove, onRestart, actions, running, describe, actionLabel = "Download" }: {
   items: BatchItem[];
   onRemove?: (id: number) => void;
+  onRestart?: () => void;
+  actions?: ReactNode;
   running: boolean;
   /** Extra details about the original file, e.g. "4032 × 3024 · HEIC". */
   describe?: (item: BatchItem) => string | null;
   actionLabel?: string;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const hasResults = items.some(it => it.result);
+  const wasRunning = useRef(running || hasResults);
+  useEffect(() => {
+    if (wasRunning.current && !running && hasResults) focusResult(heading.current);
+    wasRunning.current = running;
+  }, [running, hasResults]);
   if (!items.length) return null;
   return (
+    <>
+    {hasResults && <div className="space-y-3"><h2 ref={heading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">Results</h2><div className="flex flex-wrap items-end gap-3">{actions}{onRestart && <Button disabled={running} onClick={onRestart}>Process another file</Button>}</div></div>}
     <ul className="space-y-2" aria-label="Chosen files">
       {items.map((it) => (
         <li key={it.id} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
           <Thumb blob={it.result?.blob ?? it.file} alt={it.result ? `Result: ${it.result.name}` : it.file.name} />
           <div className="min-w-0 flex-1 text-sm">
-            <p className="truncate font-medium">{it.result?.name ?? it.file.name}</p>
+            <p className="truncate font-medium">{it.result ? `Original: ${it.file.name}` : it.file.name}</p>
             <p className="text-muted-foreground">
               {formatBytes(it.file.size)}
               {it.loaded && describe?.(it) ? ` · ${describe(it)}` : ""}
@@ -68,32 +79,30 @@ export function BatchList({ items, onRemove, running, describe, actionLabel = "D
                 </>
               )}
             </p>
-            {it.result?.note && <p className="text-xs text-muted-foreground">{it.result.note}</p>}
             {it.error && <p role="alert" className="text-xs font-medium text-destructive">{it.error}</p>}
             {!it.result && !it.error && <p className="sr-only">{STATUS[it.status]}</p>}
           </div>
           {it.status === "working" && <span className="text-xs text-muted-foreground" aria-live="polite">Working…</span>}
-          {it.result && !it.result.compression && (
-            <Button onClick={() => downloadFile(it.result!.name, it.result!.blob)} aria-label={`${actionLabel} ${it.result.name}`}>{actionLabel}</Button>
-          )}
           {onRemove && <Button variant="ghost" onClick={() => onRemove(it.id)} disabled={running} aria-label={`Remove ${it.file.name}`}>✕</Button>}
+          {it.result && !it.result.compression && <div className="w-full"><OutputFile name={it.result.name} blob={it.result.blob} note={it.result.note} actionLabel={actionLabel} /></div>}
           {it.result?.compression && <div className="w-full"><ImageCompressionResult result={it.result} /></div>}
         </li>
       ))}
     </ul>
+    </>
   );
 }
 
 /** Downloads every result; one file directly, several as a ZIP made in the browser. */
 export function DownloadAll({ results, zipName }: { results: BatchResult[]; zipName: string }) {
   const [busy, setBusy] = useState(false);
-  const preferred = useMemo(() => results.map(preferredResult), [results]);
+  const preferred = useMemo(() => results.filter(r => r.blob.size > 0).map(preferredResult), [results]);
   const files = useMemo(() => preferred.map((r) => new File([r.blob], r.name, { type: r.blob.type })), [preferred]);
-  if (!results.length) return null;
+  if (!preferred.length) return null;
   const total = preferred.reduce((n, r) => n + r.blob.size, 0);
   return (
     <div className="flex flex-wrap items-end gap-3">
-      {results.length > 1 && (
+      {preferred.length > 1 && (
         <Button
           variant="primary"
           disabled={busy}
@@ -106,7 +115,7 @@ export function DownloadAll({ results, zipName }: { results: BatchResult[]; zipN
             }
           }}
         >
-          {busy ? "Making ZIP…" : `Download all as ZIP (${results.length} files, ${formatBytes(total)})`}
+          {busy ? "Making ZIP…" : `Download all as ZIP (${preferred.length} files, ${formatBytes(total)})`}
         </Button>
       )}
       {results.some(r => r.compression && preferredResult(r).blob === r.compression.original) && <p className="text-xs text-muted-foreground">Batch downloads and next actions use originals when processing did not reduce the file or meet its size limit.</p>}

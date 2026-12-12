@@ -8,17 +8,17 @@ import { toolById, usePageDescription, usePageTitle } from "@/lib/site";
 import { groupOf } from "@/lib/catalog";
 import { howToFor } from "@/lib/howto";
 
-/** Numbered "How to use" steps. Open by default; the choice to hide them is remembered (a preference, not personal data). */
+/** Optional instructions; preserve an explicit reader preference without pushing the task down. */
 function HowTo({ steps }: { steps: string[] }) {
   const t = useT();
-  const [open, setOpen] = usePreference("howto.open", "on", ["on", "off"] as const);
+  const [open, setOpen] = usePreference("howto.open", "off", ["on", "off"] as const);
   if (!steps.length) return null;
   return (
     <section aria-labelledby="howto-heading" className="mb-6 rounded-2xl border border-primary/20 bg-primary/[0.04] p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 id="howto-heading" className="text-base font-semibold">{t("howto.title")}</h2>
         <button type="button" aria-expanded={open === "on"} aria-controls="howto-steps" onClick={() => setOpen(open === "on" ? "off" : "on")}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary">
+          className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary">
           {open === "on" ? t("howto.hide") : t("howto.show")}
           <ChevronDown aria-hidden className={`size-4 transition ${open === "on" ? "rotate-180" : ""}`} />
         </button>

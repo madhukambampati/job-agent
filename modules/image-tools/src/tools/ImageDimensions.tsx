@@ -75,11 +75,11 @@ export default function ImageDimensions() {
             {`Set ${Number.isFinite(dpi) ? dpi : ""} DPI${batch.readable.length > 1 ? ` on ${batch.readable.length} images` : ""}`}
           </Button>
           {batch.items.length > 0 && !batch.running && <Button variant="ghost" onClick={batch.clear}>Clear all</Button>}
-          <DownloadAll results={batch.results} zipName="images-dpi.zip" />
+
         </div>
         <BatchStatus items={batch.items} running={batch.running} />
       </section>
-      <BatchList items={batch.items} onRemove={batch.remove} running={batch.running} describe={(it) => (it.loaded?.info ? `${it.loaded.info.displayWidth} × ${it.loaded.info.displayHeight}` : it.loaded ? "not an image" : null)} />
+      <BatchList actions={<DownloadAll results={batch.results} zipName="images-dpi.zip" />} items={batch.items} onRemove={batch.remove} onRestart={batch.clear} running={batch.running} describe={(it) => (it.loaded?.info ? `${it.loaded.info.displayWidth} × ${it.loaded.info.displayHeight}` : it.loaded ? "not an image" : null)} />
     </div>
   );
 }

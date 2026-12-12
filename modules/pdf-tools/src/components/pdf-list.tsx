@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { Button, downloadFile, inputClass } from "@platform/ui";
+import { Button, focusResult, inputClass, OutputFile } from "@platform/ui";
 import { DownloadAll, FilePicker } from "@platform/image-tools/ui";
 import { MAX_PDF_BYTES, PdfError, scanPdf, type PdfScan } from "../engine";
 import { openForView, renderPage } from "../browser/pdfjs";
@@ -161,22 +161,18 @@ export interface PdfResult {
 }
 
 /** Each result with its own download button, plus "Download all as ZIP" when there are several. */
-export function PdfResults({ results, zipName, error }: { results: PdfResult[]; zipName: string; error?: string | null }) {
+export function PdfResults({ results, zipName, error, onRestart, busy = false }: { results: PdfResult[]; zipName: string; error?: string | null; onRestart?: () => void; busy?: boolean }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (results.length) focusResult(heading.current); }, [results]);
   if (!results.length && !error) return null;
   return (
     <section aria-labelledby="results-heading" className="space-y-2">
-      <h2 id="results-heading" className="font-semibold">Result</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 ref={heading} id="results-heading" tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">Result</h2>{results.length > 0 && onRestart && <Button disabled={busy} onClick={onRestart}>Process another file</Button>}</div>
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       {results.length > 0 && (
         <ul className="space-y-2" aria-label="Results">
           {results.map((r) => (
-            <li key={r.name} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{r.name}</p>
-                <p className="text-muted-foreground">{formatBytes(r.blob.size)}{r.note ? ` · ${r.note}` : ""}</p>
-              </div>
-              <Button onClick={() => downloadFile(r.name, r.blob)} aria-label={`Download ${r.name}`}>Download</Button>
-            </li>
+            <li key={r.name}><OutputFile name={r.name} blob={r.blob} note={r.note} /></li>
           ))}
         </ul>
       )}

@@ -31,7 +31,7 @@ export default function FlattenPdf() {
           <Button variant="primary" disabled={busy} onClick={() => void run()}>{busy ? "Flattening…" : "Flatten form"}</Button>
         </section>
       )}
-      <PdfResults results={results} zipName="flattened.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="flattened.zip" error={error} />
     </div>
   );
 }

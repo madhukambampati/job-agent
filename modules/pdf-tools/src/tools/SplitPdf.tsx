@@ -72,7 +72,7 @@ export default function SplitPdf({ defaultMode = "each" }: { defaultMode?: Mode 
           {busy ? "Splitting…" : groups.length ? (mode === "extract" ? `Extract ${groups[0]!.length} page${groups[0]!.length === 1 ? "" : "s"}` : `Split into ${groups.length} PDF${groups.length === 1 ? "" : "s"}`) : "Split"}
         </Button>
       </section>
-      <PdfResults results={results} zipName={it ? outName(it.file.name, "-split", "zip") : "split.zip"} error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName={it ? outName(it.file.name, "-split", "zip") : "split.zip"} error={error} />
     </div>
   );
 }

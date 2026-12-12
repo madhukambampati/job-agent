@@ -130,7 +130,7 @@ export default function LayoutPdf({ mode }: { mode: LayoutMode }) {
           </Button>
         </section>
       )}
-      <PdfResults results={results} zipName="layout.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="layout.zip" error={error} />
     </div>
   );
 }

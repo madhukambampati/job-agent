@@ -108,6 +108,6 @@ export default function PdfWatermark() {
       <div className="flex flex-wrap gap-2"><Button disabled={!!busy || loading} onClick={() => void run(true)}>Preview repair</Button><Button variant="primary" disabled={!!busy || loading || !after} onClick={() => void run(false)}>Repair and save PDF</Button><Button disabled={!!busy} onClick={() => { invalidate(); setArea(DEFAULT_AREA); setDonor(DEFAULT_DONOR); setMethod("blend"); }}>Reset</Button><Button disabled={!!busy || (!after && !results.length)} onClick={invalidate}>Undo repair</Button><Button disabled={!!busy} onClick={() => downloadFile(item.file.name, item.file)}>Download original</Button>{busy && <Button onClick={() => abort.current?.abort()}>Cancel</Button>}</div>
       {!after && !busy && <p className="text-sm text-muted-foreground">Preview the repair before saving a new PDF. Each retry starts from the original.</p>}
     </>}
-    <p role="status" className="text-sm text-muted-foreground">{busy || (loading ? "Loading preview…" : "")}</p>{(busy || loading) && <progress aria-label="PDF repair progress" className="w-full" />}<PdfResults results={results} error={error} zipName="cleaned.zip" />
+    <p role="status" className="text-sm text-muted-foreground">{busy || (loading ? "Loading preview…" : "")}</p>{(busy || loading) && <progress aria-label="PDF repair progress" className="w-full" />}<PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} error={error} zipName="cleaned.zip" />
   </div>;
 }

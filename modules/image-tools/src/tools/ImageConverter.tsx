@@ -60,11 +60,11 @@ export default function ImageConverter({ defaultFormat = "image/jpeg" as OutputF
           </Button>
           {batch.running && <Button onClick={batch.cancel}>Stop</Button>}
           {batch.items.length > 0 && !batch.running && <Button variant="ghost" onClick={batch.clear}>Clear all</Button>}
-          <DownloadAll results={batch.results} zipName="converted-images.zip" />
+
         </div>
         <BatchStatus items={batch.items} running={batch.running} />
       </section>
-      <BatchList items={batch.items} onRemove={batch.remove} running={batch.running} describe={describeImage} />
+      <BatchList actions={<DownloadAll results={batch.results} zipName="converted-images.zip" />} items={batch.items} onRemove={batch.remove} onRestart={batch.clear} running={batch.running} describe={describeImage} />
     </div>
   );
 }

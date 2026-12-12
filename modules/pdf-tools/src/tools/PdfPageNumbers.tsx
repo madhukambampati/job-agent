@@ -95,7 +95,7 @@ export default function PdfPageNumbers() {
           {busy ? "Adding numbers…" : "Add page numbers"}
         </Button>
       </section>
-      <PdfResults results={results} zipName="numbered.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="numbered.zip" error={error} />
     </div>
   );
 }

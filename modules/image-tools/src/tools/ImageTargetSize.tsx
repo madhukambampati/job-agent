@@ -90,7 +90,7 @@ export default function ImageTargetSize({ defaultMaxKb, intro }: { defaultMaxKb?
           </Button>
           {batch.running && <Button onClick={batch.cancel}>Stop</Button>}
           {batch.items.length > 0 && !batch.running && <Button variant="ghost" onClick={batch.clear}>Clear all</Button>}
-          <DownloadAll results={batch.results} zipName={`images-under-${Math.round(max)}kb.zip`} />
+
         </div>
         <BatchStatus items={batch.items} running={batch.running} />
         {!defaultMaxKb && (
@@ -101,7 +101,7 @@ export default function ImageTargetSize({ defaultMaxKb, intro }: { defaultMaxKb?
         )}
         {!maxError && !noMax && <p className="text-xs text-muted-foreground">Each file will be at most {exact(limits.maxBytes)} ({formatBytes(limits.maxBytes)}).</p>}
       </section>
-      <BatchList items={batch.items} onRemove={batch.remove} running={batch.running} describe={describeImage} />
+      <BatchList actions={<DownloadAll results={batch.results} zipName={`images-under-${Math.round(max)}kb.zip`} />} items={batch.items} onRemove={batch.remove} onRestart={batch.clear} running={batch.running} describe={describeImage} />
     </div>
   );
 }

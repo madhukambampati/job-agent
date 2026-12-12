@@ -48,6 +48,9 @@ test.describe("PDF tool pages", () => {
     await page.getByRole("button", { name: "Merge 2 PDFs" }).click();
     const out = await download(page, "b-merged.pdf");
     expect(await pdfText(out.bytes)).toEqual(["BETA-1", "ALPHA-1", "ALPHA-2"]);
+    await page.getByRole("button", { name: "Process another file", exact: true }).click();
+    await expect(page.getByRole("list", { name: "Chosen PDFs", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Merge PDFs", exact: true })).toBeDisabled();
     await expectAccessible(page);
   });
 

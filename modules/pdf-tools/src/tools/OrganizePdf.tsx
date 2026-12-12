@@ -81,7 +81,7 @@ export default function OrganizePdf() {
           </ol>
         </>
       )}
-      <PdfResults results={results} zipName="organized.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="organized.zip" error={error} />
     </div>
   );
 }

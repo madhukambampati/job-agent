@@ -24,6 +24,8 @@ test("task-first home exposes real quick actions before sponsorship without load
 });
 
 test("home PDF selection hands every file directly to Merge PDF and saves the correct document", async ({ page }) => {
+  const transmissions: string[] = [];
+  page.on("request", r => { if (!["GET", "HEAD"].includes(r.method()) || r.postDataBuffer()) transmissions.push(`${r.method()} ${r.url()}`); });
   await page.goto("/");
   const first = Buffer.from(await samplePdf(1, { text: () => "FIRST SYNTHETIC PAGE" })), second = Buffer.from(await samplePdf(1, { text: () => "SECOND SYNTHETIC PAGE" }));
   await page.getByLabel("Choose files", { exact: true }).setInputFiles([{ name: "synthetic-private-a.pdf", mimeType: "application/pdf", buffer: first }, { name: "synthetic-private-b.pdf", mimeType: "application/pdf", buffer: second }]);
@@ -41,6 +43,7 @@ test("home PDF selection hands every file directly to Merge PDF and saves the co
   expect((await PDFDocument.load(saved)).getPageCount()).toBe(2);
   expect(await pdfText(new Uint8Array(saved))).toEqual(["FIRST SYNTHETIC PAGE", "SECOND SYNTHETIC PAGE"]);
   expect(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))).not.toContain("synthetic-private");
+  expect(transmissions).toEqual([]);
   await page.reload();
   await expect(page.getByRole("button", { name: /^Merge.*PDFs$/ })).toBeDisabled();
 });
@@ -60,6 +63,9 @@ test("mixed file actions keep formats separate and pass an image without asking 
   await page.getByRole("button", { name: "Download actually-a-photo.png", exact: true }).click();
   const bytes = await readFile((await (await pending).path())!);
   expect([...bytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+  await page.getByRole("button", { name: "Process another file", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Chosen files", exact: true })).toHaveCount(0);
+  await expect(page.locator("button").filter({ hasText: /^Choose images$/ })).toBeVisible();
   await expectAccessible(page);
 });
 

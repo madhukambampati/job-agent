@@ -40,7 +40,7 @@ export default function MergePdf() {
         {list.items.length > 0 && !busy && <Button variant="ghost" onClick={() => { list.clear(); setResult([]); }}>Clear all</Button>}
         {list.ready.length === 1 && <p className="text-sm text-muted-foreground">Add at least one more PDF.</p>}
       </div>
-      <PdfResults results={result} zipName="merged.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResult([]); }} results={result} zipName="merged.zip" error={error} />
     </div>
   );
 }

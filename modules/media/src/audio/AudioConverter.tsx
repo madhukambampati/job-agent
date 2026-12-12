@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, CompressionResult, Field } from "@platform/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, CompressionResult, Field, focusResult, OutputFile } from "@platform/ui";
 import { FilePicker, makeZip } from "@platform/image-tools/ui";
 import { AudioError, duration, findSilences, normalize, resample, slice, toChannels, type Audio } from "./engine";
 import { AUDIO_ACCEPT, baseName, decodeFile, download, exportAudio, extensionFor, formatTime, opusSupported, type ExportFormat } from "./browser";
@@ -36,6 +36,8 @@ export default function AudioConverter() {
   const [canOpus, setCanOpus] = useState(false);
   const [busy, setBusy] = useState("");
   const [results, setResults] = useState<Result[]>([]);
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (results.length && !results[0]?.original) focusResult(resultHeading.current); }, [results]);
   const [errors, setErrors] = useState<string[]>([]);
   useEffect(() => { void opusSupported().then(setCanOpus); }, []);
 
@@ -115,17 +117,13 @@ export default function AudioConverter() {
       {results.length > 0 && (
         <section className="space-y-2" aria-label="Converted files">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">Ready: {results.length} file{results.length > 1 ? "s" : ""}</h2>
+            <h2 ref={resultHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">Ready: {results.length} file{results.length > 1 ? "s" : ""}</h2>
             {results.length > 1 && <Button onClick={async () => download(await makeZip(results.map(r => r.original && r.blob.size >= r.original.size ? { ...r, blob: r.original, name: r.original.name } : r)), "converted-audio.zip")}>Download all (ZIP)</Button>}
           </div>
           <ul className="divide-y rounded-lg border">
             {results.map((r) => (
               <li key={r.name} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-                {r.original ? <div className="w-full"><CompressedAudio result={r} /></div> : <>
-                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{r.name}</span><span className="text-xs text-muted-foreground">{r.info}</span></span>
-                <AudioPreview blob={r.blob} label={`Play ${r.name}`} />
-                <Button onClick={() => download(r.blob, r.name)}>Download</Button>
-                </>}
+                {r.original ? <div className="w-full"><CompressedAudio result={r} /></div> : <div className="w-full"><OutputFile name={r.name} blob={r.blob} note={r.info}><AudioPreview blob={r.blob} label={`Play ${r.name}`} /></OutputFile></div>}
               </li>
             ))}
           </ul>

@@ -197,7 +197,7 @@ export default function RedactPdf() {
           </section>
         </>
       )}
-      <PdfResults results={results} zipName="redacted.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="redacted.zip" error={error} />
     </div>
   );
 }

@@ -81,11 +81,11 @@ export default function RotateFlip() {
             {batch.running ? "Working…" : `Apply${batch.readable.length > 1 ? ` to ${batch.readable.length} images` : ""}`}
           </Button>
           {batch.items.length > 0 && !batch.running && <Button variant="ghost" onClick={batch.clear}>Clear all</Button>}
-          <DownloadAll results={batch.results} zipName="rotated-images.zip" />
+
         </div>
         <BatchStatus items={batch.items} running={batch.running} />
       </section>
-      <BatchList items={batch.items} onRemove={batch.remove} running={batch.running} describe={describeImage} />
+      <BatchList actions={<DownloadAll results={batch.results} zipName="rotated-images.zip" />} items={batch.items} onRemove={batch.remove} onRestart={batch.clear} running={batch.running} describe={describeImage} />
     </div>
   );
 }
