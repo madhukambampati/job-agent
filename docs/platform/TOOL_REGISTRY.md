@@ -4,7 +4,7 @@ The tools offered to AI agents through the MCP server, with their arguments, are
 
 Current premium baseline inventory: 309 available routes, comprising 238 base tools and 71 shortcut pages. Category groups overlap and must not be added together as a unique-tool total. The previous 235-tool report predates the three manual watermark repair tools.
 
-Premium localization now integrates the four existing government workflows, alongside five previously converted tools. Tool/route counts are unchanged. Actual saved-output checks and remaining policy/translation limitations are recorded in [GOVERNMENT_LOCALIZATION.md](GOVERNMENT_LOCALIZATION.md).
+Premium localization now integrates the four existing government workflows, Photo Studio and the asset library alongside five previously converted tools (eleven interiors). Tool/route counts are unchanged. Actual saved-output checks and remaining policy/translation limitations are recorded in [GOVERNMENT_LOCALIZATION.md](GOVERNMENT_LOCALIZATION.md) and [PHOTO_LOCALIZATION.md](PHOTO_LOCALIZATION.md).
 
 The source of truth is code. Each module exports `tools: ToolEntry[]` (see `packages/core/src/index.ts`), and `apps/web/src/lib/site.ts` combines them. In development, `validateRegistry` checks for duplicate IDs and routes and for missing fields. This page summarises the registry for people. Update it whenever a module's `tools` array changes.
 

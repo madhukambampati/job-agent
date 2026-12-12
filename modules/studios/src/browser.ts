@@ -1,6 +1,8 @@
 /** Browser-only helpers shared by the studios: decoding files, canvases and encoding. */
 import { decodeImage, loadFile, ImageError } from "@platform/image-tools/ui";
 import { blank, checkSize, fitSize, type Pixels } from "./photo/engine";
+import { readImageInfo } from "@platform/image-tools/engine";
+import { StudioError } from "./errors";
 
 export { ImageError };
 
@@ -15,6 +17,8 @@ export interface Imported {
   height: number;
   /** True when the image was made smaller to fit IMPORT_MAX_SIDE. */
   reduced: boolean;
+  /** Original animation is not retained by the still-image editor import. */
+  animated?: boolean;
 }
 
 export function canvas(w: number, h: number): HTMLCanvasElement {
@@ -44,7 +48,7 @@ export async function importImage(file: File, maxSide = IMPORT_MAX_SIDE): Promis
     const data = x.getImageData(0, 0, width, height);
     const pixels: Pixels = { width, height, data: data.data };
     const opaque = isOpaque(pixels);
-    return { name: file.name, dataUrl: c.toDataURL(opaque ? "image/jpeg" : "image/png", 0.92), width, height, reduced: width !== dec.width || height !== dec.height, pixels };
+    return { name: file.name, dataUrl: c.toDataURL(opaque ? "image/jpeg" : "image/png", 0.92), width, height, reduced: width !== dec.width || height !== dec.height, animated: loaded.info?.animated ?? false, pixels };
   } finally {
     dec.close();
   }
@@ -92,8 +96,13 @@ export function canvasToPixels(c: HTMLCanvasElement): Pixels {
 export type ExportFormat = "png" | "jpeg" | "webp";
 
 export function canvasBlob(c: HTMLCanvasElement, format: ExportFormat, quality = 0.92): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    c.toBlob((b) => (b ? resolve(b) : reject(new ImageError(`This browser can't save ${format.toUpperCase()} files.`))), `image/${format}`, quality);
+  const mime = `image/${format}`, width = c.width, height = c.height;
+  return new Promise<Blob>((resolve, reject) => {
+    c.toBlob(b => b?.size && b.type === mime ? resolve(b) : reject(new StudioError("This browser can't save {format} files. Choose PNG and try again.", { format: format.toUpperCase() })), mime, quality);
+  }).then(async b => {
+    const info = readImageInfo(new Uint8Array(await b.arrayBuffer()));
+    if (!info || info.kind !== format || info.width !== width || info.height !== height) throw new StudioError("Saved image verification failed. Keep the original and try PNG or a smaller image.");
+    return b;
   });
 }
 

@@ -219,3 +219,9 @@ Independent saved-print extraction found Unicode mapping failures in Chromium's 
 Government tools reuse the selected source-text catalogue through public UI hooks. Their pure validation/description APIs accept an optional translator with unchanged English defaults. The React tools retain checked file facts and requirements separately from translated check text, so labels can follow language changes without re-reading or changing the files. Existing sourced preset data and check dates are not modified by localization.
 
 The lazy public `@platform/ui/locale-number` subpath shares the visible-draft/canonical-value input between government forms and invoices. It reuses `@platform/i18n/numbers`; invoices pass their existing legacy-value presentation helper. Result files use the established shared output and memory-only handoff APIs. There is no new storage key, processing service or external package.
+
+## Studio interface status and output validation
+
+Photo/asset controls reuse the same source provider and lazy locale-number input. `modules/studios/src/locale.ts` stores interface source/variables separately from user artwork and renders status in the current language. Known `StudioError` payloads keep source/variables; existing lower-level errors retain an English fallback. The shared asset panel explicitly sets its own language/direction when embedded in an unconverted studio. Existing image-library storage keys/defaults remain.
+
+Photo canvas text keeps an explicit physical left anchor independent of interface direction. The shared `canvasBlob` helper checks actual MIME, signature and captured output dimensions before resolving; unsupported canvas format fallback cannot be downloaded under a misleading extension. The still-image importer exposes its existing source animation fact for an honest visible limitation. No processing engine, model, external package or server is introduced.

@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",
+    "@platform/i18n": "workspace:*",
     "@platform/core": "workspace:*",
     "@platform/image-tools": "workspace:*",
     "@platform/storage": "workspace:*",

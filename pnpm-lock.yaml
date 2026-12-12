@@ -582,6 +582,9 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@platform/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@platform/image-tools':
         specifier: workspace:*
         version: link:../image-tools
