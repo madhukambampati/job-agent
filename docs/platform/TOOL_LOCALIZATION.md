@@ -15,7 +15,7 @@ Only the selected non-English language downloads its tool catalogue. English use
 - Shared result metadata, actual compression statistics/statuses, original-primary downloads, numeric validation, file-picker privacy/drop text, result reset, batch status, ZIP actions and next-tool controls use explicit phrases.
 - EMI form/results/schedule/help/limitations and PDF merge selection/order/preview/results/help/known password errors follow the chosen locale and Arabic direction. Numeric text inputs retain LTR editing order.
 - PDF compression controls/progress/results/material rasterization warnings and image conversion/options/batch results are integrated. Technical errors without a mapped localized source can still fall back to English; these remain follow-up work.
-- Tool titles/descriptions, how-to text, known limitations and tool cards now support explicit phrase translations. The initial four tools have metadata translations. Most of the full registry, other tool interiors, studios, invoice output and help pages still need their own reviewed resources.
+- Tool titles/descriptions, how-to text, known limitations and tool cards now support explicit phrase translations. The initial five tools have metadata translations. Most of the full registry, other tool interiors, studios and help pages still need their own reviewed resources. Invoice UI/preview/direct-PDF labels now use the chosen locale, and standalone HTML preserves Unicode text; complex-script PDF print copying remains explicitly limited (INVOICE_MULTILINGUAL_OUTPUT.md).
 - The honest incomplete/draft disclosure remains. Do not call these catalogues a complete multilingual product or claim native quality.
 
 ## Coverage and testing

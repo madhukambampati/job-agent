@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@platform/i18n": "workspace:*",
     "@platform/core": "workspace:*",
     "@platform/pdf-tools": "workspace:*",
     "@platform/ui": "workspace:*"

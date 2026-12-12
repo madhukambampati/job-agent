@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { displayInvoiceNumber, invoiceNumberInput } from "../src/invoice/numbers";
 import {
   computeTotals, csvCell, detectImage, divRound, emptyInvoice, formatMoney, isSafeLogoDataUrl, itemsCsv, nextInvoiceNumber, parseInvoiceJson,
   parseScaled, type Invoice, type LineItem,
@@ -8,6 +9,20 @@ const item = (quantity: string, unitPrice: string, taxRate = "0", description = 
 const invoice = (over: Partial<Invoice>): Invoice => ({ ...emptyInvoice(new Date(2026, 11, 5)), ...over });
 
 describe("exact decimal parsing", () => {
+  it("refuses malformed grouping instead of treating it as a different financial amount", () => {
+    for (const input of ["1.23,456", "1234,567", "12,34", "1,23,456"]) expect(() => parseScaled(input, 2)).toThrow("is not a number");
+    expect(parseScaled("1,234,567.89", 2)).toBe(123456789n);
+  });
+
+  it("localizes exact invoice input and preserves legacy stored values across display languages", () => {
+    expect(invoiceNumberInput("1.234,56", "es")).toBe("1234.56");
+    expect(invoiceNumberInput("١٬٢٣٤٫٥٦", "ar")).toBe("1234.56");
+    expect(invoiceNumberInput("१,२३,४५६.७८", "hi")).toBe("123456.78");
+    expect(invoiceNumberInput("౧౨౩.౪౫", "te")).toBe("123.45");
+    expect(invoiceNumberInput("1.23,456", "en")).toBeNull();
+    expect(displayInvoiceNumber("1,234.56", "es")).toBe("1234,56");
+    expect(displayInvoiceNumber("9007199254740993.1234", "es")).toBe("9.007.199.254.740.993,1234");
+  });
   it.each([
     ["19.99", 2, 1999n],
     ["1,234.5", 2, 123450n],

@@ -1,3 +1,6 @@
+import { useToolText } from "@platform/ui";
+import { displayInvoiceNumber, invoiceNumberInput } from "./numbers";
+import { invoiceHtml } from "./html";
 import { Fragment, useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { Button, downloadFile, Field, inputClass, OutputFile, printElement, readTextFile, SendTo, useOptInStorage, usePreference } from "@platform/ui";
 import {
@@ -29,10 +32,11 @@ const MAX_ITEMS = 500;
 
 /** `defaultCurrency` (from the user's country preference) applies when no business details are remembered. */
 export default function InvoiceGenerator({ defaultCurrency, locale = typeof navigator !== "undefined" ? navigator.language : "en" }: { defaultCurrency?: string; locale?: string } = {}) {
+  const tx = useToolText();
   const [remember, setRemember] = usePreference<"on" | "off">("invoice.remember", "off", ["on", "off"]);
   const [profile, setProfile] = useOptInStorage<BusinessProfile | null>("invoice.business", null, remember === "on");
   const [inv, setInv] = useState<Invoice>(() => {
-    const base = { ...emptyInvoice(), ...(defaultCurrency ? { currency: defaultCurrency } : {}) };
+    const base = { ...emptyInvoice(), title: tx("Invoice"), taxLabel: tx("Tax"), ...(defaultCurrency ? { currency: defaultCurrency } : {}) };
     return profile ? { ...base, seller: profile.seller, logo: profile.logo, currency: profile.currency, title: profile.title, taxLabel: profile.taxLabel, terms: profile.terms, number: profile.nextNumber } : base;
   });
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
@@ -41,6 +45,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
   const [currencySearch, setCurrencySearch] = useState("");
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfResult, setPdfResult] = useState<{ blob: Blob; pages: number; name: string } | null>(null);
+  const [htmlResult, setHtmlResult] = useState<File | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const logoInput = useRef<HTMLInputElement>(null);
   const openInput = useRef<HTMLInputElement>(null);
@@ -49,6 +54,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
   const common = ["USD", "INR", "EUR", "GBP", "CAD", "AUD", "JPY", "AED", "SAR"];
   const matches = currencies.filter(c => c.code === inv.currency || c.label.toLocaleLowerCase(locale).includes(currencySearch.trim().toLocaleLowerCase(locale)));
   const hasErrors = Object.keys(totals.errors).length > 0;
+  const fieldError = (message?: string) => message ? /^".*" is not a number$/s.test(message) ? tx("Enter a valid number.") : tx(message) : undefined;
 
   const profileOf = (i: Invoice): BusinessProfile => ({ seller: i.seller, logo: i.logo, currency: i.currency, title: i.title, taxLabel: i.taxLabel, terms: i.terms, nextNumber: i.number });
 
@@ -65,93 +71,101 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
   const say = (text: string, error = false) => { setMessage({ text, error }); setTimeout(() => setMessage(null), 3500); };
   const fileBase = (inv.number || "invoice").replace(/[^\p{L}\p{N}._-]+/gu, "-");
   async function downloadPdf() {
-    if (hasErrors) return say("Fix the highlighted fields first.", true);
-    setPdfBusy(true); setPdfResult(null); setMessage({ text: "Preparing your PDF on this device…" });
+    if (hasErrors) return say(tx("Fix the highlighted fields first."), true);
+    setPdfBusy(true); setPdfResult(null); setMessage({ text: tx("Preparing your PDF on this device…") });
     try {
       const { invoicePdf } = await import("./pdf");
-      const r = await invoicePdf(inv, totals, locale, page => setMessage({ text: `Prepared ${page} PDF page${page === 1 ? "" : "s"}…` }));
+      const r = await invoicePdf(inv, totals, locale, page => setMessage({ text: tx("Prepared {pages} PDF pages…", { pages: page }) }), tx);
       const name = `${fileBase.slice(0, 120)}.pdf`;
       setPdfResult({ ...r, name }); downloadFile(name, r.blob, r.blob.type);
-      setMessage({ text: `PDF ready: ${r.pages} page${r.pages === 1 ? "" : "s"}. Review the saved file before sending it.` });
-    } catch (e) { setMessage({ text: e instanceof Error ? e.message : "The PDF could not be created. Try Print / Save as PDF.", error: true }); }
+      setMessage({ text: tx("PDF ready: {pages} pages. Review the saved file before sending it.", { pages: r.pages }) });
+    } catch (e) { setMessage({ text: e instanceof Error ? e.message : tx("The PDF could not be created. Try Print / Save as PDF."), error: true }); }
     setPdfBusy(false);
   }
 
   async function onLogo(file: File) {
-    if (file.size > MAX_LOGO_BYTES) return say("Choose a logo of 1 MB or less.", true);
+    if (file.size > MAX_LOGO_BYTES) return say(tx("Choose a logo of 1 MB or less."), true);
     const bytes = new Uint8Array(await file.arrayBuffer());
     const kind = detectImage(bytes);
-    if (!kind) return say("The logo must be a PNG, JPEG or WebP image.", true);
+    if (!kind) return say(tx("The logo must be a PNG, JPEG or WebP image."), true);
     let bin = "";
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     set("logo", `data:image/${kind};base64,${btoa(bin)}`);
   }
 
   function newInvoice() {
-    if (!window.confirm("Start a new invoice? Your business details stay; client, items and notes are cleared.")) return;
+    if (!window.confirm(tx("Start a new invoice? Your business details stay; client, items and notes are cleared."))) return;
     const base = emptyInvoice();
     setInv((p) => ({ ...base, seller: p.seller, logo: p.logo, currency: p.currency, title: p.title, taxLabel: p.taxLabel, terms: p.terms, number: nextInvoiceNumber(p.number) }));
   }
 
   const partyFields = (who: "seller" | "client") => (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field label={who === "seller" ? "Business or your name" : "Client name"} className="sm:col-span-2">
+      <Field label={who === "seller" ? tx("Business or your name") : tx("Client name")} className="sm:col-span-2">
         {(p) => <input {...p} value={inv[who].name} onChange={(e) => setParty(who, "name", e.target.value)} className={inputClass} autoComplete={who === "seller" ? "organization" : "off"} />}
       </Field>
-      <Field label="Address" className="sm:col-span-2">
+      <Field label={tx("Address")} className="sm:col-span-2">
         {(p) => <textarea {...p} rows={2} value={inv[who].address} onChange={(e) => setParty(who, "address", e.target.value)} className={inputClass} />}
       </Field>
-      <Field label="Email">{(p) => <input {...p} type="email" value={inv[who].email} onChange={(e) => setParty(who, "email", e.target.value)} className={inputClass} />}</Field>
-      <Field label="Phone">{(p) => <input {...p} type="tel" value={inv[who].phone} onChange={(e) => setParty(who, "phone", e.target.value)} className={inputClass} />}</Field>
-      <Field label="Tax or registration number (optional)" className="sm:col-span-2">
-        {(p) => <input {...p} value={inv[who].taxId} onChange={(e) => setParty(who, "taxId", e.target.value)} className={inputClass} placeholder="e.g. GSTIN, VAT number, ABN, EIN" />}
+      <Field label={tx("Email")}>{(p) => <input {...p} type="email" value={inv[who].email} onChange={(e) => setParty(who, "email", e.target.value)} className={inputClass} />}</Field>
+      <Field label={tx("Phone")}>{(p) => <input {...p} type="tel" value={inv[who].phone} onChange={(e) => setParty(who, "phone", e.target.value)} className={inputClass} />}</Field>
+      <Field label={tx("Tax or registration number (optional)")} className="sm:col-span-2">
+        {(p) => <input {...p} value={inv[who].taxId} onChange={(e) => setParty(who, "taxId", e.target.value)} className={inputClass} placeholder={tx("e.g. GSTIN, VAT number, ABN, EIN")} />}
       </Field>
     </div>
   );
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3" aria-label="Invoice mode">
-        <Button variant={!advanced ? "primary" : "secondary"} aria-pressed={!advanced} onClick={() => setAdvanced(false)}>Quick Invoice</Button>
-        <Button variant={advanced ? "primary" : "secondary"} aria-pressed={advanced} onClick={() => setAdvanced(true)}>Advanced Invoice</Button>
-        <p className="text-sm text-muted-foreground">Start with your business, client and items. Advanced options add discounts, shipping, payment details and terms.</p>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3" aria-label={tx("Invoice mode")}>
+        <Button variant={!advanced ? "primary" : "secondary"} aria-pressed={!advanced} onClick={() => setAdvanced(false)}>{tx("Quick Invoice")}</Button>
+        <Button variant={advanced ? "primary" : "secondary"} aria-pressed={advanced} onClick={() => setAdvanced(true)}>{tx("Advanced Invoice")}</Button>
+        <p className="text-sm text-muted-foreground">{tx("Start with your business, client and items. Advanced options add discounts, shipping, payment details and terms.")}</p>
       </div>
       <div className="no-print flex flex-wrap items-center gap-2">
-        <Button variant="primary" disabled={pdfBusy} onClick={() => void downloadPdf()}>{pdfBusy ? "Preparing PDF…" : "Download PDF"}</Button>
+        <Button variant="primary" disabled={pdfBusy} onClick={() => void downloadPdf()}>{pdfBusy ? tx("Preparing PDF…") : tx("Download PDF")}</Button>
         <Button onClick={() => {
-          if (hasErrors) return say("Fix the highlighted fields first.", true);
+          if (hasErrors) return say(tx("Fix the highlighted fields first."), true);
           printElement(sheet.current);
-        }}>Print / Save as PDF</Button>
-        <Button onClick={() => downloadFile(`${fileBase}.json`, JSON.stringify(inv, null, 2), "application/json")}>Save invoice file</Button>
+        }}>{tx("Print / Save as PDF")}</Button>
+        <Button onClick={() => {
+          if (hasErrors) return say(tx("Fix the highlighted fields first."), true);
+          if (sheet.current) {
+            const file = new File([invoiceHtml(sheet.current, `${inv.title} ${inv.number}`, locale, { items: tx("Items"), scroll: tx("Scroll sideways to view all invoice columns.") })], `${fileBase}.html`, { type: "text/html;charset=utf-8" });
+            setHtmlResult(file); downloadFile(file.name, file);
+          }
+        }}>{tx("Download HTML (selectable text)")}</Button>
+        <Button onClick={() => downloadFile(`${fileBase}.json`, JSON.stringify(inv, null, 2), "application/json")}>{tx("Save invoice file")}</Button>
         <input ref={openInput} type="file" accept=".json,application/json" className="hidden" onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
           if (!f) return;
           try {
             setInv(parseInvoiceJson(await readTextFile(f, 5 * 1024 * 1024)));
-            say(`Opened ${f.name}`);
+            say(tx("Opened {name}", { name: f.name }));
           } catch (err) {
-            say(err instanceof InvoiceInputError || err instanceof Error ? err.message : "Could not open this file.", true);
+            say(err instanceof InvoiceInputError ? tx(err.message) : err instanceof Error ? err.message : tx("Could not open this file."), true);
           }
         }} />
-        <Button onClick={() => openInput.current?.click()}>Open invoice file</Button>
-        <Button onClick={() => downloadFile(`${fileBase}-items.csv`, itemsCsv(inv, totals), "text/csv;charset=utf-8")}>Export items (CSV)</Button>
-        <Button onClick={newInvoice}>New invoice</Button>
-        <Button className="lg:hidden" onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview}>{showPreview ? "Hide preview" : "Show preview"}</Button>
+        <Button onClick={() => openInput.current?.click()}>{tx("Open invoice file")}</Button>
+        <Button onClick={() => downloadFile(`${fileBase}-items.csv`, itemsCsv(inv, totals), "text/csv;charset=utf-8")}>{tx("Export items (CSV)")}</Button>
+        <Button onClick={newInvoice}>{tx("New invoice")}</Button>
+        <Button className="lg:hidden" onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview}>{showPreview ? tx("Hide preview") : tx("Show preview")}</Button>
         <span role={message?.error ? "alert" : "status"} aria-live={message?.error ? "assertive" : "polite"} className={`text-sm ${message?.error ? "font-medium text-destructive" : "text-muted-foreground"}`}>{message?.text}</span>
       </div>
-      <p className="text-xs text-muted-foreground">Direct PDF downloads use picture pages: text is not selectable or screen-reader accessible. Print / Save as PDF preserves the browser print layout and selectable text. Both options stay on this device.</p>
-      {pdfResult && <section aria-label="Downloaded invoice PDF" className="space-y-3"><OutputFile name={pdfResult.name} blob={pdfResult.blob} note={`${pdfResult.pages} A4 page${pdfResult.pages === 1 ? "" : "s"} · picture PDF · last exported version`} /><SendTo files={[new File([pdfResult.blob], pdfResult.name, { type: "application/pdf" })]} from="Invoice Generator" /></section>}
+      <p className="text-xs text-muted-foreground">{tx("Direct PDF downloads use picture pages without selectable text or document accessibility. Browser-printed PDFs can copy or search Telugu, Hindi and Arabic text incorrectly. Use HTML for selectable Unicode text, and review PDFs before sharing. All exports stay on this device.")}</p>
+      {pdfResult && <section aria-label={tx("Downloaded invoice PDF")} className="space-y-3"><OutputFile name={pdfResult.name} blob={pdfResult.blob} note={tx(pdfResult.pages === 1 ? "{pages} A4 page · picture PDF · last exported version" : "{pages} A4 pages · picture PDF · last exported version", { pages: pdfResult.pages })} /><SendTo files={[new File([pdfResult.blob], pdfResult.name, { type: "application/pdf" })]} from="Invoice Generator" /></section>}
+      {htmlResult && <section className="space-y-3"><OutputFile name={htmlResult.name} blob={htmlResult} note={tx("Standalone HTML with selectable Unicode text · no scripts or external resources · last exported version")} /><SendTo files={[htmlResult]} from="Invoice Generator" /></section>}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <form className="no-print min-w-0 space-y-4" onSubmit={(e) => e.preventDefault()} aria-label="Invoice details">
+        <form className="no-print min-w-0 space-y-4" onSubmit={(e) => e.preventDefault()} aria-label={tx("Invoice details")}>
           <fieldset className="rounded-2xl border bg-card p-4">
-            <legend className="px-1 font-semibold">From</legend>
+            <legend className="px-1 font-semibold">{tx("From")}</legend>
             <div className="mb-3 flex items-center gap-3">
-              {inv.logo ? <img src={inv.logo} alt="Your logo" className="h-12 max-w-32 rounded object-contain" /> : <span className="grid h-12 w-20 place-items-center rounded border border-dashed text-xs text-muted-foreground">No logo</span>}
+              {inv.logo ? <img src={inv.logo} alt={tx("Your logo")} className="h-12 max-w-32 rounded object-contain" /> : <span className="grid h-12 w-20 place-items-center rounded border border-dashed text-xs text-muted-foreground">{tx("No logo")}</span>}
               <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void onLogo(f); }} />
-              <Button onClick={() => logoInput.current?.click()}>{inv.logo ? "Change logo" : "Add logo"}</Button>
-              {inv.logo && <Button variant="ghost" onClick={() => set("logo", undefined)}>Remove</Button>}
+              <Button onClick={() => logoInput.current?.click()}>{inv.logo ? tx("Change logo") : tx("Add logo")}</Button>
+              {inv.logo && <Button variant="ghost" onClick={() => set("logo", undefined)}>{tx("Remove")}</Button>}
             </div>
             {partyFields("seller")}
             <label className="mt-3 flex items-start gap-2 text-sm">
@@ -160,82 +174,78 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
                 if (e.target.checked) setProfile(profileOf(inv));
                 setRemember(e.target.checked ? "on" : "off");
               }} />
-              <span>Remember my business details on this device<span className="block text-xs text-muted-foreground">Saves your details, logo, currency, terms and next invoice number in this browser only. Client details and items are never saved. Turning this off deletes the saved copy.</span></span>
+              <span>{tx("Remember my business details on this device")}<span className="block text-xs text-muted-foreground">{tx("Saves your details, logo, currency, terms and next invoice number in this browser only. Client details and items are never saved. Turning this off deletes the saved copy.")}</span></span>
             </label>
           </fieldset>
 
           <fieldset className="rounded-2xl border bg-card p-4">
-            <legend className="px-1 font-semibold">Bill to</legend>
+            <legend className="px-1 font-semibold">{tx("Bill to")}</legend>
             {partyFields("client")}
           </fieldset>
 
           <fieldset className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2">
-            <legend className="px-1 font-semibold">Invoice</legend>
-            <Field label="Document title">{(p) => <input {...p} value={inv.title} onChange={(e) => set("title", e.target.value)} list="invoice-titles" className={inputClass} />}</Field>
-            <datalist id="invoice-titles"><option value="Invoice" /><option value="Tax Invoice" /><option value="Proforma Invoice" /><option value="Quote" /><option value="Estimate" /><option value="Receipt" /></datalist>
-            <Field label="Invoice number">{(p) => <input {...p} value={inv.number} onChange={(e) => set("number", e.target.value)} className={inputClass} />}</Field>
-            <Field label="Issue date">{(p) => <input {...p} type="date" value={inv.issueDate} onChange={(e) => set("issueDate", e.target.value)} className={inputClass} />}</Field>
-            <Field label="Due date" error={totals.errors.dueDate}>{(p) => <input {...p} type="date" value={inv.dueDate} onChange={(e) => set("dueDate", e.target.value)} className={inputClass} />}</Field>
-            <Field label="Search currencies" hint="Search by currency code or name. Currency is independent of the interface language.">{p => <input {...p} type="search" className={inputClass} value={currencySearch} onChange={e => setCurrencySearch(e.target.value)} placeholder="e.g. INR or euro" />}</Field>
-            <Field label="Currency" error={totals.errors.currency}>
+            <legend className="px-1 font-semibold">{tx("Invoice")}</legend>
+            <Field label={tx("Document title")}>{(p) => <input {...p} value={inv.title} onChange={(e) => set("title", e.target.value)} list="invoice-titles" className={inputClass} />}</Field>
+            <datalist id="invoice-titles">{["Invoice", "Tax Invoice", "Proforma Invoice", "Quote", "Estimate", "Receipt"].map(title => <option key={title} value={tx(title)} />)}</datalist>
+            <Field label={tx("Invoice number")}>{(p) => <input {...p} value={inv.number} onChange={(e) => set("number", e.target.value)} className={inputClass} />}</Field>
+            <Field label={tx("Issue date")}>{(p) => <input {...p} type="date" value={inv.issueDate} onChange={(e) => set("issueDate", e.target.value)} className={inputClass} />}</Field>
+            <Field label={tx("Due date")} error={fieldError(totals.errors.dueDate)}>{(p) => <input {...p} type="date" value={inv.dueDate} onChange={(e) => set("dueDate", e.target.value)} className={inputClass} />}</Field>
+            <Field label={tx("Search currencies")} hint={tx("Search by currency code or name. Currency is independent of the interface language.")}>{p => <input {...p} type="search" className={inputClass} value={currencySearch} onChange={e => setCurrencySearch(e.target.value)} placeholder={tx("e.g. INR or euro")} />}</Field>
+            <Field label={tx("Currency")} error={fieldError(totals.errors.currency)}>
               {(p) => (
                 <select {...p} value={inv.currency} onChange={(e) => set("currency", e.target.value)} className={inputClass}>
-                  <optgroup label="Common currencies">{matches.filter(c => common.includes(c.code)).sort((a, b) => common.indexOf(a.code) - common.indexOf(b.code)).map(c => <option key={c.code} value={c.code}>{c.label}</option>)}</optgroup>
-                  <optgroup label="All other currencies">{matches.filter(c => !common.includes(c.code)).map(c => <option key={c.code} value={c.code}>{c.label}</option>)}</optgroup>
+                  <optgroup label={tx("Common currencies")}>{matches.filter(c => common.includes(c.code)).sort((a, b) => common.indexOf(a.code) - common.indexOf(b.code)).map(c => <option key={c.code} value={c.code}>{c.label}</option>)}</optgroup>
+                  <optgroup label={tx("All other currencies")}>{matches.filter(c => !common.includes(c.code)).map(c => <option key={c.code} value={c.code}>{c.label}</option>)}</optgroup>
                 </select>
               )}
             </Field>
-            <Field label="Tax label" hint="Shown on tax lines, e.g. GST, VAT, Sales tax.">{(p) => <input {...p} value={inv.taxLabel} onChange={(e) => set("taxLabel", e.target.value)} className={inputClass} />}</Field>
+            <Field label={tx("Tax label")} hint={tx("Shown on tax lines, e.g. GST, VAT, Sales tax.")}>{(p) => <input {...p} value={inv.taxLabel} onChange={(e) => set("taxLabel", e.target.value)} className={inputClass} />}</Field>
           </fieldset>
 
           <fieldset className="rounded-2xl border bg-card p-4">
-            <legend className="px-1 font-semibold">Items</legend>
+            <legend className="px-1 font-semibold">{tx("Items")}</legend>
             <div className="space-y-3">
               {inv.items.map((it, i) => (
-                <div key={it.id} className="grid grid-cols-6 gap-2 rounded-xl border p-3" role="group" aria-label={`Item ${i + 1}`}>
-                  <Field label="Description" className="col-span-6">{(p) => <input {...p} value={it.description} onChange={(e) => setItem(it.id, "description", e.target.value)} className={inputClass} placeholder="Service or product" />}</Field>
-                  <Field label="Qty" error={totals.errors[`items.${i}.quantity`]} className="col-span-2 sm:col-span-1">{(p) => <input {...p} inputMode="decimal" value={it.quantity} onChange={(e) => setItem(it.id, "quantity", e.target.value)} className={inputClass} />}</Field>
-                  <Field label="Unit price" error={totals.errors[`items.${i}.unitPrice`]} className="col-span-4 sm:col-span-2">{(p) => <input {...p} inputMode="decimal" value={it.unitPrice} onChange={(e) => setItem(it.id, "unitPrice", e.target.value)} className={inputClass} placeholder="0.00" />}</Field>
-                  <Field label={`${inv.taxLabel || "Tax"} %`} error={totals.errors[`items.${i}.taxRate`]} className="col-span-2 sm:col-span-1">{(p) => <input {...p} inputMode="decimal" value={it.taxRate} onChange={(e) => setItem(it.id, "taxRate", e.target.value)} className={inputClass} />}</Field>
+                <div key={it.id} className="grid grid-cols-6 gap-2 rounded-xl border p-3" role="group" aria-label={tx("Item {item}", { item: i + 1 })}>
+                  <Field label={tx("Description")} className="col-span-6">{(p) => <input {...p} value={it.description} onChange={(e) => setItem(it.id, "description", e.target.value)} className={inputClass} placeholder={tx("Service or product")} />}</Field>
+                  <InvoiceNumberField locale={locale} label={tx("Qty")} error={fieldError(totals.errors[`items.${i}.quantity`])} className="col-span-2 sm:col-span-1" value={it.quantity} onChange={value => setItem(it.id, "quantity", value)} />
+                  <InvoiceNumberField locale={locale} label={tx("Unit price")} error={fieldError(totals.errors[`items.${i}.unitPrice`])} className="col-span-4 sm:col-span-2" value={it.unitPrice} onChange={value => setItem(it.id, "unitPrice", value)} />
+                  <InvoiceNumberField locale={locale} label={`${inv.taxLabel || tx("Tax")} %`} error={fieldError(totals.errors[`items.${i}.taxRate`])} className="col-span-2 sm:col-span-1" value={it.taxRate} onChange={value => setItem(it.id, "taxRate", value)} />
                   <div className="col-span-4 flex items-end justify-between gap-2 sm:col-span-2">
-                    <span className="pb-2 text-sm font-semibold tabular-nums" aria-label={`Item ${i + 1} amount`}>{totals.lines[i] && !hasErrors ? formatMoney(totals.lines[i].net, inv.currency, locale) : "—"}</span>
-                    <Button variant="ghost" aria-label={`Remove item ${i + 1}`} disabled={inv.items.length === 1} onClick={() => set("items", inv.items.filter((x) => x.id !== it.id))}>Remove</Button>
+                    <span className="pb-2 text-sm font-semibold tabular-nums" aria-label={tx("Item {item} amount", { item: i + 1 })}>{totals.lines[i] && !hasErrors ? formatMoney(totals.lines[i].net, inv.currency, locale) : "—"}</span>
+                    <Button variant="ghost" aria-label={tx("Remove item {item}", { item: i + 1 })} disabled={inv.items.length === 1} onClick={() => set("items", inv.items.filter((x) => x.id !== it.id))}>{tx("Remove")}</Button>
                   </div>
                 </div>
               ))}
             </div>
-            <Button className="mt-3" disabled={inv.items.length >= MAX_ITEMS} onClick={() => set("items", [...inv.items, { id: newItemId(), description: "", quantity: "1", unitPrice: "", taxRate: inv.items.at(-1)?.taxRate ?? "0" }])}>+ Add item</Button>
+            <Button className="mt-3" disabled={inv.items.length >= MAX_ITEMS} onClick={() => set("items", [...inv.items, { id: newItemId(), description: "", quantity: "1", unitPrice: "", taxRate: inv.items.at(-1)?.taxRate ?? "0" }])}>{tx("+ Add item")}</Button>
           </fieldset>
 
-          {!advanced && (totals.discount > 0n || totals.shipping > 0n || totals.paid > 0n || inv.notes || inv.terms) && <p className="text-sm font-medium">Advanced values are included in this invoice. Open Advanced Invoice to review them; switching modes never clears your data.</p>}
+          {!advanced && (totals.discount > 0n || totals.shipping > 0n || totals.paid > 0n || inv.notes || inv.terms) && <p className="text-sm font-medium">{tx("Advanced values are included in this invoice. Open Advanced Invoice to review them; switching modes never clears your data.")}</p>}
           <details className="space-y-3 rounded-xl border p-3" open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
-          <summary className="cursor-pointer text-sm font-semibold">Advanced invoice options</summary>
+          <summary className="cursor-pointer text-sm font-semibold">{tx("Advanced invoice options")}</summary>
           <fieldset className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2">
-            <legend className="px-1 font-semibold">Adjustments</legend>
-            <Field label="Discount" error={totals.errors.discount}>
-              {(p) => (
-                <div className="flex gap-2">
-                  <input {...p} inputMode="decimal" value={inv.discount.value} onChange={(e) => set("discount", { ...inv.discount, value: e.target.value })} className={inputClass} placeholder="0" />
-                  <select aria-label="Discount type" value={inv.discount.type} onChange={(e) => set("discount", { ...inv.discount, type: e.target.value === "amount" ? "amount" : "percent" })} className={`${inputClass} w-28`}>
+            <legend className="px-1 font-semibold">{tx("Adjustments")}</legend>
+            <div className="flex items-end gap-2">
+                  <InvoiceNumberField locale={locale} label={tx("Discount")} error={fieldError(totals.errors.discount)} value={inv.discount.value} onChange={value => set("discount", { ...inv.discount, value })} className="min-w-0 flex-1" />
+                  <select aria-label={tx("Discount type")} value={inv.discount.type} onChange={(e) => set("discount", { ...inv.discount, type: e.target.value === "amount" ? "amount" : "percent" })} className={`${inputClass} w-28`}>
                     <option value="percent">%</option><option value="amount">{inv.currency}</option>
                   </select>
-                </div>
-              )}
-            </Field>
-            <Field label="Shipping (not taxed)" error={totals.errors.shipping}>{(p) => <input {...p} inputMode="decimal" value={inv.shipping} onChange={(e) => set("shipping", e.target.value)} className={inputClass} placeholder="0.00" />}</Field>
-            <Field label="Amount already paid" error={totals.errors.amountPaid}>{(p) => <input {...p} inputMode="decimal" value={inv.amountPaid} onChange={(e) => set("amountPaid", e.target.value)} className={inputClass} placeholder="0.00" />}</Field>
+            </div>
+            <InvoiceNumberField locale={locale} label={tx("Shipping (not taxed)")} error={fieldError(totals.errors.shipping)} value={inv.shipping} onChange={value => set("shipping", value)} />
+            <InvoiceNumberField locale={locale} label={tx("Amount already paid")} error={fieldError(totals.errors.amountPaid)} value={inv.amountPaid} onChange={value => set("amountPaid", value)} />
           </fieldset>
           <fieldset className="grid gap-3 rounded-2xl border bg-card p-4">
-            <legend className="px-1 font-semibold">Notes and terms</legend>
-            <Field label="Notes">{(p) => <textarea {...p} rows={2} value={inv.notes} onChange={(e) => set("notes", e.target.value)} className={inputClass} placeholder="Thank you for your business." />}</Field>
-            <Field label="Payment terms and details">{(p) => <textarea {...p} rows={3} value={inv.terms} onChange={(e) => set("terms", e.target.value)} className={inputClass} placeholder="e.g. Payment due within 30 days. Bank transfer to …" />}</Field>
+            <legend className="px-1 font-semibold">{tx("Notes and terms")}</legend>
+            <Field label={tx("Notes")}>{(p) => <textarea {...p} rows={2} value={inv.notes} onChange={(e) => set("notes", e.target.value)} className={inputClass} placeholder={tx("Thank you for your business.")} />}</Field>
+            <Field label={tx("Payment terms and details")}>{(p) => <textarea {...p} rows={3} value={inv.terms} onChange={(e) => set("terms", e.target.value)} className={inputClass} placeholder={tx("e.g. Payment due within 30 days. Bank transfer to …")} />}</Field>
           </fieldset>
           </details>
         </form>
 
         <div className={`min-w-0 lg:sticky lg:top-20 print:static print:block ${showPreview ? "" : "hidden lg:block"}`}>
-          <p className="no-print mb-2 text-xs text-muted-foreground">Preview. This is exactly what prints.</p>
-          <div tabIndex={0} role="region" aria-label="Invoice preview" className="overflow-x-auto rounded-2xl border shadow-sm focus-visible:outline-2 focus-visible:outline-primary print:overflow-visible print:border-0 print:shadow-none">
+          <p className="no-print mb-2 text-xs text-muted-foreground">{tx("Preview. This is exactly what prints.")}</p>
+          <div tabIndex={0} role="region" aria-label={tx("Invoice preview")} className="overflow-x-auto rounded-2xl border shadow-sm focus-visible:outline-2 focus-visible:outline-primary print:overflow-visible print:border-0 print:shadow-none">
             <InvoiceSheet ref={sheet} inv={inv} totals={totals} locale={locale} />
           </div>
         </div>
@@ -244,11 +254,21 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
   );
 }
 
+function InvoiceNumberField({ locale, value, onChange, label, error, className }: { locale: string; value: string; onChange: (v: string) => void; label: string; error?: string; className?: string }) {
+  const [draft, setDraft] = useState<{ raw: string; value: string; locale: string } | null>(null);
+  const editing = draft?.value === value && draft.locale === locale;
+  return <Field label={label} error={error} className={className}>{p => <input {...p} dir="ltr" inputMode="decimal" autoComplete="off" value={editing ? draft!.raw : displayInvoiceNumber(value, locale)} onChange={e => {
+    const raw = e.target.value, canonical = invoiceNumberInput(raw, locale) ?? raw;
+    setDraft({ raw, value: canonical, locale }); onChange(canonical);
+  }} onBlur={() => setDraft(null)} className={inputClass} />}</Field>;
+}
+
 function multiline(s: string) {
   return s.split("\n").map((line, i) => <span key={i} className="block">{line || " "}</span>);
 }
 
 function PartyBlock({ label, party }: { label: string; party: Party }) {
+  const tx = useToolText();
   const empty = !Object.values(party).some((v) => v.trim());
   return (
     <div className="min-w-0 text-sm">
@@ -259,7 +279,7 @@ function PartyBlock({ label, party }: { label: string; party: Party }) {
           {party.address && <div className="text-neutral-700">{multiline(party.address)}</div>}
           {party.email && <p className="text-neutral-700">{party.email}</p>}
           {party.phone && <p className="text-neutral-700">{party.phone}</p>}
-          {party.taxId && <p className="text-neutral-700">Tax ID: {party.taxId}</p>}
+          {party.taxId && <p className="text-neutral-700">{tx("Tax ID: {id}", { id: party.taxId })}</p>}
         </>
       )}
     </div>
@@ -273,44 +293,45 @@ function fmtDate(iso: string, locale: string) {
 }
 
 function InvoiceSheet({ inv, totals, locale, ref }: { inv: Invoice; totals: Totals; locale: string; ref: Ref<HTMLDivElement> }) {
+  const tx = useToolText();
   const money = (m: bigint) => formatMoney(m, inv.currency, locale);
   const ok = Object.keys(totals.errors).length === 0;
-  const label = inv.taxLabel || "Tax";
+  const label = inv.taxLabel || tx("Tax");
   return (
     <div ref={ref} className="invoice-sheet min-w-[560px] bg-white p-8 text-neutral-900 print:min-w-0">
       <div className="flex items-start justify-between gap-6">
         <div className="min-w-0">
           {inv.logo && <img src={inv.logo} alt="" className="mb-3 max-h-16 max-w-48 object-contain" />}
-          <PartyBlock label="From" party={inv.seller} />
+          <PartyBlock label={tx("From")} party={inv.seller} />
         </div>
         <div className="text-end">
-          <p className="text-3xl font-bold tracking-tight">{inv.title || "Invoice"}</p>
+          <p className="text-3xl font-bold tracking-tight">{inv.title || tx("Invoice")}</p>
           <dl className="mt-2 grid grid-cols-[auto_auto] justify-end gap-x-3 text-sm">
-            <dt className="text-neutral-500">Number</dt><dd className="font-medium">{inv.number || "—"}</dd>
-            <dt className="text-neutral-500">Issued</dt><dd>{fmtDate(inv.issueDate, locale)}</dd>
-            <dt className="text-neutral-500">Due</dt><dd>{fmtDate(inv.dueDate, locale)}</dd>
+            <dt className="text-neutral-500">{tx("Number")}</dt><dd className="font-medium">{inv.number || "—"}</dd>
+            <dt className="text-neutral-500">{tx("Issued")}</dt><dd>{fmtDate(inv.issueDate, locale)}</dd>
+            <dt className="text-neutral-500">{tx("Due")}</dt><dd>{fmtDate(inv.dueDate, locale)}</dd>
           </dl>
         </div>
       </div>
-      <div className="mt-6"><PartyBlock label="Bill to" party={inv.client} /></div>
+      <div className="mt-6"><PartyBlock label={tx("Bill to")} party={inv.client} /></div>
 
       <table className="mt-6 w-full text-sm">
         <thead>
           <tr className="border-b-2 border-neutral-800 text-start text-xs uppercase tracking-wider text-neutral-500">
-            <th className="py-2 pe-2 font-semibold">Description</th>
-            <th className="py-2 px-2 text-end font-semibold">Qty</th>
-            <th className="py-2 px-2 text-end font-semibold">Unit price</th>
+            <th className="py-2 pe-2 font-semibold">{tx("Description")}</th>
+            <th className="py-2 px-2 text-end font-semibold">{tx("Qty")}</th>
+            <th className="py-2 px-2 text-end font-semibold">{tx("Unit price")}</th>
             <th className="py-2 px-2 text-end font-semibold">{label}</th>
-            <th className="py-2 ps-2 text-end font-semibold">Amount</th>
+            <th className="py-2 ps-2 text-end font-semibold">{tx("Amount")}</th>
           </tr>
         </thead>
         <tbody>
           {inv.items.map((it, i) => (
             <tr key={it.id} className="border-b border-neutral-200 align-top">
-              <td className="py-2 pe-2">{it.description || <span className="text-neutral-500">Item {i + 1}</span>}</td>
-              <td className="py-2 px-2 text-end tabular-nums">{it.quantity}</td>
-              <td className="py-2 px-2 text-end tabular-nums">{it.unitPrice}</td>
-              <td className="py-2 px-2 text-end tabular-nums">{it.taxRate ? `${it.taxRate}%` : ""}</td>
+              <td className="py-2 pe-2">{it.description || <span className="text-neutral-500">{tx("Item {item}", { item: i + 1 })}</span>}</td>
+              <td className="py-2 px-2 text-end tabular-nums"><bdi dir="ltr">{displayInvoiceNumber(it.quantity, locale)}</bdi></td>
+              <td className="py-2 px-2 text-end tabular-nums"><bdi dir="ltr">{displayInvoiceNumber(it.unitPrice, locale)}</bdi></td>
+              <td className="py-2 px-2 text-end tabular-nums"><bdi dir="ltr">{it.taxRate ? `${displayInvoiceNumber(it.taxRate, locale)}%` : ""}</bdi></td>
               <td className="py-2 ps-2 text-end tabular-nums">{ok && totals.lines[i] ? money(totals.lines[i].net) : "—"}</td>
             </tr>
           ))}
@@ -320,25 +341,25 @@ function InvoiceSheet({ inv, totals, locale, ref }: { inv: Invoice; totals: Tota
       <div className="mt-4 flex justify-end">
         {ok ? (
           <dl className="grid w-72 grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm tabular-nums">
-            <dt className="text-neutral-600">Subtotal</dt><dd className="text-end">{money(totals.subtotal)}</dd>
-            {totals.discount > 0n && <><dt className="text-neutral-600">Discount{inv.discount.type === "percent" ? ` (${inv.discount.value}%)` : ""}</dt><dd className="text-end">−{money(totals.discount)}</dd></>}
+            <dt className="text-neutral-600">{tx("Subtotal")}</dt><dd className="text-end">{money(totals.subtotal)}</dd>
+            {totals.discount > 0n && <><dt className="text-neutral-600">{tx("Discount")}{inv.discount.type === "percent" ? ` (${displayInvoiceNumber(inv.discount.value, locale)}%)` : ""}</dt><dd className="text-end">−{money(totals.discount)}</dd></>}
             {totals.taxes.filter((t) => t.tax !== 0n).map((t) => (
-              <Fragment key={t.rate}><dt className="text-neutral-600">{label} {t.rate}% on {money(t.taxable)}</dt><dd className="text-end">{money(t.tax)}</dd></Fragment>
+              <Fragment key={t.rate}><dt className="text-neutral-600">{tx("{label} {rate}% on {amount}", { label, rate: displayInvoiceNumber(t.rate, locale), amount: money(t.taxable) })}</dt><dd className="text-end">{money(t.tax)}</dd></Fragment>
             ))}
-            {totals.shipping > 0n && <><dt className="text-neutral-600">Shipping</dt><dd className="text-end">{money(totals.shipping)}</dd></>}
-            <dt className="mt-1 border-t border-neutral-800 pt-1 font-bold">Total</dt><dd className="mt-1 border-t border-neutral-800 pt-1 text-end font-bold">{money(totals.total)}</dd>
-            {totals.paid > 0n && <><dt className="text-neutral-600">Paid</dt><dd className="text-end">−{money(totals.paid)}</dd>
-              <dt className="font-bold">Balance due</dt><dd className="text-end font-bold">{money(totals.balanceDue)}</dd></>}
+            {totals.shipping > 0n && <><dt className="text-neutral-600">{tx("Shipping")}</dt><dd className="text-end">{money(totals.shipping)}</dd></>}
+            <dt className="mt-1 border-t border-neutral-800 pt-1 font-bold">{tx("Total")}</dt><dd className="mt-1 border-t border-neutral-800 pt-1 text-end font-bold">{money(totals.total)}</dd>
+            {totals.paid > 0n && <><dt className="text-neutral-600">{tx("Paid")}</dt><dd className="text-end">−{money(totals.paid)}</dd>
+              <dt className="font-bold">{tx("Balance due")}</dt><dd className="text-end font-bold">{money(totals.balanceDue)}</dd></>}
           </dl>
         ) : (
-          <p className="text-sm text-red-700">Totals will appear when the highlighted fields are fixed.</p>
+          <p className="text-sm text-red-700">{tx("Totals will appear when the highlighted fields are fixed.")}</p>
         )}
       </div>
 
       {(inv.notes || inv.terms) && (
         <div className="mt-8 space-y-3 text-sm">
-          {inv.notes && <div><p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Notes</p><div className="text-neutral-700">{multiline(inv.notes)}</div></div>}
-          {inv.terms && <div><p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Terms</p><div className="text-neutral-700">{multiline(inv.terms)}</div></div>}
+          {inv.notes && <div><p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{tx("Notes")}</p><div className="text-neutral-700">{multiline(inv.notes)}</div></div>}
+          {inv.terms && <div><p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{tx("Terms")}</p><div className="text-neutral-700">{multiline(inv.terms)}</div></div>}
         </div>
       )}
     </div>

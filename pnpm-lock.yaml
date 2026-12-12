@@ -284,6 +284,9 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@platform/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@platform/pdf-tools':
         specifier: workspace:*
         version: link:../pdf-tools
@@ -309,6 +312,9 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@platform/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@platform/ui':
         specifier: workspace:*
         version: link:../../packages/ui

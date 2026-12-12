@@ -17,7 +17,7 @@ A tool is listed on the home page only when its status is `available`, which req
 | `image-watermark-remover` | Image Watermark Repair | `/image-watermark-remover` | `modules/image-tools` | Local only | Yes | Available | Shared repair unit tests; saved PNG pixels/dimensions, clean patch, invalid input, axe, desktop/mobile |
 | `pdf-watermark-remover` | PDF Watermark Repair | `/pdf-watermark-remover` | `modules/pdf-tools` | Local only | Yes | Available | Shared repair unit tests; downloaded PDF pixels/text/page count and current/all-page scope, axe, desktop/mobile |
 | `video-watermark-remover` | Video Watermark Repair | `/video-watermark-remover` | `modules/video` | Local only | Yes | Available | Shared repair unit tests; actual exported frame pixels, timing, dimensions, MP4 codec/audio, axe, desktop/mobile |
-| `invoice-generator` | Invoice Generator | `/invoice-generator` | `modules/file-center` | Local only | Yes | Available | 30 arithmetic unit checks; saved direct/print PDF, currency, persistence and multipage browser checks |
+| `invoice-generator` | Invoice Generator | `/invoice-generator` | `modules/file-center` | Local only | Yes | Available | 32 arithmetic/locale unit checks; direct PDF, Unicode HTML, currency, persistence and multipage browser checks; complex-script print-copy limitation disclosed |
 | `markdown-editor` | Markdown Editor | `/markdown-editor` | `modules/everyday-tools` | Local only | Yes | Available | Markdown unit suite, 5 e2e × 2 |
 | `regex-tester` | Regex Tester | `/regex-tester` | `modules/everyday-tools` | Local only | Yes | Available | Regex unit suite, 4 e2e × 2 |
 | `scientific-calculator` | Scientific Calculator Pro | `/scientific-calculator` | `modules/everyday-tools` | Local only | Yes | Available | Calculator unit suite, 4 e2e × 2 |
@@ -225,7 +225,7 @@ From Phase 6 on, limitations are kept only in code and shown on each tool page (
 
 **Invoice Generator**
 - Does arithmetic only. It doesn't know which taxes apply to you, or the legal invoice requirements in your country: enter your own rates and check local rules.
-- PDF output uses your browser's print dialog (choose "Save as PDF").
+- Direct PDF downloads are picture pages without selectable text or document accessibility. Browser Print / Save as PDF remains available, but copied Telugu/Hindi/Arabic text can be corrupted; standalone HTML preserves Unicode text. See INVOICE_MULTILINGUAL_OUTPUT.md.
 - Business details are remembered only if you turn on "Remember my business details on this device".
 
 **Markdown Editor**

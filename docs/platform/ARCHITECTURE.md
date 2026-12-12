@@ -206,3 +206,10 @@ Image output is a new PNG. PDF output uses newPdf/savePdf: selected pages are re
 The existing finance routes wrap their tool in `FinancialTool`, which supplies the current interface locale and independently chosen initial currency to the module's public `./formatting` provider. Visible numeric input is separated from canonical in-memory values, so changing formatting cannot reinterpret an amount. Numeric locales accept supported native digits and validate grouping rather than deleting invalid text. Display preferences remain in component memory; existing explicit country preferences and opt-in financial workspaces keep their current storage keys.
 
 Finance engine precision arguments are optional and default to the existing two decimals. Version-1 shared-expense files retain that precision. New explicit-precision groups use version 2 with a validated 0–4 decimal `precision`; amounts remain integer minor units. A populated legacy group is never silently rescaled. Older readers reject the new version. PDF exports reuse the existing public PDF engine and do not create a backend.
+
+
+## Invoice language and portable text output
+
+The file-center invoice uses the public shared `@platform/i18n/numbers` helpers for exact locale input/presentation. Finance retains its previous formatting interface as reexports; amounts remain canonical strings and existing saved grouped values are not reinterpreted on locale changes. Direct picture-PDF export takes the host source-text translator; Arabic columns/parties mirror while user-written content is preserved.
+
+Independent saved-print extraction found Unicode mapping failures in Chromium's Telugu/Hindi/Arabic PDFs. No font experiment is shipped. The warning is visible and a standalone HTML export preserves the actual Unicode DOM text, headings, table headers and RTL direction without scripts, remote fonts or other external resources. Its element/attribute allowlist, existing data-logo validation and restrictive exported-file CSP keep user text inert. PDF/HTML results support the existing in-memory handoff. See INVOICE_MULTILINGUAL_OUTPUT.md for evidence and limits.

@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@platform/i18n": "workspace:*",
     "@platform/core": "workspace:*",
     "@platform/ui": "workspace:*"
   },

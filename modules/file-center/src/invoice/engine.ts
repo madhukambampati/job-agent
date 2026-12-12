@@ -87,7 +87,11 @@ export class InvoiceInputError extends Error {}
  * spaces. Returns null for an empty string.
  */
 export function parseScaled(input: string, scale: number): bigint | null {
-  const s = input.trim().replace(/,(?=\d{3}(\D|$))/g, "");
+  let s = input.trim();
+  if (s.includes(",")) {
+    if (!/^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d*)?$/.test(s)) throw new InvoiceInputError(`"${input}" is not a number`);
+    s = s.replace(/,/g, "");
+  }
   if (s === "") return null;
   const m = /^([+-])?(\d*)(?:\.(\d*))?$/.exec(s);
   if (!m || (m[2] === "" && (m[3] ?? "") === "")) throw new InvoiceInputError(`"${input}" is not a number`);

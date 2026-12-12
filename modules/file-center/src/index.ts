@@ -10,7 +10,7 @@ export const tools: ToolEntry[] = [
     category: "files",
     route: "/invoice-generator",
     keywords: ["invoice", "bill", "billing", "receipt", "quote", "estimate", "gst", "vat", "freelance", "small business", "pdf"],
-    formats: { input: ["json", "png", "jpg", "webp"], output: ["pdf", "json", "csv"] },
+    formats: { input: ["json", "png", "jpg", "webp"], output: ["pdf", "html", "json", "csv"] },
     processing: "Instant, on this device",
     browserRequirements: [],
     privacy: "local-only",
@@ -19,7 +19,7 @@ export const tools: ToolEntry[] = [
     dependencies: ["Existing PDF tools engine (local export)"],
     knownLimitations: [
       "Does arithmetic only. It doesn't know which taxes apply to you, or the legal invoice requirements in your country: enter your own rates and check local rules.",
-      "Direct PDF downloads use picture pages without selectable text or document accessibility. Print / Save as PDF retains the browser's print layout and selectable text.",
+      "Direct PDF downloads use picture pages without selectable text or document accessibility. Browser printing may not preserve correct copied text for complex scripts; HTML keeps Unicode text.",
       "Business details are remembered only if you turn on \"Remember my business details on this device\".",
     ],
   },
