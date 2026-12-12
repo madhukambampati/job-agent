@@ -48,10 +48,20 @@ const concepts: [string, string[]][] = [
 
 const fold = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
 const buildAliases = (entries: [string, string[]][]) => entries.flatMap(([word, terms]) => terms.map((term) => [fold(term), word] as const)).sort((a, b) => b[0].length - a[0].length);
-const aliases = buildAliases(concepts);
-const taskAliases = buildAliases(tasks);
+// Check cheap literal membership before testing Unicode boundaries. Compiling
+// hundreds of property-escape patterns on the first keypress blocked input.
+const aliases = [...buildAliases(tasks), ...buildAliases(concepts)];
+const boundaryPatterns = new Map<string, RegExp>();
 export function translateSearch(query: string): string {
   let text = fold(query).replace(/\s+/g, " ").trim();
-  for (const [term, word] of [...taskAliases, ...aliases]) text = text.replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${term}(?![\\p{L}\\p{M}\\p{N}])`, "gu"), word);
+  for (const [term, word] of aliases) {
+    if (!text.includes(term)) continue;
+    let pattern = boundaryPatterns.get(term);
+    if (!pattern) {
+      pattern = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${term}(?![\\p{L}\\p{M}\\p{N}])`, "gu");
+      boundaryPatterns.set(term, pattern);
+    }
+    text = text.replace(pattern, word);
+  }
   return text;
 }

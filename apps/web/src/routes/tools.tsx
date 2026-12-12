@@ -1,9 +1,10 @@
+import { useSearchTools } from "@/lib/tool-search";
 import { useMemo, useRef } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Search, WifiOff, Lock, Globe } from "lucide-react";
-import { availableTools, searchTools, suggestSearch, type ToolEntry } from "@platform/core";
+import { searchTools, suggestSearch, type ToolEntry } from "@platform/core";
 import { useLocale, useT } from "@/i18n";
-import { registry, usePageTitle } from "@/lib/site";
+import { usePageTitle } from "@/lib/site";
 import { GROUPS, groupById, groupOf } from "@/lib/catalog";
 import { ToolText, useToolText } from "@platform/ui";
 
@@ -28,7 +29,7 @@ function ToolCard({ tool, variants = [] }: { tool: ToolEntry; variants?: ToolEnt
       <Link to={tool.route} data-tool-result className="group flex flex-1 items-start gap-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-primary">
         {g && Icon && <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-lg ${g.tone}`}><Icon className="size-5" /></span>}
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-semibold group-hover:text-primary"><ToolText text={tool.name} /></span>
+          <span data-tool-name className="font-semibold group-hover:text-primary"><ToolText text={tool.name} /></span>
           <span className="mt-1 text-sm text-muted-foreground"><ToolText text={tool.description} /></span>
           <span className="mt-auto flex flex-wrap gap-x-3 gap-y-1 pt-3 text-xs text-muted-foreground">
             {tool.offline && <span className="inline-flex items-center gap-1"><WifiOff aria-hidden className="size-3.5" />{t("home.offline")}</span>}
@@ -58,7 +59,8 @@ function AllTools() {
   const searchInput = useRef<HTMLInputElement>(null);
   const resultList = useRef<HTMLUListElement>(null);
   const navigate = useNavigate({ from: "/tools" });
-  const tools = useMemo(() => availableTools(registry), []);
+  const tools = useSearchTools();
+  const tx = useToolText();
   const variants = useMemo(() => {
     const map = new Map<string, ToolEntry[]>();
     for (const x of tools) if (x.variantOf) map.set(x.variantOf, [...(map.get(x.variantOf) ?? []), x]);
@@ -68,10 +70,10 @@ function AllTools() {
   const results = useMemo(() => {
     const base = q.trim() ? searchTools(tools, q) : tools.filter((x) => !x.variantOf);
     const filtered = g ? base.filter((x) => g.match!(x)) : base;
-    if (sort === "name") return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-    if (sort === "category") return [...filtered].sort((a, b) => (groupOf(a)?.id ?? "").localeCompare(groupOf(b)?.id ?? "") || a.name.localeCompare(b.name));
+    if (sort === "name") return [...filtered].sort((a, b) => tx(a.name).localeCompare(tx(b.name), locale));
+    if (sort === "category") return [...filtered].sort((a, b) => (groupOf(a)?.id ?? "").localeCompare(groupOf(b)?.id ?? "") || tx(a.name).localeCompare(tx(b.name), locale));
     return filtered;
-  }, [tools, q, g, sort]);
+  }, [tools, q, g, sort, locale, tx]);
   const resultLinks = () => Array.from(resultList.current?.querySelectorAll<HTMLAnchorElement>("a[data-tool-result]") ?? []);
   const suggestion = useMemo(() => q.trim().length > 2 ? suggestSearch(tools, q) : null, [q, tools]);
   const live = GROUPS.filter((x) => !x.soon);

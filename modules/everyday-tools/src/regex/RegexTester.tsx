@@ -62,7 +62,7 @@ export default function RegexTester() {
             {FLAGS.map((f) => (
               <label key={f} title={FLAG_HELP[f]} className={`cursor-pointer rounded-full border px-3 py-1 text-xs has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary ${flags.includes(f) ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
                 <input type="checkbox" className="sr-only" checked={flags.includes(f)} onChange={() => toggleFlag(f)} />
-                <span className="font-mono font-semibold">{f}</span> <span className="opacity-80">{FLAG_HELP[f].split(":")[0]}</span>
+                <span className="font-mono font-semibold">{f}</span> <span>{FLAG_HELP[f].split(":")[0]}</span>
               </label>
             ))}
             <Button className="ms-auto px-2 py-1 text-xs" onClick={async () => {

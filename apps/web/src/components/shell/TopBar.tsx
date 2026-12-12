@@ -4,13 +4,13 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Ban, ChevronDown, Coffee, Droplets, Gift, HardDrive, Languages, Lock, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from "lucide-react";
 import { LOCALES, type Locale } from "@platform/i18n";
-import { availableTools, searchTools, suggestSearch } from "@platform/core";
+import { searchTools, suggestSearch } from "@platform/core";
 import { useLocale, useT } from "@/i18n";
 import { useTheme } from "@/components/theme-provider";
 import { Logo, Sidebar } from "./Sidebar";
 import { PrimaryNavigation } from "./PrimaryNavigation";
-import { useToolSearch } from "@/lib/tool-search";
-import { brand, registry } from "@/lib/site";
+import { useSearchTools, useToolSearch } from "@/lib/tool-search";
+import { brand } from "@/lib/site";
 import { groupOf } from "@/lib/catalog";
 
 function ThemeToggle() {
@@ -49,7 +49,7 @@ export function GlobalSearch({ big = false, id = "global-search" }: { big?: bool
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const tools = useMemo(() => availableTools(registry), []);
+  const tools = useSearchTools();
   const results = useMemo(() => q.trim().length > 1 ? searchTools(tools, q.slice(0, 200)) : [], [q, tools]);
   const suggestion = useMemo(() => q.trim().length > 2 ? suggestSearch(tools, q.slice(0, 200)) : null, [q, tools]);
   const links = () => [...(list.current?.querySelectorAll<HTMLAnchorElement>("a[data-live-result]") ?? [])];
@@ -73,7 +73,7 @@ export function GlobalSearch({ big = false, id = "global-search" }: { big?: bool
         <p role="status" className="px-3 py-2 text-xs text-muted-foreground">{t(results.length ? "search.suggestions" : "search.empty", { count: Math.min(6, results.length) })}</p>
         {suggestion && <button type="button" className="min-h-11 w-full rounded-lg px-3 py-2 text-start text-sm text-primary underline" onClick={() => setQ(suggestion)}>{t("search.didYouMean", { query: suggestion })}</button>}
         <ul>{results.slice(0, 6).map(tool => { const group = groupOf(tool); return <li key={tool.id}><Link to={tool.route} data-live-result onClick={() => setOpen(false)} className="flex min-h-14 items-center justify-between gap-3 rounded-xl px-3 py-2 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"><span className="text-sm font-semibold"><ToolText text={tool.name} /></span>{group && <span className="text-end text-xs text-muted-foreground">{t(group.title)}</span>}</Link></li>; })}</ul>
-        {!results.length && <div className="flex flex-wrap gap-2 px-3 py-2">{["merge-pdf", "image-converter", "invoice-generator"].map(id => { const tool = tools.find(x => x.id === id)!; return <Link key={id} to={tool.route} lang="en" className="rounded-lg border px-3 py-2 text-sm hover:bg-accent">{tool.name}</Link>; })}</div>}
+        {!results.length && <div className="flex flex-wrap gap-2 px-3 py-2">{["merge-pdf", "image-converter", "invoice-generator"].map(id => { const tool = tools.find(x => x.id === id)!; return <Link key={id} to={tool.route} className="rounded-lg border px-3 py-2 text-sm hover:bg-accent"><ToolText text={tool.name} /></Link>; })}</div>}
         <Link to="/tools" search={{ q: q.trim() }} className="mt-1 flex min-h-11 items-center rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground">{t("search.all", { count: results.length })}</Link>
       </div>}
     </form>
