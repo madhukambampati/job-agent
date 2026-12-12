@@ -50,7 +50,7 @@ export default function ImageResizer() {
 
   const resize = async (f: LoadedFile) => {
     const format = out.same ? sameFormat(f.kind, formats) : out.format;
-    const r = await processImage(f, { format, quality: out.quality, background: out.background, dpi: out.keepDpi ? f.info?.dpi?.x ?? null : null, resize: spec(), upscale });
+    const r = await processImage(f, { format, quality: out.quality, background: out.background, dpi: out.keepDpi ? f.info?.dpi?.x ?? null : null, resize: spec(), upscale: mode === "exact" || upscale });
     const asked = spec();
     const askedText = asked.mode === "percent" ? `${asked.percent}%` : asked.mode === "width" ? `${asked.width} px wide` : asked.mode === "height" ? `${asked.height} px high` : asked.mode === "long-edge" ? `${asked.size} px on the longest side` : `${asked.width} × ${asked.height} px`;
     const original = f.info ? `${f.info.width} × ${f.info.height} px` : "smaller";
@@ -89,8 +89,8 @@ export default function ImageResizer() {
           )}
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" className="accent-[var(--primary)]" checked={upscale} onChange={(e) => setUpscale(e.target.checked)} />
-          Allow enlarging images smaller than the requested size (enlarged photos look soft)
+          <input type="checkbox" className="accent-[var(--primary)]" checked={mode === "exact" || upscale} disabled={mode === "exact"} onChange={(e) => setUpscale(e.target.checked)} />
+          {mode === "exact" ? "Exact dimensions can enlarge or stretch the image. Choose Fit to avoid enlargement." : "Allow enlarging images smaller than the requested size (enlarged photos look soft)"}
         </label>
         <h2 className="pt-2 font-semibold">Output</h2>
         <OutputOptions value={out} onChange={(v) => setOut({ ...v, same: v.same ?? false })} formats={formats} allowSame sameAsInput="Same as original (HEIC becomes JPG)" />

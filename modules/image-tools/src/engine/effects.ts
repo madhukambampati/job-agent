@@ -147,6 +147,9 @@ export function crop(i: Img, x: number, y: number, w: number, h: number): Img {
 export interface Tile { x: number; y: number; width: number; height: number; row: number; col: number }
 /** Splits an image into rows × columns tiles, left to right, top to bottom. Edge tiles take the remainder. */
 export function gridTiles(width: number, height: number, cols: number, rows: number): Tile[] {
+  if (![cols,rows].every(n => Number.isInteger(n) && n > 0) || cols > width || rows > height) {
+    throw new Error(`Each tile needs at least one pixel. For this image choose at most ${width} columns and ${height} rows.`);
+  }
   const xs = [...Array(cols + 1).keys()].map((c) => Math.round((c * width) / cols)), ys = [...Array(rows + 1).keys()].map((r) => Math.round((r * height) / rows));
   const out: Tile[] = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ x: xs[c]!, y: ys[r]!, width: xs[c + 1]! - xs[c]!, height: ys[r + 1]! - ys[r]!, row: r + 1, col: c + 1 });

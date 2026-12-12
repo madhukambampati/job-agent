@@ -196,6 +196,20 @@ export default function ImageEffect({ effect: id }: { effect: string }) {
 
   const apply = async (f: LoadedFile): Promise<BatchResult> => {
     const format: OutputFormat = out.same ? sameFormat(f.kind, formats) : out.format;
+    const dpi = out.keepDpi ? f.info?.dpi?.x ?? null : null;
+    if (format === "image/png" && f.kind === "png" && ["invert-image", "square-image", "split-image-grid"].includes(id)) {
+      const { readStraightPng, writeStraightPng } = await import("../engine/straight-png");
+      const source = await readStraightPng(f.bytes, id === "square-image");
+      if (source && e.pixels) {
+        const image = e.pixels(source, v, 1);
+        return { blob: await writeStraightPng(image, dpi), width: image.width, height: image.height, name: outputName(f.file.name, "png", e.suffix) };
+      }
+      if (source && e.files) {
+        const tiles = await e.files(source, v, f.file.name, img => writeStraightPng(img, dpi));
+        const files = tiles.map(tile => ({ ...tile, name: tile.name + ".png" }));
+        return { blob: await makeZip(files), name: baseName(f.file.name) + e.suffix + ".zip", note: files.length + " files in a ZIP." };
+      }
+    }
     const d = await decodeImage(f);
     let c: HTMLCanvasElement;
     try { c = render(d).canvas; } finally { d.close(); }
@@ -205,7 +219,6 @@ export default function ImageEffect({ effect: id }: { effect: string }) {
       const x = b.getContext("2d")!; x.fillStyle = out.background; x.fillRect(0, 0, b.width, b.height); x.drawImage(canvas, 0, 0);
       return b;
     };
-    const dpi = out.keepDpi ? f.info?.dpi?.x ?? null : null;
     if (e.files) {
       const fmt = e.transparent ? "image/png" : format;
       const files = await e.files(fromCanvas(c), v, f.file.name, async (img, forced) => { const ff = forced ?? fmt; return encode(flatten(toCanvas(img), ff), ff, { quality: out.quality, dpi }); });
