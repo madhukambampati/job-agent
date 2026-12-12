@@ -34,3 +34,25 @@ The source catalogue now has 1,009 messages. The editor and template choices use
 
 ### Video and repair
 1,233 source messages after the video and repair changes. Video Studio and the three repair routes use the selected locale. Localized manual selection controls, keyboard alternatives, comparison, fixed-region and PDF rasterization warnings are included. The video timeline keeps time flowing left-to-right even in Arabic. Technical error paths, some caption, codec, help and limitation strings remain English. The 58 passing Chromium tests are focused behavior checks and do not establish a whole-site translation percentage.
+
+### Reconstructed sample, 12 December 2026
+
+The original 13 routes were unavailable. The replacement Playwright check (visible-content.spec.ts) visited each page in each language, verified document direction, language, visible heading and horizontal fit, and compared visible main-content text nodes with the English page. All 65 initial views loaded. Counts include product names, sample content and shared terms. A changed node can still contain English. This is a triage measure, not a word-level translation score or a language review. Results predate the additional signature and passport warnings.
+
+| Route | Telugu | Hindi | Spanish | Arabic |
+|---|---:|---:|---:|---:|
+| / | 76.1% | 76.1% | 76.1% | 76.1% |
+| /tools | 51.3% | 51.3% | 51.3% | 51.3% |
+| /settings | 100% | 100% | 100% | 100% |
+| /merge-pdf | 100% | 100% | 100% | 100% |
+| /compress-pdf | 100% | 100% | 100% | 100% |
+| /image-converter | 100% | 100% | 100% | 100% |
+| /invoice-generator | 98.8% | 98.8% | 96.6% | 98.9% |
+| /passport-photo | 92.7% | 92.7% | 92.7% | 92.7% |
+| /emi-calculator | 100% | 100% | 100% | 100% |
+| /photo-studio | 100% | 100% | 100% | 100% |
+| /design-studio | 90.2% | 90.2% | 90.2% | 90.2% |
+| /video-studio | 82.8% | 82.8% | 80.5% | 82.8% |
+| /image-watermark-remover | 85.7% | 85.7% | 85.7% | 85.7% |
+
+Approximately 66% of the counted nodes differ overall for each language. The directory contributes most of the unchanged text. The 90% content target is **unmet**. Keep the incomplete-translation notice. Review remaining titles, descriptions, help, dynamic errors and buttons with native speakers before removing it.
