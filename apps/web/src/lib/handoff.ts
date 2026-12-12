@@ -12,6 +12,7 @@ const LIST: [id: string, accepts: string[], multiple: boolean][] = [
   ["pdf-watermark-remover", PDF, false],
   ["video-watermark-remover", ["video/*"], false],
   ["sign-pdf", PDF, false],
+  ["scan-document", IMAGE, true],
   ["images-to-pdf", IMAGE, true],
   ["image-compressor", IMAGE, true],
   ["compress-image-to-size", IMAGE, true],

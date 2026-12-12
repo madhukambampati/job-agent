@@ -44,6 +44,7 @@ const STEPS: Record<string, string[]> = {
   // PDF tools
   "qr-code-generator": ["Enter text or a web address.", "Create and scan the code to check it.", "Download a PNG or SVG."],
   "sign-pdf": ["Choose a PDF and a page.", "Draw your signature or type your name.", "Position the signature and save a new PDF."],
+  "scan-document": ["Take a photo or choose images.", "Crop, rotate and order your pages.", "Create the PDF and check each page."],
   "merge-pdf": ["Choose two or more PDFs, or drop them on the box.", "Put them in order with the ↑ and ↓ buttons.", "Press Merge, then download the single PDF."],
   "split-pdf": ["Choose a PDF.", "Pick how to split it: every page, or your own page ranges such as 1-3, 5.", "Press Split and download the files, one at a time or as a ZIP."],
   "organize-pdf": ["Choose a PDF. A thumbnail of every page appears.", "Rotate, reorder or remove pages.", "Save and download the new PDF."],

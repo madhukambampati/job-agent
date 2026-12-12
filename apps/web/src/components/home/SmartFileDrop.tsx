@@ -1,10 +1,11 @@
+import { ToolText } from "@platform/ui";
 import { useRef, useState } from "react";
 import { ArrowRight, FilePlus2, Upload, X } from "lucide-react";
 import { sendFiles, targetsFor } from "@platform/core";
 import { useLocale, useT } from "@/i18n";
 import type { FileGroup, SmartFile } from "@/lib/smart-files";
 
-const priority = ["/merge-pdf", "/compress-pdf", "/split-pdf", "/organize-pdf", "/pdf-to-images", "/sign-pdf", "/redact-pdf", "/pdf-ocr", "/pdf-watermark-remover", "/image-converter", "/image-compressor", "/image-resizer", "/image-cropper", "/photo-studio", "/collage-maker", "/images-to-pdf", "/image-metadata", "/passport-photo", "/image-to-text", "/image-watermark-remover", "/trim-video", "/compress-video", "/mov-to-mp4", "/mp4-to-webm", "/webm-to-mp4", "/merge-videos", "/crop-video", "/video-studio", "/extract-audio-from-video", "/audio-converter", "/audio-studio", "/json-formatter", "/json-to-csv", "/csv-to-json", "/txt-to-pdf", "/word-frequency"];
+const priority = ["/merge-pdf", "/compress-pdf", "/split-pdf", "/organize-pdf", "/pdf-to-images", "/sign-pdf", "/redact-pdf", "/pdf-ocr", "/pdf-watermark-remover", "/image-converter", "/image-compressor", "/image-resizer", "/image-cropper", "/photo-studio", "/collage-maker", "/scan-document", "/images-to-pdf", "/image-metadata", "/passport-photo", "/image-to-text", "/image-watermark-remover", "/trim-video", "/compress-video", "/mov-to-mp4", "/mp4-to-webm", "/webm-to-mp4", "/merge-videos", "/crop-video", "/video-studio", "/extract-audio-from-video", "/audio-converter", "/audio-studio", "/json-formatter", "/json-to-csv", "/csv-to-json", "/txt-to-pdf", "/word-frequency"];
 const actionClass = "inline-flex min-h-11 items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2 text-start text-sm font-medium hover:border-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary";
 
 export function SmartFileDrop() {
@@ -40,9 +41,11 @@ export function SmartFileDrop() {
     if (!usable.length || usable.length !== selected.length) return null;
     const handed = usable.map(f => f.file);
     const targets = targetsFor(handed).filter(a => selected.every(f => f.group === "archive" || f.group === "unknown") ? a.route === "/file-inspector" : priority.includes(a.route)).sort((a, b) => priority.indexOf(a.route) - priority.indexOf(b.route));
-    const compatible = targets.filter(a => a.route === "/json-formatter" ? selected.every(f => f.dataFormat === "json" || f.dataFormat === "json-array") : a.route === "/json-to-csv" ? selected.every(f => f.dataFormat === "json-array") : a.route === "/csv-to-json" ? selected.every(f => f.dataFormat === "csv") : true);
+    const canScan = handed.length <= 20 && handed.reduce((sum, f) => sum + f.size, 0) <= 100_000_000 &&
+      handed.every(f => /^image\/(jpeg|png|webp|heic|heif|avif|gif|bmp|tiff)$/.test(f.type));
+    const compatible = targets.filter(a => a.route === "/scan-document" ? canScan : a.route === "/json-formatter" ? selected.every(f => f.dataFormat === "json" || f.dataFormat === "json-array") : a.route === "/json-to-csv" ? selected.every(f => f.dataFormat === "json-array") : a.route === "/csv-to-json" ? selected.every(f => f.dataFormat === "csv") : true);
     if (!compatible.length) return <p className="text-sm text-muted-foreground">{t("drop.noActions")}</p>;
-    return <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{compatible.map(a => <li key={a.route}><button type="button" className={`${actionClass} w-full`} onClick={() => open(a.route, handed)}><span lang="en">{a.name}</span><ArrowRight aria-hidden className="size-4 shrink-0" /></button></li>)}</ul>;
+    return <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{compatible.map(a => <li key={a.route}><button type="button" className={`${actionClass} w-full`} onClick={() => open(a.route, handed)}><ToolText text={a.name} /><ArrowRight aria-hidden className="size-4 shrink-0" /></button></li>)}</ul>;
   };
   const size = (bytes: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1, style: "unit", unit: bytes < 1_000_000 ? "kilobyte" : "megabyte", unitDisplay: "short" }).format(bytes / (bytes < 1_000_000 ? 1000 : 1_000_000));
   return <section aria-labelledby="file-drop-heading" className="space-y-4">

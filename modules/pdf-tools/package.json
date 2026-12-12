@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./scan-document": "./src/tools/ScanDocument.tsx",
     "./sign-pdf": "./src/tools/SignPdf.tsx",
     ".": "./src/index.ts",
     "./engine": "./src/engine/index.ts",

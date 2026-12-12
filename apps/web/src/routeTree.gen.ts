@@ -253,6 +253,7 @@ import { Route as RotateVideoRouteImport } from './routes/rotate-video'
 import { Route as RoundImageCornersRouteImport } from './routes/round-image-corners'
 import { Route as SavingsPlannerRouteImport } from './routes/savings-planner'
 import { Route as ScamAwarenessRouteImport } from './routes/scam-awareness'
+import { Route as ScanDocumentRouteImport } from './routes/scan-document'
 import { Route as ScientificCalculatorRouteImport } from './routes/scientific-calculator'
 import { Route as ScreenRecorderRouteImport } from './routes/screen-recorder'
 import { Route as SemverSorterRouteImport } from './routes/semver-sorter'
@@ -1553,6 +1554,11 @@ const ScamAwarenessRoute = ScamAwarenessRouteImport.update({
   path: '/scam-awareness',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScanDocumentRoute = ScanDocumentRouteImport.update({
+  id: '/scan-document',
+  path: '/scan-document',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ScientificCalculatorRoute = ScientificCalculatorRouteImport.update({
   id: '/scientific-calculator',
   path: '/scientific-calculator',
@@ -2189,6 +2195,7 @@ export interface FileRoutesByFullPath {
   '/round-image-corners': typeof RoundImageCornersRoute
   '/savings-planner': typeof SavingsPlannerRoute
   '/scam-awareness': typeof ScamAwarenessRoute
+  '/scan-document': typeof ScanDocumentRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/screen-recorder': typeof ScreenRecorderRoute
   '/semver-sorter': typeof SemverSorterRoute
@@ -2513,6 +2520,7 @@ export interface FileRoutesByTo {
   '/round-image-corners': typeof RoundImageCornersRoute
   '/savings-planner': typeof SavingsPlannerRoute
   '/scam-awareness': typeof ScamAwarenessRoute
+  '/scan-document': typeof ScanDocumentRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/screen-recorder': typeof ScreenRecorderRoute
   '/semver-sorter': typeof SemverSorterRoute
@@ -2838,6 +2846,7 @@ export interface FileRoutesById {
   '/round-image-corners': typeof RoundImageCornersRoute
   '/savings-planner': typeof SavingsPlannerRoute
   '/scam-awareness': typeof ScamAwarenessRoute
+  '/scan-document': typeof ScanDocumentRoute
   '/scientific-calculator': typeof ScientificCalculatorRoute
   '/screen-recorder': typeof ScreenRecorderRoute
   '/semver-sorter': typeof SemverSorterRoute
@@ -3164,6 +3173,7 @@ export interface FileRouteTypes {
     | '/round-image-corners'
     | '/savings-planner'
     | '/scam-awareness'
+    | '/scan-document'
     | '/scientific-calculator'
     | '/screen-recorder'
     | '/semver-sorter'
@@ -3488,6 +3498,7 @@ export interface FileRouteTypes {
     | '/round-image-corners'
     | '/savings-planner'
     | '/scam-awareness'
+    | '/scan-document'
     | '/scientific-calculator'
     | '/screen-recorder'
     | '/semver-sorter'
@@ -3812,6 +3823,7 @@ export interface FileRouteTypes {
     | '/round-image-corners'
     | '/savings-planner'
     | '/scam-awareness'
+    | '/scan-document'
     | '/scientific-calculator'
     | '/screen-recorder'
     | '/semver-sorter'
@@ -4137,6 +4149,7 @@ export interface RootRouteChildren {
   RoundImageCornersRoute: typeof RoundImageCornersRoute
   SavingsPlannerRoute: typeof SavingsPlannerRoute
   ScamAwarenessRoute: typeof ScamAwarenessRoute
+  ScanDocumentRoute: typeof ScanDocumentRoute
   ScientificCalculatorRoute: typeof ScientificCalculatorRoute
   ScreenRecorderRoute: typeof ScreenRecorderRoute
   SemverSorterRoute: typeof SemverSorterRoute
@@ -5927,6 +5940,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ScamAwarenessRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/scan-document': {
+      id: '/scan-document'
+      path: '/scan-document'
+      fullPath: '/scan-document'
+      preLoaderRoute: typeof ScanDocumentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/scientific-calculator': {
       id: '/scientific-calculator'
       path: '/scientific-calculator'
@@ -6721,6 +6741,7 @@ const rootRouteChildren: RootRouteChildren = {
   RoundImageCornersRoute: RoundImageCornersRoute,
   SavingsPlannerRoute: SavingsPlannerRoute,
   ScamAwarenessRoute: ScamAwarenessRoute,
+  ScanDocumentRoute: ScanDocumentRoute,
   ScientificCalculatorRoute: ScientificCalculatorRoute,
   ScreenRecorderRoute: ScreenRecorderRoute,
   SemverSorterRoute: SemverSorterRoute,

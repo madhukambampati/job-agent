@@ -46,6 +46,13 @@ const IMAGES_LIMITS = [
 
 export const tools: ToolEntry[] = [
   {
+    ...common, id: "scan-document", name: "Scan Document", route: "/scan-document",
+    description: "Turn photos into a cropped, ordered PDF with your camera or saved images.",
+    keywords: ["scan document", "scanner", "scan to pdf", "camera", "receipt", "escáner", "مسح ضوئي", "स्कैन", "స్కాన్"],
+    formats: { input: IMAGE_INPUT, output: ["pdf"] }, browserRequirements: [], dependencies: [PDF_LIB, PDFJS],
+    knownLimitations: ["These pages are images. Use PDF OCR to extract text.", "Up to 20 photos, 100 MB total. Each page is saved as JPEG at up to 2,400 pixels on its longest side."],
+  },
+  {
     ...common, id: "sign-pdf", name: "Sign PDF", route: "/sign-pdf",
     description: "Place a drawn or typed signature on a PDF page.",
     keywords: ["sign", "signature", "e-sign", "esign", "add signature", "firmar", "توقيع", "हस्ताक्षर", "సంతకం"],
