@@ -156,12 +156,16 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
       <section aria-labelledby="std-heading" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="std-heading" className="font-semibold">Which photo?</h2>
         <StandardPicker kind="photo" value={sid} onChange={(v) => { setSid(v); reset(); }} />
+        {std && <p className="text-sm text-muted-foreground">{std.print ? `${std.print.widthMm} × ${std.print.heightMm} mm · ` : ""}{describeRequirement(requirement).join(" · ")}</p>}
+        <FilePicker multiple={false} label="Choose a photo" hint="JPG, PNG, HEIC and more. The photo stays on your device." onFiles={(f) => void choose(f)} disabled={busy} />
         {std ? (
           <>
+            <details open className="rounded-xl border p-3"><summary className="cursor-pointer text-sm font-semibold">Official photo requirements</summary>
             <ul className="list-disc space-y-1 ps-5 text-sm">
               {std.rules.map((r) => <li key={r}>{r}</li>)}
               {std.background && <li>Background: {std.background}.</li>}
             </ul>
+            </details>
             <SourceNote s={std} />
             {mode === "check" && <p className="rounded-lg bg-muted p-3 text-sm">This authority crops the photo itself, or doesn't allow it to be changed, so this tool <strong>only checks</strong> your file. Use the original photo straight from the camera.</p>}
           </>
@@ -175,7 +179,6 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
         )}
       </section>
 
-      <FilePicker multiple={false} label="Choose a photo" hint="JPG, PNG, HEIC and more. The photo stays on your device." onFiles={(f) => void choose(f)} disabled={busy} />
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
 
       {preview && mode === "crop" && crop && (std || customOk) && (

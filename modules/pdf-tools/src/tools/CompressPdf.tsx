@@ -111,14 +111,14 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
   return (
     <div className="space-y-4">
       <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setResult(null); setError(null); }} disabled={Boolean(busy)} />
-      <PdfFileList list={list} label="Chosen PDF" />
+      <PdfFileList list={list} label="Chosen PDF" disabled={Boolean(busy)} />
       <section aria-labelledby="compress-options" className="space-y-3 rounded-2xl border bg-card p-4">
-        <h2 id="compress-options" className="font-semibold">How to compress</h2>
-        <fieldset className="space-y-2 text-sm">
+        <h2 id="compress-options" className="font-semibold">Choose your compression goal</h2>
+        <fieldset className="space-y-2 text-sm" disabled={Boolean(busy)}>
           <legend className="sr-only">Compression method</legend>
           {([
-            ["clean", "Clean up (keeps text)", "Removes unused and duplicate data. Nothing visible changes, but savings are often small."],
-            ["images", "Pages as pictures", "Redraws each page as a JPEG. Large savings for scans; text can no longer be selected or searched."],
+            ["clean", "Preserve quality — Clean up (keeps text)", "The safe default: removes unused and duplicate data. Nothing visible changes, but savings are often small."],
+            ["images", "Pages as pictures — Make scans smaller", "Redraws each page as a JPEG. Text can no longer be selected or searched; quality may decrease."],
             ["target", "Fit a size limit", "Tries clean-up first, then pages as pictures at the best quality that fits."],
           ] as const).map(([v, label, hint]) => (
             <label key={v} className="flex items-start gap-2">
@@ -126,7 +126,6 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
               <span>{label}<span className="block text-xs text-muted-foreground">{hint}</span></span>
             </label>
           ))}
-        </fieldset>
         {mode === "images" && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Resolution">
@@ -147,6 +146,7 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
           </Field>
         )}
         {mode !== "clean" && <p className="text-xs text-amber-700 dark:text-amber-400">Pages become pictures: text can't be selected, searched or read aloud by screen readers, and links and form fields are lost. Keep the original.</p>}
+        </fieldset>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" disabled={!it || Boolean(busy) || Boolean(maxError)} onClick={() => void run()}>
             {busy ? "Compressing…" : mode === "target" && !maxError ? `Compress to under ${max} KB` : "Compress PDF"}

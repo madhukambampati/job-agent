@@ -124,9 +124,55 @@ test.describe("image converter presets", () => {
 });
 
 test.describe("image tools", () => {
+  test("compressor defaults to lossless cleanup and preserves pixels, orientation and GIF originals", async ({ page }) => {
+    await page.goto("/image-compressor");
+    await expect(page.getByRole("radio", { name: /^Preserve quality/ })).toBeChecked();
+    await choose(page, "Choose images", "photo.jpg", "photo.png", "rotated.jpg", "animated.gif");
+    await page.getByRole("button", { name: "Compress 4 images", exact: true }).click();
+    for (const name of ["photo.jpg", "photo.png", "rotated.jpg"]) {
+      const ext = name.endsWith("png") ? "png" : "jpg";
+      const out = await download(page, new RegExp(`^Download ${name.replace(/\.[^.]+$/, "")}-optimized\\.${ext}$`));
+      const original = await readFile(fx(name));
+      expect(out.bytes.length).toBeLessThan(original.length);
+      const type = ext === "png" ? "image/png" : "image/jpeg";
+      expect(await quadrants(page, out.bytes, type)).toEqual(await quadrants(page, original, type));
+      const equalPixels = await page.evaluate(async ({ before, after, type }) => {
+        const pixels = async (bytes: number[]) => {
+          const bmp = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type }));
+          const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext("2d")!; x.drawImage(bmp, 0, 0); bmp.close();
+          return x.getImageData(0, 0, c.width, c.height).data;
+        };
+        const a = await pixels(before), b = await pixels(after);
+        return a.length === b.length && a.every((v, i) => v === b[i]);
+      }, { before: [...original], after: [...out.bytes], type });
+      expect(equalPixels).toBe(true);
+      expect(readImageInfo(out.bytes)?.orientation).toBe(readImageInfo(original)?.orientation);
+    }
+    const gif = await download(page, /^Download original animated\.gif$/);
+    expect(gif.bytes).toEqual(await readFile(fx("animated.gif")));
+    expect(readImageInfo(gif.bytes)?.frames).toBe(2);
+    await expectAccessible(page);
+  });
+
+  test("compressor passes selected files to the explicit size-limit workflow", async ({ page }) => {
+    await page.goto("/image-compressor");
+    await choose(page, "Choose images", "photo.png");
+    await page.getByRole("link", { name: /^Fit a specific file-size limit/ }).click();
+    await expect(page).toHaveURL(/\/compress-image-to-size$/);
+    await expect(page.getByRole("list", { name: "Chosen files", exact: true })).toContainText("photo.png");
+    await expect(page.getByRole("status").filter({ hasText: "passed on from Image Compressor" })).toBeVisible();
+    await page.getByLabel("Maximum size (KB)", { exact: true }).fill("50");
+    await page.getByRole("button", { name: /Compress.*50/ }).click();
+    const out = await download(page, /^Download (?:original )?photo/);
+    expect(out.bytes.length).toBeLessThanOrEqual(50_000);
+    expect(readImageInfo(out.bytes)?.width).toBeGreaterThan(0);
+  });
+
   test("compressor makes the original primary when the processed PNG is bigger", async ({ page }) => {
     await page.goto("/image-compressor");
     await choose(page, "Choose images", "photo.png");
+    await page.getByRole("radio", { name: /^Make the file smaller/ }).check();
+    await page.getByText("Advanced compression settings", { exact: true }).click();
     await page.getByLabel("Output format").selectOption("same");
     await page.getByRole("button", { name: "Compress" }).click();
     await expect(page.getByRole("heading", { name: /This made the file bigger|No size reduction/ })).toBeVisible();
@@ -138,6 +184,8 @@ test.describe("image tools", () => {
   test("compressor makes a JPEG smaller at low quality", async ({ page }) => {
     await page.goto("/image-compressor");
     await choose(page, "Choose images", "photo.jpg");
+    await page.getByRole("radio", { name: /^Make the file smaller/ }).check();
+    await page.getByText("Advanced compression settings", { exact: true }).click();
     await page.getByLabel("Output format").selectOption("image/jpeg");
     await page.getByLabel(/^Quality/).fill("30");
     await page.getByRole("button", { name: "Compress" }).click();

@@ -32,7 +32,7 @@ const STEPS: Record<string, string[]> = {
   "ai-models": ["See what your browser supports for on-device AI.", "Check which models are stored and how much space they use.", "Remove a model, or all of them, whenever you like. Tools ask again before downloading."],
   "image-color-picker": ["Choose an image.", "Click or tap the picture, or type a position, to read the colour there.", "Click a picked colour to copy its hex code."],
   "image-converter": ["Choose one or more images, or drop them on the box. iPhone HEIC photos work too.", "Pick the format you want (JPG, PNG, WebP, AVIF, BMP or TIFF) and, where offered, the quality.", "Start the conversion, check the result and its size, then download."],
-  "image-compressor": ["Choose the images you want to make smaller.", "Move the quality slider: lower means a smaller file. Optionally set a maximum width.", "Compare the before and after sizes, then download."],
+  "image-compressor": ["Choose the images you want to make smaller.", "Start with Preserve quality, or choose Make the file smaller and open Advanced compression settings. Use the size-limit link for a specific KB target.", "Compare the before and after sizes, then download."],
   "compress-image-to-size": ["Choose your image.", "Type the size you need, for example 50 KB, as your form asks.", "Press Compress. The tool finds the best quality under that size; download the result."],
   "image-resizer": ["Choose one or more images.", "Pick how to resize: exact pixels, a width, a height, the longest side or a percentage.", "Resize and download."],
   "image-cropper": ["Choose an image.", "Drag the box over the part you want to keep, type exact pixel values, or pick a shape such as square or 16:9.", "Crop and download."],

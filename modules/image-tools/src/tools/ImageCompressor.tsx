@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
-import { OUTPUT_EXT, outputName } from "../engine";
+import { sendFiles } from "@platform/core";
+import { OUTPUT_EXT, outputName, readImageInfo, stripMetadata } from "../engine";
 import { processImage, type OutputFormat } from "../browser/render";
 import type { LoadedFile } from "../browser/decode";
 import { FilePicker } from "../components/FilePicker";
@@ -31,8 +32,23 @@ export default function ImageCompressor() {
   const [quality, setQuality] = useState(0.75);
   const [target, setTarget] = useState<Target>("same");
   const [maxEdge, setMaxEdge] = useState(0);
+  const [mode, setMode] = useState<"preserve" | "smaller">("preserve");
 
   const compress = async (f: LoadedFile) => {
+    if (mode === "preserve") {
+      // GIF application extensions can contain colour instructions: keep those originals intact.
+      const cleaned = ["jpeg", "png", "webp"].includes(f.kind) ? stripMetadata(f.bytes, { keepColorProfile: true, keepOrientation: true }) : null;
+      const bytes = cleaned && cleaned.bytes.length < f.bytes.length ? cleaned.bytes : f.bytes;
+      const info = readImageInfo(bytes);
+      if (!info || info.width !== f.info?.width || info.height !== f.info?.height || info.orientation !== f.info?.orientation || info.animated !== f.info?.animated || info.frames !== f.info?.frames) throw new Error("The optimized image did not pass its size, orientation or animation check. Keep the original.");
+      const type = `image/${f.kind === "jpeg" ? "jpeg" : f.kind}`;
+      return {
+        blob: new Blob([bytes as BlobPart], { type }), width: info.width, height: info.height,
+        name: bytes === f.bytes ? f.file.name : outputName(f.file.name, f.kind === "jpeg" ? "jpg" : f.kind, "-optimized"),
+        note: bytes === f.bytes ? `The original is unchanged. ${cleaned ? "Lossless cleanup found no smaller version." : "Lossless cleanup is not available for this format."} Choose Make the file smaller if you accept re-encoding.` : "Removed optional metadata without re-encoding image pixels. Colour profile, orientation and image quality are kept.",
+        compression: { original: f.file },
+      };
+    }
     const format = targetFormat(f.kind, target, formats);
     const r = await processImage(f, {
       format,
@@ -49,8 +65,13 @@ export default function ImageCompressor() {
       <FilePicker label="Choose images" hint="JPG, PNG, WebP, HEIC, AVIF and more." onFiles={batch.add} disabled={batch.running} />
       {batch.notice && <p role="alert" className="text-sm font-medium text-destructive">{batch.notice}</p>}
       <section aria-labelledby="compress-options" className="space-y-3 rounded-2xl border bg-card p-4">
-        <h2 id="compress-options" className="font-semibold">Options</h2>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <h2 id="compress-options" className="font-semibold">Choose your compression goal</h2>
+        <fieldset className="space-y-2 text-sm" disabled={batch.running}><legend className="sr-only">Image compression goal</legend>
+          <label className="flex items-start gap-2"><input className="mt-1" type="radio" name="image-compression-goal" checked={mode === "preserve"} onChange={() => setMode("preserve")} /><span><strong>Preserve quality</strong><span className="block text-xs text-muted-foreground">Lossless metadata cleanup for JPG, PNG and WebP. Other formats stay unchanged. Savings may be small.</span></span></label>
+          <label className="flex items-start gap-2"><input className="mt-1" type="radio" name="image-compression-goal" checked={mode === "smaller"} onChange={() => setMode("smaller")} /><span><strong>Make the file smaller</strong><span className="block text-xs text-muted-foreground">Re-encode, change format or resize. Lossy formats can lose detail; the original remains available.</span></span></label>
+        </fieldset>
+        <a className="inline-flex min-h-11 items-center font-medium text-primary underline" aria-disabled={batch.running || undefined} href="/compress-image-to-size" onClick={e => { if (batch.running || batch.readable.length && sendFiles("/compress-image-to-size", batch.readable.map(f => f.file), "Image Compressor")) e.preventDefault(); }}>Fit a specific file-size limit →</a>
+        {mode === "smaller" && <details className="rounded-xl border p-3"><summary className="cursor-pointer text-sm font-semibold">Advanced compression settings</summary><fieldset disabled={batch.running} className="mt-3 grid gap-3 sm:grid-cols-3"><legend className="sr-only">Encoding and image size</legend>
           <Field label={`Quality: ${Math.round(quality * 100)}`} hint="70–80 gives much smaller photos with little visible change.">
             {(p) => <input {...p} type="range" min={10} max={95} value={Math.round(quality * 100)} onChange={(e) => setQuality(Number(e.target.value) / 100)} className="w-full accent-[var(--primary)]" />}
           </Field>
@@ -72,7 +93,7 @@ export default function ImageCompressor() {
               </select>
             )}
           </Field>
-        </div>
+        </fieldset></details>}
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" disabled={!batch.readable.length || batch.running} onClick={() => void batch.run(compress)}>
             {batch.running ? "Compressing…" : `Compress${batch.readable.length > 1 ? ` ${batch.readable.length} images` : ""}`}

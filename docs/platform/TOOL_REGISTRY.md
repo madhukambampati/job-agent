@@ -25,7 +25,7 @@ A tool is listed on the home page only when its status is `available`, which req
 | `heic-to-jpg`, `heif-to-jpg`, `heic-to-png`, `jpg-to-png`, `png-to-jpg`, `webp-to-jpg`, `avif-to-jpg`, `svg-to-png` | HEIC to JPG, … (8 shortcut pages, `variantOf: image-converter`) | `/heic-to-jpg`, … | `modules/image-tools` | Local only | Yes | Available | 1 conversion e2e each × 2, checking format, size and pixels |
 | `png-to-webp`, `jpg-to-webp`, `webp-to-png`, `bmp-to-jpg`, `bmp-to-png`, `tiff-to-jpg`, `tiff-to-png`, `gif-to-jpg`, `gif-to-png`, `ico-to-png` | PNG to WebP, … (10 shortcut pages, `variantOf: image-converter`) | `/png-to-webp`, … | `modules/image-tools` | Local only | Yes | Available | 1 conversion e2e each × 2, checking format, size and pixels |
 | `jpg-to-tiff`, `png-to-tiff` | JPG to TIFF, PNG to TIFF (`variantOf: image-converter`) | `/jpg-to-tiff`, `/png-to-tiff` | `modules/image-tools` | Local only | Yes | Available | 1 e2e each × 2 checking the output is TIFF (browsers can't decode TIFF to compare pixels) |
-| `image-compressor` | Image Compressor | `/image-compressor` | `modules/image-tools` | Local only | Yes | Available | 2 e2e × 2 |
+| `image-compressor` | Image Compressor | `/image-compressor` | `modules/image-tools` | Local only | Yes | Available | Lossless full-pixel/orientation/original checks, explicit lossy growth, size handoff and saved outputs |
 | `image-resizer` | Image Resizer | `/image-resizer` | `modules/image-tools` | Local only | Yes | Available | Geometry unit tests, 2 e2e × 2 |
 | `image-cropper` | Image Cropper | `/image-cropper` | `modules/image-tools` | Local only | Yes | Available | Geometry unit tests, 1 e2e × 2 |
 | `rotate-flip-image` | Rotate and Flip Images | `/rotate-flip-image` | `modules/image-tools` | Local only | Yes | Available | Transform unit tests, 2 e2e × 2 |
@@ -256,9 +256,9 @@ From Phase 6 on, limitations are kept only in code and shown on each tool page (
 - Up to 100 files at a time, 200 MB and 100 megapixels per image.
 
 **Image Compressor**
-- Compresses by quality and size, not to an exact target such as “under 50 KB”. A target-size compressor is planned.
+- Preserve quality performs lossless JPG/PNG/WebP cleanup. Other formats stay unchanged; explicit re-encoding can trade quality or dimensions for size. The size-limit link opens the existing target-size tool with selected files.
 - PNG is lossless: the quality setting doesn't apply. Choose WebP or JPG output, or a smaller size, for big savings.
-- Metadata (EXIF, location) is not kept in compressed files.
+- Lossless cleanup keeps colour profiles and orientation. Unsupported originals retain their metadata; re-encoded copies may lose metadata and quality.
 - If a result isn't smaller than the original, the original is kept and you are told so.
 
 **Image Resizer**

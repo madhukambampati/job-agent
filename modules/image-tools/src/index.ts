@@ -165,7 +165,7 @@ export const tools: ToolEntry[] = [
     ...common,
     id: "image-compressor",
     name: "Image Compressor",
-    description: "Compare actual file sizes after adjusting image quality or dimensions. If a processed copy is larger, the original is the primary download.",
+    description: "Start with lossless cleanup, or choose smaller files with quality and size controls. Compare actual savings and keep the original when compression does not help.",
     route: "/image-compressor",
     keywords: ["compress", "reduce", "smaller", "size", "kb", "mb", "optimize", "optimise", "quality", "shrink", "batch"],
     formats: { input: CONVERT_INPUT, output: ["jpg", "png", "webp", "avif (if supported)"] },
@@ -175,7 +175,7 @@ export const tools: ToolEntry[] = [
     knownLimitations: [
       "Compresses by quality and size, not to an exact target. For “under 50 KB” and similar limits, use Compress Image to a Size.",
       "PNG is lossless: the quality setting doesn't apply. Choose WebP or JPG output, or a smaller size, for big savings.",
-      "Metadata (EXIF, location) is not kept in compressed files.",
+      "Preserve quality removes optional metadata from JPG, PNG and WebP without re-encoding; orientation and colour profiles are kept. Other formats stay unchanged, including their metadata. Re-encoding may lose metadata and quality.",
       "If a result isn't smaller than the original, the original is kept and you are told so.",
     ],
   },
