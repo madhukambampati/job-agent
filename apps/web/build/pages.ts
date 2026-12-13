@@ -8,9 +8,10 @@
  *   real HTML files too; unmatched paths use the root 404.html.
  * - manifest.webmanifest, so browsers can install the site as an app.
  * - robots.txt and an XML sitemap. Sitemap URLs and canonical links are included only when
- *   VITE_SITE_URL names the site's address; otherwise the sitemap has no URLs. No network calls.
+ *   VITE_SITE_URL sets the production origin. This project's preview gets a separate noindex map.
  */
 import fs from "node:fs";
+import { reportRoutes } from "../src/lib/report-routes";
 import { enabled, releaseFlags } from "../../../packages/core/src/release";
 import path from "node:path";
 import { runnerImport, type Plugin } from "vite";
@@ -46,7 +47,20 @@ export function siteUrlFrom(raw: string | undefined): string | undefined {
   }
 }
 
-const privatePages = new Set(["/my-data", "/settings", "/recent", "/404"]);
+const privatePages = new Set(["/my-data", "/settings", "/recent", "/404", "/redaction-status"]);
+
+// Never infer a production domain from a branch, request header or preview URL.
+export function previewOrigin(url?: string) {
+  if (!url) return undefined;
+  try {
+    const u = new URL(url);
+    if (u.protocol === "https:" && !u.username && !u.password && !u.port &&
+      /^(?:[a-z0-9-]+\.)?toolkit-preview-7d5\.pages\.dev$/.test(u.hostname)) {
+      return "https://toolkit-preview-7d5.pages.dev";
+    }
+  } catch { /* no configured origin */ }
+  return undefined;
+}
 function noIndex(html: string) {
   return html.includes('name="robots"') ? html : html.replace("</head>", '  <meta name="robots" content="noindex" />\n</head>');
 }
@@ -141,7 +155,8 @@ export const STATIC_PAGES: PageMeta[] = [
 export const SITE_DESCRIPTION = "Free tools that run in your browser. No account, no uploads.";
 
 export function sitePages(brandName: string, rawSiteUrl: string | undefined): Plugin {
-  const opts: SiteOptions = { brandName, siteUrl: siteUrlFrom(rawSiteUrl) };
+  const preview = previewOrigin(process.env.CF_PAGES_URL) ?? previewOrigin(rawSiteUrl);
+  const opts: SiteOptions = { brandName, siteUrl: preview ? undefined : siteUrlFrom(rawSiteUrl) };
   let root = process.cwd(), outDir = "dist";
   return {
     name: "platform-site-pages",
@@ -177,7 +192,7 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
       fs.writeFileSync(path.join(outDir, "404.html"), notFoundHtml(template, brandName));
       const { module: extra } = await runnerImport<{ STATIC_APP_PAGES: PageMeta[] }>(path.join(root, "src/lib/static-routes.ts"), { configFile: false, root });
       const publicRoutes = ["/", ...pages.map(p => p.route), ...extra.STATIC_APP_PAGES.map(p => p.route)];
-      fs.writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml(publicRoutes, opts.siteUrl));
+      fs.writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml(publicRoutes, preview ?? opts.siteUrl));
       for (const page of extra.STATIC_APP_PAGES) {
         const html = renderPage(template, page, opts);
         for (const relative of dynamicRouteFiles(page.route)) {
@@ -187,12 +202,19 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
           fs.writeFileSync(file, html);
         }
       }
+      if (!enabled("redact-pdf")) {
+        const status = { route: "/redaction-status", title: "PDF redaction is temporarily unavailable", description: "Removal of hidden document content is under review. Keep sensitive originals private." };
+        fs.writeFileSync(path.join(outDir, "redaction-status.html"), renderPage(template, status, opts));
+      }
       // Explicit retirement rules take precedence over stale HTML at the edge.
       // The target is intentionally unregistered so Pages returns the real 404 document.
       const retired = ["image-watermark-remover", "pdf-watermark-remover", "video-watermark-remover", "card-number-checker"];
       const closed = [...retired, ...Object.keys(releaseFlags).filter(id => !enabled(id))];
-      const deny = closed.flatMap(id => ["", ".html", "/"].map(suffix => '/' + id + suffix + ' /unavailable 302'));
-      fs.writeFileSync(path.join(outDir, "_redirects"), ["/sandbox/runner.html /sandbox/runner/ 301", ...deny, ""].join("\n"));
+      const variants = ["", ".html", "/"];
+      const aliases = reportRoutes.flatMap(([source, target]) => variants.map(suffix => source + suffix + " " + target + " 302"));
+      const deny = closed.filter(id => !reportRoutes.some(([route]) => route === "/" + id))
+        .flatMap(id => variants.map(suffix => "/" + id + suffix + " /unavailable 302"));
+      fs.writeFileSync(path.join(outDir, "_redirects"), ["/sandbox/runner.html /sandbox/runner/ 301", ...aliases, ...deny, ""].join("\n"));
     },
   };
 }

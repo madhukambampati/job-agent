@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { dynamicRouteFiles, notFoundHtml, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
+import { reportDestination } from "../src/lib/report-routes";
+import { previewOrigin, dynamicRouteFiles, notFoundHtml, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
 
 const template = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8").replaceAll("%VITE_BRAND_NAME_OR_DEFAULT%", "Toolkit");
 const page = { route: "/merge-pdf", title: "Merge PDF", description: 'Join PDFs "in order" <fast> & free, $1 $& kept.' };
@@ -103,4 +104,24 @@ it("excludes preview hosts and private workspace pages but includes public lesso
   const xml = sitemapXml(["/recent", "/settings", "/my-data", "/learn/a/b", "/learn/a/b"], opts.siteUrl);
   expect(xml.match(/<loc>/g)).toHaveLength(1);
   expect(xml).toContain("https://example.org/learn/a/b");
+});
+
+it("maps only verified Toolkit preview hosts to the stable noindex preview", () => {
+  const host = "https://toolkit-preview-7d5.pages.dev";
+  expect(previewOrigin("https://abcd1234.toolkit-preview-7d5.pages.dev")).toBe(host);
+  expect(previewOrigin(host)).toBe(host);
+  for (const bad of [undefined, "bad", host + ".example.org", "https://unrelated.pages.dev", "http://toolkit-preview-7d5.pages.dev"]) expect(previewOrigin(bad)).toBeUndefined();
+  const xml = sitemapXml(["/", "/sign-pdf", "/settings", "/redaction-status", "/recent", "/my-data"], host);
+  expect(xml.match(/<loc>/g)).toHaveLength(2);
+  expect(xml).toContain(host + "/sign-pdf");
+  expect(xml).not.toContain("redaction");
+});
+
+it("resolves legacy reporting links and isolates the paused redaction route", () => {
+  for (const suffix of ["", "/", ".html"]) {
+    expect(reportDestination("/dmca"+suffix)).toBe("/copyright");
+    expect(reportDestination("/abuse"+suffix)).toBe("/contact");
+    expect(reportDestination("/redact-pdf"+suffix)).toBe("/redaction-status");
+    expect(reportDestination("/card-number-checker"+suffix)).toBeUndefined();
+  }
 });

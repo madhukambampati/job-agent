@@ -85,6 +85,10 @@ const pages = {
     "How to report possible infringement on a public Toolkit page.",
     [
       [
+        "Copyright and DMCA requests",
+        "Start with the operator contact below to ask for a private reporting channel. This is an informal complaint process. Do not post personal details publicly."
+      ],
+      [
         "Identify the material",
         "Request a private channel before sharing identifying details. Give the public Toolkit page without query parameters, the title of the work, where the original can be found and which part you believe infringes your rights."
       ],
@@ -120,6 +124,10 @@ const pages = {
     "Contact and report abuse",
     "Reach the Toolkit owner about privacy, accessibility, copyright or misuse.",
     [
+      [
+        "Report abuse",
+        "Report suspected misuse, impersonation or harmful material to the operator below. Share the public page and a short description. For a copyright concern, follow the copyright complaint process."
+      ],
       [
         "What to include",
         "Give the tool name, public URL without private query parameters, date and a short description. For a technical issue include your browser and steps using fictional data."
@@ -165,6 +173,7 @@ export function TrustPage({topic}: {topic: keyof typeof pages}) {
       <p className="text-muted-foreground">{description}</p>
       <p className="text-sm leading-6 text-muted-foreground">Madhu Babu K independently operates {brand.name}{brand.temporaryName ? " (working name)" : ""} from Canada. This free, privacy-first platform is intended for worldwide use where local law allows.</p>
     </header>
+    {topic === "contact" && <Link className="inline-flex min-h-11 items-center text-primary underline" to="/copyright">Copyright complaint process</Link>}
     {sections.map(([heading, text]) => <section key={heading} className="space-y-2">
       <h2 className="text-xl font-semibold">{heading}</h2><p className="leading-7">{text}</p>
     </section>)}

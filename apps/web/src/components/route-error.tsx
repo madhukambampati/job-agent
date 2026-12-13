@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
-import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { reportDestination } from "@/lib/report-routes";
+import { Link, Navigate, useRouterState, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useT } from "@/i18n";
 import { usePageTitle } from "@/lib/site";
 
@@ -44,7 +45,9 @@ export function RouteError({ reset }: ErrorComponentProps) {
 
 export function NotFound() {
   const t = useT();
+  const destination = useRouterState({ select: s => reportDestination(s.location.pathname) });
   usePageTitle(t("notFound.title"));
+  if (destination) return <Navigate to={destination} replace />;
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("notFound.title")}</h1>

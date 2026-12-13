@@ -234,6 +234,7 @@ import { Route as RandomTokenGeneratorRouteImport } from './routes/random-token-
 import { Route as RatioCalculatorRouteImport } from './routes/ratio-calculator'
 import { Route as ReadabilityCheckerRouteImport } from './routes/readability-checker'
 import { Route as RecentRouteImport } from './routes/recent'
+import { Route as RedactionStatusRouteImport } from './routes/redaction-status'
 import { Route as RegexTesterRouteImport } from './routes/regex-tester'
 import { Route as RemoveAccentsRouteImport } from './routes/remove-accents'
 import { Route as RemoveBackgroundColorRouteImport } from './routes/remove-background-color'
@@ -1456,6 +1457,11 @@ const RecentRoute = RecentRouteImport.update({
   path: '/recent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RedactionStatusRoute = RedactionStatusRouteImport.update({
+  id: '/redaction-status',
+  path: '/redaction-status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegexTesterRoute = RegexTesterRouteImport.update({
   id: '/regex-tester',
   path: '/regex-tester',
@@ -2164,6 +2170,7 @@ export interface FileRoutesByFullPath {
   '/ratio-calculator': typeof RatioCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
   '/recent': typeof RecentRoute
+  '/redaction-status': typeof RedactionStatusRoute
   '/regex-tester': typeof RegexTesterRoute
   '/remove-accents': typeof RemoveAccentsRoute
   '/remove-background-color': typeof RemoveBackgroundColorRoute
@@ -2487,6 +2494,7 @@ export interface FileRoutesByTo {
   '/ratio-calculator': typeof RatioCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
   '/recent': typeof RecentRoute
+  '/redaction-status': typeof RedactionStatusRoute
   '/regex-tester': typeof RegexTesterRoute
   '/remove-accents': typeof RemoveAccentsRoute
   '/remove-background-color': typeof RemoveBackgroundColorRoute
@@ -2811,6 +2819,7 @@ export interface FileRoutesById {
   '/ratio-calculator': typeof RatioCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
   '/recent': typeof RecentRoute
+  '/redaction-status': typeof RedactionStatusRoute
   '/regex-tester': typeof RegexTesterRoute
   '/remove-accents': typeof RemoveAccentsRoute
   '/remove-background-color': typeof RemoveBackgroundColorRoute
@@ -3136,6 +3145,7 @@ export interface FileRouteTypes {
     | '/ratio-calculator'
     | '/readability-checker'
     | '/recent'
+    | '/redaction-status'
     | '/regex-tester'
     | '/remove-accents'
     | '/remove-background-color'
@@ -3459,6 +3469,7 @@ export interface FileRouteTypes {
     | '/ratio-calculator'
     | '/readability-checker'
     | '/recent'
+    | '/redaction-status'
     | '/regex-tester'
     | '/remove-accents'
     | '/remove-background-color'
@@ -3782,6 +3793,7 @@ export interface FileRouteTypes {
     | '/ratio-calculator'
     | '/readability-checker'
     | '/recent'
+    | '/redaction-status'
     | '/regex-tester'
     | '/remove-accents'
     | '/remove-background-color'
@@ -4106,6 +4118,7 @@ export interface RootRouteChildren {
   RatioCalculatorRoute: typeof RatioCalculatorRoute
   ReadabilityCheckerRoute: typeof ReadabilityCheckerRoute
   RecentRoute: typeof RecentRoute
+  RedactionStatusRoute: typeof RedactionStatusRoute
   RegexTesterRoute: typeof RegexTesterRoute
   RemoveAccentsRoute: typeof RemoveAccentsRoute
   RemoveBackgroundColorRoute: typeof RemoveBackgroundColorRoute
@@ -5781,6 +5794,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/redaction-status': {
+      id: '/redaction-status'
+      path: '/redaction-status'
+      fullPath: '/redaction-status'
+      preLoaderRoute: typeof RedactionStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/regex-tester': {
       id: '/regex-tester'
       path: '/regex-tester'
@@ -6682,6 +6702,7 @@ const rootRouteChildren: RootRouteChildren = {
   RatioCalculatorRoute: RatioCalculatorRoute,
   ReadabilityCheckerRoute: ReadabilityCheckerRoute,
   RecentRoute: RecentRoute,
+  RedactionStatusRoute: RedactionStatusRoute,
   RegexTesterRoute: RegexTesterRoute,
   RemoveAccentsRoute: RemoveAccentsRoute,
   RemoveBackgroundColorRoute: RemoveBackgroundColorRoute,
