@@ -16,7 +16,13 @@ async function pixels(page: Page, bytes: Buffer, type = "image/png") {
     x.drawImage(bmp, 0, 0);
     const at = (px: number, py: number) => [...x.getImageData(px, py, 1, 1).data];
     const q = (fx: number, fy: number) => at(Math.floor(fx * bmp.width), Math.floor(fy * bmp.height));
-    return { width: bmp.width, height: bmp.height, q: [q(0.25, 0.25), q(0.75, 0.25), q(0.25, 0.75), q(0.75, 0.75)], corner: at(0, 0), end: at(bmp.width - 1, bmp.height - 1) };
+    const area = x.getImageData(0, 40, 80, 20).data;
+    let ink = 0;
+    for (let j = 0; j < area.length; j += 4) {
+      const expected = (j / 4) % 80 < 40 ? 30 : 250;
+      if (area[j] !== expected) ink++;
+    }
+    return { ink, left: at(39, 10), right: at(40, 10), block: at(32, 10), width: bmp.width, height: bmp.height, q: [q(0.25, 0.25), q(0.75, 0.25), q(0.25, 0.75), q(0.75, 0.75)], corner: at(0, 0), end: at(bmp.width - 1, bmp.height - 1) };
   }, { data: [...bytes], type });
 }
 
@@ -53,6 +59,33 @@ test.describe("Image effects", () => {
       const out = await applyAndDownload(page, path, new RegExp(`^Download photo-${suffix}\\.png$`));
       const px = await pixels(page, out.bytes);
       expect([px.width, px.height], path).toEqual([80, 60]);
+      // Independent reference points in the saved file. The red/green seam is x=40.
+      if (suffix === "sepia") expect(px.q[0]).toEqual([115, 102, 80, 255]);
+      if (suffix === "adjusted") {
+        expect(px.q[0]![0]).toBeGreaterThan(220);
+        expect(px.q[1]![1]).toBeGreaterThan(180);
+        expect(px.q[3]).toEqual([255, 255, 255, 255]);
+      }
+      if (suffix === "blurred") {
+        expect(px.left[0]!).toBeGreaterThan(115);
+        expect(px.left[0]!).toBeLessThan(145);
+        expect(Math.abs(px.left[0]! - px.right[0]!)).toBeLessThan(15);
+        expect(px.end).toEqual([250,250,250,255]);
+      }
+      if (suffix === "sharpened") {
+        expect(px.left).toEqual([255,0,30,255]);
+        expect(px.right).toEqual([0,225,30,255]);
+        expect(px.q[0]).toEqual([220,30,30,255]);
+      }
+      if (suffix === "pixelated") {
+        expect(px.block).toEqual([125,105,30,255]);
+        expect(px.right).toEqual(px.block);
+        expect(px.left).toEqual(px.block);
+      }
+      if (suffix === "text") {
+        expect(px.ink).toBeGreaterThan(20);
+        expect(px.q[0]).toEqual([220,30,30,255]);
+      }
     }
   });
 

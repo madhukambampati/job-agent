@@ -456,7 +456,18 @@ export function inspectPdf(doc: PDFDocument, bytes: Uint8Array): PdfReport {
     }
   });
 
-  // Where the bytes go.
+  // Collect actual page references. ICC profiles, CMaps and unreferenced streams
+  // must not count as page content. A shared stream only consumes its bytes once.
+  const pageStreams = new Set<PDFObject>();
+  for (const page of doc.getPages()) {
+    const contents = page.node.Contents();
+    if (contents instanceof PDFArray) {
+      for (let i = 0; i < contents.size(); i++) {
+        const part = doc.context.lookup(contents.get(i));
+        if (part) pageStreams.add(part);
+      }
+    } else if (contents) pageStreams.add(contents);
+  }
   const fontFiles = new Set<string>();
   for (const [, o] of doc.context.enumerateIndirectObjects()) {
     if (o instanceof PDFDict && nameOf(o.get(PDFName.of("Type"))) === "FontDescriptor") {
@@ -472,9 +483,9 @@ export function inspectPdf(doc: PDFDocument, bytes: Uint8Array): PdfReport {
     else if (fontFiles.has(ref.toString())) size.fonts += n;
     else if (type === "EmbeddedFile") size.attachments += n;
     else if (type === "Metadata" || sub === "XML") size.metadata += n;
-    else if (type === "XRef" || type === "ObjStm") size.other += n;
-    else size.content += n;
+    else if (pageStreams.has(o) || sub === "Form") size.content += n;
   }
+  size.other = Math.max(0, bytes.length - size.images - size.fonts - size.content - size.attachments - size.metadata);
 
   let hasForms = false;
   try { hasForms = doc.getForm().getFields().length > 0; } catch { /* no form */ }

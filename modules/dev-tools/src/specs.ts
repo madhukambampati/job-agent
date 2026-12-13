@@ -303,7 +303,7 @@ export const SPECS: Record<string, Spec> = {
     run: ({ text }) => {
       if (!text) return {};
       const r = E.passwordStrength(text);
-      return { meter: { value: r.score, label: r.label }, rows: [["Estimated strength", `${r.label} (about ${r.bits} bits)`], ["Time to guess offline", r.crackTime]], note: [...r.warnings, "An estimate only. Nothing you type is sent or stored. Use a different password for every site, ideally from a password manager."].join(" ") };
+      return { meter: { value: r.score, label: r.label }, rows: [["Estimated strength", `${r.label} (about ${r.bits} bits)`], ["Time to guess offline", r.crackTime]], note: [...r.warnings, "Rough estimate for a fast hash at 10 billion guesses per second. No breach database is checked. Try a synthetic example and use a unique password for every site."].join(" ") };
     },
   },
   "random-token-generator": {
@@ -313,7 +313,11 @@ export const SPECS: Record<string, Spec> = {
       { key: "alphabet", label: "Characters", type: "select", choices: [["alphanumeric", "Letters and digits"], ["hex", "Hexadecimal"], ["base64url", "Base64url (A–Z a–z 0–9 - _)"], ["letters", "Letters only"], ["digits", "Digits only"]], default: "alphanumeric" },
       { key: "count", label: "How many", type: "number", default: 1, min: 1, max: 100 },
     ],
-    run: (_, o) => ({ text: Array.from({ length: Number(o.count) }, () => E.randomToken(Number(o.length), o.alphabet as E.TokenAlphabet)).join("\n"), note: `${E.tokenBits(Number(o.length), o.alphabet as E.TokenAlphabet)} bits of randomness each, from your browser's cryptographic generator.` }),
+    run: (_, o) => {
+      const count = Number(o.count);
+      if (!Number.isInteger(count) || count < 1 || count > 100) throw new Error("Enter a whole number from 1 to 100 for the token count.");
+      return { text: Array.from({ length: count }, () => E.randomToken(Number(o.length), o.alphabet as E.TokenAlphabet)).join("\n"), note: `${E.tokenBits(Number(o.length), o.alphabet as E.TokenAlphabet)} bits per token for independent uniform choices using your browser's cryptographic generator.` };
+    },
     outputLabel: "Tokens", file: () => "tokens.txt",
   },
 
@@ -352,11 +356,15 @@ export const SPECS: Record<string, Spec> = {
       { key: "sort", label: "Sort", type: "check", default: false },
     ],
     run: (_, o) => {
-      const lo = Math.ceil(Math.min(Number(o.min), Number(o.max))), hi = Math.floor(Math.max(Number(o.min), Number(o.max)));
+      if ([o.min, o.max].some(v => String(v).trim() === "" || !Number.isInteger(Number(v)) || Math.abs(Number(v)) > 1e9)) {
+        throw new Error("Enter whole numbers between −1,000,000,000 and 1,000,000,000 for both limits.");
+      }
+      const lo = Math.min(Number(o.min), Number(o.max)), hi = Math.max(Number(o.min), Number(o.max));
       const span = hi - lo + 1, n = Number(o.count);
+      if (!Number.isInteger(n) || n < 1 || n > 1000) throw new Error("Enter a whole number from 1 to 1,000 for the count.");
       if (o.unique && n > span) throw new Error(`There are only ${span} different whole numbers from ${lo} to ${hi}.`);
       const out: number[] = [], seen = new Set<number>();
-      while (out.length < n) { const v = lo + randomInt(span); if (o.unique) { if (seen.has(v)) continue; seen.add(v); } out.push(v); }
+      while (out.length < n) { const v = lo + E.randomBelow(span); if (o.unique) { if (seen.has(v)) continue; seen.add(v); } out.push(v); }
       if (o.sort) out.sort((a, b) => a - b);
       return { text: out.join(n > 20 ? ", " : "\n"), note: "Fair and unpredictable: uses your browser's cryptographic random number generator." };
     },
@@ -364,10 +372,5 @@ export const SPECS: Record<string, Spec> = {
   },
 };
 
-function randomInt(n: number): number {
-  const lim = Math.floor(2 ** 32 / n) * n;
-  const a = new Uint32Array(1);
-  for (;;) { crypto.getRandomValues(a); if (a[0]! < lim) return a[0]! % n; }
-}
 
 Object.assign(SPECS, MORE_SPECS, MORE_SPECS_2);

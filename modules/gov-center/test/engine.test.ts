@@ -151,3 +151,24 @@ describe("print sheets", () => {
     expect(ys.size).toBeGreaterThan(1);
   });
 });
+
+test("each published passport profile checks its own dimensions, format and editing boundary", () => {
+  const pairs = [
+    ["us-passport-print", {width:600,height:600}, {width:450}],
+    ["us-passport-online", {kind:"heic",bytes:100000}, {kind:"pdf"}],
+    ["uk-passport-digital", {width:600,height:750}, {width:599}],
+    ["india-passport-print", {width:350,height:450}, {height:350}],
+    ["canada-passport-print", {width:500,height:700}, {height:500}],
+    ["australia-passport-print", {width:350,height:500}, {width:300}],
+  ] as const;
+  for (const [id, good, bad] of pairs) {
+    const st = standardById(id)!;
+    expect(st.editing, id).toBe(id === "india-passport-print" ? "crop" : "check");
+    expect(summary(validate(st.requirement!, facts(good))), id).toBe("pass");
+    expect(summary(validate(st.requirement!, facts({...good,...bad}))), id).toBe("fail");
+  }
+  for (const id of ["us-passport-online","uk-passport-digital"]) {
+    const limits = standardById(id)!.requirement!;
+    for (const bytes of [1000,10_000_001]) expect(summary(validate(limits, facts({height:750,bytes})))).toBe("fail");
+  }
+});

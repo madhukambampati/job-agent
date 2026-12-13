@@ -53,7 +53,9 @@ export async function hmac(alg: "SHA-1" | "SHA-256" | "SHA-384" | "SHA-512", key
 }
 
 /** Uniform random index below n, without modulo bias. */
-function randomBelow(n: number): number {
+/** Rejection sampling only works for a non-empty integer interval within one uint32. */
+export function randomBelow(n: number): number {
+  if (!Number.isSafeInteger(n) || n < 1 || n > 2 ** 32) throw new Error("Choose a valid whole number range.");
   const lim = Math.floor(2 ** 32 / n) * n;
   const a = new Uint32Array(1);
   for (;;) { crypto.getRandomValues(a); if (a[0]! < lim) return a[0]! % n; }
@@ -115,14 +117,21 @@ export function passwordStrength(pw: string): Strength {
   if (/[^A-Za-z0-9]/.test(pw)) pool += 33;
   if (chars.some((c) => c.codePointAt(0)! > 0x7f)) pool += 100;
   let effective = chars.length;
-  const lower = pw.toLowerCase().replace(/[@4]/g, "a").replace(/3/g, "e").replace(/[1!]/g, "i").replace(/0/g, "o").replace(/[5$]/g, "s").replace(/7/g, "t");
-  for (const w of COMMON) if (lower.includes(w)) { effective -= w.length - 1; warnings.push(`Contains a very common password or word, which is tried first.`); break; }
+  const raw = pw.toLowerCase();
+  const lower = raw.replace(/[@4]/g, "a").replace(/3/g, "e").replace(/[1!]/g, "i").replace(/0/g, "o").replace(/[5$]/g, "s").replace(/7/g, "t");
+  for (const w of COMMON) if (raw.includes(w) || lower.includes(w)) { effective -= w.length - 1; warnings.push(`Contains a very common password or word, which is tried first.`); break; }
   for (const k of KEYBOARD) for (let n = k.length; n >= 4; n--) {
     let hit = false;
-    for (let i = 0; i + n <= k.length; i++) if (lower.includes(k.slice(i, i + n))) { effective -= n - 1; warnings.push(`Contains a keyboard or number run.`); hit = true; break; }
+    for (let i = 0; i + n <= k.length; i++) if (raw.includes(k.slice(i, i + n)) || lower.includes(k.slice(i, i + n))) { effective -= n - 1; warnings.push(`Contains a keyboard or number run.`); hit = true; break; }
     if (hit) break;
   }
-  const rep = /(.)\1{2,}/.exec(pw);
+  // Repeating a block does not multiply the number of independent choices.
+  const period = (raw + raw).indexOf(raw, 1);
+  if (period < raw.length) {
+    effective = Math.min(effective, [...raw.slice(0, period)].length);
+    warnings.push("The same pattern repeats. Use unrelated words or generate a unique password.");
+  }
+  const rep = /(.)\1{2,}/u.exec(pw);
   if (rep) { effective -= rep[0].length - 1; warnings.push("Repeats the same character several times."); }
   if (/(19|20)\d{2}/.test(pw)) { effective -= 3; warnings.push("Contains a year, which is easy to guess (birthdays, anniversaries)."); }
   effective = Math.max(1, effective);

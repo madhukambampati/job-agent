@@ -96,7 +96,7 @@ export default function InspectPdf({ mode = "all" }: { mode?: InspectMode }) {
           )}
           {show("size") && (() => {
             const s = r.size, total = Math.max(1, r.fileSize);
-            const rows: [string, number][] = [["Images" + (s.imageCount ? ` (${s.imageCount})` : ""), s.images], ["Fonts", s.fonts], ["Page content (text and drawings)", s.content], ["Attachments", s.attachments], ["Metadata", s.metadata], ["Structure and other", Math.max(0, total - s.images - s.fonts - s.content - s.attachments - s.metadata)]];
+            const rows: [string, number][] = [["Images" + (s.imageCount ? ` (${s.imageCount})` : ""), s.images], ["Fonts", s.fonts], ["Page content (text and drawings)", s.content], ["Attachments", s.attachments], ["Metadata", s.metadata], ["Structure and other", s.other]];
             const top = [...rows].sort((a, b) => b[1] - a[1])[0]!;
             return (
               <div className="space-y-2">
@@ -104,12 +104,12 @@ export default function InspectPdf({ mode = "all" }: { mode?: InspectMode }) {
                 <ul className="space-y-1.5 text-sm">
                   {rows.map(([k, v]) => (
                     <li key={k}>
-                      <div className="flex justify-between"><span>{k}</span><span className="tabular-nums">{formatBytes(v)} · {Math.round((v / total) * 100)}%</span></div>
+                      <div className="flex justify-between"><span>{k}</span><span className="tabular-nums" title={v + " bytes"}>{formatBytes(v)} · {Math.round((v / total) * 100)}%</span></div>
                       <div className="h-2 overflow-hidden rounded bg-muted" aria-hidden><div className="h-full bg-primary" style={{ width: `${Math.min(100, (v / total) * 100)}%` }} /></div>
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs text-muted-foreground">Sizes are of the stored (compressed) data. {top[0].startsWith("Images") && top[1] / total > 0.5 ? "Images are most of this file: Compress PDF can make it much smaller." : top[0] === "Fonts" ? "Fonts are a large part: this is normal for short documents with embedded fonts." : ""}</p>
+                <p className="text-xs text-muted-foreground">Estimates count stored streams once. Structure and other includes file overhead and unclassified data. Percentages are rounded. {top[0].startsWith("Images") && top[1] / total > 0.5 ? "Images are most of this file: Compress PDF can make it much smaller." : top[0] === "Fonts" ? "Fonts are a large part: this is normal for short documents with embedded fonts." : ""}</p>
               </div>
             );
           })()}

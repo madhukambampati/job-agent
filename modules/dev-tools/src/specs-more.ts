@@ -151,10 +151,12 @@ export const MORE_SPECS: Record<string, Spec> = {
     run: ({ text }, o) => {
       const items = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       if (!items.length) throw new Error("Type a list with one item per line.");
-      const k = Math.min(Number(o.count), items.length);
+      const count = Number(o.count);
+      if (!Number.isInteger(count) || count < 1 || count > 1000) throw new Error("Enter a whole number from 1 to 1,000 for the count.");
+      const k = Math.min(count, items.length);
       const a = [...items];
-      for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j]!, a[i]!]; }
-      return { text: a.slice(0, k).join("\n"), note: `Picked ${k} of ${items.length}, fairly, with no repeats.` };
+      for (let i = a.length - 1; i > 0; i--) { const j = E.randomBelow(i + 1); [a[i], a[j]] = [a[j]!, a[i]!]; }
+      return { text: a.slice(0, k).join("\n"), note: `Picked ${k} of ${items.length} lines. Duplicate lines are separate entries and may give the same text.` };
     },
     outputLabel: "Picked",
   },
@@ -166,7 +168,7 @@ export const MORE_SPECS: Record<string, Spec> = {
   },
   "gstin-validator": {
     input: "text", short: true, inputLabel: "GSTIN", sample: "27AAPFU0939F1ZV",
-    run: ({ text }) => { const r = E.validateGstin(text); return { rows: r.valid ? [["Result", "Valid format and check character"], ["State code", r.state!], ["PAN", r.pan!]] : [["Result", "Not valid"]], note: r.reason ?? "Valid means correctly typed. Check registration on the official GST portal." }; },
+    run: ({ text }) => { const r = E.validateGstin(text); return { rows: r.valid ? [["Result", "Valid format and check character"], ["State code", r.state!], ["PAN", r.pan!]] : [["Result", "Not valid"]], note: r.reason ?? "Only the format and checksum match. State assignment, identity and registration are not verified. Confirm them on the official GST portal." }; },
   },
   "isbn-validator": {
     input: "text", short: true, inputLabel: "ISBN", sample: "978-0-306-40615-7",
@@ -235,9 +237,3 @@ export const MORE_SPECS: Record<string, Spec> = {
     },
   },
 };
-
-function randInt(n: number): number {
-  const lim = Math.floor(2 ** 32 / n) * n;
-  const a = new Uint32Array(1);
-  for (;;) { crypto.getRandomValues(a); if (a[0]! < lim) return a[0]! % n; }
-}

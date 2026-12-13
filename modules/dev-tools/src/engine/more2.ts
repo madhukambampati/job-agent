@@ -622,7 +622,8 @@ const syllables = (w: string) => {
 export function readability(text: string): { words: number; sentences: number; syllables: number; ease: number; grade: number; level: string } {
   const words = text.match(/[A-Za-z][A-Za-z'’-]*/g) ?? [];
   if (words.length < 5) throw new Error("Type at least a few sentences of English text.");
-  const sentences = Math.max(1, (text.match(/[.!?]+(\s|$)/g) ?? []).length);
+  // Count a final sentence without punctuation and ignore standalone punctuation.
+  const sentences = Math.max(1, text.split(/[.!?]+["”’')\]]*(?:\s+|$)/).filter(part => /[a-z]/i.test(part)).length);
   const syl = (words as string[]).reduce((a: number, w: string) => a + syllables(w), 0);
   const wps = words.length / sentences, spw = syl / words.length;
   const ease = Math.round((206.835 - 1.015 * wps - 84.6 * spw) * 10) / 10;
@@ -718,7 +719,7 @@ export function identifyHash(input: string): { length: number; candidates: strin
     const map: Record<number, string[]> = { 8: ["CRC-32", "Adler-32"], 32: ["MD5", "MD4", "NTLM"], 40: ["SHA-1", "RIPEMD-160"], 56: ["SHA-224", "SHA3-224"], 64: ["SHA-256", "SHA3-256", "BLAKE2s-256"], 96: ["SHA-384", "SHA3-384"], 128: ["SHA-512", "SHA3-512", "BLAKE2b-512", "Whirlpool"] };
     return { length: h.length, candidates: map[h.length] ?? [] };
   }
-  if (/^[A-Za-z0-9+/]+=*$/.test(h)) { const bytes = Math.floor((h.replace(/=+$/, "").length * 3) / 4); const map: Record<number, string[]> = { 16: ["MD5 (Base64)"], 20: ["SHA-1 (Base64)"], 32: ["SHA-256 (Base64)"], 48: ["SHA-384 (Base64)"], 64: ["SHA-512 (Base64)"] }; return { length: h.length, candidates: map[bytes] ?? [] }; }
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(h) && (!h.includes("=") || h.length % 4 === 0) && h.replace(/=+$/, "").length % 4 !== 1) { const bytes = Math.floor((h.replace(/=+$/, "").length * 3) / 4); const map: Record<number, string[]> = { 16: ["MD5 (Base64)"], 20: ["SHA-1 (Base64)"], 32: ["SHA-256 (Base64)"], 48: ["SHA-384 (Base64)"], 64: ["SHA-512 (Base64)"] }; return { length: h.length, candidates: map[bytes] ?? [] }; }
   return { length: h.length, candidates: [] };
 }
 
@@ -728,7 +729,7 @@ interface Der { tag: number; start: number; len: number; hdr: number; bytes: Uin
 function der(b: Uint8Array, p: number): Der {
   if (p + 2 > b.length) throw new Error("The certificate is cut short.");
   const tag = b[p]!; let len = b[p + 1]!, hdr = 2;
-  if (len & 0x80) { const n = len & 0x7f; if (n < 1 || n > 4) throw new Error("Unsupported length in the certificate."); len = 0; for (let i = 0; i < n; i++) len = len * 256 + b[p + 2 + i]!; hdr += n; }
+  if (len & 0x80) { const n = len & 0x7f; if (p + 2 + n > b.length) throw new Error("The certificate is cut short."); if (n < 1 || n > 4) throw new Error("Unsupported length in the certificate."); len = 0; for (let i = 0; i < n; i++) len = len * 256 + b[p + 2 + i]!; hdr += n; }
   if (p + hdr + len > b.length) throw new Error("The certificate is cut short.");
   return { tag, start: p, len, hdr, bytes: b.subarray(p + hdr, p + hdr + len) };
 }
@@ -755,7 +756,7 @@ function time(d: Der): Date {
   return new Date(Date.UTC(y, Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] ?? 0)));
 }
 
-export interface CertInfo { subject: string; issuer: string; serial: string; notBefore: Date; notAfter: Date; key: string; signature: string; altNames: string[]; isCa: boolean; selfSigned: boolean; sha256: string; sha1: string }
+export interface CertInfo { subject: string; issuer: string; serial: string; notBefore: Date; notAfter: Date; key: string; signature: string; altNames: string[]; isCa: boolean; issuerMatchesSubject: boolean; sha256: string; sha1: string }
 
 export function pemBlocks(text: string): Uint8Array[] {
   const blocks = [...text.matchAll(/-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/g)].map((m) => m[1]!.replace(/\s+/g, ""));
@@ -765,12 +766,16 @@ export function pemBlocks(text: string): Uint8Array[] {
 
 export async function readCertificate(bytes: Uint8Array): Promise<CertInfo> {
   const cert = der(bytes, 0);
-  const [tbs, sigAlg] = kids(cert);
-  if (!tbs || !sigAlg) throw new Error("This isn't an X.509 certificate.");
+  if (cert.tag !== 0x30 || cert.hdr + cert.len !== bytes.length) throw new Error("Expected a single DER certificate in each PEM block.");
+  const parts = kids(cert);
+  const [tbs, sigAlg, signature] = parts;
+  if (parts.length !== 3 || tbs?.tag !== 0x30 || sigAlg?.tag !== 0x30 || signature?.tag !== 3 || signature.len < 2) throw new Error("This isn't an X.509 certificate.");
   let f = kids(tbs);
-  if (f[0]!.tag === 0xa0) f = f.slice(1);
+  if (f[0]?.tag === 0xa0) f = f.slice(1);
   const [serial, , issuer, validity, subject, spki] = f;
+  if (serial?.tag !== 2 || [issuer, validity, subject, spki].some(d => d?.tag !== 0x30)) throw new Error("Missing certificate fields.");
   const [nb, na] = kids(validity!);
+  if (!nb || !na) throw new Error("Missing certificate validity dates.");
   const keyAlg = kids(kids(spki!)[0]!);
   const algName = OIDS[oid(keyAlg[0]!.bytes)] ?? oid(keyAlg[0]!.bytes);
   let key = algName;
@@ -788,7 +793,7 @@ export async function readCertificate(bytes: Uint8Array): Promise<CertInfo> {
   return {
     subject: sub, issuer: iss, serial: Array.from(serial!.bytes, (x) => x.toString(16).padStart(2, "0")).join(":").replace(/^00:/, "").toUpperCase(),
     notBefore: time(nb!), notAfter: time(na!), key, signature: OIDS[oid(kids(sigAlg)[0]!.bytes)] ?? oid(kids(sigAlg)[0]!.bytes),
-    altNames, isCa, selfSigned: iss === sub,
+    altNames, isCa, issuerMatchesSubject: iss === sub,
     sha256: hex(await crypto.subtle.digest("SHA-256", bytes as BufferSource)), sha1: hex(await crypto.subtle.digest("SHA-1", bytes as BufferSource)),
   };
 }

@@ -236,3 +236,22 @@ describe("inspection and extraction", () => {
     expect(await pdfText(await savePdf(out))).toEqual(["PAGE-1", "PAGE-1", "PAGE-2"]);
   });
 });
+
+test("counts stored bytes exactly once for shared content and separates unrelated auxiliary streams", async () => {
+  const doc = await PDFDocument.create();
+  const stream = (size: number, props: Record<string, string | number> = {}) =>
+    doc.context.register(doc.context.stream(new Uint8Array(size).fill(32), props));
+  const content = stream(57);
+  const ref = stream(48, { Type:"XObject", Subtype:"Image", Width:4, Height:4, BitsPerComponent:8, ColorSpace:"DeviceRGB" });
+  for (const page of [doc.addPage(),doc.addPage()]) {
+    page.node.set(PDFName.of("Contents"),doc.context.obj([content]));
+    page.node.set(PDFName.of("Resources"),doc.context.obj({ XObject:{Logo:ref} }));
+  }
+  doc.context.register(doc.context.obj({Type:"FontDescriptor",FontFile2:stream(111)}));
+  stream(39,{Type:"EmbeddedFile"});
+  stream(93,{Type:"Metadata",Subtype:"XML"});
+  stream(245,{N:3}); // a colour profile is not text or drawings
+  const bytes = await doc.save({useObjectStreams:false});
+  const report = inspectPdf(await openPdf(bytes),bytes);
+  expect(report.size).toEqual({images:48, imageCount:1, fonts:111, content:57, attachments:39, metadata:93, other:bytes.length - 348});
+});

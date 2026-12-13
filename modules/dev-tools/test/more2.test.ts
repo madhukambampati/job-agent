@@ -180,7 +180,7 @@ describe("security and ID checks", () => {
     const pem = readFileSync(new URL("./fixtures/test-cert.pem", import.meta.url), "utf8");
     const c = await E.readCertificate(E.pemBlocks(pem)[0]!);
     expect(c.subject).toBe("C=IN, O=Example Toolkit Test, CN=test.example.com");
-    expect(c.selfSigned).toBe(true);
+    expect(c.issuerMatchesSubject).toBe(true);
     expect(c.altNames).toEqual(["test.example.com", "www.test.example.com"]);
     expect(c.key).toBe("EC P-256");
     expect(c.signature).toBe("ECDSA with SHA-256");

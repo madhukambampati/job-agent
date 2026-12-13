@@ -107,7 +107,8 @@ test.describe("Newcomer guides: United Kingdom and Australia", () => {
     const items = page.getByRole("list", { name: "Resources" }).getByRole("listitem");
     await expect(items).toHaveCount(9);
     await expect(page.getByText(/share code or your original immigration documents/).first()).toBeVisible();
-    await expect(items.getByRole("link", { name: /Report Fraud/ })).toHaveAttribute("href", "https://www.reportfraud.police.uk/");
+    await expect(items.getByRole("link", { name: /Report Fraud/ })).toHaveAttribute("href", "https://www.reportfraud.police.uk/reporting-a-fraud/");
+    await expect(items.filter({hasText:"Report Fraud"})).toContainText("Police Scotland on 101");
     await expectAccessible(page);
 
     await page.goto("/newcomer-australia");
