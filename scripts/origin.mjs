@@ -1,7 +1,7 @@
 const releaseBranch = 'careerkit/migration';
 // Public URL confirmed on the job-agent Worker. Never derive the extension's
 // trust boundary from a preview hostname or from a page being visited.
-const workerOrigin = 'https://job-agent.madhukambampatiqat.workers.dev';
+export const workerOrigin = 'https://job-agent.madhukambampatiqat.workers.dev';
 
 export function checkReleaseBranch(env) {
   if ((env.CF_PAGES && env.CF_PAGES_BRANCH !== releaseBranch) ||

@@ -30,7 +30,7 @@ Choose Apply and import a standard PDF, DOCX or TXT resume. A single saved versi
 
 ## Update public job data
 
-Run `npm run jobs:refresh` respecting source limits. Build the site again after refreshing. Git-connected Cloudflare Workers Static Assets and Pages builds use `npm run pages:build`. See [Deployment](DEPLOYMENT.md) for the separate project, opt-in scheduling and limits. In proxy environments Node 24 supports `NODE_USE_ENV_PROXY=1`.
+Run `npm run jobs:refresh` respecting source limits. Build the site again after refreshing. Git-connected Cloudflare Workers Static Assets and Pages builds use `npm run pages:build`. See [Deployment](DEPLOYMENT.md) for the production schedule, pause controls and limits. In proxy environments Node 24 supports `NODE_USE_ENV_PROXY=1`.
 
 ## Install the extension
 

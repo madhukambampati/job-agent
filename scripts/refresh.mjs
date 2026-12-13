@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
 import { classifyLocation, classifySponsorship, detectSkills, isExpired, postedTime, safeHttps } from '../web/lib/jobs.mjs';
 import { repairFeedText } from './feed-text.mjs';
+import { parseWwr } from './wwr.mjs';
 import { sources } from './sources.mjs';
 
 const inputLimit = 60_000;
@@ -28,7 +29,7 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
   const sourceId = String(raw?.id ?? '');
   if (!applyUrl || new URL(applyUrl).hostname !== source.host || !title || !company || !/^\d+$/.test(sourceId)) return null;
   const id = hash(source.id + ':' + sourceId);
-  const location = field(raw.candidate_required_location);
+  const location = field(raw.candidate_required_location, source.id === 'wwr' ? 2000 : 240);
   // A Remote OK API footer contains a per-request tag for the collector,
   // not the applicant. Leave all such instructions on the original listing.
   const rawText = plainText(raw.description);
@@ -48,7 +49,7 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
     industry: field(raw.category), type, level, skills: skillTerms,
     salaryText: field(raw.salary), posted, firstDiscovered: previous.get(id)?.firstDiscovered ?? now, verified: now, availability: 'active',
     description: description.length > descriptionLimit ? description.slice(0, descriptionLimit).replace(/\s+\S*$/, '').trimEnd() : description,
-    descriptionTruncated: footer !== -1 || description.length > descriptionLimit || raw.description?.length > inputLimit,
+    descriptionTruncated: raw.descriptionTruncated === true || footer !== -1 || description.length > descriptionLimit || raw.description?.length > inputLimit,
     applyUrl, sponsorship: classifySponsorship(description),
     relocation: /\brelocation assistance (?:is )?(?:available|offered|provided)\b/i.test(description) ? 'available' : 'unknown',
   };
@@ -95,6 +96,13 @@ export function normalizeJobicy(raw, source, now, previous) {
 }
 
 function normalizeListings(data, source, now, previous) {
+  if (source.id === 'wwr') {
+    return parseWwr(data).map(raw => {
+      const job = normalizeRemotive(raw, source, now, previous);
+      if (job && raw.expiresAt) job.expiresAt = raw.expiresAt;
+      return job;
+    });
+  }
   if (source.id === 'jobicy') {
     if (data?.success !== true || !Array.isArray(data.jobs) || data.jobCount !== data.jobs.length || data.jobs.length > 100
         || data.hasMore !== (data.nextCursor !== null)
@@ -133,7 +141,7 @@ export function deduplicate(jobs) {
   });
 }
 
-async function boundedJson(response) {
+export async function boundedText(response, limit = 12_000_000) {
   const reader = response.body?.getReader();
   if (!reader) throw new Error('Source response had no body');
   const chunks = [];
@@ -143,49 +151,20 @@ async function boundedJson(response) {
       const { value, done } = await reader.read();
       if (done) break;
       length += value.length;
-      if (length > 12_000_000) throw new Error('Source response exceeded 12 MB');
+      if (length > limit) throw new Error('Source response exceeded size limit');
       chunks.push(value);
     }
   } finally {
     await reader.cancel();
   }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  return Buffer.concat(chunks).toString('utf8');
 }
 
-export async function refresh({ fetcher = fetch, folder = 'public/feed', now = new Date().toISOString(), sourceSet = sources } = {}) {
-  const started = Date.now();
-  const manifestPath = folder + '/index.json';
-  const old = JSON.parse(await readFile(manifestPath, 'utf8'));
-  const previous = new Map();
-  for (const path of old.segments.worldwide ?? []) {
-    for (const job of JSON.parse(await readFile(folder + '/' + path, 'utf8'))) previous.set(job.id, job);
-  }
-  const collected = [];
-  for (const source of sourceSet) {
-    const start = collected.length;
-    let endpoint = source.endpoint;
-    const seen = new Set();
-    for (let page = 0; page < (source.maxPages ?? 1); page++) {
-      if (page) await wait(500);
-      const response = await fetcher(endpoint, { redirect: 'error', signal: AbortSignal.timeout(20_000), headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error(source.name + ' returned HTTP ' + response.status);
-      const data = await boundedJson(response);
-      const normalized = normalizeListings(data, source, now, previous);
-      if (!normalized.length || normalized.some(job => !job)) throw new Error(source.name + ' returned an invalid listing or empty response');
-      collected.push(...normalized.filter(job => !isExpired(job, Date.parse(now))));
-      if (source.id !== 'jobicy' || !data.nextCursor) break;
-      if (seen.has(data.nextCursor)) throw new Error('Jobicy returned a repeated cursor');
-      seen.add(data.nextCursor);
-      const next = new URL(source.endpoint);
-      next.searchParams.set('cursor', data.nextCursor);
-      endpoint = next.href;
-    }
-    if (collected.length === start) throw new Error(source.name + ' returned no active listings');
-  }
-  if (!collected.length) throw new Error('No active listings to publish');
-  const timestamp = job => job.posted ? postedTime(job.posted) : -Infinity;
-  const jobs = deduplicate(collected).sort((a, b) => timestamp(b) - timestamp(a) || a.id.localeCompare(b.id));
-  const release = hash(now + JSON.stringify(jobs));
+export function releaseId(now, jobs) {
+  return hash(now + JSON.stringify(jobs));
+}
+
+export async function writeSegments(folder, release, jobs) {
   const segmentJobs = { worldwide: jobs, remote: jobs.filter(job => job.workplace === 'remote'), sponsorship: jobs.filter(job => ['available', 'conditional'].includes(job.sponsorship.status)) };
   for (const job of jobs) {
     for (const country of job.countries) (segmentJobs[country] ??= []).push(job);
@@ -210,15 +189,113 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
       await writeFile(folder + '/' + indexes[key], JSON.stringify(summary));
     }
   }
+  return { segments, indexes };
+}
+
+function retryTime(value, now) {
+  if (!value) return;
+  const time = /^\d+$/.test(value) ? now + Number(value) * 1000 : Date.parse(value);
+  if (time > now && time < 8.64e15) return new Date(time).toISOString();
+}
+
+async function collect(source, fetcher, now, previous) {
+  const rows = [];
+  let endpoint = source.endpoint;
+  const seen = new Set();
+  const rss = source.id === 'wwr';
+  for (let page = 0; page < (source.maxPages ?? 1); page++) {
+    if (page) await wait(500);
+    const response = await fetcher(endpoint, { redirect:'error', signal:AbortSignal.timeout(20_000),
+      headers:{ Accept:rss ? 'application/rss+xml, application/xml' : 'application/json' } });
+    if (!response.ok) {
+      const failure = new Error(source.name + ' returned HTTP ' + response.status);
+      failure.retryAt = retryTime(response.headers.get('Retry-After'), Date.parse(now));
+      throw failure;
+    }
+    const data = rss ? await boundedText(response, 4_000_000) : JSON.parse(await boundedText(response));
+    const normalized = normalizeListings(data, source, now, previous);
+    if (!normalized.length || normalized.some(job => !job)) throw new Error(source.name + ' returned an invalid listing or empty response');
+    rows.push(...normalized.filter(job => !isExpired(job, Date.parse(now)) && !(postedTime(job.posted) > Date.parse(now))));
+    if (source.id !== 'jobicy' || !data.nextCursor) break;
+    if (seen.has(data.nextCursor)) throw new Error('Jobicy returned a repeated cursor');
+    seen.add(data.nextCursor);
+    const next = new URL(source.endpoint);
+    next.searchParams.set('cursor', data.nextCursor);
+    endpoint = next.href;
+  }
+  if (!rows.length) throw new Error(source.name + ' returned no active listings');
+  return rows;
+}
+
+export async function refresh({ fetcher = fetch, folder = 'public/feed', now = new Date().toISOString(), sourceSet = sources, scheduled = false } = {}) {
+  const started = Date.now();
+  const manifestPath = folder + '/index.json';
+  const old = JSON.parse(await readFile(manifestPath, 'utf8'));
+  const previous = new Map();
+  for (const path of old.segments.worldwide ?? []) {
+    for (const job of JSON.parse(await readFile(folder + '/' + path, 'utf8'))) previous.set(job.id, job);
+  }
+  const collected = [];
+  const sourceChecks = {}, sourceAttempts = {}, retryAfter = {}, failedSources = [];
+  const time = Date.parse(now);
+  let successes = 0, attempts = 0;
+  for (const source of sourceSet) {
+    const name = source.name;
+    const cached = [...previous.values()].filter(job => job.source === name && !isExpired(job, time));
+    const last = old.sourceChecks?.[name] ?? cached[0]?.verified;
+    const attempt = old.sourceAttempts?.[name] ?? last;
+    if (last) sourceChecks[name] = last;
+    if (scheduled && (time - Date.parse(attempt) < source.minMinutes * 60_000 || time < Date.parse(old.retryAfter?.[name]))) {
+      sourceAttempts[name] = attempt;
+      if (old.retryAfter?.[name]) retryAfter[name] = old.retryAfter[name];
+      if (old.failedSources?.includes(name)) failedSources.push(name);
+      collected.push(...cached);
+      continue;
+    }
+    attempts++;
+    sourceAttempts[name] = now;
+    try {
+      // Commit a provider only after all its pages validate.
+      collected.push(...await collect(source, fetcher, now, previous));
+      sourceChecks[name] = now;
+      successes++;
+    } catch (error) {
+      if (!scheduled) throw error;
+      console.warn('Keeping the previous listings for ' + name);
+      if (error.retryAt) retryAfter[name] = error.retryAt;
+      failedSources.push(name);
+      collected.push(...cached);
+    }
+  }
+  if (scheduled && !successes) {
+    if (attempts) {
+      if (!previous.size) throw new Error('No active listings to preserve');
+      // Record provider cooldowns even during a complete outage. Leave the
+      // release, all pages and the last successful check time untouched.
+      const pending = manifestPath + '.' + randomUUID() + '.next';
+      await writeFile(pending, JSON.stringify({ ...old, sourceAttempts, failedSources, retryAfter }, null, 2) + '\n');
+      await rename(pending, manifestPath);
+    }
+    return { release:old.release, jobs:[...previous.values()], unchanged:true };
+  }
+  if (!collected.length) throw new Error('No active listings to publish');
+  const timestamp = job => job.posted ? postedTime(job.posted) : -Infinity;
+  const jobs = deduplicate(collected).sort((a, b) => timestamp(b) - timestamp(a) || a.id.localeCompare(b.id));
+  const release = releaseId(now, jobs);
+  const { segments, indexes } = await writeSegments(folder, release, jobs);
+  const manifest = {
+    refreshed:now, newestPosted:jobs[0].posted, release, previousRelease:old.release,
+    sources:Object.keys(sourceChecks), sourceChecks, sourceAttempts, failedSources, retryAfter, segments, indexes,
+  };
   const pending = manifestPath + '.' + randomUUID() + '.next';
-  await writeFile(pending, JSON.stringify({ refreshed: now, release, previousRelease: old.release, sources: sourceSet.map(source => source.name), segments, indexes }, null, 2) + '\n');
+  await writeFile(pending, JSON.stringify(manifest, null, 2) + '\n');
   await rename(pending, manifestPath);
   if (old.previousRelease && old.previousRelease !== old.release && old.previousRelease !== release && /^[a-f0-9]{24}$/.test(old.previousRelease)) {
     await rm(folder + '/' + old.previousRelease, { recursive:true, force:true }).catch(error => {
       console.warn('Could not prune the superseded feed directory:', error.code);
     });
   }
-  console.log('Verified %d listings in %d ms', jobs.length, Date.now() - started);
+  console.log('Published %d listings in %d ms', jobs.length, Date.now() - started);
   return { jobs, release, previousRelease: old.release, olderRelease: old.previousRelease };
 }
 

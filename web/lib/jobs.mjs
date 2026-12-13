@@ -17,12 +17,12 @@ export const sponsorshipLabels = {
 const roles = [
   ['qa', 'QA & software testing', /\b(qa|sdet|quality assurance|quality engineer|software test(er|ing)?|test (automation|analyst|engineer|lead)|automation test(er|ing)?|engineer in test|manual tester)\b/],
   ['devops', 'DevOps & site reliability', /\b(dev ?ops|devsecops|site reliability|sre|build and release engineer)\b/],
-  ['cloud', 'Cloud engineering', /\b(cloud|aws|azure|gcp|google cloud) (solutions? |platform |infrastructure |security |network |devops )?(engineer(ing)?|architect|developer|administrator|specialist|consultant)\b/],
-  ['network', 'Network engineering', /\b(network ((and )?security |operations |infrastructure |support |automation )?(engineer(ing)?|administrator|architect|specialist|technician|analyst)|noc (engineer|analyst|technician))\b/],
+  ['cloud', 'Cloud engineering', /\b((cloud|aws|azure|gcp) (solutions? |platform |data |infrastructure |security |network |devops )?(engineer(ing)?|architect|developer|administrator|specialist|consultant)|(engineer(ing)?|architect|developer|administrator) (cloud|aws|azure|gcp|google cloud))\b/],
+  ['network', 'Network engineering', /\b(network(ing)? ((and )?security |operations |infrastructure |support |automation |software |hardware |team )?(engineer(ing)?|administrator|architect|specialist|technician|analyst|lead)|(engineer(ing)?|architect) network(ing)?|noc (engineer|analyst|technician))\b/],
   ['cybersecurity', 'Cybersecurity', /\b(cyber ?security|cyber (defen[cs]e|support|threat)|infosec|information security|devsecops|security (operations|engineer(ing)?|analyst|architect|researcher)|soc analyst|incident respon(der|se))\b/],
   ['rpa', 'RPA & process automation', /\b(rpa|robotic process automation|uipath|blue prism|automation anywhere|power automate)\b/],
   ['inference', 'AI inference', /\b((ai |ml |llm |model )?inference (engineer(ing)?|developer|specialist|architect|platform|infrastructure|optimization)|engineer (ai |ml |llm |model )?inference|model serving|llm serving)\b/],
-  ['forward-deployed', 'Forward deployed engineering', /\b(forward deploy(ed|ment)?|fde|fdse)\b/],
+  ['forward-deployed', 'Forward deployed engineering', /\b(forward deploy(ed|ment)? (?:\w+ ){0,3}engineer(ing)?|engineer(ing)? forward deploy(ed|ment)?|fde|fdse)\b/],
   ['business-analyst', 'Business analysis', /\b(business (systems? |process |data |intelligence )?(analyst|analysis)|ba|bsa)\b/],
   ['software', 'Software development', /\b(software (development )?(engineer(ing)?|developer)|front ?end|back ?end|full ?stack|programmer|swe|sde|(ios|android|mobile|web|application) (developer|engineer))\b/],
   ['data', 'Data & analytics', /\b(data (engineer(ing)?|analyst|scientist|architect|science|analytics)|analytics engineer|business intelligence|bi (analyst|developer))\b/],
@@ -35,7 +35,7 @@ const roles = [
   ['marketing', 'Marketing & communications', /\b(marketing|communications|public relations|social media|copywriter|seo|content (creator|writer|strategist))\b/],
   ['hr', 'Human resources & recruiting', /\b(hr|human resources|recruit(er|ment|ing)|talent acquisition|people operations)\b/],
   ['finance', 'Finance & accounting', /\b(finance|financial (analyst|planner|advisor|adviser|controller)|accountant|accounting|bookkeeper|auditor|payroll)\b/],
-  ['healthcare', 'Healthcare', /\b(nurse|nursing|physician|pharmacist|therapist|patient care|clinical (research|coordinator|specialist)|medical (assistant|director))\b/],
+  ['healthcare', 'Healthcare', /\b(nurse|nursing|physician|pharmacist|therapist|patient care|clinical (research|coordinator|specialist|quality assurance|qa)|medical (assistant|director))\b/],
   ['retail', 'Retail', /\b(retail (associate|sales|manager|assistant)|store (manager|associate)|cashier|merchandiser)\b/],
 ];
 /** @type {[string, string][]} */
@@ -109,14 +109,30 @@ export function postedTime(value) {
   return Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : value + 'Z');
 }
 
+// The calendar picker and the listing detail both use the viewer's local time.
+// A date-only ISO string would be parsed at UTC midnight instead.
+function localMidnight(date) {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return NaN;
+  const midnight = new Date(date + 'T00:00:00');
+  const [year, month, day] = date.split('-').map(Number);
+  return midnight.getFullYear() === year && midnight.getMonth() === month - 1 && midnight.getDate() === day
+    ? midnight.getTime() : NaN;
+}
+
 export function matchesJob(job, filter, now = Date.now()) {
   if (filter.role) {
     const title = (job.title ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ');
     if (!rolePatterns.get(filter.role)?.test(title)) return false;
+    // Clinical quality assurance can refer to patient care, without any software testing.
+    if (filter.role === 'qa' && /\b(clinical|nursing|physician|patient care|pharmaceutical|laboratory)\b/.test(title)
+      && !/\b(software|sdet|automation|web|mobile)\b/.test(title)) return false;
+    if (['network', 'cloud'].includes(filter.role) && /\bsales engineer\b/.test(title)) return false;
   }
-  if (filter.days) {
-    const age = now - postedTime(job.posted);
-    if (!['1', '3', '7', '30'].includes(filter.days) || !(age >= 0 && age <= Number(filter.days) * 86_400_000)) return false;
+  if (filter.days || filter.since) {
+    const posted = postedTime(job.posted);
+    if (!(posted <= now)) return false;
+    if (filter.since && !(posted >= localMidnight(filter.since))) return false;
+    if (filter.days && (!['1', '3', '7', '30'].includes(filter.days) || now - posted > Number(filter.days) * 86_400_000)) return false;
   }
   const haystack = job.search ?? [job.title, job.company, job.location, job.industry, ...(job.skills ?? [])].join(' ').toLowerCase();
   return (filter.query ?? '').toLowerCase().trim().split(/\s+/).every(term => haystack.includes(term))
@@ -126,7 +142,6 @@ export function matchesJob(job, filter, now = Date.now()) {
     && (!filter.level || job.level === filter.level)
     && (!filter.location || job.location.toLowerCase().includes(filter.location.toLowerCase()))
     && (!filter.industry || (job.industry ?? '').toLowerCase().includes(filter.industry.toLowerCase()))
-    && (!filter.since || Boolean(job.posted && job.posted >= filter.since))
     && (!filter.relocation || job.relocation === 'available')
     && (!filter.minSalary || Boolean(filter.currency && job.salary?.currency === filter.currency && job.salary?.interval === 'year' && job.salary.max >= Number(filter.minSalary)));
 }

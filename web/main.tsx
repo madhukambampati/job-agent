@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowRight, Bookmark, Clock3, MapPin, ChevronDown, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, FileText, Globe2, LayoutDashboard, Moon, Search, Shield, Sun, Mic, Calculator, Puzzle, ListChecks } from 'lucide-react';
+import { ArrowRight, Bookmark, Clock3, MapPin, ChevronDown, RefreshCw, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, FileText, Globe2, LayoutDashboard, Moon, Search, Shield, Sun, Mic, Calculator, Puzzle, ListChecks } from 'lucide-react';
 import { countries, matchesJob, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions } from './lib/jobs.mjs';
 import { activeSponsors } from './lib/sponsors.mjs';
 import { indexMatcher } from './lib/scoring.mjs';
@@ -35,13 +35,48 @@ const path = location.pathname.replace(/\/+$/, '') || '/';
 const segment = path.startsWith('/jobs/') ? path.split('/')[2] : 'worldwide';
 const isHome = path === '/';
 const isJobs = isHome || path === '/jobs' || path.startsWith('/jobs/');
+type Feed = {
+  release:string, refreshed:string, newestPosted?:string, sourceChecks?:Record<string,string>, failedSources?:string[],
+  segments:Record<string,string[]>, indexes:Record<string,string>
+};
+type Region = { feed:Feed, key:string, page:number, jobs:any[], index:any[] | null };
+const feedFile = /^[a-f0-9]{24}\/[a-z0-9-]+\.json$/;
+// Older browsers can still cancel on navigation even without timeout composition.
+function feedSignal(signal:AbortSignal) {
+  return typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.any([signal,AbortSignal.timeout(20_000)]) : signal;
+}
+function validFeed(feed:Feed) {
+  return /^[a-f0-9]{24}$/.test(feed?.release) && Number.isFinite(postedTime(feed.refreshed))
+    && feed.segments?.worldwide?.length && Object.entries(feed.segments).every(([key, files]) =>
+      Array.isArray(files) && (!files.length || feed.indexes?.[key] === feed.release + '/' + key + '-search.json')
+      && files.every((file, i) => file === feed.release + '/' + key + '-' + (i+1) + '.json'));
+}
 async function getFeedFile(path: string, signal?: AbortSignal) {
-  if (!/^[a-f0-9]{24}\/[a-z0-9-]+\.json$/.test(path)) throw new Error('Invalid feed path.');
-  const response = await fetch('/feed/' + path, { signal });
+  if (!feedFile.test(path)) throw new Error('Invalid feed path.');
+  const response = await fetch('/feed/' + path, { signal:signal ? feedSignal(signal) : undefined });
   if (!response.ok) throw new Error('Unable to load this feed page.');
   const entries = await response.json();
-  if (!Array.isArray(entries)) throw new Error('Invalid feed page.');
+  if (!Array.isArray(entries) || !entries.length || !entries.every(job =>
+    job?.id && ['title','company','location','source'].every(field => typeof job[field] === 'string')
+    && typeof job.sponsorship?.status === 'string' && safeHttps(job.applyUrl)
+    && (path.endsWith('-search.json') ? feedFile.test(job.detailPath) && job.detailPath.startsWith(path.slice(0,25)) : typeof job.description === 'string')
+  )) throw new Error('Invalid feed page.');
   return entries;
+}
+async function getRegion(feed:Feed, key:string, indexed:boolean, signal:AbortSignal):Promise<Region> {
+  const file = feed.segments[key]?.[0];
+  const [jobs,index] = await Promise.all([
+    file ? getFeedFile(file,signal) : [],
+    file && indexed ? getFeedFile(feed.indexes[key],signal) : null,
+  ]);
+  return { feed, key, jobs, index, page:0 };
+}
+function FeedTime({ value }:{value:string}) {
+  const date = new Date(postedTime(value));
+  return <time dateTime={date.toISOString()} title={date.toLocaleString()}>
+    {date.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+  </time>;
 }
 
 function App() {
@@ -97,15 +132,17 @@ function Jobs() {
     const timer = setInterval(() => setNow(Date.now()),60_000);
     return () => clearInterval(timer);
   }, []);
-  const [manifest, setManifest] = useState<any>(null);
-  const [updated, setUpdated] = useState<any>(null);
-  const [jobs, setJobs] = useState<any[]>([]);
-  const [searchResults, setSearchResults] = useState<{ key: string, jobs: any[] } | null>(null);
+  const [snapshot, setSnapshot] = useState<Region | null>(null);
+  const [pending, setPending] = useState<Feed | null>(null);
+  const [checking,setChecking] = useState(false);
+  const [feedStatus,setFeedStatus] = useState('');
+  const [feedError,setFeedError] = useState('');
+  const checkRequest = useRef<AbortController | null>(null);
+  const [more,setMore] = useState(false);
+  const [loading,setLoading] = useState(false);
   const [searching, setSearching] = useState(false);
   const currentSearch = useRef<AbortController | null>(null);
   const detailRequest = useRef<AbortController | null>(null);
-  const [page, setPage] = useState(0);
-  const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [selection, setSelection] = useState<any>(null);
   const [saved, setSaved] = useState<any[]>(() => readLocal('saved', []));
@@ -128,7 +165,13 @@ function Jobs() {
     catch { setError('This browser blocked the local handoff.'); }
   }
   const key = country !== 'worldwide' ? country : ['remote', 'sponsorship'].includes(segment) ? segment : 'worldwide';
-  const files: string[] = manifest?.segments?.[key] ?? [];
+  const manifest = snapshot?.feed;
+  const region = snapshot?.key === key ? snapshot : null;
+  const jobs = region?.jobs ?? [];
+  const page = region?.page ?? 0;
+  const files = manifest?.segments[key] ?? [];
+  const searchResults = region?.index;
+  const busy = loading || more || (!region && !feedError);
   function set(name:string, value:string|boolean) {
     updateFilter(previous => ({ ...previous, [name]: value,
       ...(name === 'currency' ? {minSalary:''} : {}),
@@ -139,92 +182,131 @@ function Jobs() {
     setCountry(countries.has(segment) ? segment : 'worldwide'); updateFilter(defaults);
     setExcluded(''); setMinMatch(''); setVersion(''); setCount(40);
   }
-  useEffect(() => {
+  const check = React.useCallback(async (manual = false) => {
+    if (checkRequest.current) return;
     const controller = new AbortController();
-    fetch('/feed/index.json', { signal: controller.signal }).then(async response => {
+    checkRequest.current = controller;
+    setNow(Date.now()); setChecking(true); setFeedStatus(''); setFeedError('');
+    try {
+      const response = await fetch('/feed/index.json', { cache:'no-cache', signal:feedSignal(controller.signal) });
       if (!response.ok) throw new Error();
-      setManifest(await response.json());
-    }).catch(() => {
-      if (!controller.signal.aborted) { setError('The public job feed could not be loaded.'); setBusy(false); }
-    });
-    return () => controller.abort();
-  }, []);
+      const next:Feed = await response.json();
+      if (controller.signal.aborted) return;
+      if (!validFeed(next)) throw new Error();
+      if (!manifest || postedTime(next.refreshed) > postedTime(manifest.refreshed)) {
+        setPending(current => current && postedTime(current.refreshed) > postedTime(next.refreshed) ? current : next);
+      } else if (!region) setPending(manifest);
+      else if (manual) setFeedStatus('No newer feed available.');
+    } catch {
+      if (!controller.signal.aborted) setFeedError(region ? 'Could not check for updates. Showing the previous feed.' : 'The public job feed could not be loaded.');
+    } finally {
+      if (!controller.signal.aborted) { setChecking(false); checkRequest.current = null; }
+    }
+  }, [manifest,!!region]);
   useEffect(() => {
-    if (!manifest || updated) return;
-    const controller = new AbortController();
-    const timer = setInterval(async () => {
-      if (document.hidden) return;
-      try {
-        const response = await fetch('/feed/index.json', { cache:'no-cache', signal:controller.signal });
-        if (!response.ok) return;
-        const next = await response.json();
-        if (/^[a-f0-9]{24}$/.test(next.release) && next.segments?.worldwide?.length && Date.parse(next.refreshed) > Date.parse(manifest.refreshed))
-          setUpdated(next);
-      } catch { /* Keep the active snapshot and all in-progress drafts. */ }
-    },15 * 60_000);
-    return () => { clearInterval(timer); controller.abort(); };
-  }, [manifest,updated]);
+    if (!manifest) void check();
+    const visible = () => { if (!document.hidden) void check(); };
+    const restored = (event:PageTransitionEvent) => { if (event.persisted) visible(); };
+    const timer = setInterval(visible, 15 * 60_000);
+    document.addEventListener('visibilitychange',visible);
+    window.addEventListener('online',visible);
+    window.addEventListener('pageshow',restored);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange',visible);
+      window.removeEventListener('online',visible);
+      window.removeEventListener('pageshow',restored);
+      checkRequest.current?.abort(); checkRequest.current = null; setChecking(false);
+    };
+  }, [check]);
   useEffect(() => {
-    currentSearch.current?.abort();
-    detailRequest.current?.abort();
-    setSearching(false); setSearchResults(null); setJobs([]); setPage(0); setCount(40); setSelection(null); setOpening(''); setError('');
+    if (region) setFeedError('');
+    if (!region && manifest) setPending(current => current ?? manifest);
+    setSearching(false); setMore(false); setCount(40); setSelection(null); setOpening(''); setError('');
     return () => { currentSearch.current?.abort(); detailRequest.current?.abort(); };
-  }, [key,manifest]);
-  useEffect(() => {
-    if (!manifest) return;
-    const file = files[page];
-    if (!file || !/^[a-f0-9]{24}\/[a-z0-9-]+\.json$/.test(file)) { setBusy(false); return; }
-    const controller = new AbortController();
-    setBusy(true);
-    getFeedFile(file, controller.signal).then(incoming => {
-      if (!controller.signal.aborted) setJobs(previous => [...new Map([...previous, ...incoming].map(job => [job.id, job])).values()]);
-    }).catch(() => {
-      if (!controller.signal.aborted) setError('This page of listings could not be loaded.');
-    }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
-    return () => controller.abort();
-  }, [manifest, key, page]);
+  }, [key]);
   const priorApplications = readLocal('tracker', []);
   const exclusions = new Set(excluded.split(',').map(value => value.trim().toLowerCase()).filter(Boolean));
   const alreadyTracked = (job: any) => priorApplications.some((record: any) => (record.url && record.url === job.applyUrl)
     || [record.title, record.company].every((value, index) => value?.trim().toLowerCase() === [job.title, job.company][index].trim().toLowerCase()));
-  const filtered = (list === 'saved' ? saved : list === 'recent' ? recent : searchResults?.key === key ? searchResults.jobs : jobs)
+  const filtered = (list === 'saved' ? saved : list === 'recent' ? recent : searchResults ?? jobs)
     .filter(job => (list !== 'feed' || !isExpired(job,now))
       && (list === 'feed' || country === 'worldwide' || job.countries?.includes(country))
       && !exclusions.has(job.company.toLowerCase()) && matchesJob(job, filter, now) && filteredMatch(job) && (segment !== 'sponsorship' || ['available', 'conditional'].includes(job.sponsorship.status)));
-  const rows = list === 'feed' && searchResults?.key === key ? filtered.slice(0,count) : filtered;
+  const rows = list === 'feed' && searchResults ? filtered.slice(0,count) : filtered;
   const active = selection && rows.some(job => job.id === selection.id) ? selection : null;
   const highlighted = active ?? (rows[0]?.detailPath ? jobs.find(job => job.id === rows[0].id) : rows[0]);
   useEffect(() => { if (detail.current) detail.current.scrollTop = 0; }, [highlighted?.id]);
   const expired = highlighted && isExpired(highlighted,now);
-  const freshness = manifest?.refreshed ? new Date(manifest.refreshed) : null;
-  const stale = freshness && now - freshness.getTime() > 36 * 3600 * 1000;
+  const stale = manifest && now - postedTime(manifest.refreshed) > 4 * 3_600_000;
+  const newest = manifest?.newestPosted ?? (key === 'worldwide' ? jobs[0]?.posted : undefined);
+  const failedSources = Array.isArray(manifest?.failedSources) ? manifest.failedSources.filter(name => typeof name === 'string') : [];
   const heading = segment === 'sponsorship' ? 'Visa sponsorship jobs' : segment === 'remote' ? 'Remote jobs'
     : countries.has(segment) && segment !== 'worldwide' ? 'Jobs in ' + countries.get(segment) : 'Find jobs';
   // Fetch the compact regional index, never the selected filters or a resume.
   const needsIndex = Boolean(excluded || minMatch || Object.entries(filter).some(([field,value]) => value !== defaults[field]));
+  // An application or selected detail belongs to its original feed. Keep it
+  // intact until the user closes it or deliberately returns to the results.
+  const hold = Boolean(applying || opening || (list === 'feed' && active));
+  const target = hold || more ? null : pending;
+  const indexed = Boolean(needsIndex || searchResults || searching);
   useEffect(() => {
-    if (!needsIndex || !manifest || list !== 'feed' || searchResults?.key === key) return;
+    if (!target) return;
+    const controller = new AbortController();
+    setLoading(true); setFeedError('');
+    getRegion(target,key,indexed,controller.signal).then(next => {
+      if (controller.signal.aborted) return;
+      currentSearch.current?.abort(); setSearching(false);
+      setSnapshot(next); setPending(null); setNow(Date.now()); setError('');
+      if (list === 'feed') setSelection(null);
+      if (manifest && target !== manifest) setFeedStatus('Feed updated.');
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      setPending(null);
+      setFeedError(region ? 'Could not load the updated feed. Showing the previous results.' : 'This page of listings could not be loaded.');
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => { controller.abort(); setLoading(false); };
+  }, [target,key,indexed]);
+  useEffect(() => {
+    if (!more || !region) return;
+    const file = files[page+1];
+    const controller = new AbortController();
+    setError('');
+    getFeedFile(file,controller.signal).then(incoming => {
+      if (controller.signal.aborted) return;
+      setSnapshot(previous => previous && { ...previous, page:page+1,
+        jobs:[...new Map([...previous.jobs, ...incoming].map(job => [job.id, job])).values()] });
+    }).catch(() => {
+      if (!controller.signal.aborted) { setError('This page of listings could not be loaded.'); void check(); }
+    }).finally(() => { if (!controller.signal.aborted) setMore(false); });
+    return () => controller.abort();
+  }, [more,manifest,key]);
+  useEffect(() => {
+    if (!needsIndex || !region || list !== 'feed' || searchResults || target) return;
     const timer = setTimeout(() => { void completeSearch(false); }, 180);
     return () => clearTimeout(timer);
-  }, [needsIndex,manifest,list,key,searchResults]);
+  }, [needsIndex,manifest,list,key,searchResults,target]);
   async function completeSearch(explicit = true) {
     if (explicit) {
       document.getElementById('results')?.scrollIntoView();
       setList('feed'); setCount(40); setNow(Date.now());
     }
-    if (!manifest) return;
+    if (!region) return;
     setError('');
     const index = manifest?.indexes?.[key];
-    if (!index || searchResults?.key === key) return;
+    if (!index || searchResults) return;
     currentSearch.current?.abort();
     const controller = new AbortController();
     currentSearch.current = controller;
     setSearching(true);
     try {
       const rows = await getFeedFile(index, controller.signal);
-      if (!controller.signal.aborted) setSearchResults({ key, jobs:rows });
+      if (!controller.signal.aborted) setSnapshot(current => current && { ...current, index:rows });
     } catch {
-      if (!controller.signal.aborted) setError('The search index could not load. You can still browse the listings already displayed.');
+      if (!controller.signal.aborted) {
+        setError('The search index could not load. You can still browse the listings already displayed.');
+        void check();
+      }
     } finally {
       if (!controller.signal.aborted) setSearching(false);
     }
@@ -243,7 +325,7 @@ function Jobs() {
         if (!details) throw new Error();
         job = details;
       } catch {
-        if (!controller.signal.aborted) { setOpening(''); setError('This job detail could not be loaded.'); }
+        if (!controller.signal.aborted) { setOpening(''); setError('This job detail could not be loaded.'); void check(); }
         return;
       }
     }
@@ -266,7 +348,7 @@ function Jobs() {
         const details = rows.find(row => row.id === job.id);
         if (!details) throw new Error();
         job = details;
-      } catch { setError('Could not load this listing to save a copy.'); return; }
+      } catch { setError('Could not load this listing to save a copy.'); void check(); return; }
     }
     const next = saved.some(item => item.id === job.id) ? saved.filter(item => item.id !== job.id) : [...saved, job];
     if (saveLocal('saved', next)) setSaved(next);
@@ -292,11 +374,31 @@ function Jobs() {
       </div>
     </section>
     <section className="wrap results" id="results">
-      <div className="results-heading"><div><h2>{isHome ? 'Latest jobs' : 'Job listings'}</h2>
-        <p className="muted refresh"><Clock3 size={14}/> {freshness ? 'Last refreshed ' + freshness.toLocaleString() : busy ? 'Checking feed…' : 'No successful feed refresh recorded.'}{stale ? ' Listings may be stale.' : ''}</p></div>
+      <div className="results-heading"><div className="feed-heading">
+        <div className="feed-title"><h2>{isHome ? 'Latest jobs' : 'Job listings'}</h2>
+          <button disabled={checking || loading} onClick={() => void check(true)}><RefreshCw size={14}/> {checking || loading ? 'Checking…' : 'Check for updates'}</button>
+        </div>
+        <div className="muted refresh">
+          {manifest ? <>
+            <span><Clock3 size={14}/> Last refreshed <FeedTime value={manifest.refreshed}/></span>
+            {Number.isFinite(postedTime(newest)) && <span>Newest worldwide post <FeedTime value={newest}/></span>}
+          </> : busy ? 'Checking feed…' : 'Feed unavailable.'}
+        </div>
+        <details className="feed-sources">
+          <summary>Scheduled updates · Source delays</summary>
+          <p>CareerKit aims to check for new jobs every two hours. Jobicy delays postings by 3 hours and Remotive by 24 hours. Timing varies for other sources.</p>
+          {Object.entries(manifest?.sourceChecks ?? {}).filter(([,value]) => Number.isFinite(postedTime(value))).map(([source,value]) =>
+            <div key={source}>{source} last checked <FeedTime value={value}/></div>)}
+        </details>
+      </div>
         <div className="switches">{[['feed', 'Listings'], ['saved', 'Saved'], ['recent', 'Recently viewed']].map(([id, label]) => <button key={id} aria-pressed={list === id} onClick={() => { detailRequest.current?.abort(); setOpening(''); setList(id); setSelection(null); }}>{label}</button>)}</div>
       </div>
-      {updated && <div className="notice" role="status">New listings are available. <button onClick={() => { setManifest(updated); setUpdated(null); }}>Refresh listings</button></div>}
+      <div role="status" className="feed-status">
+        {stale && <p className="feed-stale">Listings may be stale. The last successful refresh was over four hours ago.</p>}
+        {!!failedSources.length && <p className="feed-stale">Could not refresh {failedSources.join(', ')}. Showing the last available listings from those sources.</p>}
+        {feedError || feedStatus}
+        {hold && pending && !applying && !opening && <div className="notice">An updated feed is available. <button onClick={() => setSelection(null)}>Refresh listings</button></div>}
+      </div>
       <div className="filter-bar">
       <details className="filters"><summary><SlidersHorizontal size={15}/> More filters</summary><div className="fields">
         <label>Workplace<select value={filter.workplace} onChange={event => set('workplace', event.target.value)}>{['', 'remote', 'hybrid', 'onsite'].map(item => <option key={item} value={item}>{item || 'Any workplace'}</option>)}</select></label>
@@ -322,7 +424,7 @@ function Jobs() {
             download('careerkit-review-queue.json', JSON.stringify({ version:1, jobs }), 'application/json');
           }}>Export selected search results</button></div>
       </details>}
-        <span className="muted results-count" role="status">{searching || opening ? 'Loading…' : list === 'feed' && searchResults?.key !== key ? rows.length + ' loaded' : filtered.length + ' results'}</span>
+        <span className="muted results-count" role="status">{searching || opening ? 'Loading…' : list === 'feed' && !searchResults ? rows.length + ' loaded' : filtered.length + ' results'}</span>
       </div>
       {error && <p role="alert">{error}</p>}
       <div className="job-layout">
@@ -342,9 +444,9 @@ function Jobs() {
             </div>
           </article>)}
           {(busy || searching) && list === 'feed' && <p role="status">Loading listings…</p>}
-          {!filtered.length && !busy && !searching && <div className="empty"><BriefcaseBusiness/><h3>{list === 'feed' ? 'No jobs in these results' : list === 'saved' ? 'No saved jobs' : 'No recently viewed jobs'}</h3><p>{list === 'feed' ? !files.length ? 'The current snapshot has no listings in this section. Try Worldwide or check back after the next refresh.' : searchResults?.key === key ? 'Try a different country or fewer filters.' : 'Choose Search jobs to search the full selected feed, or change your filters.' : 'Jobs you select will appear here.'}</p></div>}
+          {!filtered.length && !busy && !searching && (region || list !== 'feed') && <div className="empty"><BriefcaseBusiness/><h3>{list === 'feed' ? 'No jobs in these results' : list === 'saved' ? 'No saved jobs' : 'No recently viewed jobs'}</h3><p>{list === 'feed' ? !files.length ? 'The current snapshot has no listings in this section. Try Worldwide or check back after the next refresh.' : searchResults ? 'Try a different country or fewer filters.' : 'Choose Search jobs to search the full selected feed, or change your filters.' : 'Jobs you select will appear here.'}</p></div>}
           {rows.length < filtered.length && <button className="load" onClick={() => setCount(count+40)}>Show more matches</button>}
-          {list === 'feed' && !busy && searchResults?.key !== key && page + 1 < files.length && <button className="load" onClick={() => setPage(page + 1)}>Load more listings</button>}
+          {list === 'feed' && region && !busy && !searchResults && page + 1 < files.length && <button className="load" onClick={() => setMore(true)}>Load more listings</button>}
         </div>
         <aside className={'detail' + (active ? ' visible' : '')} tabIndex={-1} ref={detail} aria-label="Job details">{highlighted ? <>
           <button className="back-to-list" onClick={() => {

@@ -1,117 +1,148 @@
 {
-  "refreshed": "2026-12-13T17:58:52.460Z",
-  "release": "a7fc95ae257ca8a17af43d46",
-  "previousRelease": "26027bd5266161e6c9042d02",
+  "refreshed": "2026-12-13T19:19:33.289Z",
+  "newestPosted": "2026-12-13T18:34:53.000Z",
+  "release": "4449d47ef9b9cfc5ed8c8400",
+  "previousRelease": "a7fc95ae257ca8a17af43d46",
   "sources": [
     "Remotive",
     "Remote OK",
-    "Jobicy"
+    "Jobicy",
+    "We Work Remotely"
   ],
+  "sourceChecks": {
+    "Remotive": "2026-12-13T17:58:52.460Z",
+    "Remote OK": "2026-12-13T17:58:52.460Z",
+    "Jobicy": "2026-12-13T17:58:52.460Z",
+    "We Work Remotely": "2026-12-13T19:19:33.289Z"
+  },
+  "sourceAttempts": {
+    "Remotive": "2026-12-13T17:58:52.460Z",
+    "Remote OK": "2026-12-13T17:58:52.460Z",
+    "Jobicy": "2026-12-13T17:58:52.460Z",
+    "We Work Remotely": "2026-12-13T19:19:33.289Z"
+  },
+  "failedSources": [],
+  "retryAfter": {},
   "segments": {
     "worldwide": [
-      "a7fc95ae257ca8a17af43d46/worldwide-1.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-2.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-3.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-4.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-5.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-6.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-7.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-8.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-9.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-10.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-11.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-12.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-13.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-14.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-15.json",
-      "a7fc95ae257ca8a17af43d46/worldwide-16.json"
+      "4449d47ef9b9cfc5ed8c8400/worldwide-1.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-2.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-3.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-4.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-5.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-6.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-7.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-8.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-9.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-10.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-11.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-12.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-13.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-14.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-15.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-16.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-17.json",
+      "4449d47ef9b9cfc5ed8c8400/worldwide-18.json"
     ],
     "remote": [
-      "a7fc95ae257ca8a17af43d46/remote-1.json",
-      "a7fc95ae257ca8a17af43d46/remote-2.json",
-      "a7fc95ae257ca8a17af43d46/remote-3.json",
-      "a7fc95ae257ca8a17af43d46/remote-4.json",
-      "a7fc95ae257ca8a17af43d46/remote-5.json",
-      "a7fc95ae257ca8a17af43d46/remote-6.json",
-      "a7fc95ae257ca8a17af43d46/remote-7.json",
-      "a7fc95ae257ca8a17af43d46/remote-8.json",
-      "a7fc95ae257ca8a17af43d46/remote-9.json",
-      "a7fc95ae257ca8a17af43d46/remote-10.json",
-      "a7fc95ae257ca8a17af43d46/remote-11.json",
-      "a7fc95ae257ca8a17af43d46/remote-12.json",
-      "a7fc95ae257ca8a17af43d46/remote-13.json",
-      "a7fc95ae257ca8a17af43d46/remote-14.json",
-      "a7fc95ae257ca8a17af43d46/remote-15.json",
-      "a7fc95ae257ca8a17af43d46/remote-16.json"
+      "4449d47ef9b9cfc5ed8c8400/remote-1.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-2.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-3.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-4.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-5.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-6.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-7.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-8.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-9.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-10.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-11.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-12.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-13.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-14.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-15.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-16.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-17.json",
+      "4449d47ef9b9cfc5ed8c8400/remote-18.json"
     ],
     "sponsorship": [],
     "other": [
-      "a7fc95ae257ca8a17af43d46/other-1.json",
-      "a7fc95ae257ca8a17af43d46/other-2.json",
-      "a7fc95ae257ca8a17af43d46/other-3.json",
-      "a7fc95ae257ca8a17af43d46/other-4.json"
-    ],
-    "singapore": [
-      "a7fc95ae257ca8a17af43d46/singapore-1.json"
-    ],
-    "united-kingdom": [
-      "a7fc95ae257ca8a17af43d46/united-kingdom-1.json",
-      "a7fc95ae257ca8a17af43d46/united-kingdom-2.json"
-    ],
-    "netherlands": [
-      "a7fc95ae257ca8a17af43d46/netherlands-1.json"
-    ],
-    "united-states": [
-      "a7fc95ae257ca8a17af43d46/united-states-1.json",
-      "a7fc95ae257ca8a17af43d46/united-states-2.json",
-      "a7fc95ae257ca8a17af43d46/united-states-3.json",
-      "a7fc95ae257ca8a17af43d46/united-states-4.json",
-      "a7fc95ae257ca8a17af43d46/united-states-5.json",
-      "a7fc95ae257ca8a17af43d46/united-states-6.json",
-      "a7fc95ae257ca8a17af43d46/united-states-7.json",
-      "a7fc95ae257ca8a17af43d46/united-states-8.json"
-    ],
-    "ireland": [
-      "a7fc95ae257ca8a17af43d46/ireland-1.json"
+      "4449d47ef9b9cfc5ed8c8400/other-1.json",
+      "4449d47ef9b9cfc5ed8c8400/other-2.json",
+      "4449d47ef9b9cfc5ed8c8400/other-3.json",
+      "4449d47ef9b9cfc5ed8c8400/other-4.json",
+      "4449d47ef9b9cfc5ed8c8400/other-5.json",
+      "4449d47ef9b9cfc5ed8c8400/other-6.json"
     ],
     "canada": [
-      "a7fc95ae257ca8a17af43d46/canada-1.json",
-      "a7fc95ae257ca8a17af43d46/canada-2.json"
+      "4449d47ef9b9cfc5ed8c8400/canada-1.json",
+      "4449d47ef9b9cfc5ed8c8400/canada-2.json"
     ],
     "germany": [
-      "a7fc95ae257ca8a17af43d46/germany-1.json"
+      "4449d47ef9b9cfc5ed8c8400/germany-1.json"
+    ],
+    "singapore": [
+      "4449d47ef9b9cfc5ed8c8400/singapore-1.json"
+    ],
+    "united-kingdom": [
+      "4449d47ef9b9cfc5ed8c8400/united-kingdom-1.json",
+      "4449d47ef9b9cfc5ed8c8400/united-kingdom-2.json"
+    ],
+    "netherlands": [
+      "4449d47ef9b9cfc5ed8c8400/netherlands-1.json"
+    ],
+    "united-states": [
+      "4449d47ef9b9cfc5ed8c8400/united-states-1.json",
+      "4449d47ef9b9cfc5ed8c8400/united-states-2.json",
+      "4449d47ef9b9cfc5ed8c8400/united-states-3.json",
+      "4449d47ef9b9cfc5ed8c8400/united-states-4.json",
+      "4449d47ef9b9cfc5ed8c8400/united-states-5.json",
+      "4449d47ef9b9cfc5ed8c8400/united-states-6.json",
+      "4449d47ef9b9cfc5ed8c8400/united-states-7.json",
+      "4449d47ef9b9cfc5ed8c8400/united-states-8.json",
+      "4449d47ef9b9cfc5ed8c8400/united-states-9.json"
+    ],
+    "ireland": [
+      "4449d47ef9b9cfc5ed8c8400/ireland-1.json"
     ],
     "australia": [
-      "a7fc95ae257ca8a17af43d46/australia-1.json"
+      "4449d47ef9b9cfc5ed8c8400/australia-1.json"
     ],
     "united-arab-emirates": [
-      "a7fc95ae257ca8a17af43d46/united-arab-emirates-1.json"
+      "4449d47ef9b9cfc5ed8c8400/united-arab-emirates-1.json"
     ],
     "new-zealand": [
-      "a7fc95ae257ca8a17af43d46/new-zealand-1.json"
+      "4449d47ef9b9cfc5ed8c8400/new-zealand-1.json"
     ],
     "malaysia": [
-      "a7fc95ae257ca8a17af43d46/malaysia-1.json"
+      "4449d47ef9b9cfc5ed8c8400/malaysia-1.json"
     ],
     "india": [
-      "a7fc95ae257ca8a17af43d46/india-1.json"
+      "4449d47ef9b9cfc5ed8c8400/india-1.json"
+    ],
+    "south-africa": [
+      "4449d47ef9b9cfc5ed8c8400/south-africa-1.json"
+    ],
+    "switzerland": [
+      "4449d47ef9b9cfc5ed8c8400/switzerland-1.json"
     ]
   },
   "indexes": {
-    "worldwide": "a7fc95ae257ca8a17af43d46/worldwide-search.json",
-    "remote": "a7fc95ae257ca8a17af43d46/remote-search.json",
-    "other": "a7fc95ae257ca8a17af43d46/other-search.json",
-    "singapore": "a7fc95ae257ca8a17af43d46/singapore-search.json",
-    "united-kingdom": "a7fc95ae257ca8a17af43d46/united-kingdom-search.json",
-    "netherlands": "a7fc95ae257ca8a17af43d46/netherlands-search.json",
-    "united-states": "a7fc95ae257ca8a17af43d46/united-states-search.json",
-    "ireland": "a7fc95ae257ca8a17af43d46/ireland-search.json",
-    "canada": "a7fc95ae257ca8a17af43d46/canada-search.json",
-    "germany": "a7fc95ae257ca8a17af43d46/germany-search.json",
-    "australia": "a7fc95ae257ca8a17af43d46/australia-search.json",
-    "united-arab-emirates": "a7fc95ae257ca8a17af43d46/united-arab-emirates-search.json",
-    "new-zealand": "a7fc95ae257ca8a17af43d46/new-zealand-search.json",
-    "malaysia": "a7fc95ae257ca8a17af43d46/malaysia-search.json",
-    "india": "a7fc95ae257ca8a17af43d46/india-search.json"
+    "worldwide": "4449d47ef9b9cfc5ed8c8400/worldwide-search.json",
+    "remote": "4449d47ef9b9cfc5ed8c8400/remote-search.json",
+    "other": "4449d47ef9b9cfc5ed8c8400/other-search.json",
+    "canada": "4449d47ef9b9cfc5ed8c8400/canada-search.json",
+    "germany": "4449d47ef9b9cfc5ed8c8400/germany-search.json",
+    "singapore": "4449d47ef9b9cfc5ed8c8400/singapore-search.json",
+    "united-kingdom": "4449d47ef9b9cfc5ed8c8400/united-kingdom-search.json",
+    "netherlands": "4449d47ef9b9cfc5ed8c8400/netherlands-search.json",
+    "united-states": "4449d47ef9b9cfc5ed8c8400/united-states-search.json",
+    "ireland": "4449d47ef9b9cfc5ed8c8400/ireland-search.json",
+    "australia": "4449d47ef9b9cfc5ed8c8400/australia-search.json",
+    "united-arab-emirates": "4449d47ef9b9cfc5ed8c8400/united-arab-emirates-search.json",
+    "new-zealand": "4449d47ef9b9cfc5ed8c8400/new-zealand-search.json",
+    "malaysia": "4449d47ef9b9cfc5ed8c8400/malaysia-search.json",
+    "india": "4449d47ef9b9cfc5ed8c8400/india-search.json",
+    "south-africa": "4449d47ef9b9cfc5ed8c8400/south-africa-search.json",
+    "switzerland": "4449d47ef9b9cfc5ed8c8400/switzerland-search.json"
   }
 }

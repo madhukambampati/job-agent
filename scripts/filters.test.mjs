@@ -48,6 +48,58 @@ test('role filtering only matches titles and combines with other local filters',
   assert.ok(!matchesJob({ title: 'Data Scientist, Causal Inference' }, { role: 'inference' }));
 });
 
+test('engineering role filters recognize inverted specialties and exclude unrelated roles', () => {
+  const inRole = (title, role) => matchesJob({ title }, { role });
+  const medical = 'Clinical Quality Assurance Lead (Physician, NP, or PA)';
+  assert.ok(inRole(medical, 'healthcare'));
+  assert.ok(!inRole(medical, 'qa'));
+  assert.ok(!inRole('QA Manager, Clinical Trials', 'qa'));
+  assert.ok(inRole('QA Engineer, Clinical Software', 'qa'));
+  assert.ok(inRole('Open Source Networking Software Engineer - ToR Switch / SmartNIC / DPU', 'network'));
+  assert.ok(inRole('Engineering Manager/Network Team Lead', 'network'));
+  assert.ok(inRole('Software Engineer, Networking', 'network'));
+  assert.ok(!inRole('Talent Sourcer - Technology & Creative Network', 'network'));
+  assert.ok(!inRole('Sales Engineer, Networking', 'network'));
+  assert.ok(inRole('Security Engineer, Cloud', 'cloud'));
+  assert.ok(inRole('Security Engineer, Cloud', 'cybersecurity'));
+  assert.ok(inRole('Senior AWS Data Engineer', 'cloud'));
+  assert.ok(inRole('Enterprise Architect - Cloud Solutions', 'cloud'));
+  assert.ok(!inRole('Sales Engineer, Cloud', 'cloud'));
+  assert.ok(!inRole('Technical Product Manager (Cloud)', 'cloud'));
+  assert.ok(inRole('Forward Deployed AI Engineer', 'forward-deployed'));
+  assert.ok(!inRole('Forward Deployed Product Manager', 'forward-deployed'));
+});
+
+test('Posted since uses local midnight, including on daylight saving transitions', () => {
+  for (const since of ['2026-03-08', '2026-11-01']) {
+    const [year, month, day] = since.split('-').map(Number);
+    const midnight = new Date(year, month - 1, day).getTime();
+    const now = new Date(year, month - 1, day, 23, 30).getTime();
+    const includes = time => matchesJob({ posted: new Date(time).toISOString() }, { since }, now);
+    assert.ok(!includes(midnight - 1));
+    assert.ok(includes(midnight));
+    assert.ok(includes(now));
+    assert.ok(!includes(now + 1));
+    // An offset can place the source's display date on the other side of midnight.
+    const fromOffset = (instant, hours) => new Date(instant + hours * 3_600_000).toISOString().slice(0, -1)
+      + (hours > 0 ? '+' : '-') + Math.abs(hours) + ':00';
+    assert.ok(matchesJob({ posted: fromOffset(midnight, -11) }, { since }, now));
+    assert.ok(!matchesJob({ posted: fromOffset(midnight - 1, 14) }, { since }, now));
+  }
+});
+
+test('Posted since rejects invalid dates and future times even on the selected day', () => {
+  const now = new Date(2026, 2, 1, 12).getTime();
+  const since = '2026-03-01';
+  for (const posted of [undefined, null, '', 'invalid', '2026-03-01', '2026-02-29T12:00:00Z', new Date(now + 1).toISOString()]) {
+    assert.ok(!matchesJob({ posted }, { since }, now));
+  }
+  const job = { posted:new Date(now).toISOString() };
+  for (const date of ['2026-03-02', '2026-02-29', '2026-00-01', 'invalid']) {
+    assert.ok(!matchesJob(job, { since:date }, now));
+  }
+});
+
 test('relative posting windows include the exact lower boundary and exclude older or future listings', () => {
   const now = Date.parse('2026-03-09T01:00:00.000Z');
   for (const days of ['1', '3', '7', '30']) {
@@ -73,7 +125,8 @@ test('source time offsets and missing timestamps never substitute verification t
   }
   assert.ok(Number.isNaN(postedTime('2026-02-29T00:00:00Z')));
   assert.ok(Number.isFinite(postedTime('2028-02-29T00:00:00Z')));
-  assert.ok(!matchesJob({ posted: '2026-01-01T12:00:00Z' }, { since: '2026-01-02', days: '3' }, now));
+  const beforeLocalDay = new Date(2026, 0, 1, 23, 59, 59).toISOString();
+  assert.ok(!matchesJob({ posted: beforeLocalDay }, { since: '2026-01-02', days: '3' }, now));
 });
 
 test('specialized skill dictionary respects word boundaries, case and punctuation', () => {

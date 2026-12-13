@@ -1,0 +1,149 @@
+// Stub all feed requests. Neither the fixture nor the synthetic resume leaves loopback.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+
+const base = 'http://127.0.0.1:4197';
+const preview = spawn('python3', ['scripts/local-preview.py','--port','4197'], { stdio:'ignore' });
+const marker = 'CAREERKIT_PRIVATE_FIXTURE';
+const now = Date.parse('2026-12-13T18:00:00Z');
+const iso = hours => new Date(now - 3600000*hours).toISOString();
+const release = n => String(n).padStart(24,'0');
+function manifest(n) {
+  const refreshed = iso(6-n);
+  return {
+    release:release(n), refreshed, newestPosted:iso(7-n),
+    sourceChecks:{ Jobicy:refreshed, 'We Work Remotely':iso(6) },
+    failedSources:n === 1 ? ['We Work Remotely'] : [],
+    segments:{ worldwide:[release(n)+'/worldwide-1.json',release(n)+'/worldwide-2.json'], canada:[release(n)+'/canada-1.json'] },
+    indexes:{ worldwide:release(n)+'/worldwide-search.json', canada:release(n)+'/canada-search.json' },
+  };
+}
+function jobs(n,region,index) {
+  return [{
+    id:'fixture-'+n, title:'QA Engineer '+n, company:'Fixture', source:'Fixture', location:'Canada',
+    applyUrl:'https://example.com/'+n, sponsorship:{status:'unknown'}, skills:['SQL'],
+    posted:iso(7-n), verified:iso(6-n),
+    ...(index ? {detailPath:manifest(n).segments[region][0]} : {description:'SQL testing.'}),
+  }];
+}
+let browser;
+try {
+  for (let i=0; ; i++) {
+    try { if ((await fetch(base)).ok) break; } catch {}
+    if (i>30) throw new Error('Local preview failed to start.');
+    await new Promise(resolve => setTimeout(resolve,100));
+  }
+  browser = await chromium.launch({ executablePath:process.env.CAREERKIT_CHROMIUM || undefined, args:['--no-sandbox'] });
+  const page = await browser.newPage({ viewport:{width:360,height:820} });
+  page.setDefaultTimeout(6000);
+  await page.clock.setFixedTime(now);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  let version = 1, failure = 'manifest';
+  const dataRequests = [];
+  await page.route('**/*', async route => {
+    const request = route.request();
+    const url = request.url();
+    if (!url.startsWith(base+'/') || request.method() !== 'GET' || url.includes('?') || url.includes(marker)) {
+      errors.push('Unexpected network request'); return route.abort();
+    }
+    if (!url.startsWith(base+'/feed/')) return route.continue();
+    if (url.endsWith('/feed/index.json')) {
+      if (failure === 'manifest') return route.fulfill({status:503});
+      return route.fulfill({json:manifest(version)});
+    }
+    const match = url.match(/\/(\d{24})\/(worldwide|canada)-(1|search)\.json$/);
+    if (!match) { errors.push('Unexpected data path'); return route.abort(); }
+    const [,id,region,part] = match;
+    dataRequests.push(region+'-'+part);
+    if (failure === part) return route.fulfill({status:404});
+    if (failure === 'invalid' && part === 'search') return route.fulfill({json:[{}]});
+    return route.fulfill({json:jobs(Number(id),region,part === 'search')});
+  });
+  const check = page.getByRole('button',{name:'Check for updates'});
+  const waitForJob = n => page.locator('.job-title').filter({hasText:'QA Engineer '+n}).waitFor();
+  const status = text => page.locator('.feed-status').filter({hasText:text}).waitFor();
+  const times = () => page.locator('.refresh time').evaluateAll(items => items.map(el => el.dateTime));
+  await page.goto(base+'/jobs/canada/');
+  await status(/public job feed could not be loaded/);
+  failure = '';
+  await check.click();
+  await waitForJob(1);
+  await status(/Listings may be stale/);
+  await status(/Could not refresh We Work Remotely/);
+  assert.deepEqual(await times(), [iso(5),iso(6)]);
+  assert.deepEqual(dataRequests, ['canada-1']);
+  await page.getByText('Scheduled updates · Source delays').click();
+  await page.getByText(/Jobicy last checked/).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
+  const query = page.getByLabel('Job title, skill, or company');
+  await query.fill(marker);
+  await page.getByText('0 results',{exact:true}).waitFor({state:'attached'});
+  await query.fill('Engineer');
+  await page.getByLabel('Job role',{exact:true}).selectOption('qa');
+  await page.getByLabel('Date posted',{exact:true}).selectOption('1');
+  await waitForJob(1);
+  version = 2;
+  for (failure of ['1','search','invalid']) {
+    await check.click();
+    await status(/Showing the previous results/);
+    await waitForJob(1);
+    assert.deepEqual(await times(), [iso(5),iso(6)]);
+  }
+  failure = '';
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await waitForJob(2);
+  assert.deepEqual(await times(), [iso(4),iso(5)]);
+  assert.equal(await page.locator('.feed-stale').count(),0);
+  assert.equal(await query.inputValue(),'Engineer');
+  assert.equal(await page.getByLabel('Job role',{exact:true}).inputValue(),'qa');
+  assert.equal(await page.getByLabel('Date posted',{exact:true}).inputValue(),'1');
+  await check.click();
+  await status(/No newer feed available/);
+  version = 3;
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await waitForJob(3);
+  await page.locator('.job-title').click();
+  await page.locator('.detail.visible').waitFor();
+  version = 4;
+  await page.evaluate(() => dispatchEvent(new Event('online')));
+  await status(/An updated feed is available/);
+  await waitForJob(3);
+  await page.getByRole('button',{name:'Refresh listings'}).click();
+  await waitForJob(4);
+
+  await page.locator('.apply-card').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Standard resume').fill(marker+'\nSkills\nSQL');
+  await dialog.getByRole('button',{name:'Prepare both documents'}).click();
+  await dialog.getByRole('checkbox').check();
+  version = 5;
+  const response = page.waitForResponse(r => r.url().endsWith('/feed/index.json'));
+  await page.evaluate(() => dispatchEvent(new Event('online')));
+  await response;
+  await page.locator('.feed-title button:enabled').waitFor({state:'attached'});
+  assert.match(await dialog.getByLabel('Tailored resume').inputValue(),new RegExp(marker));
+  assert.ok(await dialog.getByRole('checkbox').isChecked());
+  assert.deepEqual(await times(), [iso(2),iso(3)]);
+  await dialog.getByLabel('Close application').click();
+  await waitForJob(5);
+  assert.ok(dataRequests.every(path => path.startsWith('canada-')));
+  await page.evaluate(() => Object.defineProperty(AbortSignal,'any',{value:undefined}));
+  const country = page.getByLabel('Country',{exact:true});
+  await query.fill('');
+  await page.getByRole('button',{name:'Reset',exact:true}).click();
+  failure = '1';
+  await country.selectOption('worldwide');
+  await status(/page of listings could not be loaded/);
+  assert.equal(await page.getByRole('button',{name:'Load more listings'}).count(),0);
+  failure = '';
+  await check.click();
+  await waitForJob(5);
+  await page.getByRole('button',{name:'Load more listings'}).waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('Feed updates passed: initial retry, timestamps, partial failures, stale warning, atomic refresh, tab return, reconnection, filters, approvals and privacy.');
+} finally {
+  await browser?.close();
+  preview.kill();
+}
