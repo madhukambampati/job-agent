@@ -32,6 +32,14 @@ npm run preview
 
 **Privacy & data** in the footer exports local site data, including older profiles, and lets you clear the browser copy. Keep downloaded files private. The extension uses its own storage.
 
+## Auto Apply
+
+Choose **Auto Apply** on Jobs to transfer the current filters locally, or open [Apply → Auto Apply](https://job-agent.madhukambampatiqat.workers.dev/apply/#auto). Select a resume, set a minimum estimated match and choose up to ten drafts. Open **Why this match?** to compare source text with resume evidence. Review each draft before exporting, sharing with the extension or opening and tracking the posting.
+
+The browser prepares applications and the optional extension fills approved fields. Submit on the employer site. Record the result yourself or import confirmed or unverified outcomes into Tracker. An open tab checks for newly published job files while visible. A closed browser cannot apply.
+
+See [product research](AUTO_APPLY_RESEARCH.md), [queue behavior](AUTOPILOT_ARCHITECTURE.md) and [extension setup](AUTOFILL_ARCHITECTURE.md).
+
 ## Update public job data
 
 Run `npm run jobs:refresh` respecting source limits. Build the site again after refreshing. Git-connected Cloudflare Workers Static Assets and Pages builds use `npm run pages:build`. See [Deployment](DEPLOYMENT.md) for the production schedule, pause controls and limits. In proxy environments Node 24 supports `NODE_USE_ENV_PROXY=1`.

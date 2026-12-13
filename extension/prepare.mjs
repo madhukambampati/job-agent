@@ -152,6 +152,7 @@ find('transfer').onclick = async () => {
     return;
   }
   try {
+    await chrome.storage.session.remove('posting');
     await chrome.storage.session.set({ application });
     if (target === job) result('Drafts ready in CareerKit. Return to the employer’s form and open the extension. Review the fields before filling, then submit on the employer’s page.');
   } catch { result('Could not store the drafts for this session. Copy the text or download the files to apply manually.'); }

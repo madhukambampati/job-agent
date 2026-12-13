@@ -6,19 +6,20 @@ import { download, readLocal } from './lib/local.mjs';
 import { safeHttps, isExpired } from './lib/jobs.mjs';
 import { scoreResume } from './lib/scoring.mjs';
 import { validateApplication } from '../extension/validation.mjs';
-import { trackJob } from './lib/track-job.mjs';
+import { trackJob, recordReportedOutcome } from './lib/track-job.mjs';
 
 export type Version = { id:string, name:string, text:string };
 export type ApplicationJob = { title:string, company:string, description?:string, descriptionTruncated?:boolean, source:string, applyUrl:string };
 type Props = {
   job:ApplicationJob,
+  prepared?:{draft:Draft,score:number|null,onOpen:(score:number|null) => string},
   versions:Version[], base:Version | null, setBase:(resume:Version | null) => void, close:() => void, tracked:boolean
 };
 type Draft = ReturnType<typeof prepareApplication>;
 const docxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const message = (error:unknown) => error instanceof Error ? error.message : 'Unable to prepare this document.';
 
-export default function Apply({ job, versions, base, setBase, close, tracked }:Props) {
+export default function Apply({ job, versions, base, setBase, close, tracked, prepared }:Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [input, setInput] = useState(base?.text ?? '');
   const [version, setVersion] = useState(base?.id ?? '');
@@ -27,7 +28,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
     const profile = readLocal('profile', {}) as Record<string,string>;
     return profile.name || [profile.givenName, profile.familyName].filter(Boolean).join(' ');
   });
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(prepared?.draft ?? null);
   const [approved, setApproved] = useState(false);
   const [transfer, setTransfer] = useState<{ packet:string, expires:number } | null>(null);
   useEffect(() => {
@@ -43,7 +44,10 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
   const [status, setStatus] = useState('');
   const [inTracker, setInTracker] = useState(tracked);
   const [trackMessage, setTrackMessage] = useState('');
-  const [score, setScore] = useState<number|null>(null);
+  const [opened,setOpened] = useState(false);
+  const [outcome,setOutcome] = useState('');
+  const [reported,setReported] = useState(false);
+  const [score, setScore] = useState<number|null>(prepared?.score ?? null);
   const sourceUrl = safeHttps(job.applyUrl);
   function track() {
     const state = draft ? 'Ready for review' : 'Preparing application';
@@ -68,7 +72,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
-    if (base?.text && description.trim()) generate(base.text, base.id);
+    if (!prepared && base?.text && description.trim()) generate(base.text, base.id);
     return () => element.close();
   }, []);
   function confirmDiscard() {
@@ -119,7 +123,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
         <h2 id="apply-title">{job.title}</h2><strong>{job.company}</strong></div>
       <button className="icon" aria-label="Close application" onClick={exit}><X size={19}/></button>
     </div>
-    {tracked && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
+    {tracked && !prepared && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
     {!draft ? <>
       <p>Use your resume to draft a single-column resume and cover letter for this job.</p>
       <fieldset disabled={busy}>
@@ -140,7 +144,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
       </fieldset>
     </> : <>
       <div className="actions">
-        <button onClick={() => { if (confirmDiscard()) {setDraft(null);setTransfer(null);setDirty(false);setStatus('');setError('');} }}>Change resume or job description</button>
+        {!prepared && <button onClick={() => { if (confirmDiscard()) {setDraft(null);setTransfer(null);setDirty(false);setStatus('');setError('');} }}>Change resume or job description</button>}
         <button onClick={() => setScore(scoreResume(draft.resumeText, description).score)}>Recalculate match</button>
       </div>
       <div className="match-panel">
@@ -169,12 +173,41 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
       {sourceUrl && <p className="muted">Only share the extension file with CareerKit. Use DOCX files for manual uploads.</p>}
     </>}
     {busy && <p role="status">Processing on this device…</p>}{error && <p role="alert">{error}</p>}{status && <p role="status">{status}</p>}
+    {prepared && <div className="auto-handoff">
+      <p>Open {job.source} and add this job to Tracker as Ready for review. You submit on the employer’s site. Opening the posting shares no documents.</p>
+      {opened ? <a className="tracked" href="/application-tracker/">In Tracker · Update status</a>
+        : <button className="primary" disabled={!sourceUrl || !approved || busy || isExpired(job)} onClick={() => {
+          if (!approved || opened || !draft || !sourceUrl || isExpired(job)) return;
+          const problem = prepared.onOpen(score);
+          if (problem) { setError(problem); return; }
+          setOpened(true);
+          const a = document.createElement('a');
+          a.href = sourceUrl; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.click();
+        }}>Open posting &amp; track <ArrowUpRight size={16}/></button>}
+      {opened && <>
+        {!reported && <div className="actions">
+          <label>What happened on the employer site?
+            <select value={outcome} onChange={e => setOutcome(e.target.value)}>
+              <option value="">Still reviewing</option>
+              <option value="confirmed">I saw confirmation from the employer</option>
+              <option value="unverified">I submitted but cannot verify receipt</option>
+            </select>
+          </label>
+          <button disabled={!outcome} onClick={() => {
+            if (!recordReportedOutcome(sourceUrl,outcome)) {setError('Check Tracker. This record has changed or cannot be saved.');return;}
+            setReported(true); setError('');
+          }}>Save outcome</button>
+        </div>}
+        {reported && <p role="status">You recorded this application as {outcome === 'confirmed' ? 'Applied' : 'Submission unverified'}.</p>}
+        <button onClick={exit}>Back to queue</button>
+      </>}
+    </div>}
     <div className="sheet-foot">
-      {!inTracker && <button disabled={busy} onClick={track}><ClipboardList size={15}/> Track application</button>}
+      {!prepared && !inTracker && <button disabled={busy} onClick={track}><ClipboardList size={15}/> Track application</button>}
       {trackMessage && <p role="status" className="muted">{trackMessage}</p>}
       {!sourceUrl && <p className="muted">Upload the reviewed documents on the employer’s site.</p>}
-      {sourceUrl && !isExpired(job) && <a className="primary" href={sourceUrl} target="_blank" rel="noopener noreferrer">View on {job.source} <ArrowUpRight size={16}/></a>}
+      {!prepared && sourceUrl && !isExpired(job) && <a className="primary" href={sourceUrl} target="_blank" rel="noopener noreferrer">View on {job.source} <ArrowUpRight size={16}/></a>}
     </div>
-    {sourceUrl && <p className="muted">You review and submit on the employer’s site.</p>}
+    {!prepared && sourceUrl && <p className="muted">You review and submit on the employer’s site.</p>}
   </dialog>;
 }

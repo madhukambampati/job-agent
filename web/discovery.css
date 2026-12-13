@@ -174,3 +174,15 @@ body:has(.apply-sheet[open]){overflow:hidden}
   .search .when select{padding-right:16px}
   .apply-card{padding-inline:9px}
 }
+.filter-bar{margin-left:auto}
+.start-auto{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--accent);border-color:transparent;font-size:.87rem;min-height:38px;white-space:nowrap;padding:8px 13px}
+@media(max-width:630px){
+  .results-heading .switches{width:auto}
+  .results-heading .filter-bar{order:3;flex-basis:100%}
+  .start-auto{font-size:.82rem;padding-inline:9px}
+}
+@media(max-width:350px){
+  .switches{gap:10px}
+  .switches h2{font-size:.9rem}
+  .start-auto{padding-inline:7px}
+}

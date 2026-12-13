@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { siteOrigin } from '../extension/generated/site.js';
 import { permitsScan } from '../extension/lib.mjs';
 
-for (const host of ['jobs.remotive.com','remoteok.com','jobicy.com','www.indeed.ca','www.linkedin.com','glassdoor.co.uk']) {
+for (const host of ['jobs.remotive.com','remoteok.com','jobicy.com','weworkremotely.com','www.indeed.ca','www.linkedin.com','glassdoor.co.uk']) {
   const origin = 'https://' + host;
   assert.equal(permitsScan(origin + '/jobs', [origin]), false);
 }
@@ -17,6 +17,8 @@ const testOrigin = 'http://127.0.0.1:4173';
 const pairedFixture = testOrigin + '/jobs/';
 let directory = resolve('extension');
 const marker = 'CAREERKIT_EXTENSION_SYNTHETIC_941';
+const previous = 'https://careers.example.test/previous';
+const autoFixture = 'https://hiring.example.test/apply?ref=private';
 const fixture = 'https://careers.example.test/apply?ref=private';
 let context;
 try {
@@ -39,14 +41,17 @@ try {
   const errors = [];
   const unauthorized = [];
   page.on('pageerror', error => errors.push(error.message));
+  await context.route(previous, route => route.fulfill({ contentType:'text/html', body:'<h1>Controlled application form</h1>' }));
+  await context.route(autoFixture, route => route.fulfill({contentType:'text/html', body:'<form><label>First name<input id="first"></label><label>Resume<input type="file"></label><button>Submit</button></form><script>window.submitted=false; document.onsubmit=e=>{e.preventDefault();window.submitted=true}</script>'}));
   await context.route(fixture, route => route.fulfill({ contentType:'text/html', body:'<title>Mock employer</title><h1>Controlled application form</h1>' }));
   await context.route(pairedFixture, route => route.fulfill({ contentType:'text/html', body:'<title>Controlled CareerKit page</title><body></body>' }));
   context.on('request', request => {
-    if ((request.url().startsWith('http') && request.url() !== fixture && request.url() !== pairedFixture) || request.url().includes(marker) || (request.postData() ?? '').includes(marker)) unauthorized.push(request.url());
+    if ((request.url().startsWith('http') && ![fixture,pairedFixture,previous,autoFixture].includes(request.url())) || request.url().includes(marker) || (request.postData() ?? '').includes(marker)) unauthorized.push(request.url());
   });
   const options = 'chrome-extension://' + id + '/options.html';
   await page.goto(options);
   await page.getByRole('textbox',{ name:'First name' }).fill(marker);
+  await page.getByRole('textbox',{name:'Email',exact:true}).fill('fixture@example.invalid');
   await page.getByRole('button',{ name:'Save profile' }).click();
   await page.getByText('Profile saved on this device.').waitFor();
   await page.getByRole('textbox',{ name:'Origin', exact:true }).fill(new URL(fixture).origin);
@@ -60,7 +65,7 @@ try {
   await page.getByRole('button',{ name:'Start new session' }).click();
   await page.getByText('New local review session started.').waitFor();
   await page.getByRole('textbox',{ name:'Job title', exact:true }).fill('Fixture role');
-  await page.getByRole('textbox',{ name:'Authorized application URL' }).fill(fixture);
+  await page.getByRole('textbox',{ name:'Authorized application URL' }).fill(previous);
   await page.getByRole('button',{ name:'Add to queue' }).click();
   await page.getByText('Application queued.').waitFor();
   await page.getByRole('button',{ name:'Pause', exact:true }).click();
@@ -89,6 +94,8 @@ try {
   const resultExport = page.waitForEvent('download');
   await page.getByRole('button',{ name:'Export application outcomes' }).click();
   assert.equal((await resultExport).suggestedFilename(), 'careerkit-application-outcomes.json');
+  await page.getByRole('button',{ name:'Start new session' }).click();
+  await page.getByText('New local review session started.').waitFor();
   await page.goto('chrome-extension://' + id + '/popup.html');
   await page.getByRole('button',{ name:'Scan this tab' }).click();
   await page.getByText('Approve a permitted form origin in CareerKit before scanning.').waitFor();
@@ -142,6 +149,29 @@ try {
   assert.equal(await popup.evaluate(doc => doc.querySelector('#site').hidden), true);
   await click('#import-site');
   await waitStatus('No current share');
+  // A permitted same-origin form may turn into a sign-in or challenge page
+  // after review. Test fresh scans and the final write against each guard.
+  const originalForm = await employer.evaluate(() => document.body.innerHTML);
+  for (const guard of ['login','username','g-recaptcha','h-captcha','cf-turnstile']) {
+    await employer.evaluate(() => {
+      document.body.innerHTML = '<form><label>Email<input type="email"></label></form>';
+    });
+    await click('#scan');
+    await waitStatus('Select the entries to share.');
+    await click('#select-all');
+    await employer.evaluate(guard => {
+      if (guard === 'login') document.querySelector('form').action = '/auth/Login';
+      else if (guard === 'username') document.querySelector('input').autocomplete = 'section-user username';
+      else document.body.append(Object.assign(document.createElement('div'), {className:guard}));
+    }, guard);
+    await click('#fill');
+    await waitStatus('Form changed or requires manual verification.');
+    assert.equal(await employer.locator('input').inputValue(), '');
+    await click('#scan');
+    await waitStatus('Complete authentication or verification manually');
+    assert.equal(await popup.evaluate(doc => doc.querySelector('#review').hidden), true);
+  }
+  await employer.evaluate(markup => { document.body.innerHTML = markup; }, originalForm);
   await click('#scan');
   await waitStatus('Select the entries to share.');
   assert.equal(await popup.evaluate(doc => doc.querySelector('#destination').textContent), new URL(fixture).origin);
@@ -323,10 +353,73 @@ try {
   assert.deepEqual(await session(), { application:{title:packet.title,company:packet.company,source:'https://listing.example',
     resumeText:packet.resumeText,letterText:packet.letterText} });
   assert.equal(await site.locator('textarea').inputValue(), JSON.stringify(packet));
+  // Opt-in pairing uses the original public link for Tracker, never a private
+  // employer URL with account or referral parameters.
+  await share({});
+  await siteClick('#import-site');
+  await waiting();
+  await siteClick('#remember-link');
+  await siteClick('#accept-site');
+  await page.waitForFunction(async () => (await chrome.storage.session.get('posting')).posting === 'https://listing.example/jobs/123');
   await site.close();
+  const direct = await context.newPage();
+  await direct.goto(autoFixture);
+  const autoTabs = await cdp.send('Target.getTargets', { filter:[{ type:'tab' }] });
+  await cdp.send('Extensions.triggerAction', { id, targetId:autoTabs.targetInfos.find(target => target.url === autoFixture).targetId });
+  await page.waitForFunction(() => chrome.extension.getViews({ type:'popup' }).some(view => view.document.querySelector('#assist')?.hidden === false));
+  const assist = await page.evaluateHandle(() => chrome.extension.getViews({ type:'popup' }).find(view => !view.document.querySelector('#assist')?.hidden).document);
+  const autoClick = selector => assist.evaluate((doc, selector) => doc.querySelector(selector).click(), selector);
+  const autoStatus = text => page.waitForFunction(({doc,text}) => doc.querySelector('#status').textContent.includes(text), {doc:assist,text});
+  const queue = () => page.evaluate(async () => (await chrome.storage.local.get('queue')).queue);
+  await autoClick('#auto');
+  await autoStatus('Approve a permitted');
+  await autoClick('#once');
+  await autoClick('#auto');
+  await autoStatus('Select the entries');
+  assert.equal(await assist.evaluate(doc => doc.querySelectorAll('#plan input:checked').length), 2);
+  await autoClick('#fill');
+  await autoStatus('Verify the employer');
+  assert.equal((await queue()).length, 1);
+  assert.equal(await direct.locator('#first').inputValue(), '');
+  await autoClick('#verify');
+  await autoClick('#fill');
+  await autoStatus('Filled 2 of 2');
+  assert.equal(await direct.locator('#first').inputValue(), marker);
+  const record = (await queue()).at(-1);
+  assert.equal(record.url, packet.sourceUrl);
+  assert.equal(record.status, 'review');
+  assert.doesNotMatch(JSON.stringify(record), /private|ref=|resumeText/);
+  await direct.locator('#first').fill('');
+  assert.equal(await assist.evaluate(doc => doc.querySelector('#assist').hidden), true);
+  await assist.evaluate(doc => { doc.querySelector('#once').checked = true; });
+  await autoClick('#auto');
+  await autoStatus('Already tracked');
+  const outcome = async value => {
+    await assist.evaluate((doc, value) => {
+      doc.querySelector('#result').value = value;
+      doc.querySelector('#result').dispatchEvent(new Event('change'));
+      doc.querySelector('#record').click();
+    }, value);
+    await autoStatus('Review updated on this device');
+    await page.waitForFunction(async expected => (await chrome.storage.local.get('queue')).queue.at(-1).status === expected, value);
+  };
+  await outcome('unverified');
+  assert.equal(await assist.evaluate(doc => doc.querySelector('#assist').hidden), true);
+  await assist.evaluate(doc => { doc.querySelector('#once').checked = true; });
+  await autoClick('#auto');
+  await autoStatus('Already tracked');
+  await outcome('confirmed');
+  assert.equal(await assist.evaluate(doc => doc.querySelector('#assist').hidden), true);
+  await assist.evaluate(doc => { doc.querySelector('#once').checked = true; });
+  await autoClick('#auto');
+  await autoStatus('Already tracked');
+  assert.equal((await queue()).length, 2);
+  assert.equal(await direct.locator('#first').inputValue(), '');
+  assert.equal(await direct.evaluate(() => window.submitted), false);
+  await direct.close();
   assert.deepEqual(errors, []);
   assert.deepEqual(unauthorized, []);
-  console.log('Unpacked Chromium extension smoke passed: local profile, exact-origin configuration, queue persistence, pause/resume, skip/requeue, review limits, local approved resume, unverified outcome export, blocked unauthorized scan, packet approval, DOCX attachments, cover letter, changed form, authentication safeguards, selected job description and reviewed one-way web import.');
+  console.log('Unpacked Chromium extension smoke passed: local profile, exact-origin configuration, queue persistence, pause/resume, skip/requeue, review limits, local approved resume, unverified outcome export, blocked unauthorized scan, packet approval, DOCX attachments, cover letter, changed form, authentication safeguards, selected job description reviewed one-way web import and Auto Apply duplicate protection.');
 } finally {
   await context?.close();
   await rm(profile, { recursive:true, force:true });

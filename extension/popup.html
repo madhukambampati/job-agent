@@ -15,9 +15,31 @@
       <h2 id="import-job"></h2><p id="import-origin"></p>
       <details><summary>Preview both documents</summary><pre id="import-resume"></pre><hr><pre id="import-letter"></pre></details>
       <p>Confirm to replace any application in this browser session.</p>
+      <label><input type="checkbox" id="remember-link"> Keep the public posting link for Tracker when using Auto Apply</label>
       <button class="primary" id="accept-site">Confirm application</button>
       <button id="cancel-site">Cancel</button>
     </div>
+  </section>
+  <section id="assist" hidden>
+    <h2 id="assist-title"></h2>
+    <p id="assist-destination"></p>
+    <label id="once-label"><input type="checkbox" id="once"> This employer permits autofill. Allow it on this tab for this review.</label>
+    <button class="primary" id="auto">Auto Apply · review fields</button>
+    <small>You choose what to share and submit on the employer’s site.</small>
+  </section>
+  <section id="outcome" hidden>
+    <h2 id="outcome-title"></h2>
+    <p id="outcome-state"></p>
+    <label id="result-label">What happened?
+      <select id="result">
+        <option value="">Choose an outcome</option>
+        <option value="unverified">I submitted but cannot verify receipt</option>
+        <option value="confirmed">I saw confirmation from the employer</option>
+        <option value="cancel">I did not submit this application</option>
+      </select>
+    </label>
+    <button id="record" disabled>Save outcome</button>
+    <button id="export-outcome" hidden>Export for Tracker</button>
   </section>
   <div id="employer-selection">
     <button id="selection">Use selected job description</button>
@@ -41,6 +63,7 @@
     <button id="select-all">Select all shown</button>
     <div id="plan"></div>
     <label id="verify-label" hidden><input id="verify" type="checkbox"> I verified this employer and role and reviewed my documents.</label>
+    <p id="local-review" hidden></p>
     <button class="primary" id="fill">Fill selected fields</button>
     <p>Complete remaining questions and submit yourself on the employer page.</p>
   </section>

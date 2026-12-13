@@ -1,10 +1,11 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Columns3, MapPin, ChevronDown, RefreshCw, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, Globe2, LockKeyhole, Moon, Plus, Search, Send, Sun, X } from 'lucide-react';
+import { Zap, ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Columns3, MapPin, ChevronDown, RefreshCw, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, Globe2, LockKeyhole, Moon, Plus, Search, Send, Sun, X } from 'lucide-react';
 import { countries, matchesJob, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions, testingMention, testingQuery } from './lib/jobs.mjs';
 import { isTracked, trackJob } from './lib/track-job.mjs';
 import { indexMatcher } from './lib/scoring.mjs';
 import { clearCareerKit, download, readLocal, saveLocal } from './lib/local.mjs';
+import { feedSignal, validFeed, getFeedFile, getRegion, type Feed, type Region } from './lib/public-feed';
 import './style.css';
 import './discovery.css';
 
@@ -44,12 +45,12 @@ function Privacy() {
     <dialog className="privacy-panel" aria-labelledby="privacy-heading" ref={modal}>
       <div className="sheet-head"><h2 id="privacy-heading">Privacy &amp; data</h2>
         <button aria-label="Close privacy" className="icon" onClick={() => modal.current?.close()}><X size={18}/></button></div>
-      <p>Searches, resume matching and document preparation run on this device. Your saved jobs, recent views, saved resumes and tracker stay in this browser. People using the same browser profile can access them.</p>
+      <p>Searches, resume matching and document preparation run on this device. Your saved jobs, recent views, saved resumes, Auto Apply preferences and tracker stay in this browser. People using the same browser profile can access them.</p>
       <p>The host receives ordinary connection details and requests for public pages and job files. Search text, documents and tracker records are never sent to CareerKit. There are no analytics or advertising scripts.</p>
       <p>Job sites have their own privacy policies. You choose what to share with the desktop extension or an employer. Clearing site data leaves downloads, extension data and other browser profiles untouched.</p>
       <div className="actions">
         <button onClick={() => download('careerkit-local-data.json', JSON.stringify(Object.fromEntries(
-          ['profile','resumes','saved','recent','tracker'].map(key => [key,readLocal(key,key === 'profile' ? {} : [])]))),'application/json')}>Download my data</button>
+          ['profile','resumes','saved','recent','tracker','autopilot'].map(key => [key,readLocal(key,key === 'profile' ? {} : [])]))),'application/json')}>Download my data</button>
         <button className="delete-local" onClick={clear}>Clear all site data</button>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -71,43 +72,6 @@ function JobMeta({job}) {
   </div>;
 }
 
-type Feed = {
-  release:string, refreshed:string, newestPosted?:string, sourceChecks?:Record<string,string>, failedSources?:string[],
-  segments:Record<string,string[]>, indexes:Record<string,string>
-};
-type Region = { feed:Feed, key:string, page:number, jobs:any[], index:any[] | null };
-const feedFile = /^[a-f0-9]{24}\/[a-z0-9-]+\.json$/;
-// Older browsers can still cancel on navigation even without timeout composition.
-function feedSignal(signal:AbortSignal) {
-  return typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
-    ? AbortSignal.any([signal,AbortSignal.timeout(20_000)]) : signal;
-}
-function validFeed(feed:Feed) {
-  return /^[a-f0-9]{24}$/.test(feed?.release) && Number.isFinite(postedTime(feed.refreshed))
-    && feed.segments?.worldwide?.length && Object.entries(feed.segments).every(([key, files]) =>
-      Array.isArray(files) && (!files.length || feed.indexes?.[key] === feed.release + '/' + key + '-search.json')
-      && files.every((file, i) => file === feed.release + '/' + key + '-' + (i+1) + '.json'));
-}
-async function getFeedFile(path: string, signal?: AbortSignal) {
-  if (!feedFile.test(path)) throw new Error('Invalid feed path.');
-  const response = await fetch('/feed/' + path, { signal:signal ? feedSignal(signal) : undefined });
-  if (!response.ok) throw new Error('Unable to load this feed page.');
-  const entries = await response.json();
-  if (!Array.isArray(entries) || !entries.length || !entries.every(job =>
-    job?.id && ['title','company','location','source'].every(field => typeof job[field] === 'string')
-    && typeof job.sponsorship?.status === 'string' && safeHttps(job.applyUrl)
-    && (path.endsWith('-search.json') ? feedFile.test(job.detailPath) && job.detailPath.startsWith(path.slice(0,25)) : typeof job.description === 'string')
-  )) throw new Error('Invalid feed page.');
-  return entries;
-}
-async function getRegion(feed:Feed, key:string, indexed:boolean, signal:AbortSignal):Promise<Region> {
-  const file = feed.segments[key]?.[0];
-  const [jobs,index] = await Promise.all([
-    file ? getFeedFile(file,signal) : [],
-    file && indexed ? getFeedFile(feed.indexes[key],signal) : null,
-  ]);
-  return { feed, key, jobs, index, page:0 };
-}
 function FeedTime({ value }:{value:string}) {
   const date = new Date(postedTime(value));
   if (!Number.isFinite(date.getTime())) return <>Unknown</>;
@@ -403,6 +367,13 @@ function Jobs() {
   const records = React.useMemo(() => readLocal('tracker', []),[tracking]);
   const advancedCount = Object.keys(defaults).filter(field =>
     !['role','days','query'].includes(field) && filter[field] !== defaults[field]).length + Number(!!excluded) + Number(!!minMatch);
+  function autoApply() {
+    try {
+      sessionStorage.setItem('careerkit:apply-filters', JSON.stringify({ ...filter, country, excluded, minMatch:minMatch || '40',
+        resumeId:version, ...(segment === 'sponsorship' && !filter.sponsorship ? {sponsorship:'available'} : {}) }));
+      location.assign('/apply/#auto');
+    } catch { setError('This browser blocked saving your filters. Open Auto Apply on the Apply page.'); }
+  }
   function track() {
     if (trackJob(highlighted) === 'error') setError('Could not save to this browser. Check available storage or add the job in Tracker.');
     setTracking(n => n + 1);
@@ -449,6 +420,7 @@ function Jobs() {
             <SlidersHorizontal size={15}/>Filters{advancedCount ? ' (' + advancedCount + ')' : ''}
           </button>
         </div>
+        <button className="start-auto" onClick={autoApply}><Zap size={15}/>Auto Apply</button>
       </div>
       <div role="status" className="feed-status">
         {stale && <p className="feed-stale">Listings may be stale. The last successful refresh was over four hours ago.</p>}

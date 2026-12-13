@@ -1,3 +1,4 @@
+import { localDateKey } from './calendar.mjs';
 import { readLocal, saveLocal } from './local.mjs';
 import { safeHttps, sponsorshipLabels } from './jobs.mjs';
 
@@ -13,7 +14,7 @@ export function isTracked(job, records = readLocal('tracker', [])) {
     || key === identity(item.title, item.company, item.country));
 }
 
-export function trackJob(job, status = 'Saved', resumeName = '') {
+export function trackJob(job, status = 'Saved', resumeName = '', score = '') {
   if (!['Saved', 'Preparing application', 'Ready for review'].includes(status)
     || !job.title?.trim() || !job.company?.trim() || (job.applyUrl && !safeHttps(job.applyUrl))) return 'error';
   try {
@@ -23,9 +24,35 @@ export function trackJob(job, status = 'Saved', resumeName = '') {
       id:crypto.randomUUID(), title:job.title.trim(), company:job.company.trim(),
       country:(job.location ?? '').slice(0, 400), url:safeHttps(job.applyUrl), resume:resumeName.slice(0, 400),
       sponsorship:sponsorshipLabels[job.sponsorship?.status] ?? '', status,
-      date:'', interview:'', followup:'', notes:'', score:'', recruiter:'', offer:'',
+      date:'', interview:'', followup:'', notes:'', score, recruiter:'', offer:'',
     };
     if ([item.title, item.company, item.url].some(field => field.length > 400)) return 'error';
     return saveLocal('tracker', [item, ...records]) ? 'added' : 'error';
   } catch { return 'error'; }
+}
+
+// Opening a reviewed listing may advance an untouched bookmark. Never
+// downgrade a later stage or turn a handoff into a confirmed submission.
+export function recordReview(job, resumeName, score) {
+  const records = readLocal('tracker', []);
+  const found = records.find(item => isTracked(job,[item]));
+  const match = Number.isInteger(score) && score >= 0 && score <= 100 ? String(score) : '';
+  if (!found) return trackJob(job,'Ready for review',resumeName,match);
+  if (!['Saved','Interested'].includes(found.status) || found.date || found.interview || found.offer) return 'exists';
+  if (found.url && safeHttps(found.url) !== safeHttps(job.applyUrl)) return 'exists';
+  const next = {...found, url:safeHttps(job.applyUrl), status:'Ready for review', resume:resumeName, score:match};
+  return saveLocal('tracker',records.map(item => item === found ? next : item)) ? 'added' : 'error';
+}
+
+// Only a separate first-person report can advance a website handoff.
+// Refuse to replace an outcome or an edit from another tab.
+export function recordReportedOutcome(url, report) {
+  const link = safeHttps(url);
+  if (!link || !['confirmed','unverified'].includes(report)) return false;
+  const records = readLocal('tracker', []);
+  const matches = records.filter(record => safeHttps(record.url) === link);
+  if (matches.length !== 1 || matches[0].status !== 'Ready for review') return false;
+  const status = report === 'confirmed' ? 'Applied' : 'Submission unverified';
+  return saveLocal('tracker',records.map(item => item === matches[0]
+    ? { ...item,status,date:item.date || localDateKey() } : item));
 }

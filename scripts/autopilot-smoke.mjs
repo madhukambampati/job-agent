@@ -1,0 +1,213 @@
+// Controlled UI run. Use real local listing text with synthetic dates in memory.
+// Intercept the approved posting at browser-context level, including its first navigation.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+import { hasTerm } from '../web/lib/jobs.mjs';
+import { scoreResume } from '../web/lib/scoring.mjs';
+
+const marker = 'CAREERKIT_PRIVATE_AUTOPILOT_3927';
+const now = Date.now();
+const iso = minutesAgo => new Date(now - minutesAgo * 60000).toISOString();
+const load = async path => JSON.parse(await readFile('public/feed/' + path,'utf8'));
+const feed = await load('index.json');
+const listings = (await Promise.all(feed.segments.worldwide.map(load))).flat();
+const groups = new Map();
+for (const job of listings) {
+  if (!job.description || /[<>\p{C}]/u.test(job.title+job.company) || job.applyUrl.length > 400) continue;
+  for (const skill of job.skills) {
+    if (!hasTerm(job.description,skill)) continue;
+    const group = groups.get(skill) ?? [];
+    if (group.length < 4 && !group.some(other => other.company === job.company || other.title === job.title ||
+      other.applyUrl === job.applyUrl)) group.push(job);
+    groups.set(skill,group);
+  }
+}
+const shared = [...groups.entries()].find(([,group]) => group.length === 4);
+assert.ok(shared,'The snapshot needs four distinct jobs mentioning a shared recognized skill.');
+const [skill, group] = shared;
+const resume = [marker,'Skills',skill,'Experience','- Used '+skill+' to review test results.'].join('\n');
+const rows = group.map((job,i) => ({...job,posted:iso(i+5),firstDiscovered:iso(3),verified:iso(1),expiresAt:iso(-1440)}));
+const score = job => scoreResume(resume, job.description, job.title).score;
+const [tracked, first, second] = [...rows].sort((a,b) => score(b) - score(a) || Date.parse(b.posted) - Date.parse(a.posted));
+const initial = { id:'existing', title:tracked.title, company:tracked.company, url:tracked.applyUrl, status:'Applied' };
+// This repost would take the second slot if deduplication checked IDs alone.
+rows.push({...first,id:'ffffffffffffffffffffffff'});
+const detailPath = feed.release + '/worldwide-1.json';
+const indexPath = feed.release + '/worldwide-search.json';
+const fixtures = new Map([
+  ['/feed/index.json',{...feed, refreshed:iso(1), newestPosted:rows[0].posted, failedSources:[],
+    sourceChecks:Object.fromEntries(feed.sources.map(source => [source,iso(1)])),
+    segments:{worldwide:[detailPath]}, indexes:{worldwide:indexPath}}],
+  ['/feed/'+indexPath,rows.map(({description,...job}) => ({...job,detailPath}))],
+  ['/feed/'+detailPath,rows],
+]);
+
+const base = 'http://127.0.0.1:4195';
+const preview = spawn('python3',['scripts/local-preview.py','--port','4195'],{stdio:'ignore'});
+let browser;
+try {
+  for (let i=0; ; i++) {
+    try { if ((await fetch(base)).ok) break; } catch {}
+    if (i > 30) throw new Error('Local preview failed to start.');
+    await new Promise(resolve => setTimeout(resolve,100));
+  }
+  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
+  const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  context.setDefaultTimeout(8000);
+  const errors = [], opened = [];
+  let permitted = false, checks = 0, offline = false;
+  await context.route('**/*', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() !== 'GET' || request.postData() || (url.href + JSON.stringify(request.headers())).includes(marker)) {
+      errors.push('Unexpected request method, payload or private marker');
+      return route.abort();
+    }
+    if (url.origin !== base) {
+      if (!permitted || url.href !== new URL(first.applyUrl).href || !request.isNavigationRequest()) {
+        errors.push('Unapproved external request');
+        return route.abort();
+      }
+      permitted = false;
+      opened.push(url.href);
+      return route.fulfill({contentType:'text/html', body:'<title>Controlled source</title><link rel="icon" href="data:,">'});
+    }
+    if (fixtures.has(url.pathname) && !url.search) {
+      if (url.pathname === '/feed/index.json') {
+        checks++;
+        if (offline) return route.fulfill({status:503});
+      }
+      return route.fulfill({json:fixtures.get(url.pathname)});
+    }
+    if (url.search || !/^\/(?:apply\/|assets\/[a-z0-9_.-]+|favicon\.svg)$/i.test(url.pathname)) {
+      errors.push('Unexpected static request');
+      return route.abort();
+    }
+    return route.continue();
+  });
+  const page = await context.newPage();
+  page.on('pageerror',error => errors.push(error.message));
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(({origin,record}) => {
+    if (location.origin === origin && !localStorage.getItem('careerkit:tracker')) {
+      localStorage.setItem('careerkit:tracker',JSON.stringify([record]));
+    }
+  },{origin:base,record:initial});
+  await page.goto(base+'/apply/');
+  const button = name => page.getByRole('button',{name,exact:true});
+  const records = () => page.evaluate(() => JSON.parse(localStorage.getItem('careerkit:tracker')));
+  const dialog = page.getByRole('dialog');
+  const review = button('Review');
+  const open = button('Open posting & track');
+  const consent = dialog.getByRole('checkbox');
+  await button('Auto Apply').click();
+  await page.getByRole('textbox',{name:'Resume for Auto Apply'}).fill(resume);
+  await page.getByLabel('Minimum match (%)').fill('0');
+  await page.getByLabel('Queue size').fill('2');
+  await button('Start Auto Apply').click();
+  await review.nth(1).waitFor();
+  assert.equal(await review.count(),2);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const why = page.locator('.proof').first();
+  await why.locator('summary').click();
+  await why.getByText('Your resume',{exact:true}).first().waitFor();
+  assert.ok((await why.locator('.proof-point').first().innerText()).includes(skill));
+  await button('Pause').click();
+  assert.ok(await review.first().isDisabled());
+  offline = true;
+  await button('Resume').click();
+  await page.getByText(/Could not refresh Auto Apply/).waitFor();
+  assert.ok(await review.first().isDisabled());
+  offline = false;
+  await page.reload();
+  await button('Resume').waitFor();
+  assert.equal(await page.getByLabel('Resume for Auto Apply').inputValue(),'');
+  assert.equal(await page.getByLabel('Queue size').inputValue(),'2');
+  await page.getByLabel('Resume for Auto Apply').fill(resume);
+  const previousChecks = checks;
+  await button('Resume').click();
+  await review.first().click();
+  assert.ok(checks > previousChecks, 'Resume must refresh the public feed before review.');
+  const tailored = dialog.getByLabel('Tailored resume');
+  const letter = dialog.getByRole('textbox',{name:'Cover letter',exact:true});
+  await tailored.waitFor();
+  assert.ok((await tailored.inputValue()).includes(marker));
+  assert.ok((await letter.inputValue()).includes(first.title));
+  assert.ok((await letter.inputValue()).includes(first.company));
+  assert.ok((await letter.inputValue()).includes(skill));
+  assert.ok(await open.isDisabled());
+  assert.equal(await consent.isChecked(),false);
+  await consent.check();
+  assert.ok(await open.isEnabled());
+  await letter.fill((await letter.inputValue())+'\nReviewed.');
+  assert.equal(await consent.isChecked(),false);
+  assert.ok(await open.isDisabled());
+  assert.deepEqual(opened,[]);
+  assert.deepEqual(await records(),[initial]);
+  await consent.check();
+  permitted = true;
+  const popup = context.waitForEvent('page');
+  await open.click();
+  const posting = await popup;
+  await posting.waitForLoadState('domcontentloaded');
+  assert.equal(await posting.title(),'Controlled source');
+  await posting.close();
+  assert.deepEqual(opened,[new URL(first.applyUrl).href]);
+  let after = await records();
+  assert.equal(after.length,2);
+  assert.equal(after.find(row => row.url === tracked.applyUrl)?.status,'Applied');
+  assert.equal(after.find(row => row.url === first.applyUrl)?.status,'Ready for review');
+  assert.equal(await button('Save outcome').isDisabled(),true);
+  await dialog.getByRole('combobox',{name:'What happened on the employer site?'}).selectOption('unverified');
+  await button('Save outcome').click();
+  await dialog.getByText(/You recorded this application/).waitFor();
+  after = await records();
+  assert.equal(after.find(row => row.url === first.applyUrl)?.status,'Submission unverified');
+  const discard = async d => {
+    if (d.type() === 'confirm' && /discard/i.test(d.message())) return d.accept();
+    errors.push('Unexpected dialog on editor close');
+    return d.dismiss();
+  };
+  page.on('dialog', discard);
+  if (await dialog.isVisible()) await button('Close application').click();
+  page.off('dialog', discard);
+
+  await review.first().waitFor();
+  assert.equal(await review.count(),1);
+  await review.first().click();
+  await tailored.waitFor();
+  assert.ok((await letter.inputValue()).includes(second.title));
+  assert.ok((await letter.inputValue()).includes(second.company));
+  assert.equal(await consent.isChecked(),false);
+  assert.ok(await open.isDisabled());
+  await button('Close application').click();
+  await review.first().click();
+  await consent.check();
+  await page.evaluate(row => {
+    const records = JSON.parse(localStorage.getItem('careerkit:tracker'));
+    localStorage.setItem('careerkit:tracker',JSON.stringify([...records,row]));
+  },{id:'concurrent',title:second.title,company:second.company,url:second.applyUrl,status:'Submission unverified'});
+  await open.click();
+  await dialog.getByText(/already in Tracker/).waitFor();
+  assert.equal(opened.length,1);
+  await button('Close application').click();
+  await page.evaluate(value=>localStorage.setItem('careerkit:tracker', JSON.stringify(value)),after);
+  await button('Skip').first().click();
+  let confirmed = false;
+  page.once('dialog',d => {
+    confirmed = d.type() === 'confirm';
+    return d.accept();
+  });
+  await button('Clear queue').click();
+  assert.ok(confirmed,'Clearing a queue requires confirmation.');
+  await review.first().waitFor({state:'hidden'});
+  assert.deepEqual(await records(),after);
+  assert.equal(await page.evaluate(value => JSON.stringify([localStorage,sessionStorage]).includes(value),marker),false);
+  assert.deepEqual(errors,[]);
+  console.log('Auto Apply passed: queue limit, duplicates, tracked exclusions, pause, refresh, documents, approval, controlled posting, tracker, skip, clear and privacy.');
+} finally {
+  await browser?.close();
+  preview.kill();
+}

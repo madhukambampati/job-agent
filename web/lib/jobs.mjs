@@ -54,6 +54,10 @@ const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const termPattern = term => new RegExp('(?:^|[^\\p{L}\\p{N}])' + escape(term) + '(?=$|[^\\p{L}\\p{N}])', 'iu');
 const skillPatterns = new Map(skills.map(skill => [skill, termPattern(skill)]));
 export const hasTerm = (text, term) => (skillPatterns.get(term) ?? termPattern(term)).test(text);
+export const termIndex = (text, term) => {
+  const match = (skillPatterns.get(term) ?? termPattern(term)).exec(text);
+  return match ? match.index + match[0].length - term.length : -1;
+};
 export const detectSkills = text => skills.filter(skill => hasTerm(text, skill));
 
 export function safeHttps(value) {

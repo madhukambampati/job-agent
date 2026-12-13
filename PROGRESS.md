@@ -6,6 +6,16 @@ Phase 12, December 13, 2026. The current website has three destinations, Jobs, A
 
 ## Current release
 
+### December 13, 2026 · Local Auto Apply
+
+- Researched 13 products in [Auto Apply research](AUTO_APPLY_RESEARCH.md). Added a Jobs shortcut and a second Apply mode while preserving the three main destinations. Role, country, date and detailed preferences pass through session storage.
+- A browser worker ranks eligible jobs and creates 1–10 draft pairs. Reviewers can compare posting and resume evidence, check unverified terms, pause, resume, skip or clear. Refreshes recheck public availability, and local storage carries only queue identifiers, saved resume references and preferences for this workflow. Opening a reviewed posting records Ready for review. Applicants can record their own receipt or uncertainty separately.
+- Extension 0.3.0 adds one-time approval for permitted employer origins, field and file review, a local claim before filling and explicit outcomes. Confirmed, pending and uncertain reviews prevent repeat fills. There is no extension submission command.
+- Local TypeScript, production build, 64 unit/pipeline tests, Jobs/Apply/Tracker browser tests, public feed recovery, controlled queue tests, unpacked Chromium tests and paired ZIP checks passed. The queue test covers synthetic markers, offline refresh, interrupted sessions, edits revoking approval, concurrent tracker changes, skip and isolated posting navigation. Checked Jobs → Auto Apply → review at 320, 390, 768 and 1360 pixels. No employer received a test application.
+- Outstanding limitations include source availability, partial ranking on large feeds, physical browser testing and employer-specific permission and validation. No device-off personal applications, server-side MCP or third-party inference. Only public collection operates independently of the user’s device.
+
+### Three-section website
+
 - Jobs opens directly at the root and on country pages. Search, role, date and country stay visible. Saved jobs, detailed filters, source checks and tracking are in context.
 - Apply accepts a listing or pasted description. Local resumes, draft review, matching and optional desktop assistance are in this flow. Tracker supports list, board, calendar and private backups. The site keeps existing local storage keys. Download or clear site data from the footer.
 - Tracking never submits an application or advances an existing record. New records start at Saved, Preparing application or Ready for review. The applicant submits on the employer’s site.
@@ -38,7 +48,7 @@ The site stays static. No additional paid services, authentication, cloud storag
 
 ## Next implementation task
 
-Verify the published routes, redirects, security headers and paired extension. Monitor the scheduled feed and prioritize wider permitted Canadian coverage.
+Verify the published Auto Apply shortcut, the installed ZIP version and the paired site origin. Continue controlled checks with authorized employer forms. Monitor the scheduled feed and prioritize wider permitted Canadian coverage.
 
 ## Polar QA follow-up
 

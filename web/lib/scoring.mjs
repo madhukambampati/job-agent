@@ -1,4 +1,4 @@
-import { detectSkills, hasTerm } from './jobs.mjs';
+import { detectSkills, hasTerm, termIndex } from './jobs.mjs';
 
 const adjacentSkills = new Map([
   ['JavaScript', ['TypeScript']], ['TypeScript', ['JavaScript']], ['React', ['Vue', 'Angular']],
@@ -23,7 +23,7 @@ export function scoreResume(resume, posting, title = '') {
   const breakdown = skills.map(skill => {
     const evidence = positiveLines.find(line => hasTerm(line, skill));
     const related = evidence ? [] : (adjacentSkills.get(skill) ?? []).filter(term => positiveLines.some(line => hasTerm(line, term)));
-    return { skill, required: required.has(skill), evidence: evidence?.slice(0, 280), related, weight: required.has(skill) ? 3 : 1 };
+    return { skill, required: required.has(skill), evidence: evidence ? evidenceQuote(evidence,skill) : undefined, related, weight: required.has(skill) ? 3 : 1 };
   });
   const denominator = breakdown.reduce((sum, item) => sum + item.weight, 0);
   const earned = breakdown.reduce((sum, item) => sum + (item.evidence ? item.weight : 0), 0);
@@ -31,7 +31,18 @@ export function scoreResume(resume, posting, title = '') {
   return { score: denominator ? Math.round(100 * earned / denominator) : null, breakdown, qualifications: [...qualifications].slice(0, 20), titleEvidence };
 }
 
-const evidenceLines = resume => resume.split(/\n+/).filter(line => !/\b(?:no experience|unfamiliar|lack experience|(?<!machine |deep |reinforcement )learning|interested in|no knowledge|never used|have not used)\b/i.test(line));
+export const uncertain = /\b(?:no|not|never|without|lack(?:ing)?|unable to|without experience|zero experience|unfamiliar|(?<!machine |deep |reinforcement )learning|training only|interested in|aspiring|hoping to|plan(?:ning)? to|seeking|can['’]t|haven['’]t|don['’]t|didn['’]t|would like to)\b|@|:\/\//i;
+const evidenceLines = resume => resume.split(/\n+/).filter(line => !uncertain.test(line));
+
+// Keep enough surrounding text to check why a term matched, even in a
+// single long paragraph. Return the original text with truncation marked.
+export function evidenceQuote(text, term) {
+  const index = termIndex(text,term);
+  if (index < 0) return '';
+  const start = Math.max(0, index - 95);
+  const end = Math.min(text.length, index + term.length + 145);
+  return (start > 0 ? '…' : '') + text.slice(start,end).trim() + (end < text.length ? '…' : '');
+}
 // A summary index has distinct skill terms but no preference weights.
 // Scan a resume once for the entire result set.
 export function indexMatcher(resume) {

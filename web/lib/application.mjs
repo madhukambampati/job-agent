@@ -1,4 +1,5 @@
 import { detectSkills, hasTerm, matchesJob } from './jobs.mjs';
+import { uncertain } from './scoring.mjs';
 import { splitResume } from './resume-editor.mjs';
 
 function checkText(text, kind) {
@@ -19,7 +20,7 @@ function label(value) {
     !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}<>]|:\/\//u.test(value) ? value.trim() : '';
 }
 
-const uncertain = /\b(?:no|not|never|without|lack(?:ing)?|unfamiliar|(?<!machine |deep |reinforcement )learning|training only|interested in|aspiring|hoping to|plan(?:ning)? to|seeking|can['’]t|haven['’]t|don['’]t|didn['’]t|would like to)\b|@|:\/\//i;
+
 const bullet = /^(\s*[-–*•●▪]\s+)(.+)$/;
 const action = /^(?:I )?(?:analyzed|analysed|automated|built|coordinated|created|cut|delivered|deployed|designed|developed|documented|established|helped|implemented|improved|increased|introduced|led|maintained|managed|migrated|monitored|optimized|optimised|prepared|reduced|resolved|reviewed|supported|tested|trained|used|validated|worked|wrote)\s+/i;
 const skillsSection = /^(?:(?:technical|core|professional) skills|skills|technologies|core competencies)$/i;

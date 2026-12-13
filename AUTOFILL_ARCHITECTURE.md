@@ -11,6 +11,12 @@ CareerKit is a desktop Chromium Manifest V3 extension. It uses activeTab, script
 5. On the approved employer form, choose **Scan this tab**. Verify the destination, role and documents. Pick individual fields or **Select all shown** and confirm any document sharing. Choose **Fill selected fields**. The employer's page may read or upload selected values immediately. Review and correct the result, finish manual questions and use the employer's own submit control only if you approve.
 6. Choose **Clear application** in the popup to remove the session copy. Delete previously stored profile details and saved resumes separately from options. Submitted employer data is outside CareerKit.
 
+## Auto Apply in version 0.3.0
+
+Import a reviewed application from CareerKit. To match subsequent outcomes exactly in Tracker, opt in to keeping the public posting link. Then open the employer’s actual application form. Source boards themselves are excluded. Confirm that autofill is permitted for this origin, choose **Auto Apply · review fields**, deselect anything you do not want to share and approve the remaining fields. The extension records a pending review before attempting to fill. A form change or interruption can leave it pending. The extension never clicks Submit.
+
+After using the employer’s form, reopen the popup. Record confirmation only after seeing the employer’s confirmation. Use **I submitted but cannot verify receipt** for uncertain results. Choose **I did not submit this application** only if you are sure it was never sent. Pending, uncertain and confirmed records block another Auto Apply attempt for the same job. Export for Tracker creates a local file to import under **Backup and import** in Tracker.
+
 ## Checks and limits
 
 Direct import is restricted to the exact HTTPS origin paired at build time. A local QA build pairs with `http://127.0.0.1:4173` and an empty origin disables the shortcut. The popup checks the active tab, exact URL, top document and a single hidden read-only textarea with ID `careerkit-approved-application`. It checks the declared expiration on the initial read and again before accepting. An expired, missing, revoked or changed payload cannot replace an approved application. Preview data stays in popup memory until confirmation, cancellation, expiry or closure. Only the reviewed packet is read. The extension never writes back to that page, and disables its employer tools on the paired origin. JSON import remains available for unpaired sites.

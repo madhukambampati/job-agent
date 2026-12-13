@@ -1,5 +1,11 @@
 # Changelog
 
+## December 13, 2026 · Auto Apply
+
+- Added opt-in local ranking, paired evidence from a job and resume, tailored drafts, separate approval and an interrupted-session recovery flow.
+- Added approved employer field review and pending, confirmed or unverified outcomes in extension 0.3.0. Preserved the active-tab permission model and manual submission.
+- Added regression tests for duplicate listings, geographic overlap, application review, failed checks, private markers and changes to login or verification forms.
+
 ## December 13, 2026 · Jobs, Apply and Tracker
 
 - Open directly on search, with saved jobs and filters in Jobs. Move document preparation, resume versions and desktop extension setup into Apply.

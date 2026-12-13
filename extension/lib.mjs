@@ -30,14 +30,15 @@ export function validateProfile(input) {
 export function permitsScan(url, origins) {
   if (!url) return false;
   const { hostname, origin } = new URL(url);
-  return origins.includes(origin) && !/(?:^|\.)(?:remotive\.com|remoteok\.com|jobicy\.com|linkedin\.com|glassdoor\.[a-z.]+|indeed\.[a-z.]+)\.?$/i.test(hostname);
+  return origins.includes(origin) && !/(?:^|\.)(?:remotive\.com|remoteok\.com|jobicy\.com|weworkremotely\.com|linkedin\.com|glassdoor\.[a-z.]+|indeed\.[a-z.]+)\.?$/i.test(hostname);
 }
 
 // Injected into the active tab in Chrome's isolated world. Re-evaluate each
 // mapping at fill time. Return no page field values to the extension.
 export function fieldPlan(values, expectedUrl) {
-  const blocked = () => location.href !== expectedUrl ||
-    !!document.querySelector('iframe[src*="captcha" i], iframe[src*="challenges.cloudflare.com" i], input[type="password"], [data-sitekey], input[autocomplete="one-time-code"]');
+  // Both injected entry points are serialized independently by Chrome.
+  const blocked = () => window !== window.top || location.href !== expectedUrl || document.designMode === 'on' ||
+    !!document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="signin" i],form[action*="sign-in" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile');
   if (blocked()) return { blocked: true, matches: [], manual: [] };
   const labels = {
     givenName: /^(?:first|given) name$/,
@@ -144,7 +145,7 @@ export function fieldPlan(values, expectedUrl) {
 // Isolated, user-initiated selection read. Never collect page text as a fallback.
 export function selectedJobText(expectedUrl) {
   if (window !== window.top || location.href !== expectedUrl || document.designMode === 'on' ||
-      document.querySelector('input[type=password],input[autocomplete="one-time-code"],input[autocomplete="username"],form[action*="login" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')) {
+      document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="signin" i],form[action*="sign-in" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')) {
     return { blocked:true };
   }
   const selection = window.getSelection();

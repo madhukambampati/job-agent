@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, ChevronDown, Clock3, Download, FileText, Puzzle } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, ChevronDown, Clock3, Download, FileText, Puzzle, Zap } from 'lucide-react';
 import Apply, { type ApplicationJob, type Version } from './apply';
 import { extractResume } from './lib/documents';
 import { isExpired, safeHttps } from './lib/jobs.mjs';
 import { readLocal, saveLocal } from './lib/local.mjs';
 import { isTracked } from './lib/track-job.mjs';
 import './apply-page.css';
+import AutoApply from './auto-apply';
+import { readSession } from './lib/auto-session';
 
 type Listing = ApplicationJob & { id:string };
 type ResumeProps = {
@@ -149,22 +151,31 @@ export default function ApplyPage() {
   const [versions, setVersions] = useState<Version[]>(() => readLocal('resumes', []));
   const [base, setBase] = useState<Version | null>(versions.length === 1 ? versions[0] : null);
   const [job, setJob] = useState<ApplicationJob | null>(null);
+  const [auto,setAuto] = useState(() => location.hash === '#auto' || !!readSession());
   return <div className="wrap apply-page" spellCheck={false}>
-    <h1>Apply</h1>
+    <div className="apply-heading"><h1>Apply</h1>
+      <div className="mode-switch" role="group" aria-label="Application mode">
+        <button aria-pressed={!auto} onClick={() => setAuto(false)}>One job</button>
+        <button aria-pressed={auto} onClick={() => setAuto(true)}><Zap size={15}/> Auto Apply</button>
+      </div>
+    </div>
+    {auto ? <AutoApply base={base} setBase={setBase} versions={versions}/> : <>
     <p>Prepare a tailored resume and cover letter, then review and submit on the employer’s site.</p>
     <div className="apply-grid">
       <AddJob start={setJob}/>
       <div>
         <MyResume versions={versions} setVersions={setVersions} base={base} setBase={setBase}/>
         <Shortlist start={setJob}/>
-        <details className="panel apply-option">
-          <summary><Puzzle size={19}/> Desktop autofill <small>Optional</small><ChevronDown size={17}/></summary>
-          <p className="muted">On desktop Chrome, unzip the file. Open <code>chrome://extensions</code>, enable Developer mode and choose Load unpacked. Select the extracted folder.</p>
-          <p className="muted">Use it only where permitted. Review the fields and attachments before filling a compatible form. You submit the application.</p>
-          <a href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
-        </details>
       </div>
     </div>
+    </>}
+        <details className="panel apply-option auto-install">
+          <summary><Puzzle size={19}/> Desktop autofill <small>Optional</small><ChevronDown size={17}/></summary>
+          <p className="muted">On desktop Chrome, unzip the file. Open <code>chrome://extensions</code>, enable Developer mode and choose Load unpacked. Select the extracted folder.</p>
+          <p className="muted">After review, choose Share with extension. In the popup, choose Import from CareerKit, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
+          <p className="muted">On a permitted employer form, open the extension and choose Auto Apply · review fields. Verify the selected fields and attachments before filling. Submit on the employer’s site, then reopen the popup to record the result.</p>
+          <a href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
+        </details>
     {job && <Apply job={job} versions={versions} base={base} setBase={setBase} close={() => setJob(null)} tracked={isTracked(job)}/>}
   </div>;
 }
