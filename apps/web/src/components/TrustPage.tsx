@@ -1,6 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { brand, usePageTitle, usePageDescription } from "@/lib/site";
 
+const reporting = brand.supportEmail
+  ? "Use the support email below. Your mail provider and the recipient will handle your address and message."
+  : "Use the owner’s X profile below to ask for a private channel. X controls message availability and requires an account. There is currently no dedicated reporting inbox.";
+
 const pages = {
   "privacy": [
     "Privacy Policy",
@@ -21,6 +25,18 @@ const pages = {
       [
         "Choices and deletion",
         "Some tools can remember selected work in this browser. Check My data and Settings before sharing a device. A person with access to this profile may be able to read saved work. Removing site data does not delete downloads, clipboard copies, backups, browser history or messages you sent to others."
+      ],
+      [
+        "Recording and external searches",
+        "Start recording only with everyone’s permission. The browser asks for access or uses an existing permission. Stop the recording before leaving the tool. Job Bank searches include your keywords in an external URL when you open the link. Avoid personal details. Your browser may keep a history of these visits."
+      ],
+      [
+        "Privacy requests",
+        "Madhu Babu K handles privacy questions and complaints. Use Contact to ask about access, correction or deletion. Include only enough information to locate the relevant communication. The operator cannot access or erase your local workspace. Use My data and your browser’s site settings to remove local data."
+      ],
+      [
+        "International processing",
+        "Hosting, external websites and communication providers may process information outside your country. Their policies and applicable laws may differ. Messages sent to the operator are used to review and respond to reports. No fixed retention period for correspondence has been confirmed."
       ],
       [
         "Third parties",
@@ -70,7 +86,7 @@ const pages = {
     [
       [
         "Identify the material",
-        "Contact the owner privately. Give the exact public Toolkit page, the title of the work, where the original can be found and which part you believe infringes your rights."
+        "Request a private channel before sharing identifying details. Give the public Toolkit page without query parameters, the title of the work, where the original can be found and which part you believe infringes your rights."
       ],
       [
         "Explain your authority",
@@ -106,11 +122,11 @@ const pages = {
     [
       [
         "What to include",
-        "Use the owner’s X profile below to request a private conversation. Give the tool name, public URL without private query parameters, date and a short description. For a technical issue include your browser and steps using fictional data."
+        "Give the tool name, public URL without private query parameters, date and a short description. For a technical issue include your browser and steps using fictional data."
       ],
       [
         "Keep reports safe",
-        "Do not post private details publicly. Never send passwords, identity numbers, signatures, private documents or recordings. X controls message availability and requires its own account. There is currently no verified alternate reporting inbox."
+        "Do not post private details publicly. Never send passwords, identity numbers, signatures, private documents or recordings."
       ]
     ]
   ],
@@ -144,14 +160,32 @@ export function TrustPage({topic}: {topic: keyof typeof pages}) {
   usePageDescription(description);
   return <article lang="en" dir="ltr" className="mx-auto max-w-3xl space-y-6 px-4 py-8">
     <header className="space-y-2">
-      <p className="text-sm font-semibold text-primary">{brand.name} · 12 December 2026 · Preview</p>
+      <p className="text-sm font-semibold text-primary">{brand.name} · 13 December 2026 · Preview</p>
       <h1 className="font-display text-3xl font-semibold">{title}</h1>
       <p className="text-muted-foreground">{description}</p>
+      <p className="text-sm leading-6 text-muted-foreground">Madhu Babu K independently operates {brand.name}{brand.temporaryName ? " (working name)" : ""} from Canada. This free, privacy-first platform is intended for worldwide use where local law allows.</p>
     </header>
     {sections.map(([heading, text]) => <section key={heading} className="space-y-2">
       <h2 className="text-xl font-semibold">{heading}</h2><p className="leading-7">{text}</p>
     </section>)}
-    {(topic === "contact" || topic === "copyright") && <a className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 font-semibold text-primary-foreground" href={brand.ownerXUrl} rel="noreferrer">Contact the owner on X ↗</a>}
+    {topic === "terms" && <section className="space-y-2">
+      <h2 className="text-xl font-semibold">Open-source software</h2>
+      <p>Third-party components retain their own licences. These terms do not restrict rights those licences give you, including modifying or replacing libraries and debugging changes.</p>
+      <div className="flex flex-wrap gap-x-5 text-primary underline">
+        <a className="inline-flex min-h-11 items-center" href="/licenses/THIRD_PARTY_NOTICES.txt">Notices and source code</a>
+        <a className="inline-flex min-h-11 items-center" href="/licenses/third-party-licenses.txt">Package licence texts</a>
+        <a className="inline-flex min-h-11 items-center" href="/licenses/OCR-NOTICES.txt">OCR credits</a>
+        <a className="inline-flex min-h-11 items-center" href="/licenses/mediabunny-1.66.5-source.tgz" download>Media library source</a>
+        <a className="inline-flex min-h-11 items-center" href="/licenses/liberation-fonts-1.07.4-source.tgz" download>PDF font source</a>
+      </div>
+    </section>}
+    {(topic === "contact" || topic === "copyright" || topic === "privacy") && <section className="space-y-3 rounded-xl border bg-card p-4">
+      <h2 className="text-xl font-semibold">Contact the operator</h2>
+      <p>{reporting} Never post private information publicly or send personal documents.</p>
+      <a className="inline-flex min-h-11 max-w-full items-center rounded-xl bg-primary px-4 py-2 font-semibold text-primary-foreground [overflow-wrap:anywhere]" href={brand.supportEmail ? "mailto:" + brand.supportEmail : brand.ownerXUrl} rel="noreferrer">
+        {brand.supportEmail || "Contact the owner on X"}
+      </a>
+    </section>}
     {(topic === "cookies" || topic === "privacy") && <p className="flex flex-wrap gap-4 text-primary underline">
       <Link to="/my-data">My data</Link><Link to="/settings">Settings</Link><Link to="/ai-models">Model manager</Link>
     </p>}

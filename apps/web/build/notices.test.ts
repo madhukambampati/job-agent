@@ -28,8 +28,13 @@ describe("third-party licences", () => {
     const p = readPackage(dir);
     expect(p).toMatchObject({ name: "react", license: "MIT" });
     expect(p.texts[0]!.text).toMatch(/Permission is hereby granted/);
-    const out = renderNotices([p, { name: "bare", version: "1.0.0", license: "MIT", texts: [] }]);
+    const out = renderNotices([p]);
     expect(out).toContain(`react ${p.version} (MIT)`);
-    expect(out).toContain(`bare 1.0.0 (MIT)\n${"-".repeat(16)}\nThis package includes no licence file.`);
+  });
+
+  it("fails a distribution with a missing, empty or notice-only licence", () => {
+    for (const texts of [[], [{ file: "LICENSE", text: " " }], [{file: "NOTICE", text: "x".repeat(300)}]]) {
+      expect(() => renderNotices([{ name: "bare", version: "1.0.0", license: "MIT", texts }])).toThrow(/Missing licence text/);
+    }
   });
 });

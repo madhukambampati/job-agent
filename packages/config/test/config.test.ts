@@ -52,3 +52,11 @@ describe("brand", () => {
   });
 
 });
+
+it("uses only the explicit public contact mailbox, never sponsorship data", () => {
+  expect(brandFromEnv({ VITE_BUSINESS_CONTACT: "sponsor@example.org" }).supportEmail).toBe("");
+  expect(brandFromEnv({ VITE_SUPPORT_EMAIL: " contact+reports@example.org " }).supportEmail).toBe("contact+reports@example.org");
+  for (const v of ["mailto:me@example.org","x@example.org?bcc=a@evil.org","x%0d%0a@example.org","x@example.org\n","x..x@example.org","x@-bad.org","a@example.org,z@example.org","a@localhost"]) {
+    expect(brandFromEnv({ VITE_SUPPORT_EMAIL: v }).supportEmail).toBe("");
+  }
+});

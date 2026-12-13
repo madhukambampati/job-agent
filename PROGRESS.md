@@ -2,6 +2,16 @@
 
 ## Current phase
 
+**Toolkit five-item follow-up and compliance, 13 December 2026.** Preview only. No production or AppDoctor change.
+
+- Added recorder cancellation, late-grant rejection, pagehide disposal and native browser denial coverage. Headless Chrome captured an isolated synthetic tab and decoded the expected colour pattern at 1280 × 632. Physical access and the interactive OS picker remain untested.
+- Added bounded, user-reviewed alternate readings for uncertain Telugu words. Verified all three lines after explicit review on desktop and mobile. Raw output remains fallible. Stopping an active OCR job now allows immediate retry and releases resources.
+- Checked 1,295 synthetic GSTIN-format vectors and 45,325 alternate check digits against independent python-stdnum 2.2 calculations. No disagreement in that scope. Masked the PAN, guarded ASCII shape before case folding and removed diagnostic overclaims. Job Bank handoff transmitted only the chosen query with no referrer. Direct results returned listings but the automated browser was blocked by the destination.
+- Updated operator disclosures and tested the optional public support mailbox in an isolated build at 320 and 1280 px. The preview keeps the approved X link. Verified 95 runtime notice sections, the 9 OCR native inputs, 34 build artifacts and 12 source URLs. See docs/platform/PREVIEW_COMPLIANCE.md for open operator, device, native dependency and licensing questions.
+- Verified lint, types, production build, 224.3 KiB first load within budget, 802 unit tests and 140 MCP cases (3 Bun-dependent skips). Nine browser suites with 185 passes and 5 skips across desktop and mobile Chrome. Skips cover disabled PDF redaction and desktop-only offline coverage. The current production and full workspace package audits returned zero advisories.
+
+### Earlier follow-up
+
 **Toolkit audit follow-up, 13 December 2026.** Reviewed all 28 partial entries from cd20478. Existing Toolkit preview only. Production remains on hold.
 
 - Corrected generator bounds and repeat handling, numeric password patterns, certificate date and issuer labels, English sentence counts, digest syntax and GSTIN limitations. Tested deterministic random intervals, a rejection boundary, all three-entry permutations and independent Node cryptography results.

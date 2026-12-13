@@ -145,7 +145,19 @@ test("policy navigation, owner reporting link and point-of-use safeguards",async
   for (const path of ["privacy","terms","cookies","copyright","acceptable-use","disclaimer","contact"]) {
     await page.goto("/"+path);
     await expect(page.getByRole("navigation",{name:"Policies and contact"})).toBeVisible();
-    if(path==="contact") await expect(page.locator("main a[href^='https://x.com/']")).toHaveAttribute("href","https://x.com/madhubabukm");
+    await expect(page.getByText(/Madhu Babu K independently operates .* from Canada/)).toBeVisible();
+    if (["contact","copyright","privacy"].includes(path)) {
+      const card=page.getByRole("heading",{name:"Contact the operator"}).locator("..");
+      const link=card.getByRole("link");
+      if ((await link.getAttribute("href"))?.startsWith("mailto:")) {
+        await expect(link).toHaveAttribute("href","mailto:"+(await link.innerText()).trim());
+        await expect(card).not.toContainText("no dedicated reporting inbox");
+      } else {
+        await expect(link).toHaveAttribute("href","https://x.com/madhubabukm");
+        await expect(card).toContainText("no dedicated reporting inbox");
+      }
+    }
+    if (path === "terms") await expect(page.getByRole("link",{name:"Notices and source code"})).toHaveAttribute("href","/licenses/THIRD_PARTY_NOTICES.txt");
     await expectAccessible(page);
   }
   for (const id of ["sign-pdf","signature-resizer","invoice-generator","passport-photo","voice-recorder","screen-recorder","unlock-pdf","extract-emails","hash-generator","password-generator","jwt-decoder","bmi-calculator","calorie-calculator","emi-calculator","gst-calculator","interest-calculator"]) {

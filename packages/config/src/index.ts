@@ -22,6 +22,8 @@ export interface BrandConfig {
   supportUrl: string;
   /** Owner-approved X profile for sponsor enquiries. */
   ownerXUrl: string;
+  /** Public reporting mailbox only. Never use a personal address or the sponsor contact. */
+  supportEmail: string;
   /** Optional additional sponsorship contact (VITE_BUSINESS_CONTACT): an email address or an https page. */
   businessContact: { kind: "email" | "url"; value: string } | null;
 }
@@ -40,6 +42,16 @@ function contactFrom(raw: string | undefined): BrandConfig["businessContact"] {
   if (/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(v)) return { kind: "email", value: v };
   const url = httpsUrl(v);
   return url ? { kind: "url", value: url } : null;
+}
+
+function reportingInbox(raw: string | undefined): string {
+  // Accept a single plain mailbox without mailto headers, escapes or recipient lists.
+  const value = raw?.trim() ?? "";
+  if (!value || value.length > 254 || /[\r\n]/.test(raw ?? "")) return "";
+  const [local, domain, extra] = value.split("@");
+  if (!local || !domain || extra !== undefined || local.length > 64 || !/^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*$/i.test(local)) return "";
+  if (!/\.[a-z]{2,63}$/i.test(domain) || domain.split(".").some(label => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) return "";
+  return value;
 }
 
 function ownerXFrom(raw: string | undefined): string {
@@ -65,6 +77,7 @@ export function brandFromEnv(env: Env = {}): BrandConfig {
     siteUrl: env.VITE_SITE_URL?.trim() || "",
     feedbackUrl: httpsUrl(env.VITE_FEEDBACK_URL),
     supportUrl: "https://buymeacoffee.com/madhubabu",
+    supportEmail: reportingInbox(env.VITE_SUPPORT_EMAIL),
     ownerXUrl: ownerXFrom(env.VITE_OWNER_X_URL),
     businessContact: contactFrom(env.VITE_BUSINESS_CONTACT),
   };

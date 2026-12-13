@@ -8,6 +8,9 @@
  * The build fails on a licence that isn't allowed, or one allowed only for a named package.
  */
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import path from "node:path";
 import type { Plugin } from "vite";
 
@@ -49,6 +52,29 @@ export function readPackage(dir: string): PackageInfo {
   const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")) as { name: string; version: string; license?: string | { type: string } };
   const license = typeof pkg.license === "string" ? pkg.license : pkg.license?.type ?? "UNKNOWN";
   const texts = fs.readdirSync(dir).filter((f) => LICENSE_FILE.test(f)).sort().map((file) => ({ file, text: fs.readFileSync(path.join(dir, file), "utf8").trim() }));
+  // The npm wrappers declare MIT. Only the Apache-licensed traineddata is
+  // copied (see SOURCES and the manifest hash gate), never the wrapper code.
+  if (/^@tesseract\.js-data\/(eng|hin|tel)$/.test(pkg.name) && pkg.version === "1.0.0" && license === "MIT") {
+    const lang = pkg.name.split("/")[1]!;
+    const file = "4.0.0_best_int/" + lang + ".traineddata.gz";
+    const source = "https://github.com/naptha/tessdata/blob/b86746569320a6103cea84cc2b8d9ee74f0f45d3/" + file;
+    const apache = fs.readFileSync(fileURLToPath(new URL("../public/licenses/Apache-2.0.txt", import.meta.url)), "utf8");
+    return { name: pkg.name, version: pkg.version, license: "Apache-2.0", texts: [
+      { file, text: "Trained data only. The MIT npm wrapper is not distributed.\n" + source + "\n" + apache.trim() },
+    ] };
+  }
+  if (!texts.length && pkg.name === "react-remove-scroll-bar" && pkg.version === "2.3.8" && license === "MIT") {
+    // Upstream licence at 7301c160fda44cb8cf2b9fdfde61efad35736196, absent in the 2.3.8 tarball.
+    const url = new URL("./attributions/react-remove-scroll-bar-2.3.8.txt", import.meta.url);
+    texts.push({ file: "LICENSE", text: fs.readFileSync(fileURLToPath(url), "utf8").trim() });
+  }
+  if (license === "(MIT AND Zlib)") {
+    if (pkg.name !== "pako" || pkg.version !== "1.0.11") throw new Error("Review bundled Zlib notices for " + pkg.name);
+    const file = "lib/zlib/deflate.js";
+    const text = fs.readFileSync(path.join(dir, file), "utf8").split("var utils")[0]!.trim();
+    if (!text.includes("This notice may not be removed") || text.length > 2000) throw new Error("Missing pako Zlib notice");
+    texts.push({file, text});
+  }
   return { name: pkg.name, version: pkg.version, license, texts };
 }
 
@@ -57,14 +83,17 @@ export function renderNotices(pkgs: PackageInfo[]): string {
     "Third-party licences",
     "====================",
     "",
-    "Every npm package whose code, fonts or data this site serves, with its licence as published in",
-    "that package. Generated at build time. See THIRD_PARTY_NOTICES.txt in this folder for the",
+    "Runtime packages and the terms for the code, fonts or data actually shipped.",
+    "Generated at build time. See THIRD_PARTY_NOTICES.txt in this folder for the",
     "components with extra terms (LGPL, MPL) and where to get their source.",
     "",
   ].join("\n");
   const body = pkgs.map((p) => {
     const title = `${p.name} ${p.version} (${p.license})`;
-    const texts = p.texts.length ? p.texts.map((t) => (p.texts.length > 1 ? `[${t.file}]\n${t.text}` : t.text)).join("\n\n") : `This package includes no licence file. Its package.json gives the licence as ${p.license}.`;
+    if (!p.texts.some(t => /^(licen[cs]e|copying|4\.0\.0_best_int)/i.test(t.file) && t.text.trim().length >= 100)) {
+      throw new Error("Missing licence text for " + title);
+    }
+    const texts = p.texts.map(t => (p.texts.length > 1 ? "[" + t.file + "]\n" + t.text : t.text)).join("\n\n");
     return `${title}\n${"-".repeat(title.length)}\n${texts}\n`;
   });
   return `${head}\n${body.join("\n")}`;
@@ -95,15 +124,50 @@ export function thirdPartyLicenses(extraDirs: () => string[]): { main: Plugin; w
     writeBundle() {
       for (const d of extraDirs()) dirs.add(d);
       const byName = new Map<string, PackageInfo>();
+      const sources = new Map<string, string>();
       for (const d of dirs) {
         if (!fs.existsSync(path.join(d, "package.json"))) continue;
-        const p = readPackage(fs.realpathSync(d));
+        const dir = fs.realpathSync(d);
+        const p = readPackage(dir);
+        if (p.name === "tesseract.js-core" && p.version !== "7.0.0") throw new Error("Refresh OCR-NOTICES.txt for the new engine");
+        if (p.name === "mediabunny" || p.name === "libheif-js" || p.name === "pdfjs-dist") {
+          const key = p.name + "@" + p.version;
+          if (!["mediabunny@1.66.5", "libheif-js@1.23.5", "pdfjs-dist@6.5.438"].includes(key)) {
+            throw new Error("Review source distribution and notices for " + key);
+          }
+          sources.set(p.name, dir);
+        }
         byName.set(`${p.name}@${p.version}`, p);
       }
       const pkgs = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
       const bad = pkgs.filter((p) => !licenseAllowed(p.name, p.license));
       if (bad.length) throw new Error(`Licences not allowed in the site bundle: ${bad.map((p) => `${p.name}@${p.version} (${p.license})`).join(", ")}. See AGENTS.md before adding one.`);
-      fs.mkdirSync(path.join(outDir, "licenses"), { recursive: true });
+      const dest = path.join(outDir, "licenses");
+      fs.mkdirSync(dest, { recursive: true });
+      const nativeNotices = fs.readFileSync(path.join(dest, "OCR-NOTICES.txt"), "utf8");
+      if (nativeNotices.split("Revision ").length !== 10) throw new Error("Missing native OCR notices");
+      const media = sources.get("mediabunny");
+      if (media) {
+        // Users can retrieve the exact MPL source even if npm is unavailable.
+        execFileSync("tar", ["-czf", path.join(dest, "mediabunny-1.66.5-source.tgz"), "-C", media, "src", "package.json", "LICENSE", "README.md"],
+          {env: { ...process.env, COPYFILE_DISABLE: "1" }});
+      }
+      const heif = sources.get("libheif-js");
+      if (heif) {
+        const assets = path.join(outDir, "assets");
+        for (const ext of ["wasm", "js"]) {
+          const name = fs.readdirSync(assets).find(n => n.startsWith("libheif-") && n.endsWith("." + ext));
+          if (!name || !fs.readFileSync(path.join(assets, name)).equals(fs.readFileSync(path.join(heif, "libheif-wasm", "libheif." + ext)))) {
+            throw new Error("The HEIF library must be shipped separately and unmodified");
+          }
+        }
+      }
+      if (sources.has("pdfjs-dist")) {
+        const font = fs.readFileSync(path.join(dest, "liberation-fonts-1.07.4-source.tgz"));
+        if (createHash("sha256").update(font).digest("hex") !== "ad98b7498dc2992f7f0868f79b65ce4a720a3acdb63ab3f1f1cb6881117a5406") {
+          throw new Error("Check the Liberation Sans source against the pinned source distribution");
+        }
+      }
       fs.writeFileSync(path.join(outDir, "licenses", "third-party-licenses.txt"), renderNotices(pkgs));
     },
   };
