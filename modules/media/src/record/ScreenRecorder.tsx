@@ -18,14 +18,13 @@ export function displaySupported() {
  * Draws the screen and a camera bubble onto a canvas and returns the canvas stream. The camera sits in
  * the bottom-right corner at a quarter of the width.
  */
-function composite(screen: MediaStream, camera: MediaStream, onInterrupted: () => void): { stream: MediaStream; stop: () => void } {
+function composite(screen: MediaStream, camera: MediaStream) {
   const sv = document.createElement("video"), cv = document.createElement("video");
-  for (const [v, s] of [[sv, screen], [cv, camera]] as const) { v.srcObject = s; v.muted = true; v.playsInline = true;
-    void v.play().catch(() => {
-      // Closing the picker or ending a share during startup interrupts play().
-      // A live source which cannot play must not leave an empty canvas recording.
-      if (v.srcObject === s) onInterrupted();
-    }); }
+  for (const [v, s] of [[sv, screen], [cv, camera]] as const) {
+    v.srcObject = s;
+    v.muted = true;
+    v.playsInline = true;
+  }
   const canvas = document.createElement("canvas");
   const settings = screen.getVideoTracks()[0]?.getSettings() ?? {};
   canvas.width = Math.min(3840, settings.width ?? 1920);
@@ -48,11 +47,30 @@ function composite(screen: MediaStream, camera: MediaStream, onInterrupted: () =
     }
     raf = requestAnimationFrame(draw);
   };
-  raf = requestAnimationFrame(draw);
-  // requestAnimationFrame pauses in background tabs; a timer keeps frames coming while another tab is shown.
-  const timer = setInterval(() => { if (document.hidden) { cancelAnimationFrame(raf); draw(); } }, 1000 / 15);
-  const stream = canvas.captureStream(30);
-  return { stream, stop: () => { live = false; cancelAnimationFrame(raf); clearInterval(timer); stream.getTracks().forEach((t) => t.stop()); sv.srcObject = null; cv.srcObject = null; } };
+  let stream: MediaStream | undefined;
+  let timer: number | undefined;
+  // A canvas captured before both videos play can encode a blank cover frame.
+  // Expose stop synchronously so cancelling also releases pending play requests.
+  const ready = Promise.all([sv.play(), cv.play()]).then(() => {
+    if (!live) return;
+    if (!sv.videoWidth || !cv.videoWidth) throw new Error("Missing video frames");
+    draw();
+    stream = canvas.captureStream(30);
+    // Background tabs can suspend requestAnimationFrame.
+    timer = window.setInterval(() => {
+      if (document.hidden) { cancelAnimationFrame(raf); draw(); }
+    }, 1000 / 15);
+    return stream;
+  });
+  const stop = () => {
+    live = false;
+    cancelAnimationFrame(raf);
+    window.clearInterval(timer);
+    stream?.getTracks().forEach(t => t.stop());
+    sv.srcObject = null;
+    cv.srcObject = null;
+  };
+  return { ready, stop };
 }
 
 export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void } = {}) {
@@ -93,7 +111,11 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
     setError(""); setStarting(true);
     const id=++request.current;
     const opened: MediaStream[] = [];
-    const stopAll = () => opened.forEach((s) => s.getTracks().forEach((t) => t.stop()));
+    let deadline: number | undefined;
+    const stopAll = () => {
+      window.clearTimeout(deadline);
+      opened.forEach(s => s.getTracks().forEach(t => t.stop()));
+    };
     let extraStop=()=>{};
     // The canvas/mixer tracks do not propagate "ended" from the display or camera.
     // End the entire take, including any pending permission request, with the original source.
@@ -111,6 +133,13 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
       cleanup.current = null;
     };
     const watchSource = (source: MediaStream) => {
+      // Start the limit only once a source is live. An unanswered secondary
+      // permission must not keep the first source open indefinitely.
+      deadline ??= window.setTimeout(() => {
+        if (id !== request.current || capturing) return;
+        cancelRequest();
+        setError(tx("Recording timed out. Capture stopped. Check browser and device permissions, then try again or select fewer sources."));
+      }, 60_000);
       for (const t of source.getTracks()) {
         if (t.readyState === "ended") { ended(); break; }
         t.addEventListener("ended", ended, { once: true });
@@ -129,8 +158,11 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
         if (mode === "screen-camera") {
           const cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 } }, audio: false });
           opened.push(cam); if(expired()) return; watchSource(cam); if(expired()) return;
-          const c = composite(screen, cam, ended);
-          video = c.stream; extraStop = c.stop;
+          const c = composite(screen, cam);
+          extraStop = c.stop;
+          const combined = await c.ready;
+          if (expired() || !combined) return;
+          video = combined;
         } else video = screen;
       }
       // Mix the microphone and any shared tab or system audio into one track.
@@ -154,6 +186,7 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
       const out = new MediaStream([...video.getVideoTracks(), ...audioTracks]);
       if (preview.current) { preview.current.srcObject = new MediaStream(video.getVideoTracks()); void preview.current.play().catch(() => {}); }
       cleanup.current = () => { extraStop(); stopAll(); void ctx?.close(); if (preview.current) preview.current.srcObject = null; };
+      window.clearTimeout(deadline);
       const takeMode = mode;
       const started=r.start(out, (b, seconds) => {
         if (request.current!==id) return;
@@ -176,7 +209,8 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
         <h2 id={`${id}-h`} className="font-semibold">{tx("New recording")}</h2>
         {r.state === "unsupported" ? <p className="text-sm text-muted-foreground">This browser can't record video.</p> : (
           <>
-            {!recording && (
+            {starting && <p role="status">{tx("Waiting for access. Check the permission prompts. If setup stalls, open sources close after 60 seconds.")}</p>}
+            {!recording && !starting && (
               <>
                 <p className="rounded-lg border border-primary/30 bg-accent/50 p-3 text-sm">
                   {onEdit?tx("Allow access only to what you want to record. Stop ends capture. Your recording stays on this device."):<>
@@ -203,7 +237,7 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
             <video ref={preview} muted playsInline aria-label="Live preview of what is being recorded" className={`w-full max-w-2xl rounded-lg border bg-black ${recording ? "" : "hidden"}`} />
             <div className="flex flex-wrap gap-2">
               {!recording ? (
-                starting ? <Button onClick={cancelRequest}>Cancel recording request</Button>
+                starting ? <Button onClick={cancelRequest}>{tx("Cancel recording request")}</Button>
                   : <Button variant="primary" onClick={() => void start()}>{tx("Start recording")}</Button>
               ) : (
                 <>

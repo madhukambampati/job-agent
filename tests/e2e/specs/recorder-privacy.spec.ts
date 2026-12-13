@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { ALL_FORMATS, BufferSource, EncodedPacketSink, Input } from "mediabunny";
 import { expect, test } from "./fixtures";
 
 test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream"] } });
@@ -31,6 +32,13 @@ for (const delayed of [false,true]) test("ending a display share releases the ca
   await page.addInitScript((delay: boolean)=>{
     const tracks: MediaStreamTrack[]=[];
     const add=(s:MediaStream)=>{tracks.push(...s.getTracks());return s;};
+    let camera: MediaStream | undefined;
+    // Reproduce a camera that takes longer than the shared tab to start.
+    const play = HTMLVideoElement.prototype.play;
+    HTMLVideoElement.prototype.play = async function () {
+      if (camera && this.srcObject === camera) await new Promise(resolve => setTimeout(resolve, 720));
+      return play.call(this);
+    };
     const video=(color:string)=>{
       const canvas=document.createElement("canvas");
       canvas.width=320; canvas.height=180;
@@ -47,7 +55,7 @@ for (const delayed of [false,true]) test("ending a display share releases the ca
     Object.defineProperties(navigator.mediaDevices,{
       getDisplayMedia:{value:async()=>video("teal")},
       getUserMedia:{value:async(o:MediaStreamConstraints)=>{
-        if(o.video) return video("navy");
+        if(o.video) { camera = video("navy"); return camera; }
         if(delay) await new Promise<void>(resolve=>{grant=resolve;document.body.dataset.waiting="yes";});
         const ctx=new AudioContext(), osc=ctx.createOscillator(), dst=ctx.createMediaStreamDestination();
         osc.connect(dst);osc.start();
@@ -82,17 +90,49 @@ for (const delayed of [false,true]) test("ending a display share releases the ca
   } else {
     const [download]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:/^Download (webm|mp4)$/i}).click()]);
     const data=await readFile((await download.path())!);
-    const stats=await page.evaluate(async b=>{
-      const file=new Uint8Array(b);
-      const audio=await new AudioContext().decodeAudioData(file.slice().buffer);
-      const v=document.createElement("video");
-      const url=URL.createObjectURL(new Blob([file]));
+    // Decode the actual opening packet. A video element may still expose an
+    // unpainted surface during its loadeddata callback.
+    const input = new Input({ source: new BufferSource(data), formats: ALL_FORMATS });
+    const first = await (async () => {
       try {
-        await new Promise<void>((ok,fail)=>{v.onloadeddata=()=>ok();v.onerror=fail;v.src=url;});
-        return {width:v.videoWidth,height:v.videoHeight,sound:audio.getChannelData(0).some(x=>Math.abs(x)>0.01)};
-      } finally { URL.revokeObjectURL(url); }
-    },[...data]);
-    expect(stats).toEqual({width:320,height:180,sound:true});
+        const video = await input.getPrimaryVideoTrack();
+        if (!video) throw new Error("Missing video track");
+        const packet = await new EncodedPacketSink(video).getFirstPacket();
+        const config = await video.getDecoderConfig();
+        if (!packet || !config) throw new Error("Missing video data");
+        return { codec: config.codec, type: packet.type, timestamp: Math.round(packet.timestamp * 1e6),
+          description: config.description ? [...new Uint8Array(config.description as ArrayBuffer)] : null, bytes: [...packet.data] };
+      } finally { input.dispose(); }
+    })();
+    const stats = await page.evaluate(async ({ file, first }) => {
+      const soundContext = new AudioContext();
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d")!;
+      const decoder = new VideoDecoder({
+        output(frame) {
+          try {
+            canvas.width = frame.displayWidth;
+            canvas.height = frame.displayHeight;
+            ctx.drawImage(frame, 0, 0);
+          } finally { frame.close(); }
+        },
+        error() { /* flush rejects and fails the test */ },
+      });
+      try {
+        const audio = await soundContext.decodeAudioData(new Uint8Array(file).buffer);
+        decoder.configure({ codec: first.codec, description: first.description ? new Uint8Array(first.description) : undefined });
+        decoder.decode(new EncodedVideoChunk({ type: first.type, timestamp: first.timestamp, data: new Uint8Array(first.bytes) }));
+        await decoder.flush();
+        const display = ctx.getImageData(20,90,1,1).data;
+        const inset = ctx.getImageData(270,150,1,1).data;
+        const bothVisible = display[1]! > 90 && display[2]! > 90 && inset[1]! < 40 && inset[2]! > 90;
+        return { width: canvas.width, height: canvas.height, bothVisible, sound: audio.getChannelData(0).some(x=>Math.abs(x)>0.01) };
+      } finally {
+        if (decoder.state !== "closed") decoder.close();
+        await soundContext.close();
+      }
+    }, { file: [...data], first });
+    expect(stats).toEqual({width:320,height:180,bothVisible:true,sound:true});
   }
 });
 
@@ -187,3 +227,42 @@ for (const state of ["denied", "prompt", "unsupported"] as const) {
     await expect(page.getByRole("button",{name:"Stop",exact:true})).toHaveCount(0);
   });
 }
+
+test("an unanswered camera prompt releases the shared tab and rejects a late camera", async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const tracks: MediaStreamTrack[] = [];
+    const source = () => {
+      const stream = document.createElement("canvas").captureStream(5);
+      tracks.push(...stream.getTracks());
+      return stream;
+    };
+    Object.defineProperties(navigator.mediaDevices, {
+      getDisplayMedia: { value: async () => source() },
+      getUserMedia: { value: () => new Promise<MediaStream>(resolve => {
+        document.body.dataset.requested = "yes";
+        window.addEventListener("test-late-camera", () => resolve(source()), { once: true });
+      }) },
+    });
+    window.addEventListener("test-tracks", () => {
+      document.body.dataset.states = tracks.map(t => t.readyState).join(",");
+    });
+  });
+  await page.goto("/screen-recorder");
+  await page.getByLabel("Screen with my camera in a corner").check();
+  const start = page.getByRole("button", { name: "Start recording", exact: true });
+  await start.click();
+  await expect(page.locator("body")).toHaveAttribute("data-requested", "yes");
+  await expect(page.getByText(/Waiting for access/)).toBeVisible();
+  await page.clock.fastForward(61_000);
+  await expect(page.getByText(/Recording timed out/)).toBeVisible();
+  await expect(start).toBeEnabled();
+  const states = () => page.evaluate(() => {
+    window.dispatchEvent(new Event("test-tracks"));
+    return document.body.dataset.states;
+  });
+  await expect.poll(states).toBe("ended");
+  await page.evaluate(() => window.dispatchEvent(new Event("test-late-camera")));
+  await expect.poll(states).toBe("ended,ended");
+  await expect(page.getByRole("button", { name: /^Download / })).toHaveCount(0);
+});

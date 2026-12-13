@@ -2198,5 +2198,8 @@
   "Model downloads use internet data and device storage. Mobile data charges may apply. Check the size before downloading or wait for Wi-Fi.": "Descargar modelos consume datos y espacio en el dispositivo. Pueden aplicarse tarifas móviles. Comprueba el tamaño o espera a tener wifi.",
   "PDF redaction is temporarily unavailable": "La censura de PDF está desactivada temporalmente",
   "We are checking that redaction permanently removes text, images, metadata and hidden content. File selection is disabled until independent verification is complete.": "Estamos comprobando la eliminación permanente del texto, imágenes, metadatos y contenido oculto. La selección de archivos queda desactivada hasta finalizar la verificación independiente.",
-  "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "El texto cubierto con un recuadro puede seguir siendo legible. Mantén el original en privado y usa una herramienta de censura verificada antes de compartirlo."
+  "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "El texto cubierto con un recuadro puede seguir siendo legible. Mantén el original en privado y usa una herramienta de censura verificada antes de compartirlo.",
+  "Recording timed out. Capture stopped. Check browser and device permissions, then try again or select fewer sources.": "Se agotó el tiempo y se detuvo la captura. Revisa los permisos del navegador y del dispositivo. Vuelve a intentarlo o elige menos fuentes.",
+  "Waiting for access. Check the permission prompts. If setup stalls, open sources close after 60 seconds.": "Esperando acceso. Revisa las solicitudes de permiso. Si la configuración se bloquea, las fuentes abiertas se cerrarán tras 60 segundos.",
+  "Cancel recording request": "Cancelar solicitud de grabación"
 }

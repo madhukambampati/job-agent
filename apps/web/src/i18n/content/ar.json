@@ -2198,5 +2198,8 @@
   "Model downloads use internet data and device storage. Mobile data charges may apply. Check the size before downloading or wait for Wi-Fi.": "يستهلك تنزيل النماذج بيانات الإنترنت ومساحة على جهازك. قد تترتب رسوم بيانات الهاتف. تحقق من الحجم أو انتظر الاتصال بشبكة واي فاي.",
   "PDF redaction is temporarily unavailable": "تنقيح ملفات PDF غير متاح مؤقتًا",
   "We are checking that redaction permanently removes text, images, metadata and hidden content. File selection is disabled until independent verification is complete.": "نتحقق من إزالة النصوص والصور والبيانات الوصفية والمحتوى المخفي نهائيًا. اختيار الملفات معطل إلى حين اكتمال التحقق المستقل.",
-  "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "قد يظل النص المقنّع بمربع قابلاً للقراءة. احتفظ بالأصل خاصًا واستخدم أداة تنقيح موثوقة قبل المشاركة."
+  "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "قد يظل النص المقنّع بمربع قابلاً للقراءة. احتفظ بالأصل خاصًا واستخدم أداة تنقيح موثوقة قبل المشاركة.",
+  "Recording timed out. Capture stopped. Check browser and device permissions, then try again or select fewer sources.": "انتهت المهلة وتوقف الالتقاط. تحقّق من أذونات المتصفح والجهاز ثم أعد المحاولة أو اختر مصادر أقل.",
+  "Waiting for access. Check the permission prompts. If setup stalls, open sources close after 60 seconds.": "بانتظار السماح بالوصول. راجع طلبات الإذن. إذا تعطل الإعداد، ستُغلق المصادر المفتوحة بعد 60 ثانية.",
+  "Cancel recording request": "إلغاء طلب التسجيل"
 }

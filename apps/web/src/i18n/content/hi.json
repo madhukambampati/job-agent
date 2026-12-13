@@ -2198,5 +2198,8 @@
   "Model downloads use internet data and device storage. Mobile data charges may apply. Check the size before downloading or wait for Wi-Fi.": "मॉडल डाउनलोड करने में डेटा और डिवाइस की जगह लगती है। मोबाइल डेटा शुल्क लग सकता है। पहले आकार जाँचें या वाई-फ़ाई मिलने तक रुकें।",
   "PDF redaction is temporarily unavailable": "PDF की संवेदनशील जानकारी हटाने की सुविधा अभी उपलब्ध नहीं है",
   "We are checking that redaction permanently removes text, images, metadata and hidden content. File selection is disabled until independent verification is complete.": "हम जाँच रहे हैं कि पाठ, चित्र, मेटाडेटा और छिपी सामग्री स्थायी रूप से हटते हैं। स्वतंत्र सत्यापन तक फ़ाइल चुनना बंद है।",
-  "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "बॉक्स से ढका पाठ पढ़ा जा सकता है। मूल फ़ाइल निजी रखें और साझा करने से पहले सत्यापित टूल से संवेदनशील जानकारी हटाएँ।"
+  "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "बॉक्स से ढका पाठ पढ़ा जा सकता है। मूल फ़ाइल निजी रखें और साझा करने से पहले सत्यापित टूल से संवेदनशील जानकारी हटाएँ।",
+  "Recording timed out. Capture stopped. Check browser and device permissions, then try again or select fewer sources.": "समय सीमा पूरी हो गई और कैप्चर रुक गया। ब्राउज़र और डिवाइस की अनुमतियाँ जाँचें। फिर दोबारा कोशिश करें या कम स्रोत चुनें।",
+  "Waiting for access. Check the permission prompts. If setup stalls, open sources close after 60 seconds.": "अनुमति की प्रतीक्षा है। अनुमति के अनुरोध देखें। सेटअप अटकने पर खुले स्रोत 60 सेकंड बाद बंद हो जाएँगे।",
+  "Cancel recording request": "रिकॉर्डिंग का अनुरोध रद्द करें"
 }

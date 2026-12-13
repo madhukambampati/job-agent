@@ -2198,5 +2198,8 @@
   "Model downloads use internet data and device storage. Mobile data charges may apply. Check the size before downloading or wait for Wi-Fi.": "మోడల్ డౌన్‌లోడ్‌కు ఇంటర్నెట్ డేటా, పరికరంలో ఖాళీ స్థలం అవసరం. మొబైల్ డేటా ఛార్జీలు వర్తించవచ్చు. ముందుగా పరిమాణం చూడండి లేదా వైఫై కోసం వేచి ఉండండి.",
   "PDF redaction is temporarily unavailable": "PDFలో శాశ్వత తొలగింపు తాత్కాలికంగా అందుబాటులో లేదు",
   "We are checking that redaction permanently removes text, images, metadata and hidden content. File selection is disabled until independent verification is complete.": "పాఠ్యం, చిత్రాలు, మెటాడేటా, దాచిన సమాచారం శాశ్వతంగా తొలగుతాయో పరీక్షిస్తున్నాం. స్వతంత్ర తనిఖీ పూర్తయ్యే వరకు ఫైల్ ఎంపిక నిలిపివేశాం.",
-  "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "పాఠ్యంపై పెట్టె ఉంచినా దాన్ని చదవగలిగే అవకాశం ఉంది. అసలు ఫైల్‌ను గోప్యంగా ఉంచి, పంచుకునే ముందు ధ్రువీకరించిన సాధనంతో సున్నితమైన సమాచారం తొలగించండి."
+  "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "పాఠ్యంపై పెట్టె ఉంచినా దాన్ని చదవగలిగే అవకాశం ఉంది. అసలు ఫైల్‌ను గోప్యంగా ఉంచి, పంచుకునే ముందు ధ్రువీకరించిన సాధనంతో సున్నితమైన సమాచారం తొలగించండి.",
+  "Recording timed out. Capture stopped. Check browser and device permissions, then try again or select fewer sources.": "సమయం మించడంతో రికార్డింగ్ ఆగింది. బ్రౌజర్, పరికరం అనుమతులు తనిఖీ చేసి మళ్లీ ప్రయత్నించండి లేదా తక్కువ మూలాలను ఎంచుకోండి.",
+  "Waiting for access. Check the permission prompts. If setup stalls, open sources close after 60 seconds.": "అనుమతి కోసం వేచి ఉన్నాం. అనుమతి సందేశాలను చూడండి. ప్రారంభంలో ఆలస్యమైతే తెరిచిన మూలాలు 60 సెకన్ల తర్వాత మూసివేయబడతాయి.",
+  "Cancel recording request": "రికార్డింగ్ అభ్యర్థనను రద్దు చేయండి"
 }
