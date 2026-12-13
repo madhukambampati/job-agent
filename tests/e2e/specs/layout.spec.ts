@@ -1,3 +1,4 @@
+import { enabled } from "../../../packages/core/src/release";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "./fixtures";
@@ -5,7 +6,7 @@ import { expect, test } from "./fixtures";
 // TK-002 / TK-003: no page may scroll sideways on a 320 px wide screen (WCAG 1.4.10 reflow).
 const dir = fileURLToPath(new URL("../../../apps/web/src/routes/", import.meta.url));
 const ROUTES = [
-  ...readdirSync(dir).filter((f) => f.endsWith(".tsx") && !f.startsWith("__") && !f.includes("$")).map((f) => (f === "index.tsx" ? "/" : `/${f.replace(/\.tsx$/, "").replace(/\.index$/, "")}`)),
+  ...readdirSync(dir).filter((f) => f.endsWith(".tsx") && enabled(f.slice(0,-4)) && !f.startsWith("__") && !f.includes("$")).map((f) => (f === "index.tsx" ? "/" : `/${f.replace(/\.tsx$/, "").replace(/\.index$/, "")}`)),
   "/techvisual/web-request", "/learn/how-the-web-works", "/learn/how-the-web-works/urls-and-dns",
 ];
 

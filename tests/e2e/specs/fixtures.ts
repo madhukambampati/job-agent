@@ -18,7 +18,8 @@ export const test = base.extend<{ guard: { requests: string[]; expectedNotFound:
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
     await use({ requests, expectedNotFound });
     const origin = new URL(baseURL!).origin;
-    const foreign = requests.filter((u) => !u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:"));
+    // Sandboxed lessons create opaque-origin blob workers locally. Network origins must match exactly.
+    const foreign = requests.filter((u) => !u.startsWith("data:") && !u.startsWith("blob:null/") && new URL(u).origin !== origin);
     expect(foreign, "requests to other origins").toEqual([]);
     expect(problems, "console errors / CSP violations").toEqual([]);
   }, { auto: true }],

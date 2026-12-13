@@ -24,10 +24,10 @@ test("record the release views and check viewport boundaries", async ({ page, is
     ["home-desktop", "/", 1440, 1000], ["home-mobile", "/", 390, 844], ["home-tablet", "/", 768, 1024],
     ["tools", "/tools", 1440, 1000], ["search", "/tools?q=invoice", 1440, 1000],
     ["merge", "/merge-pdf", 1440, 1000], ["compress", "/compress-pdf", 1440, 1000], ["converter", "/image-converter", 1440, 1000],
-    ["repair", "/image-watermark-remover", 1440, 1000], ["invoice", "/invoice-generator", 1440, 1000], ["passport", "/passport-photo", 1440, 1000],
+    ["watermark-add", "/watermark-pdf", 1440, 1000], ["invoice", "/invoice-generator", 1440, 1000], ["passport", "/passport-photo", 1440, 1000],
     ["photo", "/photo-studio", 1440, 1000], ["design", "/design-studio", 1440, 1000], ["video", "/video-studio", 1440, 1000], ["audio", "/audio-studio", 1440, 1000],
     ["settings", "/settings", 1440, 1000], ["home-dark", "/", 1440, 1000, "en", true],
-    ["tool-te", "/merge-pdf", 1440, 1000, "te"], ["tool-hi", "/invoice-generator", 1440, 1000, "hi"], ["tool-es", "/emi-calculator", 1440, 1000, "es"], ["tool-ar", "/image-watermark-remover", 390, 844, "ar"],
+    ["tool-te", "/merge-pdf", 1440, 1000, "te"], ["tool-hi", "/invoice-generator", 1440, 1000, "hi"], ["tool-es", "/emi-calculator", 1440, 1000, "es"], ["tool-ar", "/watermark-pdf", 390, 844, "ar"],
   ];
   await page.goto("/");
   for (const [name, url, width, height, locale = "en", dark = false] of items) {

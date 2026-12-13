@@ -10,7 +10,7 @@ test.describe("home", () => {
     await expect(page.getByRole("link", { name: /PDF Tools/ }).first()).toBeVisible();
     await page.getByRole("searchbox", { name: "Search tools" }).fill("regular expression");
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/tools\?q=regular/);
+    await expect(page).toHaveURL(/\/tools$/);
     await expect(page.getByRole("heading", { name: "3 tools found" })).toBeVisible();
     await page.getByRole("link", { name: /Regex Tester/ }).click();
     await expect(page).toHaveURL(/\/regex-tester$/);

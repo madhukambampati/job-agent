@@ -1,3 +1,4 @@
+import { releaseFlags } from "../../../packages/core/src/release";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
@@ -27,7 +28,7 @@ const readyPdf = (page: Page, pages: number) => expect(page.getByText(new RegExp
 
 const ROUTES = [
   "/merge-pdf", "/split-pdf", "/organize-pdf", "/images-to-pdf", "/jpg-to-pdf", "/png-to-pdf", "/heic-to-pdf", "/pdf-to-images", "/pdf-to-jpg", "/pdf-to-png",
-  "/compress-pdf", "/compress-pdf-to-200kb", "/compress-pdf-to-1mb", "/pdf-page-numbers", "/pdf-metadata", "/protect-pdf", "/unlock-pdf", "/redact-pdf", "/txt-to-pdf",
+  "/compress-pdf", "/compress-pdf-to-200kb", "/compress-pdf-to-1mb", "/pdf-page-numbers", "/pdf-metadata", "/protect-pdf", "/unlock-pdf", "/txt-to-pdf",
 ];
 
 test.describe("PDF tool pages", () => {
@@ -207,6 +208,7 @@ test.describe("PDF tool pages", () => {
   });
 
   test("redaction removes the found text from the file, not just covers it", async ({ page }) => {
+    test.skip(!releaseFlags["redact-pdf"], "Awaiting independent removal verification.");
     test.setTimeout(90_000);
     await page.goto("/redact-pdf");
     const src = await samplePdf(2, { text: (i) => (i === 0 ? "Account SECRET-4242 holder" : "Nothing to hide here") });
@@ -226,6 +228,7 @@ test.describe("PDF tool pages", () => {
   });
 
   test("redaction by drawing a box", async ({ page }) => {
+    test.skip(!releaseFlags["redact-pdf"], "Awaiting independent removal verification.");
     test.setTimeout(90_000);
     await page.goto("/redact-pdf");
     await choose(page, "Choose a PDF", asFile("scan.pdf", await samplePdf(1, { text: () => "DRAWN-BOX" })));

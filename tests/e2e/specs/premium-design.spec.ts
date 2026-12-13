@@ -35,7 +35,7 @@ test("premium shared surfaces fit the requested viewport range and reduced-motio
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const route of ["/", "/tools", "/settings", "/compress-pdf", "/image-watermark-remover"]) {
+    for (const route of ["/", "/tools", "/settings", "/compress-pdf", "/add-text-to-image"]) {
       await page.goto(route);
       await expect(page.locator("#main h1").first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready.then(() => true));

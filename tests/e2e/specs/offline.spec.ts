@@ -22,7 +22,10 @@ async function waitOfflineReady(page: Page) {
 test("a loaded PDF tool works and the site reopens while offline", async ({ page, context }) => {
   test.setTimeout(120_000);
   await page.goto("/merge-pdf");
+  await page.goto("/settings");
+  await page.getByRole("button", {name:/Download everything for offline use/}).click();
   await waitOfflineReady(page);
+  await page.goto("/merge-pdf");
   // Hosting may redirect /index.html to /. A redirected cached response cannot be replayed
   // as a Chrome navigation, even though in-page tools can still use their cached scripts.
   expect(await page.evaluate(async () => {

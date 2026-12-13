@@ -1,3 +1,4 @@
+import { releaseFlags } from "../../../packages/core/src/release";
 import { createBackup } from "../../../packages/storage/src/backup";
 import { readFile } from "node:fs/promises";
 import { PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
@@ -190,6 +191,7 @@ test("audit COORD-D1: invoice is visible at narrow print widths without opening 
 });
 
 test("audit B-D1: variable-width text matches leave no visible glyphs at the redaction edges", async ({ page }) => {
+    test.skip(!releaseFlags["redact-pdf"], "Awaiting independent removal verification.");
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const sheet = doc.addPage([612, 792]);

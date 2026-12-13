@@ -6,7 +6,7 @@ import { expect, expectAccessible, test } from "./fixtures";
 // Developer, data, text, security and utility tools. Each page is checked for accessibility and
 // for working on its own example; a few outputs are checked exactly, including downloads.
 
-const result = (page: Page) => page.getByRole("region", { name: "Result" });
+const result = (page: Page) => page.getByRole("region", { name: "Result", exact: true });
 const output = (page: Page, label = "Result") => result(page).getByLabel(label, { exact: true });
 const input = (page: Page, label: string) => page.getByLabel(label, { exact: true });
 const row = (page: Page, label: string) => result(page).locator(`dd[data-label="${label}"]`);
@@ -51,6 +51,7 @@ test.describe("Developer, data, text and security tools", () => {
 
   test("CSV to JSON and JSON to CSV round trip with quotes and formulas", async ({ page }) => {
     await page.goto("/csv-to-json");
+    await page.getByLabel(/Convert exact numbers/).check();
     await input(page, "CSV").fill('name,score,note\nAsha,91,"says ""hi"", twice"\n');
     await expect(output(page, "JSON")).toHaveValue('[\n  {\n    "name": "Asha",\n    "score": 91,\n    "note": "says \\"hi\\", twice"\n  }\n]');
     await page.goto("/json-to-csv");

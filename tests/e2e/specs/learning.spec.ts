@@ -17,6 +17,8 @@ test.describe("Learning Academy and TechVisual", () => {
     await page.locator('main a[href="/techvisual/web-request"]').click();
     await expect(page).toHaveURL(/\/techvisual\/web-request$/);
 
+    await expect(page.locator(`main ${external}`)).toBeVisible();
+    await expect(page.locator('main a[href="/learn"]')).toBeVisible();
     await page.goto("/tools?q=techvisual");
     await expect(page.locator(`${external}[data-tool-result]`)).toBeVisible();
     await page.locator('main a[href="/techvisual"]').click();
@@ -25,6 +27,7 @@ test.describe("Learning Academy and TechVisual", () => {
     await page.getByRole("button", { name: "Favourite", exact: true }).click();
 
     await page.goto("/");
+    await expect(page.locator(`section[aria-labelledby="learning-paths-heading"] ${external}`)).toBeVisible();
     for (const id of ["fav-heading", "recent-heading"]) {
       await expect(page.locator(`section[aria-labelledby="${id}"] ${external}`)).toBeVisible();
     }
