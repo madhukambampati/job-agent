@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Implementation has reached static production preparation (Phase 12). Earlier phase acceptance gaps are tracked in [ROADMAP.md](ROADMAP.md). The owner created a separate Cloudflare Workers build for job-agent. The owner reported switching production to `careerkit/migration`. Confirm the production deployment and verify the hosted site.
+Implementation has reached static production preparation (Phase 12). Earlier phase acceptance gaps are tracked in [ROADMAP.md](ROADMAP.md). The owner created a separate Cloudflare Workers build for job-agent. The release branch is `careerkit/migration`. [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/) is reachable on the production Worker.
 
 ## Completed functionality
 
@@ -26,11 +26,11 @@ Portal-specific autofill and submission adapters, automated employer confirmatio
 
 ## Architecture decisions and blockers
 
-The existing repository's history is preserved. Its GitHub connector reported public visibility. CareerKit ships as static files without employer submission services, paid APIs, authentication, cloud data stores or billing. Employer rights and end-to-end validation gate portal support. Employer permissions, an authenticated deployment session, the approved production origin and business contact remain external dependencies. Full plan and constraints are in [ARCHITECTURE.md](ARCHITECTURE.md) and [COST_CONTROL.md](COST_CONTROL.md).
+The existing repository's history is preserved. Its GitHub connector reported public visibility. CareerKit ships as static files without employer submission services, paid APIs, authentication, cloud data stores or billing. Employer rights and end-to-end validation gate portal support. Employer permissions and the business contact remain external dependencies. Full plan and constraints are in [ARCHITECTURE.md](ARCHITECTURE.md) and [COST_CONTROL.md](COST_CONTROL.md).
 
 ## Next implementation task
 
-Verify the job-agent Worker builds careerkit/migration at the repository root, set the confirmed host as CAREERKIT_ORIGIN, rebuild and verify headers, feed and extension pairing. Enable the opt-in refresh only after checking free quotas and installing the workflow on the default branch. Continue validating authorized employer adapters and the acceptance matrix.
+Verify pairing after the production-origin update. Establish a Workers-specific feed refresh after checking the shared free quota. The Pages deploy hook cannot trigger Workers Builds. Continue validating authorized employer adapters and the acceptance matrix.
 
 ## Polar QA follow-up
 
@@ -66,3 +66,9 @@ Added static-only Workers configuration for job-agent and checked the release br
 ### Production branch correction
 
 GitHub Actions run 49150093783 passed at `5ffefe0`. Cloudflare built that commit successfully but failed during `npx wrangler preview` with the production branch still set to `main`. A clean checkout using the host's Node 24.22.1 and npm 10.9.2 passed the static build, all 37 tests and Wrangler's packaging check. The owner reported correcting branch control. Check the new push for the production deploy command and verify the resulting public URL before marking the release live.
+
+### Hosted release verification
+
+Cloudflare Workers Builds and GitHub Actions both passed at `aae28d4`. Verified HTTPS 200 for the public homepage, jobs and Canada routes, manifest, extension page and ZIP. The missing-route test returned the custom HTTP 404. CSP, no-referrer, permissions and nosniff headers were present. The public feed reported December 13, 17:58 UTC. The initial release lacked a sitemap and a paired origin.
+
+The follow-up sets the verified production origin on dedicated Workers builds only. The updated production-mode build passed TypeScript, 38 tests and Wrangler's dry run. A local Chromium test at the production origin using intercepted local assets verified document handoff with separate approval. Live Chromium verification in this environment requires a TLS-validating transport because the bundled browser did not trust the environment's certificate authority. Scheduled refresh and real portal compatibility remain pending.

@@ -13,6 +13,16 @@ test('Worker config only serves built assets and preserves HTTP 404', () => {
   assert.equal(config.routes, undefined);
 });
 
+test('only the production Worker defaults to the exact public CareerKit origin', () => {
+  const release = { WORKERS_CI:'1', WORKERS_CI_BRANCH:'careerkit/migration' };
+  const url = 'https://job-agent.madhukambampatiqat.workers.dev';
+  assert.deepEqual(buildOrigins(release), { origin:url, siteOrigin:url });
+  assert.equal(buildOrigins({ ...release, WORKERS_CI_BRANCH:'main' }).siteOrigin, '');
+  assert.equal(buildOrigins({ CF_PAGES:'1', CF_PAGES_BRANCH:'careerkit/migration' }).siteOrigin, '');
+  assert.equal(buildOrigins({ ...release, CAREERKIT_ORIGIN:'https://approved.example' }).siteOrigin, 'https://approved.example');
+  assert.deepEqual(buildOrigins({}), { origin:'', siteOrigin:'http://127.0.0.1:4173' });
+});
+
 for (const [flag, branch] of [['WORKERS_CI','WORKERS_CI_BRANCH'], ['CF_PAGES','CF_PAGES_BRANCH']]) {
   test(flag + ' rejects other branches before collection and keeps pairing opt-in', () => {
     const env = { [flag]:'1' };

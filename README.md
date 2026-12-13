@@ -1,5 +1,7 @@
 # CareerKit
 
+[Open CareerKit](https://job-agent.madhukambampatiqat.workers.dev/) · [Find jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/) · [Get the desktop extension](https://job-agent.madhukambampatiqat.workers.dev/autofill-extension/)
+
 **Your Career. Zero Cost.**
 
 Your personal career data stays on your device until you choose to share it with an employer.
@@ -42,6 +44,6 @@ See [PROGRESS.md](PROGRESS.md) and [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) 
 
 ## Direct local handoff
 
-The default local ZIP pairs with the loopback site at `http://127.0.0.1:4173`. After the build run `python3 scripts/local-preview.py --port 4173` and use that exact origin. Select a job, approve both drafts, then choose **Share with extension**. Open the extension on that same tab within a minute, select **Import from CareerKit** and verify the role and documents before **Confirm application**. The popup never sends saved extension information back to the site. For a hosted pair, build both together with the approved HTTPS `CAREERKIT_ORIGIN` and reinstall the matching unpacked ZIP. A different origin can still use reviewed JSON import.
+The default local ZIP pairs with the loopback site at `http://127.0.0.1:4173`. After the build run `python3 scripts/local-preview.py --port 4173` and use that exact origin. Select a job, approve both drafts, then choose **Share with extension**. Open the extension on that same tab within a minute, select **Import from CareerKit** and verify the role and documents before **Confirm application**. The popup never sends saved extension information back to the site. The production Worker and its downloadable ZIP use the same verified public origin. For another hosted pair, build both together with the approved HTTPS `CAREERKIT_ORIGIN` and reinstall the matching unpacked ZIP. A different origin can still use reviewed JSON import.
 
 `npm run test:paired` extracts a fresh copy of the built local ZIP, opens the actual website on loopback, and verifies two separate approvals with synthetic data. Leave port 4173 free during the tests.
