@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ArrowRight, Bookmark, Clock3, MapPin, ChevronDown, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, FileText, Globe2, LayoutDashboard, Moon, Search, Shield, Sun, Mic, Calculator, Puzzle, ListChecks } from 'lucide-react';
 import { countries, matchesJob, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions } from './lib/jobs.mjs';
 import { activeSponsors } from './lib/sponsors.mjs';
-import { scoreResume } from './lib/scoring.mjs';
+import { indexMatcher } from './lib/scoring.mjs';
 import { download, readLocal, saveLocal } from './lib/local.mjs';
 import './style.css';
 import './discovery.css';
@@ -98,6 +98,7 @@ function Jobs() {
     return () => clearInterval(timer);
   }, []);
   const [manifest, setManifest] = useState<any>(null);
+  const [updated, setUpdated] = useState<any>(null);
   const [jobs, setJobs] = useState<any[]>([]);
   const [searchResults, setSearchResults] = useState<{ key: string, jobs: any[] } | null>(null);
   const [searching, setSearching] = useState(false);
@@ -116,9 +117,10 @@ function Jobs() {
   const [queueLimit, setQueueLimit] = useState(5);
   const [minMatch, setMinMatch] = useState('');
   const selectedResume = versions.find(item => item.id === version);
+  const indexScore = React.useMemo(() => selectedResume ? indexMatcher(selectedResume.text) : null, [selectedResume]);
   const filteredMatch = (job: any) => {
-    if (!selectedResume || !minMatch) return true;
-    const score = scoreResume(selectedResume.text, (job.skills ?? []).join('\n')).score;
+    if (!indexScore || !minMatch) return true;
+    const score = indexScore(job.skills ?? []);
     return score !== null && score >= Number(minMatch);
   };
   function handoff(key: string, value: string, path: string) {
@@ -129,6 +131,7 @@ function Jobs() {
   const files: string[] = manifest?.segments?.[key] ?? [];
   function set(name:string, value:string|boolean) {
     updateFilter(previous => ({ ...previous, [name]: value,
+      ...(name === 'currency' ? {minSalary:''} : {}),
       ...(name === 'since' ? { days:'' } : name === 'days' ? { since:'' } : {}) }));
     setCount(40);
   }
@@ -147,11 +150,26 @@ function Jobs() {
     return () => controller.abort();
   }, []);
   useEffect(() => {
+    if (!manifest || updated) return;
+    const controller = new AbortController();
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const response = await fetch('/feed/index.json', { cache:'no-cache', signal:controller.signal });
+        if (!response.ok) return;
+        const next = await response.json();
+        if (/^[a-f0-9]{24}$/.test(next.release) && next.segments?.worldwide?.length && Date.parse(next.refreshed) > Date.parse(manifest.refreshed))
+          setUpdated(next);
+      } catch { /* Keep the active snapshot and all in-progress drafts. */ }
+    },15 * 60_000);
+    return () => { clearInterval(timer); controller.abort(); };
+  }, [manifest,updated]);
+  useEffect(() => {
     currentSearch.current?.abort();
     detailRequest.current?.abort();
     setSearching(false); setSearchResults(null); setJobs([]); setPage(0); setCount(40); setSelection(null); setOpening(''); setError('');
     return () => { currentSearch.current?.abort(); detailRequest.current?.abort(); };
-  }, [key]);
+  }, [key,manifest]);
   useEffect(() => {
     if (!manifest) return;
     const file = files[page];
@@ -176,6 +194,7 @@ function Jobs() {
   const rows = list === 'feed' && searchResults?.key === key ? filtered.slice(0,count) : filtered;
   const active = selection && rows.some(job => job.id === selection.id) ? selection : null;
   const highlighted = active ?? (rows[0]?.detailPath ? jobs.find(job => job.id === rows[0].id) : rows[0]);
+  useEffect(() => { if (detail.current) detail.current.scrollTop = 0; }, [highlighted?.id]);
   const expired = highlighted && isExpired(highlighted,now);
   const freshness = manifest?.refreshed ? new Date(manifest.refreshed) : null;
   const stale = freshness && now - freshness.getTime() > 36 * 3600 * 1000;
@@ -228,7 +247,8 @@ function Jobs() {
         return;
       }
     }
-    setOpening(''); setSelection(job);
+    setOpening('');
+    if (!apply || !matchMedia('(max-width: 820px)').matches) setSelection(job);
     if (apply && !isExpired(job)) setApplying(job);
     else requestAnimationFrame(() => {
       const panel = detail.current;
@@ -276,6 +296,7 @@ function Jobs() {
         <p className="muted refresh"><Clock3 size={14}/> {freshness ? 'Last refreshed ' + freshness.toLocaleString() : busy ? 'Checking feed…' : 'No successful feed refresh recorded.'}{stale ? ' Listings may be stale.' : ''}</p></div>
         <div className="switches">{[['feed', 'Listings'], ['saved', 'Saved'], ['recent', 'Recently viewed']].map(([id, label]) => <button key={id} aria-pressed={list === id} onClick={() => { detailRequest.current?.abort(); setOpening(''); setList(id); setSelection(null); }}>{label}</button>)}</div>
       </div>
+      {updated && <div className="notice" role="status">New listings are available. <button onClick={() => { setManifest(updated); setUpdated(null); }}>Refresh listings</button></div>}
       <div className="filter-bar">
       <details className="filters"><summary><SlidersHorizontal size={15}/> More filters</summary><div className="fields">
         <label>Workplace<select value={filter.workplace} onChange={event => set('workplace', event.target.value)}>{['', 'remote', 'hybrid', 'onsite'].map(item => <option key={item} value={item}>{item || 'Any workplace'}</option>)}</select></label>
@@ -289,7 +310,7 @@ function Jobs() {
         <label>Posted since<input type="date" value={filter.since} onChange={event => set('since', event.target.value)}/></label>
         <label className="check"><input type="checkbox" checked={filter.relocation} onChange={event => set('relocation', event.target.checked)}/> Relocation assistance</label>
         <label>Exclude companies (comma separated)<input value={excluded} onChange={event => setExcluded(event.target.value)} /></label>
-        {!!versions.length && <><label>Resume version for local filtering<select value={version} onChange={event => setVersion(event.target.value)}><option value="">No resume selected</option>{versions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        {!!versions.length && <><label>Resume version for local filtering<select value={version} onChange={event => {setBase(null); setVersion(event.target.value);}}><option value="">No resume selected</option>{versions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Minimum estimated match (%)<input disabled={!selectedResume} type="number" min="0" max="100" value={minMatch} onChange={event => setMinMatch(event.target.value)}/></label></>}
       </div></details>
       {list === 'feed' && !!filtered.length && <details className="filters"><summary><ListChecks size={16}/> Export a local review queue</summary>
@@ -310,7 +331,7 @@ function Jobs() {
             <div className="company-icon" aria-hidden="true">{job.company.slice(0, 2).toUpperCase()}</div>
             <div className="job-body">
               <p className="company">{job.company}</p>
-              <h3><button className="job-title" onClick={() => void choose(job)}>{job.title}</button></h3>
+              <h3><button className="job-title" data-job-id={job.id} onClick={() => void choose(job)}>{job.title}</button></h3>
               <p><MapPin size={14}/> {job.location || 'Location unspecified'}</p>
               <div className="tags">{[job.workplace,job.type,job.salaryText].filter(Boolean).map(tag => <span key={tag}>{tag}</span>)}{['available', 'conditional'].includes(job.sponsorship.status) && <span>Visa sponsorship · {sponsorshipLabels[job.sponsorship.status]}</span>}</div>
             </div>
@@ -321,11 +342,15 @@ function Jobs() {
             </div>
           </article>)}
           {(busy || searching) && list === 'feed' && <p role="status">Loading listings…</p>}
-          {!filtered.length && !busy && !searching && <div className="empty"><BriefcaseBusiness/><h3>{list === 'feed' ? 'No jobs in these results' : list === 'saved' ? 'No saved jobs' : 'No recently viewed jobs'}</h3><p>{list === 'feed' ? searchResults?.key === key ? 'Try a different country or fewer filters.' : 'Choose Search jobs to search the full selected feed, or change your filters.' : 'Jobs you select will appear here.'}</p></div>}
+          {!filtered.length && !busy && !searching && <div className="empty"><BriefcaseBusiness/><h3>{list === 'feed' ? 'No jobs in these results' : list === 'saved' ? 'No saved jobs' : 'No recently viewed jobs'}</h3><p>{list === 'feed' ? !files.length ? 'The current snapshot has no listings in this section. Try Worldwide or check back after the next refresh.' : searchResults?.key === key ? 'Try a different country or fewer filters.' : 'Choose Search jobs to search the full selected feed, or change your filters.' : 'Jobs you select will appear here.'}</p></div>}
           {rows.length < filtered.length && <button className="load" onClick={() => setCount(count+40)}>Show more matches</button>}
           {list === 'feed' && !busy && searchResults?.key !== key && page + 1 < files.length && <button className="load" onClick={() => setPage(page + 1)}>Load more listings</button>}
         </div>
         <aside className={'detail' + (active ? ' visible' : '')} tabIndex={-1} ref={detail} aria-label="Job details">{highlighted ? <>
+          <button className="back-to-list" onClick={() => {
+            const title = Array.from(document.querySelectorAll<HTMLButtonElement>('.job-title')).find(element => element.dataset.jobId === highlighted.id);
+            setSelection(null); requestAnimationFrame(() => { title?.focus(); title?.scrollIntoView({block:'center'}); });
+          }}>Back to results</button>
           <div className="detail-top"><span>{highlighted.company}</span><SourceLink job={highlighted}/></div>
           <h3>{highlighted.title}</h3><p><MapPin size={15}/> {highlighted.location || 'Check location eligibility'} · {highlighted.remoteEligibility === 'worldwide' ? 'Worldwide remote' : highlighted.remoteEligibility === 'restricted' ? 'Location restricted' : 'Check eligibility with employer'}</p>
           {expired ? <p role="status">This listing has expired.</p> : <button className="primary" onClick={() => void choose(highlighted,true)}>Apply with CareerKit <ArrowRight size={16}/></button>}
@@ -349,7 +374,7 @@ function Jobs() {
       <p className="muted">Listings come from supported public feeds. Coverage varies by country and role. Remotive posts are delayed by 24 hours. Always confirm availability and visa terms at the source.</p>
     </section>
     {applying && <Suspense fallback={<p className="notice" role="status">Opening application…</p>}>
-      <Apply job={applying} versions={versions} base={base ?? selectedResume ?? (versions.length === 1 ? versions[0] : null)} setBase={setBase}
+      <Apply key={applying.id} job={applying} versions={versions} base={base ?? selectedResume ?? (versions.length === 1 ? versions[0] : null)} setBase={setBase}
         close={() => setApplying(null)} tracked={alreadyTracked(applying)}/>
     </Suspense>}
   </>;

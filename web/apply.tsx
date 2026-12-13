@@ -27,6 +27,14 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
   });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [approved, setApproved] = useState(false);
+  const [transfer, setTransfer] = useState<{ packet:string, expires:number } | null>(null);
+  useEffect(() => {
+    if (!transfer) return;
+    const expire = () => { if (Date.now() >= transfer.expires) setTransfer(null); };
+    const timer = setTimeout(expire, Math.max(0,transfer.expires - Date.now()));
+    document.addEventListener('visibilitychange', expire);
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', expire); };
+  }, [transfer]);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +42,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
   const [score, setScore] = useState<number|null>(null);
   const sourceUrl = safeHttps(job.applyUrl);
   function generate(text:string, id:string) {
-    setError(''); setApproved(false); setStatus('');
+    setError(''); setApproved(false); setTransfer(null); setStatus('');
     try {
       if (!description.trim()) throw new Error('Paste the job description so the draft can reflect the role.');
       const result = prepareApplication({ resume:text, description, title:job.title, company:job.company, name });
@@ -67,18 +75,22 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
   }
   function revise(change:Partial<Draft>) {
     if (!draft) return;
-    setDraft({ ...draft, ...change }); setApproved(false); setDirty(true); setError(''); setStatus('');
+    setDraft({ ...draft, ...change }); setApproved(false); setTransfer(null); setDirty(true); setError(''); setStatus('');
     if (change.resumeText !== undefined) setScore(null);
   }
-  async function save(kind:'resume'|'letter'|'application') {
+  async function save(kind:'resume'|'letter'|'application'|'transfer') {
     if (!approved || !draft || busy) return;
     setBusy(true); setError(''); setStatus('');
     const filename = job.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,55).replace(/^-|-$/g,'') || 'application';
     try {
-      if (kind === 'application') {
+      if (kind === 'application' || kind === 'transfer') {
         const packet = { version:1, kind:'careerkit-application', title:job.title, company:job.company, sourceUrl,
           resumeText:draft.resumeText.trim(), letterText:draft.letterText.trim() };
         validateApplication(packet);
+        if (kind === 'transfer') {
+          if (location.origin === import.meta.env.CAREERKIT_SITE) setTransfer({ packet:JSON.stringify(packet), expires:Date.now()+60_000 });
+          return;
+        }
         download(filename + '-careerkit.json',JSON.stringify(packet),'application/json');
         setStatus('On the permitted employer form, open CareerKit and import this JSON. Review each field before filling. Keep the file private.');
       } else {
@@ -88,7 +100,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
     } catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
   }
-  return <dialog ref={dialog} className="apply-sheet" aria-labelledby="apply-title" onCancel={event => {event.preventDefault(); exit();}}>
+  return <dialog ref={dialog} className="apply-sheet" spellCheck={false} aria-labelledby="apply-title" onCancel={event => {event.preventDefault(); exit();}}>
     <div className="sheet-head">
       <div><span className="eyebrow"><LockKeyhole size={14}/> {draft ? 'Review application' : 'Prepare application'}</span>
         <h2 id="apply-title">{job.title}</h2><strong>{job.company}</strong></div>
@@ -115,7 +127,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
       </fieldset>
     </> : <>
       <div className="actions">
-        <button onClick={() => { if (confirmDiscard()) {setDraft(null);setDirty(false);setStatus('');setError('');} }}>Change resume or job description</button>
+        <button onClick={() => { if (confirmDiscard()) {setDraft(null);setTransfer(null);setDirty(false);setStatus('');setError('');} }}>Change resume or job description</button>
         <button onClick={() => setScore(scoreResume(draft.resumeText, description).score)}>Recalculate match</button>
       </div>
       <div className="match-panel">
@@ -129,12 +141,18 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
         <label>Tailored resume<textarea rows={14} maxLength={100000} value={draft.resumeText} onChange={e => revise({ resumeText:e.target.value })}/></label>
         <label>Cover letter<textarea rows={14} maxLength={12000} value={draft.letterText} onChange={e => revise({ letterText:e.target.value })}/></label>
       </div>
-      <label className="check"><input type="checkbox" checked={approved} disabled={!draft.resumeText.trim() || !draft.letterText.trim()} onChange={e => setApproved(e.target.checked)}/><Check size={15}/> I reviewed both documents and confirm they are accurate.</label>
+      <label className="check"><input type="checkbox" checked={approved} disabled={!draft.resumeText.trim() || !draft.letterText.trim()} onChange={e => {setTransfer(null); setApproved(e.target.checked);}}/><Check size={15}/> I reviewed both documents and confirm they are accurate.</label>
       <div className="actions">
         <button disabled={busy || !approved} onClick={() => void save('resume')}><Download size={15}/> Resume DOCX</button>
         <button disabled={busy || !approved} onClick={() => void save('letter')}><Download size={15}/> Cover letter DOCX</button>
+        {location.origin === import.meta.env.CAREERKIT_SITE && <button className="primary" disabled={busy || !approved || !sourceUrl} onClick={() => void save('transfer')}><Puzzle size={15}/> Share with extension</button>}
         <button disabled={busy || !approved || !sourceUrl} onClick={() => void save('application')}><Puzzle size={15}/> Export for extension</button>
       </div>
+      {transfer && approved && <div className="notice">
+        <textarea hidden readOnly autoComplete="off" aria-hidden="true" id="careerkit-approved-application" data-expires={transfer.expires} value={transfer.packet}/>
+        <p role="status">For the next minute, open the extension on this tab and choose <strong>Import from CareerKit</strong>. Check the job details and confirm to keep a copy in the extension session.</p>
+        <button onClick={() => setTransfer(null)}>End sharing</button>
+      </div>}
       <p className="muted"><a href="/autofill-extension/" target="_blank" rel="noopener noreferrer">Set up desktop autofill <ArrowUpRight size={14}/></a> · Only share the extension file with CareerKit. Use the DOCX files for manual uploads.</p>
     </>}
     {busy && <p role="status">Processing on this device…</p>}{error && <p role="alert">{error}</p>}{status && <p role="status">{status}</p>}

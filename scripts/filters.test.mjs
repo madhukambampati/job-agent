@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { indexMatcher } from '../web/lib/scoring.mjs';
 import { test } from 'node:test';
 import { classifyLocation, detectSkills, matchesJob, postedTime, roleOptions } from '../web/lib/jobs.mjs';
 
@@ -79,4 +80,11 @@ test('specialized skill dictionary respects word boundaries, case and punctuatio
   const text = 'CI/CD, uipath, OSPF, vLLM, Appium, SIEM, Jira, Power Automate, and ci/cd';
   assert.deepEqual(detectSkills(text).sort(), ['CI/CD', 'UiPath', 'OSPF', 'vLLM', 'Appium', 'SIEM', 'Jira', 'Power Automate'].sort());
   assert.deepEqual(detectSkills('RPAx xidns, Helmets, vLLMs, GitHub, SCRUMMAGE, AzureX'), []);
+});
+
+test('regional match filtering compares unique skills only once and keeps machine learning evidence', () => {
+  const match = indexMatcher('Machine learning and SQL\nLearning Python');
+  assert.equal(match(['SQL','SQL','Python']),50);
+  assert.equal(match(['Machine learning']),100);
+  assert.equal(match([]),null);
 });

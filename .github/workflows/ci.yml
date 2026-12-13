@@ -16,3 +16,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Install the Chromium test browser
+        run: npx playwright install --with-deps chromium
+      - name: Verify website, unpacked extension and paired ZIP locally
+        run: npm run test:browser && npm run test:extension && npm run test:paired

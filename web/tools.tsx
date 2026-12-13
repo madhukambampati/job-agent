@@ -435,8 +435,8 @@ export default function Tools({ path }: { path: string }) {
         <li>Choose <strong>Load unpacked</strong> and select the folder containing manifest.json.</li>
         <li>Open CareerKit settings, enter your contact details and approve the exact employer origin where autofill is permitted.</li></ol>
         <h2>Apply with your documents</h2>
-        <ol><li>On a CareerKit job, choose Apply, provide a resume and review both drafts. Export for extension saves a private JSON file.</li>
-        <li>Open the employer form. In the CareerKit popup, import that file. You can also start in the extension and paste a job description.</li>
+        <ol><li>On a CareerKit job, choose Apply, provide a resume and review both drafts. On the paired site, choose Share with extension and then Import from CareerKit in the popup. Confirm the listing. Alternatively, Export for extension saves a private JSON file.</li>
+        <li>Open the employer form. If you exported a file, import it now. You can also start on a permitted employer page by highlighting public job text and choosing Use selected job description in the popup.</li>
         <li>Scan the tab and check the destination, role and field values. Choose which fields and files to share, then fill them.</li>
         <li>Handle unsupported uploads, authentication and screening questions yourself. Check the final form and submit it on the employer site.</li></ol>
         <p>Clear the application from the popup and remove downloaded private files when done. Website data and extension data are separate.</p>

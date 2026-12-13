@@ -1,11 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { countries, safeHttps, isExpired } from '../web/lib/jobs.mjs';
 
-const configured = process.env.CAREERKIT_ORIGIN ? new URL(process.env.CAREERKIT_ORIGIN) : null;
-if (configured && (configured.protocol !== 'https:' || configured.username || configured.password || configured.pathname !== '/' || configured.search || configured.hash)) {
-  throw new Error('CAREERKIT_ORIGIN must be a public HTTPS origin without credentials or a path.');
-}
-const origin = configured?.origin ?? '';
+import { origin } from './origin.mjs';
 const index = await readFile('dist/index.html', 'utf8');
 const feed = JSON.parse(await readFile('dist/feed/index.json', 'utf8'));
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');

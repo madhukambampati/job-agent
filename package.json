@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test:extension": "node scripts/extension-smoke.mjs && node scripts/prepare-smoke.mjs",
     "build:extension": "node scripts/package-extension.mjs",
-    "pages:build": "node scripts/pages-build.mjs"
+    "pages:build": "node scripts/pages-build.mjs",
+    "test:paired": "node scripts/paired-smoke.mjs"
   },
   "dependencies": {
     "docx": "^9.5.1",

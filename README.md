@@ -39,3 +39,9 @@ Run `npm run build:extension` before loading the local `extension/` folder. Or e
 `npm test` runs unit and pipeline regression checks. For the browser smoke, run `npx playwright install chromium` or set `CAREERKIT_CHROMIUM` to the executable path of installed Chromium. Then run `npm run build` and `npm run test:browser`. Run the unpacked extension smoke with `npm run test:extension` and Playwright’s full Chromium build. Both browser checks use synthetic data and perform no real applications.
 
 See [PROGRESS.md](PROGRESS.md) and [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) for tested features and remaining release work.
+
+## Direct local handoff
+
+The default local ZIP pairs with the loopback site at `http://127.0.0.1:4173`. After the build run `python3 scripts/local-preview.py --port 4173` and use that exact origin. Select a job, approve both drafts, then choose **Share with extension**. Open the extension on that same tab within a minute, select **Import from CareerKit** and verify the role and documents before **Confirm application**. The popup never sends saved extension information back to the site. For a hosted pair, build both together with the approved HTTPS `CAREERKIT_ORIGIN` and reinstall the matching unpacked ZIP. A different origin can still use reviewed JSON import.
+
+`npm run test:paired` extracts a fresh copy of the built local ZIP, opens the actual website on loopback, and verifies two separate approvals with synthetic data. Leave port 4173 free during the tests.

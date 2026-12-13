@@ -9,8 +9,20 @@
 <body class="popup">
 <main>
   <div class="popup-heading"><h1>CareerKit</h1><button id="options">Profile, origins and queue</button></div>
-  <button id="selection">Use selected job description</button>
-  <small>Select public posting text on an approved employer page first.</small>
+  <section id="site" hidden>
+    <button class="primary" id="import-site">Import from CareerKit</button>
+    <div id="confirm-site" hidden>
+      <h2 id="import-job"></h2><p id="import-origin"></p>
+      <details><summary>Preview both documents</summary><pre id="import-resume"></pre><hr><pre id="import-letter"></pre></details>
+      <p>Confirm to replace any application in this browser session.</p>
+      <button class="primary" id="accept-site">Confirm application</button>
+      <button id="cancel-site">Cancel</button>
+    </div>
+  </section>
+  <div id="employer-selection">
+    <button id="selection">Use selected job description</button>
+    <small>Select public posting text on an approved employer page first.</small>
+  </div>
   <a href="prepare.html" target="_blank" rel="noopener">Prepare from a job description</a>
   <section>
     <label>Import CareerKit application <input type="file" id="application" accept=".json"></label>

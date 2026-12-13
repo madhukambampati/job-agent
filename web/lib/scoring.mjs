@@ -19,7 +19,7 @@ export function scoreResume(resume, posting, title = '') {
     for (const skill of detectSkills(line)) (optional ? preferred : required).add(skill);
   }
   const skills = [...required, ...[...preferred].filter(skill => !required.has(skill))];
-  const positiveLines = resume.split(/\n+/).filter(line => !/\b(?:no experience|unfamiliar|lack experience|(?<!machine |deep |reinforcement )learning|interested in|no knowledge|never used|have not used)\b/i.test(line));
+  const positiveLines = evidenceLines(resume);
   const breakdown = skills.map(skill => {
     const evidence = positiveLines.find(line => hasTerm(line, skill));
     const related = evidence ? [] : (adjacentSkills.get(skill) ?? []).filter(term => positiveLines.some(line => hasTerm(line, term)));
@@ -29,4 +29,15 @@ export function scoreResume(resume, posting, title = '') {
   const earned = breakdown.reduce((sum, item) => sum + (item.evidence ? item.weight : 0), 0);
   const titleEvidence = title.trim().length > 3 ? positiveLines.find(line => hasTerm(line, title.trim()))?.slice(0, 280) : undefined;
   return { score: denominator ? Math.round(100 * earned / denominator) : null, breakdown, qualifications: [...qualifications].slice(0, 20), titleEvidence };
+}
+
+const evidenceLines = resume => resume.split(/\n+/).filter(line => !/\b(?:no experience|unfamiliar|lack experience|(?<!machine |deep |reinforcement )learning|interested in|no knowledge|never used|have not used)\b/i.test(line));
+// A summary index has distinct skill terms but no preference weights.
+// Scan a resume once for the entire result set.
+export function indexMatcher(resume) {
+  const demonstrated = new Set(detectSkills(evidenceLines(resume).join('\n')));
+  return skills => {
+    const terms = [...new Set(skills)];
+    return terms.length ? Math.round(100 * terms.filter(term => demonstrated.has(term)).length / terms.length) : null;
+  };
 }

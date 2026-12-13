@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { siteOrigin } from '../extension/generated/site.js';
 import { permitsScan } from '../extension/lib.mjs';
 
 for (const host of ['jobs.remotive.com','remoteok.com','jobicy.com','www.indeed.ca','www.linkedin.com','glassdoor.co.uk']) {
@@ -12,11 +13,20 @@ for (const host of ['jobs.remotive.com','remoteok.com','jobicy.com','www.indeed.
 }
 
 const profile = await mkdtemp(join(tmpdir(), 'careerkit-chromium-'));
-const directory = resolve('extension');
+const testOrigin = 'http://127.0.0.1:4173';
+const pairedFixture = testOrigin + '/jobs/';
+let directory = resolve('extension');
 const marker = 'CAREERKIT_EXTENSION_SYNTHETIC_941';
 const fixture = 'https://careers.example.test/apply?ref=private';
 let context;
 try {
+  // Production builds are paired to an HTTPS deployment. Use a temporary
+  // loopback build for this test so the test never visits a real website.
+  if (siteOrigin !== testOrigin) {
+    directory = join(profile, 'test-extension');
+    await cp(resolve('extension'), directory, { recursive:true });
+    await writeFile(join(directory, 'generated/site.js'), 'export const siteOrigin = ' + JSON.stringify(testOrigin) + ';');
+  }
   context = await chromium.launchPersistentContext(profile, {
     channel:'chromium',
     ignoreDefaultArgs:['--disable-extensions'],
@@ -30,8 +40,9 @@ try {
   const unauthorized = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.route(fixture, route => route.fulfill({ contentType:'text/html', body:'<title>Mock employer</title><h1>Controlled application form</h1>' }));
+  await context.route(pairedFixture, route => route.fulfill({ contentType:'text/html', body:'<title>Controlled CareerKit page</title><body></body>' }));
   context.on('request', request => {
-    if ((request.url().startsWith('http') && request.url() !== fixture) || request.url().includes(marker) || (request.postData() ?? '').includes(marker)) unauthorized.push(request.url());
+    if ((request.url().startsWith('http') && request.url() !== fixture && request.url() !== pairedFixture) || request.url().includes(marker) || (request.postData() ?? '').includes(marker)) unauthorized.push(request.url());
   });
   const options = 'chrome-extension://' + id + '/options.html';
   await page.goto(options);
@@ -128,6 +139,9 @@ try {
   const waitStatus = async text => {
     await page.waitForFunction(({ popup, text }) => popup.querySelector('#status').textContent.includes(text), {popup,text}, { timeout:8_000 });
   };
+  assert.equal(await popup.evaluate(doc => doc.querySelector('#site').hidden), true);
+  await click('#import-site');
+  await waitStatus('No current share');
   await click('#scan');
   await waitStatus('Select the entries to share.');
   assert.equal(await popup.evaluate(doc => doc.querySelector('#destination').textContent), new URL(fixture).origin);
@@ -247,9 +261,71 @@ try {
   await page.getByRole('button', {name:'Clear application'}).click();
   await page.waitForFunction(async () => !(await chrome.storage.session.get('application')).application);
   await employer.close();
+  // A synthetic paired page. No hosted CareerKit instance is contacted.
+  const site = await context.newPage();
+  await site.goto(pairedFixture);
+  const tabs = await cdp.send('Target.getTargets', { filter:[{ type:'tab' }] });
+  await cdp.send('Extensions.triggerAction', { id, targetId:tabs.targetInfos.find(target => target.url === pairedFixture).targetId });
+  await page.waitForFunction(() => chrome.extension.getViews({ type:'popup' }).some(view => view.document.querySelector('#site')?.hidden === false));
+  const bridge = await page.evaluateHandle(() => chrome.extension.getViews({ type:'popup' }).find(view => !view.document.querySelector('#site')?.hidden).document);
+  const siteClick = selector => bridge.evaluate((doc, selector) => doc.querySelector(selector).click(), selector);
+  const waiting = () => page.waitForFunction(doc => !doc.querySelector('#confirm-site').hidden, bridge);
+  const rejected = () => page.waitForFunction(doc => doc.querySelector('#status').textContent.includes('No current share'), bridge);
+  const session = () => page.evaluate(() => chrome.storage.session.get(null));
+  const share = options => site.evaluate(({packet, options}) => {
+    const control = document.createElement('textarea');
+    control.hidden = options.hidden ?? true;
+    control.readOnly = options.readOnly ?? true;
+    control.id = 'careerkit-approved-application';
+    control.dataset.expires = String(Date.now() + (options.duration ?? 60_000));
+    control.value = options.value ?? JSON.stringify(packet);
+    document.body.replaceChildren(control);
+    if (options.duplicate) control.after(control.cloneNode(true));
+  }, {packet, options});
+  assert.equal(await bridge.evaluate(doc => doc.querySelector('#scan').hidden), true);
+  await siteClick('#import-site');
+  await rejected();
+  for (const invalid of [{hidden:false}, {readOnly:false}, {duplicate:true}, {duration:-1}, {duration:120_000},
+      {value:'{}'}, {value:JSON.stringify({...packet,sourceUrl:'javascript:invalid'})}]) {
+    await share(invalid);
+    await siteClick('#import-site');
+    await rejected();
+    assert.deepEqual(await session(), {});
+  }
+  await share({});
+  await siteClick('#import-site');
+  await waiting();
+  assert.equal(await bridge.evaluate(doc => doc.querySelector('#import-job').textContent), packet.title + ' · ' + packet.company);
+  assert.equal(await bridge.evaluate(doc => doc.querySelector('#import-origin').textContent), 'Listing source · https://listing.example');
+  assert.deepEqual(await session(), {});
+  await siteClick('#cancel-site');
+  assert.deepEqual(await session(), {});
+  for (const change of ['value','stop','url']) {
+    await share({});
+    await siteClick('#import-site');
+    await waiting();
+    await site.evaluate(change => {
+      if (change === 'value') document.querySelector('textarea').value += ' ';
+      if (change === 'stop') document.body.replaceChildren();
+      if (change === 'url') history.pushState({}, '', '/other');
+    }, change);
+    await siteClick('#accept-site');
+    await rejected();
+    assert.deepEqual(await session(), {});
+  }
+  await share({});
+  await siteClick('#import-site');
+  await waiting();
+  assert.deepEqual(await session(), {});
+  await siteClick('#accept-site');
+  await page.waitForFunction(async () => (await chrome.storage.session.get('application')).application);
+  assert.deepEqual(await session(), { application:{title:packet.title,company:packet.company,source:'https://listing.example',
+    resumeText:packet.resumeText,letterText:packet.letterText} });
+  assert.equal(await site.locator('textarea').inputValue(), JSON.stringify(packet));
+  await site.close();
   assert.deepEqual(errors, []);
   assert.deepEqual(unauthorized, []);
-  console.log('Unpacked Chromium extension smoke passed: local profile, exact-origin configuration, queue persistence, pause/resume, skip/requeue, review limits, local approved resume, unverified outcome export, blocked unauthorized scan, packet approval, DOCX attachments, cover letter, changed form, authentication safeguards and single-use selected job description.');
+  console.log('Unpacked Chromium extension smoke passed: local profile, exact-origin configuration, queue persistence, pause/resume, skip/requeue, review limits, local approved resume, unverified outcome export, blocked unauthorized scan, packet approval, DOCX attachments, cover letter, changed form, authentication safeguards, selected job description and reviewed one-way web import.');
 } finally {
   await context?.close();
   await rm(profile, { recursive:true, force:true });

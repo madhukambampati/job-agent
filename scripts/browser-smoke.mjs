@@ -133,8 +133,21 @@ try {
   assert.ok((await letter.inputValue()).includes(selected.company));
   assert.doesNotMatch(await letter.inputValue(),/PhD|Java/);
   await review.check();
+  const share = sheet.getByRole('button',{name:'Share with extension'});
+  if (await share.count()) {
+    await share.click();
+    const field = sheet.locator('#careerkit-approved-application');
+    const transfer = validateApplication(JSON.parse(await field.inputValue()));
+    assert.equal(transfer.title,selected.title);
+    assert.equal(transfer.letterText,await letter.inputValue());
+    assert.equal(Number(await field.getAttribute('data-expires')),clock + 60_000);
+    await sheet.getByRole('button',{name:'End sharing'}).click();
+    assert.equal(await field.count(),0);
+    await share.click();
+  }
   await letter.fill((await letter.inputValue())+'\nReviewed');
   assert.equal(await doc.isDisabled(),true);
+  assert.equal(await sheet.locator('#careerkit-approved-application').count(),0);
   await review.check();
   for(const label of ['Resume DOCX','Cover letter DOCX','Export for extension']) {
     const downloaded = search.waitForEvent('download');

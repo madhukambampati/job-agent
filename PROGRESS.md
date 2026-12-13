@@ -2,13 +2,13 @@
 
 ## Current phase
 
-Implementation has reached static production preparation (Phase 12). Earlier phase acceptance gaps are tracked in [ROADMAP.md](ROADMAP.md). Production release remains pending owner approval and acceptance checks.
+Implementation has reached static production preparation (Phase 12). Earlier phase acceptance gaps are tracked in [ROADMAP.md](ROADMAP.md). The owner requested a separate Cloudflare Pages deployment like Toolkit. Cloudflare authentication and hosted verification remain pending.
 
 ## Completed functionality
 
 - Audited existing main and the remote multi-tenant branch. Preserved baseline commit `0da096f` as `backup/pre-careerkit` and created `careerkit/migration`.
 - Built a static account-free local-first site, scheduled public data scripts, and an independent unpacked Chromium extension.
-- Verified a real snapshot of 115 listings from Remotive (15) and Remote OK (100). Dynamic country pages, on-demand regional search indexes, local filters, saved and recently viewed jobs, sponsorship rules, timestamps, and job/profile file handoffs are implemented.
+- Verified the first snapshot of 115 listings from Remotive (15) and Remote OK (100), since expanded as recorded below. Dynamic country pages, on-demand regional search indexes, local filters, saved and recently viewed jobs, sponsorship rules, timestamps, and job/profile file handoffs are implemented.
 - Added local resume imports, editing, print/PDF, DOCX and text exports, versioning, comparisons, estimated matching, application templates, career profile, tracker, interview practice, optional browser-managed feedback, and salary tools using England's published 2026–27 tax rates.
 - Added extension permission and origin checks, prefill review, local queue controls, session limits, approved resume selection, and user-confirmed outcome handling.
 
@@ -26,11 +26,11 @@ Portal-specific autofill and submission adapters, automated employer confirmatio
 
 ## Architecture decisions and blockers
 
-The existing repository's history is preserved. Its GitHub connector reported public visibility. CareerKit ships as static files without employer submission services, paid APIs, authentication, cloud data stores or billing. Employer rights and end-to-end validation gate portal support. Employer automation permission, the production origin, business contact and release approval remain external dependencies. Full plan and constraints are in [ARCHITECTURE.md](ARCHITECTURE.md) and [COST_CONTROL.md](COST_CONTROL.md).
+The existing repository's history is preserved. Its GitHub connector reported public visibility. CareerKit ships as static files without employer submission services, paid APIs, authentication, cloud data stores or billing. Employer rights and end-to-end validation gate portal support. Employer permissions, an authenticated deployment session, the approved production origin and business contact remain external dependencies. Full plan and constraints are in [ARCHITECTURE.md](ARCHITECTURE.md) and [COST_CONTROL.md](COST_CONTROL.md).
 
 ## Next implementation task
 
-Validate employer adapters on authorized controlled portals and complete the acceptance matrix. Promote a successful feed to an approved static release only after validation.
+Finish the separate Pages connection, set the confirmed host as CAREERKIT_ORIGIN, rebuild and verify headers, feed and extension pairing. Enable the opt-in refresh only after checking free quotas and installing the workflow on the default branch. Continue validating authorized employer adapters and the acceptance matrix.
 
 ## Polar QA follow-up
 
@@ -45,3 +45,13 @@ Polar's round-two retest confirmed the earlier storage, accessibility, encoding,
 Polar round three confirmed the excerpt fix and found no release blockers in the scenarios exercised. Added the Freelance filter, resume heading guidance, four-digit tracker date validation, and larger or higher-contrast controls. The packaged loopback preview now serves the branded page with HTTP 404 for unknown URLs and disables HTTP caching. Verified those responses directly, and Chromium exercised both freelance listings and invalid imported dates. TypeScript, 16 automated tests, and the static build passed. A hand-built HTTPS backup with a blank score passed in prior Chromium testing. Polar did not supply the rejected file, so its generic failure remains unconfirmed. Production host behavior remains outside local QA.
 
 Follow-up on the port 3003 review styled the HTTP 404, enlarged the homepage writing-tools link, limited tracker dates to 1900–2100, and accepted blank, null, or numeric match scores in tracker backups. The packaged preview now sends the global security policy from the build. Chromium verified those responses and printed a 105-line resume to a multi-page PDF, then reimported it and checked the final line and absence of editor controls. The same run covered DOCX, resume version persistence, profile backup and restore, salary, interview and writing tools, country pages, the freelance filter, and recovery after blocking the search index. TypeScript, the build and 16 automated tests passed. The native print dialog and live production-host headers remain unverified.
+
+
+## December 13, 2026 — job discovery and reviewed applications
+
+- Published the dedicated Git branch `careerkit/migration` to the existing GitHub repository. CI passed at `d7d6458`. The default and Toolkit branches were left unchanged.
+- Collected 612 public listings at 17:58 UTC on December 13. Jobicy supplied 500, Remote OK 100 and Remotive 12. At collection time 269 had posting timestamps in the prior 24 hours. Coverage is remote-only and time-limited. There were no positive sponsorship matches.
+- Added 22 role groups, rolling 24-hour, 3-day, 7-day and 30-day filters, verified annual salary filtering, expiry handling, visible source links, full regional search on filtering and optional refresh of active pages when a newer static manifest appears.
+- Apply now prepares editable, single-column DOCX resume and cover letter drafts in the browser from the session original, job description and existing evidence. Approval resets on edit. The paired website offers a 60-second handoff with a separate confirmation in the popup. JSON files remain available for other origins. In the extension, an applicant can instead select public text from an approved job page or paste a description. Standard visible contact, professional link, resume and cover-letter controls were tested on controlled fixtures. Employer submission stays manual.
+- Actual local results were 34 automated checks, TypeScript, the Pages build, Chromium website tests, both unpacked extension suites and a separate actual packaged ZIP handoff test, all passing. Synthetic data checks found no external transfer. npm audit found zero vulnerabilities. The test harness was corrected to read a responsive status and locate a populated textarea by accessible name.
+- Cloudflare showed an error during login and a subsequent dashboard check returned the sign-in page. No authenticated release, live headers, deployed feed scheduler or real employer submission has been verified. No domains, paid services or Chrome Web Store publication. See [Deployment](DEPLOYMENT.md) for the free-tier setup and [Known limitations](KNOWN_LIMITATIONS.md) for open coverage.

@@ -1,11 +1,16 @@
-import { applicationUrl, fieldPlan, fields, permitsScan, selectedJobText } from './lib.mjs';
+import { siteOrigin } from './generated/site.js';
+import { applicationUrl, fieldPlan, fields, permitsScan, readSharedApplication, selectedJobText } from './lib.mjs';
 import { documentAttachment, readApplication } from './application.mjs';
 
 const find = id => document.getElementById(id);
 const status = message => { find('status').textContent = message; };
-let reviewed, generation = 0;
+let reviewed, pending, expiryTimer, generation = 0;
 function resetReview() {
   generation++;
+  clearTimeout(expiryTimer);
+  pending = null;
+  find('confirm-site').hidden = true;
+  for (const id of ['import-job','import-origin','import-resume','import-letter']) find(id).textContent = '';
   reviewed = null;
   find('review').hidden = true;
   find('plan').replaceChildren();
@@ -29,6 +34,57 @@ async function loadDocuments() {
     ...resumes.map(item => new Option(item.name, item.id)),
   );
 }
+
+const onCareerKit = url => Boolean(siteOrigin && applicationUrl(url) && new URL(url).origin === siteOrigin);
+const employerPermitted = (url, origins) => !onCareerKit(url) && permitsScan(url, origins);
+const expired = 'No current share found. Choose Share with extension on CareerKit, then import within one minute.';
+
+async function readCareerKitTab(previous) {
+  const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
+  if (!tab?.id || !onCareerKit(tab.url) || (previous && (tab.id !== previous.tabId || tab.url !== previous.url))) throw new Error();
+  const target = previous ? { tabId:tab.id, documentIds:[previous.documentId] } : { tabId:tab.id };
+  const [{ documentId, result }] = await chrome.scripting.executeScript({
+    target, func:readSharedApplication, args:[tab.url, siteOrigin],
+  });
+  if (!documentId || !result || (previous && (previous.documentId !== documentId ||
+      previous.json !== result.json || previous.expires !== result.expires))) throw new Error();
+  const application = await readApplication(new Blob([result.json]));
+  const [active] = await chrome.tabs.query({ active:true, currentWindow:true });
+  if (active?.id !== tab.id || active.url !== tab.url || result.expires <= Date.now()) throw new Error();
+  return { ...result, application, tabId:tab.id, url:tab.url, documentId };
+}
+
+find('import-site').onclick = async () => {
+  resetReview();
+  const attempt = generation;
+  try {
+    const packet = await readCareerKitTab();
+    if (attempt !== generation) return;
+    pending = packet;
+    const { application } = packet;
+    find('import-job').textContent = application.title + ' · ' + application.company;
+    find('import-origin').textContent = 'Listing source · ' + application.source;
+    find('import-resume').textContent = application.resumeText;
+    find('import-letter').textContent = application.letterText;
+    find('confirm-site').hidden = false;
+    expiryTimer = setTimeout(() => { resetReview(); status(expired); }, packet.expires - Date.now());
+  } catch { if (attempt === generation) status(expired); }
+};
+find('cancel-site').onclick = resetReview;
+find('accept-site').onclick = async () => {
+  if (!pending) return;
+  const packet = pending;
+  resetReview();
+  const attempt = generation;
+  try {
+    // Re-read the same document, catching revoked, changed and expired shares.
+    const { application } = await readCareerKitTab(packet);
+    if (attempt !== generation) return;
+    await chrome.storage.session.set({ application });
+    await loadDocuments();
+    status('Application ready for review. Open the permitted employer form to continue.');
+  } catch { if (attempt === generation) status(expired); }
+};
 
 find('options').onclick = () => chrome.runtime.openOptionsPage();
 find('version').onchange = resetReview;
@@ -92,7 +148,7 @@ find('selection').onclick = async () => {
     const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
     const url = applicationUrl(tab?.url) ? tab.url : '';
     const { origins = [] } = await chrome.storage.local.get('origins');
-    if (!tab?.id || !permitsScan(url, origins) || !url.startsWith('https://') || new URL(url).port) {
+    if (!tab?.id || !employerPermitted(url, origins) || !url.startsWith('https://') || new URL(url).port) {
       status('Use a permitted employer HTTPS page and approve its exact origin first.'); return;
     }
     const [{ documentId, result:current }] = await chrome.scripting.executeScript({
@@ -108,7 +164,7 @@ find('selection').onclick = async () => {
     }
     const [active] = await chrome.tabs.query({ active:true, currentWindow:true });
     const latest = await chrome.storage.local.get('origins');
-    if (attempt !== generation || active?.id !== tab.id || active.url !== url || !permitsScan(url, latest.origins ?? [])) throw new Error();
+    if (attempt !== generation || active?.id !== tab.id || active.url !== url || !employerPermitted(url, latest.origins ?? [])) throw new Error();
 
     // Bind the single-use handoff to the new tab, without URL parameters.
     const destination = await chrome.tabs.create({ url:'about:blank', active:false });
@@ -131,7 +187,7 @@ find('scan').onclick = async () => {
     const url = applicationUrl(tab?.url) ? tab.url : '';
     const { origins = [], profile = {}, resumes = [] } = await chrome.storage.local.get(['origins','profile','resumes']);
     const { application } = await chrome.storage.session.get('application');
-    if (!tab?.id || !permitsScan(url, origins)) {
+    if (!tab?.id || !employerPermitted(url, origins)) {
       status('Approve a permitted form origin in CareerKit before scanning.'); return;
     }
     const [{ result, documentId }] = await chrome.scripting.executeScript({ target:{ tabId:tab.id }, func:fieldPlan, args:[null, url] });
@@ -177,7 +233,7 @@ find('fill').onclick = async () => {
     const approved = await Promise.all(checked.map(async ({ mapping, read }) => ({ ...mapping, value:await read() })));
     const [current] = await chrome.tabs.query({ active:true, currentWindow:true });
     const { origins = [] } = await chrome.storage.local.get('origins');
-    if (scan !== generation || current.id !== tabId || current.url !== url || !permitsScan(url, origins) || !documentId) throw new Error();
+    if (scan !== generation || current.id !== tabId || current.url !== url || !employerPermitted(url, origins) || !documentId) throw new Error();
     const [{ result }] = await chrome.scripting.executeScript({ target:{ tabId, documentIds:[documentId] }, func:fieldPlan, args:[approved, url] });
     if (result.blocked) { status('Form changed or requires manual verification. Review fields on the employer page.'); return; }
     const manual = new Set([...result.manual, ...approved.filter(field => !result.filled.includes(field.index)).map(field => field.label)]);
@@ -192,3 +248,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   else if (area === 'local' && (changes.profile || changes.origins)) resetReview();
 });
 await loadDocuments();
+const [active] = await chrome.tabs.query({ active:true, currentWindow:true });
+const paired = onCareerKit(active?.url);
+find('site').hidden = !paired;
+find('employer-selection').hidden = paired;
+find('scan').hidden = paired;

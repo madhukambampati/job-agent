@@ -156,3 +156,6 @@ body:has(.apply-sheet[open]){overflow:hidden}
   .globe-art{width:45%;top:17%}
   .filter-bar .results-count{display:none}
 }
+
+.back-to-list{display:none}
+@media(max-width:820px){.back-to-list{display:block;margin-bottom:16px;font-size:.86rem}}

@@ -158,3 +158,17 @@ export function selectedJobText(expectedUrl) {
   const description = selection.toString().trim();
   return description && description.length <= 100_000 ? { description } : {};
 }
+
+// One-way read from the explicitly paired CareerKit tab. No extension data,
+// profile details, commands or callbacks pass into the website.
+export function readSharedApplication(expectedUrl, siteOrigin) {
+  if (!siteOrigin || window !== window.top || location.origin !== siteOrigin || location.href !== expectedUrl) return null;
+  const controls = document.querySelectorAll('#careerkit-approved-application');
+  const control = controls[0];
+  if (controls.length !== 1 || !(control instanceof HTMLTextAreaElement) ||
+      control.hidden !== true || !control.readOnly || !control.value || control.value.length > 700_000) return null;
+  const now = Date.now();
+  const expires = Number(control.dataset.expires);
+  if (!Number.isSafeInteger(expires) || expires <= now || expires > now + 60_000) return null;
+  return { json:control.value, expires };
+}
