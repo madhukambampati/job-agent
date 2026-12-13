@@ -171,8 +171,18 @@ body:has(.apply-sheet[open]){overflow:hidden}
   .hero .search .query{grid-column:1/-1}
   .hero:not(.compact) h1{font-size:clamp(1.79rem,8.95vw,3.2rem);max-width:61%}
   .globe-art{width:45%;top:17%}
-  .filter-bar .results-count{display:none}
 }
 
 .back-to-list{display:none}
 @media(max-width:820px){.back-to-list{display:block;margin-bottom:16px;font-size:.86rem}}
+
+.search-empty{overflow-wrap:anywhere}
+.search-empty h3{margin:9px 0 6px;font-size:1.2rem;letter-spacing:-.025em}
+.search-empty p,.suggestions small,.testing-note{font-size:.9rem;line-height:1.5;color:var(--muted)}
+.suggestions{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+.suggestions button,.suggestions a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-size:.9rem}
+.suggestions .primary svg{color:inherit}
+.suggestions small{font-size:.82rem;margin-bottom:4px}
+.suggestions a{font-weight:600}
+.testing-note{margin-bottom:12px}
+.job-body p.testing-mention{color:var(--accent);font-size:.85rem;font-weight:600}

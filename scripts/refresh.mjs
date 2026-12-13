@@ -2,7 +2,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
-import { classifyLocation, classifySponsorship, detectSkills, isExpired, postedTime, safeHttps } from '../web/lib/jobs.mjs';
+import { classifyLocation, classifySponsorship, detectSkills, isExpired, postedTime, safeHttps, testingMention } from '../web/lib/jobs.mjs';
 import { repairFeedText } from './feed-text.mjs';
 import { parseWwr } from './wwr.mjs';
 import { sources } from './sources.mjs';
@@ -181,7 +181,7 @@ export async function writeSegments(folder, release, jobs) {
       await writeFile(folder + '/' + path, JSON.stringify(page));
       segments[key].push(path);
       summary.push(...page.map(({ description, sponsorship, ...job }) => ({
-        ...job, sponsorship: { status:sponsorship.status }, detailPath:path,
+        ...job, sponsorship: { status:sponsorship.status }, detailPath:path, testingMention:testingMention({ description }),
       })));
     }
     if (summary.length) {

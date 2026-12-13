@@ -141,3 +141,33 @@ test('regional match filtering compares unique skills only once and keeps machin
   assert.equal(match(['Machine learning']),100);
   assert.equal(match([]),null);
 });
+
+test('SDET and expanded titles work both ways while retaining extra search criteria', () => {
+  for (const title of ['Senior SDET', 'Senior Software Development Engineer in Test',
+    'Senior Software Developer in Test', 'Senior Software Engineer in Test', 'Senior SDE-T']) {
+    const job = { title, skills:['Java'], company:'Fixture', workplace:'remote' };
+    for (const query of ['Sdet', 'SDET', 'software development engineer in test', 'Senior SDET Java']) {
+      assert.ok(matchesJob(job,{query, role:'qa'}), title+' / '+query);
+      assert.ok(!matchesJob(job,{query, workplace:'hybrid'}));
+    }
+    assert.ok(!matchesJob(job,{query:'Junior SDET'}));
+    assert.ok(!matchesJob(job,{query:'SDET Python'}));
+  }
+  assert.ok(!matchesJob({title:'Revenue Operations Analyst',company:'QAD Inc.'},{query:'qa'}));
+  assert.ok(!matchesJob({title:'Clinical Quality Assurance Lead'},{query:'qa'}));
+  assert.ok(matchesJob({title:'Staff Software Quality Engineer'},{query:'QA'}));
+  assert.ok(!matchesJob({title:'Senior QA Analyst'},{query:'SDET'}));
+});
+
+test('related testing searches use explicit evidence and never give adjacent jobs an SDET title match', () => {
+  for (const job of [
+    { title:'Developer', description:'Experience writing API tests.' },
+    { title:'Developer', testingMention:'automated testing' },
+    { title:'Engineer', description:'Build end-to-end tests with Playwright.' },
+  ]) {
+    assert.ok(matchesJob(job,{query:'software testing'}));
+    assert.ok(!matchesJob(job,{query:'SDET'}));
+    assert.ok(!matchesJob(job,{role:'qa'}));
+  }
+  assert.ok(!matchesJob({title:'Lead DFT Engineer',description:'Automated Test Equipment'},{query:'software testing'}));
+});

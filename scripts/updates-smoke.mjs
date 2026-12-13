@@ -141,6 +141,34 @@ try {
   await check.click();
   await waitForJob(5);
   await page.getByRole('button',{name:'Load more listings'}).waitFor();
+  // Reproduce a Canadian mobile SDET query. No cross-country requests
+  // until the user explicitly selects the worldwide option.
+  await country.selectOption('canada');
+  await waitForJob(5);
+  const offset = dataRequests.length;
+  await query.fill('Sdet');
+  await page.getByRole('button',{name:'Search jobs'}).click();
+  await page.getByRole('heading',{name:'No matches for “Sdet” in Canada'}).waitFor();
+  assert.ok(await page.locator('.results-count').isVisible());
+  assert.equal(await page.locator('.job').count(),0);
+  assert.equal(await page.locator('.suggestions a').getAttribute('href'),'https://www.canada.ca/en/services/jobs.html');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
+  await page.getByRole('button',{name:'Explore 1 related job in Canada'}).click();
+  await waitForJob(5);
+  assert.equal(await country.inputValue(),'canada');
+  assert.equal(await query.inputValue(),'software testing');
+  await query.fill('SDET');
+  await page.getByRole('button',{name:'View 1 listing in Canada'}).click();
+  assert.equal(await query.inputValue(),'');
+  assert.equal(await country.inputValue(),'canada');
+  await query.fill('SDET');
+  await page.getByLabel('Date posted',{exact:true}).selectOption('1');
+  assert.ok(dataRequests.slice(offset).every(path => path.startsWith('canada-')));
+  await page.getByRole('button',{name:'Search QA & testing worldwide'}).click();
+  await waitForJob(5);
+  assert.equal(await country.inputValue(),'worldwide');
+  assert.equal(await page.getByLabel('Job role',{exact:true}).inputValue(),'qa');
+  assert.equal(await page.getByLabel('Date posted',{exact:true}).inputValue(),'1');
   assert.deepEqual(errors,[]);
   console.log('Feed updates passed: initial retry, timestamps, partial failures, stale warning, atomic refresh, tab return, reconnection, filters, approvals and privacy.');
 } finally {

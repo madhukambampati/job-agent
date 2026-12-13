@@ -108,7 +108,7 @@ try {
   for (const window of ['1','3','7','30','']) {
     await days.selectOption(window);
     const count = active.filter(row => matchesJob(row,{days:window},clock)).length;
-    assert.equal(await search.locator('.results-count').textContent(),count + ' results');
+    assert.equal(await search.locator('.results-count').textContent(),count + (count === 1 ? ' result' : ' results'));
   }
   for (const preset of ['qa','devops','network','cybersecurity','cloud','inference','business-analyst','forward-deployed','rpa']) {
     await role.selectOption(preset);

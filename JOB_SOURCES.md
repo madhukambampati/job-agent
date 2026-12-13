@@ -27,3 +27,9 @@ Jobicy limits clients to 30 requests per second per IP, asks schedulers to avoid
 Successful source refreshes replace that source’s previous rows. Known expirations are filtered again on the device. A listing can close earlier, so always verify availability on the source page. Times with offsets are ordered by their actual instant. For timestamps without an offset we assume UTC consistently. Undated jobs cannot qualify for rolling date windows.
 
 Descriptions use plain text with a 60,000-character source limit and a 12,000-character output limit. Truncated descriptions carry an explicit excerpt flag. Direct email references are replaced with a pointer to the source page. Remote OK application instructions containing a collector-specific tag are left on the original listing, and we mark those descriptions as excerpts. Jobicy salary ranges require numeric ordered bounds, a currency code and a known period. Only explicitly annual ranges qualify for annual salary filtering. No external logos, paid links, affiliate IDs or applicant data are included in collection.
+
+## Canadian search coverage
+
+The country selector filters the locations in supported feeds. An empty result says nothing about other Canadian employers. The [Government of Canada jobs page](https://www.canada.ca/en/services/jobs.html) is an optional outbound link with no search terms or user data attached. It provides access to Job Bank. Historical monthly open-data releases cannot establish whether an individual job is still open. CareerKit does not republish those rows as vacancies.
+
+SDET matches expanded software development engineer in test titles. A separate, user-selected broader search can include titles in the software testing group and other jobs explicitly mentioning testing. The compact search index records the matched phrase from the public description for this purpose. Work location and the original source title remain visible.
