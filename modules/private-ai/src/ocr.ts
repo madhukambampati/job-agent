@@ -61,10 +61,26 @@ export function reviewCandidates(text: string, tsv: string) {
   return words;
 }
 
-async function secondReadings(w: TessWorker, image: HTMLCanvasElement, text: string, tsv: string, stopped: () => boolean) {
+// Tesseract 7 converts canvas/Blob inputs asynchronously, then posts the job even
+// if terminate() has cleared its worker. Finish encoding here so a stopped scan
+// never hands it a late job. Only our own rasterised PNG bytes cross this boundary.
+async function recognizeCanvas(w: TessWorker, image: HTMLCanvasElement, signal: AbortSignal, tsv = false) {
+  signal.throwIfAborted();
+  const png = await new Promise<Blob>((resolve, reject) => {
+    image.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not prepare this image for recognition.")), "image/png");
+  });
+  signal.throwIfAborted();
+  const bytes = new Uint8Array(await png.arrayBuffer());
+  signal.throwIfAborted();
+  // The browser adapter accepts Uint8Array directly. The package types list
+  // only its Node subtype Buffer for this binary input path.
+  return w.recognize(bytes as Parameters<TessWorker["recognize"]>[0], {}, { text: true, tsv });
+}
+
+async function secondReadings(w: TessWorker, image: HTMLCanvasElement, text: string, tsv: string, signal: AbortSignal) {
   const results: Reading[] = [];
   for (const { start, word, x, y, width, height } of reviewCandidates(text, tsv)) {
-    if (stopped()) break;
+    if (signal.aborted) break;
     const pad = Math.round(height / 4);
     const crop = document.createElement("canvas");
     crop.width = Math.round((width + 2 * pad) * 0.8);
@@ -76,7 +92,7 @@ async function secondReadings(w: TessWorker, image: HTMLCanvasElement, text: str
       ctx.fillRect(0, 0, crop.width, crop.height);
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(image, x - pad, y - pad, width + 2*pad, height + 2*pad, 0, 0, crop.width, crop.height);
-      const alternative = (await w.recognize(crop)).data.text.trim();
+      const alternative = (await recognizeCanvas(w, crop, signal)).data.text.trim();
       if (alternative !== word && /^[\u0c00-\u0c7f]+$/u.test(alternative) && Math.abs(alternative.length - word.length) <= 2) {
         results.push({start, word, alternative, sample: ctx.getImageData(0, 0, crop.width, crop.height)});
       }
@@ -131,11 +147,11 @@ export async function createOcr(env: Env, caps: Pick<Capabilities, "simd">, lang
   const { signal } = controller;
   async function scan(image: HTMLCanvasElement, review: boolean) {
     const check = review && langs.length === 1 && langs[0] === "tel";
-    const r = await w.recognize(image, {}, { text: true, tsv: check });
+    const r = await recognizeCanvas(w, image, signal, check);
     const text = r.data.text.replace(/\n{3,}/g, "\n\n").trim();
     const confidence = Math.round(r.data.confidence ?? 0);
     if (!check || !r.data.tsv || signal.aborted) return { text, confidence };
-    const readings = await secondReadings(w, image, text, r.data.tsv, () => signal.aborted).catch(() => []);
+    const readings = await secondReadings(w, image, text, r.data.tsv, signal).catch(() => []);
     return { text, confidence, readings };
   }
   return {

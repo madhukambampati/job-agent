@@ -2,6 +2,9 @@
 
 ## Current phase
 
+**OCR cancellation follow-up, 13 December 2026.** On the intermediate 9809bdb preview 184 cases passed, 5 skipped and 1 mobile OCR cancellation case failed with a late post to a terminated worker. Reproduced by holding a PNG encoding callback across Stop. Prepare raster bytes before calling the engine and check cancellation after each asynchronous step. The delayed callback and mid-recognition cases passed all 16 repeated local runs. All 14 desktop and mobile OCR cases passed, along with 16 private AI unit tests, lint, type checks, the production build and size gates. The mobile offline case timed out once, passed on retry and six follow-ups observed control within 181 ms. Keep the two physical device checks and the launch checklist open. Verify the latest preview after publishing.
+
+
 **Preview decoder security follow-up, 13 December 2026.** The first preview at 18c18e0 passed 185 hosted checks, with five skips. The separate mobile offline run, eight WebKit checks, 379 route and asset checks and 34 distribution checks passed. The temporary Bun runtime enabled all 143 SDK and MCP checks. Two hosted synthetic microphone exports contained the expected 660 Hz signal. See the remaining qualifications below.
 
 Upstream security advisories called for updating libheif-js to 1.23.7. Changed only that runtime dependency, its pin and its notices. Verified a library-only swap in six desktop and mobile pixel checks. The rebuilt candidate passed eight conversion and metadata tests, 117 image and app unit checks, both dependency audits, the 34 file checks, the source link checks and the build size gate. Keep production on hold and retest the new preview.

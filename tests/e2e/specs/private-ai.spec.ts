@@ -132,3 +132,29 @@ test("Stop during recognition releases the worker and a fresh scan returns real 
   await start.click();
   await expect(page.getByLabel("Text from ocr-sample.png")).toHaveValue(/Private toolkit sample 2026/, {timeout:30000});
 });
+
+test("late PNG encoding after Stop never posts to a terminated OCR worker", async ({page}) => {
+  await page.goto("/image-to-text");
+  await page.getByRole("button", {name:/^Download .* and continue$/}).click();
+  const picker = page.getByLabel("Choose images", {exact:true});
+  await expect(picker).toBeAttached({timeout:60000});
+  await picker.setInputFiles(fx("ocr-sample.png"));
+  await page.evaluate(() => {
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      HTMLCanvasElement.prototype.toBlob = encode;
+      encode.call(this, blob => {
+        window.addEventListener("finish-scan-encoding", () => callback(blob), { once: true });
+        document.body.dataset.encoding = "pending";
+      }, type, quality);
+    };
+  });
+  const start = page.getByRole("button", {name:"Recognise text"});
+  await start.click();
+  await expect(page.locator("body")).toHaveAttribute("data-encoding", "pending", {timeout:30000});
+  await page.getByRole("button", {name:"Stop", exact:true}).click();
+  await expect(start).toBeEnabled();
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-scan-encoding")));
+  await start.click();
+  await expect(page.getByLabel("Text from ocr-sample.png")).toHaveValue(/Private toolkit sample 2026/, {timeout:30000});
+});
