@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Zap, ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Columns3, MapPin, ChevronDown, RefreshCw, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, Globe2, LockKeyhole, Moon, Plus, Search, Send, Sun, X } from 'lucide-react';
-import { countries, matchesJob, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions, testingMention, testingQuery } from './lib/jobs.mjs';
+import { countries, matchesJob, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions, relatedTestingQuery } from './lib/jobs.mjs';
 import { isTracked, trackJob } from './lib/track-job.mjs';
 import { indexMatcher } from './lib/scoring.mjs';
 import { clearCareerKit, download, readLocal, saveLocal } from './lib/local.mjs';
@@ -106,6 +106,30 @@ function App() {
   </>;
 }
 
+// These are fixed public destinations. Never put a visitor's search or
+// filters into a link, fetch these pages, or count them as feed results.
+const canadianCareers = [
+  ['CGI Canada','https://www.cgi.com/canada/en-ca/careers'],
+  ['Scotiabank Technology','https://jobs.scotiabank.com/go/IT-&-Digital-Banking-Jobs/2298017/'],
+  ['Nexxa.AI','https://jobs.ashbyhq.com/nexxa'],
+  ['Episode Six','https://episodesix.com/company/careers'],
+];
+function CanadianSources({sdet}:{sdet:boolean}) {
+  return <div className="outside-search">
+    {sdet && <a className="primary" href="https://ca.linkedin.com/jobs/sdet-jobs" target="_blank" rel="noopener noreferrer">
+      SDET jobs on LinkedIn Canada <ArrowUpRight size={16}/>
+    </a>}
+    {sdet && <details>
+      <summary>Check employer career pages</summary>
+      <p>Check each site for current openings and eligible locations.</p>
+      {canadianCareers.map(([company,href]) =>
+        <a key={company} href={href} target="_blank" rel="noopener noreferrer">{company} <ArrowUpRight size={15}/></a>)}
+    </details>}
+    <a href="https://www.canada.ca/en/services/jobs.html" target="_blank" rel="noopener noreferrer">Find more jobs on Canada.ca <ArrowUpRight size={15}/></a>
+    {sdet && <a href="/apply/#single">Prepare a job you found elsewhere <ArrowRight size={15}/></a>}
+  </div>;
+}
+
 function Jobs() {
   const [country, setCountry] = useState(countries.has(segment) ? segment : 'worldwide');
   const defaults = { role:'', days:'', query: '', workplace: segment === 'remote' ? 'remote' : '', sponsorship: '', type: '', level: '', location: '', industry: '', since: '', relocation: false, minSalary: '', currency: '' };
@@ -136,6 +160,7 @@ function Jobs() {
   const [saved, setSaved] = useState<any[]>(() => readLocal('saved', []));
   const [recent, setRecent] = useState<any[]>(() => readLocal('recent', []));
   const [list, setList] = useState('feed');
+  const [explore,setExplore] = useState(false);
   const [versions,setVersions] = useState<any[]>(() => readLocal('resumes', []));
   const [version, setVersion] = useState('');
   const [excluded, setExcluded] = useState('');
@@ -156,7 +181,7 @@ function Jobs() {
   const searchResults = region?.index;
   const busy = loading || more || (!region && !feedError);
   function set(name:string, value:string|boolean) {
-    setError('');
+    setError(''); setExplore(false);
     updateFilter(previous => ({ ...previous, [name]: value,
       ...(name === 'currency' ? {minSalary:''} : {}),
       ...(name === 'since' ? { days:'' } : name === 'days' ? { since:'' } : {}) }));
@@ -164,7 +189,7 @@ function Jobs() {
   }
   function reset(keepCountry = false) {
     if (!keepCountry) setCountry(countries.has(segment) ? segment : 'worldwide');
-    updateFilter(defaults);
+    setExplore(false); updateFilter(defaults);
     setExcluded(''); setMinMatch(''); setVersion(''); setCount(40);
   }
   const check = React.useCallback(async (manual = false) => {
@@ -218,19 +243,22 @@ function Jobs() {
   const resultsFor = (criteria:typeof filter) => candidates.filter(job =>
     !exclusions.has(job.company.toLowerCase()) && matchesJob(job, criteria, now) && filteredMatch(job));
   const filtered = resultsFor(filter);
-  const queryKind = testingQuery(filter.query);
   const noMatches = list === 'feed' && !filtered.length && !!searchResults && !busy && !searching;
-  const testingSearch = noMatches && (!filter.role || filter.role === 'qa') &&
-    (queryKind === 'qa' || queryKind === 'sdet' || (!filter.query.trim() && filter.role === 'qa'));
-  // Broader searches are opt-in. Keep date, sponsorship and personal filters.
-  const related = { ...filter, query:'software testing', role:'' };
-  const relatedCount = testingSearch ? resultsFor(related).length : 0;
+  const remainingTerms = relatedTestingQuery(filter.query);
+  const sdet = remainingTerms !== null;
+  // Keep the original query, exact count, other terms and filters intact.
+  // Related results are a separate view. They never seed Auto Apply.
+  const related = noMatches && remainingTerms !== null && (!filter.role || filter.role === 'qa')
+    ? resultsFor({ ...filter, query:remainingTerms, role:'qa' }) : [];
+  const showingRelated = explore && related.length > 0;
+  const visible = showingRelated ? related : filtered;
   const place = country === 'worldwide' ? 'worldwide' : 'in ' + countries.get(country);
-  function broaden(worldwide:boolean, next:typeof filter) {
-    if (worldwide) setCountry('worldwide');
-    updateFilter(next); setCount(40); setSelection(null);
+  function toggleRelated(value:boolean) {
+    detailRequest.current?.abort(); setOpening(''); setSelection(null); setCount(40); setExplore(value);
+    requestAnimationFrame(()=>document.getElementById(value?'related-heading':'no-match-heading')?.focus());
   }
-  const rows = list === 'feed' && searchResults ? filtered.slice(0,count) : filtered;
+  useEffect(() => { setExplore(false); },[key,list,excluded,minMatch,version,manifest?.release]);
+  const rows = list === 'feed' && searchResults ? visible.slice(0,count) : visible;
   const active = selection && rows.some(job => job.id === selection.id) ? selection : null;
   const highlighted = active ?? (rows[0]?.detailPath ? jobs.find(job => job.id === rows[0].id) ?? rows[0] : rows[0]);
   useEffect(() => { if (detail.current) detail.current.scrollTop = 0; }, [highlighted?.id]);
@@ -286,7 +314,7 @@ function Jobs() {
   async function completeSearch(explicit = true) {
     if (explicit) {
       document.getElementById('results')?.scrollIntoView();
-      setList('feed'); setCount(40); setNow(Date.now());
+      setExplore(false); setList('feed'); setCount(40); setNow(Date.now());
     }
     if (!region || searching) return;
     setError('');
@@ -445,10 +473,14 @@ function Jobs() {
         <label>Minimum estimated match (%)<input disabled={!selectedResume} type="number" min="0" max="100" value={minMatch} onChange={event => setMinMatch(event.target.value)}/></label></>}
       </div><div className="actions"><button onClick={() => reset()}>Clear filters</button><button className="primary" onClick={() => setShowFilters(false)}>Show jobs</button></div></div>
       {(needsIndex || searchResults || list === 'saved' || country !== (countries.has(segment) ? segment : 'worldwide')) &&
-        <div className="search-summary"><span className="muted results-count" role="status">{searching || opening || busy ? 'Loading…' : list === 'feed' && !searchResults ? rows.length + ' loaded' : filtered.length + (filtered.length === 1 ? ' result' : ' results')}</span>
+        <div className="search-summary"><span className="muted results-count" role="status">{searching || opening || busy ? 'Loading…' : list === 'feed' && !searchResults ? rows.length + ' loaded' : showingRelated ? '0 direct matches' : filtered.length + (filtered.length === 1 ? ' result' : ' results')}</span>
           {(needsIndex || country !== (countries.has(segment) ? segment : 'worldwide')) && <button className="reset" onClick={() => reset()}>Reset</button>}</div>}
       {error && <p role="alert">{error}</p>}
-      {list === 'feed' && !!filtered.length && queryKind === 'mentions' && <p className="testing-note">Showing QA roles and jobs that mention software testing. Check each title and description for the main responsibilities.</p>}
+      {showingRelated && <div className="related-banner">
+        <div><h3 id="related-heading" tabIndex={-1}>{related.length} related QA {related.length===1?'role':'roles'} {place}</h3>
+          <p>“{filter.query.trim()}” has no direct matches. Auto Apply keeps your original search.</p></div>
+        <button onClick={()=>toggleRelated(false)}>Back to search</button>
+      </div>}
       <div className={'job-layout' + (!rows.length ? ' no-listings' : '')}>
         <div className="job-list">
           {rows.map(job => <article className={'job' + (highlighted?.id === job.id ? ' current' : '')} key={job.id}>
@@ -457,7 +489,6 @@ function Jobs() {
               <h3><button className="job-title" data-job-id={job.id} onClick={() => void choose(job)}>{job.title}</button></h3>
               <p className="company">{job.company}</p>
               <JobMeta job={job}/>
-              {queryKind === 'mentions' && testingMention(job) && <p className="testing-mention">Mentions “{testingMention(job)}”</p>}
               {job.salaryText && <p className="salary">{job.salaryText}</p>}
               {['available', 'conditional'].includes(job.sponsorship.status) && <p className="sponsored-role">Visa sponsorship · {sponsorshipLabels[job.sponsorship.status]}</p>}
             </div>
@@ -468,26 +499,26 @@ function Jobs() {
             </div>
           </article>)}
           {(busy || searching) && list === 'feed' && <p role="status">Loading listings…</p>}
-          {noMatches && <div className="empty search-empty">
+          {noMatches && !showingRelated && <div className="empty search-empty">
             <Search size={22} aria-hidden="true"/>
-            <h3>No matches{filter.query.trim() && <> for “{filter.query.trim()}”</>} {place}</h3>
-            <p>{candidates.length === 1 ? '1 listing' : candidates.length + ' listings'} in this feed. CareerKit covers selected remote job boards. Other employers may have openings.</p>
+            <h3 id="no-match-heading" tabIndex={-1}>No matches{filter.query.trim() && <> for “{filter.query.trim()}”</>} {place}</h3>
+            <p>Checked {candidates.length} {candidates.length === 1 ? 'listing' : 'listings'} from selected remote job boards{sdet
+              ? ' for SDET and equivalent titles. LinkedIn and employer sites may have more openings.'
+              : '. Other employers may have openings.'}</p>
             <div className="suggestions">
-              {!!relatedCount && <button className="primary" onClick={() => broaden(false, related)}>
-                Explore {relatedCount} related {relatedCount === 1 ? 'job' : 'jobs'} {place} <ArrowRight size={15}/>
+              {/^adet$/i.test(filter.query.trim()) && <button className="primary" onClick={()=>set('query','SDET')}>Did you mean SDET?</button>}
+              {!!related.length && <button className="primary" onClick={() => toggleRelated(true)}>
+                Explore {related.length} related QA {related.length === 1 ? 'role' : 'roles'} {place} <ArrowRight size={15}/>
               </button>}
-              {!!relatedCount && <small>Includes roles that mention software testing alongside other responsibilities.</small>}
-              {testingSearch && (country !== 'worldwide' || !!filter.query.trim()) &&
-                <button onClick={() => broaden(true, { ...filter, query:'', role:'qa' })}>Search QA &amp; testing worldwide <Globe2 size={15}/></button>}
-              {!testingSearch && country !== 'worldwide' &&
-                <button onClick={() => broaden(true, filter)}>Search worldwide <Globe2 size={15}/></button>}
+              {country !== 'worldwide' && <button onClick={() => setCountry('worldwide')}>
+                {sdet ? 'Search SDET worldwide' : 'Search worldwide'} <Globe2 size={15}/></button>}
               {!!candidates.length && <button onClick={() => reset(true)}>{candidates.length === 1 ? 'View 1 listing' : 'Browse all ' + candidates.length + ' jobs'} {place}</button>}
-              {country === 'canada' && <a href="https://www.canada.ca/en/services/jobs.html" target="_blank" rel="noopener noreferrer">Find more jobs on Canada.ca <ArrowUpRight size={15}/></a>}
+              {country === 'canada' && <CanadianSources sdet={sdet}/>}
             </div>
           </div>}
           {!filtered.length && !busy && !searching && list !== 'feed' && <div className="empty"><BriefcaseBusiness/><h3>No saved jobs</h3><p>Use the bookmark on a job to save it here and in Apply.</p><button onClick={() => setList('feed')}>Browse jobs</button></div>}
           {!filtered.length && !busy && !searching && list === 'feed' && region && !searchResults && !files.length && <div className="empty"><BriefcaseBusiness/><h3>No jobs in this feed</h3><p>Try Worldwide or check back after the next refresh.</p></div>}
-          {rows.length < filtered.length && <button className="load" onClick={() => setCount(count+40)}>Show more matches</button>}
+          {rows.length < visible.length && <button className="load" onClick={() => setCount(count+40)}>{showingRelated?'Show more related roles':'Show more matches'}</button>}
           {list === 'feed' && region && !busy && !searchResults && page + 1 < files.length && <button className="load" onClick={() => setMore(true)}>Load more listings</button>}
         </div>
         {highlighted && <aside className={'detail' + (active ? ' visible' : '')} tabIndex={-1} ref={detail} aria-label="Job details">

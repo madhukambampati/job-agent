@@ -1,5 +1,11 @@
 # Changelog
 
+## December 13, 2026 · SDET search
+
+- Fixed Explore replacing the original query with “software testing”. It now keeps the query, other keywords and filters, shows related QA titles separately and lets applicants return to the direct results.
+- Recognize equivalent English and French SDET titles. Exclude jobs that only mention testing in the description. Offer an optional correction for “adet”.
+- Added Canadian search and employer links for empty SDET results and a shortcut to prepare an externally found posting in Apply.
+
 ## December 13, 2026 · Auto Apply
 
 - Added opt-in local ranking, paired evidence from a job and resume, tailored drafts, separate approval and an interrupted-session recovery flow.

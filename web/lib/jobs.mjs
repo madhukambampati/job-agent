@@ -15,7 +15,7 @@ export const sponsorshipLabels = {
 // should not turn an unrelated vacancy into a role match.
 /** @type {[string, string, RegExp][]} */
 const roles = [
-  ['qa', 'QA & software testing', /\b(qa|sdet|sde t|software developer in test|quality assurance|quality engineer|software test(er|ing)?|test (automation|analyst|engineer|lead)|automation test(er|ing)?|engineer in test|manual tester)\b/],
+  ['qa', 'QA & software testing', /\b(qa|quality assurance|quality engineer|software test(er|ing)?|test (automation|analyst|engineer|lead)|automation test(er|ing)?|manual tester|assurance qualite|testeu(r|se) logiciel(le)?|analyste (de |en )?tests? logiciels?)\b/],
   ['devops', 'DevOps & site reliability', /\b(dev ?ops|devsecops|site reliability|sre|build and release engineer)\b/],
   ['cloud', 'Cloud engineering', /\b((cloud|aws|azure|gcp) (solutions? |platform |data |infrastructure |security |network |devops )?(engineer(ing)?|architect|developer|administrator|specialist|consultant)|(engineer(ing)?|architect|developer|administrator) (cloud|aws|azure|gcp|google cloud))\b/],
   ['network', 'Network engineering', /\b(network(ing)? ((and )?security |operations |infrastructure |support |automation |software |hardware |team )?(engineer(ing)?|administrator|architect|specialist|technician|analyst|lead)|(engineer(ing)?|architect) network(ing)?|noc (engineer|analyst|technician))\b/],
@@ -124,14 +124,32 @@ function localMidnight(date) {
 }
 
 function titleMatches(title, role) {
+  if (role === 'qa' && inTest.test(title)) return true;
   if (!rolePatterns.get(role)?.test(title)) return false;
-  if (role === 'qa' && /\b(clinical|nursing|physician|patient care|pharmaceutical|laboratory)\b/.test(title)
-    && !/\b(software|sdet|automation|web|mobile)\b/.test(title)) return false;
+  if (role === 'qa' && /\b(clinical|nursing|physician|patient care|pharmaceutical|laboratory|manufacturing|food safety|hardware|medical device|construction)\b/.test(title)
+    && !/\b(software|web|mobile)\b/.test(title)) return false;
   return !(['network', 'cloud'].includes(role) && /\bsales engineer\b/.test(title));
 }
 
-const normalizeTitle = title => (title ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const inTest = /\b(sdet|sde t|(?:software )?(?:(?:development |dev )?engineer|developer) in test(?:ing)?)\b/;
+const fold = text => (text ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+const normalizeTitle = title => fold(title).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// Keep a seniority modifier between a French job title and its specialization.
+// "Développeur senior de tests automatisés" means "Senior SDET".
+const englishInTest = /(?:software )?(?:(?:development |dev )?engineer|developer) in test(?:ing)?/;
+const frenchInTest = /(?:developpeur|developpeuse|ingenieure?)(?: (senior|junior|principale?))?(?: logiciel(?:le)?| en developpement(?: logiciel)?)? (?:de tests? automatises?|en tests? logiciels?|en automatisation (?:de|des) tests?)/;
+const inTest = new RegExp('\\b(?:sdet|sde t|s d e t|' + englishInTest.source + '|' + frenchInTest.source + ')\\b');
+const inTestAliases = new RegExp(inTest.source, 'g');
+const qaAliases = /\b(?:qa|software testing|quality assurance|assurance qualite)\b/;
+
+// Keep technology names like C++, C# and Node.js intact in compound queries.
+const testingText = query => fold(query).replace(/\bs\.d\.e\.t\b\.?/g, 'sdet')
+  .replace(/[(),/\p{Pd}\s]+/gu, ' ').trim();
+
+export function relatedTestingQuery(query) {
+  const text = testingText(query);
+  if (!inTest.test(text)) return null;
+  return text.replace(inTestAliases, ' $1 ').replace(/\s+/g, ' ').trim();
+}
 
 // Evidence is a literal short phrase in the source. A mention is never
 // evidence that the position is a test engineer role.
@@ -140,25 +158,27 @@ export function testingMention(job) {
 }
 
 export function testingQuery(query) {
-  const text = normalizeTitle(query);
-  if (text === 'software testing') return 'mentions';
+  const text = testingText(query);
   if (inTest.test(text)) return 'sdet';
-  if (/^(qa|quality assurance|software test|test automation)(?: (?:automation )?(?:engineer|tester|analyst|developer|lead))?$/.test(text)) return 'qa';
+  if (qaAliases.test(text) || /\b(software test|test automation|test engineer|software tester)\b/.test(text)) return 'qa';
   return '';
 }
 
-function matchesQuery(job, query, title) {
+function matchesQuery(job, query, title, role) {
   const text = (query ?? '').toLowerCase().trim();
   if (!text) return true;
-  if (text === 'software testing') return titleMatches(title, 'qa') || Boolean(testingMention(job));
   const haystack = job.search ?? [job.title, job.company, job.location, job.industry, ...(job.skills ?? [])].join(' ').toLowerCase();
-  // Preserve every other term in a compound search, e.g. "Senior SDET Java".
-  const terms = text.replace(/\b(?:sde-t|(?:software\s+)?(?:(?:development\s+|dev\s+)?engineer|developer)\s+in\s+test(?:ing)?)\b/g, 'sdet');
-  return terms.split(/\s+/).every(term => {
-    if (term === 'sdet') return inTest.test(title) || /\bsdet\b/i.test(haystack);
-    if (term === 'qa') return titleMatches(title, 'qa') || /\bqa\b/i.test(job.company ?? '');
-    return haystack.includes(term);
-  });
+  // Keep ADET a distinct acronym. A substring like "cadet" must not mask the spelling suggestion.
+  if (text === 'adet') return hasTerm(haystack, text);
+  // Only a title can establish the role. Extra terms still constrain the job.
+  const kind = testingQuery(text);
+  if (kind || role === 'qa') {
+    if (kind === 'sdet' ? !inTest.test(title) : !titleMatches(title, 'qa')) return false;
+    const terms = kind === 'sdet' ? relatedTestingQuery(text) : testingText(text).replace(qaAliases, ' ');
+    const fields = fold(haystack);
+    return terms.trim().split(/\s+/).every(term => !term || (term.length <= fields.length && hasTerm(fields, term)));
+  }
+  return text.split(/\s+/).every(term => haystack.includes(term));
 }
 
 export function matchesJob(job, filter, now = Date.now()) {
@@ -170,7 +190,7 @@ export function matchesJob(job, filter, now = Date.now()) {
     if (filter.since && !(posted >= localMidnight(filter.since))) return false;
     if (filter.days && (!['1', '3', '7', '30'].includes(filter.days) || now - posted > Number(filter.days) * 86_400_000)) return false;
   }
-  return matchesQuery(job, filter.query, title)
+  return matchesQuery(job, filter.query, title, filter.role)
     && (!filter.workplace || job.workplace === filter.workplace)
     && (!filter.sponsorship || job.sponsorship.status === filter.sponsorship)
     && (!filter.type || job.type === filter.type)

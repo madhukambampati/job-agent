@@ -10,7 +10,7 @@ const now = Date.parse('2026-12-13T18:00:00Z');
 const iso = hours => new Date(now - 3600000*hours).toISOString();
 const release = n => String(n).padStart(24,'0');
 function manifest(n) {
-  const refreshed = iso(6-n);
+  const refreshed = iso(n <= 5 ? 6-n : (7-n)/2);
   return {
     release:release(n), refreshed, newestPosted:iso(7-n),
     sourceChecks:{ Jobicy:refreshed, 'We Work Remotely':iso(6) },
@@ -20,12 +20,19 @@ function manifest(n) {
   };
 }
 function jobs(n,region,index) {
-  return [{
+  const original = {
     id:'fixture-'+n, title:'QA Engineer '+n, company:'Fixture', source:'Fixture', location:'Canada',
     applyUrl:'https://example.com/'+n, sponsorship:{status:'unknown'}, skills:['SQL'],
-    posted:iso(7-n), verified:iso(6-n),
+    posted:iso(7-n), verified:iso(n <= 5 ? 6-n : (7-n)/2),
     ...(index ? {detailPath:manifest(n).segments[region][0]} : {description:'SQL testing.'}),
-  }];
+  };
+  if(n < 6) return [original];
+  const titles = n === 6
+    ? ['Senior Software Engineer, Developer Enablement', 'Director of Engineering, Agentic Engineering']
+    : ['Développeur Senior de tests automatisés (SDET)', 'Senior Software Development Engineer in Test (SDET), QA - AI Systems',
+        'Senior Software Development Engineer in Test', 'Quality Trust Engineer', 'QA Automation Engineer'];
+  return titles.map((title,i)=>({...original,id:n+'-'+i,title,applyUrl:'https://example.com/'+n+'/'+i,
+    testingMention:'API tests',...(index?{}:{description:'The team runs API tests.'})}));
 }
 let browser;
 try {
@@ -152,26 +159,72 @@ try {
   await page.getByRole('heading',{name:'No matches for “Sdet” in Canada'}).waitFor();
   assert.ok(await page.locator('.results-count').isVisible());
   assert.equal(await page.locator('.job').count(),0);
-  assert.equal(await page.locator('.suggestions a').getAttribute('href'),'https://www.canada.ca/en/services/jobs.html');
+  const role = page.getByLabel('Job role',{exact:true});
+  const days = page.getByLabel('Date posted',{exact:true});
+  const linkedin = page.getByRole('link',{name:'SDET jobs on LinkedIn Canada'});
+  assert.equal(await linkedin.getAttribute('href'),'https://ca.linkedin.com/jobs/sdet-jobs');
+  assert.equal(await linkedin.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await page.getByRole('link',{name:'Find more jobs on Canada.ca'}).getAttribute('href'),'https://www.canada.ca/en/services/jobs.html');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
-  await page.getByRole('button',{name:'Explore 1 related job in Canada'}).click();
+  const explore = page.getByRole('button',{name:'Explore 1 related QA role in Canada'});
+  await explore.click();
   await waitForJob(5);
   assert.equal(await country.inputValue(),'canada');
-  assert.equal(await query.inputValue(),'software testing');
+  assert.equal(await query.inputValue(),'Sdet');
+  assert.equal(await role.inputValue(),'');
+  assert.equal(await page.locator('.results-count').innerText(),'0 direct matches');
+  await page.getByRole('button',{name:'Back to search'}).click();
+  assert.equal(await query.inputValue(),'Sdet');
+  assert.equal(await page.locator('.job').count(),0);
+  await days.selectOption('1');
+  await role.selectOption('qa');
+  await query.fill('SDET SQL');
+  await explore.click();
+  assert.equal(await query.inputValue(),'SDET SQL');
+  assert.equal(await days.inputValue(),'1');
+  assert.equal(await role.inputValue(),'qa');
+  await query.fill('SDET Java');
+  assert.equal(await page.locator('.job').count(),0);
+  assert.equal(await explore.count(),0);
   await query.fill('SDET');
   await page.getByRole('button',{name:'View 1 listing in Canada'}).click();
   assert.equal(await query.inputValue(),'');
   assert.equal(await country.inputValue(),'canada');
-  await query.fill('SDET');
-  await page.getByLabel('Date posted',{exact:true}).selectOption('1');
+  await query.fill('adet');
+  const typo = page.getByRole('button',{name:'Did you mean SDET?'});
+  await typo.waitFor();
+  assert.equal(await query.inputValue(),'adet');
+  await typo.click();
+  assert.equal(await query.inputValue(),'SDET');
+  await days.selectOption('1');
   assert.ok(dataRequests.slice(offset).every(path => path.startsWith('canada-')));
-  await page.getByRole('button',{name:'Search QA & testing worldwide'}).click();
-  await waitForJob(5);
+  await page.getByRole('button',{name:'Search SDET worldwide'}).click();
+  await page.getByRole('heading',{name:'No matches for “SDET” worldwide'}).waitFor();
   assert.equal(await country.inputValue(),'worldwide');
-  assert.equal(await page.getByLabel('Job role',{exact:true}).inputValue(),'qa');
-  assert.equal(await page.getByLabel('Date posted',{exact:true}).inputValue(),'1');
+  assert.equal(await role.inputValue(),'');
+  assert.equal(await days.inputValue(),'1');
+  assert.equal(await query.inputValue(),'SDET');
+  await country.selectOption('canada');
+  await explore.waitFor();
+  // Two Canadian non-QA jobs that mentioned testing used to be offered.
+  version = 6;
+  await check.click();
+  await page.getByText(/Checked 2 listings/).waitFor();
+  assert.equal(await explore.count(),0);
+  assert.equal(await page.getByRole('button',{name:/Explore/}).count(),0);
+  assert.equal(await page.locator('.job').count(),0);
+  await query.fill('software testing');
+  assert.equal(await page.locator('.job').count(),0);
+  await query.fill('Sdet');
+  // When authentic role titles exist in the feed, display their original titles.
+  version = 7;
+  await check.click();
+  await page.getByText('3 results',{exact:true}).waitFor();
+  assert.deepEqual(await page.locator('.job-title').allTextContents(),jobs(7,'canada',true).slice(0,3).map(job=>job.title));
+  assert.equal(await query.inputValue(),'Sdet');
+  assert.equal(await page.getByRole('button',{name:/Explore/}).count(),0);
   assert.deepEqual(errors,[]);
-  console.log('Feed updates passed: initial retry, timestamps, partial failures, stale warning, atomic refresh, tab return, reconnection, filters, approvals and privacy.');
+  console.log('Feed updates passed: initial retry, timestamps, partial failures, stale warning, atomic refresh, tab return, reconnection, SDET query preservation, exact and related titles, approvals and privacy.');
 } finally {
   await browser?.close();
   preview.kill();

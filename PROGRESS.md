@@ -6,6 +6,13 @@ Phase 12, December 13, 2026. The current website has three destinations, Jobs, A
 
 ## Current release
 
+### December 13, 2026 · SDET search correction
+
+- Reproduced the Canadian Explore defect against the 19:19 UTC public snapshot. Two unrelated engineering listings were offered because of testing terms in their descriptions. Explore also changed the query. This supersedes the earlier Canadian search behavior described below.
+- SDET and equivalent English and French titles qualify directly. An optional QA view keeps the original query, filters and direct count separate. It leaves Auto Apply preferences intact. The ADET spelling suggestion needs a click. Fixed Canadian links and the single-posting Apply flow cover jobs found elsewhere without importing private searches.
+- Local TypeScript, 66 unit and pipeline tests, static build, Chromium website and feed recovery tests, Tracker, Auto Apply, unpacked extension, document preparation and the paired ZIP passed. Checked layout and query preservation at 320, 390 and 1360 pixels. Controlled fixtures covered incidental mentions and genuine bilingual title patterns. No real applications were sent.
+- Coverage remains limited to permitted feeds. None of the four employers appeared in the 709-row snapshot examined. Canadian on-site coverage, additional employer permissions and physical iOS verification remain outstanding.
+
 ### December 13, 2026 · Local Auto Apply
 
 - Researched 13 products in [Auto Apply research](AUTO_APPLY_RESEARCH.md). Added a Jobs shortcut and a second Apply mode while preserving the three main destinations. Role, country, date and detailed preferences pass through session storage.
@@ -48,7 +55,7 @@ The site stays static. No additional paid services, authentication, cloud storag
 
 ## Next implementation task
 
-Verify the published Auto Apply shortcut, the installed ZIP version and the paired site origin. Continue controlled checks with authorized employer forms. Monitor the scheduled feed and prioritize wider permitted Canadian coverage.
+Prioritize Canadian employer feeds with verified redistribution rights. Monitor scheduled public updates, repeat the SDET flow on physical iOS and continue controlled checks with authorized employer forms.
 
 ## Polar QA follow-up
 

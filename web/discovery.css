@@ -107,14 +107,20 @@ body:has(.apply-sheet[open]){overflow:hidden}
 .apply-sheet button svg{vertical-align:-2px}
 .search-empty{overflow-wrap:anywhere}
 .search-empty h3{margin:9px 0 6px;font-size:1.2rem;letter-spacing:-.025em}
-.search-empty p,.suggestions small,.testing-note{font-size:.9rem;line-height:1.5;color:var(--muted)}
+.search-empty p,.related-banner p{font-size:.9rem;line-height:1.5;color:var(--muted)}
 .suggestions{display:flex;flex-direction:column;gap:9px;margin-top:16px}
 .suggestions button,.suggestions a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-size:.9rem}
 .suggestions .primary svg{color:inherit}
-.suggestions small{font-size:.82rem;margin-bottom:4px}
 .suggestions a{font-weight:600}
-.testing-note{margin-bottom:12px}
-.job-body p.testing-mention{color:var(--accent);font-size:.85rem;font-weight:600}
+.outside-search{border-top:1px solid var(--line);margin-top:7px;padding-top:16px}
+.outside-search details{margin-top:8px}
+.outside-search summary{font-size:.9rem;font-weight:610;padding:12px 0;text-align:center;color:var(--accent)}
+.outside-search details a{min-height:38px}
+.outside-search details p{text-align:center;font-size:.83rem}
+.related-banner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;background:var(--soft);border-radius:12px;padding:16px;margin-bottom:16px;overflow-wrap:anywhere}
+.related-banner h3{font-size:1.05rem}
+.related-banner p{margin:0}
+.related-banner button{font-size:.87rem}
 @media(max-width:960px){
   .hero::before{background-position:right -110px top}
   .job{gap:5px 9px;padding:16px}

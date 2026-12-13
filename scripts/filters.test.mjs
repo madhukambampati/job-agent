@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { indexMatcher } from '../web/lib/scoring.mjs';
 import { test } from 'node:test';
-import { classifyLocation, detectSkills, matchesJob, postedTime, roleOptions } from '../web/lib/jobs.mjs';
+import { classifyLocation, detectSkills, matchesJob, postedTime, relatedTestingQuery, roleOptions, testingMention, testingQuery } from '../web/lib/jobs.mjs';
 
 test('city-only listings reach the correct country filters', () => {
   assert.deepEqual(classifyLocation('Kuala Lumpur'), ['malaysia']);
@@ -40,7 +40,8 @@ test('role filtering only matches titles and combines with other local filters',
     title: 'Senior Cloud Engineer', location: 'Toronto', company: 'QA DevOps',
     skills: ['RPA'], description: 'Network Engineer', workplace: 'remote',
   };
-  assert.ok(matchesJob(job, { role: 'cloud', query: 'QA Toronto', workplace: 'remote' }));
+  assert.ok(matchesJob(job, { role: 'cloud', query: 'DevOps Toronto', workplace: 'remote' }));
+  assert.ok(!matchesJob(job, { role: 'cloud', query: 'QA Toronto', workplace: 'remote' }));
   assert.ok(!matchesJob(job, { role: 'cloud', workplace: 'hybrid' }));
   for (const role of ['qa', 'network', 'devops', 'rpa', 'unknown']) assert.ok(!matchesJob(job, { role }));
   assert.ok(!matchesJob({ title: 'Database Administrator' }, { role: 'business-analyst' }));
@@ -144,9 +145,13 @@ test('regional match filtering compares unique skills only once and keeps machin
 
 test('SDET and expanded titles work both ways while retaining extra search criteria', () => {
   for (const title of ['Senior SDET', 'Senior Software Development Engineer in Test',
-    'Senior Software Developer in Test', 'Senior Software Engineer in Test', 'Senior SDE-T']) {
+    'Senior Software Developer in Test', 'Senior Software Engineer in Test', 'Senior SDE-T', 'Senior S.D.E.T.',
+    'Développeur Senior de tests automatisés (SDET)', 'Développeur Senior de tests automatisés',
+    'Développeuse sénior en automatisation des tests', 'Ingénieur senior en développement de tests automatisés']) {
     const job = { title, skills:['Java'], company:'Fixture', workplace:'remote' };
-    for (const query of ['Sdet', 'SDET', 'software development engineer in test', 'Senior SDET Java']) {
+    for (const query of ['Sdet', 'SDET', 'software development engineer in test', 'Senior SDET Java',
+      'S.D.E.T.', 'SDE-T', 'Software Developer in Test', 'développeur de tests automatisés']) {
+      assert.equal(testingQuery(query), 'sdet');
       assert.ok(matchesJob(job,{query, role:'qa'}), title+' / '+query);
       assert.ok(!matchesJob(job,{query, workplace:'hybrid'}));
     }
@@ -157,17 +162,55 @@ test('SDET and expanded titles work both ways while retaining extra search crite
   assert.ok(!matchesJob({title:'Clinical Quality Assurance Lead'},{query:'qa'}));
   assert.ok(matchesJob({title:'Staff Software Quality Engineer'},{query:'QA'}));
   assert.ok(!matchesJob({title:'Senior QA Analyst'},{query:'SDET'}));
+  assert.ok(!matchesJob({title:'Senior SDET',skills:['JavaScript']},{query:'Senior SDET Java'}));
 });
 
-test('related testing searches use explicit evidence and never give adjacent jobs an SDET title match', () => {
+test('optional QA expansion removes only the SDET alias and preserves compound constraints', () => {
+  for (const alias of ['Sdet', 'SDE-T', 'S.D.E.T.', 'Software Developer in Test', 'Développeur de tests automatisés']) {
+    assert.equal(relatedTestingQuery(alias), '');
+    assert.equal(relatedTestingQuery('Senior ' + alias + ' Java'), 'senior java');
+    assert.equal(relatedTestingQuery(alias + ' C++ C# Node.js'), 'c++ c# node.js');
+  }
+  assert.equal(relatedTestingQuery('Développeur Senior de tests automatisés (SDET) SQL'), 'senior sql');
+  const related = { role:'qa', query:relatedTestingQuery('Senior SDET Java Québec') };
+  const job = { title:'Senior QA Engineer', location:'Québec', skills:['Java'] };
+  assert.ok(matchesJob(job, related));
+  assert.ok(!matchesJob({ ...job, skills:['JavaScript'] }, related));
+  for (const query of ['ADET','Software testing','QA','Quality Trust Engineer','']) {
+    assert.equal(relatedTestingQuery(query), null);
+  }
+  assert.equal(testingQuery('ADET'), '');
+  assert.ok(!matchesJob({title:'Senior SDET'}, {query:'ADET'}));
+  assert.ok(!matchesJob({title:'Training Cadet'}, {query:'adet'}));
+  assert.ok(matchesJob({title:'Senior ADET'}, {query:'adet'}));
+});
+
+test('QA and SDET searches never promote a testing mention in a description, company or older index', () => {
   for (const job of [
-    { title:'Developer', description:'Experience writing API tests.' },
-    { title:'Developer', testingMention:'automated testing' },
+    { title:'Senior Software Engineer, Developer Enablement', company:'Fleetio', description:'Experience writing API tests.' },
+    { title:'Director of Engineering, Agentic Engineering', company:'1Password', testingMention:'automated testing' },
     { title:'Engineer', description:'Build end-to-end tests with Playwright.' },
+    { title:'Revenue Operations Analyst', company:'QA Consultants', search:'revenue operations analyst qa testing sdet software testing test automation' },
+    { title:'Quality Trust Engineer', company:'Fixture', description:'Collaboration with SDET and QA teams' },
+    { title:'Lead DFT Engineer', description:'Automated Test Equipment' },
+    { title:'Manufacturing Quality Engineer' },
+    { title:'ADET' },
   ]) {
-    assert.ok(matchesJob(job,{query:'software testing'}));
-    assert.ok(!matchesJob(job,{query:'SDET'}));
+    for (const query of ['software testing', 'SDET', 'S.D.E.T.', 'QA', 'Quality Assurance', 'test automation']) {
+      assert.ok(!matchesJob(job,{query}),job.title+' / '+query);
+    }
     assert.ok(!matchesJob(job,{role:'qa'}));
   }
-  assert.ok(!matchesJob({title:'Lead DFT Engineer',description:'Automated Test Equipment'},{query:'software testing'}));
+  assert.equal(testingMention({description:'Experience writing API tests.'}), 'API tests');
+  assert.equal(testingMention({testingMention:'automated testing'}), 'automated testing');
+});
+
+test('software testing covers QA titles without broadening SDET searches', () => {
+  for (const title of ['Staff Software Quality Engineer','Test Automation Engineer','QA Analyst','Analyste en assurance qualité','Testeur logiciel']) {
+    for (const query of ['Software Testing','QA','quality assurance']) {
+      assert.equal(testingQuery(query),'qa');
+      assert.ok(matchesJob({title},{query}), title + ' / ' + query);
+    }
+    assert.ok(!matchesJob({title}, {query:'SDET'}));
+  }
 });

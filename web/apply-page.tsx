@@ -151,7 +151,7 @@ export default function ApplyPage() {
   const [versions, setVersions] = useState<Version[]>(() => readLocal('resumes', []));
   const [base, setBase] = useState<Version | null>(versions.length === 1 ? versions[0] : null);
   const [job, setJob] = useState<ApplicationJob | null>(null);
-  const [auto,setAuto] = useState(() => location.hash === '#auto' || !!readSession());
+  const [auto,setAuto] = useState(() => location.hash === '#auto' || (location.hash !== '#single' && !!readSession()));
   return <div className="wrap apply-page" spellCheck={false}>
     <div className="apply-heading"><h1>Apply</h1>
       <div className="mode-switch" role="group" aria-label="Application mode">
