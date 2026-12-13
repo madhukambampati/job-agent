@@ -1,0 +1,60 @@
+name: Refresh CareerKit public jobs
+on:
+  schedule:
+    - cron: '37 */2 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: careerkit-public-job-refresh
+  cancel-in-progress: false
+jobs:
+  request:
+    if: >-
+      github.repository == 'madhukambampati/job-agent' &&
+      github.event.repository.private == false &&
+      github.ref_name == github.event.repository.default_branch &&
+      vars.CAREERKIT_JOB_REFRESH != 'paused'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: write
+    steps:
+      # Do not download or execute any repository code with the write token.
+      - name: Check public snapshot age
+        run: |
+          curl --fail --silent --show-error --max-time 20 --max-filesize 160000 \
+            https://job-agent.madhukambampatiqat.workers.dev/feed/index.json -o live.json
+      - name: Request a static Workers build when due
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          path="repos/madhukambampati/job-agent/contents/feed-request.json"
+          gh api "$path?ref=careerkit%2Fmigration" > file.json
+          node <<'NODE'
+          const fs = require('node:fs');
+          const live = JSON.parse(fs.readFileSync('live.json'));
+          const file = JSON.parse(fs.readFileSync('file.json'));
+          const last = JSON.parse(Buffer.from(file.content, 'base64'));
+          const now = Date.now();
+          const refreshed = Date.parse(live.refreshed);
+          const requested = Date.parse(last.requestedAt ?? '1970-01-01');
+          if (!/^[a-f0-9]{24}$/.test(live.release) || !(refreshed <= now) || !(requested <= now))
+            throw Error('Invalid release or request time');
+          if (now - Math.max(requested, refreshed) < 70 * 60_000) {
+            console.log('A recent snapshot or build request exists. No deployment needed.');
+            process.exit(0);
+          }
+          const failures = requested > refreshed ? Number(last.failures || 0) + 1 : 0;
+          if (failures >= 2 && process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch')
+            throw Error('Two requests without a successful refresh. Check source access and free quotas before a manual restart.');
+          const marker = { requestedAt:new Date(now).toISOString(), failures:failures >= 2 ? 0 : failures };
+          const content = Buffer.from(JSON.stringify(marker) + '\n').toString('base64');
+          fs.writeFileSync('request.json', JSON.stringify({
+            branch:'careerkit/migration', sha:file.sha, content,
+            message:'[CF-Pages-Skip] Request scheduled CareerKit public feed check',
+          }));
+          NODE
+          if test -f request.json; then
+            gh api --method PUT "$path" --input request.json --jq '.commit.html_url'
+          fi
