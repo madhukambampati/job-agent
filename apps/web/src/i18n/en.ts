@@ -43,10 +43,6 @@ export const en = {
   "home.offline": "Works offline once loaded",
   "home.localOnly": "Nothing uploaded",
   "home.publicData": "Uses public data only",
-  "home.earlyBuild": {
-    one: "This is an early build with {count} working tool. More are being built, and a tool is listed only once it works and has been tested.",
-    other: "This is an early build with {count} working tools. More are being built, and a tool is listed only once it works and has been tested.",
-  },
   "home.shortcuts": "{name} shortcuts",
   "home.toolsInEnglish": "Some tool content is still in English. Translations are drafts awaiting review.",
 

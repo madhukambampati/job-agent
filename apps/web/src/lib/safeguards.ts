@@ -13,7 +13,8 @@ register("learning-academy", "A completion certificate records self-study only. 
 register("certificate-decoder", "This decoder reads certificate fields only. It does not check the live site, trust chain or revocation status. Never paste a private key.");
 register("ai-models image-to-text pdf-ocr", "Model downloads use internet data and device storage. Mobile data charges may apply. Check the size before downloading or wait for Wi-Fi.");
 register("passport-photo", "Check the official requirements for the selected country and application. File checks do not guarantee acceptance.");
-register("password-generator password-strength-checker jwt-decoder hash-generator hash-identifier hmac-generator file-checksum random-token-generator", "Use test values for secrets. Processing is local. Clear sensitive results before leaving a shared device. Decoding does not verify a token.");
+register("password-generator", "Passwords are generated on this device. Clear the results before leaving a shared device.");
+register("password-strength-checker jwt-decoder hash-generator hash-identifier hmac-generator file-checksum random-token-generator", "Use test values for secrets. Processing is local. Clear sensitive results before leaving a shared device. Decoding does not verify a token.");
 register("bmi-calculator calorie-calculator", "Adult estimates for information only. Body composition and individual energy needs vary. Ask a clinician about personal decisions.");
 register("emi-calculator interest-calculator", "Estimate assumes the entered rate stays fixed. Fees, taxes, timing and rounding may change your actual result. Check the agreement.");
 register("gst-calculator", "Estimate based on the rate you enter. Check the applicable tax rate and rules before filing. This is not tax advice.");

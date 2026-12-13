@@ -40,10 +40,6 @@ export const es: Translations<MessageKey> = {
   "home.offline": "Funciona sin conexión una vez cargada",
   "home.localOnly": "No se sube nada",
   "home.publicData": "Solo usa datos públicos",
-  "home.earlyBuild": {
-    one: "Esta es una versión temprana con {count} herramienta que funciona. Se están creando más, y una herramienta solo aparece cuando funciona y se ha probado.",
-    other: "Esta es una versión temprana con {count} herramientas que funcionan. Se están creando más, y una herramienta solo aparece cuando funciona y se ha probado.",
-  },
   "home.shortcuts": "Accesos directos de {name}",
   "home.toolsInEnglish": "Parte del contenido sigue en inglés. Las traducciones son borradores pendientes de revisión.",
 

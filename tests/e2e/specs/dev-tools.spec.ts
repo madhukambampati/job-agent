@@ -68,6 +68,7 @@ test.describe("Developer, data, text and security tools", () => {
     await expect(output(page)).toHaveValue("నమస్తే");
 
     await page.goto("/jwt-decoder");
+    await expect(page.locator('[data-safeguard="jwt-decoder"]')).toContainText("Decoding does not verify a token.");
     await page.getByRole("button", { name: "Try an example" }).click();
     await expect(row(page, "Algorithm")).toHaveText("HS256");
     await expect(row(page, "Status")).toHaveText("Expired");

@@ -161,7 +161,6 @@ export default function SignPdf() {
   const [busy,setBusy] = useState(false);
   const item = list.ready[0];
   return <div className="space-y-4">
-    <p className="rounded-xl bg-accent p-3 text-sm">{tx("Sign only with permission.")} {tx("This adds a visible mark only. It does not verify identity or create a digital certificate.")}</p>
     <PdfPicker multiple={false} label={tx("Choose a PDF")} onFiles={list.add} disabled={busy} />
     <PdfFileList list={list} disabled={busy} />
     {item && <Editor key={item.id} item={item} busy={busy} setBusy={setBusy} reset={list.clear} />}

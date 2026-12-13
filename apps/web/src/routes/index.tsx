@@ -237,7 +237,7 @@ function Home() {
       <div className="grid gap-4 md:grid-cols-2"><SupportPrompt /><SponsorSlot /></div>
 
       <p className="max-w-3xl text-sm text-muted-foreground">
-        {t("home.earlyBuild", { count })} {t("home.pagesTotal", { tools: count, pages })}
+        {t("home.pagesTotal", { tools: count, pages })}
         {locale !== "en" && <> {t("home.toolsInEnglish")}</>}
       </p>
     </div>

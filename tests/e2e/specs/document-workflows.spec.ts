@@ -62,9 +62,21 @@ test("position a signature on a rotated page, keep source text and remove stale 
   const sent = trackPrivateRequests(page);
   const source = await samplePdf(2, {rotate:[0,90]});
   await page.goto("/sign-pdf");
+  const notice = page.locator('[data-safeguard="sign-pdf"]');
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("certificate-based digital signature");
+  await page.locator("summary").filter({ hasText: "Known limitations" }).click();
+  await expect(page.getByText(/Any change invalidates a digital signature/)).toBeVisible();
+  const assertSingleNotice = async () => {
+    const text = await page.locator("main").innerText();
+    expect(text.match(/sign only with permission/gi)).toHaveLength(1);
+    expect(text.match(/does not verify identity/gi)).toHaveLength(1);
+  };
+  await assertSingleNotice();
   await page.getByLabel("Choose a PDF", { exact:true }).setInputFiles({ name:"private-synthetic.pdf", mimeType:"application/pdf", buffer:Buffer.from(source) });
   await page.getByLabel("Page", {exact:true}).selectOption("1");
   await page.getByLabel("Your name").fill("Synthetic Name");
+  await assertSingleNotice();
   const slider = page.getByRole("slider",{name:/Horizontal position/});
   await slider.press("ArrowLeft");
   await expect(slider).toHaveValue("69");

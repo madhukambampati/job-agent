@@ -308,6 +308,8 @@ test.describe("everyday", () => {
 
   test("password generator", async ({ page }) => {
     await page.goto("/password-generator");
+    await expect(page.locator('[data-safeguard="password-generator"]')).toContainText("generated on this device");
+    await expect(page.locator("main")).not.toContainText(/decoding|verify a token/i);
     await fill(page, "Length", "24");
     await fill(page, "How many", "3");
     await page.getByRole("button", { name: "Generate" }).click();

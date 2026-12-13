@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**Lesson links and preview copy, 13 December 2026.** On f7b7906 (index-B6DPsmFo.js), coordinate clicks missed three wrapped TechVisual titles across the 1348 px and 390 px layouts. Each anchor now fills the heading. Kept the original external site link separate. The password generator has its own local processing and clearing advice. JWT decoding keeps the verification warning. Sign PDF shows one visible authorization and identity notice even with limitations expanded, while existing signature invalidation and password warnings remain. Removed the testing claim from all five home translations. Kept the X contact fallback.
+
+The local preview build, size budget (224.6 KiB), lint, typecheck, generated catalogue check, 804 unit cases and 20 focused desktop/mobile browser cases passed. Verify the deployed entry and repeat all six coordinate clicks on the stable preview. No changes to production or AppDoctor.
+
 **Recorder startup and Careers contrast, 13 December 2026.** The b29e47c build passed 386 hosted route and artifact checks. The browser rerun passed 132 cases with two intentional skips. A mobile trim timeout did not repeat in five separate trials. Chrome decoded non-silent audio in a physical microphone WAV, a generated shared tab with microphone, and a separate shared tab with generated audio. Capture made no HTTP requests. The physical camera request stayed pending. The stable host presented a trusted certificate. The 48a58545 deployment hostname failed the TLS handshake in Chrome, Node and curl before HTTP.
 
 A 720 ms synthetic camera delay exposed a black first frame on b29e47c. Wait for both sources to play and draw before starting the composite stream. Cancel stalled setup after 60 seconds with an active source and reject late grants. Decode the first packet in regression tests because a video element can still show an unpainted canvas on loadeddata. Remove the Careers controls’ fade, which lowered contrast even under reduced motion.
