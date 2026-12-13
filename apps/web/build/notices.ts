@@ -132,7 +132,7 @@ export function thirdPartyLicenses(extraDirs: () => string[]): { main: Plugin; w
         if (p.name === "tesseract.js-core" && p.version !== "7.0.0") throw new Error("Refresh OCR-NOTICES.txt for the new engine");
         if (p.name === "mediabunny" || p.name === "libheif-js" || p.name === "pdfjs-dist") {
           const key = p.name + "@" + p.version;
-          if (!["mediabunny@1.66.5", "libheif-js@1.23.5", "pdfjs-dist@6.5.438"].includes(key)) {
+          if (!["mediabunny@1.66.5", "libheif-js@1.23.7", "pdfjs-dist@6.5.438"].includes(key)) {
             throw new Error("Review source distribution and notices for " + key);
           }
           sources.set(p.name, dir);

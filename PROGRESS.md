@@ -2,6 +2,11 @@
 
 ## Current phase
 
+**Preview decoder security follow-up, 13 December 2026.** The first preview at 18c18e0 passed 185 hosted checks, with five skips. The separate mobile offline run, eight WebKit checks, 379 route and asset checks and 34 distribution checks passed. The temporary Bun runtime enabled all 143 SDK and MCP checks. Two hosted synthetic microphone exports contained the expected 660 Hz signal. See the remaining qualifications below.
+
+Upstream security advisories called for updating libheif-js to 1.23.7. Changed only that runtime dependency, its pin and its notices. Verified a library-only swap in six desktop and mobile pixel checks. The rebuilt candidate passed eight conversion and metadata tests, 117 image and app unit checks, both dependency audits, the 34 file checks, the source link checks and the build size gate. Keep production on hold and retest the new preview.
+
+
 **Toolkit five-item follow-up and compliance, 13 December 2026.** Preview only. No production or AppDoctor change.
 
 - Added recorder cancellation, late-grant rejection, pagehide disposal and native browser denial coverage. Headless Chrome captured an isolated synthetic tab and decoded the expected colour pattern at 1280 × 632. Physical access and the interactive OS picker remain untested.
