@@ -59,3 +59,41 @@ test("a wide tool label wraps inside the reduced-motion list on a narrow screen"
   expect(widths[0]).toBeLessThanOrEqual(widths[1]!);
   expect(widths[2]).toBeLessThanOrEqual(widths[3]!);
 });
+
+test("wrapped shortcut links and audio track controls leave room for touch at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/base64-decode");
+  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link");
+  await expect(crumbs).toHaveCount(3);
+  for (const link of await crumbs.all()) {
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+  }
+  await crumbs.last().click();
+  await expect(page).toHaveURL(/\/base64$/);
+
+  await page.goto("/audio-studio");
+  for (const name of [/ volume$/i, / pan$/i]) {
+    const slider = page.getByRole("slider", { name }).first();
+    await expect(slider).toBeVisible();
+    expect((await slider.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    const before = await slider.inputValue();
+    await slider.press("ArrowLeft");
+    await expect(slider).not.toHaveValue(before);
+    await slider.press("ArrowRight");
+    await expect(slider).toHaveValue(before);
+  }
+});
+
+test("keyboard users can scroll overflowing Markdown code blocks", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/markdown-editor");
+  await page.locator("#md-input").fill("~~~\n" + "example ".repeat(30) + "\n~~~");
+  const code = page.locator(".md-preview pre");
+  await expect(code).toHaveAttribute("tabindex", "0");
+  await code.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => code.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  await page.locator("#md-input").fill("~~~\nsmall\n~~~");
+  await expect(code).toHaveText("small");
+  await expect(code).not.toHaveAttribute("tabindex", "0");
+});

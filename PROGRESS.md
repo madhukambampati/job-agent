@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**Touch and keyboard verification, 13 December 2026.** On the 6fe4b09 preview, 141 browser cases and a separate offline PDF workflow passed. A wider 320 px WCAG 2.2 scan found small controls or a nested scroll issue on 29 routes. Increase hit areas for wrapped shortcut breadcrumbs, track controls and source links in courses and labs. Let keyboard users focus scrolling code blocks and tables in Markdown preview without changing exported text. Seven additional coding-example pages produced a sandbox error only with browser automation blocking service workers. All 36 routes passed on recheck with regular service-worker behaviour.
+
+The follow-up build passed lint, type checking, 804 unit tests and the 226.1 KiB first-load budget check. Ten focused browser tests passed including the new touch and Markdown regressions and a WAV export. Chrome also rendered and scanned all 336 public routes in desktop dark mode without horizontal overflow or axe findings in the tested rules. Verify the final revision on Cloudflare and check GitHub Actions before release.
+
 **Toolkit visual refresh, 13 December 2026.** Updated the shared shell, home search and drop area, tool discovery and directory, tool and studio framing, account pages, help and policy surfaces. The local SVG mark now supplies the install and browser icons. No AppDoctor, processing engine or infrastructure changes. Long shortcut groups expand in all five languages and Escape returns to search.
 
 The compact home made both the headline and discovery rows visible at once. The offscreen test now verifies the row is actually outside the viewport before checking pause. The revised local browser run passed 109 cases with 3 viewport skips. The final build passed the 226.0 KiB first-load check, 42 focused browser cases with 2 viewport skips, and 260 layout checks across four routes, five languages and thirteen widths. Lint, type checking and 804 unit cases passed. The MCP test run passed 140 cases with 3 Bun-dependent skips. Check the preview deployment and full hosted workflow separately.

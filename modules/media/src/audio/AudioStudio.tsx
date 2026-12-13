@@ -276,14 +276,14 @@ export default function AudioStudio() {
                 ))}
               </div>
               {shown.tracks.map((t) => (
-                <div key={t.id} className={`relative h-20 border-b ${t.id === activeTrack ? "bg-accent/30" : ""} ${t.mute ? "opacity-50" : ""}`}
+                <div key={t.id} className={`relative h-28 border-b ${t.id === activeTrack ? "bg-accent/30" : ""} ${t.mute ? "opacity-50" : ""}`}
                   onPointerDown={(e) => { if (e.target === e.currentTarget) { setActiveTrack(t.id); setSelected(null); seek(e); } }}>
                   {t.clips.map((c) => {
                     const src = sources.get(c.sourceId);
                     if (!src) return null;
                     const isSel = c.id === selected;
                     return (
-                      <div key={c.id} className={`absolute top-2 h-16 overflow-hidden rounded-md border bg-primary/10 ${isSel ? "border-primary ring-2 ring-primary" : "border-primary/40"}`}
+                      <div key={c.id} className={`absolute top-6 h-16 overflow-hidden rounded-md border bg-primary/10 ${isSel ? "border-primary ring-2 ring-primary" : "border-primary/40"}`}
                         style={{ left: c.start * zoom, width: Math.max(4, c.duration * zoom) }}>
                         <button type="button" className="absolute inset-0 cursor-grab touch-none text-left focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
                           aria-label={`${src.name}, ${formatTime(c.start)} to ${formatTime(c.start + c.duration)} on ${t.name}`} aria-pressed={isSel}
@@ -433,8 +433,8 @@ function TrackHeader({ name, active, mute, solo, gainDb, pan, onSelect, onChange
   onSelect: () => void; onChange: (p: { mute?: boolean; solo?: boolean; gainDb?: number; pan?: number; name?: string }) => void; onRemove?: () => void;
 }) {
   return (
-    <div className={`flex h-20 flex-col justify-center gap-1 border-b px-2 ${active ? "bg-accent/50" : ""}`}>
-      <div className="flex items-center gap-1">
+    <div className={`flex h-28 flex-col justify-center gap-1 border-b px-2 ${active ? "bg-accent/50" : ""}`}>
+      <div className="flex items-center gap-1 [&_button]:min-h-7 [&_button]:min-w-6">
         <button type="button" onClick={onSelect} aria-pressed={active} className="min-w-0 flex-1 truncate text-left text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary">{name}</button>
         <button type="button" onClick={() => onChange({ mute: !mute })} aria-pressed={mute} aria-label={`Mute ${name}`} className={`rounded px-1.5 text-[11px] font-bold ${mute ? "bg-destructive text-white" : "border"}`}>M</button>
         <button type="button" onClick={() => onChange({ solo: !solo })} aria-pressed={solo} aria-label={`Solo ${name}`} className={`rounded px-1.5 text-[11px] font-bold ${solo ? "bg-primary text-primary-foreground" : "border"}`}>S</button>
@@ -442,11 +442,11 @@ function TrackHeader({ name, active, mute, solo, gainDb, pan, onSelect, onChange
       </div>
       <label className="flex items-center gap-1 text-[10px] text-muted-foreground">
         <span className="w-6">Vol</span>
-        <input type="range" min={-30} max={12} step={1} value={gainDb} onChange={(e) => onChange({ gainDb: Number(e.target.value) })} className="min-w-0 flex-1" aria-label={`${name} volume`} aria-valuetext={`${gainDb} dB`} />
+        <input type="range" min={-30} max={12} step={1} value={gainDb} onChange={(e) => onChange({ gainDb: Number(e.target.value) })} className="h-8 min-w-0 flex-1" aria-label={`${name} volume`} aria-valuetext={`${gainDb} dB`} />
       </label>
       <label className="flex items-center gap-1 text-[10px] text-muted-foreground">
         <span className="w-6">Pan</span>
-        <input type="range" min={-1} max={1} step={0.1} value={pan} onChange={(e) => onChange({ pan: Number(e.target.value) })} className="min-w-0 flex-1" aria-label={`${name} pan`}
+        <input type="range" min={-1} max={1} step={0.1} value={pan} onChange={(e) => onChange({ pan: Number(e.target.value) })} className="h-8 min-w-0 flex-1" aria-label={`${name} pan`}
           aria-valuetext={pan === 0 ? "centre" : `${Math.round(Math.abs(pan) * 100)}% ${pan < 0 ? "left" : "right"}`} />
       </label>
     </div>

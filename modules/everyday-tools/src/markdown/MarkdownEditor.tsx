@@ -46,6 +46,28 @@ export default function MarkdownEditor() {
   const [remoteImages, setRemoteImages] = useState(false);
   const html = useMemo(() => renderMarkdown(deferred), [deferred]);
   const shown = useMemo(() => (remoteImages ? html : blockRemoteImages(html)), [html, remoteImages]);
+  // Only add tab stops where the preview has a nested horizontal scroll area.
+  // This leaves the rendered export and code whitespace untouched.
+  useEffect(() => {
+    const root = preview.current;
+    if (!root || layout === "write") return;
+    const blocks = root.querySelectorAll<HTMLElement>("pre, table");
+    if (!blocks.length) return;
+    const sync = () => {
+      for (const block of blocks) {
+        if (block.scrollWidth > block.clientWidth) block.tabIndex = 0;
+        else block.removeAttribute("tabindex");
+      }
+    };
+    sync();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sync) : undefined;
+    observer?.observe(root);
+    root.addEventListener("load", sync, true);
+    return () => {
+      observer?.disconnect();
+      root.removeEventListener("load", sync, true);
+    };
+  }, [shown, layout]);
   const hasImages = html.includes("<img ");
   const s = useMemo(() => stats(text), [text]);
   const name = fileSlug(firstHeading(text) ?? "document");
@@ -154,6 +176,7 @@ export default function MarkdownEditor() {
         <div className={layout === "write" ? "hidden" : ""}>
           <div
             ref={preview}
+            tabIndex={0}
             aria-label="Preview"
             role="region"
             className="md-preview h-[65vh] min-h-80 overflow-auto rounded-xl border bg-card p-5"

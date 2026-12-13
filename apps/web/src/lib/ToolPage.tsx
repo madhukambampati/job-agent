@@ -74,7 +74,7 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
         <span className="hidden text-sm font-medium text-muted-foreground sm:inline">{t("home.localOnly")} · {t("badge.noSignup")}</span>
         <FavouriteButton id={id} name={tx(tool.name)}/>
       </header> : <div className="no-print">
-        <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+        <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground [&_a]:inline-flex [&_a]:min-h-7 [&_a]:items-center">
           <Link to="/" className="hover:text-foreground hover:underline">{t("crumb.home")}</Link>
           <span aria-hidden> › </span>
           {group ? <Link to="/tools" search={{ group: group.id }} className="hover:text-foreground hover:underline">{t(group.title)}</Link> : <Link to="/tools" className="hover:text-foreground hover:underline">{t("tools.title")}</Link>}

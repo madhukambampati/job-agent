@@ -32,7 +32,7 @@ export default function LabPage({ id, onQuizScore }: { id: string; onQuizScore?:
       </section>
       <section aria-labelledby="lab-ref" className={sec}>
         <h2 id="lab-ref" className="font-semibold">References</h2>
-        <ul className="list-disc ps-5 text-sm">{lab.references.map((r) => <li key={r.url}><a className="underline" href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a></li>)}</ul>
+        <ul className="list-disc ps-5 text-sm">{lab.references.map((r) => <li key={r.url}><a className="inline-flex min-h-8 items-center underline underline-offset-2" href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a></li>)}</ul>
       </section>
     </article>
   );

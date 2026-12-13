@@ -25,3 +25,8 @@
 @media print {
   .md-preview { height: auto !important; overflow: visible !important; color: #000; background: #fff; }
 }
+
+.md-preview:focus-visible, .md-preview :is(pre, table):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}

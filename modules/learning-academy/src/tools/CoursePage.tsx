@@ -73,7 +73,7 @@ export default function CoursePage({ courseId }: { courseId: string }) {
       </section>
       <section aria-labelledby="co-ref" className={card}>
         <h2 id="co-ref" className="font-semibold">References</h2>
-        <ul className="list-disc ps-5 text-sm">{c.references.map((r) => <li key={r.url}><a className="underline" href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a></li>)}</ul>
+        <ul className="list-disc ps-5 text-sm">{c.references.map((r) => <li key={r.url}><a className="inline-flex min-h-8 items-center underline underline-offset-2" href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a></li>)}</ul>
         <p className="text-xs text-muted-foreground">The course text is original. References are for further reading.</p>
       </section>
       <section aria-labelledby="co-cert" className={card}>
