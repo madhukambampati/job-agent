@@ -1,8 +1,19 @@
-# CareerKit on Cloudflare Pages
+# CareerKit on Cloudflare
 
-Use a separate Pages project for CareerKit in the existing account. Toolkit, TechVisual, AppDoctor, the repository default branch and their configuration are independent.
+## Existing job-agent Workers project
 
-## Git integration
+The December 13 deployment from the dashboard used Workers Builds. Use the existing dedicated `job-agent` project for this path. The checked-in `wrangler.jsonc` serves static assets from `dist` including the custom 404 page. It has no Worker script, bindings, domain changes or scheduled runtime. No second project is required.
+
+1. Open **Workers & Pages → job-agent → Settings → Build → Branch control**. Select production branch `careerkit/migration` and disable **Enable Preview Builds** to isolate the project from other products in this repository.
+2. In Build configuration use the repository root, Node 24, build command `npm run pages:build` and deploy command `npx wrangler deploy`. Keep the Worker name `job-agent`. Check that the deployment identifies the new commit from the production branch. Retrying an old build can reuse an old commit. A missing pages:build script indicates a checkout or root directory mismatch.
+3. Verify the assigned workers.dev URL on the project Overview. Set `CAREERKIT_ORIGIN` in the **build variables** to the final, exact HTTPS origin without a path. Build from the release branch again and reinstall the served extension ZIP. Until configured, direct pairing is disabled and reviewed JSON import remains available.
+4. Verify the homepage, /jobs/canada/, /feed/index.json, /autofill-extension/, /careerkit-extension.zip, a missing route (HTTP 404), the CSP and feed freshness. Keep other projects and account settings unchanged. Use `npx wrangler deploy --dry-run` after building to check packaging locally without uploading.
+
+The scheduled Pages deployment hook below is specific to Pages. Workers Builds updates on pushes to the production branch. Scheduled publication for Workers is not enabled. Check quotas and configure a dedicated permitted trigger before advertising periodic updates.
+
+[Cloudflare build settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Production branch](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/)
+
+## Alternative Pages Git integration
 
 1. In Workers & Pages choose Create application, Pages, Connect to Git. Choose the existing `madhukambampati/job-agent` repository. Do not grant access to additional repositories.
 2. Choose a unique project name such as `careerkit-preview`, production branch `careerkit/migration`, preset None, repository root, build command `npm run pages:build`, output `dist`, and environment variable `NODE_VERSION=24`. Do not use the repository's main branch as the CareerKit release.

@@ -6,3 +6,5 @@ playwright-report/
 test-results/
 
 extension/generated/
+.wrangler/
+.dev.vars*

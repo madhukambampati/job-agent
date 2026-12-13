@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Implementation has reached static production preparation (Phase 12). Earlier phase acceptance gaps are tracked in [ROADMAP.md](ROADMAP.md). The owner requested a separate Cloudflare Pages deployment like Toolkit. Cloudflare authentication and hosted verification remain pending.
+Implementation has reached static production preparation (Phase 12). Earlier phase acceptance gaps are tracked in [ROADMAP.md](ROADMAP.md). The owner created a separate Cloudflare Workers build for job-agent. Correct branch selection and hosted verification remain pending.
 
 ## Completed functionality
 
@@ -30,7 +30,7 @@ The existing repository's history is preserved. Its GitHub connector reported pu
 
 ## Next implementation task
 
-Finish the separate Pages connection, set the confirmed host as CAREERKIT_ORIGIN, rebuild and verify headers, feed and extension pairing. Enable the opt-in refresh only after checking free quotas and installing the workflow on the default branch. Continue validating authorized employer adapters and the acceptance matrix.
+Verify the job-agent Worker builds careerkit/migration at the repository root, set the confirmed host as CAREERKIT_ORIGIN, rebuild and verify headers, feed and extension pairing. Enable the opt-in refresh only after checking free quotas and installing the workflow on the default branch. Continue validating authorized employer adapters and the acceptance matrix.
 
 ## Polar QA follow-up
 
@@ -56,3 +56,9 @@ Follow-up on the port 3003 review styled the HTTP 404, enlarged the homepage wri
 - Actual local results were 34 automated checks, TypeScript, the Pages build, Chromium website tests, both unpacked extension suites and a separate actual packaged ZIP handoff test, all passing. Synthetic data checks found no external transfer. npm audit found zero vulnerabilities. The test harness was corrected to read a responsive status and locate a populated textarea by accessible name.
 - Cloudflare showed an error during login and a subsequent dashboard check returned the sign-in page. No authenticated release, live headers, deployed feed scheduler or real employer submission has been verified. No domains, paid services or Chrome Web Store publication. See [Deployment](DEPLOYMENT.md) for the free-tier setup and [Known limitations](KNOWN_LIMITATIONS.md) for open coverage.
 - GitHub run 49145570899 passed the build, unit, browser and unpacked extension steps, then exposed a race when checking the paired ZIP. Both extension tests now wait for the visible document state before reading session storage. The unpacked suites and four consecutive packaged handoffs passed locally after the change.
+
+## December 13 — Cloudflare Workers build
+
+The supplied Cloudflare log failed at npm's missing pages:build script. The script exists in careerkit/migration and is absent on main. The dashboard must use the release branch and repository root. The previous CI run 49145941227 passed after the paired test fix.
+
+Added static-only Workers configuration for job-agent and checked the release branch and optional extension pairing on both Cloudflare platforms. A local Worker-mode build passed TypeScript and 37 tests. Wrangler 4.173.1 dry-run succeeded. Wrangler's local server returned the expected home, Canadian jobs, extension page, ZIP, feed and custom 404 status with security headers. Chromium loaded jobs and produced drafts with synthetic input. Public deployment, exact extension pairing and scheduled refresh are still unverified. The existing Pages hook cannot publish to Workers.
