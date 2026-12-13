@@ -11,12 +11,14 @@ import { brand } from "@/lib/site";
 export function Logo({ compact = false }: { compact?: boolean }) {
   const t = useT();
   return (
-    <span className="flex items-center gap-2.5">
-      <img width="38" height="38" src={mark} alt="" className="shrink-0" />
-      <span className={`min-w-0 leading-tight ${compact ? "max-[379px]:hidden" : ""}`}>
-        <span className="block font-display text-[1.375rem] font-semibold tracking-tight text-foreground">{brand.name}</span>
-        {!compact && <span className="sr-only">{t("brand.subtitle")}</span>}
+    <span className="block">
+      <span className="flex items-center gap-2.5">
+        <img width="38" height="38" src={mark} alt="" className="shrink-0" />
+        <span className={`min-w-0 leading-tight ${compact ? "max-[379px]:hidden" : ""}`}>
+          <span className="block font-display text-[1.375rem] font-semibold tracking-tight text-foreground">{brand.name}</span>
+        </span>
       </span>
+      {!compact && <span className="mt-1.5 block text-xs leading-relaxed text-muted-foreground">{t("brand.subtitle")}</span>}
     </span>
   );
 }

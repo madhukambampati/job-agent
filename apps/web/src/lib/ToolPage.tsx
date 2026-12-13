@@ -16,7 +16,7 @@ function HowTo({ steps }: { steps: string[] }) {
   const [open, setOpen] = usePreference("howto.open", "off", ["on", "off"] as const);
   if (!steps.length) return null;
   return (
-    <section aria-labelledby="howto-heading" className="mb-4 rounded-2xl border bg-card shadow-xs">
+    <section aria-label={t("howto.title")} className="mb-4 rounded-2xl border bg-card shadow-xs">
       <h2 id="howto-heading" aria-label={t("howto.title")}>
         <button type="button" aria-expanded={open === "on"} aria-controls="howto-steps" onClick={() => setOpen(open === "on" ? "off" : "on")}
           className="flex min-h-11 w-full items-center gap-3 rounded-2xl px-4 py-2 text-start font-sans text-sm font-semibold text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
