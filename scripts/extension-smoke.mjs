@@ -259,7 +259,8 @@ try {
   assert.equal(await preparation.locator('#description').inputValue(), '');
   await preparation.close();
   await page.getByRole('button', {name:'Clear application'}).click();
-  await page.waitForFunction(async () => !(await chrome.storage.session.get('application')).application);
+  await page.locator('#packet').waitFor({ state:'hidden' });
+  assert.equal(await page.evaluate(async () => (await chrome.storage.session.get('application')).application), undefined);
   await employer.close();
   // A synthetic paired page. No hosted CareerKit instance is contacted.
   const site = await context.newPage();
@@ -318,7 +319,7 @@ try {
   await waiting();
   assert.deepEqual(await session(), {});
   await siteClick('#accept-site');
-  await page.waitForFunction(async () => (await chrome.storage.session.get('application')).application);
+  await page.waitForFunction(doc => !doc.querySelector('#packet').hidden, bridge);
   assert.deepEqual(await session(), { application:{title:packet.title,company:packet.company,source:'https://listing.example',
     resumeText:packet.resumeText,letterText:packet.letterText} });
   assert.equal(await site.locator('textarea').inputValue(), JSON.stringify(packet));

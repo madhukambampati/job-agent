@@ -58,15 +58,18 @@ try {
   const { targetInfos } = await cdp.send('Target.getTargets',{filter:[{type:'tab'}]});
   const { targetId } = targetInfos.find(t=>t.url === site.url());
   await cdp.send('Extensions.triggerAction',{id,targetId});
-  await controls.waitForFunction(()=>chrome.extension.getViews({type:'popup'})[0]?.document.querySelector('#import-site')?.onclick);
+  await controls.waitForFunction(()=>chrome.extension.getViews({type:'popup'})[0]?.document.querySelector('#site')?.hidden === false);
   const popup = await controls.evaluateHandle(()=>chrome.extension.getViews({type:'popup'})[0].document);
   const click = selector => popup.evaluate((doc,selector)=>doc.querySelector(selector).click(),selector);
   await click('#import-site');
   await controls.waitForFunction(doc=>!doc.querySelector('#confirm-site').hidden,popup);
   assert.equal(await session(),undefined);
   await click('#accept-site');
-  await controls.waitForFunction(async () => !!(await chrome.storage.session.get('application')).application);
+  // Wait for the actual popup to show the saved packet. An in-flight
+  // chrome.storage read is a Promise and can pass a truthiness check early.
+  await controls.waitForFunction(doc=>!doc.querySelector('#packet').hidden,popup);
   const approved = await session();
+  assert.ok(approved, 'The confirmed application must be in session storage');
   assert.equal(approved.title,await dialog.locator('h2').textContent());
   assert.equal(approved.resumeText,await dialog.getByLabel('Tailored resume').inputValue());
   assert.equal(approved.letterText,await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue());
