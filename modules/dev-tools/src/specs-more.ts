@@ -168,7 +168,7 @@ export const MORE_SPECS: Record<string, Spec> = {
   },
   "gstin-validator": {
     input: "text", short: true, inputLabel: "GSTIN", sample: "27AAPFU0939F1ZV",
-    run: ({ text }) => { const r = E.validateGstin(text); return { rows: r.valid ? [["Result", "Valid format and check character"], ["State code", r.state!], ["PAN", r.pan!]] : [["Result", "Not valid"]], note: r.reason ?? "Only the format and checksum match. State assignment, identity and registration are not verified. Confirm them on the official GST portal." }; },
+    run: ({ text }) => { const r = E.validateGstin(text); return { rows: r.valid ? [["Result", "Valid format and check character"], ["State code", r.state!], ["PAN (masked)", r.pan!.slice(0, 5) + "••••" + r.pan!.slice(-1)]] : [["Result", "Not valid"]], note: r.reason ?? "Only the common PAN-based format and checksum match. State assignment, identity and registration are not verified. Confirm them on the official GST portal." }; },
   },
   "isbn-validator": {
     input: "text", short: true, inputLabel: "ISBN", sample: "978-0-306-40615-7",

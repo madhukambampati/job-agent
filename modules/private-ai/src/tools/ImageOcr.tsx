@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 import { decodeImage, FilePicker, loadFile, render } from "@platform/image-tools/ui";
 import { ModelGate, type ModelsState } from "../components/ModelGate";
@@ -31,6 +31,11 @@ function Run({ models, langs }: { models: ModelsState; langs: OcrLang[] }) {
   const stopped = useRef(false);
   const warn = memoryWarning(models.caps, 2);
 
+  useEffect(() => () => {
+    stopped.current = true;
+    void engine.current?.terminate().catch(() => {});
+  }, []);
+
   const run = async () => {
     setError(null);
     setResults([]);
@@ -45,10 +50,15 @@ function Run({ models, langs }: { models: ModelsState; langs: OcrLang[] }) {
         label = files.length > 1 ? `Image ${i + 1} of ${files.length}` : "";
         try {
           const d = await decodeImage(await loadFile(f));
-          const r = render(d, { resize: { mode: "fit", width: MAX_SIDE, height: MAX_SIDE }, background: "#ffffff" });
-          d.close();
-          const res = await engine.current.recognize(r.canvas);
-          out.push({ name: f.name, ...res });
+          let canvas: HTMLCanvasElement | undefined;
+          try {
+            if (stopped.current) break;
+            canvas = render(d, { resize: { mode: "fit", width: MAX_SIDE, height: MAX_SIDE }, background: "#ffffff" }).canvas;
+          } finally { d.close(); }
+          try {
+            const res = await engine.current.recognize(canvas, true);
+            if (!stopped.current) out.push({ name: f.name, ...res });
+          } finally { canvas.width = canvas.height = 0; }
         } catch (e) {
           if (stopped.current) break;
           out.push({ name: f.name, text: "", confidence: 0, note: e instanceof Error ? e.message : String(e) });

@@ -94,7 +94,13 @@ for (const [language, original] of [
     const text=page.getByLabel("Text from "+name+".png");
     await expect(text).toBeEditable({timeout:90000});
     const raw=await text.inputValue();
-    expect(raw.trim().split("\n").slice(0,2)).toEqual(original.split("\n").slice(0,2));
+    if (language === "Telugu" && raw.trim() !== original) {
+      const review = page.getByRole("group", { name: "Review uncertain words" });
+      for (const candidate of await review.getByRole("checkbox", { name: /with రోజు/ }).all()) await candidate.check();
+      await expect(text).toHaveValue(raw);
+      await page.getByRole("button", { name: "Apply selected readings" }).click();
+    }
+    await expect(text).toHaveValue(original);
     await text.fill("local review");
     await page.getByRole("button",{name:"Restore recognised text"}).click();
     await expect(text).toHaveValue(raw);
@@ -109,3 +115,20 @@ for (const [language, original] of [
     await expect(list.getByText(/^Stored, /)).toHaveCount(0);
   });
 }
+
+test("Stop during recognition releases the worker and a fresh scan returns real text", async ({page}) => {
+  await page.goto("/image-to-text");
+  await page.getByRole("button", {name:/^Download .* and continue$/}).click();
+  const picker = page.getByLabel("Choose images", {exact:true});
+  await expect(picker).toBeAttached({timeout:60000});
+  await picker.setInputFiles(Array.from({length:8}, () => fx("ocr-sample.png")));
+  const start = page.getByRole("button", {name:"Recognise text"});
+  await start.click();
+  await expect(page.getByText(/Recognising text/).first()).toBeVisible({timeout:30000});
+  await page.getByRole("button", {name:"Stop", exact:true}).click();
+  await expect(start).toBeEnabled({timeout:10000});
+  await expect(page.getByRole("alert").filter({hasText:"Stopped"})).toBeVisible();
+  await picker.setInputFiles(fx("ocr-sample.png"));
+  await start.click();
+  await expect(page.getByLabel("Text from ocr-sample.png")).toHaveValue(/Private toolkit sample 2026/, {timeout:30000});
+});

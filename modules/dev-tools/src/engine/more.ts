@@ -324,12 +324,14 @@ const GST_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 /** India GSTIN: format and check character (mod 36). It can't tell whether the number is registered. */
 export function validateGstin(input: string): { valid: boolean; state?: string; pan?: string; reason?: string } {
-  const s = input.trim().toUpperCase();
-  if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(s)) return { valid: false, reason: "A GSTIN has 15 characters: 2-digit state code, the 10-character PAN, an entity number, Z, and a check character." };
+  const raw = input.trim();
+  if (!/^[A-Za-z0-9]{15}$/.test(raw)) return { valid: false, reason: "Enter 15 English letters and digits without spaces." };
+  const s = raw.toUpperCase();
+  if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(s)) return { valid: false, reason: "This check supports the common PAN-based format with two state digits, a PAN, an entity character, Z and a check character. Other formats are outside its scope." };
   let sum = 0;
   for (let i = 0; i < 14; i++) { const v = GST_CHARS.indexOf(s[i]!) * (i % 2 ? 2 : 1); sum += Math.floor(v / 36) + (v % 36); }
   const check = GST_CHARS[(36 - (sum % 36)) % 36];
-  return check === s[14] ? { valid: true, state: s.slice(0, 2), pan: s.slice(2, 12) } : { valid: false, reason: `The check character should be ${check}: there is a typing mistake.` };
+  return check === s[14] ? { valid: true, state: s.slice(0, 2), pan: s.slice(2, 12) } : { valid: false, reason: "The checksum does not match. Recheck all 15 characters against the source, including the prefix." };
 }
 
 export function validateIsbn(input: string): { valid: boolean; isbn10?: string; isbn13?: string; reason?: string } {

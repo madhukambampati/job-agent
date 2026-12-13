@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "./fixtures";
 
+test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream"] } });
+
 // Synthetic sources only. Don't grant access to a desktop, camera or microphone.
 for (const route of ["voice-recorder","screen-recorder"]) {
   test(route+" asks only after Start and recovers from denial",async({page})=>{
@@ -92,4 +94,75 @@ for (const delayed of [false,true]) test("ending a display share releases the ca
     },[...data]);
     expect(stats).toEqual({width:320,height:180,sound:true});
   }
+});
+
+for (const route of ["voice-recorder", "screen-recorder", "audio-studio"]) {
+  test(route + " rejects a late grant after Cancel", async ({page}) => {
+    await page.addInitScript(() => {
+      const wait = () => new Promise<MediaStream>(resolve => {
+        document.body.dataset.waiting = "yes";
+        window.addEventListener("late-grant", () => {
+          const synthetic = document.createElement("canvas").captureStream(5);
+          resolve(synthetic);
+          window.addEventListener("check-late", () => {
+            document.body.dataset.track = synthetic.getTracks()[0]!.readyState;
+          });
+        }, {once: true});
+      });
+      Object.defineProperties(navigator.mediaDevices, {
+        getUserMedia: {value: wait}, getDisplayMedia: {value: wait},
+      });
+    });
+    await page.goto("/" + route);
+    if (route === "audio-studio") await page.getByRole("button", {name: "Set up a recording"}).click();
+    await page.getByRole("button", {name: "Start recording", exact: true}).click();
+    await expect(page.locator("body")).toHaveAttribute("data-waiting", "yes");
+    await page.getByRole("button", {name: /^Cancel( microphone request| recording request)?$/}).click();
+    await page.evaluate(() => window.dispatchEvent(new Event("late-grant")));
+    await expect.poll(() => page.evaluate(() => {
+      window.dispatchEvent(new Event("check-late"));
+      return document.body.dataset.track;
+    })).toBe("ended");
+    await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
+  });
+}
+
+for (const route of ["voice-recorder", "screen-recorder"]) {
+  test(route + " releases paused recording on pagehide and does not restart on return", async ({ page }) => {
+    await page.addInitScript(() => {
+      const tracks: MediaStreamTrack[] = [];
+      const add = (s:MediaStream) => { tracks.push(...s.getTracks()); return s; };
+      Object.defineProperties(navigator.mediaDevices, {
+        getDisplayMedia: {value: async () => add(document.createElement("canvas").captureStream(5))},
+        getUserMedia: {value: async () => add(new AudioContext().createMediaStreamDestination().stream)},
+      });
+      window.addEventListener("check-sources", () => {
+        document.body.dataset.released = String(tracks.length > 0 && tracks.every(t => t.readyState === "ended"));
+      });
+    });
+    await page.goto("/"+route);
+    const start = page.getByRole("button", {name:"Start recording", exact:true});
+    await start.click();
+    await page.getByRole("button", {name:"Pause", exact:true}).click();
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", {persisted:true}));
+      window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted:true}));
+      window.dispatchEvent(new Event("check-sources"));
+    });
+    await expect(page.locator("body")).toHaveAttribute("data-released","true");
+    await expect(start).toBeEnabled();
+  });
+}
+
+test.describe("browser permission denial", () => {
+  test.use({ permissions: [] });
+  test("a browser-denied microphone remains idle and can be retried", async ({page}) => {
+    await page.goto("/voice-recorder");
+    expect(await page.evaluate(async () => (await navigator.permissions.query({name: "microphone" as PermissionName})).state)).toBe("denied");
+    const start = page.getByRole("button", {name: "Start recording", exact:true});
+    await start.click();
+    await expect(page.getByRole("alert").filter({hasText:/Permission to use/})).toBeVisible();
+    await expect(start).toBeEnabled();
+    await expect(page.getByRole("button",{name:"Stop",exact:true})).toHaveCount(0);
+  });
 });

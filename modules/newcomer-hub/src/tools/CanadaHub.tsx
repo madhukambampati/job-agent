@@ -51,7 +51,7 @@ export default function CanadaHub() {
       </section>
       <section aria-labelledby="hub-jobs" className={card}>
         <h2 id="hub-jobs" className="font-semibold">Part-time and casual work on Job Bank</h2>
-        <p className="text-sm text-muted-foreground">This makes a search link to the Government of Canada's job board. Nothing is fetched or shown here, and this site doesn't know which jobs are open. Choose your city and "part time" with Job Bank's own filters.</p>
+        <p className="text-sm text-muted-foreground">Opening the link sends your keywords to the Government of Canada’s Job Bank in the URL. Leave out personal details. Choose your city and hours there. If search is unavailable, try again later.</p>
         <div className="flex flex-wrap items-end gap-2">
           <Field label="Job keywords" className="min-w-48 flex-1">
             {(p) => <input {...p} className={inputClass} value={kw} onChange={(e) => setKw(e.target.value)} placeholder="cashier, barista, warehouse" />}

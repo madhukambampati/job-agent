@@ -55,6 +55,8 @@ test("readability, format and checksum, password estimate and hash candidates ma
   const id=page.getByLabel("GSTIN",{exact:true});
   await id.fill("27AAPFU0939F1ZV");
   await expect(output).toContainText("Valid format and check character");
+  await expect(output).not.toContainText("AAPFU0939F");
+  await expect(output).toContainText("AAPFU••••F");
   await id.fill("27AAPFU0939F1ZU");
   await expect(output).toContainText("Not valid");
   await page.goto("/password-strength-checker");

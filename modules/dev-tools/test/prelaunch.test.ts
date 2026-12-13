@@ -83,6 +83,11 @@ test("known checksum vector and every alternative check character", () => {
   }
   expect(E.validateGstin(body.toLowerCase() + "v")).toMatchObject({ state:"27", valid:true });
   expect(E.validateGstin("27AAPFU0939F0ZV").valid).toBe(false);
+  // Synthetic reference vectors computed independently with python-stdnum 2.2.
+  expect(E.validateGstin("01ZZZPZ0001Q1Z5").valid).toBe(true);
+  expect(E.validateGstin("37ZZZPZ1295QZZ2").valid).toBe(true);
+  expect(E.validateGstin("01ZZZPZ0001Q1Z6").reason).toMatch(/all 15/);
+  expect(E.validateGstin("01ZZZPZ0001Q1Zß").reason).toMatch(/English/);
 });
 
 test("candidate labels agree with independent Node digests and malformed Base64 is rejected", () => {

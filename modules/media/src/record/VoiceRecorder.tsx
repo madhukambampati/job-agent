@@ -3,7 +3,7 @@ import { Button, Field } from "@platform/ui";
 import { AudioError, normalize } from "../audio/engine";
 import { decodeFile, download, exportAudio, formatTime } from "../audio/browser";
 import { AudioPreview } from "../audio/AudioConverter";
-import { openMicrophone, useStreamRecorder } from "./useRecorder";
+import { useStreamRecorder } from "./useRecorder";
 import { ConsentNote, LevelMeter, MicSelect, RecordingBadge } from "./parts";
 
 interface Take { id: number; blob: Blob; seconds: number; at: Date }
@@ -39,15 +39,13 @@ export default function VoiceRecorder() {
             {recording && <div className="space-y-3"><RecordingBadge elapsed={r.elapsed} paused={r.state === "paused"} /><LevelMeter level={r.level} /></div>}
             <div className="flex flex-wrap gap-2">
               {!recording ? (
-                <Button variant="primary" disabled={r.state === "asking"} onClick={async () => {
-                  r.setState("asking");
-                  try {
-                    r.start(await openMicrophone(mic || undefined), (b, seconds) => {
-                      if (!b) return;
-                      setTakes((t) => [{ id: Date.now(), blob: b, seconds, at: new Date() }, ...t]);
-                    });
-                  } catch (e) { r.fail(e, "microphone"); }
-                }}>{r.state === "asking" ? "Waiting for permission…" : "Start recording"}</Button>
+                r.state === "asking" ? (
+                  <Button onClick={r.cancelRequest}>Cancel microphone request</Button>
+                ) : (
+                  <Button variant="primary" onClick={() => void r.startMicrophone(mic, (b, seconds) => {
+                    if (b) setTakes((t) => [{ id: Date.now(), blob: b, seconds, at: new Date() }, ...t]);
+                  })}>Start recording</Button>
+                )
               ) : (
                 <>
                   <Button variant="primary" onClick={r.stop}>Stop</Button>

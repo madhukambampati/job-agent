@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, downloadFile, SendTo, useToolText } from "@platform/ui";
 import { OCR_LANGS, type OcrLang } from "../models";
-import type { OcrProgress } from "../ocr";
+import type { OcrProgress, Reading } from "../ocr";
 
 export const LANG_ORDER: OcrLang[] = ["eng", "hin", "tel"];
 
@@ -46,6 +46,7 @@ export interface TextResult {
   text: string;
   confidence: number;
   note?: string;
+  readings?: Reading[];
 }
 
 export function TextResults({ results, allName }: { results: TextResult[]; allName: string }) {
@@ -83,6 +84,29 @@ function ReviewedText({ originals, allName }: { originals: TextResult[]; allName
           <p className="text-sm text-muted-foreground">
             {r.note ?? (originals[i]!.text ? `Average confidence ${r.confidence}%.${r.confidence < 70 ? " Low: check the text carefully, or try a sharper, straighter scan." : ""}` : "No text was found.")}
           </p>
+          {r.readings?.length && !edits.has(originals[i]!) ? (
+            <form className="space-y-2 rounded-xl border p-3" onSubmit={event => {
+              event.preventDefault();
+              const picks = new FormData(event.currentTarget);
+              let revised = r.text;
+              for (const item of [...r.readings!].reverse()) {
+                if (picks.has(String(item.start))) revised = revised.slice(0,item.start) + item.alternative + revised.slice(item.start + item.word.length);
+              }
+              change(i, revised);
+              setNotice(revised === r.text ? "Select a suggestion first." : "Selected readings applied. Check the edited text below.");
+            }}>
+              <fieldset className="space-y-2">
+                <legend className="font-medium">Review uncertain words</legend>
+                <p className="text-sm">Compare each crop with the two readings. Check only changes you want. Both readings can be wrong.</p>
+                {r.readings.map(({start, word, alternative, sample}) => <label key={start} className="flex min-h-11 flex-wrap items-center gap-3">
+                  <canvas aria-hidden="true" width={sample.width} height={sample.height} className="max-w-full rounded border" ref={node => { node?.getContext("2d")?.putImageData(sample,0,0); }} />
+                  <input type="checkbox" name={String(start)} />
+                  <span>Replace <bdi lang="te">{word}</bdi> with <bdi lang="te">{alternative}</bdi></span>
+                </label>)}
+              </fieldset>
+              <Button type="submit">Apply selected readings</Button>
+            </form>
+          ) : null}
           <label className="sr-only" htmlFor={`ocr-${i}`}>Text from {r.name}</label>
           <textarea id={`ocr-${i}`} autoComplete="off" spellCheck={false} dir="auto" onChange={e => change(i, e.target.value)} rows={Math.min(14, Math.max(4, r.text.split("\n").length + 1))} className="w-full rounded-lg border bg-background p-2 font-mono text-sm" value={r.text} />
           <div className="flex flex-wrap gap-2">

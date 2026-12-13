@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
 import { openForView, pageText, renderPage } from "@platform/pdf-tools/pdfjs";
@@ -31,6 +31,11 @@ function Run({ models, langs }: { models: ModelsState; langs: OcrLang[] }) {
   const engine = useRef<Ocr | null>(null);
   const stopped = useRef(false);
 
+  useEffect(() => () => {
+    stopped.current = true;
+    void engine.current?.terminate().catch(() => {});
+  }, []);
+
   const run = async () => {
     if (!file) return;
     setError(null);
@@ -38,8 +43,10 @@ function Run({ models, langs }: { models: ModelsState; langs: OcrLang[] }) {
     stopped.current = false;
     const pages: string[] = [];
     let used = 0, copied = 0, total = 0, conf = 0;
+    let doc: Awaited<ReturnType<typeof openForView>> | undefined;
     try {
-      const doc = await openForView(new Uint8Array(await file.arrayBuffer()));
+      setProgress({ status: "Opening PDF", progress: 0 });
+      doc = await openForView(new Uint8Array(await file.arrayBuffer()));
       total = Math.min(doc.numPages, MAX_PAGES);
       let label = "";
       for (let i = 0; i < total && !stopped.current; i++) {
@@ -52,13 +59,17 @@ function Run({ models, langs }: { models: ModelsState; langs: OcrLang[] }) {
         }
         setProgress({ status: "Drawing the page", progress: 0, label });
         const { canvas } = await renderPage(doc, i, DPI);
-        engine.current ??= await createOcr(models.env, models.caps, langs, (p) => setProgress({ ...p, label }));
-        const r = await engine.current.recognize(canvas);
-        pages.push(`--- Page ${i + 1} ---\n${r.text}`);
-        conf += r.confidence;
-        used++;
+        try {
+          if (stopped.current) break;
+          engine.current ??= await createOcr(models.env, models.caps, langs, (p) => setProgress({ ...p, label }));
+          if (stopped.current) break;
+          const r = await engine.current.recognize(canvas);
+          pages.push(`--- Page ${i + 1} ---\n${r.text}`);
+          conf += r.confidence;
+          used++;
+        } finally { canvas.width = canvas.height = 0; }
       }
-      await doc.loadingTask.destroy();
+      if (stopped.current) return;
       const note = [
         used ? `${used} page${used === 1 ? "" : "s"} recognised, average confidence ${Math.round(conf / used)}%.` : "",
         copied ? `${copied} page${copied === 1 ? "" : "s"} already had text, which was copied as is.` : "",
@@ -70,6 +81,7 @@ function Run({ models, langs }: { models: ModelsState; langs: OcrLang[] }) {
     } finally {
       await engine.current?.terminate().catch(() => {});
       engine.current = null;
+      await doc?.loadingTask.destroy().catch(() => {});
       setProgress(null);
       if (stopped.current) {
         setError(`Stopped after ${pages.length} of ${total} pages.`);

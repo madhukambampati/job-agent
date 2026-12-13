@@ -26,6 +26,8 @@ test.describe("Newcomer Hub (Canada)", () => {
     await page.getByLabel("Topic").selectOption("all");
     await page.getByLabel("Province").selectOption("all");
     await expect(items).toHaveCount(total);
+    await expect(page.getByText(/sends your keywords/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /Search Job Bank/ })).toHaveAttribute("rel", /noreferrer/);
     await page.getByLabel("Job keywords").fill("barista");
     await expect(page.getByRole("link", { name: /Search Job Bank/ })).toHaveAttribute("href", "https://www.jobbank.gc.ca/jobsearch/jobsearch?searchstring=barista");
   });

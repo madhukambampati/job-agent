@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button, Field, useToolText } from "@platform/ui";
 import { download, formatTime } from "../audio/browser";
 import { mediaErrorMessage, useStreamRecorder } from "./useRecorder";
@@ -72,10 +72,22 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
   const canScreen = displaySupported();
 
   const request = useRef(0);
-  useEffect(() => {
-    const dispose=()=>{ request.current+=1; cleanup.current?.(); cleanup.current=null; };
-    return dispose;
+  const dispose = useCallback(() => {
+    request.current++;
+    cleanup.current?.();
+    cleanup.current = null;
   }, []);
+  const cancelRequest = useCallback(() => {
+    dispose();
+    setStarting(false);
+  }, [dispose]);
+  useEffect(() => {
+    window.addEventListener("pagehide", cancelRequest);
+    return () => {
+      window.removeEventListener("pagehide", cancelRequest);
+      dispose();
+    };
+  }, [cancelRequest, dispose]);
 
   const start = async () => {
     setError(""); setStarting(true);
@@ -132,7 +144,9 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
       let audioTracks: MediaStreamTrack[] = [], ctx: AudioContext | null = null;
       if (audioIn.length === 1) audioTracks = audioIn[0]!.getAudioTracks();
       else if (audioIn.length > 1) {
-        ctx = new AudioContext();
+        const mixer = new AudioContext();
+        ctx = mixer;
+        cleanup.current = () => { extraStop(); stopAll(); void mixer.close(); };
         const dest = ctx.createMediaStreamDestination();
         audioIn.forEach((s) => ctx!.createMediaStreamSource(s).connect(dest));
         audioTracks = dest.stream.getAudioTracks();
@@ -189,7 +203,8 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
             <video ref={preview} muted playsInline aria-label="Live preview of what is being recorded" className={`w-full max-w-2xl rounded-lg border bg-black ${recording ? "" : "hidden"}`} />
             <div className="flex flex-wrap gap-2">
               {!recording ? (
-                <Button variant="primary" disabled={starting} onClick={() => void start()}>{tx(starting ? "Waiting for permission…" : "Start recording")}</Button>
+                starting ? <Button onClick={cancelRequest}>Cancel recording request</Button>
+                  : <Button variant="primary" onClick={() => void start()}>{tx("Start recording")}</Button>
               ) : (
                 <>
                   <Button variant="primary" onClick={r.stop}>{tx("Stop")}</Button>

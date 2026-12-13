@@ -18,16 +18,73 @@ export interface OcrProgress {
   progress: number;
 }
 
+export interface Reading {
+  start: number;
+  word: string;
+  alternative: string;
+  sample: ImageData;
+}
+
 export interface OcrResult {
+  readings?: Reading[];
   text: string;
   /** Tesseract's mean word confidence, 0–100. */
   confidence: number;
 }
 
 export interface Ocr {
-  recognize(image: HTMLCanvasElement): Promise<OcrResult>;
+  recognize(image: HTMLCanvasElement, review?: boolean): Promise<OcrResult>;
   /** Stops at once and frees the engine's memory. */
   terminate(): Promise<void>;
+}
+
+// A second reading is a suggestion only. Bind it to the exact word in the
+// unedited text. Keep at most six small crops per image, in memory only.
+export function reviewCandidates(text: string, tsv: string) {
+  const words: { start: number; word: string; x: number; y: number; width: number; height: number }[] = [];
+  let cursor = 0;
+  for (const row of tsv.split("\n")) {
+    const cells = row.split("\t");
+    if (cells[0] !== "5") continue;
+    const word = cells[11]?.trim();
+    if (!word) continue;
+    while (cursor < text.length && /\s/u.test(text[cursor]!)) cursor++;
+    if (!text.startsWith(word, cursor)) break;
+    const start = cursor;
+    cursor += word.length;
+    const x = Number(cells[6]), y = Number(cells[7]), width = Number(cells[8]), height = Number(cells[9]);
+    if (Number(cells[10]) >= 90 || !/[\u0c00-\u0c7f]/u.test(word) || ![x,y,width,height].every(Number.isInteger)) continue;
+    if (height < 12 || height > 160 || width < 8 || width > 480 || x < 0 || y < 0) continue;
+    words.push({ start, word, x, y, width, height });
+    if (words.length === 6) break;
+  }
+  return words;
+}
+
+async function secondReadings(w: TessWorker, image: HTMLCanvasElement, text: string, tsv: string, stopped: () => boolean) {
+  const results: Reading[] = [];
+  for (const { start, word, x, y, width, height } of reviewCandidates(text, tsv)) {
+    if (stopped()) break;
+    const pad = Math.round(height / 4);
+    const crop = document.createElement("canvas");
+    crop.width = Math.round((width + 2 * pad) * 0.8);
+    crop.height = Math.round((height + 2 * pad) * 0.8);
+    try {
+      const ctx = crop.getContext("2d");
+      if (!ctx) break;
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, crop.width, crop.height);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(image, x - pad, y - pad, width + 2*pad, height + 2*pad, 0, 0, crop.width, crop.height);
+      const alternative = (await w.recognize(crop)).data.text.trim();
+      if (alternative !== word && /^[\u0c00-\u0c7f]+$/u.test(alternative) && Math.abs(alternative.length - word.length) <= 2) {
+        results.push({start, word, alternative, sample: ctx.getImageData(0, 0, crop.width, crop.height)});
+      }
+    } finally {
+      crop.width = crop.height = 0;
+    }
+  }
+  return results;
 }
 
 const STATUS: Record<string, string> = {
@@ -68,12 +125,36 @@ export async function createOcr(env: Env, caps: Pick<Capabilities, "simd">, lang
   } finally {
     URL.revokeObjectURL(url);
   }
+  // terminate() stops Tesseract without settling pending recognition jobs.
+  // Unblock both full scans and second readings so Stop always allows a retry.
+  const controller = new AbortController();
+  const { signal } = controller;
+  async function scan(image: HTMLCanvasElement, review: boolean) {
+    const check = review && langs.length === 1 && langs[0] === "tel";
+    const r = await w.recognize(image, {}, { text: true, tsv: check });
+    const text = r.data.text.replace(/\n{3,}/g, "\n\n").trim();
+    const confidence = Math.round(r.data.confidence ?? 0);
+    if (!check || !r.data.tsv || signal.aborted) return { text, confidence };
+    const readings = await secondReadings(w, image, text, r.data.tsv, () => signal.aborted).catch(() => []);
+    return { text, confidence, readings };
+  }
   return {
-    async recognize(image) {
-      const r = await w.recognize(image);
-      return { text: r.data.text.replace(/\n{3,}/g, "\n\n").trim(), confidence: Math.round(r.data.confidence ?? 0) };
+    async recognize(image, review = false) {
+      signal.throwIfAborted();
+      let abort: () => void;
+      const interrupted = new Promise<never>((_, reject) => {
+        abort = () => reject(signal.reason);
+        signal.addEventListener("abort", abort, { once: true });
+      });
+      try {
+        return await Promise.race([scan(image, review), interrupted]);
+      } finally {
+        signal.removeEventListener("abort", abort!);
+      }
     },
     async terminate() {
+      if (signal.aborted) return;
+      controller.abort();
       await w.terminate();
     },
   };

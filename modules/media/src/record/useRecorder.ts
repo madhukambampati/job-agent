@@ -39,6 +39,8 @@ export function useStreamRecorder(kind: "audio" | "video") {
   const pausedAtStop = useRef(false);
 
   const mounted = useRef(false);
+  // Browsers cannot retract an open permission prompt. Invalidate late responses.
+  const request = useRef(0);
   const release = useCallback(() => {
     clearInterval(timer.current);
     if (meter.current) { cancelAnimationFrame(meter.current.raf); void meter.current.ctx.close(); meter.current = null; }
@@ -51,8 +53,8 @@ export function useStreamRecorder(kind: "audio" | "video") {
 
   useEffect(() => {
     mounted.current = true;
-    return () => {
-      mounted.current = false;
+    const dispose = () => {
+      request.current++;
       done.current = null;
       const active = rec.current;
       if (active) {
@@ -61,6 +63,17 @@ export function useStreamRecorder(kind: "audio" | "video") {
         if (active.state !== "inactive") active.stop();
       }
       release();
+    };
+    const leave = () => {
+      dispose();
+      setState(recordingSupported() ? "idle" : "unsupported");
+      setElapsed(0);
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      mounted.current = false;
+      dispose();
     };
   }, [release]);
 
@@ -115,6 +128,7 @@ export function useStreamRecorder(kind: "audio" | "video") {
     s.getTracks().forEach((t) => t.addEventListener("ended", () => { if (r.state !== "inactive") { pausedAtStop.current = r.state === "paused"; r.stop(); } }));
     try { r.start(1000); }
     catch {
+      done.current = null;
       release(); setState("error"); setError("Recording could not start. Check the selected input and retry.");
       return false;
     }
@@ -143,7 +157,27 @@ export function useStreamRecorder(kind: "audio" | "video") {
     setError(mediaErrorMessage(e, what));
   }, []);
 
-  return { state, setState, elapsed, error, level, start, stop, pause, resume, fail };
+  const cancelRequest = () => {
+    request.current++;
+    if (!rec.current) setState("idle");
+  };
+  const startMicrophone = async (deviceId: string, onStop: (b: Blob | null, seconds: number) => void) => {
+    const id = ++request.current;
+    setError("");
+    setState("asking");
+    try {
+      const source = await openMicrophone(deviceId || undefined);
+      if (id !== request.current) {
+        source.getTracks().forEach(track => track.stop());
+        return;
+      }
+      start(source, onStop);
+    } catch (e) {
+      if (id === request.current) fail(e, "microphone");
+    }
+  };
+
+  return { state, elapsed, error, level, start, startMicrophone, cancelRequest, stop, pause, resume };
 }
 
 /** Asks for the microphone. Call only from a button the user pressed. */

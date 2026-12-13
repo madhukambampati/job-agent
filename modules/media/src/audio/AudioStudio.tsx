@@ -9,7 +9,7 @@ import {
   splitAt, trimClip, updateClip, updateTrack, type Clip, type Project,
 } from "./project";
 import { AUDIO_ACCEPT, audioContext, baseName, decodeFile, download, exportAudio, extensionFor, formatTime, opusSupported, play, type ExportFormat } from "./browser";
-import { openMicrophone, useStreamRecorder } from "../record/useRecorder";
+import { useStreamRecorder } from "../record/useRecorder";
 import { ConsentNote, LevelMeter, MicSelect, RecordingBadge } from "../record/parts";
 
 interface Source { name: string; audio: Audio }
@@ -472,12 +472,11 @@ function MicRecorder({ onRecorded, disabled }: { onRecorded: (b: Blob) => void |
           <div className="flex flex-wrap gap-2">
             {!recording ? (
               <>
-                <Button variant="primary" disabled={disabled} onClick={async () => {
-                  r.setState("asking");
-                  try { r.start(await openMicrophone(mic || undefined), (b) => { if (b) void onRecorded(b); setOpen(false); }); }
-                  catch (e) { r.fail(e, "microphone"); }
-                }}>Start recording</Button>
-                <Button onClick={() => setOpen(false)}>Cancel</Button>
+                <Button variant="primary" disabled={disabled || r.state === "asking"} onClick={() => void r.startMicrophone(mic, (b) => {
+                  if (b) void onRecorded(b);
+                  setOpen(false);
+                })}>{r.state === "asking" ? "Waiting for permission…" : "Start recording"}</Button>
+                <Button onClick={() => { r.cancelRequest(); setOpen(false); }}>Cancel</Button>
               </>
             ) : (
               <>
