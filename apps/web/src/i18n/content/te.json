@@ -2183,5 +2183,20 @@
   "Check the text and correct any mistakes here before downloading. Confidence describes the original scan.": "డౌన్‌లోడ్ చేసే ముందు ఇక్కడ వచనాన్ని తనిఖీ చేసి తప్పులు సరిచేయండి. నమ్మక స్థాయి అసలు స్కాన్‌కు సంబంధించినది.",
   "Restore recognised text": "గుర్తించిన వచనాన్ని తిరిగి పొందండి",
   "Copied": "కాపీ అయింది",
-  "Select the text and use your device’s Copy command.": "వచనాన్ని ఎంచుకుని మీ పరికరంలో కాపీ ఆదేశాన్ని వాడండి."
+  "Select the text and use your device’s Copy command.": "వచనాన్ని ఎంచుకుని మీ పరికరంలో కాపీ ఆదేశాన్ని వాడండి.",
+  "About completion certificates": "కోర్సు పూర్తి చేసిన ధ్రువపత్రాల గురించి",
+  "Certificate limits": "సర్టిఫికెట్ తనిఖీ పరిమితులు",
+  "Before you sign": "సంతకం చేసే ముందు",
+  "Before you send an invoice": "ఇన్వాయిస్ పంపే ముందు",
+  "How to read match scores": "సరిపోలిక స్కోరు అర్థం",
+  "Download size and data charges": "డౌన్‌లోడ్ పరిమాణం, డేటా ఛార్జీలు",
+  "A completion certificate records self-study only. It is not accredited, independently verified or an official qualification.": "ఈ ధ్రువపత్రం మీరు స్వయంగా కోర్సు పూర్తి చేసినట్లు మాత్రమే చూపుతుంది. దీనికి అధికారిక గుర్తింపు లేదా స్వతంత్ర ధ్రువీకరణ లేదు.",
+  "This decoder reads certificate fields only. It does not check the live site, trust chain or revocation status. Never paste a private key.": "ఈ సాధనం సర్టిఫికెట్‌లోని వివరాలను మాత్రమే చదువుతుంది. వెబ్‌సైట్, విశ్వసనీయత క్రమం లేదా రద్దు స్థితిని తనిఖీ చేయదు. ప్రైవేట్ కీని ఇక్కడ పెట్టవద్దు.",
+  "Sign only with permission. A visible signature does not verify identity or create a certificate-based digital signature. Check that the recipient accepts this format.": "అనుమతితో మాత్రమే సంతకం చేయండి. కనిపించే సంతకం గుర్తింపును నిర్ధారించదు. ఇది సర్టిఫికెట్ ఆధారిత డిజిటల్ సంతకం కాదు. స్వీకర్త ఈ రూపాన్ని అంగీకరిస్తారో చూసుకోండి.",
+  "Invoice only real transactions. Check names, amounts, taxes and local requirements before sending. Toolkit provides no accounting or tax advice.": "నిజమైన లావాదేవీలకే ఇన్వాయిస్ తయారు చేయండి. పంపే ముందు పేర్లు, మొత్తాలు, పన్నులు, స్థానిక నిబంధనలు తనిఖీ చేయండి. ఇక్కడ లెక్కలు లేదా పన్నుల సలహా ఇవ్వబడదు.",
+  "Match scores are estimates based on your résumé and the job description. Employers use their own criteria. No interview or job is guaranteed.": "సరిపోలిక స్కోరు మీ రెజ్యూమే, ఉద్యోగ వివరణల ఆధారంగా చేసిన అంచనా. సంస్థలకు వారి సొంత ప్రమాణాలు ఉంటాయి. ఇంటర్వ్యూ లేదా ఉద్యోగానికి హామీ లేదు.",
+  "Model downloads use internet data and device storage. Mobile data charges may apply. Check the size before downloading or wait for Wi-Fi.": "మోడల్ డౌన్‌లోడ్‌కు ఇంటర్నెట్ డేటా, పరికరంలో ఖాళీ స్థలం అవసరం. మొబైల్ డేటా ఛార్జీలు వర్తించవచ్చు. ముందుగా పరిమాణం చూడండి లేదా వైఫై కోసం వేచి ఉండండి.",
+  "PDF redaction is temporarily unavailable": "PDFలో శాశ్వత తొలగింపు తాత్కాలికంగా అందుబాటులో లేదు",
+  "We are checking that redaction permanently removes text, images, metadata and hidden content. File selection is disabled until independent verification is complete.": "పాఠ్యం, చిత్రాలు, మెటాడేటా, దాచిన సమాచారం శాశ్వతంగా తొలగుతాయో పరీక్షిస్తున్నాం. స్వతంత్ర తనిఖీ పూర్తయ్యే వరకు ఫైల్ ఎంపిక నిలిపివేశాం.",
+  "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "పాఠ్యంపై పెట్టె ఉంచినా దాన్ని చదవగలిగే అవకాశం ఉంది. అసలు ఫైల్‌ను గోప్యంగా ఉంచి, పంచుకునే ముందు ధ్రువీకరించిన సాధనంతో సున్నితమైన సమాచారం తొలగించండి."
 }

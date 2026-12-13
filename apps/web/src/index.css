@@ -128,14 +128,14 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
   --chart-3: #F59E0B;
   --chart-4: #B91C1C;
   --chart-5: #475569;
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #12233F;
-  --sidebar-primary: #0F766E;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E1F4F1;
-  --sidebar-accent-foreground: #0F766E;
-  --sidebar-border: #DCE5EC;
-  --sidebar-ring: #0F766E;
+  --sidebar: #0F2040;
+  --sidebar-foreground: #F1F5F9;
+  --sidebar-primary: #2DD4BF;
+  --sidebar-primary-foreground: #0B1526;
+  --sidebar-accent: #153F46;
+  --sidebar-accent-foreground: #5EEAD4;
+  --sidebar-border: #334155;
+  --sidebar-ring: #2DD4BF;
 }
 
 .dark {
@@ -342,3 +342,31 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
 @keyframes toolkit-count-reveal { from { transform: translateY(3px) scale(.99); } to { transform: translateY(0) scale(1); } }
 
 html:has(dialog.mobile-menu[open]) { overflow: hidden; }
+
+/* Both navigation surfaces use the same navy backdrop, even in light mode.
+   Keep the overrides scoped so the compact top bar retains the page theme. */
+:is(#desktop-sidebar, .mobile-menu) {
+  --foreground: var(--sidebar-foreground);
+  --muted-foreground: #CBD5E1;
+  --primary: var(--sidebar-primary);
+  --accent: var(--sidebar-accent);
+  --accent-foreground: var(--sidebar-accent-foreground);
+  --border: var(--sidebar-border);
+  --ring: var(--sidebar-ring);
+  --brand: var(--sidebar-primary);
+  color: var(--sidebar-foreground);
+  border-color: var(--sidebar-border);
+  color-scheme: dark;
+}
+:is(#desktop-sidebar, .mobile-menu) a.active {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+  box-shadow: inset 3px 0 var(--sidebar-primary);
+}
+[dir="rtl"] :is(#desktop-sidebar, .mobile-menu) a.active {
+  box-shadow: inset -3px 0 var(--sidebar-primary);
+}
+:is(#desktop-sidebar, .mobile-menu) :focus-visible {
+  outline: 2px solid var(--sidebar-ring);
+  outline-offset: -2px;
+}

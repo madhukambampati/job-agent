@@ -48,6 +48,40 @@ function outputFormat(k: OutKind) {
 }
 const MIME: Record<OutKind, string> = { mp4: "video/mp4", webm: "video/webm", wav: "audio/wav", opus: "audio/ogg" };
 
+// Probe the input layout first. Some AAC encoders accept only standard rates.
+// Preserve the channel count and disclose any resampling before conversion.
+async function mp4Sound(source: NonNullable<MediaSource["audio"]>) {
+  const {numberOfChannels, sampleRate} = source;
+  for (const rate of new Set([sampleRate, 48000, 44100])) {
+    const aac = await getFirstEncodableAudioCodec(["aac"], {numberOfChannels, sampleRate: rate});
+    if (aac) return {codec: "aac" as const, sampleRate: rate};
+  }
+  const opus = await getFirstEncodableAudioCodec(["opus"], {numberOfChannels, sampleRate});
+  return opus ? {codec: "opus" as const, sampleRate} : null;
+}
+
+function Mp4SoundNotice({source}: {source?: MediaSource}) {
+  const [result, setResult] = useState<{source: MediaSource; note: string}>();
+  useEffect(() => {
+    if (!source?.audio || source.audio.codec === "aac") return;
+    let active = true;
+    const track = source.audio;
+    void mp4Sound(track).then(plan => {
+      if (!active) return;
+      const note = !plan ? "This browser cannot encode this audio track for MP4. Try another browser before exporting."
+        : plan.codec === "opus" ? "This browser will use Opus audio. QuickTime and some iPhone or iPad apps may play the video without sound. Try a browser with AAC support if you need Apple playback."
+        : "AAC audio is available for this file." + (plan.sampleRate !== track.sampleRate ? " The audio will be resampled to " + plan.sampleRate + " Hz." : "");
+      setResult({source, note});
+    }).catch(() => { if (active) setResult({source, note:"Audio support could not be checked. Verify the downloaded file in your player."}); });
+    return () => { active = false; };
+  }, [source]);
+  const note = !source ? "MP4 uses H.264 video and prefers AAC audio. If AAC is unavailable, Opus audio may be silent in QuickTime and some Apple apps."
+    : !source.hasAudio ? "No audio track was detected. The MP4 will be silent."
+    : source.audio?.codec === "aac" ? "This file already has AAC audio."
+    : result?.source === source ? result.note : "Checking AAC support for this audio track…";
+  return <p data-mp4-audio role="status" className="max-w-2xl rounded-xl border-s-4 border-primary bg-accent p-4 text-sm leading-relaxed"><strong>MP4 compatibility</strong><br />{note}</p>;
+}
+
 /** Runs one mediabunny Conversion. Tracks that can be copied are copied without re-encoding. */
 export async function convert(s: MediaSource, kind: OutKind, o: { video?: ConversionVideoOptions; audio?: ConversionAudioOptions; trim?: { start: number; end: number } },
   onProgress: (f: number) => void, signal: AbortSignal): Promise<{ blob: Blob; note: string }> {
@@ -68,10 +102,11 @@ export async function convert(s: MediaSource, kind: OutKind, o: { video?: Conver
     }
     const audioChange = audio && (audio.forceTranscode || audio.bitrate || audio.quality || audio.numberOfChannels || audio.sampleRate || audio.process);
     if (kind === "mp4" && !audio?.discard && sourceAudio && (sourceAudio.codec !== "aac" || audioChange)) {
-      const codec = await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: sourceAudio.numberOfChannels, sampleRate: sourceAudio.sampleRate });
-      if (!codec) throw new VideoError("This browser can't encode sound for MP4. Try WebM or remove the sound first.");
-      audio = { ...audio, codec };
-      if (codec === "opus") compatibilityNote = "This browser can't encode AAC, so the sound is Opus (plays in Chrome, Edge, Firefox and VLC; some Apple apps can't play it).";
+      const plan = await mp4Sound(sourceAudio);
+      if (!plan) throw new VideoError("This browser can't encode sound for MP4. Try WebM or remove the sound first.");
+      audio = { ...audio, codec: plan.codec, ...(plan.sampleRate !== sourceAudio.sampleRate ? { sampleRate: plan.sampleRate } : {}) };
+      if (plan.codec === "opus") compatibilityNote = "This browser can't encode AAC for this file. The sound is Opus and some Apple apps can't play it.";
+      else if (plan.sampleRate !== sourceAudio.sampleRate) compatibilityNote = "Audio resampled to " + plan.sampleRate + " Hz.";
     }
     const first = s.video ? await s.video.getFirstTimestamp() : 0;
     const conversion = await Conversion.init({ input, output, video, audio, trim: o.trim ? { start: o.trim.start + first, end: o.trim.end + first } : undefined });
@@ -93,7 +128,7 @@ export async function convert(s: MediaSource, kind: OutKind, o: { video?: Conver
     try {
       const savedVideo = await saved.getPrimaryVideoTrack(), savedAudio = await saved.getPrimaryAudioTrack();
       if (kind === "mp4" && sourceVideo && !video?.discard && savedVideo?.codec !== "avc") throw new VideoError("The saved MP4 could not be verified as H.264. Nothing was kept.");
-      if (sourceAudio && !audio?.discard && !lostAudio && !savedAudio?.codec) throw new VideoError("The saved sound track could not be verified. Nothing was kept.");
+      if (sourceAudio && !audio?.discard && (kind === "mp4" || !lostAudio) && !savedAudio?.codec) throw new VideoError("The saved sound track could not be verified. Nothing was kept.");
       codecs = [savedVideo ? `Video: ${savedVideo.codec === "avc" ? "H.264" : savedVideo.codec?.toUpperCase() ?? "unknown"}` : "", savedAudio ? `Audio: ${savedAudio.codec?.toUpperCase() ?? "unknown"}` : "No audio track"].filter(Boolean).join(" · ");
       if (kind === "mp4" && savedAudio?.codec === "opus" && !compatibilityNote) compatibilityNote = "The saved sound is Opus; some Apple apps can't play it. AAC is not available for this export.";
     } finally { saved.dispose(); }
@@ -367,6 +402,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
       )}
       <p className="text-sm text-muted-foreground">{info.help}</p>
 
+      {mode === "convert" && container === "mp4" && <Mp4SoundNotice source={s} />}
       <FilePicker accept={multi ? MERGE_ACCEPT : VIDEO_ONLY} multiple={multi} label={multi ? "Add videos or pictures" : files.length ? "Choose a different video" : "Choose a video"}
         hint="MP4, MOV, WebM or MKV. Processed on this device; nothing is uploaded." onFiles={(f) => void choose(f)} disabled={running || !!busy} />
 
@@ -495,7 +531,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
 
       {files.length > 0 && (
         <>
-        {containerChoice && container === "mp4" && files.some(f => f.hasAudio) && <p className="max-w-2xl rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">MP4 uses H.264 video. Sound uses AAC when this browser can encode it; otherwise it uses Opus, which may not play in QuickTime or some iPhone/iPad apps. The exported file reports the selected audio codec. Choose WebM or remove sound if that fallback is unsuitable.</p>}
+        {containerChoice && mode !== "convert" && mode !== "mute" && container === "mp4" && files.some(f => f.hasAudio) && <p className="max-w-2xl rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">MP4 uses H.264 video. Sound uses AAC when this browser can encode it; otherwise it uses Opus, which may not play in QuickTime or some iPhone/iPad apps. The exported file reports the selected audio codec. Choose WebM or remove sound if that fallback is unsuitable.</p>}
         {!running ? (
           <Button variant="primary" onClick={() => void run()} disabled={!!busy || (multi && files.length < 2)}>{info.action}</Button>
         ) : (

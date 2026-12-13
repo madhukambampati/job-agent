@@ -19,8 +19,14 @@ test("closed tools are absent from metadata, search, directory, deep links and h
       guard.expectedNotFound.add(new URL("/unavailable"+suffix,baseURL).href);
       guard.expectedNotFound.add(new URL(path, baseURL).href);
       const response = await page.goto(path);
-      if (baseURL!.startsWith("https:")) expect(response?.status(),path).toBe(404);
-      await expect(page.getByRole("heading", { level:1, name:"Page not found" })).toBeVisible();
+      const paused = id === "redact-pdf";
+      if (baseURL!.startsWith("https:")) expect(response?.status(),path).toBe(paused ? 200 : 404);
+      await expect(page.getByRole("heading", { level:1, name: paused ? "PDF redaction is temporarily unavailable" : "Page not found" })).toBeVisible();
+      if (paused) {
+        await expect(page).toHaveURL(/\/redaction-status(\?|$)/);
+        await expect(page.locator("main")).toContainText("Keep the original private");
+        await expect(page.locator("main button, main form")).toHaveCount(0);
+      }
       await expect(page.locator("main input,main textarea,main canvas")).toHaveCount(0);
     }
   }
@@ -177,4 +183,51 @@ test("blocked storage still allows in-memory generation and clearing secrets",as
   await expect(generated).toHaveCount(0);
   await page.getByRole("button",{name:"Generate",exact:true}).click();
   await expect(generated.locator("code")).toHaveCount(1);
+});
+
+test("reporting links, visible notices and the preview sitemap", async ({page,baseURL}) => {
+  test.setTimeout(90000);
+  for (const [alias, destination, heading] of [["dmca","copyright","Copyright and DMCA requests"],["abuse","contact","Report abuse"]] as const) {
+    const response = await page.goto("/"+alias);
+    if (baseURL?.startsWith("https:")) expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(new RegExp("/"+destination+"$"));
+    await expect(page.getByRole("heading",{name:heading,exact:true})).toBeVisible();
+    await expect(page.locator("main a[href^='mailto:'],main a[href^='https://x.com/madhubabukm']")).toHaveCount(1);
+  }
+  for (const [route, message] of [
+    ["learn", /not accredited/], ["certificate-decoder", /Never paste a private key/],
+    ["sign-pdf", /certificate-based digital signature/], ["invoice-generator", /accounting or tax advice/],
+    ["careers", /No interview or job is guaranteed/], ["ai-models", /Mobile data charges/],
+    ["image-to-text", /Mobile data charges/], ["pdf-ocr", /Mobile data charges/],
+  ] as const) {
+    await page.goto("/"+route);
+    const note = page.locator("[data-safeguard]");
+    await expect(note).toBeVisible();
+    await expect(note).toContainText(message);
+    if (route==="image-to-text" || route==="pdf-ocr") {
+      await expect(page.getByRole("region",{name:"Download the model"})).toContainText(/Download size: .+Wi-Fi/);
+    }
+  }
+  const xml = await (await page.request.get("/sitemap.xml")).text();
+  if (baseURL?.startsWith("https:")) {
+    const locs = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g),m => new URL(m[1]!));
+    expect(locs.length).toBeGreaterThanOrEqual(registry.filter(t=>t.status==="available").length);
+    expect(locs.every(url=>url.origin===new URL(baseURL).origin)).toBe(true);
+    expect(locs.map(url=>url.pathname)).toEqual(expect.arrayContaining(["/","/merge-pdf","/copyright","/contact"]));
+    expect(locs.filter(url=>["/settings","/recent","/my-data","/redact-pdf","/redaction-status","/dmca","/abuse"].includes(url.pathname))).toHaveLength(0);
+    await expect(page.locator("meta[name=robots]")).toHaveAttribute("content","noindex");
+  }
+});
+
+test("the navy navigation surface stays legible in the light theme",async ({page,isMobile}) => {
+  await page.goto("/");
+  await page.evaluate(()=>localStorage.setItem("vite-ui-theme","light"));
+  await page.reload();
+  await expect(page.getByRole("heading",{level:1})).toHaveText("Your files. Your tools. Your device.");
+  if (isMobile) await page.getByRole("button",{name:"Menu",exact:true}).click();
+  const panel = page.locator(isMobile ? "dialog.mobile-menu" : "#desktop-sidebar");
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveCSS("background-color","rgb(15, 32, 64)");
+  await expect(panel.locator("nav a.active").first()).toHaveCSS("color","rgb(94, 234, 212)");
+  await expectAccessible(page);
 });

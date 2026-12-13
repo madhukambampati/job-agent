@@ -54,7 +54,10 @@ Madhu Babu K independently operates Toolkit (working name) from Canada. The plan
 - My data and Settings cover supported work and preferences. Clear site data on each origin to remove remaining local copies. Downloads, messages and backups are separate.
 - Keep Cloudflare Web Analytics and injected scripts off. The 8 December account check was historical. A clean browser trace does not establish host retention, contracts, billing settings or every optional dashboard feature.
 - Use only a dedicated monitored **public** mailbox for `VITE_SUPPORT_EMAIL`. Configure it in the preview build environment and rebuild. Invalid or missing values retain the approved X fallback on /contact, /copyright and /privacy. Check all three links before announcing the change. No message is sent automatically. Never put private mailboxes, access tokens or secrets in Vite variables.
-- `VITE_BUSINESS_CONTACT` remains separate for sponsorship. `VITE_SITE_URL` controls canonical URLs and the sitemap. Keep preview indexing disabled.
+- `VITE_BUSINESS_CONTACT` remains separate for sponsorship. `VITE_SITE_URL` controls production canonical URLs and the public sitemap. The verified Toolkit preview uses `CF_PAGES_URL` solely to recognize this project and build a test map at the stable preview origin. Preview pages retain noindex and omit canonicals. The preview robots file does not advertise the map. Never submit the preview sitemap.
+- Check the reporting shortcuts `/dmca` and `/abuse`. They lead to the informal copyright process and abuse contact page. Keep the approved X fallback while there is no monitored public address.
+- While redaction is disabled, `/redact-pdf` leads only to the noindex explanation at `/redaction-status`. Verify no file inputs, exported tool, shortcut, search result or sitemap entry. Other retired routes still end at 404.
+- After a preview deployment, compare the stable site's script to the local build, verify its certificate normally, and check the hash-specific hostname separately. A failed TLS handshake happens before Pages redirects can run. Never disable verification to make an alias appear healthy.
 
 ## Licensing review · 13 December 2026
 

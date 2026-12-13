@@ -2183,5 +2183,20 @@
   "Check the text and correct any mistakes here before downloading. Confidence describes the original scan.": "डाउनलोड करने से पहले यहाँ टेक्स्ट जाँचें और गलतियाँ सुधारें। विश्वास स्तर मूल स्कैन के लिए है।",
   "Restore recognised text": "पहचाना गया टेक्स्ट वापस लाएँ",
   "Copied": "कॉपी किया गया",
-  "Select the text and use your device’s Copy command.": "टेक्स्ट चुनें और अपने डिवाइस का कॉपी विकल्प इस्तेमाल करें।"
+  "Select the text and use your device’s Copy command.": "टेक्स्ट चुनें और अपने डिवाइस का कॉपी विकल्प इस्तेमाल करें।",
+  "About completion certificates": "पाठ्यक्रम पूरा करने के प्रमाणपत्र",
+  "Certificate limits": "प्रमाणपत्र की जाँच की सीमाएँ",
+  "Before you sign": "हस्ताक्षर करने से पहले",
+  "Before you send an invoice": "चालान भेजने से पहले",
+  "How to read match scores": "मिलान के अंक कैसे समझें",
+  "Download size and data charges": "डाउनलोड का आकार और डेटा शुल्क",
+  "A completion certificate records self-study only. It is not accredited, independently verified or an official qualification.": "यह प्रमाणपत्र केवल स्व-अध्ययन का रिकॉर्ड है। इसे आधिकारिक योग्यता के तौर पर मान्यता या स्वतंत्र सत्यापन प्राप्त नहीं है।",
+  "This decoder reads certificate fields only. It does not check the live site, trust chain or revocation status. Never paste a private key.": "यह टूल सिर्फ़ प्रमाणपत्र की जानकारी पढ़ता है। यह वेबसाइट, भरोसे की शृंखला या प्रमाणपत्र रद्द होने की जाँच नहीं करता। निजी कुंजी कभी न डालें।",
+  "Sign only with permission. A visible signature does not verify identity or create a certificate-based digital signature. Check that the recipient accepts this format.": "अनुमति लेकर ही हस्ताक्षर करें। दिखाई देने वाला हस्ताक्षर पहचान सत्यापित नहीं करता और प्रमाणपत्र आधारित डिजिटल हस्ताक्षर नहीं है। प्राप्तकर्ता से इस प्रारूप की स्वीकृति पूछें।",
+  "Invoice only real transactions. Check names, amounts, taxes and local requirements before sending. Toolkit provides no accounting or tax advice.": "केवल वास्तविक लेनदेन के लिए चालान बनाएँ। भेजने से पहले नाम, राशि, कर और स्थानीय नियम जाँचें। यहाँ लेखांकन या कर सलाह नहीं दी जाती।",
+  "Match scores are estimates based on your résumé and the job description. Employers use their own criteria. No interview or job is guaranteed.": "मिलान के अंक आपके बायोडाटा और नौकरी के विवरण पर आधारित अनुमान हैं। नियोक्ताओं के अपने मानदंड होते हैं। इंटरव्यू या नौकरी की गारंटी नहीं है।",
+  "Model downloads use internet data and device storage. Mobile data charges may apply. Check the size before downloading or wait for Wi-Fi.": "मॉडल डाउनलोड करने में डेटा और डिवाइस की जगह लगती है। मोबाइल डेटा शुल्क लग सकता है। पहले आकार जाँचें या वाई-फ़ाई मिलने तक रुकें।",
+  "PDF redaction is temporarily unavailable": "PDF की संवेदनशील जानकारी हटाने की सुविधा अभी उपलब्ध नहीं है",
+  "We are checking that redaction permanently removes text, images, metadata and hidden content. File selection is disabled until independent verification is complete.": "हम जाँच रहे हैं कि पाठ, चित्र, मेटाडेटा और छिपी सामग्री स्थायी रूप से हटते हैं। स्वतंत्र सत्यापन तक फ़ाइल चुनना बंद है।",
+  "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "बॉक्स से ढका पाठ पढ़ा जा सकता है। मूल फ़ाइल निजी रखें और साझा करने से पहले सत्यापित टूल से संवेदनशील जानकारी हटाएँ।"
 }

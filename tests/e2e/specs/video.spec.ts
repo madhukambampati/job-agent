@@ -72,7 +72,15 @@ test.describe("Video", () => {
     expect(p.video).toBe("avc");
     expect(p.duration).toBeCloseTo(3, 0);
 
-    p = await probe((await quick(page, "/webm-to-mp4", "clip.webm", "Convert video")).bytes);
+    await page.goto("/webm-to-mp4");
+    await expect(page.locator("[data-mp4-audio]")).toContainText(/AAC.*Opus.*QuickTime/);
+    let plan = "";
+    p = await probe((await quick(page, "/webm-to-mp4", "clip.webm", "Convert video", async () => {
+      const notice = page.locator("[data-mp4-audio]");
+      await expect(notice).toContainText(/AAC audio is available|will use Opus audio/);
+      plan = await notice.innerText();
+    })).bytes);
+    expect(p.audio).toBe(plan.includes("will use Opus") ? "opus" : "aac");
     expect(p.format).toBe("MP4");
     expect(p.video).toBe("avc");
     expect(["aac", "opus"]).toContain(p.audio);

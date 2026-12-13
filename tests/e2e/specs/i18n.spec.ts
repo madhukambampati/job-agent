@@ -9,7 +9,7 @@ test.describe("language", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await page.getByRole("combobox", { name: "Language" }).selectOption("te");
     await expect(page.locator("html")).toHaveAttribute("lang", "te");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("మీకు కావలసినవన్నీ. మీ బ్రౌజర్‌లోనే.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("మీ ఫైళ్లు. మీ సాధనాలు. మీ పరికరం.");
     await expect(page.getByRole("heading", { name: "మీ ఫైల్‌తో ప్రారంభించండి", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "అన్ని టూల్స్ చూడండి" })).toBeVisible();
     await expect(page.getByText(te["home.toolsInEnglish"]!)).toBeVisible();
@@ -28,9 +28,9 @@ test.describe("language", () => {
 
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "te");
-    await expect(page).toHaveTitle(/మీకు కావలసినవన్నీ/);
+    await expect(page).toHaveTitle(/మీ ఫైళ్లు/);
     await page.getByRole("combobox", { name: "భాష" }).selectOption("en");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Everything you need. Right in your browser.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your files. Your tools. Your device.");
   });
 
   test("Telugu home page is accessible", async ({ page }) => {
@@ -45,12 +45,12 @@ test.describe("more languages", () => {
     const chunks: string[] = [];
     page.on("request", (r) => { const m = /\/assets\/(te|hi|es|ar)-[\w-]+\.js$/.exec(r.url()); if (m) chunks.push(m[1]); });
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Everything you need. Right in your browser.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your files. Your tools. Your device.");
     expect(chunks).toEqual([]);
     await page.getByRole("combobox", { name: "Language" }).selectOption("ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("كل ما تحتاجه. داخل متصفحك.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("ملفاتك. أدواتك. جهازك.");
     // Independent shell and tool-content chunks, both for the selected locale.
     expect(chunks).toEqual(["ar", "ar"]);
     await expectAccessible(page);
@@ -65,7 +65,7 @@ test.describe("more languages", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(426);
     // The choice is remembered and the language is ready before the first paint after a reload.
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("كل ما تحتاجه. داخل متصفحك.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("ملفاتك. أدواتك. جهازك.");
     await page.goto("/settings");
     await expect(page.getByText(ar["settings.languageDraft"]!)).toBeVisible();
     await expectAccessible(page);
@@ -87,7 +87,7 @@ test.describe("more languages", () => {
   test("Spanish home page and a tool page", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("combobox", { name: "Language" }).selectOption("es");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Todo lo que necesitas. En tu navegador.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tus archivos. Tus herramientas. Tu dispositivo.");
     await page.getByRole("searchbox", { name: "Buscar herramientas" }).fill("regex");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "3 herramientas encontradas" })).toBeVisible();

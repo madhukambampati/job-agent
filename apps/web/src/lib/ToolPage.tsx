@@ -1,4 +1,4 @@
-import { safeguard } from "./safeguards";
+import { SafetyNotice } from "./SafetyNotice";
 import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 import { isFavourite, recordToolUse, subscribeUsage, toggleFavourite, usageVersion } from "@platform/core";
 import { Link } from "@tanstack/react-router";
@@ -58,7 +58,6 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
   const tx = useToolText();
   const tool = toolById(id);
   const group = groupOf(tool);
-  const notice = safeguard(id, tool.variantOf);
   const localizedInterior = ["scan-document", "sign-pdf", "qr-code-generator", "creator-hub", "emi-calculator", "merge-pdf", "compress-pdf", "image-converter", "invoice-generator", "passport-photo", "signature-resizer", "document-checker", "government-standards", "photo-studio", "asset-library", "design-studio", "video-studio"].includes(tool.variantOf ?? id);
   const parent = tool.variantOf ? toolById(tool.variantOf) : undefined;
   usePageTitle(tx(tool.name));
@@ -103,11 +102,9 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
             <li className={chip}>{t("badge.noWatermark")}</li>
           </ul>
         </header>
+        <SafetyNotice id={id} parent={tool.variantOf} />
         <HowTo steps={howToFor(tool)} />
       </div>}
-      {notice && <p role="note" data-safeguard className="no-print mb-4 max-w-4xl rounded-xl border-s-4 border-primary bg-accent px-4 py-3 text-sm leading-relaxed text-accent-foreground">
-        <ToolText text={notice} />
-      </p>}
       {/* Converted controls follow the interface direction; other interiors retain their honest English island. */}
       <div lang={localizedInterior ? undefined : "en"} dir={localizedInterior ? undefined : "ltr"}>{children}</div>
       {id==="creator-hub"&&<div className="mt-6"><HowTo steps={howToFor(tool)} /></div>}

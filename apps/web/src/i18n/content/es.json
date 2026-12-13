@@ -2183,5 +2183,20 @@
   "Check the text and correct any mistakes here before downloading. Confidence describes the original scan.": "Revisa y corrige el texto aquí antes de descargarlo. La confianza corresponde al escaneo original.",
   "Restore recognised text": "Restaurar el texto reconocido",
   "Copied": "Copiado",
-  "Select the text and use your device’s Copy command.": "Selecciona el texto y usa la opción Copiar de tu dispositivo."
+  "Select the text and use your device’s Copy command.": "Selecciona el texto y usa la opción Copiar de tu dispositivo.",
+  "About completion certificates": "Certificados de finalización",
+  "Certificate limits": "Límites de la comprobación",
+  "Before you sign": "Antes de firmar",
+  "Before you send an invoice": "Antes de enviar una factura",
+  "How to read match scores": "Cómo interpretar la puntuación",
+  "Download size and data charges": "Tamaño de descarga y tarifas de datos",
+  "A completion certificate records self-study only. It is not accredited, independently verified or an official qualification.": "El certificado solo acredita tu autoaprendizaje. Carece de acreditación, verificación independiente y validez como título oficial.",
+  "This decoder reads certificate fields only. It does not check the live site, trust chain or revocation status. Never paste a private key.": "Solo se leen los campos del certificado. No se comprueban el sitio en vivo, la cadena de confianza ni la revocación. Nunca pegues una clave privada.",
+  "Sign only with permission. A visible signature does not verify identity or create a certificate-based digital signature. Check that the recipient accepts this format.": "Firma solo con autorización. Una firma visible no verifica la identidad ni crea una firma digital con certificado. Confirma que el destinatario acepta este formato.",
+  "Invoice only real transactions. Check names, amounts, taxes and local requirements before sending. Toolkit provides no accounting or tax advice.": "Factura solo operaciones reales. Verifica nombres, importes, impuestos y requisitos locales antes de enviar. Toolkit no ofrece asesoramiento fiscal ni contable.",
+  "Match scores are estimates based on your résumé and the job description. Employers use their own criteria. No interview or job is guaranteed.": "Las puntuaciones son estimaciones basadas en tu currículum y la oferta. Cada empresa usa sus propios criterios. No se garantiza una entrevista ni un empleo.",
+  "Model downloads use internet data and device storage. Mobile data charges may apply. Check the size before downloading or wait for Wi-Fi.": "Descargar modelos consume datos y espacio en el dispositivo. Pueden aplicarse tarifas móviles. Comprueba el tamaño o espera a tener wifi.",
+  "PDF redaction is temporarily unavailable": "La censura de PDF está desactivada temporalmente",
+  "We are checking that redaction permanently removes text, images, metadata and hidden content. File selection is disabled until independent verification is complete.": "Estamos comprobando la eliminación permanente del texto, imágenes, metadatos y contenido oculto. La selección de archivos queda desactivada hasta finalizar la verificación independiente.",
+  "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "El texto cubierto con un recuadro puede seguir siendo legible. Mantén el original en privado y usa una herramienta de censura verificada antes de compartirlo."
 }

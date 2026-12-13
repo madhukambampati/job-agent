@@ -206,7 +206,7 @@ function Home() {
     <div className="mx-auto max-w-[96rem] space-y-6 px-4 py-6 sm:px-6 lg:py-8">
       <header className="max-w-4xl space-y-3 py-2 sm:py-4">
         <p className="text-sm font-semibold tracking-wide text-primary">{brand.name}</p>
-        <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl xl:text-6xl">{t("home.title")}</h1>
+        <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl xl:text-6xl text-balance">{tagline}</h1>
         <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">{t("home.subtitle")}</p>
       </header>
       <div className="max-w-4xl"><GlobalSearch big id="tool-search" /></div>

@@ -74,7 +74,7 @@ export function ModelGate({ packs, children }: { packs: ModelPack[]; children: (
     <section aria-label="Download the model" className="space-y-3 rounded-2xl border bg-card p-4">
       <h2 className="font-semibold">This tool needs a one-time download</h2>
       <p className="text-sm text-muted-foreground">
-        The recognition runs on this device, so it needs the files below. They come from this site, are checked against a fixed fingerprint (SHA-256), and stay in this browser until you remove them on the Private AI models page. Your own files are never uploaded.
+        The recognition runs on this device, so it needs the files below. They come from this site, are checked against a fixed fingerprint (SHA-256), and are cached in this browser. You can remove them on the Private AI models page. Clearing site data may require another download. Your own files are never uploaded.
       </p>
       <ul className="space-y-2 text-sm">
         {missing.map(({ pack, bytes }) => (
@@ -85,6 +85,7 @@ export function ModelGate({ packs, children }: { packs: ModelPack[]; children: (
           </li>
         ))}
       </ul>
+      <p className="text-sm font-medium">Download size: {formatBytes(total)}. On a metered connection, consider waiting for Wi-Fi.</p>
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       {progress ? (
         <div className="space-y-2">

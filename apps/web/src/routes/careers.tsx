@@ -1,3 +1,4 @@
+import { SafetyNotice } from "@/lib/SafetyNotice";
 import { lazy, Suspense } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion, MotionConfig } from "framer-motion";
@@ -62,6 +63,7 @@ function Home() {
     <div>
       {!hasResume && view === "find" ? <Hero /> : <h1 className="sr-only">Job search workspace</h1>}
       <section id="workspace" tabIndex={-1} className="mx-auto max-w-7xl scroll-mt-14 px-3 py-4 sm:px-6 sm:py-6">
+        <SafetyNotice id="careers" />
         <div className="sticky top-12 z-30 mb-3 bg-background py-1">
           <div role="tablist" aria-label="Workspace" className="inline-grid max-w-full grid-cols-3 gap-1 rounded-xl border bg-card p-1">
             {tabs.map((t) => (

@@ -10,7 +10,7 @@ const clip = fileURLToPath(new URL("../fixtures/clip.webm", import.meta.url));
 
 test("task-first home exposes real quick actions before sponsorship without loading studio engines", async ({ page, guard }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Everything you need. Right in your browser.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your files. Your tools. Your device.");
   await expect(page.getByRole("heading", { name: "Start with your file", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Your favourite tools", exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Recently used", exact: true })).toHaveCount(0);
