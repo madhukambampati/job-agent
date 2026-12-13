@@ -114,12 +114,12 @@ export function Sidebar({ onNavigate, footer }: { onNavigate?: () => void; foote
         ))}
       </nav>
       <div className="mt-4 space-y-2">
-        <div className="rounded-xl border border-border bg-accent p-3">
+        <Link to="/privacy" onClick={onNavigate} className="block rounded-xl border border-border bg-accent p-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary">
           <p className="flex items-center gap-2 text-sm font-semibold text-accent-foreground">
             <ShieldCheck aria-hidden className="size-4" /> {t("nav.privateTitle")}
           </p>
           <p className="mt-1 text-xs text-foreground">{t("nav.privateBody")}</p>
-        </div>
+        </Link>
         <ul className="space-y-0.5">
           <li><Link to="/settings" onClick={onNavigate} className={`${itemClass} [&.active]:text-primary`}><Settings aria-hidden className="size-[18px]" />{t("nav.settings")}</Link></li>
           <li><Link to="/help" onClick={onNavigate} className={`${itemClass} [&.active]:text-primary`}><CircleHelp aria-hidden className="size-[18px]" />{t("nav.help")}</Link></li>
