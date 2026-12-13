@@ -406,11 +406,11 @@ function CareerProfile() {
 }
 
 const info: Record<string, [string, string, string]> = {
-  '/autofill-extension': ['Autofill Extension', 'Fill selected contact fields on a supported form after reviewing the field plan.', 'The unpacked extension is intended for Chromium desktop development and controlled form testing. Use an approved employer form and verify your entries before submitting manually.'],
+  '/autofill-extension': ['Autofill Extension', 'Prepare a resume and cover letter, then fill selected fields on compatible desktop Chrome forms.', 'This unpacked extension has been tested on controlled forms. Employer portals vary. Only use it where permitted. A website can read or upload shared values immediately, even before you submit.'],
   '/autopilot': ['Autopilot', 'Manage a local review queue in the unpacked extension.', 'Queue entries can open an authorized application form for review. Submit directly on the employer page. Confirmation is recorded only when you mark it in the extension after checking the outcome. Your browser and device must be available.'],
   '/about': ['About CareerKit', 'Your Career. Zero Cost.', 'CareerKit combines supported public job sources with browser-based career tools. The platform has no registration requirement.'],
   '/privacy': ['Privacy Policy', 'Your personal career data stays on your device until you choose to share it with an employer.', 'Public static asset requests disclose connection information such as IP address and browser headers to the host. Resumes, drafts, and search text stay in browser memory unless you choose to save or export. The tracker, saved jobs, and resume versions use browser storage. Anyone with access to your browser profile or exported files may be able to read them. When you fill or submit an employer form, that website can receive the authorized field values and applies its own policy.'],
-  '/faq': ['FAQ', 'Which jobs are included?', 'Worldwide covers the supported public sources. Country pages include jobs classified for that country. Sponsorship labels reflect available wording about the particular role. Confirm employer requirements directly.'],
+  '/faq': ['FAQ', 'Which jobs are included?', 'Worldwide covers the current remote job feeds from Jobicy, Remote OK and Remotive. Time filters use source posting times. A source may delay, limit or remove results. Country pages include jobs classified for that country. Sponsorship labels reflect available wording about the particular role. Confirm employer requirements directly.'],
   '/contact': ['Contact', 'A CareerKit contact address is pending.', 'The project repository is the current channel for reporting software issues. Keep personal career information out of issue reports.'],
   '/sponsor-us': ['Sponsor Us', 'CareerKit serves job seekers using free search and preparation tools.', 'Proposed placements include the homepage, job search, and public career resources. Sponsorship is inactive pending owner approval and business contact details. Sponsored placements are labeled and have no influence on organic results or resume scores.'],
 };
@@ -428,7 +428,19 @@ export default function Tools({ path }: { path: string }) {
       </>}
       {path === '/privacy' && <button onClick={() => { if (confirm('Delete all CareerKit website data from this browser?')) { clearCareerKit(); location.reload(); } }}>Clear local website data</button>}
       {path === '/contact' && <a href="https://github.com/madhukambampati/job-agent/issues" target="_blank" rel="noopener noreferrer">Project issues <ArrowUpRight size={15}/></a>}
-      {path === '/autofill-extension' && <ol><li>In desktop Chromium, open its extensions settings and enable Developer mode.</li><li>Choose Load unpacked and select the CareerKit extension directory.</li><li>Set up your local contact profile and approve an origin whose terms permit autofill.</li><li>Open the form, scan the active tab, then choose the fields to fill.</li></ol>}
+      {path === '/autofill-extension' && <>
+        <a className="primary" href="/careerkit-extension.zip" download>Download extension ZIP</a>
+        <h2>Install on desktop</h2>
+        <ol><li>Extract the ZIP on your computer. Open <code>chrome://extensions</code> and enable Developer mode.</li>
+        <li>Choose <strong>Load unpacked</strong> and select the folder containing manifest.json.</li>
+        <li>Open CareerKit settings, enter your contact details and approve the exact employer origin where autofill is permitted.</li></ol>
+        <h2>Apply with your documents</h2>
+        <ol><li>On a CareerKit job, choose Apply, provide a resume and review both drafts. Export for extension saves a private JSON file.</li>
+        <li>Open the employer form. In the CareerKit popup, import that file. You can also start in the extension and paste a job description.</li>
+        <li>Scan the tab and check the destination, role and field values. Choose which fields and files to share, then fill them.</li>
+        <li>Handle unsupported uploads, authentication and screening questions yourself. Check the final form and submit it on the employer site.</li></ol>
+        <p>Clear the application from the popup and remove downloaded private files when done. Website data and extension data are separate.</p>
+      </>}
       {path === '/autopilot' && <><ol><li>Filter jobs and export a review queue from Find Jobs.</li><li>Review source listings or enter an authorized employer form URL.</li><li>Import jobs into the extension, then open one for review.</li><li>Submit on the employer site and record its actual outcome.</li></ol><a href="/jobs">Find jobs <ArrowUpRight size={15}/></a></>}
     </section></> : <><PageHead title="Page unavailable" description="Explore available jobs and career tools."/><a href="/">Return home</a></>}</div>;
 }

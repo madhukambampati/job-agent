@@ -1,16 +1,17 @@
+import { resumeTypes } from './application.mjs';
 import { applicationUrl, fields, validateProfile } from './lib.mjs';
 const find = id => document.getElementById(id);
 const status = message => { find('status').textContent = message; };
 const controls = {};
 await chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 let { profile = {}, origins = [], queue = [], paused = false, resumes = [], session = { opened:0, limit:5 } } = await chrome.storage.local.get(['profile','origins','queue','paused','resumes','session']);
-const resumeTypes = { pdf:'application/pdf', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt:'text/plain' };
 for (const [key, name] of Object.entries(fields)) {
   const label = document.createElement('label');
   const input = document.createElement('input');
   input.maxLength = 240;
   if (key === 'email') input.type = 'email';
   if (key === 'tel') input.type = 'tel';
+  if (['linkedin','portfolio','github'].includes(key)) input.type = 'url';
   controls[key] = input;
   label.append(name + ' ', input);
   find('fields').append(label);

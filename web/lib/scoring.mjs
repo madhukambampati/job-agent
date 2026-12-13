@@ -19,7 +19,7 @@ export function scoreResume(resume, posting, title = '') {
     for (const skill of detectSkills(line)) (optional ? preferred : required).add(skill);
   }
   const skills = [...required, ...[...preferred].filter(skill => !required.has(skill))];
-  const positiveLines = resume.split(/\n+/).filter(line => !/\b(?:no experience|unfamiliar|lack experience|learning|interested in|no knowledge|never used|have not used)\b/i.test(line));
+  const positiveLines = resume.split(/\n+/).filter(line => !/\b(?:no experience|unfamiliar|lack experience|(?<!machine |deep |reinforcement )learning|interested in|no knowledge|never used|have not used)\b/i.test(line));
   const breakdown = skills.map(skill => {
     const evidence = positiveLines.find(line => hasTerm(line, skill));
     const related = evidence ? [] : (adjacentSkills.get(skill) ?? []).filter(term => positiveLines.some(line => hasTerm(line, term)));

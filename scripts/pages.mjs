@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { countries, safeHttps } from '../web/lib/jobs.mjs';
+import { countries, safeHttps, isExpired } from '../web/lib/jobs.mjs';
 
 const configured = process.env.CAREERKIT_ORIGIN ? new URL(process.env.CAREERKIT_ORIGIN) : null;
 if (configured && (configured.protocol !== 'https:' || configured.username || configured.password || configured.pathname !== '/' || configured.search || configured.hash)) {
@@ -33,7 +33,7 @@ for (const [route, title, indexed] of routes) {
   const segment = route === '' || route === 'jobs' ? 'worldwide' : route.split('/')[1];
   const firstPage = route === '' || /^jobs(?:\/|$)/.test(route) ? feed.segments[segment]?.[0] : undefined;
   const staticListings = firstPage
-    ? JSON.parse(await readFile('dist/feed/' + firstPage, 'utf8')).slice(0, 10).filter(job => safeHttps(job.applyUrl)).map(job =>
+    ? JSON.parse(await readFile('dist/feed/' + firstPage, 'utf8')).slice(0, 10).filter(job => safeHttps(job.applyUrl) && !isExpired(job)).map(job =>
       '<li><a rel="noreferrer" href="' + escape(job.applyUrl) + '">' + escape(job.title) + '</a> · ' + escape(job.company) + ' · ' + escape(job.location) + ' · ' + escape(job.source) + '</li>').join('')
     : '';
   const summary = staticListings ? '<h2>Recent listings</h2><ul>' + staticListings + '</ul>' : '';

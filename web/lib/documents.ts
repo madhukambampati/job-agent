@@ -65,3 +65,5 @@ export async function exportDocx(text: string) {
   const { Document, Packer, Paragraph } = await import('docx');
   return Packer.toBlob(new Document({ sections: [{ children: text.split('\n').map(line => new Paragraph(line)) }] }));
 }
+
+export { exportApplicationDocx } from './application.mjs';

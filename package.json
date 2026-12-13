@@ -7,13 +7,15 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/pages.mjs",
+    "build": "vite build && node scripts/pages.mjs && npm run build:extension && node scripts/budget.mjs",
     "preview": "vite preview",
     "test": "node --test --test-isolation=none scripts/*.test.mjs",
     "jobs:refresh": "node scripts/refresh.mjs",
     "test:browser": "node scripts/browser-smoke.mjs",
     "typecheck": "tsc --noEmit",
-    "test:extension": "node scripts/extension-smoke.mjs"
+    "test:extension": "node scripts/extension-smoke.mjs && node scripts/prepare-smoke.mjs",
+    "build:extension": "node scripts/package-extension.mjs",
+    "pages:build": "node scripts/pages-build.mjs"
   },
   "dependencies": {
     "docx": "^9.5.1",

@@ -1,7 +1,8 @@
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const strings = (value, keys) => keys.every(key => typeof value[key] === 'string');
 const job = value => object(value) && strings(value, ['id','title','company','location','source'])
-  && ['description','applyUrl','posted','verified','salaryText','type','level','industry','detailPath','search','workplace','remoteEligibility','relocation'].every(key => value[key] === undefined || typeof value[key] === 'string')
+  && ['description','applyUrl','posted','verified','salaryText','type','level','industry','detailPath','search','workplace','remoteEligibility','relocation','expiresAt','availability'].every(key => value[key] === undefined || typeof value[key] === 'string')
+  && (value.countries === undefined || Array.isArray(value.countries) && value.countries.every(country => typeof country === 'string'))
   && object(value.sponsorship)
   && (value.sponsorship.evidence === undefined || typeof value.sponsorship.evidence === 'string') && ['available','conditional','unavailable','unknown'].includes(value.sponsorship.status)
   && (value.skills === undefined || Array.isArray(value.skills) && value.skills.every(skill => typeof skill === 'string'));

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <title>Prepare an application · CareerKit</title>
+  <link rel="stylesheet" href="prepare.css">
+</head>
+<body spellcheck="false">
+  <header><div class="wrap">
+    <strong>CareerKit</strong>
+    <a href="options.html" target="_blank" rel="noopener noreferrer">Profile and settings ↗</a>
+  </div></header>
+  <main class="wrap">
+    <h1>Prepare an application</h1>
+    <p>Paste the details from the employer’s page. Your drafts stay on this device. This page cannot read the employer’s form or submit an application.</p>
+    <form id="sources" autocomplete="off">
+      <div class="columns">
+        <section>
+          <h2>Job details</h2>
+          <label for="title">Job title</label>
+          <input id="title" required maxlength="240">
+          <label for="company">Company</label>
+          <input id="company" required maxlength="240">
+          <label for="url">Job posting URL</label>
+          <input id="url" type="url" required maxlength="2048" placeholder="https://careers.example.com/jobs/123">
+          <label for="description">Job description</label>
+          <textarea id="description" rows="10" required maxlength="100000" placeholder="Paste the responsibilities and requirements."></textarea>
+        </section>
+        <section>
+          <h2>Standard resume</h2>
+          <label for="saved">Saved resume</label>
+          <select id="saved" disabled><option value="">No saved resumes</option></select>
+          <label for="file">Import a PDF, DOCX or TXT file (up to 5 MB)</label>
+          <input type="file" id="file" accept=".pdf,.docx,.txt">
+          <label for="resume">Review imported text or paste your resume</label>
+          <textarea id="resume" rows="9" maxlength="100000" required></textarea>
+          <label for="name">Cover letter signature (optional)</label>
+          <div class="row signature">
+            <input id="name" maxlength="240"><button type="button" id="profile-name">Use profile name</button>
+          </div>
+        </section>
+      </div>
+      <div class="row">
+        <button id="generate" class="primary">Prepare drafts</button>
+        <span id="source-status" role="status"></span>
+      </div>
+    </form>
+    <section id="review" hidden>
+      <h2 tabindex="-1" id="review-title">Review your drafts</h2>
+      <p id="target"></p>
+      <p>CareerKit uses templates and prioritizes matching skills and bullets from your resume. Check the wording, facts and extracted text before using the documents.</p>
+      <p id="skills"></p>
+      <div class="columns">
+        <div>
+          <label for="resume-draft">Tailored resume</label>
+          <textarea id="resume-draft" rows="17" maxlength="100000"></textarea>
+          <button id="resume-download">Download resume DOCX</button>
+        </div>
+        <div>
+          <label for="letter-draft">Cover letter</label>
+          <textarea id="letter-draft" rows="17" maxlength="12000"></textarea>
+          <button id="letter-download">Download cover letter DOCX</button>
+        </div>
+      </div>
+      <p>Copy the text or download the files to apply manually. To use autofill, approve these drafts for this browser session. This replaces any drafts previously approved for the extension.</p>
+      <label class="approval"><input type="checkbox" id="approve"> I reviewed both drafts and want to use them for this job.</label>
+      <button id="transfer" class="primary" disabled>Use drafts in CareerKit</button>
+      <p role="status" id="result"></p>
+    </section>
+  </main>
+  <script type="module" src="prepare.mjs"></script>
+</body>
+</html>

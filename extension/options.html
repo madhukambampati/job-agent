@@ -2,9 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CareerKit local profile and queue</title><link rel="stylesheet" href="style.css"></head>
 <body><main>
 <h1>CareerKit</h1>
+<a href="prepare.html" target="_blank" rel="noopener">Prepare from a job description</a>
 <section><h2>Local contact profile</h2><form id="profile"><div id="fields"></div><button>Save profile</button></form>
 <button id="export">Export profile</button><label>Import profile <input id="import" type="file" accept=".json"></label><button id="delete">Delete profile</button></section>
-<section><h2>Approved resume versions</h2><p>Choose the file you intend to use. CareerKit keeps the file in this extension and lets you download it during review for manual attachment.</p>
+<section><h2>Approved resume versions</h2><p>Choose the file you intend to use. CareerKit keeps the file in this extension and offers it in the popup for reviewed attachment on compatible forms. You can also download it during review.</p>
 <label>Import a PDF, DOCX, or text resume <input type="file" id="resume-import" accept=".pdf,.docx,.txt"></label><ul id="resumes"></ul></section>
 <section><h2>Authorized form origins</h2><p>Enter a site origin only after verifying it permits autofill. The extension still needs a user gesture on the active tab.</p>
 <form id="origin-form"><label>Origin <input id="origin" type="url" required placeholder="https://careers.example.com"></label><button>Approve origin</button></form><ul id="origins"></ul></section>

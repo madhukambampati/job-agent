@@ -1,5 +1,9 @@
 # Local Autopilot
 
-Export a locally filtered review queue or a single job from CareerKit or manually enter an approved employer link. Importing job files requires explicit confirmation. The queue limits waiting jobs to 10 and reviews per session to a configurable 1–10, blocks repeated base URLs, persists local outcomes and lets users pause, resume, skip, remove or clear waiting items. Only one job can be in review at a time. Select an approved local resume and download it for manual attachment during review. Submit on the employer page and record actual employer confirmation, or keep the result unverified. The extension never repeats submission. Export outcomes to update eligible tracker records by exact application URL.
+Export a filtered review queue or a single listing from CareerKit, or manually enter an approved employer link. Importing job files requires confirmation. Only add listing origins to open their pages for manual review. Listing pages cannot receive autofill. Each employer form requires its own permission.
 
-The queue lives in the user's browser. It cannot run while the browser and device are off. Automatic intake across sources, resume attachment, provider-specific confirmation detection and execution beyond the review queue remain gated by implementation and controlled validation.
+The extension limits waiting jobs to 10 and reviews per session to a configurable 1–10. It blocks repeated base URLs in the queue, persists local outcomes and lets users pause, resume, skip, remove or clear waiting items. Only one job can be in review at a time. A queued resume can be downloaded for manual attachment. Choose a saved resume explicitly in the popup or prepare a job-specific application as described in [Autofill architecture](AUTOFILL_ARCHITECTURE.md). Opening a job never transfers documents or profile details.
+
+Review highlighted fields and file uploads before using the employer's own submit control. Record employer confirmation only after seeing it, or keep the outcome unverified. There is no automated submission, server-side execution, employer confirmation detection or automatic retry. Export outcomes to update eligible website tracker records by exact application URL.
+
+Keep the browser open and device awake during review. Resume from local state after interruption. Unsupported or prohibited workflows remain manual.

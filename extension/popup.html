@@ -1,3 +1,39 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CareerKit review</title><link rel="stylesheet" href="style.css"></head>
-<body class="popup"><main><h1>CareerKit</h1><p>Review contact fields before sharing them with this website.</p><button id="options">Profile, origins and queue</button><button id="scan">Scan this tab</button><div id="plan"></div><button id="fill" hidden>Fill selected fields</button><p id="status" role="status"></p></main><script type="module" src="popup.mjs"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CareerKit review</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="popup">
+<main>
+  <div class="popup-heading"><h1>CareerKit</h1><button id="options">Profile, origins and queue</button></div>
+  <button id="selection">Use selected job description</button>
+  <small>Select public posting text on an approved employer page first.</small>
+  <a href="prepare.html" target="_blank" rel="noopener">Prepare from a job description</a>
+  <section>
+    <label>Import CareerKit application <input type="file" id="application" accept=".json"></label>
+    <small>Reviewed text stays in this extension until cleared or the browser restarts.</small>
+    <div id="packet" hidden>
+      <h2 id="job"></h2><p id="source"></p>
+      <details><summary>Review resume and cover letter</summary><pre id="resume"></pre><hr><pre id="letter"></pre></details>
+      <button id="clear-application">Clear application</button>
+    </div>
+    <label id="resume-choice" hidden>Resume for autofill <select id="version"></select></label>
+  </section>
+  <button class="primary" id="scan">Scan this tab</button>
+  <section id="review" hidden>
+    <h2>Share with <bdi id="destination"></bdi></h2>
+    <p>The page can read fields and upload files immediately after filling. Only share on a permitted application form.</p>
+    <button id="select-all">Select all shown</button>
+    <div id="plan"></div>
+    <label id="verify-label" hidden><input id="verify" type="checkbox"> I verified this employer and role and reviewed my documents.</label>
+    <button class="primary" id="fill">Fill selected fields</button>
+    <p>Complete remaining questions and submit yourself on the employer page.</p>
+  </section>
+  <p id="status" role="status"></p>
+</main>
+<script type="module" src="popup.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light dark;
+  --page: #f4f8f6;
+  --panel: #fff;
+  --ink: #16382e;
+  --muted: #455f54;
+  --line: #cdded6;
+  --border: #799187;
+  --action: #136343;
+  --on-action: #fff;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0d1f18;
+    --panel: #162e25;
+    --ink: #edfaf4;
+    --muted: #c0d6cb;
+    --border: #819f91;
+    --line: #3c564b;
+    --action: #88e0b5;
+    --on-action: #0d1f18;
+  }
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+.wrap { width: min(92%, 1120px); margin: auto }
+header { background: var(--panel); border-bottom: 1px solid var(--line) }
+header .wrap, .row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px }
+header .wrap { justify-content: space-between; padding-block: 15px }
+strong { font-size: 1.32rem; letter-spacing: -.04em }
+a { color: var(--action); text-underline-offset: 4px }
+main { padding-block: 32px 60px }
+h1, h2 { margin: 0; letter-spacing: -.035em; line-height: 1.2 }
+h1 { font-size: clamp(1.9rem, 5vw, 2.5rem) }
+h2 { font-size: 1.35rem }
+p { color: var(--muted); max-width: 85ch; overflow-wrap: anywhere }
+section { border: 1px solid var(--line); border-radius: 16px; padding: clamp(16px, 3vw, 26px); background: var(--panel) }
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-block: 22px }
+.columns > * { min-width: 0 }
+label { display: block; font-size: .94rem; font-weight: 600; margin: 16px 0 6px }
+input, select, textarea, button {
+  font: inherit;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--panel);
+}
+input, select, textarea { display: block; width: 100%; min-width: 0 }
+textarea { resize: vertical; min-height: 110px }
+button { cursor: pointer; font-size: .94rem; font-weight: 600; color: var(--action) }
+button:hover:enabled { border-color: var(--action); text-decoration: underline }
+button:disabled { opacity: .6; cursor: default }
+:focus-visible { outline: 3px solid var(--action); outline-offset: 3px }
+.primary { background: var(--action); border-color: var(--action); color: var(--on-action); padding: 12px 20px }
+.signature input { flex: 1 1 180px }
+#review { margin-top: 32px }
+#review-title { scroll-margin-top: 22px }
+#review button { margin-top: 10px }
+#review label { margin-top: 0 }
+.approval { display: flex; align-items: center; gap: 10px }
+#approve { width: 20px; height: 20px; flex: none; accent-color: var(--action) }
+#result, #skills, #source-status { color: var(--action); font-weight: 600 }
+@media (max-width: 800px) {
+  .columns { grid-template-columns: minmax(0, 1fr) }
+}

@@ -1,0 +1,33 @@
+import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
+import { build } from 'vite';
+import { zipSync } from 'fflate';
+
+// Bundle the same parser and planner for offline MV3 use. No CDN, remote
+// scripts, content scripts or runtime communication with the website.
+await build({
+  configFile:false,
+  publicDir:false,
+  base:'./',
+  build:{
+    outDir:'extension/generated',
+    emptyOutDir:true,
+    target:'es2023',
+    rollupOptions:{
+      input:'scripts/extension-kit.ts',
+      preserveEntrySignatures:'strict',
+      output:{ format:'es', entryFileNames:'kit.js' },
+    },
+  },
+});
+const files = {};
+for (const path of await readdir('extension', {recursive:true,withFileTypes:true})) {
+  if (!path.isFile()) continue;
+  const relative = (path.parentPath + '/' + path.name).replace(/^extension\//, '');
+  if (!/^(?:[a-z-]+\.(?:html|css|mjs)|manifest\.json|generated\/(?:assets\/)?[\w.-]+\.(?:js|mjs))$/.test(relative)) continue;
+  files[relative] = new Uint8Array(await readFile('extension/' + relative));
+}
+for (const required of ['manifest.json','popup.html','options.html','generated/kit.js']) {
+  if (!(required in files)) throw new Error('Missing extension asset ' + required);
+}
+await mkdir('dist',{recursive:true});
+await writeFile('dist/careerkit-extension.zip',zipSync(files,{level:6}));

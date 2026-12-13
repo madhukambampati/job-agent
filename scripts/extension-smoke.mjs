@@ -4,19 +4,26 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { permitsScan } from '../extension/lib.mjs';
+
+for (const host of ['jobs.remotive.com','remoteok.com','jobicy.com','www.indeed.ca','www.linkedin.com','glassdoor.co.uk']) {
+  const origin = 'https://' + host;
+  assert.equal(permitsScan(origin + '/jobs', [origin]), false);
+}
 
 const profile = await mkdtemp(join(tmpdir(), 'careerkit-chromium-'));
 const directory = resolve('extension');
 const marker = 'CAREERKIT_EXTENSION_SYNTHETIC_941';
-const fixture = 'http://127.0.0.1:4173/apply';
+const fixture = 'https://careers.example.test/apply?ref=private';
 let context;
 try {
   context = await chromium.launchPersistentContext(profile, {
     channel:'chromium',
     ignoreDefaultArgs:['--disable-extensions'],
     executablePath:process.env.CAREERKIT_CHROMIUM || undefined,
-    args:['--disable-extensions-except=' + directory, '--load-extension=' + directory],
+    args:['--enable-unsafe-extension-debugging','--disable-extensions-except=' + directory, '--load-extension=' + directory],
   });
+  context.setDefaultTimeout(10_000);
   const page = await context.newPage();
   const id = createHash('sha256').update(directory).digest('hex').slice(0, 32).replace(/./g, hex => String.fromCharCode(97 + parseInt(hex, 16)));
   const errors = [];
@@ -31,7 +38,7 @@ try {
   await page.getByRole('textbox',{ name:'First name' }).fill(marker);
   await page.getByRole('button',{ name:'Save profile' }).click();
   await page.getByText('Profile saved on this device.').waitFor();
-  await page.getByRole('textbox',{ name:'Origin', exact:true }).fill('http://127.0.0.1:4173');
+  await page.getByRole('textbox',{ name:'Origin', exact:true }).fill(new URL(fixture).origin);
   await page.getByRole('button',{ name:'Approve origin' }).click();
   await page.getByText('Origin approved.').waitFor();
   page.once('dialog', dialog => dialog.accept());
@@ -42,7 +49,7 @@ try {
   await page.getByRole('button',{ name:'Start new session' }).click();
   await page.getByText('New local review session started.').waitFor();
   await page.getByRole('textbox',{ name:'Job title', exact:true }).fill('Fixture role');
-  await page.getByRole('textbox',{ name:'Authorized application URL' }).fill('http://127.0.0.1:4173/apply');
+  await page.getByRole('textbox',{ name:'Authorized application URL' }).fill(fixture);
   await page.getByRole('button',{ name:'Add to queue' }).click();
   await page.getByText('Application queued.').waitFor();
   await page.getByRole('button',{ name:'Pause', exact:true }).click();
@@ -74,9 +81,175 @@ try {
   await page.goto('chrome-extension://' + id + '/popup.html');
   await page.getByRole('button',{ name:'Scan this tab' }).click();
   await page.getByText('Approve a permitted form origin in CareerKit before scanning.').waitFor();
+  await page.getByRole('button',{ name:'Use selected job description' }).click();
+  await page.getByText('Use a permitted employer HTTPS page and approve its exact origin first.').waitFor();
+  assert.equal(await page.getByRole('link', {name:'Prepare from a job description'}).getAttribute('href'), 'prepare.html');
+  const packet = {
+    version:1, kind:'careerkit-application', sourceUrl:'https://listing.example/jobs/123',
+    title:'QA engineer', company:'Fixture company',
+    resumeText:marker + ' · <QA> & Automation\nSkills\nPlaywright',
+    letterText:'Dear hiring team,\n\n' + marker + ' · QA engineer',
+  };
+  const loadPacket = data => page.getByLabel('Import CareerKit application').setInputFiles({
+    name:'careerkit-application.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(data)),
+  });
+  await loadPacket({ ...packet, origins:['https://evil.example'] });
+  await page.getByText('Use a reviewed application exported from CareerKit.').waitFor();
+  await loadPacket(packet);
+  await page.getByText(/QA engineer · Fixture company/).waitFor();
+  const employer = await context.newPage();
+  await employer.goto(fixture);
+  await employer.setContent(`<form id="application">
+    <label>First name<input id="first"></label>
+    <label>Resume/CV *<input id="cv" type="file" required accept=".docx"></label>
+    <label>Cover letter<input id="letter" type="file" accept=".docx"></label>
+    <label>Cover letter<textarea id="lettertext"></textarea></label>
+    <label>Work authorization<input required id="legal"></label>
+    <label>Consent<input type="checkbox" required></label>
+    <label>Email<input type="email" value="keep@example.invalid"></label>
+    <button>Submit</button>
+  </form>
+  <form action="https://other.example">
+    <label>Phone<input required></label>
+  </form>`);
+  await employer.evaluate(() => {
+    window.submitted = false;
+    document.addEventListener('submit', e => { e.preventDefault(); window.submitted = true; });
+  });
+  // Trigger the actual toolbar action to grant activeTab on this fixture only.
+  // Its popup is a separate extension view, outside Playwright's normal pages.
+  const cdp = await context.browser().newBrowserCDPSession();
+  const { targetInfos } = await cdp.send('Target.getTargets', { filter:[{ type:'tab' }] });
+  const targetId = targetInfos.find(target => target.url === fixture).targetId;
+  await cdp.send('Extensions.triggerAction', { id, targetId });
+  await page.waitForFunction(() => chrome.extension.getViews({ type:'popup' })[0]?.document?.querySelector('#job')?.textContent);
+  const popup = await page.evaluateHandle(() => chrome.extension.getViews({ type:'popup' })[0].document);
+  const click = selector => popup.evaluate((doc, selector) => doc.querySelector(selector).click(), selector);
+  const waitStatus = async text => {
+    await page.waitForFunction(({ popup, text }) => popup.querySelector('#status').textContent.includes(text), {popup,text}, { timeout:8_000 });
+  };
+  await click('#scan');
+  await waitStatus('Select the entries to share.');
+  assert.equal(await popup.evaluate(doc => doc.querySelector('#destination').textContent), new URL(fixture).origin);
+  assert.equal(await popup.evaluate(doc => doc.querySelectorAll('#plan input').length), 4);
+  assert.equal(await popup.evaluate(doc => doc.querySelectorAll('#plan input:checked').length), 0);
+  assert.match(await popup.evaluate(doc => doc.querySelector('#status').textContent), /Work authorization.*Consent/);
+  assert.doesNotMatch(await popup.evaluate(doc => doc.querySelector('#status').textContent), /Phone/);
+  await click('#select-all');
+  await click('#fill');
+  await waitStatus('Verify the employer');
+  assert.equal(await employer.locator('#first').inputValue(), '');
+  assert.equal(await employer.locator('#cv').inputValue(), '');
+  await click('#verify');
+  await click('#fill');
+  await waitStatus('Filled 4 of 4 selected fields.');
+  assert.equal(await employer.locator('#first').inputValue(), marker);
+  assert.equal(await employer.locator('#lettertext').inputValue(), packet.letterText);
+  assert.equal(await employer.locator('#legal').inputValue(), '');
+  assert.equal(await employer.getByLabel('Consent').isChecked(), false);
+  assert.equal(await employer.getByLabel('Email').inputValue(), 'keep@example.invalid');
+  assert.equal(await employer.evaluate(() => window.submitted), false);
+  for (const [selector, name, text] of [['#cv','Resume.docx',packet.resumeText],['#letter','Cover-Letter.docx',packet.letterText]]) {
+    const file = await employer.locator(selector).evaluate(async el => ({name:el.files[0].name, bytes:[...new Uint8Array(await el.files[0].arrayBuffer())]}));
+    assert.equal(file.name, name);
+    const extracted = await page.evaluate(async ({name,bytes}) => {
+      const {extractResume} = await import('./generated/kit.js');
+      return extractResume(new File([new Uint8Array(bytes)],name));
+    }, file);
+    assert.equal(extracted, text.replace(/\n+/g,'\n'));
+  }
+  await employer.evaluate(() => {
+    document.querySelector('#first').value = '';
+    document.querySelector('#cv').value = '';
+    document.querySelector('#cv').accept = '.pdf';
+    document.querySelector('#letter').value = '';
+    document.querySelector('#letter').closest('label').style.opacity = 0;
+  });
+  await click('#scan');
+  await waitStatus('Select the entries to share.');
+  assert.equal(await popup.evaluate(doc => doc.querySelectorAll('#plan input').length), 2);
+  await click('#select-all');
+  await click('#verify');
+  await employer.evaluate(() => { document.querySelector('#first').name = 'passport'; });
+  await click('#fill');
+  await waitStatus('Filled 0 of 2 selected fields.');
+  assert.equal(await employer.locator('#first').inputValue(), '');
+  assert.equal(await employer.locator('#cv').inputValue(), '');
+  await employer.evaluate(() => {
+    document.querySelector('#cv').accept = '.txt';
+    document.querySelector('#application').action = 'https://other.example';
+  });
+  await click('#scan');
+  await waitStatus('No supported empty fields');
+  await employer.evaluate(() => { document.querySelector('#application').removeAttribute('action'); });
+  await popup.evaluate(doc => {
+    const select = doc.querySelector('#version');
+    select.selectedIndex = [...select.options].findIndex(option => option.text === 'synthetic-resume.txt');
+    select.dispatchEvent(new Event('change'));
+  });
+  await click('#scan');
+  await waitStatus('Select the entries to share.');
+  assert.equal(await popup.evaluate(doc => doc.querySelectorAll('#plan input').length), 1);
+  await click('#select-all');
+  await click('#verify');
+  await click('#fill');
+  await waitStatus('Filled 1 of 1 selected fields.');
+  assert.equal(await employer.locator('#cv').evaluate(el => el.files[0].text()), marker);
+  await employer.evaluate(() => { document.querySelector('form').append(Object.assign(document.createElement('input'),{ type:'password' })); });
+  await click('#scan');
+  await waitStatus('Complete authentication');
+  await click('#selection');
+  await waitStatus('Complete authentication or verification manually before selecting');
+  await employer.evaluate(() => {
+    document.querySelector('input[type="password"]').remove();
+    const article = document.createElement('article');
+    article.id = 'posting';
+    article.textContent = 'QA engineer · Playwright <b>do not interpret markup</b>';
+    const editor = document.createElement('div');
+    editor.contentEditable = 'true';
+    editor.id = 'editor';
+    editor.textContent = 'Private draft';
+    document.body.append(editor, article);
+  });
+  const selectText = selector => employer.locator(selector).evaluate(node => {
+    document.activeElement?.blur();
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+  });
+  for (const selector of ['#editor', '#application', '#lettertext']) {
+    await selectText(selector);
+    await click('#selection');
+    await waitStatus('Select up to 100,000 characters');
+  }
+  await selectText('#posting');
+  await employer.evaluate(() => document.body.setAttribute('data-sitekey','fixture'));
+  await click('#selection');
+  await waitStatus('Complete authentication or verification manually before selecting');
+  await employer.evaluate(() => document.body.removeAttribute('data-sitekey'));
+  assert.deepEqual(await page.evaluate(async () => Object.keys(await chrome.storage.session.get(null))), ['application']);
+  const newTab = context.waitForEvent('page');
+  await click('#selection');
+  const preparation = await newTab;
+  await preparation.waitForURL('chrome-extension://' + id + '/prepare.html');
+  await preparation.locator('#source-status').filter({hasText:'Check the selected text'}).waitFor();
+  assert.equal(await preparation.locator('#url').inputValue(), new URL(fixture).origin);
+  assert.equal(await preparation.locator('#description').inputValue(), 'QA engineer · Playwright <b>do not interpret markup</b>');
+  assert.equal(await preparation.locator('#resume').inputValue(), '');
+  assert.equal(await preparation.locator('#title').inputValue(), '');
+  const afterHandoff = await preparation.evaluate(() => chrome.storage.session.get(null));
+  assert.deepEqual(Object.keys(afterHandoff), ['application']);
+  assert.equal(afterHandoff.application.title, packet.title);
+  await preparation.reload();
+  assert.equal(await preparation.locator('#description').inputValue(), '');
+  await preparation.close();
+  await page.getByRole('button', {name:'Clear application'}).click();
+  await page.waitForFunction(async () => !(await chrome.storage.session.get('application')).application);
+  await employer.close();
   assert.deepEqual(errors, []);
   assert.deepEqual(unauthorized, []);
-  console.log('Unpacked Chromium extension smoke passed: local profile, exact-origin configuration, queue persistence, pause/resume, skip/requeue, review limits, local approved resume, unverified outcome export, and blocked unauthorized scan.');
+  console.log('Unpacked Chromium extension smoke passed: local profile, exact-origin configuration, queue persistence, pause/resume, skip/requeue, review limits, local approved resume, unverified outcome export, blocked unauthorized scan, packet approval, DOCX attachments, cover letter, changed form, authentication safeguards and single-use selected job description.');
 } finally {
   await context?.close();
   await rm(profile, { recursive:true, force:true });
