@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { classifyLocation, detectSkills, matchesJob, postedTime, roleOptions } from '../web/lib/jobs.mjs';
+
+test('city-only listings reach the correct country filters', () => {
+  assert.deepEqual(classifyLocation('Kuala Lumpur'), ['malaysia']);
+  assert.deepEqual(classifyLocation('Bengaluru'), ['india']);
+  assert.deepEqual(classifyLocation('Bangalore, India'), ['india']);
+  assert.deepEqual(classifyLocation('Atlanta'), ['united-states']);
+  assert.deepEqual(classifyLocation('Bengaluru or Kuala Lumpur'), ['india', 'malaysia']);
+  assert.deepEqual(classifyLocation('APAC'), ['other']);
+});
+
+test('role presets recognize common title variations including specialties and acronyms', () => {
+  const examples = {
+    qa: ['QA Engineer', 'Senior SDET', 'Quality Assurance Analyst', 'Software Engineer in Test', 'Test Automation Lead'],
+    devops: ['DevOps Engineer', 'Dev-Ops Specialist', 'SRE II', 'Site Reliability Engineer'],
+    cloud: ['Cloud Engineer', 'AWS Solutions Architect', 'Azure Cloud Platform Engineer'],
+    network: ['L2 NOC Network Engineer', 'Network Security Analyst', 'Network Administrator'],
+    cybersecurity: ['Cybersecurity Engineer', 'Cyber Security Analyst', 'SOC Analyst', 'InfoSec Manager', 'Security Engineer'],
+    rpa: ['RPA Developer', 'Robotic Process Automation Engineer', 'UiPath Developer'],
+    inference: ['Inference Engineer', 'Engineer, LLM Inference', 'Model Serving Engineer'],
+    'forward-deployed': ['Forward Deploy Engineer', 'Forward-Deployed Software Engineer', 'FDSE'],
+    'business-analyst': ['Business Analyst', 'Business Systems Analyst', 'BA (Insurance)'],
+    software: ['Full-Stack Developer'], data: ['Data Scientist'], ai: ['ML Engineer'],
+    project: ['Project Manager'], product: ['Product Owner'], design: ['UX Researcher'],
+    support: ['Customer Service Representative'], sales: ['Account Executive'],
+    marketing: ['Content Writer'], hr: ['Recruiter'], finance: ['Accountant'],
+    healthcare: ['Registered Nurse'], retail: ['Store Manager'],
+  };
+  assert.deepEqual(roleOptions.map(([slug]) => slug).sort(), Object.keys(examples).sort());
+  for (const [role, titles] of Object.entries(examples)) {
+    for (const title of titles) assert.ok(matchesJob({ title }, { role }), role + ' / ' + title);
+  }
+});
+
+test('role filtering only matches titles and combines with other local filters', () => {
+  const job = {
+    title: 'Senior Cloud Engineer', location: 'Toronto', company: 'QA DevOps',
+    skills: ['RPA'], description: 'Network Engineer', workplace: 'remote',
+  };
+  assert.ok(matchesJob(job, { role: 'cloud', query: 'QA Toronto', workplace: 'remote' }));
+  assert.ok(!matchesJob(job, { role: 'cloud', workplace: 'hybrid' }));
+  for (const role of ['qa', 'network', 'devops', 'rpa', 'unknown']) assert.ok(!matchesJob(job, { role }));
+  assert.ok(!matchesJob({ title: 'Database Administrator' }, { role: 'business-analyst' }));
+  assert.ok(!matchesJob({ title: 'Account Executive, Cloud' }, { role: 'cloud' }));
+  assert.ok(!matchesJob({ title: 'Data Scientist, Causal Inference' }, { role: 'inference' }));
+});
+
+test('relative posting windows include the exact lower boundary and exclude older or future listings', () => {
+  const now = Date.parse('2026-03-09T01:00:00.000Z');
+  for (const days of ['1', '3', '7', '30']) {
+    const cutoff = now - Number(days) * 24 * 60 * 60 * 1000;
+    const includes = time => matchesJob({ posted: new Date(time).toISOString() }, { days }, now);
+    assert.ok(includes(cutoff));
+    assert.ok(includes(now));
+    assert.ok(!includes(cutoff - 1));
+    assert.ok(!includes(now + 1));
+  }
+});
+
+test('source time offsets and missing timestamps never substitute verification time for posting time', () => {
+  const now = Date.parse('2026-01-02T12:00:00Z');
+  assert.equal(postedTime('2026-01-02T12:00:00'), now);
+  assert.equal(postedTime('2026-01-02T17:30:00+05:30'), now);
+  assert.ok(matchesJob({ posted: '2026-01-01T07:00:00-05:00' }, { days: '1' }, now));
+  assert.ok(!matchesJob({ posted: '2026-01-01T06:59:59-05:00' }, { days: '1' }, now));
+  for (const posted of [null, undefined, '', '2026-01-02', '2025-12-32T12:00:00Z', '2025-12-31T24:00:00Z', '2025-12-31T13:01:00Z bad', 'invalid']) {
+    const job = { posted, verified: new Date(now).toISOString() };
+    assert.ok(!matchesJob(job, { days: '7' }, now));
+    assert.ok(matchesJob(job, { days: '' }, now));
+  }
+  assert.ok(Number.isNaN(postedTime('2026-02-29T00:00:00Z')));
+  assert.ok(Number.isFinite(postedTime('2028-02-29T00:00:00Z')));
+  assert.ok(!matchesJob({ posted: '2026-01-01T12:00:00Z' }, { since: '2026-01-02', days: '3' }, now));
+});
+
+test('specialized skill dictionary respects word boundaries, case and punctuation', () => {
+  const text = 'CI/CD, uipath, OSPF, vLLM, Appium, SIEM, Jira, Power Automate, and ci/cd';
+  assert.deepEqual(detectSkills(text).sort(), ['CI/CD', 'UiPath', 'OSPF', 'vLLM', 'Appium', 'SIEM', 'Jira', 'Power Automate'].sort());
+  assert.deepEqual(detectSkills('RPAx xidns, Helmets, vLLMs, GitHub, SCRUMMAGE, AzureX'), []);
+});

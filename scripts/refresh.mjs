@@ -1,12 +1,16 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { classifyLocation, classifySponsorship, detectSkills, safeHttps } from '../web/lib/jobs.mjs';
+import { setTimeout as wait } from 'node:timers/promises';
+import { classifyLocation, classifySponsorship, detectSkills, isExpired, postedTime, safeHttps } from '../web/lib/jobs.mjs';
 import { repairFeedText } from './feed-text.mjs';
 import { sources } from './sources.mjs';
 
+const inputLimit = 60_000;
+const descriptionLimit = 12_000;
+
 export function plainText(html) {
-  return repairFeedText(repairFeedText(String(html ?? '').slice(0, 60_000))
+  return repairFeedText(repairFeedText(String(html ?? '').slice(0, inputLimit))
     .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
     .replace(/<\/(?:p|div|li|h[1-6])>|<br\s*\/?>/gi, '\n')
@@ -25,9 +29,13 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
   if (!applyUrl || new URL(applyUrl).hostname !== source.host || !title || !company || !/^\d+$/.test(sourceId)) return null;
   const id = hash(source.id + ':' + sourceId);
   const location = field(raw.candidate_required_location);
-  const description = plainText(raw.description);
-  const posted = typeof raw.publication_date === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(raw.publication_date)
-    && Number.isFinite(Date.parse(raw.publication_date)) ? raw.publication_date : undefined;
+  // A Remote OK API footer contains a per-request tag for the collector,
+  // not the applicant. Leave all such instructions on the original listing.
+  const rawText = plainText(raw.description);
+  const footer = source.id === 'remote-ok' ? rawText.search(/please mention the word\s+\*\*[^\n]{1,160}?\*\* and tag /i) : -1;
+  const description = (footer === -1 ? rawText : rawText.slice(0, footer).trimEnd())
+    .replace(/[\w.+-]{1,100}@[\w.-]{1,128}\.[a-z]{2,24}\b/gi, '[email on source page]');
+  const posted = Number.isFinite(postedTime(raw.publication_date)) ? raw.publication_date : undefined;
   const worldwide = /^(?:worldwide|anywhere|global)(?: remote)?$/i.test(location);
   const skillTerms = detectSkills([title, description, ...(Array.isArray(raw.tags) ? raw.tags.filter(tag => typeof tag === 'string').slice(0, 40) : [])].join(' '));
   const type = field(raw.job_type).toLowerCase().replaceAll('_', '-');
@@ -39,7 +47,9 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
     workplace: 'remote', remoteEligibility: worldwide ? 'worldwide' : location ? 'restricted' : 'unknown',
     industry: field(raw.category), type, level, skills: skillTerms,
     salaryText: field(raw.salary), posted, firstDiscovered: previous.get(id)?.firstDiscovered ?? now, verified: now, availability: 'active',
-    description: description.length > 1400 ? description.slice(0, 1400).replace(/\s+\S*$/, '').trimEnd() : description, descriptionTruncated: description.length > 1400, applyUrl, sponsorship: classifySponsorship(description),
+    description: description.length > descriptionLimit ? description.slice(0, descriptionLimit).replace(/\s+\S*$/, '').trimEnd() : description,
+    descriptionTruncated: footer !== -1 || description.length > descriptionLimit || raw.description?.length > inputLimit,
+    applyUrl, sponsorship: classifySponsorship(description),
     relocation: /\brelocation assistance (?:is )?(?:available|offered|provided)\b/i.test(description) ? 'available' : 'unknown',
   };
   return { ...job, search: [title, company, location, job.industry, ...skillTerms].join(' ').toLowerCase() };
@@ -58,7 +68,45 @@ export function normalizeRemoteOk(raw, source, now, previous) {
   }, source, now, previous);
 }
 
+export function normalizeJobicy(raw, source, now, previous) {
+  // Only the free endpoint's original Jobicy listing may be linked.
+  const url = safeHttps(raw?.url);
+  if (!url || url !== raw.url || !new URL(url).pathname.startsWith('/jobs/' + raw.id + '-')) return null;
+  if (raw.expiryDate != null && !Number.isFinite(postedTime(raw.expiryDate))) return null;
+  const job = normalizeRemotive({
+    id: raw.id, url, title: raw.jobTitle, company_name: raw.companyName,
+    candidate_required_location: field(raw.jobGeo).replace(/\s{2,}/g, ' '),
+    description: raw.jobDescription, publication_date: raw.pubDate,
+    job_type: Array.isArray(raw.jobTypeSlugs) ? raw.jobTypeSlugs[0] : '',
+    category: Array.isArray(raw.jobIndustry) ? raw.jobIndustry.filter(item => typeof item === 'string').join(', ') : '',
+  }, source, now, previous);
+  if (!job) return null;
+  if (raw.expiryDate) job.expiresAt = raw.expiryDate;
+  const levels = new Map([['director','leadership'], ['senior','senior'], ['midweight','experienced'], ['junior','entry'], ['entry-level','entry']]);
+  if (Array.isArray(raw.jobLevelSlugs)) job.level = levels.get(raw.jobLevelSlugs[0]) ?? job.level;
+  const { salaryMin: min, salaryMax: max, salaryCurrency: currency, salaryPeriod } = raw;
+  const interval = new Map([['yearly','year'], ['monthly','month'], ['hourly','hour']]).get(salaryPeriod);
+  if (interval && typeof currency === 'string' && /^[A-Z]{3}$/.test(currency)
+    && Number.isFinite(min) && min > 0 && Number.isFinite(max) && max >= min) {
+    job.salary = { min, max, currency, interval };
+    job.salaryText = currency + ' ' + min.toLocaleString('en-US') + '–' + max.toLocaleString('en-US') + ' / ' + interval;
+  }
+  return job;
+}
+
 function normalizeListings(data, source, now, previous) {
+  if (source.id === 'jobicy') {
+    if (data?.success !== true || !Array.isArray(data.jobs) || data.jobCount !== data.jobs.length || data.jobs.length > 100
+        || data.hasMore !== (data.nextCursor !== null)
+        || (data.hasMore && (typeof data.nextCursor !== 'string' || !data.nextCursor || data.nextCursor.length > 1024))) {
+      throw new Error('Jobicy returned an invalid or incomplete listing collection');
+    }
+    if (typeof data.friendlyNotice !== 'string' || !/Jobicy is clearly credited/i.test(data.friendlyNotice)
+      || !/original job URL/i.test(data.friendlyNotice) || Object.hasOwn(data, 'total_request_cost')) {
+      throw new Error('Jobicy public API notice changed and needs review');
+    }
+    return data.jobs.map(raw => normalizeJobicy(raw, source, now, previous));
+  }
   if (source.id === 'remote-ok') {
     if (!Array.isArray(data) || typeof data[0]?.legal !== 'string' || data.length > 1001) {
       throw new Error(source.name + ' returned an invalid listing collection');
@@ -114,14 +162,29 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
   }
   const collected = [];
   for (const source of sourceSet) {
-    const response = await fetcher(source.endpoint, { redirect: 'error', signal: AbortSignal.timeout(20_000), headers: { Accept: 'application/json' } });
-    if (!response.ok) throw new Error(source.name + ' returned HTTP ' + response.status);
-    const data = await boundedJson(response);
-    const normalized = normalizeListings(data, source, now, previous);
-    if (normalized.some(job => !job)) throw new Error(source.name + ' returned an invalid listing');
-    collected.push(...normalized);
+    const start = collected.length;
+    let endpoint = source.endpoint;
+    const seen = new Set();
+    for (let page = 0; page < (source.maxPages ?? 1); page++) {
+      if (page) await wait(500);
+      const response = await fetcher(endpoint, { redirect: 'error', signal: AbortSignal.timeout(20_000), headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error(source.name + ' returned HTTP ' + response.status);
+      const data = await boundedJson(response);
+      const normalized = normalizeListings(data, source, now, previous);
+      if (!normalized.length || normalized.some(job => !job)) throw new Error(source.name + ' returned an invalid listing or empty response');
+      collected.push(...normalized.filter(job => !isExpired(job, Date.parse(now))));
+      if (source.id !== 'jobicy' || !data.nextCursor) break;
+      if (seen.has(data.nextCursor)) throw new Error('Jobicy returned a repeated cursor');
+      seen.add(data.nextCursor);
+      const next = new URL(source.endpoint);
+      next.searchParams.set('cursor', data.nextCursor);
+      endpoint = next.href;
+    }
+    if (collected.length === start) throw new Error(source.name + ' returned no active listings');
   }
-  const jobs = deduplicate(collected).sort((a, b) => (b.posted ?? '').localeCompare(a.posted ?? '') || a.id.localeCompare(b.id));
+  if (!collected.length) throw new Error('No active listings to publish');
+  const timestamp = job => job.posted ? postedTime(job.posted) : -Infinity;
+  const jobs = deduplicate(collected).sort((a, b) => timestamp(b) - timestamp(a) || a.id.localeCompare(b.id));
   const release = hash(now + JSON.stringify(jobs));
   const segmentJobs = { worldwide: jobs, remote: jobs.filter(job => job.workplace === 'remote'), sponsorship: jobs.filter(job => ['available', 'conditional'].includes(job.sponsorship.status)) };
   for (const job of jobs) {
