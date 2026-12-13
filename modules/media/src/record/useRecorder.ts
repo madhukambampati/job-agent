@@ -182,8 +182,23 @@ export function useStreamRecorder(kind: "audio" | "video") {
 
 /** Asks for the microphone. Call only from a button the user pressed. */
 export async function openMicrophone(deviceId?: string): Promise<MediaStream> {
-  return navigator.mediaDevices.getUserMedia({
-    audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    video: false,
-  });
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: false,
+    });
+  } catch (error) {
+    // Some browser/device combinations report NotFoundError before checking
+    // permissions. Only override the device error for a confirmed denial.
+    if ((error as {name?: string} | null)?.name !== "NotAllowedError") {
+      let permission: PermissionStatus | undefined;
+      try {
+        permission = await navigator.permissions?.query({ name: "microphone" as PermissionName });
+      } catch { /* Some browsers do not support this permission descriptor. */ }
+      if (permission?.state === "denied") {
+        throw new DOMException("Microphone access denied", "NotAllowedError");
+      }
+    }
+    throw error;
+  }
 }

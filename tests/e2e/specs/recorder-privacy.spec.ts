@@ -166,3 +166,24 @@ test.describe("browser permission denial", () => {
     await expect(page.getByRole("button",{name:"Stop",exact:true})).toHaveCount(0);
   });
 });
+
+for (const state of ["denied", "prompt", "unsupported"] as const) {
+  test("microphone device error with " + state + " permission has the right recovery", async ({page}) => {
+    await page.addInitScript(permission => {
+      Object.defineProperty(navigator.mediaDevices, "getUserMedia", {value: async () => {
+        throw new DOMException("Device unavailable", "NotFoundError");
+      }});
+      Object.defineProperty(navigator.permissions, "query", {value: async () => {
+        if (permission === "unsupported") throw new TypeError("Unsupported permission");
+        return { state: permission };
+      }});
+    }, state);
+    await page.goto("/voice-recorder");
+    const start = page.getByRole("button", {name:"Start recording",exact:true});
+    await start.click();
+    const message = state === "denied" ? /Permission to use the microphone/ : /No microphone was found/;
+    await expect(page.getByRole("alert").filter({hasText:message})).toBeVisible();
+    await expect(start).toBeEnabled();
+    await expect(page.getByRole("button",{name:"Stop",exact:true})).toHaveCount(0);
+  });
+}

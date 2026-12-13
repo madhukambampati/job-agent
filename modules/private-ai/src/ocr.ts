@@ -83,15 +83,16 @@ async function secondReadings(w: TessWorker, image: HTMLCanvasElement, text: str
     if (signal.aborted) break;
     const pad = Math.round(height / 4);
     const crop = document.createElement("canvas");
-    crop.width = Math.round((width + 2 * pad) * 0.8);
-    crop.height = Math.round((height + 2 * pad) * 0.8);
+    // Keep vowel marks at their original resolution. Canvas downsampling
+    // differs across platforms and can turn distinct glyphs into the same word.
+    crop.width = width + 2 * pad;
+    crop.height = height + 2 * pad;
     try {
       const ctx = crop.getContext("2d");
       if (!ctx) break;
       ctx.fillStyle = "white";
       ctx.fillRect(0, 0, crop.width, crop.height);
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(image, x - pad, y - pad, width + 2*pad, height + 2*pad, 0, 0, crop.width, crop.height);
+      ctx.drawImage(image, pad - x, pad - y);
       const alternative = (await recognizeCanvas(w, crop, signal)).data.text.trim();
       if (alternative !== word && /^[\u0c00-\u0c7f]+$/u.test(alternative) && Math.abs(alternative.length - word.length) <= 2) {
         results.push({start, word, alternative, sample: ctx.getImageData(0, 0, crop.width, crop.height)});

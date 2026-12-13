@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**Cross-platform recorder and OCR follow-up, 13 December 2026.** The 908ec65 preview passed 187 hosted cases with 5 intended skips. The separate mobile offline run, 8 WebKit checks, 26 narrow and wide layout checks and 379 route/asset checks passed. An isolated Chrome tab recording reproduced moving shapes, a 660 Hz tone and alternating silence in the downloaded WebM. Physical devices and the interactive OS picker remain open.
+
+GitHub Actions 49107625789 exposed two Linux differences in both profiles. One Telugu word remained incorrect after review, and a denied microphone showed a generic start failure. Keep the original unscaled word pixels. After a failed request check the actual microphone permission when available, preserving the original error if denial is unconfirmed. Both original test assertions remain, with new cases covering denial, prompt and unsupported permission queries. The production build, budgets, typecheck, lint, 802 unit tests and 40 focused Chrome tests passed locally. Check Linux CI and the existing preview after pushing. AppDoctor and production are outside this change.
+
 **OCR cancellation follow-up, 13 December 2026.** On the intermediate 9809bdb preview 184 cases passed, 5 skipped and 1 mobile OCR cancellation case failed with a late post to a terminated worker. Reproduced by holding a PNG encoding callback across Stop. Prepare raster bytes before calling the engine and check cancellation after each asynchronous step. The delayed callback and mid-recognition cases passed all 16 repeated local runs. All 14 desktop and mobile OCR cases passed, along with 16 private AI unit tests, lint, type checks, the production build and size gates. The mobile offline case timed out once, passed on retry and six follow-ups observed control within 181 ms. Keep the two physical device checks and the launch checklist open. Verify the latest preview after publishing.
 
 
