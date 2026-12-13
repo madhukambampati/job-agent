@@ -72,7 +72,13 @@ export function GlobalSearch({ big = false, id = "global-search" }: { big?: bool
         className={`w-full rounded-xl border bg-card ps-10 pe-4 sm:pe-24 text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary ${big ? "h-12 text-base sm:h-14" : "h-11 text-sm"}`} />
       {!big && <span id={`${id}-hint`} className="sr-only">{t("nav.searchShortcut")}</span>}
       <kbd aria-hidden className="pointer-events-none absolute end-3 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground sm:block">⌘ / Ctrl K</kbd>
-      {shown && <div ref={list} id={`${id}-results`} role="region" aria-label={t("search.live")} className="absolute inset-x-0 top-full z-[55] mt-2 max-h-[60vh] overflow-auto rounded-2xl border bg-popover p-2 text-popover-foreground shadow-lg" onKeyDown={e => {
+      {shown && <div ref={list} id={`${id}-results`} role="region" aria-label={t("search.live")} className="absolute inset-x-0 top-full z-[55] mt-2 max-h-[60vh] overflow-auto rounded-2xl border bg-popover p-2 text-popover-foreground shadow-lg"
+        onMouseDown={e => {
+          // WebKit can send focus to <main> before the click, unmounting the results.
+          // Keep input focus for primary presses without blocking touch scrolling or Tab.
+          if (e.button === 0 && e.target instanceof Element && e.target.closest("a,button")) e.preventDefault();
+        }}
+        onKeyDown={e => {
         if (e.key === "Escape") { e.preventDefault(); input.current?.focus(); setOpen(false); }
         if (!(e.target instanceof Element) || !e.target.closest("a[data-live-result]")) return;
         if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const items = links(), at = items.indexOf(e.target.closest("a[data-live-result]") as HTMLAnchorElement); items[Math.max(0, Math.min(items.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))]?.focus(); }

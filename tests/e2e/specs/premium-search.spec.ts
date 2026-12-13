@@ -85,3 +85,25 @@ test("the displayed Spanish title also works as a query on home and in the direc
   await input.press("Enter");
   await expect(page.locator('a[data-tool-result]').filter({hasText:query}).first()).toBeVisible();
 });
+
+test("a pointer press keeps live results open through activation", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const input = page.locator("#tool-search");
+  await input.fill("make my PDF smaller");
+  const result = page.locator('#tool-search-results a[href="/compress-pdf"]').first();
+  await expect(result).toBeVisible();
+  if (isMobile) {
+    await result.tap();
+  } else {
+    await result.hover();
+    await page.mouse.down();
+    try {
+      await expect(input).toBeFocused();
+      await expect(result).toBeVisible();
+    } finally {
+      await page.mouse.up();
+    }
+  }
+  await expect(page).toHaveURL(/\/compress-pdf$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Compress PDF");
+});
