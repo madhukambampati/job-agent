@@ -14,6 +14,25 @@ export function pdfjs(): Promise<PdfJs> {
   return lib;
 }
 
+/** Prepare only the reader and its worker on PDF tool visits. Wait for control so
+ * the first visit also caches the dynamic import for an offline reload. */
+export function prepareOfflineReader() {
+  try {
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const sw = navigator.serviceWorker;
+    if (!sw) return;
+    const warm = () => {
+      sw.controller?.postMessage({ type: "warm", urls: [new URL(workerUrl, location.href).pathname] });
+      void pdfjs().catch(() => { lib = null; });
+    };
+    if (sw.controller) warm();
+    else {
+      sw.addEventListener("controllerchange", warm, { once: true });
+      return () => sw.removeEventListener("controllerchange", warm);
+    }
+  } catch { /* Storage may be unavailable in a sandboxed frame. */ }
+}
+
 const assets = () => `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}pdfjs/`;
 
 /**

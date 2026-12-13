@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFString, StandardFonts } from "@cantoo/pdf-lib";
+import { readImageInfo, stripMetadata as stripImageMetadata } from "@platform/image-tools/engine";
 import {
-  addPageNumbers, collectGarbage, describePages, everyN, imagesToPdf, mergePdfs, openPdf, orientationMatrix, pageLabel,
+  addPageNumbers, collectGarbage, describePages, everyN, extractImages, imagesToPdf, mergePdfs, openPdf, orientationMatrix, pageLabel, saveImagePdf,
   parseRanges, pdfDate, PdfError, pickPages, readMetadata, savePdf, scanPdf, stripMetadata, textToPdf, wrapLine,
 } from "../src/engine";
 
@@ -158,6 +159,30 @@ describe("passwords", () => {
 });
 
 describe("images to PDF", () => {
+  test("saved JPEGs have no identifying metadata and retain compressed pixels and upright layout", async () => {
+    const source = imgFx("photo.jpg");
+    expect(readImageInfo(source)?.exif?.gps).toBeTruthy();
+    const bytes = await saveImagePdf([
+      { bytes: source, kind: "jpeg", width: 80, height: 60 },
+      { bytes: imgFx("rotated.jpg"), kind: "jpeg", width: 80, height: 60, orientation: 6 },
+    ], { pageSize: "a4", orientation: "auto", margin: 0 });
+    const doc = await openPdf(bytes);
+    expect(doc.getPage(1).getSize().height).toBeCloseTo(841.89);
+    const { images } = extractImages(doc);
+    expect(images).toHaveLength(2);
+    for (const image of images) {
+      if (image.kind !== "jpeg") throw new Error("Expected an embedded JPEG");
+      expect(readImageInfo(image.bytes)?.metadata).toEqual([]);
+    }
+    const clean = stripImageMetadata(source, { keepOrientation: false, keepColorProfile: false })!;
+    expect(Buffer.from(bytes).includes(Buffer.from(clean.bytes))).toBe(true);
+    expect(Buffer.from(bytes).includes(Buffer.from("ExampleCam"))).toBe(false);
+    expect(source).toEqual(imgFx("photo.jpg"));
+  });
+  test("refuses an uncleanable photo instead of embedding the original", async () => {
+    const broken = imgFx("photo.jpg").slice(0, -2);
+    await expect(imagesToPdf([{ bytes: broken, kind: "jpeg", width: 80, height: 60 }], { pageSize: "fit", orientation: "auto", margin: 0 })).rejects.toThrow(/photo details/);
+  });
   test("one page per image, fitted to A4 or sized to the image", async () => {
     const jpg = { bytes: imgFx("photo.jpg"), kind: "jpeg" as const, width: 80, height: 60, dpi: 300 };
     const png = { bytes: imgFx("photo.png"), kind: "png" as const, width: 80, height: 60 };

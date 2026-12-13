@@ -1,5 +1,6 @@
 /** Third batch: CSV and JSON data tools, developer converters, text clean-up, ID checks, certificates and calculators. */
-import { detectDelimiter, parseCsv, writeCsv, type Delimiter } from "./csv";
+import { detectDelimiter, flattenFields, parseCsv, writeCsv, type Delimiter } from "./csv";
+import { parseJson } from "./json";
 import { tokenize } from "./xml";
 import { stripHtml } from "./more";
 
@@ -164,30 +165,38 @@ export function htmlTables(html: string): string[][][] {
 // ---------------------------------------------------------------- JSON
 
 export function flattenJson(v: unknown, sep = "."): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  const walk = (x: unknown, path: string) => {
-    if (x && typeof x === "object" && Object.keys(x).length) for (const [k, c] of Object.entries(x)) walk(c, path ? `${path}${sep}${k}` : k);
-    else out[path] = x;
-  };
   if (!v || typeof v !== "object") throw new Error("Give a JSON object or array to flatten.");
-  walk(v, "");
-  return out;
+  return flattenFields(v, sep, false);
 }
 
 export function unflattenJson(v: unknown, sep = "."): unknown {
   if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error("Give a flat JSON object, such as {\"a.b\": 1}.");
-  const root: Record<string, unknown> = {};
+  const root: Record<string, unknown> = Object.create(null);
+  const containers = new Set<unknown>();
   for (const [key, val] of Object.entries(v)) {
     const parts = key.split(sep);
     let cur: Record<string, unknown> = root;
-    parts.forEach((p, i) => {
-      if (i === parts.length - 1) { cur[p] = val; return; }
-      if (!cur[p] || typeof cur[p] !== "object") cur[p] = /^\d+$/.test(parts[i + 1]!) ? [] : {};
-      cur = cur[p] as Record<string, unknown>;
-    });
+    for (const [i, part] of parts.entries()) {
+      const last = i === parts.length - 1;
+      const array = /^(0|[1-9]\d*)$/.test(parts[i + 1] ?? "");
+      if (Object.hasOwn(cur, part)) {
+        if (last || !containers.has(cur[part]) || Array.isArray(cur[part]) !== array) {
+          throw new Error('Conflicting field paths. Rename "' + key + '" or change the separator.');
+        }
+      } else if (last) {
+        cur[part] = val;
+      } else {
+        cur[part] = array ? [] : Object.create(null);
+        containers.add(cur[part]);
+      }
+      if (!last) cur = cur[part] as Record<string, unknown>;
+    }
   }
-  const fix = (x: unknown): unknown => (Array.isArray(x) ? Array.from(x, fix) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, c]) => [k, fix(c)])) : x);
-  return fix(root);
+  // Reject sparse arrays rather than inventing null entries or dropping out-of-range keys.
+  for (const item of containers) {
+    if (Array.isArray(item) && Object.keys(item).length !== item.length) throw new Error("Array positions must start at 0 with no gaps.");
+  }
+  return root;
 }
 
 /** A small path language: a.b[0].c, ["key with space"], [*] for every item, .. not supported. */
@@ -217,7 +226,7 @@ export function jsonQuery(v: unknown, path: string): unknown[] {
 }
 
 export function ndjsonToJson(text: string): unknown[] {
-  return text.split(/\r?\n/).map((l, i) => [l.trim(), i] as const).filter(([l]) => l).map(([l, i]) => { try { return JSON.parse(l) as unknown; } catch { throw new Error(`Line ${i + 1} isn't valid JSON.`); } });
+  return text.split(/\r?\n/).map((l, i) => [l.trim(), i] as const).filter(([l]) => l).map(([l, i]) => { try { return parseJson(l); } catch (e) { throw new Error("Line " + (i + 1) + ": " + (e as Error).message); } });
 }
 
 export function jsonToNdjson(v: unknown): string {
@@ -866,6 +875,29 @@ export function fracText(f: Frac): { fraction: string; mixed: string; decimal: s
   const whole = an / f.d, rem = an % f.d;
   const mixed = f.d === 1n || whole === 0n ? fraction : `${neg ? "-" : ""}${whole} ${rem}/${f.d}`;
   return { fraction, mixed, decimal: String(Number(f.n) / Number(f.d)) };
+}
+
+/** Keep each operand separate so a decimal such as 4.5 cannot be parsed as part of "3/4.5". */
+export function solveRatio(a: string, b: string, c: string) {
+  const read = (value: string, field: string) => {
+    const token = value.trim().replace("−", "-");
+    if (token.length > 48 || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+|(?:\d+\s+)?\d+\s*\/\s*\d+)$/.test(token)) {
+      throw new Error(field + " must be a number or fraction such as 4.5, 3/4 or 1 1/2.");
+    }
+    const f = fractionCalc(token.replace(/^([+-]?)\./, (_, sign: string) => sign + "0.").replace(/\.$/, ""));
+    if (f.n > 1_000_000_000_000n * f.d || f.n < -1_000_000_000_000n * f.d) {
+      throw new Error(field + " must be between −1 trillion and 1 trillion.");
+    }
+    return f;
+  };
+  const first = read(a, "A"), second = read(b, "B"), third = read(c, "C");
+  if (!first.n || !second.n) throw new Error("A and B must both be nonzero.");
+  const ratio = norm(first.n * second.d, first.d * second.n);
+  const answer = norm(third.n * ratio.d, third.d * ratio.n);
+  return {
+    simplified: String(ratio.n) + " : " + ratio.d,
+    answer: answer.d === 1n ? String(answer.n) : String(Number((Number(answer.n) / Number(answer.d)).toPrecision(12))),
+  };
 }
 
 export function bmr(o: { sex: "male" | "female"; age: number; weightKg: number; heightCm: number; activity: number }): { bmr: number; maintenance: number } {

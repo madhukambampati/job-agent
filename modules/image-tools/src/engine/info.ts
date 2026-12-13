@@ -1,5 +1,5 @@
 import { ascii, i32le, u16be, u16le, u32be, u32le } from "./bytes";
-import { readExif, type ExifData } from "./exif";
+import { readExif, TiffReader, type ExifData } from "./exif";
 import { readHeif } from "./heif";
 import { isAdobe, isExif, isIcc, isJfif, isSof, isXmp, jpegSegments } from "./jpeg";
 import { sniff, type FileKind } from "./sniff";
@@ -239,12 +239,30 @@ function bmp(b: Uint8Array): ImageInfo | null {
   return finish(info);
 }
 
+/** Count the main TIFF image directories only. Never follow metadata or thumbnail subdirectories. */
+function tiffPages(b: Uint8Array): number | null {
+  const reader = TiffReader.at(b, 0);
+  if (!reader) return null;
+  const seen = new Set<number>();
+  let offset = reader.firstIfd();
+  while (offset !== 0) {
+    if (offset === null || offset < 8 || seen.has(offset) || seen.size >= 10_000) return null;
+    seen.add(offset);
+    const count = reader.u16(offset);
+    if (!count) return null;
+    // Each directory ends with a pointer to the next, after its 12-byte entries.
+    offset = reader.u32(offset + 2 + 12 * count);
+  }
+  return seen.size || null;
+}
+
 function tiff(b: Uint8Array): ImageInfo | null {
   const exif = readExif(b, 0);
   if (!exif) return null;
   const w = exif.tags.ImageWidth, h = exif.tags.ImageLength;
   if (typeof w !== "number" || typeof h !== "number" || !w || !h) return null;
   const info = base("tiff", w, h);
+  info.frames = tiffPages(b);
   const bps = exif.tags.BitsPerSample;
   info.bitDepth = Array.isArray(bps) ? bps[0] : typeof bps === "number" ? bps : null;
   info.hasAlpha = exif.tags.ExtraSamples !== undefined;

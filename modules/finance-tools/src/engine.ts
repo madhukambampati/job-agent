@@ -4,6 +4,7 @@
  * cents only where a schedule needs it, so totals add up exactly.
  */
 
+import { billWithTip } from "@platform/core";
 import { decimalGrowth } from "./decimal-growth";
 
 const unitScale = (digits: number) => {
@@ -111,14 +112,19 @@ export function compound(o: { principal: number; annualRatePct: number; years: n
   return { rows, balance: bal, deposits, interest: bal - deposits, exact: exactAt(months) };
 }
 
-/** Monthly deposit needed to reach `target` in `months`, starting from `current`, at a nominal annual rate compounded monthly. */
-export function savingsDeposit(target: number, current: number, annualRatePct: number, months: number): number {
+/** Smallest fixed deposit in whole currency units that reaches the goal by the deadline. */
+export function savingsDeposit(target: number, current: number, annualRatePct: number, months: number, digits = 2): number {
   if (months <= 0) throw new RangeError("Choose at least one month.");
+  const scale = unitScale(digits);
   const i = annualRatePct / 1200;
-  const grown = current * (1 + i) ** months;
-  const need = target - grown;
-  if (need <= 0) return 0;
-  return i === 0 ? need / months : (need * i) / ((1 + i) ** months - 1);
+  const factor = i === 0 ? months : Math.expm1(months * Math.log1p(i)) / i;
+  const required = (target - current) / factor - current * i;
+  if (required <= 0) return 0;
+  // Verify the lower candidate against the same projection as the time-to-goal result.
+  // This avoids adding a cent when a floating-point calculation just exceeds a whole cent.
+  const lower = Math.floor(required * scale);
+  const reached = monthsToGoal(target, current, annualRatePct, lower / scale);
+  return (reached !== null && reached <= months ? lower : lower + 1) / scale;
 }
 
 /** Months until `target` is reached with a fixed monthly deposit, or null if it never is (within 100 years). */
@@ -141,7 +147,7 @@ export function splitBill(total: number, tipPct: number, people: number, weights
   const w = weights && weights.length === people ? weights : Array<number>(people).fill(1);
   const sum = w.reduce((a, b) => a + b, 0);
   if (sum <= 0) throw new RangeError("At least one share must be more than zero.");
-  const scale = unitScale(digits), cents = Math.round(total * scale * (1 + tipPct / 100));
+  const scale = unitScale(digits), { grand: cents } = billWithTip(total, tipPct, digits);
   const raw = w.map((x) => (cents * x) / sum);
   const base = raw.map(Math.floor);
   let left = cents - base.reduce((a, b) => a + b, 0);

@@ -378,18 +378,30 @@ export function taxAmount(amount: number, rate: number, mode: "add" | "remove"):
   return { net, tax: amount - net, gross: amount };
 }
 
-export function stats(text: string): { count: number; sum: number; mean: number; median: number; modes: number[]; min: number; max: number; range: number; sd: number; sampleSd: number } {
-  const nums = (text.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi) ?? []).map(Number).filter(Number.isFinite);
-  if (!nums.length) throw new Error("Type some numbers, separated by spaces, commas or new lines.");
-  const s = [...nums].sort((a, b) => a - b);
+export function stats(text: string): { count: number; sum: number; mean: number; median: number; modes: number[]; min: number; max: number; range: number; sd: number; sampleSd: number | null } {
+  const source = text.trim();
+  if (!source) throw new Error("Type some numbers, separated by spaces, commas or new lines.");
+  // Validate complete entries. Extracting digit runs changes −.5 into 5 and silently drops typos.
+  const s = source.split(/\s*[,;]\s*|\s+/).map((entry, i) => {
+    const value = Number(entry);
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(entry) || !Number.isFinite(value)) {
+      throw new Error('Check value ' + (i + 1) + '. Enter a number at each position and separate values with spaces, commas or new lines.');
+    }
+    return value;
+  }).sort((a, b) => a - b);
   const n = s.length, sum = s.reduce((a, b) => a + b, 0), mean = sum / n;
   const median = n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2;
   const freq = new Map<number, number>();
-  for (const x of s) freq.set(x, (freq.get(x) ?? 0) + 1);
-  const top = Math.max(...freq.values());
+  let top = 0;
+  for (const x of s) {
+    const count = (freq.get(x) ?? 0) + 1;
+    freq.set(x, count);
+    top = Math.max(top, count);
+  }
   const modes = top > 1 ? [...freq].filter(([, c]) => c === top).map(([v]) => v) : [];
   const sq = s.reduce((a, x) => a + (x - mean) ** 2, 0);
-  return { count: n, sum, mean, median, modes, min: s[0]!, max: s[n - 1]!, range: s[n - 1]! - s[0]!, sd: Math.sqrt(sq / n), sampleSd: n > 1 ? Math.sqrt(sq / (n - 1)) : 0 };
+  if (!Number.isFinite(sq) || !Number.isFinite(sum)) throw new Error("These numbers are too large to calculate the statistics.");
+  return { count: n, sum, mean, median, modes, min: s[0]!, max: s[n - 1]!, range: s[n - 1]! - s[0]!, sd: Math.sqrt(sq / n), sampleSd: n > 1 ? Math.sqrt(sq / (n - 1)) : null };
 }
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);

@@ -25,13 +25,13 @@ export function useFinanceFormatting() {
   };
 }
 
-export function FinanceOptions() {
+export function FinanceOptions({ onCurrencyChange }: { onCurrencyChange?: (value: string) => void } = {}) {
   const tx = useToolText();
   const f = useFinanceFormatting();
   const currencies = (Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("currency") ?? ["AED", "AUD", "CAD", "EUR", "GBP", "INR", "JPY", "KWD", "SAR", "USD"];
   return <section aria-label={tx("Financial display settings")} className="space-y-2 rounded-xl border bg-card p-3">
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="text-sm">{tx("Display currency")}<select className={inputClass} value={f.currency} onChange={e => f.setCurrency(e.target.value)}><option value="">{tx("Amount only (no currency)")}</option>{currencies.map(c => <option key={c} value={c}>{c}</option>)}</select></label>
+      <label className="text-sm">{tx("Display currency")}<select className={inputClass} value={f.currency} onChange={e => (onCurrencyChange ?? f.setCurrency)(e.target.value)}><option value="">{tx("Amount only (no currency)")}</option>{currencies.map(c => <option key={c} value={c}>{c}</option>)}</select></label>
       <label className="text-sm">{tx("Number format")}<select className={inputClass} value={f.grouping} onChange={e => f.setGrouping(e.target.value as Display["grouping"])}><option value="locale">{tx("Interface language format")}</option><option value="indian">{tx("Indian grouping (lakh / crore)")}</option></select></label>
     </div>
     <p className="text-xs text-muted-foreground">{tx("Currency is independent of language and does not convert values or choose tax rules. Input example: {example}. Formatting applies when you leave a number field. Calculated payments and budget lines round to the selected currency’s smallest unit.", { example: f.number(123456.78) })}</p>

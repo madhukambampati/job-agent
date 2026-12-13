@@ -10,6 +10,7 @@ const CONVERT_LIMITS = [
   "Converting re-encodes the image: JPG, WebP and AVIF output loses a little quality (adjustable). PNG, BMP and TIFF output is lossless.",
   "Colour profiles are converted to standard sRGB. Wide-gamut photos may look slightly less saturated.",
   "Animated GIF, WebP and PNG: only the first frame is converted.",
+  "TIFF files must contain one page. Save each page of a scan as a separate image first.",
   "Metadata (EXIF, location, camera details) is not copied to the converted file. The DPI is kept unless you turn that off.",
   "HEIC and HEIF use a decoder downloaded the first time you open such a file (about 1.5 MB, from this site). AVIF output needs a browser that can encode AVIF.",
   "The HEIC decoder is libheif (LGPL-3.0), served unmodified; its licence and source are listed in licenses/THIRD_PARTY_NOTICES.txt on this site.",

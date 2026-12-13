@@ -18,14 +18,21 @@ export const EXAMPLE_SCALES: Record<string, { label: string; rows: ScaleRow[] }>
 
 export interface Course { name: string; credits: number; grade: string }
 
+const gradeKey = (label: string) => label.trim().toUpperCase();
+
+export function hasDuplicateGrades(scale: ScaleRow[]): boolean {
+  const labels = scale.map((row) => gradeKey(row.grade)).filter(Boolean);
+  return new Set(labels).size !== labels.length;
+}
+
 /** Credit-weighted GPA. Courses with an unknown grade or no credits are returned in `skipped`. */
 export function gpa(courses: Course[], scale: ScaleRow[]): { gpa: number | null; credits: number; qualityPoints: number; skipped: number[] } {
-  if (scale.some((r) => !Number.isFinite(r.points) || r.points < 0)) return { gpa: null, credits: 0, qualityPoints: 0, skipped: courses.map((_, i) => i) };
-  const map = new Map(scale.map((r) => [r.grade.trim().toUpperCase(), r.points]));
+  if (hasDuplicateGrades(scale) || scale.some((r) => !Number.isFinite(r.points) || r.points < 0)) return { gpa: null, credits: 0, qualityPoints: 0, skipped: courses.map((_, i) => i) };
+  const map = new Map(scale.filter((r) => r.grade.trim()).map((r) => [gradeKey(r.grade), r.points]));
   let credits = 0, qp = 0;
   const skipped: number[] = [];
   courses.forEach((c, i) => {
-    const pts = map.get(c.grade.trim().toUpperCase());
+    const pts = map.get(gradeKey(c.grade));
     if (pts === undefined || !Number.isFinite(c.credits) || !(c.credits > 0)) { skipped.push(i); return; }
     credits += c.credits;
     qp += c.credits * pts;

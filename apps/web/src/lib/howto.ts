@@ -119,7 +119,7 @@ const STEPS: Record<string, string[]> = {
   "newcomer-uk": ["Pick England or the whole UK, and a topic: visa, eVisa, National Insurance, GP, renting or fraud.", "Read the summary and the date it was checked.", "Open the official link to apply or learn more."],
   "newcomer-australia": ["Pick your state and a topic: visa, tax file number, work rights, health cover, banking, renting or scams.", "Read the summary and the date it was checked.", "Open the official link to apply or learn more."],
   "settlement-planner": ["Go through the tasks, from before you leave to your first month.", "Open each task's official page.", "Tick tasks as you finish them. Choose 'Remember' to keep your progress on this device."],
-  "work-hours-tracker": ["Add each shift with start, end and break.", "See weekly totals, for example to stay within student work limits.", "Download your hours as CSV."],
+  "work-hours-tracker": ["Enter the date and total hours worked for each shift. You can also add the employer.", "See weekly totals, for example to stay within student work limits.", "Download your hours as CSV."],
   "scam-awareness": ["Pick the kind of message or offer: rental, job or government.", "Tick the warning signs you notice.", "If it looks like a scam, use the official reporting links."],
   // Studios
   "audio-studio": ["Add audio files or press \"Set up a recording\" to record from your microphone; each becomes a clip on the selected track.", "Drag clips to move them, drag their edges to trim, and use Split, fades, volume and the clean-up buttons on the selected clip.", "Press Play to listen, then choose a format and press \"Export mix\"."],

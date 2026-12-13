@@ -5,7 +5,7 @@ import { card, grid, Note, Results } from "../ui";
 
 /** How much to save each month for a goal, or how long a monthly amount takes. */
 export default function SavingsPlanner() {
-  const { money, validNumber } = useFinanceFormatting();
+  const { money, validNumber, digits } = useFinanceFormatting();
   const [target, setTarget] = useState("100000");
   const [current, setCurrent] = useState("0");
   const [rate, setRate] = useState("0");
@@ -14,7 +14,7 @@ export default function SavingsPlanner() {
   const t = validNumber(target, { min: 1 }), c = validNumber(current, { min: 0 }), r = validNumber(rate, { min: 0, max: 100 });
   const m = validNumber(months, { min: 1, max: 1200, integer: true });
   const d = monthly.trim() ? validNumber(monthly, { min: 0 }) : null;
-  const need = t !== null && c !== null && r !== null && m !== null ? savingsDeposit(t, c, r, m) : null;
+  const need = t !== null && c !== null && r !== null && m !== null ? savingsDeposit(t, c, r, m, digits) : null;
   const time = t !== null && c !== null && r !== null && d !== null ? monthsToGoal(t, c, r, d) : undefined;
   return (
     <div className="space-y-4">

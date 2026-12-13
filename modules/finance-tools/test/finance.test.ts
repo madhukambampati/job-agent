@@ -126,3 +126,32 @@ describe("everyday money", () => {
     expect(parseAmount(".5")).toBe(0.5);
   });
 });
+
+describe("currency precision regressions", () => {
+  it("caps a final prepayment at the outstanding balance plus interest", () => {
+    const result = amortize(1000, 12, 12, 1000);
+    expect(result.rows).toEqual([{ month: 1, principal: 1000, interest: 10, payment: 1010, balance: 0 }]);
+    expect(result.totalPaid).toBe(1010);
+  });
+
+  it("quotes the smallest affordable unit that reaches the savings goal", () => {
+    expect(savingsDeposit(1000, 0, 0, 3)).toBe(333.34);
+    expect(savingsDeposit(1000, 0, 0, 12)).toBe(83.34);
+    expect(savingsDeposit(1000, 0, 0, 3, 0)).toBe(334);
+    expect(savingsDeposit(1000, 0, 0, 3, 3)).toBe(333.334);
+    expect(savingsDeposit(1200, 0, 0, 12)).toBe(100);
+    for (const rate of [0, 0.000001, 6, 12]) {
+      const monthly = savingsDeposit(10000, 1000, rate, 24);
+      expect(monthsToGoal(10000, 1000, rate, monthly)).toBe(24);
+      expect(monthsToGoal(10000, 1000, rate, monthly - 0.01)).toBeGreaterThan(24);
+    }
+  });
+
+  it("rounds a half-unit tip up before distributing shares", () => {
+    expect(splitBill(35.50, 15, 3)).toEqual({ grand: 40.83, shares: [13.61, 13.61, 13.61] });
+    expect(splitBill(37.50, 15, 3).grand).toBe(43.13);
+    expect(splitBill(0.05, 10, 2).grand).toBe(0.06);
+    expect(splitBill(5, 10, 2, undefined, 0).grand).toBe(6);
+    expect(splitBill(0.005, 10, 2, undefined, 3).grand).toBe(0.006);
+  });
+});

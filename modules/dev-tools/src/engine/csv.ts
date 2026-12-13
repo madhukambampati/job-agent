@@ -105,11 +105,27 @@ export function csvToJson(text: string, o: CsvToJsonOptions = {}): unknown[] {
   return body.map(r => Object.fromEntries(keys.map((k, i) => [k, conv(r[i] ?? "")])));
 }
 
-function flatten(v: unknown, prefix = "", out: Record<string, unknown> = {}): Record<string, unknown> {
-  if (v && typeof v === "object" && !Array.isArray(v)) {
-    for (const [k, x] of Object.entries(v)) flatten(x, prefix ? `${prefix}.${k}` : k, out);
-    if (!Object.keys(v).length && prefix) out[prefix] = "";
-  } else out[prefix || "value"] = v;
+/** Flatten once per record. Arrays stay in one CSV cell, but expand into
+ * numbered fields in the JSON tool. A path must never overwrite a field. */
+export function flattenFields(value: unknown, separator: string, csv: boolean): Record<string, unknown> {
+  const out: Record<string, unknown> = Object.create(null);
+  function visit(item: unknown, path?: string) {
+    if (item && typeof item === "object" && !(csv && Array.isArray(item))) {
+      const entries = Object.entries(item);
+      if (entries.length) {
+        for (const [key, child] of entries) visit(child, path === undefined ? key : path + separator + key);
+        return;
+      }
+      if (csv) {
+        if (path === undefined) return;
+        item = "";
+      }
+    }
+    const name = path ?? (csv ? "value" : "");
+    if (Object.hasOwn(out, name)) throw new Error('Two fields would become "' + name + '". Rename one of the fields before converting.');
+    out[name] = item;
+  }
+  visit(value);
   return out;
 }
 
@@ -117,7 +133,7 @@ function flatten(v: unknown, prefix = "", out: Record<string, unknown> = {}): Re
 export function jsonToCsv(value: unknown, delimiter: Delimiter = ",", safe = true): string {
   const items = Array.isArray(value) ? value : [value];
   if (!items.length) throw new Error("The JSON array is empty.");
-  const flat = items.map((x) => flatten(x));
+  const flat = items.map((x) => flattenFields(x, ".", true));
   const cols = [...new Set(flat.flatMap((r) => Object.keys(r)))];
   return writeCsv([cols, ...flat.map((r) => cols.map((c) => r[c]))], delimiter, safe);
 }

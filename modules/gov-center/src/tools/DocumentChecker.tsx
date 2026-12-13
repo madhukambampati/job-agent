@@ -2,14 +2,13 @@ import { useToolText } from "@platform/ui";
 import { useRef, useState } from "react";
 import { useOptInStorage } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
-import { describeRequirement, EMPTY_CUSTOM, parseCustom, standardById, summary, validate, type CustomInput, type FileFacts, type Requirement } from "../engine";
+import { describeRequirement, EMPTY_CUSTOM, parseCustom, standardById, summary, validate, type CustomInput, type FileFacts } from "../engine";
 import { fileFacts } from "../browser/image";
 import { ApprovalNote, CheckList, CustomRequirementForm, SourceNote, StandardPicker } from "../components";
 
 interface Row {
   name: string;
   facts: FileFacts | null;
-  requirement: Requirement;
   error?: string;
 }
 
@@ -21,24 +20,24 @@ export default function DocumentChecker() {
   const [sid, setSid] = useState("custom");
   const [custom, setCustom] = useOptInStorage<CustomInput>("gov.document.custom", EMPTY_CUSTOM, true);
   const [rows, setRows] = useState<Row[]>([]);
-  const [files, setFiles] = useState<File[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const generation = useRef(0);
   const std = sid === "custom" ? null : standardById(sid)!;
   const { requirement: customReq, errors } = parseCustom(custom, tx);
   const req = std ? std.requirement! : customReq;
 
-  const run = async (list: File[], r = req) => {
+  // Decode once per chosen file, then compare the facts with the current form on each edit.
+  const run = async (list: File[]) => {
     const version = ++generation.current;
     setRows([]);
-    if (sid === "custom" && r === req && Object.keys(errors).length) return;
     const out: Row[] = [];
     for (const f of list) {
+      if (version !== generation.current) return;
       try {
         const facts = await fileFacts(f);
-        out.push({ name: f.name, facts, requirement: r });
+        out.push({ name: f.name, facts });
       } catch (e) {
-        out.push({ name: f.name, facts: null, requirement: r, error: e instanceof Error ? e.message : "This file could not be read." });
+        out.push({ name: f.name, facts: null, error: e instanceof Error ? e.message : "This file could not be read." });
       }
     }
     if (version === generation.current) setRows(out);
@@ -48,10 +47,10 @@ export default function DocumentChecker() {
     <div className="space-y-4">
       <section aria-labelledby="doc-req" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="doc-req" className="font-semibold">{tx("Requirement")}</h2>
-        <StandardPicker value={sid} onChange={(v) => { setSid(v); const s = v === "custom" ? null : standardById(v); if (!s && Object.keys(errors).length) { generation.current++; setRows([]); } else void run(files, s ? s.requirement! : customReq); }} />
+        <StandardPicker value={sid} onChange={setSid} />
         {std ? <SourceNote s={std} /> : (
           <>
-            <CustomRequirementForm value={custom} onChange={(v) => { setCustom(v); const p = parseCustom(v, tx); if (!Object.keys(p.errors).length) void run(files, p.requirement); else { generation.current++; setRows([]); } }} />
+            <CustomRequirementForm value={custom} onChange={setCustom} />
             <ApprovalNote />
             {Object.keys(errors).length === 0 && describeRequirement(customReq, tx).length === 0 && <p className="text-sm text-muted-foreground">{tx("Enter at least one value to check against.")}</p>}
           </>
@@ -65,17 +64,16 @@ export default function DocumentChecker() {
         onFiles={(f) => {
           const list = f.slice(0, MAX_FILES);
           setNotice(f.length > MAX_FILES ? tx("Only the first {count} files were checked.", { count: MAX_FILES }) : null);
-          setFiles(list);
           void run(list);
         }}
       />
       {notice && <p role="alert" className="text-sm text-destructive">{notice}</p>}
-      {rows.length > 0 && (
+      {rows.length > 0 && (std || !Object.keys(errors).length) && (
         <ul aria-label={tx("Checked files")} className="space-y-3">
-          {rows.map((r) => {
-            const checks = r.facts ? validate(r.requirement, r.facts, tx) : [];
+          {rows.map((r, i) => {
+            const checks = r.facts ? validate(req, r.facts, tx) : [];
             return (
-            <li key={r.name} className="space-y-1 rounded-xl border bg-card p-3">
+            <li key={i} className="space-y-1 rounded-xl border bg-card p-3">
               <p className="font-medium">
                 {r.name}
                 {checks.length > 0 && <span className={summary(checks) === "pass" ? "ms-2 text-emerald-700 dark:text-emerald-400" : summary(checks) === "fail" ? "ms-2 text-destructive" : "ms-2 text-amber-700 dark:text-amber-400"}>
@@ -89,7 +87,7 @@ export default function DocumentChecker() {
                 resolution: r.facts.dpi ? `, ${tx("{dpi} DPI", { dpi: Math.round(r.facts.dpi) })}` : "",
                 pages: r.facts.pages !== null ? `, ${tx(r.facts.pages === 1 ? "{count} page" : "{count} pages", { count: r.facts.pages })}` : "",
               })}</p>}
-              <CheckList checks={checks} label={tx("Checks for {name}", { name: r.name })} />
+              {r.facts && <CheckList checks={checks} label={tx("Checks for {name}", { name: r.name })} />}
             </li>
           ); })}
         </ul>

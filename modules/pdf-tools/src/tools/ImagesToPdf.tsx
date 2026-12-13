@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
-import { FilePicker, loadFile, processImage, type LoadedFile } from "@platform/image-tools/ui";
-import { imagesToPdf, savePdf, type ImagesToPdfOptions, type PageSizeName, type PdfImage } from "../engine";
+import { checkDecodable, FilePicker, loadFile, processImage, type LoadedFile } from "@platform/image-tools/ui";
+import { saveImagePdf, type ImagesToPdfOptions, type PageSizeName, type PdfImage } from "../engine";
 import { errorText, formatBytes, outName, pdfBlob, PdfResults, type PdfResult } from "../components/pdf-list";
 
 interface Item {
@@ -13,11 +13,11 @@ interface Item {
 let ids = 0;
 const MAX_IMAGES = 200;
 
-/** JPG and PNG go in unchanged; other formats (HEIC, WebP, AVIF, TIFF…) are converted first. */
+/** Pass JPEG and PNG to the PDF engine without re-encoding their pixels. */
 async function toPdfImage(f: LoadedFile): Promise<{ img: PdfImage; converted: boolean }> {
   const i = f.info!;
   if (f.kind === "jpeg" || f.kind === "png") {
-    return { img: { bytes: f.bytes, kind: f.kind, width: i.width, height: i.height, orientation: f.kind === "jpeg" ? i.orientation : 1, dpi: i.dpi?.x }, converted: false };
+    return { img: { bytes: f.bytes, kind: f.kind, width: i.width, height: i.height, orientation: i.orientation, dpi: i.dpi?.x }, converted: false };
   }
   const format = i.hasAlpha ? "image/png" : "image/jpeg";
   const r = await processImage(f, { format, quality: 0.92 });
@@ -36,10 +36,10 @@ export default function ImagesToPdf({ intro }: { intro?: string }) {
     setItems((p) => [...p, ...fresh]);
     setResults([]);
     for (const it of fresh) {
-      loadFile(it.file).then(
-        (loaded) => setItems((p) => p.map((x) => (x.id === it.id ? (loaded.info ? { ...x, loaded } : { ...x, error: `${it.file.name} is not an image these tools can read.` }) : x))),
-        (e) => setItems((p) => p.map((x) => (x.id === it.id ? { ...x, error: errorText(e) } : x))),
-      );
+      void loadFile(it.file).then((loaded) => {
+        checkDecodable(loaded);
+        setItems((p) => p.map((x) => x.id === it.id ? { ...x, loaded } : x));
+      }).catch((e) => setItems((p) => p.map((x) => x.id === it.id ? { ...x, error: errorText(e) } : x)));
     }
   };
   const move = (i: number, d: number) => setItems((a) => {
@@ -53,6 +53,7 @@ export default function ImagesToPdf({ intro }: { intro?: string }) {
 
   const make = async () => {
     setBusy(true);
+    setResults([]);
     setError(null);
     try {
       let converted = 0;
@@ -62,7 +63,7 @@ export default function ImagesToPdf({ intro }: { intro?: string }) {
         if (r.converted) converted++;
         imgs.push(r.img);
       }
-      const bytes = await savePdf(await imagesToPdf(imgs, opts));
+      const bytes = await saveImagePdf(imgs, opts);
       setResults([{ name: outName(ready[0]!.file.name, ready.length > 1 ? "-and-more" : ""), blob: pdfBlob(bytes), note: `${imgs.length} page${imgs.length === 1 ? "" : "s"}${converted ? `; ${converted} image${converted === 1 ? " was" : "s were"} converted to JPG or PNG first` : "; images embedded without re-compressing"}` }]);
     } catch (e) {
       setError(errorText(e));
@@ -130,7 +131,7 @@ export default function ImagesToPdf({ intro }: { intro?: string }) {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" disabled={!ready.length || busy || items.some((i) => !i.loaded && !i.error)} onClick={() => void make()}>{busy ? "Making PDF…" : `Make PDF${ready.length ? ` (${ready.length} page${ready.length === 1 ? "" : "s"})` : ""}`}</Button>
+          <Button variant="primary" disabled={!ready.length || busy || ready.length !== items.length} onClick={() => void make()}>{busy ? "Making PDF…" : `Make PDF${ready.length ? ` (${ready.length} page${ready.length === 1 ? "" : "s"})` : ""}`}</Button>
           {items.length > 0 && !busy && <Button variant="ghost" onClick={() => { setItems([]); setResults([]); }}>Clear all</Button>}
         </div>
       </section>

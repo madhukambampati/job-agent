@@ -1,4 +1,5 @@
 /** Specs for the second batch of tools (engine/more.ts). Merged into SPECS by specs.ts. */
+import { billWithTip } from "@platform/core";
 import * as E from "./engine";
 import type { Spec } from "./specs";
 
@@ -187,7 +188,10 @@ export const MORE_SPECS: Record<string, Spec> = {
   "tip-calculator": {
     input: "none",
     options: [{ key: "bill", label: "Bill", type: "number", default: 1000, min: 0, max: 1e9, step: 0.01 }, { key: "tip", label: "Tip %", type: "number", default: 10, min: 0, max: 100, step: 0.5 }, { key: "people", label: "People", type: "number", default: 2, min: 1, max: 100 }],
-    run: (_, o) => { const b = Number(o.bill), t = b * Number(o.tip) / 100, p = Number(o.people); return { rows: [["Tip", n2(t)], ["Total", n2(b + t)], ["Each person pays", n2((b + t) / p)]] }; },
+    run: (_, o) => {
+      const { tip, grand } = billWithTip(Number(o.bill), Number(o.tip));
+      return { rows: [["Tip", n2(tip / 100)], ["Total", n2(grand / 100)], ["Each person pays", n2(grand / (100 * Number(o.people)))]] };
+    },
   },
   "discount-calculator": {
     input: "none",
@@ -201,7 +205,7 @@ export const MORE_SPECS: Record<string, Spec> = {
   },
   "statistics-calculator": {
     input: "text", inputLabel: "Numbers", placeholder: "4, 8, 15, 16, 23, 42", sample: "4, 8, 15, 16, 23, 42, 8",
-    run: ({ text }) => { const r = E.stats(text); return { rows: [["Count", s(r.count)], ["Sum", num(r.sum)], ["Mean (average)", num(r.mean)], ["Median", num(r.median)], ["Mode", r.modes.length ? r.modes.map((x) => num(x)).join(", ") : "None (no repeats)"], ["Smallest", num(r.min)], ["Largest", num(r.max)], ["Range", num(r.range)], ["Standard deviation (population)", num(r.sd)], ["Standard deviation (sample)", num(r.sampleSd)]] }; },
+    run: ({ text }) => { const r = E.stats(text); return { rows: [["Count", s(r.count)], ["Sum", num(r.sum)], ["Mean (average)", num(r.mean)], ["Median", num(r.median)], ["Mode", r.modes.length ? r.modes.map((x) => num(x)).join(", ") : "None (no repeats)"], ["Smallest", num(r.min)], ["Largest", num(r.max)], ["Range", num(r.range)], ["Standard deviation (population)", num(r.sd)], ["Standard deviation (sample)", r.sampleSd === null ? "Undefined (at least two values required)" : num(r.sampleSd)]] }; },
   },
   "aspect-ratio-calculator": {
     input: "none",

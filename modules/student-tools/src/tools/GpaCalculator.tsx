@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, inputClass, NumberField, toNumber, useOptInStorage, validNumber } from "@platform/ui";
-import { cgpa, EXAMPLE_SCALES, gpa, type ScaleRow } from "../engine";
+import { cgpa, EXAMPLE_SCALES, gpa, hasDuplicateGrades, type ScaleRow } from "../engine";
 import { card, fmt } from "../ui";
 
 interface Row { name: string; credits: string; grade: string }
@@ -15,6 +15,7 @@ export default function GpaCalculator() {
   const [factor, setFactor] = useState("");
   const courses = rows.map((r) => ({ name: r.name, credits: toNumber(r.credits) ?? 0, grade: r.grade }));
   const res = gpa(courses, scale);
+  const duplicates = hasDuplicateGrades(scale);
   const invalidScale = scale.some((r) => !Number.isFinite(r.points) || r.points < 0);
   const filled = rows.filter((r) => r.grade.trim()).length;
   const termVals = terms.map((t) => ({ gpa: validNumber(t.gpa, { min: 0 }), credits: validNumber(t.credits, { min: 0 }) })).filter((t): t is { gpa: number; credits: number } => t.gpa !== null && t.credits !== null);
@@ -42,6 +43,7 @@ export default function GpaCalculator() {
           ))}
         </ul>
         <Button onClick={() => { setScaleId("custom"); setScale([...scale, { grade: "", points: 0 }]); }}>Add grade</Button>
+        {duplicates && <p role="alert" className="text-sm text-destructive">Each grade must have a unique label. Rename or remove duplicate grades to calculate your GPA.</p>}
         {invalidScale && <p role="alert" className="text-sm text-destructive">Grade points must be zero or a positive number. Correct the scale before calculating GPA.</p>}
       </section>
       <section aria-labelledby="courses" className={card}>
@@ -52,9 +54,9 @@ export default function GpaCalculator() {
               <label className="min-w-36 flex-1 text-xs text-muted-foreground">Course<input className={inputClass} value={r.name} onChange={(e) => set(i, { name: e.target.value })} /></label>
               <label className="w-24 text-xs text-muted-foreground">Credits for {r.name || `course ${i + 1}`}<input inputMode="decimal" className={inputClass} value={r.credits} onChange={(e) => set(i, { credits: e.target.value })} /></label>
               <label className="w-28 text-xs text-muted-foreground">Grade for {r.name || `course ${i + 1}`}
-                <select className={inputClass} value={r.grade} onChange={(e) => set(i, { grade: e.target.value })}>
+                <select className={inputClass} disabled={duplicates} value={r.grade} onChange={(e) => set(i, { grade: e.target.value })}>
                   <option value="">—</option>
-                  {scale.filter((s) => s.grade.trim()).map((s) => <option key={s.grade} value={s.grade}>{s.grade}</option>)}
+                  {scale.filter((s) => s.grade.trim()).map((s, j) => <option key={j} value={s.grade}>{s.grade}</option>)}
                 </select>
               </label>
               <Button variant="ghost" aria-label={`Remove ${r.name || `course ${i + 1}`}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}>×</Button>
@@ -63,7 +65,7 @@ export default function GpaCalculator() {
         </ul>
         <Button onClick={() => setRows([...rows, { name: `Course ${rows.length + 1}`, credits: "3", grade: "" }])} disabled={rows.length >= 60}>Add course</Button>
         <p className="text-lg font-semibold" aria-live="polite">GPA: {res.gpa === null ? "—" : fmt(res.gpa)} <span className="text-sm font-normal text-muted-foreground">over {fmt(res.credits, 1)} credits</span></p>
-        {filled > 0 && res.skipped.length > 0 && <p className="text-sm text-muted-foreground">{res.skipped.length} course{res.skipped.length === 1 ? " is" : "s are"} left out (no grade or no credits).</p>}
+        {!duplicates && !invalidScale && filled > 0 && res.skipped.length > 0 && <p className="text-sm text-muted-foreground">{res.skipped.length} course{res.skipped.length === 1 ? " is" : "s are"} left out (no grade or no credits).</p>}
       </section>
       <section aria-labelledby="cgpa" className={card}>
         <h2 id="cgpa" className="font-semibold">Cumulative GPA (CGPA)</h2>

@@ -15,12 +15,13 @@ export default function Flashcards() {
   const [paste, setPaste] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [studying, setStudying] = useState(false);
-  const [flipped, setFlipped] = useState(false);
+  const [revealedId, setRevealedId] = useState<string | null>(null);
   const [clock, setClock] = useState(Date.now());
   const [editing, setEditing] = useState<string | null>(null);
   const frontRef = useRef<HTMLTextAreaElement>(null);
   const due = useMemo(() => dueCards(cards, clock), [cards, clock]);
   const current = studying ? due[0] : undefined;
+  const flipped = current?.id === revealedId;
 
   const add = () => {
     if (!front.trim() || !back.trim()) return;
@@ -43,9 +44,9 @@ export default function Flashcards() {
     setNotice(`Added ${r.cards.length} card${r.cards.length === 1 ? "" : "s"}.${r.bad.length ? ` Skipped line${r.bad.length === 1 ? "" : "s"} ${r.bad.slice(0, 10).join(", ")}${r.bad.length > 10 ? "…" : ""} (needs a front and a back).` : ""}`);
   };
   const answer = (ok: boolean) => {
-    if (!current) return;
+    if (!current || !flipped) return;
     setCards(cards.map((c) => (c.id === current.id ? review(c, ok) : c)));
-    setFlipped(false);
+    setRevealedId(null);
     setClock(Date.now());
   };
 
@@ -61,10 +62,10 @@ export default function Flashcards() {
           <p className="text-sm text-muted-foreground">{cards.length} card{cards.length === 1 ? "" : "s"} · {due.length} due now</p>
         </div>
         {!studying ? (
-          <Button variant="primary" disabled={!due.length} onClick={() => { setClock(Date.now()); setStudying(true); setFlipped(false); }}>Study {due.length} due card{due.length === 1 ? "" : "s"}</Button>
+          <Button variant="primary" disabled={!due.length} onClick={() => { setClock(Date.now()); setStudying(true); setRevealedId(null); }}>Study {due.length} due card{due.length === 1 ? "" : "s"}</Button>
         ) : current ? (
           <div className="space-y-3">
-            <button type="button" onClick={() => setFlipped(!flipped)} aria-label={flipped ? "Show the question" : "Show the answer"} className="block min-h-32 w-full rounded-xl border bg-background p-6 text-center text-lg">
+            <button type="button" onClick={() => setRevealedId(flipped ? null : current.id)} aria-label={flipped ? "Show the question" : "Show the answer"} className="block min-h-32 w-full rounded-xl border bg-background p-6 text-center text-lg">
               <span className="block text-xs text-muted-foreground">{flipped ? "Answer" : "Question"} · box {current.box + 1}</span>
               <span className="mt-2 block whitespace-pre-wrap" aria-live="polite">{flipped ? current.back : current.front}</span>
             </button>

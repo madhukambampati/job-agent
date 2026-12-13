@@ -37,6 +37,10 @@ export function checkDecodable(f: LoadedFile): void {
   if (!DECODABLE.includes(f.kind)) throw new ImageError(`${f.file.name} is not an image these tools can read${f.kind !== "unknown" && f.kind !== "text" ? ` (it is a ${f.kind.toUpperCase()} file)` : ""}.`);
   const i = f.info;
   if (!i) throw new ImageError(`${f.file.name} looks like a ${f.kind.toUpperCase()} image but its header is damaged.`);
+  if (f.kind === "tiff" && i.frames !== 1) {
+    if (i.frames === null) throw new ImageError("The TIFF page count could not be verified. Try an intact single-page TIFF.");
+    throw new ImageError(`This TIFF has ${i.frames} pages. Save each page as a separate image before converting it.`);
+  }
   if (i.width * i.height > MAX_PIXELS) throw new ImageError(`${f.file.name} is ${i.width.toLocaleString()} × ${i.height.toLocaleString()} pixels, over the 100-megapixel limit. Images that large can crash the browser tab.`);
   if (f.kind !== "svg" && (i.width > MAX_SIDE * 4 || i.height > MAX_SIDE * 4)) throw new ImageError(`${f.file.name} has a side longer than ${(MAX_SIDE * 4).toLocaleString()} pixels.`);
 }

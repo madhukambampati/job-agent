@@ -269,6 +269,31 @@ test.describe("image tools", () => {
     await expectAccessible(page);
   });
 
+  test("quarter-turn flips match the displayed horizontal and vertical axes", async ({ page }) => {
+    await page.goto("/rotate-flip-image");
+    await choose(page, "Choose images", "photo.png");
+    for (const [label, expected] of [
+      ["Flip horizontal", ["red", "blue", "green", "white"]],
+      ["Flip vertical", ["white", "green", "blue", "red"]],
+    ] as const) {
+      await page.getByRole("button", { name: "Reset", exact: true }).click();
+      await page.getByRole("button", { name: "↻ Rotate right" }).click();
+      await page.getByRole("button", { name: new RegExp(label) }).click();
+      await page.getByRole("button", { name: /^Apply/ }).click();
+      const out = await download(page, /^Download photo/);
+      expect((await quadrants(page, out.bytes, "image/png")).colours).toEqual(expected);
+    }
+  });
+
+  test("rejects multi-page TIFFs before converting and still accepts single-page scans", async ({ page }) => {
+    await page.goto("/tiff-to-png");
+    await choose(page, "Choose images", "scan.tiff");
+    await expect(page.getByText(/This TIFF has 3 pages/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Convert to PNG/ })).toBeDisabled();
+    await choose(page, "Choose images", "photo.tiff");
+    await expect(page.getByRole("button", { name: /^Convert to PNG/ })).toBeEnabled();
+  });
+
   test("flip horizontal mirrors the picture", async ({ page }) => {
     await page.goto("/rotate-flip-image");
     await choose(page, "Choose images", "photo.png");

@@ -2,7 +2,7 @@ import { useToolText } from "@platform/ui";
 import { FinanceNumberField as NumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { useState } from "react";
 import { Button, downloadFile } from "@platform/ui";
-import { amortize, emi } from "../engine";
+import { amortize } from "../engine";
 import { card, grid, Note, Results } from "../ui";
 
 /** Loan EMI and repayment schedule, with optional prepayment. */
@@ -35,7 +35,7 @@ export default function EmiCalculator() {
       {s && p !== null && r !== null && (
         <>
           <Results label={tx("Loan results")} items={[
-            [tx("Monthly payment (EMI)"), money(emi(p, r, months) + (x ?? 0))],
+            [tx("Monthly payment (EMI)"), money(s.rows[0]?.payment ?? 0)],
             [tx("Total interest"), money(s.totalInterest)],
             [tx("Total paid"), money(s.totalPaid)],
           ]} />

@@ -140,13 +140,13 @@ export function rotatedSize(s: Size, rotate: Rotation): Size {
 
 /**
  * Canvas matrix (a, b, c, d, e, f) that draws a w×h image with the transform applied
- * (flips first, then the clockwise rotation), into a canvas of rotatedSize.
+ * (clockwise rotation, then flips in the displayed axes), into a canvas of rotatedSize.
  */
 export function transformMatrix(s: Size, t: Transform): [number, number, number, number, number, number] {
   const { width: w, height: h } = s;
-  // Flip in source space.
+  const dest = rotatedSize(s, t.rotate);
   const fx = t.flipHorizontal ? -1 : 1, fy = t.flipVertical ? -1 : 1;
-  const ex = t.flipHorizontal ? w : 0, ey = t.flipVertical ? h : 0;
+  const ex = t.flipHorizontal ? dest.width : 0, ey = t.flipVertical ? dest.height : 0;
   // Rotation (clockwise) mapping source (x, y) to destination.
   const rot: Record<Rotation, [number, number, number, number, number, number]> = {
     0: [1, 0, 0, 1, 0, 0],
@@ -155,8 +155,7 @@ export function transformMatrix(s: Size, t: Transform): [number, number, number,
     270: [0, -1, 1, 0, 0, w],
   };
   const [a, b, c, d, e, f] = rot[t.rotate];
-  // Compose rotation ∘ flip: flip matrix F = [fx, 0, 0, fy, ex, ey].
-  return [a * fx, b * fx, c * fy, d * fy, a * ex + c * ey + e, b * ex + d * ey + f];
+  return [a * fx, b * fy, c * fx, d * fy, e * fx + ex, f * fy + ey];
 }
 
 /** Applies a transform matrix to a point; exported for tests. */
@@ -164,6 +163,11 @@ export const applyMatrix = (m: readonly number[], x: number, y: number) => ({ x:
 
 /** Adds a rotation step, keeping the result in 0–270. */
 export const rotateBy = (r: Rotation, by: number): Rotation => ((((r + by) % 360) + 360) % 360) as Rotation;
+
+/** Turn the current preview, carrying any previous reflection around with it. */
+export const quarterTurn = (t: Transform, by: -90 | 90): Transform => ({
+  rotate: rotateBy(t.rotate, by), flipHorizontal: t.flipVertical, flipVertical: t.flipHorizontal,
+});
 
 /** Print size in centimetres and inches at a DPI. */
 export function printSize(s: Size, dpi: number) {

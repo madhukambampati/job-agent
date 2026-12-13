@@ -236,7 +236,9 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
       {(checks.length > 0 || bg) && (
         <section aria-labelledby="check-heading" className="space-y-2 rounded-2xl border bg-card p-4">
           <h2 id="check-heading" className="font-semibold">{checks.length ? tx(summary(checks) === "pass" ? "Checks: meets the stated file requirements" : summary(checks) === "fail" ? "Checks: does not meet the requirements" : "Checks: some things can't be checked") : tx("Checks")}</h2>
-          <CheckList checks={checks} label={tx("File checks")} />
+          {mode === "crop" && !checked
+            ? <p className="text-sm">{tx("We’ll check the dimensions after you make the photo.")}</p>
+            : <CheckList checks={checks} label={tx("File checks")} />}
           {bg && <p className="text-sm text-muted-foreground">{describeBackground(bg, tx)}</p>}
           <p className="text-xs text-muted-foreground">{tx("Only the file is checked. Pose, expression, lighting, glasses and whether the photo is recent are for you to check against the rules above.")}</p>
         </section>

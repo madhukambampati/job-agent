@@ -43,10 +43,13 @@ function outPath(args: Args, input: string, suffix: string, ext = ".pdf"): strin
 }
 
 async function save(doc: PDFDocument, args: Args, input: string | string[], suffix: string, extra?: P.SaveOptions): Promise<string> {
+  return writePdf(await P.savePdf(doc, extra), doc.getPageCount(), args, input, suffix);
+}
+
+function writePdf(bytes: Uint8Array, pages: number, args: Args, input: string | string[], suffix: string): string {
   const inputs = Array.isArray(input) ? input : [input];
-  const bytes = await P.savePdf(doc, extra);
   const full = writeFile(outPath(args, inputs[0] ?? "document.pdf", suffix), bytes, { overwrite: args.overwrite === true, inputs });
-  return `Saved ${full} (${doc.getPageCount()} page${doc.getPageCount() === 1 ? "" : "s"}, ${kb(bytes.length)}).`;
+  return `Saved ${full} (${pages} page${pages === 1 ? "" : "s"}, ${kb(bytes.length)}).`;
 }
 
 function pageSet(args: Args, key: string, count: number, required: boolean): number[] {
@@ -338,8 +341,8 @@ export function pdfTools(): Tool[] {
           if (!info) throw new ToolError(`${f}: the image size couldn't be read; it may be damaged.`);
           images.push({ bytes, kind, width: info.width, height: info.height, orientation: info.orientation, dpi: info.dpi?.x && info.dpi.x > 0 ? info.dpi.x : undefined });
         }
-        const doc = await P.imagesToPdf(images, { pageSize: (a.page_size ?? "fit") as P.PageSizeName, orientation: (a.orientation ?? "auto") as "auto", margin: num(a, "margin", 0, 0, 144) });
-        return save(doc, a, files as string[], "images");
+        const bytes = await P.saveImagePdf(images, { pageSize: (a.page_size ?? "fit") as P.PageSizeName, orientation: (a.orientation ?? "auto") as "auto", margin: num(a, "margin", 0, 0, 144) });
+        return writePdf(bytes, images.length, a, files as string[], "images");
       }),
 
     make("text-to-pdf", "Text to PDF", "Make a PDF from plain text, wrapped to the page. Built-in fonts cover Western European letters only; other characters are reported.",

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, downloadFile, Field, inputClass, NumberField, useOptInStorage, usePreference, validNumber } from "@platform/ui";
-import { IRCC_SOURCE, IRCC_TERM_LIMIT, parseHours, shiftsToCsv, weeklySummary, type BreakPeriod, type Shift, type WeekStatus } from "../engine";
+import { dailyHours, exceedsDay, IRCC_SOURCE, IRCC_TERM_LIMIT, parseHours, shiftsToCsv, weeklySummary, type BreakPeriod, type Shift, type WeekStatus } from "../engine";
 import { card, Disclaimer } from "../components";
 
 let n = 0;
@@ -26,8 +26,14 @@ export default function WorkHoursTracker() {
   const [brk, setBrk] = useState({ label: "", start: "", end: "" });
   const lim = validNumber(limit, { min: 0, max: 168 });
   const { weeks, invalid } = weeklySummary(shifts, breaks, lim ?? IRCC_TERM_LIMIT, Number(startDay));
+  const totals = dailyHours(shifts);
+  const overDays = [...totals].filter(([, hours]) => exceedsDay(hours)).map(([date]) => date);
   const draftHours = parseHours(draft.hours);
-  const draftOk = /^\d{4}-\d{2}-\d{2}$/.test(draft.date) && draftHours !== null && draftHours > 0;
+  const dayFull = exceedsDay((totals.get(draft.date) ?? 0) + (draftHours ?? 0));
+  const hoursError = !draft.hours ? undefined : draftHours === null || draftHours === 0
+    ? "Enter more than 0 and at most 24 hours."
+    : dayFull ? "Shifts on this date would total more than 24 hours. Split overnight shifts across the two dates." : undefined;
+  const draftOk = !dayFull && /^\d{4}-\d{2}-\d{2}$/.test(draft.date) && draftHours !== null && draftHours > 0;
   const add = () => {
     if (!draftOk) return;
     setShifts([...shifts, { id: uid(), date: draft.date, hours: draft.hours.trim(), employer: draft.employer.trim(), outsideCanada: draft.outsideCanada || undefined }].slice(-2000));
@@ -59,7 +65,7 @@ export default function WorkHoursTracker() {
         <h2 id="wh-add" className="font-semibold">Add a shift</h2>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Date">{(p) => <input {...p} type="date" className={inputClass} value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />}</Field>
-          <Field label="Hours worked" error={draft.hours && draftHours === null ? "Enter hours between 0 and 24." : undefined}>{(p) => <input {...p} inputMode="decimal" className={inputClass} value={draft.hours} onChange={(e) => setDraft({ ...draft, hours: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") add(); }} />}</Field>
+          <Field label="Hours worked" error={hoursError}>{(p) => <input {...p} inputMode="decimal" className={inputClass} value={draft.hours} onChange={(e) => setDraft({ ...draft, hours: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") add(); }} />}</Field>
           <Field label="Employer (optional)">{(p) => <input {...p} className={inputClass} value={draft.employer} onChange={(e) => setDraft({ ...draft, employer: e.target.value })} />}</Field>
         </div>
         <label className="flex items-start gap-2 text-sm">
@@ -84,6 +90,7 @@ export default function WorkHoursTracker() {
         )}
       </section>
       {lim === null && <p role="alert" className="text-sm text-destructive">The weekly limit isn't valid, so {IRCC_TERM_LIMIT} hours is used until you fix it.</p>}
+      {overDays.length > 0 && <p role="alert" className="text-sm text-destructive">Saved shifts total more than 24 hours on {overDays.join(", ")}. Correct these shifts before relying on the totals.</p>}
       {invalid.length > 0 && <p role="alert" className="text-sm text-destructive">{invalid.length} shift{invalid.length === 1 ? " has" : "s have"} a date or hours that can't be read and {invalid.length === 1 ? "is" : "are"} left out.</p>}
       {weeks.length > 0 && (
         <section aria-labelledby="wh-weeks" className={card}>

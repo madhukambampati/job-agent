@@ -72,11 +72,15 @@ describe("validate", () => {
   });
   test("formats, exact size, aspect, DPI and pages", () => {
     const r = { formats: ["jpeg" as const], widthPx: 200, heightPx: 230, dpi: 200, maxPages: 2 };
-    expect(summary(validate(r, facts({ width: 200, height: 230, dpi: 200 })))).toBe("pass");
+    expect(summary(validate(r, facts({ width: 200, height: 230, dpi: 200, pages: 1 })))).toBe("pass");
     const c = validate(r, facts({ kind: "png", width: 200, height: 231, dpi: null }));
     expect(c.find((x) => x.id === "format")!.status).toBe("fail");
     expect(c.find((x) => x.id === "dpi")!.status).toBe("unknown");
     expect(validate({ maxPages: 2 }, facts({ kind: "pdf", pages: 3 }))[0]!.status).toBe("fail");
+    expect(validate({ maxPages: 1 }, facts({ kind: "tiff", pages: 3 }))[0]!.status).toBe("fail");
+    for (const kind of ["text", "unknown", "tiff", "pdf"]) {
+      expect(summary(validate({ maxPages: 1 }, facts({ kind, pages: null })))).toBe("unknown");
+    }
     expect(validate({ aspect: [35, 45] }, facts({ width: 413, height: 531 }))[0]!.status).toBe("pass");
     expect(validate({ aspect: [35, 45] }, facts({ width: 413, height: 413 }))[0]!.status).toBe("fail");
     expect(validate({ widthPx: 10 }, facts({ width: null, height: null }))[0]!.status).toBe("unknown");

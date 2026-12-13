@@ -59,7 +59,7 @@ function OneBill() {
         {new Set(people.map((p) => p.name.trim().toLowerCase())).size < people.length && <p role="alert" className="text-sm text-destructive">Two people have the same name. Give everyone a different name so the amounts are clear.</p>}
         {res && <p className="text-sm font-medium">Total with tip: {money(res.grand)}</p>}
       </section>
-      <Note>Shares are rounded to the cent so they add up exactly to the total; any leftover cent goes to whoever's share was rounded down the most.</Note>
+      <Note>The bill and tip each round to the nearest currency unit, with halves rounded up. Leftover units go to the largest fractional shares so the payments add up exactly.</Note>
     </div>
   );
 }

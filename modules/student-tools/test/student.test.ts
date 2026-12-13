@@ -8,6 +8,14 @@ describe("GPA", () => {
     const courses = [{ name: "Math", credits: 4, grade: "A" }];
     for (const points of [-1, Infinity, NaN]) expect(gpa(courses, [{ grade: "A", points }]).gpa).toBeNull();
   });
+  it("rejects ambiguous labels and never awards credit for a blank grade", () => {
+    const course = { name: "Math", credits: 4, grade: "A" };
+    for (const grade of ["A", " a "]) {
+      expect(gpa([course], [...scale, { grade, points: 1 }])).toMatchObject({ gpa: null, credits: 0, skipped: [0] });
+    }
+    const withBlanks = [...scale, { grade: " ", points: 4 }, { grade: "", points: 0 }];
+    expect(gpa([course, { ...course, grade: "" }], withBlanks)).toMatchObject({ gpa: 4, credits: 4, skipped: [1] });
+  });
   it("weights by credits and skips unknown grades", () => {
     const r = gpa([{ name: "Math", credits: 4, grade: "A" }, { name: "Art", credits: 2, grade: "b" }, { name: "PE", credits: 1, grade: "Pass" }], scale);
     expect(r.gpa).toBeCloseTo((16 + 6) / 6, 10);

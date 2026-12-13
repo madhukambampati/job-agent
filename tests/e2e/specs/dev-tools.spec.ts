@@ -59,6 +59,51 @@ test.describe("Developer, data, text and security tools", () => {
     expect(await download(page, "data.csv")).toBe("a,p.x\r\n'=1+1,2\r\n");
   });
 
+  test("JSON exports cannot overwrite fields or round an invoice number", async ({ page }) => {
+    await page.goto("/json-to-csv");
+    const data = input(page, "JSON (an array of objects)");
+    await data.fill('[{"invoiceNumber":1}]');
+    await expect(output(page, "CSV")).toHaveValue(/invoiceNumber/);
+    await data.fill('[{"invoiceNumber":9007199254740993}]');
+    await expect(result(page).getByRole("alert")).toContainText("precision");
+    await expect(result(page).getByRole("button", { name: /Download/ })).toHaveCount(0);
+    await data.fill('[{"name.first":"old","name":{"first":"new"}}]');
+    await expect(result(page).getByRole("alert")).toContainText("name.first");
+    await data.fill('[{"invoiceNumber":"9007199254740993"}]');
+    expect(await download(page, "data.csv")).toContain("9007199254740993");
+
+    await page.goto("/json-flatten");
+    await input(page, "JSON").first().fill('{"name.first":"old","name":{"first":"new"}}');
+    await expect(result(page).getByRole("alert")).toContainText("name.first");
+    await input(page, "Separator").fill("/");
+    await expect(output(page, "JSON")).toHaveValue(/"name.first": "old"[\s\S]*"name\/first": "new"/);
+  });
+
+  test("statistics, ratio typing and timestamp validation", async ({ page }) => {
+    await page.goto("/statistics-calculator");
+    await input(page, "Numbers").fill("-.5, -.75, -.25");
+    await expect(row(page, "Sum")).toHaveText("-1.5");
+    await input(page, "Numbers").fill("10, 20, 3O, 40");
+    await expect(result(page).getByRole("alert")).toContainText("value 3");
+    await input(page, "Numbers").fill("5");
+    await expect(row(page, "Standard deviation (sample)")).toContainText("at least two values");
+
+    await page.goto("/ratio-calculator");
+    const b = input(page, "B");
+    await b.fill("4.5");
+    await expect(row(page, "3 : 4.5 = 15 : ?")).toHaveText("22.5");
+    await b.clear();
+    await b.pressSequentially("3/4");
+    await expect(b).toHaveValue("3/4");
+    await expect(row(page, "3 : 3/4 = 15 : ?")).toHaveText("3.75");
+
+    await page.goto("/timestamp-converter");
+    await input(page, "Unix timestamp or date").fill("2025-02-29");
+    await expect(result(page).getByRole("alert")).toContainText("doesn't exist");
+    await input(page, "Unix timestamp or date").fill("2024-02-29");
+    await expect(row(page, "ISO 8601 (UTC)")).toHaveText("2024-02-29T00:00:00.000Z");
+  });
+
   test("Base64, JWT and timestamps", async ({ page }) => {
     await page.goto("/base64-encode");
     await input(page, "Text or Base64").fill("నమస్తే");
@@ -109,6 +154,8 @@ test.describe("Developer, data, text and security tools", () => {
     await page.getByLabel("Expected checksum (optional, to compare)").fill("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     await page.getByLabel(/Choose a file/).setInputFiles({ name: "abc.txt", mimeType: "text/plain", buffer: Buffer.from("abc") });
     await expect(result(page).getByTestId("note")).toContainText("Matches the expected SHA-256");
+    await page.getByLabel("Expected checksum (optional, to compare)").clear();
+    await expect(result(page).getByTestId("note")).toContainText("abc.txt · 3 bytes");
 
     await page.goto("/password-strength-checker");
     const pw = input(page, "Password");

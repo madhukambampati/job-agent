@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import {
   aspectLabel, applyMatrix, centredAspectRect, clampRect, encodeBmp, extensionMismatch, formatBytes, outputName,
-  looksComplete, planResize, printSize, readImageInfo, rotateBy, setDpi, sizeChange, sniff, stripMetadata, svgSize, transformMatrix,
+  looksComplete, planResize, printSize, quarterTurn, readImageInfo, rotateBy, setDpi, sizeChange, sniff, stripMetadata, svgSize, transformMatrix,
   uniqueNames, withAspect, listZip, ppmToDpi, maxKbToBytes, minKbToBytes, searchQuality, nextScale, padJpeg,
 } from "../src/engine";
 
@@ -30,6 +30,18 @@ describe("sniff", () => {
 });
 
 describe("readImageInfo", () => {
+  test("counts TIFF pages and never assumes a broken or cyclic directory is a single page", () => {
+    expect(readImageInfo(fx("photo.tiff"))?.frames).toBe(1);
+    const scan = fx("scan.tiff");
+    expect(readImageInfo(scan)?.frames).toBe(3);
+    const view = new DataView(scan.buffer);
+    const first = view.getUint32(4, true);
+    const next = first + 2 + 12 * view.getUint16(first, true);
+    expect(readImageInfo(scan.subarray(0, next))?.frames).toBeNull();
+    view.setUint32(next, first, true);
+    expect(readImageInfo(scan)?.frames).toBeNull();
+  });
+
   test("JPEG: size, JFIF DPI, EXIF camera and GPS", () => {
     const i = readImageInfo(fx("photo.jpg"))!;
     expect([i.width, i.height, i.displayWidth, i.displayHeight]).toEqual([80, 60, 80, 60]);
@@ -121,6 +133,17 @@ describe("readImageInfo", () => {
 });
 
 describe("stripMetadata", () => {
+  test("JPEG: removes comments and EXIF that follow compressed scan data", () => {
+    const src = fx("photo.jpg");
+    const tagged = new Uint8Array([
+      ...src.slice(0, -2),
+      0xff, 0xfe, 0, 5, 65, 66, 67,
+      0xff, 0xe1, 0, 10, 69, 120, 105, 102, 0, 0, 0xff, 0xd9,
+      0xff, 0xd9,
+    ]);
+    expect(stripMetadata(tagged)?.bytes).toEqual(stripMetadata(src)?.bytes);
+  });
+
   test("JPEG: removes EXIF, GPS and comments, keeps image data byte for byte", () => {
     const src = fx("photo.jpg");
     const r = stripMetadata(src)!;
@@ -257,6 +280,19 @@ describe("geometry", () => {
     expect(applyMatrix(m270, 0, 0)).toEqual({ x: 0, y: 80 });
     expect(rotateBy(270, 90)).toBe(0);
     expect(rotateBy(0, -90)).toBe(270);
+  });
+
+  test("flips use the displayed axes and a later turn rotates the current result", () => {
+    const s = { width: 80, height: 60 };
+    for (const rotate of [90, 270] as const) {
+      const t = { rotate, flipHorizontal: false, flipVertical: false };
+      const point = applyMatrix(transformMatrix(s, t), 8, 9);
+      const horizontal = { ...t, flipHorizontal: true };
+      const vertical = { ...t, flipVertical: true };
+      expect(applyMatrix(transformMatrix(s, horizontal), 8, 9)).toEqual({ x: 60 - point.x, y: point.y });
+      expect(applyMatrix(transformMatrix(s, vertical), 8, 9)).toEqual({ x: point.x, y: 80 - point.y });
+      expect(applyMatrix(transformMatrix(s, quarterTurn(horizontal, 90)), 8, 9)).toEqual({ x: 80 - point.y, y: 60 - point.x });
+    }
   });
 
   test("print size and aspect labels", () => {

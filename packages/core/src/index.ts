@@ -5,6 +5,7 @@
  */
 
 import { translateSearch } from "./search-aliases";
+export { billWithTip } from "./money";
 
 export type ToolCategory =
   | "learn"

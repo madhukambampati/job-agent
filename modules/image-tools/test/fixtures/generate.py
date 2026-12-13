@@ -38,6 +38,8 @@ p.save(f"{out}/photo.heic", quality=90, exif=exif().tobytes())
 p.save(f"{out}/photo.bmp")
 p.convert("RGBA").save(f"{out}/photo.ico", sizes=[(W, H)])  # one 80 x 60 PNG-compressed entry
 p.save(f"{out}/photo.tiff", compression="tiff_lzw", dpi=(200, 200))
+scan = [Image.new("RGB", (100, 80), color) for color in ("red", "blue", "lime")]
+scan[0].save(f"{out}/scan.tiff", compression="tiff_lzw", save_all=True, append_images=scan[1:])
 p.save(f"{out}/photo-deflate.tiff", compression="tiff_adobe_deflate")
 frames = [pattern(), pattern().transpose(Image.Transpose.FLIP_LEFT_RIGHT)]
 frames[0].save(f"{out}/animated.gif", save_all=True, append_images=frames[1:], duration=200, loop=0)

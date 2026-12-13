@@ -139,6 +139,30 @@ test.describe("Government Application Center", () => {
     await expect(page.getByRole("button", { name: /Download sign-/ })).toHaveCount(0);
   });
 
+  test("document checker distinguishes text, multiple TIFF pages and a truncated PNG", async ({ page }) => {
+    await page.goto("/document-checker");
+    await page.getByLabel("Most pages").fill("1");
+    const tiff = await readFile(new URL("../../../modules/image-tools/test/fixtures/scan.tiff", import.meta.url));
+    const png = portraitPng(180, 100);
+    await page.getByLabel("Choose files to check", { exact: true }).setInputFiles([
+      asFile("notes.pdf", new TextEncoder().encode("Plain text"), "application/pdf"),
+      asFile("scan.tiff", tiff, "image/tiff"),
+      asFile("partial.png", png.slice(0, 48), "image/png"),
+      asFile("complete.png", png, "image/png"),
+    ]);
+    const row = (name: string) => page.getByRole("list", { name: "Checked files" }).locator(":scope > li").filter({ hasText: name });
+    await expect(row("notes.pdf")).toContainText("Partly unknown");
+    await expect(row("scan.tiff")).toContainText("3 pages; at most 1");
+    await page.getByLabel("Most pages").fill("3");
+    await expect(row("scan.tiff")).toContainText("Meets the requirement");
+    await page.getByLabel("PNG", { exact: true }).check();
+    await page.getByLabel("Width (pixels)", { exact: true }).fill("180");
+    await page.getByLabel("Height (pixels)", { exact: true }).fill("100");
+    await expect(row("partial.png")).toContainText("incomplete or damaged");
+    await expect(row("partial.png")).not.toContainText("Meets the requirement");
+    await expect(row("complete.png")).toContainText("Meets the requirement");
+  });
+
   test("document checker flags type, size and pages", async ({ page }) => {
     await page.goto("/document-checker");
     await page.getByLabel("JPG").check();

@@ -130,7 +130,7 @@ export function CompressionResult({ original, processed, targetBytes, minimumByt
       {targetBytes !== undefined && <div className="col-span-2"><dt className="text-muted-foreground">{tx("Requested limit")}</dt><dd className="font-medium">{minimumBytes !== undefined ? `${bytes(minimumBytes)} – ` : ""}{bytes(targetBytes)} · {stats.targetReached ? tx("Target reached") : tx("Target not reached")}</dd></div>}
     </dl>
     {quality && <p id={id} className="text-sm text-muted-foreground">{quality}</p>}
-    {!preferred && <p className="text-sm text-muted-foreground">{tx("The processed copy remains available below; it may have quality changes even though it did not meet the compression goal.")}</p>}
+    {stats.targetReached === false && <p className="text-sm text-muted-foreground">{tx("The processed copy remains available below; it may have quality changes even though it did not meet the compression goal.")}</p>}
     {children}
     <div className="flex flex-wrap gap-2">
       {!preferred && <Button variant="primary" onClick={() => downloadFile(original.name, original)} aria-label={`${tx("Download original")} ${original.name}`}>{tx("Download original")}</Button>}

@@ -110,8 +110,8 @@ export function summarise(g: Pick<Group, "people" | "expenses" | "settlements" |
 }
 
 /**
- * Settle-up suggestions: repeatedly the person who owes most pays the person owed most. Gives at
- * most n-1 payments for n people with a non-zero balance. Deterministic (ties by list order).
+ * Match equal and opposite balances first, then pair the largest outstanding balances.
+ * This settles n non-zero balances in at most n-1 transfers, without claiming optimality.
  */
 export function settle(rows: { id: string; balance: number }[]): { from: string; to: string; amount: number }[] {
   const debt = rows.filter((r) => r.balance < 0).map((r) => ({ id: r.id, left: -r.balance }));
@@ -119,7 +119,9 @@ export function settle(rows: { id: string; balance: number }[]): { from: string;
   const out: { from: string; to: string; amount: number }[] = [];
   const pick = (xs: { left: number }[]) => xs.reduce((best, x, i) => (x.left > xs[best]!.left ? i : best), 0);
   while (debt.some((d) => d.left > 0) && cred.some((c) => c.left > 0)) {
-    const d = debt[pick(debt)]!, c = cred[pick(cred)]!;
+    const exact = debt.find(d => d.left > 0 && cred.some(c => c.left === d.left));
+    const d = exact ?? debt[pick(debt)]!;
+    const c = exact ? cred.find(c => c.left === d.left)! : cred[pick(cred)]!;
     const amount = Math.min(d.left, c.left);
     out.push({ from: d.id, to: c.id, amount });
     d.left -= amount; c.left -= amount;

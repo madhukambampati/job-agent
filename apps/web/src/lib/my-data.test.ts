@@ -19,3 +19,13 @@ describe("My data grouping", () => {
     expect(groupStoredData([], [])).toEqual([]);
   });
 });
+
+it("keeps saved budget lines, consent and currency in one deletable group", () => {
+  const groups = groupStoredData([], [
+    ["finance.budget.remember", "true"], ["finance.budget.currency", "KWD"],
+    ["finance.budget.lines", "[]"], ["finance.expenses.group", "{}"],
+  ]);
+  expect(groups[0]).toMatchObject({ id: "budget", route: "/budget-planner" });
+  expect(groups[0]!.items).toHaveLength(3);
+  expect(groups[1]!.items[0]!.key).toBe("finance.expenses.group");
+});

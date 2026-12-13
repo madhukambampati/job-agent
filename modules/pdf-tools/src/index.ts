@@ -40,8 +40,9 @@ const COMPRESS_LIMITS = [
 ];
 
 const IMAGES_LIMITS = [
-  "JPG and PNG images are placed in the PDF unchanged (no quality loss). Other formats are converted to JPG or PNG first.",
-  "Photo rotation from the camera (EXIF orientation) is applied. Other metadata is not copied.",
+  "JPG and PNG images keep their original image quality. Other formats are converted to JPG or PNG first.",
+  "Camera rotation is applied to the page. The PDF excludes photo EXIF details such as GPS location, camera and author.",
+  "TIFF files must contain one page. Save each page of a scan as a separate image first.",
   "Up to 100 images, 200 MB and 100 megapixels each.",
 ];
 

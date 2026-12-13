@@ -4,7 +4,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Button, focusResult, inputClass, OutputFile } from "@platform/ui";
 import { DownloadAll, FilePicker } from "@platform/image-tools/ui";
 import { MAX_PDF_BYTES, PdfError, scanPdf, type PdfScan } from "../engine";
-import { openForView, renderPage } from "../browser/pdfjs";
+import { openForView, prepareOfflineReader, renderPage } from "../browser/pdfjs";
 
 export const MAX_FILES = 50;
 
@@ -37,6 +37,7 @@ let ids = 0;
 
 /** The chosen PDFs: reads each, counts its pages, and asks for a password when one is needed. */
 export function usePdfList(multiple = true) {
+  useEffect(prepareOfflineReader, []);
   const tx = useToolText();
   const [items, setItemsState] = useState<PdfItem[]>([]);
   const list = useRef<PdfItem[]>([]);

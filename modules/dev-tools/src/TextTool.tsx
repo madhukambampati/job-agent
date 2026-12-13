@@ -92,7 +92,7 @@ export default function TextTool({ id }: { id: string }) {
           };
           worker.onmessage = e => finish(e.data);
           worker.onerror = e => { e.preventDefault(); finish({error:"The local worker failed. Try a smaller input or reload."}); };
-          worker.postMessage({id, input: {text, bytes:file?.bytes}, values});
+          worker.postMessage({ id, input: { text, bytes: file?.bytes, name: file?.name }, values });
           return;
         }
         const r = await spec.run({ text, text2, bytes: file?.bytes, name: file?.name }, values);

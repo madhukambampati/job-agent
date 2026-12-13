@@ -1,4 +1,4 @@
-import { ascii, be32, concat, crc32, le32, u32be, u32le } from "./bytes";
+import { ascii, be32, concat, crc32, le32, u16be, u32be, u32le } from "./bytes";
 import { orientationOnlyExif, readExif } from "./exif";
 import { isAdobe, isExif, isIcc, isJfif, jpegSegments } from "./jpeg";
 import { sniff } from "./sniff";
@@ -24,14 +24,27 @@ export interface StripResult {
 
 const add = (list: string[], s: string) => list.includes(s) || list.push(s);
 
-/** End of the first image (just past EOI), skipping entropy-coded data correctly. */
-function jpegEoi(b: Uint8Array, from: number): number | null {
+/** Keep compressed scans intact, removing application data and comments between scans too. */
+function appendScans(b: Uint8Array, from: number, parts: Uint8Array[], removed: string[]): number | null {
+  let start = from;
   for (let i = from; i + 1 < b.length; i++) {
     if (b[i] !== 0xff) continue;
     const m = b[i + 1];
-    if (m === 0xd9) return i + 2;
-    // 0xFF00 is a stuffed byte, RSTn and fill bytes carry on; other markers (DHT, SOS in progressive files) have lengths but
-    // their payloads never contain 0xFFD9 in valid files, so a linear scan is safe.
+    if (m === 0xff || m === 0 || m === 1 || (m >= 0xd0 && m <= 0xd7)) continue;
+    if (m === 0xd9) {
+      parts.push(b.subarray(start, i + 2));
+      return i + 2;
+    }
+    // Length includes its two bytes. Skip complete segments, including progressive scan headers.
+    const length = u16be(b, i + 2);
+    if (length === null || length < 2 || i + 2 + length > b.length) return null;
+    if (m === 0xfe || (m >= 0xe0 && m <= 0xef)) {
+      if (parts.length > 8192) return null;
+      parts.push(b.subarray(start, i));
+      start = i + 2 + length;
+      add(removed, "Metadata between JPEG scans");
+    }
+    i += 1 + length;
   }
   return null;
 }
@@ -51,11 +64,12 @@ function jpeg(b: Uint8Array, o: Required<StripOptions>): StripResult | null {
       add(removed, "EXIF (camera, dates, location, thumbnail)");
     } else if (isJfif(s, b)) {
       // Rewrite JFIF without its optional thumbnail.
-      const j = b.slice(s.start, s.data + 14);
+      if (s.end - s.data < 14) return null;
+      const j = new Uint8Array(b.subarray(s.data - 4, s.data + 14));
       j[2] = 0;
       j[3] = 16;
-      j[s.data - s.start + 12] = 0;
-      j[s.data - s.start + 13] = 0;
+      j[16] = 0;
+      j[17] = 0;
       if (s.end - s.data > 14) add(removed, "JFIF thumbnail");
       parts.push(j);
       insertAt = parts.length;
@@ -66,6 +80,7 @@ function jpeg(b: Uint8Array, o: Required<StripOptions>): StripResult | null {
         add(kept, "ICC colour profile");
       } else add(removed, "ICC colour profile");
     } else if (isAdobe(s, b)) {
+      if (s.end - s.data !== 12) return null;
       parts.push(seg); // needed to decode colours correctly
     } else if (m === 0xfe) add(removed, "Comment");
     else if (m === 0xed) add(removed, "IPTC / Photoshop data");
@@ -79,10 +94,9 @@ function jpeg(b: Uint8Array, o: Required<StripOptions>): StripResult | null {
     parts.splice(insertAt, 0, concat([new Uint8Array([0xff, 0xe1, len >> 8, len & 255]), new TextEncoder().encode("Exif\0\0"), tiff]));
     add(kept, "Orientation only");
   }
-  const eoi = jpegEoi(b, parsed.scanStart);
+  const eoi = appendScans(b, parsed.scanStart, parts, removed);
   if (eoi === null) return null;
   if (eoi < b.length - 2 && b.length - eoi > 16) add(removed, "Extra data after the image (embedded images or video)");
-  parts.push(b.subarray(parsed.scanStart, eoi));
   return { bytes: concat(parts), removed, kept };
 }
 

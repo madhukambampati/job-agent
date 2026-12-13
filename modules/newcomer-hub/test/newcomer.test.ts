@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { filterResources, jobBankSearchUrl, RESOURCES } from "../src/directory";
-import { inBreak, parseHours, progress, scamAdvice, shiftsToCsv, SIGNS, TASKS, visibleTasks, weeklySummary, weekStart, type Shift } from "../src/engine";
+import { dailyHours, exceedsDay, inBreak, parseHours, progress, scamAdvice, shiftsToCsv, SIGNS, TASKS, visibleTasks, weeklySummary, weekStart, type Shift } from "../src/engine";
 import { tools } from "../src/index";
 
 const shift = (id: string, date: string, hours: string, extra: Partial<Shift> = {}): Shift => ({ id, date, hours, employer: "", ...extra });
@@ -29,6 +29,16 @@ describe("directory", () => {
 });
 
 describe("work hours", () => {
+  it("counts all employers toward the daily maximum, even for excluded work", () => {
+    const totals = dailyHours([
+      shift("a", "2026-12-07", "12,5"), shift("b", "2026-12-07", "12.5", { outsideCanada: true }),
+      shift("c", "2026-12-08", "24"), shift("d", "2026-12-08", "invalid"),
+    ]);
+    expect(totals.get("2026-12-07")).toBe(25);
+    expect(exceedsDay(totals.get("2026-12-07")!)).toBe(true);
+    expect(exceedsDay(totals.get("2026-12-08")!)).toBe(false);
+    expect(exceedsDay(24.000000000000004)).toBe(false);
+  });
   it("parses hours and week starts", () => {
     expect([parseHours("4,5"), parseHours("25"), parseHours(""), parseHours("-1")]).toEqual([4.5, null, null, null]);
     expect(weekStart("2026-12-05", 1)).toBe("2026-11-30"); // Saturday → Monday

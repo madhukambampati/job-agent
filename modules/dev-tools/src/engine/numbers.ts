@@ -91,8 +91,18 @@ export function convertTimestamp(input: string, now = Date.now(), timeZone?: str
     const v = Number(t);
     ms = Math.abs(v) >= 1e11 ? (Math.abs(v) >= 1e14 ? v / 1000 : v) : v * 1000; // >=1e14: microseconds
   } else {
-    ms = Date.parse(t);
-    if (Number.isNaN(ms)) throw new Error("Type a Unix timestamp (such as 1700000000) or a date (such as 2026-12-06 14:30 or 2026-12-06T14:30:00Z).");
+    // Check the user's calendar fields before applying a zone offset. Date.parse
+    // otherwise treats e.g. February 29 in a non-leap year as March 1.
+    const m = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i.exec(t);
+    if (!m) throw new Error("Type a Unix timestamp, YYYY-MM-DD, or a date and time such as 2026-12-06 14:30 or 2026-12-06T14:30:00Z.");
+    const date = new Date(m[1]! + "T00:00:00Z");
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== m[1]) {
+      throw new Error("That date doesn't exist. Check the month, day and leap year.");
+    }
+    ms = Date.parse(t.replace(" ", "T"));
+    if (!Number.isFinite(ms) || Number(m[2]) > 23 || Number(m[3]) > 59 || Number(m[4]) > 59) {
+      throw new Error("Enter a valid time from 00:00 to 23:59 and check the time zone offset.");
+    }
   }
   const d = new Date(ms);
   if (Number.isNaN(d.getTime())) throw new Error("That date is out of range.");

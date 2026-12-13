@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
 import { FilePicker, decodeImage, loadFile, render } from "@platform/image-tools/ui";
-import { imagesToPdf, openPdf, savePdf, type PdfImage } from "../engine";
+import { saveImagePdf, type PdfImage } from "../engine";
 import { scanLimits, scanTypes, photoKinds, edges, fullPage, scanBounds, turnCrop, type Crop, type Edge, type Turn } from "../engine/scan";
 import { canvasToBlob } from "../browser/pdfjs";
 import { PdfPreview, PdfResults, pdfBlob, type PdfResult } from "../components/pdf-list";
@@ -118,8 +118,7 @@ export default function ScanDocument() {
         if(id!==session.current)return;
       }
       setProgress(tx("Saving PDF…"));
-      const bytes=await savePdf(await imagesToPdf(photos,{pageSize:size,orientation:"auto",margin:0}));
-      if ((await openPdf(bytes)).getPageCount()!==items.length) throw new Error();
+      const bytes=await saveImagePdf(photos,{pageSize:size,orientation:"auto",margin:0});
       setResults([{name:"scan.pdf",blob:pdfBlob(bytes),note:tx(items.length===1?"{count} page":"{count} pages",{count:items.length})+" · JPEG"}]);
     } catch { setError(tx("Could not create the PDF. Try fewer or smaller photos.")); }
     finally { working.current=false;setProgress(""); }

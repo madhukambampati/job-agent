@@ -105,3 +105,18 @@ describe("shared expenses", () => {
     expect(csv).toContain(`"B","0.00","5.00","-5.00"`);
   });
 });
+
+it("settles equal opposite balances before splitting a larger debt, including in the CSV", () => {
+  const members = ["a", "b", "c", "d", "e"];
+  const group: Group = {
+    version: 1, currency: "USD", people: members.map(id => ({ id, name: id })),
+    expenses: [1600, 1400, 1400, 200, 400].map((amount, i) => eq(String(i), amount, members[i], members)),
+  };
+  const summary = summarise(group);
+  expect(summary.settlements).toEqual([
+    { from: "e", to: "a", amount: 600 },
+    { from: "d", to: "b", amount: 400 },
+    { from: "d", to: "c", amount: 400 },
+  ]);
+  expect(toCsv(group, summary)).toContain('"e","a","6.00"\n"d","b","4.00"\n"d","c","4.00"');
+});

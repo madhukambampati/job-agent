@@ -61,6 +61,19 @@ export function parseHours(s: string): number | null {
   return s.trim() !== "" && Number.isFinite(n) && n >= 0 && n <= 24 ? n : null;
 }
 
+/** Elapsed time includes shifts that are exempt from the weekly limit. */
+export function dailyHours(shifts: Shift[]): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const shift of shifts) {
+    const hours = parseHours(shift.hours);
+    if (hours !== null && parse(shift.date) !== null) totals.set(shift.date, (totals.get(shift.date) ?? 0) + hours);
+  }
+  return totals;
+}
+
+// Allow for floating-point noise when summing fractional hours.
+export const exceedsDay = (hours: number) => hours > 24 + 1e-10;
+
 /** The first day of the week containing `ymd`; weekStartsOn 0 = Sunday … 6 = Saturday. */
 export function weekStart(ymd: string, weekStartsOn = 1): string | null {
   const t = parse(ymd);

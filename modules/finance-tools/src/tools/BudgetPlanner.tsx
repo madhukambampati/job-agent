@@ -1,6 +1,7 @@
 import { canonicalLocaleNumber } from "../format";
 import { FinanceNumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
-import { Button, downloadFile, inputClass, useOptInStorage } from "@platform/ui";
+import { Button, downloadFile, inputClass } from "@platform/ui";
+import { useBudget } from "../useBudget";
 import { budgetTotals, type BudgetLine } from "../engine";
 import { card, Note, Results } from "../ui";
 
@@ -17,10 +18,9 @@ const START: BudgetLine[] = [
 /** A monthly budget: income, expenses by group, and what is left. Saved only if asked. */
 export default function BudgetPlanner() {
   const { money, validNumber, digits } = useFinanceFormatting();
-  const [remember, setRemember] = useOptInStorage<boolean>("finance.budget.remember", false, true);
-  const [lines, setLines] = useOptInStorage<BudgetLine[]>("finance.budget.lines", START, remember);
+  const { lines, remember, setRemember, setLines, changeCurrency, warning } = useBudget(START);
   const t = budgetTotals(lines.map(l => ({ ...l, amount: l.amount.trim() ? String(validNumber(canonicalLocaleNumber(l.amount, "en") ?? l.amount, { min: 0 }) ?? "invalid") : "" })), digits);
-  const set = (i: string, patch: Partial<BudgetLine>) => setLines(lines.map((l) => (l.id === i ? { ...l, ...patch } : l)));
+  const set = (i: string, patch: Partial<BudgetLine>) => setLines(current => current.map((l) => (l.id === i ? { ...l, ...patch } : l)));
   const section = (kind: BudgetLine["kind"]) => (
     <section aria-labelledby={`b-${kind}`} className={card}>
       <h2 id={`b-${kind}`} className="font-semibold">{kind === "income" ? "Income" : "Expenses"}</h2>
@@ -34,17 +34,18 @@ export default function BudgetPlanner() {
               <input className={inputClass} value={l.group ?? ""} onChange={(e) => set(l.id, { group: e.target.value })} />
             </label>}
             <FinanceNumberField className="w-40" label={`Amount for ${l.label || "item"}`} min={0} required={false} value={canonicalLocaleNumber(l.amount, "en") ?? l.amount} onChange={amount => set(l.id, { amount })} />
-            <Button variant="ghost" aria-label={`Remove ${l.label || "item"}`} onClick={() => setLines(lines.filter((x) => x.id !== l.id))}>×</Button>
+            <Button variant="ghost" aria-label={`Remove ${l.label || "item"}`} onClick={() => setLines(current => current.filter((x) => x.id !== l.id))}>×</Button>
           </li>
         ))}
       </ul>
-      <Button onClick={() => setLines([...lines, { id: id(), label: "", amount: "", kind, group: kind === "expense" ? "" : undefined }])} disabled={lines.length >= 200}>Add {kind === "income" ? "income" : "expense"}</Button>
+      <Button onClick={() => setLines(current => current.length >= 200 ? current : [...current, { id: id(), label: "", amount: "", kind, group: kind === "expense" ? "" : undefined }])} disabled={lines.length >= 200}>Add {kind === "income" ? "income" : "expense"}</Button>
     </section>
   );
   const exportCsv = () => downloadFile("budget.csv", ["Type,Item,Group,Amount", ...lines.map((l) => [l.kind, l.label, l.group ?? "", l.amount].map((v) => `"${String(v).replace(/"/g, '""').replace(/^([=+\-@\t\r])/, "'$1")}"`).join(","))].join("\n"), "text/csv;charset=utf-8");
   return (
     <div className="space-y-4">
-      <FinanceOptions />
+      <FinanceOptions onCurrencyChange={changeCurrency} />
+      {warning && <p role="alert" className="text-sm text-destructive" lang="en">{warning}</p>}
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
         <span>Remember this budget on this device <span className="block text-xs text-muted-foreground">Off by default. Turning it off deletes the saved copy.</span></span>
@@ -66,7 +67,7 @@ export default function BudgetPlanner() {
           </ul>
         </section>
       )}
-      <div className="flex gap-2"><Button onClick={exportCsv}>Download CSV</Button><Button variant="ghost" onClick={() => { if (window.confirm("Clear the whole budget?")) setLines(START); }}>Start over</Button></div>
+      <div className="flex gap-2"><Button onClick={exportCsv}>Download CSV</Button><Button variant="ghost" onClick={() => { if (window.confirm("Clear the whole budget?")) setLines(() => START); }}>Start over</Button></div>
       <Note>Enter amounts for one month in any currency. Nothing is sent anywhere.</Note>
     </div>
   );

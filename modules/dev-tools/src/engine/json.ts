@@ -10,11 +10,54 @@ function position(text: string, index: number) {
   return { line, column: index - before.lastIndexOf("\n") };
 }
 
+// Compare decimal digits and scale, not the spelling of a number. 2.50e1
+// and 25 are equivalent, while 9007199254740993 and 9007199254740992 are not.
+function decimalKey(raw: string): string {
+  const [mantissa, exponent = "0"] = raw.split(/[eE]/);
+  const [whole, fraction = ""] = mantissa!.replace(/^-/, "").split(".");
+  const digits = (whole + fraction).replace(/^0+/, "");
+  if (!digits) return "0";
+  let end = digits.length;
+  while (digits[end - 1] === "0") end--;
+  const scale = Number(exponent) - fraction.length + digits.length - end;
+  return (raw.startsWith("-") ? "-" : "") + digits.slice(0, end) + "e" + scale;
+}
+
+/** Native parsing checks syntax but discards duplicate keys and rounds some
+ * numbers. Examine the original tokens before any tool uses that result. */
+function checkJsonValues(text: string) {
+  const objects: Set<string>[] = [];
+  const fail = (at: number, problem: string) => {
+    const { line, column } = position(text, at);
+    throw new JsonError(problem + " Check line " + line + ", column " + column + ".", line, column);
+  };
+  const tokens = /"(?:[^"\\]|\\.)*"(?:\s*:)?|[{}]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+  for (const match of text.matchAll(tokens)) {
+    const raw = match[0];
+    if (raw === "{") objects.push(new Set());
+    else if (raw === "}") objects.pop();
+    else if (raw[0] === '"') {
+      if (!raw.endsWith(":")) continue;
+      const key = JSON.parse(raw.slice(0, -1)) as string;
+      const names = objects[objects.length - 1]!;
+      if (names.has(key)) fail(match.index, "Duplicate JSON key. Give each field in this object a unique name.");
+      names.add(key);
+    } else {
+      const value = Number(raw);
+      const written = String(value);
+      if (!Number.isFinite(value) || (raw !== written && decimalKey(raw) !== decimalKey(written))) {
+        fail(match.index, "This number would lose precision. Put it in double quotes to preserve every digit.");
+      }
+    }
+  }
+}
+
 /** Parses JSON, turning the engine's message into one with a line and column. */
 export function parseJson(text: string): unknown {
   if (!text.trim()) throw new JsonError("There is no JSON to read.", 1, 1);
+  let parsed: unknown;
   try {
-    return JSON.parse(text);
+    parsed = JSON.parse(text);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const m = /position (\d+)/.exec(msg) ?? /at (?:index|char(?:acter)?) (\d+)/i.exec(msg);
@@ -25,6 +68,8 @@ export function parseJson(text: string): unknown {
     const hint = /'|‘|’/.test(text) && !/"/.test(text) ? " JSON needs double quotes (\") around text and names." : /,\s*[}\]]/.test(text) ? " JSON doesn't allow a comma before } or ]." : "";
     throw new JsonError(`Invalid JSON at line ${line}, column ${column}: ${msg.replace(/^JSON\.parse: /, "").replace(/ in JSON at position \d+.*$/, "")}.${hint}`, line, column);
   }
+  checkJsonValues(text);
+  return parsed;
 }
 
 function sortDeep(v: unknown): unknown {

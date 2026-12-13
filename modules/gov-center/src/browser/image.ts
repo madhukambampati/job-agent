@@ -1,5 +1,5 @@
 import { decodeImage, encode, ImageError, loadFile, type LoadedFile } from "@platform/image-tools/ui";
-import { padJpeg, searchQuality } from "@platform/image-tools/engine";
+import { KINDS, looksComplete, padJpeg, searchQuality } from "@platform/image-tools/engine";
 import type { FileFacts, Rect } from "../engine";
 import type { GovText } from "../engine";
 import { formatMessage } from "@platform/i18n";
@@ -84,6 +84,19 @@ export async function fileFacts(file: File | Blob, name = "file"): Promise<FileF
       pages = (await openPdf(lf.bytes)).getPageCount();
     } catch {
       pages = null;
+    }
+  } else if (KINDS[lf.kind].image) {
+    if (!lf.info || looksComplete(lf.bytes, lf.kind) === false) {
+      throw new ImageError("This image is incomplete or damaged. Choose a complete copy.");
+    }
+    if (lf.kind === "tiff" && lf.info.frames !== 1) {
+      // Multi-page TIFFs are inspected by directory, never decoded as just the first page.
+      pages = lf.info.frames;
+    } else {
+      // Valid headers alone cannot prove that the image can be opened.
+      const image = await decodeImage(lf);
+      image.close();
+      pages = 1;
     }
   }
   return {

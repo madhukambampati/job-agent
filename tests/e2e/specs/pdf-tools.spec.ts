@@ -2,7 +2,8 @@ import { releaseFlags } from "../../../packages/core/src/release";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { openPdf, readMetadata, scanPdf, PdfError } from "../../../modules/pdf-tools/src/engine";
+import { readImageInfo } from "../../../modules/image-tools/src/engine";
+import { extractImages, openPdf, readMetadata, scanPdf, PdfError } from "../../../modules/pdf-tools/src/engine";
 import { noisePng, pdfText, samplePdf } from "../../../modules/pdf-tools/test/samples";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -91,16 +92,32 @@ test.describe("PDF tool pages", () => {
     expect(doc.getPages().map((p) => p.getRotation().angle)).toEqual([0, 90]);
   });
 
-  test("JPG to PDF embeds the photo unchanged, one page per image", async ({ page }) => {
+  test("JPG to PDF removes GPS and camera data without uploading photos", async ({ page }) => {
     await page.goto("/jpg-to-pdf");
+    const uploads: string[] = [];
+    page.on("request", (r) => {
+      if (r.postDataBuffer() || /photo\.(?:jpg|png)|ExampleCam/.test(r.url())) uploads.push(r.url());
+    });
     await page.getByLabel("Choose images", { exact: true }).setInputFiles([imgFx("photo.jpg"), imgFx("photo.png")]);
     await page.getByRole("button", { name: "Make PDF (2 pages)" }).click();
     const out = await download(page, "photo-and-more.pdf");
     const doc = await openPdf(out.bytes);
     expect(doc.getPageCount()).toBe(2);
-    // The original JPEG bytes are inside the PDF as they were.
-    const jpg = new Uint8Array(await readFile(imgFx("photo.jpg")));
-    expect(Buffer.from(out.bytes).includes(Buffer.from(jpg.subarray(0, 2000)))).toBe(true);
+    expect(readImageInfo(await readFile(imgFx("photo.jpg")))?.exif?.gps).toBeTruthy();
+    const photo = extractImages(doc).images.find((image) => image.kind === "jpeg");
+    if (photo?.kind !== "jpeg") throw new Error("Expected a JPEG in the saved PDF");
+    expect(readImageInfo(photo.bytes)?.metadata).toEqual([]);
+    expect(Buffer.from(out.bytes).includes(Buffer.from("ExampleCam"))).toBe(false);
+    expect(uploads).toEqual([]);
+  });
+
+  test("Images to PDF does not silently drop pages from a TIFF in a mixed batch", async ({ page }) => {
+    await page.goto("/images-to-pdf");
+    await page.getByLabel("Choose images", { exact: true }).setInputFiles([imgFx("scan.tiff"), imgFx("photo.jpg")]);
+    await expect(page.getByText(/This TIFF has 3 pages/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Make PDF/ })).toBeDisabled();
+    await page.getByRole("button", { name: "Remove scan.tiff" }).click();
+    await expect(page.getByRole("button", { name: "Make PDF (1 page)" })).toBeEnabled();
   });
 
   test("PDF to PNG renders each page", async ({ page }) => {

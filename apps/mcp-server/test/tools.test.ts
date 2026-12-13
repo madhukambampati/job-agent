@@ -160,7 +160,16 @@ describe("PDF tools", () => {
     const ex = await call("pdf-extract-images", { file: join(dir, "imgs.pdf"), output_dir: join(dir, "imgs") });
     expect(text(ex)).toMatch(/^2 images saved/);
     const jpg = readdirSync(join(dir, "imgs")).find((f) => f.endsWith(".jpg"))!;
-    expect(readFileSync(join(dir, "imgs", jpg))).toEqual(readFileSync(join(FIX, "photo.jpg")));
+    const original = readFileSync(join(FIX, "photo.jpg"));
+    const extracted = readFileSync(join(dir, "imgs", jpg));
+    expect(readImageInfo(original)?.exif?.gps).toBeTruthy();
+    expect(readImageInfo(extracted)?.metadata).toEqual([]);
+    expect(extracted.includes("ExampleCam")).toBe(false);
+    // Compare the compressed scan from the SOS marker onward, excluding the private header.
+    const scan = Buffer.from([0xff, 0xda]);
+    expect(original.indexOf(scan)).toBeGreaterThan(0);
+    expect(extracted.indexOf(scan)).toBeGreaterThan(0);
+    expect(extracted.subarray(extracted.indexOf(scan))).toEqual(original.subarray(original.indexOf(scan)));
     expect((await call("images-to-pdf", { files: [join(FIX, "photo.webp")] })).isError).toBe(true);
     await call("text-to-pdf", { input: "Line one\nLine two", output: join(dir, "t.pdf") });
     expect(await pages(join(dir, "t.pdf"))).toBe(1);

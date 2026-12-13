@@ -16,6 +16,7 @@ import {
   type PDFObject,
   type PDFPage,
 } from "@cantoo/pdf-lib";
+import { readImageInfo, stripMetadata as stripImageMetadata } from "@platform/image-tools/engine";
 
 export const MAX_PDF_BYTES = 200 * 1024 * 1024;
 export const MAX_PAGES = 2000;
@@ -411,10 +412,21 @@ export function orientationMatrix(o: number, x: number, y: number, w: number, h:
   }
 }
 
+const unsafePhoto = () => new Error("Could not verify that photo details were removed. Try another copy of the image.");
+
+/** The page transform handles orientation. Never embed the original JPEG, even on cleanup failure. */
+function pdfJpeg(bytes: Uint8Array): Uint8Array {
+  const clean = stripImageMetadata(bytes, { keepOrientation: false, keepColorProfile: false });
+  const info = clean && readImageInfo(clean.bytes);
+  if (!clean || !info || info.kind !== "jpeg" || info.metadata.length) throw unsafePhoto();
+  return clean.bytes;
+}
+
 export async function imagesToPdf(images: PdfImage[], o: ImagesToPdfOptions): Promise<PDFDocument> {
   const doc = await newPdf();
   for (const img of images) {
-    const embedded = img.kind === "jpeg" ? await doc.embedJpg(img.bytes) : await doc.embedPng(img.bytes);
+    // PNG embedding extracts pixels. JPEG embedding stores the supplied stream verbatim.
+    const embedded = img.kind === "jpeg" ? await doc.embedJpg(pdfJpeg(img.bytes)) : await doc.embedPng(img.bytes);
     const turned = (img.orientation ?? 1) >= 5;
     const [iw, ih] = turned ? [img.height, img.width] : [img.width, img.height];
     let pw: number, ph: number, w: number, h: number;
@@ -435,6 +447,22 @@ export async function imagesToPdf(images: PdfImage[], o: ImagesToPdfOptions): Pr
     page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...orientationMatrix(img.orientation ?? 1, (pw - w) / 2, (ph - h) / 2, w, h)), drawObject(name), popGraphicsState());
   }
   return doc;
+}
+
+/** Reopen the saved PDF and check the actual embedded JPEG streams before offering it. */
+export async function saveImagePdf(images: PdfImage[], options: ImagesToPdfOptions): Promise<Uint8Array> {
+  const bytes = await savePdf(await imagesToPdf(images, options));
+  const saved = await openPdf(bytes);
+  if (saved.getPageCount() !== images.length) throw new Error("The saved PDF is missing pages.");
+  let remaining = images.filter((img) => img.kind === "jpeg").length;
+  for (const [, obj] of saved.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFStream) || obj.dict.get(PDFName.of("Filter")) !== PDFName.of("DCTDecode")) continue;
+    const info = readImageInfo(obj.getContents());
+    if (!info || info.kind !== "jpeg" || info.metadata.length) throw unsafePhoto();
+    remaining--;
+  }
+  if (remaining !== 0) throw unsafePhoto();
+  return bytes;
 }
 
 // ---------------------------------------------------------------------------------------------

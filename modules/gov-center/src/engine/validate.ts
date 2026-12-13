@@ -67,7 +67,7 @@ export function validate(r: Requirement, f: FileFacts, tx: GovText = english): C
     else add("dpi", "Resolution (DPI)", Math.round(f.dpi) === r.dpi ? "pass" : "fail", tx("{actual} DPI; needs {required}", { actual: Math.round(f.dpi), required: r.dpi }));
   }
   if (r.maxPages !== undefined) {
-    if (f.pages === null) add("pages", "Pages", f.kind === "pdf" ? "unknown" : "pass", tx(f.kind === "pdf" ? "The page count couldn't be read." : "1 page (an image)"));
+    if (f.pages === null) add("pages", "Pages", "unknown", tx("The page count couldn't be read."));
     else add("pages", "Pages", f.pages <= r.maxPages ? "pass" : "fail", tx(f.pages === 1 ? "{actual} page; at most {max}" : "{actual} pages; at most {max}", { actual: f.pages, max: r.maxPages }));
   }
   return out;

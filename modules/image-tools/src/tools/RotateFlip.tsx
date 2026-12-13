@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@platform/ui";
-import { IDENTITY, OUTPUT_EXT, outputName, rotateBy, type Transform } from "../engine";
+import { IDENTITY, OUTPUT_EXT, outputName, quarterTurn, type Transform } from "../engine";
 import { processImage, render } from "../browser/render";
 import { decodeImage, type LoadedFile } from "../browser/decode";
 import { FilePicker } from "../components/FilePicker";
@@ -66,8 +66,8 @@ export default function RotateFlip() {
       <section aria-labelledby="rotate-options" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="rotate-options" className="font-semibold">Rotate and flip</h2>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Rotate and flip">
-          <Button onClick={() => setT((p) => ({ ...p, rotate: rotateBy(p.rotate, -90) }))}>↺ Rotate left</Button>
-          <Button onClick={() => setT((p) => ({ ...p, rotate: rotateBy(p.rotate, 90) }))}>↻ Rotate right</Button>
+          <Button onClick={() => setT((p) => quarterTurn(p, -90))}>↺ Rotate left</Button>
+          <Button onClick={() => setT((p) => quarterTurn(p, 90))}>↻ Rotate right</Button>
           <Button aria-pressed={t.flipHorizontal} onClick={() => setT((p) => ({ ...p, flipHorizontal: !p.flipHorizontal }))}>⇋ Flip horizontal</Button>
           <Button aria-pressed={t.flipVertical} onClick={() => setT((p) => ({ ...p, flipVertical: !p.flipVertical }))}>⇵ Flip vertical</Button>
           <Button variant="ghost" onClick={() => setT(IDENTITY)}>Reset</Button>

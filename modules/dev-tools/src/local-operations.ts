@@ -14,7 +14,7 @@ export const checksumResult: Spec["run"] = async ({ bytes, name }, o) => {
       if (!bytes) return {};
       const rows: [string, string][] = [];
       let match: string | null = null;
-      const want = String(o.expected).trim().toLowerCase().replace(/^(sha\d+|md5)[:\s]+/, "");
+      const want = String(o.expected ?? "").trim().toLowerCase().replace(/^(sha\d+|md5)[:\s]+/, "");
       for (const a of HASHES) { const h = await hash(a, bytes); rows.push([a, h]); if (want && h === want) match = a; }
-      return { rows, note: want ? (match ? `✓ Matches the expected ${match} checksum: the file is the one published.` : "✗ Doesn't match any of these checksums. The file may be damaged, a different version, or tampered with.") : `${name} · ${bytes.length.toLocaleString("en")} bytes. The file is read on this device and never uploaded.` };
+      return { rows, note: want ? (match ? `✓ Matches the expected ${match} checksum: the file is the one published.` : "✗ Doesn't match any of these checksums. The file may be damaged, a different version, or tampered with.") : `${name || "Selected file"} · ${bytes.length.toLocaleString("en")} bytes. The file is read on this device and never uploaded.` };
     };
