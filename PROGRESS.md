@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Implementation has reached static production preparation (Phase 12). Earlier phase acceptance gaps are tracked in [ROADMAP.md](ROADMAP.md). The owner created a separate Cloudflare Workers build for job-agent. Correct branch selection and hosted verification remain pending.
+Implementation has reached static production preparation (Phase 12). Earlier phase acceptance gaps are tracked in [ROADMAP.md](ROADMAP.md). The owner created a separate Cloudflare Workers build for job-agent. The owner reported switching production to `careerkit/migration`. Confirm the production deployment and verify the hosted site.
 
 ## Completed functionality
 
@@ -62,3 +62,7 @@ Follow-up on the port 3003 review styled the HTTP 404, enlarged the homepage wri
 The supplied Cloudflare log failed at npm's missing pages:build script. The script exists in careerkit/migration and is absent on main. The dashboard must use the release branch and repository root. The previous CI run 49145941227 passed after the paired test fix.
 
 Added static-only Workers configuration for job-agent and checked the release branch and optional extension pairing on both Cloudflare platforms. A local Worker-mode build passed TypeScript and 37 tests. Wrangler 4.173.1 dry-run succeeded. Wrangler's local server returned the expected home, Canadian jobs, extension page, ZIP, feed and custom 404 status with security headers. Chromium loaded jobs and produced drafts with synthetic input. Public deployment, exact extension pairing and scheduled refresh are still unverified. The existing Pages hook cannot publish to Workers.
+
+### Production branch correction
+
+GitHub Actions run 49150093783 passed at `5ffefe0`. Cloudflare built that commit successfully but failed during `npx wrangler preview` with the production branch still set to `main`. A clean checkout using the host's Node 24.22.1 and npm 10.9.2 passed the static build, all 37 tests and Wrangler's packaging check. The owner reported correcting branch control. Check the new push for the production deploy command and verify the resulting public URL before marking the release live.
