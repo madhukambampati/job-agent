@@ -33,7 +33,7 @@ export const es: Translations<MessageKey> = {
 
   "home.promise": "Sin cuenta, sin suscripción, sin marcas de agua. Tus archivos y textos se quedan en tu navegador.",
   "home.searchLabel": "Buscar herramientas",
-  "home.searchPlaceholder": "¿Qué quieres hacer? Prueba «reducir mi PDF»",
+  "home.searchPlaceholder": "Buscar herramientas…",
   "home.found": { one: "{count} herramienta encontrada", other: "{count} herramientas encontradas" },
   "home.noMatch": "Ninguna herramienta coincide con «{query}»",
   "home.tryEnglish": "Prueba otra tarea o un formato como PDF o JPG. Algunas herramientas aún aparecen en inglés.",
@@ -262,6 +262,8 @@ export const es: Translations<MessageKey> = {
   "home.step1": "Elige una herramienta de la lista o busca lo que necesitas.",
   "home.step2": "Añade tu archivo o escribe tus datos. Todo se queda en tu navegador.",
   "home.step3": "Descarga el resultado. No se sube nada ni se añade marca de agua.",
+  "tools.allShortcuts": "Ver los {count} accesos directos",
+  "tools.lessShortcuts": "Ver menos accesos directos",
   "tools.title": "Todas las herramientas",
   "tools.sort": "Ordenar herramientas",
   "tools.defaultSort": "Orden inicial / mejor coincidencia",

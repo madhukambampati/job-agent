@@ -33,7 +33,7 @@ export const ar: Translations<MessageKey> = {
 
   "home.promise": "بلا حساب، بلا اشتراك، بلا علامات مائية. تبقى ملفاتك ونصوصك في متصفحك.",
   "home.searchLabel": "ابحث عن الأدوات",
-  "home.searchPlaceholder": "ماذا تريد أن تفعل؟ جرّب «تصغير ملف PDF»",
+  "home.searchPlaceholder": "ابحث عن أداة أو مهمة…",
   "home.found": { zero: "لم يُعثر على أي أداة", one: "عُثر على أداة واحدة", two: "عُثر على أداتين", few: "عُثر على {count} أدوات", many: "عُثر على {count} أداة", other: "عُثر على {count} أداة" },
   "home.noMatch": "لا توجد أداة تطابق «{query}»",
   "home.tryEnglish": "جرب وصفًا آخر للمهمة أو اسم تنسيق مثل PDF أو JPG. بعض الأدوات لا تزال مدرجة بالإنجليزية.",
@@ -262,6 +262,8 @@ export const ar: Translations<MessageKey> = {
   "home.step1": "اختر أداة من القائمة أو ابحث عمّا تحتاجه.",
   "home.step2": "أضف ملفك أو اكتب بياناتك. كل شيء يبقى في متصفحك.",
   "home.step3": "نزّل النتيجة. لا يُرفع شيء ولا تُضاف علامة مائية.",
+  "tools.allShortcuts": "عرض كل الاختصارات ({count})",
+  "tools.lessShortcuts": "عرض اختصارات أقل",
   "tools.title": "كل الأدوات",
   "tools.sort": "ترتيب الأدوات",
   "tools.defaultSort": "الترتيب الافتراضي / أفضل تطابق",

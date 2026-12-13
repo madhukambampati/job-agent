@@ -1,3 +1,6 @@
+import organizer from "@/components/home/organizer.svg";
+import { FilmArt, MicArt, MountainArt, TypeArt } from "@/components/home/Illustrations";
+import { ActionIcon } from "@/components/ActionIcon";
 import { ToolLink } from "@/components/ToolLink";
 import { ToolText } from "@platform/ui";
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
@@ -21,22 +24,26 @@ export const Route = createFileRoute("/")({
 /** AppDoctor is a separate live product at the official address the owner confirmed (D-102); VITE_APPDOCTOR_URL can override it. */
 const APPDOCTOR_URL = (import.meta.env.VITE_APPDOCTOR_URL as string | undefined)?.trim() || "https://appdoctor.pages.dev";
 
-type Studio = { name: MessageKey; body: MessageKey; icon: LucideIcon; to?: string; tint: string; iconTone: string };
+type Studio = { name: MessageKey; body: MessageKey; icon: LucideIcon; art: typeof FilmArt; to?: string; tint: string; iconTone: string };
 
 const STUDIOS: Studio[] = [
-  { name: "nav.videoStudio", body: "home.studio.video", icon: Video, to: "/video-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
-  { name: "nav.designStudio", body: "home.studio.design", icon: Palette, to: "/design-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
-  { name: "nav.photoStudio", body: "home.studio.photo", icon: ImageIcon, to: "/photo-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
-  { name: "nav.audioStudio", body: "home.studio.audio", icon: AudioLines, to: "/audio-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
+  { name: "nav.videoStudio", body: "home.studio.video", icon: Video, art: FilmArt, to: "/video-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
+  { name: "nav.designStudio", body: "home.studio.design", icon: Palette, art: TypeArt, to: "/design-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
+  { name: "nav.photoStudio", body: "home.studio.photo", icon: ImageIcon, art: MountainArt, to: "/photo-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
+  { name: "nav.audioStudio", body: "home.studio.audio", icon: AudioLines, art: MicArt, to: "/audio-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
 ];
 
 function StudioCard({ s }: { s: Studio }) {
   const t = useT();
   const Icon = s.icon;
+  const Art = s.art;
   return (
     <li className={`relative flex min-h-48 flex-col overflow-hidden rounded-2xl border p-5 shadow-sm ${s.tint}`}>
-      <span aria-hidden className={`grid size-10 place-items-center rounded-xl shadow-sm ${s.iconTone}`}><Icon className="size-5" /></span>
-      <h3 className="mt-3 text-lg font-semibold tracking-tight">{t(s.name)}</h3>
+      <div className="studio-scene -mx-5 -mt-5 mb-4 grid h-28 place-items-center">
+        <div className="h-24 w-32"><Art /></div>
+      </div>
+      <span aria-hidden className={`absolute start-3 top-3 grid size-9 place-items-center rounded-xl shadow-sm ${s.iconTone}`}><Icon className="size-5" /></span>
+      <h3 className="text-lg font-semibold tracking-tight">{t(s.name)}</h3>
       <p className="relative mt-1 text-sm text-foreground/80">{t(s.body)}</p>
       <div className="relative mt-auto pt-4">
         {s.to ? (
@@ -133,7 +140,10 @@ const QUICK_ACTIONS = ["merge-pdf", "compress-pdf", "image-converter", "image-co
 function RecommendedActions() {
   const t = useT();
   const tools = QUICK_ACTIONS.flatMap(id => registry.find(x => x.id === id && x.status === "available") ?? []);
-  const list = (items: typeof tools) => <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">{items.map(tool => <li key={tool.id}><Link to={tool.route} className="flex min-h-16 h-full items-center justify-between gap-2 rounded-xl border bg-card px-3 py-3 text-sm font-semibold shadow-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary"><span><ToolText text={tool.name} /></span><ArrowRight aria-hidden className="size-4 shrink-0 text-primary" /></Link></li>)}</ul>;
+  const list = (items: typeof tools) => <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">{items.map(tool => <li key={tool.id}><Link to={tool.route} className="flex min-h-16 h-full flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-xl border bg-card px-3 py-3 text-sm font-semibold shadow-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary">
+    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><ActionIcon id={tool.id} /></span>
+    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><ToolText text={tool.name} /></span>
+    <ArrowRight aria-hidden className="hidden size-4 shrink-0 text-primary xl:block rtl:rotate-180" /></Link></li>)}</ul>;
   return <section aria-labelledby="recommended-heading" className="space-y-3"><div><h2 id="recommended-heading" className="text-2xl font-semibold">{t("home.recommended")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("home.recommendedBody")}</p></div>{list(tools.slice(0, 8))}<details className="rounded-xl border bg-card p-3"><summary className="cursor-pointer rounded-lg py-1 text-sm font-semibold text-primary">{t("home.moreActions")}</summary><div className="mt-3">{list(tools.slice(8))}</div></details></section>;
 }
 
@@ -198,24 +208,29 @@ function Home() {
   const t = useT();
   const { locale } = useLocale();
   const tagline = brand.customTagline ? brand.tagline : t("home.title");
+  const split = brand.customTagline ? -1 : Math.max(tagline.lastIndexOf(". "), tagline.lastIndexOf("। "));
   usePageTitle(undefined, tagline);
   const count = useMemo(() => availableTools(registry).filter((x) => !x.variantOf).length, []);
   const pages = useMemo(() => availableTools(registry).length, []);
 
   return (
-    <div className="mx-auto max-w-[96rem] space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-      <header className="max-w-4xl space-y-3 py-2 sm:py-4">
-        <p className="text-sm font-semibold tracking-wide text-primary">{brand.name}</p>
-        <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl xl:text-6xl text-balance">{tagline}</h1>
-        <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">{t("home.subtitle")}</p>
+    <div className="mx-auto max-w-[90rem] space-y-6 px-3 py-4 sm:px-6 sm:py-6 xl:px-8">
+      <header className="workbench relative rounded-[1.25rem] shadow-md">
+        <img src={organizer} width="540" height="388" alt="" className="pointer-events-none absolute select-none object-contain" />
+        <div className="relative sm:w-[58%]">
+          <h1 className="font-display font-semibold text-white">
+            {split < 0 ? tagline : <>{tagline.slice(0, split + 2)}<span className="block text-teal-200">{tagline.slice(split + 2)}</span></>}
+          </h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-200 lg:text-base">{t("home.subtitle")}</p>
+          <div className="mt-5 max-w-2xl"><GlobalSearch big id="tool-search" /></div>
+          <ul className="mt-4 grid grid-cols-3 items-start gap-2 text-center text-xs font-medium text-slate-100 sm:flex sm:flex-wrap sm:gap-x-4 sm:text-start xl:gap-x-5 xl:text-sm">
+            <li className="inline-flex items-center gap-1.5 max-sm:flex-col"><Users aria-hidden className="size-4 text-teal-200" />{t("community.free")}</li>
+            <li className="inline-flex items-center gap-1.5 max-sm:flex-col"><ShieldCheck aria-hidden className="size-4 text-teal-200" />{t("badge.noSignup")}</li>
+            <li className="inline-flex items-center gap-1.5 max-sm:flex-col"><Lock aria-hidden className="size-4 text-teal-200" />{t("home.nothingUploaded")}</li>
+          </ul>
+        </div>
       </header>
-      <div className="max-w-4xl"><GlobalSearch big id="tool-search" /></div>
       <SmartFileDrop />
-      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-        <li className="inline-flex items-center gap-2 font-medium text-foreground"><Users aria-hidden className="size-4 text-primary" />{t("community.free")}</li>
-        <li className="inline-flex items-center gap-2"><ShieldCheck aria-hidden className="size-4 text-primary" />{t("badge.noSignup")}</li>
-        <li className="inline-flex items-center gap-2"><Lock aria-hidden className="size-4 text-primary" />{t("home.nothingUploaded")}</li>
-      </ul>
       <Discovery />
       <MyTools />
       <RecommendedActions />

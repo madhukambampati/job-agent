@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronDown, CircleHelp } from "lucide-react";
+import { InfoPageHeader } from "@/components/InfoPageHeader";
 import { useLocale, useT } from "@/i18n";
 import { usePageTitle } from "@/lib/site";
 
@@ -38,20 +40,23 @@ function Help() {
   const { locale } = useLocale();
   usePageTitle(t("help.title"));
   return (
-    <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
-      <header>
-        <h1 className="font-display text-3xl font-semibold tracking-tight">{t("help.title")}</h1>
-        <p className="mt-1 text-muted-foreground">{t("help.intro")}</p>
-        {locale !== "en" && locale !== "ar" && <p role="note" className="mt-2 rounded-lg bg-muted p-3 text-sm">{t("help.englishOnly")}</p>}
-        {locale === "ar" && <p role="note" className="mt-2 rounded-lg bg-muted p-3 text-sm">هذه ترجمة مسودة لم يراجعها متحدث أصلي بعد.</p>}
-      </header>
-      <div lang={locale === "ar" ? "ar" : "en"} className="space-y-3">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+      <InfoPageHeader icon={CircleHelp} title={t("help.title")} intro={t("help.intro")}>
+        {locale !== "en" && locale !== "ar" && <p role="note" className="rounded-xl border-s-4 border-warning bg-card p-4 text-sm leading-relaxed text-muted-foreground">{t("help.englishOnly")}</p>}
+        {locale === "ar" && <p role="note" className="rounded-xl border-s-4 border-warning bg-card p-4 text-sm leading-relaxed text-muted-foreground">هذه ترجمة مسودة لم يراجعها متحدث أصلي بعد.</p>}
+      </InfoPageHeader>
+      <div lang={locale === "ar" ? "ar" : "en"} className="divide-y rounded-2xl border bg-card px-4 shadow-sm sm:px-6">
         {GUIDES.map((guide) => { const g = { ...guide, ...(locale === "ar" ? AR_GUIDES[guide.id] : {}) }; return (
-          <details key={g.id} id={g.id} className="group rounded-2xl border bg-card p-4 shadow-sm open:shadow-md">
-            <summary className="cursor-pointer list-none font-semibold marker:hidden">
-              <span className="flex items-center justify-between gap-3">{g.q}<span aria-hidden className="text-muted-foreground transition group-open:rotate-45">+</span></span>
+          <details key={g.id} id={g.id} className="group">
+            <summary className="cursor-pointer list-none rounded-lg py-4 font-semibold hover:text-primary marker:hidden group-open:text-primary">
+              <span className="flex items-center justify-between gap-3">
+                {g.q}
+                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-primary">
+                  <ChevronDown className="size-4 group-open:rotate-180 transition" />
+                </span>
+              </span>
             </summary>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{g.a}</p>
+            <p className="max-w-2xl pb-4 leading-relaxed text-muted-foreground">{g.a}</p>
           </details>
         ); })}
       </div>

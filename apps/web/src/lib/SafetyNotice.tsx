@@ -15,9 +15,9 @@ export function SafetyNotice({ id, parent }: { id: string; parent?: string }) {
   const message = safeguard(id, parent);
   if (!message) return null;
   const title = headings.get(id) ?? (parent && headings.get(parent));
-  return <div role="note" data-safeguard={id} className="no-print mb-4 flex max-w-4xl items-start gap-3 rounded-xl border-s-4 border-primary bg-accent px-4 py-3 text-sm leading-relaxed text-accent-foreground">
+  return <div role="note" data-safeguard={id} className="no-print mb-4 flex items-start gap-3 rounded-2xl border border-primary/20 bg-accent px-4 py-3 text-sm leading-relaxed text-accent-foreground">
     <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
-    <div>{title && <strong className="mb-0.5 block"><ToolText text={title}/></strong>}
+    <div className="min-w-0 max-w-4xl">{title && <strong className="mb-0.5 block"><ToolText text={title}/></strong>}
       <p className="text-foreground"><ToolText text={message}/></p>
     </div>
   </div>;

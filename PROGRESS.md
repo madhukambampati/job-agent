@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**Toolkit visual refresh, 13 December 2026.** Updated the shared shell, home search and drop area, tool discovery and directory, tool and studio framing, account pages, help and policy surfaces. The local SVG mark now supplies the install and browser icons. No AppDoctor, processing engine or infrastructure changes. Long shortcut groups expand in all five languages and Escape returns to search.
+
+The compact home made both the headline and discovery rows visible at once. The offscreen test now verifies the row is actually outside the viewport before checking pause. The revised local browser run passed 109 cases with 3 viewport skips. The final build passed the 226.0 KiB first-load check, 42 focused browser cases with 2 viewport skips, and 260 layout checks across four routes, five languages and thirteen widths. Lint, type checking and 804 unit cases passed. The MCP test run passed 140 cases with 3 Bun-dependent skips. Check the preview deployment and full hosted workflow separately.
+
 **Lesson links and preview copy, 13 December 2026.** On f7b7906 (index-B6DPsmFo.js), coordinate clicks missed three wrapped TechVisual titles across the 1348 px and 390 px layouts. Each anchor now fills the heading. Kept the original external site link separate. The password generator has its own local processing and clearing advice. JWT decoding keeps the verification warning. Sign PDF shows one visible authorization and identity notice even with limitations expanded, while existing signature invalidation and password warnings remain. Removed the testing claim from all five home translations. Kept the X contact fallback.
 
 The local preview build, size budget (224.6 KiB), lint, typecheck, generated catalogue check, 804 unit cases and 20 focused desktop/mobile browser cases passed. Verify the deployed entry and repeat all six coordinate clicks on the stable preview. No changes to production or AppDoctor.

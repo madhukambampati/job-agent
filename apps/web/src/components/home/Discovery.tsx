@@ -1,3 +1,5 @@
+import { Pause, Play } from "lucide-react";
+import { ActionIcon } from "../ActionIcon";
 import { ToolText } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -34,9 +36,9 @@ export default function Discovery() {
     return () => { cancelled = true; dispose?.(); };
   }, []);
   return <section ref={root} aria-labelledby="discovery-heading" className="motion-discovery space-y-4" data-paused={paused} data-hidden="false" data-reduced="false" onTouchStart={e => { if ((e.target as Element).closest(".marquee-row")) setPaused(true); }}>
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 id="discovery-heading" className="text-2xl font-semibold">{t("motion.title")}</h2><p data-tool-counter data-motion-item data-visible="false" className="mt-1 min-h-10 text-sm tabular-nums text-muted-foreground">{t("motion.inventory", { count: numbers.format(count) })}</p></div>
-      <button type="button" className="min-h-11 rounded-xl border bg-card px-4 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary" aria-pressed={paused} onClick={() => setPaused(!paused)}>{t(paused ? "motion.resume" : "motion.pause")}</button>
+    <div className="flex items-center justify-between gap-3">
+      <div><h2 id="discovery-heading" className="text-2xl font-semibold">{t("motion.title")}</h2><p data-tool-counter data-motion-item data-visible="false" className="mt-1 min-h-5 text-sm tabular-nums text-muted-foreground">{t("motion.inventory", { count: numbers.format(count) })}</p></div>
+      <button type="button" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl border bg-card px-3 sm:px-4 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary" aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? <Play aria-hidden className="size-4 text-primary" /> : <Pause aria-hidden className="size-4 text-primary" />}<span className="max-sm:sr-only">{t(paused ? "motion.resume" : "motion.pause")}</span></button>
     </div>
     <div className="space-y-2" aria-label={t("motion.tools")}>
       {ROWS.map((ids, row) => <div key={row} className={`marquee-row marquee-${row}`} data-motion-item data-visible="false" dir="ltr" onFocusCapture={e => {
@@ -44,7 +46,7 @@ export default function Discovery() {
         e.currentTarget.dataset.keyboard = "true";
         requestAnimationFrame(() => target.scrollIntoView({ block: "nearest", inline: "nearest" }));
       }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) delete e.currentTarget.dataset.keyboard; }}>
-        <div className="marquee-track">{[false, true].map(copy => <ul key={String(copy)} aria-hidden={copy || undefined} className={`marquee-group ${copy ? "marquee-copy" : ""}`}>{ids.flatMap(id => byId.get(id) ?? []).map(tool => <li key={tool.id}><Link to={tool.route} tabIndex={copy ? -1 : undefined} className="inline-flex min-h-11 items-center rounded-full border bg-card px-4 text-sm font-medium hover:border-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"><ToolText text={tool.name} /></Link></li>)}</ul>)}</div>
+        <div className="marquee-track">{[false, true].map(copy => <ul key={String(copy)} aria-hidden={copy || undefined} className={`marquee-group ${copy ? "marquee-copy" : ""}`}>{ids.flatMap(id => byId.get(id) ?? []).map(tool => <li key={tool.id}><Link to={tool.route} tabIndex={copy ? -1 : undefined} className="inline-flex min-h-11 items-center gap-2 rounded-full border bg-card px-4 text-sm font-medium shadow-sm hover:border-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"><span className="text-primary"><ActionIcon id={tool.id} /></span><ToolText text={tool.name} /></Link></li>)}</ul>)}</div>
       </div>)}
     </div>
     <details className="rounded-xl border bg-card p-3"><summary className="cursor-pointer py-1 text-sm font-semibold text-primary">{t("motion.showExamples")}</summary>

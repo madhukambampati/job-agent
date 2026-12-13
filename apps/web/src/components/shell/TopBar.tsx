@@ -69,7 +69,7 @@ export function GlobalSearch({ big = false, id = "global-search" }: { big?: bool
         aria-controls={shown ? `${id}-results` : undefined}
         onKeyDown={e => { if (e.key === "Escape") setOpen(false); if (e.key === "ArrowDown" || e.key === "ArrowUp") { const items = links(); if (shown && items.length) { e.preventDefault(); (e.key === "ArrowDown" ? items[0] : items.at(-1))?.focus(); } } }}
         aria-describedby={big ? undefined : `${id}-hint`}
-        className={`w-full rounded-xl border bg-card ps-10 pe-4 sm:pe-24 text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary ${big ? "h-12 text-base" : "h-11 text-sm"}`} />
+        className={`w-full rounded-xl border bg-card ps-10 pe-4 sm:pe-24 text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary ${big ? "h-12 text-base sm:h-14" : "h-11 text-sm"}`} />
       {!big && <span id={`${id}-hint`} className="sr-only">{t("nav.searchShortcut")}</span>}
       <kbd aria-hidden className="pointer-events-none absolute end-3 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground sm:block">⌘ / Ctrl K</kbd>
       {shown && <div ref={list} id={`${id}-results`} role="region" aria-label={t("search.live")} className="absolute inset-x-0 top-full z-[55] mt-2 max-h-[60vh] overflow-auto rounded-2xl border bg-popover p-2 text-popover-foreground shadow-lg" onKeyDown={e => {
@@ -161,8 +161,8 @@ export function TopBar({ collapsed = false, onToggleSidebar }: { collapsed?: boo
   const path = useRouterState({ select: (s) => s.location.pathname });
   const ownSearch = path === "/" || path === "/tools";
   return (
-    <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
-      <div className="flex items-center gap-2 px-3 py-2.5 sm:px-6">
+    <header className="sticky top-0 z-50 border-b bg-card">
+      <div className="flex items-center gap-2 px-3 py-2.5 sm:px-6 xl:gap-4 xl:px-8">
         <MobileMenu />
         {onToggleSidebar && <button type="button" onClick={onToggleSidebar} aria-label={t(collapsed ? "nav.expand" : "nav.collapse")} aria-controls="desktop-sidebar" aria-expanded={!collapsed} className="hidden size-11 shrink-0 place-items-center rounded-xl border bg-card hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary lg:grid">{collapsed ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}</button>}
         <span className={collapsed ? "" : "lg:hidden"}><Logo compact /></span>
@@ -170,7 +170,7 @@ export function TopBar({ collapsed = false, onToggleSidebar }: { collapsed?: boo
         <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
           <span className="hidden items-center gap-1.5 rounded-xl border border-border bg-accent px-2.5 py-2 text-sm font-semibold text-accent-foreground min-[1400px]:inline-flex"><span aria-hidden className="size-2 rounded-full bg-primary" />{t("badge.local")}</span>
           <LanguagePicker />
-          <a href={brand.supportUrl} target="_blank" rel="noopener noreferrer" aria-label={t("support.link")} title={t("support.link")} className="grid size-11 shrink-0 place-items-center rounded-full text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary"><Coffee aria-hidden className="size-5" /></a>
+          <a href={brand.supportUrl} target="_blank" rel="noopener noreferrer" aria-label={t("support.link")} title={t("support.link")} className="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-950 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-primary"><Coffee aria-hidden className="size-5" /></a>
           <ThemeToggle />
         </div>
       </div>

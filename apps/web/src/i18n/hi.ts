@@ -33,7 +33,7 @@ export const hi: Translations<MessageKey> = {
 
   "home.promise": "न खाता, न सदस्यता, न वॉटरमार्क। आपकी फ़ाइलें और टेक्स्ट आपके ब्राउज़र में ही रहते हैं।",
   "home.searchLabel": "टूल खोजें",
-  "home.searchPlaceholder": "आप क्या करना चाहते हैं? जैसे “PDF छोटा करें”",
+  "home.searchPlaceholder": "टूल या काम खोजें…",
   "home.found": { one: "{count} टूल मिला", other: "{count} टूल मिले" },
   "home.noMatch": "“{query}” से कोई टूल मेल नहीं खाता",
   "home.tryEnglish": "कोई दूसरा कार्य-वाक्य या PDF, JPG जैसा प्रारूप नाम आज़माएँ। कुछ टूल अभी अंग्रेज़ी में सूचीबद्ध हैं।",
@@ -262,6 +262,8 @@ export const hi: Translations<MessageKey> = {
   "home.step1": "सूची से टूल चुनें या जो चाहिए उसे खोजें।",
   "home.step2": "अपनी फ़ाइल जोड़ें या विवरण टाइप करें। सब कुछ आपके ब्राउज़र में रहता है।",
   "home.step3": "परिणाम डाउनलोड करें। कुछ भी अपलोड नहीं होता, कोई वॉटरमार्क नहीं।",
+  "tools.allShortcuts": "सभी {count} शॉर्टकट दिखाएँ",
+  "tools.lessShortcuts": "कम शॉर्टकट दिखाएँ",
   "tools.title": "सभी टूल",
   "tools.sort": "टूल क्रम",
   "tools.defaultSort": "डिफ़ॉल्ट / सबसे अच्छा मिलान",

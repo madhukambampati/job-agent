@@ -1,5 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Archive, Download, HardDrive, Languages, Settings2, Trash2, Upload, type LucideIcon } from "lucide-react";
+import { InfoPageHeader } from "@/components/InfoPageHeader";
 import { countryOptions } from "@platform/config";
 import { LOCALES, type Locale } from "@platform/i18n";
 import { BackupError, MAX_BACKUP_BYTES, type BackupData, type BackupErrorCode } from "@platform/storage";
@@ -28,11 +30,14 @@ const BACKUP_ERRORS: Record<BackupErrorCode, MessageKey> = {
 
 type Msg = { text: string; error?: boolean } | null;
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function Section({ id, icon: Icon, title, children }: { id: string; icon: LucideIcon; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="rounded-2xl border bg-card p-5">
-      <h2 id={id} className="text-lg font-semibold">{title}</h2>
-      <div className="mt-3 space-y-3 text-sm">{children}</div>
+    <section aria-labelledby={id} className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
+      <h2 id={id} className="flex items-center gap-3 text-lg font-semibold tracking-tight sm:text-xl">
+        <Icon aria-hidden className="size-5 shrink-0 text-primary" />
+        {title}
+      </h2>
+      <div className="mt-4 space-y-3 text-sm leading-relaxed [overflow-wrap:anywhere]">{children}</div>
     </section>
   );
 }
@@ -47,7 +52,7 @@ function PreferencesSection() {
   const [country, setCountry] = useCountry();
   const countries = useMemo(() => countryOptions(locale), [locale]);
   return (
-    <Section id="prefs-heading" title={t("settings.preferences")}>
+    <Section id="prefs-heading" icon={Languages} title={t("settings.preferences")}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("settings.language")} hint={t("settings.languageDraft")}>
           {(p) => (
@@ -100,10 +105,10 @@ function BackupSection() {
   }
 
   return (
-    <Section id="backup-heading" title={t("backup.title")}>
+    <Section id="backup-heading" icon={Archive} title={t("backup.title")}>
       <p>{t("backup.intro")}</p>
       <label className="flex items-center gap-2 font-medium">
-        <input type="checkbox" className="accent-[var(--primary)]" checked={protect} onChange={(e) => setProtect(e.target.checked)} />
+        <input type="checkbox" className="size-4 shrink-0 accent-[var(--primary)]" checked={protect} onChange={(e) => setProtect(e.target.checked)} />
         {t("backup.protect")}
       </label>
       {protect && (
@@ -180,7 +185,7 @@ function RestoreSection() {
   }
 
   return (
-    <Section id="restore-heading" title={t("restore.title")}>
+    <Section id="restore-heading" icon={Upload} title={t("restore.title")}>
       <p>{t("restore.intro")}</p>
       <input ref={input} type="file" accept=".json,application/json" disabled={busy} className="hidden" onChange={(e) => {
         const f = e.target.files?.[0];
@@ -203,7 +208,7 @@ function RestoreSection() {
         <h3 id="restore-review-heading" ref={reviewHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{t("restore.review")}</h3>
         <p>{t("restore.summary", { preferences: Object.keys(review.localStorage).length, workspaces: Object.keys(review.kv).length })}</p>
         <p>{t("restore.confirm")}</p>
-        <label className="flex items-start gap-2 font-medium"><input type="checkbox" className="mt-1 size-4 accent-[var(--primary)]" disabled={busy} checked={approved} onChange={(e) => setApproved(e.target.checked)} />{t("restore.approval")}</label>
+        <label className="flex items-start gap-2 font-medium"><input type="checkbox" className="mt-1 size-4 shrink-0 accent-[var(--primary)]" disabled={busy} checked={approved} onChange={(e) => setApproved(e.target.checked)} />{t("restore.approval")}</label>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" disabled={busy || !approved} onClick={() => void commitRestore()}>{t("restore.commit")}</Button>
           <Button disabled={busy} onClick={() => { setReview(null); setApproved(false); setMsg({ text: t("restore.cancelled") }); }}>{t("restore.cancel")}</Button>
@@ -221,13 +226,16 @@ function OfflineSection() {
   const install = useInstallState();
   const done = s.total > 0 && s.cached >= s.total;
   return (
-    <Section id="offline-heading" title={t("offline.title")}>
+    <Section id="offline-heading" icon={Download} title={t("offline.title")}>
       <p>{t("offline.intro")}</p>
       {!s.supported ? (
         <p className="text-muted-foreground">{t("offline.unsupported")}</p>
       ) : (
         <>
           {s.total > 0 && <p role="status" className="font-medium">{t(done ? "offline.ready" : "offline.partial", { cached: s.cached, total: s.total })}</p>}
+          {s.downloading && !done && s.total > 0 && (
+            <progress aria-labelledby="offline-heading" max={s.total} value={s.cached} className="block h-2 w-full" />
+          )}
           {s.saveData && !done && <p className="text-muted-foreground">{t("offline.saveData")}</p>}
           {!done && s.total > 0 && <Button variant="secondary" onClick={s.downloading ? stopOfflineDownload : downloadForOffline}>
             {s.downloading ? t("offline.stop") : t("offline.download")} · {(s.bytes / 1e6).toFixed(1)} MB
@@ -253,16 +261,13 @@ function Settings() {
   usePageTitle(t("settings.title"));
   const ws = useWorkspacePersistence();
   return (
-    <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("settings.title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("settings.intro")}</p>
-      </header>
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+      <InfoPageHeader icon={Settings2} title={t("settings.title")} intro={t("settings.intro")} />
 
       <PreferencesSection />
 
-      <Section id="stored-heading" title={t("settings.stored")}>
-        <ul className="list-disc space-y-1 ps-5">
+      <Section id="stored-heading" icon={HardDrive} title={t("settings.stored")}>
+        <ul className="list-disc space-y-2 ps-5">
           <li>
             {t("settings.storedWorkspace")} {t(ws.remember ? "settings.storedWorkspaceOn" : "settings.storedWorkspaceOff")}{" "}
             {ws.ready && ws.available && (
@@ -274,7 +279,7 @@ function Settings() {
           <li>{t("settings.storedTools")}</li>
           <li>{t("settings.storedPrefs")}</li>
         </ul>
-        <p className="text-muted-foreground">
+        <p className="rounded-lg border-s-4 border-warning bg-muted px-4 py-3 text-muted-foreground">
           {t("settings.storedWarning")}{" "}
           <Link to="/careers" search={{ view: "find" }} className="underline underline-offset-2">{t("settings.goCareers")}</Link>
         </p>
@@ -284,7 +289,7 @@ function Settings() {
       <BackupSection />
       <RestoreSection />
 
-      <Section id="delete-heading" title={t("delete.title")}>
+      <Section id="delete-heading" icon={Trash2} title={t("delete.title")}>
         <p>{t("delete.intro")}</p>
         <Button variant="secondary" onClick={() => void clearEverything()}>{t("footer.clear")}</Button>
       </Section>

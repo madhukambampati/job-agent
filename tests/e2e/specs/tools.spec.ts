@@ -29,6 +29,25 @@ test.describe("home", () => {
     await expect(page.getByRole("link", { name: /Invoice Generator/ })).toHaveCount(0);
   });
 
+  test("directory shortcut rows expand, return focus and keep secondary categories reachable", async ({ page }) => {
+    await page.goto("/tools");
+    const shortcuts = page.getByRole("list", { name: "Image Converter shortcuts" });
+    const expand = page.locator('button[aria-controls="shortcuts-image-converter"]');
+    await expect(expand).toHaveAttribute("aria-expanded", "false");
+    await expand.click();
+    await expect(expand).toHaveAttribute("aria-expanded", "true");
+    expect(await shortcuts.evaluate(list => list.scrollHeight <= list.clientHeight + 1)).toBe(true);
+    await shortcuts.getByRole("link").last().focus();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#tool-search")).toBeFocused();
+    await expand.click();
+    await expect(expand).toHaveAttribute("aria-expanded", "false");
+    await page.getByRole("button", { name: "Browse by category" }).click();
+    await page.locator('#directory-groups').getByRole("link", { name: "Financial Tools" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Financial Tools");
+    await expect(page.locator("a[data-tool-result][href='/emi-calculator']")).toBeVisible();
+  });
+
   test("the passport widget shows official rules and opens the photo tool", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("combobox", { name: "Country" }).selectOption("United States");

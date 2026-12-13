@@ -36,7 +36,7 @@ export const en = {
 
   "home.promise": "No account, no subscription, no watermarks. Your files and text stay in your browser.",
   "home.searchLabel": "Search tools",
-  "home.searchPlaceholder": "What do you want to do? Try “make my PDF smaller”",
+  "home.searchPlaceholder": "Search tools or tasks…",
   "home.found": { one: "{count} tool found", other: "{count} tools found" },
   "home.noMatch": "No tools match “{query}”",
   "home.tryEnglish": "Try another task phrase or a format name such as PDF or JPG. Some tools are still listed in English.",
@@ -265,6 +265,8 @@ export const en = {
   "home.step1": "Pick a tool from the list or search for what you need.",
   "home.step2": "Add your file or type your details. Everything stays in your browser.",
   "home.step3": "Download the result. Nothing is uploaded or watermarked.",
+  "tools.allShortcuts": "Show all {count} shortcuts",
+  "tools.lessShortcuts": "Show fewer shortcuts",
   "tools.title": "All tools",
   "tools.sort": "Sort tools",
   "tools.defaultSort": "Default / best match",

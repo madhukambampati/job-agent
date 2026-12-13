@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { FileText, Mail } from "lucide-react";
+import { InfoPageHeader } from "@/components/InfoPageHeader";
 import { brand, usePageTitle, usePageDescription } from "@/lib/site";
 
 const reporting = brand.supportEmail
@@ -166,40 +168,44 @@ export function TrustPage({topic}: {topic: keyof typeof pages}) {
   const [title, description, sections] = pages[topic];
   usePageTitle(title);
   usePageDescription(description);
-  return <article lang="en" dir="ltr" className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-    <header className="space-y-2">
+  return <article lang="en" dir="ltr" className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+    <InfoPageHeader icon={topic === "contact" ? Mail : FileText} title={title} intro={description}>
       <p className="text-sm font-semibold text-primary">{brand.name} · 13 December 2026 · Preview</p>
-      <h1 className="font-display text-3xl font-semibold">{title}</h1>
-      <p className="text-muted-foreground">{description}</p>
       <p className="text-sm leading-6 text-muted-foreground">Madhu Babu K independently operates {brand.name}{brand.temporaryName ? " (working name)" : ""} from Canada. This free, privacy-first platform is intended for worldwide use where local law allows.</p>
-    </header>
-    {topic === "contact" && <Link className="inline-flex min-h-11 items-center text-primary underline" to="/copyright">Copyright complaint process</Link>}
-    {sections.map(([heading, text]) => <section key={heading} className="space-y-2">
-      <h2 className="text-xl font-semibold">{heading}</h2><p className="leading-7">{text}</p>
-    </section>)}
-    {topic === "terms" && <section className="space-y-2">
-      <h2 className="text-xl font-semibold">Open-source software</h2>
-      <p>Third-party components retain their own licences. These terms do not restrict rights those licences give you, including modifying or replacing libraries and debugging changes.</p>
-      <div className="flex flex-wrap gap-x-5 text-primary underline">
-        <a className="inline-flex min-h-11 items-center" href="/licenses/THIRD_PARTY_NOTICES.txt">Notices and source code</a>
-        <a className="inline-flex min-h-11 items-center" href="/licenses/third-party-licenses.txt">Package licence texts</a>
-        <a className="inline-flex min-h-11 items-center" href="/licenses/OCR-NOTICES.txt">OCR credits</a>
-        <a className="inline-flex min-h-11 items-center" href="/licenses/mediabunny-1.66.5-source.tgz" download>Media library source</a>
-        <a className="inline-flex min-h-11 items-center" href="/licenses/liberation-fonts-1.07.4-source.tgz" download>PDF font source</a>
-      </div>
-    </section>}
-    {(topic === "contact" || topic === "copyright" || topic === "privacy") && <section className="space-y-3 rounded-xl border bg-card p-4">
-      <h2 className="text-xl font-semibold">Contact the operator</h2>
-      <p>{reporting} Never post private information publicly or send personal documents.</p>
+      {topic === "contact" && <Link className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4" to="/copyright">Copyright complaint process</Link>}
+    </InfoPageHeader>
+    <div className="divide-y rounded-2xl border bg-card px-4 shadow-sm sm:px-6">
+      {sections.map(([heading, text]) => <section key={heading} className="space-y-2 py-6">
+        <h2 className="text-lg font-semibold tracking-tight sm:text-xl">{heading}</h2><p className="leading-7">{text}</p>
+      </section>)}
+      {topic === "terms" && <section className="space-y-2 py-6">
+        <h2 className="text-lg font-semibold tracking-tight sm:text-xl">Open-source software</h2>
+        <p className="leading-7">Third-party components retain their own licences. These terms do not restrict rights those licences give you, including modifying or replacing libraries and debugging changes.</p>
+        <div className="flex flex-wrap gap-x-5 text-primary underline">
+          <a className="inline-flex min-h-11 items-center" href="/licenses/THIRD_PARTY_NOTICES.txt">Notices and source code</a>
+          <a className="inline-flex min-h-11 items-center" href="/licenses/third-party-licenses.txt">Package licence texts</a>
+          <a className="inline-flex min-h-11 items-center" href="/licenses/OCR-NOTICES.txt">OCR credits</a>
+          <a className="inline-flex min-h-11 items-center" href="/licenses/mediabunny-1.66.5-source.tgz" download>Media library source</a>
+          <a className="inline-flex min-h-11 items-center" href="/licenses/liberation-fonts-1.07.4-source.tgz" download>PDF font source</a>
+        </div>
+      </section>}
+    </div>
+    {(topic === "contact" || topic === "copyright" || topic === "privacy") && <section className="space-y-3 rounded-2xl border bg-accent p-4 sm:p-6">
+      <h2 className="text-lg font-semibold tracking-tight sm:text-xl">Contact the operator</h2>
+      <p className="leading-7">{reporting} Never post private information publicly or send personal documents.</p>
       <a className="inline-flex min-h-11 max-w-full items-center rounded-xl bg-primary px-4 py-2 font-semibold text-primary-foreground [overflow-wrap:anywhere]" href={brand.supportEmail ? "mailto:" + brand.supportEmail : brand.ownerXUrl} rel="noreferrer">
         {brand.supportEmail || "Contact the owner on X"}
       </a>
     </section>}
-    {(topic === "cookies" || topic === "privacy") && <p className="flex flex-wrap gap-4 text-primary underline">
-      <Link to="/my-data">My data</Link><Link to="/settings">Settings</Link><Link to="/ai-models">Model manager</Link>
+    {(topic === "cookies" || topic === "privacy") && <p className="flex flex-wrap gap-x-5 text-primary underline underline-offset-4">
+      <Link className="inline-flex min-h-11 items-center" to="/my-data">My data</Link>
+      <Link className="inline-flex min-h-11 items-center" to="/settings">Settings</Link>
+      <Link className="inline-flex min-h-11 items-center" to="/ai-models">Model manager</Link>
     </p>}
-    <nav aria-label="Policies and contact" className="flex flex-wrap gap-x-5 gap-y-2 border-t pt-4">
-      {Object.entries(pages).map(([id, [label]]) => <Link key={id} to={"/"+id} aria-current={topic === id ? "page" : undefined} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 aria-current:font-bold">{label}</Link>)}
+    <nav aria-label="Policies and contact" className="flex flex-wrap gap-2 border-t pt-4">
+      {Object.entries(pages).map(([id, [label]]) => <Link key={id} to={"/"+id} aria-current={topic === id ? "page" : undefined} className={topic === id
+        ? "inline-flex min-h-11 items-center rounded-xl bg-accent px-3 text-sm font-semibold text-accent-foreground"
+        : "inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-primary underline-offset-4 hover:underline"}>{label}</Link>)}
     </nav>
   </article>;
 }

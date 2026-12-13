@@ -358,15 +358,69 @@ html:has(dialog.mobile-menu[open]) { overflow: hidden; }
   border-color: var(--sidebar-border);
   color-scheme: dark;
 }
-:is(#desktop-sidebar, .mobile-menu) a.active {
+:is(#desktop-sidebar, .mobile-menu) a.active:not(.sidebar-wordmark) {
   background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);
   box-shadow: inset 3px 0 var(--sidebar-primary);
 }
-[dir="rtl"] :is(#desktop-sidebar, .mobile-menu) a.active {
+[dir="rtl"] :is(#desktop-sidebar, .mobile-menu) a.active:not(.sidebar-wordmark) {
   box-shadow: inset -3px 0 var(--sidebar-primary);
 }
 :is(#desktop-sidebar, .mobile-menu) :focus-visible {
   outline: 2px solid var(--sidebar-ring);
   outline-offset: -2px;
+}
+
+/* Elevation follows the shell, so studio canvas pixels and print templates remain unchanged. */
+@theme {
+  --shadow-sm: 0 2px 4px -2px rgb(15 32 64 / .07), 0 5px 16px -9px rgb(15 32 64 / .12);
+  --shadow-md: 0 3px 6px -3px rgb(15 32 64 / .08), 0 12px 30px -14px rgb(15 32 64 / .2);
+}
+:is(#desktop-sidebar, .mobile-menu) nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sidebar-border) transparent;
+}
+:is(#desktop-sidebar, .mobile-menu) nav :is(a, summary) { transition: background-color .16s, color .16s; }
+:is(#desktop-sidebar, .mobile-menu) nav a:not(.active) svg { color: #adc4dc; }
+:is(#desktop-sidebar, .mobile-menu) nav summary { color: #a8bdd4; }
+:is(#desktop-sidebar, .mobile-menu) nav summary::-webkit-details-marker { display: none; }
+:is(#desktop-sidebar, .mobile-menu) nav summary:hover { color: white; }
+:is(#desktop-sidebar, .mobile-menu) details:not([open]) summary svg { transform: rotate(-90deg); }
+.toolkit-dock { box-shadow: 0 -4px 20px rgb(15 32 64 / .06); }
+
+.workbench {
+  --spot: 80%;
+  background: radial-gradient(ellipse 48% 110% at var(--spot) 65%, #115467, transparent),
+    linear-gradient(120deg, var(--navy), #0b2946);
+  padding: clamp(1.5rem, 3vw, 3.25rem);
+  box-shadow: inset 0 0 0 1px #9bcbea26, var(--shadow-md);
+}
+[dir="rtl"] .workbench { --spot: 20%; }
+.workbench::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: radial-gradient(#acfffe30 .85px, transparent 1px);
+  background-size: 19px 19px;
+  mask-image: radial-gradient(ellipse 32% 90% at var(--spot) 45%, black, transparent);
+}
+.workbench > img { inset-inline-end: 0; top: 0; width: 42%; height: 100%; }
+.workbench h1 { font-size: clamp(1.95rem, 3.7vw, 3.95rem); line-height: 1.08; }
+:lang(en, es).workbench h1 { letter-spacing: -.045em; }
+:lang(te, hi, ar).workbench h1 { line-height: 1.32; }
+.workbench input[type="search"] { background: white; color: #12233f; border: none; box-shadow: 0 4px 20px #050f213d; }
+.workbench input[type="search"]::placeholder { color: #475569; }
+.workbench input[type="search"]:focus-visible { outline: 3px solid #5eead4; outline-offset: 3px; }
+.workbench svg:has(+ input[type="search"]) { color: #0f766e; }
+.studio-scene { background: radial-gradient(#0f766e27 1px, transparent 1px) 0 0 / 13px 13px, #e1f4f1; }
+.studio-scene svg { --primary: #0f766e; --brand: #0ea5a4; }
+@media (width < 40rem) {
+  .workbench { padding: clamp(1.125rem, 5vw, 1.75rem); }
+  .workbench h1 { font-size: clamp(1.45rem, 7.7vw, 2.35rem); width: 58%; overflow-wrap: anywhere; }
+  .workbench > img { top: .6rem; height: clamp(6rem, 30vw, 9rem); }
+  /* Longer mobile headlines need more space for whole words. */
+  :lang(es, hi).workbench h1 { width: 63%; font-size: clamp(1.2rem, 6.15vw, 2.25rem); }
+  :lang(es, hi).workbench > img { width: 37%; }
 }

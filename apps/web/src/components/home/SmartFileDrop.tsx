@@ -47,16 +47,18 @@ export function SmartFileDrop() {
   };
   const size = (bytes: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1, style: "unit", unit: bytes < 1_000_000 ? "kilobyte" : "megabyte", unitDisplay: "short" }).format(bytes / (bytes < 1_000_000 ? 1000 : 1_000_000));
   return <section aria-labelledby="file-drop-heading" className="space-y-4">
-    <div onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); void choose([...e.dataTransfer.files]); }} className={`rounded-2xl border-2 border-dashed p-5 text-center transition-colors sm:p-7 ${over ? "border-primary bg-accent" : "border-input bg-card"}`}>
-      <span aria-hidden className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground"><FilePlus2 className="size-6" /></span>
-      <h2 id="file-drop-heading" className="mt-3 text-xl font-semibold">{t("drop.title")}</h2>
-      <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">{t("drop.body")}</p>
+    <div onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); void choose([...e.dataTransfer.files]); }} className={`flex flex-wrap items-center gap-4 rounded-2xl border border-dashed p-5 shadow-sm transition-colors sm:flex-nowrap sm:gap-5 sm:p-6 xl:px-8 ${over ? "border-primary bg-accent" : "border-primary/60 bg-card"}`}>
+      <span aria-hidden className="hidden size-14 shrink-0 place-items-center rounded-2xl bg-accent text-primary sm:grid"><FilePlus2 className="size-6" /></span>
+      <div className="min-w-0 flex-1">
+        <h2 id="file-drop-heading" className="flex items-center gap-2 text-xl font-semibold tracking-tight"><FilePlus2 aria-hidden className="size-5 shrink-0 text-primary sm:hidden" />{t("drop.title")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("drop.body")}</p>
+        <p className="mt-1 text-xs font-medium text-primary">{t("drop.private")}</p>
+      </div>
       <input ref={input} type="file" multiple aria-label={t("drop.choose")} className="sr-only" tabIndex={-1} onChange={e => { void choose([...(e.target.files ?? [])]); e.target.value = ""; }} />
-      <button type="button" disabled={busy} onClick={() => input.current?.click()} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 py-2 font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"><Upload aria-hidden className="size-4" />{t(busy ? "drop.reading" : "drop.choose")}</button>
-      <p className="mt-3 text-xs text-muted-foreground">{t("drop.private")}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{t("drop.memory")}</p>
+      <button type="button" disabled={busy} onClick={() => input.current?.click()} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2 font-semibold shadow-sm sm:w-auto text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"><Upload aria-hidden className="size-4" />{t(busy ? "drop.reading" : "drop.choose")}</button>
     </div>
-    <p role="status" className="text-sm text-muted-foreground">{busy ? t("drop.reading") : message || (files.length ? t("drop.selected", { count: files.length }) : "")}</p>
+    {files.length > 0 && <p className="text-xs text-muted-foreground">{t("drop.memory")}</p>}
+    <p role="status" className="text-sm text-muted-foreground empty:hidden">{busy ? t("drop.reading") : message || (files.length ? t("drop.selected", { count: files.length }) : "")}</p>
     {files.length > 0 && <section aria-labelledby="file-actions-heading" className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2"><h3 id="file-actions-heading" className="text-lg font-semibold">{t("drop.actions")}</h3><button type="button" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm hover:bg-accent" onClick={() => { generation.current++; setFiles([]); setGroups([]); setMessage(""); setBusy(false); }}><X aria-hidden className="size-4" />{t("drop.clear")}</button></div>
       {groups.length > 1 && <p className="text-sm text-muted-foreground">{t("drop.mixed")}</p>}

@@ -42,3 +42,11 @@ Prefer semantic tokens over isolated hardcoded colours. Recheck contrast for alp
 File outputs show actual names, formats and byte sizes with a named Download action. Empty output is an error; completion alone is not evidence of valid processing. Compression results keep originals primary when growth or missed limits occur. Optional how-to content starts collapsed; material compatibility and data-loss warnings stay visible. Results receive focus and phone scrolling where appropriate.
 
 Photo Quick Edit and the advanced workspace reuse one layer engine. Canvas artwork retains user-selected colours; interface controls use shared tokens. Design text-fit and decoration warnings are advisory and preserve the actual words. Invoice direct downloads use local picture pages with an explicit accessibility/selectability limitation; the browser print option remains available. No decorative motion is introduced into editors.
+
+## Toolkit shell and file discovery
+
+The navy sidebar anchors navigation in both themes. The layered mark in `apps/web/src/components/shell/mark.svg` is also the source for the favicon, touch icon and install icons. Run `node tests/e2e/render-toolkit-icons.mjs` with the project browser installed to refresh those assets. Keep the maskable icon inset for circular launchers.
+
+The home header pairs local task search with an original decorative file illustration. Keep the live result list outside clipping containers. On phones the illustration shares only the title row, with extra space for longer Spanish and Hindi words. The file picker, privacy message and motion controls stay reachable without the artwork. The discovery animation pauses when outside the viewport, even on displays large enough to fit the full header and tool rows at once.
+
+Tool pages and directory cards share action icons, falling back to the category icon. Large shortcut sets can expand to show all rows. Escape returns keyboard focus to the directory search. Keep the compact file controls and safety text ahead of workspace content. Shared shadows and focus states belong to the interface and must stay out of exports.

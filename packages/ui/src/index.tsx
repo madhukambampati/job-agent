@@ -6,12 +6,12 @@ export { SourceText as ToolText, SourceTextProvider, useSourceText as useToolTex
 /** Shared, accessible building blocks for tool pages. Styling uses the app's Tailwind theme tokens. */
 
 export const inputClass =
-  "w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary aria-[invalid=true]:border-destructive";
+  "min-w-0 w-full rounded-lg border bg-card px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary aria-[invalid=true]:border-destructive";
 
 type Variant = "primary" | "secondary" | "ghost";
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
-  secondary: "border bg-card hover:bg-muted",
+  primary: "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover",
+  secondary: "border bg-card shadow-xs hover:bg-muted",
   ghost: "hover:bg-muted",
 };
 
@@ -19,7 +19,7 @@ export function Button({ variant = "secondary", className = "", type = "button",
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-1.5 min-h-11 rounded-lg px-3 py-2 text-sm font-medium transition-[color,background-color,transform] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex max-w-full items-center justify-center gap-1.5 min-h-11 rounded-lg px-3 py-2 text-sm font-semibold transition-[color,background-color,transform] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
       {...rest}
     />
   );
@@ -37,7 +37,7 @@ export function Field({ label, error, hint, className = "", children }: {
   const describedBy = [error ? `${id}-error` : "", hint ? `${id}-hint` : ""].filter(Boolean).join(" ") || undefined;
   return (
     <div className={`space-y-1 ${className}`}>
-      <label htmlFor={id} className="block text-xs font-medium text-muted-foreground">{label}</label>
+      <label htmlFor={id} className="block text-xs font-semibold text-foreground">{label}</label>
       {children({ id, "aria-invalid": !!error, "aria-describedby": describedBy })}
       {hint && <p id={`${id}-hint`} className="text-xs text-muted-foreground">{hint}</p>}
       {error && <p id={`${id}-error`} className="text-xs font-medium text-destructive">{error}</p>}
@@ -63,9 +63,9 @@ export function Limitations({ items }: { items: string[] }) {
   const tx = useToolText();
   if (!items.length) return null;
   return (
-    <details className="mt-8 rounded-xl border bg-card p-4 text-sm">
-      <summary className="cursor-pointer font-medium">{tx("Known limitations")}</summary>
-      <ul className="mt-2 list-disc space-y-1 ps-5 text-muted-foreground">
+    <details className="mt-6 rounded-2xl border bg-card px-4 text-sm shadow-xs">
+      <summary className="cursor-pointer py-3 font-semibold hover:text-primary">{tx("Known limitations")}</summary>
+      <ul className="list-disc space-y-2 border-t py-3 ps-5 text-muted-foreground">
         {items.map((l) => <li key={l}><ToolText text={l} /></li>)}
       </ul>
     </details>
@@ -98,9 +98,9 @@ export function OutputFile({ name, blob, note, children, actionLabel = "Download
 }) {
   const tx = useToolText();
   const format = ({ "application/pdf": "PDF", "application/zip": "ZIP", "application/json": "JSON", "text/plain": "Text", "text/csv": "CSV", "image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WebP", "image/svg+xml": "SVG", "video/mp4": "MP4", "video/webm": "WebM", "audio/wav": "WAV", "audio/ogg": "Ogg", "audio/opus": "Opus" } as Record<string, string>)[blob.type.split(";")[0]!] || /\.([a-z\d]{1,8})$/i.exec(name)?.[1]?.toUpperCase() || blob.type || "File";
-  return <div className="min-w-0 space-y-3 rounded-xl border bg-card p-4 text-sm">
+  return <div className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 text-sm shadow-sm">
     <p className="break-all font-semibold">{name}</p>
-    <dl className="flex flex-wrap gap-x-6 gap-y-2"><div><dt className="text-xs text-muted-foreground">{tx("Format")}</dt><dd className="font-medium">{format}</dd></div><div><dt className="text-xs text-muted-foreground">{tx("File size")}</dt><dd className="font-medium">{tx("{count} bytes", { count: blob.size })}</dd></div></dl>
+    <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-muted/50 p-3 tabular-nums"><div><dt className="text-xs text-muted-foreground">{tx("Format")}</dt><dd className="font-medium">{format}</dd></div><div><dt className="text-xs text-muted-foreground">{tx("File size")}</dt><dd className="font-medium">{tx("{count} bytes", { count: blob.size })}</dd></div></dl>
     {note && <p className="text-sm text-muted-foreground">{note}</p>}
     {children}
     {!blob.size ? <p role="alert" className="font-medium text-destructive">{tx("The output file is empty. Keep the original and retry with different settings.")}</p> : <Button variant="primary" aria-label={`${tx(actionLabel)} ${name}`} onClick={() => downloadFile(name, blob)}>{tx(actionLabel)}</Button>}
@@ -120,11 +120,11 @@ export function CompressionResult({ original, processed, targetBytes, minimumByt
   const preferred = stats.smaller && stats.targetReached !== false;
   const status = stats.grew ? "This made the file bigger" : !stats.smaller ? "No size reduction" : stats.targetReached === false ? "Size target not reached" : "File reduced";
   const bytes = (n: number) => tx("{count} bytes", { count: n });
-  return <section aria-label={tx("Result")} className={`space-y-4 rounded-2xl border bg-card p-4 sm:p-5 ${preferred ? "border-success/40" : "border-warning/60"}`}>
-    <h2 ref={heading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{tx(status)}</h2>
+  return <section aria-label={tx("Result")} className={`space-y-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5 ${preferred ? "border-success/40" : "border-warning/60"}`}>
+    <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-primary">{tx(status)}</h2>
     <p className="break-words text-sm font-medium">{processed.name}</p>
     <p role="status" className="text-sm">{stats.grew ? tx("The processed file is {percent}% larger. Keep the original, or try a different method or quality setting.", { percent: Math.abs(Math.round(stats.percentSaved * 10) / 10) }) : !stats.smaller ? tx("The file was already this size. Keeping the original avoids unnecessary changes.") : tx("Saved {size} ({percent}%).", { size: bytes(stats.savedBytes), percent: Math.round(stats.percentSaved * 10) / 10 })}</p>
-    <dl className="grid grid-cols-2 gap-3 rounded-xl bg-muted/50 p-3 text-sm">
+    <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 text-sm tabular-nums [overflow-wrap:anywhere]">
       <div><dt className="text-muted-foreground">{tx("Original size")}</dt><dd className="font-medium">{bytes(original.size)}</dd></div>
       <div><dt className="text-muted-foreground">{tx("Processed size")}</dt><dd className="font-medium">{bytes(processed.size)}</dd></div>
       {targetBytes !== undefined && <div className="col-span-2"><dt className="text-muted-foreground">{tx("Requested limit")}</dt><dd className="font-medium">{minimumBytes !== undefined ? `${bytes(minimumBytes)} – ` : ""}{bytes(targetBytes)} · {stats.targetReached ? tx("Target reached") : tx("Target not reached")}</dd></div>}

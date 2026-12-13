@@ -16,7 +16,7 @@ export function PrimaryNavigation({ mobile = false }: { mobile?: boolean }) {
   ];
   const itemClass = mobile
     ? "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl pb-2 pt-1 text-[11px] font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary [&.active]:bg-primary/10 [&.active]:text-primary"
-    : "inline-flex min-h-11 items-center justify-center border-b-2 border-transparent px-2 text-sm font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-primary [&.active]:border-primary [&.active]:text-primary";
+    : "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold hover:bg-muted hover:text-primary xl:px-3 focus-visible:outline-2 focus-visible:outline-primary [&.active]:bg-accent [&.active]:text-primary";
   return (
     <nav aria-label={t("nav.quick")} className={mobile
       ? "toolkit-dock no-print fixed inset-x-0 bottom-0 z-50 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
@@ -24,7 +24,7 @@ export function PrimaryNavigation({ mobile = false }: { mobile?: boolean }) {
       <ul className={mobile ? "mx-auto grid max-w-lg grid-cols-5 gap-1 p-1.5" : "flex items-center gap-0.5"}>
         {items.map(({ to, label, icon: Icon }) => <li key={label} className="min-w-0">
           {to ? <Link to={to} search={{}} activeOptions={{ exact: true, includeSearch: false }} activeProps={{ "aria-current": "page", className: "active" }} className={itemClass}>
-            {mobile && <Icon aria-hidden className="size-5 shrink-0" />}<span className="max-w-full break-words text-center">{label}</span>
+            <Icon aria-hidden className={mobile ? "size-5 shrink-0" : "hidden size-4 shrink-0 xl:block"} /><span className="max-w-full break-words text-center">{label}</span>
           </Link> : <button type="button" onClick={focusSearch} aria-label={`${t("nav.search")} — ${t("home.searchLabel")}`} className={`${itemClass} w-full ${mobile ? "" : "gap-1.5"}`}>
             <Icon aria-hidden className={mobile ? "size-5 shrink-0" : "size-4"} />
             <span>{label}</span>

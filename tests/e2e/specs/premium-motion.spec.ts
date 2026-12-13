@@ -36,7 +36,10 @@ test("discovery motion pauses for hover, focus, explicit controls and offscreen 
     await root.getByRole("button", { name: "Pause motion", exact: true }).evaluate(el => el.blur());
     await expect(root).toHaveAttribute("data-paused", "false");
   }
-  await page.getByRole("heading", { level: 1 }).scrollIntoViewIfNeeded();
+  // A compact home can fit the headline and both rows in one viewport.
+  // Scroll past discovery and verify geometry independently of the observer.
+  await page.locator("footer").last().scrollIntoViewIfNeeded();
+  await expect(row).not.toBeInViewport();
   await expect(row).toHaveAttribute("data-visible", "false");
   await expect.poll(() => track.evaluate(el => el.getAnimations().some(a => a.playState === "running"))).toBe(false);
   for (const anchor of await root.locator(".marquee-copy a").all()) await expect(anchor).toHaveAttribute("tabindex", "-1");
