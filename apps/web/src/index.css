@@ -388,39 +388,60 @@ html:has(dialog.mobile-menu[open]) { overflow: hidden; }
 :is(#desktop-sidebar, .mobile-menu) details:not([open]) summary svg { transform: rotate(-90deg); }
 .toolkit-dock { box-shadow: 0 -4px 20px rgb(15 32 64 / .06); }
 
-.workbench {
-  --spot: 80%;
-  background: radial-gradient(ellipse 48% 110% at var(--spot) 65%, #115467, transparent),
-    linear-gradient(120deg, var(--navy), #0b2946);
-  padding: clamp(1.5rem, 3vw, 3.25rem);
-  box-shadow: inset 0 0 0 1px #9bcbea26, var(--shadow-md);
+/* Shared masthead. The application drawer retains its own sidebar tokens. */
+.site-top {
+  background: #07162c;
+  border-color: #a4dfed21;
+  color: #f7fbff;
 }
-[dir="rtl"] .workbench { --spot: 20%; }
-.workbench::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background-image: radial-gradient(#acfffe30 .85px, transparent 1px);
-  background-size: 19px 19px;
-  mask-image: radial-gradient(ellipse 32% 90% at var(--spot) 45%, black, transparent);
+.home-top > div { max-width: 96rem; margin-inline: auto; }
+.home-top > div > nav { margin-inline-start: auto; }
+.site-top > div > span .font-display { color: white; font-size: 1.55rem; }
+.site-top > div > button, .site-top .mast-controls > :is(button,span) {
+  color: #ebf6ff;
+  background: #ffffff0a;
+  border-color: #bfd6f337;
+  border-radius: .85rem;
 }
-.workbench > img { inset-inline-end: 0; top: 0; width: 42%; height: 100%; }
-.workbench h1 { font-size: clamp(1.95rem, 3.7vw, 3.95rem); line-height: 1.08; }
-:lang(en, es).workbench h1 { letter-spacing: -.045em; }
-:lang(te, hi, ar).workbench h1 { line-height: 1.32; }
-.workbench input[type="search"] { background: white; color: #12233f; border: none; box-shadow: 0 4px 20px #050f213d; }
-.workbench input[type="search"]::placeholder { color: #475569; }
-.workbench input[type="search"]:focus-visible { outline: 3px solid #5eead4; outline-offset: 3px; }
-.workbench svg:has(+ input[type="search"]) { color: #0f766e; }
-.studio-scene { background: radial-gradient(#0f766e27 1px, transparent 1px) 0 0 / 13px 13px, #e1f4f1; }
-.studio-scene svg { --primary: #0f766e; --brand: #0ea5a4; }
-@media (width < 40rem) {
-  .workbench { padding: clamp(1.125rem, 5vw, 1.75rem); }
-  .workbench h1 { font-size: clamp(1.45rem, 7.7vw, 2.35rem); width: 58%; overflow-wrap: anywhere; }
-  .workbench > img { top: .6rem; height: clamp(6rem, 30vw, 9rem); }
-  /* Longer mobile headlines need more space for whole words. */
-  :lang(es, hi).workbench h1 { width: 63%; font-size: clamp(1.2rem, 6.15vw, 2.25rem); }
-  :lang(es, hi).workbench > img { width: 37%; }
+.site-top > div > nav :is(a, button) { color: #dae5f2; }
+.site-top > div > nav .active { color: #8af7e6; background: #63ebd918; }
+.site-top > div > nav :is(a, button):hover,
+.site-top > div > button:hover, .site-top .mast-controls > :is(button,span):hover { background: #ffffff1c; color: white; }
+.site-top :focus-visible, .site-top .mast-controls span:focus-within { outline-color: #5eead4; }
+.site-top .mast-controls > a { background: #ffdd96; color: #291806; }
+
+@media (min-width: 365px) and (max-width: 410px) {
+  .site-top > div { padding-inline: .5rem; gap: .35rem; }
+  .site-top > div > span .font-display { font-size: 1.28rem; }
+  .site-top > div > span .leading-tight { display: block; }
+  .site-top > div > span img { width: 2.1rem; }
+}
+
+.mast-search { width: 100%; order: 1; }
+.mast-search input:focus-visible { outline-color: #5eead4; outline-offset: 2px; }
+@media (min-width: 48rem) {
+  .mast-search { flex: 1 0 14rem; max-width: 34rem; order: 0; }
+  .mast-search kbd { display: none; }
+  .mast-search input[type="search"] { padding-inline-end: .75rem; }
+}
+@media (min-width: 64rem) and (max-width: 85rem) {
+  .mast-search { flex-basis: 100%; max-width: 100%; order: 1; }
+}
+@media (min-width: 85rem) {
+  .mast-search { margin-inline: auto; }
+}
+.app-emblem {
+  background: radial-gradient(ellipse at 85% 15%, #166562, transparent 76%), linear-gradient(145deg,#163963,#0f2040);
+  color: #99f6e4;
+  border: 1px solid #c1f4ff25;
+  box-shadow: inset 0 1px 1px #dcfffc36, 0 4px 12px -6px #12385488;
+}
+
+/* Keep the file action visually distinct even on dense multi-step tool pages. */
+.file-drop-surface {
+  background-image: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--brand) 8%, transparent), transparent 72%);
+}
+.file-drop-surface > button { min-width: min(12rem, 100%); min-height: 3rem; font-size: 1rem; }
+.sidebar-wordmark {
+  background: radial-gradient(ellipse at 0 0, #0ea5a421, transparent 76%);
 }

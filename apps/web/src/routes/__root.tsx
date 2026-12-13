@@ -4,7 +4,7 @@ import { clearEverything } from "@/lib/site-data";
 import { brand } from "@/lib/site";
 import { useEffect, useState } from "react";
 import { setupHandoff } from "@/lib/handoff";
-import { createRootRoute, Link, Outlet, useRouter } from "@tanstack/react-router";
+import { createRootRoute, Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
 import { PrimaryNavigation } from "@/components/shell/PrimaryNavigation";
@@ -36,6 +36,7 @@ function RootLayout() {
   const t = useT();
   const messages = useContentMessages();
   useInAppLinks();
+  const landing = useRouterState({ select: s => s.location.pathname === "/" });
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   // Configured during the first render, so result pages can list targets straight away.
@@ -43,11 +44,11 @@ function RootLayout() {
   return (
     <SourceTextProvider messages={messages}><div className="min-h-screen bg-background text-foreground">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-background focus:px-3 focus:py-2">{t("nav.skip")}</a>
-      <aside id="desktop-sidebar" className={`no-print fixed inset-y-0 start-0 z-40 hidden w-64 border-e bg-sidebar px-3 py-4 ${collapsed ? "" : "lg:block"}`}>
+      {!landing && <aside id="desktop-sidebar" className={`no-print fixed inset-y-0 start-0 z-40 hidden w-64 border-e bg-sidebar px-3 py-4 ${collapsed ? "" : "lg:block"}`}>
         <Sidebar />
-      </aside>
-      <div className={`pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0 ${collapsed ? "" : "lg:ps-64"}`}>
-        <div className="no-print"><TopBar collapsed={collapsed} onToggleSidebar={() => setCollapsed(!collapsed)} /></div>
+      </aside>}
+      <div className={`pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0 ${landing || collapsed ? "" : "lg:ps-64"}`}>
+        <div className="no-print"><TopBar collapsed={landing || collapsed} onToggleSidebar={landing ? undefined : () => setCollapsed(!collapsed)} /></div>
         <main id="main" tabIndex={-1} className="outline-none">
           <Outlet />
         </main>

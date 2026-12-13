@@ -1,4 +1,6 @@
+import QuickArt, { hasQuickArt } from "@/components/home/QuickArt";
 import { actionIcons } from "@/components/ActionIcon";
+import horizon from "@/components/home/horizon.webp";
 import { ToolLink } from "@/components/ToolLink";
 import { useSearchTools, useToolQuery, setToolQuery } from "@/lib/tool-search";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -32,7 +34,7 @@ function ToolCard({ tool, variants = [] }: { tool: ToolEntry; variants?: ToolEnt
     <li className="flex min-w-0 flex-col rounded-2xl border bg-card shadow-sm transition hover:border-primary/50 hover:shadow-md focus-within:border-primary">
       <ToolLink to={tool.route} data-tool-result className="group relative flex min-w-0 flex-1 flex-col gap-3 rounded-2xl p-4 focus-visible:outline-2 focus-visible:outline-primary sm:p-5 [&>svg]:absolute [&>svg]:end-4 [&>svg]:top-8">
         <span className={`flex items-center gap-3 ${external ? "pe-6" : ""}`}>
-          {g && Icon && <span aria-hidden className={`grid size-11 shrink-0 place-items-center rounded-xl ${g.tone}`}><Icon className="size-5" /></span>}
+          {hasQuickArt(tool.id) ? <span aria-hidden className="size-11 shrink-0"><QuickArt id={tool.id} /></span> : g && Icon && <span aria-hidden className={`grid size-11 shrink-0 place-items-center rounded-xl ${g.tone}`}><Icon className="size-5" /></span>}
           <span data-tool-name className="min-w-0 flex-1 text-base font-semibold leading-snug wrap-anywhere group-hover:text-primary"><ToolText text={tool.name} /></span>
           {!external && <ArrowRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition group-hover:text-primary ltr:group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />}
         </span>
@@ -131,7 +133,10 @@ function AllTools() {
         <ChevronRight aria-hidden className="size-3.5 rtl:rotate-180" />
         {t("tools.title")}
       </nav>
-      <header className="grid items-center gap-5 rounded-2xl border border-sidebar-border bg-navy p-5 text-sidebar-foreground shadow-sm sm:p-7 xl:grid-cols-2">
+      <header
+        className="grid items-center gap-5 rounded-2xl border border-sidebar-border bg-navy bg-cover bg-right p-5 text-sidebar-foreground shadow-sm sm:bg-center sm:p-7 xl:grid-cols-2"
+        style={{ backgroundImage: `linear-gradient(rgb(8 22 47 / .67), rgb(8 22 47 / .74)), url("${horizon}")` }}
+      >
         <div className="flex min-w-0 items-start gap-4">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-warning text-warning-foreground sm:size-12" aria-hidden>
             <HeadingIcon className="size-6" />

@@ -25,6 +25,36 @@ test("task-first home exposes real quick actions before sponsorship without load
   await expectAccessible(page);
 });
 
+test("a file drop over search leads to actions, then back to the picker", async ({ page }) => {
+  await page.goto("/");
+  const input = page.locator("#tool-search");
+  await input.fill("merge");
+  const suggestions = page.getByRole("region", { name: "Search suggestions" });
+  await expect(suggestions).toBeVisible();
+  const dataTransfer = await page.evaluateHandle(() => {
+    const drop = new DataTransfer();
+    drop.items.add(new File(['{"demo":true}'], "local-sample.json", { type: "application/json" }));
+    return drop;
+  });
+  await input.dispatchEvent("dragover", { dataTransfer });
+  await input.dispatchEvent("drop", { dataTransfer });
+  await dataTransfer.dispose();
+  await expect(page.locator("#file-actions-heading")).toBeFocused();
+  await expect(suggestions).toBeHidden();
+  await expect(page.getByText(/local-sample.json/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Clear selection" }).click();
+  await expect(page.getByRole("button", { name: "Choose files", exact: true })).toBeFocused();
+  await expect(input).toHaveValue("merge");
+});
+
+test("the entire studio illustration opens its named workspace", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Open Design Studio" }) }).first();
+  await card.click({ position: { x: 48, y: 32 } });
+  await expect(page).toHaveURL(/\/design-studio$/);
+  await expect(page.locator("main h1")).toHaveText("Design Studio");
+});
+
 test("home PDF selection hands every file directly to Merge PDF and saves the correct document", async ({ page }) => {
   const transmissions: string[] = [];
   page.on("request", r => { if (!["GET", "HEAD"].includes(r.method()) || r.postDataBuffer()) transmissions.push(`${r.method()} ${r.url()}`); });

@@ -55,7 +55,7 @@ export function FilePicker({ multiple = true, accept = "image/*,.heic,.heif,.avi
         const files = [...e.dataTransfer.files];
         if (files.length) onFiles(multiple ? files : files.slice(0, 1));
       }}
-      className={`@container flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-4 text-center shadow-xs transition-colors ${over ? "border-primary bg-accent" : "border-primary/40 bg-card focus-within:border-primary hover:border-primary"}`}
+      className={`file-drop-surface @container flex flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed p-5 text-center shadow-sm transition-colors ${over ? "border-primary bg-accent" : "border-primary/40 bg-card focus-within:border-primary hover:border-primary"}`}
     >
       <input
         ref={input}

@@ -1,17 +1,17 @@
-import organizer from "@/components/home/organizer.svg";
-import { FilmArt, MicArt, MountainArt, TypeArt } from "@/components/home/Illustrations";
+import "@/components/home/landing.css";
+import QuickArt from "@/components/home/QuickArt";
+import StudioArt from "@/components/home/StudioArt";
 import { ActionIcon } from "@/components/ActionIcon";
 import { ToolLink } from "@/components/ToolLink";
 import { ToolText } from "@platform/ui";
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, AudioLines, Briefcase, Check, ChevronRight, Code2, Users, Image as ImageIcon, Laptop, Layers, Lock, Palette, ShieldCheck, Video } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Briefcase, Check, ChevronRight, Code2, History, Laptop, Layers, Star } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { availableTools, favourites, recentTools, subscribeUsage, usageVersion } from "@platform/core";
-import { useLocale, useT, type MessageKey } from "@/i18n";
+import { useLocale, useT } from "@/i18n";
 import { brand, registry, usePageTitle } from "@/lib/site";
 import { GROUPS } from "@/lib/catalog";
-import { GlobalSearch } from "@/components/shell/TopBar";
 import Discovery from "@/components/home/Discovery";
 import { SponsorSlot, SupportPrompt } from "@/components/home/Community";
 import { SmartFileDrop } from "@/components/home/SmartFileDrop";
@@ -24,35 +24,24 @@ export const Route = createFileRoute("/")({
 /** AppDoctor is a separate live product at the official address the owner confirmed (D-102); VITE_APPDOCTOR_URL can override it. */
 const APPDOCTOR_URL = (import.meta.env.VITE_APPDOCTOR_URL as string | undefined)?.trim() || "https://appdoctor.pages.dev";
 
-type Studio = { name: MessageKey; body: MessageKey; icon: LucideIcon; art: typeof FilmArt; to?: string; tint: string; iconTone: string };
+const STUDIOS = [
+  { name: "nav.videoStudio", body: "home.studio.video", to: "/video-studio" },
+  { name: "nav.designStudio", body: "home.studio.design", to: "/design-studio" },
+  { name: "nav.photoStudio", body: "home.studio.photo", to: "/photo-studio" },
+  { name: "nav.audioStudio", body: "home.studio.audio", to: "/audio-studio" },
+] as const;
 
-const STUDIOS: Studio[] = [
-  { name: "nav.videoStudio", body: "home.studio.video", icon: Video, art: FilmArt, to: "/video-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
-  { name: "nav.designStudio", body: "home.studio.design", icon: Palette, art: TypeArt, to: "/design-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
-  { name: "nav.photoStudio", body: "home.studio.photo", icon: ImageIcon, art: MountainArt, to: "/photo-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
-  { name: "nav.audioStudio", body: "home.studio.audio", icon: AudioLines, art: MicArt, to: "/audio-studio", tint: "bg-card", iconTone: "bg-accent text-accent-foreground" },
-];
-
-function StudioCard({ s }: { s: Studio }) {
+function StudioCard({ s }: { s: (typeof STUDIOS)[number] }) {
   const t = useT();
-  const Icon = s.icon;
-  const Art = s.art;
   return (
-    <li className={`relative flex min-h-48 flex-col overflow-hidden rounded-2xl border p-5 shadow-sm ${s.tint}`}>
-      <div className="studio-scene -mx-5 -mt-5 mb-4 grid h-28 place-items-center">
-        <div className="h-24 w-32"><Art /></div>
-      </div>
-      <span aria-hidden className={`absolute start-3 top-3 grid size-9 place-items-center rounded-xl shadow-sm ${s.iconTone}`}><Icon className="size-5" /></span>
-      <h3 className="text-lg font-semibold tracking-tight">{t(s.name)}</h3>
-      <p className="relative mt-1 text-sm text-foreground/80">{t(s.body)}</p>
-      <div className="relative mt-auto pt-4">
-        {s.to ? (
-          <Link to={s.to} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            {t("home.open", { name: t(s.name) })} <ArrowRight aria-hidden className="size-4" />
-          </Link>
-        ) : (
-          <span className="inline-flex items-center rounded-lg border border-foreground/20 bg-background/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-foreground/80">{t("soon")}</span>
-        )}
+    <li className="showcase relative overflow-hidden rounded-2xl border bg-card">
+      <div className="aspect-[23/10]"><StudioArt id={s.to.slice(1)} /></div>
+      <div className="p-3 sm:p-4">
+        <h3 className="flex items-center justify-between gap-1 font-semibold tracking-tight sm:text-lg">
+          <Link to={s.to} aria-label={t("home.open", { name: t(s.name) })} aria-describedby={s.body} className="after:absolute after:inset-0">{t(s.name)}</Link>
+          <ArrowUpRight aria-hidden className="size-5 shrink-0 text-primary rtl:-scale-x-100" />
+        </h3>
+        <p id={s.body} className="mt-1 text-sm leading-relaxed text-muted-foreground">{t(s.body)}</p>
       </div>
     </li>
   );
@@ -96,9 +85,6 @@ function QuickTools() {
           <h2 id="quick-heading" className="text-2xl font-semibold tracking-tight">{t("home.quickTools")}</h2>
           <p className="text-sm text-muted-foreground">{t("home.quickToolsIntro")}</p>
         </div>
-        <Link to="/tools" className="inline-flex items-center gap-1 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
-          {t("home.viewAll")} <ArrowRight aria-hidden className="size-4" />
-        </Link>
       </div>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
         {GROUPS.slice(0, 8).map(renderGroup)}
@@ -116,21 +102,27 @@ function MyTools() {
   const fav = favourites().flatMap((id) => byId.get(id) ?? []);
   const recent = recentTools().flatMap((id) => byId.get(id) ?? []).slice(0, 8);
   if (!fav.length && !recent.length) return null;
-  const list = (items: typeof fav, label: string, id: string) => items.length > 0 && (
-    <section aria-labelledby={id}>
-      <h2 id={id} className="text-base font-semibold">{label}</h2>
-      <ul className="mt-2 flex flex-wrap gap-2">
+  const list = (items: typeof fav, label: string, id: string, Icon: LucideIcon) => items.length > 0 && (
+    <section aria-labelledby={id} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+      <h2 id={id} className="flex items-center gap-2 text-sm font-semibold">
+        <Icon aria-hidden className="size-4 text-primary" />{label}
+      </h2>
+      <ul className="flex min-w-0 flex-wrap gap-2">
         {items.map((x) => (
-          <li key={x.id}><ToolLink to={x.route} lang="en" className="inline-flex items-center rounded-lg border bg-card px-3 py-1.5 text-sm font-medium shadow-sm hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary">{x.name}</ToolLink></li>
+          <li key={x.id} className="min-w-0"><ToolLink to={x.route} className="inline-flex min-h-10 items-center rounded-xl border bg-card px-3 py-1.5 text-sm font-medium shadow-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"><ToolText text={x.name} /></ToolLink></li>
         ))}
       </ul>
     </section>
   );
   return (
-    <div className="space-y-4 rounded-2xl border bg-card/60 p-5">
-      {list(fav, t("home.favourites"), "fav-heading")}
-      {list(recent, t("home.recent"), "recent-heading")}
-      <Link to="/my-data" className="inline-block text-sm text-primary underline-offset-2 hover:underline">{t("footer.myData")}</Link>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-y py-3">
+      <div className="min-w-0 space-y-2">
+        {list(fav, t("home.favourites"), "fav-heading", Star)}
+        {list(recent, t("home.recent"), "recent-heading", History)}
+      </div>
+      <Link to="/my-data" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+        {t("footer.myData")} <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
+      </Link>
     </div>
   );
 }
@@ -144,7 +136,30 @@ function RecommendedActions() {
     <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><ActionIcon id={tool.id} /></span>
     <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><ToolText text={tool.name} /></span>
     <ArrowRight aria-hidden className="hidden size-4 shrink-0 text-primary xl:block rtl:rotate-180" /></Link></li>)}</ul>;
-  return <section aria-labelledby="recommended-heading" className="space-y-3"><div><h2 id="recommended-heading" className="text-2xl font-semibold">{t("home.recommended")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("home.recommendedBody")}</p></div>{list(tools.slice(0, 8))}<details className="rounded-xl border bg-card p-3"><summary className="cursor-pointer rounded-lg py-1 text-sm font-semibold text-primary">{t("home.moreActions")}</summary><div className="mt-3">{list(tools.slice(8))}</div></details></section>;
+  return (
+    <section aria-label={t("home.recommended")}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="recommended-heading" className="shelf-heading">{t("home.quickLabel")}</h2>
+        <Link to="/tools" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-semibold text-primary hover:underline">
+          {t("home.viewAll")} <ArrowRight aria-hidden className="size-4 shrink-0 rtl:rotate-180" />
+        </Link>
+      </div>
+      <ul className="task-grid">
+        {tools.slice(0, 8).map(tool => (
+          <li key={tool.id}>
+            <Link to={tool.route} className="showcase flex h-full flex-col items-center rounded-2xl border bg-card text-center font-semibold">
+              <span aria-hidden><QuickArt id={tool.id} /></span>
+              <span>{tool.id === "passport-photo" ? t("home.photoLabel") : tool.id === "bill-splitter" ? t("home.splitLabel") : <ToolText text={tool.name} />}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <details className="mt-2">
+        <summary className="w-fit cursor-pointer rounded-lg py-2 text-sm font-semibold text-primary hover:underline">{t("home.moreActions")}</summary>
+        <div className="mt-2">{list(tools.slice(8))}</div>
+      </details>
+    </section>
+  );
 }
 
 function LearningPaths() {
@@ -214,47 +229,43 @@ function Home() {
   const pages = useMemo(() => availableTools(registry).length, []);
 
   return (
-    <div className="mx-auto max-w-[90rem] space-y-6 px-3 py-4 sm:px-6 sm:py-6 xl:px-8">
-      <header className="workbench relative rounded-[1.25rem] shadow-md">
-        <img src={organizer} width="540" height="388" alt="" className="pointer-events-none absolute select-none object-contain" />
-        <div className="relative sm:w-[58%]">
-          <h1 className="font-display font-semibold text-white">
-            {split < 0 ? tagline : <>{tagline.slice(0, split + 2)}<span className="block text-teal-200">{tagline.slice(split + 2)}</span></>}
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-200 lg:text-base">{t("home.subtitle")}</p>
-          <div className="mt-5 max-w-2xl"><GlobalSearch big id="tool-search" /></div>
-          <ul className="mt-4 grid grid-cols-3 items-start gap-2 text-center text-xs font-medium text-slate-100 sm:flex sm:flex-wrap sm:gap-x-4 sm:text-start xl:gap-x-5 xl:text-sm">
-            <li className="inline-flex items-center gap-1.5 max-sm:flex-col"><Users aria-hidden className="size-4 text-teal-200" />{t("community.free")}</li>
-            <li className="inline-flex items-center gap-1.5 max-sm:flex-col"><ShieldCheck aria-hidden className="size-4 text-teal-200" />{t("badge.noSignup")}</li>
-            <li className="inline-flex items-center gap-1.5 max-sm:flex-col"><Lock aria-hidden className="size-4 text-teal-200" />{t("home.nothingUploaded")}</li>
+    <>
+      <SmartFileDrop>
+        <h1 className="font-display font-semibold text-white">
+          {split < 0 ? tagline : <>{tagline.slice(0, split + 2)}<span>{tagline.slice(split + 2)}</span></>}
+        </h1>
+        <p className="intro text-slate-100">{t("home.subtitle")}</p>
+      </SmartFileDrop>
+      <div className="home-shelves mx-auto max-w-[84rem] space-y-8 px-4 pb-10 pt-5 sm:px-6 sm:pt-6 xl:px-10">
+        <RecommendedActions />
+        <MyTools />
+        <section aria-labelledby="studios-heading">
+          <h2 id="studios-heading" className="shelf-heading">{t("home.studioLabel")}</h2>
+          <ul aria-label={t("nav.studios")} className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
+            {STUDIOS.map(s => <StudioCard key={s.name} s={s} />)}
           </ul>
-        </div>
-      </header>
-      <SmartFileDrop />
-      <Discovery />
-      <MyTools />
-      <RecommendedActions />
-      <QuickTools />
-      <section aria-labelledby="studios-heading" className="space-y-3">
-        <h2 id="studios-heading" className="text-2xl font-semibold">{t("home.professionalStudios")}</h2>
-        <p className="text-sm text-muted-foreground">{t("home.studiosBody")}</p>
-        <ul aria-label={t("nav.studios")} className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">{STUDIOS.map(s => <StudioCard key={s.name} s={s} />)}</ul>
-      </section>
-      <section aria-labelledby="creator-title">
-        <Link to="/creator-hub" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-accent p-5 text-accent-foreground hover:border-primary sm:p-6">
-          <div className="min-w-0 flex-1"><h2 id="creator-title" className="text-2xl font-semibold"><ToolText text="Creator Hub" /></h2>
-            <p className="mt-2 max-w-2xl text-sm"><ToolText text="Find a hook, write a script, plan shots and rehearse with a teleprompter." /></p></div>
-          <ArrowRight aria-hidden className="size-6 shrink-0 text-primary rtl:rotate-180" />
-        </Link>
-      </section>
-      <LearningPaths />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"><PassportWidget /><Aside /></div>
-      <div className="grid gap-4 md:grid-cols-2"><SupportPrompt /><SponsorSlot /></div>
+        </section>
+        <section aria-labelledby="creator-title">
+          <Link to="/creator-hub" className="showcase flex items-center gap-4 overflow-hidden rounded-2xl border bg-card pe-4 sm:gap-7 sm:pe-7">
+            <div className="hidden w-1/4 sm:block"><StudioArt id="creator-hub" /></div>
+            <div className="min-w-0 flex-1 py-4 max-sm:ps-4">
+              <h2 id="creator-title" className="text-2xl font-semibold"><ToolText text="Creator Hub" /></h2>
+              <p className="mt-1 text-sm text-muted-foreground"><ToolText text="Find a hook, write a script, plan shots and rehearse with a teleprompter." /></p>
+            </div>
+            <ArrowRight aria-hidden className="size-6 shrink-0 text-primary rtl:rotate-180" />
+          </Link>
+        </section>
+        <QuickTools />
+        <Discovery />
+        <LearningPaths />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"><PassportWidget /><Aside /></div>
+        <div className="grid gap-4 md:grid-cols-2"><SupportPrompt /><SponsorSlot /></div>
 
-      <p className="max-w-3xl text-sm text-muted-foreground">
-        {t("home.pagesTotal", { tools: count, pages })}
-        {locale !== "en" && <> {t("home.toolsInEnglish")}</>}
-      </p>
-    </div>
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          {t("home.pagesTotal", { tools: count, pages })}
+          {locale !== "en" && <> {t("home.toolsInEnglish")}</>}
+        </p>
+      </div>
+    </>
   );
 }

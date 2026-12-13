@@ -1,3 +1,4 @@
+import QuickArt, { hasQuickArt } from "@/components/home/QuickArt";
 import { actionIcons } from "@/components/ActionIcon";
 import { SafetyNotice } from "./SafetyNotice";
 import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
@@ -90,7 +91,8 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
         </nav>
         <header className="mb-5">
           <div className="flex items-center gap-3 sm:gap-4">
-            {Icon && <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-lg bg-navy text-sidebar-primary shadow-sm sm:size-14"><Icon className="size-6 sm:size-7" /></span>}
+            {hasQuickArt(id) ? <span aria-hidden className="size-12 shrink-0 sm:size-16"><QuickArt id={id} /></span> :
+              Icon && <span aria-hidden className="app-emblem grid size-11 shrink-0 place-items-center rounded-xl sm:size-14"><Icon className="size-6 sm:size-7" /></span>}
             <h1 className="min-w-0 flex-1 font-display text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-4xl"><ToolText text={tool.name} /></h1>
             <FavouriteButton id={id} name={tx(tool.name)} />
           </div>

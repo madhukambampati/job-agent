@@ -224,11 +224,21 @@ test("the navy navigation surface stays legible in the light theme",async ({page
   await page.evaluate(()=>localStorage.setItem("vite-ui-theme","light"));
   await page.reload();
   await expect(page.getByRole("heading",{level:1})).toHaveText("Your files. Your tools. Your device.");
-  if (isMobile) await page.getByRole("button",{name:"Menu",exact:true}).click();
-  const panel = page.locator(isMobile ? "dialog.mobile-menu" : "#desktop-sidebar");
+  await page.getByRole("button",{name:"Menu",exact:true}).click();
+  const panel = page.locator("dialog.mobile-menu");
   await expect(panel).toBeVisible();
   await expect(panel).toHaveCSS("background-color","rgb(15, 32, 64)");
   await expect(panel.locator("nav a.active").first()).toHaveCSS("color","rgb(94, 234, 212)");
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  if (!isMobile) {
+    await page.goto("/tools");
+    const sidebar = page.locator("#desktop-sidebar");
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar).toHaveCSS("background-color","rgb(15, 32, 64)");
+    await expect(sidebar.locator("nav a.active").first()).toHaveCSS("color","rgb(94, 234, 212)");
+  }
   await expectAccessible(page);
 });
 

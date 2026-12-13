@@ -11,7 +11,7 @@ export function InfoPageHeader({ icon: Icon, title, intro, children }: {
   return (
     <header className="space-y-3">
       <div className="flex items-center gap-3">
-        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
+        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl app-emblem">
           <Icon className="size-6" />
         </span>
         <h1 className="min-w-0 font-display text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-4xl">{title}</h1>

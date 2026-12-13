@@ -43,7 +43,7 @@ function LanguagePicker() {
 }
 
 /** Site-wide tool search: Ctrl+K or / focuses it; submitting opens All Tools filtered by the words. */
-export function GlobalSearch({ big = false, id = "global-search" }: { big?: boolean; id?: string }) {
+export function GlobalSearch({ big = false, id = "global-search", placeholder }: { placeholder?: string; big?: boolean; id?: string }) {
   const t = useT();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
@@ -65,7 +65,7 @@ export function GlobalSearch({ big = false, id = "global-search" }: { big?: bool
     <form role="search" className="relative w-full" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }} onSubmit={(e) => { e.preventDefault(); showAll(); }}>
       <label htmlFor={id} className="sr-only">{t("home.searchLabel")}</label>
       <Search aria-hidden className={`pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground ${big ? "size-5" : "size-4"}`} />
-      <input ref={input} id={id} type="search" autoComplete="off" spellCheck={false} value={q} maxLength={200} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder={t("home.searchPlaceholder")}
+      <input ref={input} id={id} type="search" autoComplete="off" spellCheck={false} value={q} maxLength={200} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder={placeholder ?? t("home.searchPlaceholder")}
         aria-controls={shown ? `${id}-results` : undefined}
         onKeyDown={e => { if (e.key === "Escape") setOpen(false); if (e.key === "ArrowDown" || e.key === "ArrowUp") { const items = links(); if (shown && items.length) { e.preventDefault(); (e.key === "ArrowDown" ? items[0] : items.at(-1))?.focus(); } } }}
         aria-describedby={big ? undefined : `${id}-hint`}
@@ -116,7 +116,7 @@ export function TrustBadges({ className = "" }: { className?: string }) {
 
 // A native modal keeps focus inside the drawer, supports Escape and works offline.
 // Mount the second sidebar only when needed, including on a first offline visit.
-function MobileMenu() {
+function MobileMenu({ desktop }: { desktop: boolean }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -133,7 +133,7 @@ function MobileMenu() {
   }, [open]);
   return <>
     <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
-      aria-label={t("nav.menu")} className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card lg:hidden focus-visible:outline-2 focus-visible:outline-primary">
+      aria-label={t("nav.menu")} className={`grid size-11 shrink-0 place-items-center rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-primary ${desktop ? "" : "lg:hidden"}`}>
       <Menu aria-hidden className="size-5" />
     </button>
     <dialog ref={dialog} aria-label={t("nav.menu")} onClose={() => setOpen(false)}
@@ -167,20 +167,20 @@ export function TopBar({ collapsed = false, onToggleSidebar }: { collapsed?: boo
   const path = useRouterState({ select: (s) => s.location.pathname });
   const ownSearch = path === "/" || path === "/tools";
   return (
-    <header className="sticky top-0 z-50 border-b bg-card">
-      <div className="flex items-center gap-2 px-3 py-2.5 sm:px-6 xl:gap-4 xl:px-8">
-        <MobileMenu />
+    <header className={`site-top sticky top-0 z-50 border-b ${path === "/" ? "home-top" : ""}`}>
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 sm:px-6 xl:gap-4 xl:px-8">
+        <MobileMenu desktop={path === "/"} />
         {onToggleSidebar && <button type="button" onClick={onToggleSidebar} aria-label={t(collapsed ? "nav.expand" : "nav.collapse")} aria-controls="desktop-sidebar" aria-expanded={!collapsed} className="hidden size-11 shrink-0 place-items-center rounded-xl border bg-card hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary lg:grid">{collapsed ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}</button>}
         <span className={collapsed ? "" : "lg:hidden"}><Logo compact /></span>
         <PrimaryNavigation />
-        <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
-          <span className="hidden items-center gap-1.5 rounded-xl border border-border bg-accent px-2.5 py-2 text-sm font-semibold text-accent-foreground min-[1400px]:inline-flex"><span aria-hidden className="size-2 rounded-full bg-primary" />{t("badge.local")}</span>
+        {!ownSearch && <div className="mast-search hidden md:block"><GlobalSearch /></div>}
+        <div className="mast-controls ms-auto flex items-center gap-1.5 sm:gap-2">
+          {path === "/tools" && <span className="hidden items-center gap-1.5 rounded-xl border border-border bg-accent px-2.5 py-2 text-sm font-semibold text-accent-foreground min-[1400px]:inline-flex"><span aria-hidden className="size-2 rounded-full bg-primary" />{t("badge.local")}</span>}
           <LanguagePicker />
           <a href={brand.supportUrl} target="_blank" rel="noopener noreferrer" aria-label={t("support.link")} title={t("support.link")} className="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-950 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-primary"><Coffee aria-hidden className="size-5" /></a>
           <ThemeToggle />
         </div>
       </div>
-      {!ownSearch && <div className="hidden max-w-2xl px-3 pb-2.5 sm:px-6 md:block"><GlobalSearch /></div>}
     </header>
   );
 }
