@@ -20,13 +20,19 @@ npm run preview
 
 `npm run build` outputs `dist/`. Set `CAREERKIT_ORIGIN` to an approved public HTTPS origin to generate canonicals and a sitemap. The build noindexes empty country routes and preview aliases.
 
+## Discover and prepare
+
+Choose a country, keyword, role or posting window. Role filters match titles, and the 24-hour, 3-day, 7-day and 30-day windows use actual posting timestamps. The current integrations are remote catalogs. See [Job sources](JOB_SOURCES.md) for coverage and source delays.
+
+Choose Apply and import a standard PDF, DOCX or TXT resume. A single saved version or the session original is reused locally. Check the description and review the editable resume and letter. Approving the drafts enables DOCX downloads and the JSON handoff. Never upload the private JSON to an employer.
+
 ## Update public job data
 
-Run `npm run jobs:refresh` to rebuild the Remotive and Remote OK snapshot, respecting its request limits. If the environment supplies a proxy, Node 24 can use it with `NODE_USE_ENV_PROXY=1`. Build the site after refreshing. The optional GitHub Actions workflow uses the `CAREERKIT_JOB_REFRESH=enabled` repository variable and restores the last available successful artifact and produces a new short-lived public-data artifact. Apply successful snapshots through the approved static release process. See [JOB_SOURCES.md](JOB_SOURCES.md) and [COST_CONTROL.md](COST_CONTROL.md).
+Run `npm run jobs:refresh` respecting source limits. Build the site again after refreshing. A Git-connected Cloudflare Pages build can use `npm run pages:build`. See [Deployment](DEPLOYMENT.md) for the separate project, opt-in scheduling and limits. In proxy environments Node 24 supports `NODE_USE_ENV_PROXY=1`.
 
-## Install the extension for testing
+## Install the extension
 
-Open `chrome://extensions` in a compatible desktop Chromium browser, enable Developer mode, and choose **Load unpacked**. Select the `extension/` directory. Configure a contact profile and approve the exact origin of a controlled test form or a permitted employer site. Scan the active tab, review and select fields, then choose **Fill selected fields**. Review any remaining fields on the employer page and submit manually. The extension options page includes a local review queue, approved resume storage for manual attachments, and import for job files exported from CareerKit.
+Run `npm run build:extension` before loading the local `extension/` folder. Or extract `dist/careerkit-extension.zip`. In desktop Chrome open `chrome://extensions`, enable Developer mode, and choose Load unpacked. Select the directory containing manifest.json. Follow [Autofill instructions](AUTOFILL_ARCHITECTURE.md) to authorize an employer origin, optionally prepare documents from highlighted job text, review selected fields and fill a compatible form. Only the applicant submits through the employer's site.
 
 ## Checks
 
