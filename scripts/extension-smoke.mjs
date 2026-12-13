@@ -360,7 +360,11 @@ try {
   await waiting();
   await siteClick('#remember-link');
   await siteClick('#accept-site');
-  await page.waitForFunction(async () => (await chrome.storage.session.get('posting')).posting === 'https://listing.example/jobs/123');
+  // Playwright treats an async predicate's Promise as truthy before its
+  // storage result is known. Wait for this import to finish before closing
+  // its popup, then assert the opt-in write on the resolved session.
+  await page.waitForFunction(doc => doc.querySelector('#status').textContent.includes('Application ready for review'), bridge);
+  assert.equal((await session()).posting, packet.sourceUrl);
   await site.close();
   const direct = await context.newPage();
   await direct.goto(autoFixture);
@@ -401,7 +405,7 @@ try {
       doc.querySelector('#record').click();
     }, value);
     await autoStatus('Review updated on this device');
-    await page.waitForFunction(async expected => (await chrome.storage.local.get('queue')).queue.at(-1).status === expected, value);
+    assert.equal((await queue()).at(-1).status, value);
   };
   await outcome('unverified');
   assert.equal(await assist.evaluate(doc => doc.querySelector('#assist').hidden), true);

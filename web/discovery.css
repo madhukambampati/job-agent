@@ -112,6 +112,9 @@ body:has(.apply-sheet[open]){overflow:hidden}
 .suggestions button,.suggestions a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-size:.9rem}
 .suggestions .primary svg{color:inherit}
 .suggestions a{font-weight:600}
+.coverage.suggestions{display:block;margin:0;padding:16px;font-size:.91rem}
+.coverage>summary{font-weight:650;color:var(--accent)}
+.coverage>p{margin:12px 0;color:var(--muted)}
 .outside-search{border-top:1px solid var(--line);margin-top:7px;padding-top:16px}
 .outside-search details{margin-top:8px}
 .outside-search summary{font-size:.9rem;font-weight:610;padding:12px 0;text-align:center;color:var(--accent)}

@@ -1,5 +1,10 @@
 # Changelog
 
+## December 13, 2026 · Canadian job coverage and date filters
+
+- Added Canadian testing listings from Himalayas and the international Remote First Jobs QA catalog in the scheduled site build. Original source links, dates, eligibility and available expiry times stay attached.
+- Any time clears custom filters in both Jobs and Auto Apply. Custom date stays visible when the advanced panel closes. Extended French title and Canadian city matching and excluded ambiguous US place names and physical testing roles.
+
 ## December 13, 2026 · SDET search
 
 - Fixed Explore replacing the original query with “software testing”. It now keeps the query, other keywords and filters, shows related QA titles separately and lets applicants return to the direct results.

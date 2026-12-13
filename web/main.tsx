@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Zap, ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Columns3, MapPin, ChevronDown, RefreshCw, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, Globe2, LockKeyhole, Moon, Plus, Search, Send, Sun, X } from 'lucide-react';
 import { countries, matchesJob, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions, relatedTestingQuery } from './lib/jobs.mjs';
+import { localDateKey } from './lib/calendar.mjs';
 import { isTracked, trackJob } from './lib/track-job.mjs';
 import { indexMatcher } from './lib/scoring.mjs';
 import { clearCareerKit, download, readLocal, saveLocal } from './lib/local.mjs';
@@ -10,7 +11,7 @@ import './style.css';
 import './discovery.css';
 
 const Apply = lazy(() => import('./apply'));
-const dateOptions = [['','Any time'],['1','Last 24 hours'],['3','Last 3 days'],['7','Last 7 days'],['30','Last 30 days']];
+const dateOptions = [['','Any time'],['1','Last 24 hours'],['3','Last 3 days'],['7','Last 7 days'],['30','Last 30 days'],['custom','Custom date']];
 function postedLabel(timestamp:number, now:number) {
   const hours = Math.floor((now - timestamp) / 3_600_000);
   if (!Number.isFinite(hours) || hours < 0) return '';
@@ -64,19 +65,24 @@ function Brand({company}:{company:string}) {
   return <span className={'company-icon tone-' + tone} aria-hidden="true">{initials}</span>;
 }
 
-function JobMeta({job}) {
+function JobMeta({job,country}) {
+  const markets = job.source === 'Himalayas' ? job.location.split(', ') : [];
+  const selected = countries.get(country);
+  const location = markets.length > 3 && selected && markets.includes(selected)
+    ? selected + ' + ' + (markets.length - 1) + ' more countries' : job.location;
   return <div className="job-meta">
-    {job.location && <span title={job.location}><MapPin size={14}/>{job.location}</span>}
+    {location && <span title={job.location}><MapPin size={14}/>{location}</span>}
     <span><Globe2 size={14}/>{job.remoteEligibility === 'worldwide' ? 'Worldwide remote' : 'Remote'}</span>
     {job.type && <span><BriefcaseBusiness size={14}/>{job.type.charAt(0).toUpperCase()+job.type.slice(1)}</span>}
   </div>;
 }
 
-function FeedTime({ value }:{value:string}) {
+function FeedTime({ value, full = false }:{value:string, full?:boolean}) {
   const date = new Date(postedTime(value));
   if (!Number.isFinite(date.getTime())) return <>Unknown</>;
   return <time dateTime={date.toISOString()} title={date.toLocaleString()}>
-    {date.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+    {date.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',
+      ...(full ? {year:'numeric',timeZoneName:'short'} as const : {})})}
   </time>;
 }
 
@@ -380,6 +386,14 @@ function Jobs() {
     else setError('Your browser could not save this job locally.');
   }
   const [showFilters, setShowFilters] = useState(false);
+  const sinceInput = useRef<HTMLInputElement>(null);
+  function datePosted(value:string) {
+    if (value !== 'custom') return set('days', value);
+    // Keep the UI-only option out of rolling windows and transferred filters.
+    set('since', localDateKey());
+    setShowFilters(true);
+    requestAnimationFrame(() => sinceInput.current?.focus());
+  }
   const [tracking, setTracking] = useState(0);
   useEffect(() => {
     const sync = () => {
@@ -416,7 +430,8 @@ function Jobs() {
               <summary aria-label="Scheduled updates · Source delays">Updated <FeedTime value={manifest.refreshed}/><ChevronDown size={13}/></summary>
               <div className="feed-sources">
                 {Number.isFinite(postedTime(newest)) && <strong>Newest worldwide post <FeedTime value={newest}/></strong>}
-                <p>We check remote job boards about every two hours. Jobicy delays postings by 3 hours and Remotive by 24 hours.</p>
+                <p>Any time includes all current listings in our feeds, regardless of posting date. Coverage is limited to selected remote job boards.</p>
+                <p>We check for updates about every two hours. Himalayas and Remote First Jobs refresh about every four hours. Jobicy delays listings by 3 hours, Remotive and Remote First Jobs by 24 hours.</p>
                 {Object.entries(manifest.sourceChecks ?? {}).filter(([,value]) => Number.isFinite(postedTime(value))).map(([source,value]) =>
                   <div key={source}>{source} last checked <FeedTime value={value}/></div>)}
               </div>
@@ -429,7 +444,7 @@ function Jobs() {
         <form className="search" onSubmit={event => { event.preventDefault(); void completeSearch(); }}>
           <label className="query"><Search size={19}/><input aria-label="Job title, skill, or company" placeholder="Job title, skill, or company" value={filter.query} onChange={event => set('query', event.target.value)}/></label>
           <label className="country"><MapPin size={18}/><select aria-label="Country" value={country} onChange={event => setCountry(event.target.value)}>{[...countries].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
-          <label className="when"><Clock3 size={17}/><select aria-label="Date posted" value={filter.days} onChange={e => set('days',e.target.value)}>{dateOptions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
+          <label className="when"><Clock3 size={17}/><select aria-label="Date posted" value={filter.since ? 'custom' : filter.days} onChange={e => datePosted(e.target.value)}>{dateOptions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
           <button className="primary" aria-label="Search jobs">Search jobs <ArrowRight size={17}/></button>
         </form>
       </div>
@@ -466,7 +481,7 @@ function Jobs() {
         <label>Industry<input value={filter.industry} onChange={event => set('industry', event.target.value)}/></label>
         <label>Annual salary currency<input value={filter.currency} maxLength={3} placeholder="USD, CAD, EUR…" onChange={e => set('currency',e.target.value.toUpperCase())}/></label>
         <label>Minimum annual pay<input type="number" min="0" disabled={filter.currency.length !== 3} value={filter.minSalary} onChange={e => set('minSalary',e.target.value)}/></label>
-        <label>Posted since<input type="date" value={filter.since} onChange={event => set('since', event.target.value)}/></label>
+        <label>Posted since<input ref={sinceInput} type="date" value={filter.since} onChange={event => set('since', event.target.value)}/></label>
         <label className="check"><input type="checkbox" checked={filter.relocation} onChange={event => set('relocation', event.target.checked)}/> Relocation assistance</label>
         <label>Exclude companies (comma separated)<input value={excluded} onChange={event => setExcluded(event.target.value)} /></label>
         {!!versions.length && <><label>Resume version for local filtering<select value={version} onChange={event => {setBase(null); setVersion(event.target.value);}}><option value="">No resume selected</option>{versions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
@@ -488,7 +503,7 @@ function Jobs() {
             <div className="job-body">
               <h3><button className="job-title" data-job-id={job.id} onClick={() => void choose(job)}>{job.title}</button></h3>
               <p className="company">{job.company}</p>
-              <JobMeta job={job}/>
+              <JobMeta job={job} country={country}/>
               {job.salaryText && <p className="salary">{job.salaryText}</p>}
               {['available', 'conditional'].includes(job.sponsorship.status) && <p className="sponsored-role">Visa sponsorship · {sponsorshipLabels[job.sponsorship.status]}</p>}
             </div>
@@ -519,6 +534,12 @@ function Jobs() {
           {!filtered.length && !busy && !searching && list !== 'feed' && <div className="empty"><BriefcaseBusiness/><h3>No saved jobs</h3><p>Use the bookmark on a job to save it here and in Apply.</p><button onClick={() => setList('feed')}>Browse jobs</button></div>}
           {!filtered.length && !busy && !searching && list === 'feed' && region && !searchResults && !files.length && <div className="empty"><BriefcaseBusiness/><h3>No jobs in this feed</h3><p>Try Worldwide or check back after the next refresh.</p></div>}
           {rows.length < visible.length && <button className="load" onClick={() => setCount(count+40)}>{showingRelated?'Show more related roles':'Show more matches'}</button>}
+          {sdet && country === 'canada' && list === 'feed' && !!searchResults && !!filtered.length && rows.length === filtered.length &&
+            <details className="panel suggestions coverage">
+              <summary>More places to find SDET jobs in Canada</summary>
+              <p>These results cover selected remote job boards. Other employers also advertise on-site and hybrid roles.</p>
+              <CanadianSources sdet/>
+            </details>}
           {list === 'feed' && region && !busy && !searchResults && page + 1 < files.length && <button className="load" onClick={() => setMore(true)}>Load more listings</button>}
         </div>
         {highlighted && <aside className={'detail' + (active ? ' visible' : '')} tabIndex={-1} ref={detail} aria-label="Job details">
@@ -529,7 +550,8 @@ function Jobs() {
           <div className="detail-top"><Brand company={highlighted.company}/><strong>{highlighted.company}</strong>
             <SourceLink job={highlighted}/></div>
           <h3>{highlighted.title}</h3>
-          <JobMeta job={highlighted}/>
+          <JobMeta job={highlighted} country={country}/>
+          {highlighted.location.length > 90 && <details><summary>View all locations</summary><p>{highlighted.location}</p></details>}
           {highlighted.salaryText && <p className="salary">{highlighted.salaryText}</p>}
           <div className="actions">
             {expired ? <span role="status">Expired</span> : <button className="primary" onClick={() => void choose(highlighted,true)}>Apply <ArrowRight size={16}/></button>}
@@ -546,7 +568,8 @@ function Jobs() {
           {highlighted.relocation === 'available' && <p>Relocation assistance available</p>}
           <p>Visa sponsorship · {sponsorshipLabels[highlighted.sponsorship.status]}</p>
           {highlighted.sponsorship.evidence && <blockquote>{highlighted.sponsorship.evidence}</blockquote>}
-          <p className="muted">{Number.isFinite(postedTime(highlighted.posted)) && <>Posted <FeedTime value={highlighted.posted}/> · </>}Verified <FeedTime value={highlighted.verified}/></p>
+          <p className="muted">{Number.isFinite(postedTime(highlighted.posted)) && <>Posted <FeedTime value={highlighted.posted} full/> · </>}Verified <FeedTime value={highlighted.verified} full/>
+            {highlighted.expiresAt && <> · Listing expires <FeedTime value={highlighted.expiresAt} full/></>}</p>
         </aside>}
       </div>
     </section>

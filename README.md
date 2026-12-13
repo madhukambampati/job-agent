@@ -24,7 +24,7 @@ npm run preview
 
 ## Discover and prepare
 
-**Jobs** opens directly on search. Choose a country, keyword, role or posting window. Role filters match titles, and the 24-hour, 3-day, 7-day and 30-day windows use actual posting timestamps. The current integrations are remote catalogs. See [Job sources](JOB_SOURCES.md) for coverage and source delays.
+**Jobs** opens directly on search. Choose a country, keyword, role or posting window. Role filters match titles, and the 24-hour, 3-day, 7-day and 30-day windows use actual posting timestamps. Choose **Any time** to clear both custom and rolling dates and include all active matching listings in the current index. The integrated catalogs cover remote jobs. See [Job sources](JOB_SOURCES.md) for coverage and delays.
 
 **Apply** starts from any listing or a pasted job description. Open My resume to manage local versions, or import a PDF, DOCX or TXT resume while applying. A single saved version or the session original is reused locally. Check the description and review the editable resume and letter. Approving the drafts enables DOCX downloads and the JSON handoff. Never upload the private JSON to an employer.
 
@@ -42,7 +42,7 @@ See [product research](AUTO_APPLY_RESEARCH.md), [queue behavior](AUTOPILOT_ARCHI
 
 ## Update public job data
 
-Run `npm run jobs:refresh` respecting source limits. Build the site again after refreshing. Git-connected Cloudflare Workers Static Assets and Pages builds use `npm run pages:build`. See [Deployment](DEPLOYMENT.md) for the production schedule, pause controls and limits. In proxy environments Node 24 supports `NODE_USE_ENV_PROXY=1`.
+Run `npm run jobs:refresh` respecting source limits. Build the site again after refreshing. The repository snapshot excludes the two additional sources licensed for first-party display. Only the scheduled Worker build adds the Canadian Himalayas testing catalog and Remote First Jobs QA listings to the site. Never commit these build outputs. Git-connected Cloudflare Workers Static Assets and Pages builds use `npm run pages:build`. See [Deployment](DEPLOYMENT.md) for the production schedule, pause controls and limits. In proxy environments Node 24 supports `NODE_USE_ENV_PROXY=1`.
 
 ## Install the extension
 

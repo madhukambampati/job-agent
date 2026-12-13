@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, FileText, LockKeyhole, Pause, Play, RefreshCw, SlidersHorizontal, Zap } from 'lucide-react';
 import Apply, { type Version } from './apply';
-import { countries, roleOptions, sponsorshipLabels, isExpired } from './lib/jobs.mjs';
+import { countries, roleOptions, sponsorshipLabels, isExpired, safeHttps } from './lib/jobs.mjs';
+import { localDateKey } from './lib/calendar.mjs';
 import { readLocal, saveLocal } from './lib/local.mjs';
 import { recordReview } from './lib/track-job.mjs';
 import { isBlocked } from './lib/autopilot.mjs';
@@ -15,10 +16,19 @@ const options = (choices:string[]) => choices.map(value => <option value={value}
 const resumeError = 'Choose or paste a resume to prepare your applications.';
 
 function Targets({filters:f, update}:{filters:Filters, update:(next:Filters)=>void}) {
+  const sinceInput = useRef<HTMLInputElement>(null);
+  function datePosted(value:string) {
+    if (value !== 'custom') return update({...f,days:value,since:''});
+    update({...f,days:'',since:localDateKey()});
+    // More filters may have been closed manually with other filters active.
+    const details = sinceInput.current?.closest('details');
+    if (details) details.open = true;
+    requestAnimationFrame(() => sinceInput.current?.focus());
+  }
   const field = (key:keyof Filters) => ({
     value:String(f[key]), onChange:(event:React.ChangeEvent<HTMLSelectElement|HTMLInputElement>) => {
       const value = event.target.value;
-      update({...f,[key]:value,...(key === 'days' ? {since:''} : key === 'since' ? {days:''} : {})});
+      update({...f,[key]:value,...(key === 'since' ? {days:''} : {})});
     }
   });
   return <section className="panel auto-targets">
@@ -28,8 +38,9 @@ function Targets({filters:f, update}:{filters:Filters, update:(next:Filters)=>vo
         {roleOptions.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
       <label>Country<select aria-label="Country" {...field('country')}>{[...countries].map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
       <label>Keywords<input {...field('query')} maxLength={300} placeholder="Title or skill"/></label>
-      <label>Date posted<select aria-label="Date posted" {...field('days')}><option value="">Any time</option>
+      <label>Date posted<select aria-label="Date posted" value={f.since ? 'custom' : f.days} onChange={e=>datePosted(e.target.value)}><option value="">Any time</option>
         <option value="1">Last 24 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option>
+        <option value="custom">Custom date</option>
       </select></label>
       <label>Minimum match (%)<input type="number" min="0" max="100" required {...field('minMatch')}/></label>
       <label>Queue size<input type="number" min="1" max="10" required {...field('limit')}/></label>
@@ -47,7 +58,7 @@ function Targets({filters:f, update}:{filters:Filters, update:(next:Filters)=>vo
         <label>City or region<input maxLength={100} {...field('location')}/></label>
         <label>Minimum annual pay<input type="number" min="0" {...field('minSalary')}/></label>
         <label>Currency<input maxLength={3} pattern="[A-Za-z]{3}" required={!!f.minSalary} placeholder="CAD" {...field('currency')}/></label>
-        <label>Posted since<input type="date" {...field('since')}/></label>
+        <label>Posted since<input ref={sinceInput} type="date" {...field('since')}/></label>
         <label className="check"><input type="checkbox" checked={f.relocation} onChange={e=>update({...f,relocation:e.target.checked})}/>Relocation assistance</label>
       </div>
       <label>Exclude companies<input maxLength={500} placeholder="Separate exact names with commas" {...field('excluded')}/></label>
@@ -235,7 +246,7 @@ export default function AutoApply({base,setBase,versions}:Props) {
         {batch.delayed && <p className="notice">Some sources may be delayed. Check availability before applying.</p>}
         {warning && <p role="status" className="panel">{warning}</p>}
         {ready.map(card=><article key={card.job.id} className="panel auto-card">
-          <div className="auto-line"><div><h3>{card.job.title}</h3><p>{card.job.company} · {card.job.location || 'Check location'} · {card.job.source}</p></div>
+          <div className="auto-line"><div><h3>{card.job.title}</h3><p>{card.job.company} · {card.job.location || 'Check location'} · <a href={safeHttps(card.job.applyUrl)} rel="noopener noreferrer" target="_blank">{card.job.source}</a></p></div>
             <strong className="auto-score">{card.score===null?'Unscored':card.score+'% match'}</strong></div>
           <p className="auto-skills">{card.matched.length ? 'In your resume · '+card.matched.slice(0,6).join(', ') : 'Check the role requirements manually.'}</p>
           {!!card.gaps.length && <p className="muted">Check before applying · {card.gaps.slice(0,5).join(', ')}</p>}

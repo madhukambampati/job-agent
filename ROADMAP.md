@@ -5,7 +5,7 @@ The current website scope is Jobs, Apply and Tracker. Keep resume preparation an
 | Phase | Implemented | Remaining acceptance |
 | --- | --- | --- |
 | 0–1 | Legacy audit, rollback reference and static migration | Full accessibility review |
-| 2 | We Work Remotely, Jobicy, Remotive and Remote OK ingestion, title presets and rolling posting windows, snapshots, country pages, regional search indexes, filters and sponsorship evidence | More authorized feeds, broader location and salary normalization, monitor publication latency |
+| 2 | We Work Remotely, Jobicy, Remotive, Remote OK, Canadian Himalayas testing roles and Remote First Jobs QA. Title presets, rolling and custom posting dates, regional indexes, filters and sponsorship evidence | Authorized hybrid and on-site coverage, broader salary normalization, monitor publication latency |
 | 3 | Resume versions, text/PDF/DOCX import, reviewed DOCX exports, job-specific drafts and baseline comparison | Deeper experience/qualification evidence |
 | 4 | Chromium extension, local profile, one-time public job selection, application import, reviewed contact and DOCX attachment mapping | Portal permissions and validation, multi-step forms, custom upload widgets, other field types, full transfer |
 | 5 | Table, board, month calendar, in-app reminders, search, backup, CSV and local outcome import | Optional OS-level reminders and broader offer tracking |

@@ -6,6 +6,14 @@ Phase 12, December 13, 2026. The current website has three destinations, Jobs, A
 
 ## Current release
 
+### December 13, 2026 · Canadian SDET coverage and Any time
+
+- The previous two-page Canadian index contained all 61 source rows and no SDET titles. A separate defect allowed a custom cutoff to remain active under Any time. Jobs and Auto Apply now display Custom date for that state and clear it when another range is chosen.
+- Added two first-party sources to the scheduled build following the permissions in JOB_SOURCES.md. The browser still searches the full country index locally. Expanded French titles and location matching. No third-party catalog data goes into Git, structured data or a syndication service.
+- A local replay of the permitted responses with the existing baseline produced 105 Canadian listings, 24 direct SDET matches for Any time, 22 for 30 days and one for 7 days. No Canadian SDET matched the 1- or 3-day windows. The official individual Himalayas status endpoint returned open for all 24 IDs during this check. These counts are specific to that snapshot.
+- Local typecheck, static build, all 76 tests, browser tests for Jobs, feed recovery, Tracker and Auto Apply, unpacked extension, document preparation and paired ZIP passed. The extension smoke test now waits for the opt-in posting import to finish before closing its popup. Verified query, dates, source links and last result against the local combined index at 320, 390 and 1360 pixels. No employer received a test application.
+- Remaining limits include cached and delayed source data, unknown early closures, incomplete employer coverage and physical device testing. Neither provider offers comprehensive Canadian hybrid or on-site coverage here. Verify the new Worker release and scheduled updates against the published index.
+
 ### December 13, 2026 · SDET search correction
 
 - Reproduced the Canadian Explore defect against the 19:19 UTC public snapshot. Two unrelated engineering listings were offered because of testing terms in their descriptions. Explore also changed the query. This supersedes the earlier Canadian search behavior described below.
@@ -55,7 +63,7 @@ The site stays static. No additional paid services, authentication, cloud storag
 
 ## Next implementation task
 
-Prioritize Canadian employer feeds with verified redistribution rights. Monitor scheduled public updates, repeat the SDET flow on physical iOS and continue controlled checks with authorized employer forms.
+Monitor source status and release freshness on the deployed Worker. Evaluate Canadian hybrid and on-site feeds with commercial redistribution permissions. Repeat the date-reset flow on physical iOS and continue controlled checks with authorized employer forms.
 
 ## Polar QA follow-up
 

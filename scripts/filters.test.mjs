@@ -12,6 +12,24 @@ test('city-only listings reach the correct country filters', () => {
   assert.deepEqual(classifyLocation('APAC'), ['other']);
 });
 
+test('Canadian locations include provinces and city suffixes while respecting US namesakes and time zones', () => {
+  for (const location of ['Québec', 'Québec City, QC', 'Ottawa, ON', 'London, ON', 'Waterloo, ON', 'Montréal', 'Toronto',
+    'Calgary, AB', 'Edmonton', 'Alberta', 'Winnipeg', 'Vancouver, BC', 'Victoria, BC', 'Halifax, NS', 'Remote - CAN']) {
+    assert.deepEqual(classifyLocation(location), ['canada'], location);
+  }
+  for (const location of ['Vancouver, WA', 'Vancouver, Washington', 'Ontario, CA', 'Ontario, California', 'New Brunswick, NJ']) {
+    assert.deepEqual(classifyLocation(location), ['united-states'], location);
+  }
+  assert.deepEqual(classifyLocation('London, UK'), ['united-kingdom']);
+  assert.deepEqual(classifyLocation('London, ON and London, UK').sort(), ['canada','united-kingdom']);
+  assert.deepEqual(classifyLocation('Vancouver, WA; Ottawa, ON').sort(), ['canada','united-states']);
+  assert.deepEqual(classifyLocation('Germany, Canada time zone'), ['germany']);
+  for (const location of ['Canada timezones', 'Toronto working hours', 'North America', 'Work on site', 'CA',
+    'Amsterdam, NL', 'Darwin, NT', 'Bratislava, SK']) {
+    assert.ok(!classifyLocation(location).includes('canada'), location);
+  }
+});
+
 test('role presets recognize common title variations including specialties and acronyms', () => {
   const examples = {
     qa: ['QA Engineer', 'Senior SDET', 'Quality Assurance Analyst', 'Software Engineer in Test', 'Test Automation Lead'],
@@ -183,6 +201,21 @@ test('optional QA expansion removes only the SDET alias and preserves compound c
   assert.ok(!matchesJob({title:'Senior SDET'}, {query:'ADET'}));
   assert.ok(!matchesJob({title:'Training Cadet'}, {query:'adet'}));
   assert.ok(matchesJob({title:'Senior ADET'}, {query:'adet'}));
+});
+
+test('French in-test equivalents support inclusive titles and explicit software testing', () => {
+  for (const title of ['Développeur en tests automatisés', 'Développeur(se) de tests automatisés',
+    'Développeur·e de tests automatisés', 'Développeur.euse de tests automatisés', 'Ingénieur(e) en développement logiciel en test',
+    'Développeur logiciel en test', 'Développeur de logiciels en test', 'Développeur Sr. de tests automatisés']) {
+    assert.ok(matchesJob({title}, {query:'SDET'}), title);
+    assert.ok(matchesJob({title}, {role:'qa'}), title);
+    assert.equal(testingQuery(title),'sdet', title);
+  }
+  for (const title of ['Hardware Engineer in Test Lab', 'Engineer in Testing Equipment',
+    'Manufacturing Engineer in Test', 'Ingénieur en tests de laboratoire', 'Développeur logiciel']) {
+    assert.ok(!matchesJob({title}, {query:'SDET'}), title);
+    assert.ok(!matchesJob({title}, {role:'qa'}), title);
+  }
 });
 
 test('QA and SDET searches never promote a testing mention in a description, company or older index', () => {

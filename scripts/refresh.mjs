@@ -5,6 +5,8 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { classifyLocation, classifySponsorship, detectSkills, isExpired, postedTime, safeHttps, testingMention } from '../web/lib/jobs.mjs';
 import { repairFeedText } from './feed-text.mjs';
 import { parseWwr } from './wwr.mjs';
+import { collectHimalayas } from './himalayas.mjs';
+import { collectRfj } from './rfj.mjs';
 import { sources } from './sources.mjs';
 
 const inputLimit = 60_000;
@@ -27,9 +29,11 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
   const title = field(raw?.title);
   const company = field(raw?.company_name);
   const sourceId = String(raw?.id ?? '');
-  if (!applyUrl || new URL(applyUrl).hostname !== source.host || !title || !company || !/^\d+$/.test(sourceId)) return null;
+  const validId = source.id === 'himalayas' ? sourceId === applyUrl.split('?')[0] && sourceId.length <= 650
+    : source.id === 'rfj' ? /^[a-z0-9][a-z0-9-]{0,390}-\d+$/.test(sourceId) : /^\d+$/.test(sourceId);
+  if (!applyUrl || new URL(applyUrl).hostname !== source.host || !title || !company || !validId) return null;
   const id = hash(source.id + ':' + sourceId);
-  const location = field(raw.candidate_required_location, source.id === 'wwr' ? 2000 : 240);
+  const location = field(raw.candidate_required_location, ['himalayas','rfj'].includes(source.id) ? 4000 : source.id === 'wwr' ? 2000 : 240);
   // A Remote OK API footer contains a per-request tag for the collector,
   // not the applicant. Leave all such instructions on the original listing.
   const rawText = plainText(raw.description);
@@ -198,24 +202,40 @@ function retryTime(value, now) {
   if (time > now && time < 8.64e15) return new Date(time).toISOString();
 }
 
-async function collect(source, fetcher, now, previous) {
-  const rows = [];
-  let endpoint = source.endpoint;
-  const seen = new Set();
+async function collect(source, fetcher, now, previous, pause, deadline) {
   const rss = source.id === 'wwr';
-  for (let page = 0; page < (source.maxPages ?? 1); page++) {
-    if (page) await wait(500);
-    const response = await fetcher(endpoint, { redirect:'error', signal:AbortSignal.timeout(20_000),
+  const maxPages = source.maxPages ?? 1;
+  let requests = 0;
+  async function read(endpoint) {
+    if (++requests > maxPages || new URL(endpoint).origin !== new URL(source.endpoint).origin)
+      throw new Error(source.name + ' request outside collection budget');
+    if (requests > 1) await pause(source.spacing ?? 500);
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error('Public collection time limit reached');
+    const response = await fetcher(endpoint, { redirect:'error', signal:AbortSignal.timeout(Math.min(remaining, 20_000)),
       headers:{ Accept:rss ? 'application/rss+xml, application/xml' : 'application/json' } });
     if (!response.ok) {
       const failure = new Error(source.name + ' returned HTTP ' + response.status);
       failure.retryAt = retryTime(response.headers.get('Retry-After'), Date.parse(now));
       throw failure;
     }
-    const data = rss ? await boundedText(response, 4_000_000) : JSON.parse(await boundedText(response));
+    return rss ? boundedText(response, 4_000_000) : JSON.parse(await boundedText(response));
+  }
+  const active = job => !isExpired(job, Date.parse(now)) && !(postedTime(job.posted) > Date.parse(now));
+  const adapter = { himalayas:collectHimalayas, rfj:collectRfj }[source.id];
+  if (adapter) {
+    const rows = (await adapter({source, now, previous, read, normalize:normalizeRemotive})).filter(active);
+    if (!rows.length) throw new Error(source.name + ' returned an empty catalog');
+    return rows;
+  }
+  const rows = [];
+  let endpoint = source.endpoint;
+  const seen = new Set();
+  for (let page = 0; page < maxPages; page++) {
+    const data = await read(endpoint);
     const normalized = normalizeListings(data, source, now, previous);
     if (!normalized.length || normalized.some(job => !job)) throw new Error(source.name + ' returned an invalid listing or empty response');
-    rows.push(...normalized.filter(job => !isExpired(job, Date.parse(now)) && !(postedTime(job.posted) > Date.parse(now))));
+    rows.push(...normalized.filter(active));
     if (source.id !== 'jobicy' || !data.nextCursor) break;
     if (seen.has(data.nextCursor)) throw new Error('Jobicy returned a repeated cursor');
     seen.add(data.nextCursor);
@@ -227,7 +247,7 @@ async function collect(source, fetcher, now, previous) {
   return rows;
 }
 
-export async function refresh({ fetcher = fetch, folder = 'public/feed', now = new Date().toISOString(), sourceSet = sources, scheduled = false } = {}) {
+export async function refresh({ fetcher = fetch, folder = 'public/feed', now = new Date().toISOString(), sourceSet = sources, scheduled = false, pause = wait } = {}) {
   const started = Date.now();
   const manifestPath = folder + '/index.json';
   const old = JSON.parse(await readFile(manifestPath, 'utf8'));
@@ -256,7 +276,7 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     sourceAttempts[name] = now;
     try {
       // Commit a provider only after all its pages validate.
-      collected.push(...await collect(source, fetcher, now, previous));
+      collected.push(...await collect(source, fetcher, now, previous, pause, started + 180_000));
       sourceChecks[name] = now;
       successes++;
     } catch (error) {
@@ -300,7 +320,7 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await refresh().catch(error => {
+  await refresh({ sourceSet:sources.filter(source => !source.siteOnly) }).catch(error => {
     console.error('Feed refresh failed. The previous manifest remains available.', error.message);
     process.exitCode = 1;
   });

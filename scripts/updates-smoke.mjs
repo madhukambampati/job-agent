@@ -223,8 +223,46 @@ try {
   assert.deepEqual(await page.locator('.job-title').allTextContents(),jobs(7,'canada',true).slice(0,3).map(job=>job.title));
   assert.equal(await query.inputValue(),'Sdet');
   assert.equal(await page.getByRole('button',{name:/Explore/}).count(),0);
+
+  // A custom lower bound must remain visible in the main selector, even
+  // after the advanced panel closes or the filters move to Auto Apply.
+  const since = page.getByLabel('Posted since',{exact:true});
+  const future = '2026-12-16';
+  await page.getByRole('button',{name:'More filters'}).click();
+  await since.fill(future);
+  await page.getByRole('button',{name:'Show jobs'}).click();
+  assert.equal(await days.inputValue(),'custom');
+  assert.equal(await page.locator('.job').count(),0);
+  await days.selectOption({label:'Any time'});
+  assert.equal(await since.inputValue(),'');
+  await page.getByText('3 results',{exact:true}).waitFor();
+  await days.selectOption('custom');
+  await since.waitFor();
+  await since.fill('');
+  assert.equal(await days.inputValue(),'');
+  await since.fill(future);
+  await days.selectOption('7');
+  assert.equal(await since.inputValue(),'');
+  await page.getByText('3 results',{exact:true}).waitFor();
+  await since.fill(future);
+  await page.getByRole('button',{name:'Auto Apply',exact:true}).click();
+  await page.waitForURL(base+'/apply/#auto');
+  await since.waitFor();
+  assert.equal(await days.inputValue(),'custom');
+  assert.equal(await since.inputValue(),future);
+  await days.selectOption({label:'Any time'});
+  assert.equal(await since.inputValue(),'');
+  await days.selectOption('custom');
+  await since.fill('2026-12-10');
+  await days.selectOption('3');
+  assert.equal(await since.inputValue(),'');
+  await page.getByText('More filters',{exact:true}).click();
+  await since.fill(future);
+  assert.equal(await days.inputValue(),'custom');
+  await since.fill('');
+  assert.equal(await days.inputValue(),'');
   assert.deepEqual(errors,[]);
-  console.log('Feed updates passed: initial retry, timestamps, partial failures, stale warning, atomic refresh, tab return, reconnection, SDET query preservation, exact and related titles, approvals and privacy.');
+  console.log('Feed updates passed: initial retry, timestamps, partial failures, stale warning, atomic refresh, tab return, reconnection, SDET query preservation, exact and related titles, custom dates and transfer, approvals and privacy.');
 } finally {
   await browser?.close();
   preview.kill();

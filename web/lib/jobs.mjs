@@ -88,17 +88,29 @@ export function classifySponsorship(text) {
   return matches.sort((a, b) => Object.keys(signals).indexOf(a.status) - Object.keys(signals).indexOf(b.status))[0] ?? { status: 'unknown' };
 }
 
+// Several Canadian place names are also US cities. Resolve explicit state
+// suffixes first and keep other locations in multi-country postings intact.
+const usPlace = /\b(?:Vancouver,?\s+(?:WA|Washington)|Ontario,?\s+(?:CA|California)|New Brunswick,?\s+(?:NJ|New Jersey)|Toronto,?\s+(?:OH|Ohio))\b/gi;
+const canadianPlace = /\b(?:Toronto|Montreal|Vancouver|Ottawa|Calgary|Edmonton|Winnipeg|Mississauga|Gatineau|Regina|Saskatoon|Quebec|Ontario|British Columbia|Alberta|Saskatchewan|Manitoba|New Brunswick|Nova Scotia|Newfoundland|Prince Edward Island|Yukon|Northwest Territories|Nunavut)\b/i;
+// Avoid ambiguous country/territory codes such as CA, NL and NT.
+const canadaCode = /(?:^|,\s*| - )(?:CAN|AB|BC|MB|NB|NS|NU|ON|QC|YT)(?=$|[,;/)]| (?:only|and|or)\b)/;
+
 export function classifyLocation(location) {
-  const result = [...countries].filter(([id, label]) => !['worldwide','other'].includes(id) && hasTerm(location, label)).map(([id]) => id);
+  // Working hours alone do not establish eligibility to work from Canada.
+  const places = location.replace(usPlace, 'USA');
+  const canadian = places.split(/[,;|/]/).map(part => part.trim())
+    .filter(part => !/\b(?:time[\s-]?zones?|working hours)\b/i.test(part)).join(', ');
+  const result = [...countries].filter(([id, label]) => !['worldwide','other'].includes(id)
+    && hasTerm(id === 'canada' ? canadian : location, label)).map(([id]) => id);
   for (const [id, expression] of Object.entries({
     'united-states': /\b(?:USA|US only|California|New York|San Francisco|Seattle|Chicago|Atlanta)\b/i,
-    'united-kingdom': /\b(?:UK|England|Scotland|Wales|London)\b/i,
-    canada: /\b(?:Toronto|Montr[eé]al|Vancouver|Ontario|British Columbia)\b/i,
+    'united-kingdom': /\b(?:UK|England|Scotland|Wales|London(?!,?\s+(?:Canada|Ontario|ON)\b))\b/i,
     germany: /\b(?:Berlin|Munich|Deutschland)\b/i,
     india: /\b(?:Bengaluru|Bangalore)\b/i,
     malaysia: /\bKuala\s+Lumpur\b/i,
     'united-arab-emirates': /\b(?:UAE|Dubai|Abu Dhabi)\b/i,
-  })) if (expression.test(location) && (id !== 'united-kingdom' || !/London,?\s+(?:Ontario|ON)\b/i.test(location))) result.push(id);
+  })) if (expression.test(places)) result.push(id);
+  if (canadianPlace.test(fold(canadian)) || canadaCode.test(canadian)) result.push('canada');
   if (result.length) return [...new Set(result)];
   return ['other'];
 }
@@ -124,10 +136,14 @@ function localMidnight(date) {
 }
 
 function titleMatches(title, role) {
-  if (role === 'qa' && inTest.test(title)) return true;
+  if (role === 'qa') {
+    // "Engineer in Test Lab" can be a physical testing role. Check the
+    // specialty before accepting either an expanded title or a QA keyword.
+    if (/\b(clinical|nursing|physician|patient care|pharmaceutical|laboratory|manufacturing|food safety|hardware|medical device|construction|test(?:ing)? (?:equipment|lab)|materiel|laboratoire)\b/.test(title)
+      && !/\b(software|web|mobile|logiciels?|logicielle|sdet|sde t|s d e t)\b/.test(title)) return false;
+    if (inTest.test(title)) return true;
+  }
   if (!rolePatterns.get(role)?.test(title)) return false;
-  if (role === 'qa' && /\b(clinical|nursing|physician|patient care|pharmaceutical|laboratory|manufacturing|food safety|hardware|medical device|construction)\b/.test(title)
-    && !/\b(software|web|mobile)\b/.test(title)) return false;
   return !(['network', 'cloud'].includes(role) && /\bsales engineer\b/.test(title));
 }
 
@@ -136,14 +152,15 @@ const normalizeTitle = title => fold(title).replace(/[^\p{L}\p{N}]+/gu, ' ').tri
 // Keep a seniority modifier between a French job title and its specialization.
 // "Développeur senior de tests automatisés" means "Senior SDET".
 const englishInTest = /(?:software )?(?:(?:development |dev )?engineer|developer) in test(?:ing)?/;
-const frenchInTest = /(?:developpeur|developpeuse|ingenieure?)(?: (senior|junior|principale?))?(?: logiciel(?:le)?| en developpement(?: logiciel)?)? (?:de tests? automatises?|en tests? logiciels?|en automatisation (?:de|des) tests?)/;
+const frenchInTest = /(?:developpeur|developpeuse|ingenieure?)(?: se| euse| e)?(?: (senior|junior|principale?|sr|jr))? (?:(?:(?:de )?logiciel(?:le|s)?|en developpement logiciel) en tests?|(?:logiciel(?:le)? |en developpement(?: logiciel)? )?(?:(?:de|en) tests? (?:automatises?|logiciels?)|en automatisation (?:de|des) tests?))/;
 const inTest = new RegExp('\\b(?:sdet|sde t|s d e t|' + englishInTest.source + '|' + frenchInTest.source + ')\\b');
 const inTestAliases = new RegExp(inTest.source, 'g');
 const qaAliases = /\b(?:qa|software testing|quality assurance|assurance qualite)\b/;
 
 // Keep technology names like C++, C# and Node.js intact in compound queries.
 const testingText = query => fold(query).replace(/\bs\.d\.e\.t\b\.?/g, 'sdet')
-  .replace(/[(),/\p{Pd}\s]+/gu, ' ').trim();
+  .replace(/\b(sr|jr)\./g, '$1').replace(/\bdeveloppeur\.(euse|se)\b/g,'developpeur $1')
+  .replace(/[(),/·\p{Pd}\s]+/gu, ' ').trim();
 
 export function relatedTestingQuery(query) {
   const text = testingText(query);
@@ -173,7 +190,7 @@ function matchesQuery(job, query, title, role) {
   // Only a title can establish the role. Extra terms still constrain the job.
   const kind = testingQuery(text);
   if (kind || role === 'qa') {
-    if (kind === 'sdet' ? !inTest.test(title) : !titleMatches(title, 'qa')) return false;
+    if (!titleMatches(title, 'qa') || (kind === 'sdet' && !inTest.test(title))) return false;
     const terms = kind === 'sdet' ? relatedTestingQuery(text) : testingText(text).replace(qaAliases, ' ');
     const fields = fold(haystack);
     return terms.trim().split(/\s+/).every(term => !term || (term.length <= fields.length && hasTerm(fields, term)));
