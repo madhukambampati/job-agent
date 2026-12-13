@@ -1,6 +1,6 @@
 # CareerKit
 
-[Open CareerKit](https://job-agent.madhukambampatiqat.workers.dev/) · [Find jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/) · [Get the desktop extension](https://job-agent.madhukambampatiqat.workers.dev/autofill-extension/)
+[Jobs](https://job-agent.madhukambampatiqat.workers.dev/) · [Apply](https://job-agent.madhukambampatiqat.workers.dev/apply/) · [Tracker](https://job-agent.madhukambampatiqat.workers.dev/application-tracker/)
 
 **Your Career. Zero Cost.**
 
@@ -24,9 +24,13 @@ npm run preview
 
 ## Discover and prepare
 
-Choose a country, keyword, role or posting window. Role filters match titles, and the 24-hour, 3-day, 7-day and 30-day windows use actual posting timestamps. The current integrations are remote catalogs. See [Job sources](JOB_SOURCES.md) for coverage and source delays.
+**Jobs** opens directly on search. Choose a country, keyword, role or posting window. Role filters match titles, and the 24-hour, 3-day, 7-day and 30-day windows use actual posting timestamps. The current integrations are remote catalogs. See [Job sources](JOB_SOURCES.md) for coverage and source delays.
 
-Choose Apply and import a standard PDF, DOCX or TXT resume. A single saved version or the session original is reused locally. Check the description and review the editable resume and letter. Approving the drafts enables DOCX downloads and the JSON handoff. Never upload the private JSON to an employer.
+**Apply** starts from any listing or a pasted job description. Open My resume to manage local versions, or import a PDF, DOCX or TXT resume while applying. A single saved version or the session original is reused locally. Check the description and review the editable resume and letter. Approving the drafts enables DOCX downloads and the JSON handoff. Never upload the private JSON to an employer.
+
+**Tracker** lets you add an application from Jobs or Apply, or record one yourself. Tracking never marks a job as submitted. Use Edit to change its status and Backup and import to move records between browsers.
+
+**Privacy & data** in the footer exports local site data, including older profiles, and lets you clear the browser copy. Keep downloaded files private. The extension uses its own storage.
 
 ## Update public job data
 
@@ -34,7 +38,7 @@ Run `npm run jobs:refresh` respecting source limits. Build the site again after 
 
 ## Install the extension
 
-Run `npm run build:extension` before loading the local `extension/` folder. Or extract `dist/careerkit-extension.zip`. In desktop Chrome open `chrome://extensions`, enable Developer mode, and choose Load unpacked. Select the directory containing manifest.json. Follow [Autofill instructions](AUTOFILL_ARCHITECTURE.md) to authorize an employer origin, optionally prepare documents from highlighted job text, review selected fields and fill a compatible form. Only the applicant submits through the employer's site.
+The optional download is under Apply → Desktop autofill. Run `npm run build:extension` before loading the local `extension/` folder. Or extract `dist/careerkit-extension.zip`. In desktop Chrome open `chrome://extensions`, enable Developer mode, and choose Load unpacked. Select the directory containing manifest.json. Follow [Autofill instructions](AUTOFILL_ARCHITECTURE.md) to authorize an employer origin, optionally prepare documents from highlighted job text, review selected fields and fill a compatible form. Only the applicant submits through the employer's site.
 
 ## Checks
 

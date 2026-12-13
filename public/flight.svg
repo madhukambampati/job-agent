@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 196" fill="none">
+  <defs>
+    <linearGradient id="mountain"><stop stop-color="#c4ead9" stop-opacity="0"/><stop offset=".58" stop-color="#b6dfce"/><stop offset="1" stop-color="#acd5c3"/></linearGradient>
+    <linearGradient id="slope"><stop stop-color="#8bc6af" stop-opacity="0"/><stop offset="1" stop-color="#79b99e"/></linearGradient>
+  </defs>
+  <path fill="#fff" opacity=".78" d="M147 57q1-10 13-10a17 17 0 0 1 33-1q14-5 20 11zm312-23q3-10 15-8a18 18 0 0 1 35 1q13-4 18 7z"/>
+  <circle cx="563" cy="68" r="34" fill="#fae5a4"/>
+  <path fill="url(#mountain)" d="M0 125 100 75l32 16 69-40 70 41 20-9 56-28 42 25 28-10 25 8 52-29 38 18 12-3 116 54v78H0Z"/>
+  <path fill="#f1faf4" opacity=".74" d="m459 69 35-20 38 18-24-6 5 9-20-14-21 13 7-8zM161 74l40-23 31 19-22-6-6 4-7-8z"/>
+  <path fill="url(#slope)" d="m150 137 156-49 38 9 62-14 61 16 112-45 18 5 63-37v174H150Z"/>
+  <path fill="url(#slope)" d="m306 137 127-31 27 3 58-24 43 7 35-18 64-24v146H306Z"/>
+  <path d="M53 68c61 9 80 16 117 10 64-10 76-50 49-49-30 1-14 47 38 42 21-2 46-13 65-26" stroke="#538c78" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="5 6"/>
+  <path d="m325 35 69-22-45 38-2-12z" fill="#45977c"/>
+  <path d="m325 35 69-22-49 28z" fill="#127054"/>
+  <path d="m345 41 4 10 1-8 44-30z" fill="#074131"/>
+  <path d="m350 43 44-30-28 43z" fill="#208264"/>
+</svg>

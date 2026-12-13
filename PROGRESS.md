@@ -2,9 +2,17 @@
 
 ## Current phase
 
-Implementation has reached static production preparation (Phase 12). Earlier phase acceptance gaps are tracked in [ROADMAP.md](ROADMAP.md). The owner created a separate Cloudflare Workers build for job-agent. The release branch is `careerkit/migration`. [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/) is reachable on the production Worker.
+Phase 12, December 13, 2026. The current website has three destinations, Jobs, Apply and Tracker. The production Worker serves [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/) from `careerkit/migration`. The earlier toolkit and stand-alone extension pages are retired. Older milestones below document the migration history.
 
-## Completed functionality
+## Current release
+
+- Jobs opens directly at the root and on country pages. Search, role, date and country stay visible. Saved jobs, detailed filters, source checks and tracking are in context.
+- Apply accepts a listing or pasted description. Local resumes, draft review, matching and optional desktop assistance are in this flow. Tracker supports list, board, calendar and private backups. The site keeps existing local storage keys. Download or clear site data from the footer.
+- Tracking never submits an application or advances an existing record. New records start at Saved, Preparing application or Ready for review. The applicant submits on the employer’s site.
+- Local production build, TypeScript and 53 automated tests passed. Chromium tests passed for search, feed recovery, PDF and DOCX import, reviewed drafts, one-click tracking, duplicate prevention, tracker edits, backup and restoration, data deletion, unpacked extension and paired ZIP. Synthetic privacy checks passed. Rechecked layouts at 320, 390, 768 and 1360 pixels. Fixed narrow-screen wrapping of tracker buttons and job actions.
+- Source permissions still limit coverage to supported remote boards. There is no guaranteed real-time listing coverage. Full physical device and employer-specific checks remain outstanding.
+
+## Earlier implementation history
 
 - Audited existing main and the remote multi-tenant branch. Preserved baseline commit `0da096f` as `backup/pre-careerkit` and created `careerkit/migration`.
 - Built a static account-free local-first site, scheduled public data scripts, and an independent unpacked Chromium extension.
@@ -12,7 +20,7 @@ Implementation has reached static production preparation (Phase 12). Earlier pha
 - Added local resume imports, editing, print/PDF, DOCX and text exports, versioning, comparisons, estimated matching, application templates, career profile, tracker, interview practice, optional browser-managed feedback, and salary tools using England's published 2026–27 tax rates.
 - Added extension permission and origin checks, prefill review, local queue controls, session limits, approved resume selection, and user-confirmed outcome handling.
 
-## Actual test results
+## Earlier test results
 
 - Original Job Agent tests from the pre-migration checkout: 52 passed, 9 failed, 6 skipped. The old suite reported missing Playwright browser binaries and the old application submission end-to-end paths did not pass.
 - CareerKit: 13 unit/pipeline checks and TypeScript passed. Production build passed.
@@ -22,15 +30,15 @@ Implementation has reached static production preparation (Phase 12). Earlier pha
 
 ## Pending tasks and defects
 
-Portal-specific autofill and submission adapters, automated employer confirmation, wider source coverage, advanced resume editing, richer tracker data and cross-browser sign-off remain incomplete. The checked-in refresh contains no positive or conditional sponsorship matches. Built-in AI was checked at its adapter boundary. A live installed model was unavailable for real quality validation. Full acceptance testing remains pending.
+The mobile layout is tested using Chromium viewports. Physical iOS, Safari and Edge verification remain pending. Employer-specific autofill and submission confirmation are unverified. No known critical defects in the tested three-section paths.
 
 ## Architecture decisions and blockers
 
-The existing repository's history is preserved. Its GitHub connector reported public visibility. CareerKit ships as static files without employer submission services, paid APIs, authentication, cloud data stores or billing. Employer rights and end-to-end validation gate portal support. Employer permissions and the business contact remain external dependencies. Full plan and constraints are in [ARCHITECTURE.md](ARCHITECTURE.md) and [COST_CONTROL.md](COST_CONTROL.md).
+The site stays static. No additional paid services, authentication, cloud storage or application backend. Live employer validation depends on permission. New listing integrations require commercial reuse rights.
 
 ## Next implementation task
 
-Verify pairing after the production-origin update. Establish a Workers-specific feed refresh after checking the shared free quota. The Pages deploy hook cannot trigger Workers Builds. Continue validating authorized employer adapters and the acceptance matrix.
+Verify the published routes, redirects, security headers and paired extension. Monitor the scheduled feed and prioritize wider permitted Canadian coverage.
 
 ## Polar QA follow-up
 

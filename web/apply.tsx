@@ -1,15 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, Download, FileText, LockKeyhole, Puzzle, X } from 'lucide-react';
+import { ArrowUpRight, Check, ClipboardList, Download, FileText, LockKeyhole, Puzzle, X } from 'lucide-react';
 import { prepareApplication } from './lib/application.mjs';
 import { extractResume, exportApplicationDocx } from './lib/documents';
 import { download, readLocal } from './lib/local.mjs';
 import { safeHttps, isExpired } from './lib/jobs.mjs';
 import { scoreResume } from './lib/scoring.mjs';
 import { validateApplication } from '../extension/validation.mjs';
+import { trackJob } from './lib/track-job.mjs';
 
-type Version = { id:string, name:string, text:string };
+export type Version = { id:string, name:string, text:string };
+export type ApplicationJob = { title:string, company:string, description?:string, descriptionTruncated?:boolean, source:string, applyUrl:string };
 type Props = {
-  job:{ title:string, company:string, description?:string, descriptionTruncated?:boolean, source:string, applyUrl:string },
+  job:ApplicationJob,
   versions:Version[], base:Version | null, setBase:(resume:Version | null) => void, close:() => void, tracked:boolean
 };
 type Draft = ReturnType<typeof prepareApplication>;
@@ -39,8 +41,19 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const [inTracker, setInTracker] = useState(tracked);
+  const [trackMessage, setTrackMessage] = useState('');
   const [score, setScore] = useState<number|null>(null);
   const sourceUrl = safeHttps(job.applyUrl);
+  function track() {
+    const state = draft ? 'Ready for review' : 'Preparing application';
+    const outcome = trackJob(job, state, versions.find(v => v.id === version)?.name);
+    setInTracker(outcome !== 'error');
+    setTrackMessage(outcome === 'error' ? sourceUrl.length > 400
+      ? 'This link is too long for the tracker. Use a job link under 400 characters or leave it blank.'
+      : 'Could not save this job. Check your browser storage and job link.'
+      : outcome === 'exists' ? 'This job is already in your tracker.' : 'Added to your tracker as “' + state + '”.');
+  }
   function generate(text:string, id:string) {
     setError(''); setApproved(false); setTransfer(null); setStatus('');
     try {
@@ -48,7 +61,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
       const result = prepareApplication({ resume:text, description, title:job.title, company:job.company, name });
       setDraft(result); setDirty(false);
       setScore(scoreResume(text, description).score);
-      setBase({ id, name:versions.find(v => v.id === id)?.name ?? 'Session resume', text });
+      if (text !== base?.text || id !== base?.id) setBase({ id, name:versions.find(v => v.id === id)?.name ?? '', text });
       if (dialog.current) dialog.current.scrollTop = 0;
     } catch (cause) { setError(message(cause)); }
   }
@@ -106,9 +119,9 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
         <h2 id="apply-title">{job.title}</h2><strong>{job.company}</strong></div>
       <button className="icon" aria-label="Close application" onClick={exit}><X size={19}/></button>
     </div>
-    {tracked && <p role="status" className="notice">This role is already in your tracker. Check the status before applying again.</p>}
+    {tracked && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
     {!draft ? <>
-      <p>Start with your standard resume. CareerKit prepares a single-column resume and cover letter on this device. No account required.</p>
+      <p>Use your resume to draft a single-column resume and cover letter for this job.</p>
       <fieldset disabled={busy}>
         {!!versions.length && <label>Saved resume<select value={version} onChange={e => {
           const selected = versions.find(v => v.id === e.target.value);
@@ -121,7 +134,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
         <label>Sign the cover letter as (optional)<input value={name} maxLength={240} onChange={e => setName(e.target.value)}/></label>
         <details open={!job.description || job.descriptionTruncated}><summary>Job description {job.descriptionTruncated && '· excerpt only'}</summary>
           <label>Replace with the full description if needed<textarea rows={6} maxLength={100000} value={description} onChange={e => setDescription(e.target.value)}/></label></details>
-        <p className="muted">The original stays in memory for other jobs on this page. Reload to clear it. Save permanent versions in Resume Tools.</p>
+        <p className="muted">Your resume stays on this device. Reload to clear any unsaved text.</p>
         <button className="primary" disabled={!input.trim() || !description.trim()} onClick={() => generate(input,version)}>Prepare both documents</button>
         {base && <button onClick={() => {setBase(null); setInput(''); setVersion('');}}>Forget session resume</button>}
       </fieldset>
@@ -145,20 +158,23 @@ export default function Apply({ job, versions, base, setBase, close, tracked }:P
       <div className="actions">
         <button disabled={busy || !approved} onClick={() => void save('resume')}><Download size={15}/> Resume DOCX</button>
         <button disabled={busy || !approved} onClick={() => void save('letter')}><Download size={15}/> Cover letter DOCX</button>
-        {location.origin === import.meta.env.CAREERKIT_SITE && <button className="primary" disabled={busy || !approved || !sourceUrl} onClick={() => void save('transfer')}><Puzzle size={15}/> Share with extension</button>}
-        <button disabled={busy || !approved || !sourceUrl} onClick={() => void save('application')}><Puzzle size={15}/> Export for extension</button>
+        {sourceUrl && location.origin === import.meta.env.CAREERKIT_SITE && <button className="primary" disabled={busy || !approved} onClick={() => void save('transfer')}><Puzzle size={15}/> Share with extension</button>}
+        {sourceUrl && <button disabled={busy || !approved} onClick={() => void save('application')}><Puzzle size={15}/> Export for extension</button>}
       </div>
       {transfer && approved && <div className="notice">
         <textarea hidden readOnly autoComplete="off" aria-hidden="true" id="careerkit-approved-application" data-expires={transfer.expires} value={transfer.packet}/>
         <p role="status">For the next minute, open the extension on this tab and choose <strong>Import from CareerKit</strong>. Check the job details and confirm to keep a copy in the extension session.</p>
         <button onClick={() => setTransfer(null)}>End sharing</button>
       </div>}
-      <p className="muted"><a href="/autofill-extension/" target="_blank" rel="noopener noreferrer">Set up desktop autofill <ArrowUpRight size={14}/></a> · Only share the extension file with CareerKit. Use the DOCX files for manual uploads.</p>
+      {sourceUrl && <p className="muted">Only share the extension file with CareerKit. Use DOCX files for manual uploads.</p>}
     </>}
     {busy && <p role="status">Processing on this device…</p>}{error && <p role="alert">{error}</p>}{status && <p role="status">{status}</p>}
     <div className="sheet-foot">
-      <p className="muted">Continue to the source listing. Only you can submit on the employer’s site.</p>
+      {!inTracker && <button disabled={busy} onClick={track}><ClipboardList size={15}/> Track application</button>}
+      {trackMessage && <p role="status" className="muted">{trackMessage}</p>}
+      {!sourceUrl && <p className="muted">Upload the reviewed documents on the employer’s site.</p>}
       {sourceUrl && !isExpired(job) && <a className="primary" href={sourceUrl} target="_blank" rel="noopener noreferrer">View on {job.source} <ArrowUpRight size={16}/></a>}
     </div>
+    {sourceUrl && <p className="muted">You review and submit on the employer’s site.</p>}
   </dialog>;
 }

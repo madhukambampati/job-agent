@@ -64,7 +64,7 @@ try {
   const check = page.getByRole('button',{name:'Check for updates'});
   const waitForJob = n => page.locator('.job-title').filter({hasText:'QA Engineer '+n}).waitFor();
   const status = text => page.locator('.feed-status').filter({hasText:text}).waitFor();
-  const times = () => page.locator('.refresh time').evaluateAll(items => items.map(el => el.dateTime));
+  const times = () => page.locator('.refresh summary time, .refresh strong time').evaluateAll(items => items.map(el => el.dateTime));
   await page.goto(base+'/jobs/canada/');
   await status(/public job feed could not be loaded/);
   failure = '';
@@ -74,8 +74,9 @@ try {
   await status(/Could not refresh We Work Remotely/);
   assert.deepEqual(await times(), [iso(5),iso(6)]);
   assert.deepEqual(dataRequests, ['canada-1']);
-  await page.getByText('Scheduled updates · Source delays').click();
+  await page.locator('.refresh summary').click();
   await page.getByText(/Jobicy last checked/).waitFor();
+  await page.locator('.refresh summary').click();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
   const query = page.getByLabel('Job title, skill, or company');
   await query.fill(marker);

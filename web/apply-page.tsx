@@ -1,0 +1,170 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, ChevronDown, Clock3, Download, FileText, Puzzle } from 'lucide-react';
+import Apply, { type ApplicationJob, type Version } from './apply';
+import { extractResume } from './lib/documents';
+import { isExpired, safeHttps } from './lib/jobs.mjs';
+import { readLocal, saveLocal } from './lib/local.mjs';
+import { isTracked } from './lib/track-job.mjs';
+import './apply-page.css';
+
+type Listing = ApplicationJob & { id:string };
+type ResumeProps = {
+  versions:Version[], setVersions:(next:Version[]) => void,
+  base:Version | null, setBase:(next:Version | null) => void
+};
+
+function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
+  const [reading, setReading] = useState(false);
+  const [message, setMessage] = useState('');
+  const version = base ?? { id:'', name:'', text:'' };
+  const selected = versions.find(item => item.id === version.id);
+  function change(next:Version | null) {
+    setBase(next);
+    setMessage('');
+  }
+  async function importFile(file?:File) {
+    if (!file) return;
+    setReading(true);
+    setMessage('Reading your file…');
+    try {
+      const text = await extractResume(file);
+      change({ id:'', name:file.name.replace(/\.[^.]+$/, '').slice(0,80), text });
+      setMessage('Review the extracted text before saving.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'This file could not be read.');
+    } finally { setReading(false); }
+  }
+  function persist(remove = false) {
+    if (remove && (!selected || !confirm('Remove this saved resume from this browser?'))) return;
+    const current:Version[] = readLocal('resumes', []);
+    if (!selected && current.length >= 20) { setMessage('Remove a resume before saving another.'); return; }
+    if (selected && !current.some(item => item.id === selected.id && item.text === selected.text && item.name === selected.name)) {
+      setMessage('Your saved resume changed in another tab. Reload before editing it.'); return;
+    }
+    const next = { ...version, id:version.id || crypto.randomUUID(), name:version.name.trim() || 'My resume' };
+    const remaining = current.filter(item => item.id !== next.id);
+    const updated = remove ? remaining : [next, ...remaining];
+    if (!saveLocal('resumes', updated)) { setMessage('Browser storage is full or unavailable.'); return; }
+    setVersions(updated);
+    setBase(remove ? null : next);
+    setMessage(remove ? 'Resume removed.' : 'Resume saved in this browser.');
+  }
+  return <details className="panel apply-option">
+    <summary><FileText size={19}/> My resume
+      <small>{selected?.name || (version.text ? 'This session' : '')}</small><ChevronDown size={17}/></summary>
+    <p className="muted">Use this resume for jobs on this page. Save a copy only on a private device.</p>
+    <fieldset disabled={reading}>
+      {!!versions.length && <label>Saved version<select value={version.id} onChange={e => change(versions.find(item => item.id === e.target.value) ?? null)}>
+        <option value="">New resume</option>{versions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select></label>}
+      <label>Import a file <small>PDF, DOCX or TXT up to 5 MB</small>
+        <input type="file" accept=".pdf,.docx,.txt" onChange={e => { void importFile(e.target.files?.[0]); e.target.value = ''; }}/>
+      </label>
+      <label>Resume text<textarea rows={5} maxLength={100000} placeholder="Or paste your resume here" value={version.text}
+        onChange={e => change({ ...version, text:e.target.value })}/></label>
+      <label>Resume name<input maxLength={80} placeholder="My resume" value={version.name}
+        onChange={e => change({ ...version, name:e.target.value })}/></label>
+      <div className="actions">
+        <button className="primary" disabled={!version.text.trim()} onClick={() => persist()}>{selected ? 'Update resume' : 'Save resume'}</button>
+        {selected ? <button onClick={() => persist(true)}>Remove resume</button>
+          : version.text && <button onClick={() => change(null)}>Clear text</button>}
+      </div>
+    </fieldset>
+    {message && <p role="status" className="muted">{message}</p>}
+  </details>;
+}
+
+function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
+  const [title, setTitle] = useState('');
+  const [company, setCompany] = useState('');
+  const [description, setDescription] = useState('');
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState('');
+  function submit(event:React.FormEvent) {
+    event.preventDefault();
+    if (!title.trim() || !company.trim() || !description.trim()) {
+      setError('Enter a title, company and job description.'); return;
+    }
+    const applyUrl = safeHttps(url.trim());
+    if (url.trim() && (!/^https:\/\//i.test(url.trim()) || !applyUrl || applyUrl.length > 2048)) {
+      setError('Enter a valid HTTPS link without sign-in details or a custom port, or leave it blank.'); return;
+    }
+    setError('');
+    start({ title:title.trim(), company:company.trim(), description:description.trim(),
+      applyUrl, source:applyUrl ? new URL(applyUrl).hostname : '' });
+  }
+  return <form className="panel add-job" onSubmit={submit} autoComplete="off">
+    <h2><BriefcaseBusiness size={20}/> Add a job</h2>
+    <div className="columns">
+      <label>Job title<input required maxLength={240} placeholder="QA Engineer" value={title} onChange={e => setTitle(e.target.value)}/></label>
+      <label>Company<input required maxLength={240} placeholder="Company name" value={company} onChange={e => setCompany(e.target.value)}/></label>
+    </div>
+    <label>Job description<textarea required rows={7} maxLength={100000} placeholder="Paste the responsibilities and requirements from the posting"
+      value={description} onChange={e => setDescription(e.target.value)}/></label>
+    <label>Job link <small>(optional)</small><input type="url" maxLength={2048} placeholder="https://" value={url} onChange={e => { setUrl(e.target.value); setError(''); }}/></label>
+    {error && <p role="alert">{error}</p>}
+    <button className="primary">Start application <ArrowRight size={16}/></button>
+  </form>;
+}
+
+function Shortlist({ start }:{ start:(job:ApplicationJob) => void }) {
+  const [saved, setSaved] = useState<Listing[]>(() => readLocal('saved', []).reverse());
+  const [recent, setRecent] = useState<Listing[]>(() => readLocal('recent', []));
+  const [limit, setLimit] = useState(4);
+  const [expired, setExpired] = useState('');
+  useEffect(() => {
+    const refresh = (event:StorageEvent) => {
+      if (!event.key || event.key === 'careerkit:saved') setSaved(readLocal('saved', []).reverse());
+      if (!event.key || event.key === 'careerkit:recent') setRecent(readLocal('recent', []));
+    };
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, []);
+  const savedIds = new Set(saved.map(job => job.id));
+  const jobs = [...saved, ...recent.filter(job => !savedIds.has(job.id))].filter(job => !isExpired(job));
+  return <section className="panel shortlist">
+    <h2>Saved and recent jobs</h2>
+    {expired && <p role="status">{expired} has expired.</p>}
+    {jobs.length === 0 && <p className="muted">Jobs you save or open while browsing will appear here.</p>}
+    {jobs.slice(0,limit).map(job => {
+      const saved = savedIds.has(job.id);
+      const url = safeHttps(job.applyUrl);
+      return <article key={job.id}>
+        {saved ? <Bookmark size={17} aria-label="Saved"/> : <Clock3 size={17} aria-label="Recently viewed"/>}
+        <div><h3>{job.title}</h3>{job.company} · {url
+          ? <a href={url} target="_blank" rel="noopener noreferrer">{job.source} <ArrowUpRight size={12}/></a>
+          : job.source}</div>
+        <button className="apply-card" onClick={() => {
+          if (isExpired(job)) { setExpired(job.title); return; }
+          setExpired(''); start(job);
+        }}>Apply <ArrowRight size={14}/></button>
+      </article>;
+    })}
+    {jobs.length > limit ? <button onClick={() => setLimit(limit+8)}>Show more jobs</button>
+      : <a href="/jobs/">Browse jobs <ArrowRight size={15}/></a>}
+  </section>;
+}
+
+export default function ApplyPage() {
+  const [versions, setVersions] = useState<Version[]>(() => readLocal('resumes', []));
+  const [base, setBase] = useState<Version | null>(versions.length === 1 ? versions[0] : null);
+  const [job, setJob] = useState<ApplicationJob | null>(null);
+  return <div className="wrap apply-page" spellCheck={false}>
+    <h1>Apply</h1>
+    <p>Prepare a tailored resume and cover letter, then review and submit on the employer’s site.</p>
+    <div className="apply-grid">
+      <AddJob start={setJob}/>
+      <div>
+        <MyResume versions={versions} setVersions={setVersions} base={base} setBase={setBase}/>
+        <Shortlist start={setJob}/>
+        <details className="panel apply-option">
+          <summary><Puzzle size={19}/> Desktop autofill <small>Optional</small><ChevronDown size={17}/></summary>
+          <p className="muted">On desktop Chrome, unzip the file. Open <code>chrome://extensions</code>, enable Developer mode and choose Load unpacked. Select the extracted folder.</p>
+          <p className="muted">Use it only where permitted. Review the fields and attachments before filling a compatible form. You submit the application.</p>
+          <a href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
+        </details>
+      </div>
+    </div>
+    {job && <Apply job={job} versions={versions} base={base} setBase={setBase} close={() => setJob(null)} tracked={isTracked(job)}/>}
+  </div>;
+}
