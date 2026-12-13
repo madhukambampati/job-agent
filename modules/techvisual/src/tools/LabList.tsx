@@ -11,7 +11,7 @@ export default function LabList({ hrefFor = (id: string) => `${BASE}techvisual/$
         {LABS.map((l) => (
           <li key={l.id} className="space-y-2 rounded-2xl border bg-card p-4">
             <p className="text-xs text-muted-foreground">{l.topic}</p>
-            <h2 className="text-base font-semibold"><a className="hover:underline" href={hrefFor(l.id)}>{l.title}</a></h2>
+            <h2 className="text-base font-semibold"><a className="block hover:underline" href={hrefFor(l.id)}>{l.title}</a></h2>
             <p className="text-sm">{l.summary}</p>
           </li>
         ))}
