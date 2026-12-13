@@ -12,6 +12,11 @@ test("owner task queries surface their real tool in the live result limit, inclu
     ["extract text from image", "/image-to-text"],
   ]) expect(searchTools(tools, query!).slice(0, 6).map(t => t.route), query).toContain(route);
 });
+test("shrinking photos ranks the image compressor first, including case and spacing variants", () => {
+  for (const query of ["shrink photo", "Shrink   photos", "shrink my photo", "shrink a photo"]) {
+    expect(searchTools(tools, query)[0]?.route, query).toBe("/image-compressor");
+  }
+});
 test("live spelling hints remain useful against the full catalogue vocabulary", () => {
   expect(suggestSearch(tools, "imge")).toBe("image");
   expect(suggestSearch(tools, "invoice maker")).toBeNull();

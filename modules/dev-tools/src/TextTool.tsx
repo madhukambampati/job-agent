@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, downloadFile, Field, inputClass, useHandoff } from "@platform/ui";
+import { Button, downloadFile, Field, inputClass, ToolText, useHandoff, useToolLocale, useToolText } from "@platform/ui";
 import { META } from "./meta";
 import { SPECS, type Out, type Values } from "./specs";
 
 const MAX_TEXT = 5_000_000;
 const MAX_FILE = 64_000_000;
+// These generators have their own range and whole-number errors in the engine.
+const DRAW_TOOLS = new Set(["dice-roller", "random-number-generator", "random-line-picker", "random-token-generator"]);
 
 function initial(id: string): Values {
   const meta = META.find((m) => m.id === id);
@@ -22,7 +24,7 @@ export default function TextTool({ id }: { id: string }) {
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
   const [opts, setOpts] = useState<Values>(() => initial(id));
   const [nonce, setNonce] = useState(1);
-  const [out, setOut] = useState<Out>({});
+  const [result, setOut] = useState<Out>({});
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const [msg, setMsg] = useState("");
@@ -43,7 +45,25 @@ export default function TextTool({ id }: { id: string }) {
   };
   const received = useHandoff((f) => void readText(f[0]!), (f) => f.type.startsWith("text/") && f.size <= MAX_TEXT);
 
-  const ready = spec.input === "none" || (spec.input === "file" ? !!file : !!spec.allowEmpty || text.length > 0);
+  // A partial entry such as the "1" in "170" must remain editable. Do not compute
+  // with a substituted minimum or maximum, or offer the previous result for download.
+  const tx = useToolText();
+  const { locale } = useToolLocale();
+  const errors: Record<string, string> = {};
+  if (!DRAW_TOOLS.has(meta?.of ?? id)) {
+    for (const option of spec.options ?? []) {
+      if (option.type !== "number") continue;
+      const { key, min, max, step } = option;
+      const raw = opts[key], value = Number(raw);
+      if (raw === "" || !Number.isFinite(value)) errors[key] = tx("Enter a number.");
+      else if (value < min) errors[key] = tx("Enter {min} or more.", { min });
+      else if (value > max) errors[key] = tx("Enter {max} or less.", { max });
+      else if (step === undefined && !Number.isInteger(value)) errors[key] = tx("Enter a whole number.");
+    }
+  }
+  const validOptions = Object.keys(errors).length === 0;
+  const out: Out = validOptions ? result : {};
+  const ready = validOptions && (spec.input === "none" || (spec.input === "file" ? !!file : !!spec.allowEmpty || text.length > 0));
   const values = useMemo(() => ({ ...opts, __nonce: nonce }), [opts, nonce]);
   const example = typeof spec.sample === "function" ? spec.sample(values) : meta?.sample ?? spec.sample;
   const resultText = out.text ?? out.rows?.map(([label, value]) => `${label}: ${value}`).join("\n") ?? (out.table ? [out.table.head, ...out.table.rows].map((row) => row.join("\t")).join("\n") : undefined);
@@ -159,11 +179,12 @@ export default function TextTool({ id }: { id: string }) {
           {spec.options.map((o) => o.type === "check" ? (
             <label key={o.key} className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" className="accent-[var(--primary)]" checked={!!opts[o.key]} onChange={(e) => set(o.key, e.target.checked)} />{o.label}</label>
           ) : (
-            <Field key={o.key} label={o.label}>
+            <Field key={o.key} label={o.label} error={errors[o.key] && <span lang={locale} dir="auto" role="status">{errors[o.key]}</span>}>
               {(p) => o.type === "select" ? (
                 <select {...p} className={inputClass} value={String(opts[o.key])} onChange={(e) => set(o.key, e.target.value)}>{o.choices.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
               ) : o.type === "number" ? (
-                <input {...p} type="number" inputMode={o.step && o.step < 1 ? "decimal" : "numeric"} step={o.step ?? 1} min={o.min} max={o.max} className={inputClass} value={String(opts[o.key])} onChange={(e) => { if (["dice-roller", "random-number-generator", "random-line-picker", "random-token-generator"].includes(id)) { set(o.key, e.target.value); return; } const v = Number(e.target.value); if (e.target.value !== "" && Number.isFinite(v)) set(o.key, Math.min(o.max, Math.max(o.min, v))); }} />
+                <input {...p} type="number" inputMode={o.step && o.step < 1 ? "decimal" : "numeric"} step={o.step ?? 1} min={o.min} max={o.max}
+                  required autoComplete="off" className={inputClass} value={String(opts[o.key])} onChange={(e) => set(o.key, e.target.value)} />
               ) : (
                 <input {...p} type={o.key === "key" ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={String(opts[o.key])} placeholder={o.placeholder} onChange={(e) => set(o.key, e.target.value)} />
               )}
@@ -178,7 +199,10 @@ export default function TextTool({ id }: { id: string }) {
         <Button onClick={() => { running.current?.terminate(); running.current = null; setBusy(false); setOut({note:"Cancelled. Change the input to retry."}); }}>Cancel</Button>
       </div>}
       <section aria-label="Result" aria-busy={busy} className="space-y-3">
-        {out.error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm font-medium text-destructive">{out.error}</p>}
+        {out.error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm font-medium text-destructive">
+          {/* Extraction errors are static. Other tools can include user text in a parser error. */}
+          {spec === SPECS["extract-from-text"] ? <span lang={locale} dir="auto"><ToolText text={out.error} /></span> : out.error}
+        </p>}
         {!out.error && out.meter && (
           <div className="space-y-1">
             <div className="flex gap-1" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <div key={i} className={`h-2 flex-1 rounded ${i <= out.meter!.value ? ["bg-red-600", "bg-orange-500", "bg-yellow-500", "bg-lime-600", "bg-green-700"][out.meter!.value] : "bg-muted"}`} />)}</div>

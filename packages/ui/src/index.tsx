@@ -1,7 +1,7 @@
 import { SourceText as ToolText, useSourceText as useToolText } from "@platform/i18n/react";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { compressionStats, currentRoute, handoffTargets, sendFiles, takeFiles, targetsFor } from "@platform/core";
-export { SourceText as ToolText, SourceTextProvider, useSourceText as useToolText } from "@platform/i18n/react";
+export { SourceText as ToolText, SourceTextProvider, useLocale as useToolLocale, useSourceText as useToolText } from "@platform/i18n/react";
 
 /** Shared, accessible building blocks for tool pages. Styling uses the app's Tailwind theme tokens. */
 
@@ -28,7 +28,7 @@ export function Button({ variant = "secondary", className = "", type = "button",
 /** A labelled form control. Passes id, aria-invalid and aria-describedby to its child via render prop. */
 export function Field({ label, error, hint, className = "", children }: {
   label: ReactNode;
-  error?: string;
+  error?: ReactNode;
   hint?: ReactNode;
   className?: string;
   children: (props: { id: string; "aria-invalid": boolean; "aria-describedby"?: string }) => ReactNode;

@@ -353,8 +353,20 @@ export function validateIsbn(input: string): { valid: boolean; isbn10?: string; 
 
 // ---------------------------------------------------------------- Calculators
 
+/** Supported inputs, shared with the calculator controls. Reject outliers instead of changing the measurement. */
+export const BMI_LIMITS = {
+  weight: { min: 1, max: 500 },
+  height: { min: 30, max: 260 },
+} as const;
+
 export function bmi(weightKg: number, heightCm: number): { bmi: number; category: string } {
-  if (weightKg <= 0 || heightCm <= 0) throw new Error("Type a weight and a height above zero.");
+  const { weight, height } = BMI_LIMITS;
+  if (!Number.isFinite(weightKg) || weightKg < weight.min || weightKg > weight.max) {
+    throw new Error(`Enter a weight between ${weight.min} and ${weight.max} kg.`);
+  }
+  if (!Number.isFinite(heightCm) || heightCm < height.min || heightCm > height.max) {
+    throw new Error(`Enter a height between ${height.min} and ${height.max} cm.`);
+  }
   const v = weightKg / (heightCm / 100) ** 2;
   const category = v < 18.5 ? "Underweight" : v < 25 ? "Healthy weight" : v < 30 ? "Overweight" : "Obesity";
   return { bmi: Math.round(v * 10) / 10, category };

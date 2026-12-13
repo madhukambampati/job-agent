@@ -2,7 +2,7 @@
 const tasks: [string, string[]][] = [
   ["compress pdf", ["make my pdf smaller", "make pdf smaller", "reduce pdf file size", "shrink pdf", "reducir mi pdf", "reducir pdf", "pdf छोटा करें", "pdf का आकार कम करें", "నా pdf చిన్నదిగా చేయి", "pdf చిన్నదిగా చేయండి", "تصغير ملف pdf"]],
   ["merge pdf", ["combine documents", "combine pdf files", "join documents", "combinar documentos", "दस्तावेज़ जोड़ें", "పత్రాలు కలపండి", "دمج المستندات"]],
-  ["image compressor", ["reduce photo size", "make photo smaller", "make my photo smaller", "reduce image file size", "reducir tamaño de foto", "फोटो का साइज कम करें", "ఫోటో సైజు తగ్గించు", "تقليل حجم الصورة"]],
+  ["image compressor", ["shrink photo", "shrink photos", "shrink my photo", "shrink a photo", "reduce photo size", "make photo smaller", "make my photo smaller", "reduce image file size", "reducir tamaño de foto", "फोटो का साइज कम करें", "ఫోటో సైజు తగ్గించు", "تقليل حجم الصورة"]],
   ["heic jpg", ["convert iphone photo", "iphone photo to jpg", "convertir foto de iphone", "iphone फोटो बदलें", "ఐఫోన్ ఫోటో మార్చు", "تحويل صورة آيفون"]],
   ["invoice generator", ["invoice maker", "bill maker", "make an invoice", "make invoice", "crear factura", "hacer factura", "बिल बनाएं", "चालान बनाएं", "బిల్లు తయారు చేయి", "ఇన్వాయిస్ తయారు చేయండి", "إنشاء فاتورة"]],
   ["remove background", ["remove bg", "bg remover", "background remover", "quitar fondo", "fondo transparente", "बैकग्राउंड हटाएँ", "నేపథ్యం తొలగించు", "إزالة الخلفية"]],

@@ -37,7 +37,7 @@ export function RouteError({ reset }: ErrorComponentProps) {
         >
           {t("error.retry")}
         </button>
-        <Link to="/" className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">{t("error.home")}</Link>
+        <Link to="/tools" className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">{t("error.home")}</Link>
       </div>
     </div>
   );
@@ -52,7 +52,7 @@ export function NotFound() {
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("notFound.title")}</h1>
       <p className="mt-2 text-muted-foreground">{t("notFound.body")}</p>
-      <Link to="/" className="mt-5 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">{t("error.home")}</Link>
+      <Link to="/tools" className="mt-5 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">{t("error.home")}</Link>
     </div>
   );
 }

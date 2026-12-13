@@ -2174,6 +2174,11 @@
   "Invoice only real transactions. Verify names, amounts, taxes and local requirements before sending.": "केवल वास्तविक लेनदेन के बिल बनाएँ। भेजने से पहले नाम, राशि, कर और स्थानीय नियम जाँचें।",
   "Check the official requirements for the selected country and application. File checks do not guarantee acceptance.": "चुने गए देश और आवेदन के आधिकारिक नियम जाँचें। फ़ाइल जाँच से मंज़ूरी की गारंटी नहीं मिलती।",
   "Passwords are generated on this device. Clear the results before leaving a shared device.": "पासवर्ड इसी डिवाइस पर बनते हैं। साझा डिवाइस छोड़ने से पहले नतीजे साफ़ करें।",
+  "Use test values for secrets. Processing is local. Clear sensitive results before leaving a shared device.": "गुप्त जानकारी की जगह नमूना मान लें। प्रक्रिया स्थानीय है। साझा डिवाइस छोड़ने से पहले परिणाम हटाएँ।",
+  "Find up to 100 email addresses in your text. Duplicates are removed by default.": "अपने टेक्स्ट में ज़्यादा से ज़्यादा 100 ईमेल पते खोजें। डिफ़ॉल्ट रूप से दोहराए गए पते हटा दिए जाते हैं।",
+  "Find links, phone numbers, numbers, hashtags, @mentions or up to 100 email addresses in your text.": "अपने टेक्स्ट में लिंक, फ़ोन नंबर, संख्याएँ, हैशटैग, @उल्लेख या ज़्यादा से ज़्यादा 100 ईमेल पते खोजें।",
+  "Bulk extraction is unavailable. Limit the selection to 100 addresses.": "एक साथ बड़ी संख्या में पते नहीं निकाले जा सकते। ज़्यादा से ज़्यादा 100 पते चुनें।",
+  "Use up to 50,000 characters of your own text. Bulk extraction is unavailable.": "अपने टेक्स्ट में ज़्यादा से ज़्यादा 50,000 अक्षर इस्तेमाल करें। एक साथ बड़ी संख्या में पते नहीं निकाले जा सकते।",
   "Use test values for secrets. Processing is local. Clear sensitive results before leaving a shared device. Decoding does not verify a token.": "गुप्त जानकारी की जगह नमूना मान लें। प्रक्रिया स्थानीय है। साझा डिवाइस छोड़ने से पहले परिणाम हटाएँ। डिकोड करना सत्यापन नहीं है।",
   "Adult estimates for information only. Body composition and individual energy needs vary. Ask a clinician about personal decisions.": "ये केवल वयस्कों के लिए अनुमान हैं। शरीर की बनावट और ऊर्जा की ज़रूरतें अलग होती हैं। चिकित्सक की सलाह लें।",
   "Estimate assumes the entered rate stays fixed. Fees, taxes, timing and rounding may change your actual result. Check the agreement.": "दर्ज दर स्थिर मानी गई है। शुल्क, कर, समय और राउंडिंग से परिणाम बदल सकते हैं। अनुबंध जाँचें।",
@@ -2200,5 +2205,12 @@
   "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "बॉक्स से ढका पाठ पढ़ा जा सकता है। मूल फ़ाइल निजी रखें और साझा करने से पहले सत्यापित टूल से संवेदनशील जानकारी हटाएँ।",
   "Recording timed out. Capture stopped. Check browser and device permissions, then try again or select fewer sources.": "समय सीमा पूरी हो गई और कैप्चर रुक गया। ब्राउज़र और डिवाइस की अनुमतियाँ जाँचें। फिर दोबारा कोशिश करें या कम स्रोत चुनें।",
   "Waiting for access. Check the permission prompts. If setup stalls, open sources close after 60 seconds.": "अनुमति की प्रतीक्षा है। अनुमति के अनुरोध देखें। सेटअप अटकने पर खुले स्रोत 60 सेकंड बाद बंद हो जाएँगे।",
-  "Cancel recording request": "रिकॉर्डिंग का अनुरोध रद्द करें"
+  "Cancel recording request": "रिकॉर्डिंग का अनुरोध रद्द करें",
+  "Languages in the document": "दस्तावेज़ की भाषाएँ",
+  "English": "अंग्रेज़ी",
+  "Hindi": "हिन्दी",
+  "Telugu": "तेलुगु",
+  "Select one or more languages. Extra languages can slow recognition and cause errors.": "एक या ज़्यादा भाषाएँ चुनें। अनावश्यक भाषाएँ चुनने से टेक्स्ट पहचानने में ज़्यादा समय लग सकता है और ग़लतियाँ हो सकती हैं।",
+  "Select at least one language to continue.": "जारी रखने के लिए कम से कम एक भाषा चुनें।",
+  "Change languages? This clears the current scan and unsaved edits. Your original files stay on this device.": "भाषाएँ बदलें? मौजूदा स्कैन और बिना सेव किए गए बदलाव हट जाएँगे। मूल फ़ाइलें इस डिवाइस पर रहेंगी।"
 }

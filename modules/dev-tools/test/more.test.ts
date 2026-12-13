@@ -121,6 +121,20 @@ describe("validators", () => {
 });
 
 describe("calculators", () => {
+  test("BMI uses the entered measurements and accepts the inclusive limits", () => {
+    expect(E.bmi(70, 170).bmi).toBe(24.2);
+    expect(E.bmi(65.5, 165.5).bmi).toBe(23.9);
+    expect(E.bmi(1, 30).bmi).toBe(11.1);
+    expect(E.bmi(500, 260).bmi).toBe(74);
+  });
+  test("BMI rejects invalid measurements instead of returning a number and category", () => {
+    for (const height of [0, -5, 29.9, 260.1, NaN, Infinity]) {
+      expect(() => E.bmi(70, height)).toThrow(/height between 30 and 260 cm/);
+    }
+    for (const weight of [0, -5, 0.9, 500.1, NaN, Infinity]) {
+      expect(() => E.bmi(weight, 170)).toThrow(/weight between 1 and 500 kg/);
+    }
+  });
   test("BMI and tax", () => {
     expect(E.bmi(70, 175)).toEqual({ bmi: 22.9, category: "Healthy weight" });
     const r = E.taxAmount(1180, 18, "remove");

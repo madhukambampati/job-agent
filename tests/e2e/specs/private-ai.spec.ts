@@ -41,6 +41,19 @@ test.describe("Private AI: text recognition", () => {
     expect((await readFile((await dl.path())!, "utf8"))).toBe(text);
     await expectAccessible(page);
 
+    // Cancelling a language change must keep the scanned file and corrections.
+    await box.fill("My corrected scan");
+    const english = page.getByRole("checkbox", { name: "English", exact: true });
+    page.once("dialog", dialog => dialog.dismiss());
+    await english.click();
+    await expect(english).toBeChecked();
+    await expect(box).toHaveValue("My corrected scan");
+    page.once("dialog", dialog => dialog.accept());
+    await english.click();
+    await expect(english).not.toBeChecked();
+    await expect(box).toHaveCount(0);
+    await expect(page.getByRole("alert")).toContainText("Select at least one language");
+
     // Reload: the model is stored, so the tool is ready without asking again.
     await page.reload();
     await expect(page.getByLabel("Choose images", { exact: true })).toBeAttached();

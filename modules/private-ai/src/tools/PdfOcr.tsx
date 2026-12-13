@@ -2,10 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
 import { openForView, pageText, renderPage } from "@platform/pdf-tools/pdfjs";
-import { ModelGate, type ModelsState } from "../components/ModelGate";
-import { OCR_ENGINE, OCR_LANGS, type OcrLang } from "../models";
 import { createOcr, type Ocr, type OcrProgress } from "../ocr";
-import { LangPicker, OcrStatus, TextResults, type TextResult } from "./OcrShared";
+import { OcrSetup, OcrStatus, TextResults, type OcrRunProps, type TextResult } from "./OcrShared";
 
 export const MAX_PAGES = 50;
 /** Scans are recognised at 200 dpi: enough for normal print, without huge pages. */
@@ -13,16 +11,10 @@ const DPI = 200;
 
 /** Scanned PDF to Text: renders each page and recognises its text on this device. */
 export default function PdfOcr() {
-  const [langs, setLangs] = useState<OcrLang[]>(["eng"]);
-  return (
-    <div className="space-y-4">
-      <LangPicker value={langs} onChange={setLangs} />
-      <ModelGate packs={[OCR_ENGINE, ...langs.map((l) => OCR_LANGS[l])]}>{(s) => <Run key={langs.join("+")} models={s} langs={langs} />}</ModelGate>
-    </div>
-  );
+  return <OcrSetup run={Run} />;
 }
 
-function Run({ models, langs }: { models: ModelsState; langs: OcrLang[] }) {
+function Run({ models, langs, onFileSelection }: OcrRunProps) {
   const [file, setFile] = useState<File | null>(null);
   const [skipText, setSkipText] = useState(true);
   const [result, setResult] = useState<TextResult[]>([]);
@@ -97,7 +89,7 @@ function Run({ models, langs }: { models: ModelsState; langs: OcrLang[] }) {
 
   return (
     <div className="space-y-4">
-      <FilePicker multiple={false} accept="application/pdf,.pdf" label="Choose a PDF" hint={`A scanned PDF, up to ${MAX_PAGES} pages are read.`} disabled={!!progress} onFiles={(f) => { setFile(f[0] ?? null); setResult([]); setError(null); }} />
+      <FilePicker multiple={false} accept="application/pdf,.pdf" label="Choose a PDF" hint={`A scanned PDF, up to ${MAX_PAGES} pages are read.`} disabled={!!progress} onFiles={(f) => { onFileSelection(f.length > 0); setFile(f[0] ?? null); setResult([]); setError(null); }} />
       {file && <p className="text-sm">{file.name}</p>}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={skipText} onChange={(e) => setSkipText(e.target.checked)} disabled={!!progress} />

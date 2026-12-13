@@ -178,7 +178,10 @@ export const MORE_SPECS: Record<string, Spec> = {
   // ---------------- Calculators (everyday)
   "bmi-calculator": {
     input: "none",
-    options: [{ key: "weight", label: "Weight (kg)", type: "number", default: 70, min: 1, max: 500, step: 0.1 }, { key: "height", label: "Height (cm)", type: "number", default: 170, min: 30, max: 260, step: 0.1 }],
+    options: [
+      { key: "weight", label: "Weight (kg)", type: "number", default: 70, ...E.BMI_LIMITS.weight, step: 0.1 },
+      { key: "height", label: "Height (cm)", type: "number", default: 170, ...E.BMI_LIMITS.height, step: 0.1 },
+    ],
     run: (_, o) => { const r = E.bmi(Number(o.weight), Number(o.height)); return { rows: [["BMI", s(r.bmi)], ["Category (WHO adult ranges)", r.category]], note: "BMI is a rough screening number for adults. It doesn't account for muscle, age or ethnicity; ask a doctor about your health." }; },
   },
   "tip-calculator": {

@@ -11,7 +11,8 @@ test.describe("site", () => {
     await expect(page).toHaveTitle(/^Page not found · /);
     await expect(page.getByRole("banner")).toBeVisible();
     await page.getByRole("link", { name: "Go to all tools" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/tools$/);
+    await expect(page.getByRole("heading", { level: 1, name: "All tools" })).toBeVisible();
   });
 
   test("not-found page is accessible", async ({ page, baseURL, guard }) => {

@@ -2174,6 +2174,11 @@
   "Invoice only real transactions. Verify names, amounts, taxes and local requirements before sending.": "Factura solo operaciones reales. Revisa nombres, importes, impuestos y requisitos locales antes del envío.",
   "Check the official requirements for the selected country and application. File checks do not guarantee acceptance.": "Consulta los requisitos oficiales del país y trámite. Validar el archivo no garantiza su aceptación.",
   "Passwords are generated on this device. Clear the results before leaving a shared device.": "Las contraseñas se generan en este dispositivo. Si lo compartes, borra los resultados antes de irte.",
+  "Use test values for secrets. Processing is local. Clear sensitive results before leaving a shared device.": "Usa datos de prueba en lugar de secretos reales. El procesamiento es local. Borra los resultados confidenciales antes de dejar un dispositivo compartido.",
+  "Find up to 100 email addresses in your text. Duplicates are removed by default.": "Encuentra hasta 100 direcciones de correo en tu texto. Por defecto se eliminan los duplicados.",
+  "Find links, phone numbers, numbers, hashtags, @mentions or up to 100 email addresses in your text.": "Busca enlaces, teléfonos, números, etiquetas, @menciones o hasta 100 direcciones de correo en tu texto.",
+  "Bulk extraction is unavailable. Limit the selection to 100 addresses.": "No se permite la extracción masiva. Selecciona como máximo 100 direcciones.",
+  "Use up to 50,000 characters of your own text. Bulk extraction is unavailable.": "Usa hasta 50.000 caracteres de tu propio texto. No se permite la extracción masiva.",
   "Use test values for secrets. Processing is local. Clear sensitive results before leaving a shared device. Decoding does not verify a token.": "Usa datos de prueba para secretos. El proceso es local. Borra los resultados en dispositivos compartidos. Decodificar no valida un token.",
   "Adult estimates for information only. Body composition and individual energy needs vary. Ask a clinician about personal decisions.": "Estimaciones informativas para adultos. La composición corporal y las necesidades varían. Consulta a un profesional sanitario.",
   "Estimate assumes the entered rate stays fixed. Fees, taxes, timing and rounding may change your actual result. Check the agreement.": "Se supone una tasa fija. Comisiones, impuestos, fechas y redondeos pueden cambiar el resultado. Revisa el contrato.",
@@ -2200,5 +2205,12 @@
   "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "El texto cubierto con un recuadro puede seguir siendo legible. Mantén el original en privado y usa una herramienta de censura verificada antes de compartirlo.",
   "Recording timed out. Capture stopped. Check browser and device permissions, then try again or select fewer sources.": "Se agotó el tiempo y se detuvo la captura. Revisa los permisos del navegador y del dispositivo. Vuelve a intentarlo o elige menos fuentes.",
   "Waiting for access. Check the permission prompts. If setup stalls, open sources close after 60 seconds.": "Esperando acceso. Revisa las solicitudes de permiso. Si la configuración se bloquea, las fuentes abiertas se cerrarán tras 60 segundos.",
-  "Cancel recording request": "Cancelar solicitud de grabación"
+  "Cancel recording request": "Cancelar solicitud de grabación",
+  "Languages in the document": "Idiomas del documento",
+  "English": "Inglés",
+  "Hindi": "Hindi",
+  "Telugu": "Telugu",
+  "Select one or more languages. Extra languages can slow recognition and cause errors.": "Elige uno o varios idiomas. Incluir idiomas innecesarios puede ralentizar el reconocimiento y provocar errores.",
+  "Select at least one language to continue.": "Elige al menos un idioma para continuar.",
+  "Change languages? This clears the current scan and unsaved edits. Your original files stay on this device.": "¿Quieres cambiar de idioma? Se borrarán el escaneo actual y los cambios sin guardar. Los archivos originales seguirán en este dispositivo."
 }

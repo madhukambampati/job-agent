@@ -1,32 +1,59 @@
-import { useState } from "react";
-import { Button, downloadFile, SendTo, useToolText } from "@platform/ui";
-import { OCR_LANGS, type OcrLang } from "../models";
+import { useId, useState, type ComponentType } from "react";
+import { Button, downloadFile, SendTo, useToolLocale, useToolText } from "@platform/ui";
+import { ModelGate, type ModelsState } from "../components/ModelGate";
+import { OCR_ENGINE, OCR_LANGS, type OcrLang } from "../models";
 import type { OcrProgress, Reading } from "../ocr";
 
-export const LANG_ORDER: OcrLang[] = ["eng", "hin", "tel"];
+const LANG_ORDER: OcrLang[] = ["eng", "hin", "tel"];
 
-/** Language checkboxes. At least one stays ticked. */
-export function LangPicker({ value, onChange, disabled }: { value: OcrLang[]; onChange: (v: OcrLang[]) => void; disabled?: boolean }) {
+export interface OcrRunProps {
+  models: ModelsState;
+  langs: OcrLang[];
+  onFileSelection: (hasFiles: boolean) => void;
+}
+
+/** Allow clearing the last checkbox to switch languages, but never run or fetch without a selection. */
+export function OcrSetup({ run: Run }: { run: ComponentType<OcrRunProps> }) {
+  const tx = useToolText();
+  const { locale } = useToolLocale();
+  const hint = useId();
+  const [langs, setLangs] = useState<OcrLang[]>(["eng"]);
+  const [hasFiles, setHasFiles] = useState(false);
+  const empty = langs.length === 0;
+
+  function toggle(language: OcrLang, checked: boolean) {
+    if (hasFiles && !window.confirm(tx("Change languages? This clears the current scan and unsaved edits. Your original files stay on this device."))) return;
+    setHasFiles(false);
+    setLangs(LANG_ORDER.filter(l => l === language ? checked : langs.includes(l)));
+  }
+
   return (
-    <fieldset className="space-y-1" disabled={disabled}>
-      <legend className="text-sm font-medium">Languages in the document</legend>
-      <div className="flex flex-wrap gap-4">
-        {LANG_ORDER.map((l) => (
-          <label key={l} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={value.includes(l)}
-              onChange={(e) => {
-                const next = e.target.checked ? LANG_ORDER.filter((x) => x === l || value.includes(x)) : value.filter((x) => x !== l);
-                if (next.length) onChange(next);
-              }}
-            />
-            {OCR_LANGS[l].label}
-          </label>
-        ))}
-      </div>
-      <p className="text-xs text-muted-foreground">Tick only the languages that appear: each extra one is slower and can add mistakes.</p>
-    </fieldset>
+    <div className="space-y-4">
+      <fieldset className="min-w-0 space-y-1" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} aria-describedby={hint}>
+        <legend className="text-sm font-medium">{tx("Languages in the document")}</legend>
+        <div className="flex flex-wrap gap-x-5">
+          {LANG_ORDER.map(l => (
+            <label key={l} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="size-5 accent-primary"
+                checked={langs.includes(l)}
+                aria-describedby={empty ? hint : undefined}
+                onChange={e => toggle(l, e.target.checked)}
+              />
+              {tx(OCR_LANGS[l].label)}
+            </label>
+          ))}
+        </div>
+        {empty
+          ? <p id={hint} role="alert" className="text-sm font-medium text-destructive">{tx("Select at least one language to continue.")}</p>
+          : <p id={hint} className="text-sm text-muted-foreground">{tx("Select one or more languages. Extra languages can slow recognition and cause errors.")}</p>}
+      </fieldset>
+      {/* Changing packs must cancel the previous download and ignore stale model checks. */}
+      {!empty && <ModelGate key={langs.join("+")} packs={[OCR_ENGINE, ...langs.map(l => OCR_LANGS[l])]}>
+        {models => <Run models={models} langs={langs} onFileSelection={setHasFiles} />}
+      </ModelGate>}
+    </div>
   );
 }
 

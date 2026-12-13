@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 import { decodeImage, FilePicker, loadFile, render } from "@platform/image-tools/ui";
-import { ModelGate, type ModelsState } from "../components/ModelGate";
-import { OCR_ENGINE, OCR_LANGS, type OcrLang } from "../models";
 import { createOcr, type Ocr, type OcrProgress } from "../ocr";
 import { memoryWarning } from "../capability";
-import { LangPicker, OcrStatus, TextResults, type TextResult } from "./OcrShared";
+import { OcrSetup, OcrStatus, TextResults, type OcrRunProps, type TextResult } from "./OcrShared";
 
 /** Longest side an image is recognised at: larger photos are scaled down to bound memory. */
 export const MAX_SIDE = 4000;
@@ -13,16 +11,10 @@ export const MAX_FILES = 20;
 
 /** Image to Text (OCR): recognises printed text in photos and scans, on this device. */
 export default function ImageOcr() {
-  const [langs, setLangs] = useState<OcrLang[]>(["eng"]);
-  return (
-    <div className="space-y-4">
-      <LangPicker value={langs} onChange={setLangs} />
-      <ModelGate packs={[OCR_ENGINE, ...langs.map((l) => OCR_LANGS[l])]}>{(s) => <Run key={langs.join("+")} models={s} langs={langs} />}</ModelGate>
-    </div>
-  );
+  return <OcrSetup run={Run} />;
 }
 
-function Run({ models, langs }: { models: ModelsState; langs: OcrLang[] }) {
+function Run({ models, langs, onFileSelection }: OcrRunProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [results, setResults] = useState<TextResult[]>([]);
   const [progress, setProgress] = useState<(OcrProgress & { label?: string }) | null>(null);
@@ -83,7 +75,7 @@ function Run({ models, langs }: { models: ModelsState; langs: OcrLang[] }) {
   return (
     <div className="space-y-4">
       {warn && <p className="text-sm text-muted-foreground">{warn}</p>}
-      <FilePicker label="Choose images" hint={`Photos or scans of printed text: JPG, PNG, WebP, HEIC and more, up to ${MAX_FILES} at a time.`} disabled={!!progress} onFiles={(f) => { setFiles(f.slice(0, MAX_FILES)); setResults([]); setError(f.length > MAX_FILES ? `Only the first ${MAX_FILES} images were kept.` : null); }} />
+      <FilePicker label="Choose images" hint={`Photos or scans of printed text: JPG, PNG, WebP, HEIC and more, up to ${MAX_FILES} at a time.`} disabled={!!progress} onFiles={(f) => { onFileSelection(f.length > 0); setFiles(f.slice(0, MAX_FILES)); setResults([]); setError(f.length > MAX_FILES ? `Only the first ${MAX_FILES} images were kept.` : null); }} />
       {files.length > 0 && <p className="text-sm">{files.length === 1 ? files[0]!.name : `${files.length} images chosen`}</p>}
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       {progress ? <OcrStatus progress={progress} onCancel={stop} /> : <Button variant="primary" disabled={!files.length} onClick={() => void run()}>Recognise text</Button>}

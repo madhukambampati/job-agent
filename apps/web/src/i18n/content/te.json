@@ -2174,6 +2174,11 @@
   "Invoice only real transactions. Verify names, amounts, taxes and local requirements before sending.": "నిజమైన లావాదేవీలకే బిల్లు తయారు చేయండి. పంపే ముందు పేర్లు, మొత్తాలు, పన్నులు, స్థానిక నియమాలు తనిఖీ చేయండి.",
   "Check the official requirements for the selected country and application. File checks do not guarantee acceptance.": "దేశం, దరఖాస్తుకు సంబంధించిన అధికారిక నియమాలు చూడండి. ఫైల్ తనిఖీ ఆమోదానికి హామీ కాదు.",
   "Passwords are generated on this device. Clear the results before leaving a shared device.": "పాస్‌వర్డ్‌లు ఈ పరికరంలోనే తయారవుతాయి. పంచుకునే పరికరాన్ని వదిలి వెళ్లే ముందు ఫలితాలను తొలగించండి.",
+  "Use test values for secrets. Processing is local. Clear sensitive results before leaving a shared device.": "రహస్యాల స్థానంలో పరీక్ష విలువలు వాడండి. ఇక్కడే ప్రాసెస్ అవుతుంది. పరికరం వదిలే ముందు ఫలితాలు తొలగించండి.",
+  "Find up to 100 email addresses in your text. Duplicates are removed by default.": "మీ పాఠ్యంలో గరిష్ఠంగా 100 ఇమెయిల్ చిరునామాలను కనుగొనండి. ఒకే చిరునామా పలుమార్లు ఉంటే సాధారణంగా ఒక్కసారే చూపిస్తాం.",
+  "Find links, phone numbers, numbers, hashtags, @mentions or up to 100 email addresses in your text.": "మీ పాఠ్యంలో లింకులు, ఫోన్ నంబర్లు, సంఖ్యలు, హ్యాష్‌ట్యాగ్‌లు, @ప్రస్తావనలు లేదా గరిష్ఠంగా 100 ఇమెయిల్ చిరునామాలను కనుగొనండి.",
+  "Bulk extraction is unavailable. Limit the selection to 100 addresses.": "ఒకేసారి పెద్ద సంఖ్యలో చిరునామాలను పొందలేరు. 100 చిరునామాలకు మించకుండా ఎంచుకోండి.",
+  "Use up to 50,000 characters of your own text. Bulk extraction is unavailable.": "మీ స్వంత పాఠ్యంలో గరిష్ఠంగా 50,000 అక్షరాలు వాడండి. ఒకేసారి పెద్ద సంఖ్యలో చిరునామాలను పొందలేరు.",
   "Use test values for secrets. Processing is local. Clear sensitive results before leaving a shared device. Decoding does not verify a token.": "రహస్యాల స్థానంలో పరీక్ష విలువలు వాడండి. ఇక్కడే ప్రాసెస్ అవుతుంది. పరికరం వదిలే ముందు ఫలితాలు తొలగించండి. డీకోడింగ్ టోకెన్‌ను ధృవీకరించదు.",
   "Adult estimates for information only. Body composition and individual energy needs vary. Ask a clinician about personal decisions.": "పెద్దలకు సమాచార అంచనాలు మాత్రమే. శరీర నిర్మాణం, శక్తి అవసరాలు మారుతాయి. వైద్యుడిని సంప్రదించండి.",
   "Estimate assumes the entered rate stays fixed. Fees, taxes, timing and rounding may change your actual result. Check the agreement.": "ఇచ్చిన వడ్డీ రేటు స్థిరంగా ఉంటుందని అంచనా. రుసుములు, పన్నులు, సమయం, రౌండింగ్ వల్ల ఫలితం మారవచ్చు. ఒప్పందం చూడండి.",
@@ -2200,5 +2205,12 @@
   "Covering text with a box can leave it readable. Keep the original private and use a verified redaction tool before sharing.": "పాఠ్యంపై పెట్టె ఉంచినా దాన్ని చదవగలిగే అవకాశం ఉంది. అసలు ఫైల్‌ను గోప్యంగా ఉంచి, పంచుకునే ముందు ధ్రువీకరించిన సాధనంతో సున్నితమైన సమాచారం తొలగించండి.",
   "Recording timed out. Capture stopped. Check browser and device permissions, then try again or select fewer sources.": "సమయం మించడంతో రికార్డింగ్ ఆగింది. బ్రౌజర్, పరికరం అనుమతులు తనిఖీ చేసి మళ్లీ ప్రయత్నించండి లేదా తక్కువ మూలాలను ఎంచుకోండి.",
   "Waiting for access. Check the permission prompts. If setup stalls, open sources close after 60 seconds.": "అనుమతి కోసం వేచి ఉన్నాం. అనుమతి సందేశాలను చూడండి. ప్రారంభంలో ఆలస్యమైతే తెరిచిన మూలాలు 60 సెకన్ల తర్వాత మూసివేయబడతాయి.",
-  "Cancel recording request": "రికార్డింగ్ అభ్యర్థనను రద్దు చేయండి"
+  "Cancel recording request": "రికార్డింగ్ అభ్యర్థనను రద్దు చేయండి",
+  "Languages in the document": "పత్రంలోని భాషలు",
+  "English": "ఇంగ్లీష్",
+  "Hindi": "హిందీ",
+  "Telugu": "తెలుగు",
+  "Select one or more languages. Extra languages can slow recognition and cause errors.": "ఒకటి లేదా అంతకంటే ఎక్కువ భాషలను ఎంచుకోండి. అవసరం లేని భాషలను ఎంచుకుంటే వచనాన్ని గుర్తించడానికి ఎక్కువ సమయం పట్టవచ్చు, పొరపాట్లు జరగవచ్చు.",
+  "Select at least one language to continue.": "కొనసాగించడానికి కనీసం ఒక భాషను ఎంచుకోండి.",
+  "Change languages? This clears the current scan and unsaved edits. Your original files stay on this device.": "భాషలను మార్చాలా? ప్రస్తుత స్కాన్, సేవ్ చేయని మార్పులు తొలగిపోతాయి. అసలు ఫైళ్లు ఈ పరికరంలోనే ఉంటాయి."
 }
