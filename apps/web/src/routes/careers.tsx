@@ -1,7 +1,7 @@
 import { SafetyNotice } from "@/lib/SafetyNotice";
 import { lazy, Suspense } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { motion, MotionConfig } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import { WorkspaceStorageControl } from "@/components/workspace-storage-control";
 import { FindJobs } from "@/components/find-jobs";
 import { useStore } from "@/lib/store";
@@ -90,7 +90,7 @@ function Home() {
                   document.getElementById(`workspace-tab-${next.id}`)?.focus({ preventScroll: true });
                   openTab(next.id);
                 }}
-                className={`min-w-0 break-words rounded-xl px-1.5 py-2 text-start transition-all duration-300 sm:px-4 ${view === t.id ? "bg-primary text-primary-foreground shadow" : "text-foreground hover:bg-muted"}`}
+                className={`min-w-0 break-words rounded-xl px-1.5 py-2 text-start sm:px-4 ${view === t.id ? "bg-primary text-primary-foreground shadow" : "text-foreground hover:bg-muted"}`}
               >
                 <span className="whitespace-nowrap text-sm font-semibold">{t.short}{t.id === "tracker" && appCount > 0 && <span className="ms-1.5 rounded bg-current/10 px-1.5 text-xs">{appCount}</span>}</span>
               </button>
@@ -98,13 +98,13 @@ function Home() {
           </div>
         </div>
         <WorkspaceStorageControl />
-        <motion.div key={view} id="workspace-panel" role="tabpanel" aria-labelledby={`workspace-tab-${view}`} tabIndex={0} className="min-w-0" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+        <div key={view} id="workspace-panel" role="tabpanel" aria-labelledby={`workspace-tab-${view}`} tabIndex={0} className="min-w-0">
           {view === "find" && <FindJobs />}
           <Suspense fallback={<p role="status">Loading workspace view…</p>}>
             {view === "review" && <ReviewView />}
             {view === "tracker" && <TrackerView />}
           </Suspense>
-        </motion.div>
+        </div>
       </section>
     </div>
     </MotionConfig>

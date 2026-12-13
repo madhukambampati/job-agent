@@ -231,3 +231,27 @@ test("the navy navigation surface stays legible in the light theme",async ({page
   await expect(panel.locator("nav a.active").first()).toHaveCSS("color","rgb(94, 234, 212)");
   await expectAccessible(page);
 });
+
+test("Careers controls are legible from the first frame with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    // Capture the first paint of each panel. A retrying assertion can miss a fade.
+    const seen = new WeakSet<Element>();
+    new MutationObserver(() => {
+      const panel = document.querySelector("#workspace-panel");
+      if (!panel || seen.has(panel)) return;
+      seen.add(panel);
+      requestAnimationFrame(() => {
+        panel.setAttribute("data-first-opacity", getComputedStyle(panel).opacity);
+      });
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("/careers");
+  for (const id of ["find", "tracker", "review"]) {
+    if (id !== "find") await page.locator("#workspace-tab-" + id).click();
+    const panel = page.locator("#workspace-panel");
+    await expect(panel).toHaveAttribute("aria-labelledby", "workspace-tab-" + id);
+    await expect(panel).toHaveAttribute("data-first-opacity", "1");
+    if (id === "find") await expectAccessible(page);
+  }
+});

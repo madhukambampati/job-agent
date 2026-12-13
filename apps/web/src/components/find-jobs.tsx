@@ -163,7 +163,7 @@ function JobCard({ job, fit, hasResume }: { job: Job; fit: Fit | null; hasResume
   const navigate = useNavigate({ from: "/careers" });
   const saved = useStore((s) => s.applications.find((a) => a.jobId === job.id));
   return (
-    <motion.article layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl border bg-card p-4">
+    <motion.article layout className="rounded-xl border bg-card p-4">
       <div className="flex items-start gap-4">
         <ScoreRing score={fit?.score ?? null} />
         <div className="min-w-0 flex-1">
