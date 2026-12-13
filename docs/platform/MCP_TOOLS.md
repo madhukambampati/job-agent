@@ -1,6 +1,6 @@
 # MCP tools
 
-Generated from `apps/mcp-server/src/catalog.ts` by `bun scripts/tools-md.ts`; do not edit by hand. 182 tools.
+Generated from `apps/mcp-server/src/catalog.ts` by `bun scripts/tools-md.ts`; do not edit by hand. 177 tools.
 Tools marked **writes** can create new files (never replacing one unless `overwrite` is true); the rest only read.
 
 ## Developer (37)
@@ -106,7 +106,7 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | `text-compare` | Compare two texts | a, b, a_file, b_file, ignore_case, ignore_space |
 | `text-cleaner` | Text cleaner | input, input_file, trim_lines, collapse_spaces, remove_blank_lines, remove_duplicates, duplicates_ignore_case, sort, remove_line_breaks |
 
-## Security (13)
+## Security (11)
 
 | Tool | Name | Arguments |
 | --- | --- | --- |
@@ -117,8 +117,6 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | `random-token-generator` (writes) | Random Token Generator | length, alphabet, count, output_file, overwrite |
 | `iban-validator` | IBAN Checker | input, input_file |
 | `isbn-validator` | ISBN Checker and Converter | input, input_file |
-| `totp-generator` | 2FA Code (TOTP) Tester | input, input_file, digits, period, alg |
-| `card-number-checker` | Card Number Checker | input, input_file |
 | `url-defang` | URL Defanger | input, input_file, mode |
 | `hash-identifier` | Hash Identifier | input, input_file |
 | `certificate-decoder` | SSL Certificate Decoder | input, input_file |
@@ -157,14 +155,11 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | `unit-converter` | Unit converter | **value**, **from**, to |
 | `percentage-calculator` | Percentage calculator | **mode**, **x**, y, p |
 
-## Government (4)
+## Government (1)
 
 | Tool | Name | Arguments |
 | --- | --- | --- |
 | `gstin-validator` | GSTIN Checker | input, input_file |
-| `pan-validator` | PAN Format Checker | input, input_file |
-| `aadhaar-validator` | Aadhaar Number Checker | input, input_file |
-| `sin-validator` | Canadian SIN Checker | input, input_file |
 
 ## Finance (7)
 

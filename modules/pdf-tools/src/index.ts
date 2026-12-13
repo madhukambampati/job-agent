@@ -45,7 +45,8 @@ const IMAGES_LIMITS = [
   "Up to 100 images, 200 MB and 100 megapixels each.",
 ];
 
-export const tools: ToolEntry[] = [
+import { enabled } from "@platform/core";
+const catalog: ToolEntry[] = [
   {
     ...common, id: "scan-document", name: "Scan Document", route: "/scan-document",
     description: "Turn photos into a cropped, ordered PDF with your camera or saved images.",
@@ -60,14 +61,6 @@ export const tools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] }, browserRequirements: [], dependencies: [PDF_LIB, PDFJS],
     knownLimitations: ["This adds a visible mark only. It does not verify identity or create a digital certificate.", SIGNED, PASSWORD, LIMITS],
   },
-  {
-    ...common, id: "pdf-watermark-remover", name: "PDF Watermark Repair", route: "/pdf-watermark-remover",
-    description: "Replace a selected watermark area on chosen PDF pages using surrounding colours or a clean patch. Preview and save a new PDF locally.",
-    keywords: ["watermark remover", "remove watermark", "pdf", "clean patch", "logo removal"],
-    formats: { input: ["pdf"], output: ["pdf"] }, browserRequirements: ["Canvas", "Web Workers"], dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Manual repair estimates pixels; it cannot reconstruct text or detail hidden under a mark. Preview each affected page.", "Processed pages become lossless pictures at up to 150 DPI / 12 megapixels and lose selectable text, links, form fields and screen-reader text. The same percentage area is used on selected pages.", "Up to 200 processed pages and 200 MB of new page images per run; selected areas up to 2 million pixels. Untouched page content is copied; bookmarks, metadata and form fields are not carried over.", PASSWORD, SIGNED, LIMITS],
-  },
-
   {
     ...common,
     id: "merge-pdf",
@@ -201,7 +194,7 @@ export const tools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: [],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Text on the pages themselves is not changed: use Redact PDF to remove it.", "Attachments and form-field values are kept; you are told when there are any.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Text and images on pages stay intact. Do not use this tool to conceal sensitive content.", "Attachments and form-field values are kept; you are told when there are any.", PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -261,3 +254,5 @@ export const tools: ToolEntry[] = [
   },
   ...moreTools,
 ];
+
+export const tools = catalog.filter(tool => enabled(tool.id));

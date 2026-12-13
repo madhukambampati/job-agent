@@ -1,6 +1,6 @@
 # toolkit-mcp: the platform's tools for AI agents
 
-One program that gives an AI agent (Claude Code, Claude Desktop, Cursor, or any MCP client) 182 of the
+One program that gives an AI agent (Claude Code, Claude Desktop, Cursor, or any MCP client) 177 of the
 platform's tools over the [Model Context Protocol](https://modelcontextprotocol.io), on stdio.
 
 - **Local only.** The tools run on your computer, and the server never opens a network connection.

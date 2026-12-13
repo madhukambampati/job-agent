@@ -16,7 +16,7 @@ interface Stores { local: Store | null; session: Store | null }
 
 const browserStores = (): Stores => {
   const safe = (f: () => Storage): Store | null => { try { return f(); } catch { return null; } };
-  return { local: typeof localStorage === "undefined" ? null : safe(() => localStorage), session: typeof sessionStorage === "undefined" ? null : safe(() => sessionStorage) };
+  return { local: safe(() => localStorage), session: safe(() => sessionStorage) };
 };
 
 let stores: Stores | null = null;

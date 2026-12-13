@@ -1,6 +1,6 @@
 import { ToolLink } from "@/components/ToolLink";
-import { useSearchTools } from "@/lib/tool-search";
-import { useMemo, useRef } from "react";
+import { useSearchTools, useToolQuery, setToolQuery } from "@/lib/tool-search";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Search, WifiOff, Lock, Globe } from "lucide-react";
 import { searchTools, suggestSearch, type ToolEntry } from "@platform/core";
@@ -62,7 +62,10 @@ function AllTools() {
   const t = useT();
   const { locale } = useLocale();
   usePageTitle(t("tools.title"));
-  const { group, q = "", sort } = Route.useSearch();
+  const { group, q: shared, sort } = Route.useSearch();
+  const q = useToolQuery();
+  useLayoutEffect(() => { if (shared) setToolQuery(shared); }, [shared]);
+  useLayoutEffect(() => () => setToolQuery(""), []);
   const searchInput = useRef<HTMLInputElement>(null);
   const resultList = useRef<HTMLUListElement>(null);
   const navigate = useNavigate({ from: "/tools" });
@@ -99,7 +102,7 @@ function AllTools() {
         <label htmlFor="tool-search" className="sr-only">{t("home.searchLabel")}</label>
         <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
         <input ref={searchInput} id="tool-search" type="search" autoFocus={Boolean(q)} value={q} placeholder={t("home.searchPlaceholder")} aria-describedby="tool-search-help"
-          onChange={(e) => void navigate({ search: (p) => ({ ...p, q: e.target.value || undefined }), replace: true })}
+          autoComplete="off" spellCheck={false} maxLength={200} onChange={(e) => setToolQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               const links = resultLinks();
@@ -125,7 +128,7 @@ function AllTools() {
         <h2 id="results-heading" className="mb-3 text-lg font-semibold" aria-live="polite">
           {results.length ? t("home.found", { count: results.length }) : t("home.noMatch", { query: q })}
         </h2>
-        {suggestion && <Link to="/tools" search={p => ({ ...p, q: suggestion })} className="mb-3 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-primary underline">{t("search.didYouMean", { query: suggestion })}</Link>}
+        {suggestion && <button type="button" onClick={() => setToolQuery(suggestion)} className="mb-3 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-primary underline">{t("search.didYouMean", { query: suggestion })}</button>}
         {!results.length && <div className="mb-4 space-y-2 rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">{t("search.empty")}</p><ul className="flex flex-wrap gap-2">{["merge-pdf", "image-converter", "invoice-generator"].map(id => { const tool = tools.find(x => x.id === id)!; return <li key={id}><Link to={tool.route} className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm hover:bg-accent"><ToolText text={tool.name} /></Link></li>; })}</ul></div>}
         {!results.length && /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(q) && <p role="note" className="mb-3 text-sm">{t("home.tryEnglish")}</p>}
         <ul ref={resultList} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" onKeyDown={(e) => {

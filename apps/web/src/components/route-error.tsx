@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useT } from "@/i18n";
 import { usePageTitle } from "@/lib/site";
@@ -16,12 +16,11 @@ export function RoutePending() {
 
 /**
  * Shown in place of a page that crashed while rendering or loading. The rest of the site (navigation,
- * footer) keeps working. Nothing is reported anywhere: the details stay on screen for the user.
+ * footer) keeps working. Nothing is reported anywhere: raw errors can contain private input and are never rendered or logged here.
  */
-export function RouteError({ error, reset }: ErrorComponentProps) {
+export function RouteError({ reset }: ErrorComponentProps) {
   const t = useT();
   const router = useRouter();
-  const message = error instanceof Error ? error.message : String(error);
   return (
     <div role="alert" className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("error.title")}</h1>
@@ -39,12 +38,6 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
         </button>
         <Link to="/" className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">{t("error.home")}</Link>
       </div>
-      {message && (
-        <details className="mt-6 text-sm">
-          <summary className="cursor-pointer text-muted-foreground">{t("error.details")}</summary>
-          <pre lang="en" className="mt-2 overflow-auto whitespace-pre-wrap rounded-lg border bg-muted p-3 text-xs">{message}</pre>
-        </details>
-      )}
     </div>
   );
 }
@@ -69,10 +62,6 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { faile
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
-  }
-  componentDidCatch(error: unknown, info: ErrorInfo) {
-    // Local console only; nothing is sent anywhere.
-    console.error(error, info.componentStack);
   }
   render() {
     if (!this.state.failed) return this.props.children;

@@ -122,6 +122,13 @@ export function webManifest(opts: SiteOptions & { description: string }): string
 
 /** Pages that are not in the tool registry, in English (the default language). */
 export const STATIC_PAGES: PageMeta[] = [
+  { route: "/privacy", title: "Privacy Policy", description: "How Toolkit processes files, connects to other sites and stores your choices." },
+  { route: "/terms", title: "Terms of Use", description: "Conditions for using Toolkit and keeping control of your original files." },
+  { route: "/acceptable-use", title: "Acceptable Use Policy", description: "Use Toolkit only with permission and respect other people’s privacy and rights." },
+  { route: "/copyright", title: "Copyright complaints", description: "How to report possible infringement on a public Toolkit page." },
+  { route: "/disclaimer", title: "Disclaimer", description: "Limits of generated files, calculations, identification photos and other outputs." },
+  { route: "/contact", title: "Contact and report abuse", description: "Reach the Toolkit owner about privacy, accessibility, copyright or misuse." },
+  { route: "/cookies", title: "Cookies and local storage", description: "What Toolkit stores on this device and how to remove it." },
   { route: "/tools", title: "All tools", description: "Every tool works in your browser. Filter by group or search." },
   { route: "/recent", title: "Recently used tools", description: "Return to tools you opened on this device. Recent tools stay in this tab unless you choose to remember them." },
   { route: "/help", title: "Help & Guides", description: "Short answers about how this site works and how to get the best results." },

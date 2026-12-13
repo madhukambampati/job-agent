@@ -9,9 +9,6 @@ import { registry } from "./site";
 const IMAGE = ["image/*"], PDF = ["application/pdf"], TEXT = ["text/plain"];
 const LIST: [id: string, accepts: string[], multiple: boolean][] = [
   ["file-inspector", ["image/*", "application/*", "text/*", "video/*", "audio/*"], true],
-  ["image-watermark-remover", IMAGE, false],
-  ["pdf-watermark-remover", PDF, false],
-  ["video-watermark-remover", ["video/*"], false],
   ["sign-pdf", PDF, false],
   ["scan-document", scanTypes, true],
   ["images-to-pdf", IMAGE, true],

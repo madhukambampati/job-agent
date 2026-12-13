@@ -211,3 +211,16 @@ describe("QA audit: text tools and non-Latin scripts", () => {
   });
 });
 
+
+test("CSV preserves colliding headers, overflow, empty records, multiline text and precise values", () => {
+  expect(E.csvToJson('a,a,a_2\n1,2,3,4')).toEqual([{ a:"1", a_3:"2", a_2:"3", column4:"4" }]);
+  expect(E.csvToJson('x\n""\n"01"')).toEqual([{x:""},{x:"01"}]);
+  expect(E.csvToJson('x,y\r\n"one\ntwo",10.1234567890123456789\nshort', { types:true })).toEqual([{x:"one\ntwo",y:"10.1234567890123456789"},{x:"short",y:null}]);
+  expect(E.csvToJson('a,b\n1,2,3', { header:false })).toEqual([["a","b"],["1","2","3"]]);
+  expect(() => E.csvToJson('name\n"abc"x')).toThrow(/quoting/);
+  expect(() => E.csvToJson("head\n\0")).toThrow(/UTF-8/);
+  expect(() => E.csvToJson("వ".repeat(1_666_667))).toThrow(/5 MB/);
+  expect(() => E.csvToJson("a\n".repeat(100_000)+"z", { header:false })).toThrow(/100,000/);
+  expect(() => E.csvToJson("x".repeat(5_000_001))).toThrow(/5 MB/);
+  expect(() => E.csvToJson("x".repeat(3000)+"\n"+"A\n".repeat(5000))).toThrow(/too large/);
+});

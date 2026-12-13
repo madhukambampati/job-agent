@@ -34,7 +34,10 @@ describe("tool registry", () => {
     expect(searchTools(candidates, "reduce photo size")[0]?.id).toBe("image");
     expect(searchTools(candidates, "poster maker")[0]?.id).toBe("design");
     expect(searchTools(candidates, "convert iPhone photo")[0]?.id).toBe("heic");
-    expect(searchTools(candidates, "watermark remover")[0]?.id).toBe("repair");
+    // The retired removal aliases must not drive recommendations in any locale.
+    for (const query of ["watermark remover", "reparar marca de agua", "వాటర్‌మార్క్ మరమ్మతు"]) {
+      expect(searchTools(candidates, query).map(t => t.id)).not.toContain("repair");
+    }
   });
   it("offers a spelling correction only for an unambiguous useful edit", () => {
     const candidates = [tool({ name: "Image Converter", keywords: ["image", "photo"] })];

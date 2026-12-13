@@ -672,14 +672,6 @@ export function luhnValid(digits: string): boolean {
   return digits.length > 1 && sum % 10 === 0;
 }
 
-export function cardCheck(input: string): { valid: boolean; network: string; length: number; masked: string } {
-  const d = input.replace(/[\s-]/g, "");
-  if (!/^\d{8,19}$/.test(d)) throw new Error("Type 8 to 19 digits (spaces and dashes are fine).");
-  const n2 = Number(d.slice(0, 2)), n4 = Number(d.slice(0, 4)), n6 = Number(d.slice(0, 6));
-  const network = d[0] === "4" ? "Visa" : (n2 >= 51 && n2 <= 55) || (n4 >= 2221 && n4 <= 2720) ? "Mastercard" : n2 === 34 || n2 === 37 ? "American Express" : n4 === 6011 || n2 === 65 || (n6 >= 644000 && n6 <= 649999) ? "Discover or RuPay" : (n4 >= 3528 && n4 <= 3589) ? "JCB" : n2 === 36 || n2 === 38 || (n4 >= 3000 && n4 <= 3059) ? "Diners Club" : n2 === 60 || n2 === 81 || n2 === 82 || d.startsWith("508") ? "RuPay (likely)" : n2 === 62 ? "UnionPay" : "Unknown";
-  return { valid: luhnValid(d), network, length: d.length, masked: d.slice(0, 4) + " •••• •••• " + d.slice(-4) };
-}
-
 const PAN_HOLDER: Record<string, string> = { P: "Individual", C: "Company", H: "Hindu Undivided Family", F: "Firm or LLP", A: "Association of Persons", T: "Trust", B: "Body of Individuals", L: "Local authority", J: "Artificial juridical person", G: "Government" };
 
 export function validatePan(input: string): { valid: boolean; holder?: string; reason?: string } {

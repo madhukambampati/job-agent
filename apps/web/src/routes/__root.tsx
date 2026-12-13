@@ -52,13 +52,15 @@ function RootLayout() {
           <Outlet />
         </main>
         <footer className="no-print border-t">
-          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <div className="mx-auto flex max-w-7xl flex-col flex-wrap gap-3 px-6 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <span>
               <span className="font-display font-semibold text-foreground">{brand.name}</span>
               {brand.temporaryName && <span className="ms-1 text-xs">{t("brand.workingName")}</span>}
             </span>
             <span>{t("footer.promise")}</span>
             <span className="flex flex-wrap items-center gap-2">
+              <Link to="/privacy" className="rounded px-2 py-1 font-medium text-foreground underline-offset-2 hover:underline">{t("footer.trust")}</Link>
+              <Link to="/contact" lang="en" className="rounded px-2 py-1 font-medium text-foreground underline-offset-2 hover:underline">Report abuse</Link>
               <Link to="/my-data" className="rounded px-2 py-1 font-medium text-foreground underline-offset-2 hover:underline">{t("footer.myData")}</Link>
               <Link to="/settings" className="rounded px-2 py-1 font-medium text-foreground underline-offset-2 hover:underline">{t("footer.settings")}</Link>
               <a href="/licenses/THIRD_PARTY_NOTICES.txt" className="rounded px-2 py-1 font-medium text-foreground underline-offset-2 hover:underline">{t("footer.licences")}</a>

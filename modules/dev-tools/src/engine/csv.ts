@@ -4,7 +4,7 @@ export type Delimiter = "," | ";" | "\t" | "|";
 
 /** Picks the delimiter that splits the first lines into the most consistent number of columns. */
 export function detectDelimiter(text: string): Delimiter {
-  const sample = text.split(/\r?\n/).filter((l) => l.trim()).slice(0, 10);
+  const sample = text.slice(0, 65536).split(/\r?\n/, 12).filter((l) => l.trim()).slice(0, 10);
   let best: Delimiter = ",", score = -1;
   for (const d of [",", ";", "\t", "|"] as Delimiter[]) {
     const counts = sample.map((l) => { try { return parseCsv(l, d)[0]?.length ?? 0; } catch { return -1; } }).filter((c) => c >= 0);
@@ -17,20 +17,28 @@ export function detectDelimiter(text: string): Delimiter {
 }
 
 /** Parses CSV into rows of fields: quoted fields may contain the delimiter, quotes ("") and line breaks. */
-export function parseCsv(text: string, delimiter: Delimiter = ","): string[][] {
+export function parseCsv(text: string, delimiter: Delimiter = ",", strict = false): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], field = "", i = 0, quoted = false;
+  let closed = false, cells = 0;
   const s = text.replace(/^\uFEFF/, "");
   while (i < s.length) {
     const c = s[i]!;
     if (quoted) {
       if (c === '"') {
         if (s[i + 1] === '"') { field += '"'; i += 2; continue; }
-        quoted = false; i++; continue;
+        quoted = false; closed = true; i++; continue;
       }
       field += c; i++; continue;
     }
-    if (c === '"' && field === "") { quoted = true; i++; continue; }
+    if (strict && ((closed && c !== delimiter && c !== "\r" && c !== "\n") || (c === '"' && field !== ""))) {
+      throw new Error("Invalid CSV quoting in row " + (rows.length + 1) + ". Check the separator and double embedded quotes.");
+    }
+    if (c === '"' && field === "" && !closed) { quoted = true; i++; continue; }
+    if (c === delimiter || c === "\r" || c === "\n") {
+      if (strict && (++cells > 250_000 || rows.length >= 100_000)) throw new Error("Split this CSV into smaller files (100,000 rows and 250,000 cells maximum).");
+      closed = false;
+    }
     if (c === delimiter) { row.push(field); field = ""; i++; continue; }
     if (c === "\r" || c === "\n") {
       row.push(field); rows.push(row); row = []; field = "";
@@ -40,8 +48,11 @@ export function parseCsv(text: string, delimiter: Delimiter = ","): string[][] {
     field += c; i++;
   }
   if (quoted) throw new Error("A quoted field is never closed: check for a missing \" .");
-  if (field !== "" || row.length) { row.push(field); rows.push(row); }
-  return rows.filter((r) => !(r.length === 1 && r[0] === ""));
+  if (closed || field !== "" || row.length) {
+    if (strict && (cells >= 250_000 || rows.length >= 100_000)) throw new Error("Split this CSV into smaller files (100,000 rows and 250,000 cells maximum).");
+    row.push(field); rows.push(row);
+  }
+  return strict ? rows : rows.filter((r) => !(r.length === 1 && r[0] === ""));
 }
 
 const FORMULA = /^[=+\-@\t\r]/;
@@ -62,7 +73,7 @@ export const writeCsv = (rows: unknown[][], delimiter: Delimiter = ",", safe = f
 
 function typed(s: string): unknown {
   if (s === "") return null;
-  if (/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(s) && Math.abs(Number(s)) < Number.MAX_SAFE_INTEGER) return Number(s);
+  if (/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(s) && Math.abs(Number(s)) < Number.MAX_SAFE_INTEGER) return String(Number(s)) === s ? Number(s) : s;
   if (s === "true" || s === "false") return s === "true";
   return s;
 }
@@ -71,15 +82,27 @@ export interface CsvToJsonOptions { delimiter?: Delimiter | "auto"; header?: boo
 
 export function csvToJson(text: string, o: CsvToJsonOptions = {}): unknown[] {
   const d = !o.delimiter || o.delimiter === "auto" ? detectDelimiter(text) : o.delimiter;
-  const rows = parseCsv(text, d);
+  if (text.length > 5_000_000 || (text.length > 1_666_666 && new TextEncoder().encode(text).byteLength > 5_000_000)) throw new Error("CSV input exceeds 5 MB. Split the file first.");
+  if (text.includes("\0")) throw new Error("Use a UTF-8 CSV file without binary data.");
+  const rows = parseCsv(text, d, true);
   const conv = (s: string) => (o.types ? typed(s) : s);
   if (o.header === false) return rows.map((r) => r.map(conv));
   const [head, ...body] = rows;
   if (!head) return [];
-  const names = head.map((h, i) => h.trim() || `column${i + 1}`);
-  const seen = new Map<string, number>();
-  const keys = names.map((n) => { const c = seen.get(n) ?? 0; seen.set(n, c + 1); return c ? `${n}_${c + 1}` : n; });
-  return body.map((r) => Object.fromEntries(keys.map((k, i) => [k, conv(r[i] ?? "")])));
+  // Include overflow fields and reserve original names before inventing suffixes.
+  const width = rows.reduce((n, row) => Math.max(n, row.length), 0);
+  if (width > 10_000 || width * body.length > 250_000) throw new Error("Too many columns or output cells. Split the CSV or turn off column names.");
+  const names = Array.from({ length: width }, (_, i) => head[i]?.trim() || "column" + (i + 1));
+  const reserved = new Set(names), seen = new Map<string, number>();
+  const keys = names.map(n => {
+    let suffix = seen.get(n) ?? 0;
+    if (suffix) while (reserved.has(n + "_" + ++suffix)) { /* keep explicit names */ }
+    seen.set(n, suffix || 1);
+    return suffix ? n + "_" + suffix : n;
+  });
+  const keyBytes = new TextEncoder().encode(JSON.stringify(keys)).byteLength + width * 6;
+  if (keyBytes * body.length > 12_000_000) throw new Error("Repeated column names would make this result too large. Shorten headers or turn off column names.");
+  return body.map(r => Object.fromEntries(keys.map((k, i) => [k, conv(r[i] ?? "")])));
 }
 
 function flatten(v: unknown, prefix = "", out: Record<string, unknown> = {}): Record<string, unknown> {

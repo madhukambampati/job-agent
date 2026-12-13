@@ -161,8 +161,6 @@ describe("security and ID checks", () => {
     expect((await E.totp(secret, { digits: 8, time: 20000000000_000 })).code).toBe("65353130");
   });
   test("Luhn, PAN, Aadhaar (Verhoeff), SIN", () => {
-    expect(E.cardCheck("4111 1111 1111 1111")).toMatchObject({ valid: true, network: "Visa" });
-    expect(E.cardCheck("4111111111111112").valid).toBe(false);
     expect(E.validatePan("ABCPE1234F")).toEqual({ valid: true, holder: "Individual" });
     expect(E.validatePan("ABCXE1234F").valid).toBe(false);
     expect(E.verhoeffValid("2363")).toBe(true);

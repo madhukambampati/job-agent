@@ -2,7 +2,7 @@
 
 ## Preview inventory on 12 December 2026
 
-The verified registry contains 242 base tools and 71 shortcut routes, for 313 distinct entries. The [document tools](DOCUMENT_WORKFLOWS.md) add Scan Document, Sign PDF and QR Code Generator. Creator Hub was added in the earlier preview. The homepage count excludes shortcut variants.
+The verified registry contains 233 base tools and 71 shortcut routes, for 304 distinct entries. Four former tools were removed and five are gated by packages/core/src/release.ts. Disabled tools have no public routes. The [document tools](DOCUMENT_WORKFLOWS.md) add Scan Document, Sign PDF and QR Code Generator. Creator Hub was added in the earlier preview. The homepage count excludes shortcut variants.
 
 ## Earlier checkpoints
 

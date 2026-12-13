@@ -1,7 +1,7 @@
 import { useToolText } from "@platform/ui";
 import { availableTools } from "@platform/core";
 import { registry } from "./registry";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
 /** Shared by the visible Search action and keyboard shortcuts, including narrow tool pages. */
@@ -21,4 +21,19 @@ export function useSearchTools() {
     const title = tx(tool.name);
     return title === tool.name ? tool : { ...tool, keywords: [...tool.keywords, title] };
   }), [tx]);
+}
+
+/** One in-memory channel between the header and directory. Never serialize typed queries. */
+let query = "";
+const listeners = new Set<() => void>();
+export function setToolQuery(next: string) {
+  query = next.slice(0, 200);
+  for (const update of listeners) update();
+}
+export function useToolQuery() {
+  return useSyncExternalStore(subscribe, () => query);
+}
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => { listeners.delete(fn); };
 }

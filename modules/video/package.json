@@ -6,8 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./studio": "./src/studio/VideoStudio.tsx",
-    "./quick": "./src/quick/QuickVideoTool.tsx",
-    "./watermark": "./src/quick/VideoWatermark.tsx"
+    "./quick": "./src/quick/QuickVideoTool.tsx"
   },
   "scripts": {
     "test": "vitest run",

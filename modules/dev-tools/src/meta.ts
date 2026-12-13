@@ -20,7 +20,9 @@ export interface Meta {
 
 const TEXT_LIMIT = "Up to 5 MB of text.";
 
-export const META: Meta[] = [
+import { enabled } from "@platform/core";
+
+const catalog: Meta[] = [
   { id: "json-formatter", name: "JSON Formatter and Validator", group: "developer", description: "Check JSON and lay it out readably, with the exact line and column of any mistake. Sort keys or minify.", keywords: ["json", "format", "pretty print", "beautify", "validate", "lint", "indent"], input: ["json"], output: ["json"], limits: ["Numbers beyond JavaScript's precision (above 9,007,199,254,740,991) lose digits when reformatted.", "Comments and trailing commas are not valid JSON and are reported as errors.", TEXT_LIMIT] },
   { id: "json-minifier", of: "json-formatter", defaults: { mode: "minify" }, name: "JSON Minifier", group: "developer", description: "Remove all spaces and line breaks from JSON to make it as small as possible.", keywords: ["json", "minify", "compress", "compact", "one line"], input: ["json"], output: ["json"] },
   { id: "json-to-yaml", name: "JSON to YAML", group: "developer", description: "Convert JSON to YAML, quoting any value YAML could misread (yes, no, 007, on).", keywords: ["json", "yaml", "yml", "convert", "config", "kubernetes"], input: ["json"], output: ["yaml"], limits: ["Writes block-style YAML 1.2 without anchors or comments.", TEXT_LIMIT] },
@@ -52,7 +54,7 @@ export const META: Meta[] = [
   { id: "unicode-inspector", name: "Unicode Character Inspector", group: "text", description: "See every character's code point, kind and bytes, and find invisible characters that break matching.", keywords: ["unicode", "character", "code point", "utf-8", "invisible", "zero width", "emoji"], limits: ["Shows the first 2,000 characters. Character names aren't shown (they would need a large data file)."] },
   { id: "lorem-ipsum-generator", name: "Lorem Ipsum Generator", group: "text", description: "Generate classic Latin placeholder text by paragraphs, sentences or words.", keywords: ["lorem ipsum", "placeholder", "dummy text", "filler", "generator"], output: ["txt"] },
   { id: "hash-generator", name: "Hash Generator", group: "security", description: "Compute MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hashes of text, on your device.", keywords: ["hash", "sha256", "sha-256", "md5", "sha1", "sha512", "digest", "checksum"], limits: ["MD5 and SHA-1 are broken for security and are shown only to match old checksums.", TEXT_LIMIT] },
-  { id: "file-checksum", name: "File Checksum Checker", group: "security", description: "Get a file's SHA-256 (and other) checksums and compare with the one published, to check a download.", keywords: ["checksum", "sha256", "hash", "verify", "download", "integrity", "md5", "file"], input: ["any"], limits: ["Files up to 1 GB; the whole file is read into memory."] },
+  { id: "file-checksum", name: "File Checksum Checker", group: "security", description: "Get a file's SHA-256 (and other) checksums and compare with the one published, to check a download.", keywords: ["checksum", "sha256", "hash", "verify", "download", "integrity", "md5", "file"], input: ["any"], limits: ["Files up to 64 MB. The file is read into memory for local checksums."] },
   { id: "hmac-generator", name: "HMAC Generator", group: "security", description: "Compute an HMAC signature of a message with a secret key (SHA-256, SHA-384, SHA-512), as hex and Base64.", keywords: ["hmac", "signature", "webhook", "sha256", "api", "sign"] },
   { id: "password-strength-checker", name: "Password Strength Checker", group: "security", description: "Estimate how hard a password is to guess and see what weakens it. Nothing is sent or stored.", keywords: ["password", "strength", "checker", "secure", "entropy", "test"], limits: ["An estimate from length, character types and common patterns; it can't know if a password was leaked or is personal to you."] },
   { id: "random-token-generator", name: "Random Token Generator", group: "security", description: "Generate secure random strings for API keys, secrets and IDs, with the number of bits shown.", keywords: ["random", "token", "string", "api key", "secret", "generator"], output: ["txt"] },
@@ -141,7 +143,6 @@ export const META: Meta[] = [
   { id: "readability-checker", name: "Readability Checker", group: "text", description: "Flesch reading ease and grade level of English text.", keywords: ["readability", "flesch", "reading level", "grade", "plain english"], limits: ["English only; syllables are estimated, so scores are approximate."] },
   { id: "list-compare", name: "Compare Two Lists", group: "text", description: "Find items in both lists, only in one, or in either.", keywords: ["compare", "lists", "difference", "intersection", "union", "missing", "duplicates"] },
   { id: "totp-generator", name: "2FA Code (TOTP) Tester", group: "security", description: "Make the current 6-digit two-factor code from a setup key, to test a 2FA setup.", keywords: ["totp", "2fa", "two factor", "authenticator", "otp", "mfa"], limits: ["For testing; keep real keys in an authenticator app."] },
-  { id: "card-number-checker", name: "Card Number Checker", group: "security", description: "Check a card number's Luhn check digit and likely network, to catch typing mistakes.", keywords: ["credit card", "luhn", "validate", "card number", "visa", "mastercard", "rupay"], limits: ["Checks typing only, not whether the card exists."] },
   { id: "url-defang", name: "URL Defanger", group: "security", description: "Make links and emails unclickable (hxxp, [.]) for safe sharing in reports, and restore them.", keywords: ["defang", "url", "phishing", "ioc", "security", "refang"] },
   { id: "hash-identifier", name: "Hash Identifier", group: "security", description: "Guess which algorithm made a hash from its length and format (MD5, SHA-256, bcrypt…).", keywords: ["hash", "identify", "type", "md5", "sha", "bcrypt"] },
   { id: "certificate-decoder", name: "SSL Certificate Decoder", group: "security", description: "Read a PEM certificate: names, issuer, expiry date, key type and fingerprints.", keywords: ["ssl", "tls", "certificate", "x509", "pem", "decoder", "expiry"], limits: ["Reads the certificate only; the chain and revocation aren't checked."] },
@@ -159,6 +160,8 @@ export const META: Meta[] = [
   { id: "dice-roller", name: "Dice Roller and Coin Flip", group: "everyday", description: "Roll dice (4 to 20 sides) or flip coins fairly.", keywords: ["dice", "roll", "coin", "flip", "random", "d20"], output: ["txt"] },
   { id: "number-formatter", name: "Number Formatter", group: "everyday", description: "Show a number with international or Indian grouping, in scientific notation, and rounded to significant figures.", keywords: ["number", "format", "commas", "lakh", "scientific notation", "significant figures", "round"] },
 ];
+
+export const META = catalog.filter(m => enabled(m.of ?? m.id));
 
 const SPECS_NONE = new Set(["bmi-calculator", "tip-calculator", "discount-calculator", "gst-calculator", "aspect-ratio-calculator", "data-size-converter", "ratio-calculator", "speed-distance-time", "fuel-cost-calculator", "calorie-calculator"]);
 const GENERATORS = new Set(["uuid-generator", "lorem-ipsum-generator", "random-token-generator", "random-number-generator", "random-line-picker", "ulid-generator", "nanoid-generator", "dice-roller"]);

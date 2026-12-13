@@ -10,7 +10,7 @@ import { usePageTitle } from "@/lib/site";
 import { applyBackup, buildBackup, clearEverything, inspectBackup, reviewBackup } from "@/lib/site-data";
 import { setRemember, useWorkspacePersistence } from "@/lib/workspace-storage";
 import { installApp, useInstallState } from "@/lib/install";
-import { downloadForOffline, useOfflineStatus } from "@/lib/offline";
+import { downloadForOffline, stopOfflineDownload, useOfflineStatus } from "@/lib/offline";
 
 export const Route = createFileRoute("/settings")({
   component: Settings,
@@ -229,7 +229,9 @@ function OfflineSection() {
         <>
           {s.total > 0 && <p role="status" className="font-medium">{t(done ? "offline.ready" : "offline.partial", { cached: s.cached, total: s.total })}</p>}
           {s.saveData && !done && <p className="text-muted-foreground">{t("offline.saveData")}</p>}
-          {!done && <Button variant="secondary" onClick={downloadForOffline}>{t("offline.download")}</Button>}
+          {!done && s.total > 0 && <Button variant="secondary" onClick={s.downloading ? stopOfflineDownload : downloadForOffline}>
+            {s.downloading ? t("offline.stop") : t("offline.download")} · {(s.bytes / 1e6).toFixed(1)} MB
+          </Button>}
         </>
       )}
       {install === "installed" ? (

@@ -1,0 +1,19 @@
+// Messages are translated with the shared tool-content catalogue.
+const notices = new Map<string, string>();
+function register(ids: string, text: string) {
+  for (const id of ids.split(" ")) notices.set(id, text);
+}
+register("unlock-pdf", "Only unlock your own or authorized files. A correct existing opening password is required.");
+register("extract-from-text extract-emails", "Use your own text or obtain permission. No crawling, mailing lists or bulk harvesting. Up to 100 email addresses.");
+register("sign-pdf signature-resizer", "Use only an authorized signature. A visible image cannot verify identity or certify a document. Check whether the recipient allows resizing or editing.");
+register("invoice-generator", "Invoice only real transactions. Verify names, amounts, taxes and local requirements before sending.");
+register("passport-photo", "Check the official requirements for the selected country and application. File checks do not guarantee acceptance.");
+register("password-generator password-strength-checker jwt-decoder hash-generator hash-identifier hmac-generator file-checksum random-token-generator", "Use test values for secrets. Processing is local. Clear sensitive results before leaving a shared device. Decoding does not verify a token.");
+register("bmi-calculator calorie-calculator", "Adult estimates for information only. Body composition and individual energy needs vary. Ask a clinician about personal decisions.");
+register("emi-calculator interest-calculator", "Estimate assumes the entered rate stays fixed. Fees, taxes, timing and rounding may change your actual result. Check the agreement.");
+register("gst-calculator", "Estimate based on the rate you enter. Check the applicable tax rate and rules before filing. This is not tax advice.");
+register("voice-recorder screen-recorder", "Get permission from everyone involved. Hide private windows and notifications before sharing. Stop recording when finished.");
+
+export function safeguard(id: string, parent?: string) {
+  return notices.get(id) ?? (parent ? notices.get(parent) : undefined);
+}

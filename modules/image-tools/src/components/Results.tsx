@@ -1,3 +1,4 @@
+import { useBlobUrl } from "./useBlobUrl";
 import { useToolText } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, CompressionResult, downloadFile, focusResult, OutputFile, SendTo } from "@platform/ui";
@@ -6,16 +7,8 @@ import { formatBytes, sizeChange } from "../engine";
 import { makeZip } from "../browser/zip";
 import type { BatchItem, BatchResult } from "./batch";
 
-function useObjectUrl(blob: Blob | undefined) {
-  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
-  useEffect(() => () => {
-    if (url) URL.revokeObjectURL(url);
-  }, [url]);
-  return url;
-}
-
 function Thumb({ blob, alt }: { blob?: Blob; alt: string }) {
-  const url = useObjectUrl(blob && blob.type.startsWith("image/") && !/tiff|bmp/.test(blob.type) ? blob : undefined);
+  const url = useBlobUrl(blob && blob.type.startsWith("image/") && !/tiff|bmp/.test(blob.type) ? blob : null);
   // Some formats (HEIC outside Safari) can't be shown by <img>; fall back to the format name.
   const [failed, setFailed] = useState<string | null>(null);
   const label = blob ? (blob.type.split("/")[1]?.replace(/^svg\+xml$/, "svg").toUpperCase() ?? "FILE") : "…";

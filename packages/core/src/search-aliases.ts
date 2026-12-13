@@ -10,7 +10,6 @@ const tasks: [string, string[]][] = [
   ["merge videos", ["join videos", "combine videos", "unir vídeos", "unir videos", "वीडियो जोड़ें", "వీడియోలు కలపండి", "دمج الفيديوهات"]],
   ["passport photo maker", ["passport photo size", "tamaño foto pasaporte", "पासपोर्ट फोटो आकार", "పాస్‌పోర్ట్ ఫోటో సైజు", "مقاس صورة جواز السفر"]],
   ["image text ocr", ["extract text from image", "read text from photo", "extraer texto de imagen", "चित्र से पाठ निकालें", "చిత్రం నుంచి టెక్స్ట్", "استخراج النص من الصورة"]],
-  ["watermark repair", ["watermark remover", "remove watermark", "repair watermark", "reparar marca de agua", "वॉटरमार्क सुधार", "వాటర్‌మార్క్ మరమ్మతు", "إصلاح العلامة المائية"]],
 ];
 const concepts: [string, string[]][] = [
   ["pdf", ["पीडीएफ", "పిడిఎఫ్", "بي دي إف"]],

@@ -8,7 +8,10 @@
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Permissions-Policy: geolocation=(), payment=(), usb=()
+  Permissions-Policy: geolocation=(), payment=(), usb=(), camera=(self), microphone=(self), display-capture=(self)
+  Cross-Origin-Resource-Policy: same-origin
+  X-Frame-Options: SAMEORIGIN
+  X-DNS-Prefetch-Control: off
 
 # Built files have content hashes in their names, so they never change.
 /assets/*

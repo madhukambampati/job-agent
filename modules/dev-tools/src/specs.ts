@@ -1,3 +1,4 @@
+import { csvResult, checksumResult } from "./local-operations";
 /** How each tool page works: its input, options, the engine call and how the result is shown. */
 import * as E from "./engine";
 import { MORE_SPECS } from "./specs-more";
@@ -166,9 +167,9 @@ export const SPECS: Record<string, Spec> = {
     options: [
       { key: "delimiter", label: "Separator", type: "select", choices: DELIMS, default: "auto" },
       { key: "header", label: "First row is column names", type: "check", default: true },
-      { key: "types", label: "Turn numbers and true/false into JSON values", type: "check", default: true },
+      { key: "types", label: "Convert exact numbers and true/false to JSON values, and empty cells to null", type: "check", default: false },
     ],
-    run: ({ text }, o) => { const v = E.csvToJson(text, { delimiter: o.delimiter as E.Delimiter, header: !!o.header, types: !!o.types }); return { text: JSON.stringify(v, null, 2), note: `${v.length} row${v.length === 1 ? "" : "s"}` }; },
+    run: csvResult,
     outputLabel: "JSON", file: () => "data.json", mime: "application/json",
   },
   "json-to-csv": {
@@ -283,14 +284,7 @@ export const SPECS: Record<string, Spec> = {
   "file-checksum": {
     input: "file", inputLabel: "Choose a file",
     options: [{ key: "expected", label: "Expected checksum (optional, to compare)", type: "text", default: "", placeholder: "Paste the checksum from the download page" }],
-    run: async ({ bytes, name }, o) => {
-      if (!bytes) return {};
-      const rows: [string, string][] = [];
-      let match: string | null = null;
-      const want = s(o.expected).trim().toLowerCase().replace(/^(sha\d+|md5)[:\s]+/, "");
-      for (const a of E.HASHES) { const h = await E.hash(a, bytes); rows.push([a, h]); if (want && h === want) match = a; }
-      return { rows, note: want ? (match ? `✓ Matches the expected ${match} checksum: the file is the one published.` : "✗ Doesn't match any of these checksums. The file may be damaged, a different version, or tampered with.") : `${name} · ${bytes.length.toLocaleString("en")} bytes. The file is read on this device and never uploaded.` };
-    },
+    run: checksumResult,
   },
   "hmac-generator": {
     input: "text", inputLabel: "Message", sample: "The quick brown fox jumps over the lazy dog",

@@ -4,7 +4,7 @@ import { META } from "./meta";
 import { SPECS, type Out, type Values } from "./specs";
 
 const MAX_TEXT = 5_000_000;
-const MAX_FILE = 1_000_000_000;
+const MAX_FILE = 64_000_000;
 
 function initial(id: string): Values {
   const meta = META.find((m) => m.id === id);
@@ -29,22 +29,52 @@ export default function TextTool({ id }: { id: string }) {
   const [fileError, setFileError] = useState("");
   const fileRevision = useRef(0);
   const revision = useRef(0);
-  const received = useHandoff((f) => void f[0]!.text().then((t) => setText(t.slice(0, MAX_TEXT))), (f) => f.type.startsWith("text/") && f.size <= MAX_TEXT);
+  const running = useRef<Worker | null>(null);
+  const readText = async (f: File) => {
+    const token = ++fileRevision.current;
+    if (f.size > MAX_TEXT) { setFileError("That file is larger than 5 MB. Choose a smaller text file. Your current input is unchanged."); return; }
+    try {
+      const contents = new TextDecoder("utf-8", { fatal: true }).decode(await f.arrayBuffer());
+      if (contents.includes("\0")) throw new Error();
+      if (fileRevision.current === token) { setFileError(""); setText(contents); }
+    } catch {
+      if (fileRevision.current === token) setFileError("Cannot read this file as UTF-8 text. Check the format. Your previous input is unchanged.");
+    }
+  };
+  const received = useHandoff((f) => void readText(f[0]!), (f) => f.type.startsWith("text/") && f.size <= MAX_TEXT);
 
   const ready = spec.input === "none" || (spec.input === "file" ? !!file : !!spec.allowEmpty || text.length > 0);
   const values = useMemo(() => ({ ...opts, __nonce: nonce }), [opts, nonce]);
   const example = typeof spec.sample === "function" ? spec.sample(values) : meta?.sample ?? spec.sample;
   const resultText = out.text ?? out.rows?.map(([label, value]) => `${label}: ${value}`).join("\n") ?? (out.table ? [out.table.head, ...out.table.rows].map((row) => row.join("\t")).join("\n") : undefined);
 
-  useEffect(() => { revision.current++; setMsg(""); }, [text, text2, file, values]);
+  useEffect(() => { revision.current++; setMsg(""); }, [text, text2, file, values, fileError]);
 
   useEffect(() => {
-    if (!ready) { setOut({}); setBusy(false); return; }
+    setBusy(false);
+    setOut({});
+    if (!ready || fileError) return;
     if (text.length > MAX_TEXT) { setOut({ error: "This is more than 5 MB of text, the most this tool handles." }); return; }
+    if (id === "password-strength-checker" && text.length > 1024) { setOut({error: "Use at most 1,024 characters."}); return; }
     let live = true;
     const t = setTimeout(async () => {
       setBusy(true);
       try {
+        if (id === "file-checksum" || (id === "csv-to-json" && text.length > 20_000)) {
+          const worker = new Worker(new URL("./local.worker.ts", import.meta.url), {type: "module"});
+          running.current = worker;
+          const finish = (result: Out) => {
+            worker.terminate();
+            if (!live || running.current !== worker) return;
+            running.current = null;
+            setOut(result);
+            setBusy(false);
+          };
+          worker.onmessage = e => finish(e.data);
+          worker.onerror = e => { e.preventDefault(); finish({error:"The local worker failed. Try a smaller input or reload."}); };
+          worker.postMessage({id, input: {text, bytes:file?.bytes}, values});
+          return;
+        }
         const r = await spec.run({ text, text2, bytes: file?.bytes, name: file?.name }, values);
         if (live) setOut(r);
       } catch (e) {
@@ -52,8 +82,8 @@ export default function TextTool({ id }: { id: string }) {
       }
       if (live) setBusy(false);
     }, spec.input === "text" && text.length > 20000 ? 250 : 60);
-    return () => { live = false; clearTimeout(t); };
-  }, [text, text2, file, values, ready, spec]);
+    return () => { live = false; clearTimeout(t); running.current?.terminate(); running.current = null; };
+  }, [id, text, text2, file, values, ready, spec, fileError]);
 
   const copy = async () => {
     const version = revision.current;
@@ -77,30 +107,26 @@ export default function TextTool({ id }: { id: string }) {
             </Field>
           ) : (
             <Field label={spec.inputLabel ?? "Input"}>
-              {(p) => <textarea {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={e => { fileRevision.current++; setFileError(""); setText(e.target.value); }} />}
+              {(p) => <textarea autoComplete="off" {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={e => { fileRevision.current++; setFileError(""); setText(e.target.value); }} />}
             </Field>
           )}
           {spec.second && (
             <Field label={spec.second.label}>
-              {(p) => <textarea {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text2} onChange={(e) => setText2(e.target.value)} />}
+              {(p) => <textarea autoComplete="off" {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text2} onChange={(e) => setText2(e.target.value)} />}
             </Field>
           )}
           <div className="flex flex-wrap gap-2">
-            {example && <Button onClick={() => { setText(example); if (spec.second?.sample) setText2(spec.second.sample); }}>Try an example</Button>}
+            {example && <Button onClick={() => { fileRevision.current++; setFileError(""); setText(example); if (spec.second?.sample) setText2(spec.second.sample); }}>Try an example</Button>}
             {!spec.short && (
               <label className="inline-flex cursor-pointer items-center rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-primary">
                 Open a text file
                 <input type="file" className="sr-only" accept=".txt,.json,.csv,.tsv,.xml,.yaml,.yml,.md,.html,.log,text/*" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = "";
                   if (!f) return;
-                  const version = ++fileRevision.current;
-                  if (f.size > MAX_TEXT) { setFileError("That file is larger than 5 MB. Choose a smaller text file. Your current input is unchanged."); return; }
-                  try {
-                    const contents = await f.text();
-                    if (fileRevision.current === version) { setFileError(""); setText(contents); }
-                  } catch { if (fileRevision.current === version) setFileError("Could not read that file. Try a different text file."); } }} />
+                  await readText(f);
+                }} />
               </label>
             )}
-            {(text || text2) && <Button variant="ghost" onClick={() => { fileRevision.current++; setFileError(""); setText(""); setText2(""); setMsg(""); }}>Clear</Button>}
+            {(text || text2 || (id === "hmac-generator" && !!opts.key)) && <Button variant="ghost" onClick={() => { fileRevision.current++; setFileError(""); setText(""); setText2(""); setShow(false); if (id === "hmac-generator") set("key", ""); setMsg(""); }}>Clear</Button>}
           </div>
         </div>
       )}
@@ -108,9 +134,23 @@ export default function TextTool({ id }: { id: string }) {
         <div className="space-y-2">
           <label className="block rounded-2xl border-2 border-dashed bg-card p-6 text-center text-sm hover:bg-muted">
             <span className="font-medium">{spec.inputLabel ?? "Choose a file"}</span>
-            <input type="file" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > MAX_FILE) { setMsg("Files up to 1 GB can be checked."); return; } setBusy(true); setFile({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }); e.target.value = ""; }} />
+            <input type="file" className="sr-only" onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              e.target.value = "";
+              const token = ++fileRevision.current;
+              setFile(null);
+              setFileError("");
+              if (f.size > MAX_FILE) { setFileError("Files up to 64 MB can be checked."); return; }
+              try {
+                const bytes = new Uint8Array(await f.arrayBuffer());
+                if (token === fileRevision.current) setFile({ name:f.name, bytes });
+              } catch { if (token === fileRevision.current) setFileError("Could not read the file. Select it again."); }
+            }} />
             <span className="mt-1 block text-xs text-muted-foreground">{file ? `${file.name} · ${file.bytes.length.toLocaleString("en")} bytes` : "Read on this device; never uploaded."}</span>
           </label>
+          {fileError && <p role="alert" className="text-sm text-destructive">{fileError}</p>}
+          {file && <Button onClick={() => { ++fileRevision.current; setFile(null); }}>Clear file</Button>}
         </div>
       )}
       {!!spec.options?.length && (
@@ -133,6 +173,10 @@ export default function TextTool({ id }: { id: string }) {
       )}
       {spec.regenerate && <Button variant="primary" onClick={() => setNonce((n) => n + 1)}>{spec.regenerate}</Button>}
 
+      {busy && (id === "file-checksum" || id === "csv-to-json") && <div className="flex items-center gap-2">
+        <p role="status">Processing on this device…</p>
+        <Button onClick={() => { running.current?.terminate(); running.current = null; setBusy(false); setOut({note:"Cancelled. Change the input to retry."}); }}>Cancel</Button>
+      </div>}
       <section aria-label="Result" aria-busy={busy} className="space-y-3">
         {out.error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm font-medium text-destructive">{out.error}</p>}
         {!out.error && out.meter && (
@@ -163,7 +207,7 @@ export default function TextTool({ id }: { id: string }) {
         {!out.error && out.text !== undefined && (
           <div className="space-y-2">
             <Field label={spec.outputLabel ?? "Result"}>
-              {(p) => <textarea {...p} readOnly rows={Math.min(18, Math.max(3, out.text!.split("\n").length + 1))} spellCheck={false} className={`${inputClass} font-mono`} value={out.text} />}
+              {(p) => <textarea autoComplete="off" {...p} readOnly rows={Math.min(18, Math.max(3, out.text!.split("\n").length + 1))} spellCheck={false} className={`${inputClass} font-mono`} value={out.text} />}
             </Field>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => void copy()}>Copy</Button>

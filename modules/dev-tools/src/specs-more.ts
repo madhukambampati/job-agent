@@ -119,7 +119,9 @@ export const MORE_SPECS: Record<string, Spec> = {
   "extract-from-text": {
     input: "text", inputLabel: "Text", sample: SAMPLE_CONTACTS,
     options: [{ key: "kind", label: "Find", type: "select", choices: [["emails", "Email addresses"], ["urls", "Links (URLs)"], ["phones", "Phone numbers"], ["numbers", "Numbers"], ["hashtags", "Hashtags"], ["mentions", "@mentions"]], default: "emails" }, { key: "unique", label: "Remove duplicates", type: "check", default: true }],
-    run: ({ text }, o) => { const r = E.extract(text, o.kind as E.ExtractKind, !!o.unique); if (!r.length) throw new Error("None found."); return { text: r.join("\n"), note: `${r.length} found. Patterns catch common formats and can miss unusual ones.` }; },
+    run: ({ text }, o) => { if (o.kind === "emails" && text.length > 50_000) throw new Error("Use up to 50,000 characters of your own text. Bulk extraction is unavailable.");
+      const r = E.extract(text, o.kind as E.ExtractKind, !!o.unique);
+      if (o.kind === "emails" && r.length > 100) throw new Error("Bulk extraction is unavailable. Limit the selection to 100 addresses."); if (!r.length) throw new Error("None found."); return { text: r.join("\n"), note: `${r.length} found. Patterns catch common formats and can miss unusual ones.` }; },
     outputLabel: "Found",
   },
   "strip-html-tags": {

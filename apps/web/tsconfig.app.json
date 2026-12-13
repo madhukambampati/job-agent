@@ -22,5 +22,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/routes/aadhaar-validator.tsx", "src/routes/pan-validator.tsx", "src/routes/sin-validator.tsx", "src/routes/totp-generator.tsx", "src/routes/redact-pdf.tsx"]
 }

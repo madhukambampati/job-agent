@@ -7,16 +7,16 @@ import { registry } from "@/lib/site";
 
 const ROWS = [
   ["merge-pdf", "image-converter", "invoice-generator", "photo-studio", "compress-pdf", "collage-maker", "passport-photo", "trim-video"],
-  ["design-studio", "image-watermark-remover", "emi-calculator", "compress-video", "image-resizer", "image-to-text", "audio-studio", "bill-splitter"],
+  ["design-studio", "emi-calculator", "compress-video", "image-resizer", "image-to-text", "audio-studio", "bill-splitter", "csv-to-json"],
 ];
 const EXAMPLES: { id: string; kind: string; body: MessageKey; input: string; setting: string; output: string }[] = [
   { id: "merge-pdf", kind: "merge", body: "motion.pdfBody", input: "PDF · 2", setting: "PDF · 1", output: "PDF · 3" },
   { id: "image-compressor", kind: "compress", body: "motion.imageBody", input: "BMP", setting: "14,454 B", output: "WebP · 668 B" },
-  { id: "image-watermark-remover", kind: "repair", body: "motion.repairBody", input: "", setting: "", output: "" },
   { id: "invoice-generator", kind: "invoice", body: "motion.invoiceBody", input: "2 × 25", setting: "3 × 10", output: "USD 80" },
   { id: "passport-photo", kind: "portrait", body: "motion.passportBody", input: "", setting: "", output: "" },
   { id: "trim-video", kind: "video", body: "motion.videoBody", input: "0:00–0:05", setting: "0:01–0:04", output: "0:03" },
   { id: "emi-calculator", kind: "emi", body: "motion.emiBody", input: "₹100,000", setting: "12% · 12 mo", output: "₹8,884.88 / mo" },
+  { id: "csv-to-json", kind: "csv", body: "motion.csvBody", input: "code", setting: "001", output: '{"code":"001"}' },
   { id: "design-studio", kind: "design", body: "motion.designBody", input: "Aa", setting: "▰", output: "HELLO" },
 ];
 
@@ -52,7 +52,7 @@ export default function Discovery() {
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{EXAMPLES.flatMap(sample => { const tool = byId.get(sample.id); return tool ? [{ ...sample, tool }] : []; }).map(sample => <li key={sample.id} data-motion-item data-visible="false">
       <Link to={sample.tool.route} className="group block h-full rounded-2xl border bg-card p-4 shadow-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary">
         <div aria-hidden className={`demo-art demo-${sample.kind}`}>
-          {sample.kind === "repair" ? <div className="demo-flat"><span className="demo-mark" /></div> : sample.kind === "portrait" ? <div className="demo-crop"><svg viewBox="0 0 80 100"><circle cx="40" cy="32" r="17" fill="currentColor" /><path d="M8 100V85a32 32 0 0 1 64 0v15" fill="currentColor" /></svg></div> : <>
+          {sample.kind === "portrait" ? <div className="demo-crop"><svg viewBox="0 0 80 100"><circle cx="40" cy="32" r="17" fill="currentColor" /><path d="M8 100V85a32 32 0 0 1 64 0v15" fill="currentColor" /></svg></div> : <>
             <span className="demo-input demo-input-a">{sample.input}</span><span className="demo-input demo-input-b">{sample.setting}</span><span className="demo-output">{sample.output}</span>
           </>}
           {sample.kind === "video" && <div className="demo-timeline"><i /><i /><i /><i /><i /><span className="demo-trim" /></div>}

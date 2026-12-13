@@ -46,7 +46,7 @@ test("a crashing page shows the error page inside the site, and Try again recove
     const el = await render("/broken");
     expect(el.textContent).toContain("Site nav");
     expect(el.querySelector('[role="alert"]')?.textContent).toContain("Something went wrong on this page");
-    expect(el.textContent).toContain("Boom in tool");
+    expect(el.textContent).not.toContain("Boom in tool");
     shouldThrow = false;
     const retry = [...el.querySelectorAll("button")].find((b) => b.textContent === "Try again")!;
     await act(async () => retry.click());

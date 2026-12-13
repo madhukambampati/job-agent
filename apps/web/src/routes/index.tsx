@@ -128,7 +128,7 @@ function MyTools() {
   );
 }
 
-const QUICK_ACTIONS = ["merge-pdf", "compress-pdf", "image-converter", "image-compressor", "photo-studio", "invoice-generator", "passport-photo", "bill-splitter", "split-pdf", "pdf-to-jpg", "jpg-to-pdf", "heic-to-jpg", "image-resizer", "remove-background-color", "image-watermark-remover", "collage-maker", "video-tools", "trim-video", "compress-video", "qr-code-generator", "sign-pdf", "scan-document", "image-to-text", "emi-calculator"];
+const QUICK_ACTIONS = ["merge-pdf", "compress-pdf", "image-converter", "image-compressor", "photo-studio", "invoice-generator", "passport-photo", "bill-splitter", "split-pdf", "pdf-to-jpg", "jpg-to-pdf", "heic-to-jpg", "image-resizer", "remove-background-color", "collage-maker", "video-tools", "trim-video", "compress-video", "qr-code-generator", "sign-pdf", "scan-document", "image-to-text", "emi-calculator"];
 
 function RecommendedActions() {
   const t = useT();
@@ -140,7 +140,7 @@ function RecommendedActions() {
 function LearningPaths() {
   const t = useT();
   const links = [{ to: "/learn", title: "nav.learn", body: "home.pathLearn" }, { to: "/careers", title: "nav.careers", body: "home.pathCareers" }, { to: "/newcomer-canada", title: "nav.abroad", body: "home.pathAbroad" }] as const;
-  return <section aria-labelledby="learning-paths-heading" className="space-y-3"><h2 id="learning-paths-heading" className="text-2xl font-semibold">{t("home.paths")}</h2><ul className="grid gap-3 md:grid-cols-3">{links.map(x => <li key={x.to}><Link to={x.to} className="block h-full rounded-2xl border bg-card p-5 hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"><h3 className="font-semibold">{t(x.title)}</h3><p className="mt-2 text-sm text-muted-foreground">{t(x.body)}</p><ArrowRight aria-hidden className="mt-3 size-4 text-primary" /></Link></li>)}</ul></section>;
+  return <section aria-labelledby="learning-paths-heading" className="space-y-3"><h2 id="learning-paths-heading" className="text-2xl font-semibold">{t("home.paths")}</h2><ToolLink to="/techvisual" className="inline-flex min-h-11 items-center gap-1 rounded-lg font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary">TechVisual</ToolLink><ul className="grid gap-3 md:grid-cols-3">{links.map(x => <li key={x.to}><Link to={x.to} className="block h-full rounded-2xl border bg-card p-5 hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"><h3 className="font-semibold">{t(x.title)}</h3><p className="mt-2 text-sm text-muted-foreground">{t(x.body)}</p><ArrowRight aria-hidden className="mt-3 size-4 text-primary" /></Link></li>)}</ul></section>;
 }
 
 function Panel({ id, title, icon: Icon, children, className = "" }: { id: string; title: string; icon: LucideIcon; children: ReactNode; className?: string }) {

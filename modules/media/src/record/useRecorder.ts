@@ -38,15 +38,31 @@ export function useStreamRecorder(kind: "audio" | "video") {
   const since = useRef(0);
   const pausedAtStop = useRef(false);
 
+  const mounted = useRef(false);
   const release = useCallback(() => {
     clearInterval(timer.current);
     if (meter.current) { cancelAnimationFrame(meter.current.raf); void meter.current.ctx.close(); meter.current = null; }
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
+    rec.current = null;
+    chunks.current = [];
     setLevel(0);
   }, []);
 
-  useEffect(() => () => { try { rec.current?.stop(); } catch { /* not started */ } release(); }, [release]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      done.current = null;
+      const active = rec.current;
+      if (active) {
+        active.ondataavailable = null;
+        active.onstop = null;
+        if (active.state !== "inactive") active.stop();
+      }
+      release();
+    };
+  }, [release]);
 
   const watchLevel = (s: MediaStream) => {
     if (!s.getAudioTracks().length) return;
@@ -70,6 +86,7 @@ export function useStreamRecorder(kind: "audio" | "video") {
   /** Starts recording `s`. Resolves with the recording when it stops (or null if it failed). */
   const start = useCallback((s: MediaStream, onStop: (b: Blob | null, seconds: number) => void) => {
     setError("");
+    if (!mounted.current || rec.current) { s.getTracks().forEach(track => track.stop()); return false; }
     const mime = recorderMime(kind);
     let r: MediaRecorder;
     try {
@@ -87,7 +104,9 @@ export function useStreamRecorder(kind: "audio" | "video") {
       const blob = chunks.current.length ? new Blob(chunks.current, { type: r.mimeType || mime || (kind === "audio" ? "audio/webm" : "video/webm") }) : null;
       release();
       setState("idle");
-      done.current?.(blob, seconds);
+      const finish = done.current;
+      done.current = null;
+      finish?.(blob, seconds);
     };
     // The user can also end sharing from the browser's own controls.
     s.getTracks().forEach((t) => t.addEventListener("ended", () => { if (r.state !== "inactive") { pausedAtStop.current = r.state === "paused"; r.stop(); } }));

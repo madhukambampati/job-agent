@@ -116,10 +116,10 @@ export function passwordStrength(pw: string): Strength {
   if (chars.some((c) => c.codePointAt(0)! > 0x7f)) pool += 100;
   let effective = chars.length;
   const lower = pw.toLowerCase().replace(/[@4]/g, "a").replace(/3/g, "e").replace(/[1!]/g, "i").replace(/0/g, "o").replace(/[5$]/g, "s").replace(/7/g, "t");
-  for (const w of COMMON) if (lower.includes(w)) { effective -= w.length - 1; warnings.push(`Contains a very common password or word ("${w}"), which is tried first.`); break; }
+  for (const w of COMMON) if (lower.includes(w)) { effective -= w.length - 1; warnings.push(`Contains a very common password or word, which is tried first.`); break; }
   for (const k of KEYBOARD) for (let n = k.length; n >= 4; n--) {
     let hit = false;
-    for (let i = 0; i + n <= k.length; i++) if (lower.includes(k.slice(i, i + n))) { effective -= n - 1; warnings.push(`Contains a keyboard or number run ("${k.slice(i, i + n)}").`); hit = true; break; }
+    for (let i = 0; i + n <= k.length; i++) if (lower.includes(k.slice(i, i + n))) { effective -= n - 1; warnings.push(`Contains a keyboard or number run.`); hit = true; break; }
     if (hit) break;
   }
   const rep = /(.)\1{2,}/.exec(pw);

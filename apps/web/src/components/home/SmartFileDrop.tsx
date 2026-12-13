@@ -5,7 +5,7 @@ import { sendFiles, targetsFor } from "@platform/core";
 import { useLocale, useT } from "@/i18n";
 import type { FileGroup, SmartFile } from "@/lib/smart-files";
 
-const priority = ["/merge-pdf", "/compress-pdf", "/split-pdf", "/organize-pdf", "/pdf-to-images", "/sign-pdf", "/redact-pdf", "/pdf-ocr", "/pdf-watermark-remover", "/image-converter", "/image-compressor", "/image-resizer", "/image-cropper", "/photo-studio", "/collage-maker", "/scan-document", "/images-to-pdf", "/image-metadata", "/passport-photo", "/image-to-text", "/image-watermark-remover", "/trim-video", "/compress-video", "/mov-to-mp4", "/mp4-to-webm", "/webm-to-mp4", "/merge-videos", "/crop-video", "/video-studio", "/extract-audio-from-video", "/audio-converter", "/audio-studio", "/json-formatter", "/json-to-csv", "/csv-to-json", "/txt-to-pdf", "/word-frequency"];
+const priority = ["/merge-pdf", "/compress-pdf", "/split-pdf", "/organize-pdf", "/pdf-to-images", "/sign-pdf", "/pdf-ocr", "/image-converter", "/image-compressor", "/image-resizer", "/image-cropper", "/photo-studio", "/collage-maker", "/scan-document", "/images-to-pdf", "/image-metadata", "/passport-photo", "/image-to-text", "/trim-video", "/compress-video", "/mov-to-mp4", "/mp4-to-webm", "/webm-to-mp4", "/merge-videos", "/crop-video", "/video-studio", "/extract-audio-from-video", "/audio-converter", "/audio-studio", "/json-formatter", "/json-to-csv", "/csv-to-json", "/txt-to-pdf", "/word-frequency"];
 const actionClass = "inline-flex min-h-11 items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2 text-start text-sm font-medium hover:border-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary";
 
 export function SmartFileDrop() {

@@ -1,4 +1,4 @@
-import type { ToolEntry } from "@platform/core";
+import { enabled, type ToolEntry } from "@platform/core";
 import { devHowTo } from "@platform/dev-tools";
 import { STANDARD_COUNTRIES } from "@platform/gov-center";
 
@@ -8,9 +8,6 @@ import { STANDARD_COUNTRIES } from "@platform/gov-center";
  */
 const STEPS: Record<string, string[]> = {
   "creator-hub": ["Pick a hook or start with your own words.", "Edit the script, plan shots and rehearse at your own pace.", "Export your draft or keep a calendar of posts."],
-  "image-watermark-remover": ["Choose an image; the original stays unchanged.", "Draw or enter the watermark area, then choose surrounding-colour blending or a clean patch.", "Compare the repair, zoom in to check the edges and download the cleaned PNG."],
-  "pdf-watermark-remover": ["Choose a PDF and unlock it if necessary.", "Select the area and repair method, then preview each affected page.", "Choose all pages, the current page or a range. Save and review the new PDF; repaired pages become pictures."],
-  "video-watermark-remover": ["Choose a video up to five minutes and select a preview frame.", "Select the fixed watermark area and repair method, then preview several moments.", "Choose MP4 or WebM, export, and review the full cleaned video before downloading."],
   // Image tools
   "grayscale-image": ["Choose one or more images.", "Pick greyscale, or black and white with a threshold, and check the preview.", "Press Apply and download the results."],
   "invert-image": ["Choose one or more images.", "Check the preview: every colour is reversed.", "Press Apply and download the results."],
@@ -55,7 +52,7 @@ const STEPS: Record<string, string[]> = {
   "pdf-metadata": ["Choose a PDF.", "See its hidden details: author, software, dates and earlier saved versions.", "Save a copy without them and download it."],
   "protect-pdf": ["Choose a PDF.", "Type a strong password and choose whether printing, copying and editing are allowed. Keep the password safe: it cannot be recovered.", "Download the protected PDF."],
   "unlock-pdf": ["Choose a password-protected PDF you are allowed to unlock.", "Type its password. Nothing is guessed or bypassed.", "Download a copy without the password."],
-  "redact-pdf": ["Choose a PDF.", "Find the words to hide (for example an account number) or draw boxes over areas.", "Apply the redaction: the content is deleted, not just covered, and the result is checked. Download it."],
+  ...(enabled("redact-pdf") ? { "redact-pdf": ["Choose an authorized PDF.", "Select areas for redaction.", "Check the exported document independently before sharing it."] } : {}),
   "txt-to-pdf": ["Type or paste your text, or choose a .txt file.", "Pick the page size and margins.", "Create the PDF and download it."],
   "delete-pdf-pages": ["Choose a PDF.", "Type the pages to remove, for example 2, 5-7.", "Press Delete pages and download the new PDF."],
   "rotate-pdf": ["Choose a PDF.", "Pick the angle and, if you like, only some pages.", "Press Rotate pages and download."],

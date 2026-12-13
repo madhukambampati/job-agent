@@ -31,7 +31,7 @@ export const tools: ToolEntry[] = [
       "Photos are edited at up to 2500 pixels on the longest side.",
       "Animated inputs are edited as a still image; animation is not preserved.",
       "Background removal only works on plain, even backdrops; it doesn't recognise people or objects (no AI).",
-      "Upscaling and enhancement are classical image processing and can't add real detail. Restoration and watermark removal are not offered.",
+      "Upscaling and enhancement are classical image processing and can't add real detail.",
       "Undo keeps the last 15 steps. Edits are lost when you close the page unless you download the result.",
       "Text stays editable until painting, cropping or another pixel operation turns that layer into pixels; Undo restores the editable layer. Fonts use your device's available families.",
       "Not for passport, visa or ID photos: authorities reject altered photos.",

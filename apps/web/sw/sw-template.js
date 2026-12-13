@@ -5,31 +5,51 @@ const BASE = "__BASE__";
 const SHELL = __SHELL__; // canonical base URL, entry script/style, fonts and icons: cached at install
 const ASSETS = __ASSETS__; // every other built script, style, font and decoder: cached after install
 const PRECACHE = `precache-${VERSION}`;
-const RUNTIME = "runtime-v1";
+const RUNTIME = "runtime-v2";
+const assetBytes = __SIZES__;
+let transfer;
+const isProgram = new Set([...SHELL, ...ASSETS]);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(PRECACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
-async function fillRest() {
+async function fillRest(urls, signal, who) {
   const c = await caches.open(PRECACHE);
   const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname));
-  for (const url of ASSETS) {
-    if (have.has(url)) continue;
-    try { await c.add(url); } catch { /* offline or interrupted: tried again on the next visit */ }
+  let count = 0;
+  for (const url of urls) {
+    if (signal?.aborted) break;
+    if (!isProgram.has(url) || have.has(url)) continue;
+    try {
+      await c.add(new Request(url, { signal }));
+      if (who && ++count % 24 === 0) who.postMessage({ type: "status", ...await status() });
+    } catch { /* interrupted or offline, available for explicit retry */ }
   }
 }
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     for (const k of await caches.keys()) if (k.startsWith("precache-") && k !== PRECACHE) await caches.delete(k);
+    await caches.delete("runtime-v1");
     await self.clients.claim();
   })());
 });
 
 self.addEventListener("message", (event) => {
   const msg = event.data || {};
-  if (msg.type === "fill") event.waitUntil(fillRest().then(() => status()).then((s) => event.source && event.source.postMessage({ type: "status", ...s })));
+  if (msg.type === "cancel") transfer?.abort();
+  if (msg.type === "warm" && Array.isArray(msg.urls)) {
+    event.waitUntil(fillRest(msg.urls.slice(0, ASSETS.length)).then(status).then(s => event.source?.postMessage({type:"status", ...s})));
+  }
+  if (msg.type === "fill" && !transfer) {
+    transfer = new AbortController();
+    event.waitUntil(fillRest(ASSETS, transfer.signal, event.source).finally(async () => {
+      transfer = undefined;
+      const data = { type:"status", ...await status() };
+      for (const client of await self.clients.matchAll()) client.postMessage(data);
+    }));
+  }
   if (msg.type === "status") event.waitUntil(status().then((s) => event.source && event.source.postMessage({ type: "status", ...s })));
 });
 
@@ -37,7 +57,8 @@ async function status() {
   const c = await caches.open(PRECACHE);
   const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname));
   const all = [...SHELL, ...ASSETS];
-  return { version: VERSION, cached: all.filter((u) => have.has(u)).length, total: all.length };
+  const bytes = ASSETS.reduce((n, url, i) => n + (have.has(url) ? 0 : assetBytes[i]), 0);
+  return { version: VERSION, bytes, downloading: !!transfer, cached: all.filter((u) => have.has(u)).length, total: all.length };
 }
 
 self.addEventListener("fetch", (event) => {
@@ -50,11 +71,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(req).catch(async () => (await caches.match(req, { ignoreVary: true })) || (await caches.match(BASE)) || Response.error()));
     return;
   }
-  if (url.pathname.startsWith(`${BASE}assets/`)) {
+  // Never record typed queries, unknown paths, signed URLs or model data as runtime keys.
+  if (url.search) return;
+  if (isProgram.has(url.pathname)) {
     // Hashed file names never change, so a cached copy is always right. ignoreVary: module imports send an
     // Origin header and servers answer "Vary: Origin", which would otherwise miss the copy cached at install.
     event.respondWith(caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(PRECACHE).then((c) => c.put(req, copy)); }
+      if (res.ok) { const copy = res.clone(); void caches.open(PRECACHE).then(c => c.put(req, copy)).catch(() => {}); }
       return res;
     })));
     return;
@@ -62,9 +85,10 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname === `${BASE}sw.js`) return;
   // Private AI models are stored by the model manager only after the user agrees; never cache them here.
   if (url.pathname.startsWith(`${BASE}models/`)) return;
-  // Other files of this site (PDF reader data, images, licences): network first, kept for offline use.
+  if (!url.pathname.startsWith(BASE + "pdfjs/") && !url.pathname.startsWith(BASE + "licenses/")) return;
+  // Only public PDF resources and licence notices belong in this cache.
   event.respondWith(fetch(req).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(RUNTIME).then((c) => c.put(req, copy)); }
+    if (res.ok) { const copy = res.clone(); void caches.open(RUNTIME).then(c => c.put(req, copy)).catch(() => {}); }
     return res;
   }).catch(async () => (await caches.match(req, { ignoreVary: true })) || Response.error()));
 });

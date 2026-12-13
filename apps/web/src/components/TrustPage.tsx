@@ -1,0 +1,162 @@
+import { Link } from "@tanstack/react-router";
+import { brand, usePageTitle, usePageDescription } from "@/lib/site";
+
+const pages = {
+  "privacy": [
+    "Privacy Policy",
+    "How Toolkit processes files, connects to other sites and stores your choices.",
+    [
+      [
+        "Files and text",
+        "Toolkit runs its file and text tools in your browser. We do not provide a file upload service, an account or cloud storage for your work. Files passed between tools stay in memory. Closing a tool can discard work that you have not downloaded or chosen to save."
+      ],
+      [
+        "What goes over the network",
+        "Our host, Cloudflare Pages, receives requests for pages and software, including your IP address, requested address, time and browser information. It can process those requests for delivery, security and diagnostics. We have not verified a hosting log retention period. Never put private data in a URL. Ordinary tool searches stay in memory. Links shared with a search parameter already contain that text."
+      ],
+      [
+        "Optional connections",
+        "The OCR tools fetch selected language and processing files from this site after you approve a download. Recognition runs here on your device. Loading remote images in Markdown is optional. It exposes the requested image addresses and connection information to their hosts. Leave it off for private documents. Exported HTML may refer to remote content."
+      ],
+      [
+        "Choices and deletion",
+        "Some tools can remember selected work in this browser. Check My data and Settings before sharing a device. A person with access to this profile may be able to read saved work. Removing site data does not delete downloads, clipboard copies, backups, browser history or messages you sent to others."
+      ],
+      [
+        "Third parties",
+        "This build includes no advertising trackers or analytics SDK. External links such as TechVisual, AppDoctor, X and Buy Me a Coffee open separate services with their own terms. Contact messages go through the service you use. Do not send private files, passwords or IDs. See Contact for privacy questions or requests."
+      ]
+    ]
+  ],
+  "terms": [
+    "Terms of Use",
+    "Conditions for using Toolkit and keeping control of your original files.",
+    [
+      [
+        "Using Toolkit",
+        "Core browser tools are free. You need permission to process every file, record a person, use a signature or share a result. Keep original files and check results before relying on them. If you cannot accept these terms, do not use the tools."
+      ],
+      [
+        "Your work",
+        "Toolkit does not claim ownership of your inputs or exports. You remain responsible for rights, accuracy, required disclosures and where you share them. Template examples do not grant rights to third-party material."
+      ],
+      [
+        "Availability",
+        "Features and browser support can change. Offline copies may be evicted, updates may replace cached software and unfinished work may be lost. Save your own copies. Third-party services are independent. These terms do not limit rights that cannot be waived under applicable law."
+      ]
+    ]
+  ],
+  "acceptable-use": [
+    "Acceptable Use Policy",
+    "Use Toolkit only with permission and respect other people’s privacy and rights.",
+    [
+      [
+        "Use authorized material",
+        "Do not process stolen information, bypass document protection, misuse intellectual property, impersonate someone or create fraudulent invoices, identity documents or signatures."
+      ],
+      [
+        "Respect privacy",
+        "Obtain permission before recording. Never extract addresses for spam, bulk harvesting or harassment. Do not use the tools to obtain credentials, evade access controls, distribute malware or interfere with services."
+      ],
+      [
+        "Reporting",
+        "Report suspected abuse using the Contact page. We can review our public pages and tools. We cannot inspect a private browser workspace or remove copies downloaded by others."
+      ]
+    ]
+  ],
+  "copyright": [
+    "Copyright complaints",
+    "How to report possible infringement on a public Toolkit page.",
+    [
+      [
+        "Identify the material",
+        "Contact the owner privately. Give the exact public Toolkit page, the title of the work, where the original can be found and which part you believe infringes your rights."
+      ],
+      [
+        "Explain your authority",
+        "Include your name, a way to reply, your relationship to the rights holder and a concise good-faith explanation. Confirm that your statement is accurate. Do not send identity documents or private files."
+      ],
+      [
+        "What can be reviewed",
+        "The owner can review public Toolkit material and may ask for clarification, correct it or remove it. For material hosted elsewhere, contact that service. This process is for informal reports and does not claim to be a registered statutory notice channel."
+      ]
+    ]
+  ],
+  "disclaimer": [
+    "Disclaimer",
+    "Limits of generated files, calculations, identification photos and other outputs.",
+    [
+      [
+        "Check the result",
+        "Keep an original copy. Conversion, compression and editing can affect quality, accessibility, links, metadata, forms and signatures. Check exported files in the intended application. Do not rely on visual covering or blurring to protect secrets."
+      ],
+      [
+        "Estimates and official decisions",
+        "Calculators provide estimates based on the inputs shown. Verify financial and tax results with the relevant institution or authority. Health estimates cannot diagnose conditions or prescribe treatment. Passport and visa authorities decide acceptance. Always check the linked official instructions."
+      ],
+      [
+        "Signatures and documents",
+        "A visible signature image does not authenticate identity or certify a document. Confirm the receiving organization accepts the format. Seek qualified advice when a decision has legal, medical or financial consequences."
+      ]
+    ]
+  ],
+  "contact": [
+    "Contact and report abuse",
+    "Reach the Toolkit owner about privacy, accessibility, copyright or misuse.",
+    [
+      [
+        "What to include",
+        "Use the owner’s X profile below to request a private conversation. Give the tool name, public URL without private query parameters, date and a short description. For a technical issue include your browser and steps using fictional data."
+      ],
+      [
+        "Keep reports safe",
+        "Do not post private details publicly. Never send passwords, identity numbers, signatures, private documents or recordings. X controls message availability and requires its own account. There is currently no verified alternate reporting inbox."
+      ]
+    ]
+  ],
+  "cookies": [
+    "Cookies and local storage",
+    "What Toolkit stores on this device and how to remove it.",
+    [
+      [
+        "Cookies",
+        "Toolkit’s application code does not set advertising or tracking cookies. The hosting provider may use technical cookies for security. Linked services have separate cookie policies."
+      ],
+      [
+        "Browser storage",
+        "Language, theme, preferences and chosen favourites can be saved in local storage. Recent tool IDs use tab storage unless you opt to keep them. Optional saved work and assets may use local storage or IndexedDB. Unencrypted backups can include personal information."
+      ],
+      [
+        "Offline files",
+        "The service worker caches public program files. You can request more in Settings. Approved OCR packages can remain in the browser cache until removed or evicted. Use the model manager to delete them."
+      ],
+      [
+        "Your controls",
+        "Review saved items in My data. Download anything you want to keep first. To remove all local copies for this origin, clear site data in your browser. Repeat in any other profiles or preview addresses you used. This does not erase files saved outside the browser."
+      ]
+    ]
+  ]
+} as const;
+
+export function TrustPage({topic}: {topic: keyof typeof pages}) {
+  const [title, description, sections] = pages[topic];
+  usePageTitle(title);
+  usePageDescription(description);
+  return <article lang="en" dir="ltr" className="mx-auto max-w-3xl space-y-6 px-4 py-8">
+    <header className="space-y-2">
+      <p className="text-sm font-semibold text-primary">{brand.name} · 12 December 2026 · Preview</p>
+      <h1 className="font-display text-3xl font-semibold">{title}</h1>
+      <p className="text-muted-foreground">{description}</p>
+    </header>
+    {sections.map(([heading, text]) => <section key={heading} className="space-y-2">
+      <h2 className="text-xl font-semibold">{heading}</h2><p className="leading-7">{text}</p>
+    </section>)}
+    {(topic === "contact" || topic === "copyright") && <a className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 font-semibold text-primary-foreground" href={brand.ownerXUrl} rel="noreferrer">Contact the owner on X ↗</a>}
+    {(topic === "cookies" || topic === "privacy") && <p className="flex flex-wrap gap-4 text-primary underline">
+      <Link to="/my-data">My data</Link><Link to="/settings">Settings</Link><Link to="/ai-models">Model manager</Link>
+    </p>}
+    <nav aria-label="Policies and contact" className="flex flex-wrap gap-x-5 gap-y-2 border-t pt-4">
+      {Object.entries(pages).map(([id, [label]]) => <Link key={id} to={"/"+id} aria-current={topic === id ? "page" : undefined} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 aria-current:font-bold">{label}</Link>)}
+    </nav>
+  </article>;
+}

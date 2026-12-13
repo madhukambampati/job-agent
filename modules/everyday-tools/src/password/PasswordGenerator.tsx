@@ -34,10 +34,11 @@ export default function PasswordGenerator() {
         <Button variant="primary" onClick={make} disabled={len === null || n === null || !sets.length}>Generate</Button>
       </section>
       {list.length > 0 && (
-        <ul aria-label="Generated passwords" className="space-y-2">
+        <ul aria-label="Generated passwords" className="space-y-2 print:hidden">
           {list.map((p, i) => <li key={i} className="flex items-center gap-2 rounded-xl border bg-card p-3"><code className="flex-1 break-all font-mono text-base">{p}</code><Button onClick={() => void copy(p)} aria-label={`Copy password ${i + 1}`}>Copy</Button></li>)}
         </ul>
       )}
+      {list.length > 0 && <Button variant="ghost" onClick={() => { setList([]); setMsg("Cleared from this page. Any clipboard copies remain."); }}>Clear passwords</Button>}
       <p role="status" className="text-sm">{msg}</p>
       <p className="text-xs text-muted-foreground">Made on this device with crypto.getRandomValues; nothing is saved or sent. Use a password manager to store passwords, and a different one for every site.</p>
     </div>
