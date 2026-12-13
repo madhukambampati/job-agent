@@ -116,8 +116,14 @@ export function passwordStrength(pw: string): Strength {
   if (/\d/.test(pw)) pool += 10;
   if (/[^A-Za-z0-9]/.test(pw)) pool += 33;
   if (chars.some((c) => c.codePointAt(0)! > 0x7f)) pool += 100;
-  let effective = chars.length;
-  const raw = pw.toLowerCase();
+  // Apply word, sequence and date penalties to a single pattern. Capping the
+  // length after the penalties would let repetition cancel those penalties.
+  const folded = pw.toLowerCase();
+  const period = (folded + folded).indexOf(folded, 1);
+  const raw = folded.slice(0, period);
+  const repeated = period < folded.length;
+  let effective = Math.min(chars.length, [...raw].length);
+  if (repeated) warnings.push("The same pattern repeats. Use unrelated words or generate a unique password.");
   const lower = raw.replace(/[@4]/g, "a").replace(/3/g, "e").replace(/[1!]/g, "i").replace(/0/g, "o").replace(/[5$]/g, "s").replace(/7/g, "t");
   for (const w of COMMON) if (raw.includes(w) || lower.includes(w)) { effective -= w.length - 1; warnings.push(`Contains a very common password or word, which is tried first.`); break; }
   for (const k of KEYBOARD) for (let n = k.length; n >= 4; n--) {
@@ -125,18 +131,12 @@ export function passwordStrength(pw: string): Strength {
     for (let i = 0; i + n <= k.length; i++) if (raw.includes(k.slice(i, i + n)) || lower.includes(k.slice(i, i + n))) { effective -= n - 1; warnings.push(`Contains a keyboard or number run.`); hit = true; break; }
     if (hit) break;
   }
-  // Repeating a block does not multiply the number of independent choices.
-  const period = (raw + raw).indexOf(raw, 1);
-  if (period < raw.length) {
-    effective = Math.min(effective, [...raw.slice(0, period)].length);
-    warnings.push("The same pattern repeats. Use unrelated words or generate a unique password.");
-  }
-  const rep = /(.)\1{2,}/u.exec(pw);
+  const rep = /(.)\1{2,}/u.exec(raw);
   if (rep) { effective -= rep[0].length - 1; warnings.push("Repeats the same character several times."); }
-  if (/(19|20)\d{2}/.test(pw)) { effective -= 3; warnings.push("Contains a year, which is easy to guess (birthdays, anniversaries)."); }
+  if (/(19|20)\d{2}/.test(raw)) { effective -= 3; warnings.push("Contains a year, which is easy to guess (birthdays, anniversaries)."); }
   effective = Math.max(1, effective);
   const bits = Math.round(effective * Math.log2(Math.max(pool, 10)));
-  if (chars.length < 12) warnings.push("Use at least 12 characters; length helps most.");
+  if (chars.length < 12 || (repeated && [...raw].length < 12)) warnings.push("Use a longer, unique combination of words or a password manager.");
   // Offline attack at 10 billion guesses per second against a fast hash.
   const seconds = 2 ** bits / 2 / 1e10;
   const crackTime = seconds < 1 ? "instantly" : seconds < 3600 ? `${Math.ceil(seconds / 60)} minutes` : seconds < 86400 * 2 ? `${Math.ceil(seconds / 3600)} hours` : seconds < 31536e3 * 2 ? `${Math.ceil(seconds / 86400)} days` : seconds < 31536e3 * 1e6 ? `${Math.ceil(seconds / 31536e3).toLocaleString("en")} years` : "millions of years or more";

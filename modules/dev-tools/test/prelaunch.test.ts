@@ -61,6 +61,10 @@ test("repeated phrases, emoji and numeric runs do not earn a strong rating from 
   for (const value of ["12345678901234567890","7712771277127712","🙂".repeat(23),"Password".repeat(4)]) {
     expect(E.passwordStrength(value).score).toBeLessThan(3);
   }
+  for (const base of ["Password", "qwertyuiop", "Passw0rd2024", "7712", "🙂", "BlueMoon"]) {
+    expect(E.passwordStrength(base.repeat(4)).bits).toBe(E.passwordStrength(base).bits);
+  }
+  expect(E.passwordStrength("Password".repeat(4)).score).toBe(0);
   expect(E.passwordStrength("0123456789").warnings.join(" ")).toContain("run");
   expect(E.passwordStrength("a8!M3g#L9v?Q7z$Y").score).toBeGreaterThan(2);
 });

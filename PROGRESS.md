@@ -9,6 +9,10 @@
 - Releasing the original display source now ends the whole take, even during a pending permission prompt. Added denial, synthetic screen, camera and audio checks. OCR text is locally editable, reversible and downloadable. Synthetic Hindi matched all lines. Telugu misread two words on the third line. Three legacy model diagnostics are checked explicitly against the corresponding training data.
 - Local production build, budgets, type checks and 799 unit tests passed. First browser run 178/182, with four outdated reference expectations (rounding and destination) corrected. The focused run passed 62/66 including both recorder scenarios. All four OCR cases passed on repeat after accounting for the known model messages. Physical media inputs, language accuracy on diverse documents, registration or government acceptance and independent cryptographic assurance are outside this regression. Preserve all five launch flags.
 
+### Verification and password follow-up
+
+The 0b8b5db preview passed all 132 targeted Chromium cases and 379 route and asset checks. Comparing 12 synthetic ratings with a separate offline zxcvbn 4.4.2 installation revealed a repeated common word rated Fair. The estimator now applies penalties to the repeating unit. The same example rates Very weak. Six repeating patterns preserve their base estimate. The comparison is diagnostic only, with no new application dependency. The adjustment passed 242 developer-tool tests, four local browser checks, type and build checks, lint and the size budget.
+
 ## Previous audit
 **Toolkit pre-launch audit, 12 December 2026.** Branch `codex/toolkit-prelaunch-privacy-20261212` from d29fea6. Existing Toolkit preview only. Production hold. See [pre-launch gates](docs/platform/PRELAUNCH.md).
 

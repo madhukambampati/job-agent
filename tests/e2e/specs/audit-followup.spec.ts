@@ -60,6 +60,9 @@ test("readability, format and checksum, password estimate and hash candidates ma
   await page.goto("/password-strength-checker");
   await page.getByLabel("Password",{exact:true}).fill("12345678901234567890");
   await expect(output).toContainText(/weak/i);
+  await page.getByLabel("Password",{exact:true}).fill("Password".repeat(4));
+  await expect(output).toContainText("Very weak");
+  await expect(output).toContainText("pattern repeats");
   await page.goto("/hash-identifier");
   const hash=page.getByLabel("Hash",{exact:true});
   for (const alg of ["sha1","sha256","sha384","sha512"]) {
