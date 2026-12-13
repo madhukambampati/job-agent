@@ -70,3 +70,42 @@ test.describe("Private AI: text recognition", () => {
     await expectAccessible(page);
   });
 });
+
+// Synthetic three-line cards rendered from these strings (62px Kohinoor, 1240×420).
+// Keep correction and download checks separate from the OCR accuracy measurement.
+for (const [language, original] of [
+  ["Hindi", "भारत एक बड़ा देश है\nआज मौसम अच्छा है\nहम घर जा रहे हैं"],
+  ["Telugu", "తెలుగు భాష\nమన ఊరు మన ఇల్లు\nఈ రోజు మంచి రోజు"],
+] as const) {
+  test(language+" model recognises sample lines and exports local corrections",async({page,guard})=>{
+    // Verified inside the pinned 4.0.0 training files. These keys are unknown in Tesseract 7.
+    guard.expectedOcrParameters.push(...(language === "Hindi"
+      ? ["classify_misfit_junk_penalty","merge_fragments_in_matrix"]
+      : ["segsearch_max_futile_classifications"]));
+    await page.goto("/image-to-text");
+    await page.getByLabel(language,{exact:true}).check();
+    await page.getByLabel("English",{exact:true}).uncheck();
+    await page.getByRole("button",{name:/^Download .* and continue$/}).click();
+    const name="ocr-"+language.toLowerCase();
+    const picker=page.getByLabel("Choose images",{exact:true});
+    await expect(picker).toBeAttached({timeout:60000});
+    await picker.setInputFiles(fx(name+".png"));
+    await page.getByRole("button",{name:"Recognise text"}).click();
+    const text=page.getByLabel("Text from "+name+".png");
+    await expect(text).toBeEditable({timeout:90000});
+    const raw=await text.inputValue();
+    expect(raw.trim().split("\n").slice(0,2)).toEqual(original.split("\n").slice(0,2));
+    await text.fill("local review");
+    await page.getByRole("button",{name:"Restore recognised text"}).click();
+    await expect(text).toHaveValue(raw);
+    const reviewed=original+"\n✓";
+    await text.fill(reviewed);
+    const [dl]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download "+name+".txt"}).click()]);
+    expect(await readFile((await dl.path())!,"utf8")).toBe(reviewed);
+    await page.goto("/ai-models");
+    const list=page.getByRole("region",{name:"Stored models"});
+    await expect(list.getByText(/^Stored, /)).toHaveCount(2);
+    await list.getByRole("button",{name:"Remove all models"}).click();
+    await expect(list.getByText(/^Stored, /)).toHaveCount(0);
+  });
+}

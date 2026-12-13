@@ -2179,5 +2179,9 @@
   "Adult estimates for information only. Body composition and individual energy needs vary. Ask a clinician about personal decisions.": "تقديرات للبالغين للتوعية فقط. تختلف بنية الجسم واحتياجات الطاقة. استشر مختصًا صحيًا.",
   "Estimate assumes the entered rate stays fixed. Fees, taxes, timing and rounding may change your actual result. Check the agreement.": "يفترض التقدير ثبات النسبة المدخلة. قد تؤثر الرسوم والضرائب والتوقيت والتقريب. تحقق من العقد.",
   "Estimate based on the rate you enter. Check the applicable tax rate and rules before filing. This is not tax advice.": "تقدير وفق النسبة المدخلة. تحقق من النسبة والقواعد قبل تقديم الإقرار. ليس استشارة ضريبية.",
-  "Get permission from everyone involved. Hide private windows and notifications before sharing. Stop recording when finished.": "احصل على موافقة الجميع. أخفِ النوافذ الخاصة والإشعارات قبل المشاركة. أوقف التسجيل عند الانتهاء."
+  "Get permission from everyone involved. Hide private windows and notifications before sharing. Stop recording when finished.": "احصل على موافقة الجميع. أخفِ النوافذ الخاصة والإشعارات قبل المشاركة. أوقف التسجيل عند الانتهاء.",
+  "Check the text and correct any mistakes here before downloading. Confidence describes the original scan.": "راجع النص وصحح الأخطاء هنا قبل التنزيل. تخص نسبة الثقة المسح الأصلي.",
+  "Restore recognised text": "استعادة النص المتعرّف عليه",
+  "Copied": "تم النسخ",
+  "Select the text and use your device’s Copy command.": "حدد النص واستخدم أمر النسخ على جهازك."
 }

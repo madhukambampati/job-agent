@@ -2179,5 +2179,9 @@
   "Adult estimates for information only. Body composition and individual energy needs vary. Ask a clinician about personal decisions.": "Estimaciones informativas para adultos. La composición corporal y las necesidades varían. Consulta a un profesional sanitario.",
   "Estimate assumes the entered rate stays fixed. Fees, taxes, timing and rounding may change your actual result. Check the agreement.": "Se supone una tasa fija. Comisiones, impuestos, fechas y redondeos pueden cambiar el resultado. Revisa el contrato.",
   "Estimate based on the rate you enter. Check the applicable tax rate and rules before filing. This is not tax advice.": "Estimación según la tasa indicada. Verifica la tasa y las normas antes de declarar. No es asesoramiento fiscal.",
-  "Get permission from everyone involved. Hide private windows and notifications before sharing. Stop recording when finished.": "Pide permiso a todos. Oculta ventanas privadas y notificaciones antes de compartir. Detén la grabación al terminar."
+  "Get permission from everyone involved. Hide private windows and notifications before sharing. Stop recording when finished.": "Pide permiso a todos. Oculta ventanas privadas y notificaciones antes de compartir. Detén la grabación al terminar.",
+  "Check the text and correct any mistakes here before downloading. Confidence describes the original scan.": "Revisa y corrige el texto aquí antes de descargarlo. La confianza corresponde al escaneo original.",
+  "Restore recognised text": "Restaurar el texto reconocido",
+  "Copied": "Copiado",
+  "Select the text and use your device’s Copy command.": "Selecciona el texto y usa la opción Copiar de tu dispositivo."
 }

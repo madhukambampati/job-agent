@@ -98,12 +98,15 @@ export function useStreamRecorder(kind: "audio" | "video") {
     }
     stream.current = s; rec.current = r; chunks.current = []; done.current = onStop;
     accumulated.current = 0; since.current = performance.now(); pausedAtStop.current = false; setElapsed(0);
+    let failed = false;
+    r.onerror = () => { failed = true; };
     r.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
     r.onstop = () => {
       const seconds = accumulated.current + (pausedAtStop.current ? 0 : (performance.now() - since.current) / 1000);
-      const blob = chunks.current.length ? new Blob(chunks.current, { type: r.mimeType || mime || (kind === "audio" ? "audio/webm" : "video/webm") }) : null;
+      const blob = !failed && chunks.current.length ? new Blob(chunks.current, { type: r.mimeType || mime || (kind === "audio" ? "audio/webm" : "video/webm") }) : null;
       release();
-      setState("idle");
+      setState(blob ? "idle" : "error");
+      if (!blob) setError("No usable recording was saved. Check the input and try again.");
       const finish = done.current;
       done.current = null;
       finish?.(blob, seconds);

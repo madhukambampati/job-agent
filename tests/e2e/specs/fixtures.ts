@@ -6,22 +6,27 @@ import AxeBuilder from "@axe-core/playwright";
  * request went to a different origin (privacy) or the page logged a CSP violation or an
  * uncaught error.
  */
-export const test = base.extend<{ guard: { requests: string[]; expectedNotFound: Set<string> } }>({
+export const test = base.extend<{ guard: { requests: string[]; expectedNotFound: Set<string>; expectedOcrParameters: string[] } }>({
   guard: [async ({ page, baseURL }, use) => {
     const requests: string[] = [];
     const problems: string[] = [];
     const expectedNotFound = new Set<string>();
+    const expectedOcrParameters: string[] = [];
     page.on("request", (r) => requests.push(r.url()));
     page.on("console", (m) => {
       if (m.type() === "error" && !(expectedNotFound.has(m.location().url) && /Failed to load resource: the server responded with a status of 404/.test(m.text()))) problems.push(`console: ${m.text()}`);
     });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
-    await use({ requests, expectedNotFound });
+    await use({ requests, expectedNotFound, expectedOcrParameters });
     const origin = new URL(baseURL!).origin;
     // Sandboxed lessons create opaque-origin blob workers locally. Network origins must match exactly.
     const foreign = requests.filter((u) => !u.startsWith("data:") && !u.startsWith("blob:null/") && new URL(u).origin !== origin);
     expect(foreign, "requests to other origins").toEqual([]);
-    expect(problems, "console errors / CSP violations").toEqual([]);
+    // Tesseract writes legacy model configuration warnings to stderr. Match the entire
+    // diagnostic list in those tests. Every other case still expects an empty list.
+    expect(problems, "console errors / CSP violations").toEqual(
+      expectedOcrParameters.map(name => "console: Warning: Parameter not found: " + name),
+    );
   }, { auto: true }],
 });
 

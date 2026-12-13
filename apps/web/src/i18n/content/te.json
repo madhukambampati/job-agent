@@ -2179,5 +2179,9 @@
   "Adult estimates for information only. Body composition and individual energy needs vary. Ask a clinician about personal decisions.": "పెద్దలకు సమాచార అంచనాలు మాత్రమే. శరీర నిర్మాణం, శక్తి అవసరాలు మారుతాయి. వైద్యుడిని సంప్రదించండి.",
   "Estimate assumes the entered rate stays fixed. Fees, taxes, timing and rounding may change your actual result. Check the agreement.": "ఇచ్చిన వడ్డీ రేటు స్థిరంగా ఉంటుందని అంచనా. రుసుములు, పన్నులు, సమయం, రౌండింగ్ వల్ల ఫలితం మారవచ్చు. ఒప్పందం చూడండి.",
   "Estimate based on the rate you enter. Check the applicable tax rate and rules before filing. This is not tax advice.": "మీరు ఇచ్చిన రేటుపై అంచనా మాత్రమే. పన్ను దాఖలుకు ముందు నియమాలు తనిఖీ చేయండి. ఇది పన్ను సలహా కాదు.",
-  "Get permission from everyone involved. Hide private windows and notifications before sharing. Stop recording when finished.": "అందరి అనుమతి తీసుకోండి. వ్యక్తిగత విండోలు, నోటిఫికేషన్లు దాచండి. పూర్తయ్యాక రికార్డింగ్ ఆపండి."
+  "Get permission from everyone involved. Hide private windows and notifications before sharing. Stop recording when finished.": "అందరి అనుమతి తీసుకోండి. వ్యక్తిగత విండోలు, నోటిఫికేషన్లు దాచండి. పూర్తయ్యాక రికార్డింగ్ ఆపండి.",
+  "Check the text and correct any mistakes here before downloading. Confidence describes the original scan.": "డౌన్‌లోడ్ చేసే ముందు ఇక్కడ వచనాన్ని తనిఖీ చేసి తప్పులు సరిచేయండి. నమ్మక స్థాయి అసలు స్కాన్‌కు సంబంధించినది.",
+  "Restore recognised text": "గుర్తించిన వచనాన్ని తిరిగి పొందండి",
+  "Copied": "కాపీ అయింది",
+  "Select the text and use your device’s Copy command.": "వచనాన్ని ఎంచుకుని మీ పరికరంలో కాపీ ఆదేశాన్ని వాడండి."
 }

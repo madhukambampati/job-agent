@@ -1,4 +1,5 @@
-import { Button, downloadFile, SendTo } from "@platform/ui";
+import { useState } from "react";
+import { Button, downloadFile, SendTo, useToolText } from "@platform/ui";
 import { OCR_LANGS, type OcrLang } from "../models";
 import type { OcrProgress } from "../ocr";
 
@@ -49,25 +50,50 @@ export interface TextResult {
 
 export function TextResults({ results, allName }: { results: TextResult[]; allName: string }) {
   if (!results.length) return null;
-  const copy = (s: string) => void navigator.clipboard.writeText(s).catch(() => {});
+  return <ReviewedText originals={results} allName={allName} />;
+}
+
+// Unmounting after a reset drops drafts. Keep corrections to earlier files as a batch grows.
+function ReviewedText({ originals, allName }: { originals: TextResult[]; allName: string }) {
+  const tx = useToolText();
+  const [edits, setEdits] = useState(new Map<TextResult, string>());
+  const [notice, setNotice] = useState("");
+  const results = originals.map(r => ({ ...r, text: edits.get(r) ?? r.text }));
+  const change = (index: number, text: string) => {
+    const original = originals[index]!;
+    setNotice("");
+    setEdits(previous => {
+      const next = new Map(previous);
+      if (text === original.text) next.delete(original);
+      else next.set(original, text);
+      return next;
+    });
+  };
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); setNotice(tx("Copied")); }
+    catch { setNotice(tx("Select the text and use your device’s Copy command.")); }
+  };
   return (
     <section aria-label="Result" className="space-y-4 rounded-2xl border bg-card p-4">
+      <p className="text-sm">{tx("Check the text and correct any mistakes here before downloading. Confidence describes the original scan.")}</p>
+      <p role="status" className="text-sm">{notice}</p>
       {results.map((r, i) => (
         <div key={i} className="space-y-2">
           <h3 className="font-medium">{r.name}</h3>
           <p className="text-sm text-muted-foreground">
-            {r.note ?? (r.text ? `Average confidence ${r.confidence}%.${r.confidence < 70 ? " Low: check the text carefully, or try a sharper, straighter scan." : ""}` : "No text was found.")}
+            {r.note ?? (originals[i]!.text ? `Average confidence ${r.confidence}%.${r.confidence < 70 ? " Low: check the text carefully, or try a sharper, straighter scan." : ""}` : "No text was found.")}
           </p>
           <label className="sr-only" htmlFor={`ocr-${i}`}>Text from {r.name}</label>
-          <textarea id={`ocr-${i}`} readOnly rows={Math.min(14, Math.max(4, r.text.split("\n").length + 1))} className="w-full rounded-lg border bg-background p-2 font-mono text-sm" value={r.text} />
+          <textarea id={`ocr-${i}`} autoComplete="off" spellCheck={false} dir="auto" onChange={e => change(i, e.target.value)} rows={Math.min(14, Math.max(4, r.text.split("\n").length + 1))} className="w-full rounded-lg border bg-background p-2 font-mono text-sm" value={r.text} />
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => copy(r.text)}>Copy text</Button>
-            <Button onClick={() => downloadFile(`${r.name.replace(/\.[^.]+$/, "")}.txt`, r.text)}>Download {r.name.replace(/\.[^.]+$/, "")}.txt</Button>
+            {edits.has(originals[i]!) && <Button onClick={() => change(i, originals[i]!.text)}>{tx("Restore recognised text")}</Button>}
+            <Button disabled={!r.text.trim()} onClick={() => void copy(r.text)}>Copy text</Button>
+            <Button disabled={!r.text.trim()} onClick={() => downloadFile(`${r.name.replace(/\.[^.]+$/, "")}.txt`, r.text)}>Download {r.name.replace(/\.[^.]+$/, "")}.txt</Button>
           </div>
           {r.text && <SendTo files={[new File([r.text], `${r.name.replace(/\.[^.]+$/, "")}.txt`, { type: "text/plain" })]} />}
         </div>
       ))}
-      {results.length > 1 && <Button variant="primary" onClick={() => downloadFile(allName, results.map((r) => `=== ${r.name} ===\n${r.text}`).join("\n\n"))}>Download all as {allName}</Button>}
+      {results.length > 1 && <Button disabled={!results.some(r => r.text.trim())} variant="primary" onClick={() => downloadFile(allName, results.map((r) => `=== ${r.name} ===\n${r.text}`).join("\n\n"))}>Download all as {allName}</Button>}
       <p className="text-xs text-muted-foreground">Recognised by a machine: check names, numbers and dates before you rely on them.</p>
     </section>
   );

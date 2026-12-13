@@ -1,6 +1,15 @@
 # Progress
 
 ## Current phase
+
+**Toolkit audit follow-up, 13 December 2026.** Reviewed all 28 partial entries from cd20478. Existing Toolkit preview only. Production remains on hold.
+
+- Corrected generator bounds and repeat handling, numeric password patterns, certificate date and issuer labels, English sentence counts, digest syntax and GSTIN limitations. Tested deterministic random intervals, a rejection boundary, all three-entry permutations and independent Node cryptography results.
+- Corrected stored PDF stream attribution and verified output pixels. Reviewed six government photo profiles and the external resource directories. Corrected the UK fraud contact guidance for Scotland using [Report Fraud](https://www.reportfraud.police.uk/reporting-a-fraud/).
+- Releasing the original display source now ends the whole take, even during a pending permission prompt. Added denial, synthetic screen, camera and audio checks. OCR text is locally editable, reversible and downloadable. Synthetic Hindi matched all lines. Telugu misread two words on the third line. Three legacy model diagnostics are checked explicitly against the corresponding training data.
+- Local production build, budgets, type checks and 799 unit tests passed. First browser run 178/182, with four outdated reference expectations (rounding and destination) corrected. The focused run passed 62/66 including both recorder scenarios. All four OCR cases passed on repeat after accounting for the known model messages. Physical media inputs, language accuracy on diverse documents, registration or government acceptance and independent cryptographic assurance are outside this regression. Preserve all five launch flags.
+
+## Previous audit
 **Toolkit pre-launch audit, 12 December 2026.** Branch `codex/toolkit-prelaunch-privacy-20261212` from d29fea6. Existing Toolkit preview only. Production hold. See [pre-launch gates](docs/platform/PRELAUNCH.md).
 
 ## Previous preview

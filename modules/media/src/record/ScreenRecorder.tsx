@@ -18,9 +18,14 @@ export function displaySupported() {
  * Draws the screen and a camera bubble onto a canvas and returns the canvas stream. The camera sits in
  * the bottom-right corner at a quarter of the width.
  */
-function composite(screen: MediaStream, camera: MediaStream): { stream: MediaStream; stop: () => void } {
+function composite(screen: MediaStream, camera: MediaStream, onInterrupted: () => void): { stream: MediaStream; stop: () => void } {
   const sv = document.createElement("video"), cv = document.createElement("video");
-  for (const [v, s] of [[sv, screen], [cv, camera]] as const) { v.srcObject = s; v.muted = true; v.playsInline = true; void v.play(); }
+  for (const [v, s] of [[sv, screen], [cv, camera]] as const) { v.srcObject = s; v.muted = true; v.playsInline = true;
+    void v.play().catch(() => {
+      // Closing the picker or ending a share during startup interrupts play().
+      // A live source which cannot play must not leave an empty canvas recording.
+      if (v.srcObject === s) onInterrupted();
+    }); }
   const canvas = document.createElement("canvas");
   const settings = screen.getVideoTracks()[0]?.getSettings() ?? {};
   canvas.width = Math.min(3840, settings.width ?? 1920);
@@ -78,23 +83,42 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
     const opened: MediaStream[] = [];
     const stopAll = () => opened.forEach((s) => s.getTracks().forEach((t) => t.stop()));
     let extraStop=()=>{};
+    // The canvas/mixer tracks do not propagate "ended" from the display or camera.
+    // End the entire take, including any pending permission request, with the original source.
+    let capturing = false;
+    const ended = () => {
+      if (id !== request.current) return;
+      if (capturing) {
+        r.stop();
+      } else {
+        ++request.current;
+        setStarting(false);
+        setError("Sharing ended before recording started. Choose your sources again.");
+      }
+      cleanup.current?.();
+      cleanup.current = null;
+    };
+    const watchSource = (source: MediaStream) => {
+      for (const t of source.getTracks()) {
+        if (t.readyState === "ended") { ended(); break; }
+        t.addEventListener("ended", ended, { once: true });
+      }
+    };
     cleanup.current=()=>{extraStop();stopAll();};
     const expired=()=>{ if(id===request.current)return false;stopAll();return true; };
     try {
       let video: MediaStream;
       if (mode === "camera") {
         video = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-        opened.push(video); if(expired()) return;
+        opened.push(video); if(expired()) return; watchSource(video); if(expired()) return;
       } else {
         const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: systemAudio });
-        opened.push(screen); if(expired()) return;
+        opened.push(screen); if(expired()) return; watchSource(screen); if(expired()) return;
         if (mode === "screen-camera") {
           const cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 } }, audio: false });
-          opened.push(cam); if(expired()) return;
-          const c = composite(screen, cam);
+          opened.push(cam); if(expired()) return; watchSource(cam); if(expired()) return;
+          const c = composite(screen, cam, ended);
           video = c.stream; extraStop = c.stop;
-          // Stopping the share from the browser's own bar ends the recording.
-          screen.getVideoTracks()[0]?.addEventListener("ended", () => c.stream.getVideoTracks()[0]?.stop());
         } else video = screen;
       }
       // Mix the microphone and any shared tab or system audio into one track.
@@ -103,7 +127,7 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
       if (shared.length) audioIn.push(new MediaStream(shared));
       if (mic) {
         const m = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: micId ? { exact: micId } : undefined, echoCancellation: true, noiseSuppression: true }, video: false });
-        opened.push(m); if(expired()) return; audioIn.push(m);
+        opened.push(m); if(expired()) return; watchSource(m); if(expired()) return; audioIn.push(m);
       }
       let audioTracks: MediaStreamTrack[] = [], ctx: AudioContext | null = null;
       if (audioIn.length === 1) audioTracks = audioIn[0]!.getAudioTracks();
@@ -122,7 +146,8 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
         cleanup.current?.(); cleanup.current = null;
         if (b) setTakes((t) => [{ id: Date.now(), blob: b, seconds, at: new Date(), mode: takeMode }, ...t]);
       });
-      if(!started){cleanup.current?.();cleanup.current=null;}
+      capturing = !!started;
+      if (!capturing) { cleanup.current?.(); cleanup.current = null; }
     } catch (e) {
       if (request.current!==id) return;
       cleanup.current?.(); cleanup.current=null;

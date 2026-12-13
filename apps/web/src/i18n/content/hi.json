@@ -2179,5 +2179,9 @@
   "Adult estimates for information only. Body composition and individual energy needs vary. Ask a clinician about personal decisions.": "ये केवल वयस्कों के लिए अनुमान हैं। शरीर की बनावट और ऊर्जा की ज़रूरतें अलग होती हैं। चिकित्सक की सलाह लें।",
   "Estimate assumes the entered rate stays fixed. Fees, taxes, timing and rounding may change your actual result. Check the agreement.": "दर्ज दर स्थिर मानी गई है। शुल्क, कर, समय और राउंडिंग से परिणाम बदल सकते हैं। अनुबंध जाँचें।",
   "Estimate based on the rate you enter. Check the applicable tax rate and rules before filing. This is not tax advice.": "आपकी दर पर आधारित अनुमान है। रिटर्न से पहले लागू दर और नियम जाँचें। यह कर सलाह नहीं है।",
-  "Get permission from everyone involved. Hide private windows and notifications before sharing. Stop recording when finished.": "सभी की अनुमति लें। निजी विंडो और सूचनाएँ छिपाएँ। पूरा होने पर रिकॉर्डिंग रोकें।"
+  "Get permission from everyone involved. Hide private windows and notifications before sharing. Stop recording when finished.": "सभी की अनुमति लें। निजी विंडो और सूचनाएँ छिपाएँ। पूरा होने पर रिकॉर्डिंग रोकें।",
+  "Check the text and correct any mistakes here before downloading. Confidence describes the original scan.": "डाउनलोड करने से पहले यहाँ टेक्स्ट जाँचें और गलतियाँ सुधारें। विश्वास स्तर मूल स्कैन के लिए है।",
+  "Restore recognised text": "पहचाना गया टेक्स्ट वापस लाएँ",
+  "Copied": "कॉपी किया गया",
+  "Select the text and use your device’s Copy command.": "टेक्स्ट चुनें और अपने डिवाइस का कॉपी विकल्प इस्तेमाल करें।"
 }
