@@ -13,6 +13,11 @@
   X-Frame-Options: SAMEORIGIN
   X-DNS-Prefetch-Control: off
 
+# A sandbox without allow-same-origin has an opaque origin. Only its public
+# bootstrap needs this exception. CSP and the iframe isolation remain in force.
+/sandbox/runner.js
+  ! Cross-Origin-Resource-Policy
+
 # Built files have content hashes in their names, so they never change.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

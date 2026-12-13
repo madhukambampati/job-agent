@@ -11,6 +11,7 @@
  *   VITE_SITE_URL names the site's address; otherwise the sitemap has no URLs. No network calls.
  */
 import fs from "node:fs";
+import { enabled, releaseFlags } from "../../../packages/core/src/release";
 import path from "node:path";
 import { runnerImport, type Plugin } from "vite";
 
@@ -186,7 +187,12 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
           fs.writeFileSync(file, html);
         }
       }
-      fs.writeFileSync(path.join(outDir, "_redirects"), "/sandbox/runner.html /sandbox/runner/ 301\n");
+      // Explicit retirement rules take precedence over stale HTML at the edge.
+      // The target is intentionally unregistered so Pages returns the real 404 document.
+      const retired = ["image-watermark-remover", "pdf-watermark-remover", "video-watermark-remover", "card-number-checker"];
+      const closed = [...retired, ...Object.keys(releaseFlags).filter(id => !enabled(id))];
+      const deny = closed.flatMap(id => ["", ".html", "/"].map(suffix => '/' + id + suffix + ' /unavailable 302'));
+      fs.writeFileSync(path.join(outDir, "_redirects"), ["/sandbox/runner.html /sandbox/runner/ 301", ...deny, ""].join("\n"));
     },
   };
 }

@@ -14,12 +14,15 @@ test("closed tools are absent from metadata, search, directory, deep links and h
   for (const id of blocked) {
     expect(registry.some(tool => tool.id === id || tool.variantOf === id || tool.route === "/" + id)).toBe(false);
     expect(sitemap).not.toContain("/" + id);
-    const path = "/" + id + "?enabled=true";
-    guard.expectedNotFound.add(new URL(path, baseURL).href);
-    const response = await page.goto(path);
-    if (baseURL!.startsWith("https:")) expect(response?.status(),path).toBe(404);
-    await expect(page.getByRole("heading", { level:1, name:"Page not found" })).toBeVisible();
-    await expect(page.locator("main input,main textarea,main canvas")).toHaveCount(0);
+    for (const suffix of ["", "?enabled=true"]) {
+      const path = "/" + id + suffix;
+      guard.expectedNotFound.add(new URL("/unavailable"+suffix,baseURL).href);
+      guard.expectedNotFound.add(new URL(path, baseURL).href);
+      const response = await page.goto(path);
+      if (baseURL!.startsWith("https:")) expect(response?.status(),path).toBe(404);
+      await expect(page.getByRole("heading", { level:1, name:"Page not found" })).toBeVisible();
+      await expect(page.locator("main input,main textarea,main canvas")).toHaveCount(0);
+    }
   }
   await page.goto("/tools?group=watermark");
   await expect(page.locator("a[data-tool-result]").first()).toBeVisible();
