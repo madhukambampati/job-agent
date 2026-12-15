@@ -2,6 +2,12 @@
 
 ## Current phase
 
+**Watermark PDF and bundle follow-up, 15 December 2026 (Toronto).** The Telugu, Hindi, Spanish and Arabic interfaces now translate Watermark PDF controls, guidance, validation and output status. The PDF font restriction still applies to the text placed on a page. The draft translations await native review. Added eight desktop and mobile browser cases that read both pages of the downloaded PDF.
+
+The production builds split React, PDF font data and the isolated media library. The largest Vite JS chunk is 451,887 bytes, down from 676,196. The minified size check now rejects 500,001 bytes and accepts 500,000. The existing compressed budgets and standalone PDF worker exemption stay in place. Both Pages and Workers builds passed without the large chunk warning. The compressed initial load is 228.7 KiB with a 235 KiB limit.
+
+Local lint, workspace type checks, frozen lockfile check, catalogue consistency and 102 web and PDF unit tests passed. On the production build, 21 focused Chrome cases passed including all eight new cases. The offline test that runs only once per browser skipped the second viewport.
+
 **Preview and offline follow-up, 14 December 2026 (Toronto).** The verified Toolkit Workers branch now gets its own same-origin XML sitemap. Cloudflare Pages retains its own sitemap. Neither preview becomes a production canonical or loses its noindex metadata. The hosted test configuration permits just these two Toolkit origins and rejects the CareerKit production URL.
 
 Explicit offline downloads now fetch up to four missing files concurrently. Passive warming remains serial. The 468-file simulated download previously missed the original 60-second deadline at 200 ms per file. It passes with the new implementation, along with cancellation, resume, failed-file retry and private-path exclusion checks. Updated the four CI actions to Node 24 runtimes while preserving the app's Node 22 and pnpm versions.

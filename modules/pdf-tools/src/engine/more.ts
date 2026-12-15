@@ -145,7 +145,7 @@ export async function stampPdf(doc: PDFDocument, o: StampOptions): Promise<numbe
   const font = await doc.embedFont(o.bold ? StandardFonts.HelveticaBold : StandardFonts.Helvetica);
   const sample = o.stamps.map((s) => fillTemplate(s.text, { n: 1, total: 1, date: o.date, file: o.file, bates: o.bates ? batesLabel(o.bates, 0) : "" })).join("");
   const bad = undrawable(font, sample);
-  if (bad.length) throw new PdfError("damaged", `These characters can't be drawn with the built-in PDF font: ${bad.slice(0, 10).join(" ")}. Use Latin letters, digits and common punctuation.`);
+  if (bad.length) throw new PdfError("damaged", "These characters can't be drawn with the built-in PDF font: {characters}. Use Latin letters, digits and common punctuation.", { characters: bad.slice(0, 10).join(" ") });
   const pages = doc.getPages();
   const total = pages.length;
   let k = 0;
@@ -320,7 +320,7 @@ export function cropPages(doc: PDFDocument, m: Margins, indices?: Set<number>) {
       : r === 270 ? { left: m.bottom, bottom: m.right, right: m.top, top: m.left }
       : m;
     const w = b.width - u.left - u.right, h = b.height - u.top - u.bottom;
-    if (w < 36 || h < 36) throw new PdfError("damaged", `Those margins leave less than half an inch of page ${i + 1}.`);
+    if (w < 36 || h < 36) throw new PdfError("damaged", "Those margins leave less than half an inch of page {page}.", { page: i + 1 });
     p.setCropBox(b.x + u.left, b.y + u.bottom, w, h);
     p.setTrimBox(b.x + u.left, b.y + u.bottom, w, h);
   });

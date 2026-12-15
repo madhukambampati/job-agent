@@ -36,7 +36,7 @@ Files:    assets/mediabunny-*.js
 Licence:  Mozilla Public License 2.0 (see mediabunny-MPL-2.0.txt in this folder)
 Source:   /licenses/mediabunny-1.66.5-source.tgz on this site (MPL-2.0)
           https://github.com/Vanilagy/mediabunny/tree/52ca0157194bad6ae3f2a4238cf7cffaa7b8449a
-          Toolkit builds the original package into its own optimised JavaScript chunk.
+          Toolkit bundles the original package separately in optimised JavaScript files.
 Offline support may cache the HEIF and media libraries before first use.
 
 PDF.js standard fonts, colour profiles, maps and decoders

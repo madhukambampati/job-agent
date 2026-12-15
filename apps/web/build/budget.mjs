@@ -24,8 +24,8 @@ const entry = first.find((u) => u.endsWith(".js"));
 const css = first.find((u) => u.endsWith(".css"));
 
 const failures = [];
-const check = (label, size, limit) => {
-  const line = `${label}: ${(size / KB).toFixed(1)} KB (budget ${(limit / KB).toFixed(0)} KB)`;
+const check = (label, size, limit, unit = KB) => {
+  const line = `${label}: ${(size / unit).toFixed(1)} KB (budget ${(limit / unit).toFixed(0)} KB)`;
   console.log(`${size > limit ? "OVER" : "ok  "} ${line}`);
   if (size > limit) failures.push(line);
 };
@@ -34,8 +34,16 @@ check("first load", first.reduce((n, u) => n + gz(path.join(dist, u)), 0), BUDGE
 check(`entry script ${entry}`, gz(path.join(dist, entry)), BUDGETS.entryScript);
 check(`stylesheet ${css}`, gz(path.join(dist, css)), BUDGETS.stylesheet);
 
-const lazy = fs.readdirSync(path.join(dist, "assets"))
-  .filter((f) => /\.(m?js)$/.test(f) && `/assets/${f}` !== entry && !LARGE_ALLOWED.some((re) => re.test(f)))
+// Splitting a gzip budget across files can still leave a large chunk to parse.
+// Enforce Vite's 500 decimal kB limit on the actual emitted JS, including preloads.
+const scripts = fs.readdirSync(path.join(dist, "assets"))
+  .filter((f) => /\.m?js$/.test(f) && !LARGE_ALLOWED.some((re) => re.test(f)));
+const largest = scripts.map(f => ({ file: f, bytes: fs.statSync(path.join(dist, "assets", f)).size }))
+  .sort((a, b) => b.bytes - a.bytes)[0];
+check(`largest minified script ${largest.file}`, largest.bytes, 500_000, 1000);
+
+const lazy = scripts
+  .filter(f => !first.includes(`/assets/${f}`))
   .map((f) => [f, gz(path.join(dist, "assets", f))])
   .sort((a, b) => b[1] - a[1]);
 check(`largest later script ${lazy[0][0]}`, lazy[0][1], BUDGETS.lazyScript);

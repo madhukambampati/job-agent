@@ -222,9 +222,19 @@ export default defineConfig(({ mode }) => ({
   build: {
     rollupOptions: {
       output: {
-        // mediabunny (MPL-2.0) ships unmodified in its own file, as AGENTS.md requires for copyleft code.
+        onlyExplicitManualChunks: true,
         manualChunks(id) {
-          if (id.includes("/node_modules/mediabunny/")) return "mediabunny";
+          // Keep the framework cacheable separately from the route catalogue and app shell.
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react-runtime";
+          if (id.includes("/@cantoo/pdf-lib/es/packages/standard-fonts/") && id.endsWith(".json")) return "pdf-font-data";
+
+          // Keep MPL code isolated in mediabunny-* files. Its codecs and readers mutually
+          // import each other. Split the leaf utilities and downstream writers around them.
+          if (id.includes("/node_modules/mediabunny/")) {
+            if (/\/(logging|misc|metadata|packet|resample|sample|segmented-input)\.js$/.test(id)) return "mediabunny-samples";
+            if (/\/(index|conversion|output|output-format|target|writer|muxer|[\w-]+-(boxes|muxer|writer))\.js$/.test(id)) return "mediabunny-output";
+            return "mediabunny";
+          }
         },
       },
     },

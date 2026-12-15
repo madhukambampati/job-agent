@@ -60,7 +60,7 @@ const STEPS: Record<string, string[]> = {
   "duplicate-pdf-pages": ["Choose a PDF.", "Type the pages to copy and how many copies, and where they go.", "Press Duplicate pages and download."],
   "extract-odd-even-pages": ["Choose a PDF.", "Pick odd or even pages.", "Press Extract pages and download."],
   "interleave-pdf": ["Choose the PDF of front sides, then the PDF of back sides.", "If you scanned the backs from the last page, tick that option.", "Press Merge front and back scans and download."],
-  "watermark-pdf": ["Choose a PDF.", "Type the watermark text and pick its position; open Look and pages for size, colour and opacity.", "Press Add watermark and download."],
+  "watermark-pdf": ["Choose a PDF.", "Enter the watermark text and choose whether to tilt it. Open Look and pages to change the style or select pages.", "Press Add watermark and download."],
   "pdf-header-footer": ["Choose a PDF.", "Type text into any of the six boxes; {n}, {total}, {date} and {file} are filled in for each page.", "Press Add header and footer and download."],
   "add-date-to-pdf": ["Choose a PDF.", "Pick the date, an optional label and the corner.", "Press Add date and download."],
   "bates-numbering": ["Choose a PDF.", "Set the prefix, first number and number of digits.", "Press Add Bates numbers and download."],

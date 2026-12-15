@@ -16,6 +16,7 @@ import {
   type PDFObject,
   type PDFPage,
 } from "@cantoo/pdf-lib";
+import { formatMessage, type Vars } from "@platform/i18n";
 import { readImageInfo, stripMetadata as stripImageMetadata } from "@platform/image-tools/engine";
 
 export const MAX_PDF_BYTES = 200 * 1024 * 1024;
@@ -24,8 +25,8 @@ export const MAX_PAGES = 2000;
 export type PdfErrorCode = "not-pdf" | "needs-password" | "wrong-password" | "damaged" | "too-large" | "too-many-pages";
 
 export class PdfError extends Error {
-  constructor(public code: PdfErrorCode, message: string) {
-    super(message);
+  constructor(public code: PdfErrorCode, readonly source: string, readonly vars?: Vars) {
+    super(formatMessage(source, "en", vars));
   }
 }
 
@@ -87,7 +88,7 @@ export async function openPdf(b: Uint8Array, password?: string): Promise<PDFDocu
         ? new PdfError("wrong-password", "That password doesn't open this PDF.")
         : new PdfError("needs-password", "This PDF is protected with a password. Enter it to continue.");
     }
-    throw new PdfError("damaged", `This PDF couldn't be read. It may be damaged. (${msg.slice(0, 120)})`);
+    throw new PdfError("damaged", "This PDF couldn't be read. It may be damaged. ({detail})", { detail: msg.slice(0, 120) });
   }
   let pages: number;
   try {
@@ -99,7 +100,7 @@ export async function openPdf(b: Uint8Array, password?: string): Promise<PDFDocu
   if (doc.isEncrypted && !doc.context.isDecrypted) {
     throw password ? new PdfError("wrong-password", "That password doesn't open this PDF.") : new PdfError("needs-password", "This PDF is protected with a password. Enter it to continue.");
   }
-  if (pages > MAX_PAGES) throw new PdfError("too-many-pages", `This PDF has ${pages.toLocaleString()} pages; these tools handle up to ${MAX_PAGES.toLocaleString()}.`);
+  if (pages > MAX_PAGES) throw new PdfError("too-many-pages", "This PDF has {count} pages. The limit is {max}.", { count: pages, max: MAX_PAGES });
   return doc;
 }
 
@@ -517,7 +518,7 @@ export async function textToPdf(text: string, o: TextToPdfOptions): Promise<PDFD
   const doc = await newPdf();
   const font = await doc.embedFont(FONTS[o.font]);
   const bad = unsupportedChars(font, text);
-  if (bad.length) throw new PdfError("damaged", `These characters can't be written with the built-in PDF fonts: ${bad.join(" ")}. For other scripts, open the text in the browser and print it to PDF instead.`);
+  if (bad.length) throw new PdfError("damaged", "These characters can't be written with the built-in PDF fonts: {characters}. For other scripts, open the text in the browser and print it to PDF instead.", { characters: bad.join(" ") });
   const [pw, ph] = PAGE_SIZES[o.pageSize];
   const lineHeight = o.fontSize * 1.35;
   const maxWidth = pw - 2 * o.margin;

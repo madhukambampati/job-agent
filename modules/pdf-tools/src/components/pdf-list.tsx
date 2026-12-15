@@ -4,20 +4,15 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Button, focusResult, inputClass, OutputFile } from "@platform/ui";
 import { DownloadAll, FilePicker } from "@platform/image-tools/ui";
 import { MAX_PDF_BYTES, PdfError, scanPdf, type PdfScan } from "../engine";
+import { englishPdfText, type PdfText } from "../engine/messages";
 import { openForView, prepareOfflineReader, renderPage } from "../browser/pdfjs";
 
 export const MAX_FILES = 50;
 
 export const formatBytes = (n: number) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
-export const errorText = (e: unknown, tx: (s: string) => string = s => s) => {
-  if (e instanceof PdfError) {
-    if (e.code === "wrong-password") return tx("That password doesn't open this PDF.");
-    if (e.code === "needs-password") return tx("This PDF is protected with a password. Enter it to continue.");
-    if (e.code === "not-pdf") return tx("This file is not a PDF.");
-    if (e.code === "too-large") return tx("This PDF is larger than 200 MB, the most these tools handle.");
-    return e.message;
-  }
+export const errorText = (e: unknown, tx: PdfText = englishPdfText) => {
+  if (e instanceof PdfError) return tx(e.source, e.vars);
   return e instanceof Error ? `${tx("Something went wrong.")} ${e.message}` : tx("Something went wrong.");
 };
 

@@ -1,21 +1,23 @@
+import { englishPdfText, type PdfText } from "./messages";
+
 /**
  * Page ranges as people type them: "1-3, 5, 8-" (1-based, inclusive, "8-" means to the end).
  * Results are 0-based page indices.
  */
 export type RangeResult = { ok: true; ranges: number[][] } | { ok: false; error: string };
 
-export function parseRanges(text: string, pageCount: number): RangeResult {
+export function parseRanges(text: string, pageCount: number, tx: PdfText = englishPdfText): RangeResult {
   const parts = text.split(/[,;]/).map((p) => p.trim()).filter(Boolean);
-  if (!parts.length) return { ok: false, error: "Enter page numbers, for example 1-3, 5, 8-." };
+  if (!parts.length) return { ok: false, error: tx("Enter page numbers, for example 1-3, 5, 8-.") };
   const ranges: number[][] = [];
   for (const part of parts) {
     const m = /^(\d*)\s*(?:(-|–|to)\s*(\d*))?$/i.exec(part);
-    if (!m || (!m[1] && !m[3])) return { ok: false, error: `“${part}” isn't a page or a range. Use forms like 4, 2-6 or 8-.` };
+    if (!m || (!m[1] && !m[3])) return { ok: false, error: tx("“{part}” isn't a page or a range. Use forms like 4, 2-6 or 8-.", { part }) };
     const from = m[1] ? Number(m[1]) : 1;
     const to = m[2] ? (m[3] ? Number(m[3]) : pageCount) : from;
-    if (from < 1 || to < 1) return { ok: false, error: "Pages are numbered from 1." };
-    if (from > pageCount || to > pageCount) return { ok: false, error: `This document has ${pageCount} page${pageCount === 1 ? "" : "s"}; “${part}” goes past the end.` };
-    if (from > to) return { ok: false, error: `“${part}” runs backwards. Write the smaller number first.` };
+    if (from < 1 || to < 1) return { ok: false, error: tx("Pages are numbered from 1.") };
+    if (from > pageCount || to > pageCount) return { ok: false, error: tx(pageCount === 1 ? "This document has 1 page. “{part}” goes past the end." : "This document has {count} pages. “{part}” goes past the end.", { count: pageCount, part }) };
+    if (from > to) return { ok: false, error: tx("“{part}” runs backwards. Write the smaller number first.", { part }) };
     ranges.push(Array.from({ length: to - from + 1 }, (_, i) => from - 1 + i));
   }
   return { ok: true, ranges };

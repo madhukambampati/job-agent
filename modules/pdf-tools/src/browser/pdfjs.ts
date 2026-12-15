@@ -60,7 +60,7 @@ export async function openForView(bytes: Uint8Array, password?: string): Promise
         : new PdfError("needs-password", "This PDF is protected with a password. Enter it to continue.");
     }
     if (err?.name === "InvalidPDFException") throw new PdfError("damaged", "This file isn't a valid PDF, or it is damaged.");
-    throw new PdfError("damaged", `This PDF couldn't be read. (${String(err?.message ?? e).slice(0, 120)})`);
+    throw new PdfError("damaged", "This PDF couldn't be read. ({detail})", { detail: String(err?.message ?? e).slice(0, 120) });
   }
 }
 

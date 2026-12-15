@@ -37,6 +37,7 @@
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",
     "@platform/core": "workspace:*",
+    "@platform/i18n": "workspace:*",
     "@platform/image-tools": "workspace:*",
     "@platform/ui": "workspace:*",
     "pdfjs-dist": "6.5.438"
