@@ -28,6 +28,10 @@ Tracker retains source, method, pay, next action, receipt references, failures a
 
 All 11 destinations are wired into the sidebar and mobile menu. Local activity metrics, a configurable skill threshold, estimated matching, source-aware cards, saved searches, comparison, skipped jobs and queue actions passed the workspace browser test. The full job review uses the job description, distinct from indexed skill overlap. The next release gate is complete privacy and browser regression.
 
+## Phase 7 · Optional reminders
+
+Opt-in browser reminders give counts only. The website requires a visible tab and the extension uses a separate optional notifications grant. Permission denial, an unavailable desktop service, cancellation and removal were exercised. Native OS delivery still needs user-device verification.
+
 ## Connected Apply checkpoint
 
 - Rebuilt the original de9891e in isolation. Its 196 tests passed. Type checking, the 206 updated Node tests, the static build and ZIP validation passed for the paired workflow. Controlled Lever, Greenhouse and Ashby examples completed contact review, both attachments, confirmation and Tracker reconciliation. Mobile fallback passed a separate phone-width check.

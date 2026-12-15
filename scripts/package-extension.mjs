@@ -26,7 +26,7 @@ const files = {};
 for (const path of await readdir('extension', {recursive:true,withFileTypes:true})) {
   if (!path.isFile()) continue;
   const relative = (path.parentPath + '/' + path.name).replace(/^extension\//, '');
-  if (!/^(?:[a-z-]+\.(?:html|css|mjs)|manifest\.json|generated\/(?:assets\/)?[\w.-]+\.(?:js|mjs))$/.test(relative)) continue;
+  if (!/^(?:[a-z-]+\.(?:html|css|mjs)|manifest\.json|notification\.png|generated\/(?:assets\/)?[\w.-]+\.(?:js|mjs))$/.test(relative)) continue;
   files[relative] = new Uint8Array(await readFile('extension/' + relative));
 }
 if (siteOrigin) {
@@ -41,7 +41,7 @@ if (siteOrigin) {
   files['generated/bridge.js']=new TextEncoder().encode('(()=>{\n'+code+'\nattachCareerKit('+JSON.stringify(siteOrigin)+');})();');
   files['manifest.json']=new TextEncoder().encode(JSON.stringify(manifest,null,2));
 }
-for (const required of ['bridge-worker.mjs','direct.mjs','manifest.json','popup.html','options.html','prepare.html','posting.mjs','validation.mjs','generated/kit.js','generated/site.js']) {
+for (const required of ['bridge-worker.mjs','direct.mjs','manifest.json','alerts.mjs','notification.png','popup.html','options.html','prepare.html','posting.mjs','validation.mjs','generated/kit.js','generated/site.js']) {
   if (!(required in files)) throw new Error('Missing extension asset ' + required);
 }
 await mkdir('dist',{recursive:true});

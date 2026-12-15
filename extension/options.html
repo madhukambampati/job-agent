@@ -15,5 +15,10 @@
 <label><input type="checkbox" id="interview"> Pause new reviews during interviews</label>
 <label id="simulation-label" hidden><input type="checkbox" id="simulation"> Skip field review in offline .test simulations this session. Never on real application sites.</label>
 <button id="clear-queue">Clear queue</button><button id="export-results">Export application outcomes</button><ul id="queue"></ul></section>
+<section><h2>Desktop notifications</h2>
+<p>Optional alerts show counts for verification checks, information needing review and confirmations. Anyone who sees your screen can see these counts. No names, employers, jobs or documents are included. Alerts depend on Chrome and your device settings.</p>
+<label><input type="checkbox" id="desktop-alerts" disabled> Enable local desktop notifications</label>
+<p id="alert-status" role="status"></p>
+</section>
 <section><h2>Privacy</h2><p>Clearing the extension deletes saved profiles, documents, origins, pending reviews and duplicate protection. Your website data is separate.</p><button id="erase">Clear all extension data</button></section><p id="status" role="status"></p>
 </main><script type="module" src="options.mjs"></script></body></html>

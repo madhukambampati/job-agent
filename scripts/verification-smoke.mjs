@@ -38,6 +38,18 @@ try {
   const controls = await context.newPage();
   controls.on('pageerror',error=>errors.push(error.message));
   await controls.goto('chrome-extension://'+id+'/options.html');
+  // Never request real OS access in CI. A denied user-initiated request must
+  // leave all application workflows available and must not be repeated.
+  const alerts = controls.locator('#desktop-alerts');
+  await controls.waitForFunction(()=>!document.querySelector('#desktop-alerts').disabled);
+  assert.equal(await alerts.isChecked(),false);
+  await controls.evaluate(()=>{
+    window.alertRequests=[];
+    chrome.permissions.request=async requested=>{ window.alertRequests.push(requested);return false; };
+  });
+  await alerts.click();
+  await controls.locator('#alert-status').filter({hasText:'Permission was not granted'}).waitFor();
+  assert.equal(await alerts.isChecked(),false);
   const cdp = await context.browser().newBrowserCDPSession();
   const state = () => controls.evaluate(()=>chrome.storage.local.get(null));
   const badge = () => controls.evaluate(()=>chrome.action.getBadgeText({}));
@@ -228,6 +240,8 @@ try {
   assert.equal((await state()).queue.length,2);
   assert.equal((await state()).queue[0].status,'unverified');
   assert.equal((await state()).queue[1].status,'review');
+  assert.deepEqual(await controls.evaluate(()=>window.alertRequests),[{permissions:['notifications']}]);
+  assert.equal((await state()).desktopAlerts,undefined);
   assert.deepEqual(await context.cookies(),[]);
   assert.deepEqual(errors,[]);
   console.log('Synthetic verification queue passed · CAPTCHA, sign-in, MFA, independent jobs, same-tab return, cancellation, interview pause, approval and no replay or submission.');

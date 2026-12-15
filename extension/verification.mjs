@@ -1,3 +1,4 @@
+import { notifyCount } from './alerts.mjs';
 import { jobPath, outcomeFields } from './reviews.mjs';
 
 // Keep a reminder, never a login URL, challenge contents, credentials, form
@@ -55,6 +56,7 @@ export async function pauseForCheck({url, tabId, application, reason, auto, revi
     await chrome.storage.session.set({[tabKey(record.id)]:tabId});
     await chrome.storage.local.set(data);
     await remind(next.length);
+    if (!existing) await notifyCount('verification',next.length);
     return true;
   });
 }

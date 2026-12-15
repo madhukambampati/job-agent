@@ -1,3 +1,4 @@
+import { notifyCount } from './alerts.mjs';
 import { finishCheck, pauseForCheck, pendingCheck, samePack, showChecks } from './verification.mjs';
 import { postingAllowsForm, publicPosting, readPosting } from './posting.mjs';
 import { requestedJob, returnJob } from './return-job.mjs';
@@ -541,6 +542,7 @@ async function scanTab(auto, resumeCheck = null) {
     find('review').hidden = choices.length === 0;
     updateApproval();
     if (auto && choices.length) find('review').scrollIntoView();
+    if (result.manual.length) await notifyCount('missing',new Set(result.manual).size);
     status((choices.length ? 'Select the entries to share.' : 'No supported empty fields match your profile or documents.') +
       (result.manual.length ? ' Fields for manual review: ' + result.manual.join(', ') : ''));
   } catch { status('This page cannot be scanned.'); }

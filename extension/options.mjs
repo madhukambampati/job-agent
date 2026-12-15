@@ -1,3 +1,4 @@
+import { alertsEnabled, disableAlerts, enableAlerts, notifyCount } from './alerts.mjs';
 import { savedResumeLabel } from './resume-name.mjs';
 import { siteOrigin } from './generated/site.js';
 import { budgetError, countAttempt, dailyBudget, exportOutcome, guardKeys, jobPath, outcomeFields } from './reviews.mjs';
@@ -176,9 +177,11 @@ function showQueue() {
 async function setQueueStatus(item, state) {
   await navigator.locks.request('careerkit-review-queue', async () => {
     const current = (await chrome.storage.local.get('queue')).queue ?? [];
+    if (!current.some(entry => entry.url === item.url && entry.status === item.status)) return;
     queue = current.map(entry => entry.url === item.url && entry.status === item.status ? { ...entry, ...outcomeFields(state) } : entry);
     await chrome.storage.local.set({ queue });
     showQueue();
+    if (state === 'confirmed') await notifyCount('confirmed',1);
   });
 }
 
@@ -308,9 +311,30 @@ if (siteOrigin === 'http://127.0.0.1:4173') {
     await chrome.storage.session.set({simulate});
   };
 }
+const alerts = find('desktop-alerts');
+alerts.checked = await alertsEnabled().catch(()=>false);
+alerts.disabled = false;
+alerts.onchange = async event => {
+  if (!event.isTrusted) return;
+  alerts.disabled = true;
+  const requested = alerts.checked;
+  try {
+    if (requested) alerts.checked = await enableAlerts();
+    else await disableAlerts();
+    find('alert-status').textContent = alerts.checked ? 'Desktop notifications enabled.' :
+      requested ? 'Permission was not granted. Desktop notifications are off.' : 'Desktop notifications disabled.';
+  } catch {
+    alerts.checked = await alertsEnabled().catch(()=>false);
+    find('alert-status').textContent = 'Could not change desktop notification settings. Check Chrome permissions.';
+  } finally { alerts.disabled = false; }
+};
+chrome.permissions.onRemoved.addListener(change => {
+  if (change.permissions?.includes('notifications')) alerts.checked = false;
+});
 find('erase').onclick = async () => {
   if (!confirm('Delete all extension data including duplicate protection? Check your application history before applying again.')) return;
   await navigator.locks.request('careerkit-review-queue', async () => {
+    await disableAlerts();
     await chrome.storage.session.clear();
     await chrome.storage.local.clear();
     await chrome.action.setBadgeText({text:''});
@@ -327,6 +351,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   if (changes.interview) { interview = !!changes.interview.newValue; showQueue(); }
   if (changes.daily) { daily = changes.daily.newValue; find('day-limit').value = String(dailyBudget(daily).limit); showQueue(); }
+  if (changes.desktopAlerts) alerts.checked = changes.desktopAlerts.newValue === true;
   if (changes.checks) { checks = changes.checks.newValue ?? []; showQueue(); }
   if (changes.queue) { queue = changes.queue.newValue ?? []; showQueue(); }
   if (changes.paused) { paused = changes.paused.newValue ?? false; showQueue(); }

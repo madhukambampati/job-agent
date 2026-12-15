@@ -45,12 +45,14 @@ try {
   assert.ok(new TextDecoder().decode(zip['generated/site.js']).includes(base),'Use the locally paired ZIP');
   assert.ok(zip['generated/bridge.js'] && zip['bridge-worker.mjs'],'Rebuild the paired ZIP before testing');
   const manifest=JSON.parse(new TextDecoder().decode(zip['manifest.json']));
+  assert.deepEqual(manifest.optional_permissions,['notifications']);
+  assert.ok(zip['notification.png'] && zip['alerts.mjs']);
   assert.deepEqual(manifest.permissions,['activeTab','scripting','storage']);
   assert.deepEqual(manifest.content_scripts,[{
     matches:['http://127.0.0.1/','http://127.0.0.1/jobs/*','http://127.0.0.1/autopilot/'],js:['generated/bridge.js'],run_at:'document_start',
   }]);
   assert.deepEqual(manifest.background,{service_worker:'bridge-worker.mjs',type:'module'});
-  for (const key of ['host_permissions','optional_host_permissions','optional_permissions','externally_connectable']) {
+  for (const key of ['host_permissions','optional_host_permissions','externally_connectable']) {
     assert.ok(!Object.hasOwn(manifest,key),key);
   }
   for (const [path,data] of Object.entries(zip)) {

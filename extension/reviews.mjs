@@ -1,3 +1,4 @@
+import { notifyCount } from './alerts.mjs';
 import { applicationUrl } from './lib.mjs';
 
 const normalize = value => value?.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -107,6 +108,7 @@ export async function recordOutcome(record, outcome, kind = 'applicant') {
       const next = outcome === 'cancel' ? queue.filter(entry => entry !== match)
         : queue.map(entry => entry === match ? { ...entry, ...outcomeFields(outcome,kind) } : entry);
       await chrome.storage.local.set({ queue:next });
+      if (outcome === 'confirmed') await notifyCount('confirmed',1);
       return true;
     }
     return false;
