@@ -1,0 +1,8 @@
+.refresh .feed-sources{max-height:65vh;max-height:65dvh;overflow:auto;overscroll-behavior:contain}
+.source-health{font-size:.82rem;line-height:1.5;overflow-wrap:anywhere}
+.source-health h2{font-size:.96rem;color:var(--ink);margin:12px 0 0}
+.source-health ul{list-style:none;margin:0;padding:0}
+.source-health li{padding:10px 0;border-top:1px solid var(--line)}
+.source-health li:last-child{padding-bottom:0}
+.source-health .source-name{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;color:var(--ink);font-size:.88rem}
+.source-health time{display:inline-block;color:var(--ink)}

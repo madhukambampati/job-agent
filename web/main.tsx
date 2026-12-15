@@ -10,7 +10,9 @@ import { Zap, ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Columns3, MapPin, 
 import { countries, matchesJob, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions, relatedTestingQuery } from './lib/jobs.mjs';
 import { localDateKey } from './lib/calendar.mjs';
 import { jobLanding } from './lib/landing.mjs';
-import { employmentLabel, employmentType } from './lib/employment.mjs';
+import SourceHealth from './source-health';
+import {latestSourceAttempt} from './lib/source-health.mjs';
+import { employmentLabel, employmentType, employmentOptions } from './lib/employment.mjs';
 import { isTracked, trackJob } from './lib/track-job.mjs';
 import { indexMatcher } from './lib/scoring.mjs';
 import { clearCareerKit, download, readLocal, saveLocal } from './lib/local.mjs';
@@ -295,7 +297,8 @@ function Jobs() {
       const next:Feed = await response.json();
       if (controller.signal.aborted) return;
       if (!validFeed(next)) throw new Error();
-      if (!manifest || postedTime(next.refreshed) > postedTime(manifest.refreshed)) {
+      if (!manifest || postedTime(next.refreshed) > postedTime(manifest.refreshed) ||
+          next.refreshed===manifest.refreshed && latestSourceAttempt(next)>latestSourceAttempt(manifest)) {
         setPending(current => current && postedTime(current.refreshed) > postedTime(next.refreshed) ? current : next);
       } else if (!region) setPending(manifest);
       else if (manual) setFeedStatus('No newer feed available.');
@@ -337,14 +340,21 @@ function Jobs() {
       && (segment !== 'sponsorship' || ['available', 'conditional'].includes(job.sponsorship.status)));
   // Every suggestion starts from the same eligible set. Only the role and
   // query can change, never the employment type, dates or personal filters.
+  const [tracking, setTracking] = useState(0);
+  const records = React.useMemo(() => readLocal('tracker', []),[tracking]);
   const constraints = {...filter,query:'',role:''};
+  const started = records.filter(item=>!['Saved','Interested'].includes(item.status)||item.date||item.interview||item.offer);
   const eligible = candidates.filter(job => !exclusions.has(job.company.toLowerCase())
+    && (!filter.hideApplied || !isTracked(job,started))
     && matchesJob(job,constraints,now) && filteredMatch(job));
   const filtered = eligible.filter(job => matchesJob(job,{role:filter.role,query:filter.query},now));
   // Keep the initial latest feed chronological. When searching, prioritize
   // the shortest application route while preserving chronology in each group.
   if (filter.query.trim() || filter.role) filtered.sort((a,b)=>Number(!!b.directEmployer)-Number(!!a.directEmployer));
   const noMatches = list === 'feed' && !filtered.length && !!searchResults && !busy && !searching;
+  const unconfirmed=noMatches && (filter.type || filter.workplace) && !filter.includeUnknown && candidates.filter(job=>
+    !exclusions.has(job.company.toLowerCase()) && (!filter.hideApplied || !isTracked(job,started)) &&
+    matchesJob(job,{...filter,includeUnknown:'yes'},now) && filteredMatch(job)).length;
   const correction = noMatches ? suggestQuery(filter.query,eligible) : '';
   const styles = list==='saved' ? saved.map(job=>job.workplace) : manifest?.workplaces?.[key] ?? ['remote'];
   const remainingTerms = relatedTestingQuery(filter.query);
@@ -482,7 +492,7 @@ function Jobs() {
     }
   }
   function excludedByDetails(details:any, path:string) {
-    if (!filter.type || employmentType(details) === filter.type) return false;
+    if (!filter.type || employmentType(details) === filter.type || filter.includeUnknown && !employmentType(details)) return false;
     setSnapshot(current => current?.index ? {...current,index:current.index.map(row =>
       row.id === details.id && row.detailPath === path ? details : row)} : current);
     setError('The posting lists different employment terms. It was removed from these results.');
@@ -542,7 +552,6 @@ function Jobs() {
     setShowFilters(true);
     requestAnimationFrame(() => sinceInput.current?.focus());
   }
-  const [tracking, setTracking] = useState(0);
   useEffect(() => {
     const sync = (event:Event) => {
       if (event instanceof PageTransitionEvent && event.persisted) {
@@ -563,7 +572,6 @@ function Jobs() {
     window.addEventListener('storage',sync);
     return () => { window.removeEventListener('pageshow',sync); window.removeEventListener('storage',sync); };
   }, []);
-  const records = React.useMemo(() => readLocal('tracker', []),[tracking]);
   const advancedCount = Object.keys(defaults).filter(field =>
     !['role','days','query'].includes(field) && filter[field] !== defaults[field]).length + Number(!!excluded) + Number(!!minMatch);
   function autoApply() {
@@ -605,13 +613,12 @@ function Jobs() {
           <div className="feed-title">
             {manifest && <details className="refresh">
               <summary>Updated <FeedTime value={manifest.refreshed}/><ChevronDown size={13}/></summary>
-              <div className="feed-sources">
+              <div className="feed-sources" tabIndex={0} role="region" aria-label="Job feed details">
                 {Number.isFinite(postedTime(newest)) && <strong>Newest worldwide post <FeedTime value={newest}/></strong>}
                 <p>Any time includes all current listings in our feeds, regardless of posting date. Coverage includes selected employer postings and job boards. Some daily feeds list only the title, location and employer link.</p>
                 <p>Refreshes are scheduled every two hours, with longer intervals for some sources. Runs can be delayed or missed. Jobicy delays listings by 3 hours, Remotive and Remote First Jobs by 24 hours.</p>
                 {!!allFailures.length && <p>Last check failed for {allFailures.join(', ')}.</p>}
-                {Object.entries(manifest.sourceChecks ?? {}).filter(([,value]) => Number.isFinite(postedTime(value))).map(([source,value]) =>
-                  <div key={source}>{source} last checked <FeedTime value={value}/></div>)}
+                <SourceHealth manifest={manifest}/>
               </div>
             </details>}
             <button title="Check for updates" aria-label="Check for updates" disabled={checking || loading} onClick={() => void check(true)}>
@@ -662,10 +669,15 @@ function Jobs() {
       </div>
       <div className="filters panel" id="job-filters" hidden={!showFilters}><div className="fields">
 
+        <label>Company<input maxLength={120} value={filter.company} onChange={e=>set('company',e.target.value)}/></label>
+        <label>Skills · all listed<input maxLength={240} placeholder="Python, SQL" value={filter.skills} onChange={e=>set('skills',e.target.value)}/></label>
+        <label>Exclude keywords<input maxLength={240} placeholder="Comma separated" value={filter.mustExclude} onChange={e=>set('mustExclude',e.target.value)}/></label>
+        <label className="check"><input type="checkbox" checked={!!filter.hideApplied} onChange={e=>set('hideApplied',e.target.checked?'yes':'')}/> Hide applications in progress or sent</label>
+        <label className="check"><input type="checkbox" checked={!!filter.includeUnknown} onChange={e=>set('includeUnknown',e.target.checked?'yes':'')}/> Also include unconfirmed workplace or employment type</label>
         <label>Workplace<select value={filter.workplace} onChange={event => set('workplace', event.target.value)}>{['', 'remote', 'hybrid', 'onsite'].filter(item=>!item||styles.includes(item)||filter.workplace===item).map(item => <option key={item} value={item}>{employmentLabel(item) || 'Any workplace'}</option>)}</select></label>
         {['remote','hybrid','onsite'].some(item=>!styles.includes(item)) && <small className="muted">Only workplace types reported in this selection are shown. An active filter stays visible until cleared.</small>}
         <label>Sponsorship<select value={filter.sponsorship} onChange={event => set('sponsorship', event.target.value)}><option value="">Any status</option>{Object.entries(sponsorshipLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-        <label>Employment type<select value={filter.type} onChange={event => set('type', event.target.value)}>{['', 'full-time', 'part-time', 'contract', 'freelance', 'permanent', 'internship'].map(item => <option key={item} value={item}>{employmentLabel(item) || 'Any type'}</option>)}</select></label>
+        <label>Employment type<select value={filter.type} onChange={event => set('type', event.target.value)}>{['', ...employmentOptions].map(item => <option key={item} value={item}>{employmentLabel(item) || 'Any type'}</option>)}</select></label>
         <label>Seniority<select value={filter.level} onChange={event => set('level', event.target.value)}>{['', 'entry', 'experienced', 'senior', 'leadership'].map(item => <option key={item} value={item}>{employmentLabel(item) || 'Any level'}</option>)}</select></label>
         <label>City, province or state<input value={filter.location} onChange={event => set('location', event.target.value)}/></label>
         <label>Industry<input value={filter.industry} onChange={event => set('industry', event.target.value)}/></label>
@@ -678,6 +690,7 @@ function Jobs() {
       </div><div className="actions"><button onClick={() => reset(true)}>Clear filters</button><button className="primary" onClick={() => setShowFilters(false)}>Show jobs</button></div></div>
       {(needsIndex || searchResults || list === 'saved' || country !== initialCountry) &&
         <div className="search-summary"><span className="muted results-count" role="status">{searching || opening || busy ? 'Loading…' : list === 'feed' && !searchResults ? rows.length + ' loaded' : showingRelated ? '0 direct matches' : filtered.length + (filtered.length === 1 ? ' result' : ' results')}</span>
+          {filter.includeUnknown && <button className="filter-type" onClick={()=>set('includeUnknown','')}>Includes unconfirmed terms <X size={13}/></button>}
           {filter.destination && filter.destination!=='direct' && <button className="filter-type" onClick={()=>set('destination','')}>
             {filter.destination==='board'?'Job board':filter.destination} <X size={13} aria-hidden="true"/>
           </button>}
@@ -699,6 +712,8 @@ function Jobs() {
               <h3><button className="job-title" data-job-id={job.id} onClick={() => void choose(job)}>{job.title}</button></h3>
               <p className="company">{job.company}</p>
               <JobMeta job={job}/>
+              {!!filter.includeUnknown && (filter.type && !employmentType(job) || filter.workplace && !job.workplace) &&
+                <p className="muted">Unconfirmed · {[filter.type && !employmentType(job) && 'employment type',filter.workplace && !job.workplace && 'workplace'].filter(Boolean).join(', ')}</p>}
               {job.salaryText && <p className="salary">{job.salaryText}</p>}
               {['available', 'conditional'].includes(job.sponsorship.status) && <p className="sponsored-role">Visa sponsorship · {sponsorshipLabels[job.sponsorship.status]}</p>}
             </div>
@@ -716,7 +731,9 @@ function Jobs() {
               ? ' for SDET and equivalent titles. LinkedIn and employer sites may have more openings.'
               : '. Other employers may have openings.'}</p>
             {filter.destination && <p>Dates, employment type and work style must be stated to match those filters. Choose Any time to include undated jobs.</p>}
+            {!!unconfirmed && <p>There {unconfirmed===1?'is 1 listing':'are '+unconfirmed+' listings'} with an unconfirmed workplace or employment type. Check the employer’s terms before applying.</p>}
             <div className="suggestions">
+              {!!unconfirmed && <button className="primary" onClick={()=>set('includeUnknown','yes')}>Include {unconfirmed} with unconfirmed terms</button>}
               {filter.destination && <button onClick={()=>set('destination','')}>Search all application sites</button>}
               {correction && <button className="primary" onClick={()=>set('query',correction)}>Did you mean {correction}?</button>}
               {!!related.length && <button className="primary" onClick={() => toggleRelated(true)}>

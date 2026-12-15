@@ -2,8 +2,11 @@ const currencies = new Set(Intl.supportedValuesOf('currency'));
 const periods = new Set(['year', 'month', 'fortnight', 'week', 'hour']);
 const symbols = new Map([
   ['US$', 'USD'], ['CA$', 'CAD'], ['AU$', 'AUD'], ['NZ$', 'NZD'], ['HK$', 'HKD'],
-  ['€', 'EUR'], ['£', 'GBP'], ['₹', 'INR'], ['yen', 'JPY'], ['yuan', 'CNY'],
+  ['€', 'EUR'], ['£', 'GBP'], ['₹', 'INR'], ['yen', 'JPY'], ['yuan', 'CNY'], ['kč','CZK'],
 ]);
+// Uppercasing arbitrary words would turn "all" into Albanian lek and
+// "try" into Turkish lira. Fold only common unambiguous codes.
+const caseInsensitive = /^(?:usd|cad|eur|gbp|jpy|cny|inr|aud|nzd|mxn|hkd|sgd|chf|czk|pln|sek|myr)$/i;
 
 // Consider currency markers only at the exact advertised endpoints. A USD
 // equipment allowance in a CAD job is not evidence for an annual USD salary.
@@ -11,18 +14,25 @@ function suspectCurrency({ description, location, remoteEligibility, countries }
   let confirmed = false;
   const amounts = /(?<![\d.,])(?:\d{1,3}(?:[, \u202f]\d{3})+|\d+)(?:\.\d+)?(?!\d)/g;
   for (const match of description.matchAll(amounts)) {
-    const value = Number(match[0].replace(/[, \u202f]/g, ''));
+    const raw = Number(match[0].replace(/[, \u202f]/g, ''));
+    const offset = match.index + match[0].length;
+    const thousands = description.slice(offset,offset+12).match(/^\s?[kK](?![\p{L}\d])/u)?.[0] ?? '';
+    // A range such as $130.000–$150.000 or $130K–$150K may be parsed
+    // upstream as $130–$150 annually. Withhold it instead of guessing.
+    if ((raw===min || raw===max) && (thousands || /\.\d{3}$/.test(match[0]))) return true;
+    const value = thousands ? raw * 1_000 : raw;
     if (value !== min && value !== max) continue;
-    const end = match.index + match[0].length;
+    const end = offset + thousands.length;
     const before = description.slice(Math.max(0, match.index - 12), match.index);
     const after = description.slice(end, end + 12);
     const prefix = before.match(/(?:^|[^a-z])([a-z]{3}|[a-z]{2}\$|[¥￥€£₹])\s*\$?\s*$/i)?.[1];
-    const suffix = after.match(/^\s*([a-z]{3,4}|[¥￥€£₹])(?=$|[^a-z])/i)?.[1];
+    const suffix = after.match(/^\s*([a-z]{3,4}|Kč|[¥￥€£₹])(?=$|[^a-z])/i)?.[1];
     for (const token of [prefix, suffix]) {
       if (!token) continue;
       // The yen and yuan signs are ambiguous. Never pick between them.
       if (/[¥￥]/.test(token) && !['CNY', 'JPY'].includes(currency)) return true;
-      const code = symbols.get(token) ?? symbols.get(token.toLowerCase()) ?? token;
+      const code = symbols.get(token.toUpperCase()) ?? symbols.get(token.toLowerCase())
+        ?? (caseInsensitive.test(token) ? token.toUpperCase() : token);
       if (!currencies.has(code)) continue;
       if (code !== currency) return true;
       confirmed = true;

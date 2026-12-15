@@ -101,6 +101,24 @@ test('CleanFeeds validates the employer, tenant, canonical path and posting ID o
   ]) assert.ok(!validCleanfeeds({...row,...change}));
 });
 
+test('Veeva SDET combined filters require evidence for each attribute on the same posting',async()=>{
+  const sample = ['Software Engineer in Test', 'Software Engineer in Test (Remote)',
+    'Software Engineer in Test (Full-time)', 'Software Engineer in Test (Remote, Full-time)',
+    'Software Engineer in Test (Remote, Full-time, Contract)'].map((title,i)=>{
+      const id=String(i)+identifier.slice(1);
+      return {...lever,title,id,url:lever.url.replace(identifier,id)};
+    });
+  const jobs=(await collect({rows:[...catalog.filter(row=>row!==lever), ...sample]}))
+    .filter(job=>job.company==='Veeva' && job.countries.includes('canada'));
+  const results=filter=>jobs.filter(job=>matchesJob(job,{query:'SDET', ...filter},Date.parse(now)))
+    .map(job=>job.title).sort();
+  assert.deepEqual(results({}),sample.map(job=>job.title).sort());
+  assert.deepEqual(results({workplace:'remote',type:'full-time'}),[sample[3].title]);
+  assert.deepEqual(results({workplace:'remote',type:'contract'}),[sample[4].title]);
+  assert.deepEqual(results({days:'30'}),[]);
+  assert.deepEqual(results({currency:'CAD'}),[]);
+});
+
 test('CleanFeeds rejects license drift, private feeds, unsafe revisions, incomplete releases and incorrect dates',async()=>{
   for (const change of [
     {id:'other/dataset'},{cardData:{license:'cc-by-nc-4.0'}},{private:true},{gated:'auto'},

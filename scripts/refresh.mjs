@@ -1,3 +1,4 @@
+import { buildSourceHealth, failureReason } from './source-health.mjs';
 import { collectJobtech } from './jobtech.mjs';
 import { collectStoresignal } from './storesignal.mjs';
 import { collectEdmonton } from './edmonton.mjs';
@@ -95,11 +96,15 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
 }
 
 export function normalizeRemoteOk(raw, source, now, previous) {
+  // Their public API spells the host remoteOK.com. Fold only that literal
+  // origin and keep both the exact path and all ordinary URL validation.
+  const url = typeof raw?.url === 'string'
+    ? raw.url.replace(/^https:\/\/remoteok\.com\//i, 'https://remoteok.com/') : '';
   return normalizeRemotive({
     id: raw?.id,
     title: raw?.position,
     company_name: raw?.company,
-    url: raw?.url,
+    url,
     candidate_required_location: raw?.location,
     description: raw?.description,
     publication_date: raw?.date,
@@ -195,14 +200,15 @@ export function deduplicate(jobs, now = Date.now()) {
   const direct = new Map();
   const seen = new Set(), byOpening = new Map(), kept = [];
   for (const job of jobs) {
-    if (seen.has(job.id)) continue;
+    if (isExpired(job,now) || seen.has(job.id)) continue;
     seen.add(job.id);
     // Two independent metadata publishers can use different company spellings
     // for the exact same ATS requisition. Keep the freshest intact record.
     if (job.directEmployer && job.metadataOnly) {
       const url = new URL(job.applyUrl);
       const host = url.hostname.replace(/^boards(\.eu)?\.greenhouse\.io$/, 'job-boards$1.greenhouse.io');
-      const key = host+url.pathname.replace(/\/$/, '');
+      const path = url.pathname.replace(/\/$/, '');
+      const key = host + (/^jobs(?:\.eu)?\.lever\.co$/.test(host) ? path.toLowerCase() : path);
       if (direct.has(key)) {
         const index = direct.get(key);
         if (postedTime(job.verified)>postedTime(kept[index].verified)) kept[index]=job;
@@ -247,6 +253,9 @@ function upgradeCached(job) {
   const updated = { ...job, title:field(job.title), company:field(job.company),
     location:field(job.location, 4000), industry:field(job.industry),
     skills:[...new Set([...(job.skills ?? []), ...detectSkills(job.title + '\n' + job.description)])] };
+  // Legacy StoreSignal Lever rows carried a creation date. It cannot
+  // establish when the employer first published the opening.
+  if (job.source === 'StoreSignal fresh jobs sample' && job.sourceId?.startsWith('lever:')) delete updated.posted;
   if (job.salary) Object.assign(updated, salaryFields(updated, job.salary));
   return enrich({ ...updated, type:employmentType(updated) });
 }
@@ -272,6 +281,17 @@ export async function boundedText(response, limit = 12_000_000) {
 
 export function releaseId(now, jobs) {
   return hash(now + JSON.stringify(jobs));
+}
+
+// Keep the published manifest within the clean-build restore limit.
+export const manifestLimit = 160_000;
+export async function publishManifest(path, manifest) {
+  let json = JSON.stringify(manifest,null,2) + '\n';
+  if (Buffer.byteLength(json) > manifestLimit) json = JSON.stringify(manifest) + '\n';
+  if (Buffer.byteLength(json) > manifestLimit) throw new Error('Feed manifest exceeds restore budget');
+  const pending = path + '.' + randomUUID() + '.next';
+  await writeFile(pending,json);
+  await rename(pending,path);
 }
 
 export async function writeSegments(folder, release, jobs) {
@@ -310,7 +330,7 @@ export async function writeSegments(folder, release, jobs) {
 // A static build can inherit a verified release from before discovery
 // metadata existed. Upgrade only the build copy, without contacting a
 // source, overwriting immutable pages or advancing a verification date.
-const discoveryVersion = 2;
+const discoveryVersion = 3;
 export async function reindexLegacy(folder, now = Date.now()) {
   const path = folder + '/index.json';
   const old = JSON.parse(await readFile(path, 'utf8'));
@@ -334,9 +354,8 @@ export async function reindexLegacy(folder, now = Date.now()) {
   const staleSources = Object.keys(old.sourceChecks ?? {}).filter(name=>staleVerification({verified:old.sourceChecks[name]},now));
   const manifest = {...old,...files, release, previousRelease:release === old.release ? old.previousRelease : old.release,
     discoveryVersion, staleSources, newestPosted:jobs[0].posted};
-  const pending = path + '.' + randomUUID() + '.next';
-  await writeFile(pending,JSON.stringify(manifest,null,2)+'\n');
-  await rename(pending,path);
+  manifest.sourceHealth = buildSourceHealth(manifest,jobs,sources,now);
+  await publishManifest(path,manifest);
   return manifest;
 }
 
@@ -361,6 +380,7 @@ async function collect(source, fetcher, now, previous, pause, deadline) {
         ...(source.fields ? {'X-Fields':source.fields} : {}) } });
     if (!response.ok) {
       const failure = new Error(source.name + ' returned HTTP ' + response.status);
+      failure.status = response.status;
       failure.retryAt = retryTime(response.headers.get('Retry-After'), Date.parse(now));
       throw failure;
     }
@@ -408,7 +428,7 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     for (const job of JSON.parse(await readFile(folder + '/' + path, 'utf8'))) previous.set(job.id, job);
   }
   const collected = [];
-  const sourceChecks = {}, sourceAttempts = {}, retryAfter = {}, failedSources = [];
+  const sourceChecks = {}, sourceAttempts = {}, retryAfter = {}, failedSources = [], failures = {};
   const time = Date.parse(now);
   let successes = 0, attempts = 0;
   for (const source of sourceSet) {
@@ -436,7 +456,8 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
       successes++;
     } catch (error) {
       if (!scheduled) throw error;
-      console.warn('Keeping the previous listings for ' + name);
+      failures[name] = failureReason(error);
+      console.warn('Unable to refresh ' + name + ' (' + failures[name] + '). Preserving eligible cached jobs.');
       if (error.retryAt) retryAfter[name] = error.retryAt;
       failedSources.push(name);
       collected.push(...cached);
@@ -447,9 +468,10 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
       if (!previous.size) throw new Error('No active listings to preserve');
       // Record provider cooldowns even during a complete outage. Leave the
       // release, all pages and the last successful check time untouched.
-      const pending = manifestPath + '.' + randomUUID() + '.next';
-      await writeFile(pending, JSON.stringify({ ...old, sourceAttempts, failedSources, retryAfter }, null, 2) + '\n');
-      await rename(pending, manifestPath);
+      const staleSources = Object.keys(sourceChecks).filter(name=>staleVerification({verified:sourceChecks[name]},time));
+      const retained = { ...old, sourceChecks, sourceAttempts, failedSources, retryAfter, staleSources };
+      retained.sourceHealth = buildSourceHealth(retained,previous.values(),sourceSet,time,failures);
+      await publishManifest(manifestPath,retained);
     }
     return { release:old.release, jobs:[...previous.values()], unchanged:true };
   }
@@ -462,9 +484,8 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     refreshed:now, newestPosted:jobs[0].posted, release, previousRelease:old.release,
     sources:Object.keys(sourceChecks), sourceChecks, sourceAttempts, failedSources, staleSources, retryAfter, segments, indexes, workplaces, discoveryVersion,
   };
-  const pending = manifestPath + '.' + randomUUID() + '.next';
-  await writeFile(pending, JSON.stringify(manifest, null, 2) + '\n');
-  await rename(pending, manifestPath);
+  manifest.sourceHealth = buildSourceHealth({...manifest,sourceHealth:old.sourceHealth},jobs,sourceSet,time,failures);
+  await publishManifest(manifestPath,manifest);
   if (old.previousRelease && old.previousRelease !== old.release && old.previousRelease !== release && /^[a-f0-9]{24}$/.test(old.previousRelease)) {
     await rm(folder + '/' + old.previousRelease, { recursive:true, force:true }).catch(error => {
       console.warn('Could not prune the superseded feed directory:', error.code);

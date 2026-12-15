@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { employmentType } from '../web/lib/employment.mjs';
+import { employmentType, employmentLabel, employmentOptions } from '../web/lib/employment.mjs';
 import { matchesJob } from '../web/lib/jobs.mjs';
 import { rankJobs } from '../web/lib/autopilot.mjs';
 import { normalizeJobicy } from './refresh.mjs';
@@ -47,6 +47,35 @@ test('mentions of contract testing, clients and benefits are not employment term
     'Job Type: Full-time, Permanent',
   ]) assert.ok(matchesJob({...base,description},options),description);
   assert.equal(employmentType({title:'Legal Operations and Contracts Manager',type:'full-time'}),'full-time');
+});
+
+test('titles and explicit declarations support overlooked schedules without guessing hours', () => {
+  for (const [job,type] of [
+    [{title:'Full Time Cook'},'full-time'],
+    [{title:'SDET (Remote, Full-Time)'},'full-time'],
+    [{title:'QA Engineer, Part-time, Toronto'},'part-time'],
+    [{description:'This is a full time remote position.'},'full-time'],
+    [{description:'Employment Type: Full-time'},'full-time'],
+    [{title:'Engineering Intern (Summer 2027)'},'internship'],
+    [{title:'Intern Software Engineer'},'internship'],
+    [{title:'Customer Support (Seasonal)'},'seasonal'],
+    [{title:'Test Engineer Co-op Student'},'co-op'],
+    [{title:'Care Attendant - Casual'},'casual'],
+    [{type:'Co Op'},'co-op'],[{type:'casual-ongoing'},'casual'],
+    [{type:'Student Position'},'student'],
+  ]) {
+    assert.ok(employmentOptions.includes(type));
+    assert.equal(employmentType(job),type,JSON.stringify(job));
+    assert.ok(matchesJob({...base,type:'',...job},{type}));
+    assert.equal(employmentType({...job,type}),type);
+  }
+  assert.equal(employmentLabel('student'),'Student position');
+  assert.equal(employmentLabel('co-op'),'Co-op');
+  assert.equal(employmentType({...base,title:'Software Engineer (Part-time)'}),'mixed');
+  for(const title of ['Co-op Partnerships Lead','Casual Games Designer','Intern Program Manager',
+    'Student Services','Senior Software Engineer in Test (Remote)']) {
+    assert.equal(employmentType({title}),'',title);
+  }
 });
 
 test('multi-tag feeds and mixed offers agree across compact index, details, and Auto Apply', () => {

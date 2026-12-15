@@ -78,6 +78,21 @@ test('conflicting amounts are withheld and a foreign location never supplies a c
   assert.equal(ordinary.salaryText, 'CAD 120,000–130,000 / year');
 });
 
+test('misread thousands and conflicting currency markers never become advertised pay', () => {
+  const tiny = {salaryMin:130,salaryMax:150,salaryCurrency:'USD'};
+  for (const text of ['Pay: $130.000 - $150.000.', 'Salary $130K to $150K', 'From USD 130 k / year']) {
+    assert.equal(posting({...tiny,jobDescription:text}).salary,undefined);
+  }
+  for (const text of ['Pay: usd 120,000', 'Pay: us$120k', 'Salary $120k – $130k USD']) {
+    assert.equal(posting({jobDescription:text}).salary,undefined);
+  }
+  for (const text of ['Pay: cad 120,000','CA$120k–CA$130k','Pay: $120,000 all inclusive']) {
+    assert.equal(posting({jobDescription:text}).salary.currency,'CAD');
+  }
+  assert.equal(posting({...tiny,salaryPeriod:'hourly',jobDescription:'$130.00 - $150.00'}).salary.interval,'hour');
+  assert.equal(posting({salaryCurrency:'CZK',jobDescription:'120 000 Kč—130 000 Kč'}).salary.currency,'CZK');
+});
+
 test('a successful partial refresh cleans held rows, deduplicates before indexing and keeps real verification times', async t => {
   const folder = await mkdtemp(join(tmpdir(),'ck-feed-quality-'));
   t.after(() => rm(folder, {recursive:true,force:true}));

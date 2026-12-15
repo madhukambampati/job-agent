@@ -93,9 +93,13 @@ function candidate(row,stamp) {
   const workplace=/\bhybrid\b/i.test(location) ? 'hybrid' : /\bon[- ]?site\b/i.test(location) ? 'onsite'
     : /\b(?:no|not|non)[- ]?remote\b/i.test(location) ? '' : row.remote==='true' || (!row.remote && /^remote\b/i.test(location)) ? 'remote' : '';
   const priority=(regions.includes('canada') ? 2 : 0) + Number(matchesJob({title},{role:'qa'}));
-  return {priority, posted:posted || 0, regions, raw:{
+  // For Lever this sample's postedAt duplicates the posting's createdAt.
+  // Keep checking freshness, but neither creation nor firstSeen demonstrates
+  // when a role became publicly available.
+  const publication_date = row.ats==='lever' ? undefined : row.postedAt || undefined;
+  return {priority, timestamp:posted || 0, regions, raw:{
     id:row.id, title, company_name:company, candidate_required_location:place, url:row.url,
-    publication_date:row.postedAt || undefined, description:'', workplace,
+    publication_date, description:'', workplace,
   }};
 }
 
@@ -130,7 +134,7 @@ export async function collectStoresignal({source,now,previous,read,normalize}) {
     if (item) candidates.push(item);
   }
   check(candidates.length>0);
-  candidates.sort((a,b)=>b.priority-a.priority || b.posted-a.posted || a.raw.id.localeCompare(b.raw.id));
+  candidates.sort((a,b)=>b.priority-a.priority || b.timestamp-a.timestamp || a.raw.id.localeCompare(b.raw.id));
   const expiresAt=new Date(stamp+2*day).toISOString();
   return candidates.slice(0,650).map(({raw,regions})=>{
     const job=normalize(raw,source,now,previous);

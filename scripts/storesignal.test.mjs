@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { normalizeRemotive } from './refresh.mjs';
 import { collectStoresignal, storesignalSource as source, validStoresignal } from './storesignal.mjs';
 import { validPosting } from './sources.mjs';
-import { isExpired } from '../web/lib/jobs.mjs';
+import { isExpired, matchesJob } from '../web/lib/jobs.mjs';
 
 const stamp='2026-10-10T15:00:00.000Z', now='2026-10-10T17:00:00.000Z';
 const meta={id:'storesignalhq/fresh-jobs-sample',author:'storesignalhq',lastModified:stamp,
@@ -68,7 +68,11 @@ test('StoreSignal pins a licensed snapshot and emits only recent, direct ATS met
   assert.equal(ashby.posted,undefined);
   assert.equal(ashby.workplace,'');
   assert.deepEqual(ashby.countries,['united-states']);
-  assert.equal(rows.find(row=>row.sourceId.startsWith('lever:')).workplace,'hybrid');
+  const lever=rows.find(row=>row.sourceId.startsWith('lever:'));
+  assert.equal(lever.workplace,'hybrid');
+  assert.equal(lever.posted,undefined);
+  assert.ok(!matchesJob(lever,{days:'7'},Date.parse(now)));
+  assert.ok(matchesJob(rows[0],{days:'1'},Date.parse(now)));
   for (const change of [{company:'Other'},{sourceSnapshot:now},{expiresAt:now},{verified:now},
     {posted:now},{metadataOnly:false},{description:'Unlicensed text'}]) {
     assert.equal(validPosting(source,{...rows[0],...change}),false);

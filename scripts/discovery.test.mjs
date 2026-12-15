@@ -128,3 +128,22 @@ test('expired and closed rows retire, stale providers stay visible and unsafe re
   await assert.rejects(restoreDeployed({folder:target,now:current+2*86_400_000,
     fetcher:async url=>Response.json(url.endsWith('index.json') ? manifest : rows)}),/Invalid public listings/);
 });
+
+test('workplace and schedule unknowns require a separate opt-in and never admit conflicting contracts',()=>{
+  const listing={title:'Software Engineer in Test',company:'Test Employer',metadataOnly:true,detailPath:'public.json',workplace:'',type:''};
+  const filter={query:'SDET',workplace:'remote',type:'full-time'};
+  assert.equal(Boolean(matchesJob(listing,filter)),false);
+  const broaden={...filter,includeUnknown:'yes'};
+  assert.equal(matchesJob(listing,broaden),true);
+  for(const extra of [{type:'contract'},{workplace:'onsite'},{type:'mixed'},{workplace:'hybrid'}])
+    assert.equal(matchesJob({...listing,...extra},broaden),false);
+  assert.equal(matchesJob(listing,{hasDescription:'yes'}),false);
+  assert.equal(matchesJob({...listing,metadataOnly:false},{hasDescription:'yes'}),true);
+  assert.equal(matchesJob({...listing,metadataOnly:false,description:' '},{hasDescription:'yes'}),false);
+});
+test('company and all skill filters combine with keyword exclusions',()=>{
+  const listing={title:'Developer',company:'Sample Employer',skills:['SQL','JavaScript'],description:'Build applications.'};
+  assert.equal(matchesJob(listing,{company:'sample',skills:'SQL, JavaScript'}),true);
+  assert.equal(matchesJob(listing,{company:'sample',skills:'SQL, Java'}),false);
+  assert.equal(matchesJob(listing,{company:'sample',mustExclude:'QA, applications'}),false);
+});

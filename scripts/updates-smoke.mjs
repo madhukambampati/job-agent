@@ -282,7 +282,9 @@ try {
   await page.getByText('3 results',{exact:true}).waitFor();
   await since.fill(future);
   await page.getByRole('button',{name:'Review queue',exact:true}).click();
-  await page.waitForURL(base+'/apply/#auto');
+  await page.getByRole('heading',{name:'Review queue',exact:true}).first().waitFor();
+  assert.ok((await page.getByLabel('Resume for review queue').inputValue()).includes(marker));
+  assert.equal(await page.evaluate(m=>JSON.stringify(localStorage).includes(m)||JSON.stringify(sessionStorage).includes(m),marker),false);
   await since.waitFor();
   assert.equal(await days.inputValue(),'custom');
   assert.equal(await since.inputValue(),future);

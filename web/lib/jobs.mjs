@@ -330,6 +330,13 @@ function matchesQuery(job, query, title, role) {
 }
 
 export function matchesJob(job, filter, now = Date.now()) {
+  if (filter.company && !job.company.toLowerCase().includes(filter.company.trim().toLowerCase())) return false;
+  if (filter.skills || filter.mustExclude) {
+    const terms=value=>(value || '').split(',').map(term=>term.trim()).filter(Boolean);
+    const text=[job.title,job.search,job.description,...(job.skills??[])].join(' ');
+    if (terms(filter.skills).some(term=>!hasTerm(text,term))) return false;
+    if (terms(filter.mustExclude).some(term=>hasTerm(text,term))) return false;
+  }
   const title = filter.role || filter.query ? normalizeTitle(job.title) : '';
   if (filter.role && !titleMatches(title, filter.role)) return false;
   if (filter.days || filter.since) {
@@ -341,7 +348,7 @@ export function matchesJob(job, filter, now = Date.now()) {
   return matchesQuery(job, filter.query, title, filter.role)
     && matchesDiscovery(job,filter,now)
     && (!filter.sponsorship || job.sponsorship.status === filter.sponsorship)
-    && (!filter.type || employmentType(job) === filter.type)
+    && (!filter.type || employmentType(job) === filter.type || !!filter.includeUnknown && !employmentType(job))
     && (!filter.level || job.level === filter.level)
     && (!filter.location || job.location.toLowerCase().includes(filter.location.toLowerCase()))
     && (!filter.relocation || job.relocation === 'available');

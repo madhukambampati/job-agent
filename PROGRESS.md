@@ -4,6 +4,10 @@
 
 December 15, 2026. Local assistant upgrade, phases 1 and 5. The baseline website has three destinations, Jobs, Apply and Tracker. The production Worker serves [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/) from `careerkit/migration`. The earlier toolkit and stand-alone extension pages are retired. Older milestones below document the migration history.
 
+## Phase 2 · Source health and eligibility
+
+34 focused feed, employment, discovery and salary checks passed. Replaying two previously rejected Remote OK responses now validates 100 rows from each. Mixed-case source authorities are canonicalized. New manifests include source-level counts, attempt and success times and cached status. Existing releases retain their actual timestamps. Unknown Veeva hours and workplace are excluded by default and available via a labeled opt-in. The two Toronto SDET listings have no evidence of full-time remote terms. Next work covers the dashboard and personal workspace. No application server or extra collection run was introduced.
+
 ## Connected Apply checkpoint
 
 - Rebuilt the original de9891e in isolation. Its 196 tests passed. Type checking, the 206 updated Node tests, the static build and ZIP validation passed for the paired workflow. Controlled Lever, Greenhouse and Ashby examples completed contact review, both attachments, confirmation and Tracker reconciliation. Mobile fallback passed a separate phone-width check.

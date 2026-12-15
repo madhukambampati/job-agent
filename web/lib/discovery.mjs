@@ -1,7 +1,7 @@
 import {portalName,boardName} from './listing-display.mjs';
 // Public metadata only. No search criteria leave the caller's browser.
 export const discoveryDefaults = Object.freeze({
-  destination:'', hasDescription:'', maxSalary:'', payPeriod:'', experience:'', commitment:'', companySize:'', companyStage:'',
+  destination:'', hasDescription:'', company:'', skills:'', mustExclude:'', hideApplied:'', includeUnknown:'', maxSalary:'', payPeriod:'', experience:'', commitment:'', companySize:'', companyStage:'',
   language:'', lmia:'', permit:'', bilingual:'', excludeAgencies:'', excludeGhosts:'',
 });
 const support = [['available','Offered'],['conditional','Conditional'],['unavailable','Not offered'],['unknown','Unspecified']];
@@ -56,7 +56,7 @@ export function matchesDiscovery(job, filter = {}, now = Date.now()) {
     if (filter.destination==='board' ? !boardName(job.applyUrl)
         : !portal || (filter.destination!=='direct' && filter.destination!==portal)) return false;
   }
-  if (filter.workplace && job.workplace !== filter.workplace) return false;
+  if (filter.workplace && job.workplace !== filter.workplace && !(filter.includeUnknown && !job.workplace)) return false;
   if (!matchesPay(job.salary, filter)) return false;
   if (!filter.industry && !filter.excludeAgencies && !filter.excludeGhosts && !selected(filter.experience)
       && !filter.commitment && !filter.companySize && !filter.companyStage && !filter.lmia && !filter.permit
