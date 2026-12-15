@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { reportDestination } from "../src/lib/report-routes";
-import { previewOrigin, dynamicRouteFiles, notFoundHtml, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
+import { dynamicRouteFiles, notFoundHtml, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
+import { buildPreviewOrigin, previewOrigin } from "./preview";
 
 const template = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8").replaceAll("%VITE_BRAND_NAME_OR_DEFAULT%", "Toolkit");
 const page = { route: "/merge-pdf", title: "Merge PDF", description: 'Join PDFs "in order" <fast> & free, $1 $& kept.' };
@@ -115,6 +116,21 @@ it("maps only verified Toolkit preview hosts to the stable noindex preview", () 
   expect(xml.match(/<loc>/g)).toHaveLength(2);
   expect(xml).toContain(host + "/sign-pdf");
   expect(xml).not.toContain("redaction");
+});
+
+it("uses the verified Worker preview for its own sitemap without setting a production origin", () => {
+  const env = { WORKERS_CI: "1", WORKERS_CI_BRANCH: "claude/unified-platform-architecture-25jo08" };
+  const host = "https://claude-unified-platform-architecture-25jo08-job-agent.madhukambampatiqat.workers.dev";
+  expect(buildPreviewOrigin(env)).toBe(host);
+  expect(previewOrigin(host)).toBe(host);
+  expect(siteUrlFrom(host)).toBeUndefined();
+  expect(sitemapXml(["/", "/merge-pdf", "/settings"], buildPreviewOrigin(env))).toContain(`<loc>${host}/merge-pdf</loc>`);
+  expect(buildPreviewOrigin({ ...env, WORKERS_CI_BRANCH: "careerkit/migration" })).toBeUndefined();
+  expect(buildPreviewOrigin({ WORKERS_CI_BRANCH: env.WORKERS_CI_BRANCH })).toBeUndefined();
+  expect(buildPreviewOrigin({ CF_PAGES_URL: "https://abc.toolkit-preview-7d5.pages.dev" })).toBe("https://toolkit-preview-7d5.pages.dev");
+  for (const bad of [host + ".example.org", host + ":1234", "https://job-agent.madhukambampatiqat.workers.dev"]) {
+    expect(previewOrigin(bad)).toBeUndefined();
+  }
 });
 
 it("resolves legacy reporting links and isolates the paused redaction route", () => {

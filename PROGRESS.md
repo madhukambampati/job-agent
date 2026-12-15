@@ -2,6 +2,12 @@
 
 ## Current phase
 
+**Preview and offline follow-up, 14 December 2026 (Toronto).** The verified Toolkit Workers branch now gets its own same-origin XML sitemap. Cloudflare Pages retains its own sitemap. Neither preview becomes a production canonical or loses its noindex metadata. The hosted test configuration permits just these two Toolkit origins and rejects the CareerKit production URL.
+
+Explicit offline downloads now fetch up to four missing files concurrently. Passive warming remains serial. The 468-file simulated download previously missed the original 60-second deadline at 200 ms per file. It passes with the new implementation, along with cancellation, resume, failed-file retry and private-path exclusion checks. Updated the four CI actions to Node 24 runtimes while preserving the app's Node 22 and pnpm versions.
+
+The local web suite passed 47 tests. Lint, the Worker and Pages builds, and size budgets passed. The two builds produced identical service workers and 332 distinct sitemap URLs each with the same public paths. The additional CareerKit preview declaration and its CI changes are isolated on the CareerKit release branch. Verify both deployments and the hosted user journeys on this revision.
+
 **Cloudflare Workers preview, 14 December 2026.** GitHub Actions run 49441265781 and Cloudflare Pages passed for `c7c51f2`. All 529 live workflow cases passed, including all 16 previously failing cases. Workers preview build `9caaeacf` stopped before upload because its configured `npm run pages:build` command was missing on this branch.
 
 Restored that command as an alias for the existing pnpm web build. The static-only Wrangler configuration points the `job-agent` preview at `apps/web/dist`, preserving the generated HTML routes and custom 404 page. The existing Workers preview command is `npx wrangler preview`. Production uses a separate branch, `careerkit/migration`. Neither the dashboard settings nor that branch were changed.

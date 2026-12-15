@@ -15,6 +15,7 @@ import { reportRoutes } from "../src/lib/report-routes";
 import { enabled, releaseFlags } from "../../../packages/core/src/release";
 import path from "node:path";
 import { runnerImport, type Plugin } from "vite";
+import { buildPreviewOrigin, previewOrigin } from "./preview";
 
 export interface PageMeta {
   /** Route path, e.g. "/merge-pdf". "/" is the home page (index.html itself). */
@@ -40,7 +41,7 @@ export function siteUrlFrom(raw: string | undefined): string | undefined {
   try {
     const u = new URL(raw.trim());
     if (u.protocol !== "https:" || u.pathname !== "/" || u.search || u.hash || u.username || u.password) return undefined;
-    if (/(^|\.)toolkit-preview-7d5\.pages\.dev$/.test(u.hostname)) return undefined;
+    if (previewOrigin(raw)) return undefined;
     return u.origin;
   } catch {
     return undefined;
@@ -49,18 +50,6 @@ export function siteUrlFrom(raw: string | undefined): string | undefined {
 
 const privatePages = new Set(["/my-data", "/settings", "/recent", "/404", "/redaction-status"]);
 
-// Never infer a production domain from a branch, request header or preview URL.
-export function previewOrigin(url?: string) {
-  if (!url) return undefined;
-  try {
-    const u = new URL(url);
-    if (u.protocol === "https:" && !u.username && !u.password && !u.port &&
-      /^(?:[a-z0-9-]+\.)?toolkit-preview-7d5\.pages\.dev$/.test(u.hostname)) {
-      return "https://toolkit-preview-7d5.pages.dev";
-    }
-  } catch { /* no configured origin */ }
-  return undefined;
-}
 function noIndex(html: string) {
   return html.includes('name="robots"') ? html : html.replace("</head>", '  <meta name="robots" content="noindex" />\n</head>');
 }
@@ -155,7 +144,7 @@ export const STATIC_PAGES: PageMeta[] = [
 export const SITE_DESCRIPTION = "Free tools that run in your browser. No account, no uploads.";
 
 export function sitePages(brandName: string, rawSiteUrl: string | undefined): Plugin {
-  const preview = previewOrigin(process.env.CF_PAGES_URL) ?? previewOrigin(rawSiteUrl);
+  const preview = buildPreviewOrigin(process.env, rawSiteUrl);
   const opts: SiteOptions = { brandName, siteUrl: preview ? undefined : siteUrlFrom(rawSiteUrl) };
   let root = process.cwd(), outDir = "dist";
   return {

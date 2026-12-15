@@ -17,15 +17,20 @@ self.addEventListener("install", (event) => {
 async function fillRest(urls, signal, who) {
   const c = await caches.open(PRECACHE);
   const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname));
-  let count = 0;
-  for (const url of urls) {
-    if (signal?.aborted) break;
-    if (!isProgram.has(url) || have.has(url)) continue;
-    try {
-      await c.add(new Request(url, { signal }));
-      if (who && ++count % 24 === 0) who.postMessage({ type: "status", ...await status() });
-    } catch { /* interrupted or offline, available for explicit retry */ }
+  const pending = [...new Set(urls)].filter(url => isProgram.has(url) && !have.has(url));
+  // Overlap network latency for explicit downloads. Keep passive warming serial.
+  const concurrency = signal ? 4 : 1;
+  let next = 0, count = 0;
+  async function download() {
+    while (!signal?.aborted && next < pending.length) {
+      const url = pending[next++];
+      try {
+        await c.add(new Request(url, { signal }));
+        if (who && ++count % 24 === 0) who.postMessage({ type: "status", ...await status() });
+      } catch { /* interrupted or offline, available for explicit retry */ }
+    }
   }
+  await Promise.all(Array.from({ length: Math.min(concurrency, pending.length) }, download));
 }
 
 self.addEventListener("activate", (event) => {
