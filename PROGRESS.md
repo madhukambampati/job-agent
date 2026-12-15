@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 15, 2026 · Version 0.6.1 · Employer intake and acceptance testing on `careerkit/migration`. Local backup `backup/before-authorized-delivery-8ffbb79` points to the prior live version.
+
+- Completed the opt-in browser batch sender, exact employer registry, job eligibility checks, default denial, two local attachments, one-use permission, receipt matching and outcome handoff. Autopilot, Help and extension options explain availability. No server, new host permission, paid service or billing change.
+- Baseline 245 checks passed. Updated type checking, packaging and 261 Node tests passed. The 14 website, four extension and four workflow scripts passed locally. A concurrent run interrupted a download on a shared preview port. Running the website and paired suites separately resolved it. The Chromium round trip used the actual exported packet and actual extension outcome with an intercepted test employer.
+- No real employer has approved the protocol. The production list is empty and connections are blocked. No real submission, outreach, employer login or credentials were used. Live behavior and real tenant permissions remain unverified. Continue using the supervised application path for public listings.
+- Next work is [a private, authorized staging pilot](EMPLOYER_PILOT.md), including employer-side deduplication, receipt reconciliation and revocation. Continue the open device checks below.
+
+## Previous release · 0.6.0
+
 December 15, 2026 · Phase 11 · Version 0.6.0 is live on [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/) from `careerkit/migration`. The protected starting point is `backup/before-guided-apply-de9891e`. Historical checkpoints below reflect the scope at their dates.
 
 - Completed scope is recorded in [FEATURE_MATRIX.md](FEATURE_MATRIX.md) and [USER_GUIDE.md](USER_GUIDE.md). Data and document processing stay local. Only scheduled public job collection uses infrastructure. No new service or billing change.

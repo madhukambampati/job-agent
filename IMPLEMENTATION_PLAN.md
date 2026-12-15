@@ -1,5 +1,9 @@
 # CareerKit delivery plan
 
+## Version 0.6.1 · Authorized batch submission
+
+The employer protocol, restricted build, reviewed application export, local submission page, no-retry state transitions and outcome import have fixture coverage. Activation is separately gated by [employer acceptance](EMPLOYER_PILOT.md). The production extension remains unable to contact an employer endpoint. No live candidate submissions are part of testing.
+
 Use the original repository, branch `careerkit/migration`, and existing job-agent static Worker. Keep the previous release recoverable and keep every profile local. Treat a permitted integration and evidence of outcome as separate release gates.
 
 | Phase | Work and acceptance check |

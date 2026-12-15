@@ -1,5 +1,11 @@
 # Changelog
 
+## December 15, 2026 · Employer intake and extension 0.6.1
+
+- Added a separate, default-off application batch with exact employer permissions, a fresh check for each job and a single explicit authorization covering selected reviewed documents.
+- Reserved each attempt locally before transmission. Handled verification, interruptions, duplicate blocks, receipt references and Tracker imports.
+- Published visibility into eligibility and an employer pilot guide. No live employer destinations are configured.
+
 ## December 15, 2026 · Local workspace and extension 0.6.0
 
 - Added workspace navigation, local dashboard metrics, saved searches, comparison, explicit handling of unknown terms, source health, queue activity and tracker history.

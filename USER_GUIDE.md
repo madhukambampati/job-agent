@@ -48,7 +48,7 @@ The feed contains supported sources only. **Check for updates** checks the lates
 1. In desktop Chrome on a trusted device, open [Installation and checksum](https://job-agent.madhukambampatiqat.workers.dev/help/#extension). Select **Download extension ZIP** and then **Verify extension ZIP**. Choose the downloaded file. If the checksum differs, discard the file and download again.
 2. Extract the ZIP into a permanent folder. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the extracted folder containing `manifest.json`. Keep the extension enabled. Pin CareerKit from Chrome’s Extensions menu for quick access.
 3. Reload Find Jobs on this same site and look for **Extension connected**. If you see **Update desktop extension**, back up the extension profile and review outcomes first. Replace the unpacked files with the verified download in the same folder, select **Reload** in Chrome and reopen Jobs.
-4. The paired 0.6.0 extension connects to this site's home, Jobs and Autopilot pages. Employer access requires a separate action. On a phone, an unsupported portal or a browser without the extension, use the manual workflow.
+4. The paired 0.6.1 extension connects to this site's home, Jobs and Autopilot pages. Employer access requires a separate action. On a phone, an unsupported portal or a browser without the extension, use the manual workflow.
 
 Choose **Manual** before confirming a particular application to skip the extension transfer. Under **Profile, origins and queue → Authorized form origins**, you can manage approved employer sites. Only approve an exact HTTPS origin if that employer permits autofill. A saved origin still requires a toolbar action in the active tab. Disable the extension at `chrome://extensions` and reload CareerKit to disconnect it. Back up anything you need before removing it.
 
@@ -100,3 +100,11 @@ Use **List**, **Board** or **Calendar** to manage status, interviews and follow-
 - **Settings → Export or clear local data** opens website controls. **Download my data** provides a readable export. Use the dedicated backups above for restoration. **Clear all site data** removes website storage. The extension's **Clear application** removes its current packet. **Clear all extension data** also removes saved extension profiles, originals, review records and duplicate protection.
 
 There is no account recovery or cloud sync. Keep backups and downloaded documents in a private location. Remove unwanted files separately. Clearing local data cannot retract anything already shared with an employer.
+
+## 8. Check automatic submission availability
+
+**No employer is approved in the public 0.6.1 extension.** On Autopilot, expand **Automatic submission**. In Chrome, open CareerKit → **Profile, origins and queue** → **Check employers and manage submissions**. The extension displays current access and instructions. You cannot enable a company by entering its URL. Use supervised application steps for all current jobs.
+
+If a later release lists an approved employer, check that the job is eligible, review your documents and included contact details and choose **Save in Tracker and export for automatic submission**. The file is private. Import up to ten reviewed files on the extension’s Automatic submission page. Select the intended jobs, check each recipient, set your company limit and explicitly authorize one batch. This does not grant standing permission. No screening or legal questions can be answered through this channel.
+
+Keep the tab open. Pause cancels the current authorization and lets you review remaining files again. Stop clears the selection. Neither can recall an upload. Confirmed deliveries display an employer reference. Check uncertain outcomes directly with the employer and never submit twice. Use **Export application outcomes** in extension settings and **Applications → Backup and import → Import extension outcomes** to reconcile local records. Remove downloaded files when finished.

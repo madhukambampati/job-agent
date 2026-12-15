@@ -8,6 +8,10 @@ Your personal career data stays on your device until you choose to share it with
 
 CareerKit uses three independent components in the original Job Agent repository. The Vite website lives in `web/`, the unpacked Chromium extension in `extension/`, and the public job collector in `scripts/`. The pre-migration code is recoverable from commit `0da096f` and local branch `backup/pre-careerkit`.
 
+## Employer submission access
+
+The desktop extension supports a limited batch for employers that explicitly authorize its [application protocol](EMPLOYER_PROTOCOL.md). **There are no enabled employers in this release.** The website can still prepare documents and the applicant submits on the employer form. Run `npm run test:submission` after a local build to test the controlled integration. See the [pilot checklist](EMPLOYER_PILOT.md) for the permission and validation steps.
+
 ## Workspace and release documentation
 
 Use the [Dashboard](https://job-agent.madhukambampatiqat.workers.dev/dashboard/) for local activity, choose [Profile](https://job-agent.madhukambampatiqat.workers.dev/profile/) to manage reusable answers and resumes, or go straight to [Canadian direct employer listings](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/#direct). The sidebar and mobile menu include My Matches, Autopilot, Applications, Apply, Resume Studio, Cover Letters, Interview Preparation and Settings. My Matches ranks skill overlap. The full document estimate needs job requirements.

@@ -1,4 +1,23 @@
-# CareerKit 0.6.0 test report
+# CareerKit 0.6.1 test report
+
+## December 15, 2026 · Employer intake
+
+**Decision — supervised public use only.** The production registry is empty. All automatic sends below used intercepted Chromium fixtures or synthetic Node responses. No employer account or actual job application was used. Type checking and the static build passed. The previous build passed 245 Node tests. This build passed **261 Node tests** with 16 new cases. All 22 Chromium scripts passed across local runs. Run the website and paired suites sequentially because both use port 4173. A parallel attempt timed out on the browser download. It passed when run in isolation.
+
+| ID | Preconditions and action | Expected and observed | Status | Evidence |
+|---|---|---|---|---|
+| E01 | Run the registry and HTTP tests on synthetic employer responses | Reject arbitrary URL, expired grants, malformed data, unknown fields, wrong receipt, redirects, duplicate JSON keys and reused attempts. Both DOCX files sent only after valid preflight | Pass | [8 tests](scripts/employer.test.mjs) |
+| E02 | Review a test job and prepare an approved download | Strict employer and job binding, minimum contact fields, dry-run denial, preserved review identity | Pass | [3 tests](scripts/partner-export.test.mjs) |
+| E03 | Replay stale authorization, caps, review locks and history | Daily, company, session, cooldown, verification, resume and duplicate guards hold. Invalid confirmation references fail closed | Pass | [5 tests](scripts/delivery.test.mjs) |
+| E04 | Install the shipped ZIP on an isolated Chromium profile | No permitted destinations, no active sender, manual fallback and no HTTP or WebSocket traffic | Pass | [ZIP check](scripts/dispatch-smoke.mjs) |
+| E05 | Install test-only registry. Select three synthetic jobs, cancel, authorize and intercept one verification, one receipt and one conflicting receipt | No requests before authorization. Two attempts persisted before POST. Only the exact receipt confirmed. The third job required manual handling | Pass | [Batch workflow](scripts/dispatch-smoke.mjs) |
+| E06 | Restart Chromium with the same local profile, change record IDs, pause and stop pending requests, erase in another tab | Both outcomes and caps survived restart. Duplicates and late POSTs blocked. Erasure did not resurrect a record | Pass | [Recovery](scripts/dispatch-smoke.mjs) |
+| E07 | Export the website review and import the same file into the installed ZIP. Reconcile the extension’s exported outcome in Tracker | One eligible preflight and one POST. Both documents verified. A mismatched review ID was rejected. A matching receipt produced Applied with the correct reference | Pass | [Full journey](scripts/partner-export-smoke.mjs) |
+| E08 | Check real employer authorization, staging intake and independent acceptance evidence | No approved endpoint or written permission supplied. No real traffic attempted | Blocked | [Pilot checklist](EMPLOYER_PILOT.md) |
+
+Run `npm run pages:build`, then `npm run test:submission` with Chromium installed. The full CI workflow also exercises Jobs, Tracker, document generation, privacy, manual handoff, extension recovery and the paired application flow.
+
+## Archived 0.6.0 test report
 
 ## December 15, 2026 · Supervised release
 

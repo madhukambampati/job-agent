@@ -4,7 +4,7 @@
 - The job source is pinned, redirects rejected, response size capped and public link scheme/host checked. Unsuccessful refreshes leave the previous manifest readable.
 - Document file sizes, PDF pages, retained text and DOCX entries are bounded. DOCX processing reads document XML only and rejects entity declarations. PDF parsing runs with patched dependencies in a worker with WASM and system font loading disabled.
 - CSV export neutralizes formula prefixes and escapes quotes. Backup imports rebuild known fields and enforce record/field limits.
-- The extension uses restricted local storage, `activeTab` and temporary script execution. The version 0.6.0 paired ZIP registers a content script for the paired home, Jobs and Autopilot routes and an event-driven extension service worker. There are no persistent employer host permissions, external message handlers, credential collection or unattended employer submissions.
+- The extension uses restricted local storage, `activeTab` and temporary script execution. The version 0.6.1 paired ZIP registers a content script for the paired home, Jobs and Autopilot routes and an event-driven extension service worker. There are no persistent employer host permissions, external message handlers, credential collection or unattended employer submissions.
 - Report vulnerabilities privately using the project owner's nominated security channel when available. Avoid posting private data in public issues.
 
 ## Website and extension boundary
@@ -23,3 +23,9 @@ The extension requests the optional `notifications` permission from its own opti
 ## Document and receipt boundaries
 
 PDF generation loads local pdf-lib, fontkit and the two bundled Liberation Sans fonts on demand. Font and document bytes stay local. Imported DOCX archive sizes and XML are bounded. Profile bank fields, versioned extension packets and imported tracker packs are validated separately. A website draft cannot enable submission or grant an origin. Event-based receipt import requires the exact paired Tracker, explicit approval, an existing matching review and timestamp checks. No password, extension secret or standing permission is exchanged. An offline test fixture simulation is restricted to the loopback QA pairing and reserved test origins. It must remain absent from real employer workflows.
+
+## Batch delivery isolation
+
+Version 0.6.1 ships with no approved destinations and `connect-src 'none'` on extension pages. Even future releases require explicitly reviewed HTTPS origins, a matching application, an exact preflight, a current applicant grant and a quota reservation. There is no submission message in the site bridge. No page controls selectors or arbitrary endpoints. Attachment generation uses local text. Redirects, cookies, dynamic destinations, unknown fields and ambiguous receipts fail closed. The operator must independently verify employer ownership and permission. The public grant reference is not a credential.
+
+Interrupted attempts remain unverified and block resubmission. Receipt references are bounded text and retained only for observed confirmations. A file backup is user-controlled data and cannot independently authenticate the employer. Guarding retries across different devices or erased extension installations requires employer-side deduplication.

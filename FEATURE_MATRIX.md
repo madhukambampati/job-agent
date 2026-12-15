@@ -41,7 +41,9 @@ This snapshot covers the local build. **The applicant reviews the documents, aut
 | [Portal support](PORTAL_COMPATIBILITY.md) | Partially supported | Controlled Greenhouse, Lever and Ashby layouts cover common inputs, choices, approved answers and uploads. Workday, SmartRecruiters and iCIMS have offline test contracts only. Unsupported forms require manual completion. |
 | Live employer validation | Blocked by external dependencies | Employer permission and authorized test environments are required to validate actual forms, multi-step behavior, upload acceptance and confirmation receipts. |
 | [Human verification](extension/verification.mjs) | Implemented and verified | Recognized login, MFA and CAPTCHA interruptions pause the affected job. A badge and review list let the applicant return and recheck after resolving the issue. Other jobs can continue. |
-| Unattended submission and cloud execution | Not implemented | Deliberately excluded. No automatic final click, credential handling, guessed legal declarations, CAPTCHA bypass or operation while the device is off. |
+| Approved employer batch delivery | Implemented and verified | Controlled end-to-end Chromium test with an isolated employer fixture. Explicit batch approval, individual preflight, two DOCX files, receipt references and local Tracker update. |
+| Live unattended submission | Blocked by external dependencies | No real employer has provided the required approval and validated endpoint. The shipped ZIP blocks all employer network calls. See [acceptance checklist](EMPLOYER_PILOT.md). |
+| Cloud execution and unattended portal clicks | Not implemented | No automatic final click, credential handling, guessed legal declarations, CAPTCHA bypass or operation while the device is off. |
 
 ## Tracking, privacy and release
 
@@ -52,5 +54,5 @@ This snapshot covers the local build. **The applicant reviews the documents, aut
 | Desktop reminders | Implemented but awaiting verification | [Website reminders](web/lib/reminders.mjs) require a visible tab. [Extension alerts](extension/alerts.mjs) require optional permission. Only counts and categories appear. Permission handling was tested with a stub and browser denial. Native delivery still needs verification. |
 | [Privacy controls](PRIVACY.md) | Implemented and verified | Local processing, separate website and extension storage, explicit sharing, deletion and synthetic network-marker checks. Shared browser profiles expose saved data. Static hosts receive ordinary request metadata. Employers can read fields as soon as they are filled. |
 | [Operating costs](OPERATING_COSTS.md) | Partially supported | Static assets, local processing, bounded refreshes and fallback to previous feeds target zero recurring cost. Usage scenarios are estimates. Confirm provider quotas, billing limits and actual usage before release. |
-| [Local QA](package.json) | Implemented and verified | 245 automated tests passed. Separate local Chromium runs passed 14 website scripts, four extension scripts and two paired or connected workflow scripts. |
+| [Local QA](package.json) | Implemented and verified | 261 automated tests passed. Separate local Chromium runs passed 14 website scripts, four extension scripts and four paired, connected and controlled submission scripts. |
 | [Release validation](RELEASE_CHECKLIST.md) | Partially supported | Verified production headers, deployed feeds, ZIP pairing and emulated mobile website. Native print, notification delivery, assistive technology and physical devices are outstanding. |

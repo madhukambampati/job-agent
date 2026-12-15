@@ -30,3 +30,7 @@ There are up to 20 pending reminders. Standalone contact scans without an associ
 ## Reproduction
 
 Run `node --test scripts/alerts.test.mjs` for mocked permissions, count-only payloads, revocation and reset. After the usual local extension build, run `node scripts/verification-smoke.mjs` for interruption and recovery, `node scripts/portal-smoke.mjs` for field mapping and duplicate guards, and `npm run test:paired` with the local paired package for the website handoff. These tests use synthetic applicants and never require real credentials. A receipt is eligible for automatic recognition only for a new, visible, job-bound confirmation in the original document following deliberate submission. Otherwise confirm it manually or mark the result unverified.
+
+## Automatic submission in 0.6.1
+
+None of the portal adapters above automatically submits. A public posting URL, permission to read it and permission to fill a form are three distinct things. None authorizes submission. The separate [employer protocol](EMPLOYER_PROTOCOL.md) was exercised with synthetic Chromium fixtures. The public registry is empty. Real employers require written permission, approved integration testing and a separately reviewed release.

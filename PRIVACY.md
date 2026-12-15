@@ -16,7 +16,7 @@ The optional example selector runs only on request with Chrome’s installed loc
 
 ## Optional desktop extension
 
-The paired version 0.6.0 ZIP registers a local script on the configured CareerKit home, Jobs and Autopilot pages and a browser service worker that handles requests. It has no standing access to employer websites. The script announces that the extension is available. The website cannot request your extension profile, saved originals or browsing history through this connection.
+The paired version 0.6.1 ZIP registers a local script on the configured CareerKit home, Jobs and Autopilot pages and a browser service worker that handles requests. It has no standing access to employer websites. The script announces that the extension is available. The website cannot request your extension profile, saved originals or browsing history through this connection.
 
 1. **Get job from** the displayed portal opens a supported public listing. The extension session holds one pending request with the public job details, request ID, tab and document identifiers and an expiry of up to ten minutes. On the permitted posting, choosing **Read job & return to CareerKit** returns the visible job text and matching details to the original sheet. This step reads no resume or form fields. The website uses the selected resume locally. Cancel the request in the sheet or let it expire.
 2. **Continue with CareerKit** transfers the approved documents, review identifiers, public posting link and any answers you included to the extension on this device. It replaces the previous session drafts and opens a supported employer form. Choose **Manual** to skip this transfer.
@@ -37,3 +37,9 @@ A verification reminder can retain the employer origin, a digest of the applicat
 Website and extension storage are separate and readable by people with access to the same browser profile. Use **Privacy & data** in the website footer to clear site storage. Site reset signals other open tabs and clears CareerKit session entries. Check discarded tabs separately. **Clear application** removes the extension's current drafts and link. **Clear all extension data** also removes saved contacts, original resumes, permissions recorded in settings, queue records and duplicate protection. Clearing either store cannot withdraw employer copies.
 
 Keep downloaded PDF, DOCX and JSON files and readable backups private. Delete those copies separately. Clipboard history, browser password managers and notifications are controlled by the browser or device. The website's profile and Tracker backup files have separate restore controls.
+
+## Automatic submission and privacy
+
+Version 0.6.1 ships with no approved employer connections. An approved deployment would require selecting reviewed files in a dedicated extension tab and explicitly confirming a batch. The check discloses only the job path and ordinary connection details to that employer. An eligible application sends name, email, optional phone, resume and letter as DOCX files, an employer approval reference and a random attempt ID to its dedicated intake. The documents contain whatever the applicant included. No contact list, complete profile, credentials or unrelated answers travel with them.
+
+The extension stores attempted documents, status and any verified employer reference locally. The applicant can return outcomes to Tracker. Closing the batch stops new sends. Clearing local storage cannot retract an upload or delete exported files. Delete downloaded JSON separately. Avoid shared browser profiles and synced download folders.
