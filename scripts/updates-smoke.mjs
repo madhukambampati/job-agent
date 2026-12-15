@@ -120,7 +120,7 @@ try {
   version = 4;
   await page.evaluate(() => dispatchEvent(new Event('online')));
   await status(/An updated feed is available/);
-  await waitForJob(3);
+  await page.locator('.detail.visible h3').filter({hasText:'QA Engineer 3'}).waitFor();
   await page.getByRole('button',{name:'Refresh listings'}).click();
   await waitForJob(4);
 

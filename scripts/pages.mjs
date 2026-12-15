@@ -110,6 +110,16 @@ export async function generateSite(folder = 'dist', host = origin || workerOrigi
   const routes = await jobRoutes(folder,now);
   const collections = routes.filter(page => page.optional);
   routes.push(
+    ...[
+      ['/interview-preparation','Interview Preparation','Practice an interview and build answers from your own experience.'],
+      ['/dashboard','Dashboard','Understand your application activity and local job matches.'],
+      ['/jobs/matches','My Matches','Compare job skills against your resume on this device.'],
+      ['/settings','Settings','Manage local preferences, privacy and data.'],
+      ['/autopilot','Autopilot','Prepare a queue of job applications for review on this device.'],
+      ['/profile','Profile','Manage your local career information and resume versions.'],
+      ['/resume-studio','Resume Studio','Compare resume evidence with a job and export a reviewed document.'],
+      ['/cover-letters','Cover Letters','Write and export a cover letter using your own experience.'],
+    ].map(([path,title,description])=>({path,title,description,indexed:false})),
     {path:'/apply',title:'Apply',description:'Prepare a tailored resume and cover letter for a job you choose. Review the documents before sharing.',indexed:true},
     {path:'/application-tracker',title:'Tracker',description:'Track applications, interviews and follow-ups locally. Export and restore records without an account.',indexed:true},
   );
@@ -138,9 +148,9 @@ export async function generateSite(folder = 'dist', host = origin || workerOrigi
   await writeFile(folder+'/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');
 
   const moved = {
-    '/apply/':['resume-tools','resume-builder','resume-match','ats-checker','career-profile','autopilot'],
+    '/apply/':['resume-tools','resume-builder','resume-match','ats-checker','career-profile'],
     '/help/#extension':['autofill-extension'],
-    '/':['career-resources','salary-tools','interview-preparation','about','sponsor-us'],
+    '/':['career-resources','salary-tools','about','sponsor-us'],
   };
   const redirects = Object.entries(moved).flatMap(([destination,names]) =>
     names.flatMap(name => ['/'+name, '/'+name+'/'].map(from => from + ' ' + destination + ' 302')));
