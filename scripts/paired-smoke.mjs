@@ -164,9 +164,20 @@ try {
   await controls.waitForFunction(doc=>doc.querySelector('#outcome-state').textContent.includes('Matching portal receipt observed'),result.popup);
   await dismiss();
   await form.close();
+  // Tracker's static HTML can appear before the receipt listener is mounted.
+  // Hold its script until the toolbar has begun checking the page.
+  const trackerModule = Promise.withResolvers();
+  await site.route('**/assets/tracker-*.js',async route=>{
+    await trackerModule.promise;
+    await route.fallback();
+  });
   await dialog.getByRole('link',{name:/In Tracker/}).click();
   await site.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
-  const tracker=await openTools(site,'#tracker');
+  const opening=openTools(site,'#tracker');
+  await controls.waitForFunction(()=>chrome.extension.getViews({type:'popup'})[0]?.document.querySelector('#status')?.textContent.includes('Waiting for Tracker'));
+  assert.equal((await read()).status,'Ready for review');
+  trackerModule.resolve();
+  const tracker=await opening;
   await tracker.popup.evaluate(doc=>{
     const select=doc.querySelector('#tracker-list');
     select.selectedIndex=1;

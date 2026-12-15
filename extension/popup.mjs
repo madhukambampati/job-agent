@@ -74,8 +74,13 @@ let tracker;
 async function offerReceipts(tab) {
   if (!siteOrigin || !tab?.id || tab.url !== siteOrigin + '/application-tracker/') return;
   find('site').hidden = true;
+  status('Waiting for Tracker to load…');
   const [{documentId,result}] = await chrome.scripting.executeScript({target:{tabId:tab.id},func:sendReceipt,args:[siteOrigin,null]});
-  if (!documentId || !result) return;
+  if (!documentId || !result) {
+    status('Tracker is unavailable. Reload Tracker and reopen the extension, or import your exported outcome.');
+    return;
+  }
+  status('');
   const { queue = [] } = await chrome.storage.local.get('queue');
   const options = queue.filter(row => trackerReceipt(row)).reverse();
   if (!options.length) { status('No eligible local outcomes. Finish an Auto Apply review to return a receipt.'); return; }

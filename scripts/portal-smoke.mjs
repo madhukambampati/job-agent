@@ -265,7 +265,11 @@ try {
   }
 
   const trackerUrl = 'http://127.0.0.1:4173/application-tracker/';
-  routes.set(trackerUrl,`<h1>Tracker</h1><script>window.receipts=[];
+  routes.set(trackerUrl,`<h1>Tracker</h1><script>window.receipts=[];window.probes=0;
+    document.addEventListener('careerkit:tracker-ready',event=>{
+      if (event instanceof CustomEvent) throw Error('Unexpected data in readiness check');
+      if (++window.probes >= 3) event.preventDefault();
+    });
     document.addEventListener('careerkit:receipt',event=>{event.preventDefault();window.receipts.push(JSON.parse(event.detail));});</script>`);
   const tracker = await context.newPage();
   await tracker.goto(trackerUrl);
@@ -273,6 +277,7 @@ try {
   await cdp.send('Extensions.triggerAction',{id,targetId:targetInfos.find(target => target.url === trackerUrl).targetId});
   await settings.waitForFunction(() => chrome.extension.getViews({type:'popup'}).some(view => view.document.querySelector('#tracker')?.hidden === false));
   const panel = await settings.evaluateHandle(() => chrome.extension.getViews({type:'popup'}).find(view => !view.document.querySelector('#tracker')?.hidden).document);
+  assert.equal(await tracker.evaluate(() => window.probes),3,'Wait for the listener before offering the receipt');
   assert.equal(await panel.evaluate(doc => doc.querySelector('#send-receipt').disabled),true);
   await panel.evaluate(doc => {
     const selector = doc.querySelector('#tracker-list');

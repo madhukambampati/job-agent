@@ -1,5 +1,10 @@
 # Changelog
 
+## December 15, 2026 · Extension 0.4.1
+
+- Wait for the Tracker receipt listener on slow connections. Opening the toolbar early no longer races the page load. A readiness probe carries no applicant details.
+- Added a paired ZIP regression test that holds the Tracker script until the toolbar is open.
+
 ## December 15, 2026 · Local review and extension 0.4.0
 
 - Added source-line evidence, three extractable PDF and DOCX layouts, role-specific letters and precise import errors.

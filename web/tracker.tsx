@@ -157,8 +157,13 @@ export default function Tracker() {
         if (replace(next)) setMessage('Recorded '+status+' for '+row.title+' at '+row.company+'.');
       } catch { setMessage('Unable to match this receipt. Check the job and application record.'); }
     };
+    const ready=(event:Event)=>event.preventDefault();
     document.addEventListener('careerkit:receipt',receive);
-    return ()=>document.removeEventListener('careerkit:receipt',receive);
+    document.addEventListener('careerkit:tracker-ready',ready);
+    return ()=>{
+      document.removeEventListener('careerkit:tracker-ready',ready);
+      document.removeEventListener('careerkit:receipt',receive);
+    };
   },[]);
   function resetFilters() { setQuery(''); setStatus(''); }
   function editor(item?:Application) {

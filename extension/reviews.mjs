@@ -120,9 +120,19 @@ export function trackerReceipt(row) {
 
 // Serialized independently. The exact route and original document are also
 // checked in the popup before the applicant-selected receipt is passed in.
-export function sendReceipt(siteOrigin, detail) {
-  if (!siteOrigin || window !== window.top || location.origin !== siteOrigin ||
-      location.href !== siteOrigin + '/application-tracker/' || document.designMode === 'on') return false;
-  if (!detail) return true;
+export async function sendReceipt(siteOrigin, detail) {
+  const valid = () => siteOrigin && window === window.top && location.origin === siteOrigin &&
+    location.href === siteOrigin + '/application-tracker/' && document.designMode !== 'on';
+  // The static heading can be visible before the Tracker module loads.
+  // Wait only on a data-free probe. Never queue or repeat the actual transfer.
+  const ready = () => !document.dispatchEvent(new Event('careerkit:tracker-ready',{cancelable:true}));
+  if (!detail) {
+    for (let attempt=0; attempt<80 && valid(); attempt++) {
+      if (ready()) return true;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    return false;
+  }
+  if (!valid() || !ready()) return false;
   return !document.dispatchEvent(new CustomEvent('careerkit:receipt',{ detail, cancelable:true }));
 }

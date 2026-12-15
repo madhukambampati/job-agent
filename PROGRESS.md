@@ -6,6 +6,12 @@ Phase 12, December 15, 2026. The current website has three destinations, Jobs, A
 
 ## Current release
 
+### December 15, 2026 · Slow Tracker connections
+
+The Worker served the TechVisual release `13ff169` and GitHub verification passed. The second Workers check failed again. On live assets, a synthetic receipt could arrive before the Tracker script if the toolbar opened immediately after navigation. The approved record correctly stayed pending, but a second transfer was needed. Extension 0.4.1 now waits up to eight seconds for a data-free readiness response on the exact paired origin. No receipts or submissions are retried. If loading times out, the user can reopen the toolbar or import the local outcome. The paired test now withholds the Tracker script until the toolbar is open.
+
+Local typecheck, all 147 tests, production build, the delayed paired ZIP, all six synthetic forms, Tracker views, backup and privacy tests passed. The next check is to repeat the original timing test on published assets. Employer sandbox validation, provider rights and the secondary build configuration remain open.
+
 ### December 15, 2026 · Public release check and TechVisual lessons
 
 The existing `job-agent` Worker published `4cafb48`. GitHub verification passed. Cloudflare also emitted a failed secondary build for the same commit. Production GET checks verified a real 404, the privacy headers, application and tracker routes, support pages, sitemap and extension 0.4.0 checksum. The Canadian results matched the replay counts below. A synthetic browser test against those assets prepared a private 53% example, generated a PDF and saved the manual pack without a cookie, POST or employer interaction.
