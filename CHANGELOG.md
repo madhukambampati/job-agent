@@ -1,5 +1,10 @@
 # Changelog
 
+## December 15, 2026 · Mobile Apply
+
+- Keep the Apply destination visible throughout review. Separate optional desktop transfer from document downloads. Allow reopening the original posting in a pending Tracker review.
+- Add four external employer boards under Jobs and allow a public link to be added to linkless drafts. Preserve posting URLs up to 2,048 characters in Tracker. Employer feeds and extension permissions remain unchanged.
+
 ## December 15, 2026 · Round 3 and extension 0.4.2
 
 - Place supported highlights after a complete summary, rank evidence using the job description and select letter examples from work and projects. Preserve source links and collapse repetitive formatting evidence.

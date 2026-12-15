@@ -72,6 +72,7 @@ try {
   const dialog = site.getByRole('dialog');
   await dialog.getByLabel('Standard resume').fill(marker+'\nSkills\nPython, SQL');
   await dialog.getByRole('button',{name:'Prepare both documents'}).click();
+  await dialog.locator('.form-help summary').first().click();
   const share = dialog.getByRole('button',{name:'Share with extension'});
   assert.ok(await share.isDisabled());
   const approval = dialog.getByRole('checkbox', {name:/reviewed both documents/i});
@@ -142,7 +143,7 @@ try {
   }
   await dismiss();
   allowed=true;
-  const [form]=await Promise.all([context.waitForEvent('page'),dialog.getByRole('button',{name:'Open posting & track'}).click()]);
+  const [form]=await Promise.all([context.waitForEvent('page'),dialog.getByRole('button',{name:'Apply on job site'}).click()]);
   await form.getByRole('button',{name:'Submit test'}).waitFor();
   const read=()=>site.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0]);
   assert.equal((await read()).pack.jobId,approved.jobId);

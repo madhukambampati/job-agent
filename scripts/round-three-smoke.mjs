@@ -75,6 +75,22 @@ try {
   await page.getByLabel('Job title, skill, or company').fill('SDET');
   await page.locator('.detail .excerpt').getByText(/agentic QA/).waitFor();
   assert.ok(requested);
+  const sources = page.locator('.employer-sites');
+  await sources.locator('summary').click();
+  const links = sources.locator('.directory a');
+  assert.equal(await links.count(),4);
+  for (const [i,host] of ['manulife.wd3.myworkdayjobs.com','job-boards.greenhouse.io','jobs.ashbyhq.com','jobs.lever.co'].entries()) {
+    const link=links.nth(i), url=new URL(await link.getAttribute('href'));
+    assert.equal(url.hostname,host);
+    assert.equal(url.protocol,'https:');
+    assert.ok(!url.search && !url.hash && !url.href.includes('SDET'));
+    assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+  }
+  assert.equal(await sources.locator('.add-outside').getAttribute('href'),'/apply/#single');
+  await page.setViewportSize({width:320,height:690});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await sources.locator('summary').click();
+  await page.setViewportSize({width:1366,height:900});
   assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:recent')),null);
   assert.match(await page.locator('.detail .job-meta').innerText(),/Canada, Anguilla, Argentina \+5 more/);
   assert.match(await page.locator('.detail').innerText(),/full-time schedule with hourly pay/);
@@ -106,24 +122,47 @@ try {
   assert.ok(await dialog.locator('.source-line:visible').count()>5);
   await dialog.locator('.change-list > summary').click();
   assert.equal(await dialog.locator('label.check svg').count(),0);
-  assert.ok(await button('Open posting & track').isDisabled());
-  assert.match(await dialog.locator('.auto-handoff').innerText(),/Himalayas may require an account/);
-  for(const width of [320,600,1366]){
-    await page.setViewportSize({width,height:900});
+  assert.ok(await button('Apply via Himalayas').isDisabled());
+  assert.match(await dialog.locator('.review-consent').innerText(),/Himalayas may require an account/);
+  const apply=button('Apply via Himalayas');
+  const consent=dialog.getByRole('checkbox');
+  const visibleAction=async()=> {
+    assert.ok(await apply.evaluate(el=>{
+      const rect=el.getBoundingClientRect();
+      const panel=el.closest('dialog').getBoundingClientRect();
+      return rect.y>=panel.y && rect.bottom<=panel.bottom && rect.bottom<=innerHeight &&
+        rect.height>=44 && el.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+    }));
+  };
+  for(const width of [1366,600,320,390]){
+    await page.setViewportSize({width,height:width<400?670:900});
+    await dialog.evaluate(el=>el.scrollTop=0);
+    await visibleAction();
+    await button('Review first').click();
+    assert.ok(await consent.evaluate(el=>el===document.activeElement));
+    assert.ok(!await consent.isChecked());
+    assert.ok(await apply.isDisabled());
+    await consent.check();
+    assert.ok(await apply.isEnabled());
+    await visibleAction();
+    assert.equal(await button('Share with extension').count(),0);
+    assert.equal(await button('Export for extension').count(),0);
     assert.ok(await dialog.evaluate(el=>el.scrollWidth===el.clientWidth));
+    if (width!==390) await consent.uncheck();
   }
-  await dialog.getByRole('checkbox').check();
   const [docx]=await Promise.all([page.waitForEvent('download'),button('Resume DOCX').click()]);
   const body=Buffer.from(unzipSync(await readFile(await docx.path()))['word/document.xml']).toString().replace(/<[^>]*>/g,' ');
   assert.match(body,/building reusable\s+automation that gives engineers confidence in releases\.\s+Selected work/);
   allow=true;
-  const [external]=await Promise.all([context.waitForEvent('page'),button('Open posting & track').click()]);
+  const [external]=await Promise.all([context.waitForEvent('page'),button('Apply via Himalayas').click()]);
   await external.waitForLoadState();
   await external.close();
   const record=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0]);
   assert.equal(record.pack.resumeText,resume.trim());
   assert.equal(record.status,'Ready for review');
   assert.equal(allow,false);
+  assert.equal(await dialog.getByRole('link',{name:'Reopen posting'}).getAttribute('href'),job.applyUrl);
+  await page.setViewportSize({width:1366,height:900});
   await dialog.getByRole('link',{name:/In Tracker/}).click();
   await page.locator('.tracker-table tbody tr').first().waitFor();
   assert.equal(await page.getByRole('columnheader',{name:'Match'}).count(),1);

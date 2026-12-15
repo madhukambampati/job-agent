@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ClipboardList, Pencil, Plus, Search, X } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, ClipboardList, Pencil, Plus, Search, X } from 'lucide-react';
 import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { safeHttps } from './lib/jobs.mjs';
 import { getCalendarMonth, localDateKey } from './lib/calendar.mjs';
 import { bankFields, validatePack } from './lib/records.mjs';
+import { applicationUrlLimit } from './lib/track-job.mjs';
 import { resumeLabel } from '../extension/resume-name.mjs';
 import './tracker.css';
 
@@ -45,11 +46,16 @@ function ReviewedApplication({item}:{item:Application}) {
   catch { return <p role="alert">The saved review is invalid or belongs to a different job.</p>; }
   if (!pack) return null;
   const {confirmation} = pack;
+  const posting = safeHttps(pack.sourceUrl);
   return <details>
     <summary>Reviewed application</summary>
     <p>{pack.title} · {pack.company}<br/>{new Date(pack.at).toLocaleString()} · {resumeLabel(pack.resumeVersion)} · {pack.template}</p>
     <p>{confirmation ? <>{confirmation.kind === 'observed' ? 'Employer confirmation observed by the extension' : 'Confirmation reported by the applicant'} · {new Date(confirmation.at).toLocaleString()}</>
       : 'No confirmation saved.'}</p>
+    {posting && !confirmation && item.status==='Ready for review' &&
+      <a className="tr-posting" href={posting} target="_blank" rel="noopener noreferrer">
+        Reopen posting on {new URL(posting).hostname} <ArrowUpRight size={16}/>
+      </a>}
     <p className="muted">This copy records what you reviewed. Edits on the employer site may differ. The job title, company and link stay tied to this copy.</p>
     <label>Reviewed resume<textarea readOnly rows={6} value={pack.resumeText}/></label>
     <label>Reviewed cover letter<textarea readOnly rows={6} value={pack.letterText}/></label>
@@ -182,6 +188,7 @@ export default function Tracker() {
     if (!title || !company) return setProblem('Enter a job title and company.');
     if (![draft.date,draft.interview,draft.followup].every(validTrackerDate)) return setProblem(dateHelp);
     if (draft.url.trim() && !url) return setProblem('Enter an HTTPS application link or leave it blank.');
+    if (url.length > applicationUrlLimit) return setProblem('The encoded application link exceeds ' + applicationUrlLimit + ' characters. Use a shorter public posting link.');
     if (draft.score && (!/^\d+(?:\.\d+)?$/.test(draft.score) || Number(draft.score)>100))
       return setProblem('Estimated match (%) must be blank or a number between 0 and 100.');
     if (records.some(item => item.id !== draft.id && (identity(item) === identity(draft) || (url && safeHttps(item.url) === url))))
@@ -209,7 +216,7 @@ export default function Tracker() {
         step={name === 'score' ? 'any' : undefined} required={name === 'title' || name === 'company'}
         onInvalid={e => { const details = e.currentTarget.closest('details'); if (details) details.open = true; }}
         value={name === 'resume' && draft.resume && draft.resume === editing?.resume ? resumeLabel(draft.resume) : draft[name]}
-        maxLength={400} onChange={e => update(e.target.value)}/>}
+        maxLength={name === 'url' ? applicationUrlLimit : 400} onChange={e => update(e.target.value)}/>}
     </label>;
   }
   const visible = records.filter(item => (!status || item.status === status) &&
@@ -279,7 +286,7 @@ export default function Tracker() {
                 const value = field === 'score' ? score : item[field];
                 if (value === undefined && !['title','company','status'].includes(field)) continue;
                 if (typeof value !== 'string') fail(labels[field] + ' must be text.');
-                const limit = field === 'notes' ? 4000 : 400;
+                const limit = field === 'notes' ? 4000 : field === 'url' ? applicationUrlLimit : 400;
                 if (dateFields.includes(field) && !validTrackerDate(value)) fail(labels[field] + '. ' + dateHelp);
                 if (value.length > limit) fail(labels[field] + ' exceeds ' + limit + ' characters.');
               }
@@ -287,6 +294,7 @@ export default function Tracker() {
               if (!statuses.includes(item.status)) fail('Choose a valid application status.');
               const link = safeHttps(item.url);
               if (item.url?.trim() && !link) fail('Backup contains unsafe application links. Use HTTPS links or leave them blank.');
+              if (link.length > applicationUrlLimit) fail('The encoded application link exceeds ' + applicationUrlLimit + ' characters.');
               if (seen.has(identity(item)) || (link && links.has(link))) fail('This application duplicates an earlier record.');
               if (link) links.add(link);
               seen.add(identity(item));

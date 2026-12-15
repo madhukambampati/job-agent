@@ -18,6 +18,10 @@
 
 The active public catalogs focus on remote work. A listing may explicitly require on-site or hybrid work. Removal from a capped catalog can reflect rotation, hiring changes, or closure. Country pages show positively classified locations. Uncategorized locations reside under Other Countries. Remotive publication timestamps reflect the source listing. The linked posting is the source listing and can lead to an employer application page. Remotive salary text is displayed as provided. Remote OK numeric ranges are omitted while currency and pay interval are unverified.
 
+## Employer directory
+
+The Jobs search bar offers four outbound links verified on December 15, 2026. [Manulife on Workday](https://manulife.wd3.myworkdayjobs.com/MFCJH_Jobs), [Hootsuite on Greenhouse](https://job-boards.greenhouse.io/hootsuite), [Cohere on Ashby](https://jobs.ashbyhq.com/cohere) and [Waabi on Lever](https://jobs.lever.co/waabi) open each employer’s board in a separate tab with no search terms or referrer. These sites determine the available positions and locations. The links do not populate the search index, prove a vacancy or grant permission to collect data or automate submissions. Apply accepts public posting details copied by the applicant. Destination labels only describe the link host.
+
 ## Enabling an employer board
 
 No employer board is enabled. The three GET-only adapters have been tested against synthetic fixtures. Before enabling a board, document its current platform terms, the employer's permission for commercial display and static snapshots, permitted fields, required attribution, access frequency, removal procedure and review date here. Leave the board disabled if any right is missing. Any private agreement stays out of the code and feed.

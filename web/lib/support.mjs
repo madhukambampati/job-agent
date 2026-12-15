@@ -7,7 +7,7 @@ export const supportPages = {
     sections:[
       ['Find a job','Start in Jobs. Choose a country, then enter a role, skill or company. Date filters use the source’s posting date. A short window can hide undated jobs and listings delayed by the source. Check the original posting for location and work permit requirements.'],
       ['Prepare a resume and cover letter','Select Prepare application on a listing or paste a job description under One job. Import a text-based PDF, DOCX or TXT file, or paste the resume text. If a scan has no selectable text, paste a readable copy. Compare each suggested change with your original before exporting.'],
-      ['Review and submit','Use the review queue to prepare several applications. Open each draft to review its evidence, answers and contact details. Some sources, including Himalayas and Jobicy, can require sign-up or verification before you reach a form. Follow the posting or find the same role on the employer’s careers page. Check the form and submit there. An opened link does not confirm an application.'],
+      ['Review and submit','Choose Review first at the bottom of the draft. Check both documents and confirm they are accurate. Download them, then choose the Apply button at the bottom. CareerKit saves a copy in Tracker and opens the posting. Follow the application link there. A job board may require an account. Upload your documents and submit on the employer’s site. On a phone you can do this without an extension.'],
       ['Record the outcome','Use Tracker to edit a status, schedule a follow-up or back up records. Mark an application as Applied only after seeing confirmation. If the outcome is unclear, use Submission unverified and check with the employer before trying again.'],
     ],
   },
@@ -16,6 +16,7 @@ export const supportPages = {
     intro:'Answers about coverage, privacy and application review.',
     sections:[
       ['Do I need an account?','CareerKit’s core tools are free and require no sign-up. An employer or job board may ask you to sign in on its own site.'],
+      ['Where are Workday, Greenhouse, Ashby and Lever jobs?','CareerKit searches selected job-board feeds. It has no direct publication agreements for these employer portals. Under the search bar, open Workday, Greenhouse, Ashby & Lever to visit individual employers. Bring a public job link and description to Apply, choose One job and enter the title and company. Avoid private or signed-in links.'],
       ['Why are some recent jobs missing?','CareerKit checks supported sources on a schedule. Jobicy delays listings by three hours. Remotive and the free Remote First Jobs API delay them by 24 hours. An empty search only describes the current feed and selected filters.'],
       ['How can I check freshness?','Open Updated on the Jobs page for the feed and source check times. Check for updates looks for a newer published snapshot. If a source is unavailable, older listings can remain visible. Verify the opening before applying.'],
       ['Does a match score predict an interview?','No. The estimated resume-to-job match score compares evidence in your resume with the available description. It cannot verify credentials, predict a hiring decision or reproduce an employer’s screening system.'],

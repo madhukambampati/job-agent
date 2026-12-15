@@ -100,7 +100,7 @@ try {
   const records = () => page.evaluate(() => JSON.parse(localStorage.getItem('careerkit:tracker')));
   const dialog = page.getByRole('dialog');
   const review = button('Review');
-  const open = button('Open posting & track');
+  const open = dialog.getByRole('button',{name:/^Apply (via|on) /});
   const consent = dialog.getByRole('checkbox');
   await button('Review queue').click();
   await page.getByRole('textbox',{name:'Resume for review queue'}).fill(resume);
@@ -128,8 +128,8 @@ try {
   assert.equal(checks-beforeFailure,3);
   await button('View prepared documents').first().click();
   assert.ok((await dialog.getByLabel('Tailored resume').inputValue()).includes(marker));
-  assert.equal(await button('Open posting & track').count(),0);
-  assert.equal(await button('Export for extension').count(),0);
+  assert.equal(await open.count(),0);
+  assert.equal(await dialog.locator('.form-help .actions button').count(),0);
   await button('Close application').click();
   offline = false;
   await page.reload();

@@ -147,6 +147,7 @@ try {
   assert.ok((await letter.inputValue()).includes(selected.company));
   assert.doesNotMatch(await letter.inputValue(),/PhD|Java/);
   await review.check();
+  await sheet.locator('.form-help summary').first().click();
   const share = sheet.getByRole('button',{name:'Share with extension'});
   if (await share.count()) {
     await share.click();
@@ -222,12 +223,28 @@ try {
   await link.fill('http://example.test/role');
   const start = page.getByRole('button',{name:'Start application'});
   await start.click();
-  await page.getByText(/Enter a valid HTTPS link/).waitFor();
+  await page.getByText(/Use a public HTTPS posting link/).waitFor();
   await link.fill('');
   await start.click();
   const application = page.getByRole('dialog');
   assert.ok((await application.getByLabel('Tailored resume').inputValue()).includes(synthetic));
   assert.equal(await application.getByRole('button',{name:'Export for extension'}).count(),0);
+  const paste = application.getByLabel('Public job link');
+  await application.getByRole('checkbox').check();
+  await paste.fill('http://example.test');
+  assert.equal(await application.getByRole('checkbox').isChecked(),false);
+  assert.ok(await application.getByRole('checkbox').isDisabled());
+  await application.getByRole('alert').waitFor();
+  for(const [host,portal] of [['jobs.lever.co','Lever'],['job-boards.greenhouse.io','Greenhouse'],
+    ['example.wd3.myworkdayjobs.com','Workday'],['jobs.ashbyhq.com','Ashby']]){
+    await paste.fill('https://'+host+'/fixture/jobs/abc');
+    const launch=application.getByRole('button',{name:'Apply on '+portal,exact:true});
+    assert.ok(await launch.isDisabled());
+    await application.getByRole('checkbox').check();
+    assert.ok(await launch.isEnabled());
+  }
+  await paste.fill('');
+  assert.ok(await application.getByRole('button',{name:'Save reviewed pack'}).isDisabled());
   const estimate = await application.locator('.proof-header strong').innerText();
   assert.match(estimate,/^\d+%$/);
   await application.getByRole('button',{name:'Track application'}).click();

@@ -1,5 +1,5 @@
 import { savedResumeLabel } from '../extension/resume-name.mjs';
-import { boardName, locationSummary } from './lib/listing-display.mjs';
+import { boardName, locationSummary, portalName } from './lib/listing-display.mjs';
 import {discoveryDefaults} from './lib/discovery.mjs';
 import DiscoveryFields from './discovery-fields';
 import {suggestQuery} from './lib/suggest.mjs';
@@ -149,6 +149,27 @@ function App() {
 
 // These are fixed public destinations. Never put a visitor's search or
 // filters into a link, fetch these pages, or count them as feed results.
+const employerBoards = [
+  ['Manulife','https://manulife.wd3.myworkdayjobs.com/MFCJH_Jobs'],
+  ['Hootsuite','https://job-boards.greenhouse.io/hootsuite'],
+  ['Cohere','https://jobs.ashbyhq.com/cohere'],
+  ['Waabi','https://jobs.lever.co/waabi'],
+];
+function EmployerBoards() {
+  return <details className="employer-sites">
+    <summary>Workday, Greenhouse, Ashby &amp; Lever <ChevronDown size={16}/></summary>
+    <div className="panel">
+      <p>These employers list jobs on their own sites. Open a board to search there. CareerKit’s results and filters cover separate job feeds.</p>
+      <div className="directory">{employerBoards.map(([company,href])=>
+        <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+          <strong>{portalName(href)}</strong><ArrowUpRight size={15}/><span>{company}</span>
+        </a>)}</div>
+      <p>Found a job? Copy its public link and description into Apply to prepare your documents and return to that posting.</p>
+      <a className="add-outside" href="/apply/#single">Add a job from another site <ArrowRight size={15}/></a>
+    </div>
+  </details>;
+}
+
 const canadianCareers = [
   ['CGI Canada','https://www.cgi.com/canada/en-ca/careers'],
   ['Scotiabank Technology','https://jobs.scotiabank.com/go/IT-&-Digital-Banking-Jobs/2298017/'],
@@ -548,7 +569,7 @@ function Jobs() {
           <label className="when"><Clock3 size={17}/><select aria-label="Date posted" value={filter.since ? 'custom' : filter.days} onChange={e => datePosted(e.target.value)}>{dateOptions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
           <button className="primary" aria-label="Search jobs">Search jobs <ArrowRight size={17}/></button>
         </form>
-        <p className="job-guide">Pick a job, add your resume and review both drafts. Submit on the employer’s site.</p>
+        <EmployerBoards/>
       </div>
     </section>
     <section className="wrap results" id="results">

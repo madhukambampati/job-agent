@@ -1,5 +1,11 @@
 # QA master plan
 
+## Mobile Apply and external postings
+
+- In the controlled mobile review, keep the bottom Apply action visible from the score through the downloads at 320, 390, 600 and 1,366 pixels. Review first should focus the empty checkbox. Require a separate approval and an explicit open. A paused queue offers no way to open a posting or transfer a pack.
+- Verify that an approved opening records the exact document version as Ready for review. Check Reopen posting on the return screen and in a pending Tracker review. Never infer a submission from navigation.
+- Inspect outbound employer boards for fixed HTTPS links and absence of private search data. For pasted roles, try adding a URL after upload, changing the host, omitting the link and providing an invalid URL. Revoke approval after every change. Test a long posting URL through handoff, CSV, JSON restore, select and receipt. Verify browser traffic using intercepted navigation only.
+
 ## Round 3 regression
 
 Run `npm run pages:build` then `node scripts/round-three-smoke.mjs` on a machine with the project Chromium browser. This test uses local intercepted listings and creates a synthetic wrapped PDF in memory. It checks automatic desktop description loading, country list expansion, small-screen wrapping, hourly schedule labels, approval gating, a clear board notice, the exported DOCX and the exact saved review in Tracker. Only a controlled navigation is allowed. Use the full website, extension and paired ZIP suites for release acceptance.

@@ -1,7 +1,7 @@
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
-import { boardName } from './lib/listing-display.mjs';
+import { boardName, portalName } from './lib/listing-display.mjs';
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, ClipboardList, Download, FileText, LockKeyhole, Puzzle, X } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Check, ClipboardList, Download, FileText, LockKeyhole, Puzzle, X } from 'lucide-react';
 import { rankExamples } from './lib/local-rank.mjs';
 import { prepareApplication } from './lib/application.mjs';
 import { extractResume } from './lib/documents';
@@ -14,7 +14,7 @@ import { safeHttps, isExpired } from './lib/jobs.mjs';
 import { DocumentReview, MatchSummary, type Template } from './review';
 import { scoreResume } from './lib/scoring.mjs';
 import { validateApplication } from '../extension/validation.mjs';
-import { trackJob, recordReview, recordReportedOutcome, canSaveMatch, saveReviewMatch } from './lib/track-job.mjs';
+import { applicationUrlLimit, trackJob, recordReview, recordReportedOutcome, canSaveMatch, saveReviewMatch } from './lib/track-job.mjs';
 
 export type Version = { id:string, name:string, text:string };
 export type ApplicationJob = { title:string, company:string, description?:string, descriptionTruncated?:boolean, source:string, applyUrl:string };
@@ -27,7 +27,15 @@ type Draft = ReturnType<typeof prepareApplication>;
 const docxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const message = (error:unknown) => error instanceof Error ? error.message : 'Unable to prepare this document.';
 
-export default function Apply({ job, versions, base, setBase, close, tracked, prepared }:Props) {
+export default function Apply({ job:originalJob, versions, base, setBase, close, tracked, prepared }:Props) {
+  const approval = useRef<HTMLInputElement>(null);
+  const handoff = useRef<HTMLDivElement>(null);
+  const [manualLink,setManualLink] = useState('');
+  const canAddLink = !originalJob.applyUrl && !prepared;
+  const publicLink = safeHttps(manualLink.trim());
+  const invalidLink = !!manualLink.trim() && (!/^https:\/\//i.test(manualLink.trim()) || !publicLink || publicLink.length>applicationUrlLimit);
+  const job = canAddLink && publicLink && !invalidLink
+    ? {...originalJob,applyUrl:publicLink,source:new URL(publicLink).hostname} : originalJob;
   const dialog = useRef<HTMLDialogElement>(null);
   const [input, setInput] = useState(base?.text ?? '');
   const [version, setVersion] = useState(base?.id ?? '');
@@ -88,13 +96,20 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
   const displayedName = savedVersion ? savedResumeLabel(savedVersion,versions) : resumeLabel(resumeName,'Pasted text');
   const sourceUrl = safeHttps(job.applyUrl);
   const board = boardName(sourceUrl);
+  const portal = portalName(sourceUrl);
+  const host = sourceUrl ? new URL(sourceUrl).hostname : '';
+  const applyLabel = board ? 'Apply via '+board : portal ? 'Apply on '+portal : 'Apply on job site';
+  const canLaunch = !prepared?.paused && !invalidLink && !isExpired(job) && (!job.applyUrl || !!sourceUrl);
+  useEffect(()=>{
+    if (opened) handoff.current?.focus({preventScroll:false});
+  },[opened]);
   function track() {
     const state = draft ? 'Ready for review' : 'Preparing application';
     const match = currentScore();
     const outcome = trackJob(job, state, resumeName, match !== null ? String(match) : '');
     setInTracker(outcome !== 'error');
-    setTrackMessage(outcome === 'error' ? sourceUrl.length > 400
-      ? 'This link is too long for the tracker. Use a job link under 400 characters or leave it blank.'
+    setTrackMessage(outcome === 'error' ? sourceUrl.length > applicationUrlLimit
+      ? 'This link is too long for the tracker. Use a job link up to 2,048 characters or leave it blank.'
       : 'Could not save this job. Check your browser storage and job link.'
       : outcome === 'exists' ? 'This job is already in your tracker.' : 'Added to your tracker as “' + state + '”.');
   }
@@ -179,7 +194,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
     catch {setError('Clipboard unavailable. Select the text and use Copy on your device.');}
   }
   function launch() {
-    if (!approved || opened || !draft || (job.applyUrl && !sourceUrl) || isExpired(job)) return;
+    if (!approved || opened || busy || !draft || !canLaunch || isExpired(job)) return;
     try {
       const records = readLocal('tracker',[]) as any[];
       const {reason}=guard(records,readSession()?.filters);
@@ -198,10 +213,13 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
       if(!sourceUrl) return;
       const a=document.createElement('a');
       a.href=sourceUrl; a.target='_blank'; a.rel='noopener noreferrer'; a.click();
-    } catch(cause){setError(message(cause));}
+    } catch(cause){
+      setError(message(cause));
+      requestAnimationFrame(()=>dialog.current?.querySelector<HTMLElement>('.launch-error')?.focus());
+    }
   }
   async function save(kind:'resume'|'letter'|'application'|'transfer',format='docx') {
-    if (!approved || !draft || busy) return;
+    if (!approved || !draft || busy || invalidLink) return;
     setBusy(true); setError(''); setStatus('');
     const filename = job.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,55).replace(/^-|-$/g,'') || 'application';
     try {
@@ -230,7 +248,8 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
       <button className="icon" aria-label="Close application" onClick={exit}><X size={19}/></button>
     </div>
     {board && <p className="board-notice"><strong>Next stop after review · {board}</strong>
-      This link opens a job board. {board} may ask you to sign up or complete a verification step. Only you can submit on the employer’s site.</p>}
+      The board may ask you to sign in before you can reach the employer’s form.</p>}
+    {portal && <p className="board-notice"><strong>Apply on {portal}</strong>{host} · Review the form and submit there.</p>}
     {tracked && !prepared && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
     {generating ? <p role="status" className="notice">Checking requirements, ranking your evidence and drafting both documents on this device…</p> : !draft ? <>
       <p>Use your resume to draft a single-column resume and cover letter for this job.</p>
@@ -255,7 +274,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
       <div className="pack-path" aria-label="Application progress">
         <span><Check size={14}/> Drafts prepared</span>
         <span aria-current={!approved?'step':undefined}>{approved && <Check size={14}/>} Review</span>
-        <span aria-current={approved&&!opened?'step':undefined}>{opened && <Check size={14}/>} {board?'Job board':sourceUrl?'Open posting':'Manual upload'}</span>
+        <span aria-current={approved&&!opened?'step':undefined}>{opened && <Check size={14}/>} {sourceUrl?'Apply':'Manual upload'}</span>
         <span aria-current={opened?'step':undefined}>{reported?'Outcome recorded':'Confirmation'}</span>
       </div>
       <div className="actions">
@@ -290,15 +309,39 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
         {!!bank.manual.length && <><p>Canada · Check your eligibility for this job. These answers stay out of the extension and tracker pack.</p>
           {bank.manual.map(({question,value})=><div className="answer-line" key={question}><div><b>{question}</b>{value}</div><button onClick={()=>void copy(value)}>Copy manually</button></div>)}</>}
       </details>
-      <label className="check"><input type="checkbox" checked={approved} disabled={busy || opened || !baseId || !draft.resumeText.trim() || !draft.letterText.trim()} onChange={e => {if(!e.target.checked) revokeApproval(); else setApproved(true);}}/> I reviewed both documents and confirm they are accurate.</label>
-      <div className="actions">
+      <div className="review-consent">
+        {canAddLink && !opened && <>
+          <label>Public job link (optional)
+            <input type="url" autoComplete="off" placeholder="https://" value={manualLink} disabled={busy}
+              aria-invalid={invalidLink} onChange={e=>{setManualLink(e.target.value);revokeApproval();}}/>
+          </label>
+          {invalidLink && <p role="alert">Use a public HTTPS job link up to 2,048 characters without credentials or a custom port.</p>}
+          {!sourceUrl && <p>Paste the posting link to enable Apply, or save the documents for manual upload.</p>}
+        </>}
+        {!opened && sourceUrl && <p id="apply-instructions">
+          Download your files below. <strong>{applyLabel}</strong> saves your drafts in Tracker and opens {host}.
+          {board && <> {board} may require an account. Follow its Apply link.</>} Upload your files and submit there.
+        </p>}
+        <label className="check"><input ref={approval} type="checkbox" checked={approved}
+          disabled={busy || opened || invalidLink || !baseId || !draft.resumeText.trim() || !draft.letterText.trim()}
+          onChange={e => {if(!e.target.checked) revokeApproval(); else setApproved(true);}}/> I reviewed both documents and confirm they are accurate.</label>
+      </div>
+      <div className="actions file-downloads">
         <button disabled={busy || !approved} onClick={() => void save('resume')}><Download size={15}/> Resume DOCX</button>
         <button disabled={busy || !approved} onClick={() => void save('letter')}><Download size={15}/> Cover letter DOCX</button>
         <button disabled={busy || !approved} onClick={()=>void save('resume','pdf')}><Download size={15}/> Resume PDF</button>
         <button disabled={busy || !approved} onClick={()=>void save('letter','pdf')}><Download size={15}/> Cover letter PDF</button>
-        {sourceUrl && !prepared?.paused && location.origin === import.meta.env.CAREERKIT_SITE && <button className="primary" disabled={busy || !approved} onClick={() => void save('transfer')}><Puzzle size={15}/> Share with extension</button>}
-        {sourceUrl && !prepared?.paused && <button disabled={busy || !approved} onClick={() => void save('application')}><Puzzle size={15}/> Export for extension</button>}
       </div>
+      {sourceUrl && !prepared?.paused && <details className="form-help" onToggle={e=>{if (!e.currentTarget.open) setTransfer(null);}}>
+        <summary>Desktop extension · Optional</summary>
+        <p>On a phone, download your documents and upload them on the application page. No extension is needed.</p>
+        <p>On desktop Chrome, use the <a href="/help/#extension" target="_blank" rel="noopener noreferrer">extension</a> to import your reviewed application on this tab.
+          Keep the posting link for matching receipts. On a permitted form, review the fields before filling.</p>
+        <div className="actions">
+          {location.origin === import.meta.env.CAREERKIT_SITE && <button disabled={busy || !approved} onClick={() => void save('transfer')}><Puzzle size={15}/> Share with extension</button>}
+          <button disabled={busy || !approved} onClick={() => void save('application')}><Puzzle size={15}/> Export for extension</button>
+        </div>
+      </details>}
       {transfer && approved && <div className="notice">
         <div className="share-summary"><strong>{job.title} · {job.company}</strong>
           <span>Sharing ends at <time dateTime={new Date(transfer.expires).toISOString()}>{new Date(transfer.expires).toLocaleTimeString()}</time></span>
@@ -307,22 +350,21 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
         <p role="status">For the next minute, open the extension on this tab and choose <strong>Import from CareerKit</strong>. Check the job details and confirm to keep a copy in the extension session.</p>
         <button onClick={() => setTransfer(null)}>End sharing</button>
       </div>}
-      {sourceUrl && <details className="form-help"><summary>How to fill the employer’s form</summary>
-        <p>To use the <a href="/help/#extension" target="_blank" rel="noopener noreferrer">desktop extension</a>, approve the documents, share them and import the application on this tab. Keep the posting link for matching receipts.</p>
-        <p>Open the employer’s application form. If autofill is allowed, open the extension there and review the fields before filling. You can also upload the downloaded files and paste answers manually.</p>
+      {board && !reported && <details className="form-help">
+        <summary>Can’t reach the application form?</summary>
+        <p>Look for the same job on {job.company}’s careers page. Check the title and location before applying.</p>
+        <button onClick={()=>void copy(job.title+' · '+job.company)}>Copy title and company</button>
       </details>}
     </>}
-    {busy && !ranking.current && <p role="status">Processing on this device…</p>}{draft && error && <p role="alert">{error}</p>}{status && <p role="status">{status}</p>}
+    {busy && !ranking.current && <p role="status">Processing on this device…</p>}
+    {draft && error && <div className="launch-error" role="alert" tabIndex={-1}>{error} <a href="/application-tracker/" target="_blank" rel="noopener noreferrer">Check Tracker <ArrowUpRight size={15}/></a></div>}
+    {status && <p role="status">{status}</p>}
     {prepared?.paused && !opened && <p role="status">Checks are paused. You can still review, copy and download these drafts. Resume the queue to recheck availability before sharing.</p>}
-    {draft && (!prepared?.paused || opened) && <div className="auto-handoff">
-      {board && <><strong>{board} may require an account</strong>
-        <p>Follow the application link there. If you cannot reach the form, look for this title on {job.company}’s careers page.</p>
-        <button onClick={()=>void copy(job.title+' · '+job.company)}>Copy title and company</button>
-      </>}
-      {!opened && <p>Save the reviewed documents and selected answers in Tracker on this device{sourceUrl && <> and open {board || job.source}</>}. You submit separately on the employer’s site.</p>}
-      {opened ? <a className="tracked" href="/application-tracker/">In Tracker · Update status</a>
-        : <button className="primary" disabled={!approved || busy || isExpired(job)} onClick={launch}>{sourceUrl ? <>Open posting &amp; track <ArrowUpRight size={16}/></> : 'Save reviewed pack'}</button>}
-      {opened && <>
+    {draft && opened && <div className="auto-handoff" ref={handoff} tabIndex={-1}>
+        <strong>Saved in Tracker</strong>
+        {!reported && <p>Finish the application on the employer’s site. Return here to record the result.</p>}
+        {sourceUrl && !reported && !isExpired(job) && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">Reopen posting <ArrowUpRight size={15}/></a>}
+        <a className="tracked" href="/application-tracker/">In Tracker · Update status</a>
         {!reported && <div className="actions">
           <label>What happened on the employer site?
             <select value={outcome} onChange={e => setOutcome(e.target.value)}>
@@ -338,10 +380,9 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
         </div>}
         {reported && <p role="status">You recorded this application as {outcome === 'confirmed' ? 'Applied' : 'Submission unverified'}.</p>}
         <button onClick={exit}>{prepared ? 'Back to queue' : 'Done'}</button>
-      </>}
     </div>}
-    <div className="sheet-foot">
-      {!prepared && !inTracker && <button disabled={busy} onClick={track}><ClipboardList size={15}/> Track application</button>}
+    {!opened && <div className="sheet-foot">
+      {!prepared && !inTracker && <button disabled={busy || invalidLink} onClick={track}><ClipboardList size={15}/> Track application</button>}
       {!prepared && draft && inTracker && report?.score != null && canSaveMatch(job,resumeName) &&
         <button disabled={busy} onClick={()=>{
           setTrackMessage(saveReviewMatch(job,resumeName,report.score)
@@ -349,8 +390,20 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
             : 'Check Tracker. The record changed or could not be saved.');
         }}>Save match to Tracker</button>}
       {trackMessage && <p role="status" className="muted">{trackMessage}</p>}
-      {!sourceUrl && <p className="muted">Upload the reviewed documents on the employer’s site.</p>}
-      {!prepared && sourceUrl && !isExpired(job) && <a className="primary" href={sourceUrl} target="_blank" rel="noopener noreferrer">View on {job.source} <ArrowUpRight size={16}/></a>}
-    </div>
+      {!draft && !sourceUrl && <p className="muted">Upload the reviewed documents on the employer’s site.</p>}
+      {!prepared && sourceUrl && !isExpired(job) && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">View on {job.source} <ArrowUpRight size={16}/></a>}
+    </div>}
+    {draft && !opened && !prepared?.paused && <div className="apply-dock">
+      {isExpired(job) ? <span role="status">This job has expired.</span>
+        : !approved ? <button className="review-first" onClick={()=>{
+          approval.current?.closest('.review-consent')?.scrollIntoView({block:'center'});
+          approval.current?.focus({preventScroll:true});
+        }}>Review first <ArrowDown size={15}/></button>
+        : <span className="ready-note">{sourceUrl ? 'Opens a new tab. You submit on the employer’s site.' : 'Save a copy in Tracker on this device.'}</span>}
+      <button className="primary" disabled={!approved || busy || !canLaunch} onClick={launch}
+        aria-describedby={sourceUrl?'apply-instructions':undefined}>
+        {sourceUrl ? <>{applyLabel} <ArrowUpRight size={17}/></> : 'Save reviewed pack'}
+      </button>
+    </div>}
   </dialog>;
 }

@@ -3,6 +3,14 @@ import { localDateKey } from './calendar.mjs';
 import { readLocal, saveLocal } from './local.mjs';
 import { safeHttps, sponsorshipLabels } from './jobs.mjs';
 
+// Keep the complete posting link for the review, backup and extension receipt.
+export const applicationUrlLimit = 2048;
+function validJobLink(value) {
+  if (!value) return true;
+  const link = safeHttps(value);
+  return !!link && link.length <= applicationUrlLimit;
+}
+
 const canonical = url => {
   const value = safeHttps(url);
   if (!value) return '';
@@ -26,7 +34,7 @@ export function isTracked(job, records = readLocal('tracker', [])) {
 
 export function trackJob(job, status = 'Saved', resumeName = '', score = '', pack) {
   if (!['Saved', 'Preparing application', 'Ready for review'].includes(status)
-    || !job.title?.trim() || !job.company?.trim() || (job.applyUrl && !safeHttps(job.applyUrl))) return 'error';
+    || !job.title?.trim() || !job.company?.trim() || !validJobLink(job.applyUrl)) return 'error';
   try {
     const records = readLocal('tracker', []);
     if (isTracked(job, records)) return 'exists';
@@ -36,7 +44,7 @@ export function trackJob(job, status = 'Saved', resumeName = '', score = '', pac
       sponsorship:sponsorshipLabels[job.sponsorship?.status] ?? '', status,
       date:'', interview:'', followup:'', notes:'', score, recruiter:'', offer:'',
     };
-    if ([item.title, item.company, item.url].some(field => field.length > 400)) return 'error';
+    if (item.title.length > 400 || item.company.length > 400) return 'error';
     return saveLocal('tracker', [item, ...records]) ? 'added' : 'error';
   } catch { return 'error'; }
 }
@@ -44,6 +52,7 @@ export function trackJob(job, status = 'Saved', resumeName = '', score = '', pac
 // Opening a reviewed listing may advance an untouched bookmark. Never
 // downgrade a later stage or turn a handoff into a confirmed submission.
 export function recordReview(job, resumeName, score, pack) {
+  if (!validJobLink(job.applyUrl)) return 'error';
   const records = readLocal('tracker', []);
   const found = records.find(item => isTracked(job,[item]));
   const match = Number.isInteger(score) && score >= 0 && score <= 100 ? String(score) : '';

@@ -9,7 +9,7 @@ import { PDFDocument } from 'pdf-lib';
 import { validateApplication } from '../extension/validation.mjs';
 
 const base = 'http://127.0.0.1:4203';
-const employer = 'https://employer.example.test/openings/qa-demo';
+const employer = 'https://employer.example.test/openings/qa-demo-'+'x'.repeat(415);
 const marker = 'ckwatch' + randomUUID().replaceAll('-','').slice(0,12);
 const manual = 'Manual Canada check ' + marker;
 const sponsorship = 'Manual sponsorship check ' + marker;
@@ -104,7 +104,7 @@ try {
   const draft = dialog.getByRole('textbox',{name:'Tailored resume'});
   const letter = dialog.getByRole('textbox',{name:'Cover letter',exact:true});
   const approve = dialog.getByRole('checkbox',{name:/reviewed both documents/});
-  const launch = button('Open posting & track');
+  const launch = button('Apply on job site');
   await dialog.locator('input[type="file"]').setInputFiles({
     name:'damaged.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer:Buffer.from('not an archive'),
   });
@@ -129,7 +129,8 @@ try {
   assert.ok(score>70 && score<100);
   await report.locator('summary').click();
 
-  for (const name of ['Resume PDF','Cover letter PDF','Export for extension','Open posting & track']) assert.ok(await button(name).isDisabled());
+  await dialog.locator('.form-help summary').first().click();
+  for (const name of ['Resume PDF','Cover letter PDF','Export for extension','Apply on job site']) assert.ok(await button(name).isDisabled());
   assert.equal(await approve.isChecked(),false);
   await approve.check();
   await button('Modern').click();
@@ -185,6 +186,9 @@ try {
   assert.equal(opened,1);
   const pending = await records();
   assert.equal(pending.length,1);
+  assert.equal(pending[0].url,employer);
+  assert.equal(await dialog.getByRole('link',{name:'Reopen posting'}).getAttribute('href'),employer);
+  assert.equal(await launch.count(),0);
   assert.equal(pending[0].status,'Ready for review');
   assert.equal(pending[0].date,'');
   assert.equal(pending[0].score,String(score));

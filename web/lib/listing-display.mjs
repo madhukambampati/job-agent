@@ -12,6 +12,20 @@ export function boardName(url) {
   } catch { return ''; }
 }
 
+// Presentation only. Recognizing a host never grants autofill or feed permissions.
+const portals = new Map([
+  ['jobs.lever.co','Lever'], ['jobs.eu.lever.co','Lever'],
+  ['jobs.ashbyhq.com','Ashby'],
+  ...['boards','boards.eu','job-boards','job-boards.eu'].map(prefix=>[prefix+'.greenhouse.io','Greenhouse']),
+]);
+export function portalName(url) {
+  try {
+    const {protocol,hostname,username,password,port}=new URL(url);
+    if (protocol!=='https:' || username || password || port) return '';
+    return hostname.endsWith('.myworkdayjobs.com') ? 'Workday' : portals.get(hostname) ?? '';
+  } catch { return ''; }
+}
+
 // The Himalayas catalog uses comma-separated ISO names. Preserve embedded
 // commas in names such as “Bonaire, Sint Eustatius and Saba” and “Virgin Islands, British”.
 export function locationSummary({location,source}) {

@@ -7,7 +7,7 @@ import { extractResume } from './lib/documents';
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
 import { isExpired, safeHttps } from './lib/jobs.mjs';
 import { readLocal, saveLocal } from './lib/local.mjs';
-import { isTracked } from './lib/track-job.mjs';
+import { applicationUrlLimit, isTracked } from './lib/track-job.mjs';
 import './apply-page.css';
 import AutoApply from './auto-apply';
 import { readSession } from './lib/auto-session';
@@ -95,8 +95,8 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
       setError('Enter a title, company and job description.'); return;
     }
     const applyUrl = safeHttps(url.trim());
-    if (url.trim() && (!/^https:\/\//i.test(url.trim()) || !applyUrl || applyUrl.length > 2048)) {
-      setError('Enter a valid HTTPS link without sign-in details or a custom port, or leave it blank.'); return;
+    if (url.trim() && (!/^https:\/\//i.test(url.trim()) || !applyUrl || applyUrl.length > applicationUrlLimit)) {
+      setError('Use a public HTTPS posting link up to 2,048 characters without sign-in details or a custom port, or leave it blank.'); return;
     }
     setError('');
     start({ title:title.trim(), company:company.trim(), description:description.trim(),
@@ -104,7 +104,7 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
   }
   return <form className="panel add-job" onSubmit={submit} autoComplete="off">
     <h2><BriefcaseBusiness size={20}/> Add a job</h2>
-    <p className="muted">Title, company and description are required.</p>
+    <p className="muted">Enter the title, company and description. Add a public job link to return to Workday, Greenhouse, Ashby, Lever or another site after review.</p>
     <div className="columns">
       <label>Job title<input required maxLength={240} placeholder="QA Engineer" value={title} onChange={e => setTitle(e.target.value)}/></label>
       <label>Company<input required maxLength={240} placeholder="Company name" value={company} onChange={e => setCompany(e.target.value)}/></label>
@@ -181,7 +181,7 @@ export default function ApplyPage() {
         <details className="panel apply-option auto-install">
           <summary><Puzzle size={19}/> Desktop autofill <small>Optional</small><ChevronDown size={17}/></summary>
           <p className="muted">On desktop Chrome, unzip the file. Open <code>chrome://extensions</code>, enable Developer mode and choose Load unpacked. Select the extracted folder.</p>
-          <p className="muted">After review, choose Share with extension. In the popup, choose Import from CareerKit, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
+          <p className="muted">After review, expand Desktop extension and choose Share with extension. In the popup, choose Import from CareerKit, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
           <p className="muted">On a permitted employer form, open the extension and choose Auto Apply · review fields. Verify the selected fields and attachments before filling. Submit on the employer’s site, then reopen the popup to record the result.</p>
           <a href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
           <ExtensionIntegrity/>

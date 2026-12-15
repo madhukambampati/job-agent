@@ -81,3 +81,4 @@ body:has(.tr-editor[open]){overflow:hidden}
   .tr-month{padding:11px}
   .tr-month time{width:26px;height:26px;font-size:.83rem}
 }
+.tr-posting{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-weight:650;text-decoration:underline;overflow-wrap:anywhere}

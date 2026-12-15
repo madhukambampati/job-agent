@@ -67,3 +67,35 @@
 .auto-handoff p{margin:6px 0 12px}
 .auto-handoff button+p{margin-top:14px}
 .auto-handoff button+button{margin-left:8px}
+/* Keep the actual next action in view, including while reading the first page. */
+.apply-sheet:has(.apply-dock){padding-bottom:0;scroll-padding-bottom:100px}
+.apply-dock{
+  position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-between;
+  gap:8px;background:var(--paper);border-top:1px solid var(--line);
+  margin:16px calc(-1 * clamp(17px,3vw,32px)) 0;padding:12px clamp(17px,3vw,32px);
+  box-shadow:0 -6px 14px #0c352608;font-size:.86rem;color:var(--muted);
+}
+.apply-dock button{min-height:46px}
+.apply-dock .primary{min-width:min(44%,240px);font-size:1rem}
+.apply-dock .primary:disabled{opacity:1;background:var(--soft);color:var(--muted);border-color:var(--line)}
+.apply-dock .review-first{display:inline-flex;align-items:center;gap:5px;border:0;padding:4px 0;color:var(--accent);flex-shrink:0}
+.apply-dock .review-first:hover{text-decoration:underline}
+.review-consent{padding:14px 16px;background:var(--soft);border-radius:12px}
+.review-consent p{font-size:.91rem;margin-bottom:10px;line-height:1.5}
+.review-consent .check{margin:0;min-height:36px;cursor:pointer}
+.review-consent .check input{margin:0;cursor:pointer}
+.file-downloads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.file-downloads button{height:100%;min-height:44px;padding-inline:4px}
+.form-help p{font-size:.9rem;margin-bottom:8px}
+.auto-handoff>a,.launch-error a{display:inline-flex;align-items:center;gap:4px;min-height:40px;font-weight:650;text-decoration:underline;margin-right:12px}
+@media(max-width:760px){
+  .file-downloads{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .apply-dock .primary{padding-inline:8px;gap:5px;flex:1;font-size:.92rem}
+  .apply-dock .ready-note{display:none}
+  .apply-dock>span{font-size:.8rem;max-width:30%}
+}
+@media(max-width:380px){
+  .apply-dock .primary,.apply-dock .review-first,.file-downloads button{font-size:.85rem}
+  .review-consent{padding:10px 12px}
+  .apply-dock .review-first svg{display:none}
+}

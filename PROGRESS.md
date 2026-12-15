@@ -6,6 +6,13 @@ Phase 12, December 15, 2026. The current website has three destinations, Jobs, A
 
 ## Current release
 
+### December 15, 2026 · Mobile Apply and external employer boards
+
+- The Apply action stays in view during document review and names the board or recognized portal. Review first focuses the checkbox without granting approval. The applicant can download the documents, open a posting and return to a pending record. Optional desktop sharing is secondary. Reopen posting is available in a pending review and inside Tracker for a saved, unconfirmed review.
+- The employer board directory below search has fixed links to Manulife, Hootsuite, Cohere and Waabi. The pre-release public snapshot had no direct ATS links among 213 Canadian and 2,102 worldwide listings. No employer feed permissions are on file. No posting was copied from those boards. A person can paste a public posting during One job or add a missing URL while reviewing. A new link revokes approval. Tracker now accepts up to 2,048 characters including the encoded URL.
+- Local Node 24 checks passed. TypeScript, 173 unit and pipeline tests, the static build, all nine browser suites, the three extension suites and the paired ZIP test passed, including the rerun after correcting two tests for the collapsed extension panel. The controlled forms filled 94 supported fields and left 30 manual. Browser checks covered 320, 390, 600 and 1,366 pixel layouts, approval, duplicate prevention, private transfers and recovery. No live applications were sent.
+- Remaining checks include physical iOS Safari and approved real employer forms. The next source task is verifying employer grants before adding direct feeds. External sign-ins and board restrictions still apply. No new infrastructure, billable services or extension privileges.
+
 ### December 15, 2026 · Round 3 application review
 
 - Phase 12 QA follow-up. The PDF summary insertion bug reproduced with a wrapped first sentence after a years claim. Highlights now follow the complete section. Candidate ranking considers exact tools, project and domain terms, recency and outcomes. The letter opens with supported work where available. QA proposals use the posting’s subject. Similar postings can still share template language.

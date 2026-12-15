@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 const base = 'http://127.0.0.1:4198';
 const preview = spawn('python3',['scripts/local-preview.py','--port','4198'],{stdio:'ignore'});
 const marker = 'CAREERKIT_TRACKER_PRIVATE_1729';
-const url = 'https://example.com/job';
+const url = 'https://example.test/postings/'.padEnd(2048,'x');
 let browser;
 try {
   for (let i=0; ; i++) {
@@ -94,6 +94,7 @@ try {
   assert.match(await download('Export CSV'),/"'=SUM/);
   const backup = JSON.parse(await download('Backup JSON'));
   assert.equal(backup.records[0].title,marker);
+  assert.equal(backup.records[0].url,url);
   confirm();
   await upload('Import extension outcomes',{version:1,kind:'careerkit-extension-outcomes',outcomes:[{title:marker,url,status:'unverified'}]});
   await row.filter({hasText:'Submission unverified'}).waitFor();
@@ -118,7 +119,11 @@ try {
   await button('Edit').click();
   await dialog.getByText('More details').click();
   assert.equal(await dialog.getByLabel('Resume version').inputValue(),'Imported resume');
+  assert.equal(await dialog.getByLabel('Application link').inputValue(),url);
   await dialog.getByText('Reviewed application',{exact:true}).click();
+  const reopen = dialog.getByRole('link',{name:'Reopen posting on example.test'});
+  assert.equal(await reopen.getAttribute('href'),url);
+  assert.equal(await reopen.getAttribute('rel'),'noopener noreferrer');
   assert.match(await dialog.innerText(),/Imported resume/);
   assert.doesNotMatch(await dialog.innerText(),/upload-|cafefeed/);
   assert.equal(await dialog.getByLabel('Reviewed resume').inputValue(),pack.resumeText);
@@ -160,6 +165,10 @@ try {
   const restore = fields => upload('Restore JSON',{version:1,records:[{title:marker,company:'Example',status:'Saved',...fields}]});
   await restore({url:'javascript:alert(1)'});
   await page.getByText(/unsafe application links/).waitFor();
+  await restore({url:url+'x'});
+  await page.getByText(/Application link exceeds 2048/).waitFor();
+  await restore({url:url.slice(0,-1)+'é'});
+  await page.getByText(/encoded application link exceeds 2048/).waitFor();
   await restore({followup:'9999-02-06'});
   await page.getByText(/Follow-up date.*four-digit year/).waitFor();
   await restore({score:101});
