@@ -1,5 +1,5 @@
 /** Read the decimal representation, including exponent notation, without binary rounding. */
-function fraction(value: number): [bigint, bigint] {
+export function fraction(value: number): [bigint, bigint] {
   if (!Number.isFinite(value) || value < 0) throw new RangeError("Enter a non-negative amount.");
   const [mantissa, exponent = "0"] = String(value).split("e");
   const [whole, tail = ""] = mantissa.split(".");

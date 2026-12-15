@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { readImageInfo } from "../../../modules/image-tools/src/engine";
-import { portraitPng, signaturePng } from "../../../modules/gov-center/test/samples";
+import { encodePng, portraitPng, signaturePng } from "../../../modules/gov-center/test/samples";
 import { samplePdf } from "../../../modules/pdf-tools/test/samples";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -96,6 +96,78 @@ test.describe("Government Application Center", () => {
     const checks = page.getByRole("list", { name: "File checks" });
     await expect(checks).toContainText("width must be at least 600", { timeout: 20_000 });
     await expect(page.getByRole("button", { name: "Make photo" })).toHaveCount(0);
+  });
+
+  test("photo assessment follows the original across preset changes, crops and replacement", async ({ page }) => {
+    // A coloured top strip on a white image. A tight centre crop excludes the strip.
+    const rgb = new Uint8Array(700 * 850 * 3).fill(255);
+    let seed = 42;
+    for (let i = 0; i < 700 * 80 * 3; i++) {
+      seed = Math.imul(seed, 1664525) + 1013904223;
+      rgb[i] = seed >>> 24;
+    }
+    await page.goto("/passport-photo?standard=uk-passport-digital");
+    const choose = page.getByLabel("Choose a photo", { exact: true });
+    const preset = page.getByLabel("Requirement", { exact: true });
+    const checks = page.getByRole("list", { name: "File checks" });
+    const background = page.getByText(/^Background estimate/);
+    await choose.setInputFiles(asFile("edges.png", encodePng(rgb, 700, 850), "image/png"));
+    await expect(checks).toContainText("700 × 850 pixels");
+    await expect(background).toContainText("uneven or coloured");
+    const warning = await background.innerText();
+    const ukChecks = await checks.innerText();
+    await preset.selectOption("canada-passport-print");
+    await expect(checks).toContainText("shape must be 50 : 70");
+    await expect(background).toHaveText(warning);
+    await preset.selectOption("uk-passport-digital");
+    await expect(checks).toHaveText(ukChecks, { useInnerText: true });
+    await expect(background).toHaveText(warning);
+
+    await preset.selectOption("india-passport-print");
+    await page.getByLabel("Size of the box").fill("60");
+    await page.getByRole("button", { name: "Make photo" }).click();
+    await expect(checks).toContainText("413 × 531 pixels");
+    await expect(background).toContainText("It looks plain and light");
+    await preset.selectOption("uk-passport-digital");
+    await expect(checks).toHaveText(ukChecks, { useInnerText: true });
+    await expect(background).toHaveText(warning);
+    await expect(page.getByRole("list", { name: "Results" })).toHaveCount(0);
+
+    await choose.setInputFiles(asFile("bright.png", portraitPng(500, 700), "image/png"));
+    await expect(checks).toContainText("width must be at least 600");
+    await expect(background).toContainText("It looks plain and light");
+  });
+
+  test("photo assessment ignores a late preview after changing the preset and file", async ({ page }) => {
+    await page.goto("/passport-photo?standard=uk-passport-digital");
+    const choose = page.getByLabel("Choose a photo", { exact: true });
+    await expect(choose).toBeAttached();
+    // Hold the first real preview until the replacement is fully checked.
+    await page.evaluate(() => {
+      const encode = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+        HTMLCanvasElement.prototype.toBlob = encode;
+        encode.call(this, blob => {
+          window.addEventListener("finish-first-photo", () => callback(blob), { once: true });
+          document.body.dataset.preview = "pending";
+        }, type, quality);
+      };
+    });
+    await choose.setInputFiles(asFile("dark.png", portraitPng(700, 850, 45), "image/png"));
+    await expect(page.locator("body")).toHaveAttribute("data-preview", "pending");
+    await page.getByLabel("Requirement", { exact: true }).selectOption("canada-passport-print");
+    await choose.setInputFiles(asFile("light.png", portraitPng(500, 700), "image/png"));
+    const checks = page.getByRole("list", { name: "File checks" });
+    await expect(checks).toContainText("500 × 700 pixels");
+    const photo = page.getByRole("img", { name: "The chosen photo" });
+    const src = await photo.getAttribute("src");
+    await page.evaluate(async () => {
+      window.dispatchEvent(new Event("finish-first-photo"));
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
+    await expect(photo).toHaveAttribute("src", src!);
+    await expect(checks).toContainText("500 × 700 pixels");
+    await expect(page.getByText(/^Background estimate/)).toContainText("It looks plain and light");
   });
 
   test("own requirement: exact pixels and a KB range", async ({ page }) => {

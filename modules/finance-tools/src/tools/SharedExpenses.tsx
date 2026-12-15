@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, downloadFile, inputClass, useOptInStorage } from "@platform/ui";
+import { Button, downloadFile, inputClass, useRememberedDraft } from "@platform/ui";
 import { ExpenseError, formatExpenseAmount, parseGroup, summarise, toCents, toCsv, type Expense, type Group, type SplitMode } from "../expenses";
 import { card, Note } from "../ui";
 import { FinanceNumberField, useFinanceFormatting } from "../FinanceFormatting";
@@ -20,8 +20,8 @@ interface Draft { id: string | null; description: string; amount: string; payer:
 /** Shared expenses, recorded repayments and suggested payments to settle the remaining balances. */
 export default function SharedExpenses() {
   const { formatLocale } = useFinanceFormatting();
-  const [remember, setRemember] = useOptInStorage<boolean>("finance.expenses.remember", false, true);
-  const [group, setGroup] = useOptInStorage<Group>("finance.expenses.group", START, remember);
+  const { value: group, setValue: setGroup, remember, setRemember, warning } =
+    useRememberedDraft<Group>("finance.expenses.group", START, "finance.expenses.remember", "true");
   const precision = group.precision ?? 2;
   const localCents = (raw: string) => { const n = parseCanonicalNumber(raw); return n === null ? null : toCents(/e/i.test(raw) ? String(n) : raw, precision); };
   const inputAmount = (n: number) => formatExpenseAmount(n, precision);
@@ -99,6 +99,7 @@ export default function SharedExpenses() {
         <span>Remember this group on this device <span className="block text-xs text-muted-foreground">Off by default. Turning it off deletes the saved copy.</span></span>
       </label>
 
+      {warning && <p role="alert">{warning}</p>}
       <section aria-labelledby="se-people" className={card}>
         <h2 id="se-people" className="font-semibold">People</h2>
         <ul className="grid gap-2 sm:grid-cols-2">

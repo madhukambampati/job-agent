@@ -1,6 +1,7 @@
 /** Specs for the second batch of tools (engine/more.ts). Merged into SPECS by specs.ts. */
 import { billWithTip } from "@platform/core";
 import * as E from "./engine";
+import { formatCents, paymentRows, taxCents } from "./engine/money";
 import type { Spec } from "./specs";
 
 const s = (v: unknown) => String(v);
@@ -190,7 +191,11 @@ export const MORE_SPECS: Record<string, Spec> = {
     options: [{ key: "bill", label: "Bill", type: "number", default: 1000, min: 0, max: 1e9, step: 0.01 }, { key: "tip", label: "Tip %", type: "number", default: 10, min: 0, max: 100, step: 0.5 }, { key: "people", label: "People", type: "number", default: 2, min: 1, max: 100 }],
     run: (_, o) => {
       const { tip, grand } = billWithTip(Number(o.bill), Number(o.tip));
-      return { rows: [["Tip", n2(tip / 100)], ["Total", n2(grand / 100)], ["Each person pays", n2(grand / (100 * Number(o.people)))]] };
+      return { rows: [
+        ["Tip", formatCents(BigInt(tip))],
+        ["Total", formatCents(BigInt(grand))],
+        ...paymentRows(BigInt(grand), Number(o.people), "Each person pays"),
+      ] };
     },
   },
   "discount-calculator": {
@@ -201,7 +206,21 @@ export const MORE_SPECS: Record<string, Spec> = {
   "gst-calculator": {
     input: "none",
     options: [{ key: "amount", label: "Amount", type: "number", default: 1000, min: 0, max: 1e12, step: 0.01 }, { key: "rate", label: "Tax rate %", type: "number", default: 18, min: 0, max: 100, step: 0.01 }, { key: "mode", label: "The amount", type: "select", choices: [["add", "Excludes tax (add it)"], ["remove", "Includes tax (take it out)"]], default: "add" }],
-    run: (_, o) => { const r = E.taxAmount(Number(o.amount), Number(o.rate), o.mode as "add"); return { rows: [["Before tax", n2(r.net)], ["Tax", n2(r.tax)], ["Half of the tax (CGST or SGST in India)", n2(r.tax / 2)], ["After tax", n2(r.gross)]], note: "Works for GST, VAT, HST or sales tax. Check the rate that applies to your item." }; },
+    run: (_, o) => {
+      const { net, tax, gross } = taxCents(Number(o.amount), Number(o.rate), o.mode === "remove" ? "remove" : "add");
+      const half = tax / 2n;
+      return {
+        rows: [
+          ["Before tax", formatCents(net)],
+          ["Tax", formatCents(tax)],
+          tax % 2n === 0n
+            ? ["Half of the tax (CGST or SGST in India)", formatCents(half)]
+            : ["Tax split (CGST + SGST in India)", `${formatCents(half + 1n)} + ${formatCents(half)}`],
+          ["After tax", formatCents(gross)],
+        ],
+        note: "Works for GST, VAT, HST or sales tax. Check the rate that applies to your item.",
+      };
+    },
   },
   "statistics-calculator": {
     input: "text", inputLabel: "Numbers", placeholder: "4, 8, 15, 16, 23, 42", sample: "4, 8, 15, 16, 23, 42, 8",

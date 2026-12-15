@@ -2,6 +2,7 @@ import { Fragment, Suspense, type ReactNode } from "react";
 import { Playground } from "@platform/techvisual/playground";
 import { Quiz } from "@platform/techvisual/quiz";
 import { labById } from "@platform/techvisual/labs";
+import { useSavingWarning } from "./store";
 import type { Block } from "./types";
 
 export const BASE = (import.meta.env.BASE_URL as string | undefined) ?? "/";
@@ -59,9 +60,11 @@ export function Bar({ pct, label }: { pct: number; label: string }) {
 }
 
 export function RememberToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  const warning = useSavingWarning();
   return (
     <label className="flex items-start gap-2 text-sm">
       <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={on} onChange={(e) => set(e.target.checked)} />
+      {warning && <span role="alert">{warning}</span>}
       <span>Remember my progress on this device <span className="block text-xs text-muted-foreground">Off by default: progress, scores, notes and bookmarks then last only until you close or reload the page. Turning it off deletes the saved copy.</span></span>
     </label>
   );

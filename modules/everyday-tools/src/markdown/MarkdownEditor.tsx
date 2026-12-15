@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Button, downloadFile, printElement, readTextFile, useOptInStorage, usePreference } from "@platform/ui";
+import { Button, downloadFile, printElement, readTextFile, useRememberedDraft, usePreference } from "@platform/ui";
 import {
   blockRemoteImages, CODE_TEMPLATE, fileSlug, firstHeading, insertBlock, insertLink, renderMarkdown, standaloneHtml, stats, TABLE_TEMPLATE, toggleLinePrefix, toggleWrap, type Edit,
 } from "./engine";
@@ -34,8 +34,8 @@ const MAX_FILE = 5 * 1024 * 1024;
 type Layout = "split" | "write" | "preview";
 
 export default function MarkdownEditor() {
-  const [keep, setKeep] = usePreference<"on" | "off">("md.keepDraft", "off", ["on", "off"]);
-  const [text, setText] = useOptInStorage("md.draft", STARTER, keep === "on");
+  const { value: text, setValue: setText, remember: keep, setRemember: setKeep, warning } =
+    useRememberedDraft("md.draft", STARTER, "md.keepDraft");
   const [layout, setLayout] = usePreference<Layout>("md.layout", "split", ["split", "write", "preview"]);
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -74,7 +74,7 @@ export default function MarkdownEditor() {
 
   // Warn before leaving with unsaved work that isn't being kept in the browser.
   useEffect(() => {
-    if (!dirty || keep === "on") return;
+    if (!dirty || keep) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
@@ -199,12 +199,13 @@ export default function MarkdownEditor() {
           </label>
         )}
         <label className="ms-auto flex items-center gap-2">
-          <input type="checkbox" checked={keep === "on"} onChange={(e) => setKeep(e.target.checked ? "on" : "off")} className="accent-[var(--primary)]" />
+          <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="accent-[var(--primary)]" />
           Keep draft in this browser
         </label>
       </div>
+      {warning && <p role="alert">{warning}</p>}
       <p className="text-xs text-muted-foreground">
-        {keep === "on"
+        {keep
           ? "Your draft is saved in this browser's storage on this device only. Browsers can clear storage, so save a .md copy of anything important."
           : "Your draft is not saved anywhere until you choose Save .md. Turn on \"Keep draft in this browser\" to have it remembered on this device."}
       </p>

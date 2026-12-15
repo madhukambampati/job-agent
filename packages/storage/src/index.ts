@@ -60,7 +60,10 @@ export async function restoreSiteData(data: BackupData, kv: KV, ls: Storage = lo
 /** Deletes everything this site has stored in this browser: local and session storage and the database. */
 export async function clearAllSiteData(): Promise<void> {
   try {
-    localStorage.clear();
+    // Serialize with pending opt-in edits, which recheck consent inside the same lock.
+    if (typeof navigator !== "undefined" && navigator.locks) {
+      await navigator.locks.request("toolkit:remembered", () => localStorage.clear()).catch(() => localStorage.clear());
+    } else localStorage.clear();
     sessionStorage.clear();
   } catch {
     /* storage unavailable */

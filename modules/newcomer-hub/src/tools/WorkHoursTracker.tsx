@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Button, downloadFile, Field, inputClass, NumberField, useOptInStorage, usePreference, validNumber } from "@platform/ui";
+import { Button, downloadFile, Field, inputClass, NumberField, useRememberedFields, usePreference, validNumber } from "@platform/ui";
 import { dailyHours, exceedsDay, IRCC_SOURCE, IRCC_TERM_LIMIT, parseHours, shiftsToCsv, weeklySummary, type BreakPeriod, type Shift, type WeekStatus } from "../engine";
 import { card, Disclaimer } from "../components";
 
 let n = 0;
-const uid = () => `s${Date.now().toString(36)}${(n++).toString(36)}`;
+const uid = () => globalThis.crypto?.randomUUID?.() ?? `s${Date.now().toString(36)}${(n++).toString(36)}`;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const STATUS: Record<WeekStatus, [string, string]> = {
@@ -17,10 +17,11 @@ const STATUS: Record<WeekStatus, [string, string]> = {
 
 /** Logs shifts and totals them per week against a limit you set. Nothing leaves the device; saving is opt-in. */
 export default function WorkHoursTracker() {
-  const [remember, setRemember] = useOptInStorage<boolean>("newcomer.hours.remember", false, true);
-  const [shifts, setShifts] = useOptInStorage<Shift[]>("newcomer.hours.shifts", [], remember);
-  const [breaks, setBreaks] = useOptInStorage<BreakPeriod[]>("newcomer.hours.breaks", [], remember);
-  const [limit, setLimit] = useOptInStorage<string>("newcomer.hours.limit", String(IRCC_TERM_LIMIT), remember);
+  const { data: { shifts, breaks, limit }, remember, setRemember, edit, warning } = useRememberedFields({
+    flag: "newcomer.hours.remember",
+    keys: { shifts: "newcomer.hours.shifts", breaks: "newcomer.hours.breaks", limit: "newcomer.hours.limit" },
+    initial: { shifts: [] as Shift[], breaks: [] as BreakPeriod[], limit: String(IRCC_TERM_LIMIT) },
+  });
   const [startDay, setStartDay] = usePreference<string>("newcomer.hours.weekstart", "1", ["0", "1", "2", "3", "4", "5", "6"]);
   const [draft, setDraft] = useState({ date: today(), hours: "", employer: "", outsideCanada: false });
   const [brk, setBrk] = useState({ label: "", start: "", end: "" });
@@ -36,7 +37,11 @@ export default function WorkHoursTracker() {
   const draftOk = !dayFull && /^\d{4}-\d{2}-\d{2}$/.test(draft.date) && draftHours !== null && draftHours > 0;
   const add = () => {
     if (!draftOk) return;
-    setShifts([...shifts, { id: uid(), date: draft.date, hours: draft.hours.trim(), employer: draft.employer.trim(), outsideCanada: draft.outsideCanada || undefined }].slice(-2000));
+    const shift = { id: uid(), date: draft.date, hours: draft.hours.trim(), employer: draft.employer.trim(), outsideCanada: draft.outsideCanada || undefined };
+    edit(p => {
+      if (exceedsDay((dailyHours(p.shifts).get(shift.date) ?? 0) + draftHours)) return p;
+      return { ...p, shifts: [...p.shifts, shift].slice(-2000) };
+    });
     setDraft({ ...draft, hours: "" });
   };
   const breakOk = /^\d{4}-\d{2}-\d{2}$/.test(brk.start) && /^\d{4}-\d{2}-\d{2}$/.test(brk.end) && brk.start <= brk.end;
@@ -48,6 +53,7 @@ export default function WorkHoursTracker() {
         <p>IRCC's page says eligible international students may work off campus up to {IRCC_TERM_LIMIT} hours per week during regular academic terms, and unlimited hours during scheduled breaks such as winter and summer holidays or a reading week. Students are responsible for tracking their own hours, and remote work for an employer outside Canada doesn't count toward the limit.</p>
         <p className="text-xs text-muted-foreground">Source: <a className="underline" href={IRCC_SOURCE.url} target="_blank" rel="noopener noreferrer">{IRCC_SOURCE.title}</a> (page modified {IRCC_SOURCE.modified}, checked {IRCC_SOURCE.checked}). Your own permit conditions and your school's break dates decide what applies to you. If the rule changes, set your limit below.</p>
       </section>
+      {warning && <p role="alert">{warning}</p>}
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
         <span>Remember my hours on this device <span className="block text-xs text-muted-foreground">Off by default. Turning it off deletes the saved copy.</span></span>
@@ -55,7 +61,7 @@ export default function WorkHoursTracker() {
       <section aria-labelledby="wh-set" className={card}>
         <h2 id="wh-set" className="font-semibold">Settings</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <NumberField label="Weekly limit during term" value={limit} onChange={setLimit} min={0} max={168} suffix="hours" />
+          <NumberField label="Weekly limit during term" value={limit} onChange={value => edit(p => ({ ...p, limit: value }))} min={0} max={168} suffix="hours" />
           <Field label="Weeks start on">
             {(p) => <select {...p} className={inputClass} value={startDay} onChange={(e) => setStartDay(e.target.value)}>{DAYS.map((d, i) => <option key={d} value={String(i)}>{d}</option>)}</select>}
           </Field>
@@ -82,10 +88,10 @@ export default function WorkHoursTracker() {
           <Field label="First day">{(p) => <input {...p} type="date" className={inputClass} value={brk.start} onChange={(e) => setBrk({ ...brk, start: e.target.value })} />}</Field>
           <Field label="Last day" error={brk.start && brk.end && brk.end < brk.start ? "The last day must be on or after the first." : undefined}>{(p) => <input {...p} type="date" className={inputClass} value={brk.end} onChange={(e) => setBrk({ ...brk, end: e.target.value })} />}</Field>
         </div>
-        <Button onClick={() => { setBreaks([...breaks, { id: uid(), label: brk.label.trim() || "Break", start: brk.start, end: brk.end }]); setBrk({ label: "", start: "", end: "" }); }} disabled={!breakOk}>Add break</Button>
+        <Button onClick={() => { const period = { id: uid(), label: brk.label.trim() || "Break", start: brk.start, end: brk.end }; edit(p => ({ ...p, breaks: [...p.breaks, period] })); setBrk({ label: "", start: "", end: "" }); }} disabled={!breakOk}>Add break</Button>
         {breaks.length > 0 && (
           <ul aria-label="Breaks" className="space-y-1 text-sm">
-            {breaks.map((b) => <li key={b.id} className="flex items-center justify-between gap-2"><span>{b.label}: {b.start} to {b.end}</span><Button variant="ghost" aria-label={`Remove ${b.label}`} onClick={() => setBreaks(breaks.filter((x) => x.id !== b.id))}>×</Button></li>)}
+            {breaks.map((b) => <li key={b.id} className="flex items-center justify-between gap-2"><span>{b.label}: {b.start} to {b.end}</span><Button variant="ghost" aria-label={`Remove ${b.label}`} onClick={() => edit(p => ({ ...p, breaks: p.breaks.filter(x => x.id !== b.id) }))}>×</Button></li>)}
           </ul>
         )}
       </section>
@@ -112,13 +118,13 @@ export default function WorkHoursTracker() {
             {[...shifts].sort((a, b) => (a.date < b.date ? 1 : -1)).map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2">
                 <span>{s.date} · {s.hours} h{s.employer && ` · ${s.employer}`}{s.outsideCanada && " · outside Canada"}</span>
-                <Button variant="ghost" aria-label={`Remove shift on ${s.date}`} onClick={() => setShifts(shifts.filter((x) => x.id !== s.id))}>×</Button>
+                <Button variant="ghost" aria-label={`Remove shift on ${s.date}`} onClick={() => edit(p => ({ ...p, shifts: p.shifts.filter(x => x.id !== s.id) }))}>×</Button>
               </li>
             ))}
           </ul>
           <div className="flex gap-2">
             <Button onClick={() => downloadFile("work-hours.csv", shiftsToCsv(shifts), "text/csv;charset=utf-8")}>Download CSV</Button>
-            <Button variant="ghost" onClick={() => { if (window.confirm("Delete every shift?")) setShifts([]); }}>Delete all shifts</Button>
+            <Button variant="ghost" onClick={() => { if (window.confirm("Delete every shift?")) edit(p => ({ ...p, shifts: [] })); }}>Delete all shifts</Button>
           </div>
         </section>
       )}

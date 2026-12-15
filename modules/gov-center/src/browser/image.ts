@@ -10,39 +10,48 @@ export { ImageError, loadFile, type LoadedFile };
 export async function drawCrop(f: LoadedFile, crop: Rect, W: number, H: number, background = "#ffffff"): Promise<HTMLCanvasElement> {
   const d = await decodeImage(f);
   try {
-    // Halve in steps first for large reductions, so the result isn't aliased.
-    let src: CanvasImageSource = d.source, r = { ...crop };
-    while (r.width / 2 > W && r.height / 2 > H) {
-      const c = document.createElement("canvas");
-      c.width = Math.round(r.width / 2);
-      c.height = Math.round(r.height / 2);
-      const x = c.getContext("2d")!;
-      x.imageSmoothingQuality = "high";
-      x.drawImage(src, r.x, r.y, r.width, r.height, 0, 0, c.width, c.height);
-      src = c;
-      r = { x: 0, y: 0, width: c.width, height: c.height };
-    }
-    const out = document.createElement("canvas");
-    out.width = W;
-    out.height = H;
-    const ctx = out.getContext("2d")!;
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, W, H);
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(src, r.x, r.y, r.width, r.height, 0, 0, W, H);
-    return out;
+    return drawDecodedCrop(d.source, crop, W, H, background);
   } finally {
     d.close();
   }
 }
 
-/** The full upright image as a canvas no larger than `maxSide` (for previews and analysis). */
-export async function previewCanvas(f: LoadedFile, maxSide = 900): Promise<{ canvas: HTMLCanvasElement; width: number; height: number }> {
+function drawDecodedCrop(source: CanvasImageSource, crop: Rect, W: number, H: number, background = "#ffffff") {
+  // Halve in steps first for large reductions, so the result isn't aliased.
+  let src: CanvasImageSource = source, r = { ...crop };
+  while (r.width / 2 > W && r.height / 2 > H) {
+    const c = document.createElement("canvas");
+    c.width = Math.round(r.width / 2);
+    c.height = Math.round(r.height / 2);
+    const x = c.getContext("2d")!;
+    x.imageSmoothingQuality = "high";
+    x.drawImage(src, r.x, r.y, r.width, r.height, 0, 0, c.width, c.height);
+    src = c;
+    r = { x: 0, y: 0, width: c.width, height: c.height };
+  }
+  const out = document.createElement("canvas");
+  out.width = W;
+  out.height = H;
+  const ctx = out.getContext("2d")!;
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, r.x, r.y, r.width, r.height, 0, 0, W, H);
+  return out;
+}
+
+/** Decode the original once for its file checks and a preview no larger than `maxSide`. */
+export async function previewCanvas(f: LoadedFile, maxSide = 900) {
+  if (KINDS[f.kind].image) checkCompleteImage(f);
   const d = await decodeImage(f);
   const { width, height } = d;
-  d.close();
-  const s = Math.min(1, maxSide / Math.max(width, height));
-  return { canvas: await drawCrop(f, { x: 0, y: 0, width, height }, Math.max(1, Math.round(width * s)), Math.max(1, Math.round(height * s))), width, height };
+  try {
+    const s = Math.min(1, maxSide / Math.max(width, height));
+    const canvas = drawDecodedCrop(d.source, { x: 0, y: 0, width, height }, Math.max(1, Math.round(width * s)), Math.max(1, Math.round(height * s)));
+    return { canvas, width, height, facts: factsOf(f, 1) };
+  } finally {
+    d.close();
+  }
 }
 
 /**
@@ -86,12 +95,10 @@ export async function fileFacts(file: File | Blob, name = "file"): Promise<FileF
       pages = null;
     }
   } else if (KINDS[lf.kind].image) {
-    if (!lf.info || looksComplete(lf.bytes, lf.kind) === false) {
-      throw new ImageError("This image is incomplete or damaged. Choose a complete copy.");
-    }
-    if (lf.kind === "tiff" && lf.info.frames !== 1) {
+    const info = checkCompleteImage(lf);
+    if (lf.kind === "tiff" && info.frames !== 1) {
       // Multi-page TIFFs are inspected by directory, never decoded as just the first page.
-      pages = lf.info.frames;
+      pages = info.frames;
     } else {
       // Valid headers alone cannot prove that the image can be opened.
       const image = await decodeImage(lf);
@@ -99,6 +106,17 @@ export async function fileFacts(file: File | Blob, name = "file"): Promise<FileF
       pages = 1;
     }
   }
+  return factsOf(lf, pages);
+}
+
+function checkCompleteImage(lf: LoadedFile) {
+  if (!lf.info || looksComplete(lf.bytes, lf.kind) === false) {
+    throw new ImageError("This image is incomplete or damaged. Choose a complete copy.");
+  }
+  return lf.info;
+}
+
+function factsOf(lf: LoadedFile, pages: number | null): FileFacts {
   return {
     kind: lf.kind,
     bytes: lf.bytes.length,

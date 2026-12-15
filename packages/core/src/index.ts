@@ -5,7 +5,7 @@
  */
 
 import { translateSearch } from "./search-aliases";
-export { billWithTip } from "./money";
+export { billWithTip, fraction as decimalFraction } from "./money";
 
 export type ToolCategory =
   | "learn"

@@ -3,7 +3,7 @@ import { displayInvoiceNumber } from "./numbers";
 import { LocaleNumberField } from "@platform/ui/locale-number";
 import { invoiceHtml } from "./html";
 import { Fragment, useEffect, useMemo, useRef, useState, type Ref } from "react";
-import { Button, downloadFile, Field, inputClass, OutputFile, printElement, readTextFile, SendTo, useOptInStorage, usePreference } from "@platform/ui";
+import { Button, downloadFile, Field, inputClass, OutputFile, printElement, readTextFile, SendTo, useRememberedDraft } from "@platform/ui";
 import {
   computeTotals, detectImage, emptyInvoice, formatMoney, InvoiceInputError, itemsCsv, MAX_LOGO_BYTES, newItemId, nextInvoiceNumber,
   parseInvoiceJson, type Invoice, type LineItem, type Party, type Totals,
@@ -34,8 +34,8 @@ const MAX_ITEMS = 500;
 /** `defaultCurrency` (from the user's country preference) applies when no business details are remembered. */
 export default function InvoiceGenerator({ defaultCurrency, locale = typeof navigator !== "undefined" ? navigator.language : "en" }: { defaultCurrency?: string; locale?: string } = {}) {
   const tx = useToolText();
-  const [remember, setRemember] = usePreference<"on" | "off">("invoice.remember", "off", ["on", "off"]);
-  const [profile, setProfile] = useOptInStorage<BusinessProfile | null>("invoice.business", null, remember === "on");
+  const { value: profile, setValue: setProfile, remember, setRemember, warning } =
+    useRememberedDraft<BusinessProfile | null>("invoice.business", null, "invoice.remember");
   const [inv, setInv] = useState<Invoice>(() => {
     const base = { ...emptyInvoice(), title: tx("Invoice"), taxLabel: tx("Tax"), ...(defaultCurrency ? { currency: defaultCurrency } : {}) };
     return profile ? { ...base, seller: profile.seller, logo: profile.logo, currency: profile.currency, title: profile.title, taxLabel: profile.taxLabel, terms: profile.terms, number: profile.nextNumber } : base;
@@ -61,7 +61,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
 
   // Keep the remembered business profile in step with the form while "remember" is on.
   useEffect(() => {
-    if (remember !== "on") return;
+    if (!remember) return;
     setProfile(profileOf(inv));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the remembered fields matter
   }, [remember, inv.seller, inv.logo, inv.currency, inv.title, inv.taxLabel, inv.terms, inv.number, setProfile]);
@@ -69,7 +69,13 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
   const set = <K extends keyof Invoice>(key: K, value: Invoice[K]) => setInv((p) => ({ ...p, [key]: value }));
   const setParty = (who: "seller" | "client", key: keyof Party, value: string) => setInv((p) => ({ ...p, [who]: { ...p[who], [key]: value } }));
   const setItem = (id: string, key: keyof LineItem, value: string) => setInv((p) => ({ ...p, items: p.items.map((it) => (it.id === id ? { ...it, [key]: value } : it)) }));
-  const say = (text: string, error = false) => { setMessage({ text, error }); setTimeout(() => setMessage(null), 3500); };
+  // A success timer must never dismiss the next validation message.
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(null), message.error ? 8000 : 3500);
+    return () => clearTimeout(timer);
+  }, [message]);
+  const say = (text: string, error = false) => setMessage({ text, error });
   const fileBase = (inv.number || "invoice").replace(/[^\p{L}\p{N}._-]+/gu, "-");
   async function downloadPdf() {
     if (hasErrors) return say(tx("Fix the highlighted fields first."), true);
@@ -169,11 +175,12 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
               {inv.logo && <Button variant="ghost" onClick={() => set("logo", undefined)}>{tx("Remove")}</Button>}
             </div>
             {partyFields("seller")}
+            {warning && <p role="alert">{tx(warning)}</p>}
             <label className="mt-3 flex items-start gap-2 text-sm">
-              <input type="checkbox" className="mt-1 accent-[var(--primary)]" checked={remember === "on"} onChange={(e) => {
+              <input type="checkbox" className="mt-1 accent-[var(--primary)]" checked={remember} onChange={(e) => {
                 // Save in the same update as the click, so closing the tab right away keeps the details.
                 if (e.target.checked) setProfile(profileOf(inv));
-                setRemember(e.target.checked ? "on" : "off");
+                setRemember(e.target.checked);
               }} />
               <span>{tx("Remember my business details on this device")}<span className="block text-xs text-muted-foreground">{tx("Saves your details, logo, currency, terms and next invoice number in this browser only. Client details and items are never saved. Turning this off deletes the saved copy.")}</span></span>
             </label>

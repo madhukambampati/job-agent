@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Button, inputClass, OutputFile, SendTo, useToolText } from "@platform/ui";
-import { Calendar, usePlanner } from "./Calendar";
+import { Calendar } from "./Calendar";
+import { usePlanner } from "./usePlanner";
 import { Prompter } from "./Prompter";
 import { hooks, scripts, formats, niches, type Niche } from "./library";
 import { today } from "./model";
@@ -102,7 +103,13 @@ export default function CreatorHub({Production}:{Production:ComponentType<{onCap
     <h2 ref={heading} tabIndex={-1} className={(step==="Hook library"?"sr-only ":"")+"scroll-mt-36 text-2xl font-semibold tracking-tight"}>{tx(step)}</h2>
     {storageWarning && <p role="alert" className="text-destructive">{tx(storageWarning)}</p>}
     {step === "Hook library" && <Explorer {...{query, search, starred, filterStars, filters, setFilters, brief, idea, customized, customize, copy, create}}
-      stars={plan.stars} toggle={id=>change({...plan,stars:plan.stars.includes(id)?plan.stars.filter(s=>s!==id):[...plan.stars,id]})}
+      stars={plan.stars} toggle={id => {
+        const favorite = !plan.stars.includes(id);
+        void change(current => {
+          const stars = current.stars.filter(s => s !== id);
+          return { ...current, stars: favorite ? [...stars, id] : stars };
+        });
+      }}
       changeBrief={(b,s)=>{setBrief(b);if(b){setNiche(b.niche);setIdea(s);}else setIdea("");}}/>}
     {step!=="Hook library"&&<p className="text-sm text-muted-foreground">{tx("Draft scripts and shots stay in this page only. Download them before leaving.")}</p>}
     {step === "Content ideas" && <div className={card}>
@@ -199,9 +206,9 @@ export default function CreatorHub({Production}:{Production:ComponentType<{onCap
     <div hidden={step !== "Content calendar"}><Calendar store={store} platform={brief?.platform} idea={caption.trim() || idea || parts[0]!} /></div>
     {message&&step!=="Hook library"&&<p role="status" className="text-sm font-medium">{tx(message)}</p>}
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <label className="inline-flex min-h-11 items-center gap-2 text-sm"><input className="size-5 shrink-0 accent-[var(--primary)]" type="checkbox" checked={remember} onChange={e => {
+      <label className="inline-flex min-h-11 items-center gap-2 text-sm"><input className="size-5 shrink-0 accent-[var(--primary)]" type="checkbox" disabled={store.saving} checked={remember} onChange={e => {
         if (!e.target.checked && !confirm(tx("Delete the device copy? Your calendar and favorites stay open until you leave."))) return;
-        change(plan, e.target.checked);
+        void change(current => current, e.target.checked);
       }} />{tx("Keep calendar and favorites on this device")}</label>
     </div>
     <aside className="space-y-3 rounded-2xl border bg-accent p-5 text-accent-foreground">

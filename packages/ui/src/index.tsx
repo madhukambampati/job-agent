@@ -2,6 +2,7 @@ import { SourceText as ToolText, useSourceText as useToolText } from "@platform/
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { compressionStats, currentRoute, handoffTargets, sendFiles, takeFiles, targetsFor } from "@platform/core";
 export { SourceText as ToolText, SourceTextProvider, useLocale as useToolLocale, useSourceText as useToolText } from "@platform/i18n/react";
+export { commitRemembered, createRememberedStore, useRememberedFields, useRememberedDraft } from "./remembered";
 
 /** Shared, accessible building blocks for tool pages. Styling uses the app's Tailwind theme tokens. */
 

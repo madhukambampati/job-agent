@@ -1,5 +1,7 @@
 /** Second batch: escapes, hex/binary, Morse, ciphers, cron, chmod, CSS and HTML clean-up, text extraction and styling, validators, calculators, time zones. */
 
+import { taxCents } from "./money";
+
 const enc = new TextEncoder();
 const dec = new TextDecoder("utf-8", { fatal: true });
 
@@ -373,9 +375,8 @@ export function bmi(weightKg: number, heightCm: number): { bmi: number; category
 }
 
 export function taxAmount(amount: number, rate: number, mode: "add" | "remove"): { net: number; tax: number; gross: number } {
-  if (mode === "add") { const tax = amount * rate / 100; return { net: amount, tax, gross: amount + tax }; }
-  const net = amount / (1 + rate / 100);
-  return { net, tax: amount - net, gross: amount };
+  const { net, tax, gross } = taxCents(amount, rate, mode);
+  return { net: Number(net) / 100, tax: Number(tax) / 100, gross: Number(gross) / 100 };
 }
 
 export function stats(text: string): { count: number; sum: number; mean: number; median: number; modes: number[]; min: number; max: number; range: number; sd: number; sampleSd: number | null } {

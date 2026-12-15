@@ -11,7 +11,11 @@ const POSITIONS: [StampPosition, string][] = [
   ["center", "Centre"],
   ["bottom-left", "Bottom left"], ["bottom-center", "Bottom centre"], ["bottom-right", "Bottom right"],
 ];
-const today = () => new Date().toISOString().slice(0, 10);
+// A date input holds a local calendar day. UTC can already be on a different day.
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 /** Text stamped on pages: watermarks, headers and footers, dates and Bates numbers. */
 export default function StampPdf({ mode }: { mode: StampMode }) {
@@ -25,7 +29,7 @@ export default function StampPdf({ mode }: { mode: StampMode }) {
   const [bold, setBold] = useState(mode === "watermark");
   const [position, setPosition] = useState<StampPosition>(mode === "date" ? "top-right" : "bottom-right");
   const [hf, setHf] = useState({ "top-left": "{file}", "top-center": "", "top-right": "{date}", "bottom-left": "", "bottom-center": "Page {n} of {total}", "bottom-right": "" } as Record<string, string>);
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(today);
   const [datePrefix, setDatePrefix] = useState("");
   const [bates, setBates] = useState({ prefix: "DOC-", start: 1, digits: 6, suffix: "" });
   const [pagesText, setPagesText] = useState("");

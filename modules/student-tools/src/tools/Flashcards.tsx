@@ -1,15 +1,17 @@
 import { useMemo, useRef, useState } from "react";
-import { Button, downloadFile, inputClass, readTextFile, useOptInStorage } from "@platform/ui";
+import { Button, downloadFile, inputClass, readTextFile, useRememberedFields } from "@platform/ui";
 import { BOX_DAYS, cardsToTsv, dueCards, parseCards, review, type Card } from "../engine";
 import { card as cardCls } from "../ui";
 
 let n = 0;
-const newId = () => `c${Date.now().toString(36)}${(n++).toString(36)}`;
+const newId = () => globalThis.crypto?.randomUUID?.() ?? `c${Date.now().toString(36)}${(n++).toString(36)}`;
 
 /** Flashcards with spaced repetition (Leitner boxes). Cards stay on this device only if you ask. */
 export default function Flashcards() {
-  const [remember, setRemember] = useOptInStorage<boolean>("student.cards.remember", false, true);
-  const [cards, setCards] = useOptInStorage<Card[]>("student.cards", [], remember);
+  const { data: { cards }, remember, setRemember, edit, warning } = useRememberedFields({
+    flag: "student.cards.remember", keys: { cards: "student.cards" }, initial: { cards: [] as Card[] },
+  });
+  const setCards = (change: (latest: Card[]) => Card[]) => edit(p => ({ cards: change(p.cards) }));
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
   const [paste, setPaste] = useState("");
@@ -17,35 +19,54 @@ export default function Flashcards() {
   const [studying, setStudying] = useState(false);
   const [revealedId, setRevealedId] = useState<string | null>(null);
   const [clock, setClock] = useState(Date.now());
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Card | null>(null);
   const frontRef = useRef<HTMLTextAreaElement>(null);
   const due = useMemo(() => dueCards(cards, clock), [cards, clock]);
   const current = studying ? due[0] : undefined;
   const flipped = current?.id === revealedId;
 
+  if (editing && !cards.some(card => card.id === editing.id)) {
+    setEditing(null);
+    if (front === editing.front) setFront("");
+    if (back === editing.back) setBack("");
+    setNotice("The card being edited was removed in another tab.");
+  }
+
   const add = () => {
     if (!front.trim() || !back.trim()) return;
     // Editing keeps the card's box and due date: fixing a typo shouldn't reset its progress.
     if (editing) {
-      setCards(cards.map((c) => (c.id === editing ? { ...c, front: front.trim(), back: back.trim() } : c)));
+      const unchanged = (c: Card) => c.id === editing.id && c.front === editing.front && c.back === editing.back;
+      if (!cards.some(unchanged)) {
+        setNotice("This card changed in another tab. Review both versions before adding your draft as a new card.");
+        setEditing(null);
+        return;
+      }
+      edit(p => !p.cards.some(unchanged) ? p : {
+        cards: p.cards.map(c => c.id === editing.id ? { ...c, front: front.trim(), back: back.trim() } : c),
+      });
       setNotice("Card updated.");
-    } else setCards([...cards, { id: newId(), front: front.trim(), back: back.trim(), box: 0, due: 0 }]);
+    } else {
+      const card = { id: newId(), front: front.trim(), back: back.trim(), box: 0, due: 0 };
+      setCards(latest => [...latest, card]);
+    }
     setFront(""); setBack(""); setEditing(null);
   };
   const startEdit = (c: Card) => {
-    setEditing(c.id); setFront(c.front); setBack(c.back); setNotice(null);
+    setEditing(c); setFront(c.front); setBack(c.back); setNotice(null);
     frontRef.current?.focus();
     frontRef.current?.scrollIntoView({ block: "center" });
   };
   const cancelEdit = () => { setEditing(null); setFront(""); setBack(""); };
   const importText = (text: string) => {
     const r = parseCards(text, newId);
-    setCards([...cards, ...r.cards].slice(0, 5000));
+    setCards(latest => [...latest, ...r.cards].slice(0, 5000));
     setNotice(`Added ${r.cards.length} card${r.cards.length === 1 ? "" : "s"}.${r.bad.length ? ` Skipped line${r.bad.length === 1 ? "" : "s"} ${r.bad.slice(0, 10).join(", ")}${r.bad.length > 10 ? "…" : ""} (needs a front and a back).` : ""}`);
   };
   const answer = (ok: boolean) => {
     if (!current || !flipped) return;
-    setCards(cards.map((c) => (c.id === current.id ? review(c, ok) : c)));
+    const now = Date.now();
+    setCards(latest => latest.map((c) => (c.id === current.id ? review(c, ok, now) : c)));
     setRevealedId(null);
     setClock(Date.now());
   };
@@ -56,6 +77,7 @@ export default function Flashcards() {
         <input type="checkbox" className="mt-0.5 accent-[var(--primary)]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
         <span>Remember my cards on this device <span className="block text-xs text-muted-foreground">Off by default: cards are lost when you close the tab. Turning it off deletes the saved copy.</span></span>
       </label>
+      {warning && <p role="alert">{warning}</p>}
       <section aria-labelledby="study" className={cardCls}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="study" className="font-semibold">Study</h2>
@@ -106,7 +128,7 @@ export default function Flashcards() {
                 <span><strong>{c.front}</strong> — {c.back} <span className="text-xs text-muted-foreground">(box {c.box + 1})</span></span>
                 <span className="flex shrink-0 gap-1">
                   <Button variant="ghost" aria-label={`Edit card ${c.front.slice(0, 40)}`} onClick={() => startEdit(c)}>Edit</Button>
-                  <Button variant="ghost" aria-label={`Delete card ${c.front.slice(0, 40)}`} onClick={() => { setCards(cards.filter((x) => x.id !== c.id)); if (editing === c.id) cancelEdit(); }}>×</Button>
+                  <Button variant="ghost" aria-label={`Delete card ${c.front.slice(0, 40)}`} onClick={() => { setCards(latest => latest.filter((x) => x.id !== c.id)); if (editing?.id === c.id) cancelEdit(); }}>×</Button>
                 </span>
               </li>
             ))}

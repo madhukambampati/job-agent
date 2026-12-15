@@ -1,0 +1,126 @@
+import { readFile } from "node:fs/promises";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { decodePlan } from "../../../modules/studios/src/creator/model";
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const keep = (page: Page) => page.getByLabel("Keep calendar and favorites on this device");
+const title = (page: Page) => page.getByLabel("Post title");
+const post = (page: Page, name: string) => page.getByText(name, { exact: true });
+
+async function calendar(page: Page) {
+  await page.goto("/creator-hub");
+  await button(page, "Content calendar").click();
+}
+async function draft(page: Page, name: string) {
+  await title(page).fill(name);
+  await page.getByLabel("Planned date").fill("2027-01-04");
+}
+async function add(page: Page, name: string) {
+  await draft(page, name);
+  await button(page, "Add post").click();
+  await expect(post(page, name)).toBeVisible();
+}
+async function download(page: Page, name: string) {
+  const file = page.waitForEvent("download");
+  await button(page, name).click();
+  return readFile((await (await file).path())!, "utf8");
+}
+async function backup(page: Page): Promise<string | undefined> {
+  await page.getByLabel(/Protect the backup/).uncheck();
+  const data = JSON.parse(await download(page, "Download backup")).data;
+  return data.localStorage["studio.creator.planner"];
+}
+
+test("clearing from Settings removes the calendar, favorites and old download in another tab", async ({ page, context }) => {
+  await page.goto("/creator-hub");
+  await page.getByRole("button", { name: /^Favorite:/ }).first().click();
+  await button(page, "Content calendar").click();
+  await add(page, "First calendar QA");
+  await keep(page).check();
+  await button(page, "Export calendar and favorites").click();
+  await expect(button(page, "Download creator-plan.json")).toBeVisible();
+  await button(page, "Edit: First calendar QA").click();
+
+  const settings = await context.newPage();
+  await settings.goto("/settings");
+  expect(decodePlan((await backup(settings))!).stars).toHaveLength(1);
+  settings.once("dialog", dialog => void dialog.accept());
+  const loaded = settings.waitForEvent("load");
+  await settings.getByRole("main").getByRole("button", { name: "Clear all site data" }).click();
+  await loaded;
+  await expect(keep(page)).not.toBeChecked();
+  await expect(post(page, "First calendar QA")).toHaveCount(0);
+  await expect(title(page)).toHaveValue("");
+  await expect(button(page, "Download creator-plan.json")).toHaveCount(0);
+  await expect(button(page, "Export calendar and favorites")).toBeDisabled();
+  expect(await backup(settings)).toBeUndefined();
+
+  await add(page, "Fresh post QA");
+  expect(await backup(settings)).toBeUndefined();
+  await keep(page).check();
+  const saved = decodePlan((await backup(settings))!);
+  expect(saved.posts.map(p => p.title)).toEqual(["Fresh post QA"]);
+  expect(saved.stars).toEqual([]);
+});
+
+test("a new post and favorite from another tab merge with an in-progress draft and fresh downloads", async ({ page, context }) => {
+  await calendar(page);
+  await keep(page).check();
+  await add(page, "First post");
+  await draft(page, "Third post from A");
+  const other = await context.newPage();
+  await other.goto("/creator-hub");
+  await other.getByRole("button", { name: /^Favorite:/ }).first().click();
+  await button(other, "Content calendar").click();
+  await add(other, "Second post from B");
+  await expect(post(page, "Second post from B")).toBeVisible();
+  await expect(title(page)).toHaveValue("Third post from A");
+  await button(page, "Add post").click();
+  await expect(post(other, "Third post from A")).toBeVisible();
+  await calendar(other);
+  await button(other, "Export calendar and favorites").click();
+  const exported = decodePlan(await download(other, "Download creator-plan.json"));
+  expect(exported.posts.map(p => p.title)).toEqual(["First post", "Second post from B", "Third post from A"]);
+  expect(exported.stars).toHaveLength(1);
+  await other.goto("/settings");
+  expect(decodePlan((await backup(other))!)).toEqual(exported);
+});
+
+test("updating a changed post keeps both the newer post and the unsaved draft", async ({ page, context }) => {
+  await calendar(page);
+  await keep(page).check();
+  await add(page, "Original post");
+  await button(page, "Edit: Original post").click();
+  await draft(page, "My draft");
+  const other = await context.newPage();
+  await calendar(other);
+  await button(other, "Edit: Original post").click();
+  await draft(other, "Newer post");
+  await button(other, "Update post").click();
+  await expect(post(page, "Newer post")).toBeVisible();
+  await button(page, "Update post").click();
+  await expect(page.getByRole("alert")).toContainText("Your draft is still here");
+  await expect(title(page)).toHaveValue("My draft");
+  await expect(post(page, "Newer post")).toBeVisible();
+  await button(page, "Add post").click();
+  await expect(post(other, "My draft")).toBeVisible();
+  await expect(post(other, "Newer post")).toBeVisible();
+});
+
+test("concurrent submissions preserve both posts", async ({ page, context }) => {
+  await calendar(page);
+  await keep(page).check();
+  const other = await context.newPage();
+  await calendar(other);
+  await expect(keep(other)).toBeChecked();
+  await Promise.all([draft(page, "Post A"), draft(other, "Post B")]);
+  await Promise.all([button(page, "Add post").click(), button(other, "Add post").click()]);
+  for (const tab of [page, other]) {
+    await expect(post(tab, "Post A")).toBeVisible();
+    await expect(post(tab, "Post B")).toBeVisible();
+  }
+  await calendar(page);
+  await expect(post(page, "Post A")).toBeVisible();
+  await expect(post(page, "Post B")).toBeVisible();
+});

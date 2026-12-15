@@ -30,10 +30,10 @@ export default function LessonPage({ courseId, lessonId }: { courseId: string; l
       <section aria-labelledby="ls-notes" className={card}>
         <h2 id="ls-notes" className="font-semibold">My notes</h2>
         <label className="block text-xs font-medium text-muted-foreground" htmlFor="ls-note">Notes for this lesson (included when you download the course notes)</label>
-        <textarea id="ls-note" className="h-28 w-full rounded-lg border bg-background p-2 text-sm" value={p.notes[key] ?? ""} onChange={(e) => setProgress((x) => setNote(x, key, e.target.value))} />
+        <textarea id="ls-note" className="h-28 w-full rounded-lg border bg-background p-2 text-sm" value={p.notes[key] ?? ""} onChange={({ target: { value } }) => setProgress(x => setNote(x, key, value))} />
       </section>
       <div className={card}>
-        <label className="flex items-center gap-2 font-medium"><input type="checkbox" className="accent-[var(--primary)]" checked={done} onChange={(e) => setProgress((x) => setLessonDone(x, c.id, lesson.id, e.target.checked, todayYmd()))} />I've completed this lesson</label>
+        <label className="flex items-center gap-2 font-medium"><input type="checkbox" className="accent-[var(--primary)]" checked={done} onChange={({ target: { checked } }) => setProgress(x => setLessonDone(x, c.id, lesson.id, checked, todayYmd()))} />I've completed this lesson</label>
         <RememberToggle on={remember} set={setRemember} />
       </div>
       <nav aria-label="Lesson navigation" className="flex flex-wrap justify-between gap-2 text-sm">

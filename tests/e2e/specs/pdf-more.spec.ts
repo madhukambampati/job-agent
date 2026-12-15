@@ -98,6 +98,33 @@ test.describe("More PDF tools", () => {
     expect(text[2]).toMatch(/CASE-0*3\b/);
   });
 
+  for (const [zone, instant, localDay] of [
+    ["America/Toronto", "2027-01-01T01:15:00Z", "2026-12-31"],
+    ["Asia/Kolkata", "2026-12-31T21:15:00Z", "2027-01-01"],
+  ] as const) {
+    test.describe(`PDF calendar date in ${zone}`, () => {
+      test.use({ timezoneId: zone });
+      for (const [route, action, filename] of [
+        ["/pdf-header-footer", "Add header and footer", "doc-header-footer.pdf"],
+        ["/add-date-to-pdf", "Add date", "doc-date.pdf"],
+      ] as const) {
+        test(`${action} uses the local day and respects a manual date on every page`, async ({ page }) => {
+          await page.clock.setFixedTime(new Date(instant));
+          await open(page, route, await samplePdf(2), 2);
+          const input = page.locator('input[type="date"]');
+          for (const day of [localDay, "2024-02-29"]) {
+            if (day !== localDay) await input.fill(day);
+            await expect(input).toHaveValue(day);
+            const pages = await pdfText(await run(page, action, filename));
+            expect(pages.map(text => text.match(/\d{4}-\d{2}-\d{2}/g))).toEqual([[day], [day]]);
+          }
+          await input.clear();
+          await expect(input).toHaveValue(localDay);
+        });
+      }
+    });
+  }
+
   test("layout: 4-up, booklet, resize to A4, crop", async ({ page }) => {
     await open(page, "/n-up-pdf", await samplePdf(6), 6);
     await page.getByLabel("Pages per sheet").selectOption("4");

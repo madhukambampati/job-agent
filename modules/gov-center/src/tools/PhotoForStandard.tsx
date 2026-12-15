@@ -18,6 +18,19 @@ interface Output {
 
 const DPI = 300;
 
+interface Assessment {
+  facts: FileFacts;
+  bg: ReturnType<typeof edgeStats>;
+}
+
+interface Preview extends Assessment {
+  file: LoadedFile;
+  url: string;
+  w: number;
+  h: number;
+  full: [number, number];
+}
+
 /**
  * Prepares a photo for an official standard: crop to the right shape and size (never retouch),
  * check the file, and make a print sheet. For authorities that crop the photo themselves or forbid
@@ -30,12 +43,12 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
     return q && standardById(q)?.kind === "photo" ? q : defaultStandard;
   });
   const [custom, setCustom] = useOptInStorage<CustomInput>("gov.photo.custom", EMPTY_CUSTOM, true);
-  const [file, setFile] = useState<LoadedFile | null>(null);
-  const [preview, setPreview] = useState<{ url: string; w: number; h: number; full: [number, number] } | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const selection = useRef(0);
+  const generation = useRef(0);
   const [crop, setCrop] = useState<Rect | null>(null);
   const [sheet, setSheet] = useState<SheetName>("4x6");
-  const [checked, setChecked] = useState<{ requirement: Requirement; facts: FileFacts } | null>(null);
-  const [bg, setBg] = useState<{ brightness: number; variation: number; saturation: number } | null>(null);
+  const [made, setMade] = useState<(Assessment & { requirement: Requirement }) | null>(null);
   const [outputs, setOutputs] = useState<Output[]>([]);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
@@ -54,41 +67,45 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
   }, [std, customReq.widthPx, customReq.heightPx]);
   const aspect = target ? target.width / target.height : 1;
   const requirement: Requirement = std ? { ...std.requirement, ...(target ? { widthPx: target.width, heightPx: target.height } : {}) } : customReq;
-  const checks = checked ? validate(checked.requirement, checked.facts, tx) : [];
+  // Changing the standard reinterprets the original, never the last cropped export.
+  const checked = mode === "check" ? preview : made;
+  const checks = checked ? validate(made?.requirement ?? requirement, checked.facts, tx) : [];
+  const bg = checked?.bg ?? preview?.bg;
 
   useEffect(() => () => outputs.forEach((o) => URL.revokeObjectURL(o.url)), [outputs]);
   useEffect(() => { if (outputs.length) focusResult(resultHeading.current); }, [outputs]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
+  useEffect(() => () => { selection.current++; generation.current++; }, []);
 
   const reset = () => {
+    generation.current++;
+    setBusy(false);
     setOutputs([]);
-    setChecked(null);
-    setBg(null);
+    setMade(null);
     setError(null);
   };
 
   const choose = async (files: File[]) => {
     const f = files[0];
     if (!f) return;
+    const id = ++selection.current;
     reset();
     setPreview(null);
     setCrop(null);
     try {
       const lf = await loadFile(f);
-      setFile(lf);
+      if (id !== selection.current) return;
       const p = await previewCanvas(lf);
+      if (id !== selection.current) return;
       const blob = await new Promise<Blob | null>((r) => p.canvas.toBlob(r, "image/jpeg", 0.9));
-      const s = p.canvas.width / p.width;
-      const stats = edgeStats(p.canvas.getContext("2d")!.getImageData(0, 0, p.canvas.width, p.canvas.height).data, p.canvas.width, p.canvas.height);
-      setBg(stats);
+      if (id !== selection.current) return;
+      if (!blob) throw new ImageError("This file could not be read as an image.");
+      const { width: w, height: h } = p.canvas;
+      const bg = edgeStats(p.canvas.getContext("2d")!.getImageData(0, 0, w, h).data, w, h);
       p.canvas.width = p.canvas.height = 0;
-      if (blob) setPreview({ url: URL.createObjectURL(blob), w: Math.round(p.width * s), h: Math.round(p.height * s), full: [p.width, p.height] });
-      if (mode === "check") {
-        const facts = await fileFacts(f);
-        setChecked({ requirement, facts });
-      }
+      setPreview({ file: lf, facts: p.facts, bg, url: URL.createObjectURL(blob), w, h, full: [p.width, p.height] });
     } catch (e) {
-      setFile(null);
+      if (id !== selection.current) return;
       setError(e instanceof ImageError ? tx(e.message) : `${tx("This file could not be read as an image.")} ${e instanceof Error ? e.message : ""}`);
     }
   };
@@ -98,32 +115,27 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
     if (preview && mode === "crop") setCrop(centredCrop(preview.full[0], preview.full[1], aspect));
   }, [preview, aspect, mode]);
 
-  // Re-check a photo already chosen when the requirement changes in check mode.
-  useEffect(() => {
-    let cancelled = false;
-    if (file && mode === "check") void fileFacts(file.file).then((facts) => { if (!cancelled) setChecked({ requirement, facts }); }).catch(e => { if (!cancelled) setError(e instanceof Error ? e.message : "This file could not be read."); });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sid, mode, file]);
-
   const make = async () => {
-    if (!file || !crop || !target) return;
+    if (!preview || !crop || !target) return;
+    const { file } = preview;
+    const id = ++generation.current;
     setBusy(true);
     setError(null);
     setOutputs([]);
+    setMade(null);
     try {
       const canvas = await drawCrop(file, crop, target.width, target.height);
       const limits = std ? { minBytes: std.requirement?.minBytes, maxBytes: std.requirement?.maxBytes } : { minBytes: customReq.minBytes, maxBytes: customReq.maxBytes };
       const dpi = std ? DPI : customReq.dpi ?? DPI;
       const digital = await jpegWithin(canvas, limits, dpi, tx);
       const stats = edgeStats(canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
-      setBg(stats);
       const base = (file.file.name.replace(/\.[^.]+$/, "") || "photo").slice(0, 80);
-      const out: Output[] = [];
+      const out: Omit<Output, "url">[] = [];
       const digitalName = `${base}-${target.width}x${target.height}.jpg`;
-      out.push({ name: digitalName, blob: digital.blob, url: URL.createObjectURL(digital.blob), detail: { type: "photo", width: target.width, height: target.height, padded: digital.padded } });
+      out.push({ name: digitalName, blob: digital.blob, detail: { type: "photo", width: target.width, height: target.height, padded: digital.padded } });
       // Check the file that will be downloaded, not the canvas.
-      setChecked({ requirement, facts: await fileFacts(digital.blob, digitalName) });
+      const facts = await fileFacts(digital.blob, digitalName);
+      if (id !== generation.current) return;
 
       if (std?.print) {
         const l = layoutSheet(std.print.widthMm, std.print.heightMm, sheet, DPI);
@@ -147,14 +159,17 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
         }
         const sheetJpg = await jpegWithin(sc, {}, DPI, tx);
         sc.width = sc.height = 0;
-        out.push({ name: `${base}-sheet-${sheet}.jpg`, blob: sheetJpg.blob, url: URL.createObjectURL(sheetJpg.blob), detail: { type: "sheet", count: l.copies.length, width: std.print.widthMm, height: std.print.heightMm, sheet } });
+        out.push({ name: `${base}-sheet-${sheet}.jpg`, blob: sheetJpg.blob, detail: { type: "sheet", count: l.copies.length, width: std.print.widthMm, height: std.print.heightMm, sheet } });
       }
       canvas.width = canvas.height = 0;
-      setOutputs(out);
+      if (id !== generation.current) return;
+      setMade({ requirement, facts, bg: stats });
+      setOutputs(out.map(o => ({ ...o, url: URL.createObjectURL(o.blob) })));
     } catch (e) {
+      if (id !== generation.current) return;
       setError(e instanceof ImageError ? tx(e.message) : e instanceof Error ? e.message : tx("Something went wrong."));
     } finally {
-      setBusy(false);
+      if (id === generation.current) setBusy(false);
     }
   };
 
