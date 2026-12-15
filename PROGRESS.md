@@ -2,12 +2,14 @@
 
 ## Current phase
 
-December 15, 2026 · Phase 10 passed locally. Phase 11 is the same-site release and public checks on [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/) from `careerkit/migration`. The protected starting point is `backup/before-guided-apply-de9891e`. Historical checkpoints below reflect the scope at their dates.
+December 15, 2026 · Phase 11 · Version 0.6.0 is live on [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/) from `careerkit/migration`. The protected starting point is `backup/before-guided-apply-de9891e`. Historical checkpoints below reflect the scope at their dates.
 
 - Completed scope is recorded in [FEATURE_MATRIX.md](FEATURE_MATRIX.md) and [USER_GUIDE.md](USER_GUIDE.md). Data and document processing stay local. Only scheduled public job collection uses infrastructure. No new service or billing change.
 - Baseline 196 and current 245 Node tests passed. All 20 Playwright scripts passed locally, including mobile save, approved handoffs, verification interruption, queue and tracker. See [TEST_REPORT.md](TEST_REPORT.md).
 - Known issues include unconfirmed job data and provider delays. Remote OK replays passed but the source needs a fresh scheduled check. All direct submissions remain manual. Current blockers are live employer permissions, tenant sandboxes and native device validation.
-- Next task is checking deployment, ZIP pairing, source health, CSP, desktop and mobile builds. Afterward verify the next permitted source refresh, physical accessibility and real tenant behavior only with authorization.
+- Release 3cafbeb deployed through Workers Builds (21ade3f5). Verified 14 live HTML routes, sitemap, real 404, CSP, published ZIP integrity, and 11 workspace views at 1440, 390 and 320 CSS pixels. Replayed the deployed website and extension against isolated portal fixtures. No posting or submission was sent to an employer.
+- CI run 49520693039 exposed intermittent profile creation timing. Focus now moves when the editor mounts. The test observes the save confirmation before checking storage. Four focused runs passed on two local Chromium builds, along with the full static build and 245 checks.
+- Next checks are the branch CI rerun, the next permitted Remote OK refresh, physical accessibility testing and authorized employer sandboxes.
 
 ## Phase 2 · Source health and eligibility
 

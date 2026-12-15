@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { BriefcaseBusiness, Check, ChevronDown, ContactRound, Download, ListChecks, LockKeyhole, Plus, Save, Search, Trash2, Upload } from 'lucide-react';
 import type { Version } from './apply';
 import ResumeStart, { preferredResume } from './resume-start';
@@ -63,6 +63,11 @@ function Editor({initial}:{initial:Directory}) {
   const [notice,setNotice] = useState('');
   const [error,setError] = useState('');
   const creating = current.id!==draft.id;
+  // Focus as part of mounting the editor. A later animation frame can steal
+  // focus from the next field when a user tabs or pastes quickly.
+  useLayoutEffect(()=>{
+    if (creating) document.getElementById('pf-label')?.focus();
+  },[creating]);
   const changed = creating || draft.label!==current.label || draft.bank!==current.bank || draft.details!==current.details;
   const suggestions = useMemo(()=>Object.entries(contactSuggestions(base?.text ?? '')).filter(([key,value])=>value!==draft.bank[key]),[base,draft.bank]);
 
@@ -96,7 +101,6 @@ function Editor({initial}:{initial:Directory}) {
   function add() {
     if (!discard()) return;
     setDraft(newProfile(''));setBase(null);setBackup(null);announce();
-    requestAnimationFrame(()=>document.getElementById('pf-label')?.focus());
   }
   function useProfile(item:Candidate) {
     if (item.id===current.id) { if (discard()) show(directory,'Changes discarded.');return; }
@@ -170,7 +174,7 @@ function Editor({initial}:{initial:Directory}) {
   }
   function update(key:string,value:string) {
     const group=Object.hasOwn(detailFields,key) ? 'details' : 'bank';
-    setDraft({...draft,[group]:{...draft[group],[key]:value}});
+    setDraft(previous=>({...previous,[group]:{...previous[group],[key]:value}}));
     announce();
   }
   function field(key:string,rows=0,placeholder='') {

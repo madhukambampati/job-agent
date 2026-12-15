@@ -1,6 +1,6 @@
 # CareerKit 0.6.0 test report
 
-## December 15, 2026 · Release candidate
+## December 15, 2026 · Supervised release
 
 **Recommendation** — release the local website and supervised desktop assistance. Keep unattended application submission disabled. No employer tenant was contacted, no real application submitted and no real candidate data was used. See [known limitations](KNOWN_LIMITATIONS.md) and the [portal matrix](PORTAL_COMPATIBILITY.md).
 
@@ -16,6 +16,8 @@
 | B19–B20 | Unzip the paired build and run npm run test:paired on 127.0.0.1 port 4173 | Both scripts passed, including delayed Tracker loading, a matching signed-off record, explicit one-job read, reviewed contacts and two DOCX uploads on Lever, Greenhouse and Ashby fixtures | Pass |
 | SOURCE | Replay two public Remote OK responses and the licensed direct-job snapshot | 100 rows per Remote OK response validated after a host-case fix. Both Canadian Veeva test titles have no source evidence of hours or remote status. Strict filters omit them. Unconfirmed terms require opt-in | Pass |
 | PRIV | Intercept browser requests, use synthetic markers, check storage, cookies and origins, clear and restore | No unauthorized requests or data disclosure observed in tested flows. Reviewed websites may read values as soon as they are filled | Pass |
+| LIVE | Check 3cafbeb on the existing Worker, retrieve the ZIP, validate published assets, render the workspace and intercept employer hosts | 14 HTML routes and sitemap returned 200, unknown path returned 404. CSP, referrer policy and ZIP integrity passed. 11 views rendered at 1440, 390 and 320 CSS pixels. Three controlled portal handoffs passed using deployed assets | Pass |
+| PROFILE | Rebuild after the CI failure, repeat profile creation, save, switch and restore with synthetic data | Four runs on two Chromium builds passed with explicit focus and storage checks | Pass |
 | M01–M06 | Authorized tenants, physical browser fleet, assistive technology, OS delivery, real local model, next provider collection | External acceptance still outstanding. No inference from browser fixtures to live employers | Blocked |
 
 A per-case CSV in the release bundle records ID, preconditions, steps, expected and actual results, source evidence, status, severity and resolution. Each Node test uses the file and line of its declaration. Each Chromium scenario references its executable test script. Durations are measurements of this run, not performance guarantees.
@@ -31,6 +33,7 @@ A per-case CSV in the release bundle records ID, preconditions, steps, expected 
 | D05 | Medium | Loading-state change interrupted the delayed Tracker test | Restore the dedicated loading marker and verify acknowledgement only after Tracker has mounted. |
 | D06 | Medium | A one-time code prompt limited to an input label could be missed | Extend manual-intervention detection and verify a label-only challenge. |
 | D07 | Low | Test locators assumed that a background listing stayed visible on mobile or that a wrapped select exposed plain label text | Check the selected detail and use accessible control names. |
+| D08 | Medium | CI run 49520693039 read an empty profile immediately after confirmation. Deferred editor focus and asynchronous confirmation handling could race with input and storage checks | Focus synchronously when opening a new editor. Wait for the result of each destructive or profile-switching transaction before checking persistence. Local regression passed. |
 
 ### Release limits
 

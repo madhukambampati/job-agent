@@ -1,6 +1,6 @@
 # Release the CareerKit static assets
 
-CareerKit uses the original private `madhukambampati/job-agent` repository. The production branch is `careerkit/migration`. The existing Cloudflare Worker `job-agent` serves static assets at [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/). Toolkit and TechVisual are separate. No additional deployment project or domain is required.
+CareerKit uses the existing public `madhukambampati/job-agent` repository. The production branch is `careerkit/migration`. The existing Cloudflare Worker `job-agent` serves static assets at [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/). Toolkit and TechVisual are separate. No additional deployment project or domain is required.
 
 ## Build and verify locally
 

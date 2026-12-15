@@ -37,6 +37,9 @@ try {
   const summary=name=>page.locator('summary').filter({hasText:name});
   const stored=key=>page.evaluate(key=>JSON.parse(localStorage.getItem('careerkit:'+key)),key);
   const confirm=()=>page.once('dialog',dialog=>dialog.accept());
+  // A click that opens window.confirm can return to Playwright before the
+  // event handler finishes. Observe the result of the transaction as well.
+  const saved=message=>page.locator('.pf-save [role=status]').filter({hasText:message}).waitFor();
   const backupInput=page.locator('.pf-import input');
   const restore=data=>backupInput.setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
   const fits=async()=>{
@@ -102,16 +105,22 @@ try {
   await button('Use dark mode').click();
   await fits();
   await button('New profile').click();
+  assert.equal(await label('Profile label').evaluate(input=>input===document.activeElement),true);
   assert.equal(await label('Email').inputValue(),'');
   await label('Profile label').fill('Second profile');
   await label('Full name').fill('Casey Example');
+  assert.equal(await label('Profile label').inputValue(),'Second profile');
+  assert.equal(await label('Full name').inputValue(),'Casey Example');
+  assert.equal(await label('Full name').evaluate(input=>input===document.activeElement),true);
   confirm();
   await button('Save and use profile').click();
+  await saved('Profile saved.');
   assert.equal((await stored('profile')).name,'Casey Example');
   assert.equal(await stored('resumes'),null);
   assert.equal(await stored('defaultResumeId'),null);
   confirm();
   await page.getByRole('button',{name:/Quality engineering/}).click();
+  await saved('Active profile changed.');
   assert.equal(await label('Email').inputValue(),email);
   assert.equal(await stored('defaultResumeId'),first);
   await page.goto(base+'/jobs/');
@@ -127,6 +136,7 @@ try {
   assert.equal(backup.items.length,2);
   confirm();
   await button('Delete all profiles').click();
+  await saved('All local profiles removed.');
   for (const key of ['profiles','profile','resumes','defaultResumeId']) assert.equal(await stored(key),null);
   await restore({...backup,activeId:'missing'});
   await page.getByRole('alert').filter({hasText:/Invalid profile/}).waitFor();
@@ -137,11 +147,13 @@ try {
   assert.equal(await page.locator('.pf-backup script').count(),0);
   confirm();
   await button('Restore profiles').click();
+  await saved('Profiles restored.');
   assert.equal(await label('Email').inputValue(),email);
   assert.equal(await stored('defaultResumeId'),first);
   assert.equal((await stored('resumes')).length,2);
   confirm();
   await button('Delete profile').click();
+  await saved('Profile removed.');
   assert.equal((await stored('profile')).name,'Casey Example');
   assert.equal(await stored('defaultResumeId'),null);
   assert.equal(await stored('resumes'),null);
