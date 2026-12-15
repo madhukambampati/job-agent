@@ -14,7 +14,7 @@
 .auto-grid label:not(.check)>input,.auto-grid select,.auto-grid textarea{margin-top:7px;min-height:44px;font-size:1rem;font-weight:450}
 .auto-resume textarea{resize:vertical}
 .auto-resume label{margin-bottom:15px}
-.auto-resume button+button{margin-left:8px}
+.auto-resume .actions{margin-bottom:0}
 .auto-grid .columns{gap:10px 16px}
 .autopilot summary{cursor:pointer;min-height:36px;color:var(--accent);font-weight:620}
 .auto-install{margin-top:15px;padding-block:0}
@@ -48,3 +48,23 @@
 .guardrails .check{margin:10px 0 0}
 .guardrails p{font-size:.92rem;color:var(--muted);margin:6px 0 12px}
 .guardrails input[type=time]{min-width:0;width:100%}
+.guardrails .columns{margin-bottom:12px}
+.pilot-summary,.pilot-summary>div,.pilot-state,.picked-jobs article,.pilot-log li,.pilot-tracker{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between
+}
+.pilot-tracker{min-height:44px;font-weight:650;gap:6px}
+.pilot-summary{margin:10px 0 12px;color:var(--muted);font-size:.94rem}
+.pilot-state{background:var(--soft);color:var(--accent);border-radius:18px;padding:6px 12px;gap:5px}
+.pilot-state.running{background:var(--accent);color:var(--paper)}
+.autopilot .picked-jobs,.autopilot .pilot-log{padding:18px 22px}
+.picked-jobs article,.pilot-log li{padding-block:12px;border-top:1px solid var(--line)}
+.picked-jobs article h3{margin:0 0 3px;font-size:1rem}
+.picked-jobs .actions{margin:0}
+.picked-jobs small,.pilot-log small,.pilot-log time{color:var(--muted);display:block;font-size:.87rem}
+.pilot-log ol{margin:0;padding:0;list-style:none}
+.pilot-log summary{font-weight:680;line-height:2}
+@media(max-width:580px){
+  .pilot-summary{font-size:.87rem}
+  .autopilot .pilot-log,.autopilot .picked-jobs{padding:14px 16px}
+  .auto-resume .actions button{flex-grow:1}
+}

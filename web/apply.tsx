@@ -22,7 +22,7 @@ export type Version = { id:string, name:string, text:string };
 export type ApplicationJob = { title:string, company:string, description?:string, descriptionTruncated?:boolean, metadataOnly?:boolean, directEmployer?:boolean, source:string, applyUrl:string };
 type Props = {
   job:ApplicationJob, showDirect?:()=>void,
-  prepared?:{paused:boolean,draft:Draft,score:number|null,onOpen:(score:number|null,pack:ReturnType<typeof validatePack>) => string},
+  prepared?:{paused:boolean,dryRun?:boolean,draft:Draft|null,score:number|null,onOpen:(score:number|null,pack:ReturnType<typeof validatePack>) => string},
   versions:Version[], base:Version | null, setBase:(resume:Version | null) => void, close:() => void, tracked:boolean
 };
 type Draft = ReturnType<typeof prepareApplication>;
@@ -89,7 +89,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
   const [outcome,setOutcome] = useState('');
   const [reported,setReported] = useState(false);
   const [report,setReport] = useState<ReturnType<typeof scoreResume> | null>(() =>
-    prepared ? scoreResume(input, description, job.title) : null);
+    prepared?.draft ? scoreResume(input, description, job.title) : null);
   function currentScore() {
     if (!draft) return null;
     if (report) return report.score;
@@ -106,7 +106,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
   const canImport = ['Greenhouse','Lever','Ashby','Workday'].includes(portal);
   const host = sourceUrl ? new URL(sourceUrl).hostname : '';
   const applyLabel = board ? 'Apply via '+board : portal ? 'Apply on '+portal : 'Apply on job site';
-  const employer=useEmployer(job, !draft && !generating && !busy && !opened && !description.trim() ? acceptDescription : null);
+  const employer=useEmployer(prepared?.paused?{...job,directEmployer:false}:job, !draft && !generating && !busy && !opened && !description.trim() ? acceptDescription : null);
   const connected=!!employer.target?.form && !manual;
   const waiting=['waiting','reading'].includes(employer.phase);
   function acceptDescription(text:string) {
@@ -144,7 +144,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
     const element = dialog.current!;
     const trigger=document.activeElement;
     element.showModal();
-    if (!prepared && base?.text && description.trim()) generate(base.text, base.id);
+    if (!prepared?.draft && base?.text && description.trim()) generate(base.text, base.id);
     return () => { ranking.current?.abort(); element.close();
       if(trigger instanceof HTMLElement) requestAnimationFrame(()=>{
         if(trigger.isConnected && !document.querySelector('dialog[open]')) trigger.focus({preventScroll:true});
@@ -211,7 +211,8 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
     if (!approved || opened || busy || !draft || !canLaunch || isExpired(job) || employer.expired()) return;
     try {
       const records = readLocal('tracker',[]) as any[];
-      const {reason}=guard(records,readSession()?.filters);
+      const settings=readSession()?.filters;
+      const {reason}=guard(records,settings,new Date(),settings ? job.company : '');
       if(reason) throw new Error(reason);
       const previous=records.find(record=>record.pack?.baseId && record.company.trim().toLowerCase()===job.company.trim().toLowerCase());
       if(previous && previous.pack.baseId!==baseId) throw new Error('A different base resume is on file for this company. Use the same version or review that record in Tracker first.');
@@ -265,12 +266,13 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         <h2 id="apply-title">{job.title}</h2><strong>{job.company}</strong></div>
       <button className="icon" aria-label="Close application" onClick={exit}><X size={19}/></button>
     </div>
-    {board && <p className="board-notice"><strong>Next stop after review · {board}</strong>
+    {!prepared?.paused && board && <p className="board-notice"><strong>Next stop after review · {board}</strong>
       The board may ask you to sign in before you can reach the employer’s form.
       {showDirect && !opened && <button type="button" disabled={busy||generating} onClick={()=>{
         if (confirmDiscard()) showDirect();
       }}>Show direct jobs instead <ArrowRight size={15}/></button>}</p>}
-    {portal && !employer.target && <p className="board-notice"><strong>Apply on {portal}</strong>{host} · Review the form and submit there.</p>}
+    {!prepared?.paused && portal && !employer.target && <p className="board-notice"><strong>Apply on {portal}</strong>{host} · Review the form and submit there.</p>}
+    {prepared?.dryRun && <p role="status" className="notice">Dry run · Review your drafts locally. Employer links, extension transfer and Tracker handoff are disabled.</p>}
     {employer.notice && <p role="alert" className="notice">{employer.notice}</p>}
     {employer.phase==='received' && <p className="job-imported"><Check size={16}/> Job description imported from {portal} · Check the requirements before continuing.</p>}
     {tracked && !prepared && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
@@ -288,10 +290,10 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
               <button className="primary" id="careerkit-read-job" onClick={event=>employer.start(event.currentTarget,'read')}>Get job from {portal} <ArrowUpRight size={16}/></button>
             </>}
           </div>}
-          {sourceUrl && !isExpired(job) && !employer.expired() && <a className={employer.target?'manual-posting':'primary'} href={sourceUrl} target="_blank" rel="noopener noreferrer">
+          {sourceUrl && !prepared?.paused && !isExpired(job) && !employer.expired() && <a className={employer.target?'manual-posting':'primary'} href={sourceUrl} target="_blank" rel="noopener noreferrer">
             Open job on {portal || host} <ArrowUpRight size={17}/></a>}
-          {!employer.target && <p>{input.trim()?'Resume ready. Paste the employer’s description to generate your match estimate, resume and letter.':'Paste the employer’s description here, then choose a resume to prepare both documents.'} You can also apply directly on that page.</p>}
-          {canImport && !employer.target && <details><summary>Use the desktop extension instead</summary>
+          {!employer.target && <p>{input.trim()?'Resume ready. Paste the employer’s description to generate your match estimate, resume and letter.':'Paste the employer’s description here, then choose a resume to prepare both documents.'}{!prepared?.paused && ' You can also apply directly on that page.'}</p>}
+          {!prepared?.paused && canImport && !employer.target && <details><summary>Use the desktop extension instead</summary>
             <p>Install the <a href="/help/#extension" target="_blank" rel="noopener noreferrer">desktop Chrome extension</a> and reload Jobs before adding a resume. On a supported posting, use <strong>Get job from {portal}</strong> and approve a one-time read to bring the description back here. You can also open the extension on the posting and select <strong>Import this job</strong>.</p>
           </details>}
           <label>Employer’s job description<textarea id="employer-description" rows={employer.target?3:5} onPaste={event=>{
@@ -326,7 +328,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         <span aria-current={opened?'step':undefined}>{reported?'Outcome recorded':'Confirmation'}</span>
       </div>
       <div className="actions">
-        {!prepared && <button disabled={busy||opened} onClick={() => { if (confirmDiscard()) {setDraft(null);setTransfer(null);setDirty(false);setStatus('');setError('');} }}>Change resume or job description</button>}
+        {!prepared?.draft && <button disabled={busy||opened} onClick={() => { if (confirmDiscard()) {setDraft(null);setTransfer(null);setDirty(false);setStatus('');setError('');} }}>Change resume or job description</button>}
         <button disabled={busy} onClick={() => setReport(scoreResume(draft.resumeText, description, job.title))}>Recalculate match</button>
       </div>
       <MatchSummary report={report} excerpt={!!job.descriptionTruncated && description === job.description}/>
@@ -371,7 +373,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
           <button aria-pressed={!manual} onClick={()=>{setManual(false);revokeApproval();}}>With extension</button>
           <button aria-pressed={manual} onClick={()=>{setManual(true);revokeApproval();}}>Manual</button>
         </div>}
-        {!opened && sourceUrl && (connected ? <p id="apply-instructions">
+        {!opened && !prepared?.paused && sourceUrl && (connected ? <p id="apply-instructions">
           <strong>Continue with CareerKit</strong> saves this review in Tracker, replaces the extension’s session drafts with these documents{include?' and included answers':''}, keeps the posting link and opens {portal}. Use the toolbar to approve fields and attachments. You submit on the employer’s form.
         </p> : <p id="apply-instructions">
           Download your files below. <strong>{applyLabel}</strong> saves your drafts in Tracker and opens {host}.
@@ -405,7 +407,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         <p role="status">For the next minute, open the extension on this tab and choose <strong>Import from CareerKit</strong>. Check the job details and confirm to keep a copy in the extension session.</p>
         <button onClick={() => setTransfer(null)}>End sharing</button>
       </div>}
-      {board && !reported && <details className="form-help">
+      {board && !reported && !prepared?.paused && <details className="form-help">
         <summary>Can’t reach the application form?</summary>
         <p>Look for the same job on {job.company}’s careers page. Check the title and location before applying.</p>
         <button onClick={()=>void copy(job.title+' · '+job.company)}>Copy title and company</button>
@@ -414,7 +416,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
     {busy && !ranking.current && <p role="status">Processing on this device…</p>}
     {draft && error && <div className="launch-error" role="alert" tabIndex={-1}>{error} <a href="/application-tracker/" target="_blank" rel="noopener noreferrer">Check Tracker <ArrowUpRight size={15}/></a></div>}
     {status && <p role="status">{status}</p>}
-    {prepared?.paused && !opened && <p role="status">Checks are paused. You can still review, copy and download these drafts. Resume the queue to recheck availability before sharing.</p>}
+    {prepared?.paused && !prepared.dryRun && !opened && <p role="status">Checks are paused. You can still review, copy and download these drafts. Resume the queue to recheck availability before sharing.</p>}
     {draft && opened && <div className="auto-handoff" ref={handoff} tabIndex={-1}>
         <strong>Saved in Tracker</strong>
         {!reported && (employer.phase==='sent' ? <p role="status">Your documents are in the extension. On the {portal} form, open CareerKit, allow this tab on a permitted form, then select Auto Apply to review fields and attachments. Check the completed application before submitting.</p>

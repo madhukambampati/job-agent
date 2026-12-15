@@ -16,6 +16,10 @@ Multi-profile selection and backup, contact review, multiple defaults and on-dev
 
 Desktop 0.6.0 has a version check, an isolated bridge on Jobs and Autopilot, and a local verification queue. Three employer handoff fixtures and 94 of 94 synthetic field mappings passed. The separate interruption suite verified the toolbar badge, original-tab return and manual recheck. No live employer or unattended submission has been validated. General browser permission levels remain unchanged. Next up is queue and Tracker integration.
 
+## Phase 6 · Local queue
+
+Added opt-in scheduling, time zones, caps by employer, individually selected jobs, pause and stop, dry run and an activity log in the existing local queue. The targeted 28 checks passed. Isolated form testing remains mandatory. The browser must be visible for checks. A reload pauses operation until reviewed. Next task is complete queue and website regression after the workspace update.
+
 ## Connected Apply checkpoint
 
 - Rebuilt the original de9891e in isolation. Its 196 tests passed. Type checking, the 206 updated Node tests, the static build and ZIP validation passed for the paired workflow. Controlled Lever, Greenhouse and Ashby examples completed contact review, both attachments, confirmation and Tracker reconciliation. Mobile fallback passed a separate phone-width check.

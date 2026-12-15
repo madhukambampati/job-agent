@@ -108,6 +108,7 @@ test('untouched saved jobs can be reviewed while applications and uncertain outc
   }
   for (const status of ['Saved','Interested']) {
     assert.equal(isBlocked(job, [{ ...record, status }]), false);
+    assert.equal(isBlocked(job, [{ ...record, status,pack:{jobId:'previous-handoff'} }]), true);
     assert.equal(rankJobs([job], { ...options, records:[{ ...record, status }] }).total, 1);
     assert.equal(rankJobs([job], { ...options, records:[{ ...record, status, date:'2026-12-12' }] }).total, 0);
   }
@@ -145,6 +146,12 @@ test('match evidence excludes negation, aspirations, training and URLs', () => {
   const { matches } = rankJobs([listing(1,{description:'Python Selenium SQL Java Playwright'})],{...options,resume});
   assert.deepEqual(matches[0].matched,['Playwright']);
   assert.equal(matches[0].score,20);
+});
+
+test('restart keeps the order of eligible pending jobs and drops expired, removed and below-threshold ones',()=>{
+  const jobs=[listing(1),listing(2),listing(3),listing(4,{availability:'expired'}),listing(5,{description:'Required Ruby'})];
+  const {matches}=rankJobs(jobs,{...options,waiting:['5','4','3','2'],skipped:['2'],minMatch:30});
+  assert.deepEqual(matches.map(item=>item.job.id),['3','1']);
 });
 
 test('active applications across boards are blocked for overlapping geographic descriptions', () => {

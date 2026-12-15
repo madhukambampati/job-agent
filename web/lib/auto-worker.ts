@@ -22,7 +22,7 @@ self.onmessage = ({data}) => {
       const draft = prepareApplication({resume:options.resume,description,title,company,name});
       return {...row, matched, gaps, evidence, reasons:report.reasons, draft};
     });
-    self.postMessage({cards, total:result.total, below:result.reasons.score});
+    self.postMessage({cards, total:result.total, below:result.reasons.score,capped:result.reasons.capped});
   } catch {
     self.postMessage({ error:true });
   }

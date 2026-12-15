@@ -1,9 +1,20 @@
 export const interval = 60*60*1000;
+export function validZone(zone) {
+  if (zone==='local') return true;
+  if (typeof zone!=='string' || zone.length>80 || !/^[\w+/-]+$/.test(zone)) return false;
+  try { new Intl.DateTimeFormat('en',{timeZone:zone}); return true; }
+  catch { return false; }
+}
 export function due(filters, last, now = new Date()) {
   if (filters.hourly!==true || !Number.isFinite(last) || now.getTime()-last < interval) return false;
   const {from,until}=filters;
   if (![from,until].every(t=>typeof t==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t))) return false;
-  const time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const zone=filters.timeZone ?? 'local';
+  if (!validZone(zone) || !Number.isFinite(now.getTime())) return false;
+  // Use the selected clock for the window and elapsed time for the interval.
+  // This avoids double scans when local clocks change at the end of DST.
+  const time=new Intl.DateTimeFormat('en-GB',{timeZone:zone==='local'?undefined:zone,
+    hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
   return from===until || (from<until ? time>=from && time<until : time>=from || time<until);
 }
 function delay(ms,signal) {

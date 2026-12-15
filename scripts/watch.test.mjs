@@ -17,6 +17,17 @@ test('hourly schedule uses local time, has a hard off switch and handles overnig
   assert.equal(due({...config,from:'08:00',until:'21:00'},last,now),false);
   assert.equal(due({...config,from:'22:99'},last,now),false);
 });
+test('selected time zones follow daylight saving, invalid zones cannot schedule a check',()=>{
+  const check=(time,timeZone)=>{
+    const now=new Date(time);
+    return due({timeZone,hourly:true,from:'09:00',until:'10:00'},now.getTime()-interval,now);
+  };
+  assert.ok(check('2026-01-12T14:00:00Z','America/Toronto'));
+  assert.ok(check('2026-07-12T13:00:00Z','America/Toronto'));
+  assert.equal(check('2026-07-12T14:00:00Z','America/Toronto'),false);
+  assert.ok(check('2026-01-12T03:30:00Z','Asia/Kolkata'));
+  assert.equal(check('2026-01-12T09:00:00Z','Unknown/Zone'),false);
+});
 test('three attempts maximum and no retry after cancellation',async()=>{
   const controller=new AbortController(),attempts=[];
   let reads=0;
@@ -35,6 +46,25 @@ test('interview pause is on by default, a tracked opening and its receipt consum
   assert.equal(guard(records,{pauseInterviews:false,dailyCap:'50'},now).reason,'');
   assert.equal(guard(records,{dailyCap:'51'},now).cap,5);
   assert.equal(guard(records,{},new Date(2026,11,2)).used,0);
+});
+test('daily employer budget counts each handoff once and limits draft slots per company',()=>{
+  const now=new Date(2026,2,18,12);
+  const records=[{company:'Test Works, Inc.',date:localDateKey(now),pack:{at:now.toISOString()}},
+    {company:'Test Works',date:localDateKey(new Date(2026,2,17))}];
+  const settings={companyCap:'1',dailyCap:'3'};
+  const {perCompany,reason,used}=guard(records,settings,now,' TEST   Works ');
+  assert.equal(used,1);
+  assert.match(reason,/Company limit/);
+  assert.equal(guard(records,settings,now,'Another Co').reason,'');
+  assert.equal(guard(records,settings,new Date(2026,2,19),'Test Works').reason,'');
+  assert.equal(guard(records,{companyCap:'99'},now).companyCap,2);
+  const make=(id,company)=>({id,title:'QA '+id,company,location:'Canada',description:'Required Python',
+    applyUrl:'https://jobicy.com/jobs/'+id+'-fixture',source:'Jobicy'});
+  const result=rankJobs([make('1','Test Works'),make('2','Studio'),make('3','Studio Ltd.'),make('4','Other')],
+    {...settings,resume:'Python',perCompany});
+  assert.deepEqual(result.matches.map(row=>row.job.id),['2','4']);
+  assert.equal(result.reasons.capped,2);
+  assert.equal(perCompany.size,1);
 });
 test('bank has explicit skill years, manual eligibility and no declarations, credentials or unsafe links',()=>{
   const bank=reviewAnswers({givenName:'Test',familyName:'Fixture',years:'Python | 4',authorization:'manual',sponsorship:'manual'});

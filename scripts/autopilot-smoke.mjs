@@ -81,7 +81,7 @@ try {
       }
       return route.fulfill({json:fixtures.get(url.pathname)});
     }
-    if (url.search || !/^\/(?:apply\/|assets\/[a-z0-9_.-]+|favicon\.svg)$/i.test(url.pathname)) {
+    if (url.search || !/^\/(?:apply\/|autopilot\/|assets\/[a-z0-9_.-]+|favicon\.svg)$/i.test(url.pathname)) {
       errors.push('Unexpected static request');
       return route.abort();
     }
@@ -258,6 +258,46 @@ try {
   await button('Stop').click();
   assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:autopilot')),null);
   assert.equal(await page.evaluate(()=>window.counts.some(message=>message.includes('CAREERKIT_'))),false);
+  // Keep testing with a fresh tracker and no active interview. Saving a plan
+  // cannot enable a scan or silently keep an unsaved resume.
+  await page.evaluate(row=>localStorage.setItem('careerkit:tracker',JSON.stringify([row])),initial);
+  await page.goto(base+'/autopilot/');
+  await page.getByRole('heading',{name:'Autopilot',exact:true}).waitFor();
+  const mode=page.getByLabel('Run mode');
+  assert.equal(await mode.inputValue(),'review');
+  const countBefore=checks;
+  await mode.selectOption('dry');
+  await page.getByLabel('Per company per day').fill('1');
+  await page.getByLabel('Minimum match (%)').fill('0');
+  await page.getByLabel(/Check hourly/).check();
+  await page.getByLabel('Schedule time zone').selectOption('America/Toronto');
+  await page.getByLabel('Resume for review queue').fill(resume);
+  await button('Save preferences').click();
+  await page.getByText('Preferences saved in this browser.').waitFor();
+  await page.reload();
+  await button('Start review queue').waitFor();
+  assert.equal(await mode.inputValue(),'dry');
+  assert.equal(await page.getByLabel('Per company per day').inputValue(),'1');
+  assert.equal(await page.getByLabel('Schedule time zone').inputValue(),'America/Toronto');
+  assert.equal(await page.getByLabel('Resume for review queue').inputValue(),'');
+  assert.equal(checks,countBefore);
+  await page.getByLabel('Resume for review queue').fill(resume);
+  await button('Start review queue').click();
+  await review.first().click();
+  await dialog.getByText(/Dry run · Review your drafts locally/).waitFor();
+  await consent.check();
+  assert.equal(await open.count(),0);
+  assert.equal(await dialog.getByRole('link').filter({hasText:/posting|employer/i}).count(),0);
+  assert.equal(await button('Share with extension').count(),0);
+  assert.equal(await button('Export for extension').count(),0);
+  assert.deepEqual(await records(),[initial]);
+  assert.equal(opened.length,1);
+  await button('Close application').click();
+  await page.locator('.pilot-log summary').click();
+  await page.locator('.pilot-log').getByText('Dry run checked').waitFor();
+  assert.ok(await page.evaluate(()=>!localStorage.getItem('careerkit:autopilot').includes('CAREERKIT_PRIVATE_')));
+  await button('Stop').click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:autopilot')),null);
   assert.deepEqual(errors,[]);
   console.log('Review queue passed: queue limit, duplicates, tracked exclusions, pause, refresh, documents, approval, controlled posting, tracker, skip, clear and privacy.');
 } finally {

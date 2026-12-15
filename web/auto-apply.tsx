@@ -6,10 +6,12 @@ import Apply, { type Version } from './apply';
 import { countries, roleOptions, sponsorshipLabels, isExpired, safeHttps } from './lib/jobs.mjs';
 import { localDateKey } from './lib/calendar.mjs';
 import { readLocal, saveLocal } from './lib/local.mjs';
+import { employmentOptions } from './lib/employment.mjs';
 import { recordReview } from './lib/track-job.mjs';
 import { isBlocked } from './lib/autopilot.mjs';
 import { extractResume } from './lib/documents';
-import { buildBatch, readSession, initial, incomingFilters, preferences, type Session, type Batch, type Card, type Filters } from './lib/auto-session';
+import { activityLabels, buildBatch, completeSession, emptySession, readSession, resolvePick, storeSession,
+  initial, incomingFilters, preferences, type Session, type Batch, type Card, type Filters, type PickedJob } from './lib/auto-session';
 import './apply-page.css';
 import './auto-apply.css';
 
@@ -17,8 +19,10 @@ type Props = {startFilters?:Record<string,unknown>, base:Version|null, setBase:(
 import {guard, type validatePack} from './lib/records.mjs';
 import {due, interval, refreshWithRetry} from './lib/watch.mjs';
 import DiscoveryFields from './discovery-fields';
-const options = (choices:string[]) => choices.map(value => <option value={value} key={value}>{value[0].toUpperCase()+value.slice(1)}</option>);
+const options = (choices:readonly string[]) => choices.map(value => <option value={value} key={value}>{value[0].toUpperCase()+value.slice(1)}</option>);
 const resumeError = 'Choose or paste a resume to prepare your applications.';
+const zones = [...new Set(['UTC',...(Intl.supportedValuesOf?.('timeZone') ?? ['America/Toronto','America/Vancouver','Asia/Kolkata','Europe/London'])])];
+const zoneName=(filter:Filters)=>filter.timeZone==='local' ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'Device time' : filter.timeZone;
 
 function Targets({filters:f, update}:{filters:Filters, update:(next:Filters)=>void}) {
   const [permission,setPermission]=useState('');
@@ -62,9 +66,12 @@ function Targets({filters:f, update}:{filters:Filters, update:(next:Filters)=>vo
     </div>
     <p className="muted">Up to 10 jobs. Choose 0% to include jobs with no scorable skills.</p>
     <div className="guardrails">
-      <h3>Review first · On</h3>
-      <p>Prepare drafts only. You decide what to share and submit. The daily limit counts tracked openings and applications, including unverified ones.</p>
-      <label>Daily limit<input type="number" min="1" max="50" required {...field('dailyCap')}/></label>
+      <h3>Application limits</h3>
+      <p>Counts tracked openings and applications, including unverified ones. Both limits reset at midnight on this device.</p>
+      <div className="columns">
+        <label>Daily limit<input type="number" min="1" max="50" required {...field('dailyCap')}/></label>
+        <label>Per company per day<input type="number" min="1" max="10" required {...field('companyCap')}/></label>
+      </div>
       <label className="check"><input type="checkbox" checked={f.pauseInterviews} onChange={e=>update({...f,pauseInterviews:e.target.checked})}/>Pause when an interview is scheduled</label>
       <label className="check"><input type="checkbox" checked={f.hourly} onChange={e=>update({...f,hourly:e.target.checked})}/>Check hourly while this tab is visible</label>
       {f.hourly && <>
@@ -72,26 +79,32 @@ function Targets({filters:f, update}:{filters:Filters, update:(next:Filters)=>vo
           <label>Check from<input type="time" required {...field('from')}/></label>
           <label>Until<input type="time" required {...field('until')}/></label>
         </div>
-        <p>Device time. Equal times allow all day. Start runs one check now. Automatic checks stop at the queue limit or when you leave.</p>
+        <label>Schedule time zone<select {...field('timeZone')}>
+          <option value="local">Device · {zoneName({...f,timeZone:'local'})}</option>
+          {options(zones)}
+        </select></label>
+        <p>Equal times allow all day. Start checks now. Hourly checks run within this window while this tab is open and visible.</p>
         <label className="check"><input type="checkbox" checked={f.notifications} onChange={e=>void notify(e.target.checked)}/>Show a local count notification after each check</label>
         {permission && <p role="status">{permission}</p>}
       </>}
     </div>
-    <details open={!!(f.included||f.mustInclude||f.mustExclude||f.sponsorship||f.excluded||f.type||f.level||f.workplace||f.industry||f.minSalary||f.location||f.since||f.relocation)}>
+    <details open={!!(f.included||f.company||f.skills||f.mustInclude||f.mustExclude||f.sponsorship||f.excluded||f.type||f.level||f.workplace||f.industry||f.minSalary||f.location||f.since||f.relocation)}>
       <summary>More filters</summary>
       <div className="columns">
-        <label>Employment type<select {...field('type')}><option value="">Any type</option>{options(['full-time','part-time','contract','freelance','permanent','internship'])}</select></label>
+        <label>Employment type<select {...field('type')}><option value="">Any type</option>{options(employmentOptions)}</select></label>
         <label>Seniority<select {...field('level')}><option value="">Any level</option>{options(['entry','experienced','senior','leadership'])}</select></label>
         <label>Visa sponsorship<select {...field('sponsorship')}><option value="">Any status</option>
           {Object.entries(sponsorshipLabels).map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label>
         <label>Workplace<select {...field('workplace')}><option value="">Anywhere</option>{options(['remote','hybrid','onsite'])}</select></label>
         <label>Industry<input maxLength={100} {...field('industry')}/></label>
         <label>City or region<input maxLength={100} {...field('location')}/></label>
+        <label>Company contains<input maxLength={100} {...field('company')}/></label>
+        <label>All skills<input maxLength={500} placeholder="SQL, Python" {...field('skills')}/></label>
         <DiscoveryFields value={f} set={(key,value)=>update({...f,[key]:value,...(key==='currency'?{minSalary:'',maxSalary:''}:{})})}/>
         <label>Posted since<input ref={sinceInput} type="date" {...field('since')}/></label>
         <label className="check"><input type="checkbox" checked={f.relocation} onChange={e=>update({...f,relocation:e.target.checked})}/>Relocation assistance</label>
       </div>
-      <p className="muted">Separate items with commas. Use exact company names. The queue skips listings without a description. Open those in Jobs to add the employer’s text.</p>
+      <p className="muted">Separate items with commas. Use exact company names below. Add jobs without descriptions manually from Jobs.</p>
       <label>Include companies<input maxLength={500} {...field('included')}/></label>
       <label>Require all phrases<input maxLength={500} {...field('mustInclude')}/></label>
       <label>Exclude any phrase<input maxLength={500} {...field('mustExclude')}/></label>
@@ -126,10 +139,11 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
   const [session,setSession] = useState<Session|null>(readSession);
   const [filters,setFilters] = useState(session?.filters ?? incoming ?? initial);
   const [resume,setResume] = useState<Version>(() =>
-    versions.find(v => v.id === filters.resumeId) ?? (session && base?.id ? null : base) ?? {id:'',name:'',text:''});
+    versions.find(v => v.id === filters.resumeId) ?? (session?.checkedAt && base?.id ? null : base) ?? {id:'',name:'',text:''});
   const [batch,setBatch] = useState<Batch|null>(null);
   const [review,setReview] = useState<Card|null>(null);
-  const [paused,setPaused] = useState(!!session);
+  const [manual,setManual]=useState<{job:any,at:number,base:Version|null}|null>(null);
+  const [paused,setPaused] = useState(!!session?.checkedAt);
   const [reading,setReading] = useState(false);
   const [working,setWorking] = useState(false);
   const [warning,setWarning] = useState('');
@@ -137,48 +151,68 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
   const [retry,setRetry] = useState(1);
   const [fileError,setFileError]=useState('');
   const request = useRef<AbortController|null>(null);
-  const quota=()=>guard(readLocal('tracker',[]),filters);
-  const complete = !!session && session.opened.length + session.skipped.length >= Number(session.filters.limit);
+  const quota=(company='')=>guard(readLocal('tracker',[]),filters,new Date(),company);
+  const complete = !!session && completeSession(session);
   const setup = !batch && !complete;
   const ready = batch?.cards ?? [];
-  const conflict = () => readSession()?.revision !== session?.revision;
+  const revision=useRef(session?.revision);
+  const ownsQueue=useRef(false);
+  const conflict = () => readSession()?.revision !== revision.current;
   const otherTab = 'Your queue changed in another tab. Reload before continuing.';
+  const picks=session?.picks??[];
 
-  function persist(next:Session) {
+  function persist(next:Session,action:keyof typeof activityLabels,subject='') {
     if (conflict()) { setProblem(otherTab); setPaused(true); return false; }
-    const changed = {...next,revision:crypto.randomUUID()};
-    if (!saveLocal('autopilot',changed)) {
+    const keepActive=ownsQueue.current || action==='checked' || action==='preview';
+    const changed=storeSession(keepActive?next:{...next,activeUntil:0},action,subject);
+    if (!changed) {
       setProblem('Local storage is unavailable or full. Use One job to prepare a single application.'); return false;
     }
+    revision.current=changed.revision;
     setSession(changed);
     return true;
   }
+  function settings() {
+    if (filters.minSalary && filters.maxSalary && Number(filters.minSalary)>Number(filters.maxSalary)) {
+      setProblem('Maximum pay must be at least the minimum.');return null;
+    }
+    return preferences({...filters,currency:filters.currency.toUpperCase(),resumeId:resume.id});
+  }
+  function saveSettings() {
+    const next=settings();
+    if (!next) return;
+    const changed={...(session??emptySession()),filters:next,activeUntil:0};
+    if (persist(changed,'saved')) {setFilters(next);setWarning('Preferences saved in this browser.');setProblem('');}
+  }
   async function scan() {
-    if (working || reading || complete || review || request.current) return;
+    if (working || reading || complete || review || manual || request.current) return;
     if (!resume.text.trim()) return setProblem(resumeError);
     if (resume.text.length>100000 || resume.text.split(/\r\n?|\n/).length>2000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069\ufffe\uffff\p{Cs}]/u.test(resume.text))
       return setProblem('Use plain text with at most 100,000 characters and 2,000 lines. Remove unsupported control characters.');
     if (conflict()) return setProblem(otherTab);
     const {reason}=quota();
     if(reason){pause();return setProblem(reason);}
-    if(filters.minSalary && filters.maxSalary && Number(filters.minSalary)>Number(filters.maxSalary))
-      return setProblem('Maximum pay must be at least the minimum.');
+    const config=settings();
+    if (!config) return;
+    if (session && Number(config.limit)<=session.opened.length+session.skipped.length)
+      return setProblem('Increase queue size or clear this queue to start a new one.');
     setRetry(1);
-    const settings = {...filters,currency:filters.currency.toUpperCase(),resumeId:resume.id};
-    const next = session ?? {filters:settings,opened:[],skipped:[],waiting:[],revision:''};
+    const next = session ?? emptySession(config);
     const current = new AbortController();
     request.current = current;
     const timer = window.setTimeout(()=>current.abort(),60_000);
     setWorking(true); setProblem(''); setWarning('');
     try {
-      const result:Batch = await refreshWithRetry(()=>buildBatch(settings,resume.text,next,current.signal),current.signal,setRetry);
-      if (quota().reason) {pause();setProblem(quota().reason);return;}
+      const result:Batch = await refreshWithRetry(()=>buildBatch(config,resume.text,next,current.signal),current.signal,setRetry);
       if (current !== request.current) return;
       current.signal.throwIfAborted();
-      if (!persist({...next,filters:settings,waiting:result.cards.map(card=>card.job.id)})) return;
-      setFilters(settings); setBatch(result); setPaused(false);
+      if (quota().reason) {pause();setProblem(quota().reason);return;}
+      if (!persist({...next,filters:config,waiting:result.cards.map(card=>card.job.id),activeUntil:Date.now()+90000,checkedAt:result.scannedAt},
+        config.dryRun?'preview':'checked',result.checked+' checked · '+result.cards.length+' drafts ready')) return;
+      ownsQueue.current=true;
+      setFilters(config); setBatch(result); setPaused(false);
       setBase(resume);
-      if(settings.hourly && settings.notifications && 'Notification' in window && Notification.permission==='granted') {
+      if(config.hourly && config.notifications && 'Notification' in window && Notification.permission==='granted') {
         try {new Notification('CareerKit review queue',{body:result.cards.length+' ready for review · '+result.checked+' listings checked in detail',tag:'careerkit-summary'});}
         catch {setWarning('This device could not show a notification. Check the queue here.');}
       }
@@ -189,6 +223,7 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
     } catch {
       if (request.current === current) {
         setPaused(true);
+        persist({...next,filters:config,activeUntil:0},'failed');
         setProblem('Could not refresh the review queue. Check your connection and try again. No applications were sent.');
       }
     } finally {
@@ -196,10 +231,29 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
       if (request.current === current) { request.current = null; setWorking(false); }
     }
   }
-  function pause() {
+  function cancelCheck() {
     request.current?.abort(); request.current=null;
+    ownsQueue.current=false;
     setWorking(false); setPaused(true);
   }
+  function pause() {
+    cancelCheck();
+    const active=readSession();
+    if (active && !conflict() && active.activeUntil) persist({...active,activeUntil:0},'paused');
+  }
+  // The active indicator is leased to this mounted page. A crash leaves
+  // the queue resumable, without keeping the dashboard active indefinitely.
+  useEffect(()=>{
+    if (!batch || paused || complete) return;
+    const timer=window.setInterval(()=>{
+      const active=readSession();
+      if (!active || active.revision!==revision.current || !active.activeUntil) {cancelCheck();return;}
+      if (!saveLocal('autopilot',{...active,activeUntil:Date.now()+90000})) {
+        cancelCheck();setProblem('Storage unavailable. Check your browser settings before continuing.');
+      }
+    },45000);
+    return ()=>clearInterval(timer);
+  },[batch,paused,complete]);
   useEffect(() => {
     function sync(e:StorageEvent) {
       if(e.key==='careerkit:tracker') {
@@ -207,14 +261,30 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
         if(reason){pause(); setProblem(reason);}
       }
       if (!e.key || e.key === 'careerkit:autopilot' || e.key === 'careerkit:resumes') {
-        pause(); setReview(null); setBatch(null); setProblem(otherTab);
+        const current=readSession();
+        if (e.key==='careerkit:autopilot' && current && current.revision===revision.current) return;
+        cancelCheck(); setReview(null);setManual(null);setBatch(null);
+        revision.current=current?.revision;
+        setSession(current);
+        setFilters(current?.filters??initial);
+        if (e.key==='careerkit:resumes' || !e.key) {
+          setResume({id:'',name:'',text:''});setProblem(otherTab);
+        } else setWarning(current?'Queue updated in another tab. Recheck before reviewing.':'Queue stopped in another tab.');
       }
     }
+    function release() {
+      request.current?.abort();request.current=null;
+      if (!ownsQueue.current) return;
+      ownsQueue.current=false;
+      const current=readSession();
+      if (current && current.revision===revision.current && current.activeUntil) storeSession({...current,activeUntil:0},'paused');
+    }
+    window.addEventListener('pagehide',release);
     window.addEventListener('storage',sync);
-    return () => { request.current?.abort(); request.current=null; window.removeEventListener('storage',sync); };
+    return () => { release(); window.removeEventListener('storage',sync); window.removeEventListener('pagehide',release); };
   },[]);
   useEffect(() => {
-    if (!batch || !filters.hourly || paused || working || complete || review) return;
+    if (!batch || !filters.hourly || paused || working || complete || review || manual) return;
     const check = () => {
       if (!document.hidden && navigator.onLine && due(filters,batch.scannedAt)) void scan();
     };
@@ -226,7 +296,7 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
       document.removeEventListener('visibilitychange',check);
       window.removeEventListener('online',check);
     };
-  },[batch,paused,working,complete,review,filters]);
+  },[batch,paused,working,complete,review,manual,filters]);
   async function importFile(file?:File) {
     if (!file) return;
     setReading(true); setFileError(''); setProblem('');
@@ -236,35 +306,111 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
   }
   function reset(clear:boolean) {
     if (conflict()) { setProblem(otherTab); return; }
-    if (clear && !confirm('Clear this queue and its filters? Applications in Tracker and saved resumes stay here.')) return;
-    pause();
+    if (clear && !confirm('Clear this queue, hand-picked jobs, preferences and activity? Tracker and saved resumes stay here.')) return;
+    cancelCheck();
     try { localStorage.removeItem('careerkit:autopilot'); }
     catch { setProblem('This browser blocked clearing the queue.'); return; }
-    setSession(null); setBatch(null); setReview(null); setProblem(''); setWarning(''); setPaused(false);
+    revision.current=undefined;
+    window.dispatchEvent(new Event('careerkit:queue'));
+    setSession(null); setBatch(null); setReview(null);setManual(null); setProblem(''); setWarning(''); setPaused(false);
     if (clear) setFilters(incoming ?? initial);
     setIncoming(null);
     window.scrollTo(0,0);
   }
-  function finish(card:Card,action:'opened'|'skipped',score:number|null=null,pack?:ReturnType<typeof validatePack>) {
+  function edit() {
+    if (!session) return;
+    const next=complete ? {...emptySession(filters),picks,history:session.history} : {...session,activeUntil:0};
+    if (!persist(next,'edited')) return;
+    cancelCheck();setBatch(null);setProblem('');setWarning('');
+  }
+  async function preparePick(pick:PickedJob) {
+    if (!session || request.current || working || reading || manual || review) return;
+    const reason=quota(pick.company).reason;
+    if (reason) return setProblem(reason);
+    const current=new AbortController();
+    const timer=window.setTimeout(()=>current.abort(),60000);
+    request.current=current;
+    setWorking(true);setRetry(1);setProblem('');setWarning('');
+    try {
+      const job=await refreshWithRetry(()=>resolvePick(pick,current.signal),current.signal,setRetry);
+      current.signal.throwIfAborted();
+      if (current!==request.current) return;
+      if (conflict()) return setProblem(otherTab);
+      if (!job) {
+        persist(session,'expired',pick.title+' · '+pick.company);
+        return setProblem('This job was removed, changed or expired. Check Jobs for an updated listing.');
+      }
+      if (isBlocked(job,readLocal('tracker',[]))) return setProblem('This job is already in Tracker.');
+      setManual({job,at:Date.now(),base:resume.text ? resume : null});
+    } catch {
+      if (request.current===current) {
+        setProblem('Unable to verify this listing. Please check your connection and try again.');
+        pause();
+      }
+    } finally {
+      clearTimeout(timer);
+      if (request.current===current) {request.current=null;setWorking(false);}
+    }
+  }
+  function finishPick(score:number|null,pack:ReturnType<typeof validatePack>) {
+    if (!session || !manual || conflict()) return otherTab;
+    const {job,at}=manual;
+    if (filters.dryRun || !pack || isExpired(job) || Date.now()-at>=interval) return 'Close this draft and recheck the listing before continuing.';
+    const reason=quota(job.company).reason;
+    if (reason) return reason;
+    if (isBlocked(job,readLocal('tracker',[]))) return 'This job is already in Tracker.';
+    if (recordReview(job,manual.base?.name??'',score,pack)!=='added') return 'Could not save this review. Check Tracker and browser storage.';
+    if (!persist({...session,manualOpened:session.manualOpened+1,picks:picks.filter(item=>item.id!==job.id)},'opened',job.title+' · '+job.company))
+      return 'Saved in Tracker. Check that record before continuing.';
+    return '';
+  }
+  function finish(card:Card,action:'opened'|'skipped'|'removed',score:number|null=null,pack?:ReturnType<typeof validatePack>) {
     if (!session || !batch || complete || paused || working || conflict() || !session.waiting.includes(card.job.id)) return otherTab;
+    if (action==='removed' && session.removed.length>=100) return 'Clear the queue to reset the list of 100 removed jobs.';
     if (action === 'opened') {
       if (isExpired(card.job) || Date.now()-batch.scannedAt>=interval) return 'Close this draft and refresh the queue to recheck the listing.';
       if (isBlocked(card.job,readLocal('tracker',[]))) return 'This job is already in Tracker. Check its status before continuing.';
-      const {reason}=quota();
-      if(reason || !pack) return reason || 'Review this pack before continuing.';
+      const {reason}=quota(card.job.company);
+      if(reason || !pack || filters.dryRun) return reason || 'Review this pack before continuing.';
       const outcome = recordReview(card.job,resume.name,score,pack);
       if (outcome !== 'added') return 'Could not add this job. Check Tracker for an existing record and verify browser storage.';
     }
     const remaining = ready.filter(item=>item.job.id!==card.job.id);
-    if (!persist({...session,waiting:remaining.map(item=>item.job.id),[action]:[...session[action],card.job.id]})) return 'Could not update the queue. Check Tracker before continuing.';
-    setBatch({...batch,cards:remaining}); setWarning('');
+    const done=action!=='removed' && session.opened.length+session.skipped.length+1>=Number(session.filters.limit);
+    if (!persist({...session,activeUntil:done?0:session.activeUntil,waiting:remaining.map(item=>item.job.id),[action]:[...session[action],card.job.id]},action,
+      card.job.title+' · '+card.job.company)) return 'Could not update the queue. Check Tracker before continuing.';
+    setBatch({...batch,cards:remaining}); setWarning(action==='removed'?'Removed for this queue. Refresh to fill the open slot.':'');
     return '';
   }
+  const limits=quota();
+  const state=working?'Checking':complete?'Complete':!session?.checkedAt?'Off':paused?'Paused':'Active';
+  function closeReview() {
+    setReview(null);setManual(null);
+    const {reason}=quota();
+    if(reason){pause();setProblem(reason);}
+  }
   return <section className="autopilot">
-    <p className="intro">CareerKit finds matches and prepares a resume and cover letter for each. You review every draft and submit on the employer’s site.</p>
+    <div className="pilot-summary">
+      <div><strong className={'pilot-state'+(state==='Active'?' running':'')}><Zap size={15}/> {state}</strong>
+        <span>{filters.dryRun?'Dry run':'Review first · On'}</span></div>
+      <span>{limits.used} of {limits.cap} today · {picks.length+(session?.waiting.length??0)} queued</span>
+    </div>
+    <p className="intro">CareerKit finds matches and prepares both documents locally. Review each application and submit on the employer’s site. Checks stop when you leave.</p>
+    {!!picks.length && <section className="panel picked-jobs">
+      <h2>Added from Jobs</h2>
+      <p className="muted">Recheck individual jobs separately from automatic matching. Your daily limits still apply.</p>
+      {picks.map(pick=><article key={pick.id}>
+        <div><h3>{pick.title}</h3><small>{pick.company} · {countries.get(pick.country)}</small></div>
+        <div className="actions">
+          <button type="button" disabled={working||reading} onClick={()=>void preparePick(pick)}>Prepare <ArrowRight size={15}/></button>
+          <button type="button" disabled={working} onClick={()=>session && persist({...session,picks:picks.filter(item=>item.id!==pick.id)},
+            'removed',pick.title+' · '+pick.company)}>Remove</button>
+        </div>
+      </article>)}
+    </section>}
     {incoming && session && <p className="notice">You already have a queue. Clear it to use your new Jobs filters.</p>}
     {setup && <form onSubmit={e=>{e.preventDefault(); void scan();}} autoComplete="off">
-      {session && <p className="notice">Queue paused · {session.waiting.length} waiting at last check. Continue to recheck availability and rebuild drafts. Unsaved resumes must be added again.</p>}
+      {!!session?.checkedAt && <p className="notice">Queue paused · {session.waiting.length} waiting at last check. Continue to recheck availability and rebuild drafts. Unsaved resumes must be added again.</p>}
       <fieldset disabled={working||reading} className="auto-grid">
         <Targets filters={filters} update={setFilters}/>
         <section className="panel auto-resume">
@@ -275,9 +421,17 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
           {fileError && <p role="alert">{fileError}</p>}
           <label>Resume for review queue<textarea rows={6} maxLength={100000} value={resume.text} disabled={reading||working}
             onChange={e=>{setFileError('');setResume({id:'',name:'',text:e.target.value});}} placeholder="Paste your standard resume here"/></label>
-          <p className="muted"><LockKeyhole size={14}/> Filters and queue IDs stay in this browser. Drafts stay in memory until you choose to save a reviewed pack in Tracker. Checks run while this tab is open and visible.</p>
-          <button className="primary" disabled={reading||working}><Zap size={16}/>{session?'Continue queue':'Start review queue'}</button>
-          {session && <button type="button" onClick={()=>reset(true)}>Clear queue</button>}
+          <label>Run mode<select value={filters.dryRun?'dry':'review'} onChange={e=>setFilters({...filters,dryRun:e.target.value==='dry'})}>
+            <option value="review">Review first</option><option value="dry">Dry run · Preview only</option>
+          </select></label>
+          <p className="muted">{filters.dryRun?'Try matching and drafting without opening a form, sharing or updating Tracker.':'You approve the documents before handoff. Only you can submit.'}</p>
+          <p className="muted"><LockKeyhole size={14}/> Preferences, queue and activity stay in this browser. Drafts stay in memory until you save a reviewed pack in Tracker.</p>
+          <div className="actions">
+            <button className="primary" disabled={reading||working}><Zap size={16}/>{session?.checkedAt?'Continue queue':'Start review queue'}</button>
+            <button type="button" onClick={e=>{if(e.currentTarget.form?.reportValidity())saveSettings();}}>Save preferences</button>
+            {session && <button type="button" onClick={()=>reset(true)}>Clear queue</button>}
+          </div>
+          {warning && <p role="status">{warning}</p>}
         </section>
       </fieldset>
     </form>}
@@ -286,40 +440,55 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
     {session && !setup && <div className="auto-results">
       <div className="auto-banner panel" tabIndex={-1}>
         <div><h2>{complete?'Queue complete':paused?'Queue paused':'Review queue'}</h2>
-          <p>{ready.length} ready · {session.opened.length} opened · {session.skipped.length} skipped</p>
+          <p>{ready.length} ready · {session.opened.length} saved for handoff · {session.skipped.length} skipped</p>
           <p>Today · {quota().used} of {quota().cap} tracked openings or applications</p>
           <p className="muted">{countries.get(filters.country)} · {roleOptions.find(([key])=>key===filters.role)?.[1] || 'All roles'} · Minimum match {filters.minMatch}%</p>
         </div>
         <div className="actions">
           {!complete && <button disabled={working} onClick={()=>paused?void scan():pause()}>{paused?<><Play size={14}/> Continue queue</>:<><Pause size={14}/> Pause</>}</button>}
           {!complete && !paused && <button disabled={working} onClick={()=>void scan()}><RefreshCw size={14}/> Refresh queue</button>}
-          <button disabled={working} onClick={()=>reset(false)}>{complete?'New queue':'Edit preferences'}</button>
+          <button disabled={working} onClick={edit}>{complete?'New queue':'Edit preferences'}</button>
           {!complete && <button onClick={()=>reset(false)}>Stop</button>}
           <button onClick={()=>reset(true)}>Clear queue</button>
         </div>
       </div>
       {complete && <div className="panel"><CheckCircle2 size={18}/> Review finished. Record employer confirmations or uncertain submissions in <a href="/application-tracker/">Tracker <ArrowRight size={14}/></a>.</div>}
       {batch && !complete && <>
-        <p className="muted auto-count">{batch.scanned} listings scanned · {batch.checked} of {batch.candidates} candidates checked in detail · {batch.total} eligible at last check · {batch.hidden} duplicates or active applications excluded</p>
-        <p className="muted">Checked {new Date(batch.scannedAt).toLocaleTimeString()} · Feed updated {new Date(batch.refreshed).toLocaleString()}. {paused?'Checks paused.':filters.hourly?'Hourly checks while visible, '+filters.from+' to '+filters.until+' local time.':'Hourly checks off.'} {batch.checked<batch.candidates && 'Each pass checks up to five pages of likely matches.'}</p>
+        <p className="muted auto-count">{batch.scanned} listings scanned · {batch.checked} of {batch.candidates} candidates checked in detail · {batch.total} eligible at last check · {batch.hidden} duplicates or active applications excluded · {batch.capped} over company limit</p>
+        <p className="muted">Checked {new Date(batch.scannedAt).toLocaleTimeString()} · Feed updated {new Date(batch.refreshed).toLocaleString()}. {paused?'Checks paused.':filters.hourly?'Hourly checks while visible, '+filters.from+' to '+filters.until+' '+zoneName(filters)+'.':'Hourly checks off.'} {batch.checked<batch.candidates && 'Each pass checks up to five pages of likely matches.'}</p>
         {batch.delayed && <p className="notice">Some sources may be delayed. Check availability before applying.</p>}
         {warning && <p role="status" className="panel">{warning}</p>}
         {ready.map(card=><article key={card.job.id} className="panel auto-card">
-          <div className="auto-line"><div><h3>{card.job.title}</h3><p>{card.job.company} · {locationSummary(card.job) || 'Check location'} · <a href={safeHttps(card.job.applyUrl)} rel="noopener noreferrer" target="_blank">{card.job.source}</a></p></div>
+          <div className="auto-line"><div><h3>{card.job.title}</h3><p>{card.job.company} · {locationSummary(card.job) || 'Check location'} · {filters.dryRun||paused ? card.job.source : <a href={safeHttps(card.job.applyUrl)} rel="noopener noreferrer" target="_blank">{card.job.source}</a>}</p></div>
             <strong className="auto-score">{card.score===null?'Unscored':card.score+'% match'}</strong></div>
           <p className="auto-skills">{card.matched.length ? 'In your resume · '+card.matched.slice(0,6).join(', ') : 'Check the role requirements manually.'}</p>
           {!!card.gaps.length && <p className="muted">Check before applying · {card.gaps.slice(0,5).join(', ')}</p>}
           <Evidence card={card}/>
           <div className="actions"><button className="primary" disabled={paused||working} onClick={()=>{
-            if (isExpired(card.job) || isBlocked(card.job,readLocal('tracker',[]))) {setProblem('This listing has expired or is already in Tracker. Refresh the queue.');return;}
+            if (conflict()) {setProblem(otherTab);return;}
+            if (isExpired(card.job) || Date.now()-batch.scannedAt>=interval || isBlocked(card.job,readLocal('tracker',[]))) {
+              setProblem('This listing needs rechecking or is already in Tracker. Refresh the queue.');return;
+            }
+            const reason=quota(card.job.company).reason;
+            if (reason) {setProblem(reason);return;}
             setReview(card);
           }}>Review <ArrowRight size={15}/></button>
           {paused && !working && <button onClick={()=>setReview(card)}>View prepared documents</button>}
-          <button disabled={paused||working} onClick={()=>setProblem(finish(card,'skipped'))}>Skip</button></div>
+          <button disabled={paused||working} onClick={()=>setProblem(finish(card,'skipped'))}>Skip</button>
+          <button disabled={paused||working} onClick={()=>setProblem(finish(card,'removed'))}>Remove</button></div>
         </article>)}
       </>}
     </div>}
-    {review && <Apply job={review.job} versions={versions} base={resume} setBase={setBase} close={()=>{setReview(null); const {reason}=quota();if(reason){pause();setProblem(reason);}}}
-      tracked={false} prepared={{paused,draft:review.draft,score:review.score,onOpen:(score,pack)=>finish(review,'opened',score,pack)}}/>}
+    {!!session?.history.length && <details className="panel pilot-log"><summary>Activity · {session.history.length} recent events</summary>
+      <p className="muted">The last 40 events stay on this device until you stop or clear the queue. A handoff does not confirm submission.</p>
+      <ol>{session.history.map((event,i)=><li key={i}>
+        <div><strong>{activityLabels[event.action]}</strong>{event.subject && <small>{event.subject}</small>}</div>
+        <time dateTime={new Date(event.at).toISOString()}>{new Date(event.at).toLocaleString()}</time>
+      </li>)}</ol>
+    </details>}
+    {review && <Apply job={review.job} versions={versions} base={resume} setBase={setBase} close={closeReview}
+      tracked={false} prepared={{paused:paused||filters.dryRun,dryRun:filters.dryRun,draft:review.draft,score:review.score,onOpen:(score,pack)=>finish(review,'opened',score,pack)}}/>}
+    {manual && <Apply job={manual.job} versions={versions} base={manual.base} setBase={value=>setManual(current=>current&&{...current,base:value})} close={closeReview}
+      tracked={false} prepared={{paused:filters.dryRun,dryRun:filters.dryRun,draft:null,score:null,onOpen:finishPick}}/>}
   </section>;
 }

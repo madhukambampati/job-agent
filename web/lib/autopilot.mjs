@@ -1,6 +1,7 @@
 import { sources, validPosting } from '../../scripts/sources.mjs';
 import { countries, isExpired, matchesJob, postedTime, safeHttps } from './jobs.mjs';
 import { indexMatcher, scoreResume } from './scoring.mjs';
+import { companyKey } from './records.mjs';
 
 const sourceHosts = new Map(sources.map(source => [source.name, source]));
 const normalize = text => typeof text === 'string' ? text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ') : '';
@@ -44,7 +45,7 @@ const key = job => identity(job.title, job.company, job.location, job.applyUrl, 
 function trackerIdentities(records) {
   const tracked = identities();
   for (const record of records) {
-    if (!record || (['Saved', 'Interested'].includes(record.status) && !record.date && !record.interview && !record.offer)) continue;
+    if (!record || (['Saved', 'Interested'].includes(record.status) && !record.date && !record.interview && !record.offer && !record.pack)) continue;
     tracked.add(identity(record.title, record.company, record.country, record.url));
   }
   return tracked;
@@ -57,7 +58,7 @@ export function isBlocked(job, records) {
 
 function supported(job, indexOnly) {
   if (!job || !['id','title','company','applyUrl'].every(key => typeof job[key] === 'string' && job[key].trim())
-    || job.title.length > 240 || job.company.length > 240 || job.applyUrl.length > 400
+    || job.title.length > 240 || job.company.length > 240 || job.applyUrl.length > 2048
     || job.availability != null && job.availability !== 'active'
     || job.location != null && typeof job.location !== 'string'
     || job.industry != null && typeof job.industry !== 'string'
@@ -86,7 +87,8 @@ function select(jobs, options, indexOnly) {
   const excludedNames = new Set((typeof excluded === 'string' ? excluded.split(/[,\n]/) : [...excluded]).map(normalize).filter(Boolean));
   const skipIds = new Set(skipped);
   const skippedJobs = identities(), tracked = trackerIdentities(records), seen = identities(), seenIds = new Set();
-  const reasons = { expired:0, unsupported:0, filters:0, excluded:0, skipped:0, tracked:0, duplicate:0, score:0 };
+  const reasons = { expired:0, unsupported:0, filters:0, excluded:0, skipped:0, tracked:0, duplicate:0, score:0, capped:0 };
+  const perCompany = options.perCompany instanceof Map ? options.perCompany : new Map();
   const matches = [];
   const validResume = typeof resume === 'string' && resume.trim() && resume.length <= 100_000 && resume.split(/\r\n?|\n/).length <= 2_000;
   if (!validResume) return { matches, total:0, reasons:{ ...reasons, unsupported:jobs.length } };
@@ -105,6 +107,7 @@ function select(jobs, options, indexOnly) {
     const id = key(job);
     if (skipIds.has(job.id) || skippedJobs.has(id)) { reasons.skipped++; continue; }
     if (tracked.has(id)) { reasons.tracked++; continue; }
+    if ((perCompany.get(companyKey(job.company))??0)>=Number(options.companyCap)) {reasons.capped++; continue;}
     if (seenIds.has(job.id) || seen.has(id)) { reasons.duplicate++; continue; }
     seenIds.add(job.id);
     seen.add(id);
@@ -134,7 +137,22 @@ export function filterCandidates(jobs, options) {
 
 export function rankJobs(jobs, options) {
   const result = select(jobs, options, false);
+  // A resumed queue keeps the order of still-eligible jobs. Recheck every
+  // listing against today's filters and score before giving it priority.
+  if (Array.isArray(options.waiting) && options.waiting.length) {
+    const order=new Map(options.waiting.map((id,i)=>[id,i]));
+    result.matches.sort((a,b)=>(order.get(a.job.id)??order.size)-(order.get(b.job.id)??order.size));
+  }
   const limit = Number(options.limit ?? 5);
   const size = Number.isFinite(limit) ? Math.max(1, Math.min(10, Math.floor(limit))) : 1;
-  return { ...result, matches:result.matches.slice(0, size) };
+  // Prioritize the best evidence for each employer within today's remaining
+  // openings. A final check against Tracker is still required on handoff.
+  const counts = new Map(options.perCompany);
+  const bounded = result.matches.filter(({job})=>{
+    const key=companyKey(job.company), count=counts.get(key)??0;
+    if (count>=Number(options.companyCap)) { result.reasons.capped++; return false; }
+    counts.set(key,count+1);
+    return true;
+  });
+  return { ...result, total:bounded.length, matches:bounded.slice(0,size) };
 }

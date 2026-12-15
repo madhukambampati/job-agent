@@ -55,12 +55,23 @@ export function validatePack(value) {
   return {...rest,at,baseId,...(confirmation ? {confirmation:{kind:confirmation.kind,at:confirmation.at}} : {})};
 }
 
+export function companyKey(name) {
+  return typeof name==='string' ? name.normalize('NFKC').trim().toLowerCase()
+    .replace(/[\p{P}\s]+/gu,' ').trim().replace(/ (?:inc|incorporated|ltd|limited|corp|corporation|llc)$/,'') : '';
+}
 // Count openings conservatively, even if the employer has not shown a receipt.
-export function guard(records,settings={},now=new Date()) {
+export function guard(records,settings={},now=new Date(),company='') {
   const cap = /^[1-9]$|^[1-4]\d$|^50$/.test(String(settings.dailyCap)) ? Number(settings.dailyCap) : 5;
   const today = localDateKey(now);
   const paused = settings.pauseInterviews!==false && records.some(item=>item.status==='Interview scheduled');
-  const used = records.filter(item=>item.date===today || (item.pack?.at && localDateKey(new Date(item.pack.at))===today)).length;
-  return {used,cap,reason:paused ? 'Interview scheduled. Update its status in Tracker or change the interview pause preference.' :
-    used>=cap ? 'Daily limit reached. Review existing applications in Tracker and return tomorrow.' : ''};
+  const companyCap=/^([1-9]|10)$/.test(String(settings.companyCap)) ? Number(settings.companyCap) : 2;
+  const counted=records.filter(item=>item.date===today || (item.pack?.at && localDateKey(new Date(item.pack.at))===today));
+  const used=counted.length, perCompany=new Map();
+  for (const row of counted) {
+    const key=companyKey(row.company);
+    if (key) perCompany.set(key,(perCompany.get(key)??0)+1);
+  }
+  return {used,cap,perCompany,companyCap,reason:paused ? 'Interview scheduled. Update its status in Tracker or change the interview pause preference.' :
+    used>=cap ? 'Daily limit reached. Review existing applications in Tracker and return tomorrow.' :
+    (perCompany.get(companyKey(company))??0)>=companyCap ? 'Company limit reached for today. Choose another employer or return tomorrow.' : ''};
 }
