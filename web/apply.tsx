@@ -16,6 +16,9 @@ import { safeHttps, isExpired } from './lib/jobs.mjs';
 import { DocumentReview, MatchSummary, type Template } from './review';
 import { scoreResume } from './lib/scoring.mjs';
 import { validateApplication } from '../extension/validation.mjs';
+import { partners, fixture } from '../extension/partners.mjs';
+import { validatePartners, contactProfile } from '../extension/employer-target.mjs';
+import { submissionPartner, submissionPack } from './lib/partner-export.mjs';
 import { applicationUrlLimit, trackJob, recordReview, recordReportedOutcome, canSaveMatch, saveReviewMatch } from './lib/track-job.mjs';
 
 export type Version = { id:string, name:string, text:string };
@@ -26,6 +29,7 @@ type Props = {
   versions:Version[], base:Version | null, setBase:(resume:Version | null) => void, close:() => void, tracked:boolean
 };
 type Draft = ReturnType<typeof prepareApplication>;
+const registry = validatePartners(partners,fixture);
 const docxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const message = (error:unknown) => error instanceof Error ? error.message : 'Unable to prepare this document.';
 
@@ -86,6 +90,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
   const [inTracker, setInTracker] = useState(tracked);
   const [trackMessage, setTrackMessage] = useState('');
   const [opened,setOpened] = useState(false);
+  const [submissionFile,setSubmissionFile] = useState('');
   const [outcome,setOutcome] = useState('');
   const [reported,setReported] = useState(false);
   const [report,setReport] = useState<ReturnType<typeof scoreResume> | null>(() =>
@@ -101,6 +106,11 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
   const resumeName = inputName || savedVersion?.name || '';
   const displayedName = savedVersion ? savedResumeLabel(savedVersion,versions) : resumeLabel(resumeName,'Pasted text');
   const sourceUrl = safeHttps(job.applyUrl);
+  const partner = submissionPartner(registry,job,prepared);
+  let contact;
+  if (partner && include) {
+    try { contact = contactProfile(profile); } catch { /* Show missing details next to the export. */ }
+  }
   const board = boardName(sourceUrl);
   const portal = portalName(sourceUrl);
   const canImport = ['Greenhouse','Lever','Ashby','Workday'].includes(portal);
@@ -207,7 +217,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
     try {await navigator.clipboard.writeText(value);setStatus('Copied. Clear the clipboard when finished.');setError('');}
     catch {setError('Clipboard unavailable. Select the text and use Copy on your device.');}
   }
-  function launch(button?:HTMLButtonElement) {
+  function launch(button?:HTMLButtonElement | 'export') {
     if (!approved || opened || busy || !draft || !canLaunch || isExpired(job) || employer.expired()) return;
     try {
       const records = readLocal('tracker',[]) as any[];
@@ -216,7 +226,8 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
       if(reason) throw new Error(reason);
       const previous=records.find(record=>record.pack?.baseId && record.company.trim().toLowerCase()===job.company.trim().toLowerCase());
       if(previous && previous.pack.baseId!==baseId) throw new Error('A different base resume is on file for this company. Use the same version or review that record in Tracker first.');
-      const snapshot=pack(), score=currentScore();
+      const snapshot = button === 'export' ? submissionPack(registry,job,prepared,pack()) : pack();
+      const score = currentScore();
       if(prepared){
         const problem=prepared.onOpen(score,snapshot);
         if(problem) throw new Error(problem);
@@ -225,6 +236,14 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         if(result!=='added') throw new Error(result==='exists'?'Already tracked. Check the existing record before applying again.':'Unable to save this record. Check storage or use a shorter link.');
       }
       setOpened(true); setInTracker(true); setError('');
+      if (button === 'export') {
+        // The download comes after the same guarded Tracker write used by
+        // manual launch. No employer tab, website request or bridge message.
+        const file = JSON.stringify(packetFor(snapshot));
+        setSubmissionFile(file); setTransfer(null); setStatus('');
+        download('careerkit-review-'+reviewId+'.json',file,'application/json');
+        return;
+      }
       if(!sourceUrl) return;
       if (button && connected) {
         employer.start(button,'prepare',packetFor(snapshot));
@@ -389,7 +408,18 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         <button disabled={busy || !approved} onClick={()=>void save('resume','pdf')}><Download size={15}/> Resume PDF</button>
         <button disabled={busy || !approved} onClick={()=>void save('letter','pdf')}><Download size={15}/> Cover letter PDF</button>
       </div>
-      {sourceUrl && !connected && !prepared?.paused && <details className="form-help" onToggle={e=>{if (!e.currentTarget.open) setTransfer(null);}}>
+      {partner && !opened && <section className="notice">
+        <strong>Automatic submission with desktop Chrome</strong>
+        <p>{job.company} · {host} · Employer approval expires <time dateTime={partner.expires}>{new Date(partner.expires).toLocaleString()}</time>.</p>
+        <p>Save a private JSON file with this job, both documents and the contact details below. Screening answers stay out of this file. You decide whether to send it in the extension.</p>
+        {!include ? <p>Open <strong>Review answers</strong>, check your contact details and select <strong>Include reviewed answers</strong>.</p>
+          : contact ? <p>{contact.name} · {contact.email}{contact.tel && ' · '+contact.tel}</p>
+          : <p>Check your name, email and optional phone number in Profile, then reopen this job.</p>}
+        <button disabled={!approved || busy || !canLaunch || !contact} onClick={()=>launch('export')}>
+          <Download size={15}/> Save in Tracker and export for automatic submission
+        </button>
+      </section>}
+      {sourceUrl && !connected && !prepared?.paused && !submissionFile && <details className="form-help" onToggle={e=>{if (!e.currentTarget.open) setTransfer(null);}}>
         <summary>Desktop extension · Optional</summary>
         <p>On a phone, download your documents and upload them on the application page. No extension is needed.</p>
         <p>On desktop Chrome, use the <a href="/help/#extension" target="_blank" rel="noopener noreferrer">extension</a> to import your reviewed application on this tab.
@@ -419,12 +449,16 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
     {prepared?.paused && !prepared.dryRun && !opened && <p role="status">Checks are paused. You can still review, copy and download these drafts. Resume the queue to recheck availability before sharing.</p>}
     {draft && opened && <div className="auto-handoff" ref={handoff} tabIndex={-1}>
         <strong>Saved in Tracker</strong>
-        {!reported && (employer.phase==='sent' ? <p role="status">Your documents are in the extension. On the {portal} form, open CareerKit, allow this tab on a permitted form, then select Auto Apply to review fields and attachments. Check the completed application before submitting.</p>
+        {submissionFile ? <>
+          <p role="status">Nothing has been sent. In the CareerKit extension, open <strong>Options → Automatic submission</strong>. Select your private JSON file, check the documents and destination, then authorize the batch.</p>
+          <p>After the run, choose <strong>Export application outcomes</strong> in the extension. In Applications, use <strong>Import extension outcomes</strong> to update Tracker. Check any unverified result before applying again.</p>
+          <button onClick={()=>download('careerkit-review-'+reviewId+'.json',submissionFile,'application/json')}>Download the same review again</button>
+        </> : !reported && (employer.phase==='sent' ? <p role="status">Your documents are in the extension. On the {portal} form, open CareerKit, allow this tab on a permitted form, then select Auto Apply to review fields and attachments. Check the completed application before submitting.</p>
           : employer.phase==='sending'? <p role="status">Opening your form…</p>
           : <p>Finish the application on the employer’s site. Return here to record the result.</p>)}
-        {sourceUrl && !reported && !isExpired(job) && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">Reopen posting <ArrowUpRight size={15}/></a>}
+        {!submissionFile && sourceUrl && !reported && !isExpired(job) && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">Reopen posting <ArrowUpRight size={15}/></a>}
         <a className="tracked" href="/application-tracker/">In Tracker · Update status</a>
-        {!reported && <div className="actions">
+        {!submissionFile && !reported && <div className="actions">
           <label>What happened on the employer site?
             <select value={outcome} onChange={e => setOutcome(e.target.value)}>
               <option value="">Still reviewing</option>

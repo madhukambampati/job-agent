@@ -51,8 +51,11 @@ export function validatePack(value) {
     validateApplication(packet,true);
   } else validateApplication(packet);
   if (confirmation!==undefined && (!['observed','applicant'].includes(confirmation?.kind) || !timestamp(confirmation.at) || Date.parse(confirmation.at)<Date.parse(at))) throw new Error('Invalid receipt.');
+  const reference=confirmation?.reference;
+  if (reference!==undefined && (confirmation.kind!=='observed' || typeof reference!=='string' ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$/.test(reference))) throw new Error('Invalid employer reference.');
   const {kind,version,...rest}=packet;
-  return {...rest,at,baseId,...(confirmation ? {confirmation:{kind:confirmation.kind,at:confirmation.at}} : {})};
+  return {...rest,at,baseId,...(confirmation ? {confirmation:{kind:confirmation.kind,at:confirmation.at,...(reference ? {reference} : {})}} : {})};
 }
 
 export function companyKey(name) {

@@ -1,3 +1,4 @@
+import SubmissionAccess from './submission-access';
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
 import { locationSummary } from './lib/listing-display.mjs';
 import React, { useEffect, useRef, useState } from 'react';
@@ -395,7 +396,8 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
         <span>{filters.dryRun?'Dry run':'Review first · On'}</span></div>
       <span>{limits.used} of {limits.cap} today · {picks.length+(session?.waiting.length??0)} queued</span>
     </div>
-    <p className="intro">CareerKit finds matches and prepares both documents locally. Review each application and submit on the employer’s site. Checks stop when you leave.</p>
+    <p className="intro">CareerKit finds matches and prepares your resume and cover letter locally. Review each draft before sharing. Checks stop when you leave.</p>
+    <SubmissionAccess/>
     {!!picks.length && <section className="panel picked-jobs">
       <h2>Added from Jobs</h2>
       <p className="muted">Recheck individual jobs separately from automatic matching. Your daily limits still apply.</p>
@@ -424,7 +426,7 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
           <label>Run mode<select value={filters.dryRun?'dry':'review'} onChange={e=>setFilters({...filters,dryRun:e.target.value==='dry'})}>
             <option value="review">Review first</option><option value="dry">Dry run · Preview only</option>
           </select></label>
-          <p className="muted">{filters.dryRun?'Try matching and drafting without opening a form, sharing or updating Tracker.':'You approve the documents before handoff. Only you can submit.'}</p>
+          <p className="muted">{filters.dryRun?'Try matching and drafting without opening a form, sharing or updating Tracker.':'You approve the documents before handoff. Starting this queue never sends an application.'}</p>
           <p className="muted"><LockKeyhole size={14}/> Preferences, queue and activity stay in this browser. Drafts stay in memory until you save a reviewed pack in Tracker.</p>
           <div className="actions">
             <button className="primary" disabled={reading||working}><Zap size={16}/>{session?.checkedAt?'Continue queue':'Start review queue'}</button>

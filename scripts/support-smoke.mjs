@@ -47,6 +47,10 @@ try {
   const input = page.getByLabel('Verify extension ZIP');
   await input.waitFor();
   await page.waitForFunction(() => scrollY > 0);
+  const access=page.locator('#extension .submission-access');
+  await access.locator('summary').click();
+  assert.match(await access.innerText(),/No approved employers yet/);
+  assert.equal(await access.getByRole('link').getAttribute('rel'),'noopener noreferrer');
   const before = requests.length;
   await input.setInputFiles('dist/careerkit-extension.zip');
   await page.getByText('Checksum matches this build.').waitFor();

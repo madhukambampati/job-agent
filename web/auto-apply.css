@@ -68,3 +68,7 @@
   .autopilot .pilot-log,.autopilot .picked-jobs{padding:14px 16px}
   .auto-resume .actions button{flex-grow:1}
 }
+
+.submission-access{border-left:3px solid var(--line);margin:0 0 18px;padding:3px 12px;overflow-wrap:anywhere}
+.submission-access summary{cursor:pointer;min-height:32px;font-weight:600;line-height:1.55;padding:3px 0}
+.submission-access p{line-height:1.55}

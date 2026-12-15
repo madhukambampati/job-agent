@@ -1,3 +1,4 @@
+import SubmissionAccess from './submission-access';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Download, ShieldCheck } from 'lucide-react';
 import { issues, supportPages } from './lib/support.mjs';
@@ -43,9 +44,10 @@ export function ExtensionIntegrity() {
 function ExtensionGuide() {
   return <section id="extension" className="support-extension">
     <h2>Install the optional desktop extension</h2>
-    <p>Use desktop Chrome on your own device. The 0.6.0 ZIP connects only to this CareerKit home, Jobs and Autopilot. It uses active-tab access, scripting and local storage. It has no permanent employer access.</p>
+    <p>Use desktop Chrome on your own device. The 0.6.1 ZIP connects only to this CareerKit home, Jobs and Autopilot. It uses active-tab access, scripting and local storage. It has no permanent employer access.</p>
     <a className="primary" href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
     <ExtensionIntegrity/>
+    <SubmissionAccess guide/>
     <details><summary>Check the file from a terminal</summary>
       <p>Open your Downloads folder in a terminal and use the command for your device. Compare all 64 characters with the SHA-256 above. Letter case does not matter.</p>
       <p>Windows PowerShell</p><code>Get-FileHash -Algorithm SHA256 careerkit-extension.zip</code>

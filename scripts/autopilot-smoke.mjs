@@ -103,6 +103,11 @@ try {
   const open = dialog.getByRole('button',{name:/^Apply (via|on) /});
   const consent = dialog.getByRole('checkbox');
   await button('Review queue').click();
+  const access=page.locator('.submission-access');
+  await access.getByText(/No approved employers yet/).click();
+  assert.equal(await access.getByRole('link').getAttribute('href'),'/help/#extension');
+  assert.equal(await access.getByRole('button').count(),0);
+  await access.locator('summary').click();
   await page.getByRole('textbox',{name:'Resume for review queue'}).fill(resume);
   assert.equal(await page.getByLabel('Minimum match (%)').inputValue(),'70');
   assert.equal(await page.getByLabel('Daily limit').inputValue(),'5');
