@@ -6,11 +6,11 @@ Extension local storage holds approved profiles, saved resume files, permitted o
 
 ## Installation
 
-Run `npm ci` and `npm run build:extension`, or obtain a verified build. Verify the ZIP checksum, extract `dist/careerkit-extension.zip` and load the extracted directory containing `manifest.json` in desktop Chromium under `chrome://extensions` → Developer mode → **Load unpacked**. Reload the paired website after enabling or updating the extension. Loading the source directory `extension/` after building gives the standalone tools without the packaged Jobs script and service worker. A build without a paired site also omits those registrations.
+Run `npm ci` and `npm run build:extension`, or obtain a verified build. Verify the ZIP checksum, extract `dist/careerkit-extension.zip` and load the extracted directory containing `manifest.json` in desktop Chromium under `chrome://extensions` → Developer mode → **Load unpacked**. Reload the paired website after enabling or updating the extension. Loading the source directory `extension/` after building gives the standalone tools without the paired content script and service worker. A build without a paired site also omits those registrations.
 
-## Paired Jobs flow in version 0.6.0
+## Paired Jobs and Autopilot flow in version 0.6.0
 
-The paired content script runs in the top document on the configured site's home and Jobs routes. It checks the exact origin including the port. It listens for a deliberate click in the open application sheet. The service worker validates the sender, route, request lifetime, supported destination and payload before opening an employer tab. It has no scheduled task. This flow depends on a compatible desktop browser, an enabled paired extension and the original sheet staying open.
+The paired content script runs in the top document on the configured site's home, Jobs and Autopilot routes. It checks the exact origin including the port. It listens for a deliberate click in the open application sheet. The service worker validates the sender, route, request lifetime, supported destination and payload before opening an employer tab. It has no scheduled task. This flow depends on a compatible desktop browser, an enabled paired extension and the original sheet staying open.
 
 1. Choose a resume in Jobs. You can use this tab only, save the text as a named default or choose a saved version. Jobs reuses the default or the sole saved version. Website selection never imports a resume into the extension by itself.
 2. If an eligible listing lacks a description, choose **Get job from** the displayed portal. The worker opens a public posting and keeps a single pending request for up to ten minutes. It records a random request ID, original tab and document IDs, employer tab ID, public link, title, company and expiration. A newer request supersedes the previous one.
@@ -22,7 +22,7 @@ The connected form path is limited to recognized Greenhouse, Lever and Ashby des
 
 ## Standalone and file alternatives
 
-1. Choose **Other extension tools** if a pending Jobs request appears in the popup.
+1. Choose **Other extension tools** if a pending listing request appears in the popup.
 2. Under **Profile, origins and queue**, save only the contact details you want to reuse. Approve the employer's exact HTTPS origin only after verifying that autofill is permitted. Loopback HTTP is available for controlled tests. Approving a listing site does not authorize an employer's website or vice versa.
 3. From the paired CareerKit site, review and approve the tailored documents, then expand **Desktop extension** and choose **Share with extension**. Within one minute open the extension on that same tab, choose **Import from CareerKit**, verify the role, company, source and document preview, and choose **Confirm application**. Choose **Cancel** to discard the preview. **End sharing** on the website revokes a pending share. After import the session copy is cleared separately.
 4. To start from an employer instead, select public job description text on an approved employer HTTPS page, open the extension and choose **Use selected job description**. Review the imported text, add title, company and standard resume, then prepare and approve drafts. Alternatively, use **Import CareerKit application** for the reviewed JSON from the website, or **Prepare from a job description** to paste the posting and prepare drafts independently. A downloaded JSON file contains private plain text. Delete it separately after use. A stored resume can also be selected directly in the popup.
@@ -60,6 +60,12 @@ Remotive, Remote OK, Jobicy, LinkedIn, Indeed and Glassdoor listings are exclude
 `npm run test:extension` uses Playwright's full Chromium build and the browser's toolbar action on a controlled HTTPS employer fixture and a loopback CareerKit fixture intercepted by Playwright. It checks review gating, queue operations, one-time selection handoff, direct import approval and revocation, denied origins, changing forms, file type restrictions, DOCX round trips, profile fields, manual questions, session deletion and outbound synthetic data markers. `node scripts/prepare-smoke.mjs` covers in-extension preparation.
 
 Use `npm run test:paired` after a local website and ZIP build to exercise the packaged Jobs connection. The connected smoke test loads the extracted ZIP and uses intercepted employer fixtures. Production pairing and live employer compatibility require separate checks.
+
+## Human verification and alerts
+
+Recognized sign-in, CAPTCHA and multi-factor challenges pause assistance. **Verification needed** shows local reminders and the toolbar badge shows their count. **Complete verification** returns to the original tab when available. The applicant completes the challenge on the employer site and invokes **I completed verification · recheck** on the matching form. If a fill may have started, inspect it manually. The extension never automatically repeats an interrupted write.
+
+**Enable local desktop notifications** in extension settings requests Chrome's optional `notifications` permission. Alerts contain counts of waiting checks, items needing review or new confirmations. Delivery depends on browser and operating system controls. Website Tracker reminders in **Settings** and hourly notifications in **Autopilot** have separate switches. None grants employer access or starts a queue.
 
 ## Receipt return
 

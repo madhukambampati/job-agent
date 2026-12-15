@@ -1,6 +1,6 @@
 # Roadmap
 
-The current website scope is Jobs, Apply and Tracker. Keep resume preparation and optional desktop assistance inside Apply. Other standalone tools are retired.
+The current workspace includes dashboard, Jobs, My Matches, application preparation, Autopilot, Applications, Studio, Cover Letters, Interview Preparation, Profile and Settings. See IMPLEMENTATION_PLAN.md and FEATURE_MATRIX.md for the current delivery sequence. Earlier milestones follow.
 
 | Phase | Implemented | Remaining acceptance |
 | --- | --- | --- |

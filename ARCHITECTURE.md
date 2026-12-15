@@ -2,7 +2,7 @@
 
 1. Public sources → bounded Node collection → normalization, deduplication and classification → immutable JSON pages and compact on-demand regional indexes → atomic manifest update → static hosting.
 2. Vite/React website with Jobs, Apply and Tracker → same-origin public feeds → client-side query and optional private resume matching. React renders untrusted copy as text. Local and session storage hold deliberately saved data and local handoffs. PDF.js uses a local worker. DOCX extraction accepts only bounded document XML.
-3. Chromium Manifest V3 extension → local storage in trusted contexts → approved active tab with exact origin and document binding → visible field review → isolated script that fills approved contact fields, files and letter text. The paired ZIP adds a Jobs content script and a local, event-driven extension service worker. Neither performs scheduled collection or unattended submissions.
+3. Chromium Manifest V3 extension → local storage in trusted contexts → approved active tab with exact origin and document binding → visible field review → isolated script that fills approved contact fields, files and letter text. The paired ZIP adds a content script for home, Jobs and Autopilot and a local, event-driven extension service worker. Neither performs scheduled collection or unattended submissions.
 
 Hosting CSP and other headers are in `public/_headers`. The scheduled job never touches career data.
 
@@ -20,10 +20,14 @@ The default-branch public workflow requests a build through one timestamp file o
 
 ## Direct employer routing
 
-Scheduled builds ingest bounded licensed public datasets separately from job-board feeds. A direct destination requires a validated employer URL, a matching source and a retained source timestamp. Provider, destination, publication time and local display cutoff are separate fields. The client ranks matching direct results first in role searches. The optional `#direct` fragment contains a fixed view name. Typed searches and personal filters stay in memory.
+Scheduled builds ingest bounded licensed public datasets separately from job-board feeds. A direct destination requires a validated employer URL, a matching source and a retained source timestamp. Provider, destination, publication time and local display cutoff are separate fields. The client ranks matching direct results first in role searches. The optional `#direct` fragment contains a fixed view name. Search and filtering run locally. Saving a named search or starting a queue can persist filters on the device.
 
 A direct opening can carry metadata only. No description means no draft, score or automatic queue ranking. The applicant can follow the public posting, paste its text on the website, or approve one active-tab import in the desktop extension. A user-approved import and a field review are separate operations. A kept ATS path constrains the form to the same origin, tenant and requisition. Only matched reviews can receive extension receipts in the website Tracker.
 
 ## Local Auto Apply
 
-Jobs passes a one-use filter selection to the Apply page through session storage. The main thread fetches the same public regional files used by Jobs. A dedicated browser worker ranks candidates and prepares bounded drafts in memory. Review is local, version-specific and revocable. The user explicitly opens and tracks an attributed posting. There is no remote application queue, MCP connection or background form submission. See [Auto Apply](AUTOPILOT_ARCHITECTURE.md).
+Jobs can open the queue in the same document to keep a selected resume in memory. Without a selected resume it passes filters once to Apply through session storage. The dedicated Autopilot route can resume a locally stored queue. The main thread fetches the same public regional files used by Jobs. A dedicated browser worker ranks candidates and prepares bounded drafts in memory. Review is local, version-specific and revocable. The user explicitly opens and tracks an attributed posting. There is no remote application queue, MCP connection or background form submission. See [Auto Apply](AUTOPILOT_ARCHITECTURE.md).
+
+## Local reminders
+
+Website Settings controls count-based Tracker reminders while a site tab is visible. Scheduled queue summaries have their own switch. The optional Chrome notification permission belongs to the extension and is requested from its options page. Local verification reminders and the toolbar badge work independently of desktop notification delivery. None of these mechanisms runs unattended employer applications.

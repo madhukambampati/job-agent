@@ -1,6 +1,34 @@
-# CareerKit on Cloudflare
+# Release the CareerKit static assets
 
-## Existing job-agent Workers project
+CareerKit uses the original private `madhukambampati/job-agent` repository. The production branch is `careerkit/migration`. The existing Cloudflare Worker `job-agent` serves static assets at [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/). Toolkit and TechVisual are separate. No additional deployment project or domain is required.
+
+## Build and verify locally
+
+Use Node 24, npm and full Chromium. Run from the repository root in a clean checkout. Keep `CAREERKIT_ORIGIN` and Worker CI variables unset for loopback testing.
+
+```sh
+npm ci
+npm run pages:build
+npx playwright install chromium
+npm run test:browser
+npm run test:extension
+npm run test:paired
+python3 scripts/local-preview.py --port 4173
+```
+
+The local server applies the security headers and serves the static 404 page. Use `http://127.0.0.1:4173/jobs/canada/` and the local ZIP together. Port 4173 must be free for the paired tests. A plain Python HTTP server does not apply the deployment headers. Manual regression steps are in [the user guide](USER_GUIDE.md) and [test report](TEST_REPORT.md).
+
+## Existing release path
+
+1. Verify clean Git state, the intended diff, current remote revision, free quotas and the owner's approval for this release. Preserve any newer scheduled refresh marker on the remote. Never force push.
+2. Push the reviewed commits to `careerkit/migration` only when approved. The Cloudflare connection starts the build automatically. No manual upload of the local ZIP or build directory is needed.
+3. Cloudflare builds with `npm run pages:build` at the repository root and deploys with `npx wrangler deploy` using the existing static-only configuration. The build restores the current public snapshot, checks its digest, and refreshes only on eligible schedule requests. Build-time pairing uses the configured production origin. Keep credentials in the existing provider integration.
+4. Check GitHub verification, both Worker checks where present, the public Jobs and application routes, header policy, fresh manifest and regional files. Verify the published extension checksum against the Help page. Exercise the new package on simulated portals with intercepted networking only. If the deployment and checksum do not yet agree, avoid installation and recheck edge propagation.
+5. A website rollback, if separately authorized, uses the previous known-good version of this same Worker. Preserve the Git branch. Reconcile via a follow-up commit. Do not clear user data, purge public data indiscriminately, overwrite scheduled requests or enable paid overages.
+
+A deployment republishes public files only. Never include local profile backups, application records, test recordings, private environment files or credentials. The unpacked extension is distributed through the existing static site. It is not a store release.
+
+## Worker configuration reference
 
 The December 13 deployment from the dashboard used Workers Builds. Use the existing dedicated `job-agent` project for this path. The checked-in `wrangler.jsonc` serves static assets from `dist` including the custom 404 page. It has no Worker script, bindings, domain changes or scheduled runtime. No second project is required.
 

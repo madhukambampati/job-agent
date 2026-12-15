@@ -1,0 +1,56 @@
+# CareerKit feature matrix
+
+This snapshot covers the local build. **The applicant reviews the documents, authorizes any autofill and submits on the employer’s site.** No real application was submitted in testing. See the release report for deployment status and checks.
+
+“Implemented and verified” means the listed behavior passed local automated checks. Browser checks use Chromium, synthetic applicants and controlled portal fixtures. Each row describes the boundary of that evidence.
+
+## Workspace and discovery
+
+| Capability | Status | Scope and limits |
+| --- | --- | --- |
+| [Workspace](web/workspace.tsx) | Implemented and verified | Eleven routes, collapsible navigation, keyboard controls, mobile menu, light and dark modes. No account or payment required. |
+| [Dashboard](web/dashboard.tsx) | Implemented and verified | Local activity, seven-day history, reviews, failures, verification, interviews, offers, queue limits, profile completeness and skills to review. Response and interview rates are estimates from Tracker entries. |
+| [Worldwide search](web/main.tsx) | Implemented and verified | Worldwide covers participating feeds. Country pages, other countries, city and region, role presets, title, keywords, skills, company, exclusions, 24 hours, 3, 7 or 30 days and custom start date. Unknown posting dates cannot establish recency. |
+| [Detailed filters](web/discovery-fields.tsx) | Implemented and verified | Workplace, hours, contract type, experience, industry, salary, currency, pay period, language, employer size and stage, posting destination and relocation. Users can include unconfirmed arrangements. Coverage varies by source. |
+| Sponsorship | Implemented and verified | Available, conditional, unavailable and unknown, with [supporting language](SPONSORSHIP_CLASSIFICATION.md) where permitted. Permit, LMIA and relocation references alone cannot establish eligibility. |
+| My Matches and job actions | Implemented and verified | Local skill overlap, configurable strong-match threshold, saved searches, saved and recent jobs, skip, compare and add to Autopilot. Skill overlap uses indexed skills. Detailed matching uses the job description. |
+| [Public feeds](scripts/sources.mjs) | Implemented and verified | Ten registered sources. Regional indexes, paginated details, URL checks, deduplication, expiry checks, last refresh, failure reporting and retention of previous valid data. |
+| Real-time coverage | Partially supported | The [refresh workflow](.github/workflows/job-refresh.yml) requests a check every two hours. Provider delays, cooldowns, failures and quota limits can leave gaps. Agency and stale-listing filters are heuristics. |
+| Direct board collection | Blocked by external dependencies | Greenhouse, Lever and Ashby adapters have fixture tests. Enabling a board requires documented collection and redistribution rights. A link to a portal confers no such rights. See [job sources](JOB_SOURCES.md). |
+
+## Candidate data and preparation
+
+| Capability | Status | Scope and limits |
+| --- | --- | --- |
+| [Profiles](web/profile.tsx) | Implemented and verified | Up to 20 local profiles with contact links, education, work history, certifications, skills, languages, role and location preferences, pay, availability, relocation, authorization, sponsorship and reviewed answers. Explicit activation, import preview, export and deletion. |
+| Resume reuse | Implemented and verified | PDF, DOCX, text or paste. Review contact suggestions, save versions and choose a default. Users decide what to retain. Image-only PDFs need text supplied separately. |
+| [Estimated resume-to-job match score](SCORING_METHODOLOGY.md) | Implemented and verified | Required and preferred items, supporting text, related skills and unverified requirements. Recalculate after edits. The estimate cannot predict an employer’s ATS result. |
+| [Resume Studio](web/studio.tsx) | Implemented and verified | Reorder sections and relevant bullets, compare drafts, inspect changes against source lines, edit and review. Three single-column templates with PDF and DOCX export. Complex layouts and glyph coverage have limits. |
+| [Cover letters](web/lib/application.mjs) | Implemented and verified | Editable drafts use the role, company and supplied examples. Tone, length and signature depend on available evidence. Sparse resumes may yield shorter letters and fewer examples. |
+| Optional [local AI](web/lib/local-rank.mjs) | Implemented but awaiting verification | An installed browser model may rank two existing examples. Tests use a substitute model. Device compatibility and ranking quality need real-device checks. Standard drafting works independently. |
+| [Interview preparation](web/interview.tsx) | Implemented and verified | Role, experience level and job prompts, STAR practice, timed mock sessions, review, checklist and follow-up drafts. Sending messages stays with the applicant. |
+
+## Application modes and interruptions
+
+| Capability | Status | Scope and limits |
+| --- | --- | --- |
+| Manual | Implemented and verified | Choose a job or enter a description, prepare and review documents, download them, open the posting and track progress locally. |
+| Copilot | Implemented and verified | Pair the unpacked desktop Chrome extension with the site. Transfer reviewed data, approve the current tab and selected fields, inspect proposed answers and attach approved DOCX files where supported. |
+| [Local Autopilot](web/auto-apply.tsx) | Implemented and verified | Filter and rank jobs for the queue, preview a dry run, apply daily, session and employer limits, check duplicates, pause, resume, skip, remove or clear. Restored queues pause for review. Unsaved resumes must be supplied again. |
+| [Scheduled matching](web/lib/watch.mjs) | Partially supported | Opt-in hourly checks within the selected time zone and hours need a visible, online tab. Each scan reads a limited number of public feed pages. Read retries never retry submissions. |
+| [Portal support](PORTAL_COMPATIBILITY.md) | Partially supported | Controlled Greenhouse, Lever and Ashby layouts cover common inputs, choices, approved answers and uploads. Workday, SmartRecruiters and iCIMS have offline test contracts only. Unsupported forms require manual completion. |
+| Live employer validation | Blocked by external dependencies | Employer permission and authorized test environments are required to validate actual forms, multi-step behavior, upload acceptance and confirmation receipts. |
+| [Human verification](extension/verification.mjs) | Implemented and verified | Recognized login, MFA and CAPTCHA interruptions pause the affected job. A badge and review list let the applicant return and recheck after resolving the issue. Other jobs can continue. |
+| Unattended submission and cloud execution | Not implemented | Deliberately excluded. No automatic final click, credential handling, guessed legal declarations, CAPTCHA bypass or operation while the device is off. |
+
+## Tracking, privacy and release
+
+| Capability | Status | Scope and limits |
+| --- | --- | --- |
+| [Tracker](web/tracker.tsx) | Implemented and verified | Table, board, calendar, filters, status history, notes, reviewed documents and answers, interviews, follow-ups, offers, CSV export, JSON restore and clearing. |
+| Outcome recording | Implemented and verified | Distinguishes applicant confirmation, matching observed receipts, failures and unverified outcomes. Opening a form or clicking Submit alone cannot establish success. Uncertain submissions require review. |
+| Desktop reminders | Implemented but awaiting verification | [Website reminders](web/lib/reminders.mjs) require a visible tab. [Extension alerts](extension/alerts.mjs) require optional permission. Only counts and categories appear. Permission handling was tested with a stub and browser denial. Native delivery still needs verification. |
+| [Privacy controls](PRIVACY.md) | Implemented and verified | Local processing, separate website and extension storage, explicit sharing, deletion and synthetic network-marker checks. Shared browser profiles expose saved data. Static hosts receive ordinary request metadata. Employers can read fields as soon as they are filled. |
+| [Operating costs](OPERATING_COSTS.md) | Partially supported | Static assets, local processing, bounded refreshes and fallback to previous feeds target zero recurring cost. Usage scenarios are estimates. Confirm provider quotas, billing limits and actual usage before release. |
+| [Local QA](package.json) | Implemented and verified | 245 automated tests passed. Separate local Chromium runs passed 14 website scripts, four extension scripts and two paired or connected workflow scripts. |
+| [Release validation](RELEASE_CHECKLIST.md) | Implemented but awaiting verification | Production headers, deployed feeds, native print and notification behavior, assistive technology and physical browser and mobile coverage still need release checks. Mobile testing covers the website only. |

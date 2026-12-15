@@ -42,3 +42,17 @@ No sign-up, hosted profile, remote application agent or MCP service is needed fo
 Test two hypotheses with volunteers using synthetic resumes and controlled forms. First, visible evidence may help applicants reject unsuitable matches faster. Compare time to shortlist and the share of shortlisted jobs meeting stated criteria against ordinary keyword search. Second, reviewed drafts may reduce repetitive work. Compare median time to a ready application and corrected fields per form against manual preparation. Count unsupported claims, duplicate attempts and unauthorized disclosures separately. Any such failure should block release.
 
 Keep timings and counts on the test device. Volunteers can share aggregate results deliberately, without resumes, searches, employers or application histories. No tracking scripts are needed.
+
+## December 15, 2026 · Product comparison update
+
+Official public product pages were checked again for this upgrade. These describe their vendors’ claims. No paid trials, sign-ins, live auto-apply experiments or employment outcomes were used.
+
+| Product and public evidence | Relevant experience | CareerKit decision |
+|---|---|---|
+| [Tsenta](https://tsenta.com/) | Resume review presents changes before sending when enabled. | Link edits to resume evidence, invalidate approval after editing and preserve manual controls. |
+| [Dreamwork](https://www.dreamworkhq.com/auto-apply-to-jobs) | Opt-in matching and application automation, with uneven coverage for different types of work. | Show the active mode, eligibility reasons, caps and human steps. Keep search available for casual, student and internship roles. |
+| [Simplify](https://simplify.jobs/) and [Copilot](https://simplify.jobs/copilot) | Browser autofill and a separate delegated flow on supported jobs. | Keep document preparation, per-tab form permission and outcome confirmation distinct. |
+| [Jobright](https://jobright.ai/) and [autofill](https://jobright.ai/job-autofill) | Recommendations, tailored resumes, profile reuse and professional connections. | Explain skill overlap on cards and use a separate evidence-based document report. No harvesting contact networks. |
+| Careerfonia | A secondary extension directory mentions a product with this name. Search did not establish a current first-party product page or permission model. | Unverified. No feature parity, integration or identity assumption. |
+
+CareerKit focuses on the steps a candidate can inspect and correct while their documents stay local. An approved employer may see form values immediately when populated. No current employer integration has been certified for unsupervised submission. Browser operation stops when the device is unavailable.

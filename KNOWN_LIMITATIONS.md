@@ -1,5 +1,16 @@
 # Known limitations
 
+## Current workspace release
+
+- This is a local review assistant. On supported forms it can prepare answers and attachments for explicit approval. No employer integration has been validated for automatic final submission, employer account creation, credential vaulting, cross-origin resumes after authentication or background operation with the device unavailable.
+- Chrome desktop extension testing uses intercepted employer pages. It cannot guarantee live tenant support. Full verification recovery depends on the original tab surviving. Browser interruptions may require manually reopening the employer page. Verification and reminders are separate on the website and extension. Optional notifications depend on OS policies.
+- Candidate profiles switch local answer banks and resumes. Saved jobs, Tracker, search history and queue settings belong to the whole browser profile. Use separate browser profiles for different people. Changing profiles is not a security boundary. Local storage is quota-limited and readable by others using the same browser profile.
+- Search indexes score skill overlap for listings with comparable terms. Missing descriptions or skills prevent a meaningful automatic score. The full score is a local estimate only. Exact preference text and same-currency comparisons are deliberately conservative. No reliable coordinates are available for radius filters.
+- Source freshness is per provider. New validation fixes take effect on the next permitted feed refresh. Dates, salary, location restrictions and schedules may be absent. Unconfirmed terms need a separate opt-in. Search does not guarantee live worldwide coverage.
+- No physical device, screen reader, live operating-system alert delivery or production employer acceptance is certified. Browser emulation and controlled form fixtures do not replace those tests. The accountless workflow has no cloud backup, recovery email, backend AI or paid fallback.
+
+## Other limits
+
 - Direct coverage is a selection. The licensed daily datasets and Edmonton supply links and listing details without descriptions. Paste the employer text or approve a supported desktop import. These listings cannot qualify for the automatic review queue without text. Undated jobs are excluded from rolling periods. Workday links from JobTech currently cover selected employers in Sweden. Job availability, live form layouts and sign-in requirements can change.
 - The deployed catalog is limited to supported sources. Production includes first-party-only Canadian Himalayas and international Remote First Jobs listings beyond the four sources in the repository snapshot. Job sources may delay posts. GitHub schedules can run late or be missed. The last successful time and stale warning refer to actual publications.
 - A job board may require the original listing link. The applicant must follow the link to the employer there. A rate per hour can describe full-time work. Employment type uses source information and explicit wording. Unknown, contradictory and partial information still requires review.

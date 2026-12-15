@@ -1,5 +1,11 @@
 # Changelog
 
+## December 15, 2026 · Local workspace and extension 0.6.0
+
+- Added workspace navigation, local dashboard metrics, saved searches, comparison, explicit handling of unknown terms, source health, queue activity and tracker history.
+- Connected an approved employer posting and reviewed drafts through an origin-bound extension. Added verification recovery, opt-in count notifications and a toolbar reminder.
+- Added profile management, Studio, configurable letters and interview practice. Final submission remains an employer action.
+
 ## December 15, 2026 · Direct jobs and desktop extension 0.5.0
 
 - Added four licensed sources of direct employer links, portal filters, a shortcut for direct results and a way to leave an intermediary board while keeping the search.

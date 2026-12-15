@@ -1,0 +1,102 @@
+# CareerKit user guide
+
+Start at [Find Jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/). You can search, prepare documents and track applications without an account. On a small screen, open the workspace menu to find the other tools.
+
+**For a first application**, select **Direct to employer**, search for a role, choose **Prepare application** and add your resume. Check the drafts, then continue to the employer. **Only you can submit a real application.** A saved review or filled form is still awaiting submission.
+
+| Choose | What CareerKit does | What you do |
+| --- | --- | --- |
+| **Manual** | Prepares editable documents and downloads | Open the listing, complete the form and submit |
+| **Copilot** on desktop Chrome | Opens a supported form and proposes fields and files | Authorize the tab, review the proposed values, fill and submit yourself |
+| **Local Autopilot** | Checks eligible listings and prepares a review queue | Set preferences, start the queue and review each application |
+
+## 1. Set up your resume and profile
+
+1. In [Profile](https://job-agent.madhukambampatiqat.workers.dev/profile/), choose a profile label and enter the details you want to reuse. **New profile** creates a separate set of saved resumes and answers after **Save and use profile**. Switching profiles changes which set new applications use. Existing Tracker records and extension data stay separate.
+2. Choose **Upload resume** for a PDF, DOCX or TXT file up to 5 MB, or **Paste resume**. Check extracted text for missing lines. If a scanned PDF has no readable text layer, paste the text instead.
+3. For one session, leave the resume in the tab. To reuse it, select **Save as default**, give it a name and confirm **Save and set default**. For a saved version use **Set as default**. Jobs can select the only saved resume automatically. **Clear selection** affects this page. To delete a copy, expand **Saved resumes** in Profile and choose **Remove resume**.
+4. Check **Review details found in your resume** and accept individual suggestions. Enter optional career notes, preferences and screening answers. Use one line per entry, such as `SQL | 3`, only when accurate. Keep work authorization, sponsorship and sensitive declarations for manual review. Career history notes do not automatically become resume evidence.
+5. Choose **Save profile**. Save the resume separately if you want it to persist. Profiles share the browser's storage and provide no access protection from other people using the same browser profile.
+
+## 2. Find a role and understand the results
+
+For example, search for `SDET`, choose **Canada**, pick **Last 7 days** and select **Search jobs**. Open **More filters** to choose **Full-time** and other requirements. Use **Any time** to include undated listings. The other date options include 24 hours, 3 days, 30 days and a custom date.
+
+- [Direct to employer](https://job-agent.madhukambampatiqat.workers.dev/jobs/#direct) narrows results to recognized employer destinations. Some other listings open an intermediary board such as Himalayas. Follow its application link or look for the same opening on the company site. A board or employer may require sign-in.
+- Check **Source & eligibility** for the source date and any sponsorship evidence. A remote job can restrict eligible locations. Unknown sponsorship means the listing has insufficient evidence. Verify work permit requirements directly with the employer.
+- Use **Save** to bookmark a job, **Compare** on two listings, or **Skip** to hide one. **Restore skipped** brings hidden results back. **Saved searches** keeps named filters in this browser.
+- [My Matches](https://job-agent.madhukambampatiqat.workers.dev/jobs/matches/) uses skill overlap. Set the region and strong-overlap threshold in [Settings](https://job-agent.madhukambampatiqat.workers.dev/settings/). A full description enables a more detailed resume match report. Both measures are estimates.
+
+The feed contains supported sources only. **Check for updates** checks the latest published snapshot. Collection is scheduled, individual sources can delay listings and jobs can close between updates. Zero matches may mean limited coverage or missing details. Check active filters and the employer's current posting.
+
+## 3. Prepare one application
+
+1. Choose **Prepare application**. For a role you found elsewhere, [Apply](https://job-agent.madhukambampatiqat.workers.dev/apply/) lets you enter a title, company, description and optional public link. Choose **Start application**.
+2. If CareerKit has only listing details, open the employer posting and paste its requirements, or use the desktop shortcut below. Select a resume and choose **Prepare both documents** if drafts do not appear automatically.
+3. Open **Why this match?** and compare the job's requirements with your own evidence. A missing term means the tool could not verify it in the text. The estimate cannot predict the employer's decision. Inspect the changes, review the resume and letter, correct the wording and **Recalculate match** after resume edits.
+4. Check **Review answers**. Suggested contacts and reusable answers stay out of the transfer unless you choose **Include reviewed answers**. The documents themselves may contain personal information.
+5. Confirm both documents are accurate. For manual applications, download PDF or DOCX copies and use the button naming the destination. Upload the reviewed files, finish questions and submit there. With no link, **Save reviewed pack** stores a local Tracker copy.
+
+### Work on a document separately
+
+[Resume Studio](https://job-agent.madhukambampatiqat.workers.dev/resume-studio/) can format a resume without a job description. Add a description for **Tailor resume**, then compare the original and revised lines, reorder recognized sections and choose Classic, Modern or Compact. [Cover Letters](https://job-agent.madhukambampatiqat.workers.dev/cover-letters/) takes the role, company and description, plus optional signature, tone and length. Review the preview and any warnings about new claims. Confirm accuracy before downloading. These checks can miss unsupported statements.
+
+[Interview Preparation](https://job-agent.madhukambampatiqat.workers.dev/interview-preparation/) offers practice questions and a timed five-question mock interview. Copy any notes you want to keep.
+
+## 4. Install and activate desktop Copilot
+
+1. In desktop Chrome on a trusted device, open [Installation and checksum](https://job-agent.madhukambampatiqat.workers.dev/help/#extension). Select **Download extension ZIP** and then **Verify extension ZIP**. Choose the downloaded file. If the checksum differs, discard the file and download again.
+2. Extract the ZIP into a permanent folder. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the extracted folder containing `manifest.json`. Keep the extension enabled. Pin CareerKit from Chrome’s Extensions menu for quick access.
+3. Reload Find Jobs on this same site and look for **Extension connected**. If you see **Update desktop extension**, back up the extension profile and review outcomes first. Replace the unpacked files with the verified download in the same folder, select **Reload** in Chrome and reopen Jobs.
+4. The paired 0.6.0 extension connects to this site's home, Jobs and Autopilot pages. Employer access requires a separate action. On a phone, an unsupported portal or a browser without the extension, use the manual workflow.
+
+Choose **Manual** before confirming a particular application to skip the extension transfer. Under **Profile, origins and queue → Authorized form origins**, you can manage approved employer sites. Only approve an exact HTTPS origin if that employer permits autofill. A saved origin still requires a toolbar action in the active tab. Disable the extension at `chrome://extensions` and reload CareerKit to disconnect it. Back up anything you need before removing it.
+
+### Continue from a CareerKit job
+
+- For a missing description, choose **Get job from** the displayed portal. On the public posting, open the toolbar extension and choose **Read job & return to CareerKit** only where permitted. Keep the original sheet open. The one-time request expires in ten minutes. Start again from that job or paste the description if the listing changed.
+- Review the drafts, select **With extension**, confirm accuracy and choose **Continue with CareerKit**. This saves a website review, replaces the extension's session drafts, keeps the public link and opens the matching form. The extension checks the employer and job. A failed handoff may still leave a review in Tracker.
+- On the permitted form, open CareerKit in the toolbar. Approve this tab, choose **Auto Apply · review fields**, deselect anything you want to withhold and verify the destination and attachments. A separately saved extension profile can also supply suggestions. Choose **Fill selected fields** only when ready to disclose those values. **The employer can read them immediately**, including before submission.
+- Check the completed form, verify that uploads succeeded, complete manual questions and press the employer's Submit button yourself.
+
+Recognized Greenhouse, Lever and Ashby forms have controlled test coverage. Individual employers can change layouts or prohibit assistance. Workday can support reading a public posting. Complete Workday forms manually. CareerKit cannot create employer accounts, bypass sign-in or guarantee that a portal will accept a file.
+
+### Start from an employer or recover a handoff
+
+On a supported public posting, open the toolbar, choose **Other extension tools** if needed, authorize reading once and select **Import this job**. Keeping the link and preparing drafts with a sole saved extension resume are separate choices. Review the drafts before returning to the employer.
+
+For a reviewed website application, the optional **Share with extension** route gives you one minute to open CareerKit on that same tab, select **Import from CareerKit**, inspect the packet and choose **Confirm application**. Keep the posting link for matching outcomes. **Export for extension** and **Import CareerKit application** provide a private JSON alternative. Keep this file secure.
+
+## 5. Start, pause and stop Autopilot
+
+Open [Autopilot](https://job-agent.madhukambampatiqat.workers.dev/autopilot/) or choose **Review queue** in Jobs to bring over your filters. **Add to Autopilot** puts a specific listing under **Added from Jobs**. Choose **Prepare** to inspect it. Hand-picked roles can still need a description.
+
+| Control | How to use it |
+| --- | --- |
+| **Job preferences** | Select your resume, role, country, dates, keywords and other filters. The initial minimum match is 70% and the queue size is 3, up to 10. |
+| **Daily limit** and **Per company per day** | Start at 5 daily and 2 per company. The website counts local Tracker activity, including opened reviews without confirmation. The daily maximum is 50. |
+| **Run mode** | **Review first** requires approval for each job. **Dry run · Preview only** lets you inspect automatic matches and drafts without opening forms or recording submissions. |
+| **Save preferences** and **Start review queue** | Saving stores settings. Start performs a check now. Use **Review**, **Skip** or **Remove** on individual results. |
+| **Check hourly while this tab is visible** | Optional and off initially. Choose hours and time zone. Keep the queue tab open and visible with your device awake. The browser can suspend checks. |
+| **Pause** and **Continue queue** | Pause preserves waiting work. Continue rechecks availability and rebuilds drafts. Add an unsaved resume again after reloading. An interview scheduled in Tracker pauses new reviews by default. |
+| **Stop** and **Clear queue** | Stop ends the run and removes stored queue state. Clear queue also resets the current settings. Saved resumes and Tracker entries remain. |
+
+The extension has separate limits under **Profile, origins and queue**. **Start new session** applies its session and rolling 24-hour limits. Starting a new session does not reset the rolling count. The extension has its own pause and interview controls. Keep an eye on [Dashboard](https://job-agent.madhukambampatiqat.workers.dev/dashboard/) for local activity. CareerKit cannot run the queue while your computer is off.
+
+## 6. Handle verification and record the outcome
+
+- If Chrome shows **Verification needed**, use **Complete verification** to return to the relevant tab when available. Handle login, CAPTCHA or multi-factor verification yourself. Reopen the extension on the original form, reauthorize if prompted and choose **I completed verification · recheck**. If filling was interrupted, inspect fields manually. The extension will not repeat a potentially completed write.
+- **Cancel reminder** dismisses the check. A started review stays unverified to guard against duplicates. If the extension lost the tab after a restart, reopen the correct posting and check the result with the employer.
+- After submitting, check for an employer receipt. Reopen the toolbar for **Check portal confirmation** when available. If you saw confirmation, record it. Otherwise use **I submitted but cannot verify receipt**. **Never submit again just to obtain a receipt.**
+- Open [Applications](https://job-agent.madhukambampatiqat.workers.dev/application-tracker/) to see Tracker. Open the extension there, select the matching recorded application, choose **Send receipt to Tracker** and confirm the update. You can instead import an exported outcome under **Backup and import**. A standalone extension review might have no matching website record. Use **Add application** for a missing record or **Edit** to update an existing one.
+
+Use **List**, **Board** or **Calendar** to manage status, interviews and follow-ups. Record next steps and receipt references without storing passwords or verification codes. A reviewed copy reflects the draft you approved. Later edits on the employer site may differ.
+
+## 7. Back up, control reminders and clear data
+
+- **Profile → Backup and privacy → Export profiles** saves profiles, answers and saved resume text. Use **Import profiles**, inspect the preview, then **Restore profiles**. This replaces all current website profiles, resumes and answers.
+- **Applications → Backup and import → Backup JSON** saves Tracker records. **Restore JSON** replaces current records after confirmation. **Export CSV** is for spreadsheets. Keep separate backups before either restore.
+- **Settings → Enable desktop reminders** controls website Tracker counts while CareerKit is visible. Autopilot has its own optional check notifications. In extension settings, **Enable local desktop notifications** requests separate Chrome permission for verification, review and confirmation counts. Counts may appear on a locked screen.
+- **Settings → Export or clear local data** opens website controls. **Download my data** provides a readable export. Use the dedicated backups above for restoration. **Clear all site data** removes website storage. The extension's **Clear application** removes its current packet. **Clear all extension data** also removes saved extension profiles, originals, review records and duplicate protection.
+
+There is no account recovery or cloud sync. Keep backups and downloaded documents in a private location. Remove unwanted files separately. Clearing local data cannot retract anything already shared with an employer.

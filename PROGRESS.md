@@ -2,7 +2,12 @@
 
 ## Current phase
 
-December 15, 2026. Local assistant upgrade, phases 1 and 5. The baseline website has three destinations, Jobs, Apply and Tracker. The production Worker serves [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/) from `careerkit/migration`. The earlier toolkit and stand-alone extension pages are retired. Older milestones below document the migration history.
+December 15, 2026 · Phase 10 passed locally. Phase 11 is the same-site release and public checks on [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/) from `careerkit/migration`. The protected starting point is `backup/before-guided-apply-de9891e`. Historical checkpoints below reflect the scope at their dates.
+
+- Completed scope is recorded in [FEATURE_MATRIX.md](FEATURE_MATRIX.md) and [USER_GUIDE.md](USER_GUIDE.md). Data and document processing stay local. Only scheduled public job collection uses infrastructure. No new service or billing change.
+- Baseline 196 and current 245 Node tests passed. All 20 Playwright scripts passed locally, including mobile save, approved handoffs, verification interruption, queue and tracker. See [TEST_REPORT.md](TEST_REPORT.md).
+- Known issues include unconfirmed job data and provider delays. Remote OK replays passed but the source needs a fresh scheduled check. All direct submissions remain manual. Current blockers are live employer permissions, tenant sandboxes and native device validation.
+- Next task is checking deployment, ZIP pairing, source health, CSP, desktop and mobile builds. Afterward verify the next permitted source refresh, physical accessibility and real tenant behavior only with authorization.
 
 ## Phase 2 · Source health and eligibility
 

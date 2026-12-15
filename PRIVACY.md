@@ -6,7 +6,7 @@ CareerKit has no account system, analytics tracker, cloud sync, remote model inf
 
 ## Resumes and drafts
 
-Jobs holds an uploaded or pasted resume in this tab's memory for use across applications. Reloading discards unsaved input. **Save as default** stores the extracted text, name and a version identifier in this browser profile. **Set as default** chooses a version already saved. Jobs can select your default or the only saved resume on a later visit. **Clear selection** changes the current page only. Remove saved versions in Apply or clear website data to delete them.
+Jobs holds an uploaded or pasted resume in this tab's memory for use across applications. Reloading discards unsaved input. **Save as default** stores the extracted text, name and a version identifier in this browser profile. **Set as default** chooses a version already saved. Jobs can select your default or the only saved resume on a later visit. **Clear selection** changes the current page only. Remove saved versions in Profile or Apply, or clear website data to delete them. Website profiles share this browser's storage. Switching profiles changes the active answer bank and resumes while existing Tracker records stay available.
 
 CareerKit can suggest contact details from the resume. Saved answers take priority. Review suggestions before choosing **Include reviewed answers**, which starts off. Work authorization and sponsorship answers in the private bank remain manual. Your document text may itself contain contact or eligibility information. Check both drafts before sharing.
 
@@ -26,8 +26,14 @@ The alternative **Share with extension** action puts a hidden read-only packet i
 
 Standalone posting import also requires a one-time choice. A public link without query or fragment can be kept for return and matching. Only a deliberate receipt return can update a previously reviewed website record from the paired extension. No application data is sent to a CareerKit service.
 
+## Optional reminders
+
+**Settings → Enable desktop reminders** turns on Tracker counts while CareerKit is visible. The site stores the last counts locally to reduce repeated alerts. The Autopilot schedule has its own optional count summary. Both need browser notification permission. The extension separately requests Chrome permission when you choose **Enable local desktop notifications**. Its alerts show counts for verification, manual review and confirmations. Counts can be visible on a shared or locked screen.
+
+A verification reminder can retain the employer origin, a digest of the application path, the job and company, timing and the type of interruption in extension storage. The original tab reference lasts only for the browser session. Complete authentication directly with the employer. Never enter your password or verification code into CareerKit.
+
 ## Clearing data
 
 Website and extension storage are separate and readable by people with access to the same browser profile. Use **Privacy & data** in the website footer to clear site storage. Site reset signals other open tabs and clears CareerKit session entries. Check discarded tabs separately. **Clear application** removes the extension's current drafts and link. **Clear all extension data** also removes saved contacts, original resumes, permissions recorded in settings, queue records and duplicate protection. Clearing either store cannot withdraw employer copies.
 
-Keep downloaded PDF, DOCX and JSON files and readable backups private. Delete those copies separately. Clipboard history, browser password managers and notifications are controlled by the browser or device. If enabled, desktop notifications contain counts that may be visible on a shared or locked screen.
+Keep downloaded PDF, DOCX and JSON files and readable backups private. Delete those copies separately. Clipboard history, browser password managers and notifications are controlled by the browser or device. The website's profile and Tracker backup files have separate restore controls.

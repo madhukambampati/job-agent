@@ -8,6 +8,12 @@ Your personal career data stays on your device until you choose to share it with
 
 CareerKit uses three independent components in the original Job Agent repository. The Vite website lives in `web/`, the unpacked Chromium extension in `extension/`, and the public job collector in `scripts/`. The pre-migration code is recoverable from commit `0da096f` and local branch `backup/pre-careerkit`.
 
+## Workspace and release documentation
+
+Use the [Dashboard](https://job-agent.madhukambampatiqat.workers.dev/dashboard/) for local activity, choose [Profile](https://job-agent.madhukambampatiqat.workers.dev/profile/) to manage reusable answers and resumes, or go straight to [Canadian direct employer listings](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/#direct). The sidebar and mobile menu include My Matches, Autopilot, Applications, Apply, Resume Studio, Cover Letters, Interview Preparation and Settings. My Matches ranks skill overlap. The full document estimate needs job requirements.
+
+See the [user guide](USER_GUIDE.md), [feature matrix](FEATURE_MATRIX.md), [portal matrix](PORTAL_COMPATIBILITY.md), [test report](TEST_REPORT.md), [implementation plan](IMPLEMENTATION_PLAN.md), [operating costs](OPERATING_COSTS.md), [research comparison](AUTO_APPLY_RESEARCH.md) and [deployment guide](DEPLOYMENT.md).
+
 ## Run locally
 
 Use Node 24 and npm.
@@ -56,7 +62,7 @@ Run `npm run jobs:refresh` respecting source limits. Build the site again after 
 
 ## Install the extension
 
-The optional download is under Apply → Desktop autofill. Run `npm run build:extension` before loading the local `extension/` folder. Or extract `dist/careerkit-extension.zip`. In desktop Chrome open `chrome://extensions`, enable Developer mode, and choose Load unpacked. Select the directory containing manifest.json. Follow [Autofill instructions](AUTOFILL_ARCHITECTURE.md) to authorize an employer origin, optionally prepare documents from highlighted job text, review selected fields and fill a compatible form. Only the applicant submits through the employer's site.
+Use the ZIP on [Help](https://job-agent.madhukambampatiqat.workers.dev/help/#extension) for the live site. For local pairing run `npm run build` and extract `dist/careerkit-extension.zip`. The raw extension source folder lacks the packaged Jobs and Autopilot registration. In desktop Chrome open `chrome://extensions`, enable Developer mode, and choose Load unpacked. Select the directory containing manifest.json. Follow [Autofill instructions](AUTOFILL_ARCHITECTURE.md) to authorize an employer origin, optionally prepare documents from highlighted job text, review selected fields and fill a compatible form. Only the applicant submits through the employer's site.
 
 ## Checks
 
@@ -66,6 +72,6 @@ See [PROGRESS.md](PROGRESS.md) and [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) 
 
 ## Direct local handoff
 
-The default local ZIP pairs with the loopback site at `http://127.0.0.1:4173`. After the build run `python3 scripts/local-preview.py --port 4173` and use that exact origin. Select a job, approve both drafts, then expand **Desktop extension** and choose **Share with extension**. Open the extension on that same tab within a minute, select **Import from CareerKit** and verify the role and documents before **Confirm application**. For a paired return, keep the public posting link and use the Apply button at the bottom of the review. After reviewing the portal outcome, open Tracker and send the selected receipt from the extension. Confirm the update on the website. No contact details, documents or screening answers are returned through this shortcut. The production Worker and its downloadable ZIP use the same verified public origin. For another hosted pair, build both together with the approved HTTPS `CAREERKIT_ORIGIN` and reinstall the matching unpacked ZIP. A different origin can still use reviewed JSON import.
+The default local ZIP pairs with the loopback site at `http://127.0.0.1:4173`. After the build run `python3 scripts/local-preview.py --port 4173` and use that exact origin. For an eligible direct job, start in Jobs with your resume. If needed, use Get job and approve Read job & return to CareerKit from the public posting. Check the drafts and any contact suggestions. Use Continue with CareerKit and approve the fields in the employer tab. You submit the form. For the older manual transfer, select a job, approve both drafts, then expand **Desktop extension** and choose **Share with extension**. Open the extension on that same tab within a minute, select **Import from CareerKit** and verify the role and documents before **Confirm application**. For a paired return, keep the public posting link and use the Apply button at the bottom of the review. After reviewing the portal outcome, open Tracker and send the selected receipt from the extension. Confirm the update on the website. No contact details, documents or screening answers are returned through this shortcut. The production Worker and its downloadable ZIP use the same verified public origin. For another hosted pair, build both together with the approved HTTPS `CAREERKIT_ORIGIN` and reinstall the matching unpacked ZIP. A different origin can still use reviewed JSON import.
 
 `npm run test:paired` extracts a fresh copy of the built local ZIP, opens the actual website on loopback, and verifies two separate approvals with synthetic data. Leave port 4173 free during the tests.
