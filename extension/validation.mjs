@@ -3,6 +3,7 @@ import { fields, validateProfile } from './lib.mjs';
 const unsafe = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069\ufffe\uffff\p{Cs}]/u;
 const valid = (text, max, multiline = false) => typeof text === 'string' && text.trim() && text.length <= max && !unsafe.test(text) &&
   (multiline ? text.split(/\r\n?|\n/).length <= 2000 : !/[\r\n\t]/.test(text));
+export const manualQuestion = /(?:\b(?:legal|authorized|authorised|authorization|authorisation|sponsorship|sponsor|visa|lmia|permit|right to work|eligible to work|citizen|immigration|residency|conviction|age|gender|disability|religion|ethnic|race|veteran|nationality|password|passcode|passport|bank|sin|ssn|social security|credit card|consent|agree|certify|declaration|attest|date of birth)\b)/i;
 export const questionKey = text => text.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
 
 export function validateApplication(data, offlineRecord = false) {

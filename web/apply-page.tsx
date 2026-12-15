@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, ChevronDown, Clock3, Download, FileText, Puzzle, Zap } from 'lucide-react';
+import {preferredResume} from './resume-start';
 import {AnswerBank} from './answer-bank';
 import {ExtensionIntegrity} from './support';
 import Apply, { type ApplicationJob, type Version } from './apply';
@@ -157,7 +158,7 @@ function Shortlist({ start }:{ start:(job:ApplicationJob) => void }) {
 
 export default function ApplyPage() {
   const [versions, setVersions] = useState<Version[]>(() => readLocal('resumes', []));
-  const [base, setBase] = useState<Version | null>(versions.length === 1 ? versions[0] : null);
+  const [base, setBase] = useState<Version | null>(()=>preferredResume(versions));
   const [job, setJob] = useState<ApplicationJob | null>(null);
   const [auto,setAuto] = useState(() => location.hash === '#auto' || (location.hash !== '#single' && !!readSession()));
   return <div className="wrap apply-page" spellCheck={false}>

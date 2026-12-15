@@ -1,7 +1,7 @@
 import {portalName,boardName} from './listing-display.mjs';
 // Public metadata only. No search criteria leave the caller's browser.
 export const discoveryDefaults = Object.freeze({
-  destination:'', maxSalary:'', payPeriod:'', experience:'', commitment:'', companySize:'', companyStage:'',
+  destination:'', hasDescription:'', maxSalary:'', payPeriod:'', experience:'', commitment:'', companySize:'', companyStage:'',
   language:'', lmia:'', permit:'', bilingual:'', excludeAgencies:'', excludeGhosts:'',
 });
 const support = [['available','Offered'],['conditional','Conditional'],['unavailable','Not offered'],['unknown','Unspecified']];
@@ -48,6 +48,9 @@ export const staleVerification = (job, now = Date.now()) => {
 // A WeakMap avoids rescanning their descriptions on each keystroke.
 const legacy = new WeakMap();
 export function matchesDiscovery(job, filter = {}, now = Date.now()) {
+  // Search rows point at the full text in a separate static page.
+  if (filter.hasDescription && (job.metadataOnly ||
+      !(typeof job.description==='string' ? job.description.trim() : job.detailPath))) return false;
   if (filter.destination) {
     const portal = job.directEmployer && portalName(job.applyUrl);
     if (filter.destination==='board' ? !boardName(job.applyUrl)

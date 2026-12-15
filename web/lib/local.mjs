@@ -16,6 +16,7 @@ const records = {
 
 export function validateLocal(key, value, fallback) {
   if (Object.hasOwn(records, key)) return Array.isArray(value) ? value.filter(records[key]) : fallback;
+  if (key === 'defaultResumeId') return typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : fallback;
   if (key === 'theme') return ['light','dark'].includes(value) ? value : fallback;
   if (key === 'profile') return object(value) ? Object.fromEntries(Object.entries(value).filter(([, item]) => typeof item === 'string')) : fallback;
   return value ?? fallback;
@@ -32,10 +33,18 @@ export function readLocal(key, fallback) {
 export function saveLocal(key, value) {
   try {
     localStorage.setItem('careerkit:' + key, JSON.stringify(value));
-    return true;
   } catch {
     return false;
   }
+  // Deleting an old version in Apply must also forget its selection on Jobs.
+  if (key === 'resumes' && Array.isArray(value)) {
+    const preferred = readLocal('defaultResumeId','');
+    if (preferred && !value.some(item=>item?.id===preferred)) {
+      try { localStorage.removeItem('careerkit:defaultResumeId'); }
+      catch { /* A stale preference cannot select a missing version. */ }
+    }
+  }
+  return true;
 }
 
 export function clearCareerKit() {

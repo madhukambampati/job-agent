@@ -2,7 +2,13 @@
 
 ## Current phase
 
-Phase 12, December 15, 2026. The current website has three destinations, Jobs, Apply and Tracker. The production Worker serves [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/) from `careerkit/migration`. The earlier toolkit and stand-alone extension pages are retired. Older milestones below document the migration history.
+December 15, 2026. Local assistant upgrade, phases 1 and 5. The baseline website has three destinations, Jobs, Apply and Tracker. The production Worker serves [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/) from `careerkit/migration`. The earlier toolkit and stand-alone extension pages are retired. Older milestones below document the migration history.
+
+## Connected Apply checkpoint
+
+- Rebuilt the original de9891e in isolation. Its 196 tests passed. Type checking, the 206 updated Node tests, the static build and ZIP validation passed for the paired workflow. Controlled Lever, Greenhouse and Ashby examples completed contact review, both attachments, confirmation and Tracker reconciliation. Mobile fallback passed a separate phone-width check.
+- Jobs now supports a page-only resume, explicit local default and resume-based contact suggestions. A paired extension can return a permitted public description to the initiating review, then accept its reviewed packet. Form approval and final employer submission remain separate.
+- The original feed still reports Remote OK failures. Next work covers accurate source health, expanded workspace navigation, profiles, queue controls and complete regression. Live employer submission is outside the test scope. No spending or external AI.
 
 ## Current release
 

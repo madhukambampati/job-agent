@@ -1,10 +1,9 @@
-import { validateApplication, questionKey } from '../../extension/validation.mjs';
+import { validateApplication, questionKey, manualQuestion as excluded } from '../../extension/validation.mjs';
 import { fields, validateProfile } from '../../extension/lib.mjs';
 import { localDateKey } from './calendar.mjs';
 
 export const bankFields = {...fields, notice:'Notice period', salary:'Salary expectation with currency',
   authorization:'Canada work authorization', sponsorship:'Sponsorship needs'};
-const excluded = /(?:\b(?:legal|authorized|authorised|authorization|authorisation|sponsorship|sponsor|visa|lmia|permit|right to work|eligible to work|citizen|immigration|residency|conviction|age|gender|disability|religion|ethnic|race|veteran|nationality|password|passcode|passport|bank|sin|ssn|social security|credit card|consent|agree|certify|declaration|attest|date of birth)\b)/i;
 export function reviewAnswers(data) {
   const profile = {}, manual = [], answers = [], seen = new Set();
   for (const [key,label] of Object.entries(bankFields)) {

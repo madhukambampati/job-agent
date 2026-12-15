@@ -17,7 +17,7 @@ export default function DiscoveryFields({value,set}:{value:Values,set:(key:strin
       type="number" min="0" step="any" disabled={!/^[A-Z]{3}$/.test(String(value.currency))} value={String(value[key])} onChange={e=>set(key,e.target.value)}/></label>)}
     <label>My years of experience<input type="number" min="0" max="80" value={String(value.experience)} placeholder="Any minimum" onChange={e=>set('experience',e.target.value)}/></label>
     {Object.keys(labels).filter(key=>key!=='payPeriod').map(select)}
-    {[['excludeAgencies','Hide agency postings'],['excludeGhosts','Hide evergreen and unverified listings']].map(([key,label])=>
+    {[['hasDescription','Job description included'],['excludeAgencies','Hide agency postings'],['excludeGhosts','Hide evergreen and unverified listings']].map(([key,label])=>
       <label key={key} className="check"><input type="checkbox" checked={!!value[key]} onChange={e=>set(key,e.target.checked?'yes':'')}/>{label}</label>)}
     <small className="muted filter-explanation">Enter a currency first. Pay ranges must overlap. Monthly CAD is multiplied by 12 for annual comparisons. Other currencies stay separate. Experience uses stated minimums. Verification older than 24 hours counts as unverified. Check support and eligibility with the employer.</small>
   </>;

@@ -74,6 +74,12 @@ try {
   const page=await context.newPage();
   const button=name=>page.getByRole('button',{name,exact:true});
   const records=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker') || '[]'));
+  const start=page.getByRole('region',{name:'Resume for job applications'});
+  const file={name:'resume.txt',mimeType:'text/plain',buffer:Buffer.from(resume)};
+  const privateDraft=async()=>assert.ok(await page.evaluate(text=>
+    !JSON.stringify([localStorage,sessionStorage]).includes(text) &&
+    !localStorage.getItem('careerkit:resumes') && !localStorage.getItem('careerkit:defaultResumeId')
+  ,marker),'No saved copy before explicit consent');
   await page.goto(base+'/jobs/canada/');
   const cards=page.locator('.job');
   await cards.getByText(board.title,{exact:true}).waitFor();
@@ -110,6 +116,13 @@ try {
   assert.match(await credit.innerText(),/CleanFeeds/);
   assert.equal(await credit.getByText('CC BY 4.0').getAttribute('href'),'https://creativecommons.org/licenses/by/4.0/');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await start.getByLabel('Upload resume').setInputFiles({...file,buffer:Buffer.alloc(0)});
+  await start.getByRole('alert').waitFor();
+  await start.getByLabel('Upload resume').setInputFiles(file);
+  await button('Save as default').waitFor();
+  assert.equal(await start.getByRole('alert').count(),0);
+  assert.match(await start.innerText(),/This tab only/);
+  await privateDraft();
   await cards.getByRole('button',{name:'Prepare application'}).click();
 
   const dialog=page.getByRole('dialog');
@@ -119,15 +132,20 @@ try {
   const descriptionLink=dialog.getByRole('link',{name:'Open job on Lever'});
   assert.equal(await descriptionLink.getAttribute('href'),employer.applyUrl);
   assert.equal(await descriptionLink.getAttribute('rel'),'noopener noreferrer');
-  await dialog.locator('input[type=file]').setInputFiles({name:'resume.txt',mimeType:'text/plain',buffer:Buffer.from(resume)});
-  await page.waitForFunction(text=>[...document.querySelectorAll('dialog textarea')].some(el=>el.value===text),resume);
+  assert.equal(await dialog.getByLabel('Standard resume').inputValue(),resume);
   const generate=button('Prepare both documents');
   assert.equal(await dialog.locator('.match-panel').count(),0);
   assert.ok(await generate.isDisabled());
   await jd.fill('   ');
   assert.ok(await generate.isDisabled());
-  await jd.fill(description);
-  await generate.click();
+  await jd.fill('');
+  // Exercise the clipboard paste event without handing a private fixture to
+  // the OS clipboard. The match and documents should appear with no extra tap.
+  await jd.evaluate((el,text)=>{
+    const clipboardData=new DataTransfer();
+    clipboardData.setData('text/plain',text);
+    el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData}));
+  },description);
   const score=await dialog.locator('.proof-header strong').innerText();
   assert.match(score,/^\d+%$/);
   assert.match(await dialog.locator('.match-terms').innerText(),/Kubernetes/);
@@ -136,6 +154,14 @@ try {
   assert.match(draft,/Playwright/);
   assert.match(letter,/Sample Employer/);
   assert.doesNotMatch(draft,/Kubernetes/);
+  const answers=dialog.locator('.answer-review');
+  await answers.getByText('Review answers · Private').click();
+  assert.match(await answers.innerText(),/From your resume/);
+  assert.match(await answers.innerText(),/Taylor Rivers/);
+  assert.ok((await answers.innerText()).includes(marker+'@example.test'));
+  assert.equal(await button('Include reviewed answers').getAttribute('aria-pressed'),'false');
+  await privateDraft();
+  await button('Include reviewed answers').click();
 
   const apply=button('Apply on Lever');
   const approval=dialog.getByRole('checkbox',{name:/reviewed both documents/});
@@ -173,8 +199,40 @@ try {
   assert.equal(item.pack.resumeText,draft.trim());
   assert.equal(item.pack.letterText,letter.trim());
   assert.equal(item.pack.confirmation,undefined);
+  assert.deepEqual(item.pack.profile,{name:'Taylor Rivers',email:marker+'@example.test'});
+  assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:profile')),null);
   await dialog.getByRole('link',{name:/In Tracker/}).click();
   await page.locator('.tracker-table tbody tr').filter({hasText:employer.title}).getByText('Ready for review',{exact:true}).waitFor();
+  await page.goto(base+'/jobs/canada/#direct');
+  await button('Paste resume').click();
+  await start.getByLabel('Paste resume text').fill(resume);
+  await button('Use this resume').click();
+  await button('Save as default').click();
+  await start.getByLabel('Resume name').fill('Test automation');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:resumes')),null);
+  await button('Save and set default').click();
+  await start.getByText('Default in this browser').waitFor();
+  await page.reload();
+  await start.getByText('Test automation').waitFor();
+  assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:resumes'))[0].id===
+    JSON.parse(localStorage.getItem('careerkit:defaultResumeId'))));
+  await cards.filter({hasText:'Developer'}).getByRole('button',{name:'Prepare application'}).click();
+  assert.equal(await dialog.getByLabel('Standard resume').inputValue(),resume);
+  await button('Forget session resume').click();
+  await dialog.locator('input[type=file]').setInputFiles(file);
+  await page.waitForFunction(text=>[...document.querySelectorAll('dialog textarea')].some(el=>el.value===text),resume);
+  await jd.fill(description);
+  await generate.click();
+  await dialog.locator('.proof-header strong').waitFor();
+  // A job expiring between preparation and approval cannot open a posting
+  // or save a second pack, even when the browser tab has remained open.
+  await page.clock.setFixedTime(new Date(Date.parse(employer.expiresAt)+1000));
+  await approval.check();
+  await dialog.getByText('This job has expired.').waitFor();
+  assert.ok(await button('Apply on Ashby').isDisabled());
+  assert.equal(visits,1);
+  assert.deepEqual(await records(),saved);
+  assert.deepEqual(await context.cookies(),[]);
   assert.deepEqual(errors,[]);
-  console.log('Direct employer passed · regional filter, Lever, local description and resume, approval, mobile Apply, original destination, unsubmitted Tracker copy and privacy.');
+  console.log('Direct employer passed · portal filters, upload, paste, saved default, automatic drafts, contact consent, mobile Apply, original destination, Tracker, expiry and privacy.');
 } finally { await browser?.close(); preview.kill(); }

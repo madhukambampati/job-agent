@@ -17,7 +17,7 @@
     "build:extension": "node scripts/package-extension.mjs",
     "extension:verify": "node scripts/check-extension.mjs",
     "pages:build": "node scripts/pages-build.mjs",
-    "test:paired": "node scripts/paired-smoke.mjs"
+    "test:paired": "node scripts/paired-smoke.mjs && node scripts/connected-smoke.mjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "1.1.1",

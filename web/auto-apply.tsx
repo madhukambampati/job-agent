@@ -9,10 +9,11 @@ import { readLocal, saveLocal } from './lib/local.mjs';
 import { recordReview } from './lib/track-job.mjs';
 import { isBlocked } from './lib/autopilot.mjs';
 import { extractResume } from './lib/documents';
-import { buildBatch, readSession, initial, incomingFilters, type Session, type Batch, type Card, type Filters } from './lib/auto-session';
+import { buildBatch, readSession, initial, incomingFilters, preferences, type Session, type Batch, type Card, type Filters } from './lib/auto-session';
+import './apply-page.css';
 import './auto-apply.css';
 
-type Props = {base:Version|null, setBase:(value:Version|null)=>void, versions:Version[]};
+type Props = {startFilters?:Record<string,unknown>, base:Version|null, setBase:(value:Version|null)=>void, versions:Version[]};
 import {guard, type validatePack} from './lib/records.mjs';
 import {due, interval, refreshWithRetry} from './lib/watch.mjs';
 import DiscoveryFields from './discovery-fields';
@@ -120,8 +121,8 @@ function Evidence({card}:{card:Card}) {
   </details>;
 }
 
-export default function AutoApply({base,setBase,versions}:Props) {
-  const [incoming,setIncoming] = useState(incomingFilters);
+export default function AutoApply({base,setBase,versions,startFilters}:Props) {
+  const [incoming,setIncoming] = useState(()=>startFilters?preferences(startFilters):incomingFilters());
   const [session,setSession] = useState<Session|null>(readSession);
   const [filters,setFilters] = useState(session?.filters ?? incoming ?? initial);
   const [resume,setResume] = useState<Version>(() =>

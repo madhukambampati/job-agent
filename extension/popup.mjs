@@ -1,4 +1,5 @@
 import { postingAllowsForm, publicPosting, readPosting } from './posting.mjs';
+import { requestedJob, returnJob } from './return-job.mjs';
 import { resumeLabel, savedResumeLabel } from './resume-name.mjs';
 import { portalFor, receiptProbe } from './portals.mjs';
 import { questionKey } from './validation.mjs';
@@ -543,25 +544,65 @@ async function fillApproved(simulation) {
   } catch { status('Could not complete the fill. Check your review and the employer form before continuing.'); }
 };
 
-await chrome.storage.local.setAccessLevel({ accessLevel:'TRUSTED_CONTEXTS' });
-chrome.storage.onChanged.addListener((changes, area) => {
-  if ((area === 'session' && (changes.application || changes.posting)) || (area === 'local' && changes.resumes)) void loadDocuments();
-  else if (area === 'local' && (changes.profile || changes.origins)) resetReview();
-  if (changes.application || changes.posting || changes.origins || changes.queue || changes.simulate) void showAssistance();
-});
-await loadDocuments();
-const [active] = await chrome.tabs.query({ active:true, currentWindow:true });
-const paired = onCareerKit(active?.url);
-find('site').hidden = !paired;
-find('employer-selection').hidden = paired;
-if (!paired && publicPosting(active?.url)) {
-  const {resumes=[]} = await chrome.storage.local.get('resumes');
-  offerPosting(active,resumes);
+async function openTools() {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if ((area === 'session' && (changes.application || changes.posting)) || (area === 'local' && changes.resumes)) void loadDocuments();
+    else if (area === 'local' && (changes.profile || changes.origins)) resetReview();
+    if (changes.application || changes.posting || changes.origins || changes.queue || changes.simulate) void showAssistance();
+  });
+  await loadDocuments();
+  const [active] = await chrome.tabs.query({ active:true, currentWindow:true });
+  const paired = onCareerKit(active?.url);
+  find('site').hidden = !paired;
+  find('employer-selection').hidden = paired;
+  if (!paired && publicPosting(active?.url)) {
+    const {resumes=[]} = await chrome.storage.local.get('resumes');
+    offerPosting(active,resumes);
+  }
+  find('scan').hidden = paired;
+  find('extension-tools').hidden = false;
+  await showAssistance();
+  if (paired) await offerReceipts(active).catch(() => status('Open Tracker again or import the exported outcome.'));
+  // Reopening the toolbar is the only post-fill read without a separate check
+  // action. There is no background browsing or persistent access to the page.
+  if (!find('receipt').hidden) await checkReceipt().catch(() => false);
 }
-find('scan').hidden = paired;
 
-await showAssistance();
-if (paired) await offerReceipts(active).catch(() => status('Open Tracker again or import the exported outcome.'));
-// Reopening the toolbar is the only post-fill read without a separate check
-// action. There is no background browsing or persistent access to the page.
-if (!find('receipt').hidden) await checkReceipt().catch(() => false);
+// A request for one public job needs no resume, previous packet or form scan.
+// Keep the standalone tools available through a separate action.
+function offerReturn(tab, request) {
+  const button=find('return-job'), other=find('other-tools'), message=find('return-status');
+  find('return-source').textContent = new URL(request.link).hostname;
+  find('return-title').textContent = request.title;
+  find('return-company').textContent = request.company;
+  find('return-job-prompt').hidden = false;
+  button.disabled = false;
+  const timeout=setTimeout(()=>{
+    button.disabled=true;
+    message.textContent='This request expired. Open the job again in CareerKit.';
+  },request.expires-Date.now());
+  other.onclick=()=>{
+    clearTimeout(timeout);
+    button.disabled=other.disabled=true;
+    find('return-job-prompt').hidden=true;
+    void openTools();
+  };
+  button.onclick=async ()=>{
+    if (button.disabled) return;
+    clearTimeout(timeout);
+    button.disabled=other.disabled=true;
+    message.textContent='Checking this posting…';
+    try {
+      const focused=await returnJob(tab,request);
+      message.textContent=focused ? 'Job returned to CareerKit.' : 'Job returned. Switch to the original CareerKit tab to continue.';
+    } catch {
+      message.textContent='Couldn’t verify this posting or the original request. Reopen the job from CareerKit or paste its description manually.';
+    } finally { other.disabled=false; }
+  };
+}
+
+await chrome.storage.local.setAccessLevel({ accessLevel:'TRUSTED_CONTEXTS' });
+const [activeTab] = await chrome.tabs.query({active:true,currentWindow:true});
+const request = siteOrigin && !onCareerKit(activeTab?.url) && await requestedJob(activeTab).catch(()=>null);
+if (request) offerReturn(activeTab,request);
+else await openTools();

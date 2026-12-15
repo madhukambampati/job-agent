@@ -5,7 +5,7 @@ import { zipSync } from 'fflate';
 import { extensionChecksum } from './check-extension.mjs';
 
 // Bundle the same parser and planner for offline MV3 use. No CDN, remote
-// scripts, content scripts or runtime communication with the website.
+// scripts or employer host permissions. Only the paired ZIP has the Jobs bridge.
 await build({
   configFile:false,
   publicDir:false,
@@ -29,7 +29,19 @@ for (const path of await readdir('extension', {recursive:true,withFileTypes:true
   if (!/^(?:[a-z-]+\.(?:html|css|mjs)|manifest\.json|generated\/(?:assets\/)?[\w.-]+\.(?:js|mjs))$/.test(relative)) continue;
   files[relative] = new Uint8Array(await readFile('extension/' + relative));
 }
-for (const required of ['manifest.json','popup.html','options.html','prepare.html','posting.mjs','validation.mjs','generated/kit.js','generated/site.js']) {
+if (siteOrigin) {
+  const paired=new URL(siteOrigin);
+  // Match patterns cannot restrict ports. Check the complete origin at
+  // runtime as well as in the worker, including in the loopback ZIP.
+  const manifest=JSON.parse(new TextDecoder().decode(files['manifest.json']));
+  const host=paired.protocol+'//'+paired.hostname;
+  manifest.content_scripts=[{matches:[host+'/',host+'/jobs/*'],js:['generated/bridge.js'],run_at:'document_start'}];
+  manifest.background={service_worker:'bridge-worker.mjs',type:'module'};
+  const code=await readFile('extension/bridge.js','utf8');
+  files['generated/bridge.js']=new TextEncoder().encode('(()=>{\n'+code+'\nattachCareerKit('+JSON.stringify(siteOrigin)+');})();');
+  files['manifest.json']=new TextEncoder().encode(JSON.stringify(manifest,null,2));
+}
+for (const required of ['bridge-worker.mjs','direct.mjs','manifest.json','popup.html','options.html','prepare.html','posting.mjs','validation.mjs','generated/kit.js','generated/site.js']) {
   if (!(required in files)) throw new Error('Missing extension asset ' + required);
 }
 await mkdir('dist',{recursive:true});

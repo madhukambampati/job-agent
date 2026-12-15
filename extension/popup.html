@@ -9,6 +9,17 @@
 <body class="popup">
 <main>
   <div class="popup-heading"><h1>CareerKit</h1><button id="options">Profile, origins and queue</button></div>
+  <section id="return-job-prompt" hidden>
+    <small id="return-source"></small>
+    <h2><bdi id="return-title"></bdi></h2>
+    <p><bdi id="return-company"></bdi></p>
+    <p id="return-permission">Continue only if permitted. This lets the extension read the visible job details once and return them to your original CareerKit tab for local drafting.</p>
+    <button id="return-job" class="primary" aria-describedby="return-permission return-privacy" disabled>Read job &amp; return to CareerKit</button>
+    <small id="return-privacy">This step doesn’t read your resume, fill fields or submit an application.</small>
+    <p id="return-status" role="status"></p>
+    <button id="other-tools">Other extension tools</button>
+  </section>
+  <div id="extension-tools" hidden>
   <section id="tracker" hidden>
     <h2>Return one outcome</h2>
     <label>Recorded application<select id="tracker-list"></select></label>
@@ -89,6 +100,7 @@
     <p>Check dashed amber outlines, complete remaining questions and submit yourself on the employer page.</p>
   </section>
   <p id="status" role="status"></p>
+  </div>
 </main>
 <script type="module" src="popup.mjs"></script>
 </body>

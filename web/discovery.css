@@ -231,3 +231,10 @@ body:has(.apply-sheet[open]){overflow:hidden}
 .employer-sites .add-outside{display:inline-flex;align-items:center;min-height:36px;gap:6px;font-weight:650}
 @media(min-width:360px) and (max-width:819px){.employer-sites .directory{grid-template-columns:repeat(2,minmax(0,1fr))}.directory a{padding:10px;font-size:.86rem}}
 .board-notice button{display:flex;margin-top:8px;gap:6px;font-weight:650;color:var(--accent)}
+.connected-import{padding:18px;border-radius:12px;background:var(--soft);margin-bottom:9px}
+.connected-import>strong,.job-imported{color:var(--accent);font-weight:680}
+.connected-import p{margin-bottom:13px}
+.connected-import button,.manual-posting,.apply-method,.job-imported{display:flex;align-items:center;gap:8px}
+.manual-posting{width:fit-content;min-height:40px;font-weight:650}
+.apply-method{flex-wrap:wrap}
+.apply-method [aria-pressed=true]{color:var(--paper);background:var(--accent)}

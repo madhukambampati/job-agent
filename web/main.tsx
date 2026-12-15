@@ -1,4 +1,4 @@
-import { savedResumeLabel } from '../extension/resume-name.mjs';
+import ResumeStart, {preferredResume} from './resume-start';
 import { boardName, locationSummary, portalName } from './lib/listing-display.mjs';
 import {creditsFor,jobCredits} from './lib/job-credits.mjs';
 import {discoveryDefaults} from './lib/discovery.mjs';
@@ -18,6 +18,7 @@ import { feedSignal, validFeed, getFeedFile, getRegion, type Feed, type Region }
 import './style.css';
 import './discovery.css';
 
+const Queue = lazy(() => import('./auto-apply'));
 const Apply = lazy(() => import('./apply'));
 const dateOptions = [['','Any time'],['1','Last 24 hours'],['3','Last 3 days'],['7','Last 7 days'],['30','Last 30 days'],['custom','Custom date']];
 function postedLabel(timestamp:number, now:number) {
@@ -80,7 +81,7 @@ function Privacy() {
       <p>Job sites have their own privacy policies. You choose what to share with the desktop extension or an employer. Clearing site data leaves downloads, extension data and other browser profiles untouched.</p>
       <div className="actions">
         <button onClick={() => download('careerkit-local-data.json', JSON.stringify(Object.fromEntries(
-          ['profile','resumes','saved','recent','tracker','autopilot'].map(key => [key,readLocal(key,key === 'profile' ? {} : [])]))),'application/json')}>Download my data</button>
+          ['profile','resumes','defaultResumeId','saved','recent','tracker','autopilot'].map(key => [key,readLocal(key,key === 'profile' ? {} : key==='defaultResumeId'?'':[])]))),'application/json')}>Download my data</button>
         <button className="delete-local" onClick={clear}>Clear all site data</button>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -221,7 +222,6 @@ function Jobs() {
   const [now,setNow] = useState(Date.now);
   const [count,setCount] = useState(40);
   const [applying,setApplying] = useState<any>(null);
-  const [base,setBase] = useState<{id:string, name:string, text:string}|null>(null);
   const [opening,setOpening] = useState('');
   const detail = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -246,10 +246,15 @@ function Jobs() {
   const [list, setList] = useState('feed');
   const [explore,setExplore] = useState(false);
   const [versions,setVersions] = useState<any[]>(() => readLocal('resumes', []));
-  const [version, setVersion] = useState('');
+  const [base,setBase] = useState(()=>preferredResume(versions));
+  const [inlineQueue,setInlineQueue]=useState<Record<string,unknown>|null>(null);
+  const queueTrigger=useRef<HTMLButtonElement>(null);
+  const queueHeading=useRef<HTMLHeadingElement>(null);
+  useEffect(()=>{if(inlineQueue) queueHeading.current?.focus();},[inlineQueue]);
+  const [version, setVersion] = useState(base?.id || '');
   const [excluded, setExcluded] = useState('');
   const [minMatch, setMinMatch] = useState('');
-  const selectedResume = versions.find(item => item.id === version);
+  const selectedResume = base || versions.find(item => item.id === version);
   const indexScore = React.useMemo(() => selectedResume ? indexMatcher(selectedResume.text) : null, [selectedResume]);
   const filteredMatch = (job: any) => {
     if (!indexScore || !minMatch) return true;
@@ -277,7 +282,7 @@ function Jobs() {
     detailRequest.current?.abort(); setOpening(''); setSelection(null);
     if (!keepSearch) setCountry(initialCountry);
     setExplore(false); setError(''); updateFilter(keepSearch ? {...defaults,query:filter.query} : defaults);
-    setExcluded(''); setMinMatch(''); setVersion(''); setCount(40);
+    setExcluded(''); setMinMatch(''); setCount(40);
   }
   const check = React.useCallback(async (manual = false) => {
     if (checkRequest.current) return;
@@ -541,11 +546,17 @@ function Jobs() {
   useEffect(() => {
     const sync = (event:Event) => {
       if (event instanceof PageTransitionEvent && event.persisted) {
-        setApplying(null);setBase(null);setVersion('');setMinMatch('');
+        setApplying(null);setInlineQueue(null);setBase(null);setVersion('');setMinMatch('');
       }
       setTracking(n => n + 1);
       setSaved(readLocal('saved', []));
-      setVersions(readLocal('resumes', []));
+      const stored=readLocal('resumes', []);
+      setVersions(stored);
+      if (event instanceof PageTransitionEvent && event.persisted ||
+          event instanceof StorageEvent && ['careerkit:resumes','careerkit:defaultResumeId'].includes(event.key || '')) {
+        const next=preferredResume(stored);
+        setBase(next);setVersion(next?.id || '');setMinMatch('');
+      }
       setRecent(readLocal('recent', []));
     };
     window.addEventListener('pageshow',sync);
@@ -556,9 +567,18 @@ function Jobs() {
   const advancedCount = Object.keys(defaults).filter(field =>
     !['role','days','query'].includes(field) && filter[field] !== defaults[field]).length + Number(!!excluded) + Number(!!minMatch);
   function autoApply() {
+    const preferences={...filter, country, excluded, minMatch:minMatch || '70', resumeId:version,
+      ...(segment === 'sponsorship' && !filter.sponsorship ? {sponsorship:'available'} : {})};
+    // An unsaved resume cannot cross a full-page navigation. Keep this
+    // queue in the same document, without serializing the resume.
+    if (selectedResume) {
+      detailRequest.current?.abort(); setOpening('');setSelection(null);
+      setInlineQueue(preferences);
+      window.scrollTo(0,0);
+      return;
+    }
     try {
-      sessionStorage.setItem('careerkit:apply-filters', JSON.stringify({ ...filter, country, excluded, minMatch:minMatch || '70',
-        resumeId:version, ...(segment === 'sponsorship' && !filter.sponsorship ? {sponsorship:'available'} : {}) }));
+      sessionStorage.setItem('careerkit:apply-filters', JSON.stringify(preferences));
       location.assign('/apply/#auto');
     } catch { setError('This browser blocked saving your filters. Open Review queue on the Apply page.'); }
   }
@@ -566,6 +586,17 @@ function Jobs() {
     if (trackJob(highlighted) === 'error') setError('Could not save to this browser. Check available storage or add the job in Tracker.');
     setTracking(n => n + 1);
   }
+  if (inlineQueue) return <div className="wrap apply-page">
+    <button type="button" onClick={()=>{
+      setInlineQueue(null);setTracking(n=>n+1);
+      requestAnimationFrame(()=>queueTrigger.current?.focus());
+    }}><ArrowLeft size={16}/> Back to jobs</button>
+    <h1 ref={queueHeading} tabIndex={-1}>Review queue</h1>
+    <Suspense fallback={<p role="status">Opening your review queue…</p>}>
+      <Queue base={selectedResume ?? null} startFilters={inlineQueue} versions={versions}
+        setBase={next=>{setBase(next);setVersion(next?.id || '');setMinMatch('');}}/>
+    </Suspense>
+  </div>;
   return <>
     <section className="hero">
       <div className="wrap">
@@ -605,6 +636,9 @@ function Jobs() {
       </div>
     </section>
     <section className="wrap results" id="results">
+      <ResumeStart base={selectedResume ?? null} versions={versions} onChange={(next,items)=>{
+        setBase(next);setVersions(items);setVersion(next?.id || '');setMinMatch('');
+      }}/>
       <div className="results-heading">
         <div className="switches">
           {([['feed','Latest jobs'], ['saved','Saved']] as const).map(([id,label]) => <h2 key={id}>
@@ -618,7 +652,7 @@ function Jobs() {
             <SlidersHorizontal size={15}/>Filters{advancedCount ? ' (' + advancedCount + ')' : ''}
           </button>
         </div>
-        <button className="start-auto" onClick={autoApply}><Zap size={15}/>Review queue</button>
+        <button ref={queueTrigger} className="start-auto" onClick={autoApply}><Zap size={15}/>Review queue</button>
       </div>
       <div role="status" className="feed-status">
         {stale && <p className="feed-stale">Listings may be stale. The last successful refresh was over four hours ago.</p>}
@@ -639,7 +673,7 @@ function Jobs() {
         <label>Posted since<input ref={sinceInput} type="date" value={filter.since} onChange={event => set('since', event.target.value)}/></label>
         <label className="check"><input type="checkbox" checked={filter.relocation} onChange={event => set('relocation', event.target.checked)}/> Relocation assistance</label>
         <label>Exclude companies (comma separated)<input value={excluded} onChange={event => setExcluded(event.target.value)} /></label>
-        {!!versions.length && <><label>Resume version for local filtering<select value={version} onChange={event => {setBase(null); setVersion(event.target.value);}}><option value="">No resume selected</option>{versions.map(item => <option key={item.id} value={item.id}>{savedResumeLabel(item,versions)}</option>)}</select></label>
+        {!!selectedResume && <>
         <label>Minimum skill overlap (%)<input disabled={!selectedResume} type="number" min="0" max="100" value={minMatch} onChange={event => setMinMatch(event.target.value)}/></label></>}
       </div><div className="actions"><button onClick={() => reset(true)}>Clear filters</button><button className="primary" onClick={() => setShowFilters(false)}>Show jobs</button></div></div>
       {(needsIndex || searchResults || list === 'saved' || country !== initialCountry) &&
@@ -734,7 +768,7 @@ function Jobs() {
           {boardName(highlighted.applyUrl) && <p className="muted">After review, {boardName(highlighted.applyUrl)} may require sign-up or verification to reach the employer.</p>}
           {highlighted.remoteEligibility === 'unknown' && <p className="muted">Check location eligibility with the employer.</p>}
           <h4>Job description</h4>
-          {highlighted.metadataOnly && <p>Read the full description on the employer’s site. Paste it into Prepare application to tailor your documents.</p>}
+          {highlighted.metadataOnly && <p>Choose Prepare application to add the employer’s description. Paste it here or import it with the desktop extension where supported.</p>}
           {highlighted.detailPath && (previewError===highlighted.id
             ? <button onClick={() => void choose(highlighted)}>Retry loading description</button>
             : <p role="status">Loading description…</p>)}
@@ -752,7 +786,8 @@ function Jobs() {
       <JobCredits jobs={rows}/>
     </section>
     {applying && <Suspense fallback={<p className="notice" role="status">Opening application…</p>}>
-      <Apply key={applying.id} job={applying} versions={versions} base={base ?? selectedResume ?? (versions.length === 1 ? versions[0] : null)} setBase={setBase}
+      <Apply key={applying.id} job={applying} versions={versions} base={selectedResume ?? null}
+        setBase={next=>{setBase(next);setVersion(next?.id || '');if (!next) setMinMatch('');}}
         showDirect={list==='feed' ? ()=>{
           setApplying(null); setTracking(n => n+1); set('destination','direct');
           requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.direct-toggle')?.focus());
