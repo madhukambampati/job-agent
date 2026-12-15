@@ -6,6 +6,12 @@ Phase 12, December 15, 2026. The current website has three destinations, Jobs, A
 
 ## Current release
 
+### December 14, 2026 (Toronto) · Preview build configuration
+
+Added the empty Wrangler preview configuration required by the additional preview job for this branch. The static directory, production pairing, feed handling and branch checks are unchanged. A regression test checks that the block stays present and has no bindings. Updated the checkout and setup-node actions to Node 24 versions.
+
+The local Node 22 executable did not accept the test isolation flag. With the same Node 24 major as the hosted workflow, `npm run pages:build` passed type checking, 147 tests, extension verification and the static site budget (313 files). Verify the hosted builds and the public Worker after push.
+
 ### December 15, 2026 · Slow Tracker connections
 
 The Worker served the TechVisual release `13ff169` and GitHub verification passed. The second Workers check failed again. On live assets, a synthetic receipt could arrive before the Tracker script if the toolbar opened immediately after navigation. The approved record correctly stayed pending, but a second transfer was needed. Extension 0.4.1 now waits up to eight seconds for a data-free readiness response on the exact paired origin. No receipts or submissions are retried. If loading times out, the user can reopen the toolbar or import the local outcome. The paired test now withholds the Tracker script until the toolbar is open.

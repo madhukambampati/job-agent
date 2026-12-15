@@ -6,6 +6,7 @@ import test from 'node:test';
 test('Worker config only serves built assets and preserves HTTP 404', () => {
   const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'));
   assert.equal(config.name, 'job-agent');
+  assert.deepEqual(config.previews, {}, 'Wrangler preview requires a block even without bindings');
   assert.equal(config.assets.directory, './dist');
   assert.equal(config.assets.not_found_handling, '404-page');
   assert.equal(config.main, undefined);
