@@ -10,7 +10,7 @@ const instructions = {
 };
 const lock = callback => navigator.locks.request('careerkit-review-queue',callback);
 const tabKey = id => 'verification:' + id;
-const fingerprint = async url => {
+export const fingerprint = async url => {
   const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(jobPath(url)));
   return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
 };

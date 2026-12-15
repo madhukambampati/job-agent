@@ -122,6 +122,7 @@ export function trackerReceipt(row) {
   const { jobId,title,company,status,at,url,template,resumeVersion } = row;
   const outcome = { jobId,title,company,status,at,url,template,resumeVersion };
   if (row.confirmation) outcome.confirmation = { kind:row.confirmation.kind, at:row.confirmation.at };
+  if (row.delivery && row.receipt && outcome.confirmation?.kind==='observed') outcome.confirmation.reference=row.receipt;
   return JSON.stringify({ version:1, kind:'careerkit-extension-outcomes', outcomes:[outcome] });
 }
 

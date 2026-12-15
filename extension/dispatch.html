@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Automatic submission · CareerKit</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="dispatch.css">
+</head>
+<body><main>
+  <header><a href="options.html">← Profile and queue</a><strong id="mode">Off</strong></header>
+  <h1>Automatic submission</h1>
+  <p>Only employers with a current submission agreement can receive a batch. You choose the applications and approve each run.</p>
+  <section aria-labelledby="access">
+    <h2 id="access">Employer access</h2>
+    <p id="availability" role="status">Checking the employer list on this device…</p>
+    <ul id="employers"></ul>
+    <div id="fallback" hidden>
+      <h3>Apply with your reviewed documents</h3>
+      <ol><li>Open the original posting and select Apply.</li>
+      <li>On a permitted form, open CareerKit in the toolbar to review fields and documents. Otherwise upload the downloaded files yourself.</li>
+      <li>Submit on the employer site and save the confirmation in Applications.</li></ol>
+      <a href="prepare.html">Prepare documents locally</a>
+    </div>
+  </section>
+  <section id="setup" hidden aria-labelledby="review">
+    <h2 id="review">Select reviewed applications</h2>
+    <p>Choose up to 10 private JSON files saved with their Tracker records. Check the recipient, contact details and documents in each preview. Delete the files from Downloads when done.</p>
+    <label>Application files <input type="file" id="packets" multiple accept=".json,application/json"></label>
+    <div id="candidates"></div>
+    <label>Maximum per company in 24 hours <input type="number" id="company-limit" min="1" max="10" required value="2"></label>
+    <small id="limits"></small>
+    <p>For up to ten minutes, this tab can send each selected application once, without another prompt. Keep it open. CareerKit sends your name, email, optional phone, resume and letter directly to the listed employer. It saves the documents and outcome in this extension.</p>
+    <p>Questions, sign-in and verification need your attention. Pause keeps your files for a new approval. Stop clears your selection. Neither can recall a sent application.</p>
+    <label class="consent"><input type="checkbox" id="authorize" autocomplete="off" disabled> I checked these applications and have not submitted them elsewhere. I authorize CareerKit to send this batch automatically.</label>
+    <div class="actions">
+      <button id="start" disabled>Authorize and send</button>
+      <button id="pause" disabled>Pause</button>
+      <button id="stop" disabled>Stop</button>
+    </div>
+  </section>
+  <p id="status" role="status" tabindex="-1"></p>
+  <section id="progress" hidden aria-labelledby="updates">
+    <h2 id="updates">This batch</h2>
+    <ol id="activity" aria-live="polite"></ol>
+  </section>
+  <section id="records" hidden aria-labelledby="previous">
+    <h2 id="previous">Submission history</h2>
+    <p>Check unverified attempts with the employer before taking further action. CareerKit never retries a submission.</p>
+    <ul id="history"></ul>
+    <p>In <a href="options.html">Profile and queue</a>, choose <strong>Export application outcomes</strong>. In Applications on the CareerKit site, import those outcomes to update matching Tracker records.</p>
+  </section>
+</main><script src="dispatch.mjs" type="module"></script></body>
+</html>

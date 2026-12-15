@@ -125,6 +125,10 @@ function showQueue() {
     const row = document.createElement('li');
     const itemUrl = applicationUrl(item.url);
     row.append(item.title + ' · ' + (itemUrl ? new URL(itemUrl).origin : 'Invalid URL') + ' · ' + item.status + ' ');
+    if (item.delivery) {
+      row.append(item.receipt ? 'Employer reference ' + item.receipt + ' ' :
+        item.status === 'unverified' ? 'Automatic attempt. Verify with the employer and do not send again. ' : '');
+    }
     if (item.status === 'verification') row.append('Open CareerKit from the toolbar to recheck or cancel this reminder.');
     if (!item.assisted && (item.status === 'queued' || item.status === 'review')) {
       const label = document.createElement('label');
@@ -286,19 +290,25 @@ find('session-form').onsubmit = async event => {
     session = { opened:0, limit };
     paused = false;
     daily = { ...dailyBudget((await chrome.storage.local.get('daily')).daily), limit:dayLimit };
-    await chrome.storage.local.set({ session, paused, daily });
+    await chrome.storage.local.set({ session, paused, daily, deliveryEpoch:crypto.randomUUID() });
     showQueue(); status('New local review session started.');
   });
 };
+// Any change that can interrupt an authorized batch revokes its one-time grant,
+// including a pause immediately followed by resume in another options tab.
+function changeControls(patch) {
+  return navigator.locks.request('careerkit-review-queue', () =>
+    chrome.storage.local.set({...patch,deliveryEpoch:crypto.randomUUID()}));
+}
 find('interview').onchange = async () => {
   interview = find('interview').checked;
-  await chrome.storage.local.set({interview});
+  await changeControls({interview});
   showQueue();
 };
 find('stop').onclick = async () => {
   await chrome.storage.session.remove('simulate');
   find('simulation').checked = false;
-  await chrome.storage.local.set({paused:true});
+  await changeControls({paused:true});
   await editWaiting(current => current.filter(item => !['queued','skipped'].includes(item.status)));
   status('Stopped. Pending reviews and outcomes preserved.');
 };
@@ -341,10 +351,11 @@ find('erase').onclick = async () => {
   });
   location.reload();
 };
-find('pause').onclick = async () => { paused = true; await chrome.storage.local.set({ paused }); showQueue(); };
-find('resume').onclick = async () => { paused = false; await chrome.storage.local.set({ paused }); showQueue(); };
+find('pause').onclick = async () => { paused = true; await changeControls({ paused }); showQueue(); };
+find('resume').onclick = async () => { paused = false; await changeControls({ paused }); showQueue(); };
 find('clear-queue').onclick = async () => {
   if (!confirm('Remove queued and skipped entries? Review and outcome records stay saved.')) return;
+  await changeControls({});
   await editWaiting(current => current.filter(item => !['queued','skipped'].includes(item.status)));
 };
 chrome.storage.onChanged.addListener((changes, area) => {
