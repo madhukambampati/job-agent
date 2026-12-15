@@ -1,3 +1,5 @@
+import { savedResumeLabel } from '../extension/resume-name.mjs';
+import { boardName, locationSummary } from './lib/listing-display.mjs';
 import {discoveryDefaults} from './lib/discovery.mjs';
 import DiscoveryFields from './discovery-fields';
 import {suggestQuery} from './lib/suggest.mjs';
@@ -82,16 +84,14 @@ function Brand({company}:{company:string}) {
   return <span className={'company-icon tone-' + tone} aria-hidden="true">{initials}</span>;
 }
 
-function JobMeta({job,country}) {
+function JobMeta({job}) {
   const type = employmentType(job);
-  const markets = job.source === 'Himalayas' ? job.location.split(', ') : [];
-  const selected = countries.get(country);
-  const location = markets.length > 3 && selected && markets.includes(selected)
-    ? selected + ' + ' + (markets.length - 1) + ' more countries' : job.location;
+  const location = locationSummary(job);
+  const hourlySchedule = job.salary?.interval==='hour' && ['full-time','part-time'].includes(type);
   return <div className="job-meta">
-    {location && <span title={job.location}><MapPin size={14}/>{location}</span>}
+    {location && <span className={location!==job.location?'multi-place':undefined} title={job.location}><MapPin size={14}/>{location}</span>}
     <span><Globe2 size={14}/>{job.workplace==='hybrid'?'Hybrid':job.workplace==='onsite'?'Onsite':job.remoteEligibility === 'worldwide' ? 'Worldwide remote' : 'Remote'}</span>
-    {type && <span><BriefcaseBusiness size={14}/>{employmentLabel(type)}</span>}
+    {type && <span><BriefcaseBusiness size={14}/>{employmentLabel(type)}{hourlySchedule && ' schedule'}</span>}
   </div>;
 }
 
@@ -319,6 +319,40 @@ function Jobs() {
   const rows = list === 'feed' && searchResults ? visible.slice(0,count) : visible;
   const active = selection && rows.some(job => job.id === selection.id) ? selection : null;
   const highlighted = active ?? rows[0];
+  const [previewError,setPreviewError] = useState('');
+  // A visible desktop selection should have the same description as an
+  // explicitly opened card. Do not load hidden mobile previews or write
+  // recent history just because a listing happened to sort first.
+  const previewPath = !opening && !applying && list==='feed' && highlighted?.detailPath;
+  useEffect(() => {
+    if (!previewPath) return;
+    const screen=matchMedia('(min-width: 821px)');
+    const controller=new AbortController();
+    let timer=0;
+    function loadPreview() {
+      clearTimeout(timer);
+      if (!screen.matches) return;
+      timer=window.setTimeout(async ()=>{
+        setPreviewError('');
+        try {
+          const page=await getFeedFile(previewPath,controller.signal);
+          if (controller.signal.aborted || !screen.matches) return;
+          const details=page.find(item=>item.id===highlighted.id && item.applyUrl===highlighted.applyUrl);
+          if (!details) throw new Error();
+          setSnapshot(current=>current?.index && current.key===key ? {...current,
+            index:current.index.map(row=>row.detailPath===previewPath && row.id===details.id &&
+              row.applyUrl===details.applyUrl ? {...details,search:row.search} : row)
+          } : current);
+        } catch {
+          if (!controller.signal.aborted) setPreviewError(highlighted.id);
+        }
+      },200);
+    }
+    loadPreview();
+    screen.addEventListener('change',loadPreview);
+    return ()=>{controller.abort();clearTimeout(timer);screen.removeEventListener('change',loadPreview);};
+  }, [previewPath,highlighted?.id,highlighted?.applyUrl,key]);
+
   useEffect(() => { if (detail.current) detail.current.scrollTop = 0; }, [highlighted?.id]);
   const expired = highlighted && isExpired(highlighted,now);
   const stale = manifest && now - postedTime(manifest.refreshed) > 4 * 3_600_000;
@@ -552,7 +586,7 @@ function Jobs() {
         <label>Posted since<input ref={sinceInput} type="date" value={filter.since} onChange={event => set('since', event.target.value)}/></label>
         <label className="check"><input type="checkbox" checked={filter.relocation} onChange={event => set('relocation', event.target.checked)}/> Relocation assistance</label>
         <label>Exclude companies (comma separated)<input value={excluded} onChange={event => setExcluded(event.target.value)} /></label>
-        {!!versions.length && <><label>Resume version for local filtering<select value={version} onChange={event => {setBase(null); setVersion(event.target.value);}}><option value="">No resume selected</option>{versions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        {!!versions.length && <><label>Resume version for local filtering<select value={version} onChange={event => {setBase(null); setVersion(event.target.value);}}><option value="">No resume selected</option>{versions.map(item => <option key={item.id} value={item.id}>{savedResumeLabel(item,versions)}</option>)}</select></label>
         <label>Minimum skill overlap (%)<input disabled={!selectedResume} type="number" min="0" max="100" value={minMatch} onChange={event => setMinMatch(event.target.value)}/></label></>}
       </div><div className="actions"><button onClick={() => reset(true)}>Clear filters</button><button className="primary" onClick={() => setShowFilters(false)}>Show jobs</button></div></div>
       {(needsIndex || searchResults || list === 'saved' || country !== initialCountry) &&
@@ -574,14 +608,14 @@ function Jobs() {
             <div className="job-body">
               <h3><button className="job-title" data-job-id={job.id} onClick={() => void choose(job)}>{job.title}</button></h3>
               <p className="company">{job.company}</p>
-              <JobMeta job={job} country={country}/>
+              <JobMeta job={job}/>
               {job.salaryText && <p className="salary">{job.salaryText}</p>}
               {['available', 'conditional'].includes(job.sponsorship.status) && <p className="sponsored-role">Visa sponsorship · {sponsorshipLabels[job.sponsorship.status]}</p>}
             </div>
             <button className="save" aria-label={saved.some(item => item.id === job.id) ? 'Unsave' : 'Save'} aria-pressed={saved.some(item => item.id === job.id)} onClick={() => void toggleSave(job)}><Bookmark size={19}/></button>
             <div className="job-foot">
               <span>{isExpired(job,now) ? 'Expired' : postedLabel(postedTime(job.posted),now) || 'Date unconfirmed'} · <SourceLink job={job}/></span>
-              {!isExpired(job,now) && <button className="apply-card" disabled={opening === job.id} onClick={() => void choose(job,true)}>Apply <ArrowRight size={14}/></button>}
+              {!isExpired(job,now) && <button className="apply-card" disabled={opening === job.id} onClick={() => void choose(job,true)}>Prepare application <ArrowRight size={14}/></button>}
             </div>
           </article>)}
           {(busy || searching) && list === 'feed' && <p role="status">Loading listings…</p>}
@@ -621,26 +655,32 @@ function Jobs() {
           <div className="detail-top"><Brand company={highlighted.company}/><strong>{highlighted.company}</strong>
             <SourceLink job={highlighted}/></div>
           <h3>{highlighted.title}</h3>
-          <JobMeta job={highlighted} country={country}/>
+          <JobMeta job={highlighted}/>
           {highlighted.discoveryEvidence && !!Object.keys(highlighted.discoveryEvidence).length &&
             <details><summary>Workplace and eligibility details</summary>
               {Object.entries(highlighted.discoveryEvidence).map(([field,text])=>
                 typeof text==='string' && <p key={field}><strong>{field==='lmia'?'LMIA':field.replace(/([A-Z])/g,' $1')}</strong> · {text}</p>)}
               <p>Confirm work permit conditions with the employer. Sponsorship and immigration approval are separate decisions.</p>
             </details>}
-          {highlighted.location.length > 90 && <details><summary>View all locations</summary><p>{highlighted.location}</p></details>}
+          {(highlighted.location.length > 90 || locationSummary(highlighted)!==highlighted.location) && <details><summary>View all locations</summary><p>{highlighted.location}</p></details>}
           {highlighted.salaryText && <p className="salary">{highlighted.salaryText}</p>}
+          {highlighted.salary?.interval==='hour' && !highlighted.discovery?.commitment &&
+            ['full-time','part-time'].includes(employmentType(highlighted)) &&
+            <p className="muted">{highlighted.source} lists a {employmentType(highlighted)} schedule with hourly pay. Confirm contract or permanent status with the employer.</p>}
           <div className="actions">
-            {expired ? <span role="status">Expired</span> : <button className="primary" onClick={() => void choose(highlighted,true)}>Apply <ArrowRight size={16}/></button>}
+            {expired ? <span role="status">Expired</span> : <button className="primary" onClick={() => void choose(highlighted,true)}>Prepare application <ArrowRight size={16}/></button>}
             {isTracked(highlighted, records)
               ? <a className="tracked" href="/application-tracker/"><Check size={16}/> In tracker</a>
               : <button onClick={track}><Plus size={16}/> Track application</button>}
           </div>
+          {boardName(highlighted.applyUrl) && <p className="muted">After review, {boardName(highlighted.applyUrl)} may require sign-up or verification to reach the employer.</p>}
           {highlighted.remoteEligibility === 'unknown' && <p className="muted">Check location eligibility with the employer.</p>}
           <h4>Job description</h4>
-          {highlighted.detailPath && <button onClick={() => void choose(highlighted)}>Show job details</button>}
+          {highlighted.detailPath && (previewError===highlighted.id
+            ? <button onClick={() => void choose(highlighted)}>Retry loading description</button>
+            : <p role="status">Loading description…</p>)}
           <p className="excerpt">{highlighted.description}{highlighted.descriptionTruncated && '…'}</p>
-          {(!highlighted.description || highlighted.descriptionTruncated) && <a className="full-listing" href={safeHttps(highlighted.applyUrl)} target="_blank" rel="noopener noreferrer">Read full listing on {highlighted.source} <ArrowUpRight size={14}/></a>}
+          {(!highlighted.detailPath || previewError===highlighted.id) && (!highlighted.description || highlighted.descriptionTruncated) && <a className="full-listing" href={safeHttps(highlighted.applyUrl)} target="_blank" rel="noopener noreferrer">Read full listing on {highlighted.source} <ArrowUpRight size={14}/></a>}
           {!!highlighted.skills?.length && <p>Skills mentioned · {highlighted.skills.join(', ')}</p>}
           {highlighted.relocation === 'available' && <p>Relocation assistance available</p>}
           <p>Visa sponsorship · {sponsorshipLabels[highlighted.sponsorship.status]}</p>

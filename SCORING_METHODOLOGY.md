@@ -6,7 +6,9 @@
 
 CareerKit looks for distinct skills, credentials, education and stated years of experience. It retains excerpts from the description and the resume for review. The same criterion counts once, at its strongest detected priority. A list such as “Java, Ruby or Python” or “Go/Rust” counts once and accepts any listed choice. Adjacent skills such as Selenium for Playwright and exact title matches can provide context but earn no bonus.
 
-The vocabulary groups specific synonyms and inflections, including GCP and Google Cloud, “debugged” and “debugging,” and “tested APIs” and “API testing.” Resume quotes preserve the wording the applicant used. Similar spellings alone earn no points. Java and JavaScript remain separate skills.
+The vocabulary groups specific synonyms and inflections, including GCP and Google Cloud, “debugged” and “debugging,” and “tested APIs” and “API testing.” Resume quotes preserve the wording the applicant used. End-to-end quality engineering and E2E test suites can support an end-to-end testing requirement. An unrelated use such as E2E encryption receives no credit. An explicit shared noun such as “mobile and API testing” supports both test categories. Similar spellings alone earn no points.
+
+Experience limits apply to the stated field. For example, “4 years in test automation using frameworks such as Playwright, Selenium or Cypress” checks four years in test automation, then checks the tools as alternatives. A separate duration for a specific tool remains a separate requirement. The match summary shows the evidenced choice. Expand the evidence to see the full source phrase. Java and JavaScript remain separate skills.
 
 | Criterion | Points |
 | --- | ---: |

@@ -122,7 +122,7 @@ try {
   assert.ok(await review.first().isDisabled());
   const beforeFailure=checks;
   offline = true;
-  await button('Resume').click();
+  await button('Continue queue').click();
   await page.getByText(/Could not refresh the review queue/).waitFor();
   assert.ok(await review.first().isDisabled());
   assert.equal(checks-beforeFailure,3);
@@ -133,12 +133,12 @@ try {
   await button('Close application').click();
   offline = false;
   await page.reload();
-  await button('Resume').waitFor();
+  await button('Continue queue').waitFor();
   assert.equal(await page.getByLabel('Resume for review queue').inputValue(),'');
   assert.equal(await page.getByLabel('Queue size').inputValue(),'2');
   await page.getByLabel('Resume for review queue').fill(resume);
   const previousChecks = checks;
-  await button('Resume').click();
+  await button('Continue queue').click();
   await review.first().click();
   assert.ok(checks > previousChecks, 'Resume must refresh the public feed before review.');
   const tailored = dialog.getByLabel('Tailored resume');
@@ -249,10 +249,10 @@ try {
     localStorage.setItem('careerkit:tracker',JSON.stringify(records));
     dispatchEvent(new StorageEvent('storage',{key:'careerkit:tracker'}));
   });
-  await button('Resume').waitFor();
+  await button('Continue queue').waitFor();
   await page.clock.setFixedTime(now+7200_000);
   await page.evaluate(()=>dispatchEvent(new Event('online')));
-  await button('Resume').click();
+  await button('Continue queue').click();
   await page.getByRole('alert').filter({hasText:/Interview scheduled/}).waitFor();
   assert.equal(checks,hourly+1);
   await button('Stop').click();

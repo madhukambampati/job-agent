@@ -1,3 +1,4 @@
+import { resumeLabel, savedResumeLabel } from './resume-name.mjs';
 import { portalFor, receiptProbe } from './portals.mjs';
 import { questionKey } from './validation.mjs';
 import { claimReview, exportOutcome, jobPath, priorReview, recordOutcome, sendReceipt, trackerReceipt } from './reviews.mjs';
@@ -28,7 +29,7 @@ function describePack(application, prefix = '') {
   const profile = Object.entries(application?.profile ?? {}).filter(([,value]) => value);
   const answers = application?.answers ?? [];
   find(prefix + 'data').textContent = application?.jobId ?
-    application.resumeVersion + ' · ' + application.template + ' · ' + profile.length + ' profile fields · ' + answers.length + ' answers' : '';
+    resumeLabel(application.resumeVersion) + ' · ' + application.template + ' · ' + profile.length + ' profile fields · ' + answers.length + ' answers' : '';
   find(prefix + 'answers').textContent = [...profile.map(([key,value]) => fields[key] + ' · ' + value),
     ...answers.map(item => item.question + ' · ' + item.value)].join('\n');
 }
@@ -47,7 +48,7 @@ async function loadDocuments() {
   find('version').replaceChildren(
     ...(application ? [new Option('Tailored resume · DOCX','tailored')] : []),
     new Option('No resume', ''),
-    ...resumes.map(item => new Option(item.name, item.id)),
+    ...resumes.map(item => new Option(savedResumeLabel(item,resumes), item.id)),
   );
 }
 
@@ -94,7 +95,7 @@ find('tracker-list').onchange = () => {
   find('send-receipt').disabled = !data;
   if (!data) { find('tracker-details').textContent = ''; return; }
   const [record] = JSON.parse(data).outcomes;
-  find('tracker-details').textContent = [record.url,record.resumeVersion,record.template,
+  find('tracker-details').textContent = [record.url,record.resumeVersion && resumeLabel(record.resumeVersion),record.template,
     new Date(record.at).toLocaleString()].filter(Boolean).join(' · ');
 };
 find('send-receipt').onclick = async () => {
@@ -376,10 +377,13 @@ async function scanTab(auto) {
     if (generation !== scan) return;
     if (result.blocked) { status('Complete authentication or verification manually, then scan again.'); return; }
     const resume = resumes.find(item => item.id === find('version').value);
+    // Preview and attach using the same filename. Keep the original local
+    // record unchanged for outcome matching.
+    const attachment = resume && { ...resume, name:savedResumeLabel(resume,resumes) };
     const choices = [];
     const sourceProfile = Object.keys(application?.profile ?? {}).length ? application.profile : profile;
     for (const mapping of result.matches) {
-      const value = fieldValue(mapping, sourceProfile, resume, application);
+      const value = fieldValue(mapping, sourceProfile, attachment, application);
       if (!value) {
         if (mapping.required || portalFor(url)) result.manual.push(mapping.label);
         continue;

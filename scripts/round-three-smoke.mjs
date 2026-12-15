@@ -1,0 +1,136 @@
+// A synthetic multi-page-index search. No traffic to an actual job board.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+import { PDFDocument } from 'pdf-lib';
+import { readFile } from 'node:fs/promises';
+import { unzipSync } from 'fflate';
+
+const base='http://127.0.0.1:4193';
+const stamp=new Date().toISOString(), release='f'.repeat(24);
+const first=release+'/canada-1.json', later=release+'/canada-2.json', index=release+'/canada-search.json';
+const row={
+  id:'example-01',company:'Example Hiring Fixture',title:'QA Analyst',posted:stamp,verified:stamp,source:'Jobicy',
+  workplace:'remote',type:'full-time',countries:['canada'],location:'Canada',sponsorship:{status:'unknown'},
+  description:'Required skills include SQL.',skills:['SQL'],applyUrl:'https://jobicy.com/jobs/fixture-01',
+};
+const job={
+  ...row,id:'example-02',title:'Senior SDET, Agentic Quality',source:'Himalayas',
+  description:'4+ years in test automation using tools such as Playwright, Cypress or Selenium. Required skills include TypeScript, end-to-end testing, SQL, and Git. Build agentic QA tools. Preferred experience with Docker.',
+  skills:['Playwright','TypeScript','Git','SQL'],salary:{min:50,max:53,interval:'hour',currency:'CAD'},salaryText:'CAD 50–53 / hour',
+  location:'Canada, Anguilla, Argentina, Aruba, Australia, Bahamas, Barbados, Belgium',
+  applyUrl:'https://himalayas.app/companies/example/jobs/fixture-02'
+};
+const compact=({description,...rest},detailPath)=>({...rest,detailPath});
+const pages=new Map([
+  ['/feed/index.json',{release,refreshed:stamp,segments:{canada:[first,later],worldwide:[release+'/worldwide-1.json']},
+    indexes:{canada:index,worldwide:release+'/worldwide-search.json'}}],
+  ['/feed/'+first,[row]],['/feed/'+index,[compact(row,first),compact(job,later)]],['/feed/'+later,[job]],
+]);
+const pdf=await PDFDocument.create(),sheet=pdf.addPage([612,792]);
+const lines=['Taylor Rivers','CAREERKIT_PRIVATE_409@example.test','Professional Summary',
+  'Quality engineer with 8+ years in test automation building reusable',
+  'automation that gives engineers confidence in releases.',
+  'Skills','SQL, Git, Playwright, TypeScript, Test Automation Framework',
+  'Professional Experience','Example Team | 2024 - Present',
+  '- Coordinated training for new team members.',
+  '- Built Playwright and TypeScript E2E tests for mobile checkout.',
+  '- Validated payment reports using SQL and Git.',
+  'Previous Team | 2014 - 2018','- Performed legacy DB2 validation.',
+  'Projects','- Developed agentic AI tools for quality reviews.'];
+lines.forEach((line,i)=>sheet.drawText(line,{x:40,y:750-i*18,size:11}));
+const preview=spawn('python3',['scripts/local-preview.py','--port','4193'],{stdio:'ignore'});
+let browser;
+try {
+  for (let i=0;;i++) {
+    try {if ((await fetch(base)).ok) break;} catch {}
+    if (i>40) throw new Error('Local preview failed to start.');
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
+  const context=await browser.newContext({viewport:{width:1366,height:900}});
+  const page=await context.newPage(), errors=[];
+  page.setDefaultTimeout(9000);
+  page.on('pageerror',e=>errors.push(e.message));
+  let requested=false,allow=false;
+  await context.route(/^https?:/,route=>{
+    const req=route.request(),url=new URL(req.url());
+    if (req.method()!=='GET'||req.postData()||req.url().includes('CAREERKIT_PRIVATE')||url.search||req.headers().cookie) {
+      errors.push('Unexpected request');return route.abort();
+    }
+    if (url.origin!==base) {
+      if (allow && req.url()===job.applyUrl && !req.headers().referer) {
+        allow=false;
+        return route.fulfill({contentType:'text/html',body:'<title>Isolated test</title><link rel="icon" href="data:,">'});
+      }
+      errors.push('Unexpected outside request');return route.abort();
+    }
+    if (url.pathname==='/feed/'+later) requested=true;
+    if (pages.has(url.pathname)) return route.fulfill({json:pages.get(url.pathname)});
+    return route.continue();
+  });
+  const button=name=>page.getByRole('button',{name,exact:true});
+  await page.goto(base+'/jobs/canada/');
+  await page.locator('.detail h3').getByText('QA Analyst').waitFor();
+  await page.getByLabel('Job title, skill, or company').fill('SDET');
+  await page.locator('.detail .excerpt').getByText(/agentic QA/).waitFor();
+  assert.ok(requested);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:recent')),null);
+  assert.match(await page.locator('.detail .job-meta').innerText(),/Canada, Anguilla, Argentina \+5 more/);
+  assert.match(await page.locator('.detail').innerText(),/full-time schedule with hourly pay/);
+  await page.getByText('View all locations',{exact:true}).click();
+  assert.match(await page.locator('.detail').innerText(),/Barbados, Belgium/);
+  for (const width of [600,390,320]) {
+    await page.setViewportSize({width,height:840});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.ok(await page.locator('.job .multi-place').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  }
+  await page.locator('.job').getByRole('button',{name:'Prepare application'}).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.locator('.board-notice').getByText(/Himalayas/).first().waitFor();
+  await dialog.locator('input[type=file]').setInputFiles({name:'upload-0123456789abcdef.pdf',mimeType:'application/pdf',buffer:Buffer.from(await pdf.save())});
+  const resume=await dialog.getByLabel('Tailored resume').inputValue();
+  const letter=await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue();
+  assert.match(resume,/building reusable\s+automation that gives engineers confidence in releases\.\s+Selected work/);
+  assert.match(letter,/Playwright and TypeScript E2E tests/);
+  assert.match(letter,/developed agentic AI tools for quality reviews/);
+  assert.doesNotMatch(letter,/DB2|Docker|trace a change/);
+  assert.doesNotMatch(await dialog.innerText(),/upload-01234567|Playwright or Cypress/);
+  assert.match(await dialog.locator('.match-terms p').first().innerText(),/End-to-end testing/);
+  assert.match(await dialog.locator('.document-review').innerText(),/Imported resume/);
+  await dialog.getByText('What changed in these drafts?',{exact:true}).click();
+  const refs=dialog.locator('.source-line');
+  assert.ok(await refs.count()>5);
+  assert.equal(await dialog.locator('.source-line:visible').count(),5);
+  await dialog.locator('.change-list summary').filter({hasText:'More changes'}).click();
+  assert.ok(await dialog.locator('.source-line:visible').count()>5);
+  await dialog.locator('.change-list > summary').click();
+  assert.equal(await dialog.locator('label.check svg').count(),0);
+  assert.ok(await button('Open posting & track').isDisabled());
+  assert.match(await dialog.locator('.auto-handoff').innerText(),/Himalayas may require an account/);
+  for(const width of [320,600,1366]){
+    await page.setViewportSize({width,height:900});
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth===el.clientWidth));
+  }
+  await dialog.getByRole('checkbox').check();
+  const [docx]=await Promise.all([page.waitForEvent('download'),button('Resume DOCX').click()]);
+  const body=Buffer.from(unzipSync(await readFile(await docx.path()))['word/document.xml']).toString().replace(/<[^>]*>/g,' ');
+  assert.match(body,/building reusable\s+automation that gives engineers confidence in releases\.\s+Selected work/);
+  allow=true;
+  const [external]=await Promise.all([context.waitForEvent('page'),button('Open posting & track').click()]);
+  await external.waitForLoadState();
+  await external.close();
+  const record=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0]);
+  assert.equal(record.pack.resumeText,resume.trim());
+  assert.equal(record.status,'Ready for review');
+  assert.equal(allow,false);
+  await dialog.getByRole('link',{name:/In Tracker/}).click();
+  await page.locator('.tracker-table tbody tr').first().waitFor();
+  assert.equal(await page.getByRole('columnheader',{name:'Match'}).count(),1);
+  assert.match(await page.locator('.tracker-table tbody').innerText(),new RegExp(record.score+'%'));
+  await button('Edit').click();
+  await page.getByText('Reviewed application',{exact:true}).click();
+  assert.doesNotMatch(await page.getByRole('dialog').innerText(),/upload-01234567| · [a-f0-9]{8}\b/);
+  assert.deepEqual(errors,[]);
+  console.log('Round 3 passed · automatic details, locations, recorded hourly schedule, PDF import, summary, examples, evidence, board warning, DOCX and Tracker.');
+} finally {await browser?.close();preview.kill();}

@@ -4,6 +4,7 @@ import {AnswerBank} from './answer-bank';
 import {ExtensionIntegrity} from './support';
 import Apply, { type ApplicationJob, type Version } from './apply';
 import { extractResume } from './lib/documents';
+import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
 import { isExpired, safeHttps } from './lib/jobs.mjs';
 import { readLocal, saveLocal } from './lib/local.mjs';
 import { isTracked } from './lib/track-job.mjs';
@@ -23,6 +24,7 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
   const [message, setMessage] = useState('');
   const version = base ?? { id:'', name:'', text:'' };
   const selected = versions.find(item => item.id === version.id);
+  const displayName = selected && selected.name === version.name ? savedResumeLabel(selected,versions) : version.name;
   function change(next:Version | null) {
     setFileError(''); setBase(next);
     setMessage('');
@@ -33,8 +35,9 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
     setMessage('Reading your file…');
     try {
       const text = await extractResume(file);
-      change({ id:'', name:file.name.replace(/\.[^.]+$/, '').slice(0,80), text });
-      setMessage('Review the extracted text before saving.');
+      const name = resumeLabel(file.name, '').slice(0,80);
+      change({ id:'', name:name || 'Imported resume', text });
+      setMessage(name ? 'Review the extracted text before saving.' : 'The file has a generated name. Choose a resume name you’ll recognize and review the text before saving.');
     } catch (error) {
       setMessage(''); setFileError((error instanceof Error ? error.message : 'This file could not be read.')+' No changes made. Try pasting the text instead.');
     } finally { setReading(false); }
@@ -46,7 +49,7 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
     if (selected && !current.some(item => item.id === selected.id && item.text === selected.text && item.name === selected.name)) {
       setMessage('Your saved resume changed in another tab. Reload before editing it.'); return;
     }
-    const next = { ...version, id:version.id || crypto.randomUUID(), name:version.name.trim() || 'My resume' };
+    const next = { ...version, id:version.id || crypto.randomUUID(), name:resumeLabel(version.name.trim() || 'My resume').slice(0,80) };
     const remaining = current.filter(item => item.id !== next.id);
     const updated = remove ? remaining : [next, ...remaining];
     if (!saveLocal('resumes', updated)) { setMessage('Browser storage is full or unavailable.'); return; }
@@ -56,11 +59,11 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
   }
   return <details className="panel apply-option">
     <summary><FileText size={19}/> My resume
-      <small>{selected?.name || (version.text ? 'This session' : '')}</small><ChevronDown size={17}/></summary>
+      <small>{selected ? savedResumeLabel(selected,versions) : (version.text ? 'This session' : '')}</small><ChevronDown size={17}/></summary>
     <p className="muted">Use this resume for jobs on this page. Save a copy only on a private device.</p>
     <fieldset disabled={reading}>
       {!!versions.length && <label>Saved version<select value={version.id} onChange={e => change(versions.find(item => item.id === e.target.value) ?? null)}>
-        <option value="">New resume</option>{versions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        <option value="">New resume</option>{versions.map(item => <option key={item.id} value={item.id}>{savedResumeLabel(item,versions)}</option>)}
       </select></label>}
       <label>Import a file <small>PDF, DOCX or TXT up to 5 MB</small>
         <input type="file" accept=".pdf,.docx,.txt" onChange={e => { void importFile(e.target.files?.[0]); e.target.value = ''; }}/>
@@ -68,7 +71,7 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
       {fileError && <p role="alert">{fileError}</p>}
       <label>Resume text<textarea rows={5} maxLength={100000} placeholder="Or paste your resume here" value={version.text}
         onChange={e => change({ ...version, text:e.target.value })}/></label>
-      <label>Resume name<input maxLength={80} placeholder="My resume" value={version.name}
+      <label>Resume name<input maxLength={80} placeholder="My resume" value={displayName}
         onChange={e => change({ ...version, name:e.target.value })}/></label>
       <div className="actions">
         <button className="primary" disabled={!version.text.trim()} onClick={() => persist()}>{selected ? 'Update resume' : 'Save resume'}</button>
@@ -144,7 +147,7 @@ function Shortlist({ start }:{ start:(job:ApplicationJob) => void }) {
         <button className="apply-card" onClick={() => {
           if (isExpired(job)) { setExpired(job.title); return; }
           setExpired(''); start(job);
-        }}>Apply <ArrowRight size={14}/></button>
+        }}>Prepare application <ArrowRight size={14}/></button>
       </article>;
     })}
     {jobs.length > limit ? <button onClick={() => setLimit(limit+8)}>Show more jobs</button>

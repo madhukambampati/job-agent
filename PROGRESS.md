@@ -6,6 +6,15 @@ Phase 12, December 15, 2026. The current website has three destinations, Jobs, A
 
 ## Current release
 
+### December 15, 2026 · Round 3 application review
+
+- Phase 12 QA follow-up. The PDF summary insertion bug reproduced with a wrapped first sentence after a years claim. Highlights now follow the complete section. Candidate ranking considers exact tools, project and domain terms, recency and outcomes. The letter opens with supported work where available. QA proposals use the posting’s subject. Similar postings can still share template language.
+- The report and queue recognize E2E testing and combined test categories, separate examples from required tenure, and identify the supported choice in a group of alternatives. Summary skill labels avoid overlapping phrases. The first five changes have expandable evidence. Approval starts unchecked.
+- The website and extension 0.4.2 hide opaque upload labels and version suffixes while preserving exact receipt keys. Tracker displays zero and missing scores separately. Prepare application and Continue queue describe the actions. Board warnings and a copy shortcut precede the handoff. All approved source links remain intact.
+- Existing public snapshots are reindexed without advancing their verification dates. Replaying a cached snapshot removed the Varicent and Clariti mirrors. Hourly NearSource roles were explicitly full-time and lacked contract evidence. The schedule is labeled separately. Desktop job descriptions load on selection without saving an unrequested visit. Long location lists collapse with access to the full text.
+- Local verification passed on Node 24. TypeScript, 171 unit and pipeline tests, static build and ZIP verification, nine Chromium site suites, three extension suites and the delayed paired ZIP test passed. The six controlled fixtures filled 94 supported fields and left 30 manual fields untouched. The production dependency audit reported zero vulnerabilities. The new test covers a synthetic wrapped PDF, DOCX text and a saved Tracker copy. No real employer was contacted. The original candidate file was unavailable and no personal details are included. Existing reviewed records are preserved, so generate a new draft to see these changes.
+- The next step is to check the updated Worker and extension pairing. The last observed source run reported a Remote OK failure. Employer form access after a board sign-in and live submission remain outside the controlled testing scope. Keep source permissions, local data boundaries, review gates and cost controls in place.
+
 ### December 14, 2026 (Toronto) · Preview build configuration
 
 Added the empty Wrangler preview configuration required by the additional preview job for this branch. The static directory, production pairing, feed handling and branch checks are unchanged. A regression test checks that the block stays present and has no bindings. Updated the checkout and setup-node actions to Node 24 versions.

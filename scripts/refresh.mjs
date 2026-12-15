@@ -166,6 +166,15 @@ function locationKey(job) {
   const place = job.workplace==='remote' ? label.replace(/^remote\s*[-:–]\s*/, '').replace(/\s+\(remote\)$/, '') : label;
   return aliases.get(place) ?? place;
 }
+function descriptionKey(job) {
+  // One board drops email links while another leaves our redaction marker.
+  // Ignore these and the provider footer solely when comparing copies.
+  // Retain every word, number and punctuation mark in the posting itself.
+  let text = fold((job.description ?? '').replaceAll('[email on source page]', ' '));
+  if (job.source === 'Himalayas') text = text.replace(/(?:^| )originally posted on himalayas\.?$/, '');
+  // Inline links can leave a closing quote touching the next word.
+  return text.replace(/(['"”]) (?=\p{L})/gu, '$1');
+}
 function sameOpening(a, b) {
   // Keep different requisitions on the same board and conflicting terms.
   if (a.source === b.source && a.applyUrl !== b.applyUrl) return false;
@@ -184,26 +193,33 @@ export function deduplicate(jobs, now = Date.now()) {
     // Require matching descriptions across boards. Never reduce a city,
     // province or multi-country restriction to a shared country code.
     const location = locationKey(job);
-    const description = fold(job.description ?? '');
+    const description = descriptionKey(job);
     const key = JSON.stringify([fold(job.title), fold(job.company), location,
       description ? hash(description) : job.applyUrl || job.id]);
     const group = byOpening.get(key) ?? [];
-    const index = group.find(i => sameOpening(kept[i], job));
-    if (index === undefined) {
-      group.push(kept.length);
+    // A better-described mirror must not cause two separate requisitions
+    // from the first board to collapse into one.
+    const match = group.find(entry => entry.rows.every(row => sameOpening(row, job)));
+    if (!match) {
+      group.push({index:kept.length,rows:[job]});
       byOpening.set(key,group);
       kept.push(job);
-    } else if (priority(job,now) > priority(kept[index],now)) {
+    } else {
+      match.rows.push(job);
       // Keep the row intact, including its own attribution and timestamps.
-      kept[index] = job;
+      if (priority(job,now) > priority(kept[match.index],now)) kept[match.index] = job;
     }
   }
   return kept;
 }
 
 function priority(job,now) {
-  return (staleVerification(job,now) ? 0 : 4) + (job.directEmployer ? 2 : 0) + Number(Boolean(job.salary));
+  return (staleVerification(job,now) ? 0 : 16) + (job.directEmployer ? 8 : 0) +
+    (job.salary ? 4 : 0) + (job.type ? 2 : 0) + (job.industry ? 1 : 0);
 }
+
+const timestamp = job => job.posted ? postedTime(job.posted) : -Infinity;
+const newestFirst = (a,b) => timestamp(b) - timestamp(a) || a.id.localeCompare(b.id);
 
 function upgradeCached(job) {
   const updated = { ...job, title:field(job.title), company:field(job.company),
@@ -270,7 +286,7 @@ export async function writeSegments(folder, release, jobs) {
 // A static build can inherit a verified release from before discovery
 // metadata existed. Upgrade only the build copy, without contacting a
 // source, overwriting immutable pages or advancing a verification date.
-const discoveryVersion = 1;
+const discoveryVersion = 2;
 export async function reindexLegacy(folder, now = Date.now()) {
   const path = folder + '/index.json';
   const old = JSON.parse(await readFile(path, 'utf8'));
@@ -287,12 +303,13 @@ export async function reindexLegacy(folder, now = Date.now()) {
     rows.push(...data);
   }
   if (releaseId(old.refreshed,rows) !== old.release) throw new Error('Inconsistent legacy feed');
-  const jobs = deduplicate(rows.filter(job => !isExpired(job,now)).map(upgradeCached),now);
+  const jobs = deduplicate(rows.filter(job => !isExpired(job,now)).map(upgradeCached),now).sort(newestFirst);
   if (!jobs.length) throw new Error('No unexpired listings to reindex');
   const release = releaseId(old.refreshed,jobs);
   const files = await writeSegments(folder,release,jobs);
   const staleSources = Object.keys(old.sourceChecks ?? {}).filter(name=>staleVerification({verified:old.sourceChecks[name]},now));
-  const manifest = {...old,...files, release, previousRelease:old.release, discoveryVersion, staleSources, newestPosted:jobs[0].posted};
+  const manifest = {...old,...files, release, previousRelease:release === old.release ? old.previousRelease : old.release,
+    discoveryVersion, staleSources, newestPosted:jobs[0].posted};
   const pending = path + '.' + randomUUID() + '.next';
   await writeFile(pending,JSON.stringify(manifest,null,2)+'\n');
   await rename(pending,path);
@@ -408,8 +425,7 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     return { release:old.release, jobs:[...previous.values()], unchanged:true };
   }
   if (!collected.length) throw new Error('No active listings to publish from ' + sourceSet.map(source=>source.name).join(', '));
-  const timestamp = job => job.posted ? postedTime(job.posted) : -Infinity;
-  const jobs = deduplicate(collected,time).sort((a, b) => timestamp(b) - timestamp(a) || a.id.localeCompare(b.id));
+  const jobs = deduplicate(collected,time).sort(newestFirst);
   const release = releaseId(now, jobs);
   const { segments, indexes, workplaces } = await writeSegments(folder, release, jobs);
   const staleSources = Object.keys(sourceChecks).filter(name=>staleVerification({verified:sourceChecks[name]},time));

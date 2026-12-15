@@ -81,10 +81,12 @@ const aliases = {
   Go:['Golang'], 'Node.js':['NodeJS','Node JS'], 'Next.js':['NextJS'], Vue:['Vue.js'], React:['React.js','ReactJS'],
   'C#':['C sharp'], PostgreSQL:['Postgres'], 'Rest Assured':['RESTAssured','REST-Assured'], 'REST API':['REST APIs','RESTful APIs','RESTful API'],
   'CI/CD':['CI-CD','CI CD','CI / CD','CICD','continuous integration and continuous delivery','continuous integration and continuous deployment'], Kubernetes:['K8s'], 'GitLab CI':['GitLab CI/CD'], 'Argo CD':['ArgoCD'],
-  'Test automation':['automated testing','automation testing','automated tests','automating tests','automate tests','test-automation','automated software tests','automated software testing'],
+  'Test automation':['automated testing','automation testing','automated tests','automating tests','automate tests','test-automation','automated software tests','automated software testing','QA automation'],
   'API testing':['API tests','API test','testing APIs','tested APIs','test APIs','testing REST APIs','tested REST APIs','API-testing'],
   'Test frameworks':['test framework','automation frameworks','automation framework','automated testing frameworks','test automation frameworks','test automation framework'],
-  'Test strategy':['test strategies'], 'End-to-end testing':['E2E testing'], 'Unit testing':['unit tests'],
+  'Test strategy':['test strategies'], 'Unit testing':['unit tests'],
+  'End-to-end testing':['E2E', ...['E2E','end-to-end','end to end','end‑to‑end','end–to–end'].flatMap(prefix=>
+    ['test','tests','testing','test automation','quality engineering','quality assurance','QA'].map(term=>prefix+' '+term))],
   'Integration testing':['integration tests'], 'Contract testing':['contract tests'], 'Regression testing':['regression tests'],
   'AI agents':['AI agent'], LLM:['LLMs','large language models','large language model'], 'Data pipelines':['data pipeline'],
   BDD:['behavior driven development','behaviour driven development'], TDD:['test driven development'],
@@ -114,7 +116,11 @@ export const skillVocabulary = Object.freeze(skills);
 const skillNames = new Map(skills.flatMap(skill => [skill,...(aliases[skill] ?? [])].map(name => [name.toLowerCase(),skill])));
 export const canonicalSkill = term => skillNames.get(term.toLowerCase()) ?? term;
 const bounded = terms => '(?<![\\p{L}\\p{N}])(?:' + terms.map(escape).join('|') + ')(?![\\p{L}\\p{N}])';
-const scan = new RegExp(bounded([...skillNames.keys()].sort((a,b) => b.length-a.length)), 'giu');
+// In "mobile and API testing", the first modifier shares the second noun.
+// Match only test categories joined affirmatively and keep both source offsets.
+const categories = '(?:mobile|API|UI|unit|integration|regression|functional|manual|exploratory|end-to-end|E2E)';
+const sharedTest = String.raw`\b(${categories})(?=[ \t]+(?:and|&)[ \t]+${categories}[ \t]+test(?:s|ing)?\b)`;
+const scan = new RegExp(sharedTest+'|'+bounded([...skillNames.keys()].sort((a,b) => b.length-a.length)), 'giu');
 const skillPatterns = new Map(skills.map(skill => [skill,new RegExp(bounded([...(aliases[skill] ?? []),skill]), 'iu')]));
 
 function isLanguage(text,index) {
@@ -129,8 +135,22 @@ function isLanguage(text,index) {
 export function skillMentions(text) {
   const result = [];
   for (const hit of text.matchAll(scan)) {
+    if (hit[1]) {
+      const skill = canonicalSkill(hit[1]+' testing');
+      result.push({skill,start:hit.index,end:hit.index+hit[0].length,sharedTest:true});
+      continue;
+    }
     const skill = skillNames.get(hit[0].toLowerCase());
     if (skill === 'Go' && hit[0].length === 2 && !isLanguage(text,hit.index)) continue;
+    // E2E is common as a standalone skill, but "E2E encryption" and
+    // "end-to-end delivery" do not demonstrate testing experience.
+    if (skill==='End-to-end testing') {
+      if (hit[0].length===3 && !/^[ \t]*(?:$|[,;|/().:+\n\r]|(?:automation|checks?|suites?|scenarios?|coverage|flows?|frameworks?)\b)/i.test(text.slice(hit.index+3))) continue;
+      if (/test automation$/i.test(hit[0])) {
+        const end = hit.index+hit[0].length;
+        result.push({skill:'Test automation',start:end-'test automation'.length,end});
+      }
+    }
     if (skill==='Test frameworks' && /^(?:automated testing|test automation) /i.test(hit[0])) {
       result.push({skill:'Test automation',start:hit.index,end:hit.index+hit[0].lastIndexOf(' ')});
     }
@@ -143,7 +163,7 @@ export function skillMentions(text) {
 }
 export const termIndex = (text, term) => {
   const skill = canonicalSkill(term);
-  if (['Go','JavaScript','TypeScript'].includes(skill)) return skillMentions(text).find(hit => hit.skill === skill)?.start ?? -1;
+  if (['Go','JavaScript','TypeScript','End-to-end testing'].includes(skill) || (skill.endsWith(' testing') && /(?: and | & )/i.test(text))) return skillMentions(text).find(hit => hit.skill === skill)?.start ?? -1;
   return (skillPatterns.get(skill) ?? new RegExp(bounded([term]),'iu')).exec(text)?.index ?? -1;
 };
 export const hasTerm = (text, term) => termIndex(text,term) >= 0;

@@ -132,7 +132,7 @@ try {
   await role.selectOption(matchesJob(selected,{role:'qa'},clock) ? 'qa' : '');
   const card = search.locator('.job').first();
   assert.equal(await card.locator('a').getAttribute('href'),selected.applyUrl);
-  await card.getByRole('button',{name:'Apply',exact:true}).click();
+  await card.getByRole('button',{name:'Prepare application',exact:true}).click();
   const sheet = search.getByRole('dialog');
   const doc = sheet.getByRole('button',{name:'Resume DOCX'});
   const review = sheet.getByRole('checkbox');
@@ -186,7 +186,7 @@ try {
   search.once('dialog',d => d.accept());
   await sheet.getByLabel('Close application').click();
   await role.selectOption('');
-  await search.locator('.job').nth(1).getByRole('button',{name:'Apply',exact:true}).click();
+  await search.locator('.job').nth(1).getByRole('button',{name:'Prepare application',exact:true}).click();
   await sheet.getByLabel('Tailored resume').waitFor();
   assert.equal(await doc.isDisabled(),true);
   assert.doesNotMatch(await letter.inputValue(),/Reviewed/);
@@ -240,7 +240,7 @@ try {
   await page.getByText('Sample Engineer',{exact:true}).first().waitFor();
   const tracked = await page.evaluate(() => JSON.parse(localStorage.getItem('careerkit:tracker')));
   assert.equal(tracked[0].score,estimate.slice(0,-1));
-  assert.equal(tracked[0].resume,'resume');
+  assert.equal(tracked[0].resume,'resume.pdf');
   assert.deepEqual(tracked.map(record => [record.title,record.status]),[['Sample Engineer','Ready for review'],[later.title,'Saved']]);
   await page.getByRole('button',{ name:'Privacy & data' }).click();
   const backup = page.waitForEvent('download');

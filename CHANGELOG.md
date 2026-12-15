@@ -1,5 +1,12 @@
 # Changelog
 
+## December 15, 2026 · Round 3 and extension 0.4.2
+
+- Place supported highlights after a complete summary, rank evidence using the job description and select letter examples from work and projects. Preserve source links and collapse repetitive formatting evidence.
+- Recognize E2E language and shared test categories. Distinguish example frameworks from tenure and show a matched alternative by name.
+- Compare mirrored listings without board footers or email placeholders. Rebuild existing public indexes without changing the recorded refresh time. Keep hourly pay separate from employment status.
+- Load desktop descriptions automatically, shorten location lists, warn about external job board accounts, and clarify application preparation and queue controls. The review checkbox begins empty. Show friendly resume names and the match estimate in Tracker.
+
 ## December 15, 2026 · Extension 0.4.1
 
 - Wait for the Tracker receipt listener on slow connections. Opening the toolbar early no longer races the page load. A readiness probe carries no applicant details.

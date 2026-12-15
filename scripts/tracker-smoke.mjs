@@ -97,18 +97,30 @@ try {
   confirm();
   await upload('Import extension outcomes',{version:1,kind:'careerkit-extension-outcomes',outcomes:[{title:marker,url,status:'unverified'}]});
   await row.filter({hasText:'Submission unverified'}).waitFor();
+  const legacyName='upload-acdc08567bc65432';
   const pack = {
     jobId:'synthetic-149',title:marker,company:'Synthetic company',sourceUrl:url,template:'modern',
-    resumeText:'Synthetic resume\n<script>Private</script>',letterText:'Synthetic letter',resumeVersion:'Test resume',
+    resumeText:'Synthetic resume\n<script>Private</script>',letterText:'Synthetic letter',resumeVersion:legacyName+' · cafefeed',
     profile:{name:'Test Applicant'},answers:[{question:'Preferred shift?',value:'Morning'}],
     baseId:'abc123',at:'2026-12-13T13:00:00.000Z',
   };
-  const reviewed = {version:1,records:[{...backup.records[0],pack,status:'Ready for review'}]};
+  const reviewed = {version:1,records:[{...backup.records[0],pack,resume:legacyName,score:'0',status:'Ready for review'}]};
   confirm();
   await upload('Restore JSON',reviewed);
   await row.filter({hasText:'Ready for review'}).waitFor();
+  assert.match(await row.innerText(),/Match 0%/);
+  await page.setViewportSize({width:768,height:800});
+  await page.getByRole('columnheader',{name:'Match',exact:true}).waitFor();
+  assert.match(await row.innerText(),/0%/);
+  await fits('.tracker-table');
+  await page.setViewportSize({width:360,height:800});
+  assert.match(await download('Export CSV'),/"Imported resume"/);
   await button('Edit').click();
+  await dialog.getByText('More details').click();
+  assert.equal(await dialog.getByLabel('Resume version').inputValue(),'Imported resume');
   await dialog.getByText('Reviewed application',{exact:true}).click();
+  assert.match(await dialog.innerText(),/Imported resume/);
+  assert.doesNotMatch(await dialog.innerText(),/upload-|cafefeed/);
   assert.equal(await dialog.getByLabel('Reviewed resume').inputValue(),pack.resumeText);
   assert.equal(await dialog.getByLabel('Reviewed cover letter').inputValue(),pack.letterText);
   assert.equal(await dialog.getByLabel('Preferred shift?').inputValue(),'Morning');
@@ -135,6 +147,7 @@ try {
   await row.filter({hasText:'Applied'}).waitFor();
   const confirmed = JSON.parse(await download('Backup JSON'));
   assert.deepEqual(confirmed.records[0].pack,{...pack,confirmation:receipt});
+  assert.equal(confirmed.records[0].resume,legacyName);
   assert.equal(confirmed.records[0].date,'2026-12-13');
   assert.equal(confirmed.records[0].notes,'=SUM(1,2)');
   confirm();
@@ -156,6 +169,7 @@ try {
     await restore({score});
     await page.getByText('Backup restored.').waitFor();
     await row.filter({hasText:'Example'}).waitFor();
+    assert.match(await row.innerText(),/Match —/);
   }
   await page.setViewportSize({width:1280,height:800});
   await button('Edit').click();
@@ -172,6 +186,31 @@ try {
   await page.evaluate(() => localStorage.setItem('careerkit:tracker','[1,"bad",null]'));
   await page.reload();
   await page.getByText('No applications yet').waitFor();
+  // Existing local versions may have been saved with a browser-generated upload ID.
+  await page.evaluate(name=>localStorage.setItem('careerkit:resumes',JSON.stringify([
+    {id:'old-version',name,text:'Synthetic resume for checking imported names.'}
+  ])),legacyName);
+  await page.goto(base+'/apply/');
+  await page.locator('summary',{hasText:'My resume'}).first().click();
+  const name=page.getByLabel('Resume name',{exact:true});
+  const saved=page.getByLabel('Saved version');
+  assert.equal(await name.inputValue(),'Imported resume');
+  assert.equal(await saved.inputValue(),'old-version');
+  assert.equal(await saved.locator('option:checked').textContent(),'Imported resume');
+  await name.fill('QA Engineer');
+  await button('Update resume').click();
+  await page.getByText('Resume saved in this browser.').waitFor();
+  assert.equal(await name.inputValue(),'QA Engineer');
+  assert.equal(await saved.inputValue(),'old-version');
+  const importResume = file=>page.getByLabel('Import a file').setInputFiles({
+    name:file,mimeType:'text/plain',buffer:Buffer.from(marker+' synthetic resume.')
+  });
+  await importResume('upload-12345678.txt');
+  await page.getByText(/The file has a generated name/).waitFor();
+  assert.equal(await name.inputValue(),'Imported resume');
+  await importResume('QA résumé.txt');
+  await page.getByText(/Review the extracted text/).waitFor();
+  assert.equal(await name.inputValue(),'QA résumé.txt');
   assert.deepEqual(errors,[]);
   console.log('Tracker passed: editing, duplicate checks, filters, mobile list, board, calendar, CSV, restore, extension outcomes and local privacy.');
 } finally {

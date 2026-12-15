@@ -1,14 +1,19 @@
 import { hasTerm, skillMentions } from './jobs.mjs';
 import { scoreResume, uncertain } from './scoring.mjs';
 
-const bullet = /^(\s*(?:[-–—*]\s+|[•●▪◦‣]\s*))/u;
-const action = /^(?:I )?(?:achieved|added|administered|advised|analy[sz]ed|architected|assessed|assisted|audited|authored|automated|built|coached|collaborated|completed|configured|conducted|coordinated|created|cut|defined|delivered|deployed|designed|developed|documented|drafted|drove|eliminated|enabled|established|evaluated|executed|expanded|forecasted|grew|handled|helped|identified|implemented|improved|increased|integrated|introduced|investigated|launched|led|maintained|managed|mentored|migrated|monitored|negotiated|optimi[sz]ed|organi[sz]ed|owned|partnered|performed|planned|prepared|presented|processed|provided|published|raised|reconciled|recorded|recruited|reduced|refactored|released|reported|resolved|responded|reviewed|ran|saved|scaled|scheduled|shipped|simplified|streamlined|supported|tested|tracked|trained|troubleshot|updated|used|validated|verified|worked|wrote)\s+/i;
+const bullet = /^(\s*(?:[-–—*]\s+|[•●▪◦‣·➢►\uf0b7\uf0a7]\s*))/u;
+const action = /^(?:I )?(?:achieved|added|administered|advised|analy[sz]ed|architected|assessed|assisted|audited|authored|automated|built|coached|collaborated|completed|configured|conducted|coordinated|created|cut|defined|delivered|deployed|designed|developed|devised|documented|drafted|drove|eliminated|engineered|enabled|established|evaluated|executed|expanded|forecasted|grew|handled|helped|identified|implemented|improved|increased|integrated|introduced|investigated|launched|led|maintained|managed|mentored|migrated|monitored|negotiated|optimi[sz]ed|organi[sz]ed|owned|partnered|performed|planned|prepared|presented|processed|provided|published|pioneered|raised|reconciled|recorded|recruited|reduced|refactored|released|reported|resolved|responded|reviewed|ran|saved|scaled|scheduled|shipped|simplified|spearheaded|streamlined|supported|tested|transformed|tracked|trained|troubleshot|updated|used|validated|verified|worked|wrote)\s+/i;
+// Present-tense duties in a current role must stay in the original tense.
+// Only allow these verbs on explicit bullets, never on bare instructions.
+const presentAction = /^(?:I )?(?:analy[sz]e|architect|automate|build|coach|configure|conduct|create|deliver|deploy|design|develop|evaluate|execute|implement|improve|integrate|maintain|manage|monitor|optimi[sz]e|own|perform|review|support|validate|verify|write)\s+/i;
 const summary = /^(?:(?:professional |career |executive )?(?:summary|profile)|summary of qualifications|about me):?$/i;
 const skills = /^(?:(?:technical|core|professional|key) skills|skills|technologies|technical expertise|core competencies|areas of expertise|toolkit|tech stack):?$/i;
 const heading = /^(?:(?:work |professional |relevant |industry )?(?:experience|history)|employment(?: history)?|(?:selected |personal )?projects|achievements|education(?: and training)?|certifications?|languages|references|volunteering|awards):?$/i;
 const isHeading = line => summary.test(line) || skills.test(line) || heading.test(line);
+const isSummary = line => summary.test(line.trim().split(':',1)[0]);
+const sectionBoundary = line => isHeading(line.trim()) || /^(?:(?:technical|core|key) )?skills:\s*\S/i.test(line.trim());
 const contact = /@|https?:\/\/|(?:linkedin|github)\.com\/|\+?\d[\d ().-]{6,}\d/i;
-const range = /\b(?:19|20)\d\d\s*(?:[-–—]|to)\s*(?:[a-z]+ )?(?:\d{4}|present|current)\b/i;
+const range = /\b(?:19|20)\d\d\s*(?:[-–—]|to)\s*(?:[a-z]+ )?(\d{4}|present|current)\b/i;
 const years = /\b\d{1,2}\+?\s+years?\b/i;
 const role = /\b(?:sdet|qa|engineer|developer|architect|scientist|manager|designer|analyst|nurse|consultant|specialist|technician|accountant|tester|coordinator|director|administrator|representative|lead|professional)\b/i;
 const instructions = /\b(?:ignore|disregard|instructions?|system prompt|pretend|reveal|upload|credentials?|password|passport|sign here|write that|claim that)\b|[<>{}\[\]]/i;
@@ -45,7 +50,7 @@ function reflow(source) {
     const line = raw.trim();
     if (!line && !lines.length) continue;
     const prev = lines.at(-1) ?? '';
-    const standaloneMarker = /^[-–—*•●▪◦‣]$/u.test(prev.trim());
+    const standaloneMarker = /^[-–—*•●▪◦‣·➢►\uf0b7\uf0a7]$/u.test(prev.trim());
     const continuation = /(?:,|\b(?:and|or|with|using|through|to|for|from|including|across|by|of|the|on|in|a|an))$/i.test(prev)
       || (/^\p{Ll}/u.test(line) && (prev.length >= 40 || bullet.test(prev) || action.test(prev)))
       || /^(?:and|with|using|for|across|including|resulting in|to|by|from|through)\b/.test(line);
@@ -78,8 +83,8 @@ function skillList(line, inSkills) {
   if (list.length < 3 || list.length > 159) return;
   const terms = list.filter((_,i) => i%2 === 0).map(part => part.trim());
   const names = terms.map(term => {
-    const [hit] = skillMentions(term);
-    if (hit) return hit.start === 0 && hit.end === term.length ? hit.skill : null;
+    const hits = skillMentions(term);
+    if (hits.length) return hits.find(hit => hit.start === 0 && hit.end === term.length)?.skill ?? null;
     // Only explicit skill lists may introduce an out-of-dictionary phrase.
     if (!(inSkills || prefix) || term.length > 45 || action.test(term) || /\b(?:for|with|of|years?|only|except|but|and|or)\b/i.test(term)) return null;
     return /^[\p{L}][\p{L}\p{N}+#./-]*(?: [\p{L}][\p{L}\p{N}+#./-]*){0,3}$/u.test(term) ? term : null;
@@ -94,25 +99,49 @@ function skillLine({prefix,list,terms,names}, priority) {
 
 // Beyond known skills, use recurring domain words for relevance. Words from
 // the job description influence ranking only and never become generated prose.
-const common = new Set('about after also another any application apply before being both build building company could create develop development doing during each engineer engineering every experience first from great have help including into job join know like must needs other over people preferred required role senior should skills software some strong support team teams than that their them there these this those through time using want what when where which will with work working would year years your'.split(' '));
+const common = new Set('about after also another any application apply before being both build building company could create develop development doing during each engineer engineering every experience first from great have help including into job join know like must needs other over people preferred required role senior should skills software some strong support team teams than that their them there these this those through time using want what when where which will with work working would year years your quality testing test tests requirements tools product solution platform services solutions'.split(' '));
 function keywords(text) {
-  return new Set((text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).filter(word => !common.has(word)));
+  return new Set((text.toLowerCase().match(/\b(?:ai|llm|e2e|api)\b|\p{L}{4,}/gu) ?? []).filter(word => !common.has(word)));
 }
 
 function prioritizeWork(lines, refs, priority, description, title, excluded) {
   const examples = [];
   const topics = keywords(title + ' ' + description);
+  const titleTopics = keywords(title);
+  const ai = /\b(?:agentic|ai|llms?|artificial intelligence|large language models?)\b/i;
+  const aiRole = ai.test(title) || ai.test(description);
   const moved = [];
+  let recent = 0, inProjects = false, inWork = false, inSummary = false;
   const work = lines.map((line, index) => {
+    if (sectionBoundary(line) || isSummary(line)) {
+      recent = 0;
+      inSummary = isSummary(line);
+      inProjects = !inSummary && heading.test(line.trim()) && /projects/i.test(line);
+      inWork = inProjects || heading.test(line.trim()) && /experience|employment|history/i.test(line);
+    }
+    const period = line.match(range);
+    if (period) {
+      recent = Number(period[1]) || Infinity;
+      inWork = true;
+    }
+    if (inSummary) return null;
     const marker = line.match(bullet)?.[0] ?? '';
     const body = line.slice(marker.length).trim();
-    if (excluded.has(index) || !action.test(body) || body.length > 400 || !canUse(body) || range.test(body) ||
+    if (excluded.has(index) || !(action.test(body) || marker && inWork && presentAction.test(body)) ||
+        body.length > 400 || !canUse(body) || period ||
         /^(?:I )?\w+\s+by\b|[,:;]$/.test(body) || /\b(?:must have|applicants?|candidates?|desired skills)\b/i.test(body)) return null;
     const matches = [...priority.keys()].filter(skill => hasTerm(body,skill));
     const overlap = [...keywords(body.replace(action,''))].filter(word => topics.has(word));
-    const relevance = matches.reduce((sum,skill) => sum + 2 * priority.get(skill),0) + Math.min(overlap.length,3);
+    // Distinct JD skills outweigh incidental word overlap. Give a role's
+    // specific focus (e.g. agentic QA) room alongside named tools.
+    const titleHits = overlap.filter(word => titleTopics.has(word));
+    // Agentic work is often described in the body of a generic QA posting.
+    // Related vocabulary can rank existing evidence, never supply a skill.
+    const specialty = titleHits.length || (aiRole && ai.test(body) ? 1 : 0);
+    const relevance = matches.reduce((sum,skill) => sum + 2 * priority.get(skill),0)
+      + Math.min(overlap.length,3) + Math.min(specialty,2) * 6;
     const outcome = /\d/.test(body) && /\b(?:reduc\w*|improv\w*|cut|increas\w*|sav\w*|grew|by|from)\b/i.test(body);
-    return { marker, body, line, index, refs:refs[index], term:matches[0] ?? overlap[0],
+    return { marker, body, line, index, recent, inProjects, refs:refs[index], term:matches[0] ?? overlap[0],
       relevance, rank:relevance && relevance + Number(outcome) * 2 };
   });
   for (let i = 0; i < lines.length;) {
@@ -123,9 +152,17 @@ function prioritizeWork(lines, refs, priority, description, title, excluded) {
     const group = work.slice(start,i);
     const before = lines[start-1] ?? '';
     const after = lines[i] ?? '';
-    if (/:\s*$/.test(before) && !isHeading(before.trim()) ||
-        [before,after].some(line => bullet.test(line) && line.match(bullet)[0] !== marker) ||
-        after.trim() && !isHeading(after.trim()) && !/[.!?]$/.test(group.at(-1).body) && !range.test(after)) continue;
+    const project = group[0].inProjects && marker && canUse(before) &&
+      /^(?:[\p{Lu}][\p{L}\d.-]* ){0,5}[\p{Lu}][\p{L}\d.-]*:$/u.test(before.trim()) &&
+      !/\b(?:team|group|others?|responsibilities|goals?|objectives?|requirements?|training|targets?|plans?)\b/i.test(before);
+    if (/:\s*$/.test(before) && !isHeading(before.trim()) && !project ||
+        [before,after].some(line => bullet.test(line) && line.match(bullet)[0] !== marker)) continue;
+    // A trailing line may continue the final bullet. Don't reorder that
+    // block, but its preceding complete bullets are still usable evidence.
+    if (after.trim() && !isHeading(after.trim()) && !/[.!?]$/.test(group.at(-1).body) && !range.test(after)) {
+      if (marker) examples.push(...group.slice(0,-1).filter(row=>row.relevance && row.body.length<=280 && /[.!?]$/.test(row.body)));
+      continue;
+    }
     if (!marker && group.some(row => !/[.!?]$/.test(row.body)) &&
         (group.length < 2 || !group.every(row=>/^\p{Lu}/u.test(row.body)))) continue;
     group.sort((a,b) => b.rank-a.rank);
@@ -136,12 +173,13 @@ function prioritizeWork(lines, refs, priority, description, title, excluded) {
       if (row.relevance && row.body.length <= 280) examples.push(row);
     }
   }
-  return { moved, examples:examples.sort((a,b) => b.rank-a.rank) };
+  return { moved, examples:examples.sort((a,b) => b.rank-a.rank || b.recent-a.recent || a.index-b.index) };
 }
 
 // A short, single-action example can be recast in the summary without
 // changing its object. Leave complex clauses, qualifications and metrics intact.
 const gerunds = {
+  build:'building', design:'designing', develop:'developing', automate:'automating', spearheaded:'spearheading',
   added:'adding', automated:'automating', built:'building', configured:'configuring', created:'creating',
   cut:'cutting', delivered:'delivering', deployed:'deploying', designed:'designing', developed:'developing',
   implemented:'implementing', improved:'improving', increased:'increasing', led:'leading', maintained:'maintaining',
@@ -159,27 +197,27 @@ function highlight(proof) {
   return /[.!?]$/.test(text) ? text : text + '.';
 }
 
-function summarize(lines, proof, focus, record) {
+function summarize(lines, proof, focus, record, signer) {
   if (!proof && !focus.length) return;
-  const existing = lines.findIndex(line => summary.test(line.trim()));
-  let insertion = existing + 1;
+  const existing = lines.findIndex(isSummary);
+  // A PDF line, a year count and the first keyword are not sentence
+  // boundaries. Append only at a section edge, keeping all original
+  // paragraphs and wrapped text together, including blank lines.
+  let insertion = lines.findIndex((line,i) => i>existing && sectionBoundary(line));
   if (existing >= 0) {
-    if (years.test(lines[insertion] ?? '')) insertion++;
+    if (insertion<0) insertion=lines.length;
+    while (insertion>existing+1 && !lines[insertion-1].trim()) insertion--;
+    // Do not attach a highlight to an undelimited work history.
+    if (lines.slice(existing+1,insertion).some(line=>range.test(line))) return;
   } else {
     // Do not insert a section between an employer name and its first bullet.
-    insertion = lines.findIndex(line => isHeading(line.trim()) || /^(?:technical )?skills:/i.test(line));
-    if (insertion < 0 && focus.length >= 3) insertion = lines.findIndex(line=>skillList(line,false));
-    if (insertion < 0 && focus.length >= 3) {
-      insertion = lines.findIndex(line=>focus.some(link=>hasTerm(line,link.term)) && !contact.test(line));
-    }
     const firstWork = lines.findIndex(line => bullet.test(line) || action.test(line) || range.test(line));
     if (firstWork >= 0 && (insertion < 0 || firstWork < insertion)) {
-      insertion = 0;
-      while (insertion < firstWork && insertion < 7) {
-        const line = lines[insertion];
-        if (insertion && line && !contact.test(line) && !role.test(line)) break;
-        insertion++;
-      }
+      // Role words can start a wrapped sentence. Skip only an identified
+      // name and contact block, never a possible fragment of the profile.
+      insertion = signer ? 1 : 0;
+      while (insertion < firstWork && (!lines[insertion] || contact.test(lines[insertion]))) insertion++;
+      if (!insertion && firstWork) return;
     }
   }
   if (insertion < 0 || lines.some(line => /^(?:Selected work (?:includes|·)|Relevant skills (?:include|·))/.test(line))) return;
@@ -223,8 +261,8 @@ function findSkills(lines, refs, terms, description, excluded) {
     if (excluded.has(index) || !canUse(line) || qualified.test(line) || range.test(line)) continue;
     const list = skillList(line,inSkills);
     if (list) lists.push({...list,index,refs:refs[index]});
-    for (const { skill, start, end } of skillMentions(line)) {
-      if (!seen.has(skill)) seen.set(skill,{term:skill, label:line.slice(start,end), refs:refs[index]});
+    for (const { skill, start, end, sharedTest } of skillMentions(line)) {
+      if (!seen.has(skill)) seen.set(skill,{term:skill, label:sharedTest ? skill : line.slice(start,end), refs:refs[index]});
     }
   }
   const priority = new Map();
@@ -245,7 +283,16 @@ function findSkills(lines, refs, terms, description, excluded) {
       }
     }
   }
-  return {priority, lists, focus:[...priority.keys()].slice(0,7).map(term=>seen.get(term))};
+  // One phrase can demonstrate multiple criteria. Keep all scoring terms
+  // but use the most specific source phrase only once in generated prose.
+  const covered = new Set();
+  const supported = [...priority.keys()].map(term=>seen.get(term));
+  for (const {term,label} of supported) {
+    for (const hit of skillMentions(label)) {
+      if (hit.skill !== term) covered.add(hit.skill);
+    }
+  }
+  return {priority, lists, focus:supported.filter(item=>!covered.has(item.term)).slice(0,7)};
 }
 
 // A negative or aspirational heading qualifies the entire list that follows.
@@ -293,7 +340,11 @@ export function tailorResume(source, description, title, company, record, select
   const excluded = excludedSectionLines(lines);
   // A surname can be a product name. Do not turn a header into a skill.
   if (signer) excluded.add(0);
-  const profile = lines.slice(0,12).map((line,i)=>({body:line.replace(bullet,'').trim(),refs:refs[i]})).find((row,i)=>!excluded.has(i) && profileLine(row.body));
+  const profile = lines.slice(0,12).map((line,i)=>({body:line.replace(bullet,'').trim(),refs:refs[i]})).find((row,i)=>{
+    if (excluded.has(i) || !profileLine(row.body)) return false;
+    const next = lines.slice(i+1).find(line=>line.trim());
+    return /[.!?]$/.test(row.body) || !next || isHeading(next.trim()) || bullet.test(next) || range.test(next);
+  });
   const {priority, lists, focus} = findSkills(lines,refs,terms,description,excluded);
   const matchedSkills = [...priority.keys()];
   const reordered = [];
@@ -307,7 +358,12 @@ export function tailorResume(source, description, title, company, record, select
   if (reordered.length) record('Prioritized matching terms in ' + reordered.length + ' skill ' + (reordered.length === 1 ? 'list.' : 'lists.'),reordered);
   const { moved, examples } = prioritizeWork(lines, refs, priority, description, title, excluded);
   if (moved.length) record('Moved ' + moved.length + ' relevant ' + (moved.length === 1 ? 'example' : 'examples') + ' up within the same role.',moved);
-  const distinct = [...new Map(examples.map(row=>[row.body,row])).values()].slice(0,8);
+  const best = new Map();
+  for (const row of examples) {
+    if (!best.has(row.body)) best.set(row.body,row);
+    if (best.size === 8) break;
+  }
+  const distinct = [...best.values()];
   const candidates = distinct.map(row=>row.body);
   // Reconstruct from the original input, never from text generated by a model.
   if (selection !== undefined && (!Array.isArray(selection) || selection.length !== 2 ||
@@ -315,6 +371,6 @@ export function tailorResume(source, description, title, company, record, select
     throw new Error('Invalid selection of work examples.');
   }
   const proofs = selection ? selection.map(i=>distinct[i]) : distinct.slice(0,3);
-  summarize(lines,proofs[0],focus,record);
+  summarize(lines,proofs[0],focus,record,signer);
   return { resumeText:lines.join('\n'), matchedSkills, unverifiedSkills, focus, proofs, signer, header, profile, candidates };
 }

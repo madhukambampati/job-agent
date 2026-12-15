@@ -11,7 +11,9 @@ CareerKit is a desktop Chromium Manifest V3 extension. It uses activeTab, script
 5. On the approved employer form, choose **Scan this tab**. Verify the destination, role and documents. Pick individual fields or **Select all shown** and confirm any document sharing. Choose **Fill selected fields**. The employer's page may read or upload selected values immediately. Review and correct the result, finish manual questions and use the employer's own submit control only if you approve.
 6. Choose **Clear application** in the popup to remove the session copy. Delete previously stored profile details and saved resumes separately from options. Submitted employer data is outside CareerKit.
 
-## Reviewed filling in version 0.4.1
+## Reviewed filling in version 0.4.2
+
+Version 0.4.2 keeps the original version key for receipt matching while hiding digest suffixes and generated upload IDs in applicant-facing labels. For anonymous original files, the attachment uses the same readable name and file extension as the review. This does not remove metadata inside a document.
 
 On Tracker, the toolbar checks that the exact paired page can receive a receipt. This check carries no personal information and waits up to eight seconds while Tracker loads. Select an outcome and choose **Send receipt to Tracker**. Check the confirmation prompt on the site. If the page is unavailable, reopen the toolbar after Tracker loads or import the local outcome. Never submit again to fix a missing receipt.
 

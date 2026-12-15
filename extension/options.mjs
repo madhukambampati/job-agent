@@ -1,3 +1,4 @@
+import { savedResumeLabel } from './resume-name.mjs';
 import { siteOrigin } from './generated/site.js';
 import { budgetError, countAttempt, dailyBudget, exportOutcome, guardKeys, jobPath, outcomeFields } from './reviews.mjs';
 import { resumeTypes } from './application.mjs';
@@ -46,7 +47,7 @@ function downloadResume(resume) {
   const bytes = Uint8Array.from(atob(resume.bytes), character => character.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type:resumeTypes[resume.type] }));
   const link = document.createElement('a');
-  link.href = url; link.download = resume.name; link.click();
+  link.href = url; link.download = savedResumeLabel(resume,resumes); link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 function resumeChoices(selector, selected, blank = 'Choose later') {
@@ -54,7 +55,7 @@ function resumeChoices(selector, selected, blank = 'Choose later') {
   empty.value = ''; empty.textContent = blank;
   selector.replaceChildren(empty, ...resumes.map(resume => {
     const option = document.createElement('option');
-    option.value = resume.id; option.textContent = resume.name;
+    option.value = resume.id; option.textContent = savedResumeLabel(resume,resumes);
     return option;
   }));
   selector.value = resumes.some(resume => resume.id === selected) ? selected : '';
@@ -63,7 +64,7 @@ function showResumes() {
   resumeChoices(find('queue-resume'), find('queue-resume').value);
   find('resumes').replaceChildren(...resumes.map(resume => {
     const row = document.createElement('li');
-    row.append(resume.name + ' ', action('Download', () => downloadResume(resume)), action('Delete', async () => {
+    row.append(savedResumeLabel(resume,resumes) + ' ', action('Download', () => downloadResume(resume)), action('Delete', async () => {
       if (!confirm('Delete this resume from the extension, including its use by queued jobs?')) return;
       const saved = await chrome.storage.local.get('resumes');
       resumes = (saved.resumes ?? []).filter(item => item.id !== resume.id);

@@ -62,15 +62,18 @@ select option{background:var(--paper);color:var(--ink)}
 .job-meta span{min-width:0;gap:5px}
 .job-meta span:last-child::first-letter{text-transform:uppercase}
 .job-meta span[title]{max-width:100%;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.detail .job-meta span[title],.job-meta .multi-place[title]{white-space:normal}
+.detail details>summary{padding-block:6px;font-size:.88rem;color:var(--accent);font-weight:620}
 .job-meta span[title] svg{margin-right:4px}
 .job p.salary,.sponsored-role{font-size:.84rem;color:var(--accent);margin:6px 0;font-weight:600}
 .save{padding:8px;border:0;color:var(--muted);background:none;margin:-6px -7px 0 0}
 .save:hover,.save[aria-pressed=true] svg{color:var(--accent)}
 .save[aria-pressed=true] svg{fill:var(--accent)}
 .job-foot,.detail-top,.sheet-head,.sheet-foot{justify-content:space-between;gap:12px}
-.job-foot{grid-column:2/-1;font-size:.79rem;color:var(--muted);padding-top:6px}
+.job-foot{grid-column:2/-1;flex-wrap:wrap;row-gap:6px;font-size:.79rem;color:var(--muted);padding-top:6px}
 .job-foot a,.detail-top a,.full-listing,.tracked{display:inline-flex;align-items:center;gap:3px;min-height:26px;font-weight:610}
 .job-foot a{color:inherit}
+.job-foot .apply-card{margin-left:auto}
 .apply-card{flex:none;white-space:nowrap;font-size:.85rem;color:var(--accent);background:var(--soft);border:1px solid transparent;padding:7px 13px;display:flex;align-items:center;gap:6px}
 .apply-card:hover{background:#12523c;color:#fff}
 .detail{position:sticky;top:14px;max-height:calc(100dvh - 28px);overflow:auto;padding:28px 30px;scroll-margin-block:10px}

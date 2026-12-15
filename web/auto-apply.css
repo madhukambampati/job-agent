@@ -14,7 +14,7 @@
 .auto-grid label:not(.check)>input,.auto-grid select,.auto-grid textarea{margin-top:7px;min-height:44px;font-size:1rem;font-weight:450}
 .auto-resume textarea{resize:vertical}
 .auto-resume label{margin-bottom:15px}
-.auto-resume button+button,.auto-handoff button+button{margin-left:8px}
+.auto-resume button+button{margin-left:8px}
 .auto-grid .columns{gap:10px 16px}
 .autopilot summary{cursor:pointer;min-height:36px;color:var(--accent);font-weight:620}
 .auto-install{margin-top:15px;padding-block:0}
@@ -29,8 +29,6 @@
 .auto-count{margin-bottom:0}
 .proof{margin-top:12px;font-size:.91rem}
 .proof .excerpt{max-height:240px;overflow:auto;margin-top:8px}
-.auto-handoff{background:var(--soft);border-radius:12px;padding:16px;margin-block:16px}
-.auto-handoff p{margin-bottom:10px}
 @media(max-width:850px){.auto-grid{grid-template-columns:1fr;gap:0}}
 @media(max-width:580px){
   .mode-switch button{padding-inline:10px;font-size:.85rem}

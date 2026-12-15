@@ -47,7 +47,7 @@ export function prepareApplication({ resume, description = '', title = '', compa
   const result = tailorResume(source, description, position, employer, record, selection);
   const { resumeText, matchedSkills, unverifiedSkills, signer } = result;
   const signature = plainLabel(name) || signer;
-  const { letterText, focus, proofs, profile } = makeLetter(position, employer, signature, result);
+  const { letterText, focus, proofs, profile } = makeLetter(position, employer, signature, result, description);
   if (focus.length) record('Matched the letter to the posting using terms in your resume.',focus);
   if (profile) record('Introduced your experience in the letter.',[profile]);
   if (proofs.length) record('Used ' + proofs.length + ' work ' + (proofs.length === 1 ? 'example' : 'examples') + ' in the cover letter.',proofs);

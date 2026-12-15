@@ -19,7 +19,8 @@ test('tailoring prioritizes existing skills and examples without changing job hi
   const packet = prepareApplication(input);
   assert.deepEqual(prepareApplication(input), packet);
   assert.deepEqual(new Set(packet.matchedSkills), new Set(['SQL', 'Playwright']));
-  assert.deepEqual(packet.unverifiedSkills, ['Python']);
+  // Playwright by itself does not establish end-to-end testing experience.
+  assert.deepEqual(packet.unverifiedSkills, ['End-to-end testing', 'Python']);
   assert.equal(packet.resumeText, resume
     .replace('Example Tester\n','Example Tester\n\nProfessional Summary\nSelected work includes building 42 Playwright tests for SQL queries.\n\n')
     .replace('Excel, JavaScript, SQL, Playwright', 'SQL, Playwright, Excel, JavaScript')

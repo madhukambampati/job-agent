@@ -58,3 +58,12 @@
 .learning{margin-top:4px;padding-top:10px;border-top:1px solid var(--line)}
 .learning>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
 .learning a{display:inline-flex;align-items:center;min-height:36px;background:var(--paper);border:1px solid var(--line);padding:6px 10px;border-radius:8px;font-weight:650;color:var(--accent);font-size:.85rem}
+.apply-sheet .board-notice{background:var(--soft);border-radius:10px;color:var(--ink);font-size:.9rem;padding:12px 16px}
+.board-notice strong{display:block;margin-bottom:3px}
+.form-help a{text-decoration:underline}
+.change-list li{margin-top:10px}
+.change-list details summary{font-size:.87rem}
+.auto-handoff{background:var(--soft);border-radius:12px;padding:16px;margin-block:16px}
+.auto-handoff p{margin:6px 0 12px}
+.auto-handoff button+p{margin-top:14px}
+.auto-handoff button+button{margin-left:8px}

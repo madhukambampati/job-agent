@@ -2,7 +2,7 @@ import React, { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { learningLinks } from './lib/learning.mjs';
 import { documentLayout } from './lib/document-layout.mjs';
-import type { scoreResume } from './lib/scoring.mjs';
+import { criterionLabel, type scoreResume } from './lib/scoring.mjs';
 import type { prepareApplication } from './lib/application.mjs';
 import './review.css';
 
@@ -20,21 +20,22 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
       <strong role="status">{report.score === null ? 'Unscored' : report.score + '%'}</strong></div>
     {excerpt && <p>Based on a posting excerpt. Use the full description to check all requirements.</p>}
     {report.score === null && <p>No scorable criteria detected. Check the full posting manually.</p>}
-    {!!required.length && <p><b>Required but unverified</b> · {required.map(item=>item.skill).join(', ')}</p>}
+    {!!required.length && <p><b>Required but unverified</b> · {required.map(item=>criterionLabel(item)).join(', ')}</p>}
     {report.reasons.length > 0 && <p>{report.reasons.at(-1)}</p>}
     <div className="match-terms">
-      <p><b>Shared terms</b>{shared.map(item=>item.skill).join(', ') || 'None detected'}</p>
-      <p><b>Missing from your resume or unverified</b>{missing.map(item=>item.skill).join(', ') || 'None detected'}</p>
+      <p><b>Shared terms</b>{shared.map(item=>criterionLabel(item)).join(', ') || 'None detected'}</p>
+      <p><b>Missing from your resume or unverified</b>{missing.map(item=>criterionLabel(item)).join(', ') || 'None detected'}</p>
     </div>
     <details>
       <summary>Why this match?</summary>
       <p>Required criteria carry 4 points, other criteria 3 and preferred criteria 1. Each counts once. Only include qualifications you can support. This estimate cannot predict an employer’s ATS decision.</p>
-      {report.breakdown.map(({skill,source,evidence,related,weight,mention})=>
-        <div className="match-evidence" key={skill}>
-          <b>{skill} · {evidence ? weight : 0}/{weight} · {weight===4?'Required':weight===1?'Preferred':'Relevant'}</b>
+      {report.breakdown.map(item=>{
+        const {skill,source,evidence,related,weight,mention}=item;
+        return <div className="match-evidence" key={skill}>
+          <b>{criterionLabel(item)} · {evidence ? weight : 0}/{weight} · {weight===4?'Required':weight===1?'Preferred':'Relevant'}</b>
           <p><b>Job</b> · {source}</p><p><b>Resume</b> · {evidence || (mention ? 'Mentioned, verify the requirement · '+mention : 'No supporting text found for this requirement')}</p>
           {!!related.length && <p>Related terms only · {related.join(', ')}</p>}
-        </div>)}
+        </div>;})}
     </details>
     {learn.length>0 && <div className="learning">
       <b>Explore these topics on TechVisual</b>
@@ -42,6 +43,28 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
       <div>{learn.map(({href,label})=><a key={href} href={href} target="_blank" referrerPolicy="no-referrer" rel="noopener noreferrer">{label} ↗</a>)}</div>
     </div>}
   </section>;
+}
+
+function ChangeList({draft,reveal}:{draft:Draft,reveal:(line:number)=>void}) {
+  // Prioritize content edits. A long PDF can have hundreds of formatting
+  // references, all available on demand without crowding out the actual edits.
+  const formatting=(change:string)=>Number(/^(Rejoined|Separated) /.test(change));
+  const changes=[...new Set(draft.changes)].sort((a,b)=>formatting(a)-formatting(b));
+  function entry(change:string) {
+    const links=draft.changeEvidence.filter(row=>row.change===change);
+    const quote=({line,evidence,term}:Draft['changeEvidence'][number],i:number)=>
+      <blockquote key={i}><button className="source-line" onClick={()=>reveal(line)}>{term ? term+' · ' : ''}Line {line}</button> · {evidence}</blockquote>;
+    return <li key={change}>{change}
+      {links.length>0 && quote(links[0],0)}
+      {links.length>1 && <details><summary>More evidence ({links.length-1})</summary>{links.slice(1).map(quote)}</details>}
+    </li>;
+  }
+  return <details className="change-list">
+    <summary>What changed in these drafts?</summary>
+    <ul>{changes.slice(0,5).map(entry)}</ul>
+    {changes.length>5 && <details><summary>More changes ({changes.length-5})</summary>
+      <ul>{changes.slice(5).map(entry)}</ul></details>}
+  </details>;
 }
 
 // Match identical lines by count, so repeated text never hides a deletion.
@@ -81,11 +104,7 @@ export function DocumentReview({original,name,draft,edited,template,onTemplate}:
   return <section className="document-review" aria-label="Review documents">
     <p><b>Source resume</b> · {name || 'Pasted text'}</p>
     {edited && <p>Showing your edits. The evidence below describes the generated draft. Verify your changes against the original.</p>}
-    {draft.changes.length ? <details><summary>What changed in these drafts?</summary>
-        <ul>{draft.changes.map(change=><li key={change}>{change}
-          {draft.changeEvidence.filter(row=>row.change===change).map(({line,evidence,term},i)=>
-            <blockquote key={i}><button className="source-line" onClick={()=>reveal(line)}>{term ? term+' · ' : ''}Line {line}</button> · {evidence}</blockquote>)}
-        </li>)}</ul></details> : null}
+    {draft.changes.length>0 && <ChangeList draft={draft} reveal={reveal}/>}
     {original.trim() === resume.trim() && <p>The resume text is unchanged. Review the job requirements for other experience you could document.</p>}
     <details ref={comparison}>
       <summary>Compare with the original resume</summary>

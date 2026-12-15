@@ -1,3 +1,5 @@
+import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
+import { locationSummary } from './lib/listing-display.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, FileText, LockKeyhole, Pause, Play, RefreshCw, SlidersHorizontal, Zap } from 'lucide-react';
 import Apply, { type Version } from './apply';
@@ -112,6 +114,7 @@ function Evidence({card}:{card:Card}) {
     {!!gaps.length && <p><strong>Unverified in resume</strong> · {gaps.join(', ')}</p>}
     <p>Visa sponsorship · {sponsorshipLabels[job.sponsorship.status] || 'Unknown'}</p>
     {job.sponsorship.evidence && <blockquote>{job.sponsorship.evidence}</blockquote>}
+    {locationSummary(job)!==job.location && <p>All locations · {job.location}</p>}
     <p>From {job.source}{job.descriptionTruncated && ' · excerpt only'}</p>
     <p className="excerpt">{job.description}</p>
   </details>;
@@ -226,7 +229,7 @@ export default function AutoApply({base,setBase,versions}:Props) {
   async function importFile(file?:File) {
     if (!file) return;
     setReading(true); setFileError(''); setProblem('');
-    try { setResume({id:'',name:file.name.slice(0,240),text:await extractResume(file)}); }
+    try { setResume({id:'',name:resumeLabel(file.name).slice(0,240),text:await extractResume(file)}); }
     catch (error) { setResume({id:'',name:'',text:''});setFileError((error instanceof Error ? error.message : 'Unable to read this resume.')+' Paste the text below or choose another file.'); }
     finally { setReading(false); }
   }
@@ -260,19 +263,19 @@ export default function AutoApply({base,setBase,versions}:Props) {
     <p className="intro">CareerKit finds matches and prepares a resume and cover letter for each. You review every draft and submit on the employer’s site.</p>
     {incoming && session && <p className="notice">You already have a queue. Clear it to use your new Jobs filters.</p>}
     {setup && <form onSubmit={e=>{e.preventDefault(); void scan();}} autoComplete="off">
-      {session && <p className="notice">Queue paused · {session.waiting.length} waiting at last check. Resume to recheck availability and rebuild drafts. Unsaved resumes must be added again.</p>}
+      {session && <p className="notice">Queue paused · {session.waiting.length} waiting at last check. Continue to recheck availability and rebuild drafts. Unsaved resumes must be added again.</p>}
       <fieldset disabled={working||reading} className="auto-grid">
         <Targets filters={filters} update={setFilters}/>
         <section className="panel auto-resume">
           <h2><FileText size={19}/> Your resume</h2>
           {!!versions.length && <label>Saved resume<select value={resume.id} onChange={e => setResume(versions.find(v=>v.id===e.target.value)??{id:'',name:'',text:''})}>
-            <option value="">Use another resume</option>{versions.map(v=><option value={v.id} key={v.id}>{v.name}</option>)}</select></label>}
+            <option value="">Use another resume</option>{versions.map(v=><option value={v.id} key={v.id}>{savedResumeLabel(v,versions)}</option>)}</select></label>}
           <label>Import PDF, DOCX or TXT · up to 5 MB<input type="file" accept=".pdf,.docx,.txt" disabled={reading||working} onChange={e=>{ void importFile(e.target.files?.[0]); e.target.value=''; }}/></label>
           {fileError && <p role="alert">{fileError}</p>}
           <label>Resume for review queue<textarea rows={6} maxLength={100000} value={resume.text} disabled={reading||working}
             onChange={e=>{setFileError('');setResume({id:'',name:'',text:e.target.value});}} placeholder="Paste your standard resume here"/></label>
           <p className="muted"><LockKeyhole size={14}/> Filters and queue IDs stay in this browser. Drafts stay in memory until you choose to save a reviewed pack in Tracker. Checks run while this tab is open and visible.</p>
-          <button className="primary" disabled={reading||working}><Zap size={16}/>{session?'Resume':'Start review queue'}</button>
+          <button className="primary" disabled={reading||working}><Zap size={16}/>{session?'Continue queue':'Start review queue'}</button>
           {session && <button type="button" onClick={()=>reset(true)}>Clear queue</button>}
         </section>
       </fieldset>
@@ -287,7 +290,7 @@ export default function AutoApply({base,setBase,versions}:Props) {
           <p className="muted">{countries.get(filters.country)} · {roleOptions.find(([key])=>key===filters.role)?.[1] || 'All roles'} · Minimum match {filters.minMatch}%</p>
         </div>
         <div className="actions">
-          {!complete && <button disabled={working} onClick={()=>paused?void scan():pause()}>{paused?<><Play size={14}/> Resume</>:<><Pause size={14}/> Pause</>}</button>}
+          {!complete && <button disabled={working} onClick={()=>paused?void scan():pause()}>{paused?<><Play size={14}/> Continue queue</>:<><Pause size={14}/> Pause</>}</button>}
           {!complete && !paused && <button disabled={working} onClick={()=>void scan()}><RefreshCw size={14}/> Refresh queue</button>}
           <button disabled={working} onClick={()=>reset(false)}>{complete?'New queue':'Edit preferences'}</button>
           {!complete && <button onClick={()=>reset(false)}>Stop</button>}
@@ -301,7 +304,7 @@ export default function AutoApply({base,setBase,versions}:Props) {
         {batch.delayed && <p className="notice">Some sources may be delayed. Check availability before applying.</p>}
         {warning && <p role="status" className="panel">{warning}</p>}
         {ready.map(card=><article key={card.job.id} className="panel auto-card">
-          <div className="auto-line"><div><h3>{card.job.title}</h3><p>{card.job.company} · {card.job.location || 'Check location'} · <a href={safeHttps(card.job.applyUrl)} rel="noopener noreferrer" target="_blank">{card.job.source}</a></p></div>
+          <div className="auto-line"><div><h3>{card.job.title}</h3><p>{card.job.company} · {locationSummary(card.job) || 'Check location'} · <a href={safeHttps(card.job.applyUrl)} rel="noopener noreferrer" target="_blank">{card.job.source}</a></p></div>
             <strong className="auto-score">{card.score===null?'Unscored':card.score+'% match'}</strong></div>
           <p className="auto-skills">{card.matched.length ? 'In your resume · '+card.matched.slice(0,6).join(', ') : 'Check the role requirements manually.'}</p>
           {!!card.gaps.length && <p className="muted">Check before applying · {card.gaps.slice(0,5).join(', ')}</p>}

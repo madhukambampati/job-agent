@@ -4,6 +4,7 @@ import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { safeHttps } from './lib/jobs.mjs';
 import { getCalendarMonth, localDateKey } from './lib/calendar.mjs';
 import { bankFields, validatePack } from './lib/records.mjs';
+import { resumeLabel } from '../extension/resume-name.mjs';
 import './tracker.css';
 
 const statuses = ['Saved', 'Interested', 'Preparing application', 'Ready for review', 'Applied', 'Submission unverified', 'Recruiter contacted', 'Assessment', 'Interview scheduled', 'Interview completed', 'Offer received', 'Rejected', 'Withdrawn', 'Closed'];
@@ -46,7 +47,7 @@ function ReviewedApplication({item}:{item:Application}) {
   const {confirmation} = pack;
   return <details>
     <summary>Reviewed application</summary>
-    <p>{pack.title} · {pack.company}<br/>{new Date(pack.at).toLocaleString()} · {pack.resumeVersion} · {pack.template}</p>
+    <p>{pack.title} · {pack.company}<br/>{new Date(pack.at).toLocaleString()} · {resumeLabel(pack.resumeVersion)} · {pack.template}</p>
     <p>{confirmation ? <>{confirmation.kind === 'observed' ? 'Employer confirmation observed by the extension' : 'Confirmation reported by the applicant'} · {new Date(confirmation.at).toLocaleString()}</>
       : 'No confirmation saved.'}</p>
     <p className="muted">This copy records what you reviewed. Edits on the employer site may differ. The job title, company and link stay tied to this copy.</p>
@@ -194,6 +195,7 @@ export default function Tracker() {
       dialog.current?.close(); setMessage('Application saved.');
     }
   }
+  const editing = draft.id ? records.find(record => record.id === draft.id) : null;
   function field(name:Field) {
     const date = dateFields.includes(name);
     const update = (value:string) => setDraft({...draft,[name]:value});
@@ -206,7 +208,8 @@ export default function Tracker() {
         max={date ? lastTrackerDate : name === 'score' ? 100 : undefined}
         step={name === 'score' ? 'any' : undefined} required={name === 'title' || name === 'company'}
         onInvalid={e => { const details = e.currentTarget.closest('details'); if (details) details.open = true; }}
-        value={draft[name]} maxLength={400} onChange={e => update(e.target.value)}/>}
+        value={name === 'resume' && draft.resume && draft.resume === editing?.resume ? resumeLabel(draft.resume) : draft[name]}
+        maxLength={400} onChange={e => update(e.target.value)}/>}
     </label>;
   }
   const visible = records.filter(item => (!status || item.status === status) &&
@@ -231,9 +234,10 @@ export default function Tracker() {
       {records.length ? <><h2>No matching applications</h2><button onClick={resetFilters}>Clear filters</button></>
        : <><h2>No applications yet</h2><p>Add an application here or track a role from Jobs.</p></>}</div>}
     {!!visible.length && view === 'List' && <div className="tracker-table"><table aria-label="Applications">
-      <thead><tr><th>Job title</th><th>Company</th><th>Status</th><th>Follow-up</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Job title</th><th>Company</th><th>Status</th><th title="Estimated resume-to-job match">Match</th><th>Follow-up</th><th>Actions</th></tr></thead>
       <tbody>{visible.map(item => <tr key={item.id}>
         <td><strong>{item.title}</strong></td><td>{item.company}</td><td><span className="tr-badge">{item.status}</span></td>
+        <td><span className="tr-mobile">Match </span>{item.score ? item.score + '%' : '—'}</td>
         <td><span className="tr-mobile">Follow-up </span>{item.followup || '—'}</td>
         <td><button onClick={() => editor(item)}><Pencil size={14}/> Edit</button></td>
       </tr>)}</tbody></table></div>}
@@ -254,7 +258,7 @@ export default function Tracker() {
       <small>Reminders appear while the tracker is open.</small>
     </div>}
     <details className="tr-files"><summary>Backup and import</summary><div className="tr-actions">
-        <button onClick={() => download('careerkit-applications.csv', [trackerFields.join(','), ...records.map(item => trackerFields.map(field => csvCell(item[field])).join(','))].join('\r\n'), 'text/csv')}>Export CSV</button>
+        <button onClick={() => download('careerkit-applications.csv', [trackerFields.join(','), ...records.map(item => trackerFields.map(field => csvCell(field === 'resume' && item.resume ? resumeLabel(item.resume) : item[field])).join(','))].join('\r\n'), 'text/csv')}>Export CSV</button>
         <button onClick={() => download('careerkit-applications.json', JSON.stringify({ version:1, records }, null, 2), 'application/json')}>Backup JSON</button>
         <label>Restore JSON<input type="file" accept=".json" onChange={async event => {
           const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;

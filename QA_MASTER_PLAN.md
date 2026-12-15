@@ -1,5 +1,13 @@
 # QA master plan
 
+## Round 3 regression
+
+Run `npm run pages:build` then `node scripts/round-three-smoke.mjs` on a machine with the project Chromium browser. This test uses local intercepted listings and creates a synthetic wrapped PDF in memory. It checks automatic desktop description loading, country list expansion, small-screen wrapping, hourly schedule labels, approval gating, a clear board notice, the exported DOCX and the exact saved review in Tracker. Only a controlled navigation is allowed. Use the full website, extension and paired ZIP suites for release acceptance.
+
+For an employer portal, only use a permitted test environment. An account wall, CAPTCHA or redirect never counts as a successful autofill or submission. Previously saved reviews must remain unchanged after an upgrade.
+
+## Release checks
+
 1. Verify multiple complete and partial source snapshots, quota/rate failures, regional classifications, stale metadata and duplicate jobs.
 2. Exercise untrusted, scanned, malformed, encrypted and large documents, including multilingual export and multipage PDF rendering.
 3. Test unpacked extension permissions on controlled mock portals for active-tab review, origin and document swapping, login and challenge controls, local queue retries and unverified outcomes.

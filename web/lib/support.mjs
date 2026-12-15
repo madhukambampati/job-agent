@@ -6,8 +6,8 @@ export const supportPages = {
     intro:'Find a role, prepare your documents and keep a record of your application.',
     sections:[
       ['Find a job','Start in Jobs. Choose a country, then enter a role, skill or company. Date filters use the source’s posting date. A short window can hide undated jobs and listings delayed by the source. Check the original posting for location and work permit requirements.'],
-      ['Prepare a resume and cover letter','Select Apply on a listing or paste a job description under One job. Import a text-based PDF, DOCX or TXT file, or paste the resume text. If a scan has no selectable text, paste a readable copy. Compare each suggested change with your original before exporting.'],
-      ['Review and submit','Use the review queue to prepare several applications. Open each draft to review its evidence, answers and contact details. Follow the original posting, check the employer’s form and submit there. An opened link does not confirm an application.'],
+      ['Prepare a resume and cover letter','Select Prepare application on a listing or paste a job description under One job. Import a text-based PDF, DOCX or TXT file, or paste the resume text. If a scan has no selectable text, paste a readable copy. Compare each suggested change with your original before exporting.'],
+      ['Review and submit','Use the review queue to prepare several applications. Open each draft to review its evidence, answers and contact details. Some sources, including Himalayas and Jobicy, can require sign-up or verification before you reach a form. Follow the posting or find the same role on the employer’s careers page. Check the form and submit there. An opened link does not confirm an application.'],
       ['Record the outcome','Use Tracker to edit a status, schedule a follow-up or back up records. Mark an application as Applied only after seeing confirmation. If the outcome is unclear, use Submission unverified and check with the employer before trying again.'],
     ],
   },

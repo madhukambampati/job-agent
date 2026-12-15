@@ -1,3 +1,4 @@
+import { savedResumeLabel } from './resume-name.mjs';
 import { permitsScan } from './lib.mjs';
 import { validateApplication } from './application.mjs';
 import { extractResume, prepareApplication, exportApplicationDocx } from './generated/kit.js';
@@ -61,7 +62,7 @@ async function loadResumes() {
   const { resumes = [] } = await chrome.storage.local.get('resumes');
   const saved = find('saved');
   saved.replaceChildren(new Option(resumes.length ? 'Choose a resume' : 'No saved resumes', ''));
-  for (const resume of resumes) saved.add(new Option(resume.name, resume.id));
+  for (const resume of resumes) saved.add(new Option(savedResumeLabel(resume,resumes), resume.id));
   saved.disabled = !resumes.length;
 }
 

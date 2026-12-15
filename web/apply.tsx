@@ -1,3 +1,5 @@
+import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
+import { boardName } from './lib/listing-display.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ClipboardList, Download, FileText, LockKeyhole, Puzzle, X } from 'lucide-react';
 import { rankExamples } from './lib/local-rank.mjs';
@@ -81,8 +83,11 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
     setReport(latest);
     return latest.score;
   }
-  const resumeName = inputName || versions.find(v => v.id === version)?.name || '';
+  const savedVersion = versions.find(v => v.id === version);
+  const resumeName = inputName || savedVersion?.name || '';
+  const displayedName = savedVersion ? savedResumeLabel(savedVersion,versions) : resumeLabel(resumeName,'Pasted text');
   const sourceUrl = safeHttps(job.applyUrl);
+  const board = boardName(sourceUrl);
   function track() {
     const state = draft ? 'Ready for review' : 'Preparing application';
     const match = currentScore();
@@ -150,8 +155,8 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
     try {
       const text = await extractResume(file);
       if (!dialog.current?.open) return;
-      setInput(text); setVersion(''); setInputName(file.name);
-      if (description.trim()) generate(text,'',file.name);
+      setInput(text); setVersion(''); setInputName(resumeLabel(file.name));
+      if (description.trim()) generate(text,'',resumeLabel(file.name));
     } catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
   }
@@ -224,6 +229,8 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
         <h2 id="apply-title">{job.title}</h2><strong>{job.company}</strong></div>
       <button className="icon" aria-label="Close application" onClick={exit}><X size={19}/></button>
     </div>
+    {board && <p className="board-notice"><strong>Next stop after review · {board}</strong>
+      This link opens a job board. {board} may ask you to sign up or complete a verification step. Only you can submit on the employer’s site.</p>}
     {tracked && !prepared && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
     {generating ? <p role="status" className="notice">Checking requirements, ranking your evidence and drafting both documents on this device…</p> : !draft ? <>
       <p>Use your resume to draft a single-column resume and cover letter for this job.</p>
@@ -232,7 +239,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
           const selected = versions.find(v => v.id === e.target.value);
           setInput(selected?.text ?? ''); setVersion(e.target.value); setInputName(selected?.name ?? '');
           if (selected && description.trim()) generate(selected.text, selected.id);
-        }}><option value="">Choose a saved version</option>{versions.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>}
+        }}><option value="">Choose a saved version</option>{versions.map(v => <option key={v.id} value={v.id}>{savedResumeLabel(v,versions)}</option>)}</select></label>}
         <label className="file-pick"><FileText size={17}/> Import your resume <small>PDF, DOCX or TXT · up to 5 MB</small>
           <input type="file" accept=".pdf,.docx,.txt" onChange={e => { void importFile(e.target.files?.[0]); e.target.value=''; }}/></label>
         {error && <p role="alert">{error} Try pasting the text below.</p>}
@@ -248,7 +255,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
       <div className="pack-path" aria-label="Application progress">
         <span><Check size={14}/> Drafts prepared</span>
         <span aria-current={!approved?'step':undefined}>{approved && <Check size={14}/>} Review</span>
-        <span aria-current={approved&&!opened?'step':undefined}>{opened && <Check size={14}/>} {sourceUrl?'Employer form':'Manual upload'}</span>
+        <span aria-current={approved&&!opened?'step':undefined}>{opened && <Check size={14}/>} {board?'Job board':sourceUrl?'Open posting':'Manual upload'}</span>
         <span aria-current={opened?'step':undefined}>{reported?'Outcome recorded':'Confirmation'}</span>
       </div>
       <div className="actions">
@@ -262,7 +269,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
         <button disabled={busy||opened} onClick={()=>void chooseEvidence()}>{ranked ? 'Restore standard drafts' : 'Use on-device AI'}</button>
         {rankingStatus && <p role="status">{rankingStatus}</p>}
       </details>}
-      <DocumentReview original={input} name={resumeName} draft={draft} edited={dirty} template={template} onTemplate={t=>{if(t!==template && !opened && !busy){setTemplate(t); revokeApproval();}}}/>
+      <DocumentReview original={input} name={displayedName} draft={draft} edited={dirty} template={template} onTemplate={t=>{if(t!==template && !opened && !busy){setTemplate(t); revokeApproval();}}}/>
       <div className="columns">
         <label>Tailored resume<textarea readOnly={busy || opened} rows={14} maxLength={100000} value={draft.resumeText} onChange={e => revise({ resumeText:e.target.value })}/></label>
         <label>Cover letter<textarea readOnly={busy || opened} rows={14} maxLength={12000} value={draft.letterText} onChange={e => revise({ letterText:e.target.value })}/></label>
@@ -283,7 +290,7 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
         {!!bank.manual.length && <><p>Canada · Check your eligibility for this job. These answers stay out of the extension and tracker pack.</p>
           {bank.manual.map(({question,value})=><div className="answer-line" key={question}><div><b>{question}</b>{value}</div><button onClick={()=>void copy(value)}>Copy manually</button></div>)}</>}
       </details>
-      <label className="check"><input type="checkbox" checked={approved} disabled={busy || opened || !baseId || !draft.resumeText.trim() || !draft.letterText.trim()} onChange={e => {if(!e.target.checked) revokeApproval(); else setApproved(true);}}/><Check size={15}/> I reviewed both documents and confirm they are accurate.</label>
+      <label className="check"><input type="checkbox" checked={approved} disabled={busy || opened || !baseId || !draft.resumeText.trim() || !draft.letterText.trim()} onChange={e => {if(!e.target.checked) revokeApproval(); else setApproved(true);}}/> I reviewed both documents and confirm they are accurate.</label>
       <div className="actions">
         <button disabled={busy || !approved} onClick={() => void save('resume')}><Download size={15}/> Resume DOCX</button>
         <button disabled={busy || !approved} onClick={() => void save('letter')}><Download size={15}/> Cover letter DOCX</button>
@@ -300,12 +307,19 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
         <p role="status">For the next minute, open the extension on this tab and choose <strong>Import from CareerKit</strong>. Check the job details and confirm to keep a copy in the extension session.</p>
         <button onClick={() => setTransfer(null)}>End sharing</button>
       </div>}
-      {sourceUrl && <p className="muted">Use Open posting & track to save a matching record. For receipt imports, keep the public posting link in the extension. Otherwise, use the files and copy buttons to complete the form by hand.</p>}
+      {sourceUrl && <details className="form-help"><summary>How to fill the employer’s form</summary>
+        <p>To use the <a href="/help/#extension" target="_blank" rel="noopener noreferrer">desktop extension</a>, approve the documents, share them and import the application on this tab. Keep the posting link for matching receipts.</p>
+        <p>Open the employer’s application form. If autofill is allowed, open the extension there and review the fields before filling. You can also upload the downloaded files and paste answers manually.</p>
+      </details>}
     </>}
     {busy && !ranking.current && <p role="status">Processing on this device…</p>}{draft && error && <p role="alert">{error}</p>}{status && <p role="status">{status}</p>}
     {prepared?.paused && !opened && <p role="status">Checks are paused. You can still review, copy and download these drafts. Resume the queue to recheck availability before sharing.</p>}
     {draft && (!prepared?.paused || opened) && <div className="auto-handoff">
-      {sourceUrl ? <p>Save these documents and selected answers in Tracker on this device, then open {job.source}. If a job board opens, follow its application link to the employer. Opening the posting shares no documents. You submit on the employer’s site.</p> : <p>Keep the reviewed documents and selected answers in Tracker on this device. Submit on the employer’s site, then record the result here.</p>}
+      {board && <><strong>{board} may require an account</strong>
+        <p>Follow the application link there. If you cannot reach the form, look for this title on {job.company}’s careers page.</p>
+        <button onClick={()=>void copy(job.title+' · '+job.company)}>Copy title and company</button>
+      </>}
+      {!opened && <p>Save the reviewed documents and selected answers in Tracker on this device{sourceUrl && <> and open {board || job.source}</>}. You submit separately on the employer’s site.</p>}
       {opened ? <a className="tracked" href="/application-tracker/">In Tracker · Update status</a>
         : <button className="primary" disabled={!approved || busy || isExpired(job)} onClick={launch}>{sourceUrl ? <>Open posting &amp; track <ArrowUpRight size={16}/></> : 'Save reviewed pack'}</button>}
       {opened && <>
@@ -338,6 +352,5 @@ export default function Apply({ job, versions, base, setBase, close, tracked, pr
       {!sourceUrl && <p className="muted">Upload the reviewed documents on the employer’s site.</p>}
       {!prepared && sourceUrl && !isExpired(job) && <a className="primary" href={sourceUrl} target="_blank" rel="noopener noreferrer">View on {job.source} <ArrowUpRight size={16}/></a>}
     </div>
-    {!prepared && sourceUrl && <p className="muted">Follow the application link on the posting if it opens a job board. Review and submit on the employer’s site.</p>}
   </dialog>;
 }

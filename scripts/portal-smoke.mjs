@@ -22,7 +22,7 @@ const answers = [
 const packet = {
   version:2, kind:'careerkit-application', jobId:'123', sourceUrl:'https://greenhouse.careerkit.test/fixture/jobs/123',
   title:'QA Engineer', company:'Fixture company', resumeText:marker+'\nRelevant experience\nQA testing', letterText:'Dear testing team,\n'+marker,
-  profile, template:'compact', resumeVersion:'Fixture resume 1', answers,
+  profile, template:'compact', resumeVersion:'Fixture resume 1 · cafefeed', answers,
 };
 for (const invalid of [{jobId:''},{template:'unknown'},{resumeVersion:'x'.repeat(241)},{profile:{...profile,password:'bad'}},
   {profile:{linkedin:'javascript:alert(1)'}},{answers:[...answers,{...answers[0],question:'Years of QA EXPERIENCE?'}]},
@@ -136,7 +136,7 @@ try {
     if (row.job === '905') await importing.locator('#remember-file-link').check();
     await importing.locator('#application').setInputFiles({name:'approved.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(input))});
     await importing.getByText(/Application ready for review/).waitFor();
-    assert.match(await importing.locator('#data').textContent(),/6 answers/);
+    assert.match(await importing.locator('#data').textContent(),/^Fixture resume 1 · (classic|modern|compact) · .*6 answers/);
     await importing.close();
     const page = await context.newPage();
     page.on('pageerror',err => errors.push(err.message));
@@ -284,6 +284,9 @@ try {
     selector.selectedIndex=1;
     selector.dispatchEvent(new Event('change'));
   });
+  const details=await panel.evaluate(doc => doc.querySelector('#tracker-details').textContent);
+  assert.match(details,/Fixture resume 1/);
+  assert.doesNotMatch(details,/cafefeed/);
   assert.equal(await tracker.evaluate(() => window.receipts.length),0);
   await panel.evaluate(doc => doc.querySelector('#send-receipt').click());
   await settings.waitForFunction(doc => doc.querySelector('#status').textContent.includes('Receipt shared'),panel);
@@ -292,6 +295,7 @@ try {
   assert.equal(receipt.outcomes.length,1);
   assert.deepEqual(Object.keys(receipt.outcomes[0]).sort(),['at','company','confirmation','jobId','resumeVersion','status','template','title','url']);
   assert.equal(receipt.outcomes[0].jobId,all.at(-1).job);
+  assert.equal(receipt.outcomes[0].resumeVersion,packet.resumeVersion);
   assert.doesNotMatch(JSON.stringify(receipt),/CAREERKIT_ONLY_LOCAL|@example.invalid|resumeText|answers/);
   await tracker.evaluate(() => history.pushState({},'','/application-tracker/?different'));
   await panel.evaluate(doc => {

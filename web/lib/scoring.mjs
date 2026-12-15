@@ -47,7 +47,7 @@ const headings = [
 
 function* criteriaLines(posting) {
   let section = 'general';
-  for (let line of posting.split(/[\r\n;•]+|(?<=[.!?])\s+/)) {
+  for (let line of posting.split(/[\r\n;•]+|(?<=[.!?])(?<!\be\.g\.)\s+/i)) {
     line = line.replace(/^\s*[-*–—]\s*/,'').trim();
     if (!line) continue;
     const colon = line.indexOf(':');
@@ -138,6 +138,21 @@ const domains = [
   ['Healthcare', /\bhealthcare\b/i], ['Management', /\b(?:management|managing teams?)\b/i],
 ];
 
+function durationTerms(text) {
+  return [...new Set([...skillMentions(text).map(m=>m.skill), ...domains.filter(([,pattern])=>pattern.test(text)).map(([name])=>name)])];
+}
+
+// Keep examples of tools or job titles outside a stated tenure. The posting
+// still contributes those skills separately. If the lead-in contains no
+// domain, retain the tools themselves ("4 years with Python or Java").
+function tenureScope(text) {
+  for (const marker of text.matchAll(/,\s*as (?:an? )?|\b(?:such as|for example|including|using|with|e\.g\.)\s+|\s*\(/gi)) {
+    const lead = text.slice(0,marker.index);
+    if (durationTerms(lead).length) return lead;
+  }
+  return text;
+}
+
 // Never sum separate tenures. A claim must tie enough years to the same
 // technology or domain. Numeric ranges count from their lower bound.
 function durations(line) {
@@ -152,17 +167,17 @@ function durations(line) {
       || /^\s*(?:old|ago|of age|of service|in business|anniversary|of operation|of growth|at the company|of company)\b/i.test(tail)
       || /\b(?:our company|our team|my team|the company|we have|founded|established)\b/i.test(before)) continue;
     const focus = /^\s*(?:of (?:relevant |professional )?experience\s*)?[,/]/i.test(tail) ? '' :
-      tail.split(/(?:[, ]+(?:and\s+)?(?:a |an )?(?:(?:bachelor|master|certif|degree|ISTQB|CTFL|CTAL|PMP)|\d)|\b(?:plus|as well as|required|preferred)\b|[.;])/i)[0];
-    const terms = [...new Set([...skillMentions(focus).map(m=>m.skill), ...domains.filter(([,pattern])=>pattern.test(focus)).map(([name])=>name)])];
+      tenureScope(tail.split(/(?:[, ]+(?:and\s+)?(?:a |an )?(?:(?:bachelor|master|certif|degree|ISTQB|CTFL|CTAL|PMP)|\d)|\b(?:plus|as well as|required|preferred)\b|[.;])/i)[0]);
+    const terms = durationTerms(focus);
     // Include "Python: 5 years" without borrowing a technology from an
     // earlier, unrelated claim in the same sentence.
     if (!terms.length && /(?:\bwith|:)\s*$/i.test(before)) {
       const role = before.split(',').at(-1);
-      terms.push(...skillMentions(role).map(m=>m.skill), ...domains.filter(([,pattern])=>pattern.test(role)).map(([name])=>name));
+      terms.push(...durationTerms(role));
     }
     const alternatives = /\bor\b|\//i.test(focus.replace(/(?:CI\/CD|TCP\/IP)/gi,''));
     const skill = count+'+ years' + (terms.length ? ' in '+terms.join(alternatives ? ' or ' : ' and ') : '');
-    result.push({skill, kind:'experience', count, terms, alternatives, start:hit.index, end});
+    result.push({skill, kind:'experience', count, terms, alternatives, start:hit.index, end, scopeEnd:end+focus.length});
   }
   return result;
 }
@@ -235,9 +250,15 @@ function resumeEvidence(resume) {
 function alternatives(line, items) {
   const groups = [];
   let commaCount = 0;
+  let exampleList = false;
   for (let i=0; i<items.length; i++) {
     const item = items[i];
     const separator = i ? line.slice(items[i-1].end,item.start).trim() : '';
+    if (i && exampleList && item.kind==='skill' && /^(?:,|,?\s*(?:and|or|\/))$/i.test(separator)) {
+      groups.at(-1).push(item);
+      commaCount = 0;
+      continue;
+    }
     if (i && /^(?:,?\s*(?:or|\/)|and\/or)$/i.test(separator)) {
       if (separator !== '/' && commaCount) {
         const extra = groups.splice(-commaCount).flat();
@@ -246,11 +267,9 @@ function alternatives(line, items) {
       groups.at(-1).push(item);
     } else {
       groups.push([item]);
+      exampleList = item.kind==='skill' && /\b(?:one of|any of|such as|for example|e\.g\.|(?:tools?|frameworks?|libraries|languages) like)[:,\s]*$/i.test(i ? separator : line.slice(0,item.start));
     }
     commaCount = separator === ',' && items[i-1].kind===item.kind ? commaCount + 1 : 0;
-  }
-  if (groups.length > 1 && /\b(?:one of|any of|such as|e\.g\.)[:\s]*$/i.test(line.slice(0,items[0].start))) {
-    return [groups.flat()];
   }
   if (commaCount && /^\s*,?\s*or (?:similar|equivalent|comparable)\b/i.test(line.slice(items.at(-1).end))) {
     groups.push(groups.splice(-1-commaCount).flat());
@@ -258,15 +277,33 @@ function alternatives(line, items) {
   return groups;
 }
 
+// The original criteria and quotes stay intact for scoring, learning links
+// and the detailed evidence view. Never present every option as a match.
+export function criterionLabel(row) {
+  if (row.kind==='requirement' || row.kind==='education') return row.matchedChoice ?? row.skill;
+  const skill = typeof row === 'string' ? row : row.matchedChoice ?? row.skill;
+  if (!skill.includes(' or ')) return skill;
+  const duration = /^\d+\+ years in /.exec(skill)?.[0] ?? '';
+  const choices = skill.slice(duration.length).split(' or ');
+  const short = choices.length > 3 ? choices.slice(0,2).join(', ') + ' (+' + (choices.length-2) + ' more)' : choices.join(', ');
+  return (duration ? duration+'one of ' : 'One of ') + short;
+}
+
 export function scoreResume(resume, posting, title = '') {
   const proof = resumeEvidence(resume);
   const qualifications = new Set();
   const criteria = new Map();
   for (const { line, preferred, strict, manual } of criteriaLines(posting)) {
-    const terms = credentials(line);
+    const tenures = durations(line);
+    // "4 years in test automation, QA or software development" offers
+    // multiple career paths. QA is a domain, not a skill chip. Do not turn
+    // the sole recognized skill in this list into a second, mandatory gate.
+    const paths = tenures.filter(t=>t.alternatives && t.terms.length>1 && t.terms.some(term=>domains.some(([name])=>term===name)));
+    const terms = credentials(line).filter(t=>t.kind!=='skill' || !paths.some(path=>
+      t.start>=path.end && t.end<=path.scopeEnd && path.terms.includes(t.skill)));
     const school = education(line);
     if (school) terms.push(school);
-    terms.push(...durations(line));
+    terms.push(...tenures);
     const credential = /\b(?:certification|licen[cs]e|certificate)\b/i.test(line);
     if ((credential && !terms.some(t=>t.kind==='certification')) || (!terms.length && manual && /\p{L}{2}/u.test(line))) {
       const label = line.replace(/^(?:(?:required|must[- ]have|mandatory|essential)[: ]+|(?:you )?must (?:have |be )?)/i,'').trim();
@@ -280,11 +317,14 @@ export function scoreResume(resume, posting, title = '') {
       const key = options.map(term=>term.skill).sort().join('|').toLowerCase();
       if ((criteria.get(key)?.weight ?? 0) >= weight) continue;
       if (criteria.size >= 200) break;
-      const evidence = options.map(proof.find).find(Boolean);
+      const quotes = options.map(proof.find);
+      const matched = quotes.findIndex(Boolean);
+      const evidence = quotes[matched];
       const mention = evidence ? undefined : options.map(proof.mention).find(Boolean);
       const related = evidence ? [] : [...new Set(options.flatMap(term=>adjacentSkills.get(term.skill) ?? []).filter(name=>proof.terms.has(name)))];
       criteria.set(key, {
         skill:options.map(term=>term.skill).join(' or '), kind:options[0].kind, required:!preferred, mandatory:must,
+        matchedChoice:options.length>1 && evidence ? options[matched].skill : undefined,
         source:quote(line,options[0].start,options.at(-1).end), evidence, mention, related, weight,
       });
     }

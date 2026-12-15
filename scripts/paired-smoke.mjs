@@ -172,12 +172,15 @@ try {
     await route.fallback();
   });
   await dialog.getByRole('link',{name:/In Tracker/}).click();
-  await site.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
+  // React replaces the prerendered heading with the loading state. Wait
+  // for that stable state while the Tracker script is held deliberately.
+  await site.locator('.loading-page').filter({hasText:'Loading Tracker'}).waitFor();
   const opening=openTools(site,'#tracker');
   await controls.waitForFunction(()=>chrome.extension.getViews({type:'popup'})[0]?.document.querySelector('#status')?.textContent.includes('Waiting for Tracker'));
   assert.equal((await read()).status,'Ready for review');
   trackerModule.resolve();
   const tracker=await opening;
+  await site.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
   await tracker.popup.evaluate(doc=>{
     const select=doc.querySelector('#tracker-list');
     select.selectedIndex=1;
