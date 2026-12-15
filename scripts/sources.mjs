@@ -1,3 +1,7 @@
+import { jobtechSource, validJobtech } from './jobtech.mjs';
+import { storesignalSource, validStoresignal } from './storesignal.mjs';
+import { edmontonSource, validEdmonton } from './edmonton.mjs';
+import { cleanfeedsSource, validCleanfeeds } from './cleanfeeds.mjs';
 import { himalayasSource } from './himalayas.mjs';
 import { rfjSource } from './rfj.mjs';
 import { approvedEmployerBoards, employerSource, validEmployerPosting } from './employer-source.mjs';
@@ -12,6 +16,10 @@ export const sources = [
   // First-party display only. Never include their rows in a Git snapshot.
   { ...himalayasSource, siteOnly:true },
   { ...rfjSource, siteOnly:true },
+  cleanfeedsSource,
+  edmontonSource,
+  storesignalSource,
+  jobtechSource,
   ...approvedEmployerBoards.map(employerSource),
 ];
 
@@ -20,6 +28,10 @@ export const sources = [
 export function validPosting(source, job) {
   if (!source || !job || source.name !== job.source || typeof job.applyUrl !== 'string' || job.applyUrl.length>800) return false;
   const {applyUrl,sourceId} = job;
+  if (source.id==='cleanfeeds') return validCleanfeeds(job);
+  if (source.id==='edmonton') return validEdmonton(job);
+  if (source.id==='storesignal') return validStoresignal(job);
+  if (source.id==='jobtech') return validJobtech(job);
   if (source.platform) return job.company === source.company && validEmployerPosting(source,sourceId,applyUrl);
   if (!URL.canParse(applyUrl)) return false;
   const url = new URL(applyUrl);

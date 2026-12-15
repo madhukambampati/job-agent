@@ -90,7 +90,7 @@ function Targets({filters:f, update}:{filters:Filters, update:(next:Filters)=>vo
         <label>Posted since<input ref={sinceInput} type="date" {...field('since')}/></label>
         <label className="check"><input type="checkbox" checked={f.relocation} onChange={e=>update({...f,relocation:e.target.checked})}/>Relocation assistance</label>
       </div>
-      <p className="muted">Separate items with commas. Use exact company names.</p>
+      <p className="muted">Separate items with commas. Use exact company names. The queue skips listings without a description. Open those in Jobs to add the employer’s text.</p>
       <label>Include companies<input maxLength={500} {...field('included')}/></label>
       <label>Require all phrases<input maxLength={500} {...field('mustInclude')}/></label>
       <label>Exclude any phrase<input maxLength={500} {...field('mustExclude')}/></label>

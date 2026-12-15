@@ -1,5 +1,6 @@
 import { savedResumeLabel } from '../extension/resume-name.mjs';
 import { boardName, locationSummary, portalName } from './lib/listing-display.mjs';
+import {creditsFor,jobCredits} from './lib/job-credits.mjs';
 import {discoveryDefaults} from './lib/discovery.mjs';
 import DiscoveryFields from './discovery-fields';
 import {suggestQuery} from './lib/suggest.mjs';
@@ -26,7 +27,16 @@ function postedLabel(timestamp:number, now:number) {
   return hours < 24 ? hours + 'h ago' : Math.floor(hours / 24) + 'd ago';
 }
 function SourceLink({ job }) {
-  return safeHttps(job.applyUrl) ? <a href={safeHttps(job.applyUrl)} rel="noopener noreferrer" target="_blank">{job.source} <ArrowUpRight size={13}/></a> : job.source;
+  const portal = job.directEmployer && portalName(job.applyUrl);
+  return safeHttps(job.applyUrl) ? <a className={portal ? 'direct-link' : undefined} href={safeHttps(job.applyUrl)} rel="noopener noreferrer" target="_blank">{portal ? 'Direct · '+portal : job.source} <ArrowUpRight size={13}/></a> : job.source;
+}
+
+function JobCredits({jobs}) {
+  const credits = creditsFor(jobs);
+  if (!credits.length) return null;
+  return <div className="job-credits muted">Filtered and normalized from {credits.map(([source,name,url,license],i)=>
+    <React.Fragment key={source}>{i>0 && ' · '}<a href={url} target="_blank" rel="noopener noreferrer">{name}</a>
+      {license && <> (<a href={license} target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)</>}</React.Fragment>)}</div>;
 }
 
 const ApplyPage = lazy(() => import('./apply-page'));
@@ -90,7 +100,7 @@ function JobMeta({job}) {
   const hourlySchedule = job.salary?.interval==='hour' && ['full-time','part-time'].includes(type);
   return <div className="job-meta">
     {location && <span className={location!==job.location?'multi-place':undefined} title={job.location}><MapPin size={14}/>{location}</span>}
-    <span><Globe2 size={14}/>{job.workplace==='hybrid'?'Hybrid':job.workplace==='onsite'?'Onsite':job.remoteEligibility === 'worldwide' ? 'Worldwide remote' : 'Remote'}</span>
+    {job.workplace && <span><Globe2 size={14}/>{job.workplace==='hybrid'?'Hybrid':job.workplace==='onsite'?'Onsite':job.remoteEligibility === 'worldwide' ? 'Worldwide remote' : 'Remote'}</span>}
     {type && <span><BriefcaseBusiness size={14}/>{employmentLabel(type)}{hourlySchedule && ' schedule'}</span>}
   </div>;
 }
@@ -157,9 +167,9 @@ const employerBoards = [
 ];
 function EmployerBoards() {
   return <details className="employer-sites">
-    <summary>Workday, Greenhouse, Ashby &amp; Lever <ChevronDown size={16}/></summary>
+    <summary>More employers <ChevronDown size={16}/></summary>
     <div className="panel">
-      <p>These employers list jobs on their own sites. Open a board to search there. CareerKit’s results and filters cover separate job feeds.</p>
+      <p>CareerKit includes selected openings. Search each employer’s careers page for more roles.</p>
       <div className="directory">{employerBoards.map(([company,href])=>
         <a key={href} href={href} target="_blank" rel="noopener noreferrer">
           <strong>{portalName(href)}</strong><ArrowUpRight size={15}/><span>{company}</span>
@@ -197,9 +207,17 @@ function Jobs() {
   const defaults = { ...discoveryDefaults, role:'', days:'', query: '', workplace: segment === 'remote' ? 'remote' : '', sponsorship: '', type: '', level: '', location: '', industry: '', since: '', relocation: false, minSalary: '', currency: '' };
   // Keep landing filters distinct from blank defaults. They trigger the
   // regional index like manual filters and Reset can remove them.
-  const [filter, updateFilter] = useState(landing
-    ? {...defaults, role:landing.role, query:landing.query, location:landing.location}
-    : defaults);
+  const [filter, updateFilter] = useState(() => ({
+    ...defaults,
+    ...(landing && {role:landing.role, query:landing.query, location:landing.location}),
+    ...(location.hash==='#direct' && {destination:'direct'}),
+  }));
+  // The optional shortcut contains no private search terms or personal filters.
+  useEffect(()=>{
+    if (location.hash==='#direct' && filter.destination!=='direct') {
+      history.replaceState(history.state,'',location.pathname);
+    }
+  },[filter.destination]);
   const [now,setNow] = useState(Date.now);
   const [count,setCount] = useState(40);
   const [applying,setApplying] = useState<any>(null);
@@ -235,6 +253,7 @@ function Jobs() {
   const indexScore = React.useMemo(() => selectedResume ? indexMatcher(selectedResume.text) : null, [selectedResume]);
   const filteredMatch = (job: any) => {
     if (!indexScore || !minMatch) return true;
+    if (job.metadataOnly) return false;
     const score = indexScore(job.skills ?? []);
     return score !== null && score >= Number(minMatch);
   };
@@ -317,6 +336,9 @@ function Jobs() {
   const eligible = candidates.filter(job => !exclusions.has(job.company.toLowerCase())
     && matchesJob(job,constraints,now) && filteredMatch(job));
   const filtered = eligible.filter(job => matchesJob(job,{role:filter.role,query:filter.query},now));
+  // Keep the initial latest feed chronological. When searching, prioritize
+  // the shortest application route while preserving chronology in each group.
+  if (filter.query.trim() || filter.role) filtered.sort((a,b)=>Number(!!b.directEmployer)-Number(!!a.directEmployer));
   const noMatches = list === 'feed' && !filtered.length && !!searchResults && !busy && !searching;
   const correction = noMatches ? suggestQuery(filter.query,eligible) : '';
   const styles = list==='saved' ? saved.map(job=>job.workplace) : manifest?.workplaces?.[key] ?? ['remote'];
@@ -378,7 +400,9 @@ function Jobs() {
   const expired = highlighted && isExpired(highlighted,now);
   const stale = manifest && now - postedTime(manifest.refreshed) > 4 * 3_600_000;
   const newest = manifest?.newestPosted ?? (key === 'worldwide' ? jobs[0]?.posted : undefined);
-  const failedSources = Array.isArray(manifest?.failedSources) ? manifest.failedSources.filter(name => typeof name === 'string') : [];
+  const allFailures = Array.isArray(manifest?.failedSources) ? manifest.failedSources.filter(name => typeof name === 'string') : [];
+  const failedSources = allFailures.filter(name => !filter.destination ||
+    jobCredits.some(([source])=>source===name) === (filter.destination!=='board'));
   const landingTitle = landing && country === initialCountry
     && (!landing.role || filter.role === landing.role) && (!landing.query || filter.query === landing.query)
     && (!landing.location || filter.location === landing.location) ? landing.title : '';
@@ -552,8 +576,9 @@ function Jobs() {
               <summary>Updated <FeedTime value={manifest.refreshed}/><ChevronDown size={13}/></summary>
               <div className="feed-sources">
                 {Number.isFinite(postedTime(newest)) && <strong>Newest worldwide post <FeedTime value={newest}/></strong>}
-                <p>Any time includes all current listings in our feeds, regardless of posting date. Coverage is limited to selected remote job boards.</p>
+                <p>Any time includes all current listings in our feeds, regardless of posting date. Coverage includes selected employer postings and job boards. Some daily feeds list only the title, location and employer link.</p>
                 <p>Refreshes are scheduled every two hours, with longer intervals for some sources. Runs can be delayed or missed. Jobicy delays listings by 3 hours, Remotive and Remote First Jobs by 24 hours.</p>
+                {!!allFailures.length && <p>Last check failed for {allFailures.join(', ')}.</p>}
                 {Object.entries(manifest.sourceChecks ?? {}).filter(([,value]) => Number.isFinite(postedTime(value))).map(([source,value]) =>
                   <div key={source}>{source} last checked <FeedTime value={value}/></div>)}
               </div>
@@ -569,7 +594,14 @@ function Jobs() {
           <label className="when"><Clock3 size={17}/><select aria-label="Date posted" value={filter.since ? 'custom' : filter.days} onChange={e => datePosted(e.target.value)}>{dateOptions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
           <button className="primary" aria-label="Search jobs">Search jobs <ArrowRight size={17}/></button>
         </form>
-        <EmployerBoards/>
+        <div className="employer-routes">
+          <button type="button" className="direct-toggle" aria-pressed={!!filter.destination && filter.destination!=='board'}
+            onClick={()=>set('destination',filter.destination && filter.destination!=='board' ? '' : 'direct')}>
+            {filter.destination && filter.destination!=='board' ? <Check size={16}/> : <ArrowUpRight size={16}/>}
+            Direct to employer
+          </button>
+          <EmployerBoards/>
+        </div>
       </div>
     </section>
     <section className="wrap results" id="results">
@@ -590,7 +622,7 @@ function Jobs() {
       </div>
       <div role="status" className="feed-status">
         {stale && <p className="feed-stale">Listings may be stale. The last successful refresh was over four hours ago.</p>}
-        {!!failedSources.length && <p className="feed-stale">Could not refresh {failedSources.join(', ')}. Showing the last available listings from those sources.</p>}
+        {!!failedSources.length && <p className="feed-stale">Could not refresh {failedSources.join(', ')}. Only earlier listings may be available from those sources.</p>}
         {feedError || feedStatus}
         {hold && pending && !applying && !opening && <div className="notice">An updated feed is available. <button onClick={() => setSelection(null)}>Refresh listings</button></div>}
       </div>
@@ -612,6 +644,9 @@ function Jobs() {
       </div><div className="actions"><button onClick={() => reset(true)}>Clear filters</button><button className="primary" onClick={() => setShowFilters(false)}>Show jobs</button></div></div>
       {(needsIndex || searchResults || list === 'saved' || country !== initialCountry) &&
         <div className="search-summary"><span className="muted results-count" role="status">{searching || opening || busy ? 'Loading…' : list === 'feed' && !searchResults ? rows.length + ' loaded' : showingRelated ? '0 direct matches' : filtered.length + (filtered.length === 1 ? ' result' : ' results')}</span>
+          {filter.destination && filter.destination!=='direct' && <button className="filter-type" onClick={()=>set('destination','')}>
+            {filter.destination==='board'?'Job board':filter.destination} <X size={13} aria-hidden="true"/>
+          </button>}
           {filter.type && <button className="filter-type" aria-label={'Remove '+filter.type+' filter'} onClick={()=>set('type','')}>
             {employmentLabel(filter.type)} <X size={13} aria-hidden="true"/>
           </button>}
@@ -635,7 +670,7 @@ function Jobs() {
             </div>
             <button className="save" aria-label={saved.some(item => item.id === job.id) ? 'Unsave' : 'Save'} aria-pressed={saved.some(item => item.id === job.id)} onClick={() => void toggleSave(job)}><Bookmark size={19}/></button>
             <div className="job-foot">
-              <span>{isExpired(job,now) ? 'Expired' : postedLabel(postedTime(job.posted),now) || 'Date unconfirmed'} · <SourceLink job={job}/></span>
+              <span>{isExpired(job,now) ? 'Expired' : postedLabel(postedTime(job.posted),now) || job.postedDay || 'Date unconfirmed'} · <SourceLink job={job}/></span>
               {!isExpired(job,now) && <button className="apply-card" disabled={opening === job.id} onClick={() => void choose(job,true)}>Prepare application <ArrowRight size={14}/></button>}
             </div>
           </article>)}
@@ -643,10 +678,12 @@ function Jobs() {
           {noMatches && !showingRelated && <div className="empty search-empty">
             <Search size={22} aria-hidden="true"/>
             <h3 id="no-match-heading" tabIndex={-1}>No matches{filter.query.trim() && <> for “{filter.query.trim()}”</>} {place}</h3>
-            <p>Checked {candidates.length} {candidates.length === 1 ? 'listing' : 'listings'} from selected remote job boards{sdet
+            <p>Checked {candidates.length} {candidates.length === 1 ? 'listing' : 'listings'} from supported sources{sdet
               ? ' for SDET and equivalent titles. LinkedIn and employer sites may have more openings.'
               : '. Other employers may have openings.'}</p>
+            {filter.destination && <p>Dates, employment type and work style must be stated to match those filters. Choose Any time to include undated jobs.</p>}
             <div className="suggestions">
+              {filter.destination && <button onClick={()=>set('destination','')}>Search all application sites</button>}
               {correction && <button className="primary" onClick={()=>set('query',correction)}>Did you mean {correction}?</button>}
               {!!related.length && <button className="primary" onClick={() => toggleRelated(true)}>
                 Explore {related.length} related {typePrefix}QA {related.length === 1 ? 'role' : 'roles'} {place} <ArrowRight size={15}/>
@@ -663,7 +700,7 @@ function Jobs() {
           {sdet && country === 'canada' && list === 'feed' && !!searchResults && !!filtered.length && rows.length === filtered.length &&
             <details className="panel suggestions coverage">
               <summary>More places to find SDET jobs in Canada</summary>
-              <p>These results cover selected remote job boards. Other employers also advertise on-site and hybrid roles.</p>
+              <p>These results cover selected employers and job boards. Other employers may have openings.</p>
               <CanadianSources sdet/>
             </details>}
           {list === 'feed' && region && !busy && !searchResults && page + 1 < files.length && <button className="load" onClick={() => setMore(true)}>Load more listings</button>}
@@ -697,22 +734,29 @@ function Jobs() {
           {boardName(highlighted.applyUrl) && <p className="muted">After review, {boardName(highlighted.applyUrl)} may require sign-up or verification to reach the employer.</p>}
           {highlighted.remoteEligibility === 'unknown' && <p className="muted">Check location eligibility with the employer.</p>}
           <h4>Job description</h4>
+          {highlighted.metadataOnly && <p>Read the full description on the employer’s site. Paste it into Prepare application to tailor your documents.</p>}
           {highlighted.detailPath && (previewError===highlighted.id
             ? <button onClick={() => void choose(highlighted)}>Retry loading description</button>
             : <p role="status">Loading description…</p>)}
           <p className="excerpt">{highlighted.description}{highlighted.descriptionTruncated && '…'}</p>
-          {(!highlighted.detailPath || previewError===highlighted.id) && (!highlighted.description || highlighted.descriptionTruncated) && <a className="full-listing" href={safeHttps(highlighted.applyUrl)} target="_blank" rel="noopener noreferrer">Read full listing on {highlighted.source} <ArrowUpRight size={14}/></a>}
+          {(!highlighted.detailPath || previewError===highlighted.id) && (!highlighted.description || highlighted.descriptionTruncated) && <a className="full-listing" href={safeHttps(highlighted.applyUrl)} target="_blank" rel="noopener noreferrer">Read full listing on {portalName(highlighted.applyUrl) || highlighted.source} <ArrowUpRight size={14}/></a>}
           {!!highlighted.skills?.length && <p>Skills mentioned · {highlighted.skills.join(', ')}</p>}
           {highlighted.relocation === 'available' && <p>Relocation assistance available</p>}
           <p>Visa sponsorship · {sponsorshipLabels[highlighted.sponsorship.status]}</p>
           {highlighted.sponsorship.evidence && <blockquote>{highlighted.sponsorship.evidence}</blockquote>}
-          <p className="muted">{Number.isFinite(postedTime(highlighted.posted)) && <>Posted <FeedTime value={highlighted.posted} full/> · </>}Verified <FeedTime value={highlighted.verified} full/>
-            {highlighted.expiresAt && <> · Listing expires <FeedTime value={highlighted.expiresAt} full/></>}</p>
+          <p className="muted">{Number.isFinite(postedTime(highlighted.posted)) && <>Posted <FeedTime value={highlighted.posted} full/> · </>}{highlighted.postedDay && <>Posted {highlighted.postedDay} · </>}{highlighted.directEmployer ? 'Source snapshot' : 'Verified'} <FeedTime value={highlighted.verified} full/>
+            {highlighted.expiresAt && !highlighted.sourceSnapshot && <> · Listing expires <FeedTime value={highlighted.expiresAt} full/></>}</p>
+          <JobCredits jobs={[highlighted]}/>
         </aside>}
       </div>
+      <JobCredits jobs={rows}/>
     </section>
     {applying && <Suspense fallback={<p className="notice" role="status">Opening application…</p>}>
       <Apply key={applying.id} job={applying} versions={versions} base={base ?? selectedResume ?? (versions.length === 1 ? versions[0] : null)} setBase={setBase}
+        showDirect={list==='feed' ? ()=>{
+          setApplying(null); setTracking(n => n+1); set('destination','direct');
+          requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.direct-toggle')?.focus());
+        } : undefined}
         close={() => { setApplying(null); setTracking(n => n + 1); }} tracked={isTracked(applying, records)}/>
     </Suspense>}
   </>;

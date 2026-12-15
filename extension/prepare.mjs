@@ -1,13 +1,29 @@
+import { publicPosting } from './posting.mjs';
 import { savedResumeLabel } from './resume-name.mjs';
 import { permitsScan } from './lib.mjs';
 import { validateApplication } from './application.mjs';
-import { extractResume, prepareApplication, exportApplicationDocx } from './generated/kit.js';
+import { scoreResume, extractResume, prepareApplication, exportApplicationDocx } from './generated/kit.js';
 
 const find = id => document.getElementById(id);
 const value = id => find(id).value.trim();
 const status = text => { find('source-status').textContent = text; };
 const result = text => { find('result').textContent = text; };
-let target;
+let target, captured;
+let versionName = 'Pasted resume';
+function showMatch(text) {
+  const { score, breakdown, reasons } = scoreResume(text,value('description'),value('title'));
+  find('match-score').textContent = score===null ? 'Insufficient detail' : score+'%';
+  find('match-reasons').textContent = reasons.join(' ') || 'Based on the skills and qualifications recognized in this description.';
+  find('match-evidence').replaceChildren(...breakdown.map(row=>{
+    const entry=document.createElement('li');
+    const label=row.mandatory?'Must-have':row.required?'Criterion':'Preferred';
+    const proof=row.evidence || (row.mention ? 'Mentioned but unverified · '+row.mention : 'Unverified in this resume');
+    entry.textContent=label+' · '+(row.matchedChoice ?? row.skill)+' · '+proof;
+    return entry;
+  }));
+  find('recalculate').hidden = true;
+}
+find('recalculate').onclick=()=>showMatch(value('resume-draft'));
 
 function resetApproval() {
   find('approve').checked = false;
@@ -24,7 +40,15 @@ function resetDrafts() {
 }
 
 find('sources').oninput = resetDrafts;
-find('resume-draft').oninput = find('letter-draft').oninput = resetApproval;
+find('letter-draft').oninput = resetApproval;
+find('resume-draft').oninput = () => {
+  resetApproval();
+  find('match-score').textContent = 'Resume edited';
+  find('match-reasons').textContent = 'Recalculate to check your revised draft.';
+  find('match-evidence').replaceChildren();
+  find('skills').textContent = '';
+  find('recalculate').hidden = false;
+};
 find('approve').onchange = event => { find('transfer').disabled = !target || !event.target.checked; };
 find('profile-name').onclick = async () => {
   const { profile = {} } = await chrome.storage.local.get('profile');
@@ -48,8 +72,33 @@ async function loadSelectedJob() {
   if (!Number.isFinite(expires) || expires <= Date.now() || typeof description !== 'string' ||
       !description.trim() || description.length > 100_000 || !URL.canParse(origin) ||
       new URL(origin).origin !== origin || !origin.startsWith('https://') || new URL(origin).port ||
-      !permitsScan(origin, origins)) {
+      (!pending.provider && !permitsScan(origin, origins))) {
     status('The selection expired or its origin is no longer approved. Paste the job description manually.');
+    return;
+  }
+  if (pending.provider) {
+    const {title,company,link,provider,sourceTab,validUntil,version} = pending;
+    const destination = publicPosting(link);
+    if (typeof title!=='string' || !title.trim() || title.length>240 ||
+        typeof company!=='string' || company.length>240 ||
+        !['Greenhouse','Lever','Ashby','Workday'].includes(provider) ||
+        (validUntil!==null && !(Number.isFinite(validUntil) && validUntil>Date.now())) ||
+        (link && (!destination || destination.link!==link || destination.provider!==provider ||
+          destination.origin!==origin || !Number.isInteger(sourceTab)))) {
+      status('These details are invalid or expired. Check the original posting.'); return;
+    }
+    captured={sourceTab,link,validUntil};
+    find('intro').textContent = 'Imported a public posting from '+provider+'. Check the title, company and description before sharing anything. The employer has not received any documents.';
+    find('title').value=title;
+    find('company').value=company;
+    find('description').value=description;
+    find('url').value=link || origin;
+    if (version && find('saved').options.length===2 && find('saved').options[1].value===version) {
+      find('saved').value=version;
+      if (!await importResume(savedFile(version))) return;
+      if (company) { find('sources').requestSubmit(); return; }
+    }
+    status(company ? 'Review the imported details and add your resume.' : 'Enter the company name shown on the employer’s site.');
     return;
   }
   find('url').value = origin;
@@ -76,12 +125,16 @@ async function savedFile(id) {
 
 async function importResume(file) {
   resetDrafts();
+  const selectedLabel = find('saved').value ? find('saved').selectedOptions[0].text : '';
   find('generate').disabled = find('file').disabled = find('saved').disabled = true;
   find('resume').readOnly = true;
   status('Reading the resume on this device…');
   try {
-    find('resume').value = await extractResume(await file);
+    const selected = await file;
+    find('resume').value = await extractResume(selected);
+    versionName = selectedLabel || selected.name || 'Imported resume';
     status('Review the imported resume text for extraction errors.');
+    return true;
   } catch (error) {
     status('Import failed. The resume text is unchanged. ' + error.message);
   } finally {
@@ -91,6 +144,7 @@ async function importResume(file) {
   }
 }
 
+find('resume').oninput = () => { versionName='Edited resume'; };
 find('saved').onchange = event => {
   const id = event.target.value;
   if (id) void importResume(savedFile(id));
@@ -98,7 +152,7 @@ find('saved').onchange = event => {
 };
 find('file').onchange = event => {
   const file = event.target.files[0];
-  if (file) void importResume(file);
+  if (file) { find('saved').value=''; void importResume(file); }
   event.target.value = '';
 };
 
@@ -113,12 +167,19 @@ find('sources').onsubmit = event => {
     status('Use an HTTPS job posting URL without credentials or a custom port.');
     return;
   }
+  if (captured?.validUntil && captured.validUntil<=Date.now()) {
+    status('This posting has expired. Check for a current opening.'); return;
+  }
   try {
     const drafts = prepareApplication({ title, company, description, resume:value('resume'), name:value('name') });
-    target = { version:1, kind:'careerkit-application', title, company, sourceUrl:url.origin };
+    const posting = captured?.link===url.href ? captured.link : '';
+    target = { kind:'careerkit-application', title, company, sourceUrl:posting || url.origin,
+      ...(captured ? { version:2,jobId:crypto.randomUUID(),template:'classic',resumeVersion:versionName.slice(0,240),answers:[],profile:{} } : {version:1}) };
+    find('transfer').textContent = posting ? 'Use drafts and return to employer' : 'Use drafts in CareerKit';
     find('resume-draft').value = drafts.resumeText;
     find('letter-draft').value = drafts.letterText;
-    find('target').textContent = title + ' · ' + company + ' · ' + url.origin;
+    find('target').textContent = title + ' · ' + company + ' · ' + target.sourceUrl;
+    showMatch(value('resume'));
     find('skills').textContent = drafts.matchedSkills.length
       ? 'Skills mentioned in both texts · ' + drafts.matchedSkills.join(', ')
       : 'No shared skills recognized. Review the description and adjust the drafts yourself.';
@@ -145,6 +206,10 @@ find('transfer').onclick = async () => {
   if (!target || !find('approve').checked) return;
   const job = target;
   resetApproval();
+  if (captured?.validUntil && captured.validUntil<=Date.now()) {
+    result('This posting has expired. Check for a current opening.'); return;
+  }
+  const posting=captured?.link===job.sourceUrl ? captured.link : '';
   let application;
   try {
     application = validateApplication({ ...job, resumeText:value('resume-draft'), letterText:value('letter-draft') });
@@ -154,13 +219,21 @@ find('transfer').onclick = async () => {
   }
   try {
     await chrome.storage.session.remove('posting');
-    await chrome.storage.session.set({ application });
+    await chrome.storage.session.set({ application,...(posting ? {posting} : {}) });
     if (target === job) result('Drafts ready in CareerKit. Return to the employer’s form and open the extension. Review the fields before filling, then submit on the employer’s page.');
-  } catch { result('Could not store the drafts for this session. Copy the text or download the files to apply manually.'); }
+  } catch { result('Could not store the drafts for this session. Copy the text or download the files to apply manually.'); return; }
+  if (posting && target===job) {
+    try {
+      const tab=await chrome.tabs.get(captured.sourceTab);
+      if (publicPosting(tab.url)?.link!==posting || target!==job) throw new Error();
+      await chrome.tabs.update(tab.id,{active:true});
+    } catch { result('Drafts ready. The original tab closed or changed. Open the correct employer posting yourself and check the role before filling.'); }
+  }
 };
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.resumes) void loadResumes();
 });
 await chrome.storage.local.setAccessLevel({ accessLevel:'TRUSTED_CONTEXTS' });
-await Promise.all([loadResumes(), loadSelectedJob()]);
+await loadResumes();
+await loadSelectedJob();

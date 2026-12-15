@@ -1,5 +1,7 @@
 # Privacy
 
+Direct links go to public employer postings. Visiting one exposes ordinary connection details to that site. The optional desktop extension reads a supported posting only after a one-time choice. It can retain a public path without query or fragment for return and matching. Capture uses temporary browser session storage. Approved reviews and outcomes can persist locally. A separate field review controls disclosure to the employer, which may process values as soon as they are filled. Remove locally saved extension data separately from site data.
+
 Your personal career data stays on your device until you choose to share it with an employer.
 
 CareerKit has no account system, analytics tracker, cloud sync, remote model inference or career-data API. Public feed requests have static paths. Imported resumes are held in memory until deliberately saved. Trackers and saved versions are retained in site storage. Extension contact information, deliberately imported resume files, and approval configuration are held in separate local extension storage.

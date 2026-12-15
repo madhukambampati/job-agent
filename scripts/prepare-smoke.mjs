@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { readPosting } from '../extension/posting.mjs';
 import { Document, Packer, Paragraph } from 'docx';
 
 const directory = resolve('extension');
@@ -18,7 +19,7 @@ try {
     channel:'chromium',
     executablePath:process.env.CAREERKIT_CHROMIUM || undefined,
     ignoreDefaultArgs:['--disable-extensions'],
-    args:['--disable-extensions-except=' + directory, '--load-extension=' + directory],
+    args:['--enable-unsafe-extension-debugging','--host-resolver-rules=MAP * ~NOTFOUND','--disable-extensions-except=' + directory, '--load-extension=' + directory],
   });
   context.setDefaultTimeout(8_000);
   await context.route(/^https?:/, route => {
@@ -108,6 +109,157 @@ try {
   assert.deepEqual(await session(), {});
   assert.deepEqual(outgoing, []);
   assert.deepEqual(errors, []);
+  // Use the toolbar action with synthetic pages fulfilled before any network.
+  const vacancy = await context.newPage();
+  const details='Required skills include Playwright and Terraform. Maintain automated browser tests.';
+  const employer='Fixture Systems';
+  const posting={title:'QA Engineer',company:employer,description:details,validUntil:null};
+  const perma='https://job-boards.greenhouse.io/fixture/jobs/1234';
+  const fixture=perma+'?utm_source=private-marker';
+  const schema={'@type':'JobPosting',title:posting.title,url:perma,hiringOrganization:{name:employer}};
+  const metadata=data=>'<script type="application/ld+json">'+JSON.stringify(data)+'</script>';
+  const contents='<main><h1 class="app-title">QA Engineer</h1><div class="company-name">'+employer+'</div>'+
+    '<div id="content"><p>'+details+'</p><span hidden>PRIVATE_HIDDEN</span><div style="opacity:0">PRIVATE_OPACITY</div>'+
+    '<span contenteditable="true">PRIVATE_EDIT</span><div style="width:0;height:0;overflow:hidden">PRIVATE_EMPTY</div>'+
+    '<form><label>PRIVATE_FORM<input value="PRIVATE_INPUT"></label></form></div></main>';
+  await context.route(fixture,route=>route.fulfill({contentType:'text/html',body:contents+metadata(schema)}));
+  await vacancy.goto(fixture);
+  async function read(provider='Greenhouse') {
+    const job=await vacancy.evaluate(readPosting,{url:fixture,provider});
+    return job;
+  }
+  assert.deepEqual(await read(),posting);
+  const noLabel='<title>Job Application for QA Engineer at '+employer+'</title>'+
+    '<h1 class="app-title">QA Engineer</h1><section id="content">'+details+'</section>'+metadata(schema);
+  await vacancy.setContent(noLabel);
+  assert.equal((await read()).company,'');
+  await vacancy.setContent(noLabel.replace(details,employer+' · '+details));
+  assert.equal((await read()).company,employer);
+  for (const extra of [
+    metadata([schema,schema]),metadata({...schema,title:'Different role'}),
+    metadata([schema,{'@graph':[schema]}]),
+    metadata({...schema,validThrough:'2018-08-12'}),metadata({...schema,url:perma+'9'}),
+    '<input type=password>','<div class="g-recaptcha"></div>',
+    '<h1 class="app-title">Another job</h1>','<div id="content">Second description</div>',
+  ]) {
+    await vacancy.setContent(contents+extra);
+    assert.equal(await read(),null);
+  }
+  for (const [provider,heading,description,company] of [
+    ['Lever','<div class="posting-headline"><h2>QA Engineer</h2></div>','data-qa="job-description"','data-testid="company-name"'],
+    ['Ashby','<h1 class="ashby-job-posting-heading">QA Engineer</h1>','class="ashby-job-posting-job-description"','class="ashby-job-posting-company-name"'],
+    ['Workday','<h2 data-automation-id="jobPostingHeader">QA Engineer</h2>','data-automation-id="jobPostingDescription"','data-automation-id="companyName"'],
+  ]) {
+    await vacancy.setContent(heading+'<section '+description+'>'+details+'</section><p '+company+'>'+employer+'</p>');
+    assert.deepEqual(await read(provider),posting);
+  }
+  await vacancy.setContent(contents+metadata(schema));
+  await vacancy.bringToFront();
+  const cdp=await context.browser().newBrowserCDPSession();
+  const {targetInfos}=await cdp.send('Target.getTargets',{filter:[{type:'tab'}]});
+  const targetId=targetInfos.find(item=>item.url===fixture).targetId;
+  await cdp.send('Extensions.triggerAction',{id,targetId});
+  await page.waitForFunction(()=>chrome.extension.getViews({type:'popup'}).some(view=>view.document.querySelector('#public-job')?.hidden===false));
+  const popup=await page.evaluateHandle(()=>chrome.extension.getViews({type:'popup'})[0].document);
+  const click=selector=>popup.evaluate((doc,id)=>doc.querySelector(id).click(),selector);
+  assert.ok(await popup.evaluate(doc=>doc.querySelector('#capture').disabled));
+  assert.equal(await popup.evaluate(doc=>doc.querySelector('#keep-posting').checked),false);
+  assert.equal(await popup.evaluate(doc=>doc.querySelector('#quick-draft').checked),false);
+  assert.deepEqual(await session(),{});
+  await click('#allow-posting');
+  await click('#quick-draft');
+  await click('#keep-posting');
+  const promise=context.waitForEvent('page');
+  await click('#capture');
+  const captured=await promise;
+  await captured.locator('#review').waitFor();
+  assert.equal(await captured.locator('#url').inputValue(),perma);
+  assert.equal(await captured.locator('#description').inputValue(),details);
+  assert.match(await captured.locator('#match-score').textContent(),/^\d+%$/);
+  assert.match(await captured.locator('#match-evidence').textContent(),/Terraform · Unverified/);
+  assert.ok(await captured.locator('#transfer').isDisabled());
+  assert.deepEqual(await session(),{});
+  await captured.locator('#approve').check();
+  await captured.locator('#resume-draft').fill(resume+'\nAdditional example');
+  assert.equal(await captured.locator('#approve').isChecked(),false);
+  await captured.locator('#recalculate').click();
+  assert.match(await captured.locator('#match-score').textContent(),/^\d+%$/);
+  await captured.locator('#approve').check();
+  await captured.locator('#transfer').click();
+  await vacancy.waitForFunction(()=>document.visibilityState==='visible');
+  const approved=await session();
+  assert.equal(approved.posting,perma);
+  assert.equal(approved.application.company,employer);
+  assert.equal(approved.application.resumeVersion,'Fixture.txt');
+  assert.match(approved.application.resumeText,/Additional example/);
+  assert.doesNotMatch(JSON.stringify(approved),/PRIVATE_|private-marker/);
+  assert.equal(await vacancy.locator('input').inputValue(),'PRIVATE_INPUT');
+  // Reading a job and approving the local drafts have not approved any fill.
+  await vacancy.setContent('<form><label>First name<input required name="first_name"></label>'+
+    '<label>Last name<input name="last_name"></label>'+
+    '<label>Resume/CV<input name="resume" type="file" accept=".docx"></label>'+
+    '<label>Cover letter<input name="cover_letter" type="file" accept=".docx"></label>'+
+    '<label>Consent<input type="checkbox" required name="consent"></label></form>');
+  await page.evaluate(()=>chrome.extension.getViews({type:'popup'}).forEach(view=>view.close()));
+  await page.waitForFunction(()=>!chrome.extension.getViews({type:'popup'}).length);
+  await cdp.send('Extensions.triggerAction',{id,targetId});
+  await page.waitForFunction(name=>chrome.extension.getViews({type:'popup'}).some(view=>
+    view.document.querySelector('#assist-title')?.textContent.includes(name)),employer);
+  const assist=await page.evaluateHandle(()=>chrome.extension.getViews({type:'popup'})[0].document);
+  const press=selector=>assist.evaluate((doc,id)=>doc.querySelector(id).click(),selector);
+  const waitStatus=text=>page.waitForFunction(({assist,text})=>assist.querySelector('#status').textContent.includes(text),{assist,text});
+  assert.equal(await assist.evaluate(doc=>doc.querySelector('#once').checked),false);
+  await press('#once');
+  await press('#auto');
+  await waitStatus('Select the entries');
+  assert.equal(await vacancy.locator('[name=first_name]').inputValue(),'');
+  assert.equal(await vacancy.locator('[name=resume]').inputValue(),'');
+  // Changing only the retained link invalidates an already verified plan.
+  // Even on the same approved Greenhouse origin the other tenant is off limits.
+  await press('#verify');
+  await page.evaluate(link=>chrome.storage.session.set({posting:link}),perma.replace('/fixture/','/another/'));
+  await page.waitForFunction(doc=>doc.querySelector('#review').hidden &&
+    !doc.querySelector('#unsupported').hidden && doc.querySelector('#assist').hidden,assist);
+  await press('#fill');
+  await press('#scan');
+  await waitStatus('exact employer and job');
+  await press('#auto');
+  await waitStatus('exact employer and job');
+  assert.equal(await assist.evaluate(doc=>doc.querySelectorAll('#plan input').length),0);
+  assert.equal(await vacancy.locator('[name=first_name]').inputValue(),'');
+  assert.equal(await vacancy.locator('[name=resume]').inputValue(),'');
+  assert.deepEqual(await page.evaluate(()=>chrome.storage.local.get('queue')),{});
+  await page.evaluate(posting=>chrome.storage.session.set({posting}),perma);
+  await page.waitForFunction(doc=>!doc.querySelector('#assist').hidden && doc.querySelector('#source').textContent.includes('/fixture/'),assist);
+  await press('#once');
+  await press('#auto');
+  await waitStatus('Select the entries');
+  // Replacing a document must also revoke field approval, even at the same URL.
+  await press('#verify');
+  await page.evaluate(application=>chrome.storage.session.set({application:{...application,letterText:'Changed document'}}),approved.application);
+  await page.waitForFunction(doc=>doc.querySelector('#review').hidden && doc.querySelector('#letter').textContent==='Changed document',assist);
+  await press('#fill');
+  assert.equal(await vacancy.locator('[name=cover_letter]').inputValue(),'');
+  assert.deepEqual(await page.evaluate(()=>chrome.storage.local.get('queue')),{});
+  await page.evaluate(application=>chrome.storage.session.set({application}),approved.application);
+  await page.waitForFunction(doc=>!doc.querySelector('#assist').hidden && doc.querySelector('#letter').textContent!=='Changed document',assist);
+  await press('#once');
+  await press('#auto');
+  await waitStatus('Select the entries');
+  await press('#verify');
+  await press('#fill');
+  await waitStatus('Filled 4 of 4');
+  assert.equal(await vacancy.locator('[name=first_name]').inputValue(),'Test');
+  assert.equal(await vacancy.locator('[name=last_name]').inputValue(),'Applicant');
+  assert.equal(await vacancy.locator('[name=consent]').isChecked(),false);
+  assert.deepEqual(await vacancy.locator('input[type=file]').evaluateAll(fields=>fields.map(input=>input.files[0].name)),['Resume.docx','Cover-Letter.docx']);
+  const {queue}=await page.evaluate(()=>chrome.storage.local.get('queue'));
+  assert.equal(queue.length,1);
+  assert.equal(queue[0].status,'review');
+  assert.equal(queue[0].url,perma);
+  assert.deepEqual(outgoing,[]);
+  assert.deepEqual(errors,[]);
+  console.log('Public job capture passed on controlled pages, including one-time permission, metadata conflicts, no form data, scoring, approval, original-tab return and separate review before filling.');
   console.log('Extension preparation passed with saved, pasted, TXT, DOCX and PDF resumes, local drafts, explicit approval, manual export and zero external requests.');
 } finally {
   await context?.close();

@@ -65,7 +65,11 @@ function supported(job, indexOnly) {
     || job.skills != null && (!Array.isArray(job.skills) || !job.skills.every(skill => typeof skill === 'string'))) return false;
   const link = safeHttps(job.applyUrl);
   const source = sourceHosts.get(job.source);
-  if (!link || !source || new URL(link).hostname !== source.host || source.platform && !validPosting(source,job)) return false;
+  // A title and location alone cannot support a job-specific review.
+  if (!link || !source || source.metadataOnly || job.metadataOnly) return false;
+  if (source.direct || source.platform) {
+    if (!validPosting(source,job)) return false;
+  } else if (new URL(link).hostname !== source.host) return false;
   return indexOnly ? typeof job.detailPath === 'string' && /^[a-f0-9]{24}\/[a-z0-9-]+-\d+\.json$/.test(job.detailPath)
     : typeof job.description === 'string' && job.description.length <= 100_000 && Boolean(job.description.trim());
 }

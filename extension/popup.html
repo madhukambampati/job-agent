@@ -51,6 +51,15 @@
     <button id="record" disabled>Save outcome</button>
     <button id="export-outcome" hidden>Export for Tracker</button><small>Exports can include private drafts and answers.</small>
   </section>
+  <section id="public-job" hidden>
+    <h2 id="posting-provider"></h2>
+    <p id="posting-origin"></p>
+    <label><input type="checkbox" id="allow-posting"> I have permission to import this public posting. Read its visible job details once.</label>
+    <label><input type="checkbox" id="keep-posting"> Keep its public link to return after review. Omit query and fragment.</label>
+    <label id="quick-choice" hidden><input type="checkbox" id="quick-draft"> Prepare both drafts with <bdi id="quick-resume"></bdi></label>
+    <button class="primary" id="capture" disabled>Import this job</button>
+    <small id="capture-status" role="status">No form access or submission. Check the imported details before use.</small>
+  </section>
   <div id="employer-selection">
     <button id="selection">Use selected job description</button>
     <small>Select public posting text on an approved employer page first.</small>

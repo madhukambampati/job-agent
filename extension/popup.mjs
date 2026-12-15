@@ -1,3 +1,4 @@
+import { postingAllowsForm, publicPosting, readPosting } from './posting.mjs';
 import { resumeLabel, savedResumeLabel } from './resume-name.mjs';
 import { portalFor, receiptProbe } from './portals.mjs';
 import { questionKey } from './validation.mjs';
@@ -36,8 +37,10 @@ function describePack(application, prefix = '') {
 
 async function loadDocuments() {
   resetReview();
+  const attempt = generation;
   const { application, posting } = await chrome.storage.session.get(['application','posting']);
   const { resumes = [] } = await chrome.storage.local.get('resumes');
+  if (attempt!==generation) return;
   describePack(application);
   find('packet').hidden = !application;
   find('job').textContent = application ? application.title + ' · ' + application.company : '';
@@ -218,6 +221,60 @@ find('select-all').onclick = () => {
   updateApproval();
 };
 
+function offerPosting(tab, resumes) {
+  const source = publicPosting(tab?.url);
+  if (!source || !tab.id) return;
+  find('posting-provider').textContent = source.provider + ' · Public posting';
+  find('posting-origin').textContent = source.origin;
+  const single = resumes.length===1 ? resumes[0] : null;
+  if (single) {
+    find('quick-resume').textContent = savedResumeLabel(single,resumes);
+    find('quick-choice').hidden = false;
+  }
+  find('public-job').hidden = false;
+  find('allow-posting').onchange = () => { find('capture').disabled = !find('allow-posting').checked; };
+  find('capture').onclick = async () => {
+    if (!find('allow-posting').checked || find('capture').disabled) return;
+    resetReview();
+    const attempt = generation;
+    const keep = find('keep-posting').checked;
+    const version = single && find('quick-draft').checked ? single.id : '';
+    find('capture').disabled = true;
+    let key;
+    async function checkActive() {
+      const [current] = await chrome.tabs.query({active:true,currentWindow:true});
+      if (generation!==attempt || current?.id!==tab.id || current.url!==tab.url || !find('allow-posting').checked ||
+          find('keep-posting').checked!==keep || (version && !find('quick-draft').checked)) throw new Error();
+    }
+    try {
+      await checkActive();
+      const [{documentId,result}] = await chrome.scripting.executeScript({
+        target:{tabId:tab.id},func:readPosting,args:[{url:tab.url,provider:source.provider}],
+      });
+      if (!documentId || !result) throw new Error();
+      await checkActive();
+      const [{result:unchanged}] = await chrome.scripting.executeScript({
+        target:{tabId:tab.id,documentIds:[documentId]},func:expected=>location.href===expected,args:[tab.url],
+      });
+      if (!unchanged) throw new Error();
+      const destination = await chrome.tabs.create({url:'about:blank',active:false});
+      key = 'selectedJob:' + destination.id;
+      await checkActive();
+      await chrome.storage.session.set({ [key]:{
+        ...result, origin:source.origin, provider:source.provider, version,
+        ...(keep ? {link:source.link,sourceTab:tab.id} : {}), expires:Date.now()+60_000,
+      }});
+      await chrome.tabs.update(destination.id,{url:chrome.runtime.getURL('prepare.html'),active:true});
+    } catch {
+      if (key) await chrome.storage.session.remove(key);
+      find('capture-status').textContent = 'Cannot verify a single public job here. Check the opening, complete any sign-in yourself or paste the details manually.';
+    } finally {
+      find('allow-posting').checked = false;
+      find('capture').disabled = true;
+    }
+  };
+}
+
 find('selection').onclick = async () => {
   resetReview();
   const attempt = generation;
@@ -296,6 +353,8 @@ find('receipt').onclick = async () => {
   else status('No matching receipt on this document. Verify with the employer or mark unverified. Do not resubmit.');
 };
 
+const unsupportedText = find('unsupported').textContent;
+const wrongJob = 'Autofill is limited to the exact employer and job in your saved link. Open its supported application form or use the reviewed documents manually.';
 let outcome;
 async function showAssistance() {
   const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
@@ -303,14 +362,16 @@ async function showAssistance() {
   const { origins = [], queue = [] } = await chrome.storage.local.get(['origins','queue']);
   const url = applicationUrl(tab?.url);
   const origin = url && new URL(url).origin;
+  const matches = postingAllowsForm(url, application, posting);
   const previous = priorReview(queue, url, application, posting);
   outcome = previous?.assisted ? previous : queue.find(row => row.assisted && row.status === 'review');
-  find('assist').hidden = !application || !url || !employerPermitted(url, [origin]) || Boolean(previous || outcome);
+  find('assist').hidden = !application || !url || !matches || !employerPermitted(url, [origin]) || Boolean(previous || outcome);
   find('auto').textContent = simulationAllowed({url,origins,application,posting,simulate})
     ? 'Run offline test application' : 'Auto Apply · review fields';
   find('assist-title').textContent = !find('assist').hidden ? application.title + ' · ' + application.company : '';
   find('assist-destination').textContent = origin;
-  find('unsupported').hidden = !url || !application || onCareerKit(url) || employerPermitted(url, [origin]);
+  find('unsupported').textContent = matches ? unsupportedText : wrongJob;
+  find('unsupported').hidden = !url || !application || onCareerKit(url) || (matches && employerPermitted(url, [origin]));
   find('once-label').hidden = origins.includes(origin);
   find('once').checked = false;
   find('outcome').hidden = !outcome;
@@ -357,6 +418,16 @@ find('export-outcome').onclick = () => {
 
 find('scan').onclick = () => scanTab(false);
 find('auto').onclick = () => scanTab(true);
+
+// A different popup or preparation tab can replace a session while mappings
+// are read or files are generated. Do not rely on asynchronous change events.
+async function checkPacket(scan, url, application, posting) {
+  const latest = await chrome.storage.session.get(['application','posting']);
+  if (scan!==generation || posting!==latest.posting ||
+      JSON.stringify(application)!==JSON.stringify(latest.application) ||
+      !postingAllowsForm(url, latest.application, latest.posting)) throw new Error();
+}
+
 async function scanTab(auto) {
   resetReview();
   const scan = generation;
@@ -365,6 +436,7 @@ async function scanTab(auto) {
     const url = applicationUrl(tab?.url) ? tab.url : '';
     const { origins = [], profile = {}, resumes = [] } = await chrome.storage.local.get(['origins','profile','resumes']);
     const { application, posting, simulate } = await chrome.storage.session.get(['application','posting','simulate']);
+    if (!postingAllowsForm(url, application, posting)) { status(wrongJob); return; }
     const once = auto && find('once').checked && !find('once-label').hidden && url && new URL(url).origin === find('assist-destination').textContent;
     if ((auto && !application) || !tab?.id || !employerPermitted(url, once ? [new URL(url).origin] : origins)) {
       status('Approve a permitted form origin in CareerKit before scanning.'); return;
@@ -373,6 +445,7 @@ async function scanTab(auto) {
     if (priorReview(queue, url, application, posting)) {
       status('Already tracked. Check your outcome before applying again.'); return;
     }
+    await checkPacket(scan, url, application, posting);
     const [{ result, documentId }] = await chrome.scripting.executeScript({ target:{ tabId:tab.id }, func:fieldPlan, args:[null, url, portalFor(url)] });
     if (generation !== scan) return;
     if (result.blocked) { status('Complete authentication or verification manually, then scan again.'); return; }
@@ -433,6 +506,7 @@ async function fillApproved(simulation) {
     const { origins = [] } = await chrome.storage.local.get('origins');
     if (scan !== generation || current.id !== tabId || current.url !== url ||
         !employerPermitted(url, once && find('once').checked ? [new URL(url).origin] : origins) || !documentId) throw new Error();
+    await checkPacket(scan, url, application, posting);
     const id = crypto.randomUUID();
     const problem = await claimReview({ url, application, posting, auto, id, approved, selectedResume });
     if (problem) { status(problem); return; }
@@ -440,6 +514,7 @@ async function fillApproved(simulation) {
     if (scan !== generation || active?.id !== tabId || active.url !== url) throw new Error();
     const live = await chrome.storage.local.get(['paused','interview','origins']);
     if ((auto && (live.paused || live.interview)) || (!once && !employerPermitted(url,live.origins ?? []))) throw new Error();
+    await checkPacket(scan, url, application, posting);
     const portal = portalFor(url);
     const [{ result }] = await chrome.scripting.executeScript({ target:{ tabId, documentIds:[documentId] }, func:fieldPlan, args:[approved, url, portal] });
     if (result.blocked) { status('Form changed or requires manual verification. Review fields on the employer page.'); return; }
@@ -470,7 +545,7 @@ async function fillApproved(simulation) {
 
 await chrome.storage.local.setAccessLevel({ accessLevel:'TRUSTED_CONTEXTS' });
 chrome.storage.onChanged.addListener((changes, area) => {
-  if ((area === 'session' && changes.application) || (area === 'local' && changes.resumes)) void loadDocuments();
+  if ((area === 'session' && (changes.application || changes.posting)) || (area === 'local' && changes.resumes)) void loadDocuments();
   else if (area === 'local' && (changes.profile || changes.origins)) resetReview();
   if (changes.application || changes.posting || changes.origins || changes.queue || changes.simulate) void showAssistance();
 });
@@ -479,6 +554,10 @@ const [active] = await chrome.tabs.query({ active:true, currentWindow:true });
 const paired = onCareerKit(active?.url);
 find('site').hidden = !paired;
 find('employer-selection').hidden = paired;
+if (!paired && publicPosting(active?.url)) {
+  const {resumes=[]} = await chrome.storage.local.get('resumes');
+  offerPosting(active,resumes);
+}
 find('scan').hidden = paired;
 
 await showAssistance();

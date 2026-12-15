@@ -15,7 +15,7 @@ export function boardName(url) {
 // Presentation only. Recognizing a host never grants autofill or feed permissions.
 const portals = new Map([
   ['jobs.lever.co','Lever'], ['jobs.eu.lever.co','Lever'],
-  ['jobs.ashbyhq.com','Ashby'],
+  ['jobs.ashbyhq.com','Ashby'], ['recruitment.edmonton.ca','City of Edmonton'],
   ...['boards','boards.eu','job-boards','job-boards.eu'].map(prefix=>[prefix+'.greenhouse.io','Greenhouse']),
 ]);
 export function portalName(url) {

@@ -67,3 +67,11 @@ button:disabled { opacity: .6; cursor: default }
 @media (max-width: 800px) {
   .columns { grid-template-columns: minmax(0, 1fr) }
 }
+
+.match { padding:14px 18px; border-radius:10px; background:var(--page) }
+.match h3, .match p { margin:0 0 8px }
+.match summary { color:var(--action); cursor:pointer; font-weight:600 }
+.match ul { overflow-wrap:anywhere; padding-left:20px }
+.match li+li { margin-top:8px }
+#match-score { color:var(--action) }
+#source-status { flex:1 1 220px }

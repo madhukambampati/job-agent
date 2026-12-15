@@ -5,6 +5,7 @@ import { jobLanding, jobLandingPaths } from '../web/lib/landing.mjs';
 import { issues, supportPages } from '../web/lib/support.mjs';
 import { origin, workerOrigin } from './origin.mjs';
 import { verifyExtension } from './check-extension.mjs';
+import { creditsFor } from '../web/lib/job-credits.mjs';
 import { sources, validPosting } from './sources.mjs';
 
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -45,7 +46,10 @@ async function jobRoutes(folder, now) {
     const rows = jobs.slice(0,10).map(job =>
       '<li><a rel="noopener noreferrer" href="' + escape(job.applyUrl) + '">' + escape(job.title)
       + ' · ' + escape(job.source) + '</a> · ' + escape(job.company) + (job.location ? ' · ' + escape(job.location) : '') + '</li>');
-    const body = rows.length ? '<h2>Listings in this snapshot</h2><ul>' + rows.join('') + '</ul>'
+    const credit = creditsFor(jobs.slice(0,10)).map(([,name,url,license]) =>
+      '<p>Filtered and normalized from <a rel="noopener noreferrer" href="'+escape(url)+'">'+escape(name)+'</a>'
+      + (license ? ' (<a rel="noopener noreferrer" href="'+escape(license)+'">CC BY 4.0</a>)' : '') + '</p>').join('');
+    const body = rows.length ? '<h2>Listings in this snapshot</h2><ul>' + rows.join('') + '</ul>' + credit
       : '<p>No current listings to display in this section.</p>';
     routes.push({path,title,description,body,indexed,collection:true,optional});
   }

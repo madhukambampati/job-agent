@@ -1,5 +1,10 @@
 # Changelog
 
+## December 15, 2026 · Direct jobs and desktop extension 0.5.0
+
+- Added four licensed sources of direct employer links, portal filters, a shortcut for direct results and a way to leave an intermediary board while keeping the search.
+- Added local job-description entry for metadata-only listings and optional one-posting import with explicit permission in Chrome. Imported drafts require review and separate form authorization. Submission remains with the applicant.
+
 ## December 15, 2026 · Mobile Apply
 
 - Keep the Apply destination visible throughout review. Separate optional desktop transfer from document downloads. Allow reopening the original posting in a pending Tracker review.

@@ -1,7 +1,7 @@
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
 import { boardName, portalName } from './lib/listing-display.mjs';
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUpRight, Check, ClipboardList, Download, FileText, LockKeyhole, Puzzle, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, ClipboardList, Download, FileText, LockKeyhole, Puzzle, X } from 'lucide-react';
 import { rankExamples } from './lib/local-rank.mjs';
 import { prepareApplication } from './lib/application.mjs';
 import { extractResume } from './lib/documents';
@@ -17,9 +17,9 @@ import { validateApplication } from '../extension/validation.mjs';
 import { applicationUrlLimit, trackJob, recordReview, recordReportedOutcome, canSaveMatch, saveReviewMatch } from './lib/track-job.mjs';
 
 export type Version = { id:string, name:string, text:string };
-export type ApplicationJob = { title:string, company:string, description?:string, descriptionTruncated?:boolean, source:string, applyUrl:string };
+export type ApplicationJob = { title:string, company:string, description?:string, descriptionTruncated?:boolean, metadataOnly?:boolean, directEmployer?:boolean, source:string, applyUrl:string };
 type Props = {
-  job:ApplicationJob,
+  job:ApplicationJob, showDirect?:()=>void,
   prepared?:{paused:boolean,draft:Draft,score:number|null,onOpen:(score:number|null,pack:ReturnType<typeof validatePack>) => string},
   versions:Version[], base:Version | null, setBase:(resume:Version | null) => void, close:() => void, tracked:boolean
 };
@@ -27,7 +27,7 @@ type Draft = ReturnType<typeof prepareApplication>;
 const docxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const message = (error:unknown) => error instanceof Error ? error.message : 'Unable to prepare this document.';
 
-export default function Apply({ job:originalJob, versions, base, setBase, close, tracked, prepared }:Props) {
+export default function Apply({ job:originalJob, versions, base, setBase, close, tracked, prepared, showDirect }:Props) {
   const approval = useRef<HTMLInputElement>(null);
   const handoff = useRef<HTMLDivElement>(null);
   const [manualLink,setManualLink] = useState('');
@@ -97,6 +97,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
   const sourceUrl = safeHttps(job.applyUrl);
   const board = boardName(sourceUrl);
   const portal = portalName(sourceUrl);
+  const canImport = ['Greenhouse','Lever','Ashby','Workday'].includes(portal);
   const host = sourceUrl ? new URL(sourceUrl).hostname : '';
   const applyLabel = board ? 'Apply via '+board : portal ? 'Apply on '+portal : 'Apply on job site';
   const canLaunch = !prepared?.paused && !invalidLink && !isExpired(job) && (!job.applyUrl || !!sourceUrl);
@@ -248,12 +249,25 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
       <button className="icon" aria-label="Close application" onClick={exit}><X size={19}/></button>
     </div>
     {board && <p className="board-notice"><strong>Next stop after review · {board}</strong>
-      The board may ask you to sign in before you can reach the employer’s form.</p>}
+      The board may ask you to sign in before you can reach the employer’s form.
+      {showDirect && !opened && <button type="button" disabled={busy||generating} onClick={()=>{
+        if (confirmDiscard()) showDirect();
+      }}>Show direct jobs instead <ArrowRight size={15}/></button>}</p>}
     {portal && <p className="board-notice"><strong>Apply on {portal}</strong>{host} · Review the form and submit there.</p>}
     {tracked && !prepared && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
     {generating ? <p role="status" className="notice">Checking requirements, ranking your evidence and drafting both documents on this device…</p> : !draft ? <>
-      <p>Use your resume to draft a single-column resume and cover letter for this job.</p>
+      {!job.metadataOnly && <p>Use your resume to draft a single-column resume and cover letter for this job.</p>}
       <fieldset disabled={busy}>
+        {job.metadataOnly && <div className="employer-description">
+          {sourceUrl && !isExpired(job) && <a className="primary" href={sourceUrl} target="_blank" rel="noopener noreferrer">
+            Open job on {portal || host} <ArrowUpRight size={17}/></a>}
+          <p>The employer hosts the description. Copy it here for a match estimate, resume and cover letter. You can also apply directly on that page.</p>
+          {canImport && <details><summary>Use the desktop extension instead</summary>
+            <p>On the public posting, open the <a href="/help/#extension" target="_blank" rel="noopener noreferrer">Chrome extension</a>. Where permitted, allow a one-time read and choose <strong>Import this job</strong>. Review the text and prepare both documents there. If the posting cannot be read, paste it below.</p>
+          </details>}
+          <label>Employer’s job description<textarea id="employer-description" rows={5} maxLength={100000} value={description}
+            placeholder="Paste the responsibilities and requirements here" onChange={e=>setDescription(e.target.value)}/></label>
+        </div>}
         {!!versions.length && <label>Saved resume<select value={version} onChange={e => {
           const selected = versions.find(v => v.id === e.target.value);
           setInput(selected?.text ?? ''); setVersion(e.target.value); setInputName(selected?.name ?? '');
@@ -264,8 +278,8 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         {error && <p role="alert">{error} Try pasting the text below.</p>}
         <label>Standard resume<textarea placeholder="Or paste your resume here" rows={5} maxLength={100000} value={input} onChange={e => { setVersion(''); setInputName(''); setInput(e.target.value); }}/></label>
         <label>Sign the cover letter as (optional)<input value={name} maxLength={240} onChange={e => setName(e.target.value)}/></label>
-        <details open={!job.description || job.descriptionTruncated}><summary>Job description {job.descriptionTruncated && '· excerpt only'}</summary>
-          <label>Replace with the full description if needed<textarea rows={6} maxLength={100000} value={description} onChange={e => setDescription(e.target.value)}/></label></details>
+        {!job.metadataOnly && <details open={!job.description || job.descriptionTruncated}><summary>Job description {job.descriptionTruncated && '· excerpt only'}</summary>
+          <label>Replace with the full description if needed<textarea rows={6} maxLength={100000} value={description} onChange={e => setDescription(e.target.value)}/></label></details>}
         <p className="muted">Your resume stays on this device. Reload to clear any unsaved text.</p>
         <button className="primary" disabled={!input.trim() || !description.trim()} onClick={() => generate(input,version)}>Prepare both documents</button>
         {base && <button onClick={() => {setBase(null); setInput(''); setVersion(''); setInputName('');}}>Forget session resume</button>}
@@ -336,7 +350,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         <summary>Desktop extension · Optional</summary>
         <p>On a phone, download your documents and upload them on the application page. No extension is needed.</p>
         <p>On desktop Chrome, use the <a href="/help/#extension" target="_blank" rel="noopener noreferrer">extension</a> to import your reviewed application on this tab.
-          Keep the posting link for matching receipts. On a permitted form, review the fields before filling.</p>
+          Keep the posting link for matching receipts. {portal==='Workday' ? 'Complete Workday sign-in and application fields manually.' : 'Then open the job, select Apply there and use the extension on permitted forms to review fields and attachments before filling.'}</p>
         <div className="actions">
           {location.origin === import.meta.env.CAREERKIT_SITE && <button disabled={busy || !approved} onClick={() => void save('transfer')}><Puzzle size={15}/> Share with extension</button>}
           <button disabled={busy || !approved} onClick={() => void save('application')}><Puzzle size={15}/> Export for extension</button>
@@ -391,7 +405,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         }}>Save match to Tracker</button>}
       {trackMessage && <p role="status" className="muted">{trackMessage}</p>}
       {!draft && !sourceUrl && <p className="muted">Upload the reviewed documents on the employer’s site.</p>}
-      {!prepared && sourceUrl && !isExpired(job) && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">View on {job.source} <ArrowUpRight size={16}/></a>}
+      {!prepared && sourceUrl && !isExpired(job) && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">View on {portal || job.source} <ArrowUpRight size={16}/></a>}
     </div>}
     {draft && !opened && !prepared?.paused && <div className="apply-dock">
       {isExpired(job) ? <span role="status">This job has expired.</span>

@@ -1,11 +1,13 @@
+import {portalName,boardName} from './listing-display.mjs';
 // Public metadata only. No search criteria leave the caller's browser.
 export const discoveryDefaults = Object.freeze({
-  maxSalary:'', payPeriod:'', experience:'', commitment:'', companySize:'', companyStage:'',
+  destination:'', maxSalary:'', payPeriod:'', experience:'', commitment:'', companySize:'', companyStage:'',
   language:'', lmia:'', permit:'', bilingual:'', excludeAgencies:'', excludeGhosts:'',
 });
 const support = [['available','Offered'],['conditional','Conditional'],['unavailable','Not offered'],['unknown','Unspecified']];
 const options = list => list.map(value => [value.toLowerCase(), value]);
 export const discoveryOptions = {
+  destination:[['direct','Direct to employer'],['Lever','Lever'],['Greenhouse','Greenhouse'],['Ashby','Ashby'],['Workday','Workday'],['board','Job board']],
   payPeriod:[['year','Annual'],['month','Monthly'],['fortnight','Fortnightly'],['week','Weekly'],['hour','Hourly']],
   commitment:[['permanent','Permanent'],['fixed-term','Fixed term'],['temporary','Temporary'],
     ['contract','Contract'],['internship','Internship'],['freelance','Freelance']],
@@ -46,6 +48,11 @@ export const staleVerification = (job, now = Date.now()) => {
 // A WeakMap avoids rescanning their descriptions on each keystroke.
 const legacy = new WeakMap();
 export function matchesDiscovery(job, filter = {}, now = Date.now()) {
+  if (filter.destination) {
+    const portal = job.directEmployer && portalName(job.applyUrl);
+    if (filter.destination==='board' ? !boardName(job.applyUrl)
+        : !portal || (filter.destination!=='direct' && filter.destination!==portal)) return false;
+  }
   if (filter.workplace && job.workplace !== filter.workplace) return false;
   if (!matchesPay(job.salary, filter)) return false;
   if (!filter.industry && !filter.excludeAgencies && !filter.excludeGhosts && !selected(filter.experience)

@@ -1,3 +1,7 @@
+import { collectJobtech } from './jobtech.mjs';
+import { collectStoresignal } from './storesignal.mjs';
+import { collectEdmonton } from './edmonton.mjs';
+import { collectCleanfeeds } from './cleanfeeds.mjs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -73,11 +77,13 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
   const level = /\b(?:director|head of|vice president|chief|principal|lead)\b/i.test(title) ? 'leadership'
     : /\b(?:senior|sr\.?|staff)\b/i.test(title) ? 'senior'
     : /\b(?:junior|entry.level|graduate|intern)\b/i.test(title) ? 'entry' : '';
+  const direct = Boolean(source.platform || source.metadataOnly || source.direct);
   const job = {
     id, source: source.name, sourceId, title, company, location, countries: worldwide ? [] : classifyLocation(location),
-    workplace: source.platform ? raw.workplace ?? '' : 'remote',
+    workplace: direct ? raw.workplace ?? '' : 'remote',
     remoteEligibility: worldwide ? 'worldwide' : location ? 'restricted' : 'unknown',
-    ...(source.platform ? {directEmployer:true} : {}),
+    ...(direct ? {directEmployer:true} : {}),
+    ...(source.metadataOnly ? {metadataOnly:true} : {}),
     industry: field(raw.category), type, level, skills: skillTerms,
     salaryText: field(raw.salary), posted, firstDiscovered: previous.get(id)?.firstDiscovered ?? now, verified: now, ...state,
     description: description.length > descriptionLimit ? description.slice(0, descriptionLimit).replace(/\s+\S*$/, '').trimEnd() : description,
@@ -186,10 +192,26 @@ function sameOpening(a, b) {
 }
 
 export function deduplicate(jobs, now = Date.now()) {
+  const direct = new Map();
   const seen = new Set(), byOpening = new Map(), kept = [];
   for (const job of jobs) {
     if (seen.has(job.id)) continue;
     seen.add(job.id);
+    // Two independent metadata publishers can use different company spellings
+    // for the exact same ATS requisition. Keep the freshest intact record.
+    if (job.directEmployer && job.metadataOnly) {
+      const url = new URL(job.applyUrl);
+      const host = url.hostname.replace(/^boards(\.eu)?\.greenhouse\.io$/, 'job-boards$1.greenhouse.io');
+      const key = host+url.pathname.replace(/\/$/, '');
+      if (direct.has(key)) {
+        const index = direct.get(key);
+        if (postedTime(job.verified)>postedTime(kept[index].verified)) kept[index]=job;
+        continue;
+      }
+      direct.set(key,kept.length);
+      kept.push(job);
+      continue;
+    }
     // Require matching descriptions across boards. Never reduce a city,
     // province or multi-country restriction to a shared country code.
     const location = locationKey(job);
@@ -253,6 +275,8 @@ export function releaseId(now, jobs) {
 }
 
 export async function writeSegments(folder, release, jobs) {
+  // Every published snapshot must fit the same 150-page restore budget.
+  if (jobs.length>150*40) throw new Error('Worldwide job page budget exceeded');
   const segmentJobs = { worldwide: jobs, remote: jobs.filter(job => job.workplace === 'remote'), sponsorship: jobs.filter(job => ['available', 'conditional'].includes(job.sponsorship.status)) };
   for (const job of jobs) {
     for (const country of job.countries) (segmentJobs[country] ??= []).push(job);
@@ -326,23 +350,28 @@ async function collect(source, fetcher, now, previous, pause, deadline) {
   const rss = source.id === 'wwr';
   const maxPages = source.maxPages ?? 1;
   let requests = 0;
-  async function read(endpoint) {
+  async function read(endpoint, textOnly = false) {
     if (++requests > maxPages || new URL(endpoint).origin !== new URL(source.endpoint).origin)
       throw new Error(source.name + ' request outside collection budget');
     if (requests > 1) await pause(source.spacing ?? 500);
     const remaining = deadline - Date.now();
     if (remaining <= 0) throw new Error('Public collection time limit reached');
     const response = await fetcher(endpoint, { redirect:'error', signal:AbortSignal.timeout(Math.min(remaining, 20_000)),
-      headers:{ Accept:rss ? 'application/rss+xml, application/xml' : 'application/json' } });
+      headers:{ Accept:rss ? 'application/rss+xml, application/xml' : textOnly ? 'text/plain' : 'application/json',
+        ...(source.fields ? {'X-Fields':source.fields} : {}) } });
     if (!response.ok) {
       const failure = new Error(source.name + ' returned HTTP ' + response.status);
       failure.retryAt = retryTime(response.headers.get('Retry-After'), Date.parse(now));
       throw failure;
     }
-    return rss ? boundedText(response, 4_000_000) : JSON.parse(await boundedText(response));
+    return rss || textOnly ? boundedText(response, 4_000_000) : JSON.parse(await boundedText(response));
   }
   const active = job => !isExpired(job, Date.parse(now)) && !(postedTime(job.posted) > Date.parse(now));
   if (source.platform) return (await collectEmployer({source, now, previous, read, normalize:normalizeRemotive})).filter(active);
+  if (source.id==='cleanfeeds') return (await collectCleanfeeds({source,now,previous,read,normalize:normalizeRemotive})).filter(active);
+  if (source.id==='edmonton') return (await collectEdmonton({source,now,previous,read,normalize:normalizeRemotive})).filter(active);
+  if (source.id==='storesignal') return (await collectStoresignal({source,now,previous,read,normalize:normalizeRemotive})).filter(active);
+  if (source.id==='jobtech') return (await collectJobtech({source,now,previous,read,normalize:normalizeRemotive})).filter(active);
   const adapter = { himalayas:collectHimalayas, rfj:collectRfj }[source.id];
   if (adapter) {
     const rows = (await adapter({source, now, previous, read, normalize:normalizeRemotive})).filter(active);

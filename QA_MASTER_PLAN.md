@@ -1,5 +1,9 @@
 # QA master plan
 
+## Direct employer destinations
+
+Run `npm run pages:build`, `npm run test:browser`, `npm run test:extension` and `npm run test:paired`. The direct smoke intercepts synthetic public pages and every employer request. Verify board escape, direct shortcut, destination selection, explicit posting dates, missing description gate, source credits, review, mobile CTA and Tracker. Check for private requests, guessed employment types, expired records and duplicate URLs across licensed sources. Exercise public capture on controlled pages, denial and expiry, stale packet and wrong tenant, matching return, editable evidence, manual fields and both attachments. Do not submit real applications.
+
 ## Mobile Apply and external postings
 
 - In the controlled mobile review, keep the bottom Apply action visible from the score through the downloads at 320, 390, 600 and 1,366 pixels. Review first should focus the empty checkbox. Require a separate approval and an explicit open. A paused queue offers no way to open a posting or transfer a pack.

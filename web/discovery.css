@@ -201,7 +201,24 @@ body:has(.apply-sheet[open]){overflow:hidden}
 }
 #salary-help{display:block;margin-top:5px;font-weight:400}
 @media(max-width:380px){.start-auto svg{display:none}.start-auto{font-size:.77rem}.switches{gap:6px}.results-heading{gap:7px}}
-.employer-sites{color:var(--ink);margin:9px 0 -8px;font-size:.9rem}
+.employer-routes{display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px 18px;margin:12px 0 -8px}
+.direct-toggle{display:inline-flex;align-items:center;font-size:.87rem;color:var(--accent);background:var(--paper);border-color:var(--line);min-height:38px;font-weight:660;gap:6px}
+.direct-toggle[aria-pressed=true]{color:var(--paper);background:var(--accent);border-color:var(--accent)}
+.employer-sites{color:var(--ink);font-size:.9rem;min-width:0}
+.employer-sites[open]{flex-basis:100%}
+.job-foot a.direct-link,.detail a.direct-link{color:var(--accent);font-weight:660}
+.job-credits{margin:18px 0 0;font-size:.81rem;line-height:1.75;overflow-wrap:anywhere}
+.job-credits a{text-decoration:underline;text-underline-offset:3px}
+.employer-description{margin-bottom:16px}
+.employer-description p{font-size:.94rem;margin:10px 0 0}
+.employer-description a.primary{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 13px;border-radius:9px}
+@media(max-width:480px){
+  .employer-routes{justify-content:space-between;gap:5px}
+  .direct-toggle,.employer-sites{font-size:.81rem}
+  .direct-toggle{padding:7px 9px}
+}
+@media(max-width:365px){.employer-routes svg{display:none}}
+
 .employer-sites summary{display:flex;align-items:center;gap:6px;min-height:38px;font-weight:660;color:var(--accent);width:fit-content}
 .employer-sites summary::-webkit-details-marker{display:none}
 .employer-sites[open] summary svg{transform:rotate(180deg)}
@@ -213,3 +230,4 @@ body:has(.apply-sheet[open]){overflow:hidden}
 .directory a span{color:var(--muted);grid-column:1/-1;font-size:.84rem}
 .employer-sites .add-outside{display:inline-flex;align-items:center;min-height:36px;gap:6px;font-weight:650}
 @media(min-width:360px) and (max-width:819px){.employer-sites .directory{grid-template-columns:repeat(2,minmax(0,1fr))}.directory a{padding:10px;font-size:.86rem}}
+.board-notice button{display:flex;margin-top:8px;gap:6px;font-weight:650;color:var(--accent)}

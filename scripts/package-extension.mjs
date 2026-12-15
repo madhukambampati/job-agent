@@ -29,7 +29,7 @@ for (const path of await readdir('extension', {recursive:true,withFileTypes:true
   if (!/^(?:[a-z-]+\.(?:html|css|mjs)|manifest\.json|generated\/(?:assets\/)?[\w.-]+\.(?:js|mjs))$/.test(relative)) continue;
   files[relative] = new Uint8Array(await readFile('extension/' + relative));
 }
-for (const required of ['manifest.json','popup.html','options.html','prepare.html','validation.mjs','generated/kit.js','generated/site.js']) {
+for (const required of ['manifest.json','popup.html','options.html','prepare.html','posting.mjs','validation.mjs','generated/kit.js','generated/site.js']) {
   if (!(required in files)) throw new Error('Missing extension asset ' + required);
 }
 await mkdir('dist',{recursive:true});

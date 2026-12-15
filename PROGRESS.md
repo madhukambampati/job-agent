@@ -6,6 +6,13 @@ Phase 12, December 15, 2026. The current website has three destinations, Jobs, A
 
 ## Current release
 
+### December 15, 2026 · Direct employer jobs and desktop extension 0.5.0
+
+- Completed the direct destination filter, portal selection, Canada shortcut, board escape, direct-first role searches, linked attribution, four scheduled adapters and a local description step when publishers supply only metadata. The extension can import a single supported public posting, optionally draft with one saved resume, show match evidence and return to the original tab. A retained ATS link restricts assisted filling to that employer and job. Workday forms stay manual. No silent submissions or new permissions.
+- The pre-release replay used the deployed feed and four public responses. It produced 4,352 rows including 2,250 direct links, 153 in Canada and two Toronto Software Engineer in Test titles on Lever. Restoring the output passed. These are snapshot measurements. The original feed reported a Remote OK refresh failure. Live counts, availability and provider status can change.
+- Local validation on Node 24 passed type checking, 196 automated tests, static generation, ZIP verification, ten Chromium website suites, three extension suites and paired Tracker reconciliation. Portal fixtures mapped 94 of 94 supported fields. The direct path test exercised mobile widths, private synthetic drafts, original destinations, approval, quiet network behavior, and a pending Tracker record. No real employer forms were submitted.
+- Constraints and pending work include absent job descriptions in the daily compilations and Edmonton, restricted board links, unverified live form layouts, limited Workday geography and physical-device testing. A standalone capture stays in the extension. A matching web review is required to pair a receipt. The next step is verifying the refreshed production feed and paired archive, then testing more layouts in authorized environments. No additional infrastructure, external AI, account or payment was introduced.
+
 ### December 15, 2026 · Mobile Apply and external employer boards
 
 - The Apply action stays in view during document review and names the board or recognized portal. Review first focuses the checkbox without granting approval. The applicant can download the documents, open a posting and return to a pending record. Optional desktop sharing is secondary. Reopen posting is available in a pending review and inside Tracker for a saved, unconfirmed review.

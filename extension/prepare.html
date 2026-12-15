@@ -14,7 +14,7 @@
   </div></header>
   <main class="wrap">
     <h1>Prepare an application</h1>
-    <p>Paste the details from the employer’s page. Your drafts stay on this device. This page cannot read the employer’s form or submit an application.</p>
+    <p id="intro">Paste the details from the employer’s page. Your drafts stay on this device. This page cannot read the employer’s form or submit an application.</p>
     <form id="sources" autocomplete="off">
       <div class="columns">
         <section>
@@ -51,6 +51,15 @@
       <h2 tabindex="-1" id="review-title">Review your drafts</h2>
       <p id="target"></p>
       <p>CareerKit uses templates and prioritizes matching skills and bullets from your resume. Check the wording, facts and extracted text before using the documents.</p>
+      <div class="match">
+        <h3>Estimated resume-to-job match score. <span id="match-score"></span></h3>
+        <p id="match-reasons"></p>
+        <details><summary>Check evidence and gaps</summary>
+          <p>Each distinct requirement counts once. Must-haves weigh 4, regular criteria 3 and preferences 1. This local estimate cannot predict an employer’s decision.</p>
+          <ul id="match-evidence"></ul>
+        </details>
+        <button id="recalculate" hidden>Recalculate match</button>
+      </div>
       <p id="skills"></p>
       <div class="columns">
         <div>

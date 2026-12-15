@@ -24,7 +24,11 @@ npm run preview
 
 ## Discover and prepare
 
-**Jobs** opens directly on search. Choose a country, keyword, role or posting window. Role filters match titles, and the 24-hour, 3-day, 7-day and 30-day windows use actual posting timestamps. Choose **Any time** to clear both custom and rolling dates and include all active matching listings in the current index. The integrated catalogs focus on remote jobs. Explicit workplace evidence can also identify hybrid or onsite roles. Search suggestions are optional and preserve filters. See [Job sources](JOB_SOURCES.md) for coverage and delays.
+**Jobs** opens directly on search. Choose a country, keyword, role or posting window. Role filters match titles, and the 24-hour, 3-day, 7-day and 30-day windows use actual posting timestamps. Choose **Any time** to clear both custom and rolling dates and include all active matching listings in the current index. The catalogs include direct employer destinations and attributed job boards. Explicit workplace evidence can also identify hybrid or onsite roles. Search suggestions are optional and preserve filters. See [Job sources](JOB_SOURCES.md) for coverage and delays.
+
+Choose **Direct to employer** under the search bar to skip intermediary boards. [Direct jobs in Canada](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/#direct) opens that filter. Use **Filters → Application site** for a specific portal. Searches prioritize direct links within matching results. On a board listing, **Show direct jobs instead** preserves your existing search constraints.
+
+When only the employer link is available, **Open job** goes to that public posting. Copy its description into the sheet to prepare locally. On desktop Chrome, the optional extension also offers **Import this job** on recognized public postings with explicit permission. With a single saved resume you can choose to draft immediately. Check the summary, score and documents, return to the employer and approve supported fields where permitted. Workday sign-in and completion stay manual. Extension-only reviews are local to that extension. Use the website approval and handoff for a paired Tracker record.
 
 **Clear filters** keeps the search and country. **Reset** clears the search and returns to the route’s default country. Explore lists related QA titles separately and keeps the employment type, dates and other constraints. Explicit contracts and mixed offers are excluded from Full-time. Hourly pay alone does not establish contract status.
 
@@ -48,7 +52,7 @@ See [product research](AUTO_APPLY_RESEARCH.md), [queue behavior](AUTOPILOT_ARCHI
 
 ## Update public job data
 
-Run `npm run jobs:refresh` respecting source limits. Build the site again after refreshing. The repository snapshot excludes the two additional sources licensed for first-party display. Only the scheduled Worker build adds the Canadian Himalayas testing catalog and Remote First Jobs QA listings to the site. Never commit these build outputs. Git-connected Cloudflare Workers Static Assets and Pages builds use `npm run pages:build`. See [Deployment](DEPLOYMENT.md) for the production schedule, pause controls and limits. In proxy environments Node 24 supports `NODE_USE_ENV_PROXY=1`.
+Run `npm run jobs:refresh` respecting source limits. Build the site again after refreshing. The scheduled Worker build adds the two site-only boards and four licensed sources of direct links. The repository snapshot has the four original general feeds. Never commit these build outputs. Git-connected Cloudflare Workers Static Assets and Pages builds use `npm run pages:build`. See [Deployment](DEPLOYMENT.md) for the production schedule, pause controls and limits. In proxy environments Node 24 supports `NODE_USE_ENV_PROXY=1`.
 
 ## Install the extension
 

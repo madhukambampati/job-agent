@@ -11,6 +11,12 @@ CareerKit is a desktop Chromium Manifest V3 extension. It uses activeTab, script
 5. On the approved employer form, choose **Scan this tab**. Verify the destination, role and documents. Pick individual fields or **Select all shown** and confirm any document sharing. Choose **Fill selected fields**. The employer's page may read or upload selected values immediately. Review and correct the result, finish manual questions and use the employer's own submit control only if you approve.
 6. Choose **Clear application** in the popup to remove the session copy. Delete previously stored profile details and saved resumes separately from options. Submitted employer data is outside CareerKit.
 
+## Import this job in version 0.5.0
+
+Only a recognized public opening on Greenhouse, Lever, Ashby or Workday offers this action. The user authorizes one visible posting on the active tab. Capture is bound to that document, rejects forms, hidden content, login or verification challenges, ambiguous listings and expiration indicators. Structured metadata is used to validate context. It cannot provide hidden draft text. A specific preparation tab consumes the temporary entry once within 60 seconds. The posting link and reusing a sole saved local resume require separate choices. No host permissions, background crawling or remote processing are added.
+
+Review edits and estimated evidence locally. If the original link was retained, the approved drafts can return the applicant to the original tab. For a retained public ATS link require the same tenant and job before scanning a form, including the matching Lever apply or Ashby application path. Check the approved packet again before filling. Workday import does not enable Workday autofill. User approval to read a job grants no permission to fill a form or submit. Captures initiated entirely within the extension have a separate review record. Only receipts for matching website reviews can update the website Tracker.
+
 ## Reviewed filling in version 0.4.2
 
 Version 0.4.2 keeps the original version key for receipt matching while hiding digest suffixes and generated upload IDs in applicant-facing labels. For anonymous original files, the attachment uses the same readable name and file extension as the review. This does not remove metadata inside a document.

@@ -1,7 +1,7 @@
 import React from 'react';
 import { discoveryOptions } from './lib/discovery.mjs';
 
-const labels = {commitment:'Commitment',companySize:'Company size',companyStage:'Company stage',language:'Language mentioned',bilingual:'Bilingual requirement',permit:'Work permit support',lmia:'LMIA support',payPeriod:'Pay period'};
+const labels = {destination:'Application site',commitment:'Commitment',companySize:'Company size',companyStage:'Company stage',language:'Language mentioned',bilingual:'Bilingual requirement',permit:'Work permit support',lmia:'LMIA support',payPeriod:'Pay period'};
 type Values = Record<string, string|boolean>;
 export default function DiscoveryFields({value,set}:{value:Values,set:(key:string,value:string)=>void}) {
   const select = (key:string) => <label key={key}>{labels[key]}<select value={String(value[key]||'')} onChange={e=>set(key,e.target.value)}>

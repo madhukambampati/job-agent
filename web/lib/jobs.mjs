@@ -7,7 +7,7 @@ export const countries = new Map([
   ['germany', 'Germany'], ['australia', 'Australia'], ['south-africa', 'South Africa'],
   ['new-zealand', 'New Zealand'], ['singapore', 'Singapore'], ['switzerland', 'Switzerland'],
   ['united-arab-emirates', 'United Arab Emirates'], ['netherlands', 'Netherlands'],
-  ['ireland', 'Ireland'], ['other', 'Other Countries'],
+  ['ireland', 'Ireland'], ['sweden','Sweden'], ['other', 'Other Countries'],
 ]);
 
 export const sponsorshipLabels = {

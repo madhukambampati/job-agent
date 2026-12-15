@@ -57,6 +57,7 @@ function ExtensionGuide() {
       <li>When the checksum matches, extract the ZIP into a folder you can keep.</li>
       <li>Open <code>chrome://extensions</code> and enable Developer mode. Choose Load unpacked and select the folder containing <code>manifest.json</code>.</li>
       <li>Open the extension options to enter your details. On Apply, review your documents before transferring them to the extension.</li>
+      <li>For a public posting on Greenhouse, Lever, Ashby or Workday, open the extension on the posting. Where allowed, approve reading its visible job details once. Keep the public link to return to that tab. Select Import this job. Review the imported text, estimated match and drafts. If the layout is unsupported, paste the description manually.</li>
       <li>On a permitted application form, open the extension. Review the fields and attachments before filling. Check the result on the employer’s page and submit there.</li>
     </ol>
     <p>If the portal is unsupported, enter the answers yourself and upload your reviewed files. To remove the extension, use Remove on <code>chrome://extensions</code>.</p>
