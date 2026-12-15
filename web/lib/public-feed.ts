@@ -2,7 +2,7 @@ import { postedTime, safeHttps } from './jobs.mjs';
 
 export type Feed = {
   release:string, refreshed:string, newestPosted?:string, sourceChecks?:Record<string,string>, failedSources?:string[],
-  segments:Record<string,string[]>, indexes:Record<string,string>
+  workplaces?:Record<string,string[]>, segments:Record<string,string[]>, indexes:Record<string,string>
 };
 export type Region = { feed:Feed, key:string, page:number, jobs:any[], index:any[] | null };
 const feedFile = /^[a-f0-9]{24}\/[a-z0-9-]+\.json$/;

@@ -7,17 +7,18 @@ export const resumeTypes = {
 };
 
 // Packets contain only plain text. Never interpret job data as markup, links,
-// file paths, form instructions, approved origins or profile overrides.
-export async function readApplication(file) {
+// file paths, form instructions, approved origins or persistent profile overrides.
+export async function readApplication(file, rememberLink = false) {
   if (!file.size || file.size > 700_000) throw new Error('Choose a CareerKit application JSON file up to 700 KB.');
   let data;
   try { data = JSON.parse(await file.text()); } catch {}
-  return validateApplication(data);
+  const application = validateApplication(data);
+  return rememberLink ? { ...application, posting:new URL(data.sourceUrl).href } : application;
 }
 
-export async function documentAttachment(text, kind) {
+export async function documentAttachment(text, kind, template) {
   const { exportApplicationDocx } = await import('./generated/kit.js');
-  const blob = await exportApplicationDocx(text, kind);
+  const blob = await exportApplicationDocx(text, kind, template);
   if (blob.size > 1_000_000) throw new Error('Document exceeds attachment limits. Attach your reviewed file manually.');
   let binary = '';
   const bytes = new Uint8Array(await blob.arrayBuffer());

@@ -14,3 +14,10 @@
 - Use synthetic applicant text for a role requiring 10 years and ISTQB Advanced. An 8-year resume without the credential must surface both gaps and score at most 59%. Verify single-column previews, edited diffs, signature, reapproval, extraction, approved DOCX contents, tracked 0% and protection of existing records.
 - Test local ranking with model stubs for opt-in, unsupported devices, malformed output, cancellation and prompt injection. A live installed model still requires device testing.
 - Install the extracted ZIP in isolated Chromium. Ensure the approved packet is invisible, the expiry and role are visible, permission can be revoked, edits cancel sharing and the popup requires a second approval. Only use controlled employer fixtures.
+
+## Application acceptance
+
+- Run `npm run pages:build` then `npm run test:browser`, `npm run test:extension` and `npm run test:paired`. Use synthetic files only. Check that every portal fixture reports supported fields and manual fields separately.
+- Check original-line navigation and edited text, PDF and DOCX extraction, answer-bank opt-in, excluded eligibility questions, exact posting identity, false receipts, restored JSON and a 0% match. Check stale and unverified submissions stay blocked.
+- Simulate an hour, an offline source and an interview. Check that the third fetch attempt is the last, previous packs remain readable, no employer step repeats and alerts contain counts only. Clear the site from another tab with an open draft and editor.
+- Before enabling a board or live automation, verify terms, written approval, the application path, upload behavior, rate limits and job-bound confirmation on an authorized test tenant. Never use an actual job as a test application.

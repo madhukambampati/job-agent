@@ -1,8 +1,8 @@
-import { sources } from '../../scripts/sources.mjs';
+import { sources, validPosting } from '../../scripts/sources.mjs';
 import { countries, isExpired, matchesJob, postedTime, safeHttps } from './jobs.mjs';
 import { indexMatcher, scoreResume } from './scoring.mjs';
 
-const sourceHosts = new Map(sources.map(source => [source.name, source.host]));
+const sourceHosts = new Map(sources.map(source => [source.name, source]));
 const normalize = text => typeof text === 'string' ? text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ') : '';
 const newest = job => postedTime(job.posted) || 0;
 
@@ -64,7 +64,8 @@ function supported(job, indexOnly) {
     || job.search != null && typeof job.search !== 'string'
     || job.skills != null && (!Array.isArray(job.skills) || !job.skills.every(skill => typeof skill === 'string'))) return false;
   const link = safeHttps(job.applyUrl);
-  if (!link || new URL(link).hostname !== sourceHosts.get(job.source)) return false;
+  const source = sourceHosts.get(job.source);
+  if (!link || !source || new URL(link).hostname !== source.host || source.platform && !validPosting(source,job)) return false;
   return indexOnly ? typeof job.detailPath === 'string' && /^[a-f0-9]{24}\/[a-z0-9-]+-\d+\.json$/.test(job.detailPath)
     : typeof job.description === 'string' && job.description.length <= 100_000 && Boolean(job.description.trim());
 }
@@ -73,9 +74,11 @@ function supported(job, indexOnly) {
 // used to construct a network request here. Each rejection has one reason.
 function select(jobs, options, indexOnly) {
   const { resume, query, role, type, level, sponsorship, excluded = '', records = [], skipped = [], now = Date.now() } = options;
-  const { currency, minSalary, workplace, industry, location, relocation, since } = options;
+  const {location} = options;
   const days = options.days ? String(options.days) : '';
-  const filter = { query, role, type, level, sponsorship, days, currency, minSalary, workplace, industry, location, relocation, since };
+  const filter = {...options,days};
+  const list = value => normalize(value).split(',').map(normalize).filter(Boolean);
+  const included = new Set(list(options.included)), required = list(options.mustInclude), blocked = list(options.mustExclude);
   const excludedNames = new Set((typeof excluded === 'string' ? excluded.split(/[,\n]/) : [...excluded]).map(normalize).filter(Boolean));
   const skipIds = new Set(skipped);
   const skippedJobs = identities(), tracked = trackerIdentities(records), seen = identities(), seenIds = new Set();
@@ -91,7 +94,9 @@ function select(jobs, options, indexOnly) {
   for (const job of jobs) {
     if (job && isExpired(job, now)) { reasons.expired++; continue; }
     if (!supported(job, indexOnly) || postedTime(job.posted) > now) { reasons.unsupported++; continue; }
-    if (excludedNames.has(normalize(job.company))) { reasons.excluded++; continue; }
+    const content = normalize([job.title,job.search,job.description,...(job.skills??[])].join(' '));
+    if (excludedNames.has(normalize(job.company)) || (included.size && !included.has(normalize(job.company)))
+      || blocked.some(term=>content.includes(term)) || (!indexOnly && required.some(term=>!content.includes(term)))) { reasons.excluded++; continue; }
     if ((sponsorship && !job.sponsorship) || (location && !job.location) || !matchesJob(job, filter, now)) { reasons.filters++; continue; }
     const id = key(job);
     if (skipIds.has(job.id) || skippedJobs.has(id)) { reasons.skipped++; continue; }

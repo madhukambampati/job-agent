@@ -8,7 +8,9 @@ import { salaryFields } from './feed-salary.mjs';
 import { parseWwr } from './wwr.mjs';
 import { collectHimalayas } from './himalayas.mjs';
 import { collectRfj } from './rfj.mjs';
-import { sources } from './sources.mjs';
+import { sources, validPosting } from './sources.mjs';
+import { collectEmployer } from './employer-collector.mjs';
+import { discoveryMetadata, staleVerification } from '../web/lib/discovery.mjs';
 import { employmentType } from '../web/lib/employment.mjs';
 
 const inputLimit = 60_000;
@@ -25,16 +27,38 @@ const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 24
 const field = (value, max = 240) => typeof value === 'string' ? decodeFeedText(value.slice(0, max * 12)).trim().slice(0, max) : '';
 const searchText = job => [job.title, job.company, job.location, job.industry, ...(job.skills ?? [])].join(' ').toLowerCase();
 
+function publicationState(raw) {
+  const end = raw?.expiryDate ?? raw?.expires_at ?? raw?.expiration_date;
+  const closed = raw?.active === false || raw?.is_active === false || raw?.closed === true
+    || raw?.expired === true || ['expired','closed','filled','inactive','unpublished'].includes(field(raw?.status).toLowerCase());
+  return { ...(end != null ? {expiresAt:end} : {}), availability:closed ? 'closed' : 'active' };
+}
+
+function enrich(job) {
+  const metadata = discoveryMetadata(job);
+  let sponsorship = job.sponsorship;
+  // An LMIA exemption and an unrelated benefit in one sentence can trip
+  // broad sponsorship patterns. Without an offer, ignore that mention.
+  if (!metadata.discovery.lmia && /\blmia\b/i.test(sponsorship?.evidence)) {
+    const otherEvidence = job.description.split(/(?<=[.!?])\s+|\n+/)
+      .filter(line => !/\blmia\b/i.test(line) || /\b(?:visa|work permit|h-?1b|blue card)\b/i.test(line));
+    sponsorship = classifySponsorship(otherEvidence.join('\n'));
+  }
+  return { ...job, ...metadata, sponsorship, search:searchText(job),
+    remoteEligibility:metadata.workplace === 'remote' ? job.remoteEligibility : 'unknown' };
+}
+
 export function normalizeRemotive(raw, source, now, previous = new Map()) {
   const applyUrl = safeHttps(raw?.url);
   const title = field(raw?.title);
   const company = field(raw?.company_name);
   const sourceId = String(raw?.id ?? '');
-  const validId = source.id === 'himalayas' ? sourceId === applyUrl.split('?')[0] && sourceId.length <= 650
-    : source.id === 'rfj' ? /^[a-z0-9][a-z0-9-]{0,390}-\d+$/.test(sourceId) : /^\d+$/.test(sourceId);
-  if (!applyUrl || new URL(applyUrl).hostname !== source.host || !title || !company || !validId) return null;
+  if (!applyUrl || applyUrl !== raw.url || !title || !company
+      || !validPosting(source,{source:source.name, sourceId, applyUrl, company})) return null;
+  const state = publicationState(raw);
+  if (state.expiresAt != null && !Number.isFinite(postedTime(state.expiresAt))) return null;
   const id = hash(source.id + ':' + sourceId);
-  const location = field(raw.candidate_required_location, ['himalayas','rfj'].includes(source.id) ? 4000 : source.id === 'wwr' ? 2000 : 240);
+  const location = field(raw.candidate_required_location, source.platform || ['himalayas','rfj'].includes(source.id) ? 4000 : source.id === 'wwr' ? 2000 : 240);
   // A Remote OK API footer contains a per-request tag for the collector,
   // not the applicant. Leave all such instructions on the original listing.
   const rawText = plainText(raw.description);
@@ -51,15 +75,17 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
     : /\b(?:junior|entry.level|graduate|intern)\b/i.test(title) ? 'entry' : '';
   const job = {
     id, source: source.name, sourceId, title, company, location, countries: worldwide ? [] : classifyLocation(location),
-    workplace: 'remote', remoteEligibility: worldwide ? 'worldwide' : location ? 'restricted' : 'unknown',
+    workplace: source.platform ? raw.workplace ?? '' : 'remote',
+    remoteEligibility: worldwide ? 'worldwide' : location ? 'restricted' : 'unknown',
+    ...(source.platform ? {directEmployer:true} : {}),
     industry: field(raw.category), type, level, skills: skillTerms,
-    salaryText: field(raw.salary), posted, firstDiscovered: previous.get(id)?.firstDiscovered ?? now, verified: now, availability: 'active',
+    salaryText: field(raw.salary), posted, firstDiscovered: previous.get(id)?.firstDiscovered ?? now, verified: now, ...state,
     description: description.length > descriptionLimit ? description.slice(0, descriptionLimit).replace(/\s+\S*$/, '').trimEnd() : description,
     descriptionTruncated: raw.descriptionTruncated === true || footer !== -1 || description.length > descriptionLimit || raw.description?.length > inputLimit,
     applyUrl, sponsorship: classifySponsorship(description),
     relocation: /\brelocation assistance (?:is )?(?:available|offered|provided)\b/i.test(description) ? 'available' : 'unknown',
   };
-  return { ...job, search:searchText(job) };
+  return enrich(job);
 }
 
 export function normalizeRemoteOk(raw, source, now, previous) {
@@ -72,6 +98,7 @@ export function normalizeRemoteOk(raw, source, now, previous) {
     description: raw?.description,
     publication_date: raw?.date,
     tags: raw?.tags,
+    status:raw?.status, closed:raw?.closed, active:raw?.active, expired:raw?.expired, expires_at:raw?.expires_at,
   }, source, now, previous);
 }
 
@@ -84,11 +111,11 @@ export function normalizeJobicy(raw, source, now, previous) {
     id: raw.id, url, title: raw.jobTitle, company_name: raw.companyName,
     candidate_required_location: field(raw.jobGeo).replace(/\s{2,}/g, ' '),
     description: raw.jobDescription, publication_date: raw.pubDate,
+    status:raw.status, active:raw.active, closed:raw.closed, expired:raw.expired, expiryDate:raw.expiryDate,
     job_type: Array.isArray(raw.jobTypeSlugs) ? raw.jobTypeSlugs : '',
     category: Array.isArray(raw.jobIndustry) ? raw.jobIndustry.filter(item => typeof item === 'string').join(', ') : '',
   }, source, now, previous);
   if (!job) return null;
-  if (raw.expiryDate) job.expiresAt = raw.expiryDate;
   const levels = new Map([['director','leadership'], ['senior','senior'], ['midweight','experienced'], ['junior','entry'], ['entry-level','entry']]);
   if (Array.isArray(raw.jobLevelSlugs)) job.level = levels.get(raw.jobLevelSlugs[0]) ?? job.level;
   const { salaryMin: min, salaryMax: max, salaryCurrency: currency, salaryPeriod } = raw;
@@ -131,30 +158,42 @@ function normalizeListings(data, source, now, previous) {
   return data.jobs.map(raw => normalizeRemotive(raw, source, now, previous));
 }
 
-const fold = text => text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+const fold = text => text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ').replaceAll('’',"'");
+const aliases = new Map([['usa','united states'],['us','united states'],['united states of america','united states'],
+  ['uk','united kingdom'],['uae','united arab emirates']]);
+function locationKey(job) {
+  const label = fold(job.location).replace(/\s+only$/, '');
+  const place = job.workplace==='remote' ? label.replace(/^remote\s*[-:–]\s*/, '').replace(/\s+\(remote\)$/, '') : label;
+  return aliases.get(place) ?? place;
+}
 function sameOpening(a, b) {
   // Keep different requisitions on the same board and conflicting terms.
   if (a.source === b.source && a.applyUrl !== b.applyUrl) return false;
   if (['type','workplace','level'].some(key => a[key] && b[key] && a[key] !== b[key])) return false;
+  const agreement = job => ['contract','freelance','temporary','internship'].includes(job.type)
+    ? job.type : job.discovery?.commitment;
+  if (agreement(a) && agreement(b) && agreement(a) !== agreement(b)) return false;
   return !a.salary || !b.salary || ['min','max','currency','interval'].every(key => a.salary[key] === b.salary[key]);
 }
 
-export function deduplicate(jobs) {
+export function deduplicate(jobs, now = Date.now()) {
   const seen = new Set(), byOpening = new Map(), kept = [];
   for (const job of jobs) {
     if (seen.has(job.id)) continue;
     seen.add(job.id);
     // Require matching descriptions across boards. Never reduce a city,
     // province or multi-country restriction to a shared country code.
-    const location = fold(job.location).replace(/\s+only$/, '');
+    const location = locationKey(job);
     const description = fold(job.description ?? '');
     const key = JSON.stringify([fold(job.title), fold(job.company), location,
       description ? hash(description) : job.applyUrl || job.id]);
-    const index = byOpening.get(key);
-    if (index === undefined || !sameOpening(kept[index], job)) {
-      byOpening.set(key, kept.length);
+    const group = byOpening.get(key) ?? [];
+    const index = group.find(i => sameOpening(kept[i], job));
+    if (index === undefined) {
+      group.push(kept.length);
+      byOpening.set(key,group);
       kept.push(job);
-    } else if (!kept[index].salary && job.salary) {
+    } else if (priority(job,now) > priority(kept[index],now)) {
       // Keep the row intact, including its own attribution and timestamps.
       kept[index] = job;
     }
@@ -162,11 +201,16 @@ export function deduplicate(jobs) {
   return kept;
 }
 
+function priority(job,now) {
+  return (staleVerification(job,now) ? 0 : 4) + (job.directEmployer ? 2 : 0) + Number(Boolean(job.salary));
+}
+
 function upgradeCached(job) {
   const updated = { ...job, title:field(job.title), company:field(job.company),
-    location:field(job.location, 4000), industry:field(job.industry) };
+    location:field(job.location, 4000), industry:field(job.industry),
+    skills:[...new Set([...(job.skills ?? []), ...detectSkills(job.title + '\n' + job.description)])] };
   if (job.salary) Object.assign(updated, salaryFields(updated, job.salary));
-  return { ...updated, search:searchText(updated), type:employmentType(updated) };
+  return enrich({ ...updated, type:employmentType(updated) });
 }
 
 export async function boundedText(response, limit = 12_000_000) {
@@ -199,17 +243,20 @@ export async function writeSegments(folder, release, jobs) {
   }
   const segments = {};
   const indexes = {};
+  const workplaces = {};
   await mkdir(folder + '/' + release, { recursive: true });
   for (const [key, batch] of Object.entries(segmentJobs)) {
     segments[key] = [];
+    workplaces[key] = [...new Set(batch.map(job=>job.workplace).filter(Boolean))];
     const summary = [];
     for (let offset = 0; offset < batch.length; offset += 40) {
       const path = release + '/' + key + '-' + (offset / 40 + 1) + '.json';
       const page = batch.slice(offset, offset + 40);
       await writeFile(folder + '/' + path, JSON.stringify(page));
       segments[key].push(path);
-      summary.push(...page.map(({ description, sponsorship, ...job }) => ({
-        ...job, sponsorship: { status:sponsorship.status }, detailPath:path, testingMention:testingMention({ description }),
+      summary.push(...page.map(({ description, sponsorship, discoveryEvidence, ...job }) => ({
+        ...job, discovery:job.discovery ?? discoveryMetadata({...job,description}).discovery,
+        sponsorship: { status:sponsorship.status }, detailPath:path, testingMention:testingMention({ description }),
       })));
     }
     if (summary.length) {
@@ -217,7 +264,39 @@ export async function writeSegments(folder, release, jobs) {
       await writeFile(folder + '/' + indexes[key], JSON.stringify(summary));
     }
   }
-  return { segments, indexes };
+  return { segments, indexes, workplaces };
+}
+
+// A static build can inherit a verified release from before discovery
+// metadata existed. Upgrade only the build copy, without contacting a
+// source, overwriting immutable pages or advancing a verification date.
+const discoveryVersion = 1;
+export async function reindexLegacy(folder, now = Date.now()) {
+  const path = folder + '/index.json';
+  const old = JSON.parse(await readFile(path, 'utf8'));
+  if (old.discoveryVersion === discoveryVersion && old.workplaces) return old;
+  const pages = old.segments?.worldwide;
+  if (!/^[a-f0-9]{24}$/.test(old.release) || !Number.isFinite(postedTime(old.refreshed))
+    || !Array.isArray(pages) || !pages.length || pages.length > 150) throw new Error('Invalid legacy feed manifest');
+  const rows = [];
+  for (const [i, file] of pages.entries()) {
+    if (file !== old.release + '/worldwide-' + (i+1) + '.json') throw new Error('Invalid legacy page path');
+    const data = JSON.parse(await readFile(folder + '/' + file, 'utf8'));
+    if (!Array.isArray(data) || !data.length || data.length>40 ||
+      data.some(job => !validPosting(sources.find(source => source.name === job?.source),job))) throw new Error('Invalid legacy posting');
+    rows.push(...data);
+  }
+  if (releaseId(old.refreshed,rows) !== old.release) throw new Error('Inconsistent legacy feed');
+  const jobs = deduplicate(rows.filter(job => !isExpired(job,now)).map(upgradeCached),now);
+  if (!jobs.length) throw new Error('No unexpired listings to reindex');
+  const release = releaseId(old.refreshed,jobs);
+  const files = await writeSegments(folder,release,jobs);
+  const staleSources = Object.keys(old.sourceChecks ?? {}).filter(name=>staleVerification({verified:old.sourceChecks[name]},now));
+  const manifest = {...old,...files, release, previousRelease:old.release, discoveryVersion, staleSources, newestPosted:jobs[0].posted};
+  const pending = path + '.' + randomUUID() + '.next';
+  await writeFile(pending,JSON.stringify(manifest,null,2)+'\n');
+  await rename(pending,path);
+  return manifest;
 }
 
 function retryTime(value, now) {
@@ -246,6 +325,7 @@ async function collect(source, fetcher, now, previous, pause, deadline) {
     return rss ? boundedText(response, 4_000_000) : JSON.parse(await boundedText(response));
   }
   const active = job => !isExpired(job, Date.parse(now)) && !(postedTime(job.posted) > Date.parse(now));
+  if (source.platform) return (await collectEmployer({source, now, previous, read, normalize:normalizeRemotive})).filter(active);
   const adapter = { himalayas:collectHimalayas, rfj:collectRfj }[source.id];
   if (adapter) {
     const rows = (await adapter({source, now, previous, read, normalize:normalizeRemotive})).filter(active);
@@ -255,10 +335,12 @@ async function collect(source, fetcher, now, previous, pause, deadline) {
   const rows = [];
   let endpoint = source.endpoint;
   const seen = new Set();
+  let confirmedClosure = false;
   for (let page = 0; page < maxPages; page++) {
     const data = await read(endpoint);
     const normalized = normalizeListings(data, source, now, previous);
     if (!normalized.length || normalized.some(job => !job)) throw new Error(source.name + ' returned an invalid listing or empty response');
+    confirmedClosure ||= normalized.some(job => isExpired(job,Date.parse(now)));
     rows.push(...normalized.filter(active));
     if (source.id !== 'jobicy' || !data.nextCursor) break;
     if (seen.has(data.nextCursor)) throw new Error('Jobicy returned a repeated cursor');
@@ -267,7 +349,7 @@ async function collect(source, fetcher, now, previous, pause, deadline) {
     next.searchParams.set('cursor', data.nextCursor);
     endpoint = next.href;
   }
-  if (!rows.length) throw new Error(source.name + ' returned no active listings');
+  if (!rows.length && !confirmedClosure) throw new Error(source.name + ' returned no current listings');
   return rows;
 }
 
@@ -287,7 +369,7 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     const name = source.name;
     // Correct legacy rows before deriving an index, without advancing
     // provider verification dates or bypassing scheduled cooldowns.
-    const cached = [...previous.values()].filter(job => job.source === name && !isExpired(job, time))
+    const cached = [...previous.values()].filter(job => job.source === name && !isExpired(job, time) && validPosting(source,job))
       .map(upgradeCached);
     const last = old.sourceChecks?.[name] ?? cached[0]?.verified;
     const attempt = old.sourceAttempts?.[name] ?? last;
@@ -325,14 +407,15 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     }
     return { release:old.release, jobs:[...previous.values()], unchanged:true };
   }
-  if (!collected.length) throw new Error('No active listings to publish');
+  if (!collected.length) throw new Error('No active listings to publish from ' + sourceSet.map(source=>source.name).join(', '));
   const timestamp = job => job.posted ? postedTime(job.posted) : -Infinity;
-  const jobs = deduplicate(collected).sort((a, b) => timestamp(b) - timestamp(a) || a.id.localeCompare(b.id));
+  const jobs = deduplicate(collected,time).sort((a, b) => timestamp(b) - timestamp(a) || a.id.localeCompare(b.id));
   const release = releaseId(now, jobs);
-  const { segments, indexes } = await writeSegments(folder, release, jobs);
+  const { segments, indexes, workplaces } = await writeSegments(folder, release, jobs);
+  const staleSources = Object.keys(sourceChecks).filter(name=>staleVerification({verified:sourceChecks[name]},time));
   const manifest = {
     refreshed:now, newestPosted:jobs[0].posted, release, previousRelease:old.release,
-    sources:Object.keys(sourceChecks), sourceChecks, sourceAttempts, failedSources, retryAfter, segments, indexes,
+    sources:Object.keys(sourceChecks), sourceChecks, sourceAttempts, failedSources, staleSources, retryAfter, segments, indexes, workplaces, discoveryVersion,
   };
   const pending = manifestPath + '.' + randomUUID() + '.next';
   await writeFile(pending, JSON.stringify(manifest, null, 2) + '\n');

@@ -69,11 +69,13 @@ try {
   await page.getByRole('button',{ name:'Add to queue' }).click();
   await page.getByText('Application queued.').waitFor();
   await page.getByRole('button',{ name:'Pause', exact:true }).click();
+  await page.locator('#queue-summary').filter({hasText:/^Paused\./}).waitFor();
   assert.equal(await page.getByRole('button',{ name:'Open for review' }).isDisabled(), true);
   await page.reload();
   assert.equal(await page.getByRole('textbox',{ name:'First name' }).inputValue(), marker);
   assert.equal(await page.getByRole('button',{ name:'Open for review' }).isDisabled(), true);
   await page.getByRole('button',{ name:'Resume', exact:true }).click();
+  await page.locator('#queue-summary').filter({hasText:/^Ready\./}).waitFor();
   assert.equal(await page.getByRole('button',{ name:'Open for review' }).isEnabled(), true);
   await page.getByRole('button',{ name:'Skip', exact:true }).click();
   await page.getByRole('button',{ name:'Requeue', exact:true }).waitFor();
@@ -171,6 +173,21 @@ try {
     await waitStatus('Complete authentication or verification manually');
     assert.equal(await popup.evaluate(doc => doc.querySelector('#review').hidden), true);
   }
+  // A replacement field with the same label and index is still a new
+  // destination. Require a fresh scan, even within the same document.
+  await employer.evaluate(() => {
+    document.body.innerHTML = '<form><label>First name<input></label></form>';
+  });
+  await click('#scan');
+  await waitStatus('Select the entries to share.');
+  await click('#select-all');
+  await employer.evaluate(() => {
+    const field = document.querySelector('input');
+    field.replaceWith(field.cloneNode());
+  });
+  await click('#fill');
+  await waitStatus('Filled 0 of 1 selected fields.');
+  assert.equal(await employer.locator('input').inputValue(), '');
   await employer.evaluate(markup => { document.body.innerHTML = markup; }, originalForm);
   await click('#scan');
   await waitStatus('Select the entries to share.');

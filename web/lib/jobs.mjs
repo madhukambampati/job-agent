@@ -1,4 +1,5 @@
 import { employmentType } from './employment.mjs';
+import { matchesDiscovery } from './discovery.mjs';
 
 export const countries = new Map([
   ['worldwide', 'Worldwide'], ['canada', 'Canada'], ['united-states', 'United States'],
@@ -47,7 +48,7 @@ const rolePatterns = new Map(roles.map(([slug, , pattern]) => [slug, pattern]));
 const skills = [
   'JavaScript', 'TypeScript', 'Python', 'SQL', 'Java', 'C++', 'C#', 'React', 'Node.js', 'AWS', 'Azure', 'Docker', 'Kubernetes', 'Terraform', 'Git', 'Playwright', 'Selenium', 'Excel', 'Accounting', 'Customer service', 'Project management', 'Communication', 'Tableau', 'Power BI', 'Figma', 'Salesforce', 'Nursing', 'Data analysis',
   'Cypress', 'Appium', 'Postman', 'JUnit', 'TestNG', 'Cucumber', 'JMeter', 'Test automation', 'Regression testing', 'API testing',
-  'Linux', 'Bash', 'PowerShell', 'GCP', 'Google Cloud', 'Ansible', 'Jenkins', 'CI/CD', 'Helm', 'GitHub Actions', 'Prometheus', 'Grafana',
+  'Linux', 'Bash', 'PowerShell', 'Google Cloud', 'Ansible', 'Jenkins', 'CI/CD', 'Helm', 'GitHub Actions', 'Prometheus', 'Grafana',
   'TCP/IP', 'DNS', 'BGP', 'OSPF', 'SD-WAN', 'VLAN', 'Wireshark', 'SIEM', 'Splunk', 'Incident response', 'IAM', 'Cybersecurity',
   'RPA', 'UiPath', 'Power Automate', 'Automation Anywhere', 'Blue Prism', 'PyTorch', 'TensorFlow', 'CUDA', 'TensorRT', 'vLLM', 'Machine learning',
   'Jira', 'Confluence', 'Business analysis', 'Requirements gathering', 'Process mapping', 'Agile', 'Scrum',
@@ -69,22 +70,49 @@ const skills = [
   'Penetration testing', 'Threat modeling', 'Vulnerability management', 'Network security', 'VPN', 'SDLC',
   'Financial analysis', 'Financial modeling', 'Risk management', 'Bookkeeping', 'Payroll', 'Patient care',
   'UX research', 'Prototyping', 'SEO', 'Google Analytics', 'CRM', 'HubSpot', 'SAP', 'Power Query', 'Visio',
+  'Test cases', 'Test plans', 'Defect tracking', 'Root cause analysis', 'Usability testing', 'Smoke testing',
+  'User acceptance testing', 'Cross-browser testing', 'UI testing', 'Continuous integration', 'Continuous delivery',
+  'Data visualization', 'Statistical analysis', 'Business intelligence', 'Process improvement', 'Documentation',
+  'Risk assessment', 'Team leadership', 'Conflict resolution', 'Problem solving', 'Time management',
 ];
 const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Only equivalent names share evidence. Adjacent technologies remain distinct.
 const aliases = {
   Go:['Golang'], 'Node.js':['NodeJS','Node JS'], 'Next.js':['NextJS'], Vue:['Vue.js'], React:['React.js','ReactJS'],
   'C#':['C sharp'], PostgreSQL:['Postgres'], 'Rest Assured':['RESTAssured','REST-Assured'], 'REST API':['REST APIs','RESTful APIs','RESTful API'],
-  'CI/CD':['CI-CD','CI CD','CI / CD'], Kubernetes:['K8s'], 'GitLab CI':['GitLab CI/CD'], 'Argo CD':['ArgoCD'],
-  'Test automation':['automated testing','automation testing'], 'API testing':['API tests'],
-  'Test frameworks':['test framework','automation frameworks','automation framework','automated testing frameworks'],
+  'CI/CD':['CI-CD','CI CD','CI / CD','CICD','continuous integration and continuous delivery','continuous integration and continuous deployment'], Kubernetes:['K8s'], 'GitLab CI':['GitLab CI/CD'], 'Argo CD':['ArgoCD'],
+  'Test automation':['automated testing','automation testing','automated tests','automating tests','automate tests','test-automation','automated software tests','automated software testing'],
+  'API testing':['API tests','API test','testing APIs','tested APIs','test APIs','testing REST APIs','tested REST APIs','API-testing'],
+  'Test frameworks':['test framework','automation frameworks','automation framework','automated testing frameworks','test automation frameworks','test automation framework'],
   'Test strategy':['test strategies'], 'End-to-end testing':['E2E testing'], 'Unit testing':['unit tests'],
   'Integration testing':['integration tests'], 'Contract testing':['contract tests'], 'Regression testing':['regression tests'],
   'AI agents':['AI agent'], LLM:['LLMs','large language models','large language model'], 'Data pipelines':['data pipeline'],
   BDD:['behavior driven development','behaviour driven development'], TDD:['test driven development'],
   ISTQB:['CTFL','CTAL'], WCAG:['Web Content Accessibility Guidelines'], 'axe':['axe-core','axe DevTools'],
+  JavaScript:['JS','ECMAScript'], TypeScript:['TS'], AWS:['Amazon Web Services'], 'Google Cloud':['GCP','Google Cloud Platform'],
+  'Power BI':['PowerBI'], 'GitHub Actions':['GitHub Action'], Cybersecurity:['cyber security','cyber-security'],
+  'Machine learning':['machine-learning'], 'Data analysis':['data analytics','analyzing data','analysing data','analyzed data','analysed data'],
+  'Data visualization':['data visualisation','visualizing data','visualising data','visualized data','visualised data'],
+  'Project management':['managed projects','managing projects','project-management'], 'Business intelligence':['business-intelligence'],
+  'Risk assessment':['risk assessments','assessed risks','assessing risks'], 'Team leadership':['led teams','leading teams','led a team'],
+  'Problem solving':['problem-solving'], 'Process improvement':['process improvements'], 'Requirements gathering':['gathered requirements','gathering requirements','requirements elicitation'],
+  'Test cases':['test case'], 'Test plans':['test plan'], 'Defect tracking':['bug tracking','tracking defects','tracked defects'],
+  'Root cause analysis':['root-cause analysis','root cause analyses'], 'User acceptance testing':['UAT','user acceptance tests'],
+  'Cross-browser testing':['cross browser testing','cross-browser tests'], 'UI testing':['UI tests','UI test'],
+  'Financial modeling':['financial modelling'], 'Threat modeling':['threat modelling'],
+  Debugging:['debugged','debug'], Troubleshooting:['troubleshoot','troubleshot'], Mentorship:['mentoring','mentored'],
+  'Distributed systems':['distributed system'], Microservices:['microservice','micro-services','micro-service'],
+  'Incident response':['incident-response','responded to incidents','responding to incidents'],
 };
+// Inflect only known phrases. Stripping arbitrary suffixes conflates names
+// such as Cypress and ordinary words, or unrelated roles in a resume.
+for (const name of skills.filter(name=>name.endsWith(' testing') && name!=='End-to-end testing')) {
+  const root = name.slice(0,-3);
+  aliases[name] = [...new Set([...(aliases[name] ?? []),root,root+'s',root+'ed'])];
+}
+export const skillVocabulary = Object.freeze(skills);
 const skillNames = new Map(skills.flatMap(skill => [skill,...(aliases[skill] ?? [])].map(name => [name.toLowerCase(),skill])));
+export const canonicalSkill = term => skillNames.get(term.toLowerCase()) ?? term;
 const bounded = terms => '(?<![\\p{L}\\p{N}])(?:' + terms.map(escape).join('|') + ')(?![\\p{L}\\p{N}])';
 const scan = new RegExp(bounded([...skillNames.keys()].sort((a,b) => b.length-a.length)), 'giu');
 const skillPatterns = new Map(skills.map(skill => [skill,new RegExp(bounded([...(aliases[skill] ?? []),skill]), 'iu')]));
@@ -103,13 +131,20 @@ export function skillMentions(text) {
   for (const hit of text.matchAll(scan)) {
     const skill = skillNames.get(hit[0].toLowerCase());
     if (skill === 'Go' && hit[0].length === 2 && !isLanguage(text,hit.index)) continue;
+    if (skill==='Test frameworks' && /^(?:automated testing|test automation) /i.test(hit[0])) {
+      result.push({skill:'Test automation',start:hit.index,end:hit.index+hit[0].lastIndexOf(' ')});
+    }
+    if (skill==='GitLab CI' && /CI\/CD$/i.test(hit[0])) {
+      result.push({skill:'CI/CD',start:hit.index+7,end:hit.index+12});
+    }
     result.push({skill, start:hit.index, end:hit.index+hit[0].length});
   }
   return result;
 }
 export const termIndex = (text, term) => {
-  if (term === 'Go') return skillMentions(text).find(hit => hit.skill === term)?.start ?? -1;
-  return (skillPatterns.get(term) ?? new RegExp(bounded([term]),'iu')).exec(text)?.index ?? -1;
+  const skill = canonicalSkill(term);
+  if (['Go','JavaScript','TypeScript'].includes(skill)) return skillMentions(text).find(hit => hit.skill === skill)?.start ?? -1;
+  return (skillPatterns.get(skill) ?? new RegExp(bounded([term]),'iu')).exec(text)?.index ?? -1;
 };
 export const hasTerm = (text, term) => termIndex(text,term) >= 0;
 export const detectSkills = text => {
@@ -205,7 +240,21 @@ function titleMatches(title, role) {
 }
 
 const fold = text => (text ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
-const normalizeTitle = title => fold(title).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// Normalize common spelling variants before punctuation is split. Keep
+// recognizable technical names and compound role constraints intact.
+const searchText = text => fold(text)
+  .replace(/\bs[ ._\p{Pd}]*d[ ._\p{Pd}]*e[ ._\p{Pd}]*t\b\.?/gu,'sdet')
+  .replace(/\bq[ ._\p{Pd}]+a\b\.?/gu,'qa')
+  .replace(/\bdev[ ._/\p{Pd}]+ops\b/gu,'devops')
+  .replace(/\bsite[ _\p{Pd}]+reliability[ _\p{Pd}]+engineer\b/gu,'sre')
+  .replace(/\bamazon web services\b/g,'aws')
+  .replace(/\bgoogle cloud(?: platform)?\b/g,'gcp')
+  .replace(/\bcyber[ ._\p{Pd}]+security\b/gu,'cybersecurity')
+  .replace(/\b(front|back)[ _\p{Pd}]+end\b/gu,'$1end')
+  .replace(/\bfull[ _\p{Pd}]+stack\b/gu,'fullstack')
+  .replace(/\bci\s*[/\p{Pd} ]\s*cd\b/gu,'cicd')
+  .replace(/\b(sr|jr)\.(?=\s|$)/g,'$1');
+const normalizeTitle = title => searchText(title).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 // Keep a seniority modifier between a French job title and its specialization.
 // "Développeur senior de tests automatisés" means "Senior SDET".
 const englishInTest = /(?:software )?(?:(?:development |dev )?engineer|developer) in test(?:ing)?/;
@@ -215,9 +264,9 @@ const inTestAliases = new RegExp(inTest.source, 'g');
 const qaAliases = /\b(?:qa|software testing|quality assurance|assurance qualite)\b/;
 
 // Keep technology names like C++, C# and Node.js intact in compound queries.
-const testingText = query => fold(query).replace(/\bs\.d\.e\.t\b\.?/g, 'sdet')
+const testingText = query => searchText(query)
   .replace(/\b(sr|jr)\./g, '$1').replace(/\bdeveloppeur\.(euse|se)\b/g,'developpeur $1')
-  .replace(/[(),/·\p{Pd}\s]+/gu, ' ').trim();
+  .replace(/[(),/·_:;|&[\]“”"\p{Pd}\s]+/gu, ' ').trim();
 
 export function relatedTestingQuery(query) {
   const text = testingText(query);
@@ -242,17 +291,22 @@ function matchesQuery(job, query, title, role) {
   const text = (query ?? '').toLowerCase().trim();
   if (!text) return true;
   const haystack = job.search ?? [job.title, job.company, job.location, job.industry, ...(job.skills ?? [])].join(' ').toLowerCase();
-  // Keep ADET a distinct acronym. A substring like "cadet" must not mask the spelling suggestion.
-  if (text === 'adet') return hasTerm(haystack, text);
   // Only a title can establish the role. Extra terms still constrain the job.
   const kind = testingQuery(text);
-  if (kind || role === 'qa') {
-    if (!titleMatches(title, 'qa') || (kind === 'sdet' && !inTest.test(title))) return false;
-    const terms = kind === 'sdet' ? relatedTestingQuery(text) : testingText(text).replace(qaAliases, ' ');
-    const fields = fold(haystack);
-    return terms.trim().split(/\s+/).every(term => !term || (term.length <= fields.length && hasTerm(fields, term)));
-  }
-  return text.split(/\s+/).every(term => haystack.includes(term));
+  const testing = kind || role === 'qa';
+  if (testing && (!titleMatches(title,'qa') || (kind==='sdet' && !inTest.test(title)))) return false;
+  const terms = kind === 'sdet' ? relatedTestingQuery(text) : testingText(text).replace(qaAliases, ' ').trim();
+  if (!terms) return Boolean(kind);
+  if (!role && /(?:^devops$|\bdevops (?:engineer|developer|specialist|architect)\b)/.test(terms) && !titleMatches(title,'devops')) return false;
+  const normalized = searchText(haystack);
+  const fields = normalized.includes('sre') || normalized.includes('gcp') || normalized.includes('aws')
+    ? normalized+' '+fold(haystack) : normalized;
+  return terms.split(/\s+/).every(term => {
+    if (!term) return true;
+    // ADET is distinct from SDET and cadet. Likewise Java is not JavaScript.
+    if (testing || term==='adet' || term.length<4 || skillNames.has(term)) return hasTerm(fields,term);
+    return fields.includes(term);
+  });
 }
 
 export function matchesJob(job, filter, now = Date.now()) {
@@ -265,14 +319,12 @@ export function matchesJob(job, filter, now = Date.now()) {
     if (filter.days && (!['1', '3', '7', '30'].includes(filter.days) || now - posted > Number(filter.days) * 86_400_000)) return false;
   }
   return matchesQuery(job, filter.query, title, filter.role)
-    && (!filter.workplace || job.workplace === filter.workplace)
+    && matchesDiscovery(job,filter,now)
     && (!filter.sponsorship || job.sponsorship.status === filter.sponsorship)
     && (!filter.type || employmentType(job) === filter.type)
     && (!filter.level || job.level === filter.level)
     && (!filter.location || job.location.toLowerCase().includes(filter.location.toLowerCase()))
-    && (!filter.industry || (job.industry ?? '').toLowerCase().includes(filter.industry.toLowerCase()))
-    && (!filter.relocation || job.relocation === 'available')
-    && (!filter.minSalary || Boolean(filter.currency && job.salary?.currency === filter.currency && job.salary?.interval === 'year' && job.salary.max >= Number(filter.minSalary)));
+    && (!filter.relocation || job.relocation === 'available');
 }
 
 // Recheck scheduled end dates even when the local feed has gone stale.

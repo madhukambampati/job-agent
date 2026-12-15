@@ -1,5 +1,12 @@
 # Changelog
 
+## December 15, 2026 · Local review and extension 0.4.0
+
+- Added source-line evidence, three extractable PDF and DOCX layouts, role-specific letters and precise import errors.
+- Added the local answer bank, saved review snapshots and applicant-approved Tracker receipts. The extension checks field identity and rechecks the destination before filling.
+- Added optional hourly scans, local count alerts, limits, interview pause, stopped-queue recovery and private cross-tab reset.
+- Added typo corrections, workplace and Canada-specific filters, controlled company feed adapters, eligibility-based landing pages, support pages and ZIP checksum verification.
+
 ## December 15, 2026 · Job filters and application review
 
 - Keep Full-time, dates and country across related QA results. Clear filters retains the typed query. Explicit contract and mixed offers no longer inherit full-time tags.

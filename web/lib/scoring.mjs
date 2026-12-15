@@ -1,4 +1,4 @@
-import { detectSkills, hasTerm, skillMentions, termIndex } from './jobs.mjs';
+import { canonicalSkill, detectSkills, hasTerm, skillMentions, termIndex } from './jobs.mjs';
 
 const adjacentSkills = new Map([
   ['JavaScript', ['TypeScript']], ['TypeScript', ['JavaScript']], ['React', ['Vue', 'Angular']],
@@ -7,8 +7,23 @@ const adjacentSkills = new Map([
   ['SQL', ['PostgreSQL', 'MySQL', 'SQLite']], ['Power BI', ['Tableau']], ['Tableau', ['Power BI']],
 ]);
 
-export const uncertain = /\b(?:no|not|never|without|lack(?:ing)?|unable to|zero experience|unfamiliar|(?<!machine |deep |reinforcement )learning|training only|interested in|aspiring|hoping to|plan(?:ning)? to|seeking|can['’]t|haven['’]t|don['’]t|didn['’]t|would like to|in progress|studying|pursuing|expected|pending|expired|preparing for|working toward(?:s)?|not yet|want to|aim to|intend to|would love to|wish to|willing to learn)\b|@|:\/\//i;
-const evidenceLines = resume => resume.split(/[\r\n;]+|(?<=[.!?])\s+/).map(line=>line.trim()).filter(line => line && !uncertain.test(line));
+export const uncertain = /\b(?:no|none|not|never|without|lack(?:s|ing)?|unable to|zero experience|unfamiliar|cannot|(?<!machine |deep |reinforcement )learning|training only|interested in|aspiring|hoping to|plan(?:ning)? to|seeking|(?:can|haven|hasn|don|doesn|didn|isn|wasn|won)['’]t|would like to|in progress|studying|pursuing|expected|pending|expired|preparing for|working toward(?:s)?|not yet|want to|aim to|intend to|would love to|wish to|willing to learn)\b|@|:\/\//i;
+
+// Remove only the contact token, preserving the neighboring claim. Never
+// accept a keyword from an address, profile handle or a URL as evidence.
+const contacts = /(?:\b(?:[a-z]+:\/\/|www\.)[^\s|<>]+|(?<![\p{L}\d._%+-])(?:mailto:)?[\p{L}\d._%+-]*@[\p{L}\d._-]+|\b(?:github|linkedin)\.com\/[^\s|<>]+)/giu;
+const boundary = /[;\r\n|•]+|(?<=[.!?])\s+|\b(?:but|however|whereas)\b\s*|(?:,|\band\b)\s+(?=(?:I |currently )?(?:have|use|used|worked|built|developed|managed|implemented|learning|studying|pursuing|seeking|lack|never|not|no|without|unfamiliar|interested in|experienced in|proficient in|do not|don['’]t)\b)/i;
+function resumeClauses(resume) {
+  const parts = resume.replace(contacts,'…').split(boundary).map(line=>line.trim()).filter(Boolean);
+  // A qualifier in "SQL, Python (learning), Java" belongs to Python. In
+  // "no experience with SQL, Python, Java" it applies to the entire list.
+  return parts.flatMap(line=>line.includes(',') && line.includes('(') && !uncertain.test(line.replace(/\([^()]{1,100}\)/g,''))
+    ? line.split(/,\s*(?=[^()]{0,90}\([^()]{1,80}\))|(?<=\)),\s*/) : [line]);
+}
+function ambiguous(line) {
+  return uncertain.test(line.replace(/\b(?:not only|(?:without|no|zero) (?:any )?(?:downtime|incidents|regressions|outages|disruption|defects))\b/gi,''));
+}
+export const positiveClauses = resume => resumeClauses(resume).filter(line=>!ambiguous(line));
 
 function quote(text, start, end) {
   const from = Math.max(0, start - 95);
@@ -137,7 +152,7 @@ function durations(line) {
       || /^\s*(?:old|ago|of age|of service|in business|anniversary|of operation|of growth|at the company|of company)\b/i.test(tail)
       || /\b(?:our company|our team|my team|the company|we have|founded|established)\b/i.test(before)) continue;
     const focus = /^\s*(?:of (?:relevant |professional )?experience\s*)?[,/]/i.test(tail) ? '' :
-      tail.split(/(?:\s+and\s+(?:a |an )?(?:(?:bachelor|master|certif|degree)|\d)|\b(?:plus|as well as|required|preferred)\b|[.;])/i)[0];
+      tail.split(/(?:[, ]+(?:and\s+)?(?:a |an )?(?:(?:bachelor|master|certif|degree|ISTQB|CTFL|CTAL|PMP)|\d)|\b(?:plus|as well as|required|preferred)\b|[.;])/i)[0];
     const terms = [...new Set([...skillMentions(focus).map(m=>m.skill), ...domains.filter(([,pattern])=>pattern.test(focus)).map(([name])=>name)])];
     // Include "Python: 5 years" without borrowing a technology from an
     // earlier, unrelated claim in the same sentence.
@@ -160,32 +175,59 @@ function durationMatches(target, claim) {
 
 function resumeEvidence(resume) {
   const terms = new Map();
+  const mentions = new Map();
   const claims = [];
   const degrees = [];
-  const lines = evidenceLines(resume);
-  for (const line of lines) {
+  const lines = [];
+  for (const line of resumeClauses(resume)) {
+    const uncertainLine = ambiguous(line);
+    if (!uncertainLine) lines.push(line);
     for (const {skill,start,end,kind} of credentials(line)) {
-      if (kind === 'certification' && /\b(?:exam|course|training|workshop|preparation|candidate|aspirant|prep|scheduled)\b/i.test(line)) continue;
-      if (!terms.has(skill)) terms.set(skill,quote(line,start,end));
+      const unconfirmed = kind === 'certification' && /\b(?:exam|course|training|workshop|preparation|candidate|aspirant|prep|scheduled)\b/i.test(line);
+      const context = uncertainLine || unconfirmed ? mentions : terms;
+      if (!context.has(skill)) context.set(skill,quote(line,start,end));
     }
     const school = education(line);
-    if (school) degrees.push({...school, line});
-    for (const claim of durations(line)) claims.push({...claim,line});
+    if (school) degrees.push({...school, line, uncertainLine});
+    for (const claim of durations(line)) claims.push({...claim,line,uncertainLine});
   }
   function find(item) {
     if (item.kind === 'requirement') return undefined;
     if (item.kind === 'education' || item.kind === 'experience') {
-      const found = item.kind === 'education' ? degrees.find(claim=>educationMatches(item,claim))
-        : claims.find(claim=>durationMatches(item,claim));
+      const found = item.kind === 'education' ? degrees.find(claim=>!claim.uncertainLine && educationMatches(item,claim))
+        : claims.find(claim=>!claim.uncertainLine && durationMatches(item,claim));
       if (found) return quote(found.line,found.start,found.end);
       return undefined;
     }
-    if (item.skill === 'ISTQB') {
-      for (const [name,evidence] of terms) if (name.startsWith('ISTQB')) return evidence;
+    if (item.skill === 'ISTQB' || item.skill === 'AWS certification') {
+      const family = item.skill==='ISTQB' ? 'ISTQB' : 'AWS Certified ';
+      for (const [name,evidence] of terms) if (name.startsWith(family)) return evidence;
     }
     return terms.get(item.skill);
   }
-  return {find, terms, lines};
+  // Show weaker evidence without crediting it, including a lower duration
+  // for the same skill or a credential at a different level.
+  function mention(item) {
+    if (mentions.has(item.skill)) return mentions.get(item.skill);
+    if (item.kind==='requirement') {
+      const phrase = item.skill.replace(/(?:\s+(?:is\s+)?required)?[. ]*$/i,'').trim();
+      const match = phrase.length>=5 && lines.find(line=>line.toLowerCase().includes(phrase.toLowerCase()));
+      if (match) return evidenceQuote(match,phrase) || undefined;
+    }
+    if (item.kind==='experience' || item.kind==='education') {
+      const related = item.kind==='experience' ? claims.find(claim=>!item.terms.length || item.terms.some(term=>claim.terms.includes(term)))
+        : degrees.find(claim=>!item.names.size || [...item.names].some(name=>claim.names.has(name)));
+      if (related) return quote(related.line,related.start,related.end);
+    }
+    if (item.kind==='certification' && /^(?:ISTQB|AWS )/.test(item.skill)) {
+      const family = item.skill.startsWith('ISTQB') ? 'ISTQB' : 'AWS ';
+      for (const source of [mentions,terms]) {
+        for (const [name,text] of source) if (name.startsWith(family)) return text;
+      }
+    }
+    return undefined;
+  }
+  return {find, mention, terms, lines};
 }
 
 // Keep adjacent alternatives as a single criterion, including Oxford-comma
@@ -239,10 +281,11 @@ export function scoreResume(resume, posting, title = '') {
       if ((criteria.get(key)?.weight ?? 0) >= weight) continue;
       if (criteria.size >= 200) break;
       const evidence = options.map(proof.find).find(Boolean);
+      const mention = evidence ? undefined : options.map(proof.mention).find(Boolean);
       const related = evidence ? [] : [...new Set(options.flatMap(term=>adjacentSkills.get(term.skill) ?? []).filter(name=>proof.terms.has(name)))];
       criteria.set(key, {
         skill:options.map(term=>term.skill).join(' or '), kind:options[0].kind, required:!preferred, mandatory:must,
-        source:quote(line,options[0].start,options.at(-1).end), evidence, related, weight,
+        source:quote(line,options[0].start,options.at(-1).end), evidence, mention, related, weight,
       });
     }
   }
@@ -269,9 +312,9 @@ export function scoreResume(resume, posting, title = '') {
 // A summary index has distinct skill terms but no preference weights.
 // Scan a resume once for the entire result set.
 export function indexMatcher(resume) {
-  const demonstrated = new Set(detectSkills(evidenceLines(resume).join('\n')));
+  const demonstrated = new Set(detectSkills(positiveClauses(resume).join('\n')));
   return skills => {
-    const terms = [...new Set(skills)];
+    const terms = [...new Set(skills.map(canonicalSkill))];
     return terms.length ? Math.round(100 * terms.filter(term => demonstrated.has(term)).length / terms.length) : null;
   };
 }

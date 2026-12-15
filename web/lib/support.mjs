@@ -1,0 +1,58 @@
+// Keep static copy, browser content and FAQ structured data consistent.
+export const issues = 'https://github.com/madhukambampati/job-agent/issues';
+export const supportPages = {
+  '/help': {
+    title:'Help',
+    intro:'Find a role, prepare your documents and keep a record of your application.',
+    sections:[
+      ['Find a job','Start in Jobs. Choose a country, then enter a role, skill or company. Date filters use the source’s posting date. A short window can hide undated jobs and listings delayed by the source. Check the original posting for location and work permit requirements.'],
+      ['Prepare a resume and cover letter','Select Apply on a listing or paste a job description under One job. Import a text-based PDF, DOCX or TXT file, or paste the resume text. If a scan has no selectable text, paste a readable copy. Compare each suggested change with your original before exporting.'],
+      ['Review and submit','Use the review queue to prepare several applications. Open each draft to review its evidence, answers and contact details. Follow the original posting, check the employer’s form and submit there. An opened link does not confirm an application.'],
+      ['Record the outcome','Use Tracker to edit a status, schedule a follow-up or back up records. Mark an application as Applied only after seeing confirmation. If the outcome is unclear, use Submission unverified and check with the employer before trying again.'],
+    ],
+  },
+  '/faq': {
+    title:'Frequently asked questions',
+    intro:'Answers about coverage, privacy and application review.',
+    sections:[
+      ['Do I need an account?','CareerKit’s core tools are free and require no sign-up. An employer or job board may ask you to sign in on its own site.'],
+      ['Why are some recent jobs missing?','CareerKit checks supported sources on a schedule. Jobicy delays listings by three hours. Remotive and the free Remote First Jobs API delay them by 24 hours. An empty search only describes the current feed and selected filters.'],
+      ['How can I check freshness?','Open Updated on the Jobs page for the feed and source check times. Check for updates looks for a newer published snapshot. If a source is unavailable, older listings can remain visible. Verify the opening before applying.'],
+      ['Does a match score predict an interview?','No. The estimated resume-to-job match score compares evidence in your resume with the available description. It cannot verify credentials, predict a hiring decision or reproduce an employer’s screening system.'],
+      ['Does a Canadian listing include sponsorship?','A location alone does not establish sponsorship or a positive LMIA. Check the evidence in the posting and ask the employer about work authorization. Only the relevant authorities can decide immigration eligibility.'],
+      ['What if autofill cannot read the form?','Keep your reviewed documents and copy answers manually on the original application page. Complete consent, work authorization and identity questions yourself. Never bypass a login or CAPTCHA.'],
+      ['How can I move my tracker?','In Tracker, open Backup and import. Save Backup JSON and keep it private. Restore JSON on the other browser replaces the records there after confirmation. Export CSV is for reading the records in a spreadsheet.'],
+    ],
+  },
+  '/terms': {
+    title:'Terms of use',
+    intro:'CareerKit provides free job discovery, application preparation and tracking tools.',
+    sections:[
+      ['Your applications','Use your own information or material you have permission to use. Check every answer, claim, date and document for accuracy. You decide which information to share and when to submit.'],
+      ['Permitted use','Follow each job board’s and employer’s terms. Use assistance only where allowed. Do not bypass security checks, send bulk applications or use someone else’s identity.'],
+      ['Job listings and third parties','Employers and source sites control their content, deadlines and hiring decisions. Listings may change or close before a feed update. Use the attributed source links. Do not republish or resell the feed. External sites have their own terms and privacy practices.'],
+      ['Estimates and availability','Match scores, pay details and immigration indicators are informational. Verify the details with the employer and consult a qualified adviser for legal or immigration questions. CareerKit cannot guarantee access, employment, sponsorship, visa approval or a particular outcome.'],
+      ['Local records','Keep backups of records you need. Clearing browser data, removing the extension or switching devices can remove access to local copies. CareerKit has no account from which to recover them.'],
+    ],
+  },
+  '/privacy': {
+    title:'Privacy policy',
+    intro:'Your personal career data stays on your device until you choose to share it with an employer.',
+    sections:[
+      ['What runs on this device','Search text, resume analysis, document preparation and matching run locally. CareerKit has no account database, advertising trackers or cloud sync. An optional installed model can rank supplied examples locally when you request it.'],
+      ['What this browser saves','Unsaved resume text stays in page memory. Saved resumes, viewed and saved listings, application records, review preferences and selected settings can remain in this browser profile. People sharing the profile may be able to read them. Treat downloaded files as private.'],
+      ['What the host receives','The static host processes the requested public URL, IP address, browser information and request time. A country, role or city page identifies that public collection. CareerKit does not add your typed query, resume, profile, match score or tracker records to these requests.'],
+      ['What you share','An external link opens another site with its own privacy policy. The optional desktop extension uses separate browser storage and can receive approved data through an explicit handoff or file import. A site can read form values and attachments as soon as you fill them, even before submission.'],
+      ['How to remove data','Use Privacy & data in the footer to clear CareerKit site storage. Close other open CareerKit tabs and remove the extension to clear its separate local storage. Delete exported files separately. These steps cannot remove copies already received by employers or external sites.'],
+    ],
+  },
+  '/contact': {
+    title:'Contact',
+    intro:'Use the public project issue tracker for a reproducible website problem or a feature request.',
+    sections:[
+      ['Report a website issue','Search existing issues first. To open a public issue, describe the page, browser version, steps, expected result and actual result. Use a fictional example. GitHub requires its own account to post.'],
+      ['Protect your information','Leave out resumes, application links, personal details, access tokens, screenshots of private forms and tracker exports. Never post security exploit details publicly. A private support address has not been published.'],
+      ['Questions about a job','For hiring updates, pay, sponsorship or a correction to a listing, contact the employer or the attributed job board through the original posting. CareerKit cannot view your applications or contact recruiters on your behalf.'],
+    ],
+  },
+};

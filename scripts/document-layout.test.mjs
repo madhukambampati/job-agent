@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { strFromU8, unzipSync } from 'fflate';
+import { strFromU8, unzipSync, zipSync, strToU8 } from 'fflate';
 import { exportApplicationDocx } from '../web/lib/application.mjs';
-import { documentLayout } from '../web/lib/document-layout.mjs';
+import { documentLayout, renderApplicationDocx, renderApplicationPdf } from '../web/lib/document-layout.mjs';
+import { decodeText, pdfText, validateResumeText, wordXml } from '../web/lib/document-input.mjs';
 
 async function inspect(text, kind) {
   const blob = await exportApplicationDocx(text, kind);
@@ -66,4 +67,102 @@ test('long resumes allow natural page breaks while keeping short bullets togethe
 test('unsectioned job dates and first-line contact details are not styled as a candidate name', () => {
   const rows = documentLayout('fixture@example.invalid\nTest Engineer 2020-2024\n• Reviewed releases.');
   assert.deepEqual(rows.map(row => row.type), ['contact','subheading','bullet']);
+});
+
+const templates = ['classic','modern','compact'];
+const sample = [
+  'Élodie Example', 'Montréal, Québec', 'Compétences techniques', 'C++, Playwright & SQL',
+  'Expérience professionnelle', 'Développement logiciel | 2022–2024',
+  ...Array.from({length:85}, (_, i) => '• Cas ' + i + ' — testé l’interface de paiement et vérifié le cœur de l’application.'),
+  'Formation', 'Diplôme synthétique',
+].join('\n');
+const plain = text => text.normalize('NFC').trim().replace(/\s+/g, ' ');
+
+test('three DOCX layouts have distinct spacing and heading treatments without changing the source', async () => {
+  const versions = [];
+  for (const template of templates) {
+    const blob = await renderApplicationDocx(sample, 'resume', template);
+    const xml = await wordXml(new Uint8Array(await blob.arrayBuffer()));
+    const text = [...xml.matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>/g)].map(match => match[1].replaceAll('&amp;', '&')).join('\n');
+    assert.equal(text, sample);
+    assert.match(xml, /<w:pStyle w:val="Heading1"/);
+    assert.equal(xml.includes('w:pBdr'), template !== 'compact');
+    versions.push(xml.match(/<w:pgMar w:top="(\d+)"/)[1]);
+  }
+  assert.equal(new Set(versions).size, 3);
+});
+
+test('PDF.js extracts all reviewed French content in order from paginated templates and cover letters', async () => {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  for (const template of templates) {
+    for (const [kind, text] of [['resume',sample],['letter','Dear hiring team,\n\nÀ Montre\u0301al, j’ai testé la qualité du café.\n\nSincerely,\nÉlodie']]) {
+      const file = await renderApplicationPdf(text, kind, template);
+      assert.equal(file.type, 'application/pdf');
+      const task = pdfjs.getDocument({data:await file.arrayBuffer(), verbosity:0});
+      try {
+        const doc = await task.promise;
+        assert.equal(doc.numPages > 1, kind === 'resume');
+        assert.equal(await doc.getJSActions(), null);
+        assert.equal(await doc.getAttachments(), null);
+        for (let n = 1; n <= doc.numPages; n++) {
+          const page = await doc.getPage(n);
+          assert.deepEqual(await page.getAnnotations(), []);
+          const {items} = await page.getTextContent();
+          assert.ok(items.some(item => item.str?.trim()));
+          for (const item of items.filter(item => item.str?.trim())) {
+            assert.ok(item.transform[4] >= 36 && item.transform[4] + item.width <= 577);
+            assert.ok(item.transform[5] > 36 && item.transform[5] < 756);
+          }
+        }
+      } finally { await task.destroy(); }
+      const result = validateResumeText(await pdfText(new Uint8Array(await file.arrayBuffer()), pdfjs));
+      assert.equal(plain(result), plain(text));
+    }
+  }
+});
+
+test('direct export boundaries reject unknown formats, excess text, hidden controls and unsupported glyphs', async () => {
+  for (const render of [renderApplicationDocx,renderApplicationPdf]) {
+    await assert.rejects(render('Fixture', 'summary'), /format/);
+    await assert.rejects(render('Fixture', 'resume','__proto__'), /template/);
+    await assert.rejects(render('  '), /Enter/);
+    await assert.rejects(render('a'.repeat(100001)), /characters/);
+    await assert.rejects(render('a'.repeat(12001),'letter'), /characters/);
+    await assert.rejects(render('a\n'.repeat(2001)), /lines/);
+    await assert.rejects(render('synthetic\u202Eexample'), /control/);
+  }
+  await assert.rejects(renderApplicationPdf('Fixture 🍏'), /DOCX/);
+});
+
+test('unreadable, malformed, partially scanned and oversized imports fail with actionable errors', async () => {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const { PDFDocument } = await import('pdf-lib');
+  assert.throws(() => validateResumeText(' ••• \n'), /readable text/);
+  assert.throws(() => validateResumeText('Text\uFFFD'), /safely/);
+  assert.throws(() => validateResumeText('a\n'.repeat(2001)), /2,000/);
+  assert.throws(() => decodeText(Uint8Array.of(255, 64)), /UTF-8/);
+  await assert.rejects(wordXml(strToU8('not a document')), /Word document/);
+  await assert.rejects(wordXml(zipSync({'word/document.xml':strToU8('<!DOCTYPE document><document/>')})), /XML declarations/);
+  await assert.rejects(wordXml(zipSync({'word/document.xml':new Uint8Array(1_200_001)})), /limits/);
+  await assert.rejects(pdfText(strToU8('bad'),pdfjs), /valid PDF/);
+  const scanned = await PDFDocument.create();
+  scanned.addPage();
+  await assert.rejects(pdfText(await scanned.save(),pdfjs), /text layer/);
+  scanned.addPage().drawText('Fixture');
+  await assert.rejects(pdfText(await scanned.save(),pdfjs), /blank pages/);
+});
+
+test('PDF reading cleans up stalled or protected files and does not repeat parser errors', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  let destroyed = 0;
+  const read = promise => pdfText(new Uint8Array(0), {
+    getDocument:() => ({ promise, destroy:async () => { destroyed++; } }),
+  });
+  const stalled = read(new Promise(() => {}));
+  t.mock.timers.tick(20_000);
+  await assert.rejects(stalled, /timed out/);
+  await assert.rejects(read(Promise.reject({name:'PasswordException',message:'PRIVATE_MARKER'})), /password-protected/);
+  await assert.rejects(read(Promise.reject(new Error('PRIVATE_MARKER'))), error =>
+    !error.message.includes('PRIVATE_MARKER') && error.message.includes('valid PDF'));
+  assert.equal(destroyed, 3);
 });

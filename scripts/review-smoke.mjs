@@ -77,6 +77,13 @@ try {
   await dialog.getByText('Compare with the original resume',{exact:true}).click();
   assert.match(await dialog.locator('.diff').innerText(),/Selected work/);
   await dialog.getByText('Compare with the original resume',{exact:true}).click();
+  await dialog.getByText('What changed in these drafts?',{exact:true}).click();
+  const link=dialog.locator('.source-line').first();
+  const number=Number((await link.innerText()).match(/Line (\d+)/)[1]);
+  await link.click();
+  assert.equal(await dialog.locator('mark').textContent(),resume.split('\n')[number-1]);
+  await dialog.getByText('Compare with the original resume',{exact:true}).click();
+  await dialog.getByText('What changed in these drafts?',{exact:true}).click();
   assert.equal(await paper.locator('.doc-heading').count(),3);
   assert.match(await paper.innerText(),/Taylor Rivers/);
   await button('Letter preview').click();

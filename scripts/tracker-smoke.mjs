@@ -97,6 +97,53 @@ try {
   confirm();
   await upload('Import extension outcomes',{version:1,kind:'careerkit-extension-outcomes',outcomes:[{title:marker,url,status:'unverified'}]});
   await row.filter({hasText:'Submission unverified'}).waitFor();
+  const pack = {
+    jobId:'synthetic-149',title:marker,company:'Synthetic company',sourceUrl:url,template:'modern',
+    resumeText:'Synthetic resume\n<script>Private</script>',letterText:'Synthetic letter',resumeVersion:'Test resume',
+    profile:{name:'Test Applicant'},answers:[{question:'Preferred shift?',value:'Morning'}],
+    baseId:'abc123',at:'2026-12-13T13:00:00.000Z',
+  };
+  const reviewed = {version:1,records:[{...backup.records[0],pack,status:'Ready for review'}]};
+  confirm();
+  await upload('Restore JSON',reviewed);
+  await row.filter({hasText:'Ready for review'}).waitFor();
+  await button('Edit').click();
+  await dialog.getByText('Reviewed application',{exact:true}).click();
+  assert.equal(await dialog.getByLabel('Reviewed resume').inputValue(),pack.resumeText);
+  assert.equal(await dialog.getByLabel('Reviewed cover letter').inputValue(),pack.letterText);
+  assert.equal(await dialog.getByLabel('Preferred shift?').inputValue(),'Morning');
+  assert.equal(await dialog.getByLabel('Full name').inputValue(),'Test Applicant');
+  assert.equal(await dialog.locator('script').count(),0);
+  await fits('.tr-editor');
+  await button('Save application').click();
+  const at = '2026-12-13T14:00:00.000Z';
+  const receipt = {kind:'observed',at};
+  const outcome = {title:marker,url,status:'confirmed',jobId:pack.jobId,company:pack.company,at,confirmation:receipt,letterText:pack.letterText};
+  async function importOutcome(data, message) {
+    await upload('Import extension outcomes',{version:1,kind:'careerkit-extension-outcomes',outcomes:[data]});
+    await page.getByText(message).waitFor();
+  }
+  await importOutcome({...outcome,jobId:'another-job'},/No matching tracker records/);
+  await importOutcome({...outcome,confirmation:{kind:'click',at}},/extension outcome file is invalid/);
+  await importOutcome({...outcome,letterText:'Different review'},/No matching tracker records/);
+  await upload('Restore JSON',{version:1,records:[{...reviewed.records[0],pack:{...pack,confirmation:{kind:'observed',at:'Tuesday'}}}]});
+  await page.getByText(/Check the reviewed application/).waitFor();
+  await importOutcome({title:marker,url,status:'confirmed'},/No matching tracker records/);
+  await row.filter({hasText:'Ready for review'}).waitFor();
+  confirm();
+  await importOutcome(outcome,'Extension outcomes imported.');
+  await row.filter({hasText:'Applied'}).waitFor();
+  const confirmed = JSON.parse(await download('Backup JSON'));
+  assert.deepEqual(confirmed.records[0].pack,{...pack,confirmation:receipt});
+  assert.equal(confirmed.records[0].date,'2026-12-13');
+  assert.equal(confirmed.records[0].notes,'=SUM(1,2)');
+  confirm();
+  await upload('Restore JSON',confirmed);
+  await page.getByText('Backup restored.').waitFor();
+  await button('Edit').click();
+  await dialog.getByText('Reviewed application',{exact:true}).click();
+  await dialog.getByText(/Employer confirmation observed/).waitFor();
+  await button('Cancel').click();
   const restore = fields => upload('Restore JSON',{version:1,records:[{title:marker,company:'Example',status:'Saved',...fields}]});
   await restore({url:'javascript:alert(1)'});
   await page.getByText(/unsafe application links/).waitFor();

@@ -6,6 +6,8 @@
 
 CareerKit looks for distinct skills, credentials, education and stated years of experience. It retains excerpts from the description and the resume for review. The same criterion counts once, at its strongest detected priority. A list such as “Java, Ruby or Python” or “Go/Rust” counts once and accepts any listed choice. Adjacent skills such as Selenium for Playwright and exact title matches can provide context but earn no bonus.
 
+The vocabulary groups specific synonyms and inflections, including GCP and Google Cloud, “debugged” and “debugging,” and “tested APIs” and “API testing.” Resume quotes preserve the wording the applicant used. Similar spellings alone earn no points. Java and JavaScript remain separate skills.
+
 | Criterion | Points |
 | --- | ---: |
 | Explicit requirement or required-section item | 4 |
@@ -25,6 +27,7 @@ These limits are product heuristics. For example, ten matched ordinary skills ea
 
 ## Evidence limits
 
+- The matcher removes email and link tokens before examining the surrounding text. It separates clear statements of contrast and local qualifiers. In “Used Python but never used SQL,” Python earns credit and SQL remains unverified. A negative or ambiguous mention, a shorter duration or a different certification level may appear as a quote for manual review. These quotes earn zero points.
 - A single positive statement must meet the stated experience minimum and any recognized technology or domain in that requirement. The lower bound of a range is used. Separate roles, overlapping dates and repeated claims are never added together. CareerKit does not infer experience from dates.
 - ISTQB Foundation and Advanced are distinct. A course, an exam in preparation, a negative statement or a goal is insufficient evidence for a completed credential. Named degree fields and levels are checked where recognized. Some unrecognized explicit requirements remain open for manual review.
 - A positive mention cannot establish proficiency, the authenticity or validity of a credential, or the employer's acceptance of an equivalent degree. Section headings, lists, qualifiers, profession-specific vocabulary and abbreviations are interpreted with English-language rules. Unusual layouts, incomplete source excerpts and ambiguous phrasing can affect matches and gaps. Up to 200 distinct criteria are evaluated.

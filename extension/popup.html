@@ -9,18 +9,26 @@
 <body class="popup">
 <main>
   <div class="popup-heading"><h1>CareerKit</h1><button id="options">Profile, origins and queue</button></div>
+  <section id="tracker" hidden>
+    <h2>Return one outcome</h2>
+    <label>Recorded application<select id="tracker-list"></select></label>
+    <p id="tracker-details"></p>
+    <p>Share the job link, reviewed job and document identifiers, timestamp and outcome with this local Tracker. Your documents and answers stay in the extension.</p>
+    <button class="primary" id="send-receipt" disabled>Send receipt to Tracker</button>
+  </section>
   <section id="site" hidden>
     <button class="primary" id="import-site">Import from CareerKit</button>
     <div id="confirm-site" hidden>
       <h2 id="import-job"></h2><p id="import-origin"></p>
       <p>Confirm by <time id="import-expiry"></time> to keep these drafts in this browser session.</p>
-      <details id="import-details"><summary>Preview both documents</summary><pre id="import-resume"></pre><hr><pre id="import-letter"></pre></details>
+      <p id="import-data"></p><details id="import-details"><summary>Preview documents and included answers</summary><pre id="import-answers"></pre><pre id="import-resume"></pre><hr><pre id="import-letter"></pre></details>
       <p>This replaces any earlier drafts in the extension. Nothing is sent to the employer.</p>
-      <label><input type="checkbox" id="remember-link"> Keep the public posting link for Tracker when using Auto Apply</label>
+      <label><input type="checkbox" id="remember-link"> Keep the public posting link for Tracker. Required if the employer form has a different URL.</label>
       <button class="primary" id="accept-site">Confirm application</button>
       <button id="cancel-site">Cancel</button>
     </div>
   </section>
+  <p id="unsupported" hidden>Autofill is unavailable here. Use the reviewed text below and apply manually on the employer’s official website.</p>
   <section id="assist" hidden>
     <h2 id="assist-title"></h2>
     <p id="assist-destination"></p>
@@ -39,8 +47,9 @@
         <option value="cancel">I did not submit this application</option>
       </select>
     </label>
+    <button id="receipt" hidden>Check portal confirmation</button>
     <button id="record" disabled>Save outcome</button>
-    <button id="export-outcome" hidden>Export for Tracker</button>
+    <button id="export-outcome" hidden>Export for Tracker</button><small>Exports can include private drafts and answers.</small>
   </section>
   <div id="employer-selection">
     <button id="selection">Use selected job description</button>
@@ -48,11 +57,13 @@
   </div>
   <a href="prepare.html" target="_blank" rel="noopener">Prepare from a job description</a>
   <section>
+    <label><input type="checkbox" id="remember-file-link"> Keep the posting link from the next application file for Tracker</label>
+    <small>Tracker requires the original job URL. Choose this before file import if the employer form has a different link.</small>
     <label>Import CareerKit application <input type="file" id="application" accept=".json"></label>
-    <small>Reviewed text stays in this extension until cleared or the browser restarts.</small>
+    <small>Drafts stay in this browser session. Auto Apply retains the reviewed pack locally until you clear extension data.</small>
     <div id="packet" hidden>
       <h2 id="job"></h2><p id="source"></p>
-      <details><summary>Review resume and cover letter</summary><pre id="resume"></pre><hr><pre id="letter"></pre></details>
+      <p id="data"></p><details><summary>Review resume and cover letter</summary><pre id="answers"></pre><pre id="resume"></pre><hr><pre id="letter"></pre></details>
       <button id="clear-application">Clear application</button>
     </div>
     <label id="resume-choice" hidden>Resume for autofill <select id="version"></select></label>
@@ -66,7 +77,7 @@
     <label id="verify-label" hidden><input id="verify" type="checkbox"> I verified this employer and role and reviewed my documents.</label>
     <p id="local-review" hidden></p>
     <button class="primary" id="fill">Fill selected fields</button>
-    <p>Complete remaining questions and submit yourself on the employer page.</p>
+    <p>Check dashed amber outlines, complete remaining questions and submit yourself on the employer page.</p>
   </section>
   <p id="status" role="status"></p>
 </main>

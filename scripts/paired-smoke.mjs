@@ -32,8 +32,22 @@ try {
   });
   context.setDefaultTimeout(10000);
   const blocked = [];
+  const employer='https://greenhouse.careerkit.test/fixture/jobs/123';
+  let allowed=false;
   await context.route(/^https?:/,route=>{
     const req = route.request();
+    if (req.url()===employer && allowed && req.method()==='GET' && !req.postData() && !req.headers().referer) {
+      allowed=false;
+      return route.fulfill({contentType:'text/html',body:`<!doctype html><title>Controlled job</title><link rel="icon" href="data:,">
+        <form id="application">
+          <label>Email<input name="email" type="email" required></label>
+          <label>Resume<input name="resume" type="file" accept=".docx" required></label>
+          <label>Cover letter<input name="cover_letter" type="file" accept=".docx"></label>
+          <button type="submit">Submit test</button>
+        </form><script>
+          document.onsubmit=e=>{e.preventDefault();e.target.outerHTML='<h1 id="confirmation" data-job-id="123">Application received.</h1>';};
+        </script>`});
+    }
     if (req.method() !== 'GET' || !req.url().startsWith(base+'/') || req.url().includes(marker) || req.postData()) {
       blocked.push('Unexpected transmission');
       return route.abort();
@@ -47,10 +61,13 @@ try {
   const title = 'Fixture QA Engineer';
   const company = 'Example Hiring Fixture';
   await site.goto(base+'/apply/');
+  await site.locator('.answer-bank summary').click();
+  await site.getByLabel('Email',{exact:true}).fill('fixture@example.test');
+  await site.getByRole('button',{name:'Save answers'}).click();
   await site.getByLabel('Job title', {exact:true}).fill(title);
   await site.getByLabel('Company', {exact:true}).fill(company);
   await site.getByLabel('Job description', {exact:true}).fill('Required skills include Python and SQL.');
-  await site.getByLabel(/Job link/).fill('https://careers.example.test/posting/123');
+  await site.getByLabel(/Job link/).fill(employer);
   await site.getByRole('button',{name:'Start application'}).click();
   const dialog = site.getByRole('dialog');
   await dialog.getByLabel('Standard resume').fill(marker+'\nSkills\nPython, SQL');
@@ -60,6 +77,8 @@ try {
   const approval = dialog.getByRole('checkbox', {name:/reviewed both documents/i});
   const packet = dialog.locator('#careerkit-approved-application');
   assert.equal(await packet.count(), 0);
+  await dialog.locator('.answer-review summary').click();
+  await dialog.getByRole('button',{name:'Include reviewed answers'}).click();
   await approval.check();
   await share.click();
   assert.equal(await packet.count(), 1);
@@ -95,6 +114,7 @@ try {
   assert.equal(await popup.evaluate(doc=>doc.querySelector('#import-job').textContent), title + ' · ' + company);
   assert.equal(await popup.evaluate(doc=>Date.parse(doc.querySelector('#import-expiry').dateTime)),
     Number(await packet.getAttribute('data-expires')));
+  await click('#remember-link');
   await click('#accept-site');
   // Wait for the actual popup to show the saved packet. An in-flight
   // chrome.storage read is a Promise and can pass a truthiness check early.
@@ -104,8 +124,61 @@ try {
   assert.equal(approved.title,await dialog.locator('h2').textContent());
   assert.equal(approved.resumeText,await dialog.getByLabel('Tailored resume').inputValue());
   assert.equal(approved.letterText,await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue());
+  async function dismiss() {
+    await controls.evaluate(()=>chrome.extension.getViews({type:'popup'}).forEach(view=>view.close()));
+    await controls.waitForFunction(()=>!chrome.extension.getViews({type:'popup'}).length);
+  }
+  async function openTools(page,selector) {
+    await page.bringToFront();
+    const {targetInfos}=await cdp.send('Target.getTargets',{filter:[{type:'tab'}]});
+    await cdp.send('Extensions.triggerAction',{id,targetId:targetInfos.find(t=>t.url===page.url()).targetId});
+    await controls.waitForFunction(selector=>chrome.extension.getViews({type:'popup'})[0]?.document.querySelector(selector)?.hidden===false,selector);
+    const popup=await controls.evaluateHandle(()=>chrome.extension.getViews({type:'popup'})[0].document);
+    return {
+      click:key=>popup.evaluate((doc,key)=>doc.querySelector(key).click(),key),
+      wait:word=>controls.waitForFunction(({popup,word})=>popup.querySelector('#status').textContent.includes(word),{popup,word}),
+      popup
+    };
+  }
+  await dismiss();
+  allowed=true;
+  const [form]=await Promise.all([context.waitForEvent('page'),dialog.getByRole('button',{name:'Open posting & track'}).click()]);
+  await form.getByRole('button',{name:'Submit test'}).waitFor();
+  const read=()=>site.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0]);
+  assert.equal((await read()).pack.jobId,approved.jobId);
+  const assist=await openTools(form,'#assist');
+  await assist.click('#once');
+  await assist.click('#auto');
+  await assist.wait('Select the entries');
+  assert.equal(await form.locator('input[type=email]').inputValue(),'');
+  await assist.click('#verify');
+  await assist.click('#fill');
+  await assist.wait('Filled 3 of 3');
+  assert.equal(await form.locator('input[type=email]').inputValue(),'fixture@example.test');
+  assert.equal(await form.locator('input[type=file]').evaluateAll(fields=>fields.filter(field=>field.files.length===1).length),2);
+  await dismiss();
+  await form.getByRole('button',{name:'Submit test'}).click();
+  await form.getByText('Application received.').waitFor();
+  assert.equal((await read()).status,'Ready for review');
+  const result=await openTools(form,'#outcome');
+  await controls.waitForFunction(doc=>doc.querySelector('#outcome-state').textContent.includes('Matching portal receipt observed'),result.popup);
+  await dismiss();
+  await form.close();
+  await dialog.getByRole('link',{name:/In Tracker/}).click();
+  await site.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
+  const tracker=await openTools(site,'#tracker');
+  await tracker.popup.evaluate(doc=>{
+    const select=doc.querySelector('#tracker-list');
+    select.selectedIndex=1;
+    select.dispatchEvent(new Event('change'));
+  });
+  site.once('dialog',alert=>alert.accept());
+  await tracker.click('#send-receipt');
+  await site.waitForFunction(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0].status==='Applied');
+  assert.equal((await read()).pack.confirmation.kind,'observed');
+  assert.equal((await read()).pack.letterText,approved.letterText);
   assert.deepEqual(blocked,[]);
-  console.log('Built site and extracted ZIP passed hidden packet, expiry, revocation, edited drafts and separate extension approval without external requests.');
+  console.log('Built site and extracted ZIP passed approval, expiry, revocation, edited drafts, controlled fill, review, submission, receipt and Tracker reconciliation without external requests.');
 } finally {
   preview.kill();
   await context?.close();

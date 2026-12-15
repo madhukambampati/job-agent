@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ClipboardList, Pencil, Plus, Search, X } fro
 import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { safeHttps } from './lib/jobs.mjs';
 import { getCalendarMonth, localDateKey } from './lib/calendar.mjs';
+import { bankFields, validatePack } from './lib/records.mjs';
 import './tracker.css';
 
 const statuses = ['Saved', 'Interested', 'Preparing application', 'Ready for review', 'Applied', 'Submission unverified', 'Recruiter contacted', 'Assessment', 'Interview scheduled', 'Interview completed', 'Offer received', 'Rejected', 'Withdrawn', 'Closed'];
@@ -21,15 +22,90 @@ const blank = { title:'', company:'', country:'', url:'', resume:'', date:'', in
 const labels = { title:'Job title', company:'Company', country:'Country', url:'Application link', resume:'Resume version', date:'Application date', interview:'Interview date', followup:'Follow-up date', notes:'Notes', status:'Status', score:'Estimated match (%)', sponsorship:'Visa sponsorship', recruiter:'Recruiter contact', offer:'Offer details' };
 const identity = (record: typeof blank) => [record.company, record.title, record.country ?? ''].map(value => value.trim().toLowerCase().replace(/\s+/g, ' ')).join('|');
 
-type Application = typeof blank & {id:string};
+type Pack = NonNullable<ReturnType<typeof validatePack>>;
+type Application = typeof blank & {id:string, pack?:Pack};
 type Field = keyof typeof blank;
 const essential:Field[] = ['title','company','status','date'];
 const extra = trackerFields.filter(field => !essential.includes(field) && field !== 'notes');
 const readApplications = ():Application[] => readLocal('tracker',[]).map(item => ({...blank,...item}));
+const maxFileSize = 8_000_000;
+const packFields:Field[] = ['title','company','url'];
+
+function checkedPack(item:Application) {
+  const pack = validatePack(item.pack);
+  if (pack && (pack.title !== item.title || pack.company !== item.company ||
+      safeHttps(pack.sourceUrl) !== safeHttps(item.url))) throw new Error('Different application.');
+  return pack;
+}
+
+function ReviewedApplication({item}:{item:Application}) {
+  let pack;
+  try { pack = checkedPack(item); }
+  catch { return <p role="alert">The saved review is invalid or belongs to a different job.</p>; }
+  if (!pack) return null;
+  const {confirmation} = pack;
+  return <details>
+    <summary>Reviewed application</summary>
+    <p>{pack.title} · {pack.company}<br/>{new Date(pack.at).toLocaleString()} · {pack.resumeVersion} · {pack.template}</p>
+    <p>{confirmation ? <>{confirmation.kind === 'observed' ? 'Employer confirmation observed by the extension' : 'Confirmation reported by the applicant'} · {new Date(confirmation.at).toLocaleString()}</>
+      : 'No confirmation saved.'}</p>
+    <p className="muted">This copy records what you reviewed. Edits on the employer site may differ. The job title, company and link stay tied to this copy.</p>
+    <label>Reviewed resume<textarea readOnly rows={6} value={pack.resumeText}/></label>
+    <label>Reviewed cover letter<textarea readOnly rows={6} value={pack.letterText}/></label>
+    {Object.entries(pack.profile ?? {}).map(([key,value])=>value ? <label key={key}>{bankFields[key] ?? key}<input readOnly value={String(value)}/></label> : null)}
+    {(pack.answers ?? []).map(({question,value})=><label key={question}>{question}<textarea rows={2} readOnly value={value}/></label>)}
+  </details>;
+}
+
+// Legacy outcomes can only update an unbound row. A reviewed application
+// needs the matching extension job ID and the corresponding review details.
+// Imported documents are never allowed to overwrite the applicant's copy.
+function outcomeUpdates(records:Application[], backup:any) {
+  if (backup?.version !== 1 || backup.kind !== 'careerkit-extension-outcomes' ||
+      !Array.isArray(backup.outcomes) || backup.outcomes.length > 300) throw new Error();
+  const next = [...records];
+  const seen = new Set<number>();
+  let confirmations = 0;
+  for (const outcome of backup.outcomes) {
+    const {title,company,status,url,jobId,confirmation,at} = outcome;
+    const link = safeHttps(url);
+    if (typeof url !== 'string' || !link || typeof title !== 'string' || !title.trim() ||
+        !['confirmed','unverified'].includes(status)) throw new Error();
+    const index = next.findIndex(item=>item.url && safeHttps(item.url) === link);
+    if (index < 0) continue;
+    const item = next[index];
+    if (title !== item.title || (company !== undefined && company !== item.company) ||
+        !['Saved','Interested','Preparing application','Ready for review','Submission unverified'].includes(item.status)) continue;
+    const pack = checkedPack(item);
+    if (jobId !== pack?.jobId || pack?.confirmation) continue;
+    const confirmed = status === 'confirmed';
+    let date = item.date;
+    let reviewed = pack;
+    if (pack || at !== undefined || confirmation !== undefined) {
+      if (typeof at !== 'string' || !Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at ||
+          confirmed !== (confirmation !== undefined) ||
+          (confirmed && (confirmation?.at !== at || !['observed','applicant'].includes(confirmation.kind)))) throw new Error();
+      date ||= localDateKey(new Date(at));
+      if (!validTrackerDate(date)) throw new Error();
+    }
+    if (pack) {
+      if (company !== pack.company || !jobId) continue;
+      const fields = ['template','resumeVersion','resumeText','letterText'];
+      if (fields.some(field=>outcome[field] !== undefined && outcome[field] !== pack[field])) continue;
+      if (Date.parse(at) < Date.parse(pack.at)) continue;
+      reviewed = validatePack({...pack,confirmation});
+    }
+    if (seen.has(index)) throw new Error();
+    seen.add(index);
+    if (confirmed) confirmations++;
+    next[index] = {...item,date,...(reviewed && {pack:reviewed}),status:confirmed ? 'Applied' : 'Submission unverified'};
+  }
+  return {next,matches:seen.size,confirmations};
+}
 
 export default function Tracker() {
   const [records,setRecords] = useState(readApplications);
-  const [draft,setDraft] = useState({...blank,id:''});
+  const [draft,setDraft] = useState<Application>({...blank,id:''});
   const dialog = useRef<HTMLDialogElement>(null);
   const [problem,setProblem] = useState('');
   const [message,setMessage] = useState('');
@@ -59,12 +135,37 @@ export default function Tracker() {
     setRecords(next);
     return true;
   }
+  useEffect(()=>{
+    // No global message listener, website read API, or extension privilege.
+    // Treat even a local event as untrusted and require an exact review bind.
+    if (location.origin!==import.meta.env.CAREERKIT_SITE || location.pathname!=='/application-tracker/') return;
+    const receive=(event:Event)=>{
+      if (!(event instanceof CustomEvent) || event.target!==document || !event.cancelable ||
+          typeof event.detail!=='string' || event.detail.length>6400 || dialog.current?.open) return;
+      try {
+        const data=JSON.parse(event.detail);
+        const row=data?.outcomes?.[0];
+        if (data.outcomes.length!==1 || typeof row?.jobId!=='string' || !row.jobId || !row.company ||
+          Object.keys(row).some(key=>!['jobId','title','company','status','at','confirmation','url','template','resumeVersion'].includes(key))) return;
+        const before=readApplications();
+        const {next,matches}=outcomeUpdates(before,data);
+        if(matches!==1) return;
+        event.preventDefault();
+        const status=row.status==='confirmed'?'Applied':'Submission unverified';
+        if (!confirm('Save the extension report for '+row.title+' at '+row.company+' as '+status+'? Check the receipt before confirming.')) return;
+        if (JSON.stringify(before)!==JSON.stringify(readApplications())) return setMessage('This application changed. Check Tracker before retrying.');
+        if (replace(next)) setMessage('Recorded '+status+' for '+row.title+' at '+row.company+'.');
+      } catch { setMessage('Unable to match this receipt. Check the job and application record.'); }
+    };
+    document.addEventListener('careerkit:receipt',receive);
+    return ()=>document.removeEventListener('careerkit:receipt',receive);
+  },[]);
   function resetFilters() { setQuery(''); setStatus(''); }
   function editor(item?:Application) {
     setDraft(item ?? {...blank,id:''});
     setProblem(''); setMessage('');
     const panel = dialog.current!;
-    panel.querySelector('details')!.open = false;
+    panel.querySelectorAll('details').forEach(detail=>{detail.open = false;});
     panel.showModal();
     panel.scrollTop = 0;
     panel.querySelector('input')?.focus();
@@ -80,6 +181,8 @@ export default function Tracker() {
     if (records.some(item => item.id !== draft.id && (identity(item) === identity(draft) || (url && safeHttps(item.url) === url))))
       return setProblem('An application for this job already exists.');
     if (draft.id && !records.some(item => item.id === draft.id)) return setProblem('This application was removed in another tab.');
+    if (draft.id && JSON.stringify(records.find(item=>item.id === draft.id)?.pack) !== JSON.stringify(draft.pack))
+      return setProblem('This review changed in another tab. Reopen the application to see the latest version.');
     const item = {...draft,title,company,url,id:draft.id || crypto.randomUUID()};
     if (replace(draft.id ? records.map(record => record.id === item.id ? item : record) : [item,...records])) {
       if (!draft.id) { resetFilters(); setView('List'); }
@@ -93,6 +196,7 @@ export default function Tracker() {
       {name === 'status' ? <select value={draft.status} onChange={e => update(e.target.value)}>{statuses.map(value => <option key={value}>{value}</option>)}</select>
       : name === 'notes' ? <textarea rows={3} maxLength={4000} value={draft.notes} onChange={e => update(e.target.value)}/>
       : <input type={date ? 'date' : name === 'url' ? 'url' : name === 'score' ? 'number' : 'text'}
+        readOnly={!!draft.pack && packFields.includes(name)}
         min={date ? firstTrackerDate : name === 'score' ? 0 : undefined}
         max={date ? lastTrackerDate : name === 'score' ? 100 : undefined}
         step={name === 'score' ? 'any' : undefined} required={name === 'title' || name === 'company'}
@@ -150,7 +254,7 @@ export default function Tracker() {
         <label>Restore JSON<input type="file" accept=".json" onChange={async event => {
           const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
           try {
-            if (file.size > 2_000_000) throw new Error();
+            if (file.size > maxFileSize) throw new Error();
             const backup = JSON.parse(await file.text());
             if (backup.version !== 1 || !Array.isArray(backup.records) || backup.records.length > 3000) throw new Error();
             const seen = new Set();
@@ -177,7 +281,10 @@ export default function Tracker() {
               if (seen.has(identity(item)) || (link && links.has(link))) fail('This application duplicates an earlier record.');
               if (link) links.add(link);
               seen.add(identity(item));
-              return { ...Object.fromEntries(trackerFields.map(field => [field, field === 'url' ? link : field === 'score' ? score.trim() : item[field] ?? ''])), id: crypto.randomUUID() };
+              let pack;
+              try { pack = checkedPack(item); }
+              catch { fail('Check the reviewed application, job details and confirmation.'); }
+              return { ...Object.fromEntries(trackerFields.map(field => [field, field === 'url' ? link : field === 'score' ? score.trim() : item[field] ?? ''])), id: crypto.randomUUID(), ...(pack && {pack}) };
             });
             if (confirm('Replace all current application records with this backup?') && replace(next)) { resetFilters(); setView('List'); setMessage('Backup restored.'); }
           } catch (error) { setMessage(error instanceof Error && /^Record \d+\. /.test(error.message) ? error.message : 'This backup is invalid or exceeds the import limit.'); }
@@ -185,24 +292,13 @@ export default function Tracker() {
         <label>Import extension outcomes<input type="file" accept=".json" onChange={async event => {
           const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
           try {
-            if (file.size > 300_000) throw new Error();
+            if (file.size > maxFileSize) throw new Error();
             const backup = JSON.parse(await file.text());
-            if (backup.version !== 1 || backup.kind !== 'careerkit-extension-outcomes' || !Array.isArray(backup.outcomes) || backup.outcomes.length > 300) throw new Error();
-            const next = [...records];
-            let matches = 0;
-            const seen = new Set();
-            for (const outcome of backup.outcomes) {
-              if (!outcome || typeof outcome.url !== 'string' || typeof outcome.title !== 'string' || !safeHttps(outcome.url) || !['confirmed','unverified'].includes(outcome.status)) throw new Error();
-              const index = next.findIndex(item => item.url && safeHttps(item.url) === safeHttps(outcome.url));
-              if (index < 0 || seen.has(index)) continue;
-              seen.add(index);
-              const item = next[index];
-              if (!['Saved','Interested','Preparing application','Ready for review','Submission unverified'].includes(item.status)) continue;
-              next[index] = { ...item, status: outcome.status === 'confirmed' ? 'Applied' : 'Submission unverified' };
-              matches++;
-            }
-            if (!matches) { setMessage('No matching tracker records could be updated. Match the exact application URL first.'); return; }
-            if (confirm('Update ' + matches + ' matching tracker application status(es)?') && replace(next)) setMessage('Extension outcomes imported.');
+            const {next,matches,confirmations} = outcomeUpdates(readApplications(),backup);
+            if (!matches) { setMessage('No matching tracker records could be updated. Check the job, application URL and reviewed documents.'); return; }
+            if (confirm('Import ' + matches + ' matching application ' + (matches===1 ? 'outcome' : 'outcomes') + '? ' +
+              confirmations + ' marked Applied, ' + (matches-confirmations) + ' unverified. Only accept your own extension export.') &&
+              replace(next)) setMessage('Extension outcomes imported.');
           } catch { setMessage('This extension outcome file is invalid or exceeds the import limit.'); }
         }}/></label>
         <button onClick={() => { if (confirm('Delete every saved application from this browser?') && replace([])) { setMessage('Applications cleared.'); resetFilters(); setView('List'); } }}>Clear records</button>
@@ -215,6 +311,7 @@ export default function Tracker() {
       <form onSubmit={save} autoComplete="off" spellCheck={false}>
         <div className="tr-fields">{essential.map(field)}</div>
         <details><summary>More details</summary><div className="tr-fields">{extra.map(field)}</div>{field('notes')}</details>
+        {draft.pack && <ReviewedApplication item={draft}/>}
         {problem && <p role="alert">{problem}</p>}
         <div className="tr-actions">
           {draft.id && <button type="button" onClick={() => {

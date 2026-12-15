@@ -1,11 +1,12 @@
-import { jobPath } from './reviews.mjs';
+import { siteOrigin } from './generated/site.js';
+import { budgetError, countAttempt, dailyBudget, exportOutcome, guardKeys, jobPath, outcomeFields } from './reviews.mjs';
 import { resumeTypes } from './application.mjs';
 import { applicationUrl, fields, validateProfile } from './lib.mjs';
 const find = id => document.getElementById(id);
 const status = message => { find('status').textContent = message; };
 const controls = {};
 await chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
-let { profile = {}, origins = [], queue = [], paused = false, resumes = [], session = { opened:0, limit:5 } } = await chrome.storage.local.get(['profile','origins','queue','paused','resumes','session']);
+let { interview = false, daily, profile = {}, origins = [], queue = [], paused = false, resumes = [], session = { opened:0, limit:5 } } = await chrome.storage.local.get(['profile','origins','resumes',...guardKeys]);
 for (const [key, name] of Object.entries(fields)) {
   const label = document.createElement('label');
   const input = document.createElement('input');
@@ -113,13 +114,16 @@ async function enqueue(items) {
 }
 function showQueue() {
   const counts = Object.groupBy(queue, item => item.status);
-  find('queue-summary').textContent = (paused ? 'Paused. ' : 'Ready. ') + session.opened + '/' + session.limit + ' reviews opened this session. ' + queue.length + ' entries. ' +
-    (counts.review?.length ?? 0) + ' awaiting review, ' + (counts.confirmed?.length ?? 0) + ' confirmed by you, ' + (counts.unverified?.length ?? 0) + ' unverified.';
+  const budget = dailyBudget(daily);
+  find('interview').checked = interview;
+  find('queue-summary').textContent = (interview ? 'Interview pause. ' : paused ? 'Paused. ' : 'Ready. ') +
+    budget.attempts.length + '/' + budget.limit + ' in the last 24 hours. ' + session.opened + '/' + session.limit + ' reviews opened this session. ' + queue.length + ' entries. ' +
+    (counts.review?.length ?? 0) + ' awaiting review, ' + (counts.confirmed?.length ?? 0) + ' confirmed, ' + (counts.unverified?.length ?? 0) + ' unverified.';
   find('queue').replaceChildren(...queue.map(item => {
     const row = document.createElement('li');
     const itemUrl = applicationUrl(item.url);
     row.append(item.title + ' · ' + (itemUrl ? new URL(itemUrl).origin : 'Invalid URL') + ' · ' + item.status + ' ');
-    if (item.status === 'queued' || item.status === 'review') {
+    if (!item.assisted && (item.status === 'queued' || item.status === 'review')) {
       const label = document.createElement('label');
       const selection = document.createElement('select');
       resumeChoices(selection, item.resumeId);
@@ -137,21 +141,21 @@ function showQueue() {
     }
     if (item.status === 'queued') row.append(action('Open for review', async () => {
       const claimed = await navigator.locks.request('careerkit-review-queue', async () => {
-        const { origins: liveOrigins = [], paused: livePaused = false, queue: liveQueue = [], session: liveSession = { opened:0, limit:5 } } = await chrome.storage.local.get(['origins','paused','queue','session']);
-        if (livePaused || liveSession.opened >= liveSession.limit || !itemUrl || !liveOrigins.includes(new URL(itemUrl).origin)
-          || liveQueue.some(entry => entry.status === 'review') || !liveQueue.some(entry => entry.url === item.url && entry.status === 'queued')) return false;
+        const state = await chrome.storage.local.get(['origins',...guardKeys]);
+        const { origins:liveOrigins = [], queue:liveQueue = [] } = state;
+        if (budgetError(state) || !itemUrl || !liveOrigins.includes(new URL(itemUrl).origin) ||
+            !liveQueue.some(entry => entry.url === item.url && entry.status === 'queued')) return false;
         queue = liveQueue.map(entry => entry.url === item.url ? { ...entry, status:'review' } : entry);
-        session = { ...liveSession, opened:liveSession.opened + 1 };
-        await chrome.storage.local.set({ queue, session });
+        await chrome.storage.local.set({ queue, ...countAttempt(state) });
         showQueue();
         return true;
       });
-      if (!claimed) { status('Finish the current review, check the session limit, resume the queue, or verify the approved origin.'); return; }
+      if (!claimed) { status('Finish the current review, check the session and daily limits, resume the queue, or verify the approved origin.'); return; }
       try { await chrome.tabs.create({ url: itemUrl }); } catch {
         await setQueueStatus({ ...item, status:'review' }, 'queued');
         status('The page could not be opened. Try again.');
       }
-    }, paused));
+    }, paused || interview));
     if (item.status === 'review' || item.status === 'unverified') {
       row.append(action('Record employer confirmation', async () => {
         if (confirm('Did you see a confirmation from the employer for this application?')) await setQueueStatus(item, 'confirmed');
@@ -170,7 +174,7 @@ function showQueue() {
 async function setQueueStatus(item, state) {
   await navigator.locks.request('careerkit-review-queue', async () => {
     const current = (await chrome.storage.local.get('queue')).queue ?? [];
-    queue = current.map(entry => entry.url === item.url && entry.status === item.status ? { ...entry, status: state } : entry);
+    queue = current.map(entry => entry.url === item.url && entry.status === item.status ? { ...entry, ...outcomeFields(state) } : entry);
     await chrome.storage.local.set({ queue });
     showQueue();
   });
@@ -255,26 +259,60 @@ find('import-jobs').onchange = async event => {
   } catch (error) { status(error.message); }
 };
 find('export-results').onclick = () => {
-  const outcomes = queue.filter(item => ['confirmed','unverified'].includes(item.status)).map(({ title,url,status }) => ({ title,url,status }));
+  const outcomes = queue.filter(item => ['confirmed','unverified'].includes(item.status)).map(exportOutcome);
   if (!outcomes.length) { status('There are no recorded outcomes to export.'); return; }
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ version:1, kind:'careerkit-extension-outcomes', outcomes }, null, 2)], { type:'application/json' }));
+  const blob = new Blob([JSON.stringify({ version:1, kind:'careerkit-extension-outcomes', outcomes })], { type:'application/json' });
+  if (blob.size > 8_000_000) { status('Export individual outcomes from the extension popup. Combined private drafts exceed 8 MB.'); return; }
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url; link.download = 'careerkit-application-outcomes.json'; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 };
+find('day-limit').value = String(dailyBudget(daily).limit);
 find('session-limit').value = String(session.limit);
 find('session-form').onsubmit = async event => {
   event.preventDefault();
   const limit = Number(find('session-limit').value);
-  if (!Number.isInteger(limit) || limit < 1 || limit > 10) return;
+  const dayLimit = Number(find('day-limit').value);
+  if (!Number.isInteger(dayLimit) || dayLimit < 1 || dayLimit > 50 || !Number.isInteger(limit) || limit < 1 || limit > 10) return;
   await navigator.locks.request('careerkit-review-queue', async () => {
     const current = (await chrome.storage.local.get('queue')).queue ?? [];
     if (current.some(item => item.status === 'review')) { status('Record the current application outcome before starting a new session.'); return; }
     session = { opened:0, limit };
     paused = false;
-    await chrome.storage.local.set({ session, paused });
+    daily = { ...dailyBudget((await chrome.storage.local.get('daily')).daily), limit:dayLimit };
+    await chrome.storage.local.set({ session, paused, daily });
     showQueue(); status('New local review session started.');
   });
+};
+find('interview').onchange = async () => {
+  interview = find('interview').checked;
+  await chrome.storage.local.set({interview});
+  showQueue();
+};
+find('stop').onclick = async () => {
+  await chrome.storage.session.remove('simulate');
+  find('simulation').checked = false;
+  await chrome.storage.local.set({paused:true});
+  await editWaiting(current => current.filter(item => !['queued','skipped'].includes(item.status)));
+  status('Stopped. Pending reviews and outcomes preserved.');
+};
+if (siteOrigin === 'http://127.0.0.1:4173') {
+  find('simulation-label').hidden = false;
+  find('simulation').checked = (await chrome.storage.session.get('simulate')).simulate === true;
+  find('simulation').onchange = async () => {
+    const simulate = find('simulation').checked && confirm('Simulate submission in local .test fixtures only? Use synthetic applications only.');
+    find('simulation').checked = simulate;
+    await chrome.storage.session.set({simulate});
+  };
+}
+find('erase').onclick = async () => {
+  if (!confirm('Delete all extension data including duplicate protection? Check your application history before applying again.')) return;
+  await navigator.locks.request('careerkit-review-queue', async () => {
+    await chrome.storage.session.clear();
+    await chrome.storage.local.clear();
+  });
+  location.reload();
 };
 find('pause').onclick = async () => { paused = true; await chrome.storage.local.set({ paused }); showQueue(); };
 find('resume').onclick = async () => { paused = false; await chrome.storage.local.set({ paused }); showQueue(); };
@@ -284,6 +322,8 @@ find('clear-queue').onclick = async () => {
 };
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
+  if (changes.interview) { interview = !!changes.interview.newValue; showQueue(); }
+  if (changes.daily) { daily = changes.daily.newValue; find('day-limit').value = String(dailyBudget(daily).limit); showQueue(); }
   if (changes.queue) { queue = changes.queue.newValue ?? []; showQueue(); }
   if (changes.paused) { paused = changes.paused.newValue ?? false; showQueue(); }
   if (changes.origins) { origins = changes.origins.newValue ?? []; showOrigins(); }

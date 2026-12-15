@@ -1,14 +1,13 @@
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { countries, postedTime, safeHttps } from '../web/lib/jobs.mjs';
+import { countries, postedTime } from '../web/lib/jobs.mjs';
 import { boundedText, refresh, releaseId, writeSegments } from './refresh.mjs';
-import { sources } from './sources.mjs';
+import { sources, validPosting } from './sources.mjs';
 import { workerOrigin } from './origin.mjs';
 
 const releasePattern = /^[a-f0-9]{24}$/;
 const validJob = job => {
   const source = sources.find(item => item.name === job?.source);
-  const url = safeHttps(job?.applyUrl);
-  return source && url && new URL(url).hostname === source.host && releasePattern.test(job.id)
+  return validPosting(source,job) && releasePattern.test(job.id)
     && Array.isArray(job.countries) && job.countries.every(key => countries.has(key) && key !== 'worldwide')
     && ['title','company','description','location'].every(key => typeof job[key] === 'string')
     && Number.isFinite(postedTime(job.verified)) && job.availability === 'active';

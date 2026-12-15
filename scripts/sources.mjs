@@ -1,5 +1,8 @@
 import { himalayasSource } from './himalayas.mjs';
 import { rfjSource } from './rfj.mjs';
+import { approvedEmployerBoards, employerSource, validEmployerPosting } from './employer-source.mjs';
+
+if (approvedEmployerBoards.length > 3) throw new Error('Review employer collection limits before adding more boards');
 
 export const sources = [
   { id: 'remotive', minMinutes: 370, name: 'Remotive', endpoint: 'https://remotive.com/api/remote-jobs', host: 'remotive.com', rights: 'https://remotive.com/remote-jobs/api' },
@@ -9,4 +12,27 @@ export const sources = [
   // First-party display only. Never include their rows in a Git snapshot.
   { ...himalayasSource, siteOnly:true },
   { ...rfjSource, siteOnly:true },
+  ...approvedEmployerBoards.map(employerSource),
 ];
+
+// Use the same source/tenant/path checks for newly fetched and restored rows.
+// Nothing here follows a link, resolves redirects or contacts an employer.
+export function validPosting(source, job) {
+  if (!source || !job || source.name !== job.source || typeof job.applyUrl !== 'string' || job.applyUrl.length>800) return false;
+  const {applyUrl,sourceId} = job;
+  if (source.platform) return job.company === source.company && validEmployerPosting(source,sourceId,applyUrl);
+  if (!URL.canParse(applyUrl)) return false;
+  const url = new URL(applyUrl);
+  if (url.href !== applyUrl || url.origin !== 'https://'+source.host || url.username || url.password || url.hash
+      || /%(?:00|0a|0d|2f|5c)/i.test(url.pathname)) return false;
+  if (source.id==='himalayas') return /^https:\/\/himalayas\.app\/companies\/[a-z0-9_-]+\/jobs\/[a-z0-9_.%-]+$/i.test(sourceId)
+    && (applyUrl === sourceId || applyUrl === sourceId+'?utm_source=api');
+  if (source.id==='rfj') return /^\/(?:companies\/[a-z0-9-]+\/)?jobs\/[a-z0-9-]+-\d+$/.test(url.pathname)
+    && url.pathname.split('/').at(-1) === sourceId && !url.search;
+  if (!/^\d+$/.test(sourceId)) return false;
+  if (source.id==='wwr') return /^\/remote-jobs\/[a-z0-9-]{1,240}$/.test(url.pathname)
+    && (!url.search || /^\?utm_source=rss&utm_medium=feed&utm_campaign=[a-z0-9-]{1,120}$/.test(url.search));
+  if (url.search) return false;
+  if (source.id==='jobicy') return url.pathname.startsWith('/jobs/'+sourceId+'-') && !url.pathname.slice(6).includes('/');
+  return ['remote-ok','remotive'].includes(source.id) && /^\/(?:remote-)?jobs\/[^?#]+$/.test(url.pathname);
+}

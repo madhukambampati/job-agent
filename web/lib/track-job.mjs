@@ -1,27 +1,37 @@
+import {validatePack} from './records.mjs';
 import { localDateKey } from './calendar.mjs';
 import { readLocal, saveLocal } from './local.mjs';
 import { safeHttps, sponsorshipLabels } from './jobs.mjs';
 
+const canonical = url => {
+  const value = safeHttps(url);
+  if (!value) return '';
+  const link = new URL(value);
+  link.hash = '';
+  for(const key of [...link.searchParams.keys()]) if (/^(?:utm_|ref$|source$|gh_src$)/i.test(key)) link.searchParams.delete(key);
+  link.searchParams.sort();
+  return link.href.replace(/\/$/,'');
+};
 const normalize = text => (text ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 const identity = (title, company, country) => [title, company, country].map(normalize).join('|');
 
 // Review and tracking are separate decisions. This shortcut must never
 // infer an employer submission or replace an existing record's status.
 export function isTracked(job, records = readLocal('tracker', [])) {
-  const url = safeHttps(job.applyUrl);
+  const url = canonical(job.applyUrl);
   const key = identity(job.title, job.company, job.location?.slice(0, 400));
-  return records.some(item => (url && safeHttps(item.url) === url)
+  return records.some(item => (url && (canonical(item.url) === url || canonical(item.pack?.sourceUrl) === url))
     || key === identity(item.title, item.company, item.country));
 }
 
-export function trackJob(job, status = 'Saved', resumeName = '', score = '') {
+export function trackJob(job, status = 'Saved', resumeName = '', score = '', pack) {
   if (!['Saved', 'Preparing application', 'Ready for review'].includes(status)
     || !job.title?.trim() || !job.company?.trim() || (job.applyUrl && !safeHttps(job.applyUrl))) return 'error';
   try {
     const records = readLocal('tracker', []);
     if (isTracked(job, records)) return 'exists';
     const item = {
-      id:crypto.randomUUID(), title:job.title.trim(), company:job.company.trim(),
+      ...(pack && {pack:validatePack(pack)}), id:crypto.randomUUID(), title:job.title.trim(), company:job.company.trim(),
       country:(job.location ?? '').slice(0, 400), url:safeHttps(job.applyUrl), resume:resumeName.slice(0, 400),
       sponsorship:sponsorshipLabels[job.sponsorship?.status] ?? '', status,
       date:'', interview:'', followup:'', notes:'', score, recruiter:'', offer:'',
@@ -33,28 +43,29 @@ export function trackJob(job, status = 'Saved', resumeName = '', score = '') {
 
 // Opening a reviewed listing may advance an untouched bookmark. Never
 // downgrade a later stage or turn a handoff into a confirmed submission.
-export function recordReview(job, resumeName, score) {
+export function recordReview(job, resumeName, score, pack) {
   const records = readLocal('tracker', []);
   const found = records.find(item => isTracked(job,[item]));
   const match = Number.isInteger(score) && score >= 0 && score <= 100 ? String(score) : '';
-  if (!found) return trackJob(job,'Ready for review',resumeName,match);
-  if (!['Saved','Interested'].includes(found.status) || found.date || found.interview || found.offer) return 'exists';
+  if (!found) return trackJob(job,'Ready for review',resumeName,match,pack);
+  if (found.pack || !['Saved','Interested',...(pack ? ['Preparing application','Ready for review'] : [])].includes(found.status) || found.date || found.interview || found.offer) return 'exists';
+  if (pack && (found.title !== job.title || found.company !== job.company)) return 'exists';
   if (found.url && safeHttps(found.url) !== safeHttps(job.applyUrl)) return 'exists';
-  const next = {...found, url:safeHttps(job.applyUrl), status:'Ready for review', resume:resumeName, score:match};
+  const next = {...found,...(pack && {pack:validatePack(pack)}), url:safeHttps(job.applyUrl), status:'Ready for review', resume:resumeName, score:match};
   return saveLocal('tracker',records.map(item => item === found ? next : item)) ? 'added' : 'error';
 }
 
 // Only a separate first-person report can advance a website handoff.
 // Refuse to replace an outcome or an edit from another tab.
-export function recordReportedOutcome(url, report) {
+export function recordReportedOutcome(url, report, jobId='') {
   const link = safeHttps(url);
-  if (!link || !['confirmed','unverified'].includes(report)) return false;
+  if ((!link && (!jobId || url!=='')) || !['confirmed','unverified'].includes(report)) return false;
   const records = readLocal('tracker', []);
-  const matches = records.filter(record => safeHttps(record.url) === link);
-  if (matches.length !== 1 || matches[0].status !== 'Ready for review') return false;
+  const matches = records.filter(record => link ? safeHttps(record.url) === link : !record.url && record.pack?.jobId===jobId);
+  if (matches.length !== 1 || (jobId && matches[0].pack?.jobId!==jobId) || matches[0].status !== 'Ready for review') return false;
   const status = report === 'confirmed' ? 'Applied' : 'Submission unverified';
   return saveLocal('tracker',records.map(item => item === matches[0]
-    ? { ...item,status,date:item.date || localDateKey() } : item));
+    ? { ...item,...(item.pack && report==='confirmed' && {pack:{...item.pack,confirmation:{kind:'applicant',at:new Date().toISOString()}}}),status,date:item.date || localDateKey() } : item));
 }
 
 // Backfill a missing score only for a single, unchanged target. Do not replace

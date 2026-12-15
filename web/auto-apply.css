@@ -45,3 +45,8 @@
 .proof-point blockquote:last-child{border-color:var(--accent)}
 .proof-point b{display:block;margin-bottom:4px;color:var(--ink);font-size:.82rem}
 @media(max-width:580px){.auto-targets>.columns>label:first-child{grid-column:1/-1}.auto-targets>.columns>label:nth-child(4){grid-column:1/-1}}
+.guardrails{padding:16px;border:1px solid var(--line);background:var(--base);border-radius:12px;margin:14px 0}
+.guardrails h3{margin:0;font-size:1.05rem}
+.guardrails .check{margin:10px 0 0}
+.guardrails p{font-size:.92rem;color:var(--muted);margin:6px 0 12px}
+.guardrails input[type=time]{min-width:0;width:100%}

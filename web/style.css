@@ -63,6 +63,9 @@ blockquote{border-left:3px solid var(--accent);margin:12px 0;padding:4px 0 4px 1
 footer{border-top:1px solid var(--line);background:var(--paper);margin-top:24px}
 .footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding-block:15px;font-size:.84rem;color:var(--muted)}
 .footer span{display:inline-flex;align-items:center;gap:6px}
+.footer nav{display:flex;align-items:center;flex-wrap:wrap;gap:0 16px}
+.footer nav a{display:inline-flex;align-items:center;min-height:36px;color:inherit}
+.footer nav a[aria-current],.footer nav a:hover{color:var(--accent);text-decoration:underline}
 .footer>button{padding:6px 0;background:transparent;color:var(--accent);border:0}
 .privacy-panel{width:min(520px,94vw);border:1px solid var(--line);border-radius:16px;color:var(--ink);background:var(--paper);padding:24px;font-size:.95rem}
 .privacy-panel h2{font-size:1.35rem;margin:0}
@@ -92,3 +95,4 @@ dialog::backdrop{background:#051e18a8}
   .logo{font-size:1.05rem}
   .logo img{width:23px;height:23px}
 }
+.filter-explanation{grid-column:1/-1;line-height:1.55}.answer-bank{margin-top:16px}.answer-bank input{min-width:0}

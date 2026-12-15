@@ -183,3 +183,93 @@ test('optional local selection changes only the featured examples and rejects in
     assert.throws(()=>prepareApplication(params,invalid),/Invalid selection/);
   }
 });
+
+function checkEvidence(draft, source) {
+  assert.deepEqual([...new Set(draft.changeEvidence.map(row=>row.change))],draft.changes);
+  for (const row of draft.changeEvidence) {
+    assert.ok(Number.isInteger(row.line) && row.line > 0 && row.line <= source.length);
+    assert.equal(row.evidence,source[row.line-1]);
+  }
+  const count = draft.letterText.split(/\s+/).length;
+  assert.ok(count >= 250 && count <= 350,'Unexpected letter length of '+count+' words.');
+}
+
+test('five supported terms and each change reference original lines across PDF wraps and reordered examples', () => {
+  const lines = [
+    '', '  Sage Example | QA Engineer  ', 'sage@example.test', 'Professional Summary',
+    'QA engineer with 4 years in testing.', 'Technical Skills', 'Excel, Selenium, Java, SQL, Playwright, Docker',
+    'Experience', 'Fixture | 2020–2024', '• Wrote release notes.', '• Built Playwright tests for Java services that reduced',
+    'manual review by 15%.', '• Created Docker environments.', '• Reviewed SQL queries.', '',
+  ];
+  const input = { ...job,resume:lines.join('\r\n'),description:'Required: Playwright, Java, SQL, Docker and Selenium. Preferred: Excel and Python.' };
+  const draft = prepareApplication(input);
+  checkEvidence(draft,lines);
+  assert.ok(draft.resumeText.indexOf('• Built Playwright') < draft.resumeText.indexOf('• Wrote release notes.'));
+  assert.match(draft.letterText,/I built Playwright tests for Java services that reduced manual review by 15%\./);
+  assert.match(draft.letterText,/Sincerely,\nSage Example$/);
+  assert.doesNotMatch(draft.letterText+draft.resumeText,/Python/);
+  const summary = draft.changeEvidence.filter(row=>row.change.includes('summary'));
+  for (const term of ['Playwright','SQL','Java','Docker','Selenium']) {
+    assert.ok(summary.some(row=>row.term===term && row.evidence.includes(term)),term);
+  }
+  assert.ok(summary.some(row=>row.line===12));
+  assert.equal(draft.candidates.length,3);
+  const chosen = prepareApplication(input,[2,0]);
+  checkEvidence(chosen,lines);
+  assert.equal(chosen.changeEvidence.filter(row=>row.change.includes('work examples in the cover letter')).length,3);
+});
+
+test('financial and support roles use their own topics and literal resume evidence', () => {
+  const lines = [
+    'Taylor Rivers', 'Skills: Excel, Inventory planning, Payroll, Accounts receivable, Bookkeeping, Financial analysis',
+    'Experience', '• Trained new employees.', '• Reconciled accounts receivable for 30 stores.',
+    '• Processed payroll for 200 staff.', '• Resolved customer service requests.',
+  ];
+  const input = {resume:lines.join('\n'),company:'Example Trading',title:'Accountant',
+    description:'Bookkeeping, inventory planning, accounts receivable, payroll and financial analysis. CPA required.'};
+  const finance = prepareApplication(input);
+  checkEvidence(finance,lines);
+  assert.match(finance.letterText,/Accountant position at Example Trading/);
+  assert.match(finance.letterText,/processed payroll for 200 staff/);
+  assert.match(finance.letterText,/reconciled accounts receivable for 30 stores/);
+  assert.match(finance.letterText,/financial reporting/);
+  assert.doesNotMatch(finance.letterText,/CPA|customer service requests|test coverage/);
+  assert.equal(new Set(finance.changeEvidence.filter(row=>row.term).map(row=>row.term)).size,5);
+  const support = prepareApplication({...input,title:'Customer Service Representative',description:'Customer service and HubSpot.'});
+  checkEvidence(support,lines);
+  assert.match(support.letterText,/I resolved customer service requests/);
+  assert.doesNotMatch(support.letterText,/payroll|accounts receivable|HubSpot/i);
+});
+
+test('qualifications, contact lines and sparse resumes never become invented claims to meet a length target', () => {
+  for (const lines of [['Synthetic'],['Skills: Basic SQL, limited training in Java','No Playwright experience.','Docker@example.test']]) {
+    const draft = prepareApplication({...job,resume:lines.join('\n'),description:'Playwright, SQL, Java and Docker required.'});
+    checkEvidence(draft,lines);
+    assert.doesNotMatch(draft.letterText,/SQL|Java|Playwright|Docker|Synthetic|Sincerely|@/);
+    assert.deepEqual(draft.candidates,[]);
+    assert.deepEqual(draft.changeEvidence,[]);
+  }
+});
+
+test('a line break does not turn a skills gap, goal or team action into personal evidence', () => {
+  for (const text of [
+    'No experience with:\nPython, SQL, Playwright',
+    'My career goals\nLearn Python, SQL, Playwright',
+    'Skills in progress\n• Python\n• SQL\n• Playwright',
+    'Experience\nResponsibilities of other team members:\n• Built Python services.\n• Used SQL.',
+  ]) {
+    const draft = prepareApplication({...job,resume:text});
+    assert.equal(draft.resumeText,text);
+    assert.doesNotMatch(draft.letterText,/SQL|Playwright|Python|I built/);
+    assert.deepEqual(draft.matchedSkills,[]);
+  }
+});
+
+test('a surname and a dated employer name are not skill references', () => {
+  const input = {title:'Release Engineer',description:'Jenkins and Amazon Web Services required.',
+    resume:'Jordan Jenkins\njordan@example.test\nExperience\nAmazon Web Services · 2021–2024\n• Coordinated weekly meetings.'};
+  const draft = prepareApplication(input);
+  assert.deepEqual(draft.matchedSkills,[]);
+  assert.match(draft.letterText,/Sincerely,\nJordan Jenkins$/);
+  assert.doesNotMatch(draft.letterText.split('Sincerely,')[0],/Jenkins|Amazon Web Services/);
+});

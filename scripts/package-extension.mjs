@@ -2,6 +2,7 @@ import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { siteOrigin } from './origin.mjs';
 import { build } from 'vite';
 import { zipSync } from 'fflate';
+import { extensionChecksum } from './check-extension.mjs';
 
 // Bundle the same parser and planner for offline MV3 use. No CDN, remote
 // scripts, content scripts or runtime communication with the website.
@@ -32,4 +33,6 @@ for (const required of ['manifest.json','popup.html','options.html','prepare.htm
   if (!(required in files)) throw new Error('Missing extension asset ' + required);
 }
 await mkdir('dist',{recursive:true});
-await writeFile('dist/careerkit-extension.zip',zipSync(files,{level:6}));
+const archive = zipSync(files,{level:6});
+await writeFile('dist/careerkit-extension.zip',archive);
+await writeFile('dist/careerkit-extension.zip.sha256',extensionChecksum(archive) + '  careerkit-extension.zip\n');

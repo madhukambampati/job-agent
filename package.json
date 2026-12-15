@@ -7,21 +7,24 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/pages.mjs && npm run build:extension && node scripts/budget.mjs",
+    "build": "vite build && npm run build:extension && node scripts/pages.mjs && npm run extension:verify && node scripts/budget.mjs",
     "preview": "vite preview",
     "test": "node --test --test-isolation=none scripts/*.test.mjs",
     "jobs:refresh": "node scripts/refresh.mjs",
-    "test:browser": "node scripts/browser-smoke.mjs && node scripts/updates-smoke.mjs && node scripts/review-smoke.mjs && node scripts/tracker-smoke.mjs && node scripts/autopilot-smoke.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs && node scripts/updates-smoke.mjs && node scripts/review-smoke.mjs && node scripts/tracker-smoke.mjs && node scripts/autopilot-smoke.mjs && node scripts/watch-smoke.mjs && node scripts/support-smoke.mjs && node scripts/reset-smoke.mjs",
     "typecheck": "tsc --noEmit",
-    "test:extension": "node scripts/extension-smoke.mjs && node scripts/prepare-smoke.mjs",
+    "test:extension": "node scripts/extension-smoke.mjs && node scripts/prepare-smoke.mjs && node scripts/portal-smoke.mjs",
     "build:extension": "node scripts/package-extension.mjs",
+    "extension:verify": "node scripts/check-extension.mjs",
     "pages:build": "node scripts/pages-build.mjs",
     "test:paired": "node scripts/paired-smoke.mjs"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
     "docx": "^9.5.1",
     "fflate": "^0.8.2",
     "lucide-react": "^0.544.0",
+    "pdf-lib": "1.17.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"

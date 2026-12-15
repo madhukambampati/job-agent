@@ -3,7 +3,7 @@ import { splitResume } from './resume-editor.mjs';
 const bullet = /^[-–—*•●▪◦‣]\s+\S/u;
 const contact = /@|https?:\/\/|(?:linkedin|github)\.com\/|\+?\d[\d ().-]{6,}\d/i;
 const dateRange = /\b(?:19|20)\d{2}\s*[-–—]\s*(?:\w+\s+)?(?:\d{4}|present|current)\b/i;
-const extraSection = /^(?:profile|objective|professional profile|summary of qualifications|core competencies|areas of expertise|technical expertise|professional skills|technologies|work history|relevant experience|employment|awards|volunteer experience|publications|training|licenses and certifications):?$/i;
+const extraSection = /^(?:profil(?: professionnel)?|résumé(?: professionnel)?|compétences(?: techniques)?|expérience(?:s)?(?: professionnelle[s]?)?|formation(?: académique)?|projets|langues|réalisations|profile|objective|professional profile|summary of qualifications|core competencies|areas of expertise|technical expertise|professional skills|technologies|work history|relevant experience|employment|awards|volunteer experience|publications|training|licenses and certifications):?$/i;
 
 // The editable text is authoritative. Style existing lines without synthesizing
 // names, headings, bullet markers or other text that the applicant didn't review.
@@ -39,47 +39,88 @@ export function documentLayout(text, kind = 'resume') {
   return rows;
 }
 
-// Called only after the public export function's format and size checks.
-export async function renderApplicationDocx(text, kind) {
-  const { BorderStyle, Document, HeadingLevel, Packer, Paragraph, TextRun } = await import('docx');
-  const letter = kind === 'letter';
-  const rows = documentLayout(text, kind);
-  const margin = letter ? 1440 : 1008; // twips, 1 inch and 0.7 inch respectively
+// Measurements are in points on US Letter. Word stores type in half-points,
+// paragraph distances in twips and relative leading in 240ths of a line.
+const themes = {
+  classic:{
+    resume:{ margin:50.4, size:11, leading:1.2 }, letter:{ margin:72, size:11.5, leading:1.35 },
+    name:21, heading:12, contact:10, ink:'203348', title:'102D46', accent:'12544E', muted:'465C70',
+    rule:'B4CECA', thickness:0.625, section:10, gap:2,
+  },
+  modern:{
+    resume:{ margin:56.16, size:11, leading:1.28 }, letter:{ margin:72, size:11.5, leading:1.4 },
+    name:24, heading:12.5, contact:10.5, ink:'213349', title:'193F72', accent:'24589F', muted:'455A74',
+    rule:'24589F', thickness:1.5, section:12, gap:2,
+  },
+  compact:{
+    resume:{ margin:37.44, size:10, leading:1.1 }, letter:{ margin:54, size:10.5, leading:1.2 },
+    name:17, heading:11, contact:9.5, ink:'222B35', title:'1F3442', accent:'1F3442', muted:'415362',
+    rule:'', thickness:0, section:6, gap:1,
+  },
+};
+
+function exportLayout(text, kind, template) {
+  if (kind !== 'resume' && kind !== 'letter') throw new Error('Unknown document format.');
+  if (typeof template !== 'string' || !Object.hasOwn(themes, template)) throw new Error('Choose a supported template.');
+  const limit = kind === 'letter' ? 12_000 : 100_000;
+  if (typeof text !== 'string' || !text.trim()) throw new Error('Enter your ' + kind + ' first.');
+  if (text.length > limit || text.split(/\r\n?|\n/).length > 2_000) {
+    throw new Error('Use up to ' + limit + ' characters and 2,000 lines in your ' + kind + '.');
+  }
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069\uFFFE\uFFFF\p{Cs}]/u.test(text)) {
+    throw new Error('Remove unsupported control characters from your ' + kind + '.');
+  }
+  const theme = themes[template];
+  const { margin, size, leading } = theme[kind];
   const styles = {
-    name:{ size:42, bold:true, color:'102D46' },
-    contact:{ size:20, color:'465C70' },
-    heading:{ size:24, bold:true, color:'12544E' },
-    subheading:{ size:22, bold:true, color:'102D46' },
-    salutation:{ bold:true },
+    name:{ size:theme.name, bold:true, color:theme.title },
+    contact:{ size:theme.contact, color:theme.muted },
+    heading:{ size:theme.heading, bold:true, color:theme.accent },
+    subheading:{ bold:true, color:theme.title },
+    salutation:{ bold:true, color:theme.title },
   };
-  const children = rows.map(({ type, text, gap }, index) => {
-    const heading = type === 'heading';
-    const next = rows[index + 1];
-    const keepNext = next && ['name','heading','subheading','salutation','signoff'].includes(type);
-    return new Paragraph({
-      heading:heading ? HeadingLevel.HEADING_1 : type === 'subheading' ? HeadingLevel.HEADING_2 : undefined,
-      keepNext, keepLines:text.length <= 180, widowControl:true,
-      border:heading ? { bottom:{ style:BorderStyle.SINGLE, color:'B4CECA', size:5, space:2 } } : undefined,
-      // Keep literal markers in w:t so plain-text parsers retain each list item.
-      indent:type === 'bullet' ? { left:260, hanging:260 } : undefined,
-      spacing:{
-        before:!index ? 0 : heading ? 200 : gap ? (letter ? 200 : 110) : type === 'subheading' ? 80 : 0,
-        after:heading ? 110 : type === 'name' ? 80 : 40,
-        line:letter ? 324 : 288,
-      },
-      children:[new TextRun({ text, ...styles[type] })],
-    });
-  });
-  const run = { font:'Arial', color:'203348', size:letter ? 23 : 22 };
+  const rows = documentLayout(text, kind).map(({type,text,gap}, index, all) => ({
+    type, text, ...styles[type],
+    keepNext:index < all.length - 1 && ['name','heading','subheading','salutation','signoff'].includes(type),
+    keepLines:text.length <= 180,
+    indent:type === 'bullet' ? 13 : 0,
+    before:!index ? 0 : type === 'heading' ? theme.section
+      : gap ? (kind === 'letter' ? theme.section : theme.section * 0.55) : type === 'subheading' ? 4 : 0,
+    after:type === 'heading' ? theme.section * 0.55 : type === 'name' ? 4 : theme.gap,
+    rule:type === 'heading' ? theme.rule : '',
+  }));
+  return { rows, margin, size, leading, color:theme.ink, thickness:theme.thickness };
+}
+
+export async function renderApplicationDocx(text, kind = 'resume', template = 'classic') {
+  const { rows, margin, size, leading, color, thickness } = exportLayout(text, kind, template);
+  const { BorderStyle, Document, HeadingLevel, Packer, Paragraph, TextRun } = await import('docx');
+  const children = rows.map(row => new Paragraph({
+    heading:row.type === 'heading' ? HeadingLevel.HEADING_1 : row.type === 'subheading' ? HeadingLevel.HEADING_2 : undefined,
+    keepNext:row.keepNext, keepLines:row.keepLines, widowControl:true,
+    border:row.rule ? { bottom:{ style:BorderStyle.SINGLE, color:row.rule, size:thickness * 8, space:2 } } : undefined,
+    // Keep literal markers in w:t so plain-text parsers retain each list item.
+    indent:row.indent ? { left:row.indent * 20, hanging:row.indent * 20 } : undefined,
+    spacing:{ before:Math.round(row.before * 20), after:Math.round(row.after * 20), line:Math.round(leading * 240) },
+    children:[new TextRun({ text:row.text, size:row.size ? row.size * 2 : undefined, bold:row.bold, color:row.color })],
+  }));
+  const run = { font:'Arial', color, size:size * 2 };
+  const edge = Math.round(margin * 20);
   return Packer.toBlob(new Document({
     creator:'CareerKit',
     styles:{ default:{ document:{run}, heading1:{run}, heading2:{run} } },
     sections:[{
       properties:{ page:{
         size:{ width:12240, height:15840 },
-        margin:{ top:margin, bottom:margin, left:margin, right:margin },
+        margin:{ top:edge, bottom:edge, left:edge, right:edge },
       } },
       children,
     }],
   }));
+}
+
+export async function renderApplicationPdf(text, kind = 'resume', template = 'classic') {
+  const layout = exportLayout(text, kind, template);
+  const { renderPdf } = await import('./document-pdf.mjs');
+  return renderPdf(layout);
 }

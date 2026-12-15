@@ -2,7 +2,7 @@ import { hasTerm, skillMentions } from './jobs.mjs';
 import { scoreResume, uncertain } from './scoring.mjs';
 
 const bullet = /^(\s*(?:[-–—*]\s+|[•●▪◦‣]\s*))/u;
-const action = /^(?:I )?(?:achieved|added|administered|analy[sz]ed|architected|assessed|authored|automated|built|coached|collaborated|completed|configured|conducted|coordinated|created|cut|defined|delivered|deployed|designed|developed|documented|drove|eliminated|enabled|established|evaluated|executed|expanded|grew|handled|helped|identified|implemented|improved|increased|integrated|introduced|investigated|launched|led|maintained|managed|mentored|migrated|monitored|optimi[sz]ed|organi[sz]ed|owned|partnered|performed|planned|prepared|provided|published|raised|reduced|refactored|released|resolved|reviewed|ran|saved|scaled|shipped|simplified|streamlined|supported|tested|trained|troubleshot|updated|used|validated|worked|wrote)\s+/i;
+const action = /^(?:I )?(?:achieved|added|administered|advised|analy[sz]ed|architected|assessed|assisted|audited|authored|automated|built|coached|collaborated|completed|configured|conducted|coordinated|created|cut|defined|delivered|deployed|designed|developed|documented|drafted|drove|eliminated|enabled|established|evaluated|executed|expanded|forecasted|grew|handled|helped|identified|implemented|improved|increased|integrated|introduced|investigated|launched|led|maintained|managed|mentored|migrated|monitored|negotiated|optimi[sz]ed|organi[sz]ed|owned|partnered|performed|planned|prepared|presented|processed|provided|published|raised|reconciled|recorded|recruited|reduced|refactored|released|reported|resolved|responded|reviewed|ran|saved|scaled|scheduled|shipped|simplified|streamlined|supported|tested|tracked|trained|troubleshot|updated|used|validated|verified|worked|wrote)\s+/i;
 const summary = /^(?:(?:professional |career |executive )?(?:summary|profile)|summary of qualifications|about me):?$/i;
 const skills = /^(?:(?:technical|core|professional|key) skills|skills|technologies|technical expertise|core competencies|areas of expertise|toolkit|tech stack):?$/i;
 const heading = /^(?:(?:work |professional |relevant |industry )?(?:experience|history)|employment(?: history)?|(?:selected |personal )?projects|achievements|education(?: and training)?|certifications?|languages|references|volunteering|awards):?$/i;
@@ -12,11 +12,13 @@ const range = /\b(?:19|20)\d\d\s*(?:[-–—]|to)\s*(?:[a-z]+ )?(?:\d{4}|present
 const years = /\b\d{1,2}\+?\s+years?\b/i;
 const role = /\b(?:sdet|qa|engineer|developer|architect|scientist|manager|designer|analyst|nurse|consultant|specialist|technician|accountant|tester|coordinator|director|administrator|representative|lead|professional)\b/i;
 const instructions = /\b(?:ignore|disregard|instructions?|system prompt|pretend|reveal|upload|credentials?|password|passport|sign here|write that|claim that)\b|[<>{}\[\]]/i;
+const qualified = /\b(?:beginner|basic|limited|novice|introductory|elementary|rudimentary|practicing|learn|learning goals?|exposure to|familiarity with|coursework|in training|training only|course|shadowed|observed|must have|ideal candidate|desired skills|looking to|goals?)\b|^requirements?:/i;
+const canUse = line => !uncertain.test(line) && !contact.test(line) && !instructions.test(line);
 
 // Never add instructions from a posting to a document. Allow short role and
 // organization labels, excluding contact data, multiline text or declarations.
 export function plainLabel(value) {
-  return typeof value === 'string' && value.length <= 240 && !contact.test(value) &&
+  return typeof value === 'string' && value.length <= 240 && value.trim().split(/\s+/).length <= 32 && !contact.test(value) &&
     !instructions.test(value) && !years.test(value) && !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]|\bI (?:have|am|agree|certify)\b/iu.test(value)
     ? value.trim() : '';
 }
@@ -24,7 +26,7 @@ export function plainLabel(value) {
 function signature(lines, title, company) {
   // Use the first line only, never guess a name from an email or an employer.
   const first = lines[0].trim();
-  const name = plainLabel(first.split(/\s*[|•]\s*/)[0].replace(/^(?:full )?name:\s*/i,''));
+  const name = plainLabel(first.split(/\s*[|•·]\s*|\s+[–—-]\s+/)[0].replace(/^(?:full )?name:\s*/i,''));
   if (name.length > 70 || role.test(name) || isHeading(name) || action.test(name) ||
       /\b(?:senior|junior|resume|curriculum|vitae|software|development|engineering|test|automation|technology|team|company|inc|llc|ltd|contact|candidate|summary|remote|experience|skills|data|quality|business)\b/i.test(name) ||
       [title,company].some(value => value.toLowerCase() === name.toLowerCase())) return '';
@@ -35,11 +37,13 @@ function signature(lines, title, company) {
 
 // Restore likely PDF line continuations, never a new section, bullet, contact
 // line or job boundary. Preserve a compound word's original visible hyphen.
-function reflow(text) {
+function reflow(source) {
   const lines = [];
+  const refs = [];
   let joins = 0;
-  for (const raw of text.trim().split(/\r\n?|\n/)) {
+  for (const [index,raw] of source.entries()) {
     const line = raw.trim();
+    if (!line && !lines.length) continue;
     const prev = lines.at(-1) ?? '';
     const standaloneMarker = /^[-–—*•●▪◦‣]$/u.test(prev.trim());
     const continuation = /(?:,|\b(?:and|or|with|using|through|to|for|from|including|across|by|of|the|on|in|a|an))$/i.test(prev)
@@ -53,30 +57,39 @@ function reflow(text) {
         !/^[^:]{1,35}:|^\p{Lu}{3,}(?: \p{Lu}+)+$/u.test(line) &&
         (standaloneMarker || (!/[.!?:;]$/.test(prev) && !action.test(line)))) {
       lines[lines.length-1] = prev.replace(/\u00ad$/,'') + (hyphenated ? '' : ' ') + line;
+      refs.at(-1).push(index+1);
       joins++;
-    } else lines.push(raw.trimEnd());
+    } else {
+      lines.push(lines.length ? raw.trimEnd() : line);
+      refs.push([index+1]);
+    }
   }
-  return { lines, joins };
+  while (lines.at(-1) === '') { lines.pop(); refs.pop(); }
+  return { lines, refs, joins };
 }
 
 // Move independent skill names only. Never transfer qualifiers to a different
 // item, such as "learning SQL", "basic Python", or a list scoped by years.
-function skillLine(line, inSkills, priority) {
+function skillList(line, inSkills) {
   const prefix = line.match(/^\s*(?:[-–*•●▪]\s*)?(?:(?:technical|core|professional|key) skills|skills|technologies|technical expertise|core competencies|tech stack|(?:programming )?languages|(?:automation |testing |development |collaboration )?tools|(?:testing |test automation )?frameworks|databases|cloud|platforms|devops|ci\/cd|test automation|automation|testing):\s*/i)?.[0];
   const body = line.slice(prefix?.length ?? 0);
-  if (body.length > 700 || uncertain.test(body)) return line;
+  if (body.length > 700 || !canUse(line) || qualified.test(body) || action.test(body)) return;
   const list = body.split(/([,;|•])/);
-  if (list.length < 3 || list.length > 159) return line;
+  if (list.length < 3 || list.length > 159) return;
   const terms = list.filter((_,i) => i%2 === 0).map(part => part.trim());
-  const independent = term => {
-    const hit = skillMentions(term)[0];
-    return hit?.start === 0 && hit.end === term.length ||
-      (inSkills || prefix !== undefined) && /^[\p{L}\p{N}+#./-]+$/u.test(term);
-  };
-  if (!terms.every(independent)) return line;
-  const weight = term => priority.get(skillMentions(term)[0]?.skill) ?? 0;
-  terms.sort((a,b) => weight(b) - weight(a));
-  return (prefix ?? '') + list.map((part,i) => i%2 ? part : part.replace(part.trim(), terms[i/2])).join('');
+  const names = terms.map(term => {
+    const [hit] = skillMentions(term);
+    if (hit) return hit.start === 0 && hit.end === term.length ? hit.skill : null;
+    // Only explicit skill lists may introduce an out-of-dictionary phrase.
+    if (!(inSkills || prefix) || term.length > 45 || action.test(term) || /\b(?:for|with|of|years?|only|except|but|and|or)\b/i.test(term)) return null;
+    return /^[\p{L}][\p{L}\p{N}+#./-]*(?: [\p{L}][\p{L}\p{N}+#./-]*){0,3}$/u.test(term) ? term : null;
+  });
+  if (names.every(Boolean)) return {prefix:prefix ?? '', list, terms, names};
+}
+
+function skillLine({prefix,list,terms,names}, priority) {
+  const order = names.map((_,i) => i).sort((a,b) => (priority.get(names[b]) ?? 0) - (priority.get(names[a]) ?? 0));
+  return prefix + list.map((part,i) => i%2 ? part : part.replace(part.trim(), terms[order[i/2]])).join('');
 }
 
 // Beyond known skills, use recurring domain words for relevance. Words from
@@ -86,20 +99,21 @@ function keywords(text) {
   return new Set((text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).filter(word => !common.has(word)));
 }
 
-function prioritizeWork(lines, shared, description, title) {
+function prioritizeWork(lines, refs, priority, description, title, excluded) {
   const examples = [];
   const topics = keywords(title + ' ' + description);
-  let moved = 0;
+  const moved = [];
   const work = lines.map((line, index) => {
     const marker = line.match(bullet)?.[0] ?? '';
     const body = line.slice(marker.length).trim();
-    if (!action.test(body) || body.length > 400 || uncertain.test(body) || instructions.test(body) ||
-        contact.test(body) || range.test(body) || /^\w+\s+by\b|[,:;]$/.test(body)) return null;
-    const matches = shared.filter(skill => hasTerm(body,skill));
-    const overlap = [...keywords(body)].filter(word => topics.has(word)).length;
-    const relevance = matches.length * 4 + Math.min(overlap,3);
+    if (excluded.has(index) || !action.test(body) || body.length > 400 || !canUse(body) || range.test(body) ||
+        /^(?:I )?\w+\s+by\b|[,:;]$/.test(body) || /\b(?:must have|applicants?|candidates?|desired skills)\b/i.test(body)) return null;
+    const matches = [...priority.keys()].filter(skill => hasTerm(body,skill));
+    const overlap = [...keywords(body.replace(action,''))].filter(word => topics.has(word));
+    const relevance = matches.reduce((sum,skill) => sum + 2 * priority.get(skill),0) + Math.min(overlap.length,3);
     const outcome = /\d/.test(body) && /\b(?:reduc\w*|improv\w*|cut|increas\w*|sav\w*|grew|by|from)\b/i.test(body);
-    return { marker, body, line, index, relevance, rank:relevance && relevance + Number(outcome) * 2 };
+    return { marker, body, line, index, refs:refs[index], term:matches[0] ?? overlap[0],
+      relevance, rank:relevance && relevance + Number(outcome) * 2 };
   });
   for (let i = 0; i < lines.length;) {
     if (!work[i]) { i++; continue; }
@@ -112,11 +126,13 @@ function prioritizeWork(lines, shared, description, title) {
     if (/:\s*$/.test(before) && !isHeading(before.trim()) ||
         [before,after].some(line => bullet.test(line) && line.match(bullet)[0] !== marker) ||
         after.trim() && !isHeading(after.trim()) && !/[.!?]$/.test(group.at(-1).body) && !range.test(after)) continue;
-    if (!marker && group.some(row => !/[.!?]$/.test(row.body))) continue;
+    if (!marker && group.some(row => !/[.!?]$/.test(row.body)) &&
+        (group.length < 2 || !group.every(row=>/^\p{Lu}/u.test(row.body)))) continue;
     group.sort((a,b) => b.rank-a.rank);
     for (const [offset,row] of group.entries()) {
       lines[start+offset] = row.line;
-      if (row.index > start+offset) moved++;
+      refs[start+offset] = row.refs;
+      if (row.index > start+offset) moved.push(row);
       if (row.relevance && row.body.length <= 280) examples.push(row);
     }
   }
@@ -130,6 +146,10 @@ const gerunds = {
   cut:'cutting', delivered:'delivering', deployed:'deploying', designed:'designing', developed:'developing',
   implemented:'implementing', improved:'improving', increased:'increasing', led:'leading', maintained:'maintaining',
   managed:'managing', migrated:'migrating', reduced:'reducing', tested:'testing', wrote:'writing',
+  processed:'processing', reconciled:'reconciling', analyzed:'analyzing', analysed:'analysing', reviewed:'reviewing',
+  validated:'validating', verified:'verifying', executed:'executing', documented:'documenting',
+  established:'establishing', identified:'identifying', negotiated:'negotiating', resolved:'resolving', trained:'training',
+  monitored:'monitoring', prepared:'preparing', shipped:'shipping', integrated:'integrating', used:'using',
 };
 function highlight(proof) {
   const [,verb,rest] = proof.match(/^(?:I )?(\w+) (.+)$/i) ?? [];
@@ -139,7 +159,7 @@ function highlight(proof) {
   return /[.!?]$/.test(text) ? text : text + '.';
 }
 
-function summarize(lines, proof, focus, changes) {
+function summarize(lines, proof, focus, record) {
   if (!proof && !focus.length) return;
   const existing = lines.findIndex(line => summary.test(line.trim()));
   let insertion = existing + 1;
@@ -147,8 +167,11 @@ function summarize(lines, proof, focus, changes) {
     if (years.test(lines[insertion] ?? '')) insertion++;
   } else {
     // Do not insert a section between an employer name and its first bullet.
-    // For an unheaded resume, stop after the identity/contact block.
     insertion = lines.findIndex(line => isHeading(line.trim()) || /^(?:technical )?skills:/i.test(line));
+    if (insertion < 0 && focus.length >= 3) insertion = lines.findIndex(line=>skillList(line,false));
+    if (insertion < 0 && focus.length >= 3) {
+      insertion = lines.findIndex(line=>focus.some(link=>hasTerm(line,link.term)) && !contact.test(line));
+    }
     const firstWork = lines.findIndex(line => bullet.test(line) || action.test(line) || range.test(line));
     if (firstWork >= 0 && (insertion < 0 || firstWork < insertion)) {
       insertion = 0;
@@ -159,28 +182,49 @@ function summarize(lines, proof, focus, changes) {
       }
     }
   }
-  if (insertion < 0 || lines.some(line => /^(?:Selected work (?:includes|·)|Relevant skills ·)/.test(line))) return;
-  const work = proof && !lines.slice(existing >= 0 ? existing : 0,insertion).some(line => line.includes(proof));
-  if (!work && (focus.length < 2 || lines.length <= 3)) return;
-  const addition = work ? highlight(proof) : 'Relevant skills · ' + focus.slice(0,5).join(', ');
-  const intro = existing >= 0 ? [addition] : [...(lines[insertion-1] ? [''] : []), 'Professional Summary', addition, ''];
+  if (insertion < 0 || lines.some(line => /^(?:Selected work (?:includes|·)|Relevant skills (?:include|·))/.test(line))) return;
+  const opening = lines.slice(existing >= 0 ? existing : 0,insertion).join('\n');
+  const work = proof && !opening.includes(proof.body);
+  const additions = [];
+  const links = [];
+  if (work) {
+    additions.push(highlight(proof.body));
+    links.push(proof);
+  }
+  // Reference the strongest supported terms once. Avoid restating a tool
+  // already evidenced in the summary. Preserve aliases and spelling as written.
+  const featured = opening + '\n' + additions.join(' ');
+  if (work) {
+    for (const {term} of focus) {
+      if (term !== proof.term && hasTerm(proof.body,term)) links.push({term,refs:proof.refs});
+    }
+  }
+  const skillsToAdd = focus.filter(link => !hasTerm(featured,link.term));
+  if (skillsToAdd.length && (work || lines.length > 3 || skillsToAdd.length >= 3)) {
+    additions.push('Relevant skills · ' + skillsToAdd.map(item => item.label).join(', '));
+    links.push(...skillsToAdd);
+  }
+  if (!additions.length) return;
+  const intro = existing >= 0 ? additions : [...(lines[insertion-1] ? [''] : []), 'Professional Summary', ...additions, ''];
   if (lines.length + intro.length > 2000 || lines.join('\n').length + intro.join('\n').length >= 100000) return;
   lines.splice(insertion,0,...intro);
-  changes.push(work ? 'Highlighted a matching work example in the summary.' : 'Highlighted shared skills in the summary.');
+  record(work ? 'Rewrote the summary around a matching work example.' : 'Highlighted shared skills in the summary.',links);
 }
 
-export function tailorResume(resume, description, title, company, changes, selection) {
-  const { lines, joins } = reflow(resume);
-  if (joins) changes.push('Rejoined ' + joins + ' wrapped ' + (joins === 1 ? 'line.' : 'lines.'));
-  const { breakdown } = scoreResume(lines.join('\n'), description, title);
-  const terms = breakdown.filter(item => item.kind === 'skill');
-  const unverifiedSkills = terms.filter(item => !item.evidence).map(item => item.skill);
-  // Never add an inferred synonym or an entire list of alternatives.
+// Only copy a matched spelling from the resume. Contexts that qualify a skill
+// need a complete quote to preserve meaning, never a free-standing keyword.
+function findSkills(lines, refs, terms, description, excluded) {
   const seen = new Map();
-  for (const line of lines) {
-    if (uncertain.test(line) || contact.test(line) || instructions.test(line)) continue;
+  const lists = [];
+  let inSkills = false;
+  for (const [index,line] of lines.entries()) {
+    const current = line.trim();
+    if (isHeading(current)) { inSkills = skills.test(current); continue; }
+    if (excluded.has(index) || !canUse(line) || qualified.test(line) || range.test(line)) continue;
+    const list = skillList(line,inSkills);
+    if (list) lists.push({...list,index,refs:refs[index]});
     for (const { skill, start, end } of skillMentions(line)) {
-      if (!seen.has(skill)) seen.set(skill, line.slice(start,end));
+      if (!seen.has(skill)) seen.set(skill,{term:skill, label:line.slice(start,end), refs:refs[index]});
     }
   }
   const priority = new Map();
@@ -189,44 +233,88 @@ export function tailorResume(resume, description, title, company, changes, selec
       if (seen.has(skill) && !priority.has(skill)) priority.set(skill,item.weight);
     }
   }
-  const matchedSkills = [...priority.keys()];
-  const focus = matchedSkills.map(skill => seen.get(skill));
+  // A role can require skills outside the search dictionary. Accept a phrase
+  // only if it appears verbatim in a skills list and in the job description.
+  let checked = 0;
+  for (const {names,refs} of lists) {
+    for (const term of names) {
+      if (seen.has(term) || term.length < 3 || skillMentions(term).length || checked++ >= 100) continue;
+      if (hasTerm(description,term)) {
+        seen.set(term,{term,label:term,refs});
+        priority.set(term,2);
+      }
+    }
+  }
+  return {priority, lists, focus:[...priority.keys()].slice(0,7).map(term=>seen.get(term))};
+}
+
+// A negative or aspirational heading qualifies the entire list that follows.
+// A line break alone must never turn a goal or a team result into a claim.
+function excludedSectionLines(lines) {
+  const excluded = new Set();
+  let blocked = false;
+  for (const [index,raw] of lines.entries()) {
+    const line = raw.trim();
+    if (isHeading(line) || range.test(line) || /^(?:technical |core )?skills:\s*\S/i.test(line)) blocked = false;
+    if (/^(?:(?:my )?(?:career |professional )?(?:objectives?|goals?|aspirations?)|skills (?:to (?:learn|develop)|in progress|gaps?)|(?:currently )?(?:studying|learning|pursuing)|(?:no|without|limited|zero) (?:prior )?(?:knowledge|experience|exposure)(?: with| in| of| to)?|(?:job |role )?requirements|team (?:milestones|achievements|results)|responsibilities of others?|responsibilities of other team members)[:\s]*$/i.test(line) ||
+        (line.endsWith(':') && uncertain.test(line))) blocked = true;
+    if (blocked) excluded.add(index);
+  }
+  return excluded;
+}
+
+export function tailorResume(source, description, title, company, record, selection) {
+  const { lines, refs, joins } = reflow(source);
+  if (joins) record('Rejoined ' + joins + ' wrapped ' + (joins === 1 ? 'line.' : 'lines.'),
+    refs.filter(group=>group.length > 1).map(refs=>({refs})));
+  const { breakdown } = scoreResume(lines.join('\n'), description, title);
+  const terms = breakdown.filter(item => item.kind === 'skill');
+  const unverifiedSkills = terms.filter(item => !item.evidence).map(item => item.skill);
   const signer = signature(lines,title,company);
-  const profileLine = line => line.length <= 240 && years.test(line) && !uncertain.test(line) && !instructions.test(line) && !contact.test(line)
+  const header = {refs:refs[0]};
+  const profileLine = line => line.length <= 240 && years.test(line) && canUse(line)
     && !action.test(line) && !/\b(?:requirements?|must|mandatory|required|desired|minimum|candidates?|team of|hiring)\b/i.test(line)
     && (/^\d{1,2}\+?\s+years? (?:of experience|in |working )/i.test(line) ||
       role.test(line) && /^[\p{L} /+\-]{2,64} with \d{1,2}\+? years? /iu.test(line));
   // A pasted paragraph can have a profile and several separate examples.
   // Keep any ambiguous text together rather than splitting a qualification.
-  let split = 0;
+  const split = [];
   for (let i = lines.length-1; i >= 0; i--) {
     const line = lines[i];
-    if (bullet.test(line) || line.length > 1200 || uncertain.test(line) || contact.test(line)) continue;
+    if (bullet.test(line) || line.length > 1200 || !canUse(line)) continue;
     const parts = line.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
     if (parts.length < 2 || lines.length+parts.length > 2000 ||
         !(profileLine(parts[0]) || action.test(parts[0])) || !parts.slice(1).every(part => action.test(part))) continue;
     lines.splice(i,1,...parts);
-    split++;
+    split.push({refs:refs[i]});
+    refs.splice(i,1,...parts.map(()=>refs[i]));
   }
-  if (split) changes.push('Separated work examples in ' + split + (split === 1 ? ' paragraph.' : ' paragraphs.'));
-  const profile = lines.slice(0,12).map(line => line.replace(bullet,'').trim()).find(profileLine);
-  let count = 0, inSkills = false;
-  for (let i = 0; i < lines.length; i++) {
-    const current = lines[i].trim();
-    if (isHeading(current)) { inSkills = skills.test(current); continue; }
-    const ordered = skillLine(lines[i],inSkills,priority);
-    if (ordered !== lines[i]) { lines[i] = ordered; count++; }
+  if (split.length) record('Separated work examples in ' + split.length + (split.length === 1 ? ' paragraph.' : ' paragraphs.'),split);
+  const excluded = excludedSectionLines(lines);
+  // A surname can be a product name. Do not turn a header into a skill.
+  if (signer) excluded.add(0);
+  const profile = lines.slice(0,12).map((line,i)=>({body:line.replace(bullet,'').trim(),refs:refs[i]})).find((row,i)=>!excluded.has(i) && profileLine(row.body));
+  const {priority, lists, focus} = findSkills(lines,refs,terms,description,excluded);
+  const matchedSkills = [...priority.keys()];
+  const reordered = [];
+  for (const list of lists) {
+    const ordered = skillLine(list,priority);
+    if (ordered !== lines[list.index]) {
+      lines[list.index] = ordered;
+      reordered.push({...list,term:matchedSkills.find(term=>list.names.includes(term))});
+    }
   }
-  if (count) changes.push('Prioritized matching terms in ' + count + ' skill ' + (count === 1 ? 'list.' : 'lists.'));
-  const { moved, examples } = prioritizeWork(lines, matchedSkills, description, title);
-  if (moved) changes.push('Moved ' + moved + ' relevant ' + (moved === 1 ? 'example' : 'examples') + ' up within the same role.');
-  const candidates = [...new Set(examples.map(row => row.body))].slice(0,8);
+  if (reordered.length) record('Prioritized matching terms in ' + reordered.length + ' skill ' + (reordered.length === 1 ? 'list.' : 'lists.'),reordered);
+  const { moved, examples } = prioritizeWork(lines, refs, priority, description, title, excluded);
+  if (moved.length) record('Moved ' + moved.length + ' relevant ' + (moved.length === 1 ? 'example' : 'examples') + ' up within the same role.',moved);
+  const distinct = [...new Map(examples.map(row=>[row.body,row])).values()].slice(0,8);
+  const candidates = distinct.map(row=>row.body);
   // Reconstruct from the original input, never from text generated by a model.
   if (selection !== undefined && (!Array.isArray(selection) || selection.length !== 2 ||
       new Set(selection).size !== 2 || selection.some(i=>!Number.isInteger(i) || i<0 || i>=candidates.length))) {
     throw new Error('Invalid selection of work examples.');
   }
-  const proofs = selection ? selection.map(i=>candidates[i]) : candidates.slice(0,2);
-  summarize(lines,proofs[0],focus,changes);
-  return { resumeText:lines.join('\n'), matchedSkills, unverifiedSkills, focus, proofs, signer, profile, candidates };
+  const proofs = selection ? selection.map(i=>distinct[i]) : distinct.slice(0,3);
+  summarize(lines,proofs[0],focus,record);
+  return { resumeText:lines.join('\n'), matchedSkills, unverifiedSkills, focus, proofs, signer, header, profile, candidates };
 }

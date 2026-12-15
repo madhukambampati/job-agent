@@ -1,4 +1,6 @@
-export const fields = { givenName:'First name', familyName:'Last name', name:'Full name', email:'Email', tel:'Phone', city:'City', country:'Country', linkedin:'LinkedIn URL', portfolio:'Portfolio URL', github:'GitHub URL' };
+import { portalFor } from './portals.mjs';
+
+export const fields = { givenName:'First name', familyName:'Last name', name:'Full name', email:'Email', tel:'Phone', city:'City', country:'Country', linkedin:'LinkedIn URL', portfolio:'Portfolio URL', github:'GitHub URL', notice:'Notice period', salary:'Expected salary' };
 
 export function applicationUrl(value) {
   try {
@@ -30,12 +32,12 @@ export function validateProfile(input) {
 export function permitsScan(url, origins) {
   if (!url) return false;
   const { hostname, origin } = new URL(url);
-  return origins.includes(origin) && !/(?:^|\.)(?:remotive\.com|remoteok\.com|jobicy\.com|weworkremotely\.com|linkedin\.com|glassdoor\.[a-z.]+|indeed\.[a-z.]+)\.?$/i.test(hostname);
+  return origins.includes(origin) && !portalFor(url)?.unsupported && !/(?:^|\.)(?:himalayas\.app|remotefirstjobs\.com|remotive\.com|remoteok\.com|jobicy\.com|weworkremotely\.com|linkedin\.com|glassdoor\.[a-z.]+|indeed\.[a-z.]+)\.?$/i.test(hostname);
 }
 
 // Injected into the active tab in Chrome's isolated world. Re-evaluate each
 // mapping at fill time. Return no page field values to the extension.
-export function fieldPlan(values, expectedUrl) {
+export function fieldPlan(values, expectedUrl, portal = null) {
   // Both injected entry points are serialized independently by Chrome.
   const blocked = () => window !== window.top || location.href !== expectedUrl || document.designMode === 'on' ||
     !!document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="signin" i],form[action*="sign-in" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile');
@@ -57,9 +59,40 @@ export function fieldPlan(values, expectedUrl) {
   const autocomplete = {
     'given-name':'givenName', 'family-name':'familyName', name:'name', email:'email', tel:'tel', 'address-level2':'city', 'country-name':'country',
   };
-  const matches = [], manual = [], filled = [];
+  // Providers use different accessible labels and field names. A conflicting
+  // label is never overridden by a name, ID or input autocomplete hint.
+  const aliases = portal?.aliases;
+  if (aliases) {
+    labels.name = /^(?:full name|name|first and last name|your full name)$/;
+    labels.city = /^(?:(?:current )?city|(?:current )?location(?: \(city\))?)$/;
+    labels.tel = /^(?:phone|telephone|mobile|cell)(?: number)?(?: \(optional\))?$/;
+    labels.notice = /^(?:notice period|what is your notice period\?)$/;
+    labels.salary = /^(?:salary expectations?|expected salary|desired salary|what are your salary expectations\?)$/;
+    labels.letter = /^(?:(?:attach|upload|paste) (?:your )?)?cover letter(?: \(optional\))?$/;
+    labels.resume = /^(?:(?:attach|upload) (?:your )?)?(?:résumé|resume|cv|resume\s*\/\s*cv|curriculum vitae)(?: file)?$/;
+  }
+  const matches = [], manual = [], filled = [], written = [];
+  const normalize = value => value.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
+  const clean = value => value.replace(/\s*\*\s*$/, '').trim();
+  const uncertain = (input, label) => {
+    manual.push((label || 'Unidentified field').slice(0,240));
+    if (values) input.style.outline = '2px dashed #a36000';
+  };
+  const labelFor = input => clean([...(input.labels ?? [])].map(item => {
+    const copy = item.cloneNode(true);
+    for (const control of copy.querySelectorAll('input, select, textarea, button')) control.remove();
+    return copy.textContent;
+  }).join(' ').trim() || input.getAttribute('aria-label') || (input.getAttribute('aria-labelledby') || '')
+    .split(/\s+/).map(id => document.getElementById(id)?.textContent || '').join(' '));
+  const formLabels = input => {
+    const direct = labelFor(input);
+    const legend = input.closest('fieldset')?.querySelector(':scope > legend')?.textContent;
+    return input.type === 'radio' ? {label:clean(legend || ''), option:direct} : {label:direct};
+  };
   const assigned = new Set();
-  const inputs = [...document.querySelectorAll('form input, form textarea, form select')].slice(0, 250);
+  const controls = document.querySelectorAll('form input, form textarea, form select');
+  if (controls.length > 250) return { blocked:false, matches:[], manual:['Large form. Fill it manually.'], filled:[] };
+  const inputs = [...controls];
   const forms = new Set(inputs.map(input => input.form).filter(Boolean));
   const candidates = [...forms].filter(form =>
     /apply|application/i.test([form.id, form.className, form.getAttribute('aria-label')].join(' ')) ||
@@ -74,41 +107,75 @@ export function fieldPlan(values, expectedUrl) {
           button.form === owner && new URL(button.formAction, location.href).origin !== location.origin);
     } catch { return false; }
   };
+  const sensitive = [
+    /gender|disab|veteran|\brace\b|racial|ethnic|nationality|religio|marital|demograph|sexual|\bsex\b|politic|protected|military|indigenous|pronoun|identity|\bage\b|birth|\bdei\b|\beeo\b|affirmative action/i,
+    /citizen|passport|authori[sz]|sponsor|work.?permit|lawful|visa|eligible|eligibility|right to work|immigration|residency|lmia|permitted to work|allowed to work/i,
+    /declar|consent|password|securit|signature|ssn|tax.?id|legal|certify|agree|terms|privacy|criminal|clearance|background check|\bsin\b|attest|convict|passcode|driv(?:ing|er).?licen|social insurance|data protection/i,
+    /bank|credit card|insurance number|current salary|salary history|previous salary|pay history|compensation history|vaccine|health|medical|accommodation/i,
+  ];
+  const risky = value => sensitive.some(pattern => pattern.test(value.replace(/[_-]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2')));
+  // Keep DOM identity inside this document's isolated world. A different
+  // control with a copied label must not receive an approved value.
+  const keyForPlan = Symbol.for('careerkit.fieldPlan');
+  const identity = control => JSON.stringify([control.name,control.id,control.type,control.getAttribute('autocomplete')]);
+  if (!values) {
+    globalThis[keyForPlan] = {
+      form:target,action:action.call(target),expires:Date.now()+10*60_000,
+      controls:new WeakMap(inputs.map(input => [input,identity(input)])),
+    };
+  }
+  const plan = globalThis[keyForPlan];
+  if (values && (!plan || plan.form !== target || plan.expires <= Date.now() || plan.action !== action.call(target))) {
+    return { blocked:false, matches:[], manual:['Form changed. Scan again.'], filled:[] };
+  }
   for (const [index, input] of inputs.entries()) {
     if (values && blocked()) return { blocked:true, matches:[], manual:[] };
     if (input.form !== target || !input.isConnected || input.matches(':disabled') || input.readOnly || !input.getClientRects().length ||
         input.closest('[inert], [aria-hidden="true"]') || !input.checkVisibility({ checkOpacity:true, checkVisibilityCSS:true })) continue;
     const choice = input instanceof HTMLInputElement && ['radio','checkbox'].includes(input.type);
     if (choice ? input.checked : input.value) continue;
-    const label = ([...(input.labels ?? [])].map(item => {
-      const copy = item.cloneNode(true);
-      for (const control of copy.querySelectorAll('input, select, textarea, button')) control.remove();
-      return copy.textContent;
-    }).join(' ').trim() || input.getAttribute('aria-label') || '').replace(/\s*\*\s*$/, '').trim();
-    const risky = /gender|disability|veteran|race|ethnicity|nationality|citizenship|passport|authorization|sponsor|declaration|consent|password|security|birth|signature|religion|marital|work.?permit|lawful|visa|ssn|tax.?id|salary/i;
-    const invalid = [label, input.name, input.id, input.getAttribute('aria-label')].some(value => value && risky.test(value));
+    const { label:original, option } = formLabels(input);
+    const hints = [input.name,input.id,input.dataset.automationId || ''].map(value => value.toLowerCase());
+    const aliasKeys = hints.filter(hint => aliases && Object.hasOwn(aliases,hint)).map(hint => aliases[hint]);
+    const alias = aliasKeys[0];
+    const label = original || (alias && {givenName:'First name',familyName:'Last name',name:'Full name',tel:'Phone',
+      email:'Email',city:'City',linkedin:'LinkedIn URL',github:'GitHub URL',portfolio:'Portfolio URL',resume:'Resume',letter:'Cover letter'}[alias]) || '';
+    const required = input.required || input.getAttribute('aria-required') === 'true';
     const ac = input.getAttribute('autocomplete')?.trim().split(/\s+/).at(-1);
-    const key = Object.keys(labels).find(key => labels[key].test(label.toLowerCase()));
+    const key = Object.keys(labels).find(key => labels[key].test(normalize(label))) ||
+      (aliases && original && original.length <= 240 && /[\p{L}]/u.test(original) ? 'answer' : '');
+    const names = [label, option, input.name, input.id, input.getAttribute('aria-label'),input.placeholder,
+      !aliases || !Object.hasOwn(aliases,hints[2]) ? input.dataset.automationId : '',
+      input.closest('fieldset')?.querySelector(':scope > legend')?.textContent];
+    const invalid = plan.controls.get(input) !== identity(input) || plan.action !== action.call(target) ||
+      names.some(value => value && (risky(value) || (key !== 'salary' && /salary/i.test(value)))) ||
+      aliasKeys.some(hint => hint !== key) || (original && input.hasAttribute('aria-label') && normalize(clean(input.getAttribute('aria-label'))) !== normalize(option ?? label));
     const text = input instanceof HTMLInputElement && (input.type === 'text' || ['email','tel'].includes(key) && input.type === key ||
-      input.type === 'url' && ['linkedin','portfolio','github'].includes(key));
-    const kind = input instanceof HTMLSelectElement && !input.multiple && key === 'country' ? 'select'
+      input.type === 'url' && ['linkedin','portfolio','github'].includes(key) ||
+      input.type === 'number' && ['answer','salary'].includes(key));
+    const kind = input instanceof HTMLSelectElement && !input.multiple && ['country','answer','notice','salary'].includes(key) ? 'select'
       : input instanceof HTMLInputElement && input.type === 'file' && !input.webkitdirectory && ['resume','letter'].includes(key) ? 'file'
       : input instanceof HTMLTextAreaElement && key === 'letter' ? 'letterText'
+      : input instanceof HTMLTextAreaElement && key === 'answer' ? 'textarea'
+      : input.type === 'radio' && input.name && option && key === 'answer' ? 'radio'
       : text && !['resume','letter'].includes(key) ? 'text' : '';
-    const slot = kind === 'letterText' ? kind : key;
+    const slot = key === 'answer' ? 'answer:' + normalize(label) : kind === 'letterText' ? kind : key;
+    const group = kind === 'radio' ? inputs.filter(el => el.form === target && el.type === 'radio' && el.name === input.name) : [];
+    if (kind === 'radio' && (group.some(el => el.checked) || (assigned.has(slot) && group[0] !== input))) continue;
     if (!kind || !key || invalid || (autocomplete[ac] && autocomplete[ac] !== key) || assigned.has(slot) || !safeForm(input.form)) {
-      if (input.required || input.getAttribute('aria-required') === 'true') manual.push((label || 'Unidentified required field').slice(0, 100));
+      if (required || aliases) uncertain(input,label);
       continue;
     }
-    const mapping = { index, key, kind, label:label.slice(0, 100), required:input.required || input.getAttribute('aria-required') === 'true' };
+    const mapping = { index, key, kind, label:label.slice(0,240), required };
     assigned.add(slot);
     matches.push(mapping);
     if (!values) continue;
     const approved = values.find(value => value.index === index && value.key === key && value.kind === kind && value.label === mapping.label);
     if (!approved) {
-      if (input.required || input.getAttribute('aria-required') === 'true') manual.push(mapping.label);
+      if (required || aliases) uncertain(input,mapping.label);
       continue;
     }
+    let control = input;
     try {
       const value = approved.value;
       if (kind === 'file') {
@@ -123,21 +190,50 @@ export function fieldPlan(values, expectedUrl) {
         transfer.items.add(new File([bytes], value.name, { type:mime }));
         input.files = transfer.files;
         if (input.files.length !== 1 || input.files[0].size !== bytes.length) throw new Error();
+      } else if (kind === 'radio') {
+        const radios = group.filter(el => normalize(labelFor(el)) === normalize(value));
+        if (radios.length !== 1 || group.some(el => formLabels(el).label !== original || risky(el.id + ' ' + labelFor(el)) || plan.controls.get(el) !== identity(el))) throw new Error();
+        control = radios[0];
+        if (!control.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) || control.matches(':disabled') ||
+            !control.getClientRects().length || control.closest('[inert], [aria-hidden="true"]')) throw new Error();
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'checked').set.call(control,true);
       } else {
-        if (typeof value !== 'string' || !value || value.length > (kind === 'letterText' ? 12_000 : 240) ||
+        if (typeof value !== 'string' || !value || value.length > (kind === 'letterText' ? 12_000 : key === 'answer' ? 2000 : 240) ||
             (input.maxLength >= 0 && value.length > input.maxLength)) throw new Error();
-        const normalize = value => value.normalize('NFKC').trim().toLowerCase();
+        if (kind === 'text' && /[\r\n]/.test(value)) throw new Error();
         const choices = kind === 'select' ? [...input.options].filter(option => !option.disabled && option.value && !option.closest('optgroup[disabled]') &&
-          [option.value, option.label].some(optionValue => normalize(optionValue) === normalize(value))) : [];
+          (key === 'answer' ? [option.label] : [option.value, option.label]).some(optionValue => normalize(optionValue) === normalize(value))) : [];
         if (kind === 'select' && choices.length !== 1) throw new Error();
-        const prototype = kind === 'select' ? HTMLSelectElement.prototype : kind === 'letterText' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-        Object.getOwnPropertyDescriptor(prototype, 'value').set.call(input, kind === 'select' ? choices[0].value : value);
+        const prototype = kind === 'select' ? HTMLSelectElement.prototype : input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        const expected = kind === 'select' ? choices[0].value : value.replace(/\r\n?/g,'\n');
+        Object.getOwnPropertyDescriptor(prototype, 'value').set.call(input, expected);
+        if (input.value !== expected || !input.validity.valid) {
+          Object.getOwnPropertyDescriptor(prototype, 'value').set.call(input, '');
+          throw new Error();
+        }
       }
-      input.style.outline = '2px solid #17774d';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+      const read = () => kind === 'file' ? control.files[0] : kind === 'radio' ? control.checked : control.value;
+      const expected = read();
+      const unchanged = () => read() === expected;
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      control.dispatchEvent(new Event('change', { bubbles: true }));
+      if (!control.isConnected || !unchanged()) throw new Error();
+      control.style.outline = '2px solid #17774d';
+      written.push({ control, unchanged });
       filled.push(index);
-    } catch { manual.push(mapping.label); }
+    } catch { uncertain(control,mapping.label); }
+  }
+  if (values && aliases && filled.length) {
+    globalThis[Symbol.for('careerkit.filledForm')] = target;
+    // An immutable, all-fields-mapped check used only by offline .test fixtures.
+    if (portal.fixture) {
+      const original = target.outerHTML;
+      const expires = Date.now() + 10_000;
+      globalThis[Symbol.for('careerkit.unchanged')] = () => Date.now() < expires && !blocked() && !manual.length && safeForm(target) &&
+        written.length === values.length && target.outerHTML === original &&
+        [...target.elements].filter(el => !(el instanceof HTMLButtonElement)).length === written.length &&
+        written.every(({control,unchanged}) => control.isConnected && control.form === target && unchanged());
+    }
   }
   return { blocked:false, matches, manual, filled };
 }

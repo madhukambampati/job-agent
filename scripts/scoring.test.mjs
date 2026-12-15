@@ -57,6 +57,10 @@ test('specific certifications require the right level and a completed, positive 
   assert.match(scoreResume('Certified CTAL-TAE',jd).breakdown[0].evidence,/CTAL/);
   assert.ok(scoreResume('ISTQB Advanced Level', 'ISTQB certification required').breakdown[0].evidence);
   assert.equal(scoreResume('3 years of AWS', 'AWS Certified Solutions Architect required').score,0);
+  assert.ok(scoreResume('AWS Certified Developer', 'AWS certification required').breakdown[0].evidence);
+  const different = scoreResume('AWS Certified Developer', 'AWS Certified Solutions Architect required').breakdown[0];
+  assert.equal(different.evidence,undefined);
+  assert.match(different.mention,/Certified Developer/);
 });
 
 test('alternatives share one criterion, alongside separate required and preferred terms', () => {
@@ -102,4 +106,59 @@ test('the review queue enforces full-description caps even with perfect index te
   const match=rankJobs([job],{...options,minMatch:0}).matches[0];
   assert.equal(match.score,59);
   assert.deepEqual(match.gaps,['10+ years in QA','ISTQB Advanced']);
+});
+
+test('positive skills next to contacts survive without scoring addresses or URL paths', () => {
+  const resume = 'Python, SQL | user+Docker@example.test | https://example.test/Java\nPostman tester.person@example.test playwright';
+  const report = scoreResume(resume,'Python, SQL, Postman, Playwright, Docker and Java');
+  assert.deepEqual(missing(report),['Docker','Java']);
+  for (const item of report.breakdown) {
+    assert.doesNotMatch(item.evidence ?? '',/@|example\.test|https:/);
+    assert.equal(item.mention,undefined);
+  }
+  assert.equal(indexMatcher(resume)(['Postman','SQL','Java','Docker']),50);
+});
+
+test('local qualifiers stay scoped and uncertain quotes never earn points', () => {
+  const resume = [
+    'I used Java and SQL, but never used Selenium or Cypress.',
+    'Python, Docker (learning), Playwright.',
+    'No experience with Terraform, Kubernetes or Ansible.',
+    'Mentored team members and currently studying Gatling.',
+    'Automated tests without downtime.',
+  ].join('\n');
+  const report = scoreResume(resume,'Java, SQL, Python, Playwright, Mentorship, Test automation\nSelenium, Cypress, Docker, Terraform, Kubernetes, Ansible, Gatling');
+  assert.deepEqual(missing(report),['Selenium','Cypress','Docker','Terraform','Kubernetes','Ansible','Gatling']);
+  for (const row of report.breakdown) {
+    if (row.evidence) assert.equal(row.mention,undefined);
+    else assert.match(row.mention,/never used|learning|no experience|studying/i);
+  }
+  assert.equal(indexMatcher(resume)(['Cypress','Python','Terraform','Playwright']),50);
+  const later = scoreResume('I was learning SQL.\nBuilt SQL dashboards.','SQL').breakdown[0];
+  assert.match(later.evidence,/Built SQL/);
+  assert.equal(later.mention,undefined);
+});
+
+test('partial qualifications appear for review without overriding safety caps', () => {
+  const report = scoreResume('8+ years in quality assurance. ISTQB Foundation. Studying an MBA.',
+    '10 years in QA, ISTQB Advanced required\nMBA');
+  assert.equal(report.score,0);
+  assert.deepEqual(report.breakdown.map(item=>item.mention),['8+ years in quality assurance.','ISTQB Foundation.','Studying an MBA.']);
+  assert.equal(report.cap,59);
+  const legal = scoreResume('I have an unrestricted work permit.','Must have an unrestricted work permit.');
+  assert.equal(legal.score,0);
+  assert.match(legal.breakdown[0].mention,/unrestricted work permit/);
+});
+
+test('curated inflections and tool aliases match actual text, never adjacent tools', () => {
+  const resume = 'Mentored colleagues, debugged services, analyzed data and managed projects.\nBuilt test automation frameworks with K8s, GCP and ECMAScript.\nUnit tests and testing APIs.';
+  const jd = 'Mentorship, debugging, data analysis, project management.\nTest frameworks, Test automation, Kubernetes, Google Cloud Platform, JavaScript.\nUnit testing, API testing';
+  const report = scoreResume(resume,jd);
+  assert.equal(report.score,100);
+  assert.deepEqual(missing(report),[]);
+  assert.ok(report.breakdown.every(item=>resume.includes(item.evidence)));
+  assert.equal(indexMatcher(resume)(['GCP','Google Cloud','Golang']),50);
+  assert.equal(scoreResume('Worked with Node.js','JavaScript').score,0);
+  assert.equal(scoreResume('Used JavaScript','Java').score,0);
+  assert.deepEqual(missing(scoreResume('Postman and API tests','Playwright and Selenium')),['Playwright','Selenium']);
 });

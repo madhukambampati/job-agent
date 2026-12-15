@@ -1,57 +1,157 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { countries, safeHttps, isExpired } from '../web/lib/jobs.mjs';
+import { pathToFileURL } from 'node:url';
+import { countries, isExpired, matchesJob, postedTime } from '../web/lib/jobs.mjs';
+import { jobLanding, jobLandingPaths } from '../web/lib/landing.mjs';
+import { issues, supportPages } from '../web/lib/support.mjs';
+import { origin, workerOrigin } from './origin.mjs';
+import { verifyExtension } from './check-extension.mjs';
+import { sources, validPosting } from './sources.mjs';
 
-import { origin } from './origin.mjs';
-const index = await readFile('dist/index.html', 'utf8');
-const feed = JSON.parse(await readFile('dist/feed/index.json', 'utf8'));
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const routes = [
-  ['', 'Find jobs', true],
-  ['jobs', 'Find jobs', false],
-  ['jobs/remote', 'Remote Jobs', Boolean(feed.segments.remote?.length)],
-  ['jobs/sponsorship', 'Visa Sponsorship Jobs', Boolean(feed.segments.sponsorship?.length)],
-  ...[...countries].filter(([key]) => key !== 'worldwide').map(([key,label]) => ['jobs/' + key, 'Jobs in ' + label, Boolean(feed.segments[key]?.length)]),
-  ['apply','Apply',true], ['application-tracker','Tracker',true],
-];
-const sitemap = [];
-for (const [route, title, indexed] of routes) {
-  const href = '/' + (route ? route + '/' : '');
-  const canonical = origin ? origin + (route === 'jobs' ? '/' : href) : '';
-  const metadata = (indexed ? '' : '<meta name="robots" content="noindex,follow">')
-    + (canonical ? '<link rel="canonical" href="' + escape(canonical) + '"><meta property="og:url" content="' + escape(canonical) + '">' : '');
-  const fullTitle = escape(title + ' | CareerKit');
-  const segment = route === '' || route === 'jobs' ? 'worldwide' : route.split('/')[1];
-  const firstPage = route === '' || /^jobs(?:\/|$)/.test(route) ? feed.segments[segment]?.[0] : undefined;
-  const staticListings = firstPage
-    ? JSON.parse(await readFile('dist/feed/' + firstPage, 'utf8')).slice(0, 10).filter(job => safeHttps(job.applyUrl) && !isExpired(job)).map(job =>
-      '<li><a rel="noreferrer" href="' + escape(job.applyUrl) + '">' + escape(job.title) + '</a> · ' + escape(job.company) + ' · ' + escape(job.location) + ' · ' + escape(job.source) + '</li>').join('')
-    : '';
-  const summary = staticListings ? '<h2>Recent listings</h2><ul>' + staticListings + '</ul>' : '';
-  const html = index.replace(/<title>.*?<\/title>/, '<title>' + fullTitle + '</title>' + metadata)
-    .replace(/<meta property="og:title"[^>]*>/, '<meta property="og:title" content="' + fullTitle + '">')
-    .replace('<div id="root"></div>', '<div id="root"><main><h1>' + escape(title) + '</h1><p>Find remote jobs, prepare applications and track your progress in this browser.</p>' + summary + '<nav><a href="/jobs/">Jobs</a> · <a href="/apply/">Apply</a> · <a href="/application-tracker/">Tracker</a></nav></main></div>');
-  const folder = route ? 'dist/' + route : 'dist';
-  await mkdir(folder, { recursive: true });
-  await writeFile(folder + '/index.html', html);
-  if (canonical && indexed) sitemap.push('<url><loc>' + escape(canonical) + '</loc></url>');
+const sourceMap = new Map(sources.map(source => [source.name,source]));
+const navigation = '<nav><a href="/jobs/">Jobs</a> · <a href="/apply/">Apply</a> · <a href="/application-tracker/">Tracker</a> · '
+  + Object.entries(supportPages).map(([path,page]) => '<a href="' + path + '/">' + escape(page.title) + '</a>').join(' · ') + '</nav>';
+
+function eligible(job, now) {
+  const age = now - postedTime(job?.verified);
+  return validPosting(sourceMap.get(job?.source),job)
+    && ['id','company','title','location'].every(key => typeof job[key] === 'string')
+    && job.availability === 'active' && !isExpired(job,now) && !(postedTime(job.posted) > now)
+    && age >= 0 && age < 7*86_400_000;
 }
-await writeFile('dist/robots.txt', 'User-agent: *\nAllow: /\nDisallow: /feed/\n' + (origin ? 'Sitemap: ' + origin + '/sitemap.xml\n' : ''));
-if (origin) await writeFile('dist/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');
 
-// Keep existing public bookmarks useful without publishing the old tools.
-const moved = {
-  '/apply/': ['resume-tools','resume-builder','resume-match','ats-checker','career-profile','autofill-extension','autopilot'],
-  '/': ['career-resources','salary-tools','interview-preparation','about','faq','contact','sponsor-us'],
-  '/#privacy': ['privacy'],
-};
-const redirects = Object.entries(moved).flatMap(([destination, names]) =>
-  names.flatMap(name => ['/' + name, '/' + name + '/'].map(from => from + ' ' + destination + ' 302')));
-await writeFile('dist/_redirects', redirects.join('\n') + '\n');
+function enough(jobs) {
+  return new Set(jobs.map(job => job.id)).size >= 3 &&
+    new Set(jobs.map(job => job.company.toLowerCase().trim())).size >= 2;
+}
 
-const styles = index.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g)?.join('') ?? '';
-await writeFile('dist/404.html', `<!doctype html>
+async function jobRoutes(folder, now) {
+  const feed = JSON.parse(await readFile(folder + '/feed/index.json','utf8'));
+  if (!/^[a-f0-9]{24}$/.test(feed.release)) throw new Error('Invalid static feed release.');
+  const groups = new Map();
+  for (const key of [...countries.keys(),'remote','sponsorship']) {
+    const path = feed.indexes[key];
+    if (!path) { groups.set(key,[]); continue; }
+    if (path !== feed.release + '/' + key + '-search.json') throw new Error('Invalid static index path.');
+    const jobs = JSON.parse(await readFile(folder + '/feed/' + path,'utf8'));
+    groups.set(key,jobs.filter(job => eligible(job,now)));
+  }
+  const routes = [], seen = new Set();
+  function add(path,title,description,jobs,optional = false) {
+    const fingerprint = jobs.map(job => job.id).sort().join(',');
+    const indexed = path === '' || (enough(jobs) && !seen.has(fingerprint));
+    if (optional && !indexed) return;
+    seen.add(fingerprint);
+    const rows = jobs.slice(0,10).map(job =>
+      '<li><a rel="noopener noreferrer" href="' + escape(job.applyUrl) + '">' + escape(job.title)
+      + ' · ' + escape(job.source) + '</a> · ' + escape(job.company) + (job.location ? ' · ' + escape(job.location) : '') + '</li>');
+    const body = rows.length ? '<h2>Listings in this snapshot</h2><ul>' + rows.join('') + '</ul>'
+      : '<p>No current listings to display in this section.</p>';
+    routes.push({path,title,description,body,indexed,collection:true,optional});
+  }
+  const overview = 'Find jobs from supported public sources, prepare a resume and cover letter, and track applications in this browser.';
+  add('','Find jobs',overview,groups.get('worldwide'));
+  add('/jobs','Find jobs',overview,groups.get('worldwide'));
+  add('/jobs/remote','Remote jobs','Check remote listings and verify the countries and time zones each employer accepts.',groups.get('remote'));
+  add('/jobs/sponsorship','Visa sponsorship jobs','Review roles mentioning available or conditional visa sponsorship. Confirm the terms with the employer.',groups.get('sponsorship'));
+  for (const [country,label] of countries) {
+    if (country === 'worldwide') continue;
+    const title = country === 'other' ? 'Jobs in other locations' : 'Jobs in ' + label;
+    add('/jobs/'+country,title,title + ' from the supported feeds. Compare posted dates, location restrictions and employer requirements.',groups.get(country));
+  }
+  // Only publish a role or city path with a distinct, useful result set.
+  for (const path of jobLandingPaths) {
+    const landing = jobLanding(path);
+    const jobs = groups.get(landing.country).filter(job => matchesJob(job,landing,now));
+    add(path,landing.title,landing.title + ' from supported sources. Check posting dates and compare the role requirements with your resume locally.',jobs,true);
+  }
+  return routes;
+}
+
+// Structure the site and its help content only. Source agreements restrict
+// syndication, and these collections are not individual JobPosting pages.
+function metadata(page, host, canonical, checksum, collections) {
+  const {path,title,description,indexed,collection} = page;
+  const name = title + ' | CareerKit';
+  const schema = {
+    '@context':'https://schema.org',
+    '@type':path === '/faq' ? 'FAQPage' : path === '/contact' ? 'ContactPage' : collection ? 'CollectionPage' : 'WebPage',
+    name,description,url:canonical,
+    isPartOf:{'@type':'WebSite',name:'CareerKit',url:host+'/'},
+  };
+  if (path === '/faq') schema.mainEntity = supportPages['/faq'].sections.map(([question,answer]) =>
+    ({'@type':'Question',name:question,acceptedAnswer:{'@type':'Answer',text:answer}}));
+  const tags = [
+    '<title>'+escape(name)+'</title>',
+    '<link rel="canonical" href="'+escape(canonical)+'">',
+    '<meta name="description" content="'+escape(description)+'">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:site_name" content="CareerKit">',
+    '<meta property="og:title" content="'+escape(name)+'">',
+    '<meta property="og:description" content="'+escape(description)+'">',
+    '<meta property="og:url" content="'+escape(canonical)+'">',
+    '<meta property="og:image" content="'+escape(host)+'/favicon.svg">',
+    '<meta property="og:image:alt" content="CareerKit">',
+    '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>',
+  ];
+  if (!indexed) tags.push('<meta name="robots" content="noindex,follow">');
+  if (path === '/help' || path === '/apply') tags.push('<meta name="careerkit-extension-sha256" content="'+checksum+'">');
+  if (path === '/help') tags.push('<meta name="careerkit-collections" content="'+escape(collections.map(page => page.path).join(' '))+'">');
+  return tags.join('\n');
+}
+
+export async function generateSite(folder = 'dist', host = origin || workerOrigin, now = Date.now()) {
+  const index = await readFile(folder + '/index.html','utf8');
+  const checksum = await verifyExtension(folder + '/careerkit-extension.zip');
+  const routes = await jobRoutes(folder,now);
+  const collections = routes.filter(page => page.optional);
+  routes.push(
+    {path:'/apply',title:'Apply',description:'Prepare a tailored resume and cover letter for a job you choose. Review the documents before sharing.',indexed:true},
+    {path:'/application-tracker',title:'Tracker',description:'Track applications, interviews and follow-ups locally. Export and restore records without an account.',indexed:true},
+  );
+  for (const [path,page] of Object.entries(supportPages)) {
+    let body = page.sections.map(([title,copy]) => '<h2>' + escape(title) + '</h2><p>' + escape(copy) + '</p>').join('');
+    if (path === '/contact') body += '<a href="' + issues + '" rel="noopener noreferrer">Open public issues on GitHub</a>';
+    if (path === '/help') {
+      body += '<h2>Desktop extension</h2><p>Verify the ZIP before extracting it. Open chrome://extensions in desktop Chrome, enable Developer mode and choose Load unpacked.</p>'
+        + '<a href="/careerkit-extension.zip" download>Download extension ZIP</a><p>SHA-256 <code>' + checksum + '</code></p>'
+        + collections.map(page => '<p><a href="' + page.path + '/">' + escape(page.title) + '</a></p>').join('');
+    }
+    routes.push({path,title:page.title,description:page.intro,body,indexed:true});
+  }
+  const sitemap = [];
+  for (const page of routes) {
+    const canonical = host + (page.path === '/jobs' ? '' : page.path) + '/';
+    const html = index.replace(/<meta (?:property="og:title"|name="description")[^>]*>/g,'')
+      .replace(/<title>.*?<\/title>/,() => metadata(page,host,canonical,checksum,collections))
+      .replace('<div id="root"></div>',() => '<div id="root"><main class="wrap"><h1>' + escape(page.title) +
+        '</h1><p>' + escape(page.description) + '</p>' + (page.body ?? '') + navigation + '</main></div>');
+    await mkdir(folder+page.path,{recursive:true});
+    await writeFile(folder+page.path+'/index.html',html);
+    if (page.indexed) sitemap.push('<url><loc>' + escape(canonical) + '</loc></url>');
+  }
+  await writeFile(folder+'/robots.txt','User-agent: *\nAllow: /\nDisallow: /feed/\nSitemap: ' + host + '/sitemap.xml\n');
+  await writeFile(folder+'/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');
+
+  const moved = {
+    '/apply/':['resume-tools','resume-builder','resume-match','ats-checker','career-profile','autopilot'],
+    '/help/#extension':['autofill-extension'],
+    '/':['career-resources','salary-tools','interview-preparation','about','sponsor-us'],
+  };
+  const redirects = Object.entries(moved).flatMap(([destination,names]) =>
+    names.flatMap(name => ['/'+name, '/'+name+'/'].map(from => from + ' ' + destination + ' 302')));
+  await writeFile(folder+'/_redirects',redirects.join('\n')+'\n');
+  const styles = index.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g)?.join('') ?? '';
+  await writeFile(folder+'/404.html', `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page unavailable | CareerKit</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">${styles}</head>
 <body><header><div class="wrap header"><a class="logo" href="/">CareerKit</a></div></header>
 <main class="wrap tool-page"><section class="panel page-head"><h1>Page unavailable</h1><p>This page may have moved.</p>
 <div class="actions"><a class="primary" href="/jobs/">Jobs</a><a href="/apply/">Apply</a><a href="/application-tracker/">Tracker</a></div></section></main></body></html>`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { reindexLegacy } = await import('./refresh.mjs');
+  await reindexLegacy('dist/feed');
+  await generateSite();
+}

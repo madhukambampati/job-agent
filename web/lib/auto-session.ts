@@ -3,8 +3,11 @@ import { getFeedFile, validFeed, feedSignal } from './public-feed';
 import { readLocal } from './local.mjs';
 import type { prepareApplication } from './application.mjs';
 
+import { discoveryDefaults } from './discovery.mjs';
 export const initial = {
-  country:'worldwide', role:'', query:'', days:'', minMatch:'40', limit:'3', excluded:'', type:'', level:'', sponsorship:'',
+  ...discoveryDefaults, included:'', mustInclude:'', mustExclude:'', dailyCap:'5',
+  hourly:false, from:'08:00', until:'20:00', pauseInterviews:true, notifications:false,
+  country:'worldwide', role:'', query:'', days:'', minMatch:'70', limit:'3', excluded:'', type:'', level:'', sponsorship:'',
   since:'', industry:'', workplace:'', location:'', minSalary:'', currency:'', relocation:false, resumeId:'',
 };
 export type Filters = typeof initial;
@@ -27,6 +30,8 @@ export function preferences(value:unknown):Filters {
   if (!Object.hasOwn(sponsorshipLabels,config.sponsorship)) config.sponsorship = '';
   if (!/^([1-9]|10)$/.test(config.limit)) config.limit = initial.limit;
   if (!/^(\d{1,2}|100)$/.test(config.minMatch)) config.minMatch = initial.minMatch;
+  if (!/^([1-9]|[1-4]\d|50)$/.test(config.dailyCap)) config.dailyCap=initial.dailyCap;
+  if (![config.from,config.until].every(value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(value))) config.hourly=false;
   return config;
 }
 
@@ -55,7 +60,10 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
   const files = feed.segments[filters.country] ?? [];
   const index = files.length ? await getFeedFile(feed.indexes[filters.country],signal) : [];
   const now = Date.now();
-  const options = {...filters, now, resume, records:readLocal('tracker',[]), skipped:[...state.skipped,...state.opened],
+  // Only the fields needed to reject duplicates belong in the matcher.
+  const records = readLocal('tracker',[]).map(({title,company,country,url,status,date,interview,offer})=>
+    ({title,company,country,url,status,date:!!date,interview:!!interview,offer:!!offer}));
+  const options = {...filters, now, resume, records, skipped:[...state.skipped,...state.opened],
     limit:Number(filters.limit)-state.opened.length-state.skipped.length};
   const profile = readLocal('profile',{}) as Record<string,string>;
   const name = profile.name || [profile.givenName,profile.familyName].filter(Boolean).join(' ');

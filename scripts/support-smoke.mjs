@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+import { supportPages } from '../web/lib/support.mjs';
+import { jobLanding } from '../web/lib/landing.mjs';
+
+const base = 'http://127.0.0.1:4194';
+const preview = spawn('python3',['scripts/local-preview.py','--port','4194'],{stdio:'ignore'});
+let browser;
+try {
+  for (let attempt = 0; ; attempt++) {
+    try { if ((await fetch(base)).ok) break; } catch {}
+    if (attempt >= 30) throw new Error('Preview failed to start.');
+    await new Promise(resolve => setTimeout(resolve,100));
+  }
+  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
+  const page = await browser.newPage();
+  page.setDefaultTimeout(12000);
+  const errors = [], requests = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/*', route => {
+    const req = route.request();
+    requests.push(req.url());
+    if (!req.url().startsWith(base+'/') || req.method() !== 'GET' || req.url().includes('?')) {
+      errors.push('Unexpected request '+req.method()+' '+req.url());
+      return route.abort();
+    }
+    return route.continue();
+  });
+  for (const [path,copy] of Object.entries(supportPages)) {
+    const response = await page.goto(base+path+'/');
+    assert.equal(response.status(),200);
+    await page.locator('.support h1').waitFor();
+    assert.equal(await page.locator('.support h1').textContent(),copy.title);
+    assert.equal(await page.locator('.footer nav a[aria-current]').getAttribute('href'),path+'/');
+    for (const width of [320,390,1360]) {
+      await page.setViewportSize({width,height:768});
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false,path+' at '+width);
+    }
+    if (path === '/faq') {
+      await page.locator('.support details summary').first().click();
+      await page.locator('.support details p').first().waitFor();
+      await page.getByLabel('Use dark mode').click();
+    }
+  }
+  await page.goto(base+'/help/#extension');
+  const input = page.getByLabel('Verify extension ZIP');
+  await input.waitFor();
+  await page.waitForFunction(() => scrollY > 0);
+  const before = requests.length;
+  await input.setInputFiles('dist/careerkit-extension.zip');
+  await page.getByText('Checksum matches this build.').waitFor();
+  await input.setInputFiles({name:'marker.zip',mimeType:'application/zip',buffer:Buffer.from('CAREERKIT_TEST_ZIP')});
+  await page.getByText(/Checksum mismatch/).waitFor();
+  assert.equal(requests.length,before);
+  const roles = page.locator('.support-links a[href*="/jobs/role/"]');
+  const route = await roles.count() ? await roles.first().getAttribute('href') : null;
+  if (route) {
+    const defaults = jobLanding(route);
+    await page.goto(base+route);
+    await page.locator('.job-title').first().waitFor();
+    assert.equal(await page.locator('h1').textContent(),defaults.title);
+    assert.equal(await page.getByLabel('Job role',{exact:true}).inputValue(),defaults.role);
+    assert.ok(requests.some(url=>url.endsWith('/worldwide-search.json')));
+    await page.getByRole('button',{name:'Reset',exact:true}).click();
+    assert.equal(await page.getByLabel('Job role',{exact:true}).inputValue(),'');
+    assert.equal(await page.locator('h1').textContent(),'Find jobs');
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Support pages, local ZIP verification and job collection checks passed.',route || 'No published role collection.');
+} finally {
+  await browser?.close();
+  preview.kill();
+}

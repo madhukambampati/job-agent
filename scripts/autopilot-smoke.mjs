@@ -104,6 +104,10 @@ try {
   const consent = dialog.getByRole('checkbox');
   await button('Review queue').click();
   await page.getByRole('textbox',{name:'Resume for review queue'}).fill(resume);
+  assert.equal(await page.getByLabel('Minimum match (%)').inputValue(),'70');
+  assert.equal(await page.getByLabel('Daily limit').inputValue(),'5');
+  assert.equal(await page.getByLabel(/Check hourly/).isChecked(),false);
+  assert.equal(await page.getByLabel(/Pause when/).isChecked(),true);
   await page.getByLabel('Minimum match (%)').fill('0');
   await page.getByLabel('Queue size').fill('2');
   await button('Start review queue').click();
@@ -116,10 +120,17 @@ try {
   assert.ok((await why.locator('.proof-point').first().innerText()).includes(skill));
   await button('Pause').click();
   assert.ok(await review.first().isDisabled());
+  const beforeFailure=checks;
   offline = true;
   await button('Resume').click();
   await page.getByText(/Could not refresh the review queue/).waitFor();
   assert.ok(await review.first().isDisabled());
+  assert.equal(checks-beforeFailure,3);
+  await button('View prepared documents').first().click();
+  assert.ok((await dialog.getByLabel('Tailored resume').inputValue()).includes(marker));
+  assert.equal(await button('Open posting & track').count(),0);
+  assert.equal(await button('Export for extension').count(),0);
+  await button('Close application').click();
   offline = false;
   await page.reload();
   await button('Resume').waitFor();
@@ -204,7 +215,49 @@ try {
   assert.ok(confirmed,'Clearing a queue requires confirmation.');
   await review.first().waitFor({state:'hidden'});
   assert.deepEqual(await records(),after);
-  assert.equal(await page.evaluate(value => JSON.stringify([localStorage,sessionStorage]).includes(value),marker),false);
+  // Explicitly tracked documents survive clearing a queue. No other browser
+  // key or transient session should contain any part of the resume.
+  assert.ok(after.find(row => row.url===first.applyUrl).pack.resumeText.includes(marker));
+  assert.equal(await page.evaluate(value => JSON.stringify([Object.entries(localStorage).filter(([key])=>key!=='careerkit:tracker'),sessionStorage]).includes(value),marker),false);
+  // An opt-in, all-day schedule checks the public feed once per hour.
+  // Exercise local count notifications without using the OS or a push service.
+  await page.evaluate(()=>{
+    window.counts=[];
+    window.Notification=class {
+      static permission='default';
+      static async requestPermission() {return this.permission='granted';}
+      constructor(_,options){window.counts.push(options.body);}
+    };
+  });
+  await page.getByLabel(/Check hourly/).check();
+  await page.getByLabel('Check from').fill('00:00');
+  await page.getByLabel('Until',{exact:true}).fill('00:00');
+  await page.getByLabel(/local count notification/).check();
+  await page.getByLabel('Minimum match (%)').fill('0');
+  await button('Start review queue').click();
+  await page.waitForFunction(()=>window.counts.length===1);
+  const hourly=checks;
+  await page.clock.setFixedTime(now+3599_000);
+  await page.evaluate(()=>dispatchEvent(new Event('online')));
+  await page.clock.setFixedTime(now+3600_000);
+  await page.evaluate(()=>dispatchEvent(new Event('online')));
+  await page.waitForFunction(()=>window.counts.length===2);
+  assert.equal(checks,hourly+1);
+  await page.evaluate(()=>{
+    const records=JSON.parse(localStorage.getItem('careerkit:tracker'));
+    records[0].status='Interview scheduled';
+    localStorage.setItem('careerkit:tracker',JSON.stringify(records));
+    dispatchEvent(new StorageEvent('storage',{key:'careerkit:tracker'}));
+  });
+  await button('Resume').waitFor();
+  await page.clock.setFixedTime(now+7200_000);
+  await page.evaluate(()=>dispatchEvent(new Event('online')));
+  await button('Resume').click();
+  await page.getByRole('alert').filter({hasText:/Interview scheduled/}).waitFor();
+  assert.equal(checks,hourly+1);
+  await button('Stop').click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:autopilot')),null);
+  assert.equal(await page.evaluate(()=>window.counts.some(message=>message.includes('CAREERKIT_'))),false);
   assert.deepEqual(errors,[]);
   console.log('Review queue passed: queue limit, duplicates, tracked exclusions, pause, refresh, documents, approval, controlled posting, tracker, skip, clear and privacy.');
 } finally {

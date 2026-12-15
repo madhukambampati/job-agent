@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, ChevronDown, Clock3, Download, FileText, Puzzle, Zap } from 'lucide-react';
+import {AnswerBank} from './answer-bank';
+import {ExtensionIntegrity} from './support';
 import Apply, { type ApplicationJob, type Version } from './apply';
 import { extractResume } from './lib/documents';
 import { isExpired, safeHttps } from './lib/jobs.mjs';
@@ -16,24 +18,25 @@ type ResumeProps = {
 };
 
 function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
+  const [fileError,setFileError]=useState('');
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState('');
   const version = base ?? { id:'', name:'', text:'' };
   const selected = versions.find(item => item.id === version.id);
   function change(next:Version | null) {
-    setBase(next);
+    setFileError(''); setBase(next);
     setMessage('');
   }
   async function importFile(file?:File) {
     if (!file) return;
-    setReading(true);
+    setFileError(''); setReading(true);
     setMessage('Reading your file…');
     try {
       const text = await extractResume(file);
       change({ id:'', name:file.name.replace(/\.[^.]+$/, '').slice(0,80), text });
       setMessage('Review the extracted text before saving.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'This file could not be read.');
+      setMessage(''); setFileError((error instanceof Error ? error.message : 'This file could not be read.')+' No changes made. Try pasting the text instead.');
     } finally { setReading(false); }
   }
   function persist(remove = false) {
@@ -62,6 +65,7 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
       <label>Import a file <small>PDF, DOCX or TXT up to 5 MB</small>
         <input type="file" accept=".pdf,.docx,.txt" onChange={e => { void importFile(e.target.files?.[0]); e.target.value = ''; }}/>
       </label>
+      {fileError && <p role="alert">{fileError}</p>}
       <label>Resume text<textarea rows={5} maxLength={100000} placeholder="Or paste your resume here" value={version.text}
         onChange={e => change({ ...version, text:e.target.value })}/></label>
       <label>Resume name<input maxLength={80} placeholder="My resume" value={version.name}
@@ -170,12 +174,14 @@ export default function ApplyPage() {
       </div>
     </div>
     </>}
+        <AnswerBank/>
         <details className="panel apply-option auto-install">
           <summary><Puzzle size={19}/> Desktop autofill <small>Optional</small><ChevronDown size={17}/></summary>
           <p className="muted">On desktop Chrome, unzip the file. Open <code>chrome://extensions</code>, enable Developer mode and choose Load unpacked. Select the extracted folder.</p>
           <p className="muted">After review, choose Share with extension. In the popup, choose Import from CareerKit, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
           <p className="muted">On a permitted employer form, open the extension and choose Auto Apply · review fields. Verify the selected fields and attachments before filling. Submit on the employer’s site, then reopen the popup to record the result.</p>
           <a href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
+          <ExtensionIntegrity/>
         </details>
     {job && <Apply job={job} versions={versions} base={base} setBase={setBase} close={() => setJob(null)} tracked={isTracked(job)}/>}
   </div>;

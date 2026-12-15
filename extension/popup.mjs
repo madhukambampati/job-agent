@@ -1,4 +1,6 @@
-import { claimReview, jobPath, priorReview, recordOutcome } from './reviews.mjs';
+import { portalFor, receiptProbe } from './portals.mjs';
+import { questionKey } from './validation.mjs';
+import { claimReview, exportOutcome, jobPath, priorReview, recordOutcome, sendReceipt, trackerReceipt } from './reviews.mjs';
 import { siteOrigin } from './generated/site.js';
 import { applicationUrl, fieldPlan, fields, permitsScan, readSharedApplication, selectedJobText } from './lib.mjs';
 import { documentAttachment, readApplication } from './application.mjs';
@@ -14,7 +16,7 @@ function resetReview() {
   find('remember-link').checked = false;
   find('import-details').open = false;
   find('import-expiry').removeAttribute('datetime');
-  for (const id of ['import-job','import-origin','import-resume','import-letter','import-expiry']) find(id).textContent = '';
+  for (const id of ['import-job','import-origin','import-resume','import-letter','import-expiry','import-data','import-answers']) find(id).textContent = '';
   reviewed = null;
   find('review').hidden = true;
   find('plan').replaceChildren();
@@ -22,13 +24,23 @@ function resetReview() {
   status('');
 }
 
+function describePack(application, prefix = '') {
+  const profile = Object.entries(application?.profile ?? {}).filter(([,value]) => value);
+  const answers = application?.answers ?? [];
+  find(prefix + 'data').textContent = application?.jobId ?
+    application.resumeVersion + ' · ' + application.template + ' · ' + profile.length + ' profile fields · ' + answers.length + ' answers' : '';
+  find(prefix + 'answers').textContent = [...profile.map(([key,value]) => fields[key] + ' · ' + value),
+    ...answers.map(item => item.question + ' · ' + item.value)].join('\n');
+}
+
 async function loadDocuments() {
   resetReview();
-  const { application } = await chrome.storage.session.get('application');
+  const { application, posting } = await chrome.storage.session.get(['application','posting']);
   const { resumes = [] } = await chrome.storage.local.get('resumes');
+  describePack(application);
   find('packet').hidden = !application;
   find('job').textContent = application ? application.title + ' · ' + application.company : '';
-  find('source').textContent = application ? 'Source · ' + application.source : '';
+  find('source').textContent = application ? 'Source · ' + (posting || application.source) : '';
   find('resume').textContent = application?.resumeText ?? '';
   find('letter').textContent = application?.letterText ?? '';
   find('resume-choice').hidden = !resumes.length;
@@ -58,6 +70,45 @@ async function readCareerKitTab(previous) {
   return { ...result, application, tabId:tab.id, url:tab.url, documentId };
 }
 
+let tracker;
+async function offerReceipts(tab) {
+  if (!siteOrigin || !tab?.id || tab.url !== siteOrigin + '/application-tracker/') return;
+  find('site').hidden = true;
+  const [{documentId,result}] = await chrome.scripting.executeScript({target:{tabId:tab.id},func:sendReceipt,args:[siteOrigin,null]});
+  if (!documentId || !result) return;
+  const { queue = [] } = await chrome.storage.local.get('queue');
+  const options = queue.filter(row => trackerReceipt(row)).reverse();
+  if (!options.length) { status('No eligible local outcomes. Finish an Auto Apply review to return a receipt.'); return; }
+  tracker = { tabId:tab.id, documentId, url:tab.url, receipts:new Map(options.map(row => [row.id,trackerReceipt(row)])) };
+  find('tracker-list').replaceChildren(new Option('Select an application',''), ...options.map(row =>
+    new Option(row.title + ' · ' + row.company + ' · ' + row.status,row.id)));
+  find('tracker').hidden = false;
+}
+find('tracker-list').onchange = () => {
+  const data = tracker?.receipts.get(find('tracker-list').value);
+  find('send-receipt').disabled = !data;
+  if (!data) { find('tracker-details').textContent = ''; return; }
+  const [record] = JSON.parse(data).outcomes;
+  find('tracker-details').textContent = [record.url,record.resumeVersion,record.template,
+    new Date(record.at).toLocaleString()].filter(Boolean).join(' · ');
+};
+find('send-receipt').onclick = async () => {
+  const id = find('tracker-list').value;
+  const data = tracker?.receipts.get(id);
+  if (!data) return;
+  find('send-receipt').disabled = true;
+  try {
+    const {queue = []} = await chrome.storage.local.get('queue');
+    const [tab] = await chrome.tabs.query({ active:true,currentWindow:true });
+    if (tab?.id !== tracker.tabId || tab.url !== tracker.url || id !== find('tracker-list').value ||
+        trackerReceipt(queue.find(row => row.id === id)) !== data) throw new Error();
+    const [{result}] = await chrome.scripting.executeScript({
+      target:{tabId:tab.id,documentIds:[tracker.documentId]},func:sendReceipt,args:[siteOrigin,data],
+    });
+    status(result ? 'Receipt shared. Review the update in Tracker.' : 'No matching review acknowledged. Check Tracker or import the exported outcome.');
+  } catch { status('Tracker or the receipt changed. Open the popup again or export the outcome.'); }
+};
+
 find('import-site').onclick = async () => {
   resetReview();
   const attempt = generation;
@@ -66,6 +117,7 @@ find('import-site').onclick = async () => {
     if (attempt !== generation) return;
     pending = packet;
     const { application } = packet;
+    describePack(application,'import-');
     find('import-job').textContent = application.title + ' · ' + application.company;
     find('import-origin').textContent = 'Listing source · ' + application.source;
     const expires = new Date(packet.expires);
@@ -76,6 +128,10 @@ find('import-site').onclick = async () => {
     find('confirm-site').hidden = false;
     expiryTimer = setTimeout(() => { resetReview(); status(expired); }, packet.expires - Date.now());
   } catch { if (attempt === generation) status(expired); }
+};
+find('remember-link').onchange = () => {
+  if (!pending) return;
+  find('import-origin').textContent = 'Listing source · ' + (find('remember-link').checked ? new URL(JSON.parse(pending.json).sourceUrl).href : pending.application.source);
 };
 find('cancel-site').onclick = resetReview;
 find('accept-site').onclick = async () => {
@@ -104,9 +160,11 @@ find('application').onchange = async event => {
   if (!file) return;
   resetReview();
   try {
-    const application = await readApplication(file);
+    const rememberLink = find('remember-file-link').checked;
+    find('remember-file-link').checked = false;
+    const { posting, ...application } = await readApplication(file, rememberLink);
     await chrome.storage.session.remove('posting');
-    await chrome.storage.session.set({ application });
+    await chrome.storage.session.set(posting ? { application, posting } : { application });
     await loadDocuments();
     status('Application ready for review. Scan the employer form when ready.');
   } catch (error) {
@@ -126,12 +184,15 @@ function fieldValue(mapping, profile, resume, application) {
   if (mapping.key === 'resume') {
     if (resume) return { label:resume.name, read:() => ({ name:resume.name, type:resume.type, bytes:resume.bytes }) };
     if (application && find('version').value === 'tailored') {
-      return { label:'Tailored Resume.docx', read:() => documentAttachment(application.resumeText, 'resume') };
+      return { label:'Tailored Resume.docx', read:() => documentAttachment(application.resumeText, 'resume', application.template) };
     }
   } else if (mapping.key === 'letter' && application) {
     return mapping.kind === 'file'
-      ? { label:'Cover-Letter.docx', read:() => documentAttachment(application.letterText, 'letter') }
+      ? { label:'Cover-Letter.docx', read:() => documentAttachment(application.letterText, 'letter', application.template) }
       : { label:'Cover letter text', read:() => application.letterText };
+  } else if (mapping.key === 'answer') {
+    const answer = application?.answers?.find(item => questionKey(item.question) === questionKey(mapping.label));
+    if (answer) return { label:answer.value, read:() => answer.value };
   } else if (Object.hasOwn(fields, mapping.key) && profile[mapping.key]) {
     return { label:profile[mapping.key], read:() => profile[mapping.key] };
   }
@@ -191,28 +252,75 @@ find('selection').onclick = async () => {
   } finally { find('selection').disabled = false; }
 };
 
+// The only opt-in skip-review path is a local, non-networking QA simulation.
+// No website-supplied packet can activate this mode or grant permissions.
+function simulationAllowed({url, origins, application, posting, simulate}) {
+  if (!url || simulate !== true || siteOrigin !== 'http://127.0.0.1:4173') return false;
+  const portal = portalFor(url);
+  const target = new URL(url);
+  return Boolean(portal?.fixture && target.pathname.startsWith('/fixture/') && !target.search && !target.hash &&
+    application?.source === target.origin && application.jobId === portal.job && posting === url && origins.includes(target.origin));
+}
+
+async function probe(mode, {tabId,documentId,id}, url) {
+  const [current] = await chrome.tabs.query({active:true,currentWindow:true});
+  if (!documentId || current?.id !== tabId || current.url !== url || !portalFor(url)?.job) return false;
+  const [{result}] = await chrome.scripting.executeScript({
+    target:{tabId,documentIds:[documentId]},func:receiptProbe,args:[mode,url,id,portalFor(url)],
+  });
+  return result === true;
+}
+
+async function checkReceipt() {
+  const saved = outcome;
+  if (!saved || saved.status === 'confirmed') return false;
+  const { receipt } = await chrome.storage.session.get('receipt');
+  const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
+  const { origins = [] } = await chrome.storage.local.get('origins');
+  if (!receipt || receipt.id !== saved.id || receipt.expires <= Date.now() || !tab?.url ||
+      jobPath(tab.url) !== saved.employerPath || !employerPermitted(tab.url, receipt.once ? [new URL(tab.url).origin] : origins) ||
+      !(await probe('check',receipt,tab.url))) return false;
+  if (!(await recordOutcome(saved,'confirmed','observed'))) return false;
+  await chrome.storage.session.remove('receipt');
+  await showAssistance();
+  return true;
+}
+find('receipt').onclick = async () => {
+  if (await checkReceipt().catch(() => false)) status('Portal confirmation recorded on this device.');
+  else status('No matching receipt on this document. Verify with the employer or mark unverified. Do not resubmit.');
+};
+
 let outcome;
 async function showAssistance() {
   const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
-  const { application, posting } = await chrome.storage.session.get(['application','posting']);
+  const { application, posting, simulate, receipt } = await chrome.storage.session.get(['application','posting','simulate','receipt']);
   const { origins = [], queue = [] } = await chrome.storage.local.get(['origins','queue']);
   const url = applicationUrl(tab?.url);
   const origin = url && new URL(url).origin;
   const previous = priorReview(queue, url, application, posting);
   outcome = previous?.assisted ? previous : queue.find(row => row.assisted && row.status === 'review');
   find('assist').hidden = !application || !url || !employerPermitted(url, [origin]) || Boolean(previous || outcome);
+  find('auto').textContent = simulationAllowed({url,origins,application,posting,simulate})
+    ? 'Run offline test application' : 'Auto Apply · review fields';
   find('assist-title').textContent = !find('assist').hidden ? application.title + ' · ' + application.company : '';
   find('assist-destination').textContent = origin;
+  find('unsupported').hidden = !url || !application || onCareerKit(url) || employerPermitted(url, [origin]);
   find('once-label').hidden = origins.includes(origin);
   find('once').checked = false;
   find('outcome').hidden = !outcome;
-  if (!outcome) return;
+  if (!outcome) {
+    find('receipt').hidden = true;
+    return;
+  }
   find('outcome-title').textContent = outcome.title + ' · ' + outcome.company;
   find('outcome-state').textContent = {
     review:'Review pending. Check the employer page and submit there only if you approve. Reopen CareerKit to record the result.',
     unverified:'Submission unverified. Do not repeat it. Check with the employer before updating this result.',
-    confirmed:'Employer confirmation recorded by you. Repeat filling is blocked.',
+    confirmed:outcome.confirmation?.kind === 'observed' ? 'Matching portal receipt observed. Repeat filling is blocked.' :
+      'Employer confirmation recorded by you. Repeat filling is blocked.',
   }[outcome.status];
+  find('receipt').hidden = outcome.status === 'confirmed' || !receipt || receipt.id !== outcome.id || receipt.tabId !== tab?.id ||
+    receipt.expires <= Date.now() || jobPath(url) !== outcome.employerPath;
   find('result').value = '';
   find('result-label').hidden = find('record').hidden = outcome.status === 'confirmed';
   find('record').disabled = true;
@@ -232,8 +340,7 @@ find('record').onclick = async () => {
 };
 find('export-outcome').onclick = () => {
   if (!outcome || !['confirmed','unverified'].includes(outcome.status)) return;
-  const { title, url, status:state } = outcome;
-  const data = { version:1, kind:'careerkit-extension-outcomes', outcomes:[{ title,url,status:state }] };
+  const data = { version:1, kind:'careerkit-extension-outcomes', outcomes:[exportOutcome(outcome)] };
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:'application/json'}));
   link.download = 'careerkit-application-outcome.json';
@@ -251,7 +358,7 @@ async function scanTab(auto) {
     const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
     const url = applicationUrl(tab?.url) ? tab.url : '';
     const { origins = [], profile = {}, resumes = [] } = await chrome.storage.local.get(['origins','profile','resumes']);
-    const { application, posting } = await chrome.storage.session.get(['application','posting']);
+    const { application, posting, simulate } = await chrome.storage.session.get(['application','posting','simulate']);
     const once = auto && find('once').checked && !find('once-label').hidden && url && new URL(url).origin === find('assist-destination').textContent;
     if ((auto && !application) || !tab?.id || !employerPermitted(url, once ? [new URL(url).origin] : origins)) {
       status('Approve a permitted form origin in CareerKit before scanning.'); return;
@@ -260,15 +367,16 @@ async function scanTab(auto) {
     if (priorReview(queue, url, application, posting)) {
       status('Already tracked. Check your outcome before applying again.'); return;
     }
-    const [{ result, documentId }] = await chrome.scripting.executeScript({ target:{ tabId:tab.id }, func:fieldPlan, args:[null, url] });
+    const [{ result, documentId }] = await chrome.scripting.executeScript({ target:{ tabId:tab.id }, func:fieldPlan, args:[null, url, portalFor(url)] });
     if (generation !== scan) return;
     if (result.blocked) { status('Complete authentication or verification manually, then scan again.'); return; }
     const resume = resumes.find(item => item.id === find('version').value);
     const choices = [];
+    const sourceProfile = Object.keys(application?.profile ?? {}).length ? application.profile : profile;
     for (const mapping of result.matches) {
-      const value = fieldValue(mapping, profile, resume, application);
+      const value = fieldValue(mapping, sourceProfile, resume, application);
       if (!value) {
-        if (mapping.required) result.manual.push(mapping.label);
+        if (mapping.required || portalFor(url)) result.manual.push(mapping.label);
         continue;
       }
       const label = document.createElement('label');
@@ -280,25 +388,31 @@ async function scanTab(auto) {
       find('plan').append(label);
       choices.push({ mapping, read:value.read, checkbox });
     }
-    reviewed = { tabId:tab.id, documentId, url, choices, auto, application, posting, once };
+    reviewed = { tabId:tab.id, documentId, url, choices, auto, application, posting, once, selectedResume:resume };
+    if (auto && !once && application?.profile && Object.keys(application.profile).length && !result.manual.length && choices.some(choice => choice.mapping.key === 'resume') &&
+        find('version').value === 'tailored' && simulationAllowed({url,origins,application,posting,simulate})) {
+      await fillApproved(true);
+      return;
+    }
     find('local-review').hidden = !auto;
     find('local-review').textContent = auto ? 'Filling starts a local review for ' + application.title + ' at ' + application.company +
-      '. Tracker link · ' + (posting || jobPath(url)) : '';
+      '. Tracker link · ' + (posting || jobPath(url)) + (application.jobId ? '. Selected documents and answers will be kept locally for Tracker.' : '') : '';
     find('destination').textContent = new URL(url).origin;
     find('review').hidden = choices.length === 0;
     updateApproval();
     if (auto && choices.length) find('review').scrollIntoView();
     status((choices.length ? 'Select the entries to share.' : 'No supported empty fields match your profile or documents.') +
-      (result.manual.length ? ' Required fields for manual review: ' + result.manual.join(', ') : ''));
+      (result.manual.length ? ' Fields for manual review: ' + result.manual.join(', ') : ''));
   } catch { status('This page cannot be scanned.'); }
 };
 
-find('fill').onclick = async () => {
+find('fill').onclick = () => fillApproved(false);
+async function fillApproved(simulation) {
   if (!reviewed) return;
-  const { tabId, documentId, url, choices, auto, application, posting, once } = reviewed;
+  const { tabId, documentId, url, choices, auto, application, posting, once, selectedResume } = reviewed;
   const checked = choices.filter(choice => choice.checkbox.checked);
   if (!checked.length) { status('Choose at least one field.'); return; }
-  if (!find('verify-label').hidden && !find('verify').checked) {
+  if (!simulation && !find('verify-label').hidden && !find('verify').checked) {
     status('Verify the employer, role and documents before sharing.'); return;
   }
   resetReview();
@@ -310,13 +424,35 @@ find('fill').onclick = async () => {
     const { origins = [] } = await chrome.storage.local.get('origins');
     if (scan !== generation || current.id !== tabId || current.url !== url ||
         !employerPermitted(url, once && find('once').checked ? [new URL(url).origin] : origins) || !documentId) throw new Error();
-    const problem = await claimReview({ url, application, posting, auto });
+    const id = crypto.randomUUID();
+    const problem = await claimReview({ url, application, posting, auto, id, approved, selectedResume });
     if (problem) { status(problem); return; }
     const [active] = await chrome.tabs.query({active:true, currentWindow:true});
     if (scan !== generation || active?.id !== tabId || active.url !== url) throw new Error();
-    const [{ result }] = await chrome.scripting.executeScript({ target:{ tabId, documentIds:[documentId] }, func:fieldPlan, args:[approved, url] });
+    const live = await chrome.storage.local.get(['paused','interview','origins']);
+    if ((auto && (live.paused || live.interview)) || (!once && !employerPermitted(url,live.origins ?? []))) throw new Error();
+    const portal = portalFor(url);
+    const [{ result }] = await chrome.scripting.executeScript({ target:{ tabId, documentIds:[documentId] }, func:fieldPlan, args:[approved, url, portal] });
     if (result.blocked) { status('Form changed or requires manual verification. Review fields on the employer page.'); return; }
     const manual = new Set([...result.manual, ...approved.filter(field => !result.filled.includes(field.index)).map(field => field.label)]);
+    if (auto && portal && result.filled.length) {
+      const receipt = {id,tabId,documentId,once,expires:Date.now()+30*60_000};
+      if (await probe('arm',receipt,url)) {
+        await chrome.storage.session.set({receipt});
+        await showAssistance();
+        if (simulation && !manual.size && result.filled.length === approved.length) {
+          const settings = await chrome.storage.local.get(['origins','paused','interview']);
+          const liveSession = await chrome.storage.session.get(['application','posting','simulate']);
+          if (settings.paused || settings.interview || !simulationAllowed({url, ...settings, ...liveSession}) ||
+              !(await recordOutcome({id,status:'review'},'unverified'))) throw new Error();
+          // Persist uncertainty before dispatch, so a popup crash cannot retry.
+          await probe('simulate',receipt,url);
+          await showAssistance();
+          status(await checkReceipt() ? 'Offline test receipt observed.' : 'Offline test unverified. Do not retry.');
+          return;
+        }
+      }
+    }
     status('Filled ' + result.filled.length + ' of ' + approved.length + ' selected fields. Review the form and submit yourself on the employer page.' +
       (manual.size ? ' Complete manually: ' + [...manual].join(', ') : ''));
     if (auto) find('outcome').scrollIntoView();
@@ -327,7 +463,7 @@ await chrome.storage.local.setAccessLevel({ accessLevel:'TRUSTED_CONTEXTS' });
 chrome.storage.onChanged.addListener((changes, area) => {
   if ((area === 'session' && changes.application) || (area === 'local' && changes.resumes)) void loadDocuments();
   else if (area === 'local' && (changes.profile || changes.origins)) resetReview();
-  if (changes.application || changes.origins || changes.queue) void showAssistance();
+  if (changes.application || changes.posting || changes.origins || changes.queue || changes.simulate) void showAssistance();
 });
 await loadDocuments();
 const [active] = await chrome.tabs.query({ active:true, currentWindow:true });
@@ -337,3 +473,7 @@ find('employer-selection').hidden = paired;
 find('scan').hidden = paired;
 
 await showAssistance();
+if (paired) await offerReceipts(active).catch(() => status('Open Tracker again or import the exported outcome.'));
+// Reopening the toolbar is the only post-fill read without a separate check
+// action. There is no background browsing or persistent access to the page.
+if (!find('receipt').hidden) await checkReceipt().catch(() => false);
