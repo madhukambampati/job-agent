@@ -26,17 +26,19 @@ npm run preview
 
 **Jobs** opens directly on search. Choose a country, keyword, role or posting window. Role filters match titles, and the 24-hour, 3-day, 7-day and 30-day windows use actual posting timestamps. Choose **Any time** to clear both custom and rolling dates and include all active matching listings in the current index. The integrated catalogs cover remote jobs. See [Job sources](JOB_SOURCES.md) for coverage and delays.
 
-**Apply** starts from any listing or a pasted job description. Open My resume to manage local versions, or import a PDF, DOCX or TXT resume while applying. A single saved version or the session original is reused locally. Check the description and review the editable resume and letter. Approving the drafts enables DOCX downloads and the JSON handoff. Never upload the private JSON to an employer.
+**Clear filters** keeps the search and country. **Reset** clears the search and returns to the route’s default country. Explore lists related QA titles separately and keeps the employment type, dates and other constraints. Explicit contracts and mixed offers are excluded from Full-time. Hourly pay alone does not establish contract status.
 
-**Tracker** lets you add an application from Jobs or Apply, or record one yourself. Tracking never marks a job as submitted. Use Edit to change its status and Backup and import to move records between browsers.
+**Apply** starts from any listing or a pasted job description. Open My resume to manage local versions, or import a PDF, DOCX or TXT resume while applying. A single saved version or the session original is reused locally. Review the estimated score, requirements and supporting quotes. The [scoring rules](SCORING_METHODOLOGY.md) treat required experience and credentials separately from skill mentions. Compare the draft with the original and preview the single-column documents. Standard drafting selects relevant examples from the resume, repairs likely wrapped lines and prioritizes work within each role. Where at least two examples qualify, [optional on-device AI](LOCAL_AI_STRATEGY.md) can select examples on compatible devices. Approving the drafts enables DOCX downloads and the JSON handoff. Never upload the private JSON to an employer.
+
+**Tracker** lets you add an application from Jobs or Apply, or record one yourself. Tracking from a draft copies the estimated match and resume name. An unscored early-stage record can be updated with **Save match to Tracker** if its job and version still match. Tracking never marks a job as submitted. Use Edit to change its status and Backup and import to move records between browsers.
 
 **Privacy & data** in the footer exports local site data, including older profiles, and lets you clear the browser copy. Keep downloaded files private. The extension uses its own storage.
 
-## Auto Apply
+## Review queue
 
-Choose **Auto Apply** on Jobs to transfer the current filters locally, or open [Apply → Auto Apply](https://job-agent.madhukambampatiqat.workers.dev/apply/#auto). Select a resume, set a minimum estimated match and choose up to ten drafts. Open **Why this match?** to compare source text with resume evidence. Review each draft before exporting, sharing with the extension or opening and tracking the posting.
+Choose **Review queue** on Jobs to transfer the current filters locally, or open [Apply → Review queue](https://job-agent.madhukambampatiqat.workers.dev/apply/#auto). Select a resume, set a minimum estimated match and choose up to ten drafts. Open **Why this match?** to compare source text with resume evidence. Review each draft before exporting, sharing with the extension or opening and tracking the posting.
 
-The browser prepares applications and the optional extension fills approved fields. Submit on the employer site. Record the result yourself or import confirmed or unverified outcomes into Tracker. An open tab checks for newly published job files while visible. A closed browser cannot apply.
+The browser prepares applications and the optional extension fills approved fields. Some sources require an intermediate board page. Follow its application link and submit on the employer site. Record the result yourself or import confirmed or unverified outcomes into Tracker. An open tab checks for newly published job files while visible. A closed browser cannot apply.
 
 See [product research](AUTO_APPLY_RESEARCH.md), [queue behavior](AUTOPILOT_ARCHITECTURE.md) and [extension setup](AUTOFILL_ARCHITECTURE.md).
 

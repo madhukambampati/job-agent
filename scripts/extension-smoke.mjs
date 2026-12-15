@@ -306,6 +306,7 @@ try {
   const share = options => site.evaluate(({packet, options}) => {
     const control = document.createElement('textarea');
     control.hidden = options.hidden ?? true;
+    if (options.rendered) control.style.display = 'block';
     control.readOnly = options.readOnly ?? true;
     control.id = 'careerkit-approved-application';
     control.dataset.expires = String(Date.now() + (options.duration ?? 60_000));
@@ -316,7 +317,7 @@ try {
   assert.equal(await bridge.evaluate(doc => doc.querySelector('#scan').hidden), true);
   await siteClick('#import-site');
   await rejected();
-  for (const invalid of [{hidden:false}, {readOnly:false}, {duplicate:true}, {duration:-1}, {duration:120_000},
+  for (const invalid of [{hidden:false}, {rendered:true}, {readOnly:false}, {duplicate:true}, {duration:-1}, {duration:120_000},
       {value:'{}'}, {value:JSON.stringify({...packet,sourceUrl:'javascript:invalid'})}]) {
     await share(invalid);
     await siteClick('#import-site');
@@ -328,16 +329,25 @@ try {
   await waiting();
   assert.equal(await bridge.evaluate(doc => doc.querySelector('#import-job').textContent), packet.title + ' · ' + packet.company);
   assert.equal(await bridge.evaluate(doc => doc.querySelector('#import-origin').textContent), 'Listing source · https://listing.example');
+  assert.equal(await bridge.evaluate(doc => Date.parse(doc.querySelector('#import-expiry').dateTime)),
+    Number(await site.locator('textarea').getAttribute('data-expires')));
+  assert.equal(await bridge.evaluate(doc => doc.querySelector('#import-details').open), false);
+  assert.doesNotMatch(await bridge.evaluate(doc => doc.querySelector('#confirm-site').innerText), /careerkit-application|resumeText|letterText/);
   assert.deepEqual(await session(), {});
+  await bridge.evaluate(doc => { doc.querySelector('#import-details').open = true; });
   await siteClick('#cancel-site');
+  assert.equal(await bridge.evaluate(doc => doc.querySelector('#import-resume').textContent), '');
+  assert.equal(await bridge.evaluate(doc => doc.querySelector('#import-details').open), false);
   assert.deepEqual(await session(), {});
-  for (const change of ['value','stop','url']) {
+  for (const change of ['value','stop','rendered','expiry','url']) {
     await share({});
     await siteClick('#import-site');
     await waiting();
     await site.evaluate(change => {
       if (change === 'value') document.querySelector('textarea').value += ' ';
       if (change === 'stop') document.body.replaceChildren();
+      if (change === 'expiry') document.querySelector('textarea').dataset.expires = String(Date.now()-1);
+      if (change === 'rendered') document.querySelector('textarea').style.display = 'block';
       if (change === 'url') history.pushState({}, '', '/other');
     }, change);
     await siteClick('#accept-site');

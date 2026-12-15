@@ -1,0 +1,31 @@
+#careerkit-approved-application[hidden]{display:none!important}
+.share-summary,.proof-header,.review-switch{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.share-summary span{font-size:.9rem}
+.proof-header>strong{font-size:1.3rem;color:var(--accent)}
+.match-terms{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.match-terms b{display:block}
+.match-evidence{padding:9px 0;border-bottom:1px solid var(--line);font-size:.89rem}
+.document-review{font-size:.91rem}
+.document-review ul{padding-left:19px;line-height:1.55;margin:0}
+.document-review pre{white-space:pre-wrap;font:inherit;line-height:1.55;overscroll-behavior:contain;margin-top:6px}
+.document-review .diff>div{border-left:3px solid var(--line);padding-left:10px}
+.document-review .diff>div+div{border-color:var(--accent)}
+.document-review p{margin:7px 0}
+.review-switch{margin:12px 0 8px}
+.review-switch>div{display:flex;gap:4px}
+.review-switch button{min-height:36px;padding:6px 10px;font-size:.85rem}
+.review-switch [aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.paper-frame{background:var(--base);border:1px solid var(--line);border-radius:10px;max-height:min(45dvh,400px);overflow:auto;padding:clamp(6px,1.5vw,17px)}
+.doc-paper{background:white;color:#203348;margin:auto;font:11pt/1.2 Arial,sans-serif;max-width:8.5in;min-height:300px;white-space:pre-wrap;padding:clamp(14px,7vw,.7in);box-shadow:0 1px 6px #142b2320}
+.doc-paper.letter{font-size:11.5pt;line-height:1.35;padding:clamp(15px,9vw,1in)}
+.doc-paper>div{margin-bottom:2pt}
+.doc-paper .gap{margin-top:5.5pt}
+.letter .gap{margin-top:10pt}
+.doc-paper .doc-name{font-size:21pt;font-weight:700;color:#102d46;margin-bottom:4pt}
+.doc-contact{font-size:10pt;color:#465c70}
+.doc-paper .doc-heading{font-size:12pt;font-weight:700;color:#12544e;margin:10pt 0 5.5pt;border-bottom:1px solid #b4ceca;padding-bottom:2pt}
+.doc-subheading,.doc-salutation{font-weight:700;color:#102d46}
+.doc-bullet{padding-left:.18in;text-indent:-.18in}
+@media(max-width:580px){.match-terms{grid-template-columns:1fr;gap:5px}.review-switch button{padding:6px;font-size:.8rem}}
+.local-rank{margin:0 0 12px;font-size:.9rem}
+.local-rank p{margin:5px 0}

@@ -1,0 +1,132 @@
+// An end-to-end review with synthetic text. No external pages or real model.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+const base = 'http://127.0.0.1:4198';
+const preview = spawn('python3',['scripts/local-preview.py','--port','4198'],{stdio:'ignore'});
+const description = 'Playwright, SQL, Docker.\nISTQB Advanced certification required.\n10+ years in QA.\nPreferred: WCAG, axe and Go/Rust.';
+const resume = [
+  'Taylor Rivers','taylor@example.test','Professional Summary','QA engineer with 8+ years in QA.',
+  'Skills','Excel, Docker, Playwright, SQL','Work Experience','QA Engineer · Example Agency',
+  '• Trained new hires.','• Built 42 Playwright tests for backend and','mobile applications.',
+  '• Automated SQL data validation for daily releases.','• Created Docker environments for releases.',
+].join('\n');
+let browser;
+try {
+  for (let i=0;;i++) {
+    try { if ((await fetch(base)).ok) break; } catch {}
+    if (i>30) throw new Error('Local preview failed to start.');
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
+  const page = await browser.newPage({viewport:{width:1366,height:900}});
+  page.setDefaultTimeout(8000);
+  const failures = [];
+  page.on('pageerror',()=>failures.push('Unexpected page error'));
+  await page.route('**/*',route=>{
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() !== 'GET' || url.origin !== base || !/^\/(?:apply\/|assets\/[\w.-]+|favicon\.svg)$/.test(url.pathname)
+       || url.search || request.postData()) {
+      failures.push('Unexpected transmission');
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await page.addInitScript(()=>{
+    window.modelCalls = 0;
+    Object.defineProperty(window,'LanguageModel',{value:{
+      availability:async()=>{window.modelCalls++;return 'available';},
+      create:async()=>({
+        prompt:async payload=>{
+          const {examples} = JSON.parse(payload);
+          if (payload.includes('@') || payload.includes('Taylor') || examples.length!==3) throw new Error();
+          return '[2,1]';
+        },destroy(){},
+      }),
+    }});
+  });
+  const button = name=>page.getByRole('button',{name,exact:true});
+  await page.goto(base+'/apply/');
+  await page.getByLabel('Job title',{exact:true}).fill('Lead QA Engineer');
+  await page.getByLabel('Company',{exact:true}).fill('Cloud Project');
+  await page.getByLabel('Job description',{exact:true}).fill(description);
+  await button('Start application').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('input[type="file"]').setInputFiles({name:'QA baseline.txt',mimeType:'text/plain',buffer:Buffer.from(resume)});
+  const draft = dialog.getByLabel('Tailored resume');
+  const letter = dialog.getByRole('textbox',{name:'Cover letter',exact:true});
+  const score = dialog.locator('.proof-header strong');
+  const report = dialog.locator('.match-panel');
+  const paper = dialog.locator('.doc-paper');
+  const consent = dialog.getByRole('checkbox');
+  await draft.waitFor();
+  assert.equal(await page.evaluate(()=>window.modelCalls),0);
+  assert.match(await dialog.locator('.document-review').innerText(),/QA baseline.txt/);
+  assert.ok(parseInt(await score.innerText())<=59);
+  assert.match(await report.innerText(),/ISTQB Advanced/);
+  assert.match(await report.innerText(),/10\+ years/);
+  await report.locator('summary').click();
+  assert.match(await report.innerText(),/No supporting text/);
+  await report.locator('summary').click();
+  assert.notEqual(await draft.inputValue(),resume);
+  assert.match(await draft.inputValue(),/backend and mobile applications/);
+  assert.doesNotMatch((await draft.inputValue())+(await letter.inputValue()),/ISTQB|10\+ years|WCAG|Rust/);
+  assert.match(await letter.inputValue(),/I built 42 Playwright tests/);
+  assert.match(await letter.inputValue(),/Sincerely,\nTaylor Rivers/);
+  await dialog.getByText('Compare with the original resume',{exact:true}).click();
+  assert.match(await dialog.locator('.diff').innerText(),/Selected work/);
+  await dialog.getByText('Compare with the original resume',{exact:true}).click();
+  assert.equal(await paper.locator('.doc-heading').count(),3);
+  assert.match(await paper.innerText(),/Taylor Rivers/);
+  await button('Letter preview').click();
+  assert.equal(await paper.locator('.doc-signoff').innerText(),'Sincerely,');
+  await button('Resume preview').click();
+  for (const width of [1366,600,390,320]) {
+    await page.setViewportSize({width,height:900});
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth===el.clientWidth));
+    assert.ok(await paper.evaluate(el=>el.scrollWidth===el.clientWidth));
+    if (process.env.CAREERKIT_QA_SHOTS) {
+      await dialog.evaluate(el=>el.scrollTop=0);
+      await page.screenshot({path:process.env.CAREERKIT_QA_SHOTS+'/review-'+width+'.png'});
+    }
+  }
+  await consent.check();
+  await dialog.locator('.local-rank summary').click();
+  await button('Use on-device AI').click();
+  await button('Restore standard drafts').waitFor();
+  assert.equal(await page.evaluate(()=>window.modelCalls),1);
+  assert.match(await letter.inputValue(),/I automated SQL data validation/);
+  assert.equal(await consent.isChecked(),false);
+  await button('Restore standard drafts').click();
+  assert.match(await letter.inputValue(),/I built 42 Playwright tests/);
+  await draft.fill('Taylor Rivers\nSkills\nExcel');
+  assert.equal(await score.count(),0);
+  await button('Recalculate match').click();
+  assert.equal(await score.innerText(),'0%');
+  await button('Track application').click();
+  const records = await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')));
+  assert.equal(records[0].score,'0');
+  assert.equal(records[0].resume,'QA baseline.txt');
+  assert.equal(records[0].status,'Ready for review');
+  assert.equal(await button('Save match to Tracker').count(),0);
+  // A record created before the fix can be repaired explicitly. Preserve its notes and status.
+  await page.evaluate(()=>{
+    const [record]=JSON.parse(localStorage.getItem('careerkit:tracker'));
+    localStorage.setItem('careerkit:tracker',JSON.stringify([{...record,score:'',notes:'Keep notes'}]));
+  });
+  await draft.fill(resume);
+  await button('Recalculate match').click();
+  const updated = parseInt(await score.innerText());
+  assert.ok(updated > 0);
+  await button('Save match to Tracker').click();
+  const [restored] = await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')));
+  assert.equal(restored.score,String(updated));
+  assert.equal(restored.status,'Ready for review');
+  assert.equal(restored.notes,'Keep notes');
+  assert.deepEqual(failures,[]);
+  console.log('Review passed: wrapped text, evidence gaps, letter, diff, both previews, four widths, opt-in model stub, reapproval, zero score and private tracking.');
+} finally {
+  await browser?.close();
+  preview.kill();
+}

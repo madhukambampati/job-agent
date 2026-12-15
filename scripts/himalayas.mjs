@@ -1,4 +1,5 @@
 import { safeHttps } from '../web/lib/jobs.mjs';
+import { salaryFields } from './feed-salary.mjs';
 
 // A fixed public catalog, independent of any visitor's search or profile.
 // Search uses page numbers. Short pages and totalCount do not imply the end.
@@ -42,12 +43,7 @@ export function normalizeHimalayas(raw, { source, now, previous, normalize }) {
   if (Array.isArray(raw.seniority) && raw.seniority.length === 1 && !row.level) row.level = levels.get(raw.seniority[0]) ?? '';
   const { minSalary:min, maxSalary:max, currency } = raw;
   const interval = periods.get(raw.salaryPeriod);
-  if (interval && typeof currency === 'string' && /^[A-Z]{3}$/.test(currency)
-    && Number.isFinite(min) && min > 0 && Number.isFinite(max) && max >= min) {
-    row.salary = { min, max, interval, currency };
-    row.salaryText = currency + ' ' + min.toLocaleString('en-US') + '–' + max.toLocaleString('en-US') + ' / ' + interval;
-  }
-  return row;
+  return { ...row, ...salaryFields(row, { min, max, interval, currency }) };
 }
 
 export async function collectHimalayas(context) {

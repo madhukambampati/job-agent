@@ -166,8 +166,11 @@ export function readSharedApplication(expectedUrl, siteOrigin) {
   if (!siteOrigin || window !== window.top || location.origin !== siteOrigin || location.href !== expectedUrl) return null;
   const controls = document.querySelectorAll('#careerkit-approved-application');
   const control = controls[0];
+  // Author styles can override the browser's default [hidden] display rule.
+  // Only read a control that is both marked hidden and actually out of layout.
   if (controls.length !== 1 || !(control instanceof HTMLTextAreaElement) ||
-      control.hidden !== true || !control.readOnly || !control.value || control.value.length > 700_000) return null;
+      control.hidden !== true || control.getClientRects().length || !control.readOnly ||
+      !control.value || control.value.length > 700_000) return null;
   const now = Date.now();
   const expires = Number(control.dataset.expires);
   if (!Number.isSafeInteger(expires) || expires <= now || expires > now + 60_000) return null;

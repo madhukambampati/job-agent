@@ -84,7 +84,7 @@ try {
   await page.getByRole('textbox',{ name:'Job title, skill, or company' }).fill('');
   await page.getByRole('button', { name:'More filters' }).click();
   await page.getByLabel('Employment type').selectOption('freelance');
-  assert.equal(await page.locator('.job').count(), Math.min(40,index.filter(job => job.type === 'freelance' && !isExpired(job)).length));
+  assert.equal(await page.locator('.job').count(), Math.min(40,index.filter(job => matchesJob(job,{type:'freelance'}) && !isExpired(job)).length));
   await page.goto(base + '/jobs/canada/');
   await page.getByRole('heading', { name:'Jobs in Canada' }).waitFor();
   await page.goto(base + '/jobs/germany/');
@@ -151,6 +151,8 @@ try {
   if (await share.count()) {
     await share.click();
     const field = sheet.locator('#careerkit-approved-application');
+    assert.equal(await field.isVisible(),false);
+    await sheet.locator('.share-summary time').waitFor();
     const transfer = validateApplication(JSON.parse(await field.inputValue()));
     assert.equal(transfer.title,selected.title);
     assert.equal(transfer.letterText,await letter.inputValue());
@@ -226,6 +228,8 @@ try {
   const application = page.getByRole('dialog');
   assert.ok((await application.getByLabel('Tailored resume').inputValue()).includes(synthetic));
   assert.equal(await application.getByRole('button',{name:'Export for extension'}).count(),0);
+  const estimate = await application.locator('.proof-header strong').innerText();
+  assert.match(estimate,/^\d+%$/);
   await application.getByRole('button',{name:'Track application'}).click();
   await application.getByText(/Added to your tracker/).waitFor();
   await application.getByLabel('Close application').click();
@@ -235,6 +239,8 @@ try {
   await nav.getByRole('link',{ name:'Tracker',exact:true }).click();
   await page.getByText('Sample Engineer',{exact:true}).first().waitFor();
   const tracked = await page.evaluate(() => JSON.parse(localStorage.getItem('careerkit:tracker')));
+  assert.equal(tracked[0].score,estimate.slice(0,-1));
+  assert.equal(tracked[0].resume,'resume');
   assert.deepEqual(tracked.map(record => [record.title,record.status]),[['Sample Engineer','Ready for review'],[later.title,'Saved']]);
   await page.getByRole('button',{ name:'Privacy & data' }).click();
   const backup = page.waitForEvent('download');

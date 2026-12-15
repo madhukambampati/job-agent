@@ -12,7 +12,9 @@ function resetReview() {
   pending = null;
   find('confirm-site').hidden = true;
   find('remember-link').checked = false;
-  for (const id of ['import-job','import-origin','import-resume','import-letter']) find(id).textContent = '';
+  find('import-details').open = false;
+  find('import-expiry').removeAttribute('datetime');
+  for (const id of ['import-job','import-origin','import-resume','import-letter','import-expiry']) find(id).textContent = '';
   reviewed = null;
   find('review').hidden = true;
   find('plan').replaceChildren();
@@ -66,6 +68,9 @@ find('import-site').onclick = async () => {
     const { application } = packet;
     find('import-job').textContent = application.title + ' · ' + application.company;
     find('import-origin').textContent = 'Listing source · ' + application.source;
+    const expires = new Date(packet.expires);
+    find('import-expiry').dateTime = expires.toISOString();
+    find('import-expiry').textContent = expires.toLocaleTimeString();
     find('import-resume').textContent = application.resumeText;
     find('import-letter').textContent = application.letterText;
     find('confirm-site').hidden = false;

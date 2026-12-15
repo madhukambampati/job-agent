@@ -16,17 +16,17 @@ test('full descriptions determine weighted scores and gaps independent of index 
   const jobs = [
     listing(1, { description:'No technical requirements.' }),
     listing(2, { description:'SQL, Selenium' }),
-    listing(3, { description:'Required Python, Python\nPreferred SQL', skills:['SQL'] }),
+    listing(3, { description:'Required Python, Python\nPreferred SQL, Excel', skills:['SQL'] }),
     listing(4, { description:'Required Playwright' }),
   ];
   const { matches, total } = rankJobs(jobs, options);
   assert.equal(total, 4);
-  assert.deepEqual(matches.map(m => m.score), [100,75,0,null]);
-  assert.deepEqual(matches[1], { job:jobs[2], score:75, matched:['Python'], gaps:['SQL'] });
+  assert.deepEqual(matches.map(m => m.score), [79,67,0,null]);
+  assert.deepEqual(matches[1], { job:jobs[2], score:67, matched:['Python'], gaps:['SQL','Excel'] });
   assert.deepEqual(matches[2].gaps.sort(), ['SQL','Selenium']);
   assert.deepEqual(matches[3].matched, []);
   assert.deepEqual(matches[3].gaps, []);
-  const threshold = rankJobs(jobs, { ...options, minMatch:'75' });
+  const threshold = rankJobs(jobs, { ...options, minMatch:'67' });
   assert.equal(threshold.total, 2);
   assert.equal(threshold.reasons.score, 2);
   assert.equal(rankJobs(jobs, { ...options, minMatch:101 }).total, 0);
@@ -43,7 +43,10 @@ test('compact rows prioritize page selection without discarding poor or unscored
   assert.equal(result.total, 3);
   assert.equal(result.reasons.unsupported, 1);
   assert.equal(rankJobs(index, config).total, 0);
-  assert.equal(rankJobs([listing(1, { skills:['SQL'] })], config).matches[0].score, 100);
+  // One recognized criterion cannot establish a 100% full-description score.
+  const single = [listing(1, { skills:['SQL'] })];
+  assert.equal(rankJobs(single, config).total, 0);
+  assert.equal(rankJobs(single, {...config,minMatch:79}).matches[0].score, 79);
 });
 
 test('local preferences, skipping and excluded companies work together', () => {

@@ -1,3 +1,5 @@
+import { employmentType } from './employment.mjs';
+
 export const countries = new Map([
   ['worldwide', 'Worldwide'], ['canada', 'Canada'], ['united-states', 'United States'],
   ['united-kingdom', 'United Kingdom'], ['india', 'India'], ['malaysia', 'Malaysia'],
@@ -49,16 +51,71 @@ const skills = [
   'TCP/IP', 'DNS', 'BGP', 'OSPF', 'SD-WAN', 'VLAN', 'Wireshark', 'SIEM', 'Splunk', 'Incident response', 'IAM', 'Cybersecurity',
   'RPA', 'UiPath', 'Power Automate', 'Automation Anywhere', 'Blue Prism', 'PyTorch', 'TensorFlow', 'CUDA', 'TensorRT', 'vLLM', 'Machine learning',
   'Jira', 'Confluence', 'Business analysis', 'Requirements gathering', 'Process mapping', 'Agile', 'Scrum',
+  'Gatling', 'Go', 'Rust', 'ISTQB', 'WCAG', 'axe', 'Kafka', 'Pact', 'k6', 'Locust', 'LoadRunner', 'Artillery',
+  'WebdriverIO', 'TestCafe', 'Robot Framework', 'Pytest', 'RSpec', 'NUnit', 'xUnit', 'Jest', 'Mocha', 'Vitest',
+  'Rest Assured', 'Karate', 'SoapUI', 'Charles Proxy', 'BrowserStack', 'Sauce Labs', 'TestRail', 'Zephyr',
+  'Accessibility testing', 'Performance testing', 'Load testing', 'Contract testing', 'Security testing',
+  'Unit testing', 'Functional testing', 'Exploratory testing', 'Integration testing', 'End-to-end testing',
+  'Manual testing', 'Mobile testing', 'Test strategy', 'Test design', 'Test frameworks', 'BDD', 'TDD',
+  'Ruby', 'Kotlin', 'Scala', 'PHP', 'Dart', 'Perl', 'Elixir', 'Groovy', 'Spring Boot', 'Django', 'Flask',
+  'Angular', 'Vue', 'Next.js', 'HTML', 'CSS', 'GraphQL', 'gRPC', 'REST API', 'Microservices', 'Distributed systems',
+  'PostgreSQL', 'MySQL', 'SQLite', 'MongoDB', 'DynamoDB', 'Redis', 'Snowflake', 'BigQuery', 'Databricks',
+  'Airflow', 'dbt', 'Apache Spark', 'ETL', 'ELT', 'Data pipelines', 'Data validation', 'Data engineering',
+  'Unix', 'GitLab CI', 'CircleCI', 'Azure DevOps', 'OpenShift', 'Argo CD', 'Datadog', 'ELK', 'SonarQube',
+  'Maven', 'Gradle', 'RabbitMQ', 'SQS', 'Lambda', 'CloudFormation', 'Kustomize', 'New Relic', 'OpenTelemetry',
+  'AI agents', 'LLM', 'RAG', 'LangChain', 'LangGraph', 'MLOps', 'NLP', 'PySpark',
+  'Debugging', 'Troubleshooting', 'Technical leadership', 'Mentorship', 'Stakeholder management',
+  'CCNA', 'CCNP', 'CISSP', 'CISA', 'Security+', 'CKA', 'CKAD', 'PMP', 'ITIL', 'CPA', 'CFA',
+  'Penetration testing', 'Threat modeling', 'Vulnerability management', 'Network security', 'VPN', 'SDLC',
+  'Financial analysis', 'Financial modeling', 'Risk management', 'Bookkeeping', 'Payroll', 'Patient care',
+  'UX research', 'Prototyping', 'SEO', 'Google Analytics', 'CRM', 'HubSpot', 'SAP', 'Power Query', 'Visio',
 ];
 const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const termPattern = term => new RegExp('(?:^|[^\\p{L}\\p{N}])' + escape(term) + '(?=$|[^\\p{L}\\p{N}])', 'iu');
-const skillPatterns = new Map(skills.map(skill => [skill, termPattern(skill)]));
-export const hasTerm = (text, term) => (skillPatterns.get(term) ?? termPattern(term)).test(text);
-export const termIndex = (text, term) => {
-  const match = (skillPatterns.get(term) ?? termPattern(term)).exec(text);
-  return match ? match.index + match[0].length - term.length : -1;
+// Only equivalent names share evidence. Adjacent technologies remain distinct.
+const aliases = {
+  Go:['Golang'], 'Node.js':['NodeJS','Node JS'], 'Next.js':['NextJS'], Vue:['Vue.js'], React:['React.js','ReactJS'],
+  'C#':['C sharp'], PostgreSQL:['Postgres'], 'Rest Assured':['RESTAssured','REST-Assured'], 'REST API':['REST APIs','RESTful APIs','RESTful API'],
+  'CI/CD':['CI-CD','CI CD','CI / CD'], Kubernetes:['K8s'], 'GitLab CI':['GitLab CI/CD'], 'Argo CD':['ArgoCD'],
+  'Test automation':['automated testing','automation testing'], 'API testing':['API tests'],
+  'Test frameworks':['test framework','automation frameworks','automation framework','automated testing frameworks'],
+  'Test strategy':['test strategies'], 'End-to-end testing':['E2E testing'], 'Unit testing':['unit tests'],
+  'Integration testing':['integration tests'], 'Contract testing':['contract tests'], 'Regression testing':['regression tests'],
+  'AI agents':['AI agent'], LLM:['LLMs','large language models','large language model'], 'Data pipelines':['data pipeline'],
+  BDD:['behavior driven development','behaviour driven development'], TDD:['test driven development'],
+  ISTQB:['CTFL','CTAL'], WCAG:['Web Content Accessibility Guidelines'], 'axe':['axe-core','axe DevTools'],
 };
-export const detectSkills = text => skills.filter(skill => hasTerm(text, skill));
+const skillNames = new Map(skills.flatMap(skill => [skill,...(aliases[skill] ?? [])].map(name => [name.toLowerCase(),skill])));
+const bounded = terms => '(?<![\\p{L}\\p{N}])(?:' + terms.map(escape).join('|') + ')(?![\\p{L}\\p{N}])';
+const scan = new RegExp(bounded([...skillNames.keys()].sort((a,b) => b.length-a.length)), 'giu');
+const skillPatterns = new Map(skills.map(skill => [skill,new RegExp(bounded([...(aliases[skill] ?? []),skill]), 'iu')]));
+
+function isLanguage(text,index) {
+  const before = text.slice(Math.max(0,index-45),index);
+  const after = text.slice(index+2,index+45);
+  if (/^(?:-|[ ](?:to|live|above|beyond|through|out|the|for|into|ahead|further|with|on|from)\b)/i.test(after)) return false;
+  return (!before.trim() && !after.trim()) || /^\s*[,/|+)]/.test(after) || /^(?:\s+(?:or|and)\s+(?:Rust|Java|Python|Ruby|Kotlin|C\+\+)\b|\s+(?:programming|developer|development|language|engineer|code|services|applications|microservices|experience|skills?|required)\b)/i.test(after)
+    || /(?:[,/|:(]|(?:in|using|languages?|with|including|skills|and|or|requires?|required|learned|know|use|used|write|wrote|built))\s*$/i.test(before);
+}
+
+// A single scan keeps the original offsets for quotes and "X or Y" groups.
+export function skillMentions(text) {
+  const result = [];
+  for (const hit of text.matchAll(scan)) {
+    const skill = skillNames.get(hit[0].toLowerCase());
+    if (skill === 'Go' && hit[0].length === 2 && !isLanguage(text,hit.index)) continue;
+    result.push({skill, start:hit.index, end:hit.index+hit[0].length});
+  }
+  return result;
+}
+export const termIndex = (text, term) => {
+  if (term === 'Go') return skillMentions(text).find(hit => hit.skill === term)?.start ?? -1;
+  return (skillPatterns.get(term) ?? new RegExp(bounded([term]),'iu')).exec(text)?.index ?? -1;
+};
+export const hasTerm = (text, term) => termIndex(text,term) >= 0;
+export const detectSkills = text => {
+  const found = new Set(skillMentions(text).map(hit => hit.skill));
+  return skills.filter(skill => found.has(skill));
+};
 
 export function safeHttps(value) {
   try {
@@ -210,7 +267,7 @@ export function matchesJob(job, filter, now = Date.now()) {
   return matchesQuery(job, filter.query, title, filter.role)
     && (!filter.workplace || job.workplace === filter.workplace)
     && (!filter.sponsorship || job.sponsorship.status === filter.sponsorship)
-    && (!filter.type || job.type === filter.type)
+    && (!filter.type || employmentType(job) === filter.type)
     && (!filter.level || job.level === filter.level)
     && (!filter.location || job.location.toLowerCase().includes(filter.location.toLowerCase()))
     && (!filter.industry || (job.industry ?? '').toLowerCase().includes(filter.industry.toLowerCase()))

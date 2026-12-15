@@ -102,11 +102,11 @@ try {
   const review = button('Review');
   const open = button('Open posting & track');
   const consent = dialog.getByRole('checkbox');
-  await button('Auto Apply').click();
-  await page.getByRole('textbox',{name:'Resume for Auto Apply'}).fill(resume);
+  await button('Review queue').click();
+  await page.getByRole('textbox',{name:'Resume for review queue'}).fill(resume);
   await page.getByLabel('Minimum match (%)').fill('0');
   await page.getByLabel('Queue size').fill('2');
-  await button('Start Auto Apply').click();
+  await button('Start review queue').click();
   await review.nth(1).waitFor();
   assert.equal(await review.count(),2);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -118,14 +118,14 @@ try {
   assert.ok(await review.first().isDisabled());
   offline = true;
   await button('Resume').click();
-  await page.getByText(/Could not refresh Auto Apply/).waitFor();
+  await page.getByText(/Could not refresh the review queue/).waitFor();
   assert.ok(await review.first().isDisabled());
   offline = false;
   await page.reload();
   await button('Resume').waitFor();
-  assert.equal(await page.getByLabel('Resume for Auto Apply').inputValue(),'');
+  assert.equal(await page.getByLabel('Resume for review queue').inputValue(),'');
   assert.equal(await page.getByLabel('Queue size').inputValue(),'2');
-  await page.getByLabel('Resume for Auto Apply').fill(resume);
+  await page.getByLabel('Resume for review queue').fill(resume);
   const previousChecks = checks;
   await button('Resume').click();
   await review.first().click();
@@ -206,7 +206,7 @@ try {
   assert.deepEqual(await records(),after);
   assert.equal(await page.evaluate(value => JSON.stringify([localStorage,sessionStorage]).includes(value),marker),false);
   assert.deepEqual(errors,[]);
-  console.log('Auto Apply passed: queue limit, duplicates, tracked exclusions, pause, refresh, documents, approval, controlled posting, tracker, skip, clear and privacy.');
+  console.log('Review queue passed: queue limit, duplicates, tracked exclusions, pause, refresh, documents, approval, controlled posting, tracker, skip, clear and privacy.');
 } finally {
   await browser?.close();
   preview.kill();

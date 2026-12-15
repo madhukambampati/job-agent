@@ -9,7 +9,7 @@ export const initial = {
 };
 export type Filters = typeof initial;
 export type Session = {filters:Filters, opened:string[], skipped:string[], waiting:string[], revision:string};
-export type Card = {job:any, score:number|null, matched:string[], gaps:string[], evidence:string[][], draft:ReturnType<typeof prepareApplication>};
+export type Card = {job:any, score:number|null, matched:string[], gaps:string[], reasons:string[], evidence:string[][], draft:ReturnType<typeof prepareApplication>};
 export type Batch = {
   cards:Card[], refreshed:string, checked:number, candidates:number, total:number, below:number,
   hidden:number, delayed:boolean, scanned:number, scannedAt:number

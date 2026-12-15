@@ -1,7 +1,37 @@
 # Scoring methodology
 
-The estimated resume-to-job match score divides earned skill weight by total detected skill weight. Each unique skill counts once, with required and unspecified terms weighted at three and preferred terms weighted at one. Common explicitly negative resume lines are excluded. The report shows supporting resume text, related terms for review, skills not found in the document and optional exact job-title evidence. Related terms and title evidence do not change the skill score. Listed education, certification and experience requirements appear for manual verification. Experience quality, degree equivalence and employer selection are outside the score calculation. A report with no comparable terms has no score. Normalized job feeds have limited skill evidence, so use the full permitted description for a fuller report.
+**Estimated resume-to-job match score.** This browser-side estimate measures how much of the available job description can be supported by text in a resume. The employer may use different criteria. A gap means CareerKit could not establish a match from the document. Applicants should verify the underlying requirement before revising their resume.
 
-The minimum-match filter for browsing uses distinct terms supplied by the regional index. Each term has equal weight because that file omits description text. The Apply dialog instead uses the available job description and its required and preferred language. The two estimates may differ. Unverified terms are never added as qualifications. The original resume is reused across applications, never the edited draft for a prior job.
+## What earns credit
 
-Auto Apply uses compact skill matches only to choose up to five relevant pages. It then scores eligible detailed descriptions, applies the chosen threshold and sorts by score, recency and stable ID. Unscored roles appear last, only at zero threshold. “Why this match?” pairs short passages for each matched term. A mention cannot verify proficiency. Ambiguous lines, URLs and common expressions of inexperience are excluded conservatively. An excerpt or unfamiliar phrasing can still affect the estimate.
+CareerKit looks for distinct skills, credentials, education and stated years of experience. It retains excerpts from the description and the resume for review. The same criterion counts once, at its strongest detected priority. A list such as “Java, Ruby or Python” or “Go/Rust” counts once and accepts any listed choice. Adjacent skills such as Selenium for Playwright and exact title matches can provide context but earn no bonus.
+
+| Criterion | Points |
+| --- | ---: |
+| Explicit requirement or required-section item | 4 |
+| Stated years, education or credential unless marked preferred | 4 |
+| Other detected skill | 3 |
+| Preferred or optional criterion | 1 |
+
+CareerKit divides the points with supporting text by the total available points and rounds to the nearest percent. The most restrictive applicable ceiling then applies.
+
+| Evidence limit | Maximum |
+| --- | ---: |
+| Fewer than five distinct criteria | 79% |
+| One unverified must-have | 69% |
+| Two or more unverified must-haves | 59% |
+
+These limits are product heuristics. For example, ten matched ordinary skills earn 30 points. With an unverified mandatory certification and a 10-year requirement supported only by an 8-year claim, the raw fraction is 30/38. The two gaps limit the displayed estimate to 59%. A description with no comparable criteria receives no score.
+
+## Evidence limits
+
+- A single positive statement must meet the stated experience minimum and any recognized technology or domain in that requirement. The lower bound of a range is used. Separate roles, overlapping dates and repeated claims are never added together. CareerKit does not infer experience from dates.
+- ISTQB Foundation and Advanced are distinct. A course, an exam in preparation, a negative statement or a goal is insufficient evidence for a completed credential. Named degree fields and levels are checked where recognized. Some unrecognized explicit requirements remain open for manual review.
+- A positive mention cannot establish proficiency, the authenticity or validity of a credential, or the employer's acceptance of an equivalent degree. Section headings, lists, qualifiers, profession-specific vocabulary and abbreviations are interpreted with English-language rules. Unusual layouts, incomplete source excerpts and ambiguous phrasing can affect matches and gaps. Up to 200 distinct criteria are evaluated.
+- Repeating a recognized term in the resume adds no points. A missing qualification is never supplied by the scorer. Review any suggested edits against the original document before sharing them.
+
+## Jobs and the review queue
+
+Jobs uses unweighted **term coverage** for fast local filtering. The compact regional index contains distinct skill terms and omits most of the description, priority language and qualifications. A single covered term can yield 100% coverage without establishing a full match.
+
+The review queue uses compact terms to prioritize up to five pages, then evaluates available descriptions with the weighted rules and ceilings above. The minimum score applies to that second pass. Results sort by score, recency and stable ID. Unscored roles come last and only appear at a zero threshold. Each application starts from the selected base resume.

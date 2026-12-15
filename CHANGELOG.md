@@ -1,5 +1,14 @@
 # Changelog
 
+## December 15, 2026 · Job filters and application review
+
+- Keep Full-time, dates and country across related QA results. Clear filters retains the typed query. Explicit contract and mixed offers no longer inherit full-time tags.
+- Decode listing text, deduplicate matching cross-board posts, show equal pay bounds once and withhold suspect currencies.
+- Use existing work examples, repair wrapped text, highlight relevant achievements, show the source version and offer a side-by-side comparison. Preview styled single-column DOCX documents before export.
+- Score required qualifications with visible evidence, gaps and confidence limits. Optional local AI can select existing examples after an explicit click on a compatible browser.
+- Rename the website queue to Review queue. Clarify the employer handoff. Keep scores in Tracker and provide a repair action for eligible blank scores.
+- Version 0.3.1 of the unpacked extension rejects visible or expired sharing controls. The site shows a summary and expiry during sharing.
+
 ## December 13, 2026 · Canadian job coverage and date filters
 
 - Added Canadian testing listings from Himalayas and the international Remote First Jobs QA catalog in the scheduled site build. Original source links, dates, eligibility and available expiry times stay attached.

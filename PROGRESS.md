@@ -2,9 +2,19 @@
 
 ## Current phase
 
-Phase 12, December 13, 2026. The current website has three destinations, Jobs, Apply and Tracker. The production Worker serves [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/) from `careerkit/migration`. The earlier toolkit and stand-alone extension pages are retired. Older milestones below document the migration history.
+Phase 12, December 15, 2026. The current website has three destinations, Jobs, Apply and Tracker. The production Worker serves [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/) from `careerkit/migration`. The earlier toolkit and stand-alone extension pages are retired. Older milestones below document the migration history.
 
 ## Current release
+
+### December 15, 2026 · End-to-end report and Full-time search
+
+- Fixed employment filter loss on alternate result actions. All suggestions start with the same eligibility checks. The filter stays visible and a source detail that contradicts the compact entry is removed. Clear filters keeps the typed query and country. Hourly pay is separate from agreement type.
+- Improved cross-board duplicate checks, text decoding, single-value pay and conservative treatment of suspect currency. Local replay of 560 distinct cached detail rows removed just the duplicate Director, Production Engineering. The Tokyo currency case was verified with fixtures only.
+- The review queue and single-job flow now use evidence for skills, years, credentials and education. Mandatory gaps and sparse descriptions limit estimated scores. Standard drafts reflow probable PDF wraps, rank same-role examples and use resume facts in the summary and letter. The two DOCX previews and exports share layout rules. Optional installed-model selection only returns indexes. No paid service or additional infrastructure.
+- Review shows the source version, changes, working previews, job board handoff and sharing expiry. Tracker receives the estimate including zero. An explicit action can repair a matching early-stage blank entry. Extension 0.3.1 rejects a visible packet. Personal data and first-party-only listings are excluded from the repository.
+- Local results on Node 24 and Chromium: typecheck, 110 automated unit and pipeline tests, static build (198 files, largest 1,271,915 bytes), five browser suites, two unpacked extension suites and paired ZIP smoke passed. Synthetic review covered 320, 390, 600 and 1366 px, missing certification and years, local model stubs, zero scores, approval revocation and network checks. LibreOffice rendered the two-page synthetic resume and one-page letter. No real application was sent.
+- Defects and blockers still under investigation include missed GitHub schedule runs and a redundant failed Workers check after a successful build. The last public refresh before this release was December 14 at 09:07 UTC. Refreshes are best effort. No schedule, billing or hosting changes were made. Current sources require attributed listing links. The applicant submits and verifies the outcome.
+- Next verify publication, monitor the next scheduled refresh and reconcile duplicate build checks. Physical Safari and mobile, employer-specific testing, Microsoft Word, and real installed-model ranking quality remain open. Keep the queue local and approval-gated.
 
 ### December 13, 2026 · Canadian SDET coverage and Any time
 

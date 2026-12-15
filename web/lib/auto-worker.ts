@@ -1,6 +1,6 @@
 import { filterCandidates, rankJobs } from './autopilot.mjs';
 import { prepareApplication } from './application.mjs';
-import { scoreResume, evidenceQuote } from './scoring.mjs';
+import { scoreResume } from './scoring.mjs';
 
 // This worker receives text and public records only. Network requests are
 // confined to the validated public feed loader outside the worker.
@@ -16,9 +16,9 @@ self.onmessage = ({data}) => {
     const cards = result.matches.map(row => {
       const {title, company, description} = row.job;
       const report = scoreResume(options.resume, description, title);
-      const evidence = report.breakdown.filter(item => item.evidence).map(({skill,evidence}) => [skill,evidenceQuote(description,skill),evidence]);
+      const evidence = report.breakdown.filter(item => item.evidence).map(({skill,source,evidence}) => [skill,source,evidence]);
       const draft = prepareApplication({resume:options.resume,description,title,company,name});
-      return {...row, evidence, draft};
+      return {...row, evidence, reasons:report.reasons, draft};
     });
     self.postMessage({cards, total:result.total, below:result.reasons.score});
   } catch {

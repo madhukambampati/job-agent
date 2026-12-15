@@ -70,13 +70,14 @@ function Evidence({card}:{card:Card}) {
   const {job, evidence, gaps} = card;
   return <details className="proof">
     <summary>Why this match?</summary>
-    <p>Estimated resume-to-job match score. Skills in sections marked preferred count once. Other detected skills count three times. Repetition earns no extra points. Employers use their own criteria.</p>
+    <p>Estimated resume-to-job match score. Required criteria count 4 points, others 3 and preferred criteria 1. Repeated terms count once. Employers use their own criteria.</p>
+    {card.reasons.map(reason=><p key={reason}>{reason}</p>)}
     {evidence.map(([skill,source,line]) => <div className="proof-point" key={skill}>
       <strong>{skill}</strong>
       <div className="columns"><blockquote><b>Job posting</b>{source}</blockquote>
         <blockquote><b>Your resume</b>{line}</blockquote></div>
     </div>)}
-    {!evidence.length && <p>No matching skill terms found in this resume.</p>}
+    {!evidence.length && <p>No matching evidence found in this resume.</p>}
     {!!gaps.length && <p><strong>Unverified in resume</strong> · {gaps.join(', ')}</p>}
     <p>Visa sponsorship · {sponsorshipLabels[job.sponsorship.status] || 'Unknown'}</p>
     {job.sponsorship.evidence && <blockquote>{job.sponsorship.evidence}</blockquote>}
@@ -139,7 +140,7 @@ export default function AutoApply({base,setBase,versions}:Props) {
     } catch {
       if (request.current === current) {
         setPaused(true);
-        setProblem('Could not refresh Auto Apply. Check your connection and try again. No applications were sent.');
+        setProblem('Could not refresh the review queue. Check your connection and try again. No applications were sent.');
       }
     } finally {
       window.clearTimeout(timer);
@@ -176,7 +177,7 @@ export default function AutoApply({base,setBase,versions}:Props) {
   async function importFile(file?:File) {
     if (!file) return;
     setReading(true); setProblem('');
-    try { setResume({id:'',name:'',text:await extractResume(file)}); }
+    try { setResume({id:'',name:file.name.slice(0,240),text:await extractResume(file)}); }
     catch (error) { setProblem(error instanceof Error ? error.message : 'Unable to read this resume.'); }
     finally { setReading(false); }
   }
@@ -196,7 +197,7 @@ export default function AutoApply({base,setBase,versions}:Props) {
     if (action === 'opened') {
       if (isExpired(card.job) || Date.now()-batch.scannedAt>=interval) return 'Close this draft and refresh the queue to recheck the listing.';
       if (isBlocked(card.job,readLocal('tracker',[]))) return 'This job is already in Tracker. Check its status before continuing.';
-      const outcome = recordReview(card.job,resume.id ? resume.name : '',score);
+      const outcome = recordReview(card.job,resume.name,score);
       if (outcome !== 'added') return 'Could not add this job. Check Tracker for an existing record and verify browser storage.';
     }
     const remaining = ready.filter(item=>item.job.id!==card.job.id);
@@ -216,10 +217,10 @@ export default function AutoApply({base,setBase,versions}:Props) {
           {!!versions.length && <label>Saved resume<select value={resume.id} onChange={e => setResume(versions.find(v=>v.id===e.target.value)??{id:'',name:'',text:''})}>
             <option value="">Use another resume</option>{versions.map(v=><option value={v.id} key={v.id}>{v.name}</option>)}</select></label>}
           <label>Import PDF, DOCX or TXT · up to 5 MB<input type="file" accept=".pdf,.docx,.txt" disabled={reading||working} onChange={e=>{ void importFile(e.target.files?.[0]); e.target.value=''; }}/></label>
-          <label>Resume for Auto Apply<textarea rows={6} maxLength={100000} value={resume.text} disabled={reading||working}
+          <label>Resume for review queue<textarea rows={6} maxLength={100000} value={resume.text} disabled={reading||working}
             onChange={e=>setResume({id:'',name:'',text:e.target.value})} placeholder="Paste your standard resume here"/></label>
           <p className="muted"><LockKeyhole size={14}/> Filters and queue IDs stay in this browser. Drafts and pasted text stay in memory. Checks run while this tab is open and visible.</p>
-          <button className="primary" disabled={reading||working}><Zap size={16}/>{session?'Resume':'Start Auto Apply'}</button>
+          <button className="primary" disabled={reading||working}><Zap size={16}/>{session?'Resume':'Start review queue'}</button>
           {session && <button type="button" onClick={()=>reset(true)}>Clear queue</button>}
         </section>
       </fieldset>

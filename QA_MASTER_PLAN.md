@@ -6,3 +6,11 @@
 4. Inspect network requests with unique synthetic career markers in every workflow. Confirm only deliberately selected contact fields reach the authorized form and that no real applications are submitted in testing.
 5. Run keyboard, screen reader, contrast, high zoom, narrow viewport and performance checks. Cover Chrome, Edge, Firefox, Safari, Android browsers and iOS Safari. Validate only the supported extension browser separately.
 6. Validate production CSP, sitemap, canonicals, cache headers, quota pause, restoration and stable artifact sizes using an approved staging target.
+
+## December review regressions
+
+- Use a controlled Canadian feed with SDET contracts, one full-time QA automation title, mixed offers and a contract tagged as full-time. Verify Explore, Back, Clear search, Clear filters, dates, job details and queue transfer. Check for contract testing duties that describe a skill only.
+- Replay equivalent board postings and conflicting salary currencies locally. Require matching employer, title, location and description before deduplication. Verify scalar pay, entity decoding and held-provider refreshes.
+- Use synthetic applicant text for a role requiring 10 years and ISTQB Advanced. An 8-year resume without the credential must surface both gaps and score at most 59%. Verify single-column previews, edited diffs, signature, reapproval, extraction, approved DOCX contents, tracked 0% and protection of existing records.
+- Test local ranking with model stubs for opt-in, unsupported devices, malformed output, cancellation and prompt injection. A live installed model still requires device testing.
+- Install the extracted ZIP in isolated Chromium. Ensure the approved packet is invisible, the expiry and role are visible, permission can be revoked, edits cancel sharing and the popup requires a second approval. Only use controlled employer fixtures.

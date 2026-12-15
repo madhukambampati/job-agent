@@ -1,6 +1,6 @@
-import { detectSkills, hasTerm, matchesJob } from './jobs.mjs';
-import { uncertain } from './scoring.mjs';
-import { splitResume } from './resume-editor.mjs';
+import { matchesJob } from './jobs.mjs';
+import { plainLabel, tailorResume } from './resume-tailoring.mjs';
+import { renderApplicationDocx } from './document-layout.mjs';
 
 function checkText(text, kind) {
   const limit = kind === 'letter' ? 12_000 : 100_000;
@@ -13,63 +13,15 @@ function checkText(text, kind) {
   }
 }
 
-// Use listing metadata as short plain-text labels only. Never interpolate job
-// description prose, links, instructions or suggested answers into documents.
-function label(value) {
-  return typeof value === 'string' && value.length <= 240 &&
-    !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}<>]|:\/\//u.test(value) ? value.trim() : '';
-}
-
-
-const bullet = /^(\s*[-–*•●▪]\s+)(.+)$/;
-const action = /^(?:I )?(?:analyzed|analysed|automated|built|coordinated|created|cut|delivered|deployed|designed|developed|documented|established|helped|implemented|improved|increased|introduced|led|maintained|managed|migrated|monitored|optimized|optimised|prepared|reduced|resolved|reviewed|supported|tested|trained|used|validated|worked|wrote)\s+/i;
-const skillsSection = /^(?:(?:technical|core|professional) skills|skills|technologies|core competencies)$/i;
-const experienceSection = /^(?:(?:work |professional )?experience|employment history|(?:personal |selected )?projects|achievements|volunteering)$/i;
-
-function prioritizeSkills(line, inSkills, matched) {
-  const prefix = line.match(/^\s*(?:(?:technical|core|professional) skills|skills|technologies|core competencies):\s*/i)?.[0] ?? '';
-  if (!inSkills && !prefix) return line;
-  const list = line.slice(prefix.length).split(',');
-  // Keep qualifiers attached to their original context. Only sort lists
-  // composed entirely of separate, recognizable skill names.
-  if (list.length < 2 || list.length > 80 || !list.every(part =>
-    detectSkills(part).some(skill => skill.toLowerCase() === part.trim().toLowerCase()))) return line;
-  const priority = part => Number(matched.has(part.trim().toLowerCase()));
-  const sorted = list.map(part => part.trim()).sort((a, b) => priority(b) - priority(a));
-  return prefix + list.map((part, index) => part.replace(part.trim(), sorted[index])).join(',');
-}
-
-function prioritizeBullets(lines, matchedSkills, examples) {
-  for (let i = 0; i < lines.length;) {
-    const first = lines[i].match(bullet);
-    if (!first) { i++; continue; }
-    const start = i;
-    const group = [];
-    while (i < lines.length && bullet.test(lines[i])) {
-      const [, marker, body] = lines[i].match(bullet);
-      const relevance = uncertain.test(body) ? 0 : matchedSkills.filter(skill => hasTerm(body, skill)).length;
-      group.push({ marker, body, relevance, line:lines[i++] });
-    }
-    // Leave nested lists, wrapped lines and ambiguous job boundaries in place.
-    if (group.some(item => item.marker !== first[1] || /[:,;]$/.test(item.body.trim()))) continue;
-    if (lines[i]?.trim() && !/[.!?]$/.test(group.at(-1).body.trim())) continue;
-    // A bullet may itself be the name of the next employer. Only reorder
-    // adjacent lines that all start with an action.
-    if (group.every(item => action.test(item.body))) {
-      group.sort((a,b) => b.relevance - a.relevance);
-      lines.splice(start, group.length, ...group.map(item => item.line));
-    }
-    for (const { body, relevance } of group) {
-      if (relevance && action.test(body) && body.length <= 250 && !/[<>\[\]{}]|^\w+\s+by\b/i.test(body)) {
-        examples.push({ body:body.trim(), relevance });
-      }
-    }
-  }
-}
-
 // Questions express interest in the role, never an assertion about the
 // candidate or employer. Use a general question for unfamiliar titles.
-function interest(title) {
+function interest(title, focus) {
+  const skills = focus.join(', ');
+  if (/\b(?:Playwright|Cypress|Selenium)\b/i.test(skills)) return 'which user journeys need better automated test coverage';
+  if (/\b(?:JMeter|k6|Gatling)\b/i.test(skills)) return 'how you set performance targets and test them under load';
+  if (/\b(?:axe|WCAG|accessibility)\b/i.test(skills)) return 'where accessibility checks fit into the release process';
+  if (/\b(?:CI\/CD|Jenkins|GitHub Actions)\b/i.test(skills)) return 'which checks should run before each deployment';
+  if (/\b(?:Kubernetes|Terraform|Docker)\b/i.test(skills)) return 'how your team keeps deployments reliable as infrastructure changes';
   const topics = [
     ['qa', 'which parts of your release process need the most test coverage'],
     ['devops', 'how your team balances delivery speed and service reliability'],
@@ -97,68 +49,61 @@ function interest(title) {
   return topics.find(([role]) => matchesJob({ title }, { role }))?.[1] ?? 'what success would look like in the first few months';
 }
 
-function makeLetter(title, company, name, matchedSkills, examples) {
-  const role = title ? 'the ' + title + ' position' : 'the open position';
-  const target = role + (company ? ' at ' + company : '');
-  const skills = new Intl.ListFormat('en').format(matchedSkills.slice(0, 3));
-  const intro = 'I’m applying for ' + target + (target.endsWith('.') ? '' : '.') +
-    (skills ? ' Your mention of ' + skills + ' caught my attention.' : '');
-  const example = examples.sort((a,b) => b.relevance - a.relevance)[0]?.body;
-  // Preserve the entire achievement, including any scope, dates or metrics.
-  const evidence = example ? example.replace(/^(?:I )?(\w)/i, (_, initial) => 'I ' + initial.toLowerCase())
-    + (/[.!?]$/.test(example) ? '' : '.') : '';
-  const ask = 'I’d welcome a conversation about ' + interest(title) + ' and how I could contribute.';
-  return ['Dear hiring team,', intro, evidence, ask, 'Thank you for considering my application.',
-    name && 'Sincerely,\n' + name].filter(Boolean).join('\n\n');
+function sentence(text) {
+  return /[.!?]$/.test(text) ? text : text + '.';
 }
 
-export function prepareApplication({ resume, description = '', title = '', company = '', name = '' }) {
+function personalIntroduction(profile) {
+  if (!profile) return '';
+  if (/^\d/.test(profile)) return sentence('I have ' + profile);
+  if (/^I\b/.test(profile)) return sentence(profile);
+  const role = profile.replace(/^(?:an? )/i, '');
+  return sentence('I’m ' + (/^(?:[aeiou]|SDET\b)/i.test(role) ? 'an ' : 'a ') + role);
+}
+
+function makeLetter(title, company, name, { focus, proofs, profile }) {
+  const role = title ? 'the ' + title + ' position' : 'the open position';
+  const intro = sentence('I’m applying for ' + role + (company ? ' at ' + company : ''));
+  const skills = new Intl.ListFormat('en').format(focus.slice(0,3));
+  const work = proofs.map((body,index) => {
+    // Keep every qualifier, date and outcome in the original example.
+    const firstPerson = body.replace(/^(?:I )?(\w)/i, (_, initial) => initial.toLowerCase());
+    return sentence((index ? 'I also ' : 'I ') + firstPerson);
+  });
+  const relevance = skills && (work.length
+    ? 'Your posting highlights ' + skills + '.'
+    : 'I’m particularly interested in the part of the role involving ' + skills + '.');
+  const topic = interest(title, focus);
+  const ask = work.length
+    ? 'I’d be glad to walk you through the decisions behind that work and discuss ' + topic + '.'
+    : 'I’d welcome a conversation about ' + topic + ' and how I could contribute.';
+  return ['Dear hiring team,', [intro,relevance].filter(Boolean).join(' '),
+    [personalIntroduction(profile),...work].filter(Boolean).join(' '), ask,
+    'Thank you for considering my application.', name && 'Sincerely,\n' + name].filter(Boolean).join('\n\n');
+}
+
+/**
+ * @param {{resume:string,description?:string,title?:string,company?:string,name?:string}} input
+ * @param {number[]} [selection] Two validated indexes from the optional on-device ranker.
+ */
+export function prepareApplication({ resume, description = '', title = '', company = '', name = '' }, selection) {
   checkText(resume, 'resume');
   if (typeof description !== 'string' || description.length > 100_000) {
     throw new Error('Use a job description of up to 100,000 characters.');
   }
-  const lines = resume.replace(/\r\n?/g, '\n').trim().split('\n');
-  const evidence = lines.filter(line => !uncertain.test(line)).join('\n');
-  const mentioned = detectSkills(description);
-  const matchedSkills = mentioned.filter(skill => hasTerm(evidence, skill));
-  const unverifiedSkills = mentioned.filter(skill => !matchedSkills.includes(skill));
-  const examples = [];
-  const matched = new Set(matchedSkills.map(skill => skill.toLowerCase()));
-  const resumeText = splitResume(lines.join('\n')).flatMap(block => {
-    if (experienceSection.test(block.heading)) prioritizeBullets(block.lines, matchedSkills, examples);
-    return block.lines.map(line => prioritizeSkills(line, skillsSection.test(block.heading), matched));
-  }).join('\n');
-  const letterText = makeLetter(label(title), label(company), label(name), matchedSkills, examples);
-  return { resumeText, letterText, matchedSkills, unverifiedSkills };
+  const changes = [];
+  const position = plainLabel(title), employer = plainLabel(company);
+  const result = tailorResume(resume, description, position, employer, changes, selection);
+  const { resumeText, matchedSkills, unverifiedSkills, signer, proofs } = result;
+  const signature = plainLabel(name) || signer;
+  const letterText = makeLetter(position, employer, signature, result);
+  if (proofs.length) changes.push('Used ' + proofs.length + ' work ' + (proofs.length === 1 ? 'example' : 'examples') + ' in the cover letter.');
+  if (signature && !plainLabel(name)) changes.push('Signed the letter with the name in your resume header.');
+  return { resumeText, letterText, matchedSkills, unverifiedSkills, changes, candidates:result.candidates };
 }
 
 export async function exportApplicationDocx(text, kind = 'resume') {
   if (kind !== 'resume' && kind !== 'letter') throw new Error('Unknown document format.');
   checkText(text, kind);
-  const { Document, Packer, Paragraph, TextRun } = await import('docx');
-  const lines = text.trim().split(/\r\n?|\n/);
-  const headings = new Set(kind === 'resume' ? splitResume(lines.join('\n')).slice(1).map(block => block.lines[0]) : []);
-  const children = [];
-  let gap = false;
-  for (const line of lines) {
-    if (!line.trim()) { gap = true; continue; }
-    const heading = headings.has(line);
-    const lead = !children.length && !heading && kind === 'resume' && line.length <= 60;
-    children.push(new Paragraph({
-      keepNext: heading || lead, widowControl:true,
-      spacing: { before:heading || gap ? 160 : 0, after:heading || lead ? 100 : 50, line:kind === 'letter' ? 310 : 270 },
-      children: [new TextRun({
-        text:line, size:lead ? 34 : heading ? 24 : 22,
-        bold:lead || heading, color:heading ? '12544E' : '192B3A',
-      })],
-    }));
-    gap = false;
-  }
-  // Single column, every line in the document body, no floating text or links.
-  const margin = kind === 'letter' ? 1440 : 1000;
-  return Packer.toBlob(new Document({
-    creator:'CareerKit',
-    styles:{ default:{ document:{ run:{ font:'Arial' } } } },
-    sections:[{ properties:{ page:{ margin:{ top:margin, bottom:margin, left:margin, right:margin } } }, children }],
-  }));
+  return renderApplicationDocx(text, kind);
 }

@@ -3,26 +3,27 @@ import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
 import { classifyLocation, classifySponsorship, detectSkills, isExpired, postedTime, safeHttps, testingMention } from '../web/lib/jobs.mjs';
-import { repairFeedText } from './feed-text.mjs';
+import { decodeFeedText } from './feed-text.mjs';
+import { salaryFields } from './feed-salary.mjs';
 import { parseWwr } from './wwr.mjs';
 import { collectHimalayas } from './himalayas.mjs';
 import { collectRfj } from './rfj.mjs';
 import { sources } from './sources.mjs';
+import { employmentType } from '../web/lib/employment.mjs';
 
 const inputLimit = 60_000;
 const descriptionLimit = 12_000;
 
 export function plainText(html) {
-  return repairFeedText(repairFeedText(String(html ?? '').slice(0, inputLimit))
-    .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+  return decodeFeedText(String(html ?? '').slice(0, inputLimit))
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
     .replace(/<\/(?:p|div|li|h[1-6])>|<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;|&#x0*a0;/gi, '\u00a0').replace(/&amp;/gi, '&')
-    .replace(/&#39;|&apos;/gi, "'").replace(/&quot;/gi, '"')).replaceAll('\u00a0', ' ').trim();
+    .replace(/<[^<>]*>/g, '').trim();
 }
 
 const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 24);
-const field = (value, max = 240) => typeof value === 'string' ? repairFeedText(value).trim().slice(0, max) : '';
+const field = (value, max = 240) => typeof value === 'string' ? decodeFeedText(value.slice(0, max * 12)).trim().slice(0, max) : '';
+const searchText = job => [job.title, job.company, job.location, job.industry, ...(job.skills ?? [])].join(' ').toLowerCase();
 
 export function normalizeRemotive(raw, source, now, previous = new Map()) {
   const applyUrl = safeHttps(raw?.url);
@@ -43,7 +44,8 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
   const posted = Number.isFinite(postedTime(raw.publication_date)) ? raw.publication_date : undefined;
   const worldwide = /^(?:worldwide|anywhere|global)(?: remote)?$/i.test(location);
   const skillTerms = detectSkills([title, description, ...(Array.isArray(raw.tags) ? raw.tags.filter(tag => typeof tag === 'string').slice(0, 40) : [])].join(' '));
-  const type = field(raw.job_type).toLowerCase().replaceAll('_', '-');
+  const type = employmentType({ title, description, type:Array.isArray(raw.job_type)
+    ? raw.job_type.slice(0,12).map(value=>field(value)) : field(raw.job_type) });
   const level = /\b(?:director|head of|vice president|chief|principal|lead)\b/i.test(title) ? 'leadership'
     : /\b(?:senior|sr\.?|staff)\b/i.test(title) ? 'senior'
     : /\b(?:junior|entry.level|graduate|intern)\b/i.test(title) ? 'entry' : '';
@@ -57,7 +59,7 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
     applyUrl, sponsorship: classifySponsorship(description),
     relocation: /\brelocation assistance (?:is )?(?:available|offered|provided)\b/i.test(description) ? 'available' : 'unknown',
   };
-  return { ...job, search: [title, company, location, job.industry, ...skillTerms].join(' ').toLowerCase() };
+  return { ...job, search:searchText(job) };
 }
 
 export function normalizeRemoteOk(raw, source, now, previous) {
@@ -82,7 +84,7 @@ export function normalizeJobicy(raw, source, now, previous) {
     id: raw.id, url, title: raw.jobTitle, company_name: raw.companyName,
     candidate_required_location: field(raw.jobGeo).replace(/\s{2,}/g, ' '),
     description: raw.jobDescription, publication_date: raw.pubDate,
-    job_type: Array.isArray(raw.jobTypeSlugs) ? raw.jobTypeSlugs[0] : '',
+    job_type: Array.isArray(raw.jobTypeSlugs) ? raw.jobTypeSlugs : '',
     category: Array.isArray(raw.jobIndustry) ? raw.jobIndustry.filter(item => typeof item === 'string').join(', ') : '',
   }, source, now, previous);
   if (!job) return null;
@@ -91,12 +93,7 @@ export function normalizeJobicy(raw, source, now, previous) {
   if (Array.isArray(raw.jobLevelSlugs)) job.level = levels.get(raw.jobLevelSlugs[0]) ?? job.level;
   const { salaryMin: min, salaryMax: max, salaryCurrency: currency, salaryPeriod } = raw;
   const interval = new Map([['yearly','year'], ['monthly','month'], ['hourly','hour']]).get(salaryPeriod);
-  if (interval && typeof currency === 'string' && /^[A-Z]{3}$/.test(currency)
-    && Number.isFinite(min) && min > 0 && Number.isFinite(max) && max >= min) {
-    job.salary = { min, max, currency, interval };
-    job.salaryText = currency + ' ' + min.toLocaleString('en-US') + '–' + max.toLocaleString('en-US') + ' / ' + interval;
-  }
-  return job;
+  return { ...job, ...salaryFields(job, { min, max, currency, interval }) };
 }
 
 function normalizeListings(data, source, now, previous) {
@@ -134,15 +131,42 @@ function normalizeListings(data, source, now, previous) {
   return data.jobs.map(raw => normalizeRemotive(raw, source, now, previous));
 }
 
+const fold = text => text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+function sameOpening(a, b) {
+  // Keep different requisitions on the same board and conflicting terms.
+  if (a.source === b.source && a.applyUrl !== b.applyUrl) return false;
+  if (['type','workplace','level'].some(key => a[key] && b[key] && a[key] !== b[key])) return false;
+  return !a.salary || !b.salary || ['min','max','currency','interval'].every(key => a.salary[key] === b.salary[key]);
+}
+
 export function deduplicate(jobs) {
-  const seen = new Set();
-  return jobs.filter(job => {
-    const key = [job.title, job.company, job.location].map(part => part.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ')).join('|');
-    if (seen.has(job.id) || seen.has(key)) return false;
+  const seen = new Set(), byOpening = new Map(), kept = [];
+  for (const job of jobs) {
+    if (seen.has(job.id)) continue;
     seen.add(job.id);
-    seen.add(key);
-    return true;
-  });
+    // Require matching descriptions across boards. Never reduce a city,
+    // province or multi-country restriction to a shared country code.
+    const location = fold(job.location).replace(/\s+only$/, '');
+    const description = fold(job.description ?? '');
+    const key = JSON.stringify([fold(job.title), fold(job.company), location,
+      description ? hash(description) : job.applyUrl || job.id]);
+    const index = byOpening.get(key);
+    if (index === undefined || !sameOpening(kept[index], job)) {
+      byOpening.set(key, kept.length);
+      kept.push(job);
+    } else if (!kept[index].salary && job.salary) {
+      // Keep the row intact, including its own attribution and timestamps.
+      kept[index] = job;
+    }
+  }
+  return kept;
+}
+
+function upgradeCached(job) {
+  const updated = { ...job, title:field(job.title), company:field(job.company),
+    location:field(job.location, 4000), industry:field(job.industry) };
+  if (job.salary) Object.assign(updated, salaryFields(updated, job.salary));
+  return { ...updated, search:searchText(updated), type:employmentType(updated) };
 }
 
 export async function boundedText(response, limit = 12_000_000) {
@@ -261,7 +285,10 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
   let successes = 0, attempts = 0;
   for (const source of sourceSet) {
     const name = source.name;
-    const cached = [...previous.values()].filter(job => job.source === name && !isExpired(job, time));
+    // Correct legacy rows before deriving an index, without advancing
+    // provider verification dates or bypassing scheduled cooldowns.
+    const cached = [...previous.values()].filter(job => job.source === name && !isExpired(job, time))
+      .map(upgradeCached);
     const last = old.sourceChecks?.[name] ?? cached[0]?.verified;
     const attempt = old.sourceAttempts?.[name] ?? last;
     if (last) sourceChecks[name] = last;

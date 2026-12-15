@@ -13,8 +13,9 @@
     <button class="primary" id="import-site">Import from CareerKit</button>
     <div id="confirm-site" hidden>
       <h2 id="import-job"></h2><p id="import-origin"></p>
-      <details><summary>Preview both documents</summary><pre id="import-resume"></pre><hr><pre id="import-letter"></pre></details>
-      <p>Confirm to replace any application in this browser session.</p>
+      <p>Confirm by <time id="import-expiry"></time> to keep these drafts in this browser session.</p>
+      <details id="import-details"><summary>Preview both documents</summary><pre id="import-resume"></pre><hr><pre id="import-letter"></pre></details>
+      <p>This replaces any earlier drafts in the extension. Nothing is sent to the employer.</p>
       <label><input type="checkbox" id="remember-link"> Keep the public posting link for Tracker when using Auto Apply</label>
       <button class="primary" id="accept-site">Confirm application</button>
       <button id="cancel-site">Cancel</button>

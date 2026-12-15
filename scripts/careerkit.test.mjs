@@ -73,7 +73,9 @@ test('plain text excludes executable blocks and validates outbound URLs', () => 
 test('resume match counts unique terms, distinguishes Java and JavaScript, and reports qualifications', () => {
   const posting = 'Required skills\nJava, SQL, SQL\nA degree or 3 years of experience\nPreferred\nReact';
   const score = scoreResume('JavaScript, SQL\nLearning React\nSQL', posting);
-  assert.equal(score.score, 43);
+  // SQL earns 4 points of 13. Java and the degree-or-years requirement
+  // each weigh 4 and preferred React weighs 1.
+  assert.equal(score.score, 31);
   assert.equal(score.qualifications.length, 1);
   assert.equal(hasTerm('JavaScript', 'Java'), false);
   assert.equal(scoreResume('Any text', 'General opportunity').score, null);

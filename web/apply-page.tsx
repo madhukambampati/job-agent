@@ -97,6 +97,7 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
   }
   return <form className="panel add-job" onSubmit={submit} autoComplete="off">
     <h2><BriefcaseBusiness size={20}/> Add a job</h2>
+    <p className="muted">Title, company and description are required.</p>
     <div className="columns">
       <label>Job title<input required maxLength={240} placeholder="QA Engineer" value={title} onChange={e => setTitle(e.target.value)}/></label>
       <label>Company<input required maxLength={240} placeholder="Company name" value={company} onChange={e => setCompany(e.target.value)}/></label>
@@ -156,7 +157,7 @@ export default function ApplyPage() {
     <div className="apply-heading"><h1>Apply</h1>
       <div className="mode-switch" role="group" aria-label="Application mode">
         <button aria-pressed={!auto} onClick={() => setAuto(false)}>One job</button>
-        <button aria-pressed={auto} onClick={() => setAuto(true)}><Zap size={15}/> Auto Apply</button>
+        <button aria-pressed={auto} onClick={() => setAuto(true)}><Zap size={15}/> Review queue</button>
       </div>
     </div>
     {auto ? <AutoApply base={base} setBase={setBase} versions={versions}/> : <>

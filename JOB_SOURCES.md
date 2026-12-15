@@ -29,6 +29,12 @@ Successful source refreshes replace that source’s previous rows. Known expirat
 
 Descriptions use plain text with a 60,000-character source limit and a 12,000-character output limit. Truncated descriptions carry an explicit excerpt flag. Direct email references are replaced with a pointer to the source page. Remote OK application instructions containing a collector-specific tag are left on the original listing, and we mark those descriptions as excerpts. Jobicy salary ranges require numeric ordered bounds, a currency code and a known period. Only explicitly annual ranges qualify for annual salary filtering. No external logos, paid links, affiliate IDs or applicant data are included in collection.
 
+## Listing quality
+
+Each successful refresh also cleans cached listings before rebuilding the search index. Verification dates stay tied to the provider. Cross-board duplicates must match on employer, title, full normalized location and description. A trailing “Only” is ignored, so “Canada” matches “Canada Only” while “Toronto, Canada” remains distinct. Conflicting pay or employment terms keep listings separate. When only one copy includes validated pay fields, CareerKit keeps that listing with its own source, text and link.
+
+Jobicy and Himalayas show a single amount for equal bounds. If a currency marker beside an advertised amount contradicts the structured currency, CareerKit omits that range from cards and filters. An annual USD minimum of $1 million or more on a listing restricted to a recognized market outside the US also requires explicit USD evidence beside an amount. This precaution can hide legitimate pay. CareerKit never converts a salary or infers its currency from the location. Check the original posting for details.
+
 ## Canadian search coverage
 
 Reviewed both additional services on December 13, 2026. The scheduled production build caches these listings for CareerKit only. The site blocks cross-origin resource embedding and asks crawlers to skip its internal JSON. The ordinary Git snapshot refresh excludes these services. Never publish the build cache to another repository or service. No personal data or interactive search request reaches a provider.

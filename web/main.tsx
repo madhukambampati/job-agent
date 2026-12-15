@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Zap, ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Columns3, MapPin, ChevronDown, RefreshCw, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, Globe2, LockKeyhole, Moon, Plus, Search, Send, Sun, X } from 'lucide-react';
 import { countries, matchesJob, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions, relatedTestingQuery } from './lib/jobs.mjs';
 import { localDateKey } from './lib/calendar.mjs';
+import { employmentLabel, employmentType } from './lib/employment.mjs';
 import { isTracked, trackJob } from './lib/track-job.mjs';
 import { indexMatcher } from './lib/scoring.mjs';
 import { clearCareerKit, download, readLocal, saveLocal } from './lib/local.mjs';
@@ -46,7 +47,7 @@ function Privacy() {
     <dialog className="privacy-panel" aria-labelledby="privacy-heading" ref={modal}>
       <div className="sheet-head"><h2 id="privacy-heading">Privacy &amp; data</h2>
         <button aria-label="Close privacy" className="icon" onClick={() => modal.current?.close()}><X size={18}/></button></div>
-      <p>Searches, resume matching and document preparation run on this device. Your saved jobs, recent views, saved resumes, Auto Apply preferences and tracker stay in this browser. People using the same browser profile can access them.</p>
+      <p>Searches, resume matching and document preparation run on this device. Optional AI ranks work examples only when you request it and Chrome has a local model available. Your saved jobs, recent views, saved resumes, queue preferences and tracker stay in this browser. People using the same browser profile can access them.</p>
       <p>The host receives ordinary connection details and requests for public pages and job files. Search text, documents and tracker records are never sent to CareerKit. There are no analytics or advertising scripts.</p>
       <p>Job sites have their own privacy policies. You choose what to share with the desktop extension or an employer. Clearing site data leaves downloads, extension data and other browser profiles untouched.</p>
       <div className="actions">
@@ -66,6 +67,7 @@ function Brand({company}:{company:string}) {
 }
 
 function JobMeta({job,country}) {
+  const type = employmentType(job);
   const markets = job.source === 'Himalayas' ? job.location.split(', ') : [];
   const selected = countries.get(country);
   const location = markets.length > 3 && selected && markets.includes(selected)
@@ -73,7 +75,7 @@ function JobMeta({job,country}) {
   return <div className="job-meta">
     {location && <span title={job.location}><MapPin size={14}/>{location}</span>}
     <span><Globe2 size={14}/>{job.remoteEligibility === 'worldwide' ? 'Worldwide remote' : 'Remote'}</span>
-    {job.type && <span><BriefcaseBusiness size={14}/>{job.type.charAt(0).toUpperCase()+job.type.slice(1)}</span>}
+    {type && <span><BriefcaseBusiness size={14}/>{employmentLabel(type)}</span>}
   </div>;
 }
 
@@ -187,15 +189,17 @@ function Jobs() {
   const searchResults = region?.index;
   const busy = loading || more || (!region && !feedError);
   function set(name:string, value:string|boolean) {
+    detailRequest.current?.abort(); setOpening(''); setSelection(null);
     setError(''); setExplore(false);
     updateFilter(previous => ({ ...previous, [name]: value,
       ...(name === 'currency' ? {minSalary:''} : {}),
       ...(name === 'since' ? { days:'' } : name === 'days' ? { since:'' } : {}) }));
     setCount(40);
   }
-  function reset(keepCountry = false) {
-    if (!keepCountry) setCountry(countries.has(segment) ? segment : 'worldwide');
-    setExplore(false); updateFilter(defaults);
+  function reset(keepSearch=false) {
+    detailRequest.current?.abort(); setOpening(''); setSelection(null);
+    if (!keepSearch) setCountry(countries.has(segment) ? segment : 'worldwide');
+    setExplore(false); setError(''); updateFilter(keepSearch ? {...defaults,query:filter.query} : defaults);
     setExcluded(''); setMinMatch(''); setVersion(''); setCount(40);
   }
   const check = React.useCallback(async (manual = false) => {
@@ -242,20 +246,29 @@ function Jobs() {
     return () => { currentSearch.current?.abort(); detailRequest.current?.abort(); };
   }, [key]);
   const exclusions = new Set(excluded.split(',').map(value => value.trim().toLowerCase()).filter(Boolean));
-  const candidates = (list === 'saved' ? saved : searchResults ?? jobs)
+  // Use details already loaded for this release, including any corrected
+  // employment terms, even when searching the compact index.
+  const loadedById = React.useMemo(() => new Map(jobs.map(job=>[job.id,job])),[jobs]);
+  const candidates = (list === 'saved' ? saved : searchResults?.map(row=>loadedById.get(row.id) ?? row) ?? jobs)
     .filter(job => (list !== 'feed' || !isExpired(job,now))
       && (list === 'feed' || country === 'worldwide' || job.countries?.includes(country))
       && (segment !== 'sponsorship' || ['available', 'conditional'].includes(job.sponsorship.status)));
-  const resultsFor = (criteria:typeof filter) => candidates.filter(job =>
-    !exclusions.has(job.company.toLowerCase()) && matchesJob(job, criteria, now) && filteredMatch(job));
-  const filtered = resultsFor(filter);
+  // Every suggestion starts from the same eligible set. Only the role and
+  // query can change, never the employment type, dates or personal filters.
+  const constraints = {...filter,query:'',role:''};
+  const eligible = candidates.filter(job => !exclusions.has(job.company.toLowerCase())
+    && matchesJob(job,constraints,now) && filteredMatch(job));
+  const filtered = eligible.filter(job => matchesJob(job,{role:filter.role,query:filter.query},now));
   const noMatches = list === 'feed' && !filtered.length && !!searchResults && !busy && !searching;
   const remainingTerms = relatedTestingQuery(filter.query);
   const sdet = remainingTerms !== null;
   // Keep the original query, exact count, other terms and filters intact.
-  // Related results are a separate view. They never seed Auto Apply.
+  // Related results are a separate view. They never seed the review queue.
   const related = noMatches && remainingTerms !== null && (!filter.role || filter.role === 'qa')
-    ? resultsFor({ ...filter, query:remainingTerms, role:'qa' }) : [];
+    ? eligible.filter(job=>matchesJob(job,{query:remainingTerms,role:'qa'},now)) : [];
+  const withoutQuery = noMatches && filter.query.trim()
+    ? eligible.filter(job=>matchesJob(job,{role:filter.role},now)).length : 0;
+  const typePrefix = filter.type ? filter.type + ' ' : '';
   const showingRelated = explore && related.length > 0;
   const visible = showingRelated ? related : filtered;
   const place = country === 'worldwide' ? 'worldwide' : 'in ' + countries.get(country);
@@ -266,7 +279,7 @@ function Jobs() {
   useEffect(() => { setExplore(false); },[key,list,excluded,minMatch,version,manifest?.release]);
   const rows = list === 'feed' && searchResults ? visible.slice(0,count) : visible;
   const active = selection && rows.some(job => job.id === selection.id) ? selection : null;
-  const highlighted = active ?? (rows[0]?.detailPath ? jobs.find(job => job.id === rows[0].id) ?? rows[0] : rows[0]);
+  const highlighted = active ?? rows[0];
   useEffect(() => { if (detail.current) detail.current.scrollTop = 0; }, [highlighted?.id]);
   const expired = highlighted && isExpired(highlighted,now);
   const stale = manifest && now - postedTime(manifest.refreshed) > 4 * 3_600_000;
@@ -342,6 +355,13 @@ function Jobs() {
       if (!controller.signal.aborted) setSearching(false);
     }
   }
+  function excludedByDetails(details:any, path:string) {
+    if (!filter.type || employmentType(details) === filter.type) return false;
+    setSnapshot(current => current?.index ? {...current,index:current.index.map(row =>
+      row.id === details.id && row.detailPath === path ? details : row)} : current);
+    setError('The posting lists different employment terms. It was removed from these results.');
+    return true;
+  }
   async function choose(job: any, apply = false) {
     setOpening(job.id); setError('');
     detailRequest.current?.abort();
@@ -353,7 +373,8 @@ function Jobs() {
         const rows = await getFeedFile(job.detailPath, controller.signal);
         if (controller.signal.aborted) return;
         const details = rows.find(row => row.id === job.id);
-        if (!details) throw new Error();
+        if (!details || details.applyUrl !== job.applyUrl) throw new Error();
+        if (excludedByDetails(details,job.detailPath)) { setOpening(''); return; }
         job = details;
       } catch {
         if (!controller.signal.aborted) { setOpening(''); setError('This job detail could not be loaded.'); void check(); }
@@ -377,7 +398,8 @@ function Jobs() {
       try {
         const rows = await getFeedFile(job.detailPath);
         const details = rows.find(row => row.id === job.id);
-        if (!details) throw new Error();
+        if (!details || details.applyUrl !== job.applyUrl) throw new Error();
+        if (excludedByDetails(details,job.detailPath)) return;
         job = details;
       } catch { setError('Could not load this listing to save a copy.'); void check(); return; }
     }
@@ -414,7 +436,7 @@ function Jobs() {
       sessionStorage.setItem('careerkit:apply-filters', JSON.stringify({ ...filter, country, excluded, minMatch:minMatch || '40',
         resumeId:version, ...(segment === 'sponsorship' && !filter.sponsorship ? {sponsorship:'available'} : {}) }));
       location.assign('/apply/#auto');
-    } catch { setError('This browser blocked saving your filters. Open Auto Apply on the Apply page.'); }
+    } catch { setError('This browser blocked saving your filters. Open Review queue on the Apply page.'); }
   }
   function track() {
     if (trackJob(highlighted) === 'error') setError('Could not save to this browser. Check available storage or add the job in Tracker.');
@@ -431,7 +453,7 @@ function Jobs() {
               <div className="feed-sources">
                 {Number.isFinite(postedTime(newest)) && <strong>Newest worldwide post <FeedTime value={newest}/></strong>}
                 <p>Any time includes all current listings in our feeds, regardless of posting date. Coverage is limited to selected remote job boards.</p>
-                <p>We check for updates about every two hours. Himalayas and Remote First Jobs refresh about every four hours. Jobicy delays listings by 3 hours, Remotive and Remote First Jobs by 24 hours.</p>
+                <p>Refreshes are scheduled every two hours, with longer intervals for some sources. Runs can be delayed or missed. Jobicy delays listings by 3 hours, Remotive and Remote First Jobs by 24 hours.</p>
                 {Object.entries(manifest.sourceChecks ?? {}).filter(([,value]) => Number.isFinite(postedTime(value))).map(([source,value]) =>
                   <div key={source}>{source} last checked <FeedTime value={value}/></div>)}
               </div>
@@ -447,6 +469,7 @@ function Jobs() {
           <label className="when"><Clock3 size={17}/><select aria-label="Date posted" value={filter.since ? 'custom' : filter.days} onChange={e => datePosted(e.target.value)}>{dateOptions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
           <button className="primary" aria-label="Search jobs">Search jobs <ArrowRight size={17}/></button>
         </form>
+        <p className="job-guide">Pick a job, add your resume and review both drafts. Submit on the employer’s site.</p>
       </div>
     </section>
     <section className="wrap results" id="results">
@@ -463,7 +486,7 @@ function Jobs() {
             <SlidersHorizontal size={15}/>Filters{advancedCount ? ' (' + advancedCount + ')' : ''}
           </button>
         </div>
-        <button className="start-auto" onClick={autoApply}><Zap size={15}/>Auto Apply</button>
+        <button className="start-auto" onClick={autoApply}><Zap size={15}/>Review queue</button>
       </div>
       <div role="status" className="feed-status">
         {stale && <p className="feed-stale">Listings may be stale. The last successful refresh was over four hours ago.</p>}
@@ -473,27 +496,30 @@ function Jobs() {
       </div>
       <div className="filters panel" id="job-filters" hidden={!showFilters}><div className="fields">
 
-        <label>Workplace<select value={filter.workplace} onChange={event => set('workplace', event.target.value)}>{['', 'remote', 'hybrid', 'onsite'].map(item => <option key={item} value={item}>{item || 'Any workplace'}</option>)}</select></label>
+        <label>Workplace<select value={filter.workplace} onChange={event => set('workplace', event.target.value)}>{['', 'remote', 'hybrid', 'onsite'].map(item => <option key={item} value={item}>{employmentLabel(item) || 'Any workplace'}</option>)}</select></label>
         <label>Sponsorship<select value={filter.sponsorship} onChange={event => set('sponsorship', event.target.value)}><option value="">Any status</option>{Object.entries(sponsorshipLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-        <label>Employment type<select value={filter.type} onChange={event => set('type', event.target.value)}>{['', 'full-time', 'part-time', 'contract', 'freelance', 'permanent', 'internship'].map(item => <option key={item} value={item}>{item || 'Any type'}</option>)}</select></label>
-        <label>Seniority<select value={filter.level} onChange={event => set('level', event.target.value)}>{['', 'entry', 'experienced', 'senior', 'leadership'].map(item => <option key={item} value={item}>{item || 'Any level'}</option>)}</select></label>
+        <label>Employment type<select value={filter.type} onChange={event => set('type', event.target.value)}>{['', 'full-time', 'part-time', 'contract', 'freelance', 'permanent', 'internship'].map(item => <option key={item} value={item}>{employmentLabel(item) || 'Any type'}</option>)}</select></label>
+        <label>Seniority<select value={filter.level} onChange={event => set('level', event.target.value)}>{['', 'entry', 'experienced', 'senior', 'leadership'].map(item => <option key={item} value={item}>{employmentLabel(item) || 'Any level'}</option>)}</select></label>
         <label>City, province or state<input value={filter.location} onChange={event => set('location', event.target.value)}/></label>
         <label>Industry<input value={filter.industry} onChange={event => set('industry', event.target.value)}/></label>
         <label>Annual salary currency<input value={filter.currency} maxLength={3} placeholder="USD, CAD, EUR…" onChange={e => set('currency',e.target.value.toUpperCase())}/></label>
-        <label>Minimum annual pay<input type="number" min="0" disabled={filter.currency.length !== 3} value={filter.minSalary} onChange={e => set('minSalary',e.target.value)}/></label>
+        <label>Minimum annual pay<input aria-label="Minimum annual pay" type="number" min="0" aria-describedby="salary-help" disabled={!/^[A-Z]{3}$/.test(filter.currency)} value={filter.minSalary} onChange={e => set('minSalary',e.target.value)}/><small className="muted" id="salary-help">Enter a 3-letter currency first, such as CAD.</small></label>
         <label>Posted since<input ref={sinceInput} type="date" value={filter.since} onChange={event => set('since', event.target.value)}/></label>
         <label className="check"><input type="checkbox" checked={filter.relocation} onChange={event => set('relocation', event.target.checked)}/> Relocation assistance</label>
         <label>Exclude companies (comma separated)<input value={excluded} onChange={event => setExcluded(event.target.value)} /></label>
         {!!versions.length && <><label>Resume version for local filtering<select value={version} onChange={event => {setBase(null); setVersion(event.target.value);}}><option value="">No resume selected</option>{versions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Minimum estimated match (%)<input disabled={!selectedResume} type="number" min="0" max="100" value={minMatch} onChange={event => setMinMatch(event.target.value)}/></label></>}
-      </div><div className="actions"><button onClick={() => reset()}>Clear filters</button><button className="primary" onClick={() => setShowFilters(false)}>Show jobs</button></div></div>
+        <label>Minimum skill overlap (%)<input disabled={!selectedResume} type="number" min="0" max="100" value={minMatch} onChange={event => setMinMatch(event.target.value)}/></label></>}
+      </div><div className="actions"><button onClick={() => reset(true)}>Clear filters</button><button className="primary" onClick={() => setShowFilters(false)}>Show jobs</button></div></div>
       {(needsIndex || searchResults || list === 'saved' || country !== (countries.has(segment) ? segment : 'worldwide')) &&
         <div className="search-summary"><span className="muted results-count" role="status">{searching || opening || busy ? 'Loading…' : list === 'feed' && !searchResults ? rows.length + ' loaded' : showingRelated ? '0 direct matches' : filtered.length + (filtered.length === 1 ? ' result' : ' results')}</span>
+          {filter.type && <button className="filter-type" aria-label={'Remove '+filter.type+' filter'} onClick={()=>set('type','')}>
+            {employmentLabel(filter.type)} <X size={13} aria-hidden="true"/>
+          </button>}
           {(needsIndex || country !== (countries.has(segment) ? segment : 'worldwide')) && <button className="reset" onClick={() => reset()}>Reset</button>}</div>}
       {error && <p role="alert">{error}</p>}
       {showingRelated && <div className="related-banner">
-        <div><h3 id="related-heading" tabIndex={-1}>{related.length} related QA {related.length===1?'role':'roles'} {place}</h3>
-          <p>“{filter.query.trim()}” has no direct matches. Auto Apply keeps your original search.</p></div>
+        <div><h3 id="related-heading" tabIndex={-1}>{related.length} related {typePrefix}QA {related.length===1?'role':'roles'} {place}</h3>
+          <p>“{filter.query.trim()}” has no direct matches. The review queue keeps your original search.</p></div>
         <button onClick={()=>toggleRelated(false)}>Back to search</button>
       </div>}
       <div className={'job-layout' + (!rows.length ? ' no-listings' : '')}>
@@ -523,11 +549,11 @@ function Jobs() {
             <div className="suggestions">
               {/^adet$/i.test(filter.query.trim()) && <button className="primary" onClick={()=>set('query','SDET')}>Did you mean SDET?</button>}
               {!!related.length && <button className="primary" onClick={() => toggleRelated(true)}>
-                Explore {related.length} related QA {related.length === 1 ? 'role' : 'roles'} {place} <ArrowRight size={15}/>
+                Explore {related.length} related {typePrefix}QA {related.length === 1 ? 'role' : 'roles'} {place} <ArrowRight size={15}/>
               </button>}
               {country !== 'worldwide' && <button onClick={() => setCountry('worldwide')}>
                 {sdet ? 'Search SDET worldwide' : 'Search worldwide'} <Globe2 size={15}/></button>}
-              {!!candidates.length && <button onClick={() => reset(true)}>{candidates.length === 1 ? 'View 1 listing' : 'Browse all ' + candidates.length + ' jobs'} {place}</button>}
+              {!!withoutQuery && <button onClick={() => set('query','')}>Clear search and show {withoutQuery} {typePrefix}{withoutQuery===1?'job':'jobs'} {place}</button>}
               {country === 'canada' && <CanadianSources sdet={sdet}/>}
             </div>
           </div>}

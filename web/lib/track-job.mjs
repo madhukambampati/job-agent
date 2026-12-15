@@ -56,3 +56,29 @@ export function recordReportedOutcome(url, report) {
   return saveLocal('tracker',records.map(item => item === matches[0]
     ? { ...item,status,date:item.date || localDateKey() } : item));
 }
+
+// Backfill a missing score only for a single, unchanged target. Do not replace
+// a manually entered score, a different version, or a past submission.
+function unscoredReview(records,job,resumeName) {
+  const matches = records.filter(item => isTracked(job,[item]));
+  if (matches.length !== 1) return null;
+  const item = matches[0];
+  if (!['Saved','Interested','Preparing application','Ready for review'].includes(item.status) ||
+      item.date || item.interview || item.offer || item.score || (item.resume && item.resume !== resumeName) ||
+      (item.url || '') !== safeHttps(job.applyUrl) ||
+      identity(item.title,item.company,item.country) !== identity(job.title,job.company,job.location?.slice(0,400))) return null;
+  return item;
+}
+
+export function canSaveMatch(job,resumeName) {
+  return !!unscoredReview(readLocal('tracker',[]),job,resumeName);
+}
+
+export function saveReviewMatch(job,resumeName,score) {
+  if (!Number.isInteger(score) || score < 0 || score > 100) return false;
+  const records = readLocal('tracker',[]);
+  const target = unscoredReview(records,job,resumeName);
+  if (!target) return false;
+  return saveLocal('tracker',records.map(record => record === target
+    ? {...record,score:String(score),resume:resumeName.slice(0,400)} : record));
+}

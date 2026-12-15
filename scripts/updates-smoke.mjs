@@ -30,8 +30,11 @@ function jobs(n,region,index) {
   const titles = n === 6
     ? ['Senior Software Engineer, Developer Enablement', 'Director of Engineering, Agentic Engineering']
     : ['Développeur Senior de tests automatisés (SDET)', 'Senior Software Development Engineer in Test (SDET), QA - AI Systems',
-        'Senior Software Development Engineer in Test', 'Quality Trust Engineer', 'QA Automation Engineer'];
+        'Senior Software Development Engineer in Test', 'Quality Trust Engineer', 'QA Automation Engineer',
+        'QA Engineer (12-month contract)', 'QA Analyst', 'Senior QA Analyst', 'QA Tester'];
+  const types = ['contract','contract','mixed','','full-time','full-time','contract','','mixed'];
   return titles.map((title,i)=>({...original,id:n+'-'+i,title,applyUrl:'https://example.com/'+n+'/'+i,
+    type:n===7 ? types[i] : '',
     testingMention:'API tests',...(index?{}:{description:'The team runs API tests.'})}));
 }
 let browser;
@@ -187,9 +190,12 @@ try {
   assert.equal(await page.locator('.job').count(),0);
   assert.equal(await explore.count(),0);
   await query.fill('SDET');
-  await page.getByRole('button',{name:'View 1 listing in Canada'}).click();
+  await page.getByRole('button',{name:'Clear search and show 1 job in Canada'}).click();
   assert.equal(await query.inputValue(),'');
   assert.equal(await country.inputValue(),'canada');
+  assert.equal(await role.inputValue(),'qa');
+  assert.equal(await days.inputValue(),'1');
+  await role.selectOption('');
   await query.fill('adet');
   const typo = page.getByRole('button',{name:'Did you mean SDET?'});
   await typo.waitFor();
@@ -224,11 +230,41 @@ try {
   assert.equal(await query.inputValue(),'Sdet');
   assert.equal(await page.getByRole('button',{name:/Explore/}).count(),0);
 
+  // Only one related QA posting is actually full-time. Reject contract,
+  // mislabeled contract, mixed and unknown rows on both alternate paths.
+  const type = page.getByLabel('Employment type');
+  await page.getByRole('button',{name:'More filters'}).click();
+  await type.selectOption('full-time');
+  await page.getByRole('button',{name:'Show jobs'}).click();
+  await page.getByRole('button',{name:'Explore 1 related full-time QA role in Canada'}).click();
+  assert.equal(await type.inputValue(),'full-time');
+  assert.equal(await query.inputValue(),'Sdet');
+  assert.equal(await country.inputValue(),'canada');
+  assert.equal(await days.inputValue(),'1');
+  assert.deepEqual(await page.locator('.job-title').allTextContents(),['QA Automation Engineer']);
+  await page.locator('.job-title').click();
+  await page.locator('.detail.visible').waitFor();
+  assert.match(await page.locator('.detail.visible .job-meta').textContent(),/Full-time/);
+  await page.getByRole('button',{name:'Back to results'}).click();
+  await page.getByRole('button',{name:'Back to search'}).click();
+  await page.getByRole('button',{name:'Clear search and show 1 full-time job in Canada'}).click();
+  assert.equal(await query.inputValue(),'');
+  assert.equal(await type.inputValue(),'full-time');
+  assert.deepEqual(await page.locator('.job-title').allTextContents(),['QA Automation Engineer']);
+  await page.getByRole('button',{name:'Remove full-time filter'}).click();
+  await query.fill('Sdet');
+
   // A custom lower bound must remain visible in the main selector, even
-  // after the advanced panel closes or the filters move to Auto Apply.
+  // after the advanced panel closes or the filters move to Review queue.
   const since = page.getByLabel('Posted since',{exact:true});
   const future = '2026-12-16';
   await page.getByRole('button',{name:'More filters'}).click();
+  await type.selectOption('full-time');
+  await page.getByRole('button',{name:'Clear filters'}).click();
+  assert.equal(await query.inputValue(),'Sdet');
+  assert.equal(await days.inputValue(),'');
+  assert.equal(await country.inputValue(),'canada');
+  assert.equal(await type.inputValue(),'');
   await since.fill(future);
   await page.getByRole('button',{name:'Show jobs'}).click();
   assert.equal(await days.inputValue(),'custom');
@@ -245,7 +281,7 @@ try {
   assert.equal(await since.inputValue(),'');
   await page.getByText('3 results',{exact:true}).waitFor();
   await since.fill(future);
-  await page.getByRole('button',{name:'Auto Apply',exact:true}).click();
+  await page.getByRole('button',{name:'Review queue',exact:true}).click();
   await page.waitForURL(base+'/apply/#auto');
   await since.waitFor();
   assert.equal(await days.inputValue(),'custom');

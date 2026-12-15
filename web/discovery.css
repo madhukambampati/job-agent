@@ -34,7 +34,8 @@ select option{background:var(--paper);color:var(--ink)}
 .filter-bar select{width:163px;padding-right:31px}
 .filter-bar button[aria-expanded=true]{color:var(--accent);background:var(--soft)}
 .filters .actions{justify-content:flex-end;margin:14px 0 0}
-.search-summary{gap:12px;margin:-6px 0 10px;font-size:.85rem;min-height:28px}
+.search-summary{gap:6px 12px;flex-wrap:wrap;margin:-6px 0 10px;font-size:.85rem;min-height:28px}
+.filter-type{border:1px solid var(--line);color:var(--accent);background:var(--soft);border-radius:20px;padding:5px 10px;min-height:32px;font-size:.85rem}
 .reset{font-size:.85rem;text-decoration:underline}
 .feed-status{font-size:.88rem;line-height:1.5}
 .feed-status:not(:empty){margin:0 0 12px}
@@ -195,3 +196,6 @@ body:has(.apply-sheet[open]){overflow:hidden}
   .switches h2{font-size:.9rem}
   .start-auto{padding-inline:7px}
 }
+.job-guide{color:var(--ink);font-size:.87rem;margin:12px 0 0;max-width:72ch}
+#salary-help{display:block;margin-top:5px;font-weight:400}
+@media(max-width:380px){.start-auto svg{display:none}.start-auto{font-size:.77rem}.switches{gap:6px}.results-heading{gap:7px}}
