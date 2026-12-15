@@ -70,6 +70,11 @@ try {
   await dialog.getByLabel('Follow-up date').fill('2026-12-13');
   await dialog.getByLabel('Application link').fill(url);
   await dialog.getByLabel('Notes').fill('=SUM(1,2)');
+  await dialog.getByLabel('Job source').fill('Example local board');
+  await dialog.getByLabel('Salary and currency').fill('CAD 80,000 / year');
+  await dialog.getByLabel('Submission method').fill('Manual');
+  await dialog.getByLabel('Receipt reference').fill('=TEST()');
+  await dialog.getByLabel('Next action').fill('Review the posting');
   await fits('.tr-editor');
   await button('Save application').click();
   await row.filter({hasText:'Interested'}).waitFor();
@@ -95,6 +100,26 @@ try {
   const backup = JSON.parse(await download('Backup JSON'));
   assert.equal(backup.records[0].title,marker);
   assert.equal(backup.records[0].url,url);
+  assert.equal(backup.records[0].salary,'CAD 80,000 / year');
+  assert.equal(backup.records[0].source,'Example local board');
+  assert.deepEqual(backup.records[0].timeline.map(step=>step.status),['Saved','Interested']);
+  assert.match(await download('Export CSV'),/"'=TEST\(\)"/);
+  for (const status of ['Human verification required','Failed']) {
+    await button('Edit').click();
+    await dialog.getByRole('combobox',{name:'Status',exact:true}).selectOption(status);
+    await dialog.getByLabel('Failure reason').fill('Synthetic issue');
+    await button('Save application').click();
+    await row.filter({hasText:status}).waitFor();
+  }
+  await button('Edit').click();
+  await dialog.getByText('Application timeline').click();
+  assert.equal(await dialog.locator('.tr-history li').count(),4);
+  assert.equal(await dialog.getByLabel('Failure reason').inputValue(),'Synthetic issue');
+  await fits('.tr-editor');
+  await button('Cancel').click();
+  confirm();
+  await upload('Restore JSON',backup);
+  await row.filter({hasText:'Interested'}).waitFor();
   confirm();
   await upload('Import extension outcomes',{version:1,kind:'careerkit-extension-outcomes',outcomes:[{title:marker,url,status:'unverified'}]});
   await row.filter({hasText:'Submission unverified'}).waitFor();
@@ -155,6 +180,9 @@ try {
   assert.equal(confirmed.records[0].resume,legacyName);
   assert.equal(confirmed.records[0].date,'2026-12-13');
   assert.equal(confirmed.records[0].notes,'=SUM(1,2)');
+  assert.equal(confirmed.records[0].timeline.at(-1).kind,'extension');
+  assert.equal(confirmed.records[0].timeline.at(-1).status,'Applied');
+  assert.equal(confirmed.records[0].nextAction,'Review the posting');
   confirm();
   await upload('Restore JSON',confirmed);
   await page.getByText('Backup restored.').waitFor();
@@ -163,6 +191,8 @@ try {
   await dialog.getByText(/Employer confirmation observed/).waitFor();
   await button('Cancel').click();
   const restore = fields => upload('Restore JSON',{version:1,records:[{title:marker,company:'Example',status:'Saved',...fields}]});
+  await restore({timeline:[{kind:'extension',status:'Applied',at:'Tuesday'}]});
+  await page.getByText(/Check the application timeline/).waitFor();
   await restore({url:'javascript:alert(1)'});
   await page.getByText(/unsafe application links/).waitFor();
   await restore({url:url+'x'});

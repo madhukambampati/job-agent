@@ -4,11 +4,10 @@ import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { safeHttps } from './lib/jobs.mjs';
 import { getCalendarMonth, localDateKey } from './lib/calendar.mjs';
 import { bankFields, validatePack } from './lib/records.mjs';
-import { applicationUrlLimit } from './lib/track-job.mjs';
+import { applicationUrlLimit, trackerStatuses as statuses, timelineKinds, validateTimeline, readTimeline, withTrackerEvent } from './lib/track-job.mjs';
 import { resumeLabel } from '../extension/resume-name.mjs';
 import './tracker.css';
 
-const statuses = ['Saved', 'Interested', 'Preparing application', 'Ready for review', 'Applied', 'Submission unverified', 'Recruiter contacted', 'Assessment', 'Interview scheduled', 'Interview completed', 'Offer received', 'Rejected', 'Withdrawn', 'Closed'];
 const dateFields = ['date','interview','followup'];
 const firstTrackerDate = '1900-01-01';
 const lastTrackerDate = '2100-12-31';
@@ -19,19 +18,37 @@ function validTrackerDate(value: string) {
   const date = new Date(value);
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
 }
-const trackerFields = ['title','company','country','url','resume','date','interview','followup','notes','status','score','sponsorship','recruiter','offer'] as const;
-const blank = { title:'', company:'', country:'', url:'', resume:'', date:'', interview:'', followup:'', notes:'', status:'Saved', score:'', sponsorship:'', recruiter:'', offer:'' };
-const labels = { title:'Job title', company:'Company', country:'Country', url:'Application link', resume:'Resume version', date:'Application date', interview:'Interview date', followup:'Follow-up date', notes:'Notes', status:'Status', score:'Estimated match (%)', sponsorship:'Visa sponsorship', recruiter:'Recruiter contact', offer:'Offer details' };
+const blank = { title:'', company:'', country:'', url:'', resume:'', date:'', interview:'', followup:'', notes:'', status:'Saved', score:'', sponsorship:'', recruiter:'', offer:'',
+  source:'',salary:'',method:'',failureReason:'',nextAction:'',receipt:'' };
+const labels = { title:'Job title', company:'Company', country:'Country', url:'Application link', resume:'Resume version', date:'Application date', interview:'Interview date', followup:'Follow-up date', notes:'Notes', status:'Status', score:'Estimated match (%)', sponsorship:'Visa sponsorship', recruiter:'Recruiter contact', offer:'Offer details',
+  source:'Job source', salary:'Salary and currency', method:'Submission method', failureReason:'Failure reason', nextAction:'Next action', receipt:'Receipt reference' };
 const identity = (record: typeof blank) => [record.company, record.title, record.country ?? ''].map(value => value.trim().toLowerCase().replace(/\s+/g, ' ')).join('|');
 
 type Pack = NonNullable<ReturnType<typeof validatePack>>;
-type Application = typeof blank & {id:string, pack?:Pack};
+type Application = typeof blank & {id:string, pack?:Pack, timeline?:ReturnType<typeof validateTimeline>};
 type Field = keyof typeof blank;
+const trackerFields = Object.keys(blank) as Field[];
 const essential:Field[] = ['title','company','status','date'];
-const extra = trackerFields.filter(field => !essential.includes(field) && field !== 'notes');
-const readApplications = ():Application[] => readLocal('tracker',[]).map(item => ({...blank,...item}));
+const recovery:Field[] = ['failureReason','nextAction'];
+const extra = trackerFields.filter(field => !essential.includes(field) && !recovery.includes(field) && field !== 'notes');
+const readApplications = ():Application[] => readLocal('tracker',[]).map(item => ({...blank,...item,timeline:readTimeline(item.timeline)}));
 const maxFileSize = 8_000_000;
 const packFields:Field[] = ['title','company','url'];
+
+function Timeline({item}:{item:Application}) {
+  const events=item.timeline ?? [];
+  return <details className="tr-history">
+    <summary>Application timeline</summary>
+    {!events.length ? <p className="muted">No changes logged for this older record.</p> : <>
+      <p className="muted">Times show when each change was recorded. A status alone does not confirm a submission.</p>
+      <ol>{events.slice().reverse().map(({at,kind,status},index)=>
+        <li key={index}><strong>{status}</strong>
+          <span>{timelineKinds[kind]} · <time dateTime={at}>{new Date(at).toLocaleString()}</time></span>
+        </li>)}</ol>
+      {events.length===100 && <p className="muted">Showing the latest 100 changes.</p>}
+    </>}
+  </details>;
+}
 
 function checkedPack(item:Application) {
   const pack = validatePack(item.pack);
@@ -102,10 +119,11 @@ function outcomeUpdates(records:Application[], backup:any) {
       if (Date.parse(at) < Date.parse(pack.at)) continue;
       reviewed = validatePack({...pack,confirmation});
     }
+    if (!confirmed && item.status==='Submission unverified' && item.date===date) continue;
     if (seen.has(index)) throw new Error();
     seen.add(index);
     if (confirmed) confirmations++;
-    next[index] = {...item,date,...(reviewed && {pack:reviewed}),status:confirmed ? 'Applied' : 'Submission unverified'};
+    next[index] = withTrackerEvent({...item,date,...(reviewed && {pack:reviewed}),status:confirmed ? 'Applied' : 'Submission unverified'},'extension');
   }
   return {next,matches:seen.size,confirmations};
 }
@@ -113,6 +131,7 @@ function outcomeUpdates(records:Application[], backup:any) {
 export default function Tracker() {
   const [records,setRecords] = useState(readApplications);
   const [draft,setDraft] = useState<Application>({...blank,id:''});
+  const opened = useRef<Application|undefined>(undefined);
   const dialog = useRef<HTMLDialogElement>(null);
   const [problem,setProblem] = useState('');
   const [message,setMessage] = useState('');
@@ -133,9 +152,15 @@ export default function Tracker() {
     return () => { clearInterval(timer); window.removeEventListener('storage',sync); };
   },[]);
 
-  function replace(next:Application[]) {
+  function replace(next:Application[],expected=records) {
+    const warn = dialog.current?.open ? setProblem : setMessage;
+    const latest=readApplications();
+    if (JSON.stringify(latest)!==JSON.stringify(expected)) {
+      setRecords(latest);
+      warn('Tracker changed in another tab. Review the latest records and try again.');
+      return false;
+    }
     if (!saveLocal('tracker',next)) {
-      const warn = dialog.current?.open ? setProblem : setMessage;
       warn('Local storage is unavailable or full.');
       return false;
     }
@@ -161,7 +186,7 @@ export default function Tracker() {
         const status=row.status==='confirmed'?'Applied':'Submission unverified';
         if (!confirm('Save the extension report for '+row.title+' at '+row.company+' as '+status+'? Check the receipt before confirming.')) return;
         if (JSON.stringify(before)!==JSON.stringify(readApplications())) return setMessage('This application changed. Check Tracker before retrying.');
-        if (replace(next)) setMessage('Recorded '+status+' for '+row.title+' at '+row.company+'.');
+        if (replace(next,before)) setMessage('Recorded '+status+' for '+row.title+' at '+row.company+'.');
       } catch { setMessage('Unable to match this receipt. Check the job and application record.'); }
     };
     const ready=(event:Event)=>event.preventDefault();
@@ -174,6 +199,7 @@ export default function Tracker() {
   },[]);
   function resetFilters() { setQuery(''); setStatus(''); }
   function editor(item?:Application) {
+    opened.current=item;
     setDraft(item ?? {...blank,id:''});
     setProblem(''); setMessage('');
     const panel = dialog.current!;
@@ -194,15 +220,21 @@ export default function Tracker() {
     if (records.some(item => item.id !== draft.id && (identity(item) === identity(draft) || (url && safeHttps(item.url) === url))))
       return setProblem('An application for this job already exists.');
     if (draft.id && !records.some(item => item.id === draft.id)) return setProblem('This application was removed in another tab.');
-    if (draft.id && JSON.stringify(records.find(item=>item.id === draft.id)?.pack) !== JSON.stringify(draft.pack))
-      return setProblem('This review changed in another tab. Reopen the application to see the latest version.');
-    const item = {...draft,title,company,url,id:draft.id || crypto.randomUUID()};
+    if (draft.id && JSON.stringify(editing) !== JSON.stringify(opened.current))
+      return setProblem('This record changed in another tab. Reopen the application to see the latest version.');
+    const changes = {...draft,title,company,url,id:draft.id || crypto.randomUUID()};
+    if (editing && trackerFields.every(field=>editing[field]===changes[field])) {
+      dialog.current?.close();
+      return;
+    }
+    const item = withTrackerEvent(changes,draft.id ? 'edited' : 'created');
     if (replace(draft.id ? records.map(record => record.id === item.id ? item : record) : [item,...records])) {
       if (!draft.id) { resetFilters(); setView('List'); }
       dialog.current?.close(); setMessage('Application saved.');
     }
   }
   const editing = draft.id ? records.find(record => record.id === draft.id) : null;
+  const needsAction=['Human verification required','Failed','Submission unverified'].includes(draft.status);
   function field(name:Field) {
     const date = dateFields.includes(name);
     const update = (value:string) => setDraft({...draft,[name]:value});
@@ -220,7 +252,7 @@ export default function Tracker() {
     </label>;
   }
   const visible = records.filter(item => (!status || item.status === status) &&
-    [item.title,item.company,item.country].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+    [item.title,item.company,item.country,item.source,item.nextAction,item.receipt].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const calendar = visible.flatMap(item => [['Interview',item.interview],['Follow-up',item.followup]]
     .filter(([,date]) => date).map(([kind,date]) => ({kind,date,item}))).sort((a,b) => a.date.localeCompare(b.date));
   const due = calendar.filter(event => event.date === todayKey);
@@ -243,7 +275,8 @@ export default function Tracker() {
     {!!visible.length && view === 'List' && <div className="tracker-table"><table aria-label="Applications">
       <thead><tr><th>Job title</th><th>Company</th><th>Status</th><th title="Estimated resume-to-job match">Match</th><th>Follow-up</th><th>Actions</th></tr></thead>
       <tbody>{visible.map(item => <tr key={item.id}>
-        <td><strong>{item.title}</strong></td><td>{item.company}</td><td><span className="tr-badge">{item.status}</span></td>
+        <td><strong>{item.title}</strong>{item.source && <small className="tr-meta">{item.source}</small>}</td><td>{item.company}</td>
+        <td><span className="tr-badge">{item.status}</span>{item.nextAction && <small className="tr-meta">Next · {item.nextAction}</small>}</td>
         <td><span className="tr-mobile">Match </span>{item.score ? item.score + '%' : '—'}</td>
         <td><span className="tr-mobile">Follow-up </span>{item.followup || '—'}</td>
         <td><button onClick={() => editor(item)}><Pencil size={14}/> Edit</button></td>
@@ -251,7 +284,8 @@ export default function Tracker() {
     {view === 'Board' && <div className="tr-board">{statuses.map(value => {
       const group = visible.filter(item => item.status === value);
       return group.length ? <section key={value}><h2>{value} · {group.length}</h2>{group.map(item =>
-        <button key={item.id} onClick={() => editor(item)}>{item.title}<span>{item.company}</span></button>)}</section> : null;
+        <button key={item.id} onClick={() => editor(item)}>{item.title}<span>{item.company}</span>
+          {item.nextAction && <span>Next · {item.nextAction}</span>}</button>)}</section> : null;
     })}</div>}
     {view === 'Calendar' && <div className="tr-month">
       <div className="tr-nav"><button aria-label="Previous month" onClick={() => setMonthOffset(m => m-1)}><ChevronLeft size={16}/></button>
@@ -301,7 +335,10 @@ export default function Tracker() {
               let pack;
               try { pack = checkedPack(item); }
               catch { fail('Check the reviewed application, job details and confirmation.'); }
-              return { ...Object.fromEntries(trackerFields.map(field => [field, field === 'url' ? link : field === 'score' ? score.trim() : item[field] ?? ''])), id: crypto.randomUUID(), ...(pack && {pack}) };
+              let timeline;
+              try { timeline=validateTimeline(item.timeline); }
+              catch { fail('Check the application timeline and event dates.'); }
+              return { ...Object.fromEntries(trackerFields.map(field => [field, field === 'url' ? link : field === 'score' ? score.trim() : item[field] ?? ''])), id: crypto.randomUUID(), ...(pack && {pack}), timeline };
             });
             if (confirm('Replace all current application records with this backup?') && replace(next)) { resetFilters(); setView('List'); setMessage('Backup restored.'); }
           } catch (error) { setMessage(error instanceof Error && /^Record \d+\. /.test(error.message) ? error.message : 'This backup is invalid or exceeds the import limit.'); }
@@ -327,11 +364,17 @@ export default function Tracker() {
         <button aria-label="Close editor" onClick={() => dialog.current?.close()}><X size={18}/></button></div>
       <form onSubmit={save} autoComplete="off" spellCheck={false}>
         <div className="tr-fields">{essential.map(field)}</div>
-        <details><summary>More details</summary><div className="tr-fields">{extra.map(field)}</div>{field('notes')}</details>
+        {needsAction && <div className="tr-recovery">
+          <p>Check the employer’s portal before retrying. A missing confirmation can still mean an application went through.</p>
+          <div className="tr-fields">{recovery.map(field)}</div>
+        </div>}
+        <details><summary>More details</summary><div className="tr-fields">{extra.map(field)}{!needsAction && recovery.map(field)}</div>{field('notes')}</details>
+        {editing && <Timeline item={editing}/>}
         {draft.pack && <ReviewedApplication item={draft}/>}
         {problem && <p role="alert">{problem}</p>}
         <div className="tr-actions">
           {draft.id && <button type="button" onClick={() => {
+            if (JSON.stringify(editing)!==JSON.stringify(opened.current)) return setProblem('This record changed in another tab. Reopen the application before deleting it.');
             if (confirm('Delete this application?') && replace(records.filter(item => item.id !== draft.id))) {
               dialog.current?.close(); setMessage('Application deleted.');
             }

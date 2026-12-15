@@ -20,6 +20,10 @@ Desktop 0.6.0 has a version check, an isolated bridge on Jobs and Autopilot, and
 
 Added opt-in scheduling, time zones, caps by employer, individually selected jobs, pause and stop, dry run and an activity log in the existing local queue. The targeted 28 checks passed. Isolated form testing remains mandatory. The browser must be visible for checks. A reload pauses operation until reviewed. Next task is complete queue and website regression after the workspace update.
 
+## Phases 8 and 9 · Tracker and interview practice
+
+Tracker retains source, method, pay, next action, receipt references, failures and local timeline entries. Existing backups remain supported. Focused Tracker and interview Chromium checks passed with synthetic data. Interview preparation includes 23 role options, STAR and timed practice, and follow-up messages. No external voice or AI service is involved. Dashboard activity reads records from the current browser only.
+
 ## Connected Apply checkpoint
 
 - Rebuilt the original de9891e in isolation. Its 196 tests passed. Type checking, the 206 updated Node tests, the static build and ZIP validation passed for the paired workflow. Controlled Lever, Greenhouse and Ashby examples completed contact review, both attachments, confirmation and Tracker reconciliation. Mobile fallback passed a separate phone-width check.

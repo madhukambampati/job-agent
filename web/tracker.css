@@ -24,6 +24,14 @@
 .tracker-table button{font-size:.85rem;padding:7px 11px}
 .tr-badge{display:inline-block;padding:5px 10px;background:var(--soft);color:var(--accent);font-size:.82rem;font-weight:650;border-radius:8px}
 .tr-mobile{display:none}
+.tr-meta{display:block;color:var(--muted);margin-top:5px;max-width:28ch}
+.tr-recovery{margin-top:14px;padding:14px;border-radius:10px;background:var(--soft)}
+.tr-recovery p,.tr-history p,.tr-history span{font-size:.87rem;line-height:1.5}
+.tr-history ol{list-style:none;padding:0 0 0 18px;margin:12px 0;max-height:260px;overflow:auto}
+.tr-history li{position:relative;border-left:2px solid var(--line);padding:0 0 16px 16px}
+.tr-history li:last-child{border-color:transparent;padding-bottom:0}
+.tr-history li:before{content:'';position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.tr-history span{display:block;color:var(--muted);margin-top:3px}
 .tr-empty{padding:clamp(52px,9vw,96px) 18px;text-align:center;color:var(--muted)}
 .tr-empty svg{color:var(--accent)}
 .tr-empty h2{color:var(--ink);font-size:1.3rem;margin-top:16px}

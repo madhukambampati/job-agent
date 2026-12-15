@@ -11,7 +11,8 @@ const records = {
   recent: job,
   resumes: value => object(value) && strings(value, ['id','name','text']),
   tracker: value => object(value) && strings(value, ['id','title','company','status'])
-    && ['country','url','resume','date','interview','followup','notes','score','sponsorship','recruiter','offer'].every(key => value[key] === undefined || typeof value[key] === 'string'),
+    && ['country','url','resume','date','interview','followup','notes','score','sponsorship','recruiter','offer',
+      'source','salary','method','failureReason','nextAction','receipt'].every(key => value[key] === undefined || typeof value[key] === 'string'),
 };
 
 export function validateLocal(key, value, fallback) {

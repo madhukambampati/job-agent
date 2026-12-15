@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { trackJob, isTracked, recordReview, recordReportedOutcome } from '../web/lib/track-job.mjs';
+import { trackJob, isTracked, recordReview, recordReportedOutcome, saveReviewMatch,
+  readTimeline, validateTimeline, withTrackerEvent, trackerStatuses } from '../web/lib/track-job.mjs';
 import { validatePack } from '../web/lib/records.mjs';
 
 const job = { title:'QA Analyst', company:'Example', location:'Canada', applyUrl:'https://example.test/job' };
@@ -18,6 +19,25 @@ test('existing tracked roles are recognized by URL or normalized role, employer 
   assert.equal(isTracked({...job,location:'Ireland',applyUrl:''},records),false);
 });
 
+test('timeline is bounded, validates imports and retains no extra personal fields',()=>{
+  assert.deepEqual(validateTimeline(undefined),[]);
+  const step={at:'2026-12-12T00:01:00.000Z',kind:'edited',status:'Failed'};
+  assert.ok(trackerStatuses.includes('Human verification required'));
+  assert.deepEqual(validateTimeline([{...step,notes:'discard'}]),[step]);
+  for(const value of [null,'[]',[null],[{...step,kind:'confirmed'}],[{...step,at:'Tuesday'}],
+    [{...step,status:'Sent'}],Array(101).fill(step)]) {
+    assert.throws(()=>validateTimeline(value));
+    assert.deepEqual(readTimeline(value),[]);
+  }
+  const original={status:'Human verification required',timeline:Array(100).fill(step)};
+  const next=withTrackerEvent(original,'edited');
+  assert.equal(next.timeline.length,100);
+  assert.equal(next.timeline.at(-1).status,'Human verification required');
+  assert.equal(original.timeline.at(-1).status,'Failed');
+  assert.equal(next.date,undefined);
+  assert.equal(next.pack,undefined);
+});
+
 test('review and receipt keep the full 2048-character posting URL, including its job ID', t => {
   const storage = new Map();
   const previous = Object.getOwnPropertyDescriptor(globalThis,'localStorage');
@@ -31,20 +51,35 @@ test('review and receipt keep the full 2048-character posting URL, including its
   const records = () => JSON.parse(storage.get('careerkit:tracker'));
   const suffix = '?jobId=1234';
   const applyUrl = job.applyUrl.padEnd(2048-suffix.length,'x') + suffix;
-  const opening = {...job,applyUrl};
+  const opening = {...job,applyUrl,source:'Example listings',salaryText:'CAD 60,000 / year'};
   const pack = {sourceUrl:applyUrl,title:job.title,company:job.company,jobId:'test-1234',
     template:'classic',resumeVersion:'Sample',baseId:'fixture',at:'2026-10-01T00:00:00.000Z',
     resumeText:'Sample resume',letterText:'Sample letter',profile:{},answers:[]};
   assert.equal(trackJob(opening),'added');
   assert.equal(records()[0].url,applyUrl);
+  assert.equal(records()[0].source,'Example listings');
+  assert.equal(records()[0].salary,'CAD 60,000 / year');
+  assert.equal(records()[0].method,'');
+  assert.ok(saveReviewMatch(opening,'Sample',79));
   assert.equal(recordReview(opening,'Sample',79,pack),'added');
   assert.equal(records()[0].pack.sourceUrl,applyUrl);
   assert.equal(records()[0].status,'Ready for review');
   assert.equal(recordReview(opening,'Sample',79,pack),'exists');
   assert.equal(records().length,1);
   assert.equal(recordReportedOutcome(applyUrl.slice(0,400),'confirmed',pack.jobId),false);
+  const write=localStorage.setItem;
+  localStorage.setItem=()=>{throw new Error('No local storage');};
+  assert.equal(recordReportedOutcome(applyUrl,'confirmed',pack.jobId),false);
+  assert.equal(records()[0].status,'Ready for review');
+  assert.deepEqual(records()[0].timeline.map(item=>item.kind),['created','match','review']);
+  localStorage.setItem=write;
   assert.equal(recordReportedOutcome(applyUrl,'confirmed',pack.jobId),true);
   assert.equal(records()[0].status,'Applied');
+  assert.deepEqual(records()[0].timeline.map(({kind,status})=>[kind,status]),[
+    ['created','Saved'],['match','Saved'],['review','Ready for review'],['applicant','Applied'],
+  ]);
+  assert.equal(recordReportedOutcome(applyUrl,'confirmed',pack.jobId),false);
+  assert.equal(records()[0].timeline.length,4);
   storage.clear();
   assert.equal(recordReview(opening,'Sample',79,pack),'added');
   storage.clear();

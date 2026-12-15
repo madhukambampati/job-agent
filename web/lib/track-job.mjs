@@ -3,6 +3,53 @@ import { localDateKey } from './calendar.mjs';
 import { readLocal, saveLocal } from './local.mjs';
 import { safeHttps, sponsorshipLabels } from './jobs.mjs';
 
+export const trackerStatuses = Object.freeze([
+  'Saved','Interested','Preparing application','Ready for review','Human verification required',
+  'Applied','Submission unverified','Failed','Recruiter contacted','Assessment','Interview scheduled',
+  'Interview completed','Offer received','Rejected','Withdrawn','Closed',
+]);
+export const timelineKinds = Object.freeze({
+  created:'Record created', review:'Review saved', match:'Match saved',
+  applicant:'Applicant report', extension:'Extension report', edited:'Record edited',
+});
+const eventLimit = 100;
+
+// The history is a local edit log. It never authorizes a submission, changes
+// a status or substitutes for a receipt. Ignore absent history on old records.
+export function validateTimeline(value) {
+  if (value===undefined) return [];
+  if (!Array.isArray(value) || value.length>eventLimit) throw new Error('Invalid history.');
+  return value.map(event=>{
+    const {at,kind,status}=event ?? {};
+    if (typeof at!=='string' || at.length!==24 || !Number.isFinite(Date.parse(at)) ||
+        new Date(at).toISOString()!==at || typeof kind!=='string' ||
+        !Object.hasOwn(timelineKinds,kind) || !trackerStatuses.includes(status)) {
+      throw new Error('Invalid history.');
+    }
+    return {at,kind,status};
+  });
+}
+
+// A malformed browser entry must not break other applications in this
+// browser. Backup imports use strict validation instead of this fallback.
+export function readTimeline(value) {
+  try { return validateTimeline(value); }
+  catch { return []; }
+}
+
+// Add an event to the new record before a single storage write. A failed
+// write cannot leave a separate timeline claiming an update succeeded.
+export function withTrackerEvent(item,kind) {
+  const event={at:new Date().toISOString(),kind,status:item.status};
+  const history=readTimeline(item.timeline);
+  return {...item,timeline:[...history.slice(1-eventLimit),...validateTimeline([event])]};
+}
+
+function listingFields(job) {
+  const text=value=>typeof value==='string' ? value.trim().slice(0,400) : '';
+  return {source:text(job.source),salary:text(job.salaryText)};
+}
+
 // Keep the complete posting link for the review, backup and extension receipt.
 export const applicationUrlLimit = 2048;
 function validJobLink(value) {
@@ -43,9 +90,10 @@ export function trackJob(job, status = 'Saved', resumeName = '', score = '', pac
       country:(job.location ?? '').slice(0, 400), url:safeHttps(job.applyUrl), resume:resumeName.slice(0, 400),
       sponsorship:sponsorshipLabels[job.sponsorship?.status] ?? '', status,
       date:'', interview:'', followup:'', notes:'', score, recruiter:'', offer:'',
+      ...listingFields(job), method:'', failureReason:'', nextAction:'', receipt:'',
     };
     if (item.title.length > 400 || item.company.length > 400) return 'error';
-    return saveLocal('tracker', [item, ...records]) ? 'added' : 'error';
+    return saveLocal('tracker', [withTrackerEvent(item,pack ? 'review' : 'created'), ...records]) ? 'added' : 'error';
   } catch { return 'error'; }
 }
 
@@ -60,8 +108,10 @@ export function recordReview(job, resumeName, score, pack) {
   if (found.pack || !['Saved','Interested',...(pack ? ['Preparing application','Ready for review'] : [])].includes(found.status) || found.date || found.interview || found.offer) return 'exists';
   if (pack && (found.title !== job.title || found.company !== job.company)) return 'exists';
   if (found.url && safeHttps(found.url) !== safeHttps(job.applyUrl)) return 'exists';
-  const next = {...found,...(pack && {pack:validatePack(pack)}), url:safeHttps(job.applyUrl), status:'Ready for review', resume:resumeName, score:match};
-  return saveLocal('tracker',records.map(item => item === found ? next : item)) ? 'added' : 'error';
+  const fields=listingFields(job);
+  const next = {...found,...(pack && {pack:validatePack(pack)}), url:safeHttps(job.applyUrl), status:'Ready for review', resume:resumeName, score:match,
+    source:found.source || fields.source,salary:found.salary || fields.salary};
+  return saveLocal('tracker',records.map(item => item === found ? withTrackerEvent(next,'review') : item)) ? 'added' : 'error';
 }
 
 // Only a separate first-person report can advance a website handoff.
@@ -74,7 +124,7 @@ export function recordReportedOutcome(url, report, jobId='') {
   if (matches.length !== 1 || (jobId && matches[0].pack?.jobId!==jobId) || matches[0].status !== 'Ready for review') return false;
   const status = report === 'confirmed' ? 'Applied' : 'Submission unverified';
   return saveLocal('tracker',records.map(item => item === matches[0]
-    ? { ...item,...(item.pack && report==='confirmed' && {pack:{...item.pack,confirmation:{kind:'applicant',at:new Date().toISOString()}}}),status,date:item.date || localDateKey() } : item));
+    ? withTrackerEvent({ ...item,...(item.pack && report==='confirmed' && {pack:{...item.pack,confirmation:{kind:'applicant',at:new Date().toISOString()}}}),status,date:item.date || localDateKey() },'applicant') : item));
 }
 
 // Backfill a missing score only for a single, unchanged target. Do not replace
@@ -100,5 +150,5 @@ export function saveReviewMatch(job,resumeName,score) {
   const target = unscoredReview(records,job,resumeName);
   if (!target) return false;
   return saveLocal('tracker',records.map(record => record === target
-    ? {...record,score:String(score),resume:resumeName.slice(0,400)} : record));
+    ? withTrackerEvent({...record,score:String(score),resume:resumeName.slice(0,400)},'match') : record));
 }
