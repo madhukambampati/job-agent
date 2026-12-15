@@ -2,6 +2,12 @@
 
 ## Current phase
 
+**Cloudflare Workers preview, 14 December 2026.** GitHub Actions run 49441265781 and Cloudflare Pages passed for `c7c51f2`. All 529 live workflow cases passed, including all 16 previously failing cases. Workers preview build `9caaeacf` stopped before upload because its configured `npm run pages:build` command was missing on this branch.
+
+Restored that command as an alias for the existing pnpm web build. The static-only Wrangler configuration points the `job-agent` preview at `apps/web/dist`, preserving the generated HTML routes and custom 404 page. The existing Workers preview command is `npx wrangler preview`. Production uses a separate branch, `careerkit/migration`. Neither the dashboard settings nor that branch were changed.
+
+Reproduced the original failure locally, then passed the exact build command, bundle budgets, a Wrangler dry run and 19 local HTTP checks including nested routes, redirects, the sandbox and the service worker. Verify both hosted previews and CI on the new revision.
+
 **Live preview follow-up, 14 December 2026.** Addressed L01–L06 from the QA run against `30b3602`. Remembered shifts, checklists, lesson progress and cards now apply edits to the current saved records. Clearing data revokes saving in other open tabs. Shared expenses, Markdown drafts and invoice profiles also stop saving after a clear. A conflicting document stays in memory with saving paused. Creator Hub preserves new calendar entries across tabs and protects drafts from conflicting updates. Web Locks serialize edits when available. The fallback rechecks saved data and consent before writing. Explicit changes to saving take effect immediately and pending edits flush on navigation.
 
 PDF headers and date stamps now use the local calendar day. Passport photo checks retain the original image assessment across preset switches and disregard late results for a replaced image. Tip, fuel and GST downloads and on-screen shares reconcile to the total in cents. The invoice feedback timer now belongs to the message that started it.
