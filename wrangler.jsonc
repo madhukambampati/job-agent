@@ -1,6 +1,8 @@
 {
   "name": "job-agent",
   "compatibility_date": "2026-01-01",
+  // The preview command requires this block even for a static site with no bindings.
+  "previews": {},
   "assets": {
     "directory": "./apps/web/dist",
     "html_handling": "auto-trailing-slash",
