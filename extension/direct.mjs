@@ -23,7 +23,7 @@ export function connectedJob(url) {
 export function siteMessage(message,sender,site,now=Date.now()) {
   if (!site || sender?.origin!==site || sender.frameId!==0 || !sender.tab?.active || !Number.isInteger(sender.tab.id) ||
       !sender.documentId || !URL.canParse(sender.url) || new URL(sender.url).origin!==site ||
-      !/^\/(?:jobs\/(?:[a-z0-9-]+\/)*)?$/.test(new URL(sender.url).pathname) ||
+      !/^\/(?:autopilot\/|jobs\/(?:[a-z0-9-]+\/)*)?$/.test(new URL(sender.url).pathname) ||
       !uuid(message?.id) || !Number.isSafeInteger(message.until) || message.until<=now || message.until>now+10000) return;
   const {id,kind}=message;
   if (kind==='read' && Object.keys(message).length===6) {

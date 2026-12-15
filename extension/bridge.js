@@ -1,8 +1,8 @@
 function attachCareerKit(siteOrigin) {
   // Packaged inside a closure with the build's fixed siteOrigin. This is a
-  // top-frame isolated script on Jobs only. There is no website API to read
+  // top-frame isolated script on Jobs and Autopilot only. There is no website API to read
   // the extension's records or trigger a field scan.
-  if (location.origin!==siteOrigin || window!==top || !/^\/(?:jobs\/(?:[a-z0-9-]+\/)*)?$/.test(location.pathname)) return;
+  if (location.origin!==siteOrigin || window!==top || !/^\/(?:autopilot\/|jobs\/(?:[a-z0-9-]+\/)*)?$/.test(location.pathname)) return;
   let pending=null;
   const announce=(type,detail)=>document.dispatchEvent(new CustomEvent(type,{detail:JSON.stringify(detail),cancelable:true}));
   function forget() {
@@ -15,6 +15,7 @@ function attachCareerKit(siteOrigin) {
   function ready() {
     if (!chrome.runtime.id) return;
     document.documentElement.dataset.careerkitBridge='1';
+    document.documentElement.dataset.careerkitVersion=chrome.runtime.getManifest().version;
     document.dispatchEvent(new Event('careerkit:connected'));
   }
   ready();

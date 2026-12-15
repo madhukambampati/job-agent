@@ -28,7 +28,7 @@ export function dailyBudget(daily, now = Date.now()) {
   return { limit, attempts:(daily?.attempts ?? []).filter(time => time > now - 86_400_000) };
 }
 
-export const guardKeys = ['queue','paused','interview','session','daily'];
+export const guardKeys = ['queue','paused','interview','session','daily','checks'];
 export function budgetError({ paused, interview, session = {opened:0,limit:5}, daily, queue = [] }) {
   if (interview) return 'Interview pause is on. Resume after your interview in settings.';
   if (paused || session.opened >= session.limit) return 'Resume the queue or start a new review session in settings.';
@@ -75,7 +75,12 @@ function reviewedPack(application, approved, selectedResume) {
 export async function claimReview({ url, application, posting, auto, id, approved, selectedResume }) {
   return navigator.locks.request('careerkit-review-queue', async () => {
     const state = await chrome.storage.local.get(guardKeys);
-    const { queue = [] } = state;
+    const { queue = [], checks = [] } = state;
+    if (application && checks.some(check => check.pack && (
+        (application.jobId && application.jobId === check.jobId) ||
+        (normalize(check.company) === normalize(application.company) && normalize(check.title) === normalize(application.title))))) {
+      return 'Verification pending. Finish or cancel the original employer check before continuing.';
+    }
     if (priorReview(queue, url, application, posting)) return 'Already tracked. Check your outcome before applying again.';
     if (!auto) return '';
     const problem = budgetError(state);

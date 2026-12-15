@@ -7,9 +7,12 @@ type Action='read'|'prepare';
 const unavailable='The desktop connection is unavailable. Check the extension or continue manually with the same documents.';
 const normalized=(text:string)=>text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]+/gu,' ').trim();
 const companyKey=(text:string)=>normalized(text).replace(/ (?:inc|ltd|llc|corp|limited|incorporated)$/,'');
-function connected() {
-  return location.origin===import.meta.env.CAREERKIT_SITE && document.documentElement.dataset.careerkitBridge==='1';
+export function bridgeStatus() {
+  const data=document.documentElement.dataset;
+  if(location.origin!==import.meta.env.CAREERKIT_SITE || data.careerkitBridge!=='1') return 'absent';
+  return /^0\.6\.\d+$/.test(data.careerkitVersion??'')?'ready':'old';
 }
+function connected() {return bridgeStatus()==='ready';}
 
 // The bridge can deliver plain job text once to this sheet. No website event
 // can submit a form, retrieve an extension profile or change a Tracker outcome.

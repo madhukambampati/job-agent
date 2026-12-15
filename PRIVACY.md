@@ -16,7 +16,7 @@ The optional example selector runs only on request with Chrome’s installed loc
 
 ## Optional desktop extension
 
-The paired version 0.6.0 ZIP registers a local script on the configured CareerKit home and Jobs pages and a browser service worker that handles requests. It has no standing access to employer websites. The script announces that the extension is available. The website cannot request your extension profile, saved originals or browsing history through this connection.
+The paired version 0.6.0 ZIP registers a local script on the configured CareerKit home, Jobs and Autopilot pages and a browser service worker that handles requests. It has no standing access to employer websites. The script announces that the extension is available. The website cannot request your extension profile, saved originals or browsing history through this connection.
 
 1. **Get job from** the displayed portal opens a supported public listing. The extension session holds one pending request with the public job details, request ID, tab and document identifiers and an expiry of up to ten minutes. On the permitted posting, choosing **Read job & return to CareerKit** returns the visible job text and matching details to the original sheet. This step reads no resume or form fields. The website uses the selected resume locally. Cancel the request in the sheet or let it expire.
 2. **Continue with CareerKit** transfers the approved documents, review identifiers, public posting link and any answers you included to the extension on this device. It replaces the previous session drafts and opens a supported employer form. Choose **Manual** to skip this transfer.

@@ -7,7 +7,7 @@ const find = id => document.getElementById(id);
 const status = message => { find('status').textContent = message; };
 const controls = {};
 await chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
-let { interview = false, daily, profile = {}, origins = [], queue = [], paused = false, resumes = [], session = { opened:0, limit:5 } } = await chrome.storage.local.get(['profile','origins','resumes',...guardKeys]);
+let { interview = false, checks = [], daily, profile = {}, origins = [], queue = [], paused = false, resumes = [], session = { opened:0, limit:5 } } = await chrome.storage.local.get(['profile','origins','resumes',...guardKeys]);
 for (const [key, name] of Object.entries(fields)) {
   const label = document.createElement('label');
   const input = document.createElement('input');
@@ -119,11 +119,12 @@ function showQueue() {
   find('interview').checked = interview;
   find('queue-summary').textContent = (interview ? 'Interview pause. ' : paused ? 'Paused. ' : 'Ready. ') +
     budget.attempts.length + '/' + budget.limit + ' in the last 24 hours. ' + session.opened + '/' + session.limit + ' reviews opened this session. ' + queue.length + ' entries. ' +
-    (counts.review?.length ?? 0) + ' awaiting review, ' + (counts.confirmed?.length ?? 0) + ' confirmed, ' + (counts.unverified?.length ?? 0) + ' unverified.';
+    (counts.review?.length ?? 0) + ' awaiting review, ' + checks.length + ' awaiting verification, ' + (counts.confirmed?.length ?? 0) + ' confirmed, ' + (counts.unverified?.length ?? 0) + ' unverified.';
   find('queue').replaceChildren(...queue.map(item => {
     const row = document.createElement('li');
     const itemUrl = applicationUrl(item.url);
     row.append(item.title + ' · ' + (itemUrl ? new URL(itemUrl).origin : 'Invalid URL') + ' · ' + item.status + ' ');
+    if (item.status === 'verification') row.append('Open CareerKit from the toolbar to recheck or cancel this reminder.');
     if (!item.assisted && (item.status === 'queued' || item.status === 'review')) {
       const label = document.createElement('label');
       const selection = document.createElement('select');
@@ -312,6 +313,7 @@ find('erase').onclick = async () => {
   await navigator.locks.request('careerkit-review-queue', async () => {
     await chrome.storage.session.clear();
     await chrome.storage.local.clear();
+    await chrome.action.setBadgeText({text:''});
   });
   location.reload();
 };
@@ -325,6 +327,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   if (changes.interview) { interview = !!changes.interview.newValue; showQueue(); }
   if (changes.daily) { daily = changes.daily.newValue; find('day-limit').value = String(dailyBudget(daily).limit); showQueue(); }
+  if (changes.checks) { checks = changes.checks.newValue ?? []; showQueue(); }
   if (changes.queue) { queue = changes.queue.newValue ?? []; showQueue(); }
   if (changes.paused) { paused = changes.paused.newValue ?? false; showQueue(); }
   if (changes.origins) { origins = changes.origins.newValue ?? []; showOrigins(); }

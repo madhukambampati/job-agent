@@ -12,6 +12,10 @@ December 15, 2026. Local assistant upgrade, phases 1 and 5. The baseline website
 
 Multi-profile selection and backup, contact review, multiple defaults and on-device PDF/DOCX workflows are available. Twelve profile and contact regressions, five Studio cases and the dedicated Chromium smoke checks passed. Generated suggestions still require factual review. The new pages will be connected through the workspace navigation.
 
+## Phases 5 and 7 · Extension and human checks
+
+Desktop 0.6.0 has a version check, an isolated bridge on Jobs and Autopilot, and a local verification queue. Three employer handoff fixtures and 94 of 94 synthetic field mappings passed. The separate interruption suite verified the toolbar badge, original-tab return and manual recheck. No live employer or unattended submission has been validated. General browser permission levels remain unchanged. Next up is queue and Tracker integration.
+
 ## Connected Apply checkpoint
 
 - Rebuilt the original de9891e in isolation. Its 196 tests passed. Type checking, the 206 updated Node tests, the static build and ZIP validation passed for the paired workflow. Controlled Lever, Greenhouse and Ashby examples completed contact review, both attachments, confirmation and Tracker reconciliation. Mobile fallback passed a separate phone-width check.

@@ -35,7 +35,7 @@ if (siteOrigin) {
   // runtime as well as in the worker, including in the loopback ZIP.
   const manifest=JSON.parse(new TextDecoder().decode(files['manifest.json']));
   const host=paired.protocol+'//'+paired.hostname;
-  manifest.content_scripts=[{matches:[host+'/',host+'/jobs/*'],js:['generated/bridge.js'],run_at:'document_start'}];
+  manifest.content_scripts=[{matches:[host+'/',host+'/jobs/*',host+'/autopilot/'],js:['generated/bridge.js'],run_at:'document_start'}];
   manifest.background={service_worker:'bridge-worker.mjs',type:'module'};
   const code=await readFile('extension/bridge.js','utf8');
   files['generated/bridge.js']=new TextEncoder().encode('(()=>{\n'+code+'\nattachCareerKit('+JSON.stringify(siteOrigin)+');})();');

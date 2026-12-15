@@ -1,6 +1,6 @@
 # Autofill architecture
 
-CareerKit is a desktop Chromium Manifest V3 extension. It uses `activeTab`, `scripting` and `storage`. The paired ZIP also registers a content script on the configured CareerKit Jobs pages and a local extension service worker. It has no standing employer host permissions, external messaging API, remote scripts, browser history permission or cloud sync. The extension page policy blocks outbound data connections. Opening a posting or form loads the employer's site normally.
+CareerKit is a desktop Chromium Manifest V3 extension. It uses `activeTab`, `scripting` and `storage`. The paired ZIP also registers a content script on the configured CareerKit Jobs and Autopilot pages and a local extension service worker. It has no standing employer host permissions, external messaging API, remote scripts, browser history permission or cloud sync. The extension page policy blocks outbound data connections. Opening a posting or form loads the employer's site normally.
 
 Extension local storage holds approved profiles, saved resume files, permitted origins, review records and the queue. Session storage holds one approved application until replaced, cleared, the browser closes or the extension is reloaded. Other people using the browser profile may see saved data.
 

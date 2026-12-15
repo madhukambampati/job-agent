@@ -1,3 +1,4 @@
+import { finishCheck, pauseForCheck, pendingCheck, samePack, showChecks } from './verification.mjs';
 import { postingAllowsForm, publicPosting, readPosting } from './posting.mjs';
 import { requestedJob, returnJob } from './return-job.mjs';
 import { resumeLabel, savedResumeLabel } from './resume-name.mjs';
@@ -342,21 +343,46 @@ async function checkReceipt() {
   const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
   const { origins = [] } = await chrome.storage.local.get('origins');
   if (!receipt || receipt.id !== saved.id || receipt.expires <= Date.now() || !tab?.url ||
-      jobPath(tab.url) !== saved.employerPath || !employerPermitted(tab.url, receipt.once ? [new URL(tab.url).origin] : origins) ||
-      !(await probe('check',receipt,tab.url))) return false;
-  if (!(await recordOutcome(saved,'confirmed','observed'))) return false;
+      receipt.tabId !== tab.id || jobPath(tab.url) !== saved.employerPath ||
+      !employerPermitted(tab.url, receipt.once ? [new URL(tab.url).origin] : origins)) return false;
+  if (saved.status === 'review') {
+    const [{result}] = await chrome.scripting.executeScript({
+      target:{tabId:tab.id,documentIds:[receipt.documentId]},func:fieldPlan,args:[null,tab.url,null,true],
+    });
+    if (result.blocked) {
+      await interrupted(result.reason,{url:tab.url,tabId:tab.id,application:saved,auto:true,reviewId:saved.id,started:true},
+        'The portal requires verification. Do not submit again.');
+      return 'paused';
+    }
+  }
+  if (!(await probe('check',receipt,tab.url)) || !(await recordOutcome(saved,'confirmed','observed'))) return false;
   await chrome.storage.session.remove('receipt');
   await showAssistance();
   return true;
 }
 find('receipt').onclick = async () => {
-  if (await checkReceipt().catch(() => false)) status('Portal confirmation recorded on this device.');
-  else status('No matching receipt on this document. Verify with the employer or mark unverified. Do not resubmit.');
+  const result = await checkReceipt().catch(() => false);
+  if (result === true) status('Portal confirmation recorded on this device.');
+  else if (!result) status('No matching receipt on this document. Verify with the employer or mark unverified. Do not resubmit.');
 };
 
 const unsupportedText = find('unsupported').textContent;
 const wrongJob = 'Autofill is limited to the exact employer and job in your saved link. Open its supported application form or use the reviewed documents manually.';
 let outcome;
+async function showVerification() {
+  const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
+  const {application} = await chrome.storage.session.get('application');
+  const {origins=[]} = await chrome.storage.local.get('origins');
+  await showChecks({tab,application,origins,reset:resetReview,resume:(check,once)=>scanTab(check.auto,{check,once,tabId:tab.id})});
+}
+async function interrupted(cause, context, message) {
+  const saved = await pauseForCheck({...context, reason:cause});
+  if (saved) {
+    await showVerification();
+    find('verification').scrollIntoView();
+  }
+  status(message + (saved ? ' This job is paused. Recheck from Verification needed when ready.' : ' Review the employer page manually.'));
+}
 async function showAssistance() {
   const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
   const { application, posting, simulate, receipt } = await chrome.storage.session.get(['application','posting','simulate','receipt']);
@@ -365,7 +391,7 @@ async function showAssistance() {
   const origin = url && new URL(url).origin;
   const matches = postingAllowsForm(url, application, posting);
   const previous = priorReview(queue, url, application, posting);
-  outcome = previous?.assisted ? previous : queue.find(row => row.assisted && row.status === 'review');
+  outcome = previous?.assisted && previous.status !== 'verification' ? previous : queue.find(row => row.assisted && row.status === 'review');
   find('assist').hidden = !application || !url || !matches || !employerPermitted(url, [origin]) || Boolean(previous || outcome);
   find('auto').textContent = simulationAllowed({url,origins,application,posting,simulate})
     ? 'Run offline test application' : 'Auto Apply · review fields';
@@ -429,7 +455,7 @@ async function checkPacket(scan, url, application, posting) {
       !postingAllowsForm(url, latest.application, latest.posting)) throw new Error();
 }
 
-async function scanTab(auto) {
+async function scanTab(auto, resumeCheck = null) {
   resetReview();
   const scan = generation;
   try {
@@ -438,18 +464,49 @@ async function scanTab(auto) {
     const { origins = [], profile = {}, resumes = [] } = await chrome.storage.local.get(['origins','profile','resumes']);
     const { application, posting, simulate } = await chrome.storage.session.get(['application','posting','simulate']);
     if (!postingAllowsForm(url, application, posting)) { status(wrongJob); return; }
-    const once = auto && find('once').checked && !find('once-label').hidden && url && new URL(url).origin === find('assist-destination').textContent;
+    const check = await pendingCheck(url);
+    if (check && !resumeCheck) {
+      status('Complete authentication or verification manually. Recheck from Verification needed.');
+      find('verification').scrollIntoView();
+      return;
+    }
+    if (resumeCheck && (!check || resumeCheck.check.id !== check.id || resumeCheck.tabId !== tab?.id ||
+        !samePack(check,application) || !url || check.origin !== new URL(url).origin)) {
+      status('Open the original employer form and reviewed application before rechecking.');
+      return;
+    }
+    if (resumeCheck) find('once').checked = resumeCheck.once;
+    const once = (auto || resumeCheck) && find('once').checked && !find('once-label').hidden && url && new URL(url).origin === find('assist-destination').textContent;
     if ((auto && !application) || !tab?.id || !employerPermitted(url, once ? [new URL(url).origin] : origins)) {
       status('Approve a permitted form origin in CareerKit before scanning.'); return;
     }
     const { queue = [] } = await chrome.storage.local.get('queue');
-    if (priorReview(queue, url, application, posting)) {
+    const previous = priorReview(queue, url, application, posting);
+    if (previous && (!check || previous.checkId !== check.id)) {
       status('Already tracked. Check your outcome before applying again.'); return;
     }
     await checkPacket(scan, url, application, posting);
-    const [{ result, documentId }] = await chrome.scripting.executeScript({ target:{ tabId:tab.id }, func:fieldPlan, args:[null, url, portalFor(url)] });
-    if (generation !== scan) return;
-    if (result.blocked) { status('Complete authentication or verification manually, then scan again.'); return; }
+    const [{ result, documentId }] = await chrome.scripting.executeScript({
+      target:{tabId:tab.id},func:fieldPlan,args:[null,url,portalFor(url),Boolean(check?.manualOnly)],
+    });
+    await checkPacket(scan,url,application,posting);
+    if (result.blocked) {
+      await interrupted(result.reason,{url,tabId:tab.id,application,auto},'Complete authentication or verification manually.');
+      return;
+    }
+    if (check) {
+      if (!check.manualOnly && !result.formReady) {
+        status('No identifiable application form yet. Return to the original form and recheck or continue manually.');
+        return;
+      }
+      const problem = await finishCheck(check);
+      if (problem) { status(problem); return; }
+      if (check.manualOnly) {
+        await showAssistance();
+        status('Check the employer form manually. No fields were repeated. Record the outcome only after reviewing the employer page.');
+        return;
+      }
+    }
     const resume = resumes.find(item => item.id === find('version').value);
     // Preview and attach using the same filename. Keep the original local
     // record unchanged for outcome matching.
@@ -472,7 +529,7 @@ async function scanTab(auto) {
       choices.push({ mapping, read:value.read, checkbox });
     }
     reviewed = { tabId:tab.id, documentId, url, choices, auto, application, posting, once, selectedResume:resume };
-    if (auto && !once && application?.profile && Object.keys(application.profile).length && !result.manual.length && choices.some(choice => choice.mapping.key === 'resume') &&
+    if (!check && auto && !once && application?.profile && Object.keys(application.profile).length && !result.manual.length && choices.some(choice => choice.mapping.key === 'resume') &&
         find('version').value === 'tailored' && simulationAllowed({url,origins,application,posting,simulate})) {
       await fillApproved(true);
       return;
@@ -508,6 +565,16 @@ async function fillApproved(simulation) {
     if (scan !== generation || current.id !== tabId || current.url !== url ||
         !employerPermitted(url, once && find('once').checked ? [new URL(url).origin] : origins) || !documentId) throw new Error();
     await checkPacket(scan, url, application, posting);
+    // Recheck without rebuilding the approved control identities or sharing
+    // values. A new challenge must not start a charged attempt.
+    const [{result:preflight}] = await chrome.scripting.executeScript({
+      target:{tabId,documentIds:[documentId]},func:fieldPlan,args:[null,url,null,true],
+    });
+    await checkPacket(scan,url,application,posting);
+    if (preflight.blocked) {
+      await interrupted(preflight.reason,{url,tabId,application,auto},'Form changed or requires manual verification.');
+      return;
+    }
     const id = crypto.randomUUID();
     const problem = await claimReview({ url, application, posting, auto, id, approved, selectedResume });
     if (problem) { status(problem); return; }
@@ -518,7 +585,11 @@ async function fillApproved(simulation) {
     await checkPacket(scan, url, application, posting);
     const portal = portalFor(url);
     const [{ result }] = await chrome.scripting.executeScript({ target:{ tabId, documentIds:[documentId] }, func:fieldPlan, args:[approved, url, portal] });
-    if (result.blocked) { status('Form changed or requires manual verification. Review fields on the employer page.'); return; }
+    if (result.blocked) {
+      await interrupted(result.reason,{url,tabId,application,auto,reviewId:auto ? id : undefined,started:true},
+        'Form changed or requires manual verification. Review fields on the employer page.');
+      return;
+    }
     const manual = new Set([...result.manual, ...approved.filter(field => !result.filled.includes(field.index)).map(field => field.label)]);
     if (auto && portal && result.filled.length) {
       const receipt = {id,tabId,documentId,once,expires:Date.now()+30*60_000};
@@ -533,7 +604,7 @@ async function fillApproved(simulation) {
           // Persist uncertainty before dispatch, so a popup crash cannot retry.
           await probe('simulate',receipt,url);
           await showAssistance();
-          status(await checkReceipt() ? 'Offline test receipt observed.' : 'Offline test unverified. Do not retry.');
+          status(await checkReceipt() === true ? 'Offline test receipt observed.' : 'Offline test unverified. Do not retry.');
           return;
         }
       }
@@ -549,6 +620,7 @@ async function openTools() {
     if ((area === 'session' && (changes.application || changes.posting)) || (area === 'local' && changes.resumes)) void loadDocuments();
     else if (area === 'local' && (changes.profile || changes.origins)) resetReview();
     if (changes.application || changes.posting || changes.origins || changes.queue || changes.simulate) void showAssistance();
+    if (changes.application || changes.origins || changes.checks) void showVerification();
   });
   await loadDocuments();
   const [active] = await chrome.tabs.query({ active:true, currentWindow:true });
@@ -562,6 +634,7 @@ async function openTools() {
   find('scan').hidden = paired;
   find('extension-tools').hidden = false;
   await showAssistance();
+  await showVerification();
   if (paired) await offerReceipts(active).catch(() => status('Open Tracker again or import the exported outcome.'));
   // Reopening the toolbar is the only post-fill read without a separate check
   // action. There is no background browsing or persistent access to the page.

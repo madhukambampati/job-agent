@@ -37,11 +37,26 @@ export function permitsScan(url, origins) {
 
 // Injected into the active tab in Chrome's isolated world. Re-evaluate each
 // mapping at fill time. Return no page field values to the extension.
-export function fieldPlan(values, expectedUrl, portal = null) {
-  // Both injected entry points are serialized independently by Chrome.
-  const blocked = () => window !== window.top || location.href !== expectedUrl || document.designMode === 'on' ||
-    !!document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="signin" i],form[action*="sign-in" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile');
-  if (blocked()) return { blocked: true, matches: [], manual: [] };
+export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false) {
+  // This function is serialized independently into the isolated world. Only
+  // report the kind of interruption. Never inspect a code or credential.
+  function blocked() {
+    if (window !== window.top || location.href !== expectedUrl || document.designMode === 'on') return 'changed';
+    if (document.querySelector('input[name*="captcha" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')) return 'captcha';
+    if (document.querySelector('input[autocomplete~="one-time-code" i],input[name="otp" i],input[name="totp" i],input[name="mfa_code" i],input[name="2fa_code" i],input[name="verification_code" i],input[aria-label*="verification code" i],form[action*="/mfa" i],form[action*="/two-factor" i]')) return 'mfa';
+    if (document.querySelector('input[type=password],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="signin" i],form[action*="sign-in" i]')) return 'login';
+    return '';
+  }
+  // Some portals label a plain text input without an autocomplete hint.
+  // Inspect only the label's direct text nodes, never a field's value.
+  let reason = blocked();
+  const codeLabel = /\b(?:otp|totp|(?:verification|authentication|security|login|one[ -]time|mfa|2fa) (?:code|passcode|token))\b/i;
+  if (!reason) {
+    const labels = document.querySelectorAll('form label');
+    if (labels.length <= 250 && [...labels].some(label => [...label.childNodes].some(node =>
+      node.nodeType === Node.TEXT_NODE && codeLabel.test(node.data.slice(0,240))))) reason = 'mfa';
+  }
+  if (reason || checkOnly) return { blocked:Boolean(reason), reason, matches:[], manual:[] };
   const labels = {
     givenName: /^(?:first|given) name$/,
     familyName: /^(?:last|family) name$|^surname$/,
@@ -108,6 +123,7 @@ export function fieldPlan(values, expectedUrl, portal = null) {
     } catch { return false; }
   };
   const sensitive = [
+    codeLabel, /captcha|two[ -]factor|multi[ -]factor|\bmfa\b|\b2fa\b/i,
     /gender|disab|veteran|\brace\b|racial|ethnic|nationality|religio|marital|demograph|sexual|\bsex\b|politic|protected|military|indigenous|pronoun|identity|\bage\b|birth|\bdei\b|\beeo\b|affirmative action/i,
     /citizen|passport|authori[sz]|sponsor|work.?permit|lawful|visa|eligible|eligibility|right to work|immigration|residency|lmia|permitted to work|allowed to work/i,
     /declar|consent|password|securit|signature|ssn|tax.?id|legal|certify|agree|terms|privacy|criminal|clearance|background check|\bsin\b|attest|convict|passcode|driv(?:ing|er).?licen|social insurance|data protection/i,
@@ -129,7 +145,8 @@ export function fieldPlan(values, expectedUrl, portal = null) {
     return { blocked:false, matches:[], manual:['Form changed. Scan again.'], filled:[] };
   }
   for (const [index, input] of inputs.entries()) {
-    if (values && blocked()) return { blocked:true, matches:[], manual:[] };
+    const interruption = values && blocked();
+    if (interruption) return { blocked:true, reason:interruption, matches:[], manual:[] };
     if (input.form !== target || !input.isConnected || input.matches(':disabled') || input.readOnly || !input.getClientRects().length ||
         input.closest('[inert], [aria-hidden="true"]') || !input.checkVisibility({ checkOpacity:true, checkVisibilityCSS:true })) continue;
     const choice = input instanceof HTMLInputElement && ['radio','checkbox'].includes(input.type);
@@ -223,6 +240,8 @@ export function fieldPlan(values, expectedUrl, portal = null) {
       filled.push(index);
     } catch { uncertain(control,mapping.label); }
   }
+  const interrupted = values && blocked();
+  if (interrupted) return { blocked:true, reason:interrupted, matches:[], manual:[] };
   if (values && aliases && filled.length) {
     globalThis[Symbol.for('careerkit.filledForm')] = target;
     // An immutable, all-fields-mapped check used only by offline .test fixtures.
@@ -235,7 +254,7 @@ export function fieldPlan(values, expectedUrl, portal = null) {
         written.every(({control,unchanged}) => control.isConnected && control.form === target && unchanged());
     }
   }
-  return { blocked:false, matches, manual, filled };
+  return { blocked:false, formReady:true, matches, manual, filled };
 }
 
 // Isolated, user-initiated selection read. Never collect page text as a fallback.

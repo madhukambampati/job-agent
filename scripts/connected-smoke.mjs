@@ -47,7 +47,7 @@ try {
   const manifest=JSON.parse(new TextDecoder().decode(zip['manifest.json']));
   assert.deepEqual(manifest.permissions,['activeTab','scripting','storage']);
   assert.deepEqual(manifest.content_scripts,[{
-    matches:['http://127.0.0.1/','http://127.0.0.1/jobs/*'],js:['generated/bridge.js'],run_at:'document_start',
+    matches:['http://127.0.0.1/','http://127.0.0.1/jobs/*','http://127.0.0.1/autopilot/'],js:['generated/bridge.js'],run_at:'document_start',
   }]);
   assert.deepEqual(manifest.background,{service_worker:'bridge-worker.mjs',type:'module'});
   for (const key of ['host_permissions','optional_host_permissions','optional_permissions','externally_connectable']) {
