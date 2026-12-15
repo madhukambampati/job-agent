@@ -145,7 +145,7 @@ function asSentence(proof,index) {
   return sentence((index===1 ? 'I also ' : 'I ') + firstPerson);
 }
 
-export function makeLetter(title, company, name, result, description = '') {
+export function makeLetter(title, company, name, result, description = '',tone='standard',length='standard') {
   const role = title ? 'the ' + title + ' position' : 'the open position';
   const position = role + (company ? ' at ' + company : '');
   const [field,topic,plan] = plans.find(([role]) => matchesJob({ title }, { role })) ?? general;
@@ -153,7 +153,9 @@ export function makeLetter(title, company, name, result, description = '') {
   let profile = result.profile;
   const focus = result.focus.slice(0,5);
   const [context,secondary] = field === 'qa' ? testingTopicsFor(title,description,proofs) : [];
-  const signoff = name ? 'Sincerely,\n' + name : '';
+  const formal=tone==='formal', warm=tone==='warm';
+  const greeting=formal ? 'Dear Hiring Committee,' : warm ? 'Hello hiring team,' : 'Dear hiring team,';
+  const signoff = name ? (warm ? 'Warm regards,' : formal ? 'Yours sincerely,' : 'Sincerely,')+'\n'+name : '';
 
   // Open with a concrete achievement when the resume supports one. Keep
   // numbers, qualifiers and evidence intact even on unusually long drafts.
@@ -171,10 +173,13 @@ export function makeLetter(title, company, name, result, description = '') {
   function invitation() {
     const terms = new Intl.ListFormat('en').format(focus.map(row=>row.label));
     const team = company && company.length <= 48 ? ' at ' + company : ' on your team';
-    const skills = terms ? 'I’d welcome a conversation about how to put ' + terms + ' to work' + team + '.' : '';
-    return [context && 'I’d like to hear ' + topic + '.',skills,'Thank you for considering my application.'].filter(Boolean).join(' ');
+    const opener = formal ? 'I would welcome the opportunity to discuss how to put ' :
+      warm ? 'I’d be glad to talk with you about how to put ' : 'I’d welcome a conversation about how to put ';
+    const skills = terms ? opener + terms + ' to work' + team + '.' : '';
+    const closing=warm ? 'Thank you for taking the time to get to know my work.' : 'Thank you for considering my application.';
+    return [context && 'I’d like to hear ' + topic + '.',skills,closing].filter(Boolean).join(' ');
   }
-  const paragraphs = ['Dear hiring team,',opening(),context?.plan ?? plan,background(),'',invitation(),signoff];
+  const paragraphs = [greeting,opening(),context?.plan ?? plan,background(),'',invitation(),signoff];
   const letter = () => paragraphs.filter(Boolean).join('\n\n');
   const count = () => words(letter());
   if (count()>350 && profile) { profile=undefined; paragraphs[3]=background(); }
@@ -182,6 +187,11 @@ export function makeLetter(title, company, name, result, description = '') {
   while (count()>350 && proofs.length>1) { proofs.pop(); paragraphs[3]=background(); }
   // Omit a proposal before dropping even a long first work example.
   if (count()>350) paragraphs[2]='';
+  // Shorten the proposed approach, leaving the person's actual examples intact.
+  if (length==='brief') {
+    if (proofs.length || profile) paragraphs[2]='';
+    return {letterText:letter(),focus,proofs,profile};
+  }
   const detail = context?.followup ?? perspective(focus.map(item=>item.term));
   if (count()+words(detail)<=350) {
     if (context) paragraphs[2]+=' '+detail;

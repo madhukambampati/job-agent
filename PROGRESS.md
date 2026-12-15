@@ -8,6 +8,10 @@ December 15, 2026. Local assistant upgrade, phases 1 and 5. The baseline website
 
 34 focused feed, employment, discovery and salary checks passed. Replaying two previously rejected Remote OK responses now validates 100 rows from each. Mixed-case source authorities are canonicalized. New manifests include source-level counts, attempt and success times and cached status. Existing releases retain their actual timestamps. Unknown Veeva hours and workplace are excluded by default and available via a labeled opt-in. The two Toronto SDET listings have no evidence of full-time remote terms. Next work covers the dashboard and personal workspace. No application server or extra collection run was introduced.
 
+## Phase 4 · Candidate profile and Studio
+
+Multi-profile selection and backup, contact review, multiple defaults and on-device PDF/DOCX workflows are available. Twelve profile and contact regressions, five Studio cases and the dedicated Chromium smoke checks passed. Generated suggestions still require factual review. The new pages will be connected through the workspace navigation.
+
 ## Connected Apply checkpoint
 
 - Rebuilt the original de9891e in isolation. Its 196 tests passed. Type checking, the 206 updated Node tests, the static build and ZIP validation passed for the paired workflow. Controlled Lever, Greenhouse and Ashby examples completed contact review, both attachments, confirmation and Tracker reconciliation. Mobile fallback passed a separate phone-width check.

@@ -1,0 +1,70 @@
+.studio{padding-block:clamp(20px,3.5vw,42px);overflow-wrap:anywhere}
+.studio-head,.studio-row,.studio-actions,.studio-section,.studio-card h2,.studio-actions button,.studio-head span{
+  display:flex;align-items:center;gap:9px
+}
+.studio-head,.studio-row{justify-content:space-between;flex-wrap:wrap}
+.studio-head{margin-bottom:20px}
+.studio-head h1{font-size:clamp(1.85rem,3.4vw,2.6rem);line-height:1.13;margin:0 0 7px;scroll-margin-top:88px}
+.studio-head p{color:var(--muted);margin:0;max-width:64ch}
+.studio-head span{font-size:.84rem;font-weight:650;color:var(--accent);border-radius:24px;background:var(--soft);padding:7px 13px}
+.studio-inputs,.studio-pair,.studio-review{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.studio-pair{gap:12px}
+.studio-review{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start}
+.studio-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(15px,2vw,25px);min-width:0}
+.studio-card h2{font-size:1.18rem;margin-bottom:19px}
+.studio-row{margin-bottom:19px}
+.studio-row h2{margin:0}
+.studio-card h2 svg{color:var(--accent)}
+.studio-inputs .studio-card{display:flex;flex-direction:column}
+.studio-card label{margin-bottom:13px;min-width:0}
+.studio-card label[for]{margin-bottom:5px}
+.studio-card input:not([type=checkbox]),.studio-card select,.studio-card textarea{
+  padding:10px 12px;line-height:1.5;font-size:.94rem;font-weight:420;border-color:color-mix(in srgb,var(--muted) 68%,var(--paper));min-width:0
+}
+.studio-card textarea{resize:vertical}
+.studio-card :is(input,textarea)::placeholder{color:var(--muted);opacity:1}
+.studio-card :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.studio-card small,.studio-hint{color:var(--muted);font-size:.84rem;font-weight:450}
+.studio-hint{margin:4px 0 15px}
+.studio-card #studio-resume{flex:1 1 auto}
+.studio-card #studio-resume+.studio-hint{margin:12px 0 0}
+.studio-card #studio-editor{margin-bottom:10px}
+.studio-go{margin-top:auto;min-height:46px}
+.studio-back{background:none;border:0;padding:0 4px;min-height:34px;font-size:.9rem;color:var(--accent);margin:0 0 8px}
+.studio-back:hover{text-decoration:underline}
+.studio-actions{flex-wrap:wrap}
+.studio-actions button{min-height:44px;flex:1 0 auto;justify-content:center;font-size:.9rem;padding-inline:9px}
+.studio-actions+.studio-hint,.studio-card [role=status]:is(p){font-size:.85rem;color:var(--muted);margin:12px 0 0}
+.studio-card .check{margin-block:10px 18px;line-height:1.45}
+.studio-card [role=alert],.studio-warning{background:var(--soft);border-left:3px solid var(--accent);padding:10px 14px;margin:12px 0;font-size:.91rem}
+.studio-card details{border-top:1px solid var(--line);padding:4px 0}
+.studio-card summary{font-size:.92rem;color:var(--accent);font-weight:650;padding:10px 0;line-height:1.45}
+.studio-section{justify-content:flex-end;margin:4px 0}
+.studio-section span{margin-right:auto}
+.studio-section button{padding:7px 10px;min-height:34px}
+.studio-card .document-review>p:first-child{margin-top:0}
+.studio-card .document-review .columns{margin-block:8px}
+.studio-card .document-review pre{max-height:290px;overflow:auto;font-size:.85rem}
+.studio-card .document-review .columns>div{min-width:0}
+.studio-card .paper-frame{max-height:490px}
+.studio-card .doc-paper{padding:clamp(16px,3vw,38px)}
+.studio-card .doc-paper.compact{padding:clamp(13px,2vw,25px)}
+.studio-card .review-switch>div{flex-wrap:wrap}
+.studio-navigation{margin-bottom:10px}
+.studio-navigation button{margin-bottom:0}
+.studio-navigation a{display:inline-flex;gap:6px;align-items:center;font-size:.9rem;min-height:36px;font-weight:650}
+.studio-match{margin-top:18px;scroll-margin-block:15px}
+.studio-match .proof-header{padding:12px 15px;border-radius:9px;background:var(--soft);margin-bottom:12px}
+.studio-match .match-terms{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:1081px){.studio-head span{display:none}}
+@media(max-width:840px){
+  .studio-inputs,.studio-review{grid-template-columns:minmax(0,1fr);gap:14px}
+  .studio-card #studio-resume{min-height:150px;height:27dvh}
+}
+@media(max-width:580px){
+  .studio-card input:not([type=checkbox]),.studio-card select,.studio-card textarea{font-size:1rem}
+  .studio-pair,.studio-match .match-terms{grid-template-columns:minmax(0,1fr);gap:0}
+  .studio-card .paper-frame{max-height:370px}
+  .studio-actions .primary{flex-basis:100%}
+  .studio-card .review-switch button{min-height:40px}
+}

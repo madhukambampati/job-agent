@@ -15,10 +15,10 @@ function checkText(text, kind) {
 }
 
 /**
- * @param {{resume:string,description?:string,title?:string,company?:string,name?:string}} input
+ * @param {{resume:string,description?:string,title?:string,company?:string,name?:string,tone?:string,length?:string,reportFor?:'letter'|'resume'}} input
  * @param {number[]} [selection] Two validated indexes from the optional on-device ranker.
  */
-export function prepareApplication({ resume, description = '', title = '', company = '', name = '' }, selection) {
+export function prepareApplication({ resume, description = '', title = '', company = '', name = '', tone, length, reportFor }, selection) {
   checkText(resume, 'resume');
   if (typeof description !== 'string' || description.length > 100_000) {
     throw new Error('Use a job description of up to 100,000 characters.');
@@ -44,14 +44,16 @@ export function prepareApplication({ resume, description = '', title = '', compa
     if (seen.size) changes.push(change);
   }
   const position = plainLabel(title), employer = plainLabel(company);
-  const result = tailorResume(source, description, position, employer, record, selection);
+  const result = tailorResume(source, description, position, employer, reportFor==='letter' ? ()=>{} : record, selection);
   const { resumeText, matchedSkills, unverifiedSkills, signer } = result;
   const signature = plainLabel(name) || signer;
-  const { letterText, focus, proofs, profile } = makeLetter(position, employer, signature, result, description);
-  if (focus.length) record('Matched the letter to the posting using terms in your resume.',focus);
-  if (profile) record('Introduced your experience in the letter.',[profile]);
-  if (proofs.length) record('Used ' + proofs.length + ' work ' + (proofs.length === 1 ? 'example' : 'examples') + ' in the cover letter.',proofs);
-  if (signature && !plainLabel(name)) record('Signed the letter with the name in your resume header.',[result.header]);
+  const { letterText, focus, proofs, profile } = makeLetter(position, employer, signature, result, description,tone,length);
+  if (reportFor!=='resume') {
+    if (focus.length) record('Matched the letter to the posting using terms in your resume.',focus);
+    if (profile) record('Introduced your experience in the letter.',[profile]);
+    if (proofs.length) record('Used ' + proofs.length + ' work ' + (proofs.length === 1 ? 'example' : 'examples') + ' in the cover letter.',proofs);
+    if (signature && !plainLabel(name)) record('Signed the letter with the name in your resume header.',[result.header]);
+  }
   return { resumeText, letterText, matchedSkills, unverifiedSkills, changes, changeEvidence, candidates:result.candidates };
 }
 

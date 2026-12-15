@@ -82,7 +82,7 @@ function difference(before:string,after:string) {
 }
 
 export type Template = 'classic'|'modern'|'compact';
-export function DocumentReview({original,name,draft,edited,template,onTemplate}:{template:Template,onTemplate:(value:Template)=>void,original:string,name:string,draft:Draft,edited:boolean}) {
+export function DocumentReview({original,name,draft,edited,template,onTemplate,focus}:{template:Template,onTemplate:(value:Template)=>void,original:string,name:string,draft:Draft,edited:boolean,focus?:'resume'|'letter'}) {
   const [kind,setKind] = useState<'resume'|'letter'>('resume');
   const comparison=useRef<HTMLDetailsElement>(null);
   const [selectedLine,setSelectedLine]=useState(0);
@@ -97,18 +97,19 @@ export function DocumentReview({original,name,draft,edited,template,onTemplate}:
   }
   const resume = useDeferredValue(draft.resumeText);
   const letter = useDeferredValue(draft.letterText);
-  const current = kind === 'resume' ? resume : letter;
-  const rows = useMemo(()=>current.split(/\r\n?|\n/,2001).length>2000 ? null : documentLayout(current,kind),[current,kind]);
+  const shown = focus ?? kind;
+  const current = shown === 'resume' ? resume : letter;
+  const rows = useMemo(()=>current.split(/\r\n?|\n/,2001).length>2000 ? null : documentLayout(current,shown),[current,shown]);
   const added = useMemo(()=>difference(original,resume),[original,resume]);
   const removed = useMemo(()=>difference(resume,original),[original,resume]);
   return <section className="document-review" aria-label="Review documents">
     <p><b>Source resume</b> · {name || 'Pasted text'}</p>
     {edited && <p>Showing your edits. The evidence below describes the generated draft. Verify your changes against the original.</p>}
     {draft.changes.length>0 && <ChangeList draft={draft} reveal={reveal}/>}
-    {original.trim() === resume.trim() && <p>The resume text is unchanged. Review the job requirements for other experience you could document.</p>}
+    {focus!=='letter' && original.trim() === resume.trim() && <p>The resume text is unchanged. Review the job requirements for other experience you could document.</p>}
     <details ref={comparison}>
       <summary>Compare with the original resume</summary>
-      {!!(added.length || removed.length) && <div className="columns diff">
+      {focus!=='letter' && !!(added.length || removed.length) && <div className="columns diff">
         <div><b>Original lines</b><pre>{removed.join('\n') || 'No removals'}</pre></div>
         <div><b>Revised lines</b><pre>{added.join('\n') || 'No additions'}</pre></div>
       </div>}
@@ -116,27 +117,27 @@ export function DocumentReview({original,name,draft,edited,template,onTemplate}:
         <div><b>Full original</b><pre>{selectedLine?<>
           {lines.slice(0,selectedLine-1).join('\n')}{selectedLine>1 && '\n'}<mark tabIndex={-1}>{lines[selectedLine-1]}</mark>{selectedLine<lines.length && '\n'}{lines.slice(selectedLine).join('\n')}
         </>:original}</pre></div>
-        <div><b>Full revision</b><pre>{resume}</pre></div>
+        <div><b>{focus==='letter'?'Cover letter':'Full revision'}</b><pre>{focus==='letter'?letter:resume}</pre></div>
       </div>
     </details>
     <div className="review-switch">
       <strong><FileText size={16}/> Document preview</strong>
-      <div role="group" aria-label="Choose document preview">
+      {!focus && <div role="group" aria-label="Choose document preview">
         <button aria-pressed={kind==='resume'} onClick={()=>setKind('resume')}>Resume preview</button>
         <button aria-pressed={kind==='letter'} onClick={()=>setKind('letter')}>Letter preview</button>
-      </div>
+      </div>}
     </div>
     <div className="review-switch"><strong>Single-column template</strong>
       <div role="group" aria-label="Choose document template">
         {(['classic','modern','compact'] as const).map(t=><button key={t} aria-pressed={template===t} onClick={()=>onTemplate(t)}>{t[0].toUpperCase()+t.slice(1)}</button>)}
       </div>
     </div>
-    <div key={kind} className="paper-frame" tabIndex={0} role="region" aria-label={kind==='resume'?'Resume layout':'Letter layout'}>
-      <div className={'doc-paper '+kind+' '+template}>{rows?.map(({text,type,gap},i)=>
+    <div key={shown} className="paper-frame" tabIndex={0} role="region" aria-label={shown==='resume'?'Resume layout':'Letter layout'}>
+      <div className={'doc-paper '+shown+' '+template}>{rows?.map(({text,type,gap},i)=>
         <div key={i} className={'doc-'+type+(gap?' gap':'')}>{text}</div>)}
         {!rows ? 'Reduce the document to 2,000 lines to preview and export.' : !rows.length && 'Enter text below to preview the document.'}
       </div>
     </div>
-    <p className="muted">Single-column template · Page breaks and line wraps may vary in Word. Edit the drafts below and check all facts.</p>
+    <p className="muted">Single-column template · Page breaks and line wraps may vary in Word. {focus ? 'Check the final file before sharing.' : 'Edit the drafts below and check all facts.'}</p>
   </section>;
 }
