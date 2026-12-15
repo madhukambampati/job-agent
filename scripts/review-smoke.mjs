@@ -66,6 +66,10 @@ try {
   assert.ok(parseInt(await score.innerText())<=59);
   assert.match(await report.innerText(),/ISTQB Advanced/);
   assert.match(await report.innerText(),/10\+ years/);
+  const lesson=report.getByRole('link',{name:/Web accessibility/});
+  assert.equal(await lesson.getAttribute('href'),'https://techvisual-fresher-roadmaps.techvisual.pages.dev/learn/testing/web-accessibility-testing');
+  assert.equal(await lesson.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await report.getByRole('link',{name:/Playwright/}).count(),0);
   await report.locator('summary').click();
   assert.match(await report.innerText(),/No supporting text/);
   await report.locator('summary').click();

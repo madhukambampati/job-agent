@@ -20,7 +20,7 @@ npm run build
 npm run preview
 ```
 
-`npm run build` outputs `dist/`. Canonicals and sitemap entries default to the production Worker URL. Set `CAREERKIT_ORIGIN` only for an approved alternate origin. The optional `CAREERKIT_LEARN_URL` is a fixed owner-approved HTTPS TechVisual landing page. Without it there are no external learning links. No personal terms are appended. The build noindexes empty country routes and preview aliases.
+`npm run build` outputs `dist/`. Canonicals and sitemap entries default to the production Worker URL. Set `CAREERKIT_ORIGIN` only for an approved alternate origin. For unverified technical terms, the report offers up to five fixed [TechVisual](https://techvisual-fresher-roadmaps.techvisual.pages.dev/) lessons or career paths from `web/lib/learning.mjs`. No personal terms are appended. The build noindexes empty country routes and preview aliases.
 
 ## Discover and prepare
 

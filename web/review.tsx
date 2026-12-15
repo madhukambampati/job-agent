@@ -1,5 +1,6 @@
 import React, { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { FileText } from 'lucide-react';
+import { learningLinks } from './lib/learning.mjs';
 import { documentLayout } from './lib/document-layout.mjs';
 import type { scoreResume } from './lib/scoring.mjs';
 import type { prepareApplication } from './lib/application.mjs';
@@ -12,7 +13,7 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
   if (!report) return <p className="notice" role="status">Resume edited. Recalculate the match to update the score and evidence.</p>;
   const shared = report.breakdown.filter(item => item.evidence);
   const missing = report.breakdown.filter(item => !item.evidence);
-  const learn=import.meta.env.CAREERKIT_LEARN_URL;
+  const learn=learningLinks(missing);
   const required = missing.filter(item => item.mandatory);
   return <section className="match-panel" aria-label="Match report">
     <div className="proof-header"><b>Estimated resume-to-job match score.</b>
@@ -25,7 +26,6 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
       <p><b>Shared terms</b>{shared.map(item=>item.skill).join(', ') || 'None detected'}</p>
       <p><b>Missing from your resume or unverified</b>{missing.map(item=>item.skill).join(', ') || 'None detected'}</p>
     </div>
-    {learn && missing.some(item=>item.kind==='skill') && <p><a href={learn} target="_blank" rel="noopener noreferrer">Explore learning resources on TechVisual ↗</a> · Opens a separate site without sending this report.</p>}
     <details>
       <summary>Why this match?</summary>
       <p>Required criteria carry 4 points, other criteria 3 and preferred criteria 1. Each counts once. Only include qualifications you can support. This estimate cannot predict an employer’s ATS decision.</p>
@@ -36,6 +36,11 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
           {!!related.length && <p>Related terms only · {related.join(', ')}</p>}
         </div>)}
     </details>
+    {learn.length>0 && <div className="learning">
+      <b>Explore these topics on TechVisual</b>
+      <p>Opens a separate site. Your resume and score stay here.</p>
+      <div>{learn.map(({href,label})=><a key={href} href={href} target="_blank" referrerPolicy="no-referrer" rel="noopener noreferrer">{label} ↗</a>)}</div>
+    </div>}
   </section>;
 }
 

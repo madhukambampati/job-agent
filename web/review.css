@@ -55,3 +55,6 @@
 .pack-path svg{vertical-align:-2px}
 .apply-sheet .source-line{min-height:32px;font-size:.86rem;padding:4px 8px;color:var(--accent)}
 @media(max-width:520px){.pack-path{grid-template-columns:1fr 1fr;gap:12px}}
+.learning{margin-top:4px;padding-top:10px;border-top:1px solid var(--line)}
+.learning>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.learning a{display:inline-flex;align-items:center;min-height:36px;background:var(--paper);border:1px solid var(--line);padding:6px 10px;border-radius:8px;font-weight:650;color:var(--accent);font-size:.85rem}
