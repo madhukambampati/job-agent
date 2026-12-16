@@ -20,7 +20,7 @@ import { addToQueue, type Pending, activityLabels, buildBatch, currentAts, remov
 import './apply-page.css';
 import './auto-apply.css';
 
-type Props = {startFilters?:Record<string,unknown>, base:Version|null, setBase:(value:Version|null)=>void, versions:Version[], setVersions:(values:Version[])=>void};
+type Props = {compact?:boolean, startFilters?:Record<string,unknown>, base:Version|null, setBase:(value:Version|null)=>void, versions:Version[], setVersions:(values:Version[])=>void};
 import {guard, type validatePack} from './lib/records.mjs';
 import {due, interval, refreshWithRetry} from './lib/watch.mjs';
 import DiscoveryFields from './discovery-fields';
@@ -179,7 +179,7 @@ function PendingDescriptions({rows,active,previewOnly,prepare,remove}:{
   </section>;
 }
 
-export default function AutoApply({base,setBase,versions,setVersions,startFilters}:Props) {
+export default function AutoApply({base,setBase,versions,setVersions,startFilters,compact=false}:Props) {
   const [incoming,setIncoming] = useState(()=>startFilters?preferences(startFilters):incomingFilters());
   const [session,setSession] = useState<Session|null>(readSession);
   const [suggestions]=useState(profileSuggestions);
@@ -342,7 +342,12 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
       }
       if (!e.key || e.key === 'careerkit:autopilot' || e.key === 'careerkit:resumes' || e.key==='careerkit:defaultResumeId') {
         const current=readSession();
-        if (e.key==='careerkit:autopilot' && current && current.revision===revision.current) return;
+        if (e.key==='careerkit:autopilot' && current && current.revision===revision.current) {
+          // A heartbeat renews another tab's activity without resetting
+          // this tab's filter edits or claiming ownership of the queue.
+          if (!ownsQueue.current) setSession(current);
+          return;
+        }
         cancelCheck(); setReview(null);setManual(null);setBatch(null);
         revision.current=current?.revision;
         setSession(current);
@@ -366,10 +371,27 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
     window.addEventListener('storage',sync);
     return () => { release(); window.removeEventListener('storage',sync); window.removeEventListener('pagehide',release); };
   },[]);
+  useEffect(()=>{
+    if (!compact) return;
+    // Never pop open an employer sheet over a different workflow.
+    fileRequest.current++;setReading(false);
+    if (request.current) pause();
+    setReview(null);setManual(null);
+  },[compact]);
+  useEffect(()=>{
+    if (ownsQueue.current || !session?.activeUntil) return;
+    const delay=session.activeUntil-Date.now();
+    if (delay<=0) return;
+    const timer=window.setTimeout(()=>{
+      const latest=readSession();
+      if (!ownsQueue.current && latest?.revision===revision.current) setSession(latest);
+    },Math.min(91_000,delay+10));
+    return ()=>clearTimeout(timer);
+  },[session]);
   useEffect(() => {
     if (!batch || !filters.hourly || paused || working || complete || review || manual) return;
     const check = () => {
-      if ((!document.hidden || filters.backgroundChecks) && navigator.onLine && due(filters,batch.scannedAt)) void scan();
+      if (((!compact && !document.hidden) || filters.backgroundChecks) && navigator.onLine && due(filters,batch.scannedAt)) void scan();
     };
     const timer = window.setInterval(check,60_000);
     document.addEventListener('visibilitychange',check);
@@ -379,7 +401,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
       document.removeEventListener('visibilitychange',check);
       window.removeEventListener('online',check);
     };
-  },[batch,paused,working,complete,review,manual,filters]);
+  },[batch,paused,working,complete,review,manual,filters,compact]);
   function chooseResume(next:Version) {
     setFileError('');
     setResume(next);
@@ -532,12 +554,17 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
     return '';
   }
   const limits=quota();
-  const state=working?'Checking':complete?'Complete':!session?.checkedAt?'Off':paused?'Paused':'Active';
+  const elsewhere=!ownsQueue.current && !batch && (session?.activeUntil??0)>Date.now();
+  const state=working?'Checking':complete?'Complete':!session?.checkedAt?'Off':elsewhere?'Active in another tab':paused?'Paused':'Active';
   function closeReview() {
     setReview(null);setManual(null);
     const {reason}=quota();
     if(reason){pause();setProblem(reason);}
   }
+  if (compact) return batch && !complete && !paused ? <div className="pilot-summary">
+    <span>Queue open · {ready.length} ready. Starting another application or changing your resume pauses the queue.</span>
+    <button onClick={pause}>Pause queue</button>
+  </div> : null;
   return <section className="autopilot">
     <div className="pilot-summary">
       <div><strong className={'pilot-state'+(state==='Active'?' running':'')}><Zap size={15}/> {state}</strong>
@@ -571,7 +598,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
       <button disabled={working||reading} onClick={()=>setIncoming(null)}>Keep saved filters</button></div>
     </div>}
     {setup && <form onSubmit={e=>{e.preventDefault(); void scan();}} autoComplete="off">
-      {!!session?.checkedAt && <p className="notice">{session.activeUntil>Date.now()
+      {!!session?.checkedAt && <p className="notice">{elsewhere
         ? 'This queue is active in another tab. Continuing here pauses that check.'
         : 'Queue paused.'} {session.waiting.length} waiting at last check. Continue to recheck availability and rebuild drafts. {!resume.text && 'Add an unsaved resume again or choose a saved version.'}</p>}
       {!incoming && !session && !!suggestions.length && <details className="rs-suggestions">

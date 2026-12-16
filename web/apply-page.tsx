@@ -174,20 +174,27 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
   const [job, setJob] = useState<ApplicationJob | null>(null);
   const [manualEntry,setManualEntry]=useState(false);
   const [auto,setAuto] = useState(() => location.hash === '#auto' || (location.hash !== '#single' && (pilot || !!readSession())));
+  // Switching modes within this page keeps the same queue and in-memory
+  // resume. Starting a separate draft or changing its source releases it.
+  const [keepQueue,setKeepQueue]=useState(auto);
+  function openJob(next:ApplicationJob,manual:boolean) {
+    setKeepQueue(false);setManualEntry(manual);setJob(next);
+  }
   return <div className="wrap apply-page" spellCheck={false}>
     <div className="apply-heading"><h1>{pilot && auto ? 'Autopilot' : 'Apply'}</h1>
       <div className="mode-switch" role="group" aria-label="Application mode">
         <button aria-pressed={!auto} onClick={() => setAuto(false)}>One job</button>
-        <button aria-pressed={auto} onClick={() => setAuto(true)}><Zap size={15}/> Review queue</button>
+        <button aria-pressed={auto} onClick={() => {setKeepQueue(true);setAuto(true);}}><Zap size={15}/> Review queue</button>
       </div>
     </div>
-    {auto ? <AutoApply base={base} setBase={setBase} versions={versions} setVersions={setVersions}/> : <>
+    {keepQueue && <AutoApply compact={!auto} base={base} setBase={setBase} versions={versions} setVersions={setVersions}/>}
+    {!auto && <>
     <p>Prepare a tailored resume and cover letter, then review and submit on the employer’s site.</p>
     <div className="apply-grid">
-      <AddJob start={next=>{setManualEntry(true);setJob(next);}}/>
+      <AddJob start={next=>openJob(next,true)}/>
       <div>
-        <MyResume versions={versions} setVersions={setVersions} base={base} setBase={setBase}/>
-        <Shortlist start={next=>{setManualEntry(false);setJob(next);}}/>
+        <MyResume versions={versions} setVersions={setVersions} base={base} setBase={next=>{setKeepQueue(false);setBase(next);}}/>
+        <Shortlist start={next=>openJob(next,false)}/>
       </div>
     </div>
     </>}

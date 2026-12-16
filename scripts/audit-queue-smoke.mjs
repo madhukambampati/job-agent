@@ -91,6 +91,26 @@ try {
   assert.equal(await button('Review').count(),0);
   assert.equal((await state()).waiting.length,0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  // A second route observes the running queue. Neither the observer nor
+  // switching to One job is allowed to duplicate a scan or drop the lease.
+  const activeRevision=(await state()).revision;
+  await button('One job').click();
+  await button('Pause queue').waitFor();
+  await button('Review queue').click();
+  await pending.waitFor();
+  assert.equal((await state()).revision,activeRevision);
+  const observer=await context.newPage();
+  observer.setDefaultTimeout(12000);
+  await observer.clock.setFixedTime(now);
+  await observer.goto(base+'/apply/');
+  await observer.getByText('Active in another tab',{exact:true}).waitFor();
+  assert.equal(await observer.getByLabel('Resume for review queue').inputValue(),'');
+  assert.equal((await state()).revision,activeRevision);
+  await button('Pause').click();
+  await observer.getByText('Paused',{exact:true}).first().waitFor();
+  await observer.close();
+  await button('Continue queue').click();
+  await pending.waitFor();
   await button('Next jobs').click();
   assert.equal(await pending.locator('article').count(),2);
   await button('Previous jobs').click();
