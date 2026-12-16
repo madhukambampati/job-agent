@@ -1,5 +1,13 @@
 # CareerKit delivery plan
 
+## Version 0.6.5 · December 15 site audit
+
+1. Verify the role, source and description boundaries on a public snapshot. Improve provider isolation and retain complete authorized duplicates.
+2. Share the local default resume and profile preferences. Ground short resume changes in existing phrases. Align Jobs and queue estimates.
+3. Consolidate routes, show direct jobs needing descriptions and the five closest scored misses. Keep automatic checks, optional background checks and per-posting consent separate.
+4. Show the exact reviewed handoff and local practice form. Verify every supported controlled portal, Tracker reservation and returned evidence.
+5. Run the regression suite, compare desktop and mobile behavior, and verify the existing Worker and paired ZIP. Keep employer delivery disabled pending independent approval.
+
 ## Version 0.6.4 · Direct employer applications
 
 1. Separate source credit from supported ATS destinations and validate both the regional index and detail record.

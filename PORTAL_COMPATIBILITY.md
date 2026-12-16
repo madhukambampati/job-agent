@@ -10,7 +10,7 @@
 | Lever | Eligible feed metadata or a supported tenant and UUID path | Controlled `/apply` form, reviewed fields, two DOCX files and exact answers | Applicant submits on the portal. Same-document receipt fixture |
 | Ashby | Eligible feed metadata or a tenant and UUID path, including dotted tenants | Controlled `/application` form, reviewed fields, two DOCX files and exact answers | Applicant submits on the portal. Same-document receipt fixture |
 | Workday | Selected public `*.wdN.myworkdayjobs.com` paths with a site, job and requisition. No tenant crawler | Manual on real sites. Offline fixtures cover individual information, experience, upload and screening steps | Applicant handles the account, code, final review and submission. Record the observed result manually |
-| SmartRecruiters | Eligible StoreSignal metadata or `jobs.smartrecruiters.com/<tenant>/<numeric-id>[-title]` | Manual on real sites. Field, upload and screening adapters run on reserved test fixtures only | Applicant submits and records the observed result manually |
+| SmartRecruiters | Eligible StoreSignal metadata, permitted JobTech links with reviewed tenant identity, or `jobs.smartrecruiters.com/<tenant>/<numeric-id>[-title]` | Manual on real sites. Field, upload and screening adapters run on reserved test fixtures only | Applicant submits and records the observed result manually |
 | iCIMS | Selected public `careers-<tenant>` or `jobs-<tenant>` hosts on `icims.com` with `/jobs/<id>/<slug>/job`. No crawler | Manual on real sites. Field, upload and screening adapters run on reserved test fixtures only | Applicant submits and records the observed result manually |
 
 ## Where application data can go
@@ -38,6 +38,6 @@ There are up to 20 pending reminders. Standalone contact scans without an associ
 
 Run `node --test scripts/ats-adapters.test.mjs scripts/ats-url.test.mjs scripts/posting.test.mjs scripts/alerts.test.mjs` for URL binding, publisher verification, permissions and notification controls. With Chromium installed, `node scripts/ats-adapters-smoke.mjs` tests Workday, SmartRecruiters and iCIMS text capture and form logic on three local fixtures. It asserts authentication pauses, manual steps, byte preservation on synthetic attachments, sensitive field refusal, cross-job form rejection and retry rules. After the usual local extension build, run `node scripts/verification-smoke.mjs` for interruption and recovery, `node scripts/portal-smoke.mjs` for field mapping and duplicate guards, and `npm run test:paired` with the local paired package for the website handoff. Never use real credentials in these tests.
 
-## Automatic submission in 0.6.4
+## Automatic submission in 0.6.5
 
 None of the portal adapters above automatically submits. A public posting URL, permission to read it and permission to fill a form are three distinct things. None authorizes submission. The separate [employer protocol](EMPLOYER_PROTOCOL.md) was exercised with synthetic Chromium fixtures. The public registry is empty. Real employers require written permission, approved integration testing and a separately reviewed release.

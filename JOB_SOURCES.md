@@ -2,7 +2,7 @@
 
 ## Greenhouse · individual applicant lookup · December 16, 2026
 
-[Job Board API documentation](https://docs.greenhouse.io/job-board.html#retrieve-a-job) documents public GET access to a single published job. This release does not add a feed collector or republish that description. No commercial bulk redistribution grant was established. The applicant may request one listing from the application sheet on supported, active CleanFeeds or StoreSignal records. Validate the employer, title, board path, job ID, dates and source. Reject mismatches or custom destinations, enforce time and size bounds and stop on throttling. No retries in the background. Cross-origin access is subject to the API provider. Keep the original link, manual entry and permitted extension capture available. No access to My Greenhouse, application POSTs or credentials.
+[Job Board API documentation](https://docs.greenhouse.io/job-board.html#retrieve-a-job) documents public GET access to a single published job. This release does not add a feed collector or republish that description. No commercial bulk redistribution grant was established. The applicant may request one listing from the application sheet or the active queue on supported, active CleanFeeds or StoreSignal records. Validate the employer, title, board path, job ID, dates and source. Reject mismatches or custom destinations, enforce time and size bounds and stop on throttling. No retries in the background. Cross-origin access is subject to the API provider. Keep the original link, manual entry and permitted extension capture available. No access to My Greenhouse, application POSTs or credentials.
 
 | Source | State | Permission and use |
 | --- | --- | --- |

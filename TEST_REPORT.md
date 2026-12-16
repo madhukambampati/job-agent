@@ -1,4 +1,29 @@
-# CareerKit 0.6.4 test report
+# CareerKit 0.6.5 test report
+
+## December 15 audit retest · December 16, 2026
+
+**Recommendation** — release the tested search, local preparation, review and Tracker changes. Keep automated employer delivery disabled. Neither a public posting, an exported packet nor a controlled receipt establishes live portal authorization.
+
+The baseline at `c1394c8` passed 355 Node tests. Application revision `1fae90a` passed TypeScript, 379 Node cases, all 27 unique Playwright scripts, extension checksum and static limits. Local build produced 348 files with a largest asset of 1,271,915 bytes. The lockfile audit reported zero known vulnerabilities. Document libraries still trigger a chunk size warning. Chromium used isolated contexts with synthetic applicant data. No live employer, account, credential, inbox or real application was used.
+
+| ID and severity | Preconditions and steps | Expected and observed | Result and evidence |
+| --- | --- | --- | --- |
+| QA-01 · High | Run the role filter and keyword expansion on factory, packaging, hardware, marketing, QA engineering and SDET records. Combine SDET with Canada and Full-time. | Negative examples excluded from software QA. Strict filters, original query, saved region and pagination count retained. Unconfirmed hours require opt-in. | Passed · audit-precision, updates, workspace, round-five |
+| QA-02 · High | Simulate invalid source rows, closed jobs, duplicate metadata, throttling and incomplete refreshes. | Valid duplicate descriptions survive. Invalid subsets isolated under a bounded threshold. Last-good data and retry time retained on failure. | Passed · source-health, jobtech, updates |
+| QA-03 · High | Import and drop a synthetic TXT, select a default in the queue, change modes, reload and edit in a second tab. | Default follows the profile. Temporary text and edits survive a competing save without silent persistence. Older records remain usable. | Passed · resume-choice, profile, round-five, reset |
+| QA-04 · High | Reconstruct a 305-character one-paragraph QA resume and Acme Test Corp posting. | A 329-character revision and 250-word letter. Five of seven evidenced terms and 71% estimate. Unsupported TypeScript and REST API omitted. Original audit input was unavailable. | Passed on reconstruction · audit-tailoring, studio and browser replay |
+| QA-05 · High | Use seven metadata-only roles, a duplicate, a factory title and an external listing. Load one intercepted Greenhouse job. | Seven pending rows, zero spurious matches. Explicit action reads one description, shows score and drafts, and binds a single pick to this tab. Dry run and pause prevent reads. | Passed · audit-queue, round-five |
+| QA-06 · High | Score complete roles at different thresholds. Change modes, view from a second tab, pause and advance the local clock. | Up to five misses with terms. Mode changes preserve the active revision. Observer displays active ownership without seeing unsaved text. Hidden recheck requires opt-in. | Passed · audit-queue, autopilot, watch |
+| QA-07 · Critical | Review the packet, remove an answer, export again and try to reuse a changed record. Check another tab for updates. | One budget reservation, no charge for standalone file downloads, changed or uncertain records blocked, no premature submission. | Passed · handoff, watch, browser, connected |
+| QA-08 · Critical | Install the ZIP and try practice. Exercise Greenhouse, Lever and Ashby from a supported job to a synthetic receipt. | Five sample fields and untouched consent in practice. Three reviewed handoffs with exact DOCX documents, answers and matching receipts. Six fixture families separately passed 94/94 supported controls, 30 manual fields untouched. | Passed · paired, connected, portal, ats-adapters |
+| QA-09 · High | Try verification, sign-in, interruptions, retry caps and unapproved delivery. | Paused for user action, no bypass and no repeated send. A dedicated isolated employer protocol fixture is the only approved test recipient. | Passed · verification, extension, prepare, dispatch, partner-export |
+| QA-10 · Medium | Test /matches and /applications with and without trailing slash, narrow screens, navigation, PDF and DOCX, lists, calendar, role presets, backup and reset. | Canonical pages reachable, controls usable and local workflows intact. | Passed · browser, workspace, touch, tracker, interview, support, direct, review, round-three, autopilot-load |
+
+**Feed limitation.** Replaying the public 03:53 UTC index with the updated software QA filter yielded zero scorable direct vacancies at both 70% and 40%. The queue identified 34 individual openings requiring text worldwide and six in Canada. Eight worldwide supported an individual Greenhouse request. Two Canadian SDET openings pointed to Lever. The specific Sphinx Defense posting was absent. No employer page was contacted during this evaluation. A later refresh can change all these counts.
+
+**Corrections during testing.** The connected fixture used an ambiguous Country label and an intermediate browser script redeclared a review variable. Both tests were corrected, then passed in the complete rerun. A second tab could show Paused during a live check. The observer now follows the owner’s activity lease. Physical iOS/Android, native Safari, screen readers, public extension distribution, live CAPTCHA and real submission remain unverified or blocked. See the [feature matrix](FEATURE_MATRIX.md).
+
+## Previous release · 0.6.4
 
 ## Direct ATS and Round 5 follow-up · December 16, 2026
 

@@ -14,7 +14,7 @@ The desktop extension supports a limited batch for employers that explicitly aut
 
 ## Workspace and release documentation
 
-Use the [Dashboard](https://job-agent.madhukambampatiqat.workers.dev/dashboard/) for local activity, choose [Profile](https://job-agent.madhukambampatiqat.workers.dev/profile/) to manage reusable answers and resumes, or go straight to [Canadian direct employer listings](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/#direct). The sidebar and mobile menu include My Matches, Autopilot, Applications, Apply, Resume Studio, Cover Letters, Interview Preparation and Settings. My Matches ranks skill overlap. The full document estimate needs job requirements.
+Use the [Dashboard](https://job-agent.madhukambampatiqat.workers.dev/dashboard/) for local activity, choose [Profile](https://job-agent.madhukambampatiqat.workers.dev/profile/) to manage reusable answers and resumes, or go straight to [Canadian direct employer listings](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/#direct). In Find Jobs choose **Matches**. In [Autopilot](https://job-agent.madhukambampatiqat.workers.dev/autopilot/) switch between **One job** and **Review queue**. Choose **Save as default** to carry a resume across pages. A direct posting without requirements appears separately for individual review until you supply a supported description. Use the paired 0.6.5 ZIP for **Test autofill** with synthetic data.
 
 See the [user guide](USER_GUIDE.md), [feature matrix](FEATURE_MATRIX.md), [portal matrix](PORTAL_COMPATIBILITY.md), [test report](TEST_REPORT.md), [implementation plan](IMPLEMENTATION_PLAN.md), [operating costs](OPERATING_COSTS.md), [research comparison](AUTO_APPLY_RESEARCH.md) and [deployment guide](DEPLOYMENT.md).
 

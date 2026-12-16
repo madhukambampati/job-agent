@@ -2,6 +2,16 @@
 
 ## Current phase
 
+December 16, 2026 · Phase 11 · 0.6.5 release checks on `careerkit/migration`. Local recovery branch `backup/audit-dec16-c1394c8`. Baseline 355 passing Node checks. The scheduled refresh at `af31a2b` was preserved.
+
+- Completed provider failure isolation, software QA classification and scoring parity (`4383a16`), evidence-based edits for short resumes (`2dbccc2`), paired extension practice (`57ab2d3`), integrated queue, answer preview, review reservation and default resume (`a069885`), and cross-tab status and mode continuity (`1fae90a`).
+- Local release checks passed. TypeScript, 379 Node tests, all 27 unique Chromium scripts, static budget, paired ZIP integrity and npm audit. Six controlled form fixtures mapped 94 of 94 supported controls and left 30 manual controls alone. Three tested ZIP handoffs include a synthetic receipt. See [test report](TEST_REPORT.md).
+- Current limitations and blockers. The 03:53 UTC snapshot contained 34 direct software QA openings awaiting descriptions worldwide, including six in Canada. No direct QA descriptions qualified for automatic ranking. Single-job retrieval requires consent. Redistribution rights, signed employer access and native device QA remain open. No approved employer is enabled. No known critical regression in the tested workflows.
+- Architecture and cost. Local drafts, opt-in reuse, one shared queue, opt-in checks while hidden, no background portal reads or sends. Same static Worker and schedule. No paid services or identity storage added.
+- Next task. Verify the published routes, header policies, current feed and production-paired ZIP, then pursue authorized full-description sources for Canada and an employer sandbox under [the onboarding protocol](EMPLOYER_PROTOCOL.md).
+
+## Previous release · 0.6.4
+
 December 16, 2026 · Phase 11 · CareerKit 0.6.4 release verification. Branch `careerkit/migration`, local backup `backup/before-round-five-report-58dff07`.
 
 - Completed Phase A. Source-verified ATS destinations, version 6 publication limits, SmartRecruiters metadata parser, external save-only path and direct-only queue. Filtering, pay ranges and first-visit theme also changed.

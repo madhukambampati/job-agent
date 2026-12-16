@@ -1,5 +1,12 @@
 # Known limitations
 
+## December 15 audit follow-up · 0.6.5
+
+- Some publishers license job metadata alone. Individual Greenhouse reads need network access and permission from the provider. Other direct openings may require an applicant-authorized desktop read or manual description. No bulk scraping, description republication or application route through an aggregator.
+- A role can have direct openings and zero scorable jobs. Missing text is excluded from ranking. Near misses are drawn only from eligible descriptions examined during that pass. Profile suggestions require review. A short resume may remain unchanged if no safe edit is available.
+- A saved default follows the active browser profile. Unsaved text is temporary. A tab may be suspended, and navigation or closing the page stops local checks. A public feed refresh is a different process. No always-on service.
+- The in-site preview shows the approved packet. It cannot predict custom employer fields. The local practice form uses synthetic data, independent of live sites. No store publication or approved unattended employer endpoint. Real employer submission remains manual.
+
 ## Direct ATS release · 0.6.4
 
 - **Prepare only** remains the public status for all six ATS families. Greenhouse, Lever and Ashby have controlled form tests and optional user-approved assistance. Forms can differ per employer. No customer tenant was exercised. A successful fixture cannot prove live compatibility.

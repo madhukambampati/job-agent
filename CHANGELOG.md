@@ -1,5 +1,12 @@
 # Changelog
 
+## December 16, 2026 · Audit fixes and extension 0.6.5
+
+- Moved Matches into Find Jobs and combined one job and review queue controls. Added two navigation aliases and one feed health summary.
+- Added named local defaults from the queue, preference suggestions, short resume tailoring and the four-step document and answer review.
+- Separated missing descriptions from scored rejections. Added single-job Greenhouse review, optional background checks while open, and up to five near misses.
+- Filtered unrelated QA jobs and isolated small invalid provider batches. The paired extension now includes Apply and a local practice form. A direct extension export reuses one guarded Tracker review.
+
 ## December 16, 2026 · Direct applications and extension 0.6.4
 
 - Source links remain available for attribution. Application handoffs and queue additions require a supported ATS vacancy. The public employer intake registry remains empty.

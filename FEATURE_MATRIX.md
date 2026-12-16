@@ -4,6 +4,28 @@ This snapshot covers the local build. **The applicant reviews the documents, aut
 
 “Implemented and verified” means the listed behavior passed local automated checks. Browser checks use Chromium, synthetic applicants and controlled portal fixtures. Each row describes the boundary of that evidence.
 
+## 0.6.5 · December 15 audit
+
+Tests cover synthetic applicants, permitted public data and intercepted employer forms. The [portal matrix](PORTAL_COMPATIBILITY.md) describes the independent live-site boundary.
+
+| Audit reference | What changed | Status and remaining constraint |
+| --- | --- | --- |
+| P0.1 Descriptions | Retain a qualifying complete record across duplicates. Individual Greenhouse lookup from the queue. Public text can be returned to the requesting sheet by the paired browser extension. | Partially supported. Missing redistribution rights and browser restrictions prevent universal automatic import. |
+| P0.2 Resume reuse | Save a named default from Jobs, One job, the queue or Profile. Follow it across pages or pin another version. Seed a fresh queue from explicit role and location preferences. | Implemented and verified. Saving is opt-in. |
+| P0.3 Short resume | Reorder supported phrases from a single paragraph and target the summary and letter to evidenced terms. Review the original and the changes. | Implemented and verified on synthetic inputs. Deterministic edits only. No remote LLM or guarantee of an edit. |
+| P0.4 Queue and scoring | Same estimate on current index and full criteria. One queue and resume across modes. Explicit filter replacement, active tab detection and recovery, separate actionable list for jobs missing descriptions. | Implemented and verified. The live QA snapshot had zero scorable direct openings. No synthetic replacements. |
+| P1.1 Autofill | Approve the exact packet and included answers. Guarded handoff, field review, confirmation, deterministic practice form. | Partially supported. Unpacked desktop Chrome installation. Store distribution requires owner action. Unattended delivery blocked by external dependencies. |
+| P1.2 Health and relevance | Preserve successful feeds. Small malformed provider subsets isolated. Dates stay unconfirmed when absent. Software QA excludes tested factory, supplier, equipment and marketing cases. | Implemented and verified on snapshots and failure fixtures. Provider uptime and freshness remain variable. |
+| P2.1 Scheduling and shortcuts | Web Worker ranking, optional background checks, /matches/ and /applications/ redirects. | Implemented and verified for an open browser tab. No remote checks during sleep. |
+| UX.1 Navigation | Nine desktop destinations. Find Jobs has Matches. Autopilot has One job and Review queue. | Implemented and verified. Earlier URLs still resolve. |
+| UX.2 Four steps | Match, Drafts, Preview and the applicable final action. Existing and omitted answers are visible before approval. | Partially supported. The live employer form can ask additional questions. No unsupported Submit button. |
+| UX.3 Resume controls | Drop area, selection name, saved timestamp when available, swap, reset and save controls. | Implemented and verified. Old records without timestamps stay undated. |
+| UX.4 Search layout | One expandable health indicator, result count with pagination, full role label at narrow widths. | Implemented and verified in Chromium. |
+| UX.5 Empty results | Up to five closest scored misses with terms to check. Show pending descriptions and exclusions independently. | Implemented and verified. Entries without evidence have no score. |
+| UX.6 Connection | Status and Test autofill in the paired desktop header. Installation and checksum in Help. Other desktop routes link to the connection check. | Implemented and verified for ZIP 0.6.5. No global content script or mobile extension. |
+
+**Awaiting verification** covers individual live portal layouts, native devices and screen readers. **Not implemented** includes credential or inbox access, collecting restricted descriptions, unattended browser clicks and an always-on cloud service.
+
 ## 0.6.4 · Direct ATS acceptance
 
 The [portal matrix](PORTAL_COMPATIBILITY.md) distinguishes recognizable links, controlled tests and live tenant support. This section supersedes earlier board handoff descriptions.

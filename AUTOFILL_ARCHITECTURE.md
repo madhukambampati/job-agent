@@ -1,6 +1,6 @@
 # Autofill architecture
 
-CareerKit is a desktop Chromium Manifest V3 extension. It uses `activeTab`, `scripting` and `storage`. The paired ZIP also registers a content script on the configured CareerKit Jobs and Autopilot pages and a local extension service worker. It has no standing employer host permissions, external messaging API, remote scripts, browser history permission or cloud sync. The extension page policy blocks outbound data connections. Opening a posting or form loads the employer's site normally.
+CareerKit is a desktop Chromium Manifest V3 extension. It uses `activeTab`, `scripting` and `storage`. The paired ZIP also registers a content script on the configured CareerKit Jobs, Apply and Autopilot pages and a local extension service worker. It has no standing employer host permissions, external messaging API, remote scripts, browser history permission or cloud sync. The extension page policy blocks outbound data connections. Opening a posting or form loads the employer's site normally.
 
 Extension local storage holds approved profiles, saved resume files, permitted origins, review records and the queue. Session storage holds one approved application until replaced, cleared, the browser closes or the extension is reloaded. An approved fill can retain selected drafts and answers in local history after the session ends. Other people using the browser profile may see saved data.
 
@@ -25,9 +25,11 @@ The site labels unresolved sources **External listing — no direct apply**. Sou
 
 Run `npm ci` and `npm run build:extension`, or obtain a verified build. Verify the ZIP checksum, extract `dist/careerkit-extension.zip` and load the extracted directory containing `manifest.json` in desktop Chromium under `chrome://extensions` → Developer mode → **Load unpacked**. Reload the paired website after enabling or updating the extension. Loading the source directory `extension/` after building gives the standalone tools without the paired content script and service worker. A build without a paired site also omits those registrations.
 
-## Paired Jobs and Autopilot flow in version 0.6.4
+## Paired Jobs, Apply and Autopilot flow in version 0.6.5
 
-The paired content script runs in the top document on the configured site's home, Jobs and Autopilot routes. It checks the exact origin including the port. It listens for a deliberate click in the open application sheet. The service worker validates the sender, route, request lifetime, supported destination and payload before opening an employer tab. It has no scheduled task. This flow depends on a compatible desktop browser, an enabled paired extension and the original sheet staying open.
+On a paired desktop page the version badge can open the extension’s own practice form with a trusted click. Practice runs the actual mapping logic over five synthetic fields and leaves consent untouched. It reads no profile and has no submit route. The local checks for a review reservation, employer, duplicate, base resume, expiry, cap, interview pause and intervening updates also apply to manual transfer and extension JSON export. Repeated transfers in the same open sheet must refer to the unchanged reservation.
+
+The paired content script runs in the top document on the configured site's home, Jobs, Apply and Autopilot routes. It checks the exact origin including the port. It listens for a deliberate click in the open application sheet. The service worker validates the sender, route, request lifetime, supported destination and payload before opening an employer tab. It has no scheduled task. This flow depends on a compatible desktop browser, an enabled paired extension and the original sheet staying open.
 
 1. Choose a resume in Jobs. You can use this tab only, save the text as a named default or choose a saved version. Jobs reuses the default or the sole saved version. Website selection never imports a resume into the extension by itself.
 2. If an eligible listing lacks a description, choose **Get job from** the displayed portal. The worker opens a public posting and keeps a single pending request for up to ten minutes. It records a random request ID, original tab and document IDs, employer tab ID, public link, title, company and expiration. A newer request supersedes the previous one.

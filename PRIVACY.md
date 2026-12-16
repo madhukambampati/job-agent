@@ -26,11 +26,15 @@ The optional example selector runs only on request with Chrome’s installed loc
 
 ## Optional desktop extension
 
-The paired version 0.6.4 ZIP registers a local script on the configured CareerKit home, Jobs and Autopilot pages and a browser service worker that handles requests. It has no standing access to employer websites. The script announces that the extension is available. The website cannot request your extension profile, saved originals or browsing history through this connection.
+The paired version 0.6.5 ZIP registers a local script on the configured CareerKit home, Jobs, Apply and Autopilot pages and a browser service worker that handles requests. It has no standing access to employer websites. The script announces that the extension is available. The website cannot request your extension profile, saved originals or browsing history through this connection.
 
 1. **Get job from** the displayed portal opens a supported public listing. The extension session holds one pending request with the public job details, request ID, tab and document identifiers and an expiry of up to ten minutes. On the permitted posting, choosing **Read job & return to CareerKit** returns the visible job text and matching details to the original sheet. This step reads no resume or form fields. The website uses the selected resume locally. Cancel the request in the sheet or let it expire.
 2. **Continue with CareerKit** transfers the approved documents, review identifiers, public posting link and any answers you included to the extension on this device. It replaces the previous session drafts and opens a supported employer form. Choose **Manual** to skip this transfer.
 3. The toolbar asks you to authorize the employer and review the fields and attachments. A profile saved separately in the extension may supply suggestions. The employer's page can read fields and upload documents immediately after you choose to fill them, before you submit. An original file you select may contain metadata. The extension keeps a local review record that can include the selected documents, answers and eventual outcome. The employer path excludes query strings and fragments. A retained listing link is stored separately for Tracker matching.
+
+**Test autofill** opens an extension-only example. It contains no live application, saved answers or submit action. In **Preview** you can omit individual answer values. Review your documents for personal information independently. Browser downloads remain on disk after clearing site data.
+
+Using **Share with extension** or **Export for extension** saves the reviewed packet in Tracker and reserves a handoff. Desktop pairing and manual transfer both require review. PDF and DOCX downloads alone do not create a Tracker record.
 
 The alternative **Share with extension** action puts a hidden read-only packet in the approved website tab for up to one minute. It requires an exact site, active tab, unexpired unchanged packet and separate popup confirmation. The posting link is optional for this route and file imports. Hidden content remains readable to software with access to this page. Use a trusted browser profile and review other extensions' permissions.
 
@@ -38,7 +42,7 @@ Standalone posting import also requires a one-time choice. A public link without
 
 ## Optional reminders
 
-**Settings → Enable desktop reminders** turns on Tracker counts while CareerKit is visible. The site stores the last counts locally to reduce repeated alerts. The Autopilot schedule has its own optional count summary. Both need browser notification permission. The extension separately requests Chrome permission when you choose **Enable local desktop notifications**. Its alerts show counts for verification, manual review and confirmations. Counts can be visible on a shared or locked screen.
+**Settings → Enable desktop reminders** turns on Tracker counts while CareerKit is visible. The site stores the last counts locally to reduce repeated alerts. Optional background checks only recheck public feed files while the queue page is open. A Greenhouse public lookup requires a separate action. The Autopilot schedule has its own optional count summary. Both need browser notification permission. The extension separately requests Chrome permission when you choose **Enable local desktop notifications**. Its alerts show counts for verification, manual review and confirmations. Counts can be visible on a shared or locked screen.
 
 A verification reminder can retain the employer origin, a digest of the application path, the job and company, timing and the type of interruption in extension storage. The original tab reference lasts only for the browser session. Complete authentication directly with the employer. Never enter your password or verification code into CareerKit.
 
@@ -50,6 +54,6 @@ Keep downloaded PDF, DOCX and JSON files and readable backups private. Delete th
 
 ## Automatic submission and privacy
 
-Version 0.6.4 ships with no approved employer connections. An approved deployment would require selecting reviewed files in a dedicated extension tab and explicitly confirming a batch. The check discloses only the job path and ordinary connection details to that employer. An eligible application sends name, email, optional phone, resume and letter as DOCX files, an employer approval reference and a random attempt ID to its dedicated intake. The documents contain whatever the applicant included. No contact list, complete profile, credentials or unrelated answers travel with them.
+Version 0.6.5 ships with no approved employer connections. An approved deployment would require selecting reviewed files in a dedicated extension tab and explicitly confirming a batch. The check discloses only the job path and ordinary connection details to that employer. An eligible application sends name, email, optional phone, resume and letter as DOCX files, an employer approval reference and a random attempt ID to its dedicated intake. The documents contain whatever the applicant included. No contact list, complete profile, credentials or unrelated answers travel with them.
 
 The extension stores attempted documents, status and any verified employer reference locally. The applicant can return outcomes to Tracker. Closing the batch stops new sends. Clearing local storage cannot retract an upload or delete exported files. Delete downloaded JSON separately. Avoid shared browser profiles and synced download folders.
