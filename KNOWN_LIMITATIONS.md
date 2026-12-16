@@ -2,6 +2,11 @@
 
 ## Current workspace release
 
+- Import suggestions require readable text. A city needs an explicit label or recognizable location suffix. Hidden PDF link targets are ignored. Short resumes and cover letters can trigger a nonblocking warning.
+- Resume edits use bounded language rules with source references. Review each change and the final layout. Two pages are feasible for the tested example. Page count varies by content, fonts and template.
+- A missing publication date or an old posting does not establish expiry. Highly similar openings with different requisitions remain available. Review the differences before applying.
+- Scheduled events can be missed. A successful manual check of the published snapshot does not trigger collection. Inspect the source dates before relying on a listing.
+
 - This is a local review assistant. On supported forms it can prepare answers and attachments for explicit approval. No employer integration has been validated for automatic final submission, employer account creation, credential vaulting, cross-origin resumes after authentication or background operation with the device unavailable.
 - Chrome desktop extension testing uses intercepted employer pages. It cannot guarantee live tenant support. Full verification recovery depends on the original tab surviving. Browser interruptions may require manually reopening the employer page. Verification and reminders are separate on the website and extension. Optional notifications depend on OS policies.
 - Candidate profiles switch local answer banks and resumes. Saved jobs, Tracker, search history and queue settings belong to the whole browser profile. Use separate browser profiles for different people. Changing profiles is not a security boundary. Local storage is quota-limited and readable by others using the same browser profile.
@@ -20,6 +25,6 @@
 - Optional on-device ranking requires a compatible installed Chrome model and at least two eligible examples. Model behavior was tested with stubs only. Live output quality and speed remain unverified.
 - Full browser, accessibility, production portal, performance and security acceptance remain pending. Store distribution is outside this release. See PROGRESS.md for deployment status.
 
-## Employer authorization gate · 0.6.1
+## Employer authorization gate · 0.6.2
 
 The Chrome batch sender works against an intercepted employer endpoint. No employer has authorized a production integration. Job board APIs and autofill compatibility do not enable sending. No automated account access or portal submission exists. The released extension blocks employer connections and shows manual instructions. Once an employer is validated, applicants must review the documents, export eligible jobs and authorize a specific batch. A persistent browser session and open submission tab are required. Application history and interview holds in the website and extension are separate. Sync receipts intentionally. A local attempt can remain unverified even if the browser closed just before upload.

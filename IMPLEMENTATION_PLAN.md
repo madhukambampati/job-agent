@@ -1,5 +1,13 @@
 # CareerKit delivery plan
 
+## Version 0.6.2 · Round 4
+
+1. Save in-progress outcomes without submission evidence. Explain accuracy resets.
+2. Prioritize usable descriptions, retain distinct requisitions and verify the published feed. Keep the same release branch and Worker.
+3. Use the same estimate during selection and initial review. Verify equivalent evidence, experience scope and alternative qualifications.
+4. Review source-backed document edits, import warnings, exported text and layout with synthetic files.
+5. Check touch controls, search metadata, privacy and isolated employer handoffs. Retain the real submission restriction until the [pilot](EMPLOYER_PILOT.md) passes.
+
 ## Version 0.6.1 · Authorized batch submission
 
 The employer protocol, restricted build, reviewed application export, local submission page, no-retry state transitions and outcome import have fixture coverage. Activation is separately gated by [employer acceptance](EMPLOYER_PILOT.md). The production extension remains unable to contact an employer endpoint. No live candidate submissions are part of testing.

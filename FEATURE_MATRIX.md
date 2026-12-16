@@ -4,6 +4,18 @@ This snapshot covers the local build. **The applicant reviews the documents, aut
 
 “Implemented and verified” means the listed behavior passed local automated checks. Browser checks use Chromium, synthetic applicants and controlled portal fixtures. Each row describes the boundary of that evidence.
 
+## 0.6.2 retest
+
+| Capability | Status | Evidence or constraint |
+| --- | --- | --- |
+| Keep a review open | Implemented and verified | The selected outcome writes an applicant event. It preserves the approved pack without setting an application date or receipt. |
+| Evidence and scoring | Implemented and verified | One percentage for the selected description and initial review. Skills on other cards are simple counts. Separate evidence rules cover scoped experience, technical leadership, distributed systems and overlapping alternatives. |
+| Resume and letter drafting | Partially supported | Tested edits use bounded equivalents with evidence. Free-form writing and unrelated occupations can require manual improvement. |
+| Document import and export | Implemented and verified | Warnings, reviewed visible contact fields, detached bullet handling, template confirmation and selectable synthetic PDF round trips. Exact layout for a particular applicant is unverified. |
+| Ranking and filtering | Implemented and verified | Fresh descriptions, optional age exclusions, visible alternate requisitions and neutral unknown sponsorship. |
+| Mobile and search metadata | Implemented and verified | Mobile Chromium checks. The worldwide listing page is indexable when populated. Search engine inclusion and real device behavior are unverified. |
+| Real automatic submission | Blocked by external dependencies | Registry empty. Employer permission and a validated integration are required. |
+
 ## Workspace and discovery
 
 | Capability | Status | Scope and limits |

@@ -1,5 +1,13 @@
 # Changelog
 
+## December 16, 2026 · Round 4 and extension 0.6.2
+
+- Saved **Still reviewing** outcomes keep the application ready for review without recording a submission. Changed templates explain the need to confirm accuracy again.
+- Ranked recent descriptions above sparse listings. Added an age filter, related requisitions, conservative sponsorship exclusions and one retry for an unavailable release file.
+- Replaced conflicting card percentages with skill counts and the same selected-job estimate as the review. Improved evidence for tenure, leadership, distributed systems and alternative data integration skills.
+- Added local import warnings and visible location and profile link suggestions. Updated factual phrasing, letter examples, PDF pagination and bullet cleanup in the site and shared document engine.
+- Enlarged touch targets and fixed overlapping source information. Added distinct home and worldwide search metadata and a standalone share image. No new services, extension permissions or employer access.
+
 ## December 15, 2026 · Employer intake and extension 0.6.1
 
 - Added a separate, default-off application batch with exact employer permissions, a fresh check for each job and a single explicit authorization covering selected reviewed documents.

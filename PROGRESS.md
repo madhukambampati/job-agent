@@ -2,6 +2,16 @@
 
 ## Current phase
 
+December 16, 2026 · Phase 11 · Round 4 release verification, version 0.6.2 on `careerkit/migration`. Backup `backup/before-round-four-74e75c9` preserves the earlier revision. The scheduled public collector advanced the same branch to `ecf45f8` before the fixes.
+
+- Completed review outcomes, template messaging, import warnings, contact suggestions, layout fixes, evidence and ranking revisions, age and sponsorship filters, mobile controls, search and share metadata. See [the retest report](TEST_REPORT.md).
+- Baseline 261 Node checks. Clean build 289 checks, type checking, static budget and extension checksum passed. All 23 Chromium scripts passed on the local candidate with synthetic data. First-run port conflict and old direct-list expectation were resolved.
+- The public refresh recovered Remote OK at 00:18 UTC. Source delays and missed scheduler events remain possible. Collection stays separate from personal data. Listing age and missing work permit evidence never establish expiry or eligibility by themselves.
+- No paid services, new permissions or backend. The shipping employer registry remains empty. No real submissions or employer contacts. Remaining constraints include ambiguous natural language, icon-only profile links, source coverage and untested devices.
+- Next tasks are post-deploy smoke checks of the existing Worker and an owner-controlled comparison on the original resume. Employer submission remains blocked pending [authorization and pilot validation](EMPLOYER_PILOT.md). Observe the next scheduled refresh.
+
+## Previous release · 0.6.1
+
 December 15, 2026 · Version 0.6.1 · Employer intake and acceptance testing on `careerkit/migration`. Local backup `backup/before-authorized-delivery-8ffbb79` points to the prior live version.
 
 - Completed the opt-in browser batch sender, exact employer registry, job eligibility checks, default denial, two local attachments, one-use permission, receipt matching and outcome handoff. Autopilot, Help and extension options explain availability. No server, new host permission, paid service or billing change.

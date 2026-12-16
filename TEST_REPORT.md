@@ -1,4 +1,29 @@
-# CareerKit 0.6.1 test report
+# CareerKit 0.6.2 test report
+
+## December 16, 2026 · Round 4
+
+**Recommendation — supervised workflows only.** Use synthetic applicants and controlled portals. No application was sent to an employer. The supplied retest describes a personal PDF and evidence directory that were unavailable for a direct replay. No particular personal score, count of edits or page count is guaranteed.
+
+Baseline at `74e75c9` passed 261 Node checks. A clean archive of `0b5dfce` passed `npm run pages:build`, including type checking, 289 Node tests, extension checksum and static limits. The local release candidate passed all 23 Playwright scripts, covering 15 website, four extension and four paired or dispatch flows. The first browser run had a simultaneous test-server conflict on port 4298 and an obsolete direct-list order assertion. An isolated port and a description-first assertion fixed those checks. The rerun passed. For reproduction run `npm run test:browser`, `npm run test:extension`, then `npm run test:paired` sequentially with Chromium installed.
+
+| ID · risk | Preconditions and action | Expected and observed | Resolution and evidence |
+| --- | --- | --- | --- |
+| R4-01 · moderate | Hand a reviewed pack to an intercepted test posting. Save Still reviewing, then record a receipt. | First save retains Ready for review, blank date and no receipt. Later confirmation records Applied. Stale updates are refused. | Passed · track-job.test, watch-smoke, autopilot-smoke |
+| R4-02 · high | Search synthetic Canadian SDET roles. Filter full-time, remote, posting age and direct access. | Fresh descriptions rank first. Contract, expired and stale exclusions hold. Similar jobs keep distinct application links. | Passed · direct-smoke, result-quality.test, workspace-smoke |
+| R4-03 · high | Simulate an unavailable source and a temporary 404 while a new release appears. | One same-path retry after a 404. Repeated failures preserve old results. Searches remain local. | Passed · updates-smoke, source-health.test |
+| R4-04 · high | Use synthetic QA evidence with five-year requirements, alternatives, unrelated tenure and third-party statements. | Correct scope and quotations. ETL alternatives count once. A statement about others is not changed to applicant work. | Passed · scoring-evidence.test, evidence-attribution.test |
+| R4-05 · moderate | Select a job from the second page, import a synthetic PDF and compare the card, detail and review. | All three initially show the same estimate. Other cards show counts instead of a second percentage. | Passed · round-three-smoke |
+| R4-06 · high | Tailor supported synonyms, dates and measured results and generate a role-specific letter. | The test case gained six supported phrases and two labels. Unsupported credentials, metrics and instructions stayed out. | Passed · application.test, cover-topics.test |
+| R4-07 · moderate | Import a 771-word synthetic two-page PDF with 23 detached markers and re-export the three layouts. | Two pages per template and no detached bullets. Preview, DOCX and extracted PDF retain content. Longer inputs flow beyond two pages. Template switches announce renewed review. | Passed · document-layout.test, watch-smoke |
+| R4-08 · moderate | Import a two-line TXT, a synthetic cover-letter PDF and a resume with visible links and city. | Warnings appear and clear on replacement. Suggested fields require review. | Passed · profile-smoke, contact-suggestions.test, resume-warning.test |
+| R4-09 · moderate | Check 16 routes and eight expanded states at widths 320, 390, 768. Measure label activation boxes for checkboxes. | Candidate run had 2,193 visible target observations and zero issues. The feed panel was unobscured. Counts can vary with rendering. | Passed · touch-smoke |
+| R4-10 · low | Generate a distinct homepage, a populated and an empty worldwide collection, a sitemap and social metadata. | Populated /jobs/ has its own canonical and sitemap entry. Empty results stay unindexed. Local PNG measures 1200 × 630. | Passed · pages.test |
+| R4-11 · critical | Exercise intercepted forms and synthetic submission endpoints. | 94 of 94 known supported mappings correct across six fixtures. Manual fields untouched. Public registry denies all real destinations. | Passed in fixtures only · portal-smoke, dispatch-smoke, partner-export-smoke |
+| R4-12 · external | Real employer receipts, personal PDF, physical Safari, assistive technology and native print preview. | No live employer contact or device verification. | Unverified · keep real automatic delivery disabled |
+
+The normal workflow request at `ecf45f8` refreshed the public snapshot at 00:18:58 UTC. All ten sources reported availability, including 97 Remote OK records. These are point-in-time observations. A collector event can be delayed, and a source can report an older check under its own refresh interval.
+
+## Archived 0.6.1 test report
 
 ## December 15, 2026 · Employer intake
 
