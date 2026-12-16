@@ -6,7 +6,7 @@
  * it is written to IndexedDB on every change; turning it off deletes the stored copy.
  */
 import { useSyncExternalStore } from "react";
-import { getKV, type KV } from "@platform/storage";
+import { deviceConsent, getKV, type KV } from "@platform/storage";
 import { tNow } from "@/i18n";
 import { getState, hydrate, isEmptyWorkspace, onLocalChange, serialize, setSyncStatus } from "./store";
 
@@ -45,7 +45,7 @@ export interface WorkspacePersistence {
 
 let status: WorkspacePersistence = { ready: false, remember: false, available: true, migrated: false };
 const listeners = new Set<() => void>();
-let kv: KV | null = null;
+let openStore = getKV;
 let restorePaused = false;
 
 function update(patch: Partial<WorkspacePersistence>) {
@@ -53,29 +53,25 @@ function update(patch: Partial<WorkspacePersistence>) {
   listeners.forEach((l) => l());
 }
 
-function readRemember(): boolean {
-  try {
-    return localStorage.getItem(REMEMBER_KEY) === "on";
-  } catch {
-    return false;
-  }
-}
+const consent = deviceConsent(REMEMBER_KEY, "on", () => {
+  if (!status.remember) return;
+  update({ remember: false, migrated: false });
+  setSyncStatus({ kind: "guest" });
+});
 
-function writeRemember(on: boolean) {
+async function save(revision: number) {
+  if (!status.remember || restorePaused || !consent.active(revision)) return;
   try {
-    if (on) localStorage.setItem(REMEMBER_KEY, "on");
-    else localStorage.removeItem(REMEMBER_KEY);
-  } catch {
-    /* preference only */
-  }
-}
-
-async function save() {
-  if (!kv || !status.remember || restorePaused) return;
-  try {
+    const kv = await openStore();
+    if (!consent.active(revision) || restorePaused) return;
+    if (!kv.persistent) {
+      update({ remember: false, available: false, migrated: false });
+      return;
+    }
     await kv.set(WORKSPACE_KEY, serialize(getState()));
-    setSyncStatus({ kind: "guest" });
+    if (consent.active(revision)) setSyncStatus({ kind: "guest" });
   } catch (error) {
+    if (!consent.active(revision)) return;
     const full = error instanceof DOMException && error.name === "QuotaExceededError";
     setSyncStatus({ kind: "error", message: tNow(full ? "workspace.storageFull" : "workspace.saveFailed") });
   }
@@ -84,7 +80,8 @@ async function save() {
 // Writes are chained so a slow write can never land after a newer one.
 let queue: Promise<void> = Promise.resolve();
 function enqueueSave() {
-  queue = queue.then(save);
+  const revision = consent.revision;
+  queue = queue.then(() => save(revision));
   return queue;
 }
 
@@ -97,8 +94,9 @@ export async function pauseWorkspaceForRestore(): Promise<() => void> {
 
 /** Loads a remembered workspace (or migrates a legacy one) and starts saving changes if asked to. */
 export async function initWorkspaceStorage(open: () => Promise<KV> = getKV) {
-  kv = await open();
-  let remember = readRemember() && kv.persistent;
+  openStore = open;
+  const kv = await openStore();
+  let remember = consent.read() && kv.persistent;
   let migrated = false;
 
   let legacy: string | null = null;
@@ -115,19 +113,23 @@ export async function initWorkspaceStorage(open: () => Promise<KV> = getKV) {
     if (kv.persistent) {
       // An earlier version saved this without asking. Keep it (deleting someone's tracker silently
       // would be worse), move it to the new store, and tell the user so they can choose.
-      remember = true;
       if (!isEmptyWorkspace(getState())) setNoticePending(true);
-      writeRemember(true);
-      await kv.set(WORKSPACE_KEY, serialize(getState()));
+      consent.write(true);
+      const revision = consent.revision;
+      if (consent.active(revision)) await kv.set(WORKSPACE_KEY, serialize(getState()));
+      remember = consent.active(revision);
     }
     try {
-      localStorage.removeItem(LEGACY_KEY);
+      // Never discard a legacy copy when the destination or its preference was blocked.
+      if (remember) localStorage.removeItem(LEGACY_KEY);
     } catch {
       /* unavailable */
     }
   } else if (remember && untouched) {
+    const revision = consent.revision;
     const saved = await kv.get<string>(WORKSPACE_KEY);
-    if (typeof saved === "string") hydrate(saved, true);
+    remember = consent.active(revision);
+    if (remember && typeof saved === "string") hydrate(saved, true);
   }
 
   migrated = remember && noticePending();
@@ -140,14 +142,17 @@ export async function initWorkspaceStorage(open: () => Promise<KV> = getKV) {
 
 export async function setRemember(on: boolean) {
   if (on && !status.available) return;
-  writeRemember(on);
+  consent.write(on);
+  setSyncStatus({ kind: "guest" });
   setNoticePending(false);
   update({ remember: on, migrated: false });
   if (on) {
     await enqueueSave();
   } else {
+    const revision = consent.revision;
     queue = queue.then(async () => {
-      await kv?.del(WORKSPACE_KEY);
+      const kv = await openStore();
+      if (revision === consent.revision && !consent.read()) await kv.del(WORKSPACE_KEY);
     });
     await queue;
   }
@@ -159,6 +164,8 @@ export function dismissMigrationNotice() {
 }
 
 function subscribe(l: () => void) {
+  // Deleting a group on My data does not fire a storage event in the same tab.
+  if (status.remember) consent.active(consent.revision);
   listeners.add(l);
   return () => {
     listeners.delete(l);

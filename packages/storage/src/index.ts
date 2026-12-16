@@ -3,6 +3,7 @@ import { DB_NAME, deleteKV, openKV, type KV } from "./kv";
 
 export * from "./backup";
 export * from "./kv";
+export * from "./device-consent";
 
 let shared: Promise<KV> | null = null;
 /** Only previous, already stored preferences; removed in the atomic restore commit. */
@@ -26,7 +27,14 @@ export async function recoverInterruptedRestore(kv: KV, ls?: Storage): Promise<b
 
 /** The site's one key-value store, opened on first use. */
 export function getKV(): Promise<KV> {
-  shared ??= openKV().then(async (kv) => { await recoverInterruptedRestore(kv); return kv; });
+  if (!shared) {
+    // Clear all site data in another tab closes this connection. A new opt-in must
+    // open the recreated database rather than reuse the closed handle.
+    const current = openKV(DB_NAME, undefined, () => {
+      if (shared === current) shared = null;
+    }).then(async (kv) => { await recoverInterruptedRestore(kv); return kv; });
+    shared = current;
+  }
   return shared;
 }
 

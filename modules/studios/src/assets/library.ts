@@ -5,7 +5,7 @@
  * Nothing is uploaded.
  */
 import { useSyncExternalStore } from "react";
-import { getKV } from "@platform/storage";
+import { deviceConsent, getKV } from "@platform/storage";
 
 export interface Asset {
   id: string;
@@ -24,28 +24,31 @@ export const MAX_TOTAL_CHARS = 150 * 1024 * 1024;
 
 interface State { assets: Asset[]; remember: boolean; persistent: boolean; loaded: boolean; error: string; /** True once the current library is written to this device. */ saved: boolean; /** True after unticking, once the saved copy is gone. */ cleared: boolean }
 
-let state: State = { assets: [], remember: readRemember(), persistent: true, loaded: false, error: "", saved: false, cleared: false };
+const consent = deviceConsent(REMEMBER_KEY, "1", () => {
+  if (state.remember) set({ remember: false, loaded: true, saved: false, error: "", cleared: false });
+});
+
+let state: State = { assets: [], remember: consent.read(), persistent: true, loaded: false, error: "", saved: false, cleared: false };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const set = (patch: Partial<State>) => { state = { ...state, ...patch }; emit(); };
-
-function readRemember(): boolean {
-  try { return typeof localStorage !== "undefined" && localStorage.getItem(REMEMBER_KEY) === "1"; } catch { return false; }
-}
 
 let loading: Promise<void> | null = null;
 /** Loads saved assets once, if the user chose to keep them. */
 export function ensureLoaded(): Promise<void> {
   if (state.loaded || !state.remember) { if (!state.loaded) set({ loaded: true }); return Promise.resolve(); }
+  const revision = consent.revision;
   loading ??= (async () => {
     try {
       const kv = await getKV();
+      if (!consent.active(revision)) return;
       const saved = (await kv.get<Asset[]>(ASSET_KEY)) ?? [];
+      if (!consent.active(revision)) return;
       const valid = Array.isArray(saved) ? saved.filter(isAsset) : [];
       const ids = new Set(state.assets.map((a) => a.id));
       set({ assets: [...state.assets, ...valid.filter((a) => !ids.has(a.id))], persistent: kv.persistent, loaded: true, saved: kv.persistent });
     } catch {
-      set({ loaded: true, error: "Saved assets couldn't be read." });
+      if (consent.active(revision)) set({ loaded: true, error: "Saved assets couldn't be read." });
     }
   })();
   return loading;
@@ -58,13 +61,16 @@ function isAsset(a: unknown): a is Asset {
 
 async function persist(): Promise<void> {
   if (!state.remember) return;
+  const revision = consent.revision;
   set({ saved: false });
   try {
     const kv = await getKV();
+    if (!consent.active(revision)) return;
     const snapshot = state.assets;
     await kv.set(ASSET_KEY, snapshot);
-    set({ persistent: kv.persistent, saved: kv.persistent && state.assets === snapshot });
+    if (consent.active(revision) && state.assets === snapshot) set({ persistent: kv.persistent, saved: kv.persistent, error: "" });
   } catch {
+    if (!consent.active(revision)) return;
     set({ error: "The asset library couldn't be saved (the browser's storage may be full). Your images are still here for this visit." });
   }
 }
@@ -114,23 +120,34 @@ export function searchAssets(assets: Asset[], query: string): Asset[] {
 
 export async function clearAssets(): Promise<void> {
   set({ assets: [] });
-  try { const kv = await getKV(); await kv.del(ASSET_KEY); } catch { /* nothing saved */ }
+  if (!state.remember) return;
+  const revision = consent.revision;
+  try { const kv = await getKV(); if (consent.active(revision)) await kv.del(ASSET_KEY); } catch { /* nothing saved */ }
 }
 
 /** Turning this off deletes the saved copy; the images stay in memory for this visit. */
 export async function setRemember(on: boolean): Promise<void> {
-  try { if (on) localStorage.setItem(REMEMBER_KEY, "1"); else localStorage.removeItem(REMEMBER_KEY); } catch { /* storage unavailable */ }
+  consent.write(on);
+  const revision = consent.revision;
   set({ remember: on, error: "", saved: false, cleared: false });
   if (on) {
     await ensureLoaded();
-    await persist();
+    if (consent.active(revision)) await persist();
   } else {
-    try { const kv = await getKV(); await kv.del(ASSET_KEY); } catch { /* nothing saved */ }
-    if (!state.remember) set({ cleared: true });
+    try {
+      const kv = await getKV();
+      if (revision !== consent.revision || consent.read()) return;
+      await kv.del(ASSET_KEY);
+    } catch { /* nothing saved */ }
+    if (revision === consent.revision) set({ cleared: true });
   }
 }
 
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+function subscribe(l: () => void) {
+  if (state.remember) consent.active(consent.revision);
+  listeners.add(l);
+  return () => { listeners.delete(l); };
+}
 const snapshot = () => state;
 
 export function useAssets(): State {

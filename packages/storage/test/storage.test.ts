@@ -1,9 +1,9 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   BackupError, collectSiteData, createBackup, deleteKV, inspectBackup, memoryKV, openKV, readBackup, restoreSiteData, type BackupData,
-  recoverInterruptedRestore, RESTORE_JOURNAL_KEY,
+  recoverInterruptedRestore, RESTORE_JOURNAL_KEY, deviceConsent, getKV,
 } from "../src";
 
 class MemoryStorage implements Storage {
@@ -15,6 +15,48 @@ class MemoryStorage implements Storage {
   removeItem(k: string) { this.m.delete(k); }
   setItem(k: string, v: string) { this.m.set(k, String(v)); }
 }
+
+describe("device consent", () => {
+  it("ignores stale completions after a clear, restore or re-enable", () => {
+    const storage = new MemoryStorage();
+    const tab = new EventTarget();
+    vi.stubGlobal("window", tab);
+    vi.stubGlobal("localStorage", storage);
+    try {
+      const revoked = vi.fn();
+      const consent = deviceConsent("studio.assets.remember", "1", revoked);
+      consent.write(true);
+      const original = consent.revision;
+      // A queued edit can run before the event from another tab reaches this one.
+      storage.clear();
+      expect(consent.active(original)).toBe(false);
+      expect(revoked).toHaveBeenCalledOnce();
+      consent.write(true);
+      const fresh = consent.revision;
+      expect(consent.active(original)).toBe(false);
+      expect(consent.active(fresh)).toBe(true);
+      // Restore clears and re-creates the same flag before the old tab gets the event.
+      tab.dispatchEvent(Object.assign(new Event("storage"), { storageArea: storage, key: null }));
+      expect(consent.active(fresh)).toBe(false);
+      expect(revoked).toHaveBeenCalledTimes(2);
+      expect(storage.getItem("studio.assets.remember")).toBe("1");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("reopens the shared database after a different tab deletes it", async () => {
+    const before = await getKV();
+    await before.set("studio.assets", ["old"]);
+    await deleteKV();
+    const after = await getKV();
+    expect(after).not.toBe(before);
+    expect(await after.entries()).toEqual([]);
+    await after.set("studio.assets", ["new"]);
+    expect(await after.get("studio.assets")).toEqual(["new"]);
+    await deleteKV();
+  });
+});
 
 describe("openKV", () => {
   it("stores, lists, deletes and clears values, and keeps them across reopen", async () => {

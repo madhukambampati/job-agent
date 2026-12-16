@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**Preview QA follow-up, 15 December 2026 (Toronto).** Careers and Asset Library stop saving when another tab clears site data or disables remembering. Open edits stay available in memory. The user can opt back in without reloading. Pending writes check consent, and a fresh connection replaces the one closed during deletion. Date Calculator and Savings Planner now use singular English time units for one without changing the calculations.
+
+The original preview reproduced QA-01 through QA-04. Checks on the updated build passed for all 48 focused desktop and mobile browser cases and all 228 unit tests in the five affected packages. Workspace type checks, lint and the production build passed. First load measured 229.1 KiB against 235 KiB. The next step is to confirm both Cloudflare builds and GitHub CI, then rerun the live preview QA.
+
 **Watermark PDF and bundle follow-up, 15 December 2026 (Toronto).** The Telugu, Hindi, Spanish and Arabic interfaces now translate Watermark PDF controls, guidance, validation and output status. The PDF font restriction still applies to the text placed on a page. The draft translations await native review. Added eight desktop and mobile browser cases that read both pages of the downloaded PDF.
 
 The production builds split React, PDF font data and the isolated media library. The largest Vite JS chunk is 451,887 bytes, down from 676,196. The minified size check now rejects 500,001 bytes and accepts 500,000. The existing compressed budgets and standalone PDF worker exemption stay in place. Both Pages and Workers builds passed without the large chunk warning. The compressed initial load is 228.7 KiB with a 235 KiB limit.

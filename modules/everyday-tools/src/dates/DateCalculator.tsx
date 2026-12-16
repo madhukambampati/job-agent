@@ -7,6 +7,14 @@ const DateInput = ({ label, value, onChange }: { label: string; value: string; o
   <Field label={label}>{(p) => <input {...p} type="date" className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} />}</Field>
 );
 
+function durationPart(count: number, unit: "year" | "month" | "week" | "day" | "weekday", grouped = false) {
+  return `${grouped ? count.toLocaleString() : count} ${unit}${count === 1 ? "" : "s"}`;
+}
+
+function calendarSpan({ years, months, days }: ReturnType<typeof between>) {
+  return [durationPart(years, "year"), durationPart(months, "month"), durationPart(days, "day")].join(", ");
+}
+
 /** Age, the time between two dates, and adding or subtracting days, weeks, months and years. */
 export default function DateCalculator() {
   const today = fmtYmd(todayYmd());
@@ -29,13 +37,24 @@ export default function DateCalculator() {
       <section aria-labelledby="age" className={card}>
         <h2 id="age" className="font-semibold">Age</h2>
         <div className="grid gap-3 sm:grid-cols-2"><DateInput label="Date of birth" value={birth} onChange={setBirth} /><DateInput label="Age on" value={asOf} onChange={setAsOf} /></div>
-        {age ? <p className="text-lg" aria-live="polite"><strong>{age.years} years, {age.months} months, {age.days} days</strong> <span className="block text-sm text-muted-foreground">{age.totalMonths.toLocaleString()} months · {age.totalWeeks.toLocaleString()} weeks · {age.totalDays.toLocaleString()} days. Born on a {weekday(b!)}.{bd && (bd.days === 0 ? ` Birthday today: turning ${bd.turning}.` : ` Next birthday in ${bd.days} days (turning ${bd.turning}, a ${weekday(bd.date)}).`)}</span></p>
-          : <p className="text-sm text-muted-foreground">Enter a date of birth on or before the "Age on" date.</p>}
+        {age ? (
+          <p className="text-lg" aria-live="polite">
+            <strong>{calendarSpan(age)}</strong>
+            <span className="block text-sm text-muted-foreground">
+              {durationPart(age.totalMonths, "month", true)} · {durationPart(age.totalWeeks, "week", true)} · {durationPart(age.totalDays, "day", true)}. Born on a {weekday(b!)}.
+              {bd && (bd.days === 0 ? ` Birthday today: turning ${bd.turning}.` : ` Next birthday in ${durationPart(bd.days, "day")} (turning ${bd.turning}, a ${weekday(bd.date)}).`)}
+            </span>
+          </p>
+        ) : <p className="text-sm text-muted-foreground">Enter a date of birth on or before the "Age on" date.</p>}
       </section>
       <section aria-labelledby="between" className={card}>
         <h2 id="between" className="font-semibold">Between two dates</h2>
         <div className="grid gap-3 sm:grid-cols-2"><DateInput label="Start date" value={from} onChange={setFrom} /><DateInput label="End date" value={to} onChange={setTo} /></div>
-        {span && f && t && <p aria-live="polite"><strong>{span.totalDays.toLocaleString()} days</strong> ({span.years} years, {span.months} months, {span.days} days) · {weekdaysBetween(f, t).toLocaleString()} weekdays (Monday to Friday, counting both dates; public holidays not removed)</p>}
+        {span && f && t && (
+          <p aria-live="polite">
+            <strong>{durationPart(span.totalDays, "day", true)}</strong> ({calendarSpan(span)}) · {durationPart(weekdaysBetween(f, t), "weekday", true)} (Monday to Friday, counting both dates; public holidays not removed)
+          </p>
+        )}
       </section>
       <section aria-labelledby="add" className={card}>
         <h2 id="add" className="font-semibold">Add or subtract</h2>

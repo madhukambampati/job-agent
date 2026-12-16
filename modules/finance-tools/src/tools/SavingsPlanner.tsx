@@ -3,6 +3,15 @@ import { useState } from "react";
 import { monthsToGoal, savingsDeposit } from "../engine";
 import { card, grid, Note, Results } from "../ui";
 
+function monthCount(count: number) {
+  return `${count} ${count === 1 ? "month" : "months"}`;
+}
+
+function goalDuration(months: number) {
+  const years = Math.floor(months / 12);
+  return `${monthCount(months)} (${years} ${years === 1 ? "year" : "years"} ${monthCount(months % 12)})`;
+}
+
 /** How much to save each month for a goal, or how long a monthly amount takes. */
 export default function SavingsPlanner() {
   const { money, validNumber, digits } = useFinanceFormatting();
@@ -27,11 +36,11 @@ export default function SavingsPlanner() {
         </div>
         <NumberField label="Months to reach it" value={months} onChange={setMonths} min={1} max={1200} integer className="max-w-xs" />
       </section>
-      {need !== null && <Results label="Monthly saving needed" items={[["Save each month", money(need)], ["Over", `${m} months`]]} />}
+      {need !== null && m !== null && <Results label="Monthly saving needed" items={[["Save each month", money(need)], ["Over", monthCount(m)]]} />}
       <section aria-label="Time to goal" className={card}>
         <NumberField label="Or: I can save this much each month" value={monthly} onChange={setMonthly} min={0} required={false} className="max-w-xs" />
         {time === null && <p className="text-sm">At this amount the goal isn't reached within 100 years.</p>}
-        {typeof time === "number" && <p className="text-sm font-medium">You would reach the goal in {time} month{time === 1 ? "" : "s"} ({Math.floor(time / 12)} years {time % 12} months).</p>}
+        {typeof time === "number" && <p className="text-sm font-medium">You would reach the goal in {goalDuration(time)}.</p>}
       </section>
       <Note>Interest is compounded monthly at the rate you enter and deposits are made at the end of each month. Actual returns vary; this is arithmetic, not a promise.</Note>
     </div>

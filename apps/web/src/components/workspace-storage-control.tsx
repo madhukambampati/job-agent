@@ -32,7 +32,7 @@ export function WorkspaceStorageControl() {
           {t("workspace.remember")}
         </label>
         <span className="text-muted-foreground">
-          {t(!p.available ? "workspace.unavailable" : p.remember ? "workspace.saved" : "workspace.notSaved")}
+          {save.kind !== "error" && t(!p.available ? "workspace.unavailable" : p.remember ? "workspace.saved" : "workspace.notSaved")}
           {" "}<Link to="/settings" className="underline underline-offset-2">{t("workspace.backupsLink")}</Link>
         </span>
       </div>

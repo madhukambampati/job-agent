@@ -76,7 +76,7 @@ export function memoryKV(): KV {
 }
 
 /** Opens the store. Never rejects: on any failure it returns a memory store instead. */
-export async function openKV(name = DB_NAME, factory: IDBFactory | null = globalThis.indexedDB ?? null): Promise<KV> {
+export async function openKV(name = DB_NAME, factory: IDBFactory | null = globalThis.indexedDB ?? null, onVersionChange?: () => void): Promise<KV> {
   if (!factory) return memoryKV();
   let db: IDBDatabase;
   try {
@@ -91,7 +91,7 @@ export async function openKV(name = DB_NAME, factory: IDBFactory | null = global
     return memoryKV();
   }
   // Another tab upgrading or deleting the database asks us to let go.
-  db.onversionchange = () => db.close();
+  db.onversionchange = () => { db.close(); onVersionChange?.(); };
 
   const run = async <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
     const tx = db.transaction(STORE, mode);
