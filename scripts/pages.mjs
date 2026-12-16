@@ -8,6 +8,9 @@ import { origin, workerOrigin } from './origin.mjs';
 import { verifyExtension } from './check-extension.mjs';
 import { creditsFor } from '../web/lib/job-credits.mjs';
 import { sources, validPosting } from './sources.mjs';
+import { reviewDestination } from '../web/lib/partner-route.mjs';
+import { formHeaders } from '../web/lib/employer-prefill.mjs';
+import { mixEmployerPortals, portalName } from '../web/lib/listing-display.mjs';
 
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const sourceMap = new Map(sources.map(source => [source.name,source]));
@@ -42,10 +45,15 @@ async function jobRoutes(folder, now) {
     const indexed = enough(jobs) && !seen.has(fingerprint);
     if (optional && !indexed) return;
     seen.add(fingerprint);
-    const rows = jobs.slice(0,10).map(job =>
+    // The static first paint should offer the same employer destinations
+    // as Jobs. Keep the original data provider's attribution alongside them.
+    const direct = !optional && !['/jobs/remote','/jobs/sponsorship'].includes(path)
+      ? jobs.filter(job=>reviewDestination(job,now)) : [];
+    const preview = (direct.length ? mixEmployerPortals(direct) : jobs).slice(0,10);
+    const rows = preview.map(job =>
       '<li><a rel="noopener noreferrer" href="' + escape(job.applyUrl) + '">' + escape(job.title)
-      + ' · ' + escape(job.source) + '</a> · ' + escape(job.company) + (job.location ? ' · ' + escape(job.location) : '') + '</li>');
-    const credit = creditsFor(jobs.slice(0,10)).map(([,name,url,license]) =>
+      + ' · ' + escape(direct.length ? portalName(job.applyUrl) || job.source : job.source) + '</a> · ' + escape(job.company) + (job.location ? ' · ' + escape(job.location) : '') + '</li>');
+    const credit = creditsFor(preview).map(([,name,url,license]) =>
       '<p>Filtered and normalized from <a rel="noopener noreferrer" href="'+escape(url)+'">'+escape(name)+'</a>'
       + (license ? ' (<a rel="noopener noreferrer" href="'+escape(license)+'">CC BY 4.0</a>)' : '') + '</p>').join('');
     const body = rows.length ? '<h2>Listings in this snapshot</h2><ul>' + rows.join('') + '</ul>' + credit
@@ -120,7 +128,7 @@ export async function generateSite(folder = 'dist', host = origin || workerOrigi
     const readers=(await readdir(folder+'/assets')).filter(name=>/^greenhouse-worker-[a-zA-Z0-9_-]+\.js$/.test(name));
     if(headers.includes('/assets/greenhouse-worker-*.js')) {
       if(readers.length!==1) throw new Error('Cannot bind public posting reader policy.');
-      await writeFile(folder+'/_headers',headers.replace('/assets/greenhouse-worker-*.js','/assets/'+readers[0]));
+      await writeFile(folder+'/_headers',formHeaders(headers.replace('/assets/greenhouse-worker-*.js','/assets/'+readers[0]),now));
     }
   }
   const index = await readFile(folder + '/index.html','utf8');

@@ -224,9 +224,16 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
     await start.getByRole('button',{name:'Paste resume'}).click();
     await start.getByLabel('Paste resume text').fill(resume);
     await start.getByRole('button',{name:'Use this resume'}).click();
-    await site.locator('.job .apply-card').click();
+    await site.locator('article.job').getByRole('button',{name:'Apply',exact:true}).click();
   }
   const dialog=site.getByRole('dialog');
+  if (provider!=='Lever') {
+    // A title-only draft must be ready locally before asking for more text.
+    await dialog.getByRole('region',{name:'Role-based drafts'}).waitFor();
+    assert.ok((await dialog.getByRole('textbox',{name:'Resume draft',exact:true}).inputValue()).includes(marker));
+    assert.ok((await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue()).includes(company));
+    await dialog.getByRole('button',{name:'Change resume or job description'}).click();
+  }
   const readJob=dialog.locator('#careerkit-read-job');
   await readJob.waitFor();
   // An offer without the user's button activation must have no listener.
@@ -273,6 +280,7 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   // contents. Sensitive questions are never included in this preview.
   const preview=dialog.getByRole('region',{name:'Application preview'});
   await dialog.getByRole('button',{name:'Step 3 · Preview'}).click();
+  await dialog.getByRole('button',{name:'With extension',exact:true}).click();
   assert.equal(await preview.locator('dl').count(),0);
   assert.ok((await preview.innerText()).includes(new URL(application).hostname));
   assert.deepEqual((await preview.locator('summary').allTextContents()).map(t=>t.trim()),['Resume.docx · classic','Cover-Letter.docx · classic']);
@@ -337,18 +345,24 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
     {id:crypto.randomUUID(),name:'Unrelated-master.txt',type:'txt',bytes:btoa('A different synthetic resume')},
   ]}));
   // No field receives contact or document data until approval in the toolbar.
-  const assist=await toolbar(form,'#assist');
-  await assist.click('#once');
-  await assist.click('#auto');
+  const assist=await toolbar(form,'#apply');
+  assert.equal(await assist.popup.evaluate(doc=>doc.querySelector('#assist-destination').textContent),new URL(application).origin);
+  assert.equal(await assist.popup.evaluate(doc=>doc.querySelector('#plan').children.length),0);
+  assert.equal(await form.locator('[name=name]').inputValue(),'');
+  assert.equal(await form.evaluate(()=>window.submissions),0);
+  await assist.click('#apply');
   await assist.wait('Select the entries');
   assert.deepEqual(await assist.popup.evaluate(doc=>Array.from(doc.querySelector('#version').options,o=>o.value)),['tailored','']);
+  assert.equal(await assist.popup.evaluate(doc=>doc.querySelector('#destination').textContent),new URL(application).origin);
+  const selections=await assist.popup.evaluate(doc=>Array.from(doc.querySelectorAll('#plan input:checked'),input=>input.parentElement.textContent));
+  assert.equal(selections.length,5);
+  for (const value of [name,email,answer,'Tailored Resume.docx','Cover-Letter.docx']) assert.ok(selections.some(label=>label.includes(value)));
+  assert.ok(await assist.popup.evaluate(doc=>doc.querySelector('#share-notice').checkVisibility() && doc.querySelector('#fill').textContent==='Approve and fill'));
   assert.equal(await form.locator('[name=email]').inputValue(),'');
   assert.equal(await form.locator('[name=project]').inputValue(),'');
   assert.equal(await form.locator('input[type=file]').evaluateAll(els=>els.reduce((n,el)=>n+el.files.length,0)),0);
-  await assist.click('#fill');
-  await assist.wait('Verify the employer');
   assert.equal(await form.locator('[name=name]').inputValue(),'');
-  await assist.click('#verify');
+  assert.equal(await form.evaluate(()=>window.submissions),0);
   await assist.click('#fill');
   await assist.wait('Filled 5 of 5');
   const overlay=form.locator('#careerkit-review-summary');
@@ -371,6 +385,7 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
     assert.equal(extracted,text.replace(/\n{2,}/g,'\n'));
   }
   assert.equal(await form.evaluate(()=>window.submissions),0);
+  if (process.env.CAREERKIT_QA_SHOTS) await form.screenshot({path:process.env.CAREERKIT_QA_SHOTS+'/controlled-'+provider+'.png'});
   await dismiss();
   // The work authorization question stays manual. An approved progress
   // update must record the outstanding step without claiming submission.

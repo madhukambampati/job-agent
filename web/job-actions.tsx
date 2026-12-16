@@ -68,7 +68,7 @@ export function JobTools({job,match,estimate,status,records,skip,compare,selecte
     <div className="ck-signal">
       {estimate!=null ? <strong className="job-estimate">{estimate}% estimated resume-to-job match</strong>
         : fit ? <strong>{skillCount(fit)}</strong> : match && !job.metadataOnly ? <span>No comparable skills listed</span> : null}
-      {job.metadataOnly && <span>{greenhouseRequest(job)?'Load description when preparing':'Job description needed'}</span>}
+      {job.metadataOnly && <span>{greenhouseRequest(job)?'Load description on Apply':'Add description for a score'}</span>}
       <span>{approvedIntakeUrl(job) ? 'Approved employer · Review required' : destination
         ? 'Prepare only · '+(canFill?'Review form in extension':portal)
         : 'External listing — no direct apply'}</span>

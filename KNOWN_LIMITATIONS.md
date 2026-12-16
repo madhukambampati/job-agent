@@ -1,5 +1,12 @@
 # Known limitations
 
+## Apply paths · 0.6.7 local build
+
+- No live employer hosts the approved [browser form receiver](EMPLOYER_FORM.md). The direct ATS links open in an independent site. Without a cooperating integration, the website prepares local details and files and the applicant completes the portal manually.
+- The desktop extension recognizes specific public job and form routes. Unsupported, changed, authenticated and incomplete pages may require user input. Mobile Chrome, arbitrary portals and LinkedIn Easy Apply have no verified fill support.
+- A job with only a title and company cannot yield a reliable JD match. Preliminary drafts may leave the resume unchanged. Only available and permitted text can be used. Optional Greenhouse questions are a partial preview, never proof of a complete form.
+- The employer may read data before submission. Both workflows require explicit review of documents and disclosure. There is no automatic portal submission or inbox access.
+
 ## Employer pilot · 0.6.6 local build
 
 - No real employer or ATS has enabled automatic delivery. No real application, browser account, provider contract or mail access was used. The first-party feed and submission path require two independently reviewed rights. Ordinary ATS pages remain supervised.

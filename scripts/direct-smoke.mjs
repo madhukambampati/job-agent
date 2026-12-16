@@ -2,11 +2,14 @@
 // requests are intercepted, including the single approved employer navigation.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { unzipSync } from 'fflate';
 import { chromium } from 'playwright';
 
 const port='4192', base='http://127.0.0.1:'+port;
 const release='d'.repeat(24), stamp=new Date().toISOString();
 const first=release+'/canada-1.json', second=release+'/canada-2.json', index=release+'/canada-search.json';
+const employerPage=release+'/canada-employers-1.json';
 const board={
   id:'board-01',title:'QA Analyst',company:'Board fixture',source:'Jobicy',verified:stamp,posted:stamp,
   applyUrl:'https://jobicy.com/jobs/1-sample',location:'Canada',countries:['canada'],workplace:'remote',
@@ -18,6 +21,9 @@ const employer={
   metadataOnly:true,directEmployer:true,description:'',skills:[],verified:stamp,sourceSnapshot:stamp,
   expiresAt:new Date(Date.parse(stamp)+48*3600_000).toISOString(),location:'Canada',countries:['canada'],sponsorship:{status:'unknown'},
 };
+// A source flag and a copied ATS destination do not authenticate a lookalike host.
+const impostor={...employer,id:'unverified-01',title:'Unverified opening',atsUrl:employer.applyUrl,
+  applyUrl:employer.applyUrl.replace('jobs.lever.co/','jobs.lever.co.example.test/')};
 const secondPage=[
   employer,
   {...employer,id:'direct-02',title:'Developer',company:'Ramp',sourceId:'ashby:ramp:20000000-0000-4000-8000-000000000000',applyUrl:'https://jobs.ashbyhq.com/ramp/20000000-0000-4000-8000-000000000000'},
@@ -28,11 +34,15 @@ const secondPage=[
     applyUrl:'https://hitachi.wd1.myworkdayjobs.com/hitachi/job/Sweden/Fixture-Tester_R0000000'},
   {...employer,id:'direct-03',title:'Closed role',expiresAt:new Date(Date.now()-3600_000).toISOString(),
     applyUrl:'https://jobs.lever.co/sample/30000000-0000-4000-8000-000000000000'},
+  impostor,
 ];
+const portals=[['Ashby',secondPage[1]],['Greenhouse',secondPage[2]],['Workday',secondPage[3]],['Lever',employer]];
 const compact=({description,...item},detailPath)=>({...item,detailPath});
 const pages=new Map([
   ['/feed/index.json',{release,refreshed:stamp,failedSources:['Remote OK'],segments:{canada:[first,second],worldwide:[release+'/worldwide-1.json']},
+    employerPages:{canada:[employerPage]},
     indexes:{canada:index,worldwide:release+'/worldwide-search.json'}}],
+  ['/feed/'+employerPage,secondPage],
   ['/feed/'+first,[board]],['/feed/'+second,secondPage],
   ['/feed/'+index,[compact(board,first),...secondPage.map(item=>compact(item,second))]],
 ]);
@@ -50,7 +60,7 @@ try {
   browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
   const context=await browser.newContext({viewport:{width:390,height:700},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   context.setDefaultTimeout(9000);
-  const errors=[];
+  const errors=[], feedRequests=[];
   let allow=false, visits=0;
   context.on('weberror',()=>errors.push('Page error'));
   await context.routeWebSocket('**/*',socket=>{errors.push('WebSocket opened');return socket.close();});
@@ -67,7 +77,10 @@ try {
       }
       errors.push('Unapproved outside request');return route.abort();
     }
-    if (pages.has(url.pathname)) return route.fulfill({json:pages.get(url.pathname)});
+    if (pages.has(url.pathname)) {
+      feedRequests.push(url.pathname);
+      return route.fulfill({json:pages.get(url.pathname)});
+    }
     if (!/^\/(?:jobs\/canada\/|application-tracker\/|assets\/[\w.-]+|favicon\.svg|flight\.svg)$/.test(url.pathname)) {
       errors.push('Unexpected local request');return route.abort();
     }
@@ -84,29 +97,91 @@ try {
   ,marker),'No saved copy before explicit consent');
   await page.goto(base+'/jobs/canada/');
   const cards=page.locator('.job');
-  await cards.getByText(board.title,{exact:true}).waitFor();
-  await cards.getByRole('button',{name:'Prepare application'}).click();
+  const titles=()=>cards.locator('.job-title').allTextContents();
+  const directOnly=async()=>{
+    await cards.getByText(employer.title,{exact:true}).waitFor();
+    assert.equal(await button('Direct to employer').getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await titles(),['Cloud Engineer',employer.title,'Developer','Test Engineer']);
+    assert.equal(await cards.locator('.direct-link').count(),4);
+  };
+  // An ordinary mobile visit must not need a hash, a filter click, the
+  // aggregate page or the complete regional index to see employer openings.
+  await directOnly();
+  assert.deepEqual(feedRequests,['/feed/index.json','/feed/'+employerPage]);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  // If a regional employer page fails, recover from the ordinary index.
+  // The first ordinary page contains only the job board, never show it
+  // as an employer, even during recovery.
+  pages.set('/feed/'+employerPage,{error:'temporarily unavailable'});
+  await page.reload();
+  await directOnly();
+  assert.ok(feedRequests.includes('/feed/'+index));
+  pages.set('/feed/'+employerPage,secondPage);
+  for (const [portal,item] of portals) {
+    await button(portal).click();
+    await cards.getByText(item.title,{exact:true}).waitFor();
+    assert.deepEqual(await titles(),[item.title]);
+    assert.equal(await cards.getByRole('link',{name:'Direct · '+portal,exact:true}).getAttribute('href'),item.applyUrl);
+  }
+  const query=page.getByLabel('Job title, skill, or company');
+  await query.fill(marker);
+  await button('Search jobs').click();
+  await page.locator('#no-match-heading').waitFor();
+  assert.ok(!page.url().includes(marker));
+  await privateDraft();
+  await query.fill('Cloud Engineer');
+  await button('Search jobs').click();
+  await page.locator('#no-match-heading').waitFor();
+  assert.deepEqual(await titles(),[]);
+  await button('Workday').click();
+  await cards.getByText('Cloud Engineer',{exact:true}).waitFor();
+  assert.equal(await query.inputValue(),'Cloud Engineer');
+  assert.deepEqual(await titles(),['Cloud Engineer']);
+  await button('Reset').click();
+  await directOnly();
+  assert.equal(await query.inputValue(),'');
+  await button('All sources').click();
+  const boardCard=cards.filter({hasText:board.title});
+  await boardCard.waitFor();
+  await boardCard.getByRole('button',{name:'Save',exact:true}).click();
+  await boardCard.getByRole('button',{name:'Unsave',exact:true}).waitFor();
+  await button('Lever').click();
+  await button('Reset').click();
+  await directOnly();
+  await button('Saved').click();
+  await boardCard.waitFor();
+  await boardCard.getByRole('button',{name:'Unsave',exact:true}).click();
+  await button('Latest jobs').click();
+  await directOnly();
+  await button('All sources').click();
+  await boardCard.waitFor();
+  await cards.getByText(employer.title,{exact:true}).waitFor();
+  const unverified=cards.filter({hasText:impostor.title});
+  await unverified.getByText('External listing — no direct apply',{exact:true}).waitFor();
+  assert.equal(await unverified.locator('.direct-link').count(),0);
+  assert.equal(await unverified.getByRole('button',{name:'Add to Autopilot'}).count(),0);
+  assert.equal(await cards.getByText('Closed role',{exact:true}).count(),0);
+  await boardCard.getByRole('button',{name:'Prepare application'}).click();
   await button('Show direct jobs instead').click();
-  await cards.getByText(employer.title,{exact:true}).waitFor();
-  assert.equal(await button('Direct to employer').getAttribute('aria-pressed'),'true');
+  await directOnly();
   await button('Direct to employer').click();
-  await cards.getByText(board.title,{exact:true}).waitFor();
+  await boardCard.waitFor();
   await button('Direct to employer').click();
-  await cards.getByText(employer.title,{exact:true}).waitFor();
+  await directOnly();
   await page.goto(base+'/jobs/canada/#direct');
   await page.reload();
   await button('Direct to employer').waitFor();
   assert.equal(await button('Direct to employer').getAttribute('aria-pressed'),'true');
   await cards.getByText(employer.title,{exact:true}).waitFor();
   assert.equal(await page.locator('.feed-stale').count(),0);
-  // Each of these jobs is undated. Prefer the only one with a description.
+  // Prefer the only dated job with a description.
   assert.deepEqual(await cards.locator('.job-title').allTextContents(),['Cloud Engineer',employer.title,'Developer','Test Engineer']);
-  assert.equal(await cards.getByText('Job description needed',{exact:true}).count(),2);
-  assert.equal(await cards.getByText('Load description when preparing',{exact:true}).count(),1);
+  assert.equal(await cards.getByText('Add description for a score',{exact:true}).count(),2);
+  assert.equal(await cards.getByText('Load description on Apply',{exact:true}).count(),1);
   await button('More filters').click();
   const destination=page.getByRole('combobox',{name:'Application site'});
   assert.equal(await destination.inputValue(),'direct');
-  for (const [portal,item] of [['Ashby',secondPage[1]],['Greenhouse',secondPage[2]],['Workday',secondPage[3]],['Lever',employer]]) {
+  for (const [portal,item] of portals) {
     await destination.selectOption({label:portal});
     assert.deepEqual(await cards.locator('.job-title').allTextContents(),[item.title]);
     const direct=cards.getByRole('link',{name:'Direct · '+portal,exact:true});
@@ -128,9 +203,60 @@ try {
   assert.equal(await start.getByRole('alert').count(),0);
   assert.match(await start.innerText(),/This tab only/);
   await privateDraft();
-  await cards.getByRole('button',{name:'Prepare application'}).click();
+  await cards.getByRole('button',{name:'Apply',exact:true}).click();
 
   const dialog=page.getByRole('dialog');
+  const apply=button('Apply on Lever');
+  const approval=dialog.getByRole('checkbox',{name:/reviewed both documents/});
+  const roleDraft=dialog.getByRole('region',{name:'Role-based drafts'});
+  const details=dialog.getByRole('region',{name:'Application details'});
+  const letterField=dialog.getByRole('textbox',{name:'Cover letter',exact:true});
+  const filesReady=dialog.getByText(/Resume and cover letter ready as DOCX files on this device/);
+  async function docxText(label) {
+    const [file]=await Promise.all([page.waitForEvent('download'),button(label).click()]);
+    assert.match(file.suggestedFilename(),/\.docx$/);
+    const xml=unzipSync(await readFile(await file.path()))['word/document.xml'];
+    return new TextDecoder().decode(xml).replace(/<[^>]*>/g,' ');
+  }
+  // No extension, no employer request and no copied description. The
+  // existing resume is enough for a clearly labelled, unscored first draft.
+  await roleDraft.waitFor();
+  assert.match(await roleDraft.innerText(),/no match score yet/);
+  assert.equal(await dialog.locator('.match-panel').count(),0);
+  assert.equal(await button('Recalculate match').count(),0);
+  assert.equal(await dialog.getByText('Use this description in Autopilot').count(),0);
+  assert.ok((await dialog.getByRole('textbox',{name:'Resume draft',exact:true}).inputValue()).includes(marker));
+  assert.ok((await letterField.inputValue()).includes(employer.title+' position at Veeva'));
+  assert.doesNotMatch(await letterField.inputValue(),/your posting|Kubernetes/i);
+  assert.equal(await details.getByLabel('Full name',{exact:true}).inputValue(),'Taylor Rivers');
+  assert.equal(await details.getByLabel('Email',{exact:true}).inputValue(),marker+'@example.test');
+  const phone=details.getByLabel('Phone',{exact:true});
+  assert.equal(await phone.inputValue(),'');
+  await filesReady.waitFor();
+  assert.ok(await apply.isDisabled());
+  assert.ok(await button('Resume DOCX').isDisabled());
+  assert.ok(await button('Cover letter DOCX').isDisabled());
+  await approval.check();
+  assert.ok(await apply.isEnabled());
+  await phone.fill('555-0108');
+  assert.ok(!await approval.isChecked());
+  assert.ok(await apply.isDisabled());
+  await approval.check();
+  const edit='Thank you for reviewing my application.';
+  await letterField.fill((await letterField.inputValue()).replace('Dear hiring team,','Dear hiring team,\n\n'+edit));
+  assert.ok(!await approval.isChecked());
+  assert.ok(await apply.isDisabled());
+  assert.ok(await button('Cover letter DOCX').isDisabled());
+  await filesReady.waitFor();
+  await approval.check();
+  assert.ok((await docxText('Resume DOCX')).includes(marker));
+  const editedLetter=await docxText('Cover letter DOCX');
+  assert.ok(editedLetter.includes(edit) && editedLetter.includes('Veeva'));
+  assert.deepEqual(await records(),[]);
+  assert.equal(visits,0);
+  await privateDraft();
+  page.once('dialog',prompt=>prompt.accept());
+  await button('Change resume or job description').click();
   const jd=dialog.locator('#employer-description');
   await jd.waitFor();
   assert.equal(await jd.inputValue(),'');
@@ -138,11 +264,10 @@ try {
   assert.equal(await descriptionLink.getAttribute('href'),employer.applyUrl);
   assert.equal(await descriptionLink.getAttribute('rel'),'noopener noreferrer');
   assert.equal(await dialog.getByLabel('Standard resume').inputValue(),resume);
-  const generate=button('Prepare both documents');
   assert.equal(await dialog.locator('.match-panel').count(),0);
-  assert.ok(await generate.isDisabled());
+  assert.ok(await button('Draft from job title').isEnabled());
   await jd.fill('   ');
-  assert.ok(await generate.isDisabled());
+  assert.equal(await button('Prepare both documents').count(),0);
   await jd.fill('');
   // Exercise the clipboard paste event without handing a private fixture to
   // the OS clipboard. The match and documents should appear with no extra tap.
@@ -158,6 +283,11 @@ try {
   const letter=await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue();
   assert.match(draft,/Playwright/);
   assert.match(letter,/Veeva/);
+  assert.ok(!letter.includes(edit));
+  assert.equal(await phone.inputValue(),'');
+  assert.equal(await roleDraft.count(),0);
+  assert.ok(await apply.isDisabled());
+  assert.ok(!await approval.isChecked());
   assert.doesNotMatch(draft,/Kubernetes/);
   const answers=dialog.locator('.answer-review');
   await answers.getByText('Review answers · Private').click();
@@ -168,8 +298,6 @@ try {
   await privateDraft();
   await button('Include reviewed answers').click();
 
-  const apply=button('Apply on Lever');
-  const approval=dialog.getByRole('checkbox',{name:/reviewed both documents/});
   assert.ok(await apply.isDisabled());
   assert.ok(!await approval.isChecked());
   for (const width of [320,390]) {
@@ -221,14 +349,19 @@ try {
   await start.getByText('Test automation').waitFor();
   assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:resumes'))[0].id===
     JSON.parse(localStorage.getItem('careerkit:defaultResumeId'))));
-  await cards.filter({hasText:'Developer'}).getByRole('button',{name:'Prepare application'}).click();
+  await cards.filter({hasText:'Developer'}).getByRole('button',{name:'Apply',exact:true}).click();
+  await roleDraft.waitFor();
+  assert.match(await letterField.inputValue(),/Developer position at Ramp/);
+  assert.ok(await button('Apply on Ashby').isDisabled());
+  await button('Change resume or job description').click();
   assert.equal(await dialog.getByLabel('Standard resume').inputValue(),resume);
   await button('Forget session resume').click();
-  await dialog.locator('input[type=file]').setInputFiles(file);
-  await page.waitForFunction(text=>[...document.querySelectorAll('dialog textarea')].some(el=>el.value===text),resume);
   await jd.fill(description);
-  await generate.click();
+  assert.ok(await button('Prepare both documents').isDisabled());
+  await dialog.locator('input[type=file]').setInputFiles(file);
   await dialog.locator('.proof-header strong').waitFor();
+  assert.ok((await dialog.getByLabel('Tailored resume').inputValue()).includes(marker));
+  assert.equal(await roleDraft.count(),0);
   // A job expiring between preparation and approval cannot open a posting
   // or save a second pack, even when the browser tab has remained open.
   await page.clock.setFixedTime(new Date(Date.parse(employer.expiresAt)+1000));
@@ -239,5 +372,5 @@ try {
   assert.deepEqual(await records(),saved);
   assert.deepEqual(await context.cookies(),[]);
   assert.deepEqual(errors,[]);
-  console.log('Direct employer passed · portal filters, upload, paste, saved default, automatic drafts, contact consent, mobile Apply, original destination, Tracker, expiry and privacy.');
+  console.log('Direct employer passed · default page, all sources, portal shortcuts, lookalike rejection, filters, upload, paste, saved default, automatic drafts, contact consent, mobile Apply, original destination, Tracker, expiry and privacy.');
 } finally { await browser?.close(); preview.kill(); }

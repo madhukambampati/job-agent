@@ -5,7 +5,8 @@ import { getGreenhouseDescription } from './greenhouse.mjs';
 self.onmessage = async ({data})=>{
   self.onmessage=null;
   try {
-    self.postMessage(await getGreenhouseDescription(data));
+    const optedIn=data?.withQuestions===true && Object.hasOwn(data,'posting') && Object.keys(data).length===2;
+    self.postMessage(await getGreenhouseDescription(optedIn ? data.posting : data,undefined,optedIn));
   } catch (error) {
     self.postMessage({error:error instanceof Error ? error.message : 'Unable to load this posting.'});
   }

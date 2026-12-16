@@ -254,6 +254,7 @@ export function makeLetter(title, company, name, result, description = '',tone='
   function opening() {
     const evidence = proofs.length ? asSentence(proofs[0],0)+' ' : '';
     const intro = evidence+(formal?'I am applying for ':'I’m applying for ')+position;
+    if (result.roleOnly) return sentence(intro)+' I’d like to learn more about '+(context?.question ?? topic)+'.';
     return sentence(intro) + (context
       ? ' Your posting raised a question for me about ' + context.question + '.'
       : ' Your posting left me curious about ' + topic + '.');

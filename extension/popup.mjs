@@ -6,7 +6,7 @@ import { resumeLabel, savedResumeLabel } from './resume-name.mjs';
 import { portalFor, receiptProbe } from './portals.mjs';
 import { questionKey } from './validation.mjs';
 import { packAllowed, progressText, retryCount, retryLimit, reviewOverlay } from './attempts.mjs';
-import { portalGuidance } from './direct.mjs';
+import { directDestination, portalGuidance } from './direct.mjs';
 import { claimReview, exportOutcome, finishFill, jobPath, priorReview, recordOutcome, sendReceipt, trackerChoices } from './reviews.mjs';
 import { siteOrigin } from './generated/site.js';
 import { applicationUrl, fieldPlan, fields, permitsScan, readSharedApplication, selectedJobText } from './lib.mjs';
@@ -218,8 +218,12 @@ function fieldValue(mapping, profile, resume, application) {
 function updateApproval() {
   find('select-all').textContent = reviewed.choices.every(({ checkbox }) => checkbox.checked) ? 'Clear selection' : 'Select all shown';
   const needed = reviewed.auto || reviewed.choices.some(({ mapping, checkbox }) => checkbox.checked && ['file','letterText'].includes(mapping.kind));
-  find('verify-label').hidden = !needed;
-  if (!needed) find('verify').checked = false;
+  find('verify-label').hidden = reviewed.quick || !needed;
+  if (find('verify-label').hidden) find('verify').checked = false;
+  find('share-notice').hidden = !reviewed.quick;
+  find('fill').textContent = reviewed.quick ? 'Approve and fill' : 'Fill selected fields';
+  if (reviewed.quick) find('fill').setAttribute('aria-describedby','destination local-review share-notice');
+  else find('fill').removeAttribute('aria-describedby');
 }
 
 find('select-all').onclick = () => {
@@ -230,34 +234,48 @@ find('select-all').onclick = () => {
 };
 
 function offerPosting(tab, resumes) {
-  const source = publicPosting(tab?.url);
+  const publication = publicPosting(tab?.url);
+  const route = directDestination(tab?.url);
+  const source = publication || route;
   if (!source || !tab.id) return;
-  find('posting-provider').textContent = source.provider + ' · Public posting';
+  find('posting-provider').textContent = source.provider + (publication ? ' · Public posting' : ' · Application');
   find('posting-origin').textContent = source.origin;
+  find('posting-options').hidden = !publication;
   const single = resumes.length===1 ? resumes[0] : null;
+  find('quick-choice').hidden = !single;
   if (single) {
     find('quick-resume').textContent = savedResumeLabel(single,resumes);
-    find('quick-choice').hidden = false;
   }
-  find('public-job').hidden = false;
+  const saved = find('start-resume');
+  saved.replaceChildren(new Option('Add a resume in the next step',''),
+    ...resumes.map(item=>new Option(savedResumeLabel(item,resumes),item.id)));
+  if (single) saved.value=single.id;
+  saved.disabled=!resumes.length;
   find('allow-posting').onchange = () => { find('capture').disabled = !find('allow-posting').checked; };
-  find('capture').onclick = async () => {
-    if (!find('allow-posting').checked || find('capture').disabled) return;
+  find('capture').onclick = () => capture(false);
+  find('start-apply').onclick = () => capture(true);
+  async function capture(start) {
+    if (start ? !route?.form || find('start-application').hidden || find('start-apply').disabled :
+        !publication || !find('allow-posting').checked || find('capture').disabled) return;
     resetReview();
     const attempt = generation;
-    const keep = find('keep-posting').checked;
-    const version = single && find('quick-draft').checked ? single.id : '';
-    find('capture').disabled = true;
+    const keep = start || find('keep-posting').checked;
+    const version = start ? saved.value : single && find('quick-draft').checked ? single.id : '';
+    find('start-apply').disabled = find('capture').disabled = true;
+    find('capture-status').textContent = 'Checking this posting…';
     let key;
     async function checkActive() {
       const [current] = await chrome.tabs.query({active:true,currentWindow:true});
-      if (generation!==attempt || current?.id!==tab.id || current.url!==tab.url || !find('allow-posting').checked ||
-          find('keep-posting').checked!==keep || (version && !find('quick-draft').checked)) throw new Error();
+      if (generation!==attempt || current?.id!==tab.id || current.url!==tab.url) throw new Error();
+      if (start) {
+        if (find('start-application').hidden || saved.value!==version) throw new Error();
+      } else if (!find('allow-posting').checked || find('keep-posting').checked!==keep ||
+          (version && !find('quick-draft').checked)) throw new Error();
     }
     try {
       await checkActive();
       const [{documentId,result}] = await chrome.scripting.executeScript({
-        target:{tabId:tab.id},func:readPosting,args:[{url:tab.url,provider:source.provider}],
+        target:{tabId:tab.id},func:readPosting,args:[{url:tab.url,provider:source.provider,allowIncomplete:start}],
       });
       if (!documentId || !result) throw new Error();
       await checkActive();
@@ -270,6 +288,7 @@ function offerPosting(tab, resumes) {
       await checkActive();
       await chrome.storage.session.set({ [key]:{
         ...result, origin:source.origin, provider:source.provider, version,
+        ...(start ? {start:tab.url===route.form ? 'form' : 'posting'} : {}),
         ...(keep ? {link:source.link,sourceTab:tab.id} : {}), expires:Date.now()+60_000,
       }});
       await chrome.tabs.update(destination.id,{url:chrome.runtime.getURL('prepare.html'),active:true});
@@ -279,6 +298,7 @@ function offerPosting(tab, resumes) {
     } finally {
       find('allow-posting').checked = false;
       find('capture').disabled = true;
+      find('start-apply').disabled = false;
     }
   };
 }
@@ -407,6 +427,26 @@ async function showAssistance() {
   find('auto').disabled = tries > retryLimit;
   find('auto').textContent = simulationAllowed({url,origins,application,posting,simulate})
     ? 'Run offline test application' : 'Review fields to fill';
+  // Only a reviewed pack tied to an exact direct application route can
+  // offer a one-tab scan. This includes drafts prepared in the extension.
+  const shortcut = !find('assist').hidden && !find('auto').disabled && application.jobId &&
+    directDestination(posting)?.form === tab.url;
+  find('apply-shortcut').hidden = !shortcut;
+  // Do not turn a generic employer URL, unsupported portal, challenge or
+  // existing review into a new application. No page data is read here.
+  const route = directDestination(tab?.url);
+  const start = route?.form && (tab.url===route.form || tab.url===route.link) &&
+    find('assist').hidden && !priorReview(queue,route.form,null,route.link) &&
+    !queue.some(row=>row.assisted && row.status==='review') && tries<=retryLimit && !onCareerKit(url);
+  find('start-application').hidden = !start;
+  find('posting-options').open = !start;
+  find('posting-options-title').hidden = !start;
+  find('public-job').hidden = !start && (!publicPosting(tab?.url) || onCareerKit(url));
+  find('standard-assist').open = !shortcut;
+  find('standard-title').hidden = !shortcut;
+  find('apply').onclick = shortcut
+    ? () => scanTab(true, null, {tabId:tab.id, url:tab.url, application, posting})
+    : null;
   find('assist-title').textContent = !find('assist').hidden ? application.title + ' · ' + application.company : '';
   find('assist-destination').textContent = origin;
   const guidance = portalGuidance(url,'review');
@@ -468,15 +508,19 @@ async function checkPacket(scan, url, application, posting) {
       !packAllowed(url, latest.application, latest.posting, siteOrigin)) throw new Error();
 }
 
-async function scanTab(auto, resumeCheck = null) {
+async function scanTab(auto, resumeCheck = null, shortcut = null) {
   resetReview();
   const scan = generation;
   try {
     const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
     const url = applicationUrl(tab?.url) ? tab.url : '';
     const { origins = [], profile = {}, resumes = [] } = await chrome.storage.local.get(['origins','profile','resumes']);
-    const { application, posting, simulate } = await chrome.storage.session.get(['application','posting','simulate']);
+    const { application, posting, simulate, lastHandoff } = await chrome.storage.session.get(['application','posting','simulate','lastHandoff']);
     if (!packAllowed(url, application, posting, siteOrigin)) { status(wrongJob); return; }
+    if (shortcut) {
+      if (shortcut.tabId !== tab?.id || shortcut.url !== url) { status(wrongJob); return; }
+      await checkPacket(scan, url, shortcut.application, shortcut.posting);
+    }
     // A bound application always goes through the same cap, review and
     // outcome controls, even if the applicant used the standalone scan button.
     if (application && portalFor(url)?.job) auto = true;
@@ -492,7 +536,7 @@ async function scanTab(auto, resumeCheck = null) {
       return;
     }
     if (resumeCheck) find('once').checked = resumeCheck.once;
-    const once = (auto || resumeCheck) && find('once').checked && !find('once-label').hidden && url && new URL(url).origin === find('assist-destination').textContent;
+    const once = Boolean(shortcut) || ((auto || resumeCheck) && find('once').checked && !find('once-label').hidden && url && new URL(url).origin === find('assist-destination').textContent);
     if ((auto && !application) || !tab?.id || !employerPermitted(url, once ? [new URL(url).origin] : origins)) {
       status('Approve a permitted form origin in CareerKit before scanning.'); return;
     }
@@ -529,7 +573,10 @@ async function scanTab(auto, resumeCheck = null) {
     // record unchanged for outcome matching.
     const attachment = resume && { ...resume, name:savedResumeLabel(resume,resumes) };
     const choices = [];
-    const sourceProfile = Object.keys(application?.profile ?? {}).length ? application.profile : profile;
+    // A connected review can deliberately omit every contact field.
+    // Never replace that choice with a different local profile in Apply.
+    const paired = shortcut && lastHandoff === application.jobId;
+    const sourceProfile = paired || Object.keys(application?.profile ?? {}).length ? application.profile : profile;
     for (const mapping of result.matches) {
       const value = fieldValue(mapping, sourceProfile, attachment, application);
       if (!value) {
@@ -549,7 +596,7 @@ async function scanTab(auto, resumeCheck = null) {
       find('plan').append(label);
       choices.push({ mapping, read:value.read, checkbox });
     }
-    reviewed = { tabId:tab.id, documentId, url, choices, auto, application, posting, once, selectedResume:resume };
+    reviewed = { tabId:tab.id, documentId, url, choices, auto, application, posting, once, selectedResume:resume, quick:Boolean(shortcut) };
     if (!check && auto && !once && application?.profile && Object.keys(application.profile).length && !result.manual.length && choices.some(choice => choice.mapping.key === 'resume') &&
         find('version').value === 'tailored' && simulationAllowed({url,origins,application,posting,simulate})) {
       await fillApproved(true);
@@ -561,6 +608,7 @@ async function scanTab(auto, resumeCheck = null) {
     find('destination').textContent = new URL(url).origin;
     find('review').hidden = choices.length === 0;
     updateApproval();
+    if (shortcut && choices.length) find('review').focus({preventScroll:true});
     if (auto && choices.length) find('review').scrollIntoView();
     if (result.manual.length) await notifyCount('missing',new Set(result.manual).size);
     fieldIssues(result);
@@ -588,7 +636,7 @@ function fieldIssues(result,missing=[]) {
 find('fill').onclick = () => fillApproved(false);
 async function fillApproved(simulation) {
   if (!reviewed) return;
-  const { tabId, documentId, url, choices, auto, application, posting, once, selectedResume } = reviewed;
+  const { tabId, documentId, url, choices, auto, application, posting, once, selectedResume, quick } = reviewed;
   const checked = choices.filter(choice => choice.checkbox.checked);
   if (!checked.length) { status('Choose at least one field.'); return; }
   if (!simulation && !find('verify-label').hidden && !find('verify').checked) {
@@ -602,7 +650,7 @@ async function fillApproved(simulation) {
     const [current] = await chrome.tabs.query({ active:true, currentWindow:true });
     const { origins = [] } = await chrome.storage.local.get('origins');
     if (scan !== generation || current.id !== tabId || current.url !== url ||
-        !employerPermitted(url, once && find('once').checked ? [new URL(url).origin] : origins) || !documentId) throw new Error();
+        !employerPermitted(url, once && (quick || find('once').checked) ? [new URL(url).origin] : origins) || !documentId) throw new Error();
     await checkPacket(scan, url, application, posting);
     // Recheck without rebuilding the approved control identities or sharing
     // values. A new challenge must not start a charged attempt.
@@ -682,7 +730,7 @@ async function openTools() {
   const paired = onCareerKit(active?.url);
   find('site').hidden = !paired;
   find('employer-selection').hidden = paired;
-  if (!paired && publicPosting(active?.url)) {
+  if (!paired && (publicPosting(active?.url) || directDestination(active?.url)?.form)) {
     const {resumes=[]} = await chrome.storage.local.get('resumes');
     offerPosting(active,resumes);
   }

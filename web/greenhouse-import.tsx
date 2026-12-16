@@ -2,6 +2,7 @@ import React,{useEffect,useId,useRef,useState} from 'react';
 import {greenhouseRequest} from './lib/greenhouse.mjs';
 import './greenhouse-import.css';
 import type {ApplicationJob} from './apply';
+import type {PublicQuestion} from './candidate-form';
 
 const failure='Could not reach Greenhouse. Open the posting and use the extension or paste its description.';
 
@@ -13,7 +14,7 @@ type Props={
   quick?:boolean,
   job:ApplicationJob, ready:boolean, disabled:boolean, reading:boolean,
   setReading:(reading:boolean)=>void,
-  receive:(text:string,validUntil:number|null)=>void
+  receive:(text:string,validUntil:number|null,questions?:PublicQuestion[])=>void
 };
 
 export function QuickLookup({job,receive}:Pick<Props,'job'|'receive'>) {
@@ -26,6 +27,7 @@ export function QuickLookup({job,receive}:Pick<Props,'job'|'receive'>) {
 export default function GreenhouseImport({job,ready,disabled,reading,setReading,receive,quick}:Props) {
   const disclosure=useId();
   const [problem,setProblem]=useState('');
+  const [withQuestions,setWithQuestions]=useState(false);
   const active=useRef<{worker:Worker,timer:number}|null>(null);
   function stop() {
     const task=active.current;
@@ -66,16 +68,18 @@ export default function GreenhouseImport({job,ready,disabled,reading,setReading,
            !(data.validUntil===null || Number.isFinite(data.validUntil) && data.validUntil>Date.now())) {
           fail('This posting may have changed. Check the employer’s page.');return;
         }
-        stop();setReading(false);receive(data.description,data.validUntil);
+        stop();setReading(false);receive(data.description,data.validUntil,withQuestions ? data.questions : []);
       };
-      worker.postMessage(posting);
+      worker.postMessage(withQuestions ? {posting,withQuestions:true} : posting);
     } catch {fail(failure);}
   }
 
   return <div className={quick?'quick-import':'connected-import gh-import'}>
     {quick ? <small id={disclosure}>Greenhouse sees this job request, site origin, IP and browser details. Your resume stays here. Keep the public text in this tab for up to 24 hours.</small> : <>
     <strong>{ready?'Your resume is ready':'Get the job description'}</strong>
-    <p id={disclosure}>Greenhouse will see this job request, CareerKit’s origin, your IP address and browser information. Your resume and answers stay on this device.</p></>}
+    <p id={disclosure}>Greenhouse will see this job request, CareerKit’s origin, your IP address and browser information. Your resume and answers stay on this device.</p>
+    <label className="check"><input type="checkbox" checked={withQuestions} disabled={reading || disabled}
+      onChange={e=>setWithQuestions(e.target.checked)}/> Include public application questions and fill matching answers locally</label></>}
     {reading ? <>
       <p role="status">Loading this posting from Greenhouse…</p>
       <button type="button" onClick={()=>{stop();setReading(false);}}>Cancel lookup</button>

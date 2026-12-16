@@ -110,6 +110,28 @@ export function currentAts(job:any,now=Date.now()):string {
 const capturePrefix='careerkit:picked-description:';
 const validText=(text:unknown):text is string=>typeof text==='string' && !!text.trim() && text.length<=100000 &&
   !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ufffe\uffff\p{Cs}]/u.test(text);
+function descriptionForPick(job:any,pick:PickedJob,now:number) {
+  if (!pick.capture || job.metadataOnly!==true || pick.id!==job.id || pick.title!==job.title || pick.company!==job.company) return null;
+  const target=currentAts(job,now);
+  if (!target) return null;
+  let saved;
+  try {saved=JSON.parse(sessionStorage.getItem(capturePrefix+pick.capture) || 'null');} catch {return null;}
+  if (!saved || saved.id!==pick.id || saved.target!==target || saved.title!==pick.title || saved.company!==pick.company ||
+      saved.source!==job.source || saved.sourceId!==job.sourceId || !validText(saved.description) ||
+      !stamp(saved.until) || saved.until<=now || saved.until>now+86_400_000) return null;
+  const until=Math.min(saved.until,publicationCutoff(job,now),job.expiresAt==null?Infinity:postedTime(job.expiresAt));
+  return {text:saved.description,until};
+}
+
+// Reuse only a description explicitly kept for this exact pick in this tab.
+// No active scan is needed. Reading a draft cannot resume the queue, extend
+// the applicant's retention window or grant permission to share anything.
+export function reviewedDescription(job:any,now=Date.now()):{text:string,until:number}|null {
+  if (job?.metadataOnly!==true) return null;
+  const pick=readSession()?.picks.find(item=>item.id===job.id);
+  return pick ? descriptionForPick(job,pick,now) : null;
+}
+
 export function removeCaptured(pick?:PickedJob) {
   try {
     if (pick?.capture) sessionStorage.removeItem(capturePrefix+pick.capture);
@@ -175,13 +197,8 @@ export async function resolvePick(pick:PickedJob,signal:AbortSignal, check?:Pend
         !filterCandidates([{...job,detailPath:item.detailPath}],{...filters,resume}).pending.length) return null;
   }
   if (pick.capture) {
-    let saved;
-    try {saved=JSON.parse(sessionStorage.getItem(capturePrefix+pick.capture) || 'null');} catch { /* removed or invalid */ }
-    if (saved && job.metadataOnly && saved.id===pick.id && saved.target===currentAts(job) &&
-        saved.title===pick.title && saved.company===pick.company && saved.source===job.source &&
-        saved.sourceId===job.sourceId && validText(saved.description) &&
-        Number.isFinite(saved.until) && saved.until>Date.now() && saved.until<=Date.now()+86_400_000)
-      return {job,pickedDescription:saved.description,pickedUntil:saved.until};
+    const saved=descriptionForPick(job,pick,Date.now());
+    if (saved) return {job,pickedDescription:saved.text,pickedUntil:saved.until};
     removeCaptured(pick);
     return null;
   }

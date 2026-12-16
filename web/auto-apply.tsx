@@ -2,6 +2,7 @@ import { QuickLookup } from './greenhouse-import';
 import SubmissionAccess from './submission-access';
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
 import {approvedIntakeUrl} from './lib/partner-route.mjs';
+import {formTarget} from './lib/employer-prefill.mjs';
 import { locationSummary, portalName } from './lib/listing-display.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, FileText, LockKeyhole, Pause, Play, RefreshCw, SlidersHorizontal, Zap } from 'lucide-react';
@@ -694,7 +695,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
             const reason=quota(card.job.company).reason;
             if (reason) {setProblem(reason);return;}
             setReview(card);
-          }}>Review <ArrowRight size={15}/></button>
+          }}>{!previewOnly && formTarget(card.job,session) ? 'Apply' : 'Review'} <ArrowRight size={15}/></button>
           {paused && !working && <button onClick={()=>setReview(card)}>View prepared documents</button>}
           {!oneTime && <>
             <button disabled={paused||working} onClick={()=>setProblem(finish(card,'skipped'))}>Skip</button>

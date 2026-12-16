@@ -154,3 +154,79 @@ test('a stalled public read times out without retrying',async t=>{
   await result;
   assert.equal(network.mock.callCount(),1);
 });
+
+const field=(name,type='input_text')=>({name,type,value:'PRIVATE_DEFAULT',values:['PRIVATE_OPTION']});
+const question=(label,...fields)=>({label,required:true,fields,description:'PRIVATE_INSTRUCTIONS'});
+
+test('only a separate explicit opt-in sends the fixed public questions query, with no application data',async t=>{
+  const selected={...job,withQuestions:true,answer:'PRIVATE_ANSWER',query:'?questions=true'};
+  const network=t.mock.method(globalThis,'fetch',async()=>json(posting));
+  for(const flag of [undefined,false,'true',1,{}]) {
+    const data=await getGreenhouseDescription(selected,undefined,flag);
+    assert.ok(!Object.hasOwn(data,'questions'));
+    assert.equal(network.mock.calls.at(-1).arguments[0],endpoint);
+  }
+  const data=await getGreenhouseDescription(selected,undefined,true);
+  assert.deepEqual(data,{description:sentence,validUntil:Date.parse(posting.application_deadline),questions:[]});
+  const [url,{signal,...init}]=network.mock.calls.at(-1).arguments;
+  assert.equal(url,endpoint+'?questions=true');
+  assert.deepEqual(init,{method:'GET',mode:'cors',cache:'no-store',credentials:'omit',
+    referrerPolicy:'no-referrer',redirect:'error',headers:{Accept:'application/json'}});
+  assert.equal(network.mock.callCount(),6);
+  await assert.rejects(getGreenhouseDescription({...selected,source:'Himalayas'},undefined,true),/differs/);
+  assert.equal(network.mock.callCount(),6);
+});
+
+test('questions are bounded plain prompts with safe controls, no values or demographic and compliance groups',async t=>{
+  const questions=[
+    question('First Name',field('first_name')),
+    question('Resume/CV',field('resume_text','textarea'),field('resume','input_file')),
+    {...question('Cover Letter',field('cover_letter','input_file')),required:false},
+    question('  Which  R&amp;D   project? ',field('question_123','textarea')),
+    question('Choose a team',field('question_124','multi_value_single_select')),
+    question('Will you need sponsorship?',field('question_125')),
+    question('I agree to the terms',field('question_126')),
+    question('Unrelated label',field('email')),
+    question('Other attachment',field('question_127','input_file')),
+    question('Unknown group',field('first_name'),field('last_name')),
+    question('Unsupported control',field('question_128','input_hidden')),
+  ];
+  const group=[question('PRIVATE_EXTRA',field('email'))];
+  t.mock.method(globalThis,'fetch',async()=>json({...posting,questions,demographic_questions:group,
+    location_questions:group,compliance:group,eeoc_questions:group,metadata:group}));
+  const read=await getGreenhouseDescription(job,undefined,true);
+  assert.deepEqual(read.questions,[
+    {label:'First Name',required:true,field:'first_name',type:'input_text'},
+    {label:'Resume/CV',required:true,field:'resume',type:'input_file'},
+    {label:'Cover Letter',required:false,field:'cover_letter',type:'input_file'},
+    {label:'Which R&D project?',required:true,field:'question_123',type:'textarea'},
+    {label:'Choose a team',required:true,field:'question_124',type:'multi_value_single_select'},
+    ...questions.slice(5).map(({label})=>({label,required:true,field:'',type:''})),
+  ]);
+  assert.doesNotMatch(JSON.stringify(read),/PRIVATE_/);
+});
+
+test('malformed questions fail closed without exposing text or weakening identity and redirect checks',async t=>{
+  const good=question('Why this role?',field('question_11'));
+  let payload,redirect=false;
+  t.mock.method(globalThis,'fetch',async()=>redirect ? {url:endpoint} : json({...posting,...payload}));
+  for(const questions of [
+    null,{},[null],Array(51).fill(good),[good,good],[{...good,required:'false'}],
+    [{...good,fields:[]}],[{...good,fields:Array(9).fill(field('question_1'))}],
+    [{...good,fields:[null]}],[{...good,fields:[field(123)]}],[{...good,fields:[field('email','<script>')]}],
+    ...['','x'.repeat(241),'x'.repeat(2049),'\u202eprivate','\0','\ud800',
+      '<img src="https://example.test">','&amp;lt;script&amp;gt;private'].map(label=>[{...good,label}]),
+  ]) {
+    payload={questions};
+    await assert.rejects(getGreenhouseDescription(job,undefined,true),error=>{
+      assert.match(error.message,/verify the Greenhouse questions/);
+      assert.doesNotMatch(error.message,/private|<script|example\.test/i);
+      return true;
+    });
+  }
+  assert.equal((await getGreenhouseDescription(job)).description,sentence);
+  payload={id:456,questions:[good]};
+  await assert.rejects(getGreenhouseDescription(job,undefined,true),/differs/);
+  redirect=true;
+  await assert.rejects(getGreenhouseDescription(job,undefined,true),/differs/);
+});

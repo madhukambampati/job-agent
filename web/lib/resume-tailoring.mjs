@@ -1,4 +1,4 @@
-import { hasTerm, skillMentions } from './jobs.mjs';
+import { hasTerm, matchesJob, skillMentions } from './jobs.mjs';
 import { describesExistingTests, scoreResume, skillClaims, uncertain } from './scoring.mjs';
 import { cleanResumeLines } from './document-input.mjs';
 
@@ -360,12 +360,16 @@ function keywords(text) {
   return new Set((text.toLowerCase().match(/\b(?:ai|llm|e2e|api)\b|\p{L}{4,}/gu) ?? []).filter(word => !common.has(word)));
 }
 
-function prioritizeWork(lines, refs, priority, description, title, excluded) {
+function prioritizeWork(lines, refs, priority, description, title, excluded, roleOnly=false) {
   const examples = [];
   const topics = keywords(title + ' ' + description);
   const titleTopics = keywords(title);
   const ai = /\b(?:agentic|ai|llms?|artificial intelligence|large language models?)\b/i;
   const aiRole = ai.test(title) || ai.test(description);
+  // A role label can help order the candidate's own examples. It cannot
+  // establish a requirement. SDET and QA often have no literal word overlap.
+  const testingRole=roleOnly && matchesJob({title},{role:'qa'});
+  const titleSkills=roleOnly ? skillMentions(title).map(hit=>hit.skill) : [];
   const moved = [];
   let recent = 0, inProjects = false, inWork = false, inSummary = false;
   const work = lines.map((line, index) => {
@@ -386,6 +390,10 @@ function prioritizeWork(lines, refs, priority, description, title, excluded) {
     if (excluded.has(index) || !(action.test(body) || marker && inWork && presentAction.test(body)) ||
         body.length > 400 || !canUse(body) || period ||
         /^(?:I )?\w+\s+by\b|[,:;]$/.test(body) || /\b(?:must have|applicants?|candidates?|desired skills)\b/i.test(body)) return null;
+    // "Automated testing" and "Managed services" can be skills, not past
+    // actions. A bullet marker on its own does not establish ownership.
+    if (roleOnly && (qualified.test(body) || (!inWork && !/^I /i.test(body)) ||
+        /\b(?:requirements?|responsibilities|someone else|other people|team members?|hiring|hypothetical|example only)\b/i.test(body))) return null;
     const claims = new Set(skillClaims(body).map(hit=>hit.skill));
     // An incidental reference to someone else's role cannot justify a
     // leadership highlight even if another role supplied valid evidence.
@@ -398,11 +406,15 @@ function prioritizeWork(lines, refs, priority, description, title, excluded) {
     // Agentic work is often described in the body of a generic QA posting.
     // Related vocabulary can rank existing evidence, never supply a skill.
     const specialty = titleHits.length || (aiRole && ai.test(body) ? 1 : 0);
-    const relevance = matches.reduce((sum,skill) => sum + 2 * priority.get(skill),0)
+    const roleHit=titleSkills.some(skill=>claims.has(skill)) ||
+      testingRole && /\b(?:tests?|testing|tested|defects?|regression|playwright|selenium|cypress)\b/i.test(body);
+    const relevance = Number(roleHit)*3 + matches.reduce((sum,skill) => sum + 2 * priority.get(skill),0)
       + Math.min(overlap.length,3) + Math.min(specialty,2) * 6;
     const outcome = /\d/.test(body) && /\b(?:reduc\w*|improv\w*|cut|increas\w*|sav\w*|grew|by|from)\b/i.test(body);
     return { marker, body, line, index, recent, inProjects, refs:refs[index], term:matches[0] ?? overlap[0], matches,
-      relevance, rank:relevance && relevance + Number(outcome) * 2 };
+      // With no JD, retain complete examples for the letter even if the
+      // title is generic. Their rank stays zero so they won't move up.
+      usable:roleOnly || relevance>0, rank:relevance && relevance + Number(outcome) * 2 };
   });
   for (let i = 0; i < lines.length;) {
     if (!work[i]) { i++; continue; }
@@ -420,7 +432,7 @@ function prioritizeWork(lines, refs, priority, description, title, excluded) {
     // A trailing line may continue the final bullet. Don't reorder that
     // block, but its preceding complete bullets are still usable evidence.
     if (after.trim() && !isHeading(after.trim()) && !/[.!?]$/.test(group.at(-1).body) && !range.test(after)) {
-      if (marker) examples.push(...group.slice(0,-1).filter(row=>row.relevance && row.body.length<=280 && /[.!?]$/.test(row.body)));
+      if (marker) examples.push(...group.slice(0,-1).filter(row=>row.usable && row.body.length<=280 && /[.!?]$/.test(row.body)));
       continue;
     }
     if (!marker && group.some(row => !/[.!?]$/.test(row.body)) &&
@@ -433,7 +445,7 @@ function prioritizeWork(lines, refs, priority, description, title, excluded) {
       lines[start+offset] = row.line;
       refs[start+offset] = row.refs;
       if (row.index > start+offset) moved.push(row);
-      if (row.relevance && row.body.length <= 280 && !dependent(row)) examples.push(row);
+      if (row.usable && row.body.length <= 280 && !dependent(row)) examples.push(row);
     }
   }
   // Highlight a recent relevant action over a dated keyword list. Recency
@@ -616,12 +628,12 @@ function excludedSectionLines(lines) {
   return excluded;
 }
 
-export function tailorResume(source, description, title, company, record, selection) {
+export function tailorResume(source, description, title, company, record, selection, roleOnly=false) {
   const { lines, refs, joins } = reflow(source);
   if (!lines.length) throw new Error('No readable resume text was found. Paste your resume text instead.');
   if (joins) record('Rejoined ' + joins + ' wrapped ' + (joins === 1 ? 'line.' : 'lines.'),
     refs.filter(group=>group.length > 1).map(refs=>({refs})));
-  const { breakdown } = scoreResume(lines.join('\n'), description, title);
+  const breakdown = roleOnly ? [] : scoreResume(lines.join('\n'), description, title).breakdown;
   const terms = breakdown.filter(item => item.kind === 'skill');
   const unverifiedSkills = terms.filter(item => !item.evidence).map(item => item.skill);
   organizeProfile(lines,refs,terms,record);
@@ -645,10 +657,22 @@ export function tailorResume(source, description, title, company, record, select
   // A surname can be a product name. Do not turn a header into a skill.
   if (signer) excluded.add(0);
   const profile = lines.slice(0,12).map((line,i)=>({body:line.replace(bullet,'').trim(),refs:refs[i],index:i})).find((row,i)=>{
-    if (excluded.has(i) || !profileLine(row.body)) return false;
+    if (excluded.has(i) || !profileLine(row.body) || roleOnly && qualified.test(row.body)) return false;
     const next = lines.slice(i+1).find(line=>line.trim());
     return /[.!?]$/.test(row.body) || !next || isHeading(next.trim()) || bullet.test(next) || range.test(next);
   });
+  if (roleOnly) {
+    const {moved,examples}=prioritizeWork(lines,refs,new Map(),'',title,excluded,true);
+    if (moved.length) record('Moved existing examples related to the job title up within the same role.',moved);
+    const relevant=examples.filter(row=>row.rank>0);
+    const proofs=[];
+    for (const row of relevant.length ? relevant : examples) {
+      if (!proofs.some(proof=>proof.body===row.body)) proofs.push(row);
+      if (proofs.length===2) break;
+    }
+    return {roleOnly:true,resumeText:lines.join('\n'),signer,header,profile,proofs,
+      matchedSkills:[],unverifiedSkills:[],focus:[],candidates:[]};
+  }
   const {priority, lists, focus} = findSkills(lines,refs,terms,description,excluded);
   if (profile && priority.size && /\b\d{1,2}\+? years? experience\b/i.test(profile.body) && lines.join('\n').length<=99997) {
     const fix=text=>text.replace(/\b(\d{1,2}\+? years?) experience\b/i,'$1 of experience');

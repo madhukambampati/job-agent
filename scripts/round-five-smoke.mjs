@@ -29,6 +29,14 @@ const pages=new Map([
 ]);
 const marker='CK_PRIVATE_RANK_5919';
 const resume='Taylor Rivers\n'+marker+'@example.test\nSkills\nSQL, Playwright, Python, Git\nExperience\n- Built manual and automated test cases for checkout.';
+const bankMarker='CK_LOCAL_7824', prompt='Which tool do you use?', sensitive='Are you authorized to work in Canada?';
+const answer='Playwright · '+bankMarker, edit='Python · '+bankMarker;
+const profile={email:bankMarker+'@example.test',screening:prompt+' | '+answer};
+const questions=[
+  {label:'Email',required:true,fields:[{name:'email',type:'input_text'}]},
+  {label:prompt,required:true,fields:[{name:'question_123',type:'textarea'}]},
+  {label:sensitive,required:true,fields:[{name:'question_124',type:'input_text'}]},
+];
 const preview=spawn('python3',['scripts/local-preview.py','--port',port],{stdio:'ignore'});
 let browser;
 try {
@@ -46,16 +54,19 @@ try {
   await context.routeWebSocket('**/*',socket=>{errors.push('WebSocket');return socket.close();});
   await context.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url()),headers=await req.allHeaders();
-    if(req.method()!=='GET' || req.postData() || url.search || headers.cookie || headers.authorization ||
-       (req.url()+JSON.stringify(headers)).toUpperCase().includes(marker)){
+    const sent=(req.url()+JSON.stringify(headers)).toUpperCase();
+    if(req.method()!=='GET' || req.postData() || headers.cookie || headers.authorization ||
+       sent.includes(marker) || sent.includes(bankMarker)){
       errors.push('Disallowed request');return route.abort();
     }
-    if(url.origin===base) return pages.has(url.pathname)?route.fulfill({json:pages.get(url.pathname)}):route.continue();
-    if(req.url()!==endpoint || headers.referer || ++reads>approved) {
+    if(url.origin===base && !url.search) return pages.has(url.pathname)?route.fulfill({json:pages.get(url.pathname)}):route.continue();
+    const expected=reads===0 ? endpoint : endpoint+'?questions=true';
+    if(req.url()!==expected || headers.referer || reads>=approved) {
       errors.push('Unexpected third party request');return route.abort();
     }
+    reads++;
     return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},status:reads===1?429:200,
-      json:reads===1?{}:{id:123,title:job.title,company_name:'Fixture',absolute_url:job.applyUrl,content:'&lt;p&gt;'+terms+'&lt;/p&gt;'}});
+      json:reads===1?{}:{id:123,title:job.title,company_name:'Fixture',absolute_url:job.applyUrl,questions,content:'&lt;p&gt;'+terms+'&lt;/p&gt;'}});
   });
   const page=await context.newPage();
   page.setDefaultTimeout(8000);
@@ -144,10 +155,22 @@ try {
   await page.getByRole('checkbox',{name:'Include 1 link without a description'}).check();
   const direct=cards.filter({hasText:job.title});
   assert.equal(await direct.locator('.job-estimate').count(),0);
-  await direct.getByRole('button',{name:'Prepare application'}).click();
+  await page.evaluate(data=>localStorage.setItem('careerkit:profile',JSON.stringify(data)),profile);
+  const apply=direct.getByRole('button',{name:'Apply',exact:true});
+  await apply.click();
   const dialog=page.getByRole('dialog');
+  const interim=dialog.getByRole('region',{name:'Role-based drafts'});
+  await interim.getByText(/no match score yet/).waitFor();
+  const resumeDraft=dialog.getByRole('textbox',{name:'Resume draft',exact:true});
+  const cover=dialog.getByRole('textbox',{name:'Cover letter',exact:true});
+  const firstResume=await resumeDraft.inputValue(),firstCover=await cover.inputValue();
+  assert.match(firstResume,/manual and automated test cases/);
+  assert.match(firstCover,/Fixture/);
+  assert.equal(await dialog.locator('.proof-header').count(),0);
   const load=dialog.getByRole('button',{name:'Load from Greenhouse & prepare'});
+  const include=dialog.getByRole('checkbox',{name:/Include public application questions/});
   await load.waitFor();
+  assert.ok(!await include.isChecked());
   assert.match(await dialog.innerText(),/IP address/);
   assert.equal(reads,0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -155,24 +178,50 @@ try {
   assert.equal(await dialog.getByRole('button',{name:'Cancel lookup'}).count(),0);
   approved++;
   await load.click();
-  await dialog.locator('.gh-import [role=alert]').waitFor();
+  await dialog.locator('.gh-import [role=alert]').filter({hasText:/limiting requests/}).waitFor();
   assert.equal(reads,1);
-  assert.equal(await dialog.locator('#employer-description').inputValue(),'');
+  assert.equal(await resumeDraft.inputValue(),firstResume);
+  assert.equal(await cover.inputValue(),firstCover);
   assert.equal(await dialog.locator('.proof-header').count(),0);
+  await include.check();
+  assert.equal(reads,1);
   approved++;
   await load.click();
   assert.equal(await dialog.locator('.proof-header strong').innerText(),score+'%');
   assert.match(await dialog.getByLabel('Tailored resume').inputValue(),/manual and automated test cases/);
-  assert.match(await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue(),/Fixture/);
-  assert.ok(!await dialog.getByRole('checkbox',{name:/reviewed both documents/}).isChecked());
+  assert.match(await cover.inputValue(),/Fixture/);
+  const details=dialog.getByRole('region',{name:'Application details'});
+  const email=details.getByRole('textbox',{name:'Email',exact:true});
+  const screening=details.getByRole('textbox',{name:prompt,exact:true});
+  assert.equal(await email.inputValue(),profile.email);
+  assert.equal(await email.getAttribute('aria-required'),'true');
+  assert.equal(await screening.inputValue(),answer);
+  assert.equal(await details.getByRole('textbox',{name:sensitive}).count(),0);
+  await details.locator('.candidate-manual').getByText(sensitive+' (required)',{exact:true}).waitFor();
+  const approval=dialog.getByRole('checkbox',{name:/reviewed both documents/});
+  assert.ok(!await approval.isChecked());
+  await approval.check();
+  await screening.fill(edit);
+  assert.ok(!await approval.isChecked());
+  assert.equal(await screening.inputValue(),edit);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:profile'))),profile);
   await dialog.getByText('Use this description in Autopilot').click();
   await dialog.getByRole('button',{name:'Add reviewed description to queue'}).click();
   await dialog.getByText(/Added to Autopilot/).waitFor();
   assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).filter(k=>k.startsWith('careerkit:picked-description:')).length),1);
+  await dialog.getByRole('button',{name:'Close application'}).click();
+  await dialog.waitFor({state:'detached'});
+  await apply.click();
+  await dialog.getByText(/Using the description you reviewed for this job in this tab/).waitFor();
+  assert.equal(await dialog.locator('.proof-header strong').innerText(),score+'%');
+  assert.equal(await load.count(),0);
+  assert.equal(await details.locator('.candidate-manual').count(),0);
+  assert.ok(!await approval.isChecked());
   assert.equal(reads,2);
   assert.deepEqual(errors,[]);
   assert.ok(await page.evaluate(text=>!JSON.stringify([localStorage,sessionStorage]).includes(text),marker));
-  console.log('Pass: QA ranking across pages, sort toggle, opt-in isolated job read, throttled response recovery, score, resume and letter, manual approval, no candidate leaks.');
+  assert.ok(await page.evaluate(text=>!JSON.stringify(sessionStorage).includes(text),bankMarker));
+  console.log('Pass: QA ranking and filters, role drafts through HTTP 429, opt-in questions, local prefill, manual eligibility, revoked approval and reviewed description reuse without another read.');
 } finally {
   await browser?.close();
   preview.kill();

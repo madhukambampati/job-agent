@@ -32,13 +32,15 @@ export function ApplicationSteps({active,ready,approved,opened,direct,paused,go}
 }
 
 type Answer = {question:string,value:string};
-export function HandoffPreview({intake,connected,portal,host,template,resume,letter,answers,paused}:{
+export function HandoffPreview({intake,connected,portal,host,template,resume,letter,answers,paused,webForm}:{
+  webForm?:boolean,
   intake:boolean, connected:boolean, portal:string, host:string, template:string, resume:string, letter:string, answers:Answer[], paused:boolean
 }) {
   const method=paused ? 'Private preview' : intake ? 'Review for the employer' : connected ? 'Preview for the extension' : portal ? 'Manual handoff' : 'Local copy';
   return <section aria-label="Application preview" className="delivery-preview">
     <h3>{method}</h3>
-    <p>{paused ? 'Review your files here. No transfer is available.' : intake
+    <p>{paused ? 'Review your files here. No transfer is available.' : webForm
+      ? <>Filling the form shares the contact details below and both files with <strong>{host}</strong> immediately. You review and submit there. Screening answers stay here.</> : intake
       ? <>Check both documents and your contact details for <strong>{host}</strong>. The extension requires separate approval before sending. Screening answers stay here.</>
       : connected
       ? <>Review fields on <strong>{host}</strong> before filling. The extension receives these documents, included answers, posting details and review identifiers.</>

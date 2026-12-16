@@ -1,5 +1,7 @@
 # Security
 
+For the separately permissioned browser form, see [the trust boundary and operating requirements](EMPLOYER_FORM.md). An exact origin, per-attempt MessageChannel, trusted click and reviewed contact-only packet restrict disclosure. A visible form or fill acknowledgement cannot assert submission. No employer frame permissions ship by default.
+
 ## Paired employer review · 0.6.6
 
 The top-level paired page can offer one draft after a real activation. The extension checks the origin, permitted route, active document, schema, applicant contact fields and exact employer grant. The worker holds the minimized packet in memory for at most the short offer window. Only the exact extension review page in the newly allocated tab can claim it, once. The offer is bound to the extension's current delivery session. A pause or reset invalidates pending claims. Its authorization box and all candidates start unchecked. A recovered file must match the same role, employer, approval reference, minimal contact profile and original review identifier. It confers no send permission. The website never receives a submission capability. The local ZIP and site have empty publication and intake lists. The [pilot protocol](EMPLOYER_PROTOCOL.md) defines the release gates.

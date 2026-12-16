@@ -3,6 +3,7 @@
 import { cleanfeedsSource, validCleanfeeds } from '../../scripts/cleanfeeds.mjs';
 import { storesignalSource, validStoresignal } from '../../scripts/storesignal.mjs';
 import { decodeFeedText } from '../../scripts/feed-text.mjs';
+import { manualQuestion } from '../../extension/validation.mjs';
 import { postedTime } from './discovery.mjs';
 
 const origin = 'https://boards-api.greenhouse.io';
@@ -151,11 +152,59 @@ function verify(data,job) {
   return {description:descriptionText(data.content),validUntil};
 }
 
-/** @param {unknown} selected @param {AbortSignal} [signal] */
-export async function getGreenhouseDescription(selected,signal) {
+const invalidQuestions = 'Could not verify the Greenhouse questions. Check them on the employer’s form or load the description alone.';
+const contactLabels = new Map([
+  ['first_name',/^first name$/i], ['last_name',/^last name$/i],
+  ['email',/^e-?mail(?: address)?$/i], ['phone',/^phone(?: number)?$/i],
+]);
+
+// A question can describe alternative controls. Only coalesce the known
+// file + pasted text pair. Other compound or sensitive prompts stay manual.
+function questionControl(text,fields) {
+  if (manualQuestion.test(text)) return;
+  if (/^(?:resume|résumé)(?:\s*\/\s*CV)?$|^cover letter$/i.test(text)) {
+    const name=/^cover letter$/i.test(text) ? 'cover_letter' : 'resume';
+    const file=fields.find(f=>f.name===name && f.type==='input_file');
+    const pasted=fields.find(f=>f.name===name+'_text' && f.type==='textarea');
+    if (fields.length===Number(!!file)+Number(!!pasted)) return file ?? pasted;
+  }
+  if (fields.length!==1) return;
+  const [field]=fields;
+  if (contactLabels.get(field.name)?.test(text) && (field.type==='input_text' ||
+      (field.name==='email' && field.type==='input_email') || (field.name==='phone' && field.type==='input_tel'))) return field;
+  if (/^question_[1-9]\d{0,19}$/.test(field.name) &&
+      /^(?:input_text|textarea|multi_value_single_select|multi_value_multi_select)$/.test(field.type)) return field;
+}
+
+// Only the regular application questions are in scope. Never copy option
+// values, answers, instructions, demographic, location or compliance groups.
+function publicQuestions(questions) {
+  if (questions===undefined) return [];
+  if (!Array.isArray(questions) || questions.length>50) throw new PostingError(invalidQuestions);
+  const seen=new Set();
+  return questions.map(question=>{
+    const {label:raw,required,fields}=question ?? {};
+    if (typeof raw!=='string' || raw.length>2048 || typeof required!=='boolean' ||
+        !Array.isArray(fields) || !fields.length || fields.length>8 ||
+        !fields.every(f=>label(f?.name) && label(f.type))) throw new PostingError(invalidQuestions);
+    const decoded=decodeFeedText(raw).normalize('NFKC');
+    if (!label(decoded) || /[\p{Cs}\ufffe\uffff]/u.test(decoded)) throw new PostingError(invalidQuestions);
+    const text=decoded.trim().replace(/\s+/g,' ');
+    const control=questionControl(text,fields);
+    if (control) {
+      if (seen.has(control.name)) throw new PostingError(invalidQuestions);
+      seen.add(control.name);
+    }
+    return {label:text,required,field:control?.name ?? '',type:control?.type ?? ''};
+  });
+}
+
+/** @param {unknown} selected @param {AbortSignal} [signal] @param {boolean} [withQuestions] */
+export async function getGreenhouseDescription(selected,signal,withQuestions=false) {
   const job=greenhouseRequest(selected);
-  const endpoint=greenhouseEndpoint(job);
-  if (!job || !endpoint) throw new PostingError(mismatch);
+  const posting=greenhouseEndpoint(job);
+  if (!job || !posting) throw new PostingError(mismatch);
+  const endpoint=withQuestions===true ? posting+'?questions=true' : posting;
   const controller=new AbortController();
   const cancel=()=>controller.abort();
   if (signal?.aborted) cancel();
@@ -168,7 +217,8 @@ export async function getGreenhouseDescription(selected,signal) {
     if (response.redirected || (response.url && response.url!==endpoint)) throw new PostingError(mismatch);
     const data=await publicResponse(response);
     if (controller.signal.aborted) throw new PostingError('Job import cancelled.');
-    return verify(data,job);
+    const details=verify(data,job);
+    return withQuestions===true ? {...details,questions:publicQuestions(data.questions)} : details;
   } catch (error) {
     if (signal?.aborted) throw new PostingError('Job import cancelled.');
     if (controller.signal.aborted) throw new PostingError('Greenhouse took too long to respond. Try later or paste the description.');

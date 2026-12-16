@@ -175,8 +175,78 @@ try {
   assert.equal(await leverPage(labelled+section('<div class="job-description">Another vacancy</div>')),null);
   assert.equal(await leverPage(section(details)+noisy),null);
   await vacancy.setContent(contents+metadata(schema));
-  await vacancy.bringToFront();
   const cdp=await context.browser().newBrowserCDPSession();
+  async function dismissToolbar() {
+    await page.evaluate(()=>chrome.extension.getViews({type:'popup'}).forEach(view=>view.close()));
+    await page.waitForFunction(()=>!chrome.extension.getViews({type:'popup'}).length);
+  }
+  async function toolbar(tab,selector) {
+    await dismissToolbar();
+    await tab.bringToFront();
+    const {targetInfos}=await cdp.send('Target.getTargets',{filter:[{type:'tab'}]});
+    const targetId=targetInfos.find(item=>item.url===tab.url()).targetId;
+    await cdp.send('Extensions.triggerAction',{id,targetId});
+    await page.waitForFunction(selector=>chrome.extension.getViews({type:'popup'})[0]?.document.querySelector(selector)?.checkVisibility(),selector);
+    return page.evaluateHandle(()=>chrome.extension.getViews({type:'popup'})[0].document);
+  }
+  // Start on the application URL with no CareerKit website or packet.
+  // Every URL below is served by Playwright with external DNS disabled.
+  const ref='20000000-0000-4000-8000-000000000000';
+  const formHtml='<form><label>First name<input name="first_name"></label>'+
+    '<label>Resume<input type="file" name="resume" accept=".docx"></label>'+
+    '<label>Cover letter<input type="file" name="cover_letter" accept=".docx"></label>'+
+    '<textarea hidden>PRIVATE_FORM_TEXT</textarea><button>Submit</button></form>';
+  for (const [link,suffix,body] of [
+    ['https://jobs.ashbyhq.com/fixture/'+ref,'/application',
+      '<h1 class="ashby-job-posting-heading">QA Engineer</h1><div class="ashby-job-posting-company-name">'+employer+'</div>'],
+    ['https://jobs.lever.co/fixture/'+ref,'/apply',
+      '<header class="posting-headline"><h2>QA Engineer</h2><span class="company-name">'+employer+'</span></header>'+
+      '<div data-qa="job-description">'+details+'</div>'],
+  ]) {
+    const source=link+suffix, tab=await context.newPage();
+    await context.route(source,route=>route.fulfill({contentType:'text/html',body:body+formHtml+metadata({...schema,url:link})}));
+    await tab.goto(source);
+    const start=await toolbar(tab,'#start-apply');
+    assert.deepEqual(await session(),{});
+    assert.equal(await start.evaluate(doc=>doc.querySelector('#start-resume').value),saved.id);
+    assert.equal(await tab.locator('[name=first_name]').inputValue(),'');
+    const pending=context.waitForEvent('page');
+    await start.evaluate(doc=>doc.querySelector('#start-apply').click());
+    const editor=await pending;
+    await editor.waitForURL('chrome-extension://'+id+'/prepare.html');
+    await editor.waitForFunction(marker=>document.querySelector('#resume').value.includes(marker),marker);
+    assert.equal(await editor.locator('#url').inputValue(),link);
+    assert.equal(await editor.locator('#name').inputValue(),'Test Applicant');
+    if (suffix==='/application') {
+      assert.equal(await editor.locator('#description').inputValue(),'');
+      assert.ok(await editor.locator('#review').isHidden());
+      await editor.locator('#description').fill(details);
+      await editor.locator('#generate').click();
+    }
+    await editor.locator('#review').waitFor();
+    assert.match(await editor.locator('#match-score').textContent(),/^\d+%$/);
+    assert.ok((await editor.locator('#resume-draft').inputValue()).includes(marker));
+    assert.ok((await editor.locator('#letter-draft').inputValue()).includes(employer));
+    assert.ok(await editor.locator('#transfer').isDisabled());
+    assert.deepEqual(await session(),{});
+    await editor.locator('#approve').check();
+    await editor.locator('#transfer').click();
+    await tab.waitForFunction(()=>document.visibilityState==='visible');
+    assert.equal((await session()).posting,link);
+    assert.doesNotMatch(JSON.stringify(await session()),/PRIVATE_FORM_TEXT/);
+    const review=await toolbar(tab,'#apply');
+    await review.evaluate(doc=>doc.querySelector('#apply').click());
+    await page.waitForFunction(doc=>doc.querySelectorAll('#plan input:checked').length===3,review);
+    assert.equal(await tab.locator('[name=first_name]').inputValue(),'');
+    assert.equal(await tab.locator('[name=resume]').inputValue(),'');
+    assert.equal(await tab.locator('[name=cover_letter]').inputValue(),'');
+    assert.deepEqual(await page.evaluate(()=>chrome.storage.local.get('queue')),{});
+    await dismissToolbar();
+    await editor.close();
+    await tab.close();
+    await page.evaluate(()=>chrome.storage.session.remove(['posting','application']));
+  }
+  await vacancy.bringToFront();
   const {targetInfos}=await cdp.send('Target.getTargets',{filter:[{type:'tab'}]});
   const targetId=targetInfos.find(item=>item.url===fixture).targetId;
   await cdp.send('Extensions.triggerAction',{id,targetId});

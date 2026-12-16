@@ -220,7 +220,15 @@ body:has(.apply-sheet[open]){overflow:hidden}
 }
 #salary-help{display:block;margin-top:5px;font-weight:400}
 @media(max-width:380px){.start-auto svg{display:none}.start-auto{font-size:.77rem}.switches{gap:6px}.results-heading{gap:7px}}
-.employer-routes{display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px 18px;margin:12px 0 -8px}
+.employer-routes{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:12px 0 -8px}
+.site-switch,.portal-switch{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.site-switch{padding:3px;background:var(--paper);border:1px solid var(--line);border-radius:10px;gap:3px}
+.site-switch button,.portal-switch button{padding:7px 11px;min-height:36px;font-size:.85rem;font-weight:640;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:7px}
+.site-switch button[aria-pressed=true]{color:var(--paper);background:var(--accent)}
+.portal-switch button{border-radius:22px;border-color:var(--line);background:var(--paper)}
+.portal-switch button[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.employer-routes button:hover{border-color:var(--accent)}
+.employer-sites:not([open]){margin-left:auto}
 .direct-toggle{display:inline-flex;align-items:center;font-size:.87rem;color:var(--accent);background:var(--paper);border-color:var(--line);min-height:38px;font-weight:660;gap:6px}
 .direct-toggle[aria-pressed=true]{color:var(--paper);background:var(--accent);border-color:var(--accent)}
 .employer-sites{color:var(--ink);font-size:.9rem;min-width:0}
@@ -231,10 +239,32 @@ body:has(.apply-sheet[open]){overflow:hidden}
 .employer-description{margin-bottom:16px}
 .employer-description p{font-size:.94rem;margin:10px 0 0}
 .employer-description a.primary{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 13px;border-radius:9px}
+@media(max-width:1060px){
+  .portal-switch{order:3;flex-basis:100%}
+  .employer-sites[open]{order:4}
+}
+@media(max-width:600px){
+  .site-switch{flex:1;flex-wrap:nowrap}
+  .site-switch button{flex:1 0 auto;font-size:.8rem;padding:6px 8px;justify-content:center}
+  .portal-switch button{flex:1 0 auto;font-size:.8rem;padding:6px 7px}
+  .employer-sites:not([open]){margin-left:0}
+}
 @media(max-width:480px){
   .employer-routes{justify-content:space-between;gap:5px}
+  .employer-sites:not([open]) summary span,.direct-sort-note{display:none}
+  .employer-sites:not([open]) summary{padding-inline:5px;gap:3px}
   .direct-toggle,.employer-sites{font-size:.81rem}
   .direct-toggle{padding:7px 9px}
+  .results .ck-tools{margin-bottom:4px}
+  .results .resume-start{margin-bottom:6px}
+  .results .match-order{margin:4px 0 8px}
+  .results .match-order select{min-height:38px;padding:6px 9px}
+  .search-empty a{display:inline-flex;min-height:28px;align-items:center}
+}
+@media(max-width:360px){
+  .site-switch button{padding-inline:5px;font-size:.765rem}
+  .portal-switch{gap:3px}
+  .portal-switch button{font-size:.765rem;padding-inline:4px}
 }
 @media(max-width:365px){.employer-routes svg{display:none}}
 

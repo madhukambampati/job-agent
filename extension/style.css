@@ -15,6 +15,12 @@ button:disabled{opacity:.5;cursor:default}li{margin-block:8px;overflow-wrap:anyw
 .popup pre{white-space:pre-wrap;font:14px/1.5 system-ui,sans-serif;max-height:200px;overflow:auto}
 .popup #verify-label{border-top:1px solid #cadad0;padding-top:8px}
 .popup button.primary{background:#125836;color:white;margin:0;width:100%;padding:10px}
+.popup #assist-destination,.popup #destination{font-weight:650;overflow-wrap:anywhere}
+.popup #apply,.popup #start-apply,.popup #fill{font-weight:650;min-height:44px}
+.popup #apply-shortcut small,.popup #start-next{display:block;margin-block:8px}
+.popup #standard-title,.popup #posting-options-title{padding-block:6px}
+.popup #start-resume{width:100%;min-height:36px}
+.popup #share-notice{border-inline-start:3px solid #529774;padding-inline-start:10px;margin-block:12px}
 [hidden]{display:none!important}
 a{color:#155841}
 #verification-list{list-style:none;padding:0;margin-bottom:0}

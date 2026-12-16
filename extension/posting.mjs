@@ -67,7 +67,7 @@ export function postingAllowsForm(url, application, posting) {
 // Serialized into the top document's isolated world after a one-time approval.
 // Only export rendered text from specific posting elements. JobPosting metadata
 // can disqualify a posting. It can never supply hidden draft text or a destination.
-export function readPosting({url:expected,provider}) {
+export function readPosting({url:expected,provider,allowIncomplete=false}) {
   if (window !== window.top || location.href!==expected || document.designMode==='on' ||
       document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="sign-in" i],form[action*="signin" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')) return null;
   const sharedDescription='[data-testid="job-description"],[itemprop=description],.job-description';
@@ -130,7 +130,12 @@ export function readPosting({url:expected,provider}) {
     const description=select(descriptionSelector,sharedDescription,100000);
     let company=select(selectors[2],'[data-testid="company-name"],[itemprop=hiringOrganization] [itemprop=name]',240).replace(/\s+/g,' ');
     if (provider==='Greenhouse') company=company.replace(/^at /,'');
-    if (!title || description.length<30 || description.length>100000 ||
+    // A dedicated application page may omit the public description. Only
+    // the extension's local editor accepts incomplete inputs for manual
+    // completion. The website handoff always needs a full posting.
+    const partial = allowIncomplete===true && ['Greenhouse','Lever','Ashby'].includes(provider);
+    if ((!partial && (!title || description.length<30)) || (!title && !description && !document.querySelector('form')) ||
+        description.length>100000 ||
         /[\u202a-\u202e\u2066-\u2069]/u.test(title+description+company) ||
         /\b(?:this (?:job|position|posting|opening) (?:is (?:closed|no longer available)|has (?:closed|expired|been filled))|no longer accepting applications)\b/i.test(title+' '+description)) return null;
     const scripts=document.querySelectorAll('script[type="application/ld+json" i]');
@@ -165,8 +170,11 @@ export function readPosting({url:expected,provider}) {
       }
       if (job.url) {
         const url=new URL(job.url,expected);
+        const form=location.pathname.replace(/\/$/,'');
+        const posting=partial && provider==='Lever' ? form.replace(/\/apply$/,'')
+          : partial && provider==='Ashby' ? form.replace(/\/application$/,'') : form;
         if (url.origin!==location.origin || url.username || url.password ||
-            url.pathname.replace(/\/$/,'')!==location.pathname.replace(/\/$/,'')) return null;
+            ![form,posting].includes(url.pathname.replace(/\/$/,''))) return null;
       }
       if (job.validThrough!=null) {
         if (typeof job.validThrough!=='string' || !/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(job.validThrough)) return null;
@@ -174,6 +182,6 @@ export function readPosting({url:expected,provider}) {
         if (!Number.isFinite(validUntil) || validUntil<=Date.now()) return null;
       }
     }
-    return {title,description,company,validUntil};
+    return {title,description:description.length<30 ? '' : description,company,validUntil};
   } catch { return null; }
 }

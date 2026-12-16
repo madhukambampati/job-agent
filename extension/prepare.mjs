@@ -69,9 +69,12 @@ async function loadSelectedJob() {
   if (!pending) return;
   await chrome.storage.session.remove(key);
   const { origins = [] } = await chrome.storage.local.get('origins');
-  const { origin, description, expires } = pending;
+  const { origin, description, expires, start } = pending;
+  const direct=directDestination(pending.link);
+  const applying=Boolean(direct?.form && direct.link===pending.link && pending.provider===direct.provider &&
+    (start==='form' || (start==='posting' && direct.form!==direct.link)));
   if (!Number.isFinite(expires) || expires <= Date.now() || typeof description !== 'string' ||
-      !description.trim() || description.length > 100_000 || !URL.canParse(origin) ||
+      (!description.trim() && !applying) || (start!==undefined && !applying) || description.length > 100_000 || !URL.canParse(origin) ||
       new URL(origin).origin !== origin || !origin.startsWith('https://') || new URL(origin).port ||
       (!pending.provider && !permitsScan(origin, origins))) {
     status('The selection expired or its origin is no longer approved. Paste the job description manually.');
@@ -80,7 +83,7 @@ async function loadSelectedJob() {
   if (pending.provider) {
     const {title,company,link,provider,sourceTab,validUntil,version} = pending;
     const destination = publicPosting(link);
-    if (typeof title!=='string' || !title.trim() || title.length>240 ||
+    if (typeof title!=='string' || (!title.trim() && !applying) || title.length>240 ||
         typeof company!=='string' || company.length>240 ||
         !['Greenhouse','Lever','Ashby','Workday','SmartRecruiters','iCIMS'].includes(provider) ||
         (validUntil!==null && !(Number.isFinite(validUntil) && validUntil>Date.now())) ||
@@ -88,18 +91,27 @@ async function loadSelectedJob() {
           destination.origin!==origin || !Number.isInteger(sourceTab)))) {
       status('These details are invalid or expired. Check the original posting.'); return;
     }
-    captured={sourceTab,link,validUntil};
+    captured={sourceTab,link,validUntil,start};
     find('intro').textContent = 'Imported a public posting from '+provider+'. Check the title, company and description before sharing anything. The employer has not received any documents.';
     find('title').value=title;
     find('company').value=company;
     find('description').value=description;
     find('url').value=link || origin;
-    if (version && find('saved').options.length===2 && find('saved').options[1].value===version) {
+    if (applying) {
+      const {profile={}}=await chrome.storage.local.get('profile');
+      const name=profile.name || [profile.givenName,profile.familyName].filter(Boolean).join(' ');
+      if (name && name.length<=240) find('name').value=name;
+      if (!description) find('intro').textContent='No complete job description is visible here. Paste the employer’s public description and check the title and company before preparing drafts.';
+    }
+    if (version && (applying || find('saved').options.length===2) &&
+        Array.from(find('saved').options).some(item=>item.value===version)) {
       find('saved').value=version;
       if (!await importResume(savedFile(version))) return;
-      if (company) { find('sources').requestSubmit(); return; }
+      if (company && title && description) { find('sources').requestSubmit(); return; }
     }
-    status(company ? 'Review the imported details and add your resume.' : 'Enter the company name shown on the employer’s site.');
+    status(!description ? 'Paste the public job description to continue.' :
+      !title ? 'Enter the job title shown by the employer.' :
+      !company ? 'Enter the company name shown on the employer’s site.' : 'Review the imported details and add your resume.');
     return;
   }
   find('url').value = origin;
@@ -180,7 +192,8 @@ find('sources').onsubmit = event => {
       ? 'You can review eligible fields on this employer form if it permits filling.'
       : 'Prepare only. Copy the text or download the files to complete this application manually.')+
       ' Approving replaces any previous drafts for this browser session.';
-    find('transfer').textContent = posting ? 'Use drafts and return to employer' : 'Use drafts in CareerKit';
+    find('transfer').textContent = !posting ? 'Use drafts in CareerKit' :
+      captured.start==='posting' ? 'Use drafts and open application form' : 'Use drafts and return to employer';
     find('resume-draft').value = drafts.resumeText;
     find('letter-draft').value = drafts.letterText;
     find('target').textContent = title + ' · ' + company + ' · ' + target.sourceUrl;
@@ -232,8 +245,13 @@ find('transfer').onclick = async () => {
   if (posting && target===job) {
     try {
       const tab=await chrome.tabs.get(captured.sourceTab);
-      if (publicPosting(tab.url)?.link!==posting || target!==job) throw new Error();
-      await chrome.tabs.update(tab.id,{active:true});
+      const route=directDestination(posting);
+      const expected=captured.start==='form' ? route?.form : posting;
+      if (target!==job || !expected || (captured.start ? tab.url!==expected : publicPosting(tab.url)?.link!==posting)) throw new Error();
+      if (captured.start==='posting') {
+        if (!route?.form) throw new Error();
+        await chrome.tabs.create({url:route.form,windowId:tab.windowId,active:true});
+      } else await chrome.tabs.update(tab.id,{active:true});
     } catch { result('Drafts ready. The original tab closed or changed. Open the correct employer posting yourself and check the role before applying.'); }
   }
 };

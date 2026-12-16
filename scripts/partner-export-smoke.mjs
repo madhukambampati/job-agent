@@ -9,6 +9,7 @@ import { unzipSync } from 'fflate';
 import { build } from 'vite';
 import { chromium } from 'playwright';
 import { resolveEmployer, validatePartners } from '../extension/employer-target.mjs';
+import { checkBrowserForm } from './check-browser-form.mjs';
 
 const partner = {origin:'https://hiring.example.test',company:'Test Workshop',approval:'TEST-1',expires:'2099-01-01T00:00:00.000Z'};
 const registry = validatePartners([partner],true);
@@ -17,11 +18,15 @@ const job = {title:'Testing Intern',company:partner.company,applyUrl:partner.ori
 const board = {enabled:true,commercialReuse:true,staticSnapshots:true,platform:'careerkit',board:'workshop',
   company:partner.company,origin:partner.origin,rights:partner.origin+'/terms',reviewed:'2026-01-01',expires:partner.expires,minMinutes:120};
 const publicationOnly = {...board,board:'read',company:'Read Only',origin:'https://readonly.example.test',rights:'https://readonly.example.test/terms'};
+const webPartner={...partner,company:'Independent Workshop',origin:'https://forms.example.test',approval:'TEST-2'};
+const webForm={...webPartner,approval:'WEB-2'};
+const webBoard={...board,board:'workshop2',company:webPartner.company,origin:webPartner.origin,rights:webPartner.origin+'/terms'};
 const plugins = ()=>[{
   name:'synthetic-employer',enforce:'pre',
   load(path) {
-    if (path.endsWith('/extension/partners.mjs')) return registryModule;
-    if (path.endsWith('/scripts/partner-boards.mjs')) return 'export const partnerBoards='+JSON.stringify([board,publicationOnly]);
+    if (path.endsWith('/extension/partners.mjs')) return 'export const partners='+JSON.stringify([partner,webPartner])+'; export const fixture=true;';
+    if (path.endsWith('/web/lib/employer-forms.mjs')) return 'export const employerForms='+JSON.stringify([webForm]);
+    if (path.endsWith('/scripts/partner-boards.mjs')) return 'export const partnerBoards='+JSON.stringify([board,publicationOnly,webBoard]);
   },
 }];
 const out = await build({
@@ -89,6 +94,8 @@ async function respondToEmployer(route) {
   }
 }
 try {
+  await checkBrowserForm({assets,base,contact,marker,release,refreshed,detailPath,index,webForm,
+    opening:{...opening,company:webPartner.company,source:webPartner.company+' via CareerKit (workshop2)',applyUrl:webPartner.origin+'/jobs/qa-123'}});
   const zip=unzipSync(await readFile('dist/careerkit-extension.zip'));
   const manifest=JSON.parse(new TextDecoder().decode(zip['manifest.json']));
   const policy=manifest.content_security_policy;

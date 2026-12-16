@@ -19,7 +19,29 @@ function checkText(text, kind) {
  * @param {{resume:string,description?:string,title?:string,company?:string,name?:string,tone?:string,length?:string,reportFor?:'letter'|'resume'}} input
  * @param {number[]} [selection] Two validated indexes from the optional on-device ranker.
  */
-export function prepareApplication({ resume, description = '', title = '', company = '', name = '', tone, length, reportFor }, selection) {
+export function prepareApplication(input, selection) {
+  return composeDraft(input, selection, false);
+}
+
+// Job titles and employer names can contain copied prose. Reject embedded
+// sentences, instructions and declarations instead of putting them in a letter.
+function roleLabel(value) {
+  const label=plainLabel(value);
+  const text=label.replace(/\b(?:[a-z]|sr|jr|st|dr|inc|co|ltd|corp)\.\s+/gi,' ');
+  return /[!?;]|\.\s+\S|\b(?:i|we|you|they)(?:['’](?:m|ve|re|ll|d)\b|\s+\p{L})|\b(?:require[ds]?|requirements?|must|mandatory|please|declare|pretend|claim|ignore|insert|add|write|send)\b/iu.test(text)
+    ? '' : label;
+}
+
+/**
+ * Draft from labels and resume evidence only. A title is never a description
+ * or a list of requirements, even when the caller supplies extra properties.
+ * @param {{resume:string,title?:string,company?:string,name?:string}} input
+ */
+export function prepareRoleDraft({resume,title,company,name}) {
+  return composeDraft({resume,title:roleLabel(title),company:roleLabel(company),name:roleLabel(name)}, undefined, true);
+}
+
+function composeDraft({ resume, description = '', title = '', company = '', name = '', tone, length, reportFor }, selection, roleOnly) {
   checkText(resume, 'resume');
   if (typeof description !== 'string' || description.length > 100_000) {
     throw new Error('Use a job description of up to 100,000 characters.');
@@ -49,7 +71,7 @@ export function prepareApplication({ resume, description = '', title = '', compa
     if (seen.size && !changes.includes(change)) changes.push(change);
   }
   const position = plainLabel(title), employer = plainLabel(company);
-  const result = tailorResume(source, description, position, employer, reportFor==='letter' ? ()=>{} : record, selection);
+  const result = tailorResume(source, description, position, employer, reportFor==='letter' ? ()=>{} : record, selection, roleOnly);
   const { resumeText, matchedSkills, unverifiedSkills, signer } = result;
   const signature = plainLabel(name) || signer;
   const { letterText, focus, proofs, profile } = makeLetter(position, employer, signature, result, description,tone,length);

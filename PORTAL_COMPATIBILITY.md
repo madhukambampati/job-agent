@@ -1,5 +1,9 @@
 # Desktop extension compatibility
 
+**0.6.7 local build** · On exact, permitted Greenhouse, Lever and Ashby routes, toolbar **Apply** can start a local application from the employer page itself. A matching reviewed pack opens a field preview. Approving the selected fields and files is a separate disclosure. Check the form and submit on the employer’s site. Controlled Chromium tests cover these flows. No live tenant or arbitrary job board is certified. Workday, SmartRecruiters, iCIMS, LinkedIn Easy Apply and other unsupported sites require manual completion.
+
+The independent [website form integration](EMPLOYER_FORM.md) needs a cooperating employer and its own separate approval. No live origins are enabled. Merely linking to a recognized ATS cannot activate it.
+
 **Website on phone and desktop.** For an eligible public Greenhouse listing, **Load from Greenhouse** requests just that description after disclosure. This separate website feature requires a current supported link, a matching public response and browser permission for the cross-origin read. No extension is required for that lookup. See [source limits](JOB_SOURCES.md).
 
 **All six portals are labelled Prepare only.** The Chromium tests use synthetic applicants and intercepted pages. They do not validate any live employer, delivery, permission to automate or mobile extension support. A recognized job URL and a supported public description are separate checks. Public text capture requires a one-time user action and recognizable visible content. A missing or ambiguous description needs manual review.
