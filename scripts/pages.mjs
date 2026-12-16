@@ -166,6 +166,8 @@ export async function generateSite(folder = 'dist', host = origin || workerOrigi
   await writeFile(folder+'/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');
 
   const moved = {
+    '/jobs/matches/':['matches'],
+    '/application-tracker/':['applications'],
     '/apply/':['resume-tools','resume-builder','resume-match','ats-checker','career-profile'],
     '/help/#extension':['autofill-extension'],
     '/':['career-resources','salary-tools','about','sponsor-us'],

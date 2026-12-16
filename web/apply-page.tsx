@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, ChevronDown, Clock3, Download, FileText, Puzzle, Zap } from 'lucide-react';
-import {preferredResume} from './resume-start';
+import {preferredResume,ResumeDrop,ResumeSave} from './resume-start';
+import {validateResumeText} from './lib/document-input.mjs';
 import {AnswerBank} from './answer-bank';
 import {ExtensionIntegrity} from './support';
 import Apply, { type ApplicationJob, type Version } from './apply';
@@ -22,6 +23,8 @@ type ResumeProps = {
 
 function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
   const [fileError,setFileError]=useState('');
+  const fileRequest=React.useRef(0);
+  useEffect(()=>()=>{fileRequest.current++;},[]);
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState('');
   const version = base ?? { id:'', name:'', text:'' };
@@ -34,10 +37,12 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
   }
   async function importFile(file?:File) {
     if (!file) return;
+    const token=++fileRequest.current;
     setFileError(''); setReading(true);
     setMessage('Reading your file…');
     try {
       const text = await extractResume(file);
+      if (token!==fileRequest.current) return;
       const name = resumeLabel(file.name, '').slice(0,80);
       change({ id:'', name:name || 'Imported resume', text });
       setMessage(name ? 'Review the extracted text before saving.' : 'The file has a generated name. Choose a resume name you’ll recognize and review the text before saving.');
@@ -52,7 +57,11 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
     if (selected && !current.some(item => item.id === selected.id && item.text === selected.text && item.name === selected.name)) {
       setMessage('Your saved resume changed in another tab. Reload before editing it.'); return;
     }
-    const next = { ...version, id:version.id || crypto.randomUUID(), name:resumeLabel(version.name.trim() || 'My resume').slice(0,80) };
+    if (!remove) {
+      try {validateResumeText(version.text);}
+      catch (error) { setFileError(error instanceof Error ? error.message : 'Check the resume text.');return; }
+    }
+    const next = { ...version, id:version.id || crypto.randomUUID(), name:resumeLabel(version.name.trim() || 'My resume').slice(0,80), updatedAt:Date.now() };
     const remaining = current.filter(item => item.id !== next.id);
     const updated = remove ? remaining : [next, ...remaining];
     if (!saveLocal('resumes', updated)) { setMessage('Browser storage is full or unavailable.'); return; }
@@ -68,15 +77,15 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
       {!!versions.length && <label>Saved version<select value={version.id} onChange={e => change(versions.find(item => item.id === e.target.value) ?? null)}>
         <option value="">New resume</option>{versions.map(item => <option key={item.id} value={item.id}>{savedResumeLabel(item,versions)}</option>)}
       </select></label>}
-      <label>Import a file <small>PDF, DOCX or TXT up to 5 MB</small>
-        <input type="file" accept=".pdf,.docx,.txt" onChange={e => { void importFile(e.target.files?.[0]); e.target.value = ''; }}/>
-      </label>
+      <ResumeDrop label="Import a file · PDF, DOCX or TXT" disabled={reading} onFile={file=>void importFile(file)}/>
       {fileError && <p role="alert">{fileError}</p>}
       {warning && <p role="status" className="notice">{warning}</p>}
       <label>Resume text<textarea rows={5} maxLength={100000} placeholder="Or paste your resume here" value={version.text}
         onChange={e => change({ ...version, text:e.target.value })}/></label>
       <label>Resume name<input maxLength={80} placeholder="My resume" value={displayName}
         onChange={e => change({ ...version, name:e.target.value })}/></label>
+      {(!selected || selected.text===version.text && selected.name===version.name) && <ResumeSave base={version} versions={versions}
+        onSaved={(next,items)=>{setVersions(items);change(next);}}/>}
       <div className="actions">
         <button className="primary" disabled={!version.text.trim()} onClick={() => persist()}>{selected ? 'Update resume' : 'Save resume'}</button>
         {selected ? <button onClick={() => persist(true)}>Remove resume</button>
@@ -159,20 +168,20 @@ function Shortlist({ start }:{ start:(job:ApplicationJob) => void }) {
   </section>;
 }
 
-export default function ApplyPage() {
+export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
   const [versions, setVersions] = useState<Version[]>(() => readLocal('resumes', []));
   const [base, setBase] = useState<Version | null>(()=>preferredResume(versions));
   const [job, setJob] = useState<ApplicationJob | null>(null);
   const [manualEntry,setManualEntry]=useState(false);
-  const [auto,setAuto] = useState(() => location.hash === '#auto' || (location.hash !== '#single' && !!readSession()));
+  const [auto,setAuto] = useState(() => location.hash === '#auto' || (location.hash !== '#single' && (pilot || !!readSession())));
   return <div className="wrap apply-page" spellCheck={false}>
-    <div className="apply-heading"><h1>Apply</h1>
+    <div className="apply-heading"><h1>{pilot && auto ? 'Autopilot' : 'Apply'}</h1>
       <div className="mode-switch" role="group" aria-label="Application mode">
         <button aria-pressed={!auto} onClick={() => setAuto(false)}>One job</button>
         <button aria-pressed={auto} onClick={() => setAuto(true)}><Zap size={15}/> Review queue</button>
       </div>
     </div>
-    {auto ? <AutoApply base={base} setBase={setBase} versions={versions}/> : <>
+    {auto ? <AutoApply base={base} setBase={setBase} versions={versions} setVersions={setVersions}/> : <>
     <p>Prepare a tailored resume and cover letter, then review and submit on the employer’s site.</p>
     <div className="apply-grid">
       <AddJob start={next=>{setManualEntry(true);setJob(next);}}/>
@@ -186,11 +195,11 @@ export default function ApplyPage() {
         <details className="panel apply-option auto-install">
           <summary><Puzzle size={19}/> Desktop autofill <small>Optional</small><ChevronDown size={17}/></summary>
           <p className="muted">On desktop Chrome, unzip the file. Open <code>chrome://extensions</code>, enable Developer mode and choose Load unpacked. Select the extracted folder.</p>
-          <p className="muted">For direct jobs, reload Jobs after installation. Where available, choose Continue with CareerKit after review. For manual transfers, expand Desktop extension and choose Share with extension. In the popup, choose Import from CareerKit, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
+          <p className="muted">For direct jobs, reload this page after installation. Where available, choose Continue with CareerKit after review. For manual transfers, expand Desktop extension and choose Share with extension. In the popup, choose Import from CareerKit, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
           <p className="muted">On a permitted employer form, open the extension and review the proposed fields. Verify the selected fields and attachments before filling. Submit on the employer’s site, then reopen the popup to record the result.</p>
           <a href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
           <ExtensionIntegrity/>
         </details>
-    {job && <Apply job={job} manualEntry={manualEntry} versions={versions} base={base} setBase={setBase} close={() => setJob(null)} tracked={isTracked(job)}/>}
+    {job && <Apply job={job} manualEntry={manualEntry} versions={versions} setVersions={setVersions} base={base} setBase={setBase} close={() => setJob(null)} tracked={isTracked(job)}/>}
   </div>;
 }

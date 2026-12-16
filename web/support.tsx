@@ -45,7 +45,7 @@ export function ExtensionIntegrity() {
 function ExtensionGuide() {
   return <section id="extension" className="support-extension">
     <h2>Install the optional desktop extension</h2>
-    <p>Use desktop Chrome on your own device. The {extensionVersion} ZIP connects only to this CareerKit home, Jobs and Autopilot. It uses active-tab access, scripting and local storage. It has no permanent employer access.</p>
+    <p>Use desktop Chrome on your own device. The {extensionVersion} ZIP connects only to this CareerKit home, Jobs, Apply and Autopilot. It uses active-tab access, scripting and local storage. It has no permanent employer access.</p>
     <a className="primary" href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
     <ExtensionIntegrity/>
     <SubmissionAccess guide/>
@@ -59,7 +59,7 @@ function ExtensionGuide() {
     <ol>
       <li>When the checksum matches, extract the ZIP into a folder you can keep.</li>
       <li>Open <code>chrome://extensions</code> and enable Developer mode. Choose Load unpacked and select the folder containing <code>manifest.json</code>.</li>
-      <li>Upgrading an unpacked copy? Back up your extension profile and review records first. Replace the files in the same folder and select Reload in Chrome. Reopen Jobs and look for “Extension connected”.</li>
+      <li>Upgrading an unpacked copy? Back up your extension profile and review records first. Replace the files in the same folder and select Reload in Chrome. Reopen Jobs and look for “Extension connected”. Choose Test autofill for a local practice form. It uses example data and sends nothing.</li>
       <li>In Jobs, add a resume and select Direct to employer. On a supported posting, choose Prepare application. For missing text, choose Get job from the portal, then open CareerKit on that tab and approve Read job &amp; return to CareerKit.</li>
       <li>Check the evidence, both drafts and any answers you want to include. Confirm accuracy and choose Continue with CareerKit to transfer the drafts locally and open the matching employer form. The employer can read values as soon as they are filled.</li>
       <li>For a public posting on Greenhouse, Lever, Ashby, Workday, SmartRecruiters or iCIMS, open the extension on the posting. Where allowed, approve reading its visible job details once. Keep the public link to return to that tab. Select Import this job. Review the imported text, estimated match and drafts. If the layout is unsupported, paste the description manually.</li>

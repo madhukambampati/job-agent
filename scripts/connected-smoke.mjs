@@ -51,7 +51,7 @@ try {
   assert.ok(zip['notification.png'] && zip['alerts.mjs']);
   assert.deepEqual(manifest.permissions,['activeTab','scripting','storage']);
   assert.deepEqual(manifest.content_scripts,[{
-    matches:['http://127.0.0.1/','http://127.0.0.1/jobs/*','http://127.0.0.1/autopilot/'],js:['generated/bridge.js'],run_at:'document_start',
+    matches:['http://127.0.0.1/','http://127.0.0.1/jobs/*','http://127.0.0.1/autopilot/','http://127.0.0.1/apply/'],js:['generated/bridge.js'],run_at:'document_start',
   }]);
   assert.deepEqual(manifest.background,{service_worker:'bridge-worker.mjs',type:'module'});
   for (const key of ['host_permissions','optional_host_permissions','externally_connectable']) {
@@ -141,7 +141,7 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
     }
     if (url.origin===base) {
       if (pages.has(url.pathname)) return route.fulfill({json:pages.get(url.pathname)});
-      if (/^\/(?:apply\/|jobs\/canada\/|application-tracker\/|assets\/[\w.-]+|favicon\.svg|flight\.svg)$/.test(url.pathname))
+      if (/^\/(?:apply\/|autopilot\/|jobs\/canada\/|application-tracker\/|assets\/[\w.-]+|favicon\.svg|flight\.svg)$/.test(url.pathname))
         return route.continue();
     } else if (allowed?.url===request.url() && request.isNavigationRequest() && !headers.referer) {
       const {body}=allowed;
@@ -187,15 +187,16 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   }
 
   const site=await context.newPage();
+  let trackerPage=site;
   const records=()=>site.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker') || '[]'));
   async function sendToTracker() {
-    const tracker=await toolbar(site,'#tracker');
+    const tracker=await toolbar(trackerPage,'#tracker');
     await tracker.popup.evaluate(doc=>{
       const select=doc.querySelector('#tracker-list');
       select.selectedIndex=1;
       select.dispatchEvent(new Event('change'));
     });
-    site.once('dialog',prompt=>prompt.accept());
+    trackerPage.once('dialog',prompt=>prompt.accept());
     await tracker.click('#send-receipt');
   }
   await site.goto(base+'/apply/');
@@ -204,12 +205,27 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   await bank.getByLabel('Reusable screening answers').fill(question+' | '+answer);
   await bank.getByRole('button',{name:'Save answers'}).click();
   await bank.getByRole('status').waitFor();
-  await site.goto(base+'/jobs/canada/');
-  const start=site.locator('.resume-start');
-  await start.getByRole('button',{name:'Paste resume'}).click();
-  await start.getByLabel('Paste resume text').fill(resume);
-  await start.getByRole('button',{name:'Use this resume'}).click();
-  await site.locator('.job .apply-card').click();
+  if (provider==='Lever') {
+    // Reproduce the Canada SDET flow from a metadata-only Autopilot job.
+    // The form is still unreachable until the user reviews a prepared pack.
+    await site.goto(base+'/autopilot/');
+    await site.getByRole('combobox',{name:'Country',exact:true}).selectOption('canada');
+    await site.getByLabel('Job role',{exact:true}).selectOption('qa');
+    await site.getByLabel('Resume for review queue').fill(resume);
+    await site.getByRole('button',{name:'Start review queue'}).click();
+    const links=site.locator('.pending-descriptions');
+    await links.getByText(title,{exact:true}).waitFor();
+    assert.equal(await site.locator('.auto-card').count(),0);
+    assert.deepEqual(visits,[]);
+    await links.getByRole('button',{name:'Prepare application'}).click();
+  } else {
+    await site.goto(base+'/jobs/canada/');
+    const start=site.locator('.resume-start');
+    await start.getByRole('button',{name:'Paste resume'}).click();
+    await start.getByLabel('Paste resume text').fill(resume);
+    await start.getByRole('button',{name:'Use this resume'}).click();
+    await site.locator('.job .apply-card').click();
+  }
   const dialog=site.getByRole('dialog');
   const readJob=dialog.locator('#careerkit-read-job');
   await readJob.waitFor();
@@ -253,11 +269,24 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   assert.doesNotMatch(draft,/Kubernetes|Terraform|PRIVATE_FORM_TEXT/);
   assert.ok(letter.includes(company) && letter.includes(title));
   assert.deepEqual(await records(),[]);
+  // Before any form opens, the applicant can inspect both attachment
+  // contents. Sensitive questions are never included in this preview.
+  const preview=dialog.getByRole('region',{name:'Application preview'});
+  await dialog.getByRole('button',{name:'Step 3 · Preview'}).click();
+  assert.equal(await preview.locator('dl').count(),0);
+  assert.ok((await preview.innerText()).includes(new URL(application).hostname));
+  assert.deepEqual((await preview.locator('summary').allTextContents()).map(t=>t.trim()),['Resume.docx · classic','Cover-Letter.docx · classic']);
+  assert.deepEqual(await preview.locator('pre').allTextContents(),[draft,letter]);
+  assert.deepEqual(await session(),{});
+  assert.deepEqual(visits,[posting]);
   const answers=dialog.locator('.answer-review');
   if (!(await answers.evaluate(el=>el.open))) await answers.locator('summary').click();
   assert.ok((await answers.innerText()).includes(email));
   assert.ok((await answers.innerText()).includes(answer));
   await answers.getByRole('button',{name:'Include reviewed answers'}).click();
+  const answerValues=await preview.locator('dd').allTextContents();
+  for (const included of [email,name,answer]) assert.ok(answerValues.includes(included));
+  assert.doesNotMatch(await preview.innerText(),/authorization|sponsorship/i);
   const approval=dialog.getByRole('checkbox',{name:/reviewed both documents/i});
   const send=dialog.locator('#careerkit-send-job');
   assert.ok(!await approval.isChecked());
@@ -346,10 +375,19 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   // The work authorization question stays manual. An approved progress
   // update must record the outstanding step without claiming submission.
   await site.bringToFront();
-  await dialog.getByRole('link',{name:/In Tracker/}).click();
-  await site.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
+  // Keep one original review open to verify that approved Tracker writes
+  // propagate across tabs without giving the review a receipt listener.
+  if (provider==='Greenhouse') {
+    trackerPage=await context.newPage();
+    await trackerPage.goto(base+'/application-tracker/');
+  } else await dialog.getByRole('link',{name:/In Tracker/}).click();
+  await trackerPage.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
   await sendToTracker();
   await site.waitForFunction(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0].timeline?.at(-1)?.kind==='progress');
+  if (trackerPage!==site) {
+    await dialog.getByText(/Filled with manual steps remaining/).waitFor();
+    assert.equal(await dialog.getByRole('button',{name:'Save outcome'}).count(),1);
+  }
   const [interim]=await records(), progress=interim.timeline.at(-1);
   assert.equal(interim.status,'Ready for review');
   assert.equal(interim.pack.confirmation,undefined);
@@ -367,6 +405,11 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   assert.equal((await records())[0].status,'Ready for review');
   await sendToTracker();
   await site.waitForFunction(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0].status==='Applied');
+  if (trackerPage!==site) {
+    await dialog.getByText('Tracker received a matching submission receipt.').waitFor();
+    assert.equal(await dialog.getByRole('button',{name:'Save outcome'}).count(),0);
+    assert.equal(await dialog.getByRole('link',{name:'Reopen posting'}).count(),0);
+  }
   const final=await records();
   assert.equal(final.length,1);
   assert.deepEqual(final[0].timeline.find(event=>event.kind==='progress'),progress);

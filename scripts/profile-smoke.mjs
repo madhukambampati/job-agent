@@ -19,15 +19,16 @@ try {
     await new Promise(resolve=>setTimeout(resolve,100));
   }
   browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
-  const page=await browser.newPage({viewport:{width:1366,height:900}});
+  const context=await browser.newContext({viewport:{width:1366,height:900},serviceWorkers:'block'});
+  const page=await context.newPage();
   page.setDefaultTimeout(15000);
   const errors=[];
   page.on('pageerror',()=>errors.push('Unexpected page error'));
-  await page.route('**/*',route=>{
+  await context.route('**/*',route=>{
     const request=route.request();
     const url=new URL(request.url());
     if (request.method()!=='GET' || url.origin!==base || url.search || request.postData() ||
-        !/^\/(?:(?:profile|apply|jobs)\/|(?:assets|feed)\/[\w./-]+|(?:favicon|flight)\.svg)$/.test(url.pathname) ||
+        !/^\/(?:(?:profile|apply|autopilot|jobs)\/|(?:assets|feed)\/[\w./-]+|(?:favicon|flight)\.svg)$/.test(url.pathname) ||
         request.url().includes(marker) || JSON.stringify(request.headers()).includes(marker)) {
       errors.push('Unexpected request');return route.abort();
     }
@@ -48,6 +49,29 @@ try {
       assert.ok(await page.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+1),selector+' overflows');
     }
   };
+  // A default save in one tab must not reload a different applicant's
+  // temporary editor or wipe its pending private session state.
+  await page.goto(base+'/autopilot/');
+  const queueText=page.getByRole('textbox',{name:'Resume for review queue',exact:true});
+  await queueText.fill('Temporary version for '+marker);
+  await page.evaluate(()=>sessionStorage.setItem('careerkit:temporary-check','keep'));
+  const neighbor=await context.newPage();
+  await neighbor.goto(base+'/jobs/');
+  await neighbor.getByRole('button',{name:'Paste resume',exact:true}).click();
+  await neighbor.getByLabel('Paste resume text').fill('Synthetic saved example');
+  for (const name of ['Use this resume','Save as default','Save and set default']) {
+    await neighbor.getByRole('button',{name,exact:true}).click();
+  }
+  await page.locator('.auto-resume select').first().locator('option').filter({hasText:'Pasted resume'}).waitFor({state:'attached'});
+  assert.equal(await stored('profiles'),null);
+  assert.equal(await queueText.inputValue(),'Temporary version for '+marker);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('careerkit:temporary-check')),'keep');
+  await neighbor.close();
+  await page.evaluate(()=>{
+    sessionStorage.removeItem('careerkit:temporary-check');
+    localStorage.removeItem('careerkit:defaultResumeId');
+    localStorage.removeItem('careerkit:resumes');
+  });
   await page.goto(base+'/profile/');
   await page.getByRole('heading',{name:'Profile',exact:true}).waitFor();
   await label('Profile label').fill('Quality engineering');
@@ -82,7 +106,8 @@ try {
   await label('Employment history').fill(marker+' — <script>privateText()</script>');
   await label('Skills').fill('SQL, Playwright');
   await summary('Job preferences').click();
-  await label('Preferred locations').fill('Toronto');
+  await label('Preferred locations').fill('Toronto, Canada');
+  await label('Preferred job titles').fill('QA Engineer, DevOps Engineer');
   await label('Work authorization').fill('Review at application time');
   await summary('Screening answers').click();
   await page.getByRole('textbox',{name:'Screening answers',exact:true}).fill('What is your passport number? | Never store');
@@ -143,6 +168,14 @@ try {
   assert.equal(await stored('defaultResumeId'),first);
   await page.goto(base+'/jobs/');
   await page.locator('.resume-start').getByText('QA version',{exact:true}).waitFor();
+  await page.goto(base+'/autopilot/');
+  assert.equal(await queueText.inputValue(),resume);
+  assert.equal(await page.getByRole('combobox',{name:'Country',exact:true}).inputValue(),'canada');
+  assert.equal(await label('Job role').inputValue(),'qa');
+  assert.equal(await label('City or region').inputValue(),'Toronto');
+  await page.locator('.rs-suggestions summary').click();
+  await button('DevOps Engineer').click();
+  assert.equal(await label('Job role').inputValue(),'devops');
   await page.goto(base+'/apply/');
   await summary('Answer bank').click();
   assert.equal(await label('Email').inputValue(),email);
@@ -176,6 +209,41 @@ try {
   assert.equal(await stored('defaultResumeId'),null);
   assert.equal(await stored('resumes'),null);
   assert.ok(!JSON.stringify(await stored('profiles')).includes(marker));
+  // The second profile has no default. Importing via the drop zone or
+  // switching preparation mode must not silently save a candidate's text.
+  await page.goto(base+'/autopilot/');
+  assert.equal(await queueText.inputValue(),'');
+  const dropped='Synthetic Candidate\nSkills\nSQL, Jenkins, Docker, '+marker;
+  await page.locator('.auto-resume .rs-drop').evaluate((element,text)=>{
+    const dataTransfer=new DataTransfer();
+    dataTransfer.items.add(new File([text],'Release QA.txt',{type:'text/plain'}));
+    element.dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true}));
+  },dropped);
+  await page.locator('.auto-resume').getByText('Release QA.txt',{exact:true}).waitFor();
+  assert.equal(await queueText.inputValue(),dropped);
+  await button('One job').click();
+  await summary('My resume').click();
+  assert.equal(await page.getByRole('textbox',{name:'Resume text',exact:true}).inputValue(),dropped);
+  await button('Review queue').click();
+  assert.equal(await queueText.inputValue(),dropped);
+  assert.equal(await stored('resumes'),null);
+  await button('Save as default').click();
+  assert.equal(await label('Default resume name').inputValue(),'Release QA.txt');
+  await button('Save and set default').click();
+  await page.locator('.rs-inline time').waitFor();
+  assert.equal((await stored('resumes'))[0].text,dropped);
+  await page.setViewportSize({width:320,height:750});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await button('Save preferences').click();
+  await page.getByText('Preferences saved in this browser.').waitFor();
+  assert.ok(!JSON.stringify(await stored('autopilot')).includes(marker));
+  await page.reload();
+  assert.equal(await queueText.inputValue(),dropped);
+  await page.goto(base+'/jobs/');
+  await page.locator('.resume-start').getByText('Release QA.txt',{exact:true}).waitFor();
+  await page.goto(base+'/apply/#single');
+  await summary('My resume').click();
+  assert.equal(await page.getByRole('textbox',{name:'Resume text',exact:true}).inputValue(),dropped);
   assert.deepEqual(await page.context().cookies(),[]);
   assert.deepEqual(errors,[]);
   console.log('Profile passed. Explicit contact review, saved defaults, two isolated profiles, Apply handoff, safe backup and restore, deletion, mobile widths and local-only network checks.');

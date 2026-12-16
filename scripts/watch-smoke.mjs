@@ -84,7 +84,7 @@ try {
   await bank.getByRole('alert').waitFor();
   assert.match(await bank.getByRole('alert').innerText(),/valid CareerKit answer bank/);
   for (const [name,value] of [
-    ['Full name','Morgan Fields'],['Email',email],['Canada work authorization',manual],
+    ['Full name','Morgan Fields'],['Email',email],['Phone','555-0100'],['Canada work authorization',manual],
     ['Sponsorship needs',sponsorship],['Years per skill','Playwright | 4'],
     ['Reusable screening answers','Are you authorized to work in Canada? | Yes'],
   ]) await bank.getByLabel(name,{exact:true}).fill(value);
@@ -127,6 +127,25 @@ try {
   assert.ok(await report.locator('.match-evidence').count()>=6);
   assert.match(await report.innerText(),/Mentioned, verify the requirement · Learning Gatling/);
   const score = parseInt(await report.locator('.proof-header strong').innerText());
+  const path=dialog.getByRole('list',{name:'Application progress'});
+  assert.equal(await path.getByRole('button').count(),4);
+  const jump=async (label,step)=>{
+    const link=path.getByRole('button',{name:label,exact:true});
+    await link.press('Enter');
+    assert.equal(await link.getAttribute('aria-current'),'step');
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.reviewStep),step);
+  };
+  await jump('Step 2 · Drafts','drafts');
+  await jump('Step 1 · Match','match');
+  await jump('Step 3 · Preview','preview');
+  const finish=path.getByRole('button',{name:'Step 4 · Apply'});
+  assert.ok(await finish.isDisabled());
+  assert.ok(!await approve.isChecked());
+  assert.deepEqual(await records(),[]);
+  assert.equal(opened,0);
+  const handoff=dialog.getByRole('region',{name:'Application preview'});
+  assert.equal(await handoff.locator('dd').count(),0);
+  assert.deepEqual(await handoff.locator('pre').allTextContents(),[resumeText.trim(),letterText.trim()]);
   assert.ok(score>70 && score<100);
   await report.locator('summary').click();
 
@@ -142,16 +161,38 @@ try {
   await dialog.locator('.doc-paper.modern').waitFor();
   await approve.check();
   await notice.waitFor({state:'hidden'});
-  const privateCopy = JSON.parse(await download('Export for extension','.json'));
-  assert.deepEqual(privateCopy.profile,{});
-  assert.deepEqual(privateCopy.answers,[]);
-  assert.ok(!JSON.stringify(privateCopy).includes(manual));
+  assert.match(await dialog.locator('#extension-storage').innerText(),/locked review in Tracker/);
+  assert.deepEqual(await records(),[]);
+  const restoreTracker=items=>page.evaluate(rows=>{
+    if (!rows.length) localStorage.removeItem('careerkit:tracker');
+    else localStorage.setItem('careerkit:tracker',JSON.stringify(rows));
+  },items);
+  // A user changing status in another page can pause a transfer before
+  // files are generated. The ordinary document paths stay available.
+  await restoreTracker([{id:'i',title:'Another job',company:'Another company',status:'Interview scheduled'}]);
+  await button('Export for extension').click();
+  await dialog.getByText(/Interview scheduled. Update its status/).waitFor();
+  assert.ok(await button('Resume DOCX').isEnabled());
+  assert.equal((await records()).length,1);
+  await restoreTracker([]);
+  assert.equal(await handoff.locator('dd').count(),0);
+  assert.equal(await draft.isEditable(),true);
 
   const answers = dialog.locator('.answer-review');
   await answers.locator('summary').click();
   assert.ok((await answers.innerText()).includes(manual));
   assert.ok((await answers.innerText()).includes(sponsorship));
+  await button('Omit Email').click();
+  await button('Omit Phone').click();
+  await button('Omit Which project are you proud of?').click();
   await button('Include reviewed answers').click();
+  assert.equal(await approve.isChecked(),false);
+  await approve.check();
+  assert.deepEqual(await handoff.locator('dd').allTextContents(),['Morgan Fields','4']);
+  await answers.locator('summary').click();
+  await button('Restore Email').click();
+  await button('Restore Which project are you proud of?').click();
+  await answers.locator('summary').click();
   assert.equal(await approve.isChecked(),false);
   assert.ok(await launch.isDisabled());
   for (const width of [390,320,1366]) {
@@ -167,10 +208,18 @@ try {
     assert.ok(pdf.getPageCount()>=1);
     assert.equal(pdf.getCreator(),'CareerKit');
   }
+  assert.deepEqual(await records(),[],'Ordinary document downloads must not create an application');
   const packet = JSON.parse(await download('Export for extension','.json'));
+  const answersShown=await handoff.locator('dd').allTextContents();
+  assert.deepEqual(answersShown,[...Object.values(packet.profile),...packet.answers.map(({value})=>value)]);
+  assert.ok(!answersShown.includes(manual) && !answersShown.includes(sponsorship));
+  await jump('Step 4 · Apply','finish');
+  assert.equal(opened,0,'Step navigation must never launch an employer form');
   assert.equal(packet.version,2);
   assert.equal(validateApplication(packet).source,new URL(employer).origin);
-  assert.notEqual(packet.jobId,privateCopy.jobId);
+  assert.ok(packet.jobId);
+  assert.equal(await draft.isEditable(),false);
+  assert.equal(await letter.isEditable(),false);
   assert.equal(packet.template,'modern');
   assert.equal(packet.resumeText,resumeText.trim());
   assert.equal(packet.letterText,letterText.trim());
@@ -179,7 +228,16 @@ try {
   assert.deepEqual(packet.answers.map(item=>item.value),['4',answer]);
   assert.doesNotMatch(JSON.stringify(packet),/Manual Canada check|Manual sponsorship check|authorized to work/);
   assert.equal(opened,0);
-  assert.deepEqual(await records(),[]);
+  const reserved=await records();
+  assert.equal(reserved.length,1);
+  assert.equal(reserved[0].status,'Ready for review');
+  assert.equal(reserved[0].pack.jobId,packet.jobId);
+  assert.deepEqual(JSON.parse(await download('Export for extension','.json')),packet);
+  assert.deepEqual(await records(),reserved,'Re-export must preserve the original reviewed record');
+  await restoreTracker([{...reserved[0],status:'Submission unverified'}]);
+  await button('Export for extension').click();
+  await dialog.getByText(/This handoff has changed/).waitFor();
+  await restoreTracker(reserved);
   assert.deepEqual(failures,[]);
 
   allowed = true;

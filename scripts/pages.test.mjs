@@ -85,6 +85,9 @@ test('support routes are real pages, FAQ schema matches visible copy, and Help a
   const {folder,read,hash} = await fixture(t);
   await generateSite(folder,host,now);
   const redirects = await read('/_redirects');
+  for (const [from,to] of [['matches','/jobs/matches/'],['applications','/application-tracker/']]) {
+    assert.ok(redirects.includes('/'+from+' '+to+' 302\n/'+from+'/ '+to+' 302'));
+  }
   for (const [path,content] of Object.entries(supportPages)) {
     assert.ok((await read(path+'/index.html')).includes('<h1>'+content.title+'</h1>'));
     assert.ok(!redirects.split('\n').some(line => line.startsWith(path+' ')));

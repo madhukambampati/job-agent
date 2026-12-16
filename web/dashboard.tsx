@@ -74,7 +74,7 @@ export default function Dashboard() {
     <section className="ck-metrics" aria-label="Overview">{metrics.map(([text,value,Icon,path])=>
       <a key={text} href={path}><div><Icon size={18}/>{text}</div><strong>{value??'—'}</strong><ArrowUpRight size={17}/></a>)}</section>
     <p className="muted ck-summary" role="status">{error || (!base ? <>Add a <a href="/profile/">default resume</a> to see new and strong matches.</> : matches ?
-      <>{matches.rated} of {matches.total} active jobs in {countries.get(country)} have comparable skills. Strong matches meet your <a href="/settings/">{threshold}% overlap threshold</a>. Today uses confirmed posting times.</>:'Checking skill overlap on this device…')}</p>
+      <>{matches.rated} of {matches.total} active jobs in {countries.get(country)} have a match estimate. Strong matches meet your <a href="/settings/">{threshold}% minimum</a>. Today uses confirmed posting times.</>:'Estimating matches on this device…')}</p>
     <div className="ck-grid">
       <div>
         <section className="ck-panel">
@@ -131,8 +131,8 @@ export function Settings(){
     <form className="ck-panel" onSubmit={e=>{e.preventDefault();setMessage(saveLocal('strongThreshold',Number(threshold))&&saveLocal('focusCountry',country)?'Preferences saved on this device.':'Could not save. Check storage.');}}>
       <h2><Search size={18}/>My Matches</h2>
       <label>Region<select value={country} onChange={e=>setCountry(e.target.value)}>{[...countries].map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label>
-      <label>Strong skill overlap (%)<input type="number" required min="1" max="100" value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>
-      <p>This controls your dashboard and My Matches. Your <a href="/autopilot/">Autopilot preferences</a> are separate.</p>
+      <label>Strong resume match (%)<input type="number" required min="1" max="100" value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>
+      <p>This controls your dashboard and My Matches. Estimates with fewer than five criteria are capped at 79%. Your <a href="/autopilot/">Autopilot preferences</a> are separate.</p>
       <button className="primary">Save preferences</button><p role="status">{message}</p></form>
     <section className="ck-panel"><h2><CalendarClock size={18}/>Tracker reminders</h2>
       <p>Show counts for interviews and follow-ups today, reviews, verifications, confirmations, failures and daily limits. Your device may display these on a lock screen. Requires an open, visible tab.</p>

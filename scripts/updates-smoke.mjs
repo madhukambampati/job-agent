@@ -10,9 +10,9 @@ const now = Date.parse('2026-12-13T18:00:00Z');
 const iso = hours => new Date(now - 3600000*hours).toISOString();
 const release = n => String(n).padStart(24,'0');
 function manifest(n) {
-  const refreshed = iso(n <= 5 ? 6-n : (7-n)/2);
+  const refreshed = iso(n === 8 ? 1 : n <= 5 ? 6-n : (7-n)/2);
   return {
-    release:release(n), refreshed, newestPosted:iso(7-n),
+    release:release(n), refreshed, newestPosted:iso(n === 8 ? 2 : 7-n),
     sourceChecks:{ Jobicy:refreshed, 'We Work Remotely':iso(6) },
     failedSources:n === 1 ? ['We Work Remotely'] : [],
     segments:{ worldwide:[release(n)+'/worldwide-1.json',release(n)+'/worldwide-2.json'], canada:[release(n)+'/canada-1.json'] },
@@ -27,6 +27,10 @@ function jobs(n,region,index) {
     ...(index ? {detailPath:manifest(n).segments[region][0]} : {description:'SQL testing.'}),
   };
   if(n < 6) return [original];
+  if(n===8) return Array.from({length:45},(_,i)=>({
+    ...original,id:'pg-'+i,title:'QA Engineer '+i,applyUrl:'https://example.com/8/'+i,
+    verified:iso(1),posted:iso(2),
+  }));
   const titles = n === 6
     ? ['Senior Software Engineer, Developer Enablement', 'Director of Engineering, Agentic Engineering']
     : ['Développeur Senior de tests automatisés (SDET)', 'Senior Software Development Engineer in Test (SDET), QA - AI Systems',
@@ -84,12 +88,18 @@ try {
   failure = '';
   await check.click();
   await waitForJob(1);
-  await status(/Listings may be stale/);
-  await status(/Could not refresh We Work Remotely/);
+  const alert=page.locator('.refresh summary .feed-stale');
+  await alert.waitFor();
+  assert.equal(await alert.count(),1);
+  assert.equal(await alert.innerText(),'May be stale');
+  assert.equal(await page.locator('.feed-status .feed-stale').count(),0);
   assert.deepEqual(await times(), [iso(5),iso(6)]);
   assert.deepEqual(dataRequests, ['canada-1']);
   await page.locator('.refresh summary').click();
-  await page.getByText(/Jobicy last checked/).waitFor();
+  const health=page.getByRole('region',{name:'Job feed details'});
+  await health.getByText(/Listings may be stale/).waitFor();
+  await health.getByText(/Could not refresh We Work Remotely/).waitFor();
+  await health.getByText(/Jobicy last checked/).waitFor();
   await page.locator('.refresh summary').click();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
   const query = page.getByLabel('Job title, skill, or company');
@@ -310,6 +320,18 @@ try {
   assert.equal(await days.inputValue(),'custom');
   await since.fill('');
   assert.equal(await days.inputValue(),'');
+  version=8;
+  await page.goto(base+'/jobs/canada/');
+  await role.selectOption('qa');
+  await page.getByText('45 results',{exact:true}).waitFor();
+  await page.getByText('Showing 40 of 45',{exact:true}).waitFor();
+  assert.equal(await page.locator('.job').count(),40);
+  await page.getByRole('button',{name:'Show more matches'}).click();
+  assert.equal(await page.locator('.job').count(),45);
+  assert.equal(await page.locator('.page-count').count(),0);
+  await query.fill('Engineer 40');
+  await page.getByText('1 result',{exact:true}).waitFor();
+  assert.equal(await page.locator('.job').count(),1);
   assert.deepEqual(errors,[]);
   console.log('Feed updates passed: initial retry, timestamps, partial failures, stale warning, atomic refresh, tab return, reconnection, SDET query preservation, exact and related titles, custom dates and transfer, approvals and privacy.');
 } finally {

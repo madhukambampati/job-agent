@@ -76,3 +76,12 @@
 .submission-access{border-left:3px solid var(--line);margin:0 0 18px;padding:3px 12px;overflow-wrap:anywhere}
 .submission-access summary{cursor:pointer;min-height:32px;font-weight:600;line-height:1.55;padding:3px 0}
 .submission-access p{line-height:1.55}
+.auto-count > span{display:block;margin-top:4px;font-size:.91rem}
+.closest-list{padding-left:1.4rem}
+.closest-list li{margin-block:10px}
+.closest-list p{font-size:.9rem}
+.pending-descriptions{overflow-wrap:anywhere}
+.pending-descriptions article > :not(.actions){flex:1 1 300px;min-width:0}
+.pending-descriptions article > :nth-child(3){flex-basis:100%}
+.pending-descriptions h2:focus{outline-offset:3px}
+.pending-descriptions .actions{flex-wrap:wrap}

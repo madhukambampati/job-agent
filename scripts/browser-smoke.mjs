@@ -43,6 +43,13 @@ try {
   assert.equal(missing.status(), 404);
   assert.ok(await page.locator('link[rel="stylesheet"]').count());
   await page.getByRole('heading', { name:'Page unavailable' }).waitFor();
+  for (const [alias,path] of [['matches','jobs/matches'],['applications','application-tracker']]) {
+    for(const slash of ['','/']) {
+      const response=await page.request.get(base+'/'+alias+slash);
+      assert.equal(response.status(),200);
+      assert.equal(response.url(),base+'/'+path+'/');
+    }
+  }
   await page.goto(base);
   const nav = page.getByRole('navigation',{name:'Main navigation'});
   assert.deepEqual((await nav.locator('a').allTextContents()).map(text => text.trim()),['Jobs','Apply','Tracker']);
@@ -252,13 +259,16 @@ try {
   const packet=validateApplication(JSON.parse((await readFile(await packetFile.path())).toString()));
   assert.equal(packet.title,'Sample Engineer');
   assert.ok(packet.resumeText.includes(synthetic));
-  await paste.fill('');
-  assert.ok(await application.getByRole('button',{name:'Save reviewed pack'}).isDisabled());
+  // The exported packet is bound to the destination and a single review.
+  assert.ok(!await paste.isEditable());
+  const reservation=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0]);
+  assert.equal(reservation.pack.jobId,packet.jobId);
+  assert.equal(reservation.pack.resumeText,packet.resumeText);
+  assert.equal(reservation.status,'Ready for review');
   const estimate = await application.locator('.proof-header strong').innerText();
   assert.match(estimate,/^\d+%$/);
-  await application.getByRole('button',{name:'Track application'}).click();
-  await application.getByText(/Added to your tracker/).waitFor();
   await application.getByLabel('Close application').click();
+  await link.fill(reservation.url);
   await start.click();
   await application.getByText(/already in your tracker/).waitFor();
   await application.getByLabel('Close application').click();

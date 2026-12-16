@@ -1,0 +1,4 @@
+.quick-import{display:grid;gap:7px;max-width:32rem;justify-items:start}
+.quick-import small{line-height:1.45;color:var(--muted)}
+.quick-import button{white-space:normal}
+.quick-import [role=alert]{font-size:.9rem;margin:0;color:var(--ink)}

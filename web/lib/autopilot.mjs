@@ -58,7 +58,7 @@ export function isBlocked(job, records) {
   return trackerIdentities(records).has(key(job));
 }
 
-function supported(job, indexOnly) {
+function supported(job, indexOnly, metadata = false) {
   if (!job || !['id','title','company','applyUrl'].every(key => typeof job[key] === 'string' && job[key].trim())
     || job.title.length > 240 || job.company.length > 240 || job.applyUrl.length > 2048
     || job.availability != null && job.availability !== 'active'
@@ -68,8 +68,12 @@ function supported(job, indexOnly) {
     || job.skills != null && (!Array.isArray(job.skills) || !job.skills.every(skill => typeof skill === 'string'))) return false;
   // No attribution URL, arbitrary feed field, metadata-only description
   // or user-provided text may grant an automatic destination.
-  if (job.metadataOnly || !resolveAtsUrl(job)) return false;
-  return indexOnly ? job.hasDescription !== false && typeof job.detailPath === 'string' && /^[a-f0-9]{24}\/[a-z0-9-]+-\d+\.json$/.test(job.detailPath)
+  if (!resolveAtsUrl(job)) return false;
+  const page = indexOnly && typeof job.detailPath === 'string' && /^[a-f0-9]{24}\/[a-z0-9-]+-\d+\.json$/.test(job.detailPath);
+  if (metadata) return page && job.metadataOnly === true && (job.description === undefined || job.description === '') &&
+    job.id.length <= 160 && ![job.id,job.title,job.company].some(value=>/[\p{Cc}\p{Cf}]/u.test(value));
+  if (job.metadataOnly) return false;
+  return indexOnly ? job.hasDescription !== false && page
     : typeof job.description === 'string' && job.description.length <= 100_000 && Boolean(job.description.trim());
 }
 
@@ -87,43 +91,52 @@ function select(jobs, options, indexOnly) {
   const skippedJobs = identities(), tracked = trackerIdentities(records), seen = identities(), seenIds = new Set();
   const reasons = { expired:0, unsupported:0, external:0, needsText:0, filters:0, excluded:0, skipped:0, tracked:0, duplicate:0, score:0, capped:0 };
   const perCompany = options.perCompany instanceof Map ? options.perCompany : new Map();
-  const matches = [];
+  const matches = [], pending = [], closest = [];
   const validResume = typeof resume === 'string' && resume.trim() && resume.length <= 100_000 && resume.split(/\r\n?|\n/).length <= 2_000;
-  if (!validResume) return { matches, total:0, reasons:{ ...reasons, unsupported:jobs.length } };
+  if (!validResume) return { matches, pending, closest, bestBelow:null, total:0, reasons:{ ...reasons, unsupported:jobs.length } };
   if (skipIds.size) {
-    for (const job of jobs) if (skipIds.has(job?.id) && supported(job, indexOnly)) skippedJobs.add(key(job));
+    for (const job of jobs) if (skipIds.has(job?.id) && (supported(job, indexOnly) || supported(job, indexOnly, true))) skippedJobs.add(key(job));
   }
-  const estimate = indexOnly ? listingMatcher(resume) : null;
-  let legacySkills;
+  let estimate, legacySkills;
   const minimum = Number(options.minMatch ?? 0);
-  let bestBelow = null;
+  // Test both sets against the same preferences and identities. Only a
+  // description can establish eligibility. A link needs a deliberate read.
+  function rejected(job, linkOnly = false) {
+    const content = normalize([job.title,job.search,job.description,...(job.skills??[])].join(' '));
+    if (excludedNames.has(normalize(job.company)) || (included.size && !included.has(normalize(job.company)))
+      || blocked.some(term=>content.includes(term)) || ((!indexOnly || linkOnly) && required.some(term=>!content.includes(term)))) return 'excluded';
+    if ((sponsorship && !job.sponsorship) || (location && !job.location) || !matchesJob(job, filter, now)) return 'filters';
+    const id = key(job);
+    if (skipIds.has(job.id) || skippedJobs.has(id)) return 'skipped';
+    if (tracked.has(id)) return 'tracked';
+    if ((perCompany.get(companyKey(job.company))??0)>=Number(options.companyCap)) return 'capped';
+    if (seenIds.has(job.id) || seen.has(id)) return 'duplicate';
+    seenIds.add(job.id);
+    seen.add(id);
+    return null;
+  }
+  const links = [];
   for (const job of jobs) {
     if (job && isExpired(job, now)) { reasons.expired++; continue; }
     if (!supported(job, indexOnly) || !withinPublicationWindow(job,now)) {
       reasons.unsupported++;
       if (job && withinPublicationWindow(job,now)) {
         if (!resolveAtsUrl(job)) reasons.external++;
-        else if (job.metadataOnly || job.hasDescription===false || !indexOnly && (typeof job.description!=='string' || !job.description.trim())) reasons.needsText++;
+        else if (job.metadataOnly || job.hasDescription===false || !indexOnly && (typeof job.description!=='string' || !job.description.trim())) {
+          reasons.needsText++;
+          if (supported(job,indexOnly,true)) links.push(job);
+        }
       }
       continue;
     }
-    const content = normalize([job.title,job.search,job.description,...(job.skills??[])].join(' '));
-    if (excludedNames.has(normalize(job.company)) || (included.size && !included.has(normalize(job.company)))
-      || blocked.some(term=>content.includes(term)) || (!indexOnly && required.some(term=>!content.includes(term)))) { reasons.excluded++; continue; }
-    if ((sponsorship && !job.sponsorship) || (location && !job.location) || !matchesJob(job, filter, now)) { reasons.filters++; continue; }
-    const id = key(job);
-    if (skipIds.has(job.id) || skippedJobs.has(id)) { reasons.skipped++; continue; }
-    if (tracked.has(id)) { reasons.tracked++; continue; }
-    if ((perCompany.get(companyKey(job.company))??0)>=Number(options.companyCap)) {reasons.capped++; continue;}
-    if (seenIds.has(job.id) || seen.has(id)) { reasons.duplicate++; continue; }
-    seenIds.add(job.id);
-    seen.add(id);
-    if (estimate) {
+    const reason = rejected(job);
+    if (reason) { reasons[reason]++; continue; }
+    if (indexOnly) {
       // A legacy skill count is a loading hint only. The current feed
       // carries the same criteria and caps as the application sheet.
       const score = job.matchCriteria === undefined
         ? (legacySkills ??= indexMatcher(resume))(job.skills ?? [])
-        : estimate(job);
+        : (estimate ??= listingMatcher(resume))(job);
       matches.push({job,score});
       continue;
     }
@@ -132,10 +145,13 @@ function select(jobs, options, indexOnly) {
       reasons.score++;
       // Only full-description scores from otherwise eligible listings can
       // explain an empty queue. No draft, URL or resume quote is returned.
-      if (minimum <= 100 && score !== null && score < minimum && (!bestBelow || score > bestBelow.score)) {
-        const gaps = breakdown.filter(item => item.mandatory && item.kind==='skill' && !item.evidence)
-          .slice(0,2).map(item=>item.skill);
-        bestBelow = {score, title:job.title, company:job.company, gaps};
+      if (minimum <= 100 && score !== null && score < minimum) {
+        const missing=breakdown.filter(item=>item.kind==='skill' && !item.evidence);
+        const gaps=missing.filter(item=>item.mandatory).slice(0,2).map(item=>item.skill);
+        closest.push({score,title:job.title,company:job.company,gaps,
+          terms:missing.sort((a,b)=>Number(b.mandatory)-Number(a.mandatory)).slice(0,5).map(item=>item.skill)});
+        closest.sort((a,b)=>b.score-a.score);
+        if (closest.length>5) closest.pop();
       }
       continue;
     }
@@ -152,7 +168,14 @@ function select(jobs, options, indexOnly) {
     matches.push({ job, score, matched, gaps });
   }
   matches.sort((a,b) => (b.score ?? -1) - (a.score ?? -1) || newest(b.job) - newest(a.job) || a.job.id.localeCompare(b.job.id));
-  return { matches, total:matches.length, reasons, bestBelow:matches.length ? null : bestBelow };
+  // A complete listing always takes precedence over a duplicate metadata
+  // row. Report missing text separately from qualified candidates.
+  for (const job of links) if (!rejected(job,true)) pending.push(job);
+  pending.sort((a,b)=>newest(b)-newest(a));
+  const [first]=closest;
+  const bestBelow = !matches.length && first
+    ? {score:first.score,title:first.title,company:first.company,gaps:first.gaps} : null;
+  return { matches, total:matches.length, reasons, bestBelow, closest, pending };
 }
 
 // Index estimates prioritize page loading only. A missing or low index score

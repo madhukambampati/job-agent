@@ -39,6 +39,21 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         self.preview_headers = headers
         super().__init__(*args, **kwargs)
 
+    def send_head(self):
+        # Emulate generated literal redirects, without forwarding query data.
+        redirects = Path(self.directory) / "_redirects"
+        if redirects.is_file():
+            for rule in redirects.read_text(encoding="utf-8").splitlines():
+                parts = rule.split()
+                if (len(parts) == 3 and parts[0] == self.path.partition("?")[0]
+                        and parts[1].startswith("/") and not parts[1].startswith("//")
+                        and parts[2] == "302"):
+                    self.send_response(302)
+                    self.send_header("Location", parts[1])
+                    self.end_headers()
+                    return None
+        return super().send_head()
+
     def end_headers(self):
         headers = self.preview_headers
         if self.path.startswith("/assets/greenhouse-worker-"):

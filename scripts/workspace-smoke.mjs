@@ -9,7 +9,7 @@ const pages=new Map([['/feed/index.json',feed]]);
 const jobs=['A','B','C','D'].map((name,i)=>({
   id:'local-job-'+name,title:'SDET '+name,company:'Example '+name,source:'Jobicy',location:'Canada',
   countries:['canada'],applyUrl:'https://jobicy.com/jobs/'+(55000+i)+'-fixture',skills:['Python','SQL'],
-  description:'Python and SQL are required.',sponsorship:{status:'unknown'},posted:stamps,verified:stamps,
+  matchCriteria:[[4,'Python'],[4,'SQL']],description:'Python and SQL are required.',sponsorship:{status:'unknown'},posted:stamps,verified:stamps,
   workplace:i===0?'':i===1?'onsite':'remote',type:i===0?'':i===2?'contract':'full-time',
 }));
 for(const country of ['worldwide','canada']){
@@ -52,7 +52,7 @@ try{
   await page.goto(base+'/dashboard/');
   await button('Collapse sidebar').click();
   await button('Expand sidebar').click();
-  const paths=['Dashboard','Find Jobs','My Matches','Autopilot','Applications','Apply','Resume Studio','Cover Letters','Interview Preparation','Profile','Settings'];
+  const paths=['Dashboard','Find Jobs','Autopilot','Applications','Resume Studio','Cover Letters','Interview Preparation','Profile','Settings'];
   for(const name of paths){
     const link=nav.getByRole('link',{name,exact:true});
     const href=await link.getAttribute('href');
@@ -78,7 +78,7 @@ try{
   assert.deepEqual(await page.evaluate(()=>window.displayed),['Ready for review · 1']);
   await reminders.uncheck();
   await page.getByRole('combobox',{name:'Region',exact:true}).selectOption('canada');
-  await page.getByLabel('Strong skill overlap (%)').fill('70');
+  await page.getByLabel('Strong resume match (%)').fill('70');
   await button('Save preferences').click();
   await page.evaluate(m=>{
     localStorage.setItem('careerkit:resumes',JSON.stringify([{id:'r',name:'Resume',text:m+'\nSkills\nPython, SQL'}]));
@@ -87,7 +87,8 @@ try{
   await page.goto(base+'/dashboard/');
   await page.getByText(/4 of 4 active jobs/).waitFor();
   assert.deepEqual(await page.locator('.ck-metrics strong').allTextContents(),['4','4','0','0']);
-  await nav.getByRole('link',{name:'My Matches'}).click();
+  await nav.getByRole('link',{name:'Find Jobs'}).click();
+  await page.getByRole('link',{name:'Matches',exact:true}).click();
   await page.getByText('4 results',{exact:true}).waitFor();
   await button('More filters').click();
   await page.getByRole('combobox',{name:'Employment type',exact:true}).selectOption('full-time');
@@ -170,5 +171,5 @@ try{
   assert.equal(await page.evaluate(()=>['searchPresets','skipped','autopilot','tracker','recent'].some(k=>localStorage.getItem('careerkit:'+k))),false);
   assert.equal(await page.evaluate(([key])=>sessionStorage.getItem(key),capture),null);
   assert.deepEqual(errors,[]);assert.deepEqual(await context.cookies(),[]);
-  console.log('Workspace passed: 11 routes, responsive navigation, local metrics, saved filters, unknowns, strict contract exclusion, skip and compare, direct queue, description binding, mobile, deletion and privacy.');
+  console.log('Workspace passed: consolidated routes, responsive navigation, local metrics, saved filters, unknowns, strict contract exclusion, skip and compare, direct queue, description binding, mobile, deletion and privacy.');
 }finally{await browser?.close();preview.kill();}

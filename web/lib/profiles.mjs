@@ -50,7 +50,9 @@ function validateItem(item) {
   check(Array.isArray(resumes) && resumes.length<=20,'Use up to 20 saved resumes per profile.');
   const ids = new Set();
   for (const resume of resumes) {
-    fields(resume,['id','name','text']);
+    fields(resume,['id','name','text','updatedAt']);
+    if (resume.updatedAt!==undefined) check(Number.isSafeInteger(resume.updatedAt) && resume.updatedAt>0 &&
+      resume.updatedAt<=8.64e15,'Check the saved resume update date.');
     check(identifier(resume.id) && !ids.has(resume.id) && plain(resume.name,240) && resume.name.trim() &&
       typeof resume.text==='string' && resume.text.length<=100000,'Check each saved resume name, ID and text.');
     validateResumeText(resume.text);
@@ -124,12 +126,14 @@ export function importProfiles(text) {
   return validateProfiles(directory);
 }
 
-// A stale settings page cannot overwrite a concurrent edit in Jobs or Apply.
-// Write reductions first for browsers near quota. Restore the previous bytes
-// on failure so a quota error cannot mix two people's answers and resumes.
+// Creating a directory fires a profile-switch event in other tabs. Keep a
+// default change isolated even for a first-time user or legacy local store.
+export function saveActiveResumes(expected,resumes,defaultResumeId) {
+  validateItem({...activeProfile(expected),resumes,defaultResumeId});
+  commitProfileKeys({resumes:JSON.stringify(resumes),defaultResumeId:JSON.stringify(defaultResumeId)},expected);
+}
+
 export function saveProfiles(next,expected) {
-  check(JSON.stringify(readProfiles())===JSON.stringify(expected),
-    'Profiles changed in another tab. Reload before saving.');
   const updated={profiles:null,profile:null,resumes:null,defaultResumeId:null};
   if (next) {
     const directory=validateProfiles(next);
@@ -140,7 +144,17 @@ export function saveProfiles(next,expected) {
     if (resumes.length) updated.resumes=JSON.stringify(resumes);
     if (defaultResumeId) updated.defaultResumeId=JSON.stringify(defaultResumeId);
   }
-  const writes=profileKeys.map(key=>{
+  commitProfileKeys(updated,expected);
+  return readProfiles();
+}
+
+// A stale settings page cannot overwrite a concurrent edit in Jobs or Apply.
+// Write reductions first for browsers near quota. Restore the previous bytes
+// on failure so a quota error cannot mix two people's answers and resumes.
+function commitProfileKeys(updated,expected) {
+  check(JSON.stringify(readProfiles())===JSON.stringify(expected),
+    'Profiles changed in another tab. Reload before saving.');
+  const writes=Object.keys(updated).map(key=>{
     const name='careerkit:'+key, before=localStorage.getItem(name), after=updated[key];
     return {name,before,after,delta:(after?.length ?? 0)-(before?.length ?? 0)};
   }).filter(row=>row.before!==row.after).sort((a,b)=>a.delta-b.delta);
@@ -153,5 +167,4 @@ export function saveProfiles(next,expected) {
     catch { throw new Error('Storage was interrupted. Check your profiles before using Apply.'); }
     throw new Error('Browser storage is full or unavailable. No profile changes were saved.');
   }
-  return readProfiles();
 }

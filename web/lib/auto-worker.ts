@@ -8,8 +8,11 @@ self.onmessage = ({data}) => {
   const { jobs, options, phase, name } = data;
   try {
     if (phase === 'index') {
-      const { matches, reasons } = filterCandidates(jobs, options);
-      self.postMessage({ matches:matches.map(job => [job.id,job.detailPath,job.applyUrl,job.company,job.title,job.source,job.sourceId]), reasons });
+      const { matches, reasons, pending } = filterCandidates(jobs, options);
+      // Return offsets so the UI can display the original public index
+      // entries without cloning or storing thousands of unscored rows.
+      const offsets=new Map(jobs.map((job,index)=>[job,index]));
+      self.postMessage({ pending:pending.map(job=>offsets.get(job)), matches:matches.map(job => [job.id,job.detailPath,job.applyUrl,job.company,job.title,job.source,job.sourceId]), reasons });
       return;
     }
     const result = rankJobs(jobs, options);
@@ -20,7 +23,7 @@ self.onmessage = ({data}) => {
       const draft = prepareApplication({resume:options.resume,description,title,company,name});
       return {...row, evidence, reasons:report.reasons, draft};
     });
-    self.postMessage({cards, total:result.total, below:result.reasons.score, bestBelow:result.bestBelow,
+    self.postMessage({cards, total:result.total, below:result.reasons.score, closest:result.closest, bestBelow:result.bestBelow,
       capped:result.reasons.capped});
   } catch {
     self.postMessage({ error:true });

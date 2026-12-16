@@ -2,6 +2,7 @@
 .ck-tools,.ck-line{justify-content:space-between}
 .ck-tools{font-size:.83rem;margin:0 0 14px;color:var(--accent);font-weight:610}
 .ck-tools button,.ck-presets summary,.ck-connection{border:0;background:transparent;min-height:32px;padding:3px 0;font-size:inherit;color:inherit;list-style:none}
+@media(min-width:1081px){.ck-tools .ck-connection{display:none}}
 .ck-presets[open]{width:100%}
 .ck-presets .panel{margin:7px 0;padding:14px;font-weight:450}
 .ck-presets summary::-webkit-details-marker{display:none}
