@@ -2,14 +2,14 @@
 
 ## Current phase
 
-December 16, 2026 · Phase 11 · 0.6.7 local candidate on `careerkit/migration`. Backup `backup/direct-listings-96ff78c` preserves the deployed 0.6.6 revision `96ff78c`. The production URL and infrastructure are unchanged.
+December 16, 2026 · Phase 11 · The owner approved release of 0.6.7 from `careerkit/migration` to the existing job-agent Worker. Backup `backup/direct-listings-96ff78c` preserves the previous 0.6.6 revision `96ff78c`. The production URL and infrastructure are unchanged.
 
 - Discovery now builds optional employer-only country pages in groups of 40, without changing canonical feed identity or freshness. New and old manifests remain readable. Existing authorization, attribution, expiry and search checks apply.
 - Baseline 390 passing Node tests. Employer pagination and fallback checks passed in the 394-test run. An isolated replay of the 03:53 UTC public snapshot found 116 unique direct Canadian listings and two Canadian SDET results. The replay is evidence from that snapshot only.
 - Direct Apply now drafts both documents from a selected resume, fills local contact details and produces editable, downloadable files. Title-only drafts are unscored. A permitted public Greenhouse lookup can include form questions on request. Reviewed descriptions can be reused for the same unexpired tab-scoped pick.
 - The website has its own employer-hosted review protocol. A synthetic cross-origin application received reviewed contact fields and two DOCX files with no extension installed and no form submission. A login blocked prefill. The separate desktop extension can start a job from a supported employer tab, then offer an exact-form Apply shortcut for reviewed documents. In the controlled runs, only the applicant submitted.
 - Verification complete on `787a68c` and `ad79749`. TypeScript, 416 Node checks, 27 Chromium workflows, the build, extension verification and static file budget passed. The touch scan checked 2,265 controls with no reported size issues. The candidate ZIP paired to the existing Worker origin passed standalone preparation in a separate isolated browser. See TEST_REPORT.md for coverage and limitations.
-- Current limitations and blockers. No live employer has authorized the website integration. Web and extension grants remain separate. Public direct ATS forms still require a manual handoff or permitted desktop assistance. No new infrastructure or recurring costs. Next, obtain separate employer authorization and validate an actual nonproduction form before enabling any destination. Production rollout of the candidate requires owner approval.
+- Current limitations and blockers. No live employer has authorized the website integration. Web and extension grants remain separate. Public direct ATS forms still require a manual handoff or permitted desktop assistance. No new infrastructure or recurring costs. Verify the public routes, employer pages and published ZIP after the production build. Obtain separate employer authorization and validate an actual nonproduction form before enabling any destination.
 
 ## Prior release · 0.6.6
 
