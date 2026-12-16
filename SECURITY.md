@@ -1,12 +1,18 @@
 # Security
 
+## Direct ATS release checks
+
+Derive the destination from a recognized provider, tenant and vacancy. Reject foreign hosts, redirect parameters, contradictory feed metadata and stale snapshots. Recheck the current posting and selected form at the permission boundary. The public URL, the source link and an approved employer submission endpoint serve separate purposes. No page may supply an arbitrary submission endpoint.
+
+The extension checks each selected field again before filling. A no-write failure can be reviewed and retried up to three times. Changed, interrupted or partial writes require human inspection. Progress updates carry a bounded status and reason. They cannot promote a record to Applied. A receipt must match the reviewed job, URL and application identifier. The extension stores no account passwords or mailbox grants.
+
 The separate Greenhouse reader uses its own response policy bound to the exact Vite asset name at build time. Only this single-use worker can connect to the public board API path. Its one credential-free GET requires a trusted button action, validated source identity, current timestamps and a pinned HTTPS destination. It rejects redirects, oversized responses, identity changes and expired jobs. The worker returns text and any application deadline. The form is locked during the read. Cancellation, unmount or timeout terminates the worker. The extension has no new privileges. Verify both CSP responses after deployment.
 
 - The page CSP restricts scripts, connections and workers to the same origin and blocks framing, form submission on CareerKit, plugins and remote assets. React renders public and imported text without HTML interpretation.
 - The job source is pinned, redirects rejected, response size capped and public link scheme/host checked. Unsuccessful refreshes leave the previous manifest readable.
 - Document file sizes, PDF pages, retained text and DOCX entries are bounded. DOCX processing reads document XML only and rejects entity declarations. PDF parsing runs with patched dependencies in a worker with WASM and system font loading disabled.
 - CSV export neutralizes formula prefixes and escapes quotes. Backup imports rebuild known fields and enforce record/field limits.
-- The extension uses restricted local storage, `activeTab` and temporary script execution. The version 0.6.3 paired ZIP registers a content script for the paired home, Jobs and Autopilot routes and an event-driven extension service worker. There are no persistent employer host permissions, external message handlers, credential collection or unattended employer submissions.
+- The extension uses restricted local storage, `activeTab` and temporary script execution. The version 0.6.4 paired ZIP registers a content script for the paired home, Jobs and Autopilot routes and an event-driven extension service worker. There are no persistent employer host permissions, external message handlers, credential collection or unattended employer submissions.
 - Report vulnerabilities privately using the project owner's nominated security channel when available. Avoid posting private data in public issues.
 
 ## Website and extension boundary
@@ -28,6 +34,6 @@ PDF generation loads local pdf-lib, fontkit and the two bundled Liberation Sans 
 
 ## Batch delivery isolation
 
-Version 0.6.3 ships with no approved destinations and `connect-src 'none'` on extension pages. Even future releases require explicitly reviewed HTTPS origins, a matching application, an exact preflight, a current applicant grant and a quota reservation. There is no submission message in the site bridge. No page controls selectors or arbitrary endpoints. Attachment generation uses local text. Redirects, cookies, dynamic destinations, unknown fields and ambiguous receipts fail closed. The operator must independently verify employer ownership and permission. The public grant reference is not a credential.
+Version 0.6.4 ships with no approved destinations and `connect-src 'none'` on extension pages. Even future releases require explicitly reviewed HTTPS origins, a matching application, an exact preflight, a current applicant grant and a quota reservation. There is no submission message in the site bridge. No page controls selectors or arbitrary endpoints. Attachment generation uses local text. Redirects, cookies, dynamic destinations, unknown fields and ambiguous receipts fail closed. The operator must independently verify employer ownership and permission. The public grant reference is not a credential.
 
 Interrupted attempts remain unverified and block resubmission. Receipt references are bounded text and retained only for observed confirmations. A file backup is user-controlled data and cannot independently authenticate the employer. Guarding retries across different devices or erased extension installations requires employer-side deduplication.

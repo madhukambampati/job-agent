@@ -1,5 +1,11 @@
 # Privacy
 
+## Direct postings and review history
+
+An attribution link can lead to a board. Only the applicant’s deliberate choice of a direct posting opens an employer handoff. Adding a reviewed public description to a queue keeps text in tab storage until removal, tab closure or expiry of access within 24 hours. Clearing CareerKit website data deletes that tab’s capture. Do not paste private notes into a description. A public source URL or requisition can identify the job you chose.
+
+Choosing **Fill selected fields** discloses the selected data to the employer immediately. An employer can process an upload before final submission. CareerKit reads no mailbox, passwords or verification codes. The extension keeps review state locally. On the paired Tracker tab, **Send update to Tracker** transfers a job-bound status and time after your approval. It omits form responses, field contents and credentials. Clear website and extension data separately.
+
 Your personal career data stays on your device until you choose to share it with an employer.
 
 CareerKit has no account system, analytics tracker, cloud sync, remote model inference or career-data API. Public feed requests have static paths. The static host receives routine connection information such as IP address, user agent, requested URL and timestamps. Opening a public posting or application takes you to a third party that receives ordinary connection details and may have its own account or cookie policies.
@@ -20,7 +26,7 @@ The optional example selector runs only on request with Chrome’s installed loc
 
 ## Optional desktop extension
 
-The paired version 0.6.3 ZIP registers a local script on the configured CareerKit home, Jobs and Autopilot pages and a browser service worker that handles requests. It has no standing access to employer websites. The script announces that the extension is available. The website cannot request your extension profile, saved originals or browsing history through this connection.
+The paired version 0.6.4 ZIP registers a local script on the configured CareerKit home, Jobs and Autopilot pages and a browser service worker that handles requests. It has no standing access to employer websites. The script announces that the extension is available. The website cannot request your extension profile, saved originals or browsing history through this connection.
 
 1. **Get job from** the displayed portal opens a supported public listing. The extension session holds one pending request with the public job details, request ID, tab and document identifiers and an expiry of up to ten minutes. On the permitted posting, choosing **Read job & return to CareerKit** returns the visible job text and matching details to the original sheet. This step reads no resume or form fields. The website uses the selected resume locally. Cancel the request in the sheet or let it expire.
 2. **Continue with CareerKit** transfers the approved documents, review identifiers, public posting link and any answers you included to the extension on this device. It replaces the previous session drafts and opens a supported employer form. Choose **Manual** to skip this transfer.
@@ -44,6 +50,6 @@ Keep downloaded PDF, DOCX and JSON files and readable backups private. Delete th
 
 ## Automatic submission and privacy
 
-Version 0.6.3 ships with no approved employer connections. An approved deployment would require selecting reviewed files in a dedicated extension tab and explicitly confirming a batch. The check discloses only the job path and ordinary connection details to that employer. An eligible application sends name, email, optional phone, resume and letter as DOCX files, an employer approval reference and a random attempt ID to its dedicated intake. The documents contain whatever the applicant included. No contact list, complete profile, credentials or unrelated answers travel with them.
+Version 0.6.4 ships with no approved employer connections. An approved deployment would require selecting reviewed files in a dedicated extension tab and explicitly confirming a batch. The check discloses only the job path and ordinary connection details to that employer. An eligible application sends name, email, optional phone, resume and letter as DOCX files, an employer approval reference and a random attempt ID to its dedicated intake. The documents contain whatever the applicant included. No contact list, complete profile, credentials or unrelated answers travel with them.
 
 The extension stores attempted documents, status and any verified employer reference locally. The applicant can return outcomes to Tracker. Closing the batch stops new sends. Clearing local storage cannot retract an upload or delete exported files. Delete downloaded JSON separately. Avoid shared browser profiles and synced download folders.

@@ -2,6 +2,18 @@
 
 ## Current phase
 
+December 16, 2026 · Phase 11 · CareerKit 0.6.4 release verification. Branch `careerkit/migration`, local backup `backup/before-round-five-report-58dff07`.
+
+- Completed Phase A. Source-verified ATS destinations, version 6 publication limits, SmartRecruiters metadata parser, external save-only path and direct-only queue. Filtering, pay ranges and first-visit theme also changed.
+- Completed the controlled Phase B path. Greenhouse, Lever and Ashby fixtures cover picked descriptions, reviewed documents, screening answers, permission, overlay and return of matching progress and receipt evidence.
+- Phases C and E provide posting checks, document preparation and manual checkpoints. Multi-step adapters for additional portals are controlled fixtures only. Workday credentials and email are never accessed.
+- Phase D retains an opt-in local scan and review queue. Covered canonical duplicate detection, three retry limit, caps, interview pause and recovery. Live unattended submission is blocked. The approved employer registry is empty.
+- Round 5 findings addressed with weighted score explanations, grounded document changes, coverage reporting and stale feed filters. TypeScript, 355 Node tests, 26 Chromium scripts, static budget, SHA-256, dependency audit and 2,122 score comparisons passed. See [test report](TEST_REPORT.md).
+- Current limits include missing publisher descriptions, limited sponsorship evidence, unverified live ATS layouts and physical device coverage. Save-only drafts do not consume slots. Reusing a reviewed job’s master resume instead of its tailored file is blocked.
+- Next verify Worker release metadata and the production-paired ZIP on the existing origin. Employer onboarding requires separate [written scope, sandbox and release checks](EMPLOYER_PROTOCOL.md). No new service, login or spend.
+
+## Previous release · 0.6.3
+
 December 16, 2026 · Phase 11 · Round 5 release verification on `careerkit/migration`. Local backup `backup/before-round-five-53b6daa` preserves the prior site.
 
 - Completed in 0.6.3 — opt-in single-posting Greenhouse lookup, weighted ranking across result pages, corrected QA evidence and requirement sections, below-minimum one-time previews, deferred document code and route recovery. See [the test report](TEST_REPORT.md).

@@ -1,4 +1,28 @@
-# CareerKit 0.6.3 test report
+# CareerKit 0.6.4 test report
+
+## Direct ATS and Round 5 follow-up · December 16, 2026
+
+**Release recommendation** — ship the direct-link search, local preparation, user-reviewed assistance and Tracker changes. Keep live unattended delivery disabled. No real application, account, production form, inbox or employer credential was used.
+
+The baseline at `58dff07` passed 310 tests. `npm run pages:build` passed TypeScript, 355 Node cases, the production build, extension integrity and the asset budget. The four package test commands cover 26 unique Chromium scripts including the nested submission checks. The overnight-style startup check uses an intercepted slow or failed script. `npm audit` returned zero known vulnerabilities. Fixtures use synthetic applicants, intercepted requests and isolated employer pages.
+
+| ID and severity | Preconditions and steps | Expected and actual | Evidence and disposition |
+| --- | --- | --- | --- |
+| DA-01 · High | Select a board-only job, save drafts, restore legacy records and try the direct filter. | No aggregator Apply, deferred queue entry, external launch or daily charge. The source remains available for attribution. | Passed · ats-url, direct, round-three, tracker-progress |
+| DA-02 · High | Use the paired build and intercepted Lever, Greenhouse and Ashby posting, form and receipt pages. Load the JD with permission, check the score and approve revised documents. | Contacts and approved answers filled. The actual DOCX text matches each draft even with another resume saved. Overlay and pending state precede the applicant gesture and matching receipt. Earlier employer expiry takes precedence. | Passed · connected, paired |
+| DA-03 · High | Run controlled forms with known answers, changed controls, legal questions, uploads and a changed employer job. | 94/94 supported mappings across six fixtures. All 30 manual fields stayed untouched. Three no-write retries followed by a stop. No automatic retry of partial writes. | Passed · portal, ats-attempts |
+| DA-04 · High | Pause controlled Workday, SmartRecruiters and iCIMS steps at account and verification prompts, including nested and accessible labels. | Paused before reading values. The user completes the step before rechecking. File and screening checks resume only on reviewed fixture steps. | Passed · ats-adapters, verification, prepare |
+| DA-05 · High | Import duplicate vacancy aliases, restore a paused queue, change requisition, test daily and interview stops and uncertain results. | No repeated opening of guarded aliases. No automatic retry or false submission. Applicant-picked descriptions bind to the job in tab storage and clear on removal. | Passed · extension, workspace, autopilot, watch |
+| DA-06 · High | Restore a review, send a progress update, then a stale, mismatched or valid receipt. | Only the matching current receipt advances the pending record. Progress preserves a pending state. Board records cannot reopen an application. | Passed · tracker, tracker-progress, connected |
+| DA-07 · Critical | Attempt unauthorized export and use an isolated approved fixture. | Unknown routes fail closed. Only the controlled employer receives a synthetic approved transfer. Production allowlist remains empty. | Passed · dispatch, partner-export |
+| R5-07 · Medium | Use a synthetic eight-year QA resume against cached public text and run compact and full scoring. | The five-year minimum, technical leadership and distributed systems gained explicit evidence. One case changed from 43/66 capped at 59% to 55/66 or 83%. Three gaps remained. All 2,122 comparisons agreed. | Passed · scoring-round-five, offline replay |
+| R5-08 · Medium | Change layouts, inspect evidence and letter, recalculate and export text-based documents. | Reviewed terms stay linked to facts, recent examples take priority and changed documents require fresh approval. | Passed · tailoring-depth, letter-evidence, review, studio, browser |
+| R5-09 · Medium | Combine country, role, date, employment and pay constraints. Switch between overlap and a strict range. Test expired snapshots, unknown eligibility and mobile ordering. | Pay checks respect currency and period. Current listings only in discovery. Unknown sponsorship stays unknown. No matching-role switch to a conflicting contract. | Passed · publication-window, discovery-order, round-five, updates, sponsorship-coverage |
+| R5-10 · Medium | Test slow module loading, navigation, theme, clear-all, touch and checksum changes. | Loading recovers or shows a retry, no secret network transfer, restored preference behavior and checksum mismatch detected. | Passed · autopilot-load, reset, touch, support, profile, interview |
+
+**Open gates.** The original private resume, exact Round 5 browser evidence, native mobile browsers, actual screen readers and real ATS tenants were unavailable. Live employer authorization, end-to-end Workday login, production file acceptance and unattended delivery remain unverified or unavailable. No employer-facing trial was performed. See [limitations](KNOWN_LIMITATIONS.md).
+
+## Archived 0.6.3 report
 
 ## December 16, 2026 · Round 5
 

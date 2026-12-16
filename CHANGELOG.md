@@ -1,5 +1,13 @@
 # Changelog
 
+## December 16, 2026 · Direct applications and extension 0.6.4
+
+- Source links remain available for attribution. Application handoffs and queue additions require a supported ATS vacancy. The public employer intake registry remains empty.
+- Reviewed jobs retain their own documents, answers and identity. In desktop Chrome, review the proposed fields, fill selected items and check the summary on the form. Finish any verification yourself. Send a status update or receipt to the matching local Tracker record.
+- One-time Greenhouse and supported extension reads can supply a public description for a picked job. Review it before saving it in this tab for at most 24 hours. The earlier posting deadline wins.
+- The score report now shows points, keeps mandatory gaps visible and avoids double penalties. Resume revisions use evidenced terms and grounded examples. Layout changes explain when you must reapprove.
+- Added first-visit system theme, accessible sorting without a resume, pay range options, local sponsorship coverage and discovery expiry rules. Existing bookmarks and Tracker history are retained.
+
 ## December 16, 2026 · Round 5 and extension 0.6.3
 
 - Load one eligible Greenhouse description on request and generate the match, resume and letter with a selected resume.

@@ -1,5 +1,13 @@
 # CareerKit delivery plan
 
+## Version 0.6.4 · Direct employer applications
+
+1. Separate source credit from supported ATS destinations and validate both the regional index and detail record.
+2. Prepare evidence-based documents, then require origin, vacancy and field checks for the browser handoff. Exercise Greenhouse, Lever and Ashby using controlled fixtures.
+3. Support Workday posting review, manual sign-in and verification guidance. Test SmartRecruiters and iCIMS adapters on controlled fixtures only.
+4. Apply local queue caps, interruption and duplicate guards. Keep receipt evidence separate from progress.
+5. Gate any future real employer intake on written authorization and a tested sandbox. Never enable unattended portal clicks.
+
 ## Version 0.6.2 · Round 4
 
 1. Save in-progress outcomes without submission evidence. Explain accuracy resets.

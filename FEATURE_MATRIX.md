@@ -4,6 +4,24 @@ This snapshot covers the local build. **The applicant reviews the documents, aut
 
 “Implemented and verified” means the listed behavior passed local automated checks. Browser checks use Chromium, synthetic applicants and controlled portal fixtures. Each row describes the boundary of that evidence.
 
+## 0.6.4 · Direct ATS acceptance
+
+The [portal matrix](PORTAL_COMPATIBILITY.md) distinguishes recognizable links, controlled tests and live tenant support. This section supersedes earlier board handoff descriptions.
+
+| Capability | Status | Boundary |
+| --- | --- | --- |
+| ATS routing and queue exclusion | Implemented and verified | Six URL families. Both feed validation and handoff recheck identity. An external source can only provide attribution and local draft preparation. |
+| Coverage of all six portals in a live region | Partially supported | Depends on authorized feeds. No source is required to carry a particular employer, portal, posting date or description. |
+| Match, comparison, letter and review | Implemented and verified | Evidence and editable local drafts, approval reset, truthful scores, PDF and DOCX exports. Synthetic cases only. |
+| Greenhouse, Lever and Ashby pairing | Implemented and verified on controlled forms | Permission, exact tailored DOCX files, contact and known answers, review overlay, trusted applicant submission, matched receipt and Tracker update. |
+| Live tenant behavior | Implemented but awaiting verification | Manual handoff remains available. No production tenant certification or automation permission is implied. |
+| Workday, SmartRecruiters and iCIMS | Partially supported | Public posting checks and document preparation. Form mapping, attachments and interruptions tested only on offline fixtures. Live completion is manual. |
+| Workday account creation, login and reading email codes | Not implemented | Use the employer UI and the browser password manager. Enter the code directly. No inbox access or secret retention. |
+| Autopilot checks | Implemented and verified | Opt-in local scheduling, 70% starting minimum, five daily slots by default, company and interview controls, pause, stop, draft queue and review. |
+| Retries and evidence | Implemented and verified | Initial attempt and at most three fresh no-write retries. Partial writes and uncertain outcomes remain guarded. Matched updates require user action. |
+| Unattended submission | Blocked by external dependencies | No written approval or validated intake in the public registry. The extension never presses an employer Submit button. |
+| Live visual, device and accessibility coverage | Partially supported | Chromium desktop, touch emulation and keyboard checks. Physical Safari, mobile browsers and screen-reader validation remain open. |
+
 ## 0.6.3 retest
 
 | Capability | Status | Evidence or constraint |
