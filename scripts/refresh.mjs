@@ -39,16 +39,9 @@ function publicationState(raw) {
   return { ...(end != null ? {expiresAt:end} : {}), availability:closed ? 'closed' : 'active' };
 }
 
-function enrich(job) {
+function enrich(job, sourceText = job.description) {
   const metadata = discoveryMetadata(job);
-  let sponsorship = job.sponsorship;
-  // An LMIA exemption and an unrelated benefit in one sentence can trip
-  // broad sponsorship patterns. Without an offer, ignore that mention.
-  if (!metadata.discovery.lmia && /\blmia\b/i.test(sponsorship?.evidence)) {
-    const otherEvidence = job.description.split(/(?<=[.!?])\s+|\n+/)
-      .filter(line => !/\blmia\b/i.test(line) || /\b(?:visa|work permit|h-?1b|blue card)\b/i.test(line));
-    sponsorship = classifySponsorship(otherEvidence.join('\n'));
-  }
+  const sponsorship = classifySponsorship(job.title + '\n' + sourceText);
   return { ...job, ...metadata, sponsorship, search:searchText(job),
     remoteEligibility:metadata.workplace === 'remote' ? job.remoteEligibility : 'unknown' };
 }
@@ -89,10 +82,10 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
     salaryText: field(raw.salary), posted, firstDiscovered: previous.get(id)?.firstDiscovered ?? now, verified: now, ...state,
     description: description.length > descriptionLimit ? description.slice(0, descriptionLimit).replace(/\s+\S*$/, '').trimEnd() : description,
     descriptionTruncated: raw.descriptionTruncated === true || footer !== -1 || description.length > descriptionLimit || raw.description?.length > inputLimit,
-    applyUrl, sponsorship: classifySponsorship(description),
+    applyUrl,
     relocation: /\brelocation assistance (?:is )?(?:available|offered|provided)\b/i.test(description) ? 'available' : 'unknown',
   };
-  return enrich(job);
+  return enrich(job,description);
 }
 
 export function normalizeRemoteOk(raw, source, now, previous) {
@@ -184,16 +177,59 @@ function descriptionKey(job) {
   let text = fold((job.description ?? '').replaceAll('[email on source page]', ' '));
   if (job.source === 'Himalayas') text = text.replace(/(?:^| )originally posted on himalayas\.?$/, '');
   // Inline links can leave a closing quote touching the next word.
-  return text.replace(/(['"”]) (?=\p{L})/gu, '$1');
+  return text.replace(/[“”]/g,'"').replace(/[‐‑–—]/g,'-')
+    .replace(/(['"]) (?=\p{L})/gu, '$1').replace(/\s+([,;:!?])/g,'$1');
 }
-function sameOpening(a, b) {
-  // Keep different requisitions on the same board and conflicting terms.
-  if (a.source === b.source && a.applyUrl !== b.applyUrl) return false;
+function compatibleTerms(a, b) {
   if (['type','workplace','level'].some(key => a[key] && b[key] && a[key] !== b[key])) return false;
   const agreement = job => ['contract','freelance','temporary','internship'].includes(job.type)
     ? job.type : job.discovery?.commitment;
   if (agreement(a) && agreement(b) && agreement(a) !== agreement(b)) return false;
   return !a.salary || !b.salary || ['min','max','currency','interval'].every(key => a.salary[key] === b.salary[key]);
+}
+
+function sameOpening(a, b) {
+  // Keep different requisitions on the same board and conflicting terms.
+  if ((a.source === b.source || a.directEmployer && b.directEmployer) && a.applyUrl !== b.applyUrl) return false;
+  return compatibleTerms(a, b);
+}
+
+const canonicalTitle = title => fold(title).replace(/[‐‑–—]/g,'-').replace(/[()]/g,' $& ').replace(/\s+/g,' ').trim();
+
+// Two simultaneous postings can share most of their text and still differ
+// in required tools, seniority or destinations. Flag for comparison without
+// merging their IDs, qualifications, eligibility or application records.
+const vocabulary = entry => entry.words ??= new Set(descriptionKey(entry.row).match(/[\p{L}\d+#]+/gu));
+function markSimilar(rows) {
+  const groups = new Map(), similar = new Map();
+  for (const row of rows) {
+    const posted = postedTime(row.posted);
+    if (!Number.isFinite(posted) || !row.description || row.description.length < 400) continue;
+    const title = canonicalTitle(row.title);
+    const key = JSON.stringify([fold(row.company),locationKey(row),title.split(' ')[0]]);
+    const group = groups.get(key) ?? [];
+    const current = { row, posted, title };
+    for (const earlier of group) {
+      if (Math.abs(posted - earlier.posted) > 48 * 3_600_000 || !compatibleTerms(row,earlier.row)) continue;
+      if (!(title+' ').startsWith(earlier.title+' ') && !(earlier.title+' ').startsWith(title+' ')) continue;
+      const a = vocabulary(current), b = vocabulary(earlier);
+      if (Math.min(a.size,b.size) < 60) continue;
+      let common = 0;
+      for (const word of a) if (b.has(word)) common++;
+      if (common < 0.9 * (a.size + b.size - common)) continue;
+      for (const [first,second] of [[row,earlier.row],[earlier.row,row]]) {
+        const ids = similar.get(first.id) ?? [];
+        if (ids.length < 3) ids.push(second.id);
+        similar.set(first.id,ids);
+      }
+    }
+    // Bound work when a board republishes many roles for one employer.
+    group.push(current);
+    if (group.length>20) group.shift();
+    groups.set(key,group);
+  }
+  return rows.map(row => similar.has(row.id)
+    ? {...row,discovery:{...row.discovery,similarIds:similar.get(row.id)}} : row);
 }
 
 export function deduplicate(jobs, now = Date.now()) {
@@ -222,7 +258,7 @@ export function deduplicate(jobs, now = Date.now()) {
     // province or multi-country restriction to a shared country code.
     const location = locationKey(job);
     const description = descriptionKey(job);
-    const key = JSON.stringify([fold(job.title), fold(job.company), location,
+    const key = JSON.stringify([canonicalTitle(job.title), fold(job.company), location,
       description ? hash(description) : job.applyUrl || job.id]);
     const group = byOpening.get(key) ?? [];
     // A better-described mirror must not cause two separate requisitions
@@ -238,7 +274,7 @@ export function deduplicate(jobs, now = Date.now()) {
       if (priority(job,now) > priority(kept[match.index],now)) kept[match.index] = job;
     }
   }
-  return kept;
+  return markSimilar(kept);
 }
 
 function priority(job,now) {
@@ -257,7 +293,10 @@ function upgradeCached(job) {
   // establish when the employer first published the opening.
   if (job.source === 'StoreSignal fresh jobs sample' && job.sourceId?.startsWith('lever:')) delete updated.posted;
   if (job.salary) Object.assign(updated, salaryFields(updated, job.salary));
-  return enrich({ ...updated, type:employmentType(updated) });
+  // Keep a literal quote captured before excerpting a long description.
+  const quote = job.descriptionTruncated && typeof job.sponsorship?.evidence === 'string'
+    ? job.sponsorship.evidence.slice(0,720) : '';
+  return enrich({ ...updated, type:employmentType(updated) },job.description + '\n' + quote);
 }
 
 export async function boundedText(response, limit = 12_000_000) {
@@ -315,7 +354,8 @@ export async function writeSegments(folder, release, jobs) {
       await writeFile(folder + '/' + path, JSON.stringify(page));
       segments[key].push(path);
       summary.push(...page.map(({ description, sponsorship, discoveryEvidence, ...job }) => ({
-        ...job, discovery:job.discovery ?? discoveryMetadata({...job,description}).discovery,
+        ...job, ...(!description?.trim() && !job.metadataOnly ? {hasDescription:false} : {}),
+        discovery:job.discovery ?? discoveryMetadata({...job,description}).discovery,
         sponsorship: { status:sponsorship.status }, detailPath:path, testingMention:testingMention({ description }),
       })));
     }
@@ -330,7 +370,7 @@ export async function writeSegments(folder, release, jobs) {
 // A static build can inherit a verified release from before discovery
 // metadata existed. Upgrade only the build copy, without contacting a
 // source, overwriting immutable pages or advancing a verification date.
-const discoveryVersion = 3;
+const discoveryVersion = 4;
 export async function reindexLegacy(folder, now = Date.now()) {
   const path = folder + '/index.json';
   const old = JSON.parse(await readFile(path, 'utf8'));

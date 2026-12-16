@@ -106,6 +106,13 @@ try {
   await dialog.locator('.board-notice').getByText(/Himalayas/).first().waitFor();
   await dialog.locator('input[type=file]').setInputFiles({name:'upload-0123456789abcdef.pdf',mimeType:'application/pdf',buffer:Buffer.from(await pdf.save())});
   const resume=await dialog.getByLabel('Tailored resume').inputValue();
+  const estimate=await dialog.locator('.proof-header strong').innerText();
+  assert.match(estimate,/^\d+%$/);
+  for(const selector of ['.job.current','.detail']) {
+    const shown=await page.locator(selector+' .job-estimate').textContent();
+    assert.ok(shown.startsWith(estimate+' estimated resume-to-job match'),shown);
+  }
+  assert.doesNotMatch(await page.locator('.job.current').textContent(),/% skill overlap/);
   const letter=await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue();
   assert.match(resume,/building reusable\s+automation that gives engineers confidence in releases\.\s+Selected work/);
   assert.match(letter,/Playwright and TypeScript E2E tests/);

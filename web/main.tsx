@@ -1,7 +1,7 @@
 import ResumeStart, {preferredResume} from './resume-start';
 import { boardName, locationSummary, portalName } from './lib/listing-display.mjs';
 import {creditsFor,jobCredits} from './lib/job-credits.mjs';
-import {discoveryDefaults} from './lib/discovery.mjs';
+import {discoveryDefaults,rankListings,similarOpenings} from './lib/discovery.mjs';
 import DiscoveryFields from './discovery-fields';
 import {suggestQuery} from './lib/suggest.mjs';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
@@ -14,7 +14,7 @@ import SourceHealth from './source-health';
 import {latestSourceAttempt} from './lib/source-health.mjs';
 import { employmentLabel, employmentType, employmentOptions } from './lib/employment.mjs';
 import { isTracked, trackJob } from './lib/track-job.mjs';
-import { indexMatcher } from './lib/scoring.mjs';
+import { indexMatcher, scoreResume } from './lib/scoring.mjs';
 import { clearCareerKit, download, readLocal, saveLocal } from './lib/local.mjs';
 import { feedSignal, validFeed, getFeedFile, getRegion, type Feed, type Region } from './lib/public-feed';
 import './style.css';
@@ -328,7 +328,7 @@ function Jobs() {
     checkRequest.current = controller;
     setNow(Date.now()); setChecking(true); setFeedStatus(''); setFeedError('');
     try {
-      const response = await fetch('/feed/index.json', { cache:'no-cache', signal:feedSignal(controller.signal) });
+      const response = await fetch('/feed/index.json', { cache:'no-store',credentials:'omit',redirect:'error', signal:feedSignal(controller.signal) });
       if (!response.ok) throw new Error();
       const next:Feed = await response.json();
       if (controller.signal.aborted) return;
@@ -384,11 +384,9 @@ function Jobs() {
   const eligible = candidates.filter(job => !exclusions.has(job.company.toLowerCase())
     && (!filter.hideApplied || !isTracked(job,started))
     && matchesJob(job,constraints,now) && filteredMatch(job));
-  const filtered = eligible.filter(job => matchesJob(job,{role:filter.role,query:filter.query},now));
-  // Keep the initial latest feed chronological. When searching, prioritize
-  // the shortest application route while preserving chronology in each group.
-  if (personal && indexScore) filtered.sort((a,b)=>(indexScore(b.skills??[])??-1)-(indexScore(a.skills??[])??-1));
-  else if (filter.query.trim() || filter.role) filtered.sort((a,b)=>Number(!!b.directEmployer)-Number(!!a.directEmployer));
+  const sorted = (items:any[]) => list==='feed' ? rankListings(items,now,
+    personal && indexScore ? job=>indexScore(job.skills??[]) : undefined) : items;
+  const filtered = sorted(eligible.filter(job => matchesJob(job,{role:filter.role,query:filter.query},now)));
   const noMatches = list === 'feed' && !filtered.length && !!searchResults && !busy && !searching;
   const unconfirmed=noMatches && (filter.type || filter.workplace) && !filter.includeUnknown && candidates.filter(job=>
     !exclusions.has(job.company.toLowerCase()) && (!filter.hideApplied || !isTracked(job,started)) &&
@@ -400,7 +398,7 @@ function Jobs() {
   // Keep the original query, exact count, other terms and filters intact.
   // Related results are a separate view. They never seed the review queue.
   const related = noMatches && remainingTerms !== null && (!filter.role || filter.role === 'qa')
-    ? eligible.filter(job=>matchesJob(job,{query:remainingTerms,role:'qa'},now)) : [];
+    ? sorted(eligible.filter(job=>matchesJob(job,{query:remainingTerms,role:'qa'},now))) : [];
   const withoutQuery = noMatches && filter.query.trim()
     ? eligible.filter(job=>matchesJob(job,{role:filter.role},now)).length : 0;
   const typePrefix = filter.type && !filter.includeUnknown ? filter.type + ' ' : '';
@@ -415,6 +413,13 @@ function Jobs() {
   const rows = list === 'feed' && searchResults ? visible.slice(0,count) : visible;
   const active = selection && rows.some(job => job.id === selection.id) ? selection : null;
   const highlighted = active ?? rows[0];
+  // An index hit has no JD weights. Use only the loaded description and
+  // original resume for the percentage, just as in the application sheet.
+  const selectedScore = React.useMemo(() => selectedResume?.text && highlighted?.description?.trim() &&
+    !highlighted.metadataOnly && !highlighted.detailPath
+    ? scoreResume(selectedResume.text,highlighted.description,highlighted.title).score : null,
+    [selectedResume?.text, highlighted?.description, highlighted?.title, highlighted?.metadataOnly, highlighted?.detailPath]);
+  const similar = similarOpenings(highlighted,visible);
   const [previewError,setPreviewError] = useState('');
   // A visible desktop selection should have the same description as an
   // explicitly opened card. Do not load hidden mobile previews or write
@@ -664,6 +669,7 @@ function Jobs() {
             </button>
           </div>
         </div>
+        {path==='/' && <p>Find openings, tailor your resume and track applications on this device. No account required.</p>}
         <form className="search" onSubmit={event => { event.preventDefault(); void completeSearch(); }}>
           <label className="query"><Search size={19}/><input aria-label="Job title, skill, or company" placeholder="Job title, skill, or company" value={filter.query} onChange={event => set('query', event.target.value)}/></label>
           <label className="country"><MapPin size={18}/><select aria-label="Country" value={country} onChange={event => setCountry(event.target.value)}>{[...countries].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
@@ -684,7 +690,7 @@ function Jobs() {
       <ResumeStart base={selectedResume ?? null} versions={versions} onChange={(next,items)=>{
         setBase(next);setVersions(items);setVersion(next?.id || '');setMinMatch(next && personal?String(strongThreshold(readLocal('strongThreshold',80))):'');
       }}/>
-      {personal && <p className="muted">{selectedResume?'Ranked by the share of listed skills demonstrated in your resume. Use Filters to adjust the minimum. The full match estimate uses the description in review.':'Add a resume above to rank these jobs on your device. Until then you’re browsing all jobs.'}</p>}
+      {personal && <p className="muted">{selectedResume?'Recent jobs with descriptions come first. Within each group, a higher share of matching skills ranks first. Adjust the minimum skill overlap in Filters. Select a job for the full estimate.':'Add a resume above to rank these jobs on your device. Until then you’re browsing all jobs.'}</p>}
       <div className="ck-tools">
         <SearchPresets value={{filter,country,excluded,minMatch}} defaults={defaults} restore={preset=>{
           reset();setCountry(preset.country);setExcluded(preset.excluded);updateFilter(preset.filter);
@@ -772,7 +778,7 @@ function Jobs() {
               <span>{isExpired(job,now) ? 'Expired' : postedLabel(postedTime(job.posted),now) || job.postedDay || 'Date unconfirmed'} · <SourceLink job={job}/></span>
               {!isExpired(job,now) && <button className="apply-card" disabled={opening === job.id} onClick={() => void choose(job,true)}>Prepare application <ArrowRight size={14}/></button>}
             </div>
-            <JobTools job={job} match={indexScore} status={status} records={records} skip={skip} compare={compare}
+            <JobTools job={job} estimate={highlighted?.id===job.id ? selectedScore : null} match={indexScore} status={status} records={records} skip={skip} compare={compare}
               selected={comparisons.some(item=>item.id===job.id)} country={country} queued={queued.has(job.id)} notice={setNotice}/>
           </article>)}
           {(busy || searching) && list === 'feed' && <p role="status">Loading listings…</p>}
@@ -817,7 +823,16 @@ function Jobs() {
             <SourceLink job={highlighted}/></div>
           <h3>{highlighted.title}</h3>
           <JobMeta job={highlighted}/>
+          {selectedScore!=null && <p className="job-estimate"><strong>{selectedScore}%</strong> estimated resume-to-job match · {highlighted.descriptionTruncated ? 'Available excerpt only' : 'Open the application to review evidence'}</p>}
           <PreferenceCheck job={highlighted}/>
+          {similar.length>0 && <details className="similar-openings">
+            <summary>Similar openings at {highlighted.company} ({similar.length})</summary>
+            <p>These separate postings may have different requirements. Compare them before applying twice.</p>
+            {similar.map(other => <button key={other.id} onClick={()=>{
+              setCount(previous=>Math.max(previous,visible.indexOf(other)+1));
+              void choose(other);
+            }}>{other.title} · {postedLabel(postedTime(other.posted),now) || other.source} <ArrowRight size={14}/></button>)}
+          </details>}
           {highlighted.discoveryEvidence && !!Object.keys(highlighted.discoveryEvidence).length &&
             <details><summary>Workplace and eligibility details</summary>
               {Object.entries(highlighted.discoveryEvidence).map(([field,text])=>

@@ -108,7 +108,7 @@ export function addToQueue(job:any,country='worldwide') {
 // A pick holds no URL, application data or description. Resolve the job and
 // destination again using the current public country index before every review.
 export async function resolvePick(pick:PickedJob,signal:AbortSignal) {
-  const response=await fetch('/feed/index.json',{cache:'no-cache',signal:feedSignal(signal)});
+  const response=await fetch('/feed/index.json',{cache:'no-store',credentials:'omit',redirect:'error',signal:feedSignal(signal)});
   if (!response.ok) throw new Error();
   const feed=await response.json();
   if (!validFeed(feed) || !validPick(pick)) throw new Error();
@@ -133,7 +133,7 @@ export function incomingFilters():Filters|null {
 }
 
 export async function buildBatch(filters:Filters, resume:string, state:Session, signal:AbortSignal):Promise<Batch> {
-  const response = await fetch('/feed/index.json',{cache:'no-cache',signal:feedSignal(signal)});
+  const response = await fetch('/feed/index.json',{cache:'no-store',credentials:'omit',redirect:'error',signal:feedSignal(signal)});
   if (!response.ok) throw new Error();
   const feed = await response.json();
   if (!validFeed(feed) || !countries.has(filters.country)) throw new Error();

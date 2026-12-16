@@ -45,7 +45,7 @@ export default function Dashboard() {
     if(!base) return;
     const task=new AbortController();
     (async()=>{
-      const response=await fetch('/feed/index.json',{signal:feedSignal(task.signal),cache:'no-cache'});
+      const response=await fetch('/feed/index.json',{signal:feedSignal(task.signal),cache:'no-store',credentials:'omit',redirect:'error'});
       if(!response.ok) throw new Error();
       const feed=await response.json();
       if(!validFeed(feed)) throw new Error();

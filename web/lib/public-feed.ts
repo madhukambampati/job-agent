@@ -19,7 +19,16 @@ export function validFeed(feed:Feed) {
 }
 export async function getFeedFile(path: string, signal?: AbortSignal) {
   if (!feedFile.test(path)) throw new Error('Invalid feed path.');
-  const response = await fetch('/feed/' + path, { signal:signal ? feedSignal(signal) : undefined });
+  const options:RequestInit = { signal:signal ? feedSignal(signal) : undefined, credentials:'omit', redirect:'error' };
+  let response = await fetch('/feed/' + path, options);
+  // Immediately after publication an edge can serve the new manifest
+  // before a referenced static file. Retry only that exact release once.
+  if (response.status === 404) {
+    await response.body?.cancel();
+    await new Promise(resolve=>setTimeout(resolve,650));
+    options.signal?.throwIfAborted();
+    response = await fetch('/feed/' + path, {...options,cache:'no-store'});
+  }
   if (!response.ok) throw new Error('Unable to load this feed page.');
   const entries = await response.json();
   if (!Array.isArray(entries) || !entries.length || !entries.every(job =>

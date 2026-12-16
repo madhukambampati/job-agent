@@ -51,7 +51,10 @@ export function getHidden(){
   const list=readLocal('skipped',[]);
   return Array.isArray(list)?list.filter(k=>typeof k==='string').slice(0,500):[];
 }
-export function JobTools({job,match,status,records,skip,compare,selected,country,queued,notice}) {
+function skillCount(fit) {
+  return fit.hits.length+' of '+(fit.hits.length+fit.gaps.length)+' listed skills found';
+}
+export function JobTools({job,match,estimate,status,records,skip,compare,selected,country,queued,notice}) {
   const fit=skillFit(job,match);
   const record=records.find(row=>isTracked(job,[row]));
   const portal=job.directEmployer && portalName(job.applyUrl);
@@ -60,11 +63,13 @@ export function JobTools({job,match,status,records,skip,compare,selected,country
   const expired=isExpired(job);
   return <div className="ck-job-tools">
     <div className="ck-signal">
-      {fit?<strong>{fit.score}% skill overlap</strong>:match?<span>Needs description or skills</span>:null}
+      {estimate!=null ? <strong className="job-estimate">{estimate}% estimated resume-to-job match</strong>
+        : fit ? <strong>{skillCount(fit)}</strong> : match && !job.metadataOnly ? <span>No comparable skills listed</span> : null}
+      {job.metadataOnly && <span>Job description needed</span>}
       <span>{canFill?'Copilot · check form':form?'Desktop Copilot option':portal?'Manual form':'Job board'}</span>
       {record&&<a href="/application-tracker/">{record.status}</a>}
     </div>
-    {fit&&<p className="ck-evidence">{!!fit.hits.length&&<>Found · {fit.hits.slice(0,4).join(', ')} </>}
+    {fit && estimate==null && <p className="ck-evidence">{!!fit.hits.length&&<>Found · {fit.hits.slice(0,4).join(', ')} </>}
       {!!fit.gaps.length&&<>{fit.hits.length?' · ':''}Unverified · {fit.gaps.slice(0,3).join(', ')}</>}</p>}
     <div className="ck-choices">
       <button disabled={expired||queued} onClick={()=>notice(addToQueue(job,country).message)}>{queued?<Check size={14}/>:<Zap size={14}/>}{queued?'Queued':'Add to Autopilot'}</button>
@@ -95,9 +100,11 @@ export function Comparison({jobs,clear,match}){
   if(!jobs.length) return null;
   return <section className="panel ck-comparison"><div className="ck-line"><b>{jobs.length===1?'Select one more listing to compare':'Compare jobs'}</b>
     <button onClick={clear}>Clear comparison</button></div>
-    <div className="columns">{jobs.map(job=><div key={job.id}><strong>{job.company} · {job.title}</strong>
+    <div className="columns">{jobs.map(job=>{
+      const fit=skillFit(job,match);
+      return <div key={job.id}><strong>{job.company} · {job.title}</strong>
       <p>{job.location} · {job.workplace||'Workplace unknown'} · {employmentLabel(employmentType(job))||'Hours unknown'}</p>
       {job.salaryText || 'Pay unknown'} · {sponsorshipLabels[job.sponsorship.status]} sponsorship
-      <p>{skillFit(job,match)?.score!=null?skillFit(job,match)?.score+'% skill overlap':'Overlap unavailable'} · {job.skills?.join(', ')||'Check requirements on the posting'}</p></div>)}</div>
+      <p>{fit && skillCount(fit)+' · '}{job.skills?.join(', ')||'Check requirements on the posting'}</p></div>;})}</div>
   </section>;
 }

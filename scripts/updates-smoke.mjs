@@ -67,6 +67,10 @@ try {
     if (!match) { errors.push('Unexpected data path'); return route.abort(); }
     const [,id,region,part] = match;
     dataRequests.push(region+'-'+part);
+    if (failure==='lag' && part==='search') {
+      failure='';
+      return route.fulfill({status:404});
+    }
     if (failure === part) return route.fulfill({status:404});
     if (failure === 'invalid' && part === 'search') return route.fulfill({json:[{}]});
     return route.fulfill({json:jobs(Number(id),region,part === 'search')});
@@ -102,9 +106,11 @@ try {
     await waitForJob(1);
     assert.deepEqual(await times(), [iso(5),iso(6)]);
   }
-  failure = '';
+  failure = 'lag';
+  const priorSearches = dataRequests.filter(path=>path==='canada-search').length;
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await waitForJob(2);
+  assert.equal(dataRequests.filter(path=>path==='canada-search').length-priorSearches,2);
   assert.deepEqual(await times(), [iso(4),iso(5)]);
   assert.equal(await page.locator('.feed-stale').count(),0);
   assert.equal(await query.inputValue(),'Engineer');

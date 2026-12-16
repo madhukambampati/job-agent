@@ -69,6 +69,12 @@ Remote OK's public API has used the mixed-case host `remoteOK.com`. The importer
 
 ## Listing quality
 
+The current index groups dated, undated, older than 90 days and evergreen results in that order. Within each group, recent verification and available descriptions take precedence over a direct employer destination. My Matches then orders by skill coverage. A date without a time can inform the 90-day filter but cannot establish that a job appeared in the last 24 hours. Older and undated jobs can still be open. The optional age filter excludes both, along with evergreen listings and stale checks.
+
+Different requisitions can share boilerplate. For highly similar openings at the same employer and location published within 48 hours, the detail panel points to other matching results. Keep differences in required skills and destination links intact. Never carry a receipt across two listings merely because their wording is similar.
+
+The browser requests the public manifest without caching or credentials. If a referenced immutable page briefly returns 404 during a release, it retries the same path once. Never send search text in a feed request.
+
 Each successful refresh also cleans cached listings before rebuilding the search index. Verification dates stay tied to the provider. Cross-board duplicates must match on employer, title, full normalized location and description. A trailing “Only” is ignored, so “Canada” matches “Canada Only” while “Toronto, Canada” remains distinct. Conflicting pay or employment terms keep listings separate. When equivalents match, prefer a recently verified posting, then a direct employer source, then validated pay. Keep the selected source, text and link together.
 
 Jobicy and Himalayas show a single amount for equal bounds. If a currency marker beside an advertised amount contradicts the structured currency, CareerKit omits that range from cards and filters. An annual USD minimum of $1 million or more on a listing restricted to a recognized market outside the US also requires explicit USD evidence beside an amount. This precaution can hide legitimate pay. CareerKit never exchanges currencies or infers currency from location. Filters use overlapping ranges in the requested currency and period. An explicit monthly CAD range can be compared annually by multiplying by 12. No weekly or hourly work schedule is assumed. Check the original posting for details.

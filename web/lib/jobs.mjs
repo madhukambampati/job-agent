@@ -1,5 +1,6 @@
 import { employmentType } from './employment.mjs';
-import { matchesDiscovery } from './discovery.mjs';
+import { matchesDiscovery, postedTime, supportClaim } from './discovery.mjs';
+export { postedTime };
 
 export const countries = new Map([
   ['worldwide', 'Worldwide'], ['canada', 'Canada'], ['united-states', 'United States'],
@@ -182,22 +183,28 @@ export function safeHttps(value) {
 }
 
 export function classifySponsorship(text) {
-  const topic = /(?:^|[.!?]\s+)sponsorship (?:may|might|can) be considered\b|visa sponsorship|sponsorship (?:may|might|can|will) [^.!?]{0,65}visa|sponsor(?:ship|ing)? (?:a |an |your |employment )?(?:visa|work permit|employment pass|h-?1b|skilled worker)|(?:visa|work permit|h-?1b|skilled worker|employment pass|s pass|blue card|work visa|accredited employer work visa) (?:support|sponsor(?:ship|ing)?)|lmia/i;
-  const signals = {
-    unavailable: /\b(?:no|cannot|can't|won't|unable to|will not|do not|does not|not available|not offered|without|not (?:provide|offer|sponsor|support))\b/i,
-    conditional: /\b(?:may|might|case.by.case|depending|subject to|for eligible|potentially|considered|if eligible)\b/i,
-    available: /\b(?:available|provided|offered|we (?:will|can) sponsor|we (?:offer|provide|support)|employer will (?:provide|sponsor))\b/i,
-  };
-  const matches = [];
-  for (const sentence of text.split(/(?<=[.!?])\s+|\n+/)) {
-    if (!topic.test(sentence) || /\?|questions? about/i.test(sentence)) continue;
-    const status = Object.keys(signals).find(key => signals[key].test(sentence));
-    if (status) matches.push({ status, evidence: sentence.trim().slice(0, 360) });
+  const observed = new Map();
+  for (const raw of text.split(/(?<=[.!?;])(?<!\b[A-Z]\.[A-Z]\.)\s+|\n+/)) {
+    const sentence = raw.trim();
+    if (!sentence || /\?|questions? about/i.test(sentence)) continue;
+    for (const key of ['visa','permit','lmia']) {
+      const claim = supportClaim(sentence,key);
+      if (claim && !observed.has(claim.status)) observed.set(claim.status, claim.evidence);
+    }
+    // Canadian listings often exclude applicants requiring sponsorship
+    // without using the word “visa”. Exclude conference or sales sponsors.
+    const denial = sentence.match(/\b(?:work(?:ing)?(?: in [\p{L} .-]{1,38})? without (?:requiring |needing )?(?:employer |company )?sponsorship|(?:we|employer) (?:cannot|can['’]t|are unable to|do not|will not) (?:provide|offer) sponsorship(?=\s*(?:[.,;]|$|for (?:employment|this (?:role|position)|work \w+))))/iu);
+    if (denial) observed.set('unavailable',sentence.slice(Math.max(0,denial.index-80),denial.index+200));
+    if (/^sponsorship (?:may|might|can) be considered(?:[.!]|$| for (?:an? )?(?:skilled worker |employment |work )?visa)/i.test(sentence))
+      observed.set('conditional',sentence.slice(0,240));
   }
-  if (matches.some(item => item.status === 'unavailable') && matches.some(item => item.status === 'available')) {
-    return { status: 'conditional', evidence: matches.map(item => item.evidence).join(' ').slice(0, 720) };
+  if (observed.has('unavailable') && observed.size > 1) {
+    return { status:'conditional', evidence:observed.get('unavailable')+' '+(observed.get('available') ?? observed.get('conditional')) };
   }
-  return matches.sort((a, b) => Object.keys(signals).indexOf(a.status) - Object.keys(signals).indexOf(b.status))[0] ?? { status: 'unknown' };
+  for (const status of ['unavailable','conditional','available']) {
+    if (observed.has(status)) return { status, evidence:observed.get(status) };
+  }
+  return {status:'unknown'};
 }
 
 // Several Canadian place names are also US cities. Resolve explicit state
@@ -225,16 +232,6 @@ export function classifyLocation(location) {
   if (canadianPlace.test(fold(canadian)) || canadaCode.test(canadian)) result.push('canada');
   if (result.length) return [...new Set(result)];
   return ['other'];
-}
-
-// Treat offset-free source timestamps consistently as UTC across devices.
-// A date alone does not establish whether a listing is within the last 24 hours.
-export function postedTime(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/.test(value)) return NaN;
-  const date = value.slice(0, 10);
-  const midnight = new Date(date);
-  if (!Number.isFinite(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== date) return NaN;
-  return Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : value + 'Z');
 }
 
 // The calendar picker and the listing detail both use the viewer's local time.

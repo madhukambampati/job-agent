@@ -39,18 +39,68 @@ function matchesPay(salary, { minSalary, maxSalary, currency, payPeriod }) {
   return multiplier > 0 && low >= 0 && low <= high && salary.max * multiplier >= low && salary.min * multiplier <= high;
 }
 
+// Treat offset-free source timestamps consistently as UTC across devices.
+// A date alone does not establish whether a listing is within the last 24 hours.
+export function postedTime(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/.test(value)) return NaN;
+  const date = value.slice(0, 10);
+  const midnight = new Date(date);
+  if (!Number.isFinite(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== date) return NaN;
+  return Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : value + 'Z');
+}
+
 export const staleVerification = (job, now = Date.now()) => {
-  const stamp = Date.parse(job.verified);
+  const stamp = postedTime(job.verified);
   return !(stamp <= now && now - stamp < 86_400_000);
 };
+
+const maxPostingAge = 90 * 86_400_000;
+const hasDescription = job => !job.metadataOnly && (typeof job.description === 'string'
+  ? !!job.description.trim() : !!job.detailPath && job.hasDescription !== false);
+
+function publication(job, now) {
+  // Calendar-only sources provide enough precision for the 90-day quality
+  // rule and date ordering, never for a claim about the last 24 hours.
+  const date = postedTime(job.posted ?? (job.postedDay && job.postedDay + 'T00:00:00Z'));
+  // Never present a verification, discovery or unsupported future date as
+  // evidence of publication. Old or undated does not mean closed.
+  return date <= now ? date : undefined;
+}
+
+// Search and related results use the same ranking after all constraints.
+// Calculate each date and optional score only once, keeping the caller's
+// original array and the publisher's order for equal matches.
+export function rankListings(rows, now = Date.now(), scoreForJob) {
+  return rows.map(job => {
+    const date = publication(job, now);
+    const age = job.discovery?.evergreen ? 3 : date == null ? 1 : now - date > maxPostingAge ? 2 : 0;
+    return {
+      job,
+      age,
+      stale: Number(staleVerification(job, now)),
+      hasText: Number(hasDescription(job)),
+      score: scoreForJob?.(job) ?? -1,
+      date: date ?? -Infinity,
+    };
+  }).sort((a,b) => a.age - b.age || a.stale - b.stale || b.hasText - a.hasText ||
+    b.score - a.score || b.date - a.date ||
+    Number(!!b.job.directEmployer) - Number(!!a.job.directEmployer)).map(item => item.job);
+}
+
+// Near mirrors retain separate evidence and application destinations. Resolve
+// only against the current results so comparison never relaxes a filter.
+export function similarOpenings(job, filteredRows) {
+  const ids = job?.discovery?.similarIds;
+  if (!Array.isArray(ids) || !ids.length) return [];
+  return filteredRows.filter(row => row.id !== job.id && ids.includes(row.id)).slice(0,3);
+}
 
 // Earlier releases and local bookmarks may predate compact metadata.
 // A WeakMap avoids rescanning their descriptions on each keystroke.
 const legacy = new WeakMap();
 export function matchesDiscovery(job, filter = {}, now = Date.now()) {
   // Search rows point at the full text in a separate static page.
-  if (filter.hasDescription && (job.metadataOnly ||
-      !(typeof job.description==='string' ? job.description.trim() : job.detailPath))) return false;
+  if (filter.hasDescription && !hasDescription(job)) return false;
   if (filter.destination) {
     const portal = job.directEmployer && portalName(job.applyUrl);
     if (filter.destination==='board' ? !boardName(job.applyUrl)
@@ -61,11 +111,12 @@ export function matchesDiscovery(job, filter = {}, now = Date.now()) {
   if (!filter.industry && !filter.excludeAgencies && !filter.excludeGhosts && !selected(filter.experience)
       && !filter.commitment && !filter.companySize && !filter.companyStage && !filter.lmia && !filter.permit
       && !filter.language && !filter.bilingual) return true;
-  if (!job.discovery && job.description && !legacy.has(job)) legacy.set(job,discoveryMetadata(job).discovery);
+  if (!job.discovery && (job.title || job.description) && !legacy.has(job)) legacy.set(job,discoveryMetadata(job).discovery);
   const data = job.discovery ?? legacy.get(job) ?? {};
   if (filter.industry && !clean([job.industry, data.industry].join(' ')).includes(clean(filter.industry))) return false;
   if (filter.excludeAgencies && data.agency) return false;
-  if (filter.excludeGhosts && (data.evergreen || staleVerification(job, now))) return false;
+  if (filter.excludeGhosts && (data.evergreen || staleVerification(job, now) ||
+    !(publication(job, now) >= now - maxPostingAge))) return false;
   if (selected(filter.experience) && !(Number.isFinite(data.experience) && data.experience <= Number(filter.experience))) return false;
   for (const key of ['commitment','companySize','companyStage','lmia','permit']) {
     if (filter[key] && filter[key] !== (data[key] ?? 'unknown')) return false;
@@ -76,22 +127,57 @@ export function matchesDiscovery(job, filter = {}, now = Date.now()) {
 }
 
 const languageNames = new RegExp('\\b(?:' + discoveryOptions.language.map(([name])=>name).join('|') + '|anglais|français)\\b','gi');
-const status = (sentence, topic) => {
-  const i = sentence.search(topic);
-  if (i < 0 || sentence.includes('?')) return;
-  const before = sentence.slice(Math.max(0,i-65),i), after = sentence.slice(i).replace(topic,'').slice(0,90);
-  // A permit requirement, LMIA exemption or employer accreditation grants
-  // no support for this opening. Require a verb or an explicit status.
-  if (/^[ -]*(?:exempt|(?:is )?(?:not )?required|holder|eligib)/i.test(after)) return;
-  if (/\b(?:no|without|cannot|can['’]t|unable to|will not|do not|does not)(?: provide| offer| support| sponsor| apply for| assist with)?(?: an?| any)?\s*$/i.test(before)
-    || /^[\s:,-]*(?:support |assistance |sponsorship )?(?:is |will be )?(?:not (?:available|offered|provided|supported)|unavailable|no\b)/i.test(after))
-    return 'unavailable';
-  if (/\b(?:must|should|already|need to)\s+(?:hold|have|possess)(?: an?)?(?: valid)?\s*$/i.test(before)) return;
-  const offer = /\b(?:offer|provide|sponsor|support|assist with|apply for|help with)(?: an?| the| your| canadian)?\s*$/i.test(before)
-    || /^[\s:,-]*(?:support |assistance |sponsorship )?(?:is |will be |may be |can be )?(?:available|provided|offered|supported|considered|yes\b)/i.test(after);
-  if (!offer || /\b(?:not|never|no|cannot|unable)\b/i.test(before)) return;
-  return /\b(?:if|depending|may|might|possible|considered|case.by.case|eligible|subject to)\b/i.test(before + after) ? 'conditional' : 'available';
+const supportTopics = {
+  lmia:/\b(?:lmias?|eimt|labou?r market impact assessments?)\b|étude d['’]impact sur le marché du travail\b/i,
+  permit:/\b(?:work permits?|permis de travail)\b/i,
+  visa:/\b(?:(?:employment-based |work )?(?:visa|immigration|h-?1b|skilled worker|employment pass|s pass|(?:eu )?blue card) (?:support|sponsorship|assistance)|sponsorship (?:for|of) (?:an? |your )?(?:work |employment )?visas?|(?:accredited employer work |work |employment )?visas?|h-?1b|skilled worker visa|employment pass|s pass|(?:eu )?blue card)\b/i,
 };
+
+// A matched noun is not an offer. Require a nearby support action or an
+// explicit policy, and retain the relevant source text even on long lines.
+export function supportClaim(sentence, key) {
+  const topic = supportTopics[key];
+  if (!topic.test(sentence) || /\?|questions? about/i.test(sentence)) return;
+  for (const match of sentence.matchAll(new RegExp(topic.source,'ig'))) {
+    const result = claimAt(sentence,key,match);
+    if (result) return result;
+  }
+}
+function claimAt(sentence,key,match) {
+  const before = sentence.slice(Math.max(0,match.index-100),match.index);
+  const end = match.index + match[0].length;
+  const after = sentence.slice(end,end+125).replace(/^\)/,'');
+  const claim = status => ({status, evidence:sentence.slice(Math.max(0,match.index-108),match.index+132).trim()});
+  if (/^[\s,:-]*(?:exempt|(?:is )?(?:not )?(?:required|needed|necessary)|holders?|eligibility|obligatoire|requise?|n['’]est pas nécessaire)\b/i.test(after)
+    || /^\s+(?:services?|guidance|information|training|advice|webinars?|for (?:our )?(?:customers|clients)|and mastercard|card|credit card)\b/i.test(after)
+    || /\b(?:must|should|already|need to)\s+(?:hold|have|possess|obtain)(?: an?)?(?: valid)?\s*$/i.test(before)) return;
+  // A bare visa, work permit or LMIA can describe an applicant's own
+  // paperwork. A status attached to sponsorship/support is unambiguous.
+  const explicit = /support|sponsorship|assistance/i.test(match[0]) ||
+    /^[\s,:-]*(?:support|assistance|sponsorship)\b/i.test(after);
+  const response = after.replace(/^[\s,:-]*(?:support|assistance|sponsorship)?\s*(?:and transfer support)?\s*(?:[:–-]\s*)?/i,'');
+  const denial = /\b(?:cannot|can't|can’t|unable to|won['’]t|will not|do not|does not|don['’]t|doesn['’]t|not able to)\s+(?:currently )?(?:provide|offer|support|sponsor|apply for|assist with|sponsor or take over|qualify for)(?: an?| any| new| relocation or| u\.s\.)?\s*$/i;
+  if (/\b(?:but |and )?not (?:available )?for this (?:job|position|role|opening)\b/i.test(after)
+      || denial.test(before) || /\b(?:aucune? |ne (?:proposons|fournissons) pas d['’])$/i.test(before)
+      || (explicit || key === 'lmia') && (/\b(?:no|without)(?: (?:any|requiring|needing|employer|company|current|future)){0,4}\s*$/i.test(before)
+        || /^(?:(?:is|are|will be|can be) )?(?:not (?:available|offered|provided|supported)|unavailable|no\b)/i.test(response))) {
+    return claim('unavailable');
+  }
+  // Other vacancies and historical policies do not authorize a positive
+  // status for this job, regardless of the clause's position.
+  if (/\b(?:other|unrelated|different|previous|past) (?:jobs?|positions?|roles?|openings?)\b/i.test(before+' '+after) ||
+      /\b(?:historically|previously|in the past)\b/i.test(before+' '+after)) return;
+  if (/\b(?:not|never|no|cannot|unable|couldn['’]t|won['’]t|can['’]t|don['’]t|doesn['’]t)\b/i.test(before)) return;
+  if (/^visa$/i.test(match[0]) && !explicit && !/\bsponsor\b/i.test(before)) return;
+  const active = /\b(?:we|(?:the )?(?:company|employer)|our team)(?: (?:may|might|can|will|could|are able to|is able to|help|assist|be able to)){0,2} (?:offer|provide|sponsor|support|assist with|apply for|help with|provide support for)s?(?: an?| the| your| canadian| new){0,2}\s*$/i.test(before);
+  const passive = /^(?:(?:is|are|will be|may be|might be|can be) )?(?:available|provided|offered|supported|considered|yes)\b/i.test(response);
+  if (explicit && /\bthis (?:role|position|job) (?:may|might|can) be eligible for\s*$/i.test(before)) return claim('conditional');
+  const stated = passive && (explicit || key === 'lmia');
+  const french = key !== 'visa' && /^(?:est )?(?:disponible|offerte?|fournie?)\b/i.test(response);
+  if (!active && !stated && !french) return;
+  return claim(/\b(?:if|depending|may|might|possible|considered|case.by.case|eligible|subject to|(?:for|in) (?:some|qualified|selected|certain|select)|only (?:if|for|in))\b/i.test(before + ' ' + after)
+    ? 'conditional' : 'available');
+}
 
 const sizes = [10,50,200,500,1000,5000,Infinity];
 const sizeIndex = x => sizes.findIndex(limit => x <= limit);
@@ -142,7 +228,7 @@ export function discoveryMetadata(job) {
     if (/\b(?:our client is (?:hiring|seeking|looking for)|(?:hiring|recruiting|searching) (?:on behalf of|for) (?:our|a) client|we are (?:an? )?(?:specialist |leading )?(?:staffing|recruitment|recruiting) (?:agency|firm))\b/i.test(line))
       put('agency',true,line);
     if (/\b(?:no (?:current|immediate) (?:openings?|vacanc(?:y|ies))|(?:apply for|accepting applications for|recruiting for|this (?:posting|position) is for|join) (?:our )?(?:future (?:opportunities|openings)|talent (?:pool|pipeline|community))|this is an? (?:evergreen|pipeline) (?:posting|position))\b/i.test(line)
-        || line === title && /\b(?:talent pool|expressions? of interest|future opportunities|evergreen posting)\b/i.test(title)) put('evergreen',true,line);
+        || line === title && /\b(?:talent (?:pool|pipeline|community)|expressions? of interest|future (?:opportunities|openings|roles)|evergreen (?:posting|position|role|requisition)|general application|open application|spontaneous application)\b/i.test(title)) put('evergreen',true,line);
     if (!preference.test(line) && !/\b(?:not required|company history|combined experience|our team has|years? of service|for (?:over )?\d+ years|we have \d+ years)\b/i.test(line)) {
       const years = /\b(\d{1,2})(?:\s*(?:-|–|to)\s*\d{1,2})?\+?\s*(?:years?|yrs?)(?:['’]|\s+of)?\s+(?:[\w/+-]+ ){0,5}?(?:experience|expérience|working|developing|building|testing|in\b|with\b)/gi;
       for (const found of line.matchAll(years)) {
@@ -167,13 +253,12 @@ export function discoveryMetadata(job) {
       const industry = line.match(sector);
       if (industry) put('industry',industry[1],industry[0]);
     }
-    if (/\b(?:lmia|labour market impact assessment|work permit|permis de travail)\b/i.test(line)) {
-      for (const [key,pattern] of [['lmia',/\b(?:lmia|labour market impact assessment)\b/i],['permit',/\b(?:work permit|permis de travail)\b/i]]) {
-        const value = status(line,pattern);
-        if (!value) continue;
-        if (discovery[key] && discovery[key] !== value) put(key,'conditional',discoveryEvidence[key] + ' / ' + line);
-        else put(key,value,line);
-      }
+    for (const key of ['lmia','permit']) {
+      const claim = supportClaim(line,key);
+      if (!claim) continue;
+      if (discovery[key] && discovery[key] !== claim.status)
+        put(key,'conditional', [discoveryEvidence[key],claim.evidence].map(quote=>quote.slice(0,118)).join(' / '));
+      else put(key,claim.status,claim.evidence);
     }
     const names = line.match(languageNames) ?? [];
     if ((!names.length && !/\bbilingu/i.test(line)) || /\b(?:not required|no need|not necessary|no (?:language|french|english|bilingual))\b/i.test(line)) continue;

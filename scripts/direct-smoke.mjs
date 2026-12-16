@@ -97,7 +97,9 @@ try {
   assert.equal(await button('Direct to employer').getAttribute('aria-pressed'),'true');
   await cards.getByText(employer.title,{exact:true}).waitFor();
   assert.equal(await page.locator('.feed-stale').count(),0);
-  assert.deepEqual(await cards.locator('.job-title').allTextContents(),[employer.title,'Developer','Test Engineer','Cloud Engineer']);
+  // Each of these jobs is undated. Prefer the only one with a description.
+  assert.deepEqual(await cards.locator('.job-title').allTextContents(),['Cloud Engineer',employer.title,'Developer','Test Engineer']);
+  assert.equal(await cards.getByText('Job description needed',{exact:true}).count(),3);
   await button('More filters').click();
   const destination=page.getByRole('combobox',{name:'Application site'});
   assert.equal(await destination.inputValue(),'direct');
