@@ -96,3 +96,27 @@ dialog::backdrop{background:#051e18a8}
   .logo img{width:23px;height:23px}
 }
 .filter-explanation{grid-column:1/-1;line-height:1.55}.answer-bank{margin-top:16px}.answer-bank input{min-width:0}
+
+/* Touch layouts share a minimum hit area across the lazy-loaded tools.
+   Keep the native checkbox and give its entire clickable label the target. */
+@media (max-width:1080px), (pointer:coarse){
+  #root :is(a[href],button,summary,select,input:not([type=checkbox]),label.check){
+    min-width:44px;
+    min-height:44px;
+  }
+  :where(a[href]:not(.ck-metrics a)){display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
+  textarea{min-height:44px}
+  #root .apply-dock .primary{min-width:min(44%,240px)}
+  #root .headline{position:relative}
+  #root .headline h1{background:var(--hero);border-radius:7px}
+  #root .feed-title{position:static;background:var(--hero);border-radius:7px;padding-left:6px}
+  #root .feed-sources{right:0;left:auto;max-width:100%}
+  #root .job-title{align-items:center}
+  #root .check input{margin-block:0}
+  #root .small-top :is(.logo,nav a){align-items:center;justify-content:center}
+  #root .small-top.header>.icon{width:44px}
+  #root .small-top.header>nav{gap:clamp(4px,calc(12vw - 36px),20px)}
+}
+@media (max-width:360px){
+  #root .small-top.header{gap:2px}
+}

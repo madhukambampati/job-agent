@@ -68,11 +68,16 @@ test('static role and city pages require fresh, safe, distinct listings and matc
   assert.match(city,/QA Engineer &lt;script&gt; \$&amp; · Jobicy/);
   assert.doesNotMatch(city,/Ottawa|Vancouver|Boston/);
   assert.doesNotMatch(await read('/jobs/canada/sdet/index.html'),/QA Engineer|Chicago/);
-  assert.doesNotMatch(map,/\/jobs\/(city\/ottawa|remote|ireland)\/|\/jobs\/<\/loc>/);
+  assert.doesNotMatch(map,/\/jobs\/(city\/ottawa|remote|ireland)\//);
   await assert.rejects(read('/jobs/city/ottawa/index.html'),{code:'ENOENT'});
   assert.match(await read('/jobs/ireland/index.html'),/noindex,follow/);
   assert.match(await read('/jobs/remote/index.html'),/noindex,follow/);
-  assert.ok((await read('/jobs/index.html')).includes('<link rel="canonical" href="'+host+'/">'));
+  const jobs=await read('/jobs/index.html');
+  assert.ok(map.includes('<loc>'+host+'/jobs/</loc>'));
+  assert.ok(jobs.includes('<link rel="canonical" href="'+host+'/jobs/">'));
+  assert.doesNotMatch(jobs,/noindex/);
+  assert.ok(jobs.includes('<meta property="og:image" content="'+host+'/careerkit-share.png">'));
+  assert.ok((await read('/index.html')).includes('<link rel="canonical" href="'+host+'/">'));
   assert.ok((await read('/robots.txt')).includes('Sitemap: '+host+'/sitemap.xml'));
 });
 
@@ -102,4 +107,16 @@ test('extension verification fails closed on changed bytes and malformed sidecar
   await assert.rejects(verifyExtension(archive,hash+'  ../../other.zip'),/Invalid/);
   await writeFile(archive,'changed bytes');
   await assert.rejects(generateSite(folder,host,now),/failed SHA-256/);
+});
+
+test('empty worldwide search stays unindexed and share image has the declared dimensions', async t=>{
+  const {folder,read}=await fixture(t);
+  await writeFile(folder+'/feed/index.json',JSON.stringify({release,indexes:{}}));
+  await generateSite(folder,host,now);
+  assert.match(await read('/jobs/index.html'),/noindex,follow/);
+  assert.ok(!(await read('/sitemap.xml')).includes('<loc>'+host+'/jobs/</loc>'));
+  const png=await readFile('public/careerkit-share.png');
+  assert.equal(png.toString('ascii',1,4),'PNG');
+  assert.equal(png.readUInt32BE(16),1200);
+  assert.equal(png.readUInt32BE(20),630);
 });

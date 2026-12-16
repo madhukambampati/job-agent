@@ -1,3 +1,4 @@
+import {version as extensionVersion} from '../extension/manifest.json';
 import SubmissionAccess from './submission-access';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Download, ShieldCheck } from 'lucide-react';
@@ -44,7 +45,7 @@ export function ExtensionIntegrity() {
 function ExtensionGuide() {
   return <section id="extension" className="support-extension">
     <h2>Install the optional desktop extension</h2>
-    <p>Use desktop Chrome on your own device. The 0.6.1 ZIP connects only to this CareerKit home, Jobs and Autopilot. It uses active-tab access, scripting and local storage. It has no permanent employer access.</p>
+    <p>Use desktop Chrome on your own device. The {extensionVersion} ZIP connects only to this CareerKit home, Jobs and Autopilot. It uses active-tab access, scripting and local storage. It has no permanent employer access.</p>
     <a className="primary" href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
     <ExtensionIntegrity/>
     <SubmissionAccess guide/>

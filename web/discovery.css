@@ -1,5 +1,6 @@
 .hero{position:relative;isolation:isolate;padding:24px 0 29px;background:var(--hero);border-bottom:1px solid var(--line)}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:url(/flight.svg) no-repeat right top/auto 100%;pointer-events:none}
+.hero:has(.refresh[open]){z-index:2}
 [data-theme=dark] .hero::before{opacity:.48}
 .headline,.feed-title,.refresh summary,.search label,.results-heading,.filter-bar,.switches,.switches button,.search-summary,.detail-top,.sheet-head,.sheet-foot,.job-foot,.job-meta,.job-meta span,.filter-bar button{display:flex;align-items:center}
 .headline{gap:18px;flex-wrap:wrap;margin-bottom:18px}

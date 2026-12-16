@@ -40,7 +40,7 @@ async function jobRoutes(folder, now) {
   const routes = [], seen = new Set();
   function add(path,title,description,jobs,optional = false) {
     const fingerprint = jobs.map(job => job.id).sort().join(',');
-    const indexed = path === '' || (enough(jobs) && !seen.has(fingerprint));
+    const indexed = enough(jobs) && !seen.has(fingerprint);
     if (optional && !indexed) return;
     seen.add(fingerprint);
     const rows = jobs.slice(0,10).map(job =>
@@ -54,8 +54,13 @@ async function jobRoutes(folder, now) {
     routes.push({path,title,description,body,indexed,collection:true,optional});
   }
   const overview = 'Find jobs from supported public sources, prepare a resume and cover letter, and track applications in this browser.';
-  add('','Find jobs',overview,groups.get('worldwide'));
-  add('/jobs','Find jobs',overview,groups.get('worldwide'));
+  // The home page introduces all three workflows. Reserve the worldwide
+  // listings fingerprint for /jobs/ and continue suppressing thin collections.
+  routes.push({path:'',title:'Job search and application tools',description:overview,indexed:true,
+    body:'<h2>Start your search</h2><p><a href="/jobs/">Find jobs worldwide</a> by title, location, posting date and work arrangement.</p>'
+      + '<h2>Prepare your application</h2><p><a href="/apply/">Review a tailored resume and cover letter</a> before sharing anything with an employer. Your drafts stay on this device.</p>'
+      + '<h2>Keep track</h2><p><a href="/application-tracker/">Track interviews and follow-ups</a> and download a local backup. No account required.</p>'});
+  add('/jobs','Find jobs worldwide','Search supported job boards and employer postings by role, country, work arrangement and posting date.',groups.get('worldwide'));
   add('/jobs/remote','Remote jobs','Check remote listings and verify the countries and time zones each employer accepts.',groups.get('remote'));
   add('/jobs/sponsorship','Visa sponsorship jobs','Review roles mentioning available or conditional visa sponsorship. Confirm the terms with the employer.',groups.get('sponsorship'));
   for (const [country,label] of countries) {
@@ -94,8 +99,12 @@ function metadata(page, host, canonical, checksum, collections) {
     '<meta property="og:title" content="'+escape(name)+'">',
     '<meta property="og:description" content="'+escape(description)+'">',
     '<meta property="og:url" content="'+escape(canonical)+'">',
-    '<meta property="og:image" content="'+escape(host)+'/favicon.svg">',
-    '<meta property="og:image:alt" content="CareerKit">',
+    '<meta property="og:image" content="'+escape(host)+'/careerkit-share.png">',
+    '<meta property="og:image:type" content="image/png">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta property="og:image:alt" content="CareerKit — Your Career. Zero Cost.">',
+    '<meta name="twitter:card" content="summary_large_image">',
     '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>',
   ];
   if (!indexed) tags.push('<meta name="robots" content="noindex,follow">');
@@ -135,7 +144,7 @@ export async function generateSite(folder = 'dist', host = origin || workerOrigi
   }
   const sitemap = [];
   for (const page of routes) {
-    const canonical = host + (page.path === '/jobs' ? '' : page.path) + '/';
+    const canonical = host + page.path + '/';
     const html = index.replace(/<meta (?:property="og:title"|name="description")[^>]*>/g,'')
       .replace(/<title>.*?<\/title>/,() => metadata(page,host,canonical,checksum,collections))
       .replace('<div id="root"></div>',() => '<div id="root"><main class="wrap"><h1>' + escape(page.title) +
