@@ -303,8 +303,62 @@ try {
   assert.ok(await page.evaluate(()=>!localStorage.getItem('careerkit:autopilot').includes('CAREERKIT_PRIVATE_')));
   await button('Stop').click();
   assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:autopilot')),null);
+  // The closest otherwise eligible role misses 70%. A one-time preview
+  // must never lower the saved threshold or turn on employer handoff.
+  const near={id:'111111111111111111111111',source:'Jobicy',title:'QA Engineer',company:'Example Testing',
+    location:'Canada',sponsorship:{status:'unknown'},availability:'active',posted:iso(5),verified:iso(1),expiresAt:iso(-1440),
+    applyUrl:'https://jobicy.com/jobs/1234-example',skills:['Python','Playwright','SQL','Git']};
+  fixtures.set('/feed/'+indexPath,[{...near,detailPath}]);
+  fixtures.set('/feed/'+detailPath,[{...near,description:'Required Python, Playwright, SQL and Git. Preferred Docker, Java, Excel.'}]);
+  await page.goto(base+'/autopilot/');
+  const input=page.getByLabel(/Import PDF, DOCX or TXT/);
+  await input.setInputFiles({name:'empty.txt',mimeType:'text/plain',buffer:Buffer.alloc(0)});
+  await page.getByRole('alert').filter({hasText:/Choose a file between 1 byte and 5 MB/}).waitFor();
+  const sampleResume=marker+'\nQA Engineer\nPython, Playwright, SQL, Excel';
+  await input.setInputFiles({name:'example.txt',mimeType:'text/plain',buffer:Buffer.from(sampleResume)});
+  await page.waitForFunction(value=>[...document.querySelectorAll('textarea')].some(t=>t.value===value),sampleResume);
+  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:autopilot')));
+  const previewOnce=button('Preview from 68% once');
+  assert.equal(await page.getByLabel('Minimum match (%)').inputValue(),'70');
+  await button('Start review queue').click();
+  await previewOnce.waitFor();
+  assert.equal(await review.count(),0);
+  assert.deepEqual((await state()).waiting,[]);
+  const notice=await page.locator('.close-match').innerText();
+  assert.match(notice,/Best match · 68%/);
+  assert.match(notice,/QA Engineer · Example Testing/);
+  assert.match(notice,/Unverified in your resume · Git/);
+  await button('Pause').click();
+  assert.ok(await previewOnce.isDisabled());
+  await button('Continue queue').click();
+  await page.waitForFunction(()=>document.querySelector('.close-match button')?.disabled===false);
+  const beforePreview=checks;
+  await previewOnce.click();
+  await review.first().waitFor();
+  assert.equal(checks,beforePreview+1);
+  const {filters,waiting}=await state();
+  assert.equal(filters.minMatch,'70');
+  assert.equal(filters.dryRun,false);
+  assert.deepEqual(waiting,[]);
+  assert.equal(await page.locator('.auto-score').innerText(),'68% match');
+  await review.first().click();
+  await dialog.getByText(/Dry run · Review your drafts locally/).waitFor();
+  await consent.check();
+  assert.equal(await open.count(),0);
+  assert.equal(await button('Share with extension').count(),0);
+  assert.equal(await button('Export for extension').count(),0);
+  assert.equal(await dialog.getByRole('link').filter({hasText:/posting|employer/i}).count(),0);
+  assert.deepEqual(await records(),[initial]);
+  assert.equal(opened.length,1);
+  await button('Close application').click();
+  await button('Refresh queue').click();
+  await previewOnce.waitFor();
+  assert.equal(await review.count(),0);
+  assert.deepEqual((await state()).waiting,[]);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+  await button('Stop').click();
   assert.deepEqual(errors,[]);
-  console.log('Review queue passed: queue limit, duplicates, tracked exclusions, pause, refresh, documents, approval, controlled posting, tracker, skip, clear and privacy.');
+  console.log('Review queue passed: queue limit, duplicates, tracked exclusions, pause, refresh, documents, approval, controlled posting, tracker, skip, clear, one-time preview and privacy.');
 } finally {
   await browser?.close();
   preview.kill();

@@ -26,3 +26,6 @@
 .ck-preferences{font-size:.87rem;color:var(--muted);margin:12px 0}
 .ck-preferences summary{font-weight:620;color:var(--accent);padding:6px 0}
 .ck-preferences p{margin:5px 0}
+.match-order{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin:8px 0 12px;font-size:.86rem;color:var(--muted)}
+.match-order label{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:640}
+.match-order select{width:auto;min-height:44px;max-width:100%;color:var(--accent)}

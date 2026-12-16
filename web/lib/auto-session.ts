@@ -27,6 +27,7 @@ export type Session = {filters:Filters, opened:string[], skipped:string[], waiti
   picks:PickedJob[],history:Activity[],activeUntil:number,checkedAt:number,manualOpened:number,removed:string[]};
 export type Card = {job:any, score:number|null, matched:string[], gaps:string[], reasons:string[], evidence:string[][], draft:ReturnType<typeof prepareApplication>};
 export type Batch = {
+  minimum:number, bestBelow?:{score:number, title:string, company:string, gaps:string[]}|null,
   cards:Card[], refreshed:string, checked:number, candidates:number, total:number, below:number,
   hidden:number, delayed:boolean, scanned:number, scannedAt:number, capped:number
 };
@@ -184,7 +185,7 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
       }
     }
     const result = await compute('details',jobs);
-    return {...result, refreshed:feed.refreshed, scanned:index.length, scannedAt:now, checked:jobs.length, candidates:choices.length,
+    return {...result, minimum:Number(filters.minMatch), refreshed:feed.refreshed, scanned:index.length, scannedAt:now, checked:jobs.length, candidates:choices.length,
       hidden:reasons.tracked + reasons.duplicate, capped:reasons.capped+result.capped,
       delayed:!!feed.failedSources?.length || now-postedTime(feed.refreshed)>14_400_000};
   } finally { worker.terminate(); }

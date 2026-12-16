@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evidenceQuote } from '../web/lib/scoring.mjs';
+import { compileMatchCriteria, evidenceQuote } from '../web/lib/scoring.mjs';
 import { filterCandidates, isBlocked, rankJobs } from '../web/lib/autopilot.mjs';
 
 const now = Date.parse('2026-12-13T19:00:00Z');
@@ -166,4 +166,53 @@ test('evidence quotes show a full skill match instead of a substring in another 
   const line = 'JavaScript ' + 'other tasks '.repeat(30) + 'Required Java experience';
   assert.match(evidenceQuote(line,'Java'), /Required Java experience/);
   assert.doesNotMatch(evidenceQuote(line,'Java'), /JavaScript/);
+});
+
+const nearResume='QA Engineer\nPython, Playwright, SQL, Excel';
+const nearDescription='Required Python, Playwright, SQL and Git. Preferred Docker, Java, Excel.';
+
+test('empty queues explain the best positive full score without bypassing the minimum or exposing applicant text', () => {
+  const strong=listing('A',{description:nearDescription});
+  const weak=listing('B',{description:'Required SQL and Java'});
+  const config={...options,minMatch:'70',resume:nearResume};
+  const rows=[weak,listing('C',{description:'No technical requirements.'}),strong];
+  const result=rankJobs(rows,config);
+  assert.deepEqual(result.matches,[]);
+  assert.equal(result.total,0);
+  assert.deepEqual(result.bestBelow,{score:68,title:strong.title,company:strong.company,gaps:['Git']});
+  const preview=rankJobs(rows,{...config,minMatch:String(result.bestBelow.score)});
+  assert.equal(preview.bestBelow,null);
+  assert.deepEqual(preview.matches.map(m=>m.job.id),['A']);
+  assert.equal(rankJobs(rows,config).total,0);
+  assert.equal(rankJobs([rows[1]],config).bestBelow,null);
+  assert.equal(rankJobs(rows,{...config,minMatch:101}).bestBelow,null);
+  assert.equal(rankJobs([listing(5,{description:'Required Java'})],config).bestBelow.score,0);
+});
+
+test('a near match cannot bypass filters, company limits, duplicate guards, skips or listing expiry', () => {
+  const options={resume:nearResume,minMatch:'70',companyCap:1,now};
+  const job=listing(1,{description:nearDescription});
+  for (const filter of [{skipped:[job.id]},{type:'part-time'},{excluded:job.company},
+    {perCompany:new Map([['team 1',1]])},{records:[{url:job.applyUrl,status:'Applied'}]}]) {
+    const result=rankJobs([job],{...options,...filter});
+    assert.equal(result.bestBelow,null);
+    assert.equal(result.total,0);
+  }
+  assert.equal(rankJobs([{...job,availability:'closed'}],options).bestBelow,null);
+});
+
+test('compiled weighted estimates put stronger candidates within the detail page budget even with misleading skill tags', () => {
+  const config={resume:nearResume,minMatch:'70',now};
+  const page=(id,description,skills)=>listing(id,{description:undefined,skills,matchCriteria:compileMatchCriteria(description),
+    detailPath:'0123456789abcdef01234567/canada-'+id+'.json'});
+  const weak=Array.from({length:6},(_,index)=>page(index+1,'Required Java and Go. Preferred SQL.',['SQL']));
+  const near=page(7,nearDescription,['Java']);
+  const strong=page(8,'Required Python, Playwright, SQL.',['Java']);
+  const absent={...page(9,'Required Python.',['Python']),hasDescription:false};
+  const result=filterCandidates([...weak,absent,near,strong],config);
+  assert.deepEqual(result.matches.slice(0,2).map(job=>job.id),['8','7']);
+  assert.equal(result.matches.length,8);
+  assert.equal(result.reasons.unsupported,1);
+  // The full-text check still rejects a tampered or stale compact score.
+  assert.equal(rankJobs([{...strong,description:'Required Java.'}],config).total,0);
 });

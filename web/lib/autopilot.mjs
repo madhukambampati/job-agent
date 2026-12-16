@@ -1,6 +1,6 @@
 import { sources, validPosting } from '../../scripts/sources.mjs';
 import { countries, isExpired, matchesJob, postedTime, safeHttps } from './jobs.mjs';
-import { indexMatcher, scoreResume } from './scoring.mjs';
+import { criterionLabel, indexMatcher, listingMatcher, scoreResume } from './scoring.mjs';
 import { companyKey } from './records.mjs';
 
 const sourceHosts = new Map(sources.map(source => [source.name, source]));
@@ -71,7 +71,7 @@ function supported(job, indexOnly) {
   if (source.direct || source.platform) {
     if (!validPosting(source,job)) return false;
   } else if (new URL(link).hostname !== source.host) return false;
-  return indexOnly ? typeof job.detailPath === 'string' && /^[a-f0-9]{24}\/[a-z0-9-]+-\d+\.json$/.test(job.detailPath)
+  return indexOnly ? job.hasDescription !== false && typeof job.detailPath === 'string' && /^[a-f0-9]{24}\/[a-z0-9-]+-\d+\.json$/.test(job.detailPath)
     : typeof job.description === 'string' && job.description.length <= 100_000 && Boolean(job.description.trim());
 }
 
@@ -95,8 +95,10 @@ function select(jobs, options, indexOnly) {
   if (skipIds.size) {
     for (const job of jobs) if (skipIds.has(job?.id) && supported(job, indexOnly)) skippedJobs.add(key(job));
   }
-  const estimate = indexOnly ? indexMatcher(resume) : null;
+  const estimate = indexOnly ? listingMatcher(resume) : null;
+  let legacySkills;
   const minimum = Number(options.minMatch ?? 0);
+  let bestBelow = null;
   for (const job of jobs) {
     if (job && isExpired(job, now)) { reasons.expired++; continue; }
     if (!supported(job, indexOnly) || postedTime(job.posted) > now) { reasons.unsupported++; continue; }
@@ -112,23 +114,43 @@ function select(jobs, options, indexOnly) {
     seenIds.add(job.id);
     seen.add(id);
     if (estimate) {
-      matches.push({ job, score:estimate(job.skills ?? []) });
+      // A legacy skill count is a loading hint only. The current feed
+      // carries the same criteria and caps as the application sheet.
+      const score = job.matchCriteria === undefined
+        ? (legacySkills ??= indexMatcher(resume))(job.skills ?? [])
+        : estimate(job);
+      matches.push({job,score});
       continue;
     }
     const { score, breakdown } = scoreResume(resume, job.description, job.title);
     if (!(minimum >= 0 && minimum <= 100) || (minimum > 0 && (score === null || score < minimum))) {
       reasons.score++;
+      // Only full-description scores from otherwise eligible listings can
+      // explain an empty queue. No draft, URL or resume quote is returned.
+      if (minimum <= 100 && score !== null && score < minimum && (!bestBelow || score > bestBelow.score)) {
+        const gaps = breakdown.filter(item => item.mandatory && item.kind==='skill' && !item.evidence)
+          .slice(0,2).map(item=>item.skill);
+        bestBelow = {score, title:job.title, company:job.company, gaps};
+      }
       continue;
     }
+    // Free-text requirements remain in the full review and count toward
+    // the score. They are not skill labels for a compact queue card.
     const matched = [], gaps = [];
-    for (const item of breakdown) (item.evidence ? matched : gaps).push(item.skill);
+    let manual = 0;
+    for (const item of breakdown) {
+      if (item.evidence) matched.push(criterionLabel(item));
+      else if (item.kind==='requirement') manual++;
+      else gaps.push(criterionLabel(item));
+    }
+    if (manual) gaps.unshift(manual + (manual===1 ? ' requirement to review' : ' requirements to review'));
     matches.push({ job, score, matched, gaps });
   }
   matches.sort((a,b) => (b.score ?? -1) - (a.score ?? -1) || newest(b.job) - newest(a.job) || a.job.id.localeCompare(b.job.id));
-  return { matches, total:matches.length, reasons };
+  return { matches, total:matches.length, reasons, bestBelow:matches.length ? null : bestBelow };
 }
 
-// Index skills prioritize page loading only. A missing or low index score
+// Index estimates prioritize page loading only. A missing or low index score
 // cannot eliminate a candidate before reading the source description.
 export function filterCandidates(jobs, options) {
   const result = select(jobs, options, true);

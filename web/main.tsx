@@ -1,6 +1,8 @@
+import WorkspaceRoute from './route-loading';
 import ResumeStart, {preferredResume} from './resume-start';
 import { boardName, locationSummary, portalName } from './lib/listing-display.mjs';
 import {creditsFor,jobCredits} from './lib/job-credits.mjs';
+import {greenhouseRequest} from './lib/greenhouse.mjs';
 import {discoveryDefaults,rankListings,similarOpenings} from './lib/discovery.mjs';
 import DiscoveryFields from './discovery-fields';
 import {suggestQuery} from './lib/suggest.mjs';
@@ -14,7 +16,7 @@ import SourceHealth from './source-health';
 import {latestSourceAttempt} from './lib/source-health.mjs';
 import { employmentLabel, employmentType, employmentOptions } from './lib/employment.mjs';
 import { isTracked, trackJob } from './lib/track-job.mjs';
-import { indexMatcher, scoreResume } from './lib/scoring.mjs';
+import { indexMatcher, listingMatcher, scoreResume } from './lib/scoring.mjs';
 import { clearCareerKit, download, readLocal, saveLocal } from './lib/local.mjs';
 import { feedSignal, validFeed, getFeedFile, getRegion, type Feed, type Region } from './lib/public-feed';
 import './style.css';
@@ -165,9 +167,9 @@ function App() {
     <a className="skip" href="#main" onClick={() => document.getElementById('main')?.focus()}>Skip to content</a>
     <Workspace path={path} theme={theme} setTheme={setTheme}/>
     <main id="main" tabIndex={-1}>
-      <Suspense fallback={<div className="wrap loading-page ck-loading" role="status">Loading {privatePage||personal?tools.find(([id])=>id===path)?.[1]:section}…</div>}>
+      <WorkspaceRoute name={privatePage||personal ? tools.find(([id])=>id===path)?.[1] ?? section : section}>
         {privatePage ?? (section === 'Jobs' ? <Jobs/> : section === 'Apply' ? <ApplyPage/> : section === 'Tracker' ? <Tracker/> : <Support path={path}/>)}
-      </Suspense>
+      </WorkspaceRoute>
     </main>
     <Privacy/>
   </>;
@@ -294,6 +296,9 @@ function Jobs() {
   const [minMatch, setMinMatch] = useState(personal && base ? String(strongThreshold(readLocal('strongThreshold',80))) : '');
   const selectedResume = base || versions.find(item => item.id === version);
   const indexScore = React.useMemo(() => selectedResume ? indexMatcher(selectedResume.text) : null, [selectedResume]);
+  const [preferDate,setPreferDate]=useState(false);
+  const estimate = React.useMemo(()=>selectedResume?.text ? listingMatcher(selectedResume.text) : null,[selectedResume?.text]);
+  const orderByMatch = !!estimate && !preferDate && list==='feed';
   const filteredMatch = (job: any) => {
     if (!indexScore || !minMatch) return true;
     if (job.metadataOnly) return false;
@@ -370,6 +375,13 @@ function Jobs() {
   // Use details already loaded for this release, including any corrected
   // employment terms, even when searching the compact index.
   const loadedById = React.useMemo(() => new Map(jobs.map(job=>[job.id,job])),[jobs]);
+  // Only the regional index contains precomputed public requirement groups.
+  // Use those even after a compact entry has been replaced with full details.
+  const indexById = React.useMemo(()=>new Map((searchResults??[]).map(row=>[row.id,row])),[searchResults]);
+  function matchFor(job:any) {
+    const row=indexById.get(job.id);
+    return estimate?.(list==='feed' && row?.applyUrl===job.applyUrl && row?.matchCriteria ? row : job) ?? null;
+  }
   const skipped = new Set(hidden);
   const candidates = (list === 'recent'?recent:list === 'saved' ? saved : searchResults?.map(row=>loadedById.get(row.id) ?? row) ?? jobs)
     .filter(job => (list !== 'feed' || !isExpired(job,now) && !skipped.has(job.id))
@@ -385,7 +397,7 @@ function Jobs() {
     && (!filter.hideApplied || !isTracked(job,started))
     && matchesJob(job,constraints,now) && filteredMatch(job));
   const sorted = (items:any[]) => list==='feed' ? rankListings(items,now,
-    personal && indexScore ? job=>indexScore(job.skills??[]) : undefined) : items;
+    orderByMatch ? matchFor : undefined) : items;
   const filtered = sorted(eligible.filter(job => matchesJob(job,{role:filter.role,query:filter.query},now)));
   const noMatches = list === 'feed' && !filtered.length && !!searchResults && !busy && !searching;
   const unconfirmed=noMatches && (filter.type || filter.workplace) && !filter.includeUnknown && candidates.filter(job=>
@@ -413,8 +425,8 @@ function Jobs() {
   const rows = list === 'feed' && searchResults ? visible.slice(0,count) : visible;
   const active = selection && rows.some(job => job.id === selection.id) ? selection : null;
   const highlighted = active ?? rows[0];
-  // An index hit has no JD weights. Use only the loaded description and
-  // original resume for the percentage, just as in the application sheet.
+  // Recheck the selected role against the actual description, including
+  // older saved entries that predate compact public criteria.
   const selectedScore = React.useMemo(() => selectedResume?.text && highlighted?.description?.trim() &&
     !highlighted.metadataOnly && !highlighted.detailPath
     ? scoreResume(selectedResume.text,highlighted.description,highlighted.title).score : null,
@@ -467,7 +479,8 @@ function Jobs() {
   const heading = personal ? 'My Matches' : segment === 'sponsorship' ? 'Visa sponsorship jobs' : segment === 'remote' ? 'Remote jobs'
     : landingTitle || (initialCountry !== 'worldwide' && country !== 'worldwide' ? 'Jobs in ' + countries.get(country) : 'Find jobs');
   // Fetch the compact regional index, never the selected filters or a resume.
-  const needsIndex = Boolean(excluded || minMatch || Object.entries(filter).some(([field,value]) => value !== defaults[field]));
+  const hasFilters = Boolean(excluded || minMatch || Object.entries(filter).some(([field,value]) => value !== defaults[field]));
+  const needsIndex = orderByMatch || hasFilters;
   // An application or selected detail belongs to its original feed. Keep it
   // intact until the user closes it or deliberately returns to the results.
   const hold = Boolean(applying || opening || (list === 'feed' && active));
@@ -690,7 +703,7 @@ function Jobs() {
       <ResumeStart base={selectedResume ?? null} versions={versions} onChange={(next,items)=>{
         setBase(next);setVersions(items);setVersion(next?.id || '');setMinMatch(next && personal?String(strongThreshold(readLocal('strongThreshold',80))):'');
       }}/>
-      {personal && <p className="muted">{selectedResume?'Recent jobs with descriptions come first. Within each group, a higher share of matching skills ranks first. Adjust the minimum skill overlap in Filters. Select a job for the full estimate.':'Add a resume above to rank these jobs on your device. Until then you’re browsing all jobs.'}</p>}
+      {personal && <p className="muted">{selectedResume?'Adjust the skill overlap filter to broaden your search. Match estimates also weigh experience, qualifications and required skills.':'Add a resume above to rank these jobs on your device. Until then you’re browsing all jobs.'}</p>}
       <div className="ck-tools">
         <SearchPresets value={{filter,country,excluded,minMatch}} defaults={defaults} restore={preset=>{
           reset();setCountry(preset.country);setExcluded(preset.excluded);updateFilter(preset.filter);
@@ -702,9 +715,16 @@ function Jobs() {
         {notice&&<p className="ck-status" role="status">{notice} {notice.includes('Autopilot')&&<a href="/autopilot/">Open Autopilot</a>}</p>}
       </div>
       <Comparison jobs={comparisons} clear={()=>{setComparisons([]);setNotice('');}} match={indexScore}/>
+      {list==='feed' && estimate && <div className="match-order">
+        <label>Sort by <select value={preferDate?'latest':'match'} onChange={event=>{
+          detailRequest.current?.abort();setOpening('');setSelection(null);setCount(40);
+          setPreferDate(event.target.value==='latest');
+        }}><option value="match">Best resume match</option><option value="latest">Latest jobs</option></select></label>
+        <span>{orderByMatch?'Highest estimates first. Unscored roles follow.':'Recent listings with descriptions first.'}</span>
+      </div>}
       <div className="results-heading">
         <div className="switches">
-          {([['feed','Latest jobs'], ['saved','Saved']] as const).map(([id,label]) => <h2 key={id}>
+          {([['feed',estimate ? 'Jobs' : 'Latest jobs'], ['saved','Saved']] as const).map(([id,label]) => <h2 key={id}>
             <button aria-pressed={list === id} onClick={() => { detailRequest.current?.abort(); setOpening(''); setList(id); setSelection(null); }}>
               {id === 'saved' && <Bookmark size={15}/>}{label}
             </button></h2>)}
@@ -753,7 +773,7 @@ function Jobs() {
           {filter.type && <button className="filter-type" aria-label={'Remove '+filter.type+' filter'} onClick={()=>set('type','')}>
             {employmentLabel(filter.type)} <X size={13} aria-hidden="true"/>
           </button>}
-          {(needsIndex || country !== initialCountry) && <button className="reset" onClick={() => reset()}>Reset</button>}</div>}
+          {(hasFilters || country !== initialCountry) && <button className="reset" onClick={() => reset()}>Reset</button>}</div>}
       {error && <p role="alert">{error}</p>}
       {showingRelated && <div className="related-banner">
         <div><h3 id="related-heading" tabIndex={-1}>{related.length} related {typePrefix}QA {related.length===1?'role':'roles'} {place}</h3>
@@ -778,7 +798,7 @@ function Jobs() {
               <span>{isExpired(job,now) ? 'Expired' : postedLabel(postedTime(job.posted),now) || job.postedDay || 'Date unconfirmed'} · <SourceLink job={job}/></span>
               {!isExpired(job,now) && <button className="apply-card" disabled={opening === job.id} onClick={() => void choose(job,true)}>Prepare application <ArrowRight size={14}/></button>}
             </div>
-            <JobTools job={job} estimate={highlighted?.id===job.id ? selectedScore : null} match={indexScore} status={status} records={records} skip={skip} compare={compare}
+            <JobTools job={job} estimate={highlighted?.id===job.id && !highlighted.detailPath ? selectedScore : matchFor(job)} match={indexScore} status={status} records={records} skip={skip} compare={compare}
               selected={comparisons.some(item=>item.id===job.id)} country={country} queued={queued.has(job.id)} notice={setNotice}/>
           </article>)}
           {(busy || searching) && list === 'feed' && <p role="status">Loading listings…</p>}
@@ -854,7 +874,9 @@ function Jobs() {
           {boardName(highlighted.applyUrl) && <p className="muted">After review, {boardName(highlighted.applyUrl)} may require sign-up or verification to reach the employer.</p>}
           {highlighted.remoteEligibility === 'unknown' && <p className="muted">Check location eligibility with the employer.</p>}
           <h4>Job description</h4>
-          {highlighted.metadataOnly && <p>Choose Prepare application to add the employer’s description. Paste it here or import it with the desktop extension where supported.</p>}
+          {highlighted.metadataOnly && <p>{greenhouseRequest(highlighted)
+            ? 'Choose Prepare application, then Load from Greenhouse to request this description. Your resume stays here.'
+            : 'Choose Prepare application to add the employer’s description. Paste it here or import it with the desktop extension where supported.'}</p>}
           {highlighted.detailPath && (previewError===highlighted.id
             ? <button onClick={() => void choose(highlighted)}>Retry loading description</button>
             : <p role="status">Loading description…</p>)}

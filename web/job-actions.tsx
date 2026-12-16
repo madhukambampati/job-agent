@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {Check,ChevronDown,Scale,SkipForward,Zap,BookmarkPlus,Link2} from 'lucide-react';
 import {readLocal,saveLocal} from './lib/local.mjs';
 import {countries,isExpired,sponsorshipLabels} from './lib/jobs.mjs';
+import {greenhouseRequest} from './lib/greenhouse.mjs';
 import {portalName} from './lib/listing-display.mjs';
 import {activeProfile,readProfiles} from './lib/profiles.mjs';
 import {readPresets,skillFit,preferenceReview} from './lib/insights.mjs';
@@ -65,11 +66,11 @@ export function JobTools({job,match,estimate,status,records,skip,compare,selecte
     <div className="ck-signal">
       {estimate!=null ? <strong className="job-estimate">{estimate}% estimated resume-to-job match</strong>
         : fit ? <strong>{skillCount(fit)}</strong> : match && !job.metadataOnly ? <span>No comparable skills listed</span> : null}
-      {job.metadataOnly && <span>Job description needed</span>}
+      {job.metadataOnly && <span>{greenhouseRequest(job)?'Load description when preparing':'Job description needed'}</span>}
       <span>{canFill?'Copilot · check form':form?'Desktop Copilot option':portal?'Manual form':'Job board'}</span>
       {record&&<a href="/application-tracker/">{record.status}</a>}
     </div>
-    {fit && estimate==null && <p className="ck-evidence">{!!fit.hits.length&&<>Found · {fit.hits.slice(0,4).join(', ')} </>}
+    {fit && <p className="ck-evidence">{!!fit.hits.length&&<>Found · {fit.hits.slice(0,4).join(', ')} </>}
       {!!fit.gaps.length&&<>{fit.hits.length?' · ':''}Unverified · {fit.gaps.slice(0,3).join(', ')}</>}</p>}
     <div className="ck-choices">
       <button disabled={expired||queued} onClick={()=>notice(addToQueue(job,country).message)}>{queued?<Check size={14}/>:<Zap size={14}/>}{queued?'Queued':'Add to Autopilot'}</button>

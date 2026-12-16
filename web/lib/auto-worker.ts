@@ -17,12 +17,11 @@ self.onmessage = ({data}) => {
       const {title, company, description} = row.job;
       const report = scoreResume(options.resume, description, title);
       const evidence = report.breakdown.filter(item => item.evidence).map(item => [criterionLabel(item),item.source,item.evidence]);
-      const matched = evidence.map(([label]) => label);
-      const gaps = report.breakdown.filter(item => !item.evidence).map(item => criterionLabel(item));
       const draft = prepareApplication({resume:options.resume,description,title,company,name});
-      return {...row, matched, gaps, evidence, reasons:report.reasons, draft};
+      return {...row, evidence, reasons:report.reasons, draft};
     });
-    self.postMessage({cards, total:result.total, below:result.reasons.score,capped:result.reasons.capped});
+    self.postMessage({cards, total:result.total, below:result.reasons.score, bestBelow:result.bestBelow,
+      capped:result.reasons.capped});
   } catch {
     self.postMessage({ error:true });
   }

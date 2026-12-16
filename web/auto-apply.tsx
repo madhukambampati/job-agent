@@ -3,14 +3,13 @@ import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
 import { locationSummary } from './lib/listing-display.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, FileText, LockKeyhole, Pause, Play, RefreshCw, SlidersHorizontal, Zap } from 'lucide-react';
-import Apply, { type Version } from './apply';
+import type { Version } from './apply';
 import { countries, roleOptions, sponsorshipLabels, isExpired, safeHttps } from './lib/jobs.mjs';
 import { localDateKey } from './lib/calendar.mjs';
 import { readLocal, saveLocal } from './lib/local.mjs';
 import { employmentOptions } from './lib/employment.mjs';
 import { recordReview } from './lib/track-job.mjs';
 import { isBlocked } from './lib/autopilot.mjs';
-import { extractResume } from './lib/documents';
 import { resumeWarning } from './lib/resume-warning.mjs';
 import { activityLabels, buildBatch, completeSession, emptySession, readSession, resolvePick, storeSession,
   initial, incomingFilters, preferences, type Session, type Batch, type Card, type Filters, type PickedJob } from './lib/auto-session';
@@ -21,6 +20,7 @@ type Props = {startFilters?:Record<string,unknown>, base:Version|null, setBase:(
 import {guard, type validatePack} from './lib/records.mjs';
 import {due, interval, refreshWithRetry} from './lib/watch.mjs';
 import DiscoveryFields from './discovery-fields';
+const Apply = React.lazy(() => import('./apply'));
 const options = (choices:readonly string[]) => choices.map(value => <option value={value} key={value}>{value[0].toUpperCase()+value.slice(1)}</option>);
 const resumeError = 'Choose or paste a resume to prepare your applications.';
 const zones = [...new Set(['UTC',...(Intl.supportedValuesOf?.('timeZone') ?? ['America/Toronto','America/Vancouver','Asia/Kolkata','Europe/London'])])];
@@ -158,6 +158,9 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
   const complete = !!session && completeSession(session);
   const setup = !batch && !complete;
   const ready = batch?.cards ?? [];
+  const bestBelow = batch?.bestBelow;
+  const oneTime = !!batch && batch.minimum < Number(filters.minMatch);
+  const previewOnly = filters.dryRun || oneTime;
   const revision=useRef(session?.revision);
   const ownsQueue=useRef(false);
   const conflict = () => readSession()?.revision !== revision.current;
@@ -187,7 +190,7 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
     const changed={...(session??emptySession()),filters:next,activeUntil:0};
     if (persist(changed,'saved')) {setFilters(next);setWarning('Preferences saved in this browser.');setProblem('');}
   }
-  async function scan() {
+  async function scan(previewClosest = false) {
     if (working || reading || complete || review || manual || request.current) return;
     if (!resume.text.trim()) return setProblem(resumeError);
     if (resume.text.length>100000 || resume.text.split(/\r\n?|\n/).length>2000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069\ufffe\uffff\p{Cs}]/u.test(resume.text))
@@ -197,6 +200,11 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
     if(reason){pause();return setProblem(reason);}
     const config=settings();
     if (!config) return;
+    // A lower floor applies to one explicitly requested preview. Never
+    // write it to preferences or use it on a refresh, schedule or restart.
+    const lower = previewClosest ? bestBelow?.score : undefined;
+    if (previewClosest && (paused || lower==null || lower<=0 || lower>=Number(config.minMatch))) return;
+    const criteria = lower ? {...config,minMatch:String(lower),dryRun:true} : config;
     if (session && Number(config.limit)<=session.opened.length+session.skipped.length)
       return setProblem('Increase queue size or clear this queue to start a new one.');
     setRetry(1);
@@ -206,22 +214,25 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
     const timer = window.setTimeout(()=>current.abort(),60_000);
     setWorking(true); setProblem(''); setWarning('');
     try {
-      const result:Batch = await refreshWithRetry(()=>buildBatch(config,resume.text,next,current.signal),current.signal,setRetry);
+      const result:Batch = await refreshWithRetry(()=>buildBatch(criteria,resume.text,next,current.signal),current.signal,setRetry);
       if (current !== request.current) return;
       current.signal.throwIfAborted();
       if (quota().reason) {pause();setProblem(quota().reason);return;}
-      if (!persist({...next,filters:config,waiting:result.cards.map(card=>card.job.id),activeUntil:Date.now()+90000,checkedAt:result.scannedAt},
-        config.dryRun?'preview':'checked',result.checked+' checked · '+result.cards.length+' drafts ready')) return;
+      // Temporary preview cards stay in memory. Never count them as pending
+      // in the dashboard, notifications or the next scheduled check.
+      const waiting=previewClosest ? [] : result.cards.map(card=>card.job.id);
+      if (!persist({...next,filters:config,waiting,activeUntil:Date.now()+90000,checkedAt:result.scannedAt},
+        criteria.dryRun?'preview':'checked',result.checked+' checked · '+result.cards.length+' drafts ready')) return;
       ownsQueue.current=true;
       setFilters(config); setBatch(result); setPaused(false);
       setBase(resume);
-      if(config.hourly && config.notifications && 'Notification' in window && Notification.permission==='granted') {
+      if(!previewClosest && config.hourly && config.notifications && 'Notification' in window && Notification.permission==='granted') {
         try {new Notification('CareerKit review queue',{body:result.cards.length+' ready for review · '+result.checked+' listings checked in detail',tag:'careerkit-summary'});}
         catch {setWarning('This device could not show a notification. Check the queue here.');}
       }
-      if (!batch) requestAnimationFrame(()=>document.querySelector<HTMLElement>('.auto-banner')?.focus());
-      if (!result.cards.length) setWarning(result.below > 0
-        ? 'No checked job reached your minimum score. Lower the threshold or use a resume with more relevant evidence.'
+      if (!batch || previewClosest) requestAnimationFrame(()=>document.querySelector<HTMLElement>('.auto-banner')?.focus());
+      if (!result.cards.length && !result.bestBelow) setWarning(result.below > 0
+        ? 'The checked descriptions had no scorable requirements. Open a listing in Jobs to review it manually.'
         : 'No eligible matches in the checked listings. Adjust your filters or refresh later.');
     } catch {
       if (request.current === current) {
@@ -303,7 +314,12 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
   async function importFile(file?:File) {
     if (!file) return;
     setReading(true); setFileError(''); setProblem('');
-    try { setResume({id:'',name:resumeLabel(file.name).slice(0,240),text:await extractResume(file)}); }
+    try {
+      const {extractResume}=await import('./lib/documents').catch(()=>{
+        throw new Error('The local resume reader could not load. Refresh to try again.');
+      });
+      setResume({id:'',name:resumeLabel(file.name).slice(0,240),text:await extractResume(file)});
+    }
     catch (error) { setResume({id:'',name:'',text:''});setFileError((error instanceof Error ? error.message : 'Unable to read this resume.')+' Paste the text below or choose another file.'); }
     finally { setReading(false); }
   }
@@ -374,7 +390,7 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
       if (isExpired(card.job) || Date.now()-batch.scannedAt>=interval) return 'Close this draft and refresh the queue to recheck the listing.';
       if (isBlocked(card.job,readLocal('tracker',[]))) return 'This job is already in Tracker. Check its status before continuing.';
       const {reason}=quota(card.job.company);
-      if(reason || !pack || filters.dryRun) return reason || 'Review this pack before continuing.';
+      if(reason || !pack || previewOnly) return reason || 'Review this pack before continuing.';
       const outcome = recordReview(card.job,resume.name,score,pack);
       if (outcome !== 'added') return 'Could not add this job. Check Tracker for an existing record and verify browser storage.';
     }
@@ -395,7 +411,7 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
   return <section className="autopilot">
     <div className="pilot-summary">
       <div><strong className={'pilot-state'+(state==='Active'?' running':'')}><Zap size={15}/> {state}</strong>
-        <span>{filters.dryRun?'Dry run':'Review first · On'}</span></div>
+        <span>{oneTime?'One-time preview':filters.dryRun?'Dry run':'Review first · On'}</span></div>
       <span>{limits.used} of {limits.cap} today · {picks.length+(session?.waiting.length??0)} queued</span>
     </div>
     <p className="intro">CareerKit finds matches and prepares your resume and cover letter locally. Review each draft before sharing. Checks stop when you leave.</p>
@@ -445,9 +461,10 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
     {session && !setup && <div className="auto-results">
       <div className="auto-banner panel" tabIndex={-1}>
         <div><h2>{complete?'Queue complete':paused?'Queue paused':'Review queue'}</h2>
-          <p>{ready.length} ready · {session.opened.length} saved for handoff · {session.skipped.length} skipped</p>
+          <p>{ready.length} {oneTime?'to preview':'ready'} · {session.opened.length} saved for handoff · {session.skipped.length} skipped</p>
           <p>Today · {quota().used} of {quota().cap} tracked openings or applications</p>
-          <p className="muted">{countries.get(filters.country)} · {roleOptions.find(([key])=>key===filters.role)?.[1] || 'All roles'} · Minimum match {filters.minMatch}%</p>
+          <p className="muted">{countries.get(filters.country)} · {roleOptions.find(([key])=>key===filters.role)?.[1] || 'All roles'} · Minimum match {batch?.minimum ?? filters.minMatch}%</p>
+          {oneTime && <p role="status">Preview only. Your next check uses {filters.minMatch}%. To apply at a different minimum, edit preferences and start a regular check.</p>}
         </div>
         <div className="actions">
           {!complete && <button disabled={working} onClick={()=>paused?void scan():pause()}>{paused?<><Play size={14}/> Continue queue</>:<><Pause size={14}/> Pause</>}</button>}
@@ -463,8 +480,17 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
         <p className="muted">Checked {new Date(batch.scannedAt).toLocaleTimeString()} · Feed updated {new Date(batch.refreshed).toLocaleString()}. {paused?'Checks paused.':filters.hourly?'Hourly checks while visible, '+filters.from+' to '+filters.until+' '+zoneName(filters)+'.':'Hourly checks off.'} {batch.checked<batch.candidates && 'Each pass checks up to five pages of likely matches.'}</p>
         {batch.delayed && <p className="notice">Some sources may be delayed. Check availability before applying.</p>}
         {warning && <p role="status" className="panel">{warning}</p>}
+        {bestBelow && <section className="panel auto-card close-match">
+          <h3>No checked job reached {batch.minimum}%. Best match · {bestBelow.score}%</h3>
+          <p>{bestBelow.title} · {bestBelow.company}</p>
+          {!!bestBelow.gaps.length && <p>Unverified in your resume · {bestBelow.gaps.join(', ')}</p>}
+          {bestBelow.score>0 ? <>
+            <p>Check again at {bestBelow.score}% to preview drafts only. Your saved minimum stays at {filters.minMatch}%. No applications will be sent.</p>
+            <button className="primary" disabled={paused||working} onClick={()=>void scan(true)}>Preview from {bestBelow.score}% once <ArrowRight size={15}/></button>
+          </> : <p>Try a different role or check that your resume includes relevant experience.</p>}
+        </section>}
         {ready.map(card=><article key={card.job.id} className="panel auto-card">
-          <div className="auto-line"><div><h3>{card.job.title}</h3><p>{card.job.company} · {locationSummary(card.job) || 'Check location'} · {filters.dryRun||paused ? card.job.source : <a href={safeHttps(card.job.applyUrl)} rel="noopener noreferrer" target="_blank">{card.job.source}</a>}</p></div>
+          <div className="auto-line"><div><h3>{card.job.title}</h3><p>{card.job.company} · {locationSummary(card.job) || 'Check location'} · {previewOnly||paused ? card.job.source : <a href={safeHttps(card.job.applyUrl)} rel="noopener noreferrer" target="_blank">{card.job.source}</a>}</p></div>
             <strong className="auto-score">{card.score===null?'Unscored':card.score+'% match'}</strong></div>
           <p className="auto-skills">{card.matched.length ? 'In your resume · '+card.matched.slice(0,6).join(', ') : 'Check the role requirements manually.'}</p>
           {!!card.gaps.length && <p className="muted">Check before applying · {card.gaps.slice(0,5).join(', ')}</p>}
@@ -479,8 +505,10 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
             setReview(card);
           }}>Review <ArrowRight size={15}/></button>
           {paused && !working && <button onClick={()=>setReview(card)}>View prepared documents</button>}
-          <button disabled={paused||working} onClick={()=>setProblem(finish(card,'skipped'))}>Skip</button>
-          <button disabled={paused||working} onClick={()=>setProblem(finish(card,'removed'))}>Remove</button></div>
+          {!oneTime && <>
+            <button disabled={paused||working} onClick={()=>setProblem(finish(card,'skipped'))}>Skip</button>
+            <button disabled={paused||working} onClick={()=>setProblem(finish(card,'removed'))}>Remove</button>
+          </>}</div>
         </article>)}
       </>}
     </div>}
@@ -491,9 +519,11 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
         <time dateTime={new Date(event.at).toISOString()}>{new Date(event.at).toLocaleString()}</time>
       </li>)}</ol>
     </details>}
-    {review && <Apply job={review.job} versions={versions} base={resume} setBase={setBase} close={closeReview}
-      tracked={false} prepared={{paused:paused||filters.dryRun,dryRun:filters.dryRun,draft:review.draft,score:review.score,onOpen:(score,pack)=>finish(review,'opened',score,pack)}}/>}
-    {manual && <Apply job={manual.job} versions={versions} base={manual.base} setBase={value=>setManual(current=>current&&{...current,base:value})} close={closeReview}
-      tracked={false} prepared={{paused:filters.dryRun,dryRun:filters.dryRun,draft:null,score:null,onOpen:finishPick}}/>}
+    <React.Suspense fallback={<p className="notice" role="status">Opening application…</p>}>
+      {review && <Apply job={review.job} versions={versions} base={resume} setBase={setBase} close={closeReview}
+        tracked={false} prepared={{paused:paused||previewOnly,dryRun:previewOnly,draft:review.draft,score:review.score,onOpen:(score,pack)=>finish(review,'opened',score,pack)}}/>}
+      {manual && <Apply job={manual.job} versions={versions} base={manual.base} setBase={value=>setManual(current=>current&&{...current,base:value})} close={closeReview}
+        tracked={false} prepared={{paused:filters.dryRun,dryRun:filters.dryRun,draft:null,score:null,onOpen:finishPick}}/>}
+    </React.Suspense>
   </section>;
 }
