@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { deleteOrder, describePages, duplicateOrder, interleaveOrder, newPdf, oddEvenOrder, openPdf, pickPages, reverseOrder, rotatePages, savePdf } from "../engine";
-import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 import { PagesField, usePagesValue } from "../components/pages-field";
 
 export type PageMode = "delete" | "rotate" | "reverse" | "duplicate" | "odd-even" | "interleave";
@@ -19,8 +20,7 @@ export default function PageTools({ mode }: { mode: PageMode }) {
   const [which, setWhich] = useState<"odd" | "even">("odd");
   const [backsReversed, setBacksReversed] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items, mode, pagesText, angle, copies, placement, which, backsReversed]);
   const it = list.ready[0];
   const needsPages = mode === "delete" || mode === "duplicate" || mode === "rotate";
   const pv = usePagesValue(pagesText, it?.pages, mode === "rotate");
@@ -64,7 +64,7 @@ export default function PageTools({ mode }: { mode: PageMode }) {
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={two} label={two ? "Choose the fronts PDF, then the backs PDF" : "Choose a PDF"} onFiles={(f) => { list.add(f); setResults([]); }} disabled={busy} />
+      <PdfPicker multiple={two} label={two ? "Choose the fronts PDF, then the backs PDF" : "Choose a PDF"} onFiles={list.add} disabled={busy} />
       <PdfFileList list={list} reorder={two} label={two ? "Fronts first, then backs" : "Chosen PDF"} />
       {(two ? list.ready.length > 0 : it) && (
         <section aria-labelledby="page-options" className="space-y-3 rounded-2xl border bg-card p-4">
@@ -104,7 +104,7 @@ export default function PageTools({ mode }: { mode: PageMode }) {
           <Button variant="primary" disabled={!canRun || busy} onClick={() => void run()}>{busy ? "Working…" : ACTION[mode]}</Button>
         </section>
       )}
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="pages.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="pages.zip" error={error} />
     </div>
   );
 }

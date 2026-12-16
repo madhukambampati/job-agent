@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type KeyboardEvent } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { centredAspectRect, clampRect, OUTPUT_EXT, outputName, withAspect, type Rect, type Size } from "../engine";
 import { processImage, render } from "../browser/render";
@@ -73,19 +73,26 @@ export default function ImageCropper() {
   const [error, setError] = useState<string | null>(null);
   const [out, setOut] = useState({ ...defaultOutput("image/jpeg", 0.92), same: true });
   const [result, setResult] = useState<BatchItem | null>(null);
-  const [busy, setBusy] = useState(false);
+  const busy = result?.status === "working";
+  const selection = useRef(0);
   const stage = useRef<HTMLDivElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const drag = useRef<{ handle: Handle; x: number; y: number; start: Rect } | null>(null);
 
+  // Pointer, keyboard, numeric and preset edits all flow through the same crop rectangle.
+  useLayoutEffect(() => { setResult(null); }, [file, rect, aspect, out]);
+
   const choose = async (files: File[]) => {
+    const id = ++selection.current;
     setError(null);
     setResult(null);
     setFile(null);
     setSize(null);
     try {
       const f = await loadFile(files[0]);
+      if (selection.current !== id) return;
       const d = await decodeImage(f);
+      if (selection.current !== id) return d.close();
       const s = { width: d.width, height: d.height };
       const r = render(d, { resize: { mode: "fit", width: 1200, height: 900 } });
       d.close();
@@ -96,7 +103,7 @@ export default function ImageCropper() {
       setSize(s);
       setRect(aspect ? centredAspectRect(s, aspect) : clampRect({ x: s.width * 0.1, y: s.height * 0.1, width: s.width * 0.8, height: s.height * 0.8 }, s));
     } catch (e) {
-      setError(errorMessage(e));
+      if (selection.current === id) setError(errorMessage(e));
     }
   };
 
@@ -143,17 +150,16 @@ export default function ImageCropper() {
 
   const crop = async () => {
     if (!file) return;
-    setBusy(true);
     const item: BatchItem = { id: 1, file: file.file, loaded: file, status: "working" };
     setResult(item);
+    // A late encode must never restore an edited crop or overwrite a newer run.
+    const finish = (next: BatchItem) => setResult(current => current === item ? next : current);
     try {
       const format = out.same ? sameFormat(file.kind, formats) : out.format;
       const r = await processImage(file, { format, quality: out.quality, background: out.background, dpi: out.keepDpi ? file.info?.dpi?.x ?? null : null, crop: rect });
-      setResult({ ...item, status: "done", result: { blob: r.blob, width: r.width, height: r.height, name: outputName(file.file.name, OUTPUT_EXT[format], "-cropped") } });
+      finish({ ...item, status: "done", result: { blob: r.blob, width: r.width, height: r.height, name: outputName(file.file.name, OUTPUT_EXT[format], "-cropped") } });
     } catch (e) {
-      setResult({ ...item, status: "error", error: errorMessage(e) });
-    } finally {
-      setBusy(false);
+      finish({ ...item, status: "error", error: errorMessage(e) });
     }
   };
 

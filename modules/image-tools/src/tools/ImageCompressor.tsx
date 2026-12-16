@@ -27,13 +27,13 @@ function targetFormat(kind: string, target: Target, formats: OutputFormat[]): Ou
  * remains available with an explicit warning. Exact size limits use the existing target-size tool.
  */
 export default function ImageCompressor() {
-  const batch = useBatch();
   const formats = useSupportedOutputs();
   const [quality, setQuality] = useState(0.75);
   const [target, setTarget] = useState<Target>("same");
   const [maxEdge, setMaxEdge] = useState(0);
   const [mode, setMode] = useState<"preserve" | "smaller">("preserve");
 
+  const batch = useBatch([mode, quality, target, maxEdge]);
   const compress = async (f: LoadedFile) => {
     if (mode === "preserve") {
       // GIF application extensions can contain colour instructions: keep those originals intact.

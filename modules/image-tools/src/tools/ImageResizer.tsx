@@ -21,7 +21,6 @@ const MODES: { mode: Mode; label: string }[] = [
 ];
 
 export default function ImageResizer() {
-  const batch = useBatch();
   const formats = useSupportedOutputs();
   const [mode, setMode] = useState<Mode>("fit");
   const [width, setWidth] = useState("1280");
@@ -30,6 +29,7 @@ export default function ImageResizer() {
   const [upscale, setUpscale] = useState(false);
   const [out, setOut] = useState({ ...defaultOutput("image/jpeg", 0.9), same: true });
 
+  const batch = useBatch([mode, width, height, percent, upscale, out]);
   const num = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s) : NaN);
   const w = num(width), h = num(height), pc = num(percent);
   const needsW = ["fit", "fill", "exact", "width", "long-edge"].includes(mode), needsH = ["fit", "fill", "exact", "height"].includes(mode);

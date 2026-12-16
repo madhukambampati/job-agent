@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { uniqueNames } from "../engine";
 import { checkDecodable, ImageError, loadFile, type LoadedFile } from "../browser/decode";
 
@@ -27,22 +27,23 @@ export interface BatchItem {
 let ids = 0;
 export const errorMessage = (e: unknown) => (e instanceof ImageError ? e.message : e instanceof Error ? `Something went wrong: ${e.message}` : "Something went wrong.");
 
-/**
- * Holds a list of chosen files, reads them, and runs one operation over them one at a time (to bound
- * memory use). Files the tools can't read (not an image, damaged, too many pixels) are flagged as soon
- * as they are added, not when the operation runs.
- */
 /** For tools that only read headers (dimensions, metadata): any recognised image will do, whatever its size. */
 export function checkReadable(f: LoadedFile): void {
   if (!f.info) throw new ImageError(`${f.file.name} is not an image these tools can read, or its header is damaged.`);
 }
 
-export function useBatch(multiple = true, check: (f: LoadedFile) => void = checkDecodable) {
+// File read errors describe the source itself, so editing options must preserve them.
+function resetResult(item: BatchItem): BatchItem {
+  return item.loaded ? { ...item, status: "ready", result: undefined, error: undefined } : item;
+}
+
+/** Process one file at a time. Settings contain the input values and immutable option objects used by the encoder. */
+export function useBatch(settings: readonly unknown[], check: (f: LoadedFile) => void = checkDecodable) {
   const [items, setItemsState] = useState<BatchItem[]>([]);
   const list = useRef<BatchItem[]>([]);
   const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const cancelled = useRef(false);
+  const activeJob = useRef<{ settings: readonly unknown[]; stopped: boolean } | null>(null);
 
   const commit = useCallback((next: BatchItem[]) => {
     list.current = next;
@@ -50,13 +51,28 @@ export function useBatch(multiple = true, check: (f: LoadedFile) => void = check
   }, []);
   const update = useCallback((id: number, patch: Partial<BatchItem>) => commit(list.current.map((i) => (i.id === id ? { ...i, ...patch } : i))), [commit]);
 
+  const invalidate = useCallback((next: BatchItem[]) => {
+    activeJob.current = null;
+    setRunning(false);
+    commit(next);
+  }, [commit]);
+
+  // Revoke both finished outputs and any in-flight encoder before the edited controls paint.
+  useLayoutEffect(() => {
+    const previous = activeJob.current?.settings;
+    if (!previous || (previous.length === settings.length && previous.every((v, i) => Object.is(v, settings[i])))) return;
+    invalidate(list.current.map(resetResult));
+  }, [settings, invalidate]);
+  useLayoutEffect(() => () => { activeJob.current = null; }, []);
+
   const add = useCallback(
     (files: File[]) => {
-      const base = multiple ? list.current : [];
-      const room = multiple ? MAX_BATCH - base.length : 1;
+      const room = MAX_BATCH - list.current.length;
       setNotice(files.length > room ? `Only ${MAX_BATCH} files can be processed at once. ${files.length - Math.max(room, 0)} were not added.` : null);
       const fresh = files.slice(0, Math.max(room, 0)).map((file) => ({ id: ++ids, file, status: "loading" as const }));
-      commit([...base, ...fresh]);
+      if (!fresh.length) return;
+      // An expanded selection needs a new run before a ZIP or handoff can represent it.
+      invalidate([...list.current.map(resetResult), ...fresh]);
       for (const it of fresh) {
         loadFile(it.file).then(
           (loaded) => {
@@ -71,41 +87,45 @@ export function useBatch(multiple = true, check: (f: LoadedFile) => void = check
         );
       }
     },
-    [multiple, check, commit, update],
+    [check, invalidate, update],
   );
 
+  // Each file is processed independently. Removing one keeps its siblings' valid outputs.
   const remove = (id: number) => commit(list.current.filter((i) => i.id !== id));
   const clear = () => {
-    commit([]);
+    invalidate([]);
     setNotice(null);
   };
 
   /** Runs `op` for every readable item, one at a time. Earlier results are replaced. */
   const run = async (op: (f: LoadedFile) => Promise<BatchResult>) => {
-    cancelled.current = false;
+    const job = { settings, stopped: false };
+    activeJob.current = job;
     setRunning(true);
     const todo = list.current.filter((i) => i.loaded);
-    commit(list.current.map((i) => (i.loaded ? { ...i, result: undefined, error: undefined } : i)));
+    commit(list.current.map(resetResult));
     for (const it of todo) {
-      if (cancelled.current) break;
+      if (job.stopped) break;
       update(it.id, { status: "working", error: undefined, result: undefined });
       try {
         const result = await op(it.loaded!);
+        if (activeJob.current !== job) return;
         // Two inputs can map to the same output name (photo.heic and photo.jpg → photo.jpg): number the later one.
         const taken = list.current.filter((i) => i.id !== it.id && i.result).map((i) => i.result!.name);
         result.name = uniqueNames([...taken, result.name]).at(-1)!;
         update(it.id, { status: "done", result });
       } catch (e) {
+        if (activeJob.current !== job) return;
         update(it.id, { status: "error", error: errorMessage(e) });
       }
     }
     setRunning(false);
   };
   const cancel = () => {
-    cancelled.current = true;
+    if (activeJob.current) activeJob.current.stopped = true;
   };
 
-  const results = items.filter((i) => i.result).map((i) => i.result!);
+  const results = useMemo(() => items.filter((i) => i.result).map((i) => i.result!), [items]);
   const readable = items.filter((i) => i.loaded);
   return { items, readable, add, remove, clear, run, cancel, running, results, notice, update };
 }

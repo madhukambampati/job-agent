@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@platform/ui";
 import { openPdf, pickPages, savePdf } from "../engine";
-import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, PageThumb, usePdfList, type PdfResult } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, PageThumb, usePdfList } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 
 interface Tile {
   index: number;
@@ -15,12 +16,10 @@ export default function OrganizePdf() {
   const it = list.ready[0];
   const [tiles, setTiles] = useState<Tile[]>([]);
   const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items, tiles]);
 
   useEffect(() => {
     setTiles(it?.pages ? Array.from({ length: it.pages }, (_, index) => ({ index, rotate: 0, removed: false })) : []);
-    setResults([]);
   }, [it?.id, it?.pages]);
 
   const set = (i: number, patch: Partial<Tile>) => setTiles((t) => t.map((x, k) => (k === i ? { ...x, ...patch } : x)));
@@ -37,6 +36,7 @@ export default function OrganizePdf() {
   const save = async () => {
     if (!it) return;
     setBusy(true);
+    setResults([]);
     setError(null);
     try {
       const src = await openPdf(it.bytes!, it.password);
@@ -81,7 +81,7 @@ export default function OrganizePdf() {
           </ol>
         </>
       )}
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="organized.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="organized.zip" error={error} />
     </div>
   );
 }

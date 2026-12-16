@@ -1,4 +1,5 @@
 /** Third batch: CSV and JSON data tools, developer converters, text clean-up, ID checks, certificates and calculators. */
+import { parseLocaleNumber } from "@platform/i18n/numbers";
 import { detectDelimiter, flattenFields, parseCsv, writeCsv, type Delimiter } from "./csv";
 import { parseJson } from "./json";
 import { tokenize } from "./xml";
@@ -927,9 +928,8 @@ export const formatDuration = (sec: number) => { const neg = sec < 0, a = Math.a
 
 /** Number shown several ways: grouped (international and Indian), scientific, engineering, rounded to significant figures. */
 export function numberFormats(input: string, sig = 3): [string, string][] {
-  const t = input.trim().replace(/[,_\s]/g, "");
-  const v = Number(t);
-  if (t === "" || !Number.isFinite(v)) throw new Error("Type a number, such as 1234567.891 or 6.02e23.");
+  const v = parseLocaleNumber(input, "en");
+  if (v === null) throw new Error("Type a number, such as 1234567.891 or 6.02e23.");
   const exp = v === 0 ? 0 : Math.floor(Math.log10(Math.abs(v)));
   const eng = Math.floor(exp / 3) * 3;
   const fix = (x: number) => String(Number(x.toPrecision(12)));

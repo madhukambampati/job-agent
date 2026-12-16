@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Button } from "@platform/ui";
 import { openPdf, savePdf, scanPdf } from "../engine";
-import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 
 /**
  * Removes the password from a PDF whose password the user knows. It never guesses or bypasses a
@@ -12,8 +13,7 @@ export default function UnlockPdf() {
   const it = list.ready[0];
   const [authorised, setAuthorised] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items, authorised]);
   const encrypted = Boolean(it?.scan?.encrypted);
 
   const run = async () => {
@@ -35,7 +35,7 @@ export default function UnlockPdf() {
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setResults([]); setAuthorised(false); }} disabled={busy} />
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setAuthorised(false); }} disabled={busy} />
       <PdfFileList list={list} label="Chosen PDF" />
       {it && !encrypted && <p className="text-sm text-muted-foreground">This PDF has no password or restrictions, so there is nothing to remove.</p>}
       {it && encrypted && !it.password && <p role="alert">This file opens without a password. Toolkit cannot verify authorization for a restrictions-only PDF. Ask the owner for an authorized copy.</p>}
@@ -53,7 +53,7 @@ export default function UnlockPdf() {
           <p className="text-xs text-muted-foreground">The title, author and other document details are not kept in the unlocked copy (a limitation of the PDF library used). Pages, text and links are.</p>
         </section>
       )}
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setAuthorised(false); setError(null); setResults([]); }} results={results} zipName="unlocked.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setAuthorised(false); }} results={results} zipName="unlocked.zip" error={error} />
     </div>
   );
 }

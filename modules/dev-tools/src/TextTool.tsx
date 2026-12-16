@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, downloadFile, Field, inputClass, ToolText, useHandoff, useToolLocale, useToolText } from "@platform/ui";
+import { LocaleNumberField } from "@platform/ui/locale-number";
+import { parseCanonicalNumber } from "@platform/i18n/numbers";
 import { META } from "./meta";
 import { SPECS, type Out, type Values } from "./specs";
 
@@ -19,6 +21,7 @@ export default function TextTool({ id }: { id: string }) {
   const meta = META.find((m) => m.id === id);
   const spec = SPECS[meta?.of ?? id];
   if (!spec) throw new Error(`Unknown tool ${id}`);
+  const decimal = id === "number-formatter" || id === "number-to-words";
   const [text, setText] = useState("");
   const [text2, setText2] = useState("");
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
@@ -61,8 +64,11 @@ export default function TextTool({ id }: { id: string }) {
       else if (step === undefined && !Number.isInteger(value)) errors[key] = tx("Enter a whole number.");
     }
   }
-  const validOptions = Object.keys(errors).length === 0;
-  const out: Out = validOptions ? result : {};
+  // The locale field preserves invalid drafts verbatim. Never let the English engine
+  // reinterpret malformed input such as Spanish "1,234,567" as a valid grouped value.
+  const invalidDecimal = decimal && text !== "" && parseCanonicalNumber(text) === null;
+  const validOptions = Object.keys(errors).length === 0 && !invalidDecimal;
+  const out: Out = invalidDecimal ? { error: tx("Enter a number, for example 1200 or 12.5.") } : validOptions ? result : {};
   const ready = validOptions && (spec.input === "none" || (spec.input === "file" ? !!file : !!spec.allowEmpty || text.length > 0));
   const values = useMemo(() => ({ ...opts, __nonce: nonce }), [opts, nonce]);
   const example = typeof spec.sample === "function" ? spec.sample(values) : meta?.sample ?? spec.sample;
@@ -116,7 +122,13 @@ export default function TextTool({ id }: { id: string }) {
       {spec.input === "text" && (
         <div className="space-y-2">
           {fileError && <p role="alert" className="text-sm text-destructive">{fileError}</p>}
-          {spec.short ? (
+          {decimal ? (
+            <LocaleNumberField label={spec.inputLabel ?? "Number"} value={text} onChange={value => {
+              fileRevision.current++;
+              setFileError("");
+              setText(value);
+            }} />
+          ) : spec.short ? (
             <Field label={spec.inputLabel ?? "Input"}>
               {(p) => (
                 <div className="flex gap-2">

@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@platform/core": "workspace:*",
+    "@platform/i18n": "workspace:*",
     "@platform/ui": "workspace:*",
     "micromark": "4.0.3",
     "micromark-extension-gfm": "3.0.0",

@@ -30,3 +30,42 @@ for (let start = 0; start < ROUTES.length; start += groupSize) test(`320 px refl
   }
   expect(wide).toEqual([]);
 });
+
+test("long words stay within the frequency list without losing text", async ({ page }) => {
+  await page.goto("/word-counter");
+  for (const [width, repeats] of [[320, 4], [390, 4], [1280, 125]]) {
+    await page.setViewportSize({ width, height: 844 });
+    const word = "e9d9c671701bfa18".repeat(repeats);
+    await page.locator("main textarea").fill(word);
+    const list = page.getByRole("region", { name: "Most used words" });
+    await expect(list.locator("p")).toHaveText(word + " (1)");
+    expect(await list.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
+for (const locale of ["en", "te", "es", "hi", "ar"]) {
+  test(`larger text keeps the header and bottom navigation in reach in ${locale}`, async ({ page }) => {
+    await page.addInitScript(lang => localStorage.setItem("ui.locale", lang), locale);
+    for (const path of ["/", "/settings", "/invoice-generator", "/word-counter", "/merge-pdf"]) {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("#main h1").first()).toBeVisible();
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const size of [150, 200]) {
+          await page.evaluate(scale => { document.documentElement.style.fontSize = scale + "%"; }, size);
+          await page.evaluate(() => document.fonts.ready.then(() => true));
+          const controls = page.locator(".mast-controls :is(button,a,select):visible, .toolkit-dock :is(button,a):visible");
+          const label = `${path} at ${width}px, ${size}%`;
+          expect(await controls.count(), label).toBe(8);
+          expect(await controls.evaluateAll(nodes => nodes.every(el => {
+            const r = el.getBoundingClientRect();
+            return r.left >= -0.5 && r.right <= document.documentElement.clientWidth + 0.5 && r.width > 0;
+          })), label).toBe(true);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth), label).toBe(width);
+        }
+      }
+    }
+  });
+}

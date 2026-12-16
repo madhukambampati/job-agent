@@ -19,7 +19,7 @@ export default function WordCounter() {
       <dl aria-label="Counts" className="grid grid-cols-2 gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-4">
         {items.map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-xl font-semibold tabular-nums">{v}</dd></div>)}
       </dl>
-      {top.length > 0 && <section aria-labelledby="top" className="rounded-2xl border bg-card p-4"><h2 id="top" className="font-semibold">Most used words</h2><p className="mt-1 text-sm">{top.map(([w, n]) => `${w} (${n})`).join(" · ")}</p></section>}
+      {top.length > 0 && <section aria-labelledby="top" className="rounded-2xl border bg-card p-4"><h2 id="top" className="font-semibold">Most used words</h2><p className="mt-1 text-sm wrap-anywhere">{top.map(([w, n]) => `${w} (${n})`).join(" · ")}</p></section>}
       <p className="text-xs text-muted-foreground">Counts characters as you see them (an emoji counts once) and words in any language your browser can segment. Reading time uses 238 words a minute and speaking time 140; individual speeds vary.</p>
     </div>
   );

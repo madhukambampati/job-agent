@@ -73,6 +73,8 @@ describe("units", () => {
   it("displays cleanly", () => {
     expect(display(0.1 + 0.2)).toBe((0.3).toLocaleString());
     expect(display(1e-9)).toBe("1.000000e-9");
+    expect(display(25.5, "es")).toBe("25,5");
+    expect(display(25.5 / 2.54, "es")).toBe("10,03937008");
   });
 });
 

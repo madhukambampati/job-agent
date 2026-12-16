@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { addPageNumbers, openPdf, pageLabel, parseRanges, savePdf, type NumberPosition } from "../engine";
-import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 
 const FORMATS = ["{n}", "Page {n}", "Page {n} of {total}", "{n} / {total}"];
 const POSITIONS: [NumberPosition, string][] = [
@@ -24,8 +25,7 @@ export default function PdfPageNumbers() {
   const [countSkipped, setCountSkipped] = useState(true);
   const [fontSize, setFontSize] = useState(10);
   const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items, position, format, start, skip, countSkipped, fontSize]);
 
   const startNum = Number(start);
   const startError = !Number.isInteger(startNum) || startNum < 0 || startNum > 100_000 ? "Enter a whole number." : undefined;
@@ -52,7 +52,7 @@ export default function PdfPageNumbers() {
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setResults([]); }} disabled={busy} />
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={list.add} disabled={busy} />
       <PdfFileList list={list} label="Chosen PDF" />
       <section aria-labelledby="number-options" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="number-options" className="font-semibold">Page numbers</h2>
@@ -95,7 +95,7 @@ export default function PdfPageNumbers() {
           {busy ? "Adding numbers…" : "Add page numbers"}
         </Button>
       </section>
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="numbered.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="numbered.zip" error={error} />
     </div>
   );
 }

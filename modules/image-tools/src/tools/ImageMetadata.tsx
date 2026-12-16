@@ -56,10 +56,10 @@ function verify(bytes: Uint8Array, keepColor: boolean): ImageInfo | null {
 }
 
 export default function ImageMetadata() {
-  const batch = useBatch(true, checkReadable);
   const [keepColor, setKeepColor] = useState(true);
   const [keepOrientation, setKeepOrientation] = useState(true);
 
+  const batch = useBatch([keepColor, keepOrientation], checkReadable);
   const clean = async (f: LoadedFile): Promise<BatchResult> => {
     if (f.kind === "svg") throw new ImageError("SVG files are text: open them in a text editor to remove <metadata> elements. This tool doesn't change SVGs.");
     if (f.info && !f.info.metadata.length && canStripLosslessly(f.bytes)) {

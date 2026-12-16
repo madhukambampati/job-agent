@@ -48,11 +48,11 @@ function Preview({ file, t }: { file: LoadedFile | undefined; t: Transform }) {
 }
 
 export default function RotateFlip() {
-  const batch = useBatch();
   const formats = useSupportedOutputs();
   const [t, setT] = useState<Transform>(IDENTITY);
   const [out, setOut] = useState({ ...defaultOutput("image/jpeg", 0.92), same: true });
 
+  const batch = useBatch([t, out]);
   const apply = async (f: LoadedFile) => {
     const format = out.same ? sameFormat(f.kind, formats) : out.format;
     const r = await processImage(f, { format, quality: out.quality, background: out.background, dpi: out.keepDpi ? f.info?.dpi?.x ?? null : null, transform: t });

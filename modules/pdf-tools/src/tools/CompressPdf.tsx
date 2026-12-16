@@ -4,6 +4,7 @@ import { Button, CompressionResult, Field, inputClass, SendTo } from "@platform/
 import { addRasterPage, newPdf, openPdf, savePdf } from "../engine";
 import { rasterize } from "../browser/pdfjs";
 import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, usePdfList } from "../components/pdf-list";
+import { usePdfOutput } from "../components/usePdfOutput";
 
 type Mode = "clean" | "images" | "target";
 
@@ -27,8 +28,9 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
   const [quality, setQuality] = useState(70);
   const [maxKb, setMaxKb] = useState(String(defaultMaxKb));
   const [busy, setBusy] = useState<string | null>(null);
-  const [result, setResult] = useState<{ file: File; note: string; targetBytes?: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const inputs = [list.items, mode, dpi, quality, maxKb];
+  const [result, setResult] = usePdfOutput<{ file: File; note: string; targetBytes?: number } | null>(inputs, null);
+  const [error, setError] = usePdfOutput<string | null>(inputs, null);
   const stop = useRef(false);
 
   const max = Number(maxKb);
@@ -112,7 +114,7 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label={tx("Choose a PDF")} onFiles={(f) => { list.add(f); setResult(null); setError(null); }} disabled={Boolean(busy)} />
+      <PdfPicker multiple={false} label={tx("Choose a PDF")} onFiles={list.add} disabled={Boolean(busy)} />
       <PdfFileList list={list} label={tx("Chosen PDF")} disabled={Boolean(busy)} />
       <section aria-labelledby="compress-options" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="compress-options" className="font-semibold">{tx("Choose your compression goal")}</h2>

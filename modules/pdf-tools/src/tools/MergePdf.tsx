@@ -2,15 +2,15 @@ import { useToolText } from "@platform/ui";
 import { useState } from "react";
 import { Button } from "@platform/ui";
 import { mergePdfs, openPdf, savePdf } from "../engine";
-import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfPreview, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfPreview, PdfResults, usePdfList } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 
 /** Joins several PDFs into one, in the order shown. */
 export default function MergePdf() {
   const tx = useToolText();
   const list = usePdfList(true);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items]);
   const [progress, setProgress] = useState(0);
   const waiting = list.items.some((i) => i.status === "loading" || i.status === "needs-password");
   const pages = list.ready.reduce((n, i) => n + (i.pages ?? 0), 0);
@@ -18,7 +18,7 @@ export default function MergePdf() {
   const merge = async () => {
     setBusy(true);
     setError(null);
-    setResult([]);
+    setResults([]);
     setProgress(0);
     try {
       const docs: Awaited<ReturnType<typeof openPdf>>[] = [];
@@ -27,7 +27,7 @@ export default function MergePdf() {
       setProgress(docs.length + 1);
       if ((await openPdf(bytes)).getPageCount() !== pages) throw new Error(tx("The saved PDF page count did not match. Keep the originals and retry."));
       setProgress(docs.length + 2);
-      setResult([{ name: outName(list.ready[0]!.file.name, "-merged"), blob: pdfBlob(bytes), note: tx("{pages} pages from {files} files", { pages, files: list.ready.length }) }]);
+      setResults([{ name: outName(list.ready[0]!.file.name, "-merged"), blob: pdfBlob(bytes), note: tx("{pages} pages from {files} files", { pages, files: list.ready.length }) }]);
     } catch (e) {
       setError(errorText(e, tx));
     } finally {
@@ -45,12 +45,12 @@ export default function MergePdf() {
         <Button variant="primary" disabled={list.ready.length < 2 || busy || waiting} onClick={() => void merge()}>
           {busy ? tx("Merging…") : list.ready.length ? tx("Merge {count} PDFs", { count: list.ready.length }) : tx("Merge PDFs")}
         </Button>
-        {list.items.length > 0 && !busy && <Button variant="ghost" onClick={() => { list.clear(); setResult([]); }}>{tx("Clear all")}</Button>}
+        {list.items.length > 0 && !busy && <Button variant="ghost" onClick={list.clear}>{tx("Clear all")}</Button>}
         {list.ready.length === 1 && <p className="text-sm text-muted-foreground">{tx("Add at least one more PDF.")}</p>}
       </div>
       {busy && <label className="block text-sm">{tx("Preparing, merging and checking your PDF")}<progress className="mt-1 w-full accent-amber-500" aria-label={tx("Merge progress")} max={list.ready.length + 2} value={progress} /></label>}
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResult([]); }} results={result} zipName="merged.zip" error={error} />
-      {result[0] && <PdfPreview blob={result[0].blob} />}
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="merged.zip" error={error} />
+      {results[0] && <PdfPreview blob={results[0].blob} />}
     </div>
   );
 }

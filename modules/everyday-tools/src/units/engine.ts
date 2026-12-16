@@ -32,8 +32,8 @@ export function convert(q: Quantity, from: string, to: string, v: number): numbe
 }
 
 /** Up to 10 significant digits, without float noise or exponent for everyday sizes. */
-export function display(n: number): string {
+export function display(n: number, locale?: string): string {
   if (!Number.isFinite(n)) return "—";
   if (n !== 0 && (Math.abs(n) >= 1e15 || Math.abs(n) < 1e-6)) return n.toExponential(6);
-  return Number(n.toPrecision(10)).toLocaleString(undefined, { maximumFractionDigits: 10 });
+  return Number(n.toPrecision(10)).toLocaleString(locale, { maximumFractionDigits: 10 });
 }

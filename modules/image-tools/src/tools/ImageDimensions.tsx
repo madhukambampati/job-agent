@@ -17,8 +17,8 @@ function PrintCell({ info, dpi }: { info: ImageInfo; dpi: number | null }) {
 }
 
 export default function ImageDimensions() {
-  const batch = useBatch(true, checkReadable);
   const [dpiText, setDpiText] = useState("300");
+  const batch = useBatch([dpiText], checkReadable);
   const dpi = /^\d+$/.test(dpiText) ? Number(dpiText) : NaN;
   const dpiError = !(dpi >= 1 && dpi <= 65535) ? "Enter a whole number from 1 to 65535." : undefined;
 

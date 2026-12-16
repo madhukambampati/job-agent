@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@platform/ui";
 import { openPdf, readMetadata, savePdf, scanPdf, stripMetadata, type PdfMetadata as Meta } from "../engine";
-import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 
 /** Shows a PDF's hidden document details and removes them. */
 export default function PdfMetadata() {
@@ -9,8 +10,7 @@ export default function PdfMetadata() {
   const it = list.ready[0];
   const [meta, setMeta] = useState<Meta | null>(null);
   const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items]);
 
   useEffect(() => {
     setMeta(null);
@@ -20,7 +20,7 @@ export default function PdfMetadata() {
     return () => {
       live = false;
     };
-  }, [it?.id, it?.bytes, it?.password]);
+  }, [it?.id, it?.bytes, it?.password, setError]);
 
   const strip = async () => {
     if (!it?.bytes) return;
@@ -50,7 +50,7 @@ export default function PdfMetadata() {
   const rows: [string, string][] = meta ? Object.entries(meta.info) : [];
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setResults([]); setError(null); }} disabled={busy} />
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={list.add} disabled={busy} />
       <PdfFileList list={list} label="Chosen PDF" />
       {meta && it && (
         <section aria-labelledby="meta-heading" className="space-y-3 rounded-2xl border bg-card p-4">
@@ -81,7 +81,7 @@ export default function PdfMetadata() {
           <p className="text-xs text-muted-foreground">The pages themselves are not changed. Text on the pages, such as a name in a header, stays.</p>
         </section>
       )}
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="clean.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="clean.zip" error={error} />
     </div>
   );
 }

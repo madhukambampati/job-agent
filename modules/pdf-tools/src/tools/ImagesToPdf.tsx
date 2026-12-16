@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { checkDecodable, FilePicker, loadFile, processImage, type LoadedFile } from "@platform/image-tools/ui";
 import { saveImagePdf, type ImagesToPdfOptions, type PageSizeName, type PdfImage } from "../engine";
-import { errorText, formatBytes, outName, pdfBlob, PdfResults, type PdfResult } from "../components/pdf-list";
+import { errorText, formatBytes, outName, pdfBlob, PdfResults } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 
 interface Item {
   id: number;
@@ -28,18 +29,21 @@ export default function ImagesToPdf({ intro }: { intro?: string }) {
   const [items, setItems] = useState<Item[]>([]);
   const [opts, setOpts] = useState<ImagesToPdfOptions>({ pageSize: "a4", orientation: "auto", margin: 28 });
   const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([items, opts]);
 
   const add = (files: File[]) => {
     const fresh = files.slice(0, Math.max(0, MAX_IMAGES - items.length)).map((file) => ({ id: ++ids, file }));
+    if (!fresh.length) return;
     setItems((p) => [...p, ...fresh]);
-    setResults([]);
     for (const it of fresh) {
+      // A removed image can finish loading after a later PDF is already ready.
+      const finish = (patch: Pick<Item, "loaded" | "error">) => setItems(current =>
+        current.includes(it) ? current.map(item => item === it ? { ...item, ...patch } : item) : current,
+      );
       void loadFile(it.file).then((loaded) => {
         checkDecodable(loaded);
-        setItems((p) => p.map((x) => x.id === it.id ? { ...x, loaded } : x));
-      }).catch((e) => setItems((p) => p.map((x) => x.id === it.id ? { ...x, error: errorText(e) } : x)));
+        finish({ loaded });
+      }).catch((e) => finish({ error: errorText(e) }));
     }
   };
   const move = (i: number, d: number) => setItems((a) => {
@@ -132,7 +136,7 @@ export default function ImagesToPdf({ intro }: { intro?: string }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" disabled={!ready.length || busy || ready.length !== items.length} onClick={() => void make()}>{busy ? "Making PDF…" : `Make PDF${ready.length ? ` (${ready.length} page${ready.length === 1 ? "" : "s"})` : ""}`}</Button>
-          {items.length > 0 && !busy && <Button variant="ghost" onClick={() => { setItems([]); setResults([]); }}>Clear all</Button>}
+          {items.length > 0 && !busy && <Button variant="ghost" onClick={() => setItems([])}>Clear all</Button>}
         </div>
       </section>
       <PdfResults results={results} zipName="images.zip" error={error} />

@@ -3,6 +3,7 @@ import { Button, Field, inputClass } from "@platform/ui";
 import { parseRanges } from "../engine";
 import { canvasToBlob, renderPage } from "../browser/pdfjs";
 import { errorText, outName, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 
 /** Saves PDF pages as JPG or PNG images, rendered in the browser. */
 export default function PdfToImages({ defaultFormat = "image/jpeg" }: { defaultFormat?: "image/jpeg" | "image/png" }) {
@@ -12,8 +13,7 @@ export default function PdfToImages({ defaultFormat = "image/jpeg" }: { defaultF
   const [dpi, setDpi] = useState(150);
   const [pages, setPages] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items, format, dpi, pages]);
 
   const parsed = it?.pages && pages.trim() ? parseRanges(pages, it.pages) : null;
   const pageError = parsed && !parsed.ok ? parsed.error : undefined;
@@ -43,7 +43,7 @@ export default function PdfToImages({ defaultFormat = "image/jpeg" }: { defaultF
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setResults([]); }} disabled={Boolean(busy)} />
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={list.add} disabled={Boolean(busy)} />
       <PdfFileList list={list} label="Chosen PDF" />
       <section aria-labelledby="img-options" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="img-options" className="font-semibold">Images</h2>
@@ -72,7 +72,7 @@ export default function PdfToImages({ defaultFormat = "image/jpeg" }: { defaultF
         </Button>
         <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{busy ? "" : results.length ? `${results.length} image${results.length === 1 ? "" : "s"} ready.` : ""}</p>
       </section>
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName={it ? outName(it.file.name, "-images", "zip") : "pages.zip"} error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName={it ? outName(it.file.name, "-images", "zip") : "pages.zip"} error={error} />
     </div>
   );
 }

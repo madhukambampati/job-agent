@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
 import { openPdf, savePdf, stampPdf, type Stamp, type StampPosition } from "../engine";
 import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { usePdfOutput } from "../components/usePdfOutput";
 import { englishPdfText } from "../engine/messages";
 import { PagesField, usePagesValue } from "../components/pages-field";
 
@@ -37,8 +38,9 @@ export default function StampPdf({ mode }: { mode: StampMode }) {
   const [bates, setBates] = useState({ prefix: "DOC-", start: 1, digits: 6, suffix: "" });
   const [pagesText, setPagesText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<(PdfResult & { count: number; last: string }) | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const inputs = [list.items, mode, text, diagonal, opacity, size, color, bold, position, hf, date, datePrefix, bates, pagesText];
+  const [result, setResult] = usePdfOutput<(PdfResult & { count: number; last: string }) | null>(inputs, null);
+  const [error, setError] = usePdfOutput<unknown>(inputs, null);
   const pv = usePagesValue(pagesText, it?.pages, true, tx);
   // Keep the downloaded file and its user-entered text unchanged when the interface language switches.
   const results = useMemo(() => {
@@ -82,10 +84,10 @@ export default function StampPdf({ mode }: { mode: StampMode }) {
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label={tx("Choose a PDF")} onFiles={(f) => { list.add(f); resetOutput(); }} disabled={busy} />
+      <PdfPicker multiple={false} label={tx("Choose a PDF")} onFiles={list.add} disabled={busy} />
       <PdfFileList list={list} label="Chosen PDF" />
       {it && (
-        <section aria-labelledby="stamp-options" onChange={resetOutput} className="space-y-3 rounded-2xl border bg-card p-4">
+        <section aria-labelledby="stamp-options" className="space-y-3 rounded-2xl border bg-card p-4">
           <h2 id="stamp-options" className="font-semibold">{tx("What to add")}</h2>
           {mode === "watermark" && (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -135,7 +137,7 @@ export default function StampPdf({ mode }: { mode: StampMode }) {
           <Button variant="primary" disabled={busy || nothing || !!pv.error} onClick={() => void run()}>{busy ? tx("Adding…") : mode === "watermark" ? tx("Add watermark") : mode === "header-footer" ? "Add header and footer" : mode === "date" ? "Add date" : "Add Bates numbers"}</Button>
         </section>
       )}
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); resetOutput(); }} results={results} zipName="stamped.zip" error={error ? errorText(error, tx) : null} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="stamped.zip" error={error ? errorText(error, tx) : null} />
     </div>
   );
 }

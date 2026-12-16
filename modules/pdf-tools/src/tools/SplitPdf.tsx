@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { describePages, everyN, openPdf, parseRanges, pickPages, savePdf } from "../engine";
 import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 
 type Mode = "each" | "every" | "ranges" | "extract";
 
@@ -12,8 +13,7 @@ export default function SplitPdf({ defaultMode = "each" }: { defaultMode?: Mode 
   const [n, setN] = useState("2");
   const [ranges, setRanges] = useState("");
   const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items, mode, n, ranges]);
   const it = list.ready[0];
   const pages = it?.pages ?? 0;
 
@@ -45,7 +45,7 @@ export default function SplitPdf({ defaultMode = "each" }: { defaultMode?: Mode 
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setResults([]); }} disabled={busy} />
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={list.add} disabled={busy} />
       <PdfFileList list={list} label="Chosen PDF" />
       <section aria-labelledby="split-options" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="split-options" className="font-semibold">How to split</h2>
@@ -72,7 +72,7 @@ export default function SplitPdf({ defaultMode = "each" }: { defaultMode?: Mode 
           {busy ? "Splitting…" : groups.length ? (mode === "extract" ? `Extract ${groups[0]!.length} page${groups[0]!.length === 1 ? "" : "s"}` : `Split into ${groups.length} PDF${groups.length === 1 ? "" : "s"}`) : "Split"}
         </Button>
       </section>
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName={it ? outName(it.file.name, "-split", "zip") : "split.zip"} error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName={it ? outName(it.file.name, "-split", "zip") : "split.zip"} error={error} />
     </div>
   );
 }

@@ -228,6 +228,9 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@platform/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@platform/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -256,6 +259,9 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@platform/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@platform/ui':
         specifier: workspace:*
         version: link:../../packages/ui

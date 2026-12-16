@@ -271,6 +271,15 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
 }
 
 /* Keep keyboard-focused controls above the fixed phone navigation. */
+/* At 320px a 4px spacing unit leaves room for five 44px touch targets.
+   Let text grow independently of the space taken by padding and icons. */
+@media (width < 40rem) {
+  body {
+    --spacing: min(.25rem, max(4px, 1.25vw));
+    overflow-wrap: anywhere;
+  }
+}
+
 @media (width < 64rem) {
   html { scroll-padding-block-end: calc(6rem + env(safe-area-inset-bottom)); }
 }

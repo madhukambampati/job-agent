@@ -1,5 +1,7 @@
 /** Number bases, Roman numerals, numbers in words, Unix timestamps and colour formats. */
 
+import { canonicalLocaleNumber } from "@platform/i18n/numbers";
+
 const DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz";
 
 /** Converts a whole number between bases 2–36, exactly (BigInt), keeping a minus sign. */
@@ -56,10 +58,10 @@ function under1000(n: number): string {
  * Indian system (thousand, lakh, crore). Up to 999 trillion / 99,99,999 crore.
  */
 export function numberToWords(input: string | number, system: "international" | "indian" = "international"): string {
-  const s = String(input).trim().replace(/[,\s_]/g, "");
-  if (!/^-?\d+(\.\d+)?$/.test(s)) throw new Error("Type a number such as 1234 or 1234.56.");
-  const [intPart, frac] = s.replace("-", "").split(".");
-  const n = BigInt(intPart!);
+  const s = canonicalLocaleNumber(String(input), system === "indian" ? "en-IN" : "en");
+  if (s === null || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)) throw new Error("Type a number such as 1234 or 1234.56.");
+  const [intPart, frac] = s.replace(/^[+-]/, "").split(".");
+  const n = BigInt(intPart || "0");
   if (n >= 10n ** 15n) throw new Error("Numbers up to 999 trillion are supported.");
   let words: string;
   if (n === 0n) words = "zero";

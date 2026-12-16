@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Button } from "@platform/ui";
 import { countWords } from "../engine/word-count";
 import { pageLines } from "../browser/pdfjs";
-import { errorText, outName, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { errorText, outName, PdfFileList, PdfPicker, PdfResults, usePdfList } from "../components/pdf-list";
+import { usePdfOutput, usePdfResults } from "../components/usePdfOutput";
 
 export type TextMode = "text" | "words" | "html";
 
@@ -12,10 +13,9 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 export default function PdfText({ mode }: { mode: TextMode }) {
   const list = usePdfList(false);
   const it = list.ready[0];
-  const [pages, setPages] = useState<string[] | null>(null);
+  const [pages, setPages] = usePdfOutput<string[] | null>([list.items, mode], null);
   const [busy, setBusy] = useState("");
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items, mode]);
 
   const run = async () => {
     if (!it?.view || !it.pages) return;
@@ -40,7 +40,7 @@ export default function PdfText({ mode }: { mode: TextMode }) {
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setPages(null); setResults([]); }} disabled={!!busy} />
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={list.add} disabled={!!busy} />
       <PdfFileList list={list} label="Chosen PDF" />
       {it && <Button variant="primary" disabled={!!busy} onClick={() => void run()}>{busy || (mode === "words" ? "Count words" : mode === "html" ? "Convert to HTML" : "Extract text")}</Button>}
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
@@ -65,7 +65,7 @@ export default function PdfText({ mode }: { mode: TextMode }) {
           <textarea readOnly value={pages.map((t, i) => `--- Page ${i + 1} ---\n${t}`).join("\n\n")} rows={14} className="w-full rounded-lg border bg-background p-2 font-mono text-xs" />
         </label>
       )}
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="text.zip" error={null} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="text.zip" error={null} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useBlobUrl } from "./useBlobUrl";
 import { useToolText } from "@platform/ui";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, CompressionResult, downloadFile, focusResult, OutputFile, SendTo } from "@platform/ui";
 import { compressionStats } from "@platform/core";
 import { formatBytes, sizeChange } from "../engine";
@@ -92,6 +92,9 @@ export function BatchList({ items, onRemove, onRestart, actions, running, descri
 export function DownloadAll({ results, zipName }: { results: BatchResult[]; zipName: string }) {
   const tx = useToolText();
   const [busy, setBusy] = useState(false);
+  // ZIP creation reads each Blob asynchronously. Never save an archive for replaced or removed results.
+  const revision = useRef(0);
+  useLayoutEffect(() => () => { revision.current++; }, [results, zipName]);
   const preferred = useMemo(() => results.filter(r => r.blob.size > 0).map(preferredResult), [results]);
   const files = useMemo(() => preferred.map((r) => new File([r.blob], r.name, { type: r.blob.type })), [preferred]);
   if (!preferred.length) return null;
@@ -103,9 +106,11 @@ export function DownloadAll({ results, zipName }: { results: BatchResult[]; zipN
           variant="primary"
           disabled={busy}
           onClick={async () => {
+            const start = revision.current;
             setBusy(true);
             try {
-              downloadFile(zipName, await makeZip(preferred));
+              const archive = await makeZip(preferred);
+              if (start === revision.current) downloadFile(zipName, archive);
             } finally {
               setBusy(false);
             }

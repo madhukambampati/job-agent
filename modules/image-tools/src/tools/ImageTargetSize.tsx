@@ -20,7 +20,6 @@ const exact = (n: number) => `${n.toLocaleString()} bytes`;
 const COMMON_KB = [20, 50, 100, 200, 500];
 
 export default function ImageTargetSize({ defaultMaxKb, intro }: { defaultMaxKb?: number; intro?: string }) {
-  const batch = useBatch();
   const formats = useSupportedOutputs();
   // The "Compress to 100 KB" style pages pre-fill their limit; the general page asks for yours (QA audit:
   // it used to start at 100 KB, the same as one of the shortcut pages).
@@ -30,6 +29,7 @@ export default function ImageTargetSize({ defaultMaxKb, intro }: { defaultMaxKb?
   const [allowResize, setAllowResize] = useState(true);
   const [pad, setPad] = useState(true);
 
+  const batch = useBatch([maxKb, minKb, format, allowResize, pad]);
   const max = num(maxKb), min = num(minKb);
   const noMax = !maxKb.trim();
   const maxError = !noMax && (!Number.isFinite(max) || max < 1 || max > 50_000) ? "Enter a size from 1 to 50,000 KB." : undefined;

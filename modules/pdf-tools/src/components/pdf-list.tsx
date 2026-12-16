@@ -41,7 +41,11 @@ export function usePdfList(multiple = true) {
     list.current = next;
     setItemsState(next);
   }, []);
-  const update = useCallback((id: number, patch: Partial<PdfItem>) => commit(list.current.map((i) => (i.id === id ? { ...i, ...patch } : i))), [commit]);
+  const update = useCallback((id: number, patch: Partial<PdfItem>) => {
+    // A late read of an already removed file must not invalidate a newer export.
+    if (!list.current.some(i => i.id === id)) return;
+    commit(list.current.map(i => i.id === id ? { ...i, ...patch } : i));
+  }, [commit]);
 
   const open = useCallback(async (id: number, bytes: Uint8Array, password?: string) => {
     try {
@@ -67,7 +71,13 @@ export function usePdfList(multiple = true) {
     for (const it of fresh) {
       void (async () => {
         if (it.file.size > MAX_PDF_BYTES) return update(it.id, { status: "error", error: tx("This PDF is larger than 200 MB, the most these tools handle.") });
-        const bytes = new Uint8Array(await it.file.arrayBuffer());
+        let bytes: Uint8Array;
+        try {
+          bytes = new Uint8Array(await it.file.arrayBuffer());
+        } catch {
+          return update(it.id, { status: "error", error: tx("Could not open this file.") });
+        }
+        if (!list.current.some(i => i.id === it.id)) return;
         const scan = scanPdf(bytes);
         if (!scan.isPdf) return update(it.id, { status: "error", error: tx("{name} is not a PDF.", { name: it.file.name }), bytes, scan });
         update(it.id, { bytes, scan });

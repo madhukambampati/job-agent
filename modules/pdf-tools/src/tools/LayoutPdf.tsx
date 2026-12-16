@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { bookletSheets, cropPages, layoutPages, N_UP, nUpSheets, openPdf, PAPER, resizeSheets, savePdf, type Margins, type NUp } from "../engine";
 import { renderPage } from "../browser/pdfjs";
-import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 import { PagesField, usePagesValue } from "../components/pages-field";
 
 export type LayoutMode = "n-up" | "booklet" | "resize" | "margins" | "crop";
@@ -43,8 +44,7 @@ export default function LayoutPdf({ mode }: { mode: LayoutMode }) {
   const [crop, setCrop] = useState<Margins>({ top: 0, right: 0, bottom: 0, left: 0 });
   const [pagesText, setPagesText] = useState("");
   const [busy, setBusy] = useState("");
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items, mode, per, sheet, landscape, marginMm, crop, pagesText]);
   const pv = usePagesValue(pagesText, it?.pages);
 
   const run = async () => {
@@ -89,7 +89,7 @@ export default function LayoutPdf({ mode }: { mode: LayoutMode }) {
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setResults([]); setCrop({ top: 0, right: 0, bottom: 0, left: 0 }); }} disabled={!!busy} />
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setCrop({ top: 0, right: 0, bottom: 0, left: 0 }); }} disabled={!!busy} />
       <PdfFileList list={list} label="Chosen PDF" />
       {it && (
         <section aria-labelledby="layout-options" className="space-y-3 rounded-2xl border bg-card p-4">
@@ -130,7 +130,7 @@ export default function LayoutPdf({ mode }: { mode: LayoutMode }) {
           </Button>
         </section>
       )}
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="layout.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="layout.zip" error={error} />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@platform/ui";
 import { extractImages, openPdf } from "../engine";
 import { errorText, outName, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { usePdfOutput, usePdfResults } from "../components/usePdfOutput";
 
 async function pixelsToPng(px: Uint8Array, channels: 1 | 3, w: number, h: number): Promise<Blob> {
   const c = new OffscreenCanvas(w, h);
@@ -22,9 +23,8 @@ export default function ExtractPdfImages() {
   const list = usePdfList(false);
   const it = list.ready[0];
   const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState("");
+  const { results, setResults, error, setError } = usePdfResults([list.items]);
+  const [note, setNote] = usePdfOutput([list.items], "");
   const run = async () => {
     if (!it?.bytes) return;
     setBusy(true); setError(null); setResults([]); setNote("");
@@ -44,11 +44,11 @@ export default function ExtractPdfImages() {
   };
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setResults([]); setNote(""); }} disabled={busy} />
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={list.add} disabled={busy} />
       <PdfFileList list={list} label="Chosen PDF" />
       {it && <Button variant="primary" disabled={busy} onClick={() => void run()}>{busy ? "Extracting…" : "Extract images"}</Button>}
       {note && <p role="status" className="text-sm">{note}</p>}
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName={it ? outName(it.file.name, "-images", "zip") : "images.zip"} error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName={it ? outName(it.file.name, "-images", "zip") : "images.zip"} error={error} />
       <p className="text-xs text-muted-foreground">Images smaller than 16 pixels and transparency masks are left out. Images are saved at the resolution stored in the PDF, which may differ from how large they look on the page.</p>
     </div>
   );

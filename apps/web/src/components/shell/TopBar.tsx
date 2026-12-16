@@ -30,7 +30,7 @@ function LanguagePicker() {
   const t = useT();
   const { locale, setLocale } = useLocale();
   return (
-    <span className="relative inline-flex h-11 w-[5.5rem] shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-card font-semibold hover:border-primary/30 focus-within:outline-2 focus-within:outline-primary">
+    <span className="relative inline-flex h-11 w-[min(5.5rem,42vw)] shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-card font-semibold hover:border-primary/30 focus-within:outline-2 focus-within:outline-primary">
       <Languages aria-hidden className="size-4" />
       <span aria-hidden lang="en" dir="ltr">{locale.toUpperCase()}</span>
       <ChevronDown aria-hidden className="size-3.5" />
@@ -174,7 +174,7 @@ export function TopBar({ collapsed = false, onToggleSidebar }: { collapsed?: boo
         <span className={collapsed ? "" : "lg:hidden"}><Logo compact /></span>
         <PrimaryNavigation />
         {!ownSearch && <div className="mast-search hidden md:block"><GlobalSearch /></div>}
-        <div className="mast-controls ms-auto flex items-center gap-1.5 sm:gap-2">
+        <div className="mast-controls ms-auto flex max-w-full flex-wrap items-center gap-1.5 sm:gap-2">
           {path === "/tools" && <span className="hidden items-center gap-1.5 rounded-xl border border-border bg-accent px-2.5 py-2 text-sm font-semibold text-accent-foreground min-[1400px]:inline-flex"><span aria-hidden className="size-2 rounded-full bg-primary" />{t("badge.local")}</span>}
           <LanguagePicker />
           <a href={brand.supportUrl} target="_blank" rel="noopener noreferrer" aria-label={t("support.link")} title={t("support.link")} className="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-950 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-primary"><Coffee aria-hidden className="size-5" /></a>

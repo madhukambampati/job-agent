@@ -21,12 +21,12 @@ export function describeImage(it: BatchItem, tx?: ReturnType<typeof useToolText>
 /** Converts images between formats. Presets (HEIC to JPG etc.) pass their output format. */
 export default function ImageConverter({ defaultFormat = "image/jpeg" as OutputFormat, intro }: { defaultFormat?: OutputFormat; intro?: string }) {
   const tx = useToolText();
-  const batch = useBatch();
   const formats = useSupportedOutputs();
   const [out, setOut] = useState(() => defaultOutput(defaultFormat));
   const [svgScale, setSvgScale] = useState(1);
-  const hasSvg = useMemo(() => batch.items.some((i) => i.loaded?.kind === "svg"), [batch.items]);
   const format = formats.includes(out.format) ? out.format : "image/png";
+  const batch = useBatch([out, svgScale, format]);
+  const hasSvg = useMemo(() => batch.items.some((i) => i.loaded?.kind === "svg"), [batch.items]);
 
   const convert = (f: LoadedFile) =>
     processImage(f, {

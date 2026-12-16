@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**File results, decimal input and mobile reflow, 16 December 2026 (Toronto).** Changing a PDF source, order, text or option now retires its old download, preview, ZIP and handoff. Image conversions, resizing and cropping discard obsolete encodes while keeping unaffected individual images usable. File reads that fail in the PDF picker now leave a visible error. Percentage, unit conversion, number formatting and number-to-words use the shared localized input parser. Long words wrap in Word Counter. On narrow screens, text can grow independently of navigation spacing.
+
+The old build reproduced the four QA findings. Local type checks, lint, 882 unit tests, the release build and size budgets passed. On the rebuilt site, the focused desktop and mobile selection had 45 passes, six viewport skips and one cancelled download that passed twice in isolation. Separate black-box checks passed on 15 file workflows including interleaving after correcting a test selector. The larger-text checks cover 320 and 390 px in all five languages. Live CI, deployment, real-device permissions and Safari compatibility are separate checks.
+
 **English resume wording, 16 December 2026 (Toronto).** The CareerKit description used two accented letters in a single text node. Chrome reported the same 13 px system font for the entire line and the other three cards at 1440, 390 and 320 px. Standardized on “resume” across English interface copy, including document templates, guidance and storage notices. Kept accented search support, user text and all four translations intact. Document kind now controls the resume formatting independently of the label.
 
 Verified both builds and size budgets, type checks, lint, all 2,245 catalogue entries per locale and 123 unit tests. The isolated product build passed 22 workflow checks and an eight-case Careers rerun including the new document heading test. The default build passed 41 browser checks with one duplicate skipped. Chrome showed consistent card typography at all three widths. Both upcoming products remain disabled on the public preview.

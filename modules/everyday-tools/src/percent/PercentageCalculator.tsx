@@ -1,18 +1,33 @@
 import { useState } from "react";
-import { NumberField, validNumber } from "@platform/ui";
+import { useToolLocale, useToolText } from "@platform/ui";
+import { LocaleNumberField } from "@platform/ui/locale-number";
+import { parseCanonicalNumber } from "@platform/i18n/numbers";
 import { applyChange, change, percentOf, reverse, whatPercent } from "./engine";
 
-const card = "space-y-2 rounded-2xl border bg-card p-4";
-const show = (n: number | null, suffix = "") => (n === null || !Number.isFinite(n) ? "—" : `${Number(n.toPrecision(12)).toLocaleString(undefined, { maximumFractionDigits: 6 })}${suffix}`);
+interface RowProps {
+  title: string;
+  first: [label: string, initial: string];
+  second: [label: string, initial: string];
+  calculate: (a: number, b: number) => number | null;
+  suffix?: string;
+}
 
-function Row({ title, a, b, la, lb, result }: { title: string; a: [string, (v: string) => void]; b: [string, (v: string) => void]; la: string; lb: string; result: string }) {
+function Row({ title, first, second, calculate, suffix = "" }: RowProps) {
+  const { locale } = useToolLocale();
+  const tx = useToolText();
+  const [a, setA] = useState(first[1]), [b, setB] = useState(second[1]);
+  const x = parseCanonicalNumber(a), y = parseCanonicalNumber(b);
+  const result = x === null || y === null ? null : calculate(x, y);
+  const invalid = tx("Enter a number, for example 1200 or 12.5.");
   return (
-    <section aria-label={title} className={card}>
+    <section aria-label={title} className="space-y-2 rounded-2xl border bg-card p-4">
       <h2 className="font-semibold">{title}</h2>
       <div className="grid items-end gap-3 sm:grid-cols-3">
-        <NumberField label={la} value={a[0]} onChange={a[1]} required={false} />
-        <NumberField label={lb} value={b[0]} onChange={b[1]} required={false} />
-        <output className="pb-2 text-xl font-semibold tabular-nums" aria-label={`${title} result`}>{result}</output>
+        <LocaleNumberField label={first[0]} value={a} onChange={setA} error={a.trim() && x === null ? invalid : undefined} />
+        <LocaleNumberField label={second[0]} value={b} onChange={setB} error={b.trim() && y === null ? invalid : undefined} />
+        <output className="pb-2 text-xl font-semibold tabular-nums" aria-label={`${title} result`}>
+          {result === null || !Number.isFinite(result) ? "—" : Number(result.toPrecision(12)).toLocaleString(locale, { maximumFractionDigits: 6 }) + suffix}
+        </output>
       </div>
     </section>
   );
@@ -20,17 +35,13 @@ function Row({ title, a, b, la, lb, result }: { title: string; a: [string, (v: s
 
 /** The common percentage questions, each answered as you type. */
 export default function PercentageCalculator() {
-  const s = (init: string) => useState(init); // eslint-disable-line react-hooks/rules-of-hooks
-  const [p1, x1] = [s("15"), s("200")], [x2, y2] = [s("30"), s("200")], [f3, t3] = [s("80"), s("100")], [x4, p4] = [s("200"), s("-10")], [r5, p5] = [s("110"), s("10")];
-  const v = (x: [string, unknown]) => validNumber(x[0]);
-  const both = <T,>(a: number | null, b: number | null, fn: (a: number, b: number) => T) => (a === null || b === null ? null : fn(a, b));
   return (
     <div className="space-y-4">
-      <Row title="What is X% of Y?" a={p1} b={x1} la="Percent" lb="Of" result={show(both(v(p1), v(x1), percentOf))} />
-      <Row title="X is what percent of Y?" a={x2} b={y2} la="Value" lb="Of total" result={show(both(v(x2), v(y2), whatPercent), "%")} />
-      <Row title="Percentage change from X to Y" a={f3} b={t3} la="From" lb="To" result={show(both(v(f3), v(t3), change), "%")} />
-      <Row title="Increase or decrease X by Y%" a={x4} b={p4} la="Value" lb="Percent (negative to decrease)" result={show(both(v(x4), v(p4), applyChange))} />
-      <Row title="Original value before a Y% change" a={r5} b={p5} la="Value after the change" lb="Percent change" result={show(both(v(r5), v(p5), reverse))} />
+      <Row title="What is X% of Y?" first={["Percent", "15"]} second={["Of", "200"]} calculate={percentOf} />
+      <Row title="X is what percent of Y?" first={["Value", "30"]} second={["Of total", "200"]} calculate={whatPercent} suffix="%" />
+      <Row title="Percentage change from X to Y" first={["From", "80"]} second={["To", "100"]} calculate={change} suffix="%" />
+      <Row title="Increase or decrease X by Y%" first={["Value", "200"]} second={["Percent (negative to decrease)", "-10"]} calculate={applyChange} />
+      <Row title="Original value before a Y% change" first={["Value after the change", "110"]} second={["Percent change", "10"]} calculate={reverse} />
       <p className="text-xs text-muted-foreground">Percentage change is measured against the starting value. A change from 10% to 12% is 2 percentage points but a 20% increase.</p>
     </div>
   );

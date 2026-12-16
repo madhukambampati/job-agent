@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
 import { savePdf, textToPdf, type TextToPdfOptions } from "../engine";
-import { errorText, outName, pdfBlob, PdfResults, type PdfResult } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfResults } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 
 const MAX_TEXT_BYTES = 5 * 1024 * 1024;
 
@@ -13,17 +14,25 @@ export default function TxtToPdf() {
   const [font, setFont] = useState<TextToPdfOptions["font"]>("helvetica");
   const [fontSize, setFontSize] = useState(11);
   const [pageSize, setPageSize] = useState<TextToPdfOptions["pageSize"]>("a4");
+  const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([text, name, font, fontSize, pageSize]);
 
   const load = async (files: File[]) => {
     const f = files[0];
     if (!f) return;
+    setResults([]);
     setError(null);
     if (f.size > MAX_TEXT_BYTES) return setError("This text file is larger than 5 MB.");
-    setText(await f.text());
-    setName(f.name);
+    setLoading(true);
+    try {
+      setText(await f.text());
+      setName(f.name);
+    } catch {
+      setError("Could not open this file.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const run = async () => {
@@ -43,9 +52,9 @@ export default function TxtToPdf() {
 
   return (
     <div className="space-y-4">
-      <FilePicker accept="text/plain,.txt,.md,.csv,.log" label="Choose a text file" hint="Or type or paste below. Nothing is uploaded." onFiles={(f) => void load(f)} disabled={busy} />
+      <FilePicker accept="text/plain,.txt,.md,.csv,.log" label="Choose a text file" hint="Or type or paste below. Nothing is uploaded." onFiles={(f) => void load(f)} disabled={busy || loading} />
       <Field label="Text" hint="A form-feed character starts a new page.">
-        {(p) => <textarea {...p} rows={12} className={`${inputClass} font-mono`} value={text} onChange={(e) => setText(e.target.value)} />}
+        {(p) => <textarea {...p} readOnly={loading} rows={12} className={`${inputClass} font-mono`} value={text} onChange={(e) => setText(e.target.value)} />}
       </Field>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Font">
@@ -75,7 +84,7 @@ export default function TxtToPdf() {
         </Field>
       </div>
       <p className="text-xs text-muted-foreground">The built-in PDF fonts cover English and Western European languages only. For other scripts, such as Hindi or Telugu, use your browser's Print → Save as PDF instead.</p>
-      <Button variant="primary" disabled={!text.trim() || busy} onClick={() => void run()}>
+      <Button variant="primary" disabled={!text.trim() || busy || loading} onClick={() => void run()}>
         {busy ? "Making PDF…" : "Make PDF"}
       </Button>
       <PdfResults results={results} zipName="text.zip" error={error} />

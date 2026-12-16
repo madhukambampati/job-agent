@@ -164,10 +164,10 @@ const initial = (e: Effect): V => Object.fromEntries(e.options.map((o) => [o.key
 export default function ImageEffect({ effect: id }: { effect: string }) {
   const e = EFFECTS[id];
   if (!e) throw new Error(`Unknown effect ${id}`);
-  const batch = useBatch();
   const formats = useSupportedOutputs();
   const [v, setV] = useState<V>(() => initial(e));
   const [out, setOut] = useState({ ...defaultOutput(e.transparent ? "image/png" : "image/jpeg", 0.92), same: !e.transparent });
+  const batch = useBatch([id, v, out]);
   const preview = useRef<HTMLDivElement>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const first = batch.readable[0]?.loaded;

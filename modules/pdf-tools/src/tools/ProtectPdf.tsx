@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { openPdf, PdfError, savePdf } from "../engine";
-import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 
 /** Adds a password (AES-256) to a PDF. */
 export default function ProtectPdf() {
@@ -13,8 +14,7 @@ export default function ProtectPdf() {
   const [copying, setCopying] = useState(true);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items, pw, confirm, printing, copying, editing]);
 
   const pwError = pw && pw.length < 6 ? "Use at least 6 characters; longer is safer." : undefined;
   const confirmError = confirm && confirm !== pw ? "The passwords don't match." : undefined;
@@ -46,7 +46,7 @@ export default function ProtectPdf() {
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => { list.add(f); setResults([]); }} disabled={busy} />
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={list.add} disabled={busy} />
       <PdfFileList list={list} label="Chosen PDF" />
       <form
         aria-labelledby="protect-heading"
@@ -80,7 +80,7 @@ export default function ProtectPdf() {
         </Button>
         <p className="text-xs text-muted-foreground">Uses AES-256 encryption. The password is not stored anywhere and can't be recovered: if you forget it, the file can't be opened.</p>
       </form>
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="protected.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="protected.zip" error={error} />
     </div>
   );
 }

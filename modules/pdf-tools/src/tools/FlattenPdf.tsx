@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Button } from "@platform/ui";
 import { flattenForms, openPdf, savePdf } from "../engine";
-import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList } from "../components/pdf-list";
+import { usePdfResults } from "../components/usePdfOutput";
 
 /** Turns filled-in form fields into ordinary page content so they can't be changed. */
 export default function FlattenPdf() {
   const list = usePdfList(false);
   const it = list.ready[0];
   const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<PdfResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { results, setResults, error, setError } = usePdfResults([list.items]);
   const run = async () => {
     if (!it?.bytes) return;
     setBusy(true); setError(null); setResults([]);
@@ -23,7 +23,7 @@ export default function FlattenPdf() {
   };
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a filled-in PDF form" onFiles={(f) => { list.add(f); setResults([]); }} disabled={busy} />
+      <PdfPicker multiple={false} label="Choose a filled-in PDF form" onFiles={list.add} disabled={busy} />
       <PdfFileList list={list} label="Chosen PDF" />
       {it && (
         <section className="space-y-3 rounded-2xl border bg-card p-4" aria-label="Flatten">
@@ -31,7 +31,7 @@ export default function FlattenPdf() {
           <Button variant="primary" disabled={busy} onClick={() => void run()}>{busy ? "Flattening…" : "Flatten form"}</Button>
         </section>
       )}
-      <PdfResults busy={Boolean(busy)} onRestart={() => { list.clear(); setResults([]); }} results={results} zipName="flattened.zip" error={error} />
+      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="flattened.zip" error={error} />
     </div>
   );
 }
