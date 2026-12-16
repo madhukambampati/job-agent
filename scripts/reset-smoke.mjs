@@ -21,7 +21,7 @@ try {
     await new Promise(resolve=>setTimeout(resolve,100));
   }
   browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
-  const context = await browser.newContext({viewport:{width:390,height:844}});
+  const context = await browser.newContext({viewport:{width:390,height:844},colorScheme:'dark'});
   context.setDefaultTimeout(8000);
   await context.route('**/*',route => {
     const req = route.request(), url = new URL(req.url());
@@ -40,12 +40,30 @@ try {
   }
 
   const jobs = await open('/jobs/canada/');
+  const expectTheme=async(page,theme)=> {
+    await page.locator('html[data-theme="'+theme+'"]').waitFor();
+    await button(page,theme==='dark'?'Use light mode':'Use dark mode').waitFor();
+  };
+  // On first use, follow the system without persisting an inferred choice.
+  await expectTheme(jobs,'dark');
+  await jobs.emulateMedia({colorScheme:'light'});
+  await expectTheme(jobs,'light');
+  await jobs.emulateMedia({colorScheme:'dark'});
+  await expectTheme(jobs,'dark');
+  assert.equal(await jobs.evaluate(()=>localStorage.getItem('careerkit:theme')),null);
   await jobs.keyboard.press('Tab');
   await focused(jobs.getByRole('link',{name:'Skip to content'}));
   await jobs.keyboard.press('Enter');
   await focused(jobs.locator('main'));
-  await button(jobs,'Use dark mode').press('Enter');
+  await button(jobs,'Use light mode').press('Enter');
+  await expectTheme(jobs,'light');
+  await jobs.emulateMedia({colorScheme:'light'});
+  await jobs.emulateMedia({colorScheme:'dark'});
+  await jobs.reload();
+  await expectTheme(jobs,'light');
+  assert.equal(await jobs.evaluate(()=>localStorage.getItem('careerkit:theme')),'"light"');
   const version = await open('/apply/');
+  await expectTheme(version,'light');
   const myResume = version.locator('summary').filter({hasText:'My resume'});
   await myResume.press('Enter');
   await version.getByLabel('Resume text',{exact:true}).fill(resume);
@@ -121,8 +139,8 @@ try {
           [...document.querySelectorAll('input,select,textarea')].some(el=>el.value.includes(marker)),
       }),marker);
       assert.deepEqual(state,{
-        local:[['careerkit:theme','"light"'],['unrelated','keep']],
-        session:[['unrelated',String(i)]], theme:'light', dialog:false, stale:false,
+        local:[['unrelated','keep']],
+        session:[['unrelated',String(i)]], theme:'dark', dialog:false, stale:false,
       });
     }
     assert.equal(await version.getByLabel('Resume text',{exact:true}).inputValue(),'');

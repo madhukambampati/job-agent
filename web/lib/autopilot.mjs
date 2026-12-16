@@ -1,25 +1,26 @@
-import { sources, validPosting } from '../../scripts/sources.mjs';
+import { resolveAtsUrl } from '../../scripts/ats-url.mjs';
+import { withinPublicationWindow } from './publication-window.mjs';
 import { countries, isExpired, matchesJob, postedTime, safeHttps } from './jobs.mjs';
 import { criterionLabel, indexMatcher, listingMatcher, scoreResume } from './scoring.mjs';
 import { companyKey } from './records.mjs';
+import { canonicalJobUrl } from './track-job.mjs';
 
-const sourceHosts = new Map(sources.map(source => [source.name, source]));
 const normalize = text => typeof text === 'string' ? text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ') : '';
 const newest = job => postedTime(job.posted) || 0;
 
-// Public board links use a unique path per listing. Keep the original URL for
-// attribution, but do not let tracking parameters or fragments defeat deduplication.
+// Bind the posting and form to one identity. An uncertain attempt on one
+// route must block the other even when its title has changed.
 const markets = [...countries].filter(([slug])=>!['worldwide','other'].includes(slug))
   .map(([slug,name])=>[slug,normalize(name)]);
 
 function identity(title, company, location, url, slugs = []) {
-  const link = safeHttps(url);
+  const link = canonicalJobUrl(safeHttps(url).split(/[?#]/)[0].replace(/\/+$/, ''));
   const role = JSON.stringify([normalize(company), normalize(title)]);
   const region = normalize(typeof location === 'string' ? location.slice(0, 400) : '').replace(/ only$/, '');
   const names = ' ' + region.replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
   const areas = markets.filter(([slug,name]) => names.includes(' '+name+' ') ||
     (Array.isArray(slugs) && slugs.includes(slug))).map(([,name])=>name);
-  return { areas, link:link.split(/[?#]/)[0].replace(/\/+$/, ''), role, region };
+  return { areas, link, role, region };
 }
 
 function identities() {
@@ -47,6 +48,7 @@ function trackerIdentities(records) {
   for (const record of records) {
     if (!record || (['Saved', 'Interested'].includes(record.status) && !record.date && !record.interview && !record.offer && !record.pack)) continue;
     tracked.add(identity(record.title, record.company, record.country, record.url));
+    if (record.pack?.sourceUrl) tracked.add(identity(record.title,record.company,record.country,record.pack.sourceUrl));
   }
   return tracked;
 }
@@ -64,13 +66,9 @@ function supported(job, indexOnly) {
     || job.industry != null && typeof job.industry !== 'string'
     || job.search != null && typeof job.search !== 'string'
     || job.skills != null && (!Array.isArray(job.skills) || !job.skills.every(skill => typeof skill === 'string'))) return false;
-  const link = safeHttps(job.applyUrl);
-  const source = sourceHosts.get(job.source);
-  // A title and location alone cannot support a job-specific review.
-  if (!link || !source || source.metadataOnly || job.metadataOnly) return false;
-  if (source.direct || source.platform) {
-    if (!validPosting(source,job)) return false;
-  } else if (new URL(link).hostname !== source.host) return false;
+  // No attribution URL, arbitrary feed field, metadata-only description
+  // or user-provided text may grant an automatic destination.
+  if (job.metadataOnly || !resolveAtsUrl(job)) return false;
   return indexOnly ? job.hasDescription !== false && typeof job.detailPath === 'string' && /^[a-f0-9]{24}\/[a-z0-9-]+-\d+\.json$/.test(job.detailPath)
     : typeof job.description === 'string' && job.description.length <= 100_000 && Boolean(job.description.trim());
 }
@@ -87,7 +85,7 @@ function select(jobs, options, indexOnly) {
   const excludedNames = new Set((typeof excluded === 'string' ? excluded.split(/[,\n]/) : [...excluded]).map(normalize).filter(Boolean));
   const skipIds = new Set(skipped);
   const skippedJobs = identities(), tracked = trackerIdentities(records), seen = identities(), seenIds = new Set();
-  const reasons = { expired:0, unsupported:0, filters:0, excluded:0, skipped:0, tracked:0, duplicate:0, score:0, capped:0 };
+  const reasons = { expired:0, unsupported:0, external:0, needsText:0, filters:0, excluded:0, skipped:0, tracked:0, duplicate:0, score:0, capped:0 };
   const perCompany = options.perCompany instanceof Map ? options.perCompany : new Map();
   const matches = [];
   const validResume = typeof resume === 'string' && resume.trim() && resume.length <= 100_000 && resume.split(/\r\n?|\n/).length <= 2_000;
@@ -101,7 +99,14 @@ function select(jobs, options, indexOnly) {
   let bestBelow = null;
   for (const job of jobs) {
     if (job && isExpired(job, now)) { reasons.expired++; continue; }
-    if (!supported(job, indexOnly) || postedTime(job.posted) > now) { reasons.unsupported++; continue; }
+    if (!supported(job, indexOnly) || !withinPublicationWindow(job,now)) {
+      reasons.unsupported++;
+      if (job && withinPublicationWindow(job,now)) {
+        if (!resolveAtsUrl(job)) reasons.external++;
+        else if (job.metadataOnly || job.hasDescription===false || !indexOnly && (typeof job.description!=='string' || !job.description.trim())) reasons.needsText++;
+      }
+      continue;
+    }
     const content = normalize([job.title,job.search,job.description,...(job.skills??[])].join(' '));
     if (excludedNames.has(normalize(job.company)) || (included.size && !included.has(normalize(job.company)))
       || blocked.some(term=>content.includes(term)) || (!indexOnly && required.some(term=>!content.includes(term)))) { reasons.excluded++; continue; }
@@ -166,7 +171,7 @@ export function rankJobs(jobs, options) {
     result.matches.sort((a,b)=>(order.get(a.job.id)??order.size)-(order.get(b.job.id)??order.size));
   }
   const limit = Number(options.limit ?? 5);
-  const size = Number.isFinite(limit) ? Math.max(1, Math.min(10, Math.floor(limit))) : 1;
+  const size = Number.isFinite(limit) ? Math.max(0, Math.min(10, Math.floor(limit))) : 0;
   // Prioritize the best evidence for each employer within today's remaining
   // openings. A final check against Tracker is still required on handoff.
   const counts = new Map(options.perCompany);

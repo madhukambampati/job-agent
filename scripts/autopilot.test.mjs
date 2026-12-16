@@ -1,3 +1,4 @@
+import { atsFixture } from './queue-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compileMatchCriteria, evidenceQuote } from '../web/lib/scoring.mjs';
@@ -5,14 +6,16 @@ import { filterCandidates, isBlocked, rankJobs } from '../web/lib/autopilot.mjs'
 
 const now = Date.parse('2026-12-13T19:00:00Z');
 const options = { now, resume:'QA Engineer\nPython, Playwright\nLearning SQL' };
-const listing = (id, overrides = {}) => ({
-  id:String(id), company:'Team ' + id, title:'QA Engineer', location:'Canada', type:'full-time', level:'senior',
+const listings = t => (id, overrides = {}) => ({
+  ...atsFixture(t,{id:String(id),company:overrides.company??'Team '+id,verified:new Date(now).toISOString()}),
+  title:'QA Engineer', location:'Canada', type:'full-time', level:'senior',
   availability:'active', sponsorship:{ status:'unknown' }, posted:'2026-12-13T18:00:00Z',
-  source:'Jobicy', applyUrl:'https://jobicy.com/jobs/' + id + '-example', description:'Required Python',
+  description:'Required Python',
   ...overrides,
 });
 
-test('full descriptions determine weighted scores and gaps independent of index suggestions', () => {
+test('full descriptions determine weighted scores and gaps independent of index suggestions', t => {
+  const listing=listings(t);
   const jobs = [
     listing(1, { description:'No technical requirements.' }),
     listing(2, { description:'SQL, Selenium' }),
@@ -33,7 +36,8 @@ test('full descriptions determine weighted scores and gaps independent of index 
   assert.equal(rankJobs(jobs, { ...options, resume:' ' }).total, 0);
 });
 
-test('compact rows prioritize page selection without discarding poor or unscored index matches', () => {
+test('compact rows prioritize page selection without discarding poor or unscored index matches', t => {
+  const listing=listings(t);
   const path = '0123456789abcdef01234567/canada-1.json';
   const index = [listing(1, { skills:['SQL'] }), listing(2, { skills:[] }), listing(3, { skills:['Python'] })]
     .map(({ description, ...job }) => ({ ...job, detailPath:path }));
@@ -49,7 +53,8 @@ test('compact rows prioritize page selection without discarding poor or unscored
   assert.equal(rankJobs(single, {...config,minMatch:79}).matches[0].score, 79);
 });
 
-test('local preferences, skipping and excluded companies work together', () => {
+test('local preferences, skipping and excluded companies work together', t => {
+  const listing=listings(t);
   const eligible = listing(1, { sponsorship:{ status:'available' } });
   const jobs = [eligible, ...[
     { title:'DevOps Engineer' }, { type:'part-time' }, { level:'entry' }, { posted:'2026-12-12T18:59:59Z' },
@@ -65,7 +70,8 @@ test('local preferences, skipping and excluded companies work together', () => {
   assert.equal(rankJobs([eligible], { ...options, excluded:['Team 1'] }).total, 0);
 });
 
-test('compact and full results honor the same Jobs filters and the same indexed query terms', () => {
+test('compact and full results honor the same Jobs filters and the same indexed query terms', t => {
+  const listing=listings(t);
   const settings = { ...options, minSalary:'60000', currency:'CAD', location:'toronto', industry:'banking',
     workplace:'remote', relocation:true, since:'2026-12-12', query:'payments' };
   const job = listing(1, { detailPath:'0123456789abcdef01234567/canada-1.json', location:'Toronto, Canada',
@@ -83,7 +89,8 @@ test('compact and full results honor the same Jobs filters and the same indexed 
   }
 });
 
-test('known expiry, absent details, unsupported sources, unsafe links and future postings fail closed', () => {
+test('known expiry, absent details, unsupported sources, unsafe links and future postings fail closed', t => {
+  const listing=listings(t);
   const jobs = [
     null, listing(1, { availability:'closed' }), listing(2, { expiresAt:new Date(now).toISOString() }),
     listing(3, { expiresAt:'invalid' }), listing(4, { availability:'removed' }),
@@ -97,7 +104,8 @@ test('known expiry, absent details, unsupported sources, unsafe links and future
   assert.equal(reasons.unsupported, jobs.length - 3);
 });
 
-test('untouched saved jobs can be reviewed while applications and uncertain outcomes stay excluded', () => {
+test('untouched saved jobs can be reviewed while applications and uncertain outcomes stay excluded', t => {
+  const listing=listings(t);
   const job = listing(1);
   const record = { title:'QA   ENGINEER', company:'team 1', country:'Canada Only' };
   for (const status of ['Applied', 'Submission unverified', 'Preparing application', 'Ready for review', 'Closed', 'Rejected', 'Unknown']) {
@@ -118,10 +126,11 @@ test('untouched saved jobs can be reviewed while applications and uncertain outc
   assert.equal(rankJobs([job], { ...options, records:[{ status:'Applied', url:job.applyUrl + '?utm_source=feed#job' }] }).total, 0);
 });
 
-test('deduplication covers IDs, link aliases, cross-board reposts and skipped jobs', () => {
+test('deduplication covers IDs, link aliases, cross-board reposts and skipped jobs', t => {
+  const listing=listings(t);
   const first = listing(1);
-  const jobs = [first, listing(2, { id:first.id }), listing(3, { applyUrl:first.applyUrl + '/#role' }),
-    listing(4, { company:' team 1 ', location:'Canada Only', source:'Remotive', applyUrl:'https://remotive.com/remote-jobs/example-4' }),
+  const jobs = [first, listing(2, { id:first.id }), {...first,id:'3'},
+    listing(4, { company:' team 1 ', location:'Canada Only' }),
     listing(5, { company:'Team 1', location:'Germany' })];
   const { total, reasons } = rankJobs(jobs, options);
   assert.equal(total, 2);
@@ -129,7 +138,8 @@ test('deduplication covers IDs, link aliases, cross-board reposts and skipped jo
   assert.equal(rankJobs(jobs, { ...options, skipped:['1'] }).reasons.skipped, 4);
 });
 
-test('caps review sessions and sorts matching scores by recency without mutating input', () => {
+test('caps review sessions and sorts matching scores by recency without mutating input', t => {
+  const listing=listings(t);
   const jobs = Object.freeze(Array.from({ length:15 }, (_, i) => Object.freeze(listing(i,
     { posted:new Date(now - 15 + i).toISOString() }))));
   const { matches, total } = rankJobs(jobs, { ...options, limit:100 });
@@ -137,24 +147,27 @@ test('caps review sessions and sorts matching scores by recency without mutating
   assert.equal(total, 15);
   assert.equal(matches[0].job.id, '14');
   assert.equal(rankJobs(jobs, { ...options, limit:'2' }).matches.length, 2);
-  assert.equal(rankJobs(jobs, { ...options, limit:0 }).matches.length, 1);
-  assert.equal(rankJobs(jobs, { ...options, limit:NaN }).matches.length, 1);
+  assert.equal(rankJobs(jobs, { ...options, limit:0 }).matches.length, 0);
+  assert.equal(rankJobs(jobs, { ...options, limit:NaN }).matches.length, 0);
 });
 
-test('match evidence excludes negation, aspirations, training and URLs', () => {
+test('match evidence excludes negation, aspirations, training and URLs', t => {
+  const listing=listings(t);
   const resume = 'I do not know Python\nNever used Selenium\nSeeking SQL experience\nhttps://example.test/Java\nPlaywright';
   const { matches } = rankJobs([listing(1,{description:'Python Selenium SQL Java Playwright'})],{...options,resume});
   assert.deepEqual(matches[0].matched,['Playwright']);
   assert.equal(matches[0].score,20);
 });
 
-test('restart keeps the order of eligible pending jobs and drops expired, removed and below-threshold ones',()=>{
+test('restart keeps the order of eligible pending jobs and drops expired, removed and below-threshold ones',t => {
+  const listing=listings(t);
   const jobs=[listing(1),listing(2),listing(3),listing(4,{availability:'expired'}),listing(5,{description:'Required Ruby'})];
   const {matches}=rankJobs(jobs,{...options,waiting:['5','4','3','2'],skipped:['2'],minMatch:30});
   assert.deepEqual(matches.map(item=>item.job.id),['3','1']);
 });
 
-test('active applications across boards are blocked for overlapping geographic descriptions', () => {
+test('active applications across boards are blocked for overlapping geographic descriptions', t => {
+  const listing=listings(t);
   const records = [{ title:'QA Engineer', company:'Team 1', country:'Canada', status:'Submission unverified', url:'https://example.test/previous' }];
   assert.equal(isBlocked(listing(1,{location:'Toronto, Canada'}),records),true);
   assert.equal(isBlocked(listing(1,{location:'Toronto',countries:['canada']}),records),true);
@@ -171,7 +184,8 @@ test('evidence quotes show a full skill match instead of a substring in another 
 const nearResume='QA Engineer\nPython, Playwright, SQL, Excel';
 const nearDescription='Required Python, Playwright, SQL and Git. Preferred Docker, Java, Excel.';
 
-test('empty queues explain the best positive full score without bypassing the minimum or exposing applicant text', () => {
+test('empty queues explain the best positive full score without bypassing the minimum or exposing applicant text', t => {
+  const listing=listings(t);
   const strong=listing('A',{description:nearDescription});
   const weak=listing('B',{description:'Required SQL and Java'});
   const config={...options,minMatch:'70',resume:nearResume};
@@ -189,7 +203,8 @@ test('empty queues explain the best positive full score without bypassing the mi
   assert.equal(rankJobs([listing(5,{description:'Required Java'})],config).bestBelow.score,0);
 });
 
-test('a near match cannot bypass filters, company limits, duplicate guards, skips or listing expiry', () => {
+test('a near match cannot bypass filters, company limits, duplicate guards, skips or listing expiry', t => {
+  const listing=listings(t);
   const options={resume:nearResume,minMatch:'70',companyCap:1,now};
   const job=listing(1,{description:nearDescription});
   for (const filter of [{skipped:[job.id]},{type:'part-time'},{excluded:job.company},
@@ -201,7 +216,8 @@ test('a near match cannot bypass filters, company limits, duplicate guards, skip
   assert.equal(rankJobs([{...job,availability:'closed'}],options).bestBelow,null);
 });
 
-test('compiled weighted estimates put stronger candidates within the detail page budget even with misleading skill tags', () => {
+test('compiled weighted estimates put stronger candidates within the detail page budget even with misleading skill tags', t => {
+  const listing=listings(t);
   const config={resume:nearResume,minMatch:'70',now};
   const page=(id,description,skills)=>listing(id,{description:undefined,skills,matchCriteria:compileMatchCriteria(description),
     detailPath:'0123456789abcdef01234567/canada-'+id+'.json'});
@@ -215,4 +231,41 @@ test('compiled weighted estimates put stronger candidates within the detail page
   assert.equal(result.reasons.unsupported,1);
   // The full-text check still rejects a tampered or stale compact score.
   assert.equal(rankJobs([{...strong,description:'Required Java.'}],config).total,0);
+});
+
+test('only current, source-bound ATS listings with descriptions are eligible for automatic ranking', t => {
+  const job=listings(t)(12);
+  const detailPath='0123456789abcdef01234567/canada-1.json';
+  const boards=[
+    ['Himalayas','https://himalayas.app/companies/test/jobs/qa'],
+    ['Remote OK','https://remoteok.com/remote-jobs/remote-qa-12'],
+    ['Jobicy','https://jobicy.com/jobs/12-example'],
+    ['Remotive','https://remotive.com/remote-jobs/example-12'],
+  ].map(([source,applyUrl])=>({...job,source,applyUrl,atsUrl:job.applyUrl}));
+  const bad=[
+    ...boards,{...job,sourceId:'0000'},{...job,directEmployer:false},{...job,atsUrl:'https://jobicy.com/jobs/12-example'},
+    {...job,posted:undefined,verified:new Date(now-2*86400000).toISOString()},
+    {...job,posted:new Date(now-90*86400000).toISOString()},
+    {...job,verified:new Date(now+1).toISOString()},
+    {...job,metadataOnly:true},{...job,description:'',hasDescription:false},
+  ];
+  for (const result of [filterCandidates(bad.map(row=>({...row,detailPath})),options),rankJobs(bad,options)]) {
+    assert.equal(result.total,0);
+    assert.equal(result.reasons.unsupported,bad.length);
+    assert.equal(result.reasons.external,7);
+    assert.equal(result.reasons.needsText,2);
+    assert.equal(result.bestBelow,null);
+  }
+  assert.equal(rankJobs([job],options).total,1);
+});
+
+test('a handoff on a direct form blocks the posting even across a role rename', t => {
+  for (const [platform,suffix] of [['ashby','/application'],['lever','/apply']]) {
+    const job=atsFixture(t,listings(t)(2),platform);
+    assert.equal(rankJobs([job],options).total,1);
+    for (const record of [{url:job.applyUrl+suffix},{pack:{sourceUrl:job.applyUrl+suffix}}]) {
+      const records=[{...record,title:'Changed',status:'Submission unverified'}];
+      assert.equal(rankJobs([job],{...options,records}).total,0);
+    }
+  }
 });

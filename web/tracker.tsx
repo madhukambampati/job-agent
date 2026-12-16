@@ -3,9 +3,13 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, ClipboardList, Pencil, Plus, S
 import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { safeHttps } from './lib/jobs.mjs';
 import { getCalendarMonth, localDateKey } from './lib/calendar.mjs';
-import { bankFields, validatePack } from './lib/records.mjs';
-import { applicationUrlLimit, trackerStatuses as statuses, timelineKinds, validateTimeline, readTimeline, withTrackerEvent } from './lib/track-job.mjs';
+import { bankFields, progressDetails, validatePack } from './lib/records.mjs';
+import {
+  applicationUrlLimit, trackerStatuses as statuses, timelineKinds, validateTimeline, readTimeline,
+  withTrackerEvent, progressUpdate, canonicalJobUrl, canReceiveOutcome, clearProgressFields, outstandingReview,
+} from './lib/track-job.mjs';
 import { resumeLabel } from '../extension/resume-name.mjs';
+import { directDestination } from '../extension/direct.mjs';
 import './tracker.css';
 
 const dateFields = ['date','interview','followup'];
@@ -41,9 +45,9 @@ function Timeline({item}:{item:Application}) {
     <summary>Application timeline</summary>
     {!events.length ? <p className="muted">No changes logged for this older record.</p> : <>
       <p className="muted">Times show when each change was recorded. A status alone does not confirm a submission.</p>
-      <ol>{events.slice().reverse().map(({at,kind,status},index)=>
-        <li key={index}><strong>{status}</strong>
-          <span>{timelineKinds[kind]} · <time dateTime={at}>{new Date(at).toLocaleString()}</time></span>
+      <ol>{events.slice().reverse().map((event,index)=>
+        <li key={index}><strong>{event.status}</strong>
+          <span>{event.kind==='progress' ? progressDetails(event)?.summary : timelineKinds[event.kind]} · <time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time></span>
         </li>)}</ol>
       {events.length===100 && <p className="muted">Showing the latest 100 changes.</p>}
     </>}
@@ -63,13 +67,15 @@ function ReviewedApplication({item}:{item:Application}) {
   catch { return <p role="alert">The saved review is invalid or belongs to a different job.</p>; }
   if (!pack) return null;
   const {confirmation} = pack;
-  const posting = safeHttps(pack.sourceUrl);
+  const posting = directDestination(pack.sourceUrl)?.destination;
+  const source = safeHttps(pack.sourceUrl);
   return <details>
     <summary>Reviewed application</summary>
     <p>{pack.title} · {pack.company}<br/>{new Date(pack.at).toLocaleString()} · {resumeLabel(pack.resumeVersion)} · {pack.template}</p>
+    {!posting && source && <p className="muted">Listing source · {new URL(source).hostname}</p>}
     <p>{confirmation ? <>{confirmation.kind === 'observed' ? 'Employer confirmation observed by the extension' : 'Confirmation reported by the applicant'} · {new Date(confirmation.at).toLocaleString()}{confirmation.reference && <> · Employer reference <bdi>{confirmation.reference}</bdi></>}</>
       : 'No confirmation saved.'}</p>
-    {posting && !confirmation && item.status==='Ready for review' &&
+    {posting && !confirmation && (item.status==='Ready for review' || outstandingReview(item)) &&
       <a className="tr-posting" href={posting} target="_blank" rel="noopener noreferrer">
         Reopen posting on {new URL(posting).hostname} <ArrowUpRight size={16}/>
       </a>}
@@ -99,13 +105,14 @@ function outcomeUpdates(records:Application[], backup:any) {
     if (index < 0) continue;
     const item = next[index];
     if (title !== item.title || (company !== undefined && company !== item.company) ||
-        !['Saved','Interested','Preparing application','Ready for review','Submission unverified'].includes(item.status)) continue;
+        !canReceiveOutcome(item,at)) continue;
     const pack = checkedPack(item);
     if (jobId !== pack?.jobId || pack?.confirmation) continue;
     const confirmed = status === 'confirmed';
     let date = item.date;
     let reviewed = pack;
-    if (pack || at !== undefined || confirmation !== undefined) {
+    // A status string alone is never a receipt, even for a legacy file.
+    if (confirmed || pack || at !== undefined || confirmation !== undefined) {
       if (typeof at !== 'string' || !Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at ||
           confirmed !== (confirmation !== undefined) ||
           (confirmed && (confirmation?.at !== at || !['observed','applicant'].includes(confirmation.kind)))) throw new Error();
@@ -123,7 +130,7 @@ function outcomeUpdates(records:Application[], backup:any) {
     if (seen.has(index)) throw new Error();
     seen.add(index);
     if (confirmed) confirmations++;
-    next[index] = withTrackerEvent({...item,date,...(reviewed && {pack:reviewed}),status:confirmed ? 'Applied' : 'Submission unverified'},'extension');
+    next[index] = withTrackerEvent({...clearProgressFields(item),date,...(reviewed && {pack:reviewed}),status:confirmed ? 'Applied' : 'Submission unverified'},'extension');
   }
   return {next,matches:seen.size,confirmations};
 }
@@ -176,8 +183,19 @@ export default function Tracker() {
           typeof event.detail!=='string' || event.detail.length>6400 || dialog.current?.open) return;
       try {
         const data=JSON.parse(event.detail);
+        if (data?.kind==='careerkit-extension-progress') {
+          const before=readApplications();
+          const change=progressUpdate(before,data);
+          if (!change) return;
+          event.preventDefault();
+          if (!confirm('Save this extension update for '+data.title+' at '+data.company+'?\n'+change.summary+'\nThis does not confirm submission.')) return;
+          if (replace(change.next,before)) setMessage('Recorded '+change.summary+' for '+data.title+' at '+data.company+'.');
+          return;
+        }
         const row=data?.outcomes?.[0];
-        if (data.outcomes.length!==1 || typeof row?.jobId!=='string' || !row.jobId || !row.company ||
+        if (!Array.isArray(data?.outcomes) || data.outcomes.length!==1 || typeof row?.jobId!=='string' || !row.jobId || !row.company ||
+          Object.keys(data).some(key=>!['kind','version','outcomes'].includes(key)) ||
+          (row.confirmation && Object.keys(row.confirmation).some(key=>!['kind','at','reference'].includes(key))) ||
           Object.keys(row).some(key=>!['jobId','title','company','status','at','confirmation','url','template','resumeVersion'].includes(key))) return;
         const before=readApplications();
         const {next,matches}=outcomeUpdates(before,data);
@@ -217,7 +235,8 @@ export default function Tracker() {
     if (url.length > applicationUrlLimit) return setProblem('The encoded application link exceeds ' + applicationUrlLimit + ' characters. Use a shorter public posting link.');
     if (draft.score && (!/^\d+(?:\.\d+)?$/.test(draft.score) || Number(draft.score)>100))
       return setProblem('Estimated match (%) must be blank or a number between 0 and 100.');
-    if (records.some(item => item.id !== draft.id && (identity(item) === identity(draft) || (url && safeHttps(item.url) === url))))
+    const key=canonicalJobUrl(url);
+    if (records.some(item => item.id !== draft.id && (identity(item) === identity(draft) || (key && canonicalJobUrl(item.url) === key))))
       return setProblem('An application for this job already exists.');
     if (draft.id && !records.some(item => item.id === draft.id)) return setProblem('This application was removed in another tab.');
     if (draft.id && JSON.stringify(editing) !== JSON.stringify(opened.current))
@@ -329,8 +348,9 @@ export default function Tracker() {
               const link = safeHttps(item.url);
               if (item.url?.trim() && !link) fail('Backup contains unsafe application links. Use HTTPS links or leave them blank.');
               if (link.length > applicationUrlLimit) fail('The encoded application link exceeds ' + applicationUrlLimit + ' characters.');
-              if (seen.has(identity(item)) || (link && links.has(link))) fail('This application duplicates an earlier record.');
-              if (link) links.add(link);
+              const key=canonicalJobUrl(link);
+              if (seen.has(identity(item)) || (key && links.has(key))) fail('This application duplicates an earlier record.');
+              if (key) links.add(key);
               seen.add(identity(item));
               let pack;
               try { pack = checkedPack(item); }

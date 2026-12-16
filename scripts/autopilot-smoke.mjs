@@ -1,10 +1,10 @@
-// Controlled UI run. Use real local listing text with synthetic dates in memory.
+// Controlled UI run. All job descriptions, IDs and dates are synthetic.
 // Intercept the approved posting at browser-context level, including its first navigation.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { hasTerm } from '../web/lib/jobs.mjs';
+import { resolveAtsUrl } from './ats-url.mjs';
 import { scoreResume } from '../web/lib/scoring.mjs';
 
 const marker = 'CAREERKIT_PRIVATE_AUTOPILOT_3927';
@@ -12,28 +12,30 @@ const now = Date.now();
 const iso = minutesAgo => new Date(now - minutesAgo * 60000).toISOString();
 const load = async path => JSON.parse(await readFile('public/feed/' + path,'utf8'));
 const feed = await load('index.json');
-const listings = (await Promise.all(feed.segments.worldwide.map(load))).flat();
-const groups = new Map();
-for (const job of listings) {
-  if (!job.description || /[<>\p{C}]/u.test(job.title+job.company) || job.applyUrl.length > 400) continue;
-  for (const skill of job.skills) {
-    if (!hasTerm(job.description,skill)) continue;
-    const group = groups.get(skill) ?? [];
-    if (group.length < 4 && !group.some(other => other.company === job.company || other.title === job.title ||
-      other.applyUrl === job.applyUrl)) group.push(job);
-    groups.set(skill,group);
-  }
-}
-const shared = [...groups.entries()].find(([,group]) => group.length === 4);
-assert.ok(shared,'The snapshot needs four distinct jobs mentioning a shared recognized skill.');
-const [skill, group] = shared;
+const skill = 'Python';
 const resume = [marker,'Skills',skill,'Experience','- Used '+skill+' to review test results.'].join('\n');
-const rows = group.map((job,i) => ({...job,posted:iso(i+5),firstDiscovered:iso(3),verified:iso(1),expiresAt:iso(-1440)}));
+const about = 'About the role\nDevelop and maintain reliable tools for the reporting team. Review the results with colleagues and investigate discrepancies.';
+const rows = [
+  ['Hitachi Energy Sweden AB', 'hitachi.wd1', 'hitachi'],
+  ['Lyten AB', 'lyten.wd503', 'Lyten_EU_Career_Site'],
+  ['Aktiebolaget Sandvik Coromant', 'sandvik.wd3', 'coromant-jobs'],
+  ['Husqvarna AB', 'husqvarnagroup.wd3', 'External_Career_Site'],
+].map(([company,tenant,board],i)=>({
+  id:String(i+1).repeat(24),source:'JobTech',sourceId:'9100000'+i,title:'QA Engineer '+i,company,
+  location:'Sweden',directEmployer:true,descriptionTruncated:true,availability:'active',sponsorship:{status:'unknown'},
+  applyUrl:'https://'+tenant+'.myworkdayjobs.com/'+board+'/job/Sweden/Fixture-Tester_R000000'+i,
+  description:about+'\nRequired Python.',skills:[skill],
+  posted:iso(i+5),firstDiscovered:iso(3),verified:iso(1),sourceSnapshot:iso(1),expiresAt:iso(-1200),
+}));
+assert.ok(rows.every(job=>resolveAtsUrl(job)===job.applyUrl));
 const score = job => scoreResume(resume, job.description, job.title).score;
 const [tracked, first, second] = [...rows].sort((a,b) => score(b) - score(a) || Date.parse(b.posted) - Date.parse(a.posted));
 const initial = { id:'existing', title:tracked.title, company:tracked.company, url:tracked.applyUrl, status:'Applied' };
 // This repost would take the second slot if deduplication checked IDs alone.
 rows.push({...first,id:'ffffffffffffffffffffffff'});
+// A newer board-only listing with a forged atsUrl must not take a queue slot.
+rows.push({...first,id:'eeeeeeeeeeeeeeeeeeeeeeee',company:'Board Fixture',source:'Jobicy',sourceId:'101',
+  posted:iso(2),applyUrl:'https://jobicy.com/jobs/101-example',atsUrl:first.applyUrl});
 const detailPath = feed.release + '/worldwide-1.json';
 const indexPath = feed.release + '/worldwide-search.json';
 const fixtures = new Map([
@@ -53,7 +55,7 @@ try {
     if (i > 30) throw new Error('Local preview failed to start.');
     await new Promise(resolve => setTimeout(resolve,100));
   }
-  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
+  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
   const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
   context.setDefaultTimeout(8000);
   const errors = [], opened = [];
@@ -100,7 +102,7 @@ try {
   const records = () => page.evaluate(() => JSON.parse(localStorage.getItem('careerkit:tracker')));
   const dialog = page.getByRole('dialog');
   const review = button('Review');
-  const open = dialog.getByRole('button',{name:/^Apply (via|on) /});
+  const open = dialog.getByRole('button',{name:'Open Workday posting',exact:true});
   const consent = dialog.getByRole('checkbox');
   await button('Review queue').click();
   const access=page.locator('.submission-access');
@@ -118,6 +120,7 @@ try {
   await button('Start review queue').click();
   await review.nth(1).waitFor();
   assert.equal(await review.count(),2);
+  assert.match(await page.locator('.auto-count').innerText(),/1 without a direct ATS link/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const why = page.locator('.proof').first();
   await why.locator('summary').click();
@@ -305,11 +308,9 @@ try {
   assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:autopilot')),null);
   // The closest otherwise eligible role misses 70%. A one-time preview
   // must never lower the saved threshold or turn on employer handoff.
-  const near={id:'111111111111111111111111',source:'Jobicy',title:'QA Engineer',company:'Example Testing',
-    location:'Canada',sponsorship:{status:'unknown'},availability:'active',posted:iso(5),verified:iso(1),expiresAt:iso(-1440),
-    applyUrl:'https://jobicy.com/jobs/1234-example',skills:['Python','Playwright','SQL','Git']};
+  const {description:unused,...near}={...rows[3],title:'QA Engineer',skills:['Python','Playwright','SQL','Git']};
   fixtures.set('/feed/'+indexPath,[{...near,detailPath}]);
-  fixtures.set('/feed/'+detailPath,[{...near,description:'Required Python, Playwright, SQL and Git. Preferred Docker, Java, Excel.'}]);
+  fixtures.set('/feed/'+detailPath,[{...near,description:about+'\nRequired Python, Playwright, SQL and Git. Preferred Docker, Java, Excel.'}]);
   await page.goto(base+'/autopilot/');
   const input=page.getByLabel(/Import PDF, DOCX or TXT/);
   await input.setInputFiles({name:'empty.txt',mimeType:'text/plain',buffer:Buffer.alloc(0)});
@@ -326,7 +327,7 @@ try {
   assert.deepEqual((await state()).waiting,[]);
   const notice=await page.locator('.close-match').innerText();
   assert.match(notice,/Best match · 68%/);
-  assert.match(notice,/QA Engineer · Example Testing/);
+  assert.match(notice,/QA Engineer · Husqvarna AB/);
   assert.match(notice,/Unverified in your resume · Git/);
   await button('Pause').click();
   assert.ok(await previewOnce.isDisabled());

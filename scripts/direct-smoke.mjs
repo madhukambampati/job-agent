@@ -13,17 +13,19 @@ const board={
   sponsorship:{status:'unknown'},skills:['SQL'],description:'SQL required.',
 };
 const employer={
-  id:'direct-01',title:'Software Development Engineer in Test',company:'Sample Employer',source:'CleanFeeds',
-  applyUrl:'https://jobs.lever.co/sample/10000000-0000-4000-8000-000000000000',
+  id:'direct-01',title:'Software Development Engineer in Test',company:'Veeva',source:'CleanFeeds',sourceId:'lever:veeva:10000000-0000-4000-8000-000000000000',
+  applyUrl:'https://jobs.lever.co/veeva/10000000-0000-4000-8000-000000000000',
   metadataOnly:true,directEmployer:true,description:'',skills:[],verified:stamp,sourceSnapshot:stamp,
-  expiresAt:new Date(Date.now()+48*3600_000).toISOString(),location:'Canada',countries:['canada'],sponsorship:{status:'unknown'},
+  expiresAt:new Date(Date.parse(stamp)+48*3600_000).toISOString(),location:'Canada',countries:['canada'],sponsorship:{status:'unknown'},
 };
 const secondPage=[
   employer,
-  {...employer,id:'direct-02',title:'Developer',applyUrl:'https://jobs.ashbyhq.com/sample/20000000-0000-4000-8000-000000000000'},
-  {...employer,id:'direct-04',title:'Test Engineer',applyUrl:'https://job-boards.greenhouse.io/sample/jobs/987654321'},
-  {...employer,id:'direct-05',title:'Cloud Engineer',source:'JobTech',metadataOnly:false,description:'Cloud platform work.',
-    applyUrl:'https://sample.wd3.myworkdayjobs.com/sample/job/Toronto/Cloud-Engineer_R1000'},
+  {...employer,id:'direct-02',title:'Developer',company:'Ramp',sourceId:'ashby:ramp:20000000-0000-4000-8000-000000000000',applyUrl:'https://jobs.ashbyhq.com/ramp/20000000-0000-4000-8000-000000000000'},
+  {...employer,id:'direct-04',title:'Test Engineer',company:'Reddit',sourceId:'greenhouse:reddit:987654321',applyUrl:'https://job-boards.greenhouse.io/reddit/jobs/987654321'},
+  {...employer,id:'direct-05',title:'Cloud Engineer',source:'JobTech',sourceId:'91000000',company:'Hitachi Energy Sweden AB',metadataOnly:false,
+    location:'Sweden',posted:stamp,descriptionTruncated:true,expiresAt:new Date(Date.parse(stamp)+3600000).toISOString(),
+    description:'How you’ll make an impact\nDevelop Playwright tests and document defects in the test environment.\nYour background\nExperience in software testing and automation.',
+    applyUrl:'https://hitachi.wd1.myworkdayjobs.com/hitachi/job/Sweden/Fixture-Tester_R0000000'},
   {...employer,id:'direct-03',title:'Closed role',expiresAt:new Date(Date.now()-3600_000).toISOString(),
     applyUrl:'https://jobs.lever.co/sample/30000000-0000-4000-8000-000000000000'},
 ];
@@ -59,7 +61,7 @@ try {
       errors.push('Unexpected method, cookies or private data');return route.abort();
     }
     if (url.origin!==base) {
-      if (allow && req.url()===employer.applyUrl && req.isNavigationRequest() && !headers.referer) {
+      if (allow && req.url()===employer.applyUrl+'/apply' && req.isNavigationRequest() && !headers.referer) {
         allow=false; visits++;
         return route.fulfill({contentType:'text/html',body:'<link rel="icon" href="data:,"><h1>Controlled employer page</h1>'});
       }
@@ -99,7 +101,8 @@ try {
   assert.equal(await page.locator('.feed-stale').count(),0);
   // Each of these jobs is undated. Prefer the only one with a description.
   assert.deepEqual(await cards.locator('.job-title').allTextContents(),['Cloud Engineer',employer.title,'Developer','Test Engineer']);
-  assert.equal(await cards.getByText('Job description needed',{exact:true}).count(),3);
+  assert.equal(await cards.getByText('Job description needed',{exact:true}).count(),2);
+  assert.equal(await cards.getByText('Load description when preparing',{exact:true}).count(),1);
   await button('More filters').click();
   const destination=page.getByRole('combobox',{name:'Application site'});
   assert.equal(await destination.inputValue(),'direct');
@@ -154,7 +157,7 @@ try {
   const draft=await dialog.getByLabel('Tailored resume').inputValue();
   const letter=await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue();
   assert.match(draft,/Playwright/);
-  assert.match(letter,/Sample Employer/);
+  assert.match(letter,/Veeva/);
   assert.doesNotMatch(draft,/Kubernetes/);
   const answers=dialog.locator('.answer-review');
   await answers.getByText('Review answers · Private').click();
@@ -186,7 +189,7 @@ try {
   allow=true;
   const [form]=await Promise.all([context.waitForEvent('page'),apply.click()]);
   await form.getByRole('heading',{name:'Controlled employer page'}).waitFor();
-  assert.equal(form.url(),employer.applyUrl);
+  assert.equal(form.url(),employer.applyUrl+'/apply');
   assert.equal(await form.evaluate(()=>document.referrer),'');
   await form.close();
   assert.equal(visits,1);

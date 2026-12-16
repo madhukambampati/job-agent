@@ -1,4 +1,5 @@
-import {validatePack} from './records.mjs';
+import {progressDetails,validatePack,validateProgress} from './records.mjs';
+import { directDestination } from '../../extension/direct.mjs';
 import { localDateKey } from './calendar.mjs';
 import { readLocal, saveLocal } from './local.mjs';
 import { safeHttps, sponsorshipLabels } from './jobs.mjs';
@@ -10,7 +11,7 @@ export const trackerStatuses = Object.freeze([
 ]);
 export const timelineKinds = Object.freeze({
   created:'Record created', review:'Review saved', match:'Match saved',
-  applicant:'Applicant report', extension:'Extension report', edited:'Record edited',
+  applicant:'Applicant report', extension:'Extension report', edited:'Record edited', progress:'Extension update',
 });
 const eventLimit = 100;
 
@@ -25,6 +26,10 @@ export function validateTimeline(value) {
         new Date(at).toISOString()!==at || typeof kind!=='string' ||
         !Object.hasOwn(timelineKinds,kind) || !trackerStatuses.includes(status)) {
       throw new Error('Invalid history.');
+    }
+    if (kind==='progress') {
+      if (progressDetails(event)?.status!==status) throw new Error('Invalid extension activity.');
+      return {at,kind,status,portal:event.portal,reason:event.reason};
     }
     return {at,kind,status};
   });
@@ -45,6 +50,58 @@ export function withTrackerEvent(item,kind) {
   return {...item,timeline:[...history.slice(1-eventLimit),...validateTimeline([event])]};
 }
 
+const lastProgress=item=>readTimeline(item.timeline).findLast(event=>event.kind==='progress');
+
+// A progress report may update the tracker only while this exact review is
+// outstanding. A user-set failure/hold or a late message must not reopen it.
+export function outstandingReview(item) {
+  if (item.pack?.confirmation || item.date || item.interview || item.offer || item.receipt) return false;
+  if (item.status==='Ready for review') return true;
+  const progress=lastProgress(item);
+  return !!progress && item.status===progress.status && item.pack?.sourceUrl===item.url &&
+    directDestination(item.url)?.provider.toLowerCase()===progress.portal;
+}
+
+// Remove obsolete guidance on a later step, keeping the user's own notes.
+export function clearProgressFields(item) {
+  const previous=lastProgress(item);
+  if (!previous) return item;
+  const details=progressDetails(previous);
+  return {...item,
+    nextAction:item.nextAction===details.nextAction ? '' : item.nextAction,
+    failureReason:item.failureReason===details.failureReason ? '' : item.failureReason};
+}
+
+export function progressUpdate(records,data,now=Date.now()) {
+  const details=validateProgress(data,now);
+  if (!details) return null;
+  const matches=records.filter(item=>item.pack?.jobId===data.jobId || item.url===data.url);
+  if (matches.length!==1) return null;
+  const [item]=matches;
+  if (!outstandingReview(item) || item.url!==data.url || item.company!==data.company ||
+      item.title!==data.title || item.pack?.jobId!==data.jobId) return null;
+  let pack,history;
+  try { pack=validatePack(item.pack); history=validateTimeline(item.timeline); }
+  catch { return null; }
+  if (!pack || pack.sourceUrl!==data.url || pack.title!==data.title || pack.company!==data.company ||
+      Date.parse(data.at)<Date.parse(pack.at) ||
+      history.some(event=>event.kind==='progress' && Date.parse(event.at)>=Date.parse(data.at))) return null;
+  const {at,reason,portal}=data;
+  const {status,summary,nextAction,failureReason}=details;
+  const event={at,kind:'progress',status,reason,portal};
+  const current=clearProgressFields(item);
+  const updated={...current,status,nextAction:current.nextAction || nextAction,
+    failureReason:current.failureReason || failureReason,timeline:[...history.slice(1-eventLimit),event]};
+  return {summary,next:records.map(record=>record===item ? updated : record)};
+}
+
+export function canReceiveOutcome(item,at) {
+  const progress=lastProgress(item);
+  if (progress && !(Date.parse(at)>=Date.parse(progress.at))) return false;
+  return ['Saved','Interested','Preparing application','Ready for review','Submission unverified'].includes(item.status)
+    || outstandingReview(item);
+}
+
 function listingFields(job) {
   const text=value=>typeof value==='string' ? value.trim().slice(0,400) : '';
   return {source:text(job.source),salary:text(job.salaryText)};
@@ -58,13 +115,21 @@ function validJobLink(value) {
   return !!link && link.length <= applicationUrlLimit;
 }
 
-const canonical = url => {
+// Normalize for duplicate detection only. Never use this value as a
+// destination or to accept a receipt for a different URL.
+export const canonicalJobUrl = url => {
   const value = safeHttps(url);
   if (!value) return '';
   const link = new URL(value);
   link.hash = '';
   for(const key of [...link.searchParams.keys()]) if (/^(?:utm_|ref$|source$|gh_src$)/i.test(key)) link.searchParams.delete(key);
   link.searchParams.sort();
+  const target=directDestination(value) ?? directDestination(link.href);
+  if (target) {
+    const posting=new URL(target.link);
+    if (target.provider==='Greenhouse') posting.hostname=posting.hostname.replace(/^job-boards\./,'boards.');
+    return posting.href.replace(/\/$/,'');
+  }
   return link.href.replace(/\/$/,'');
 };
 const normalize = text => (text ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -73,9 +138,9 @@ const identity = (title, company, country) => [title, company, country].map(norm
 // Review and tracking are separate decisions. This shortcut must never
 // infer an employer submission or replace an existing record's status.
 export function isTracked(job, records = readLocal('tracker', [])) {
-  const url = canonical(job.applyUrl);
+  const url = canonicalJobUrl(job.applyUrl);
   const key = identity(job.title, job.company, job.location?.slice(0, 400));
-  return records.some(item => (url && (canonical(item.url) === url || canonical(item.pack?.sourceUrl) === url))
+  return records.some(item => (url && (canonicalJobUrl(item.url) === url || canonicalJobUrl(item.pack?.sourceUrl) === url))
     || key === identity(item.title, item.company, item.country));
 }
 
@@ -107,7 +172,8 @@ export function recordReview(job, resumeName, score, pack) {
   if (!found) return trackJob(job,'Ready for review',resumeName,match,pack);
   if (found.pack || !['Saved','Interested',...(pack ? ['Preparing application','Ready for review'] : [])].includes(found.status) || found.date || found.interview || found.offer) return 'exists';
   if (pack && (found.title !== job.title || found.company !== job.company)) return 'exists';
-  if (found.url && safeHttps(found.url) !== safeHttps(job.applyUrl)) return 'exists';
+  if (found.url && safeHttps(found.url) !== safeHttps(job.applyUrl) &&
+      !(directDestination(job.applyUrl) && canonicalJobUrl(found.url)===canonicalJobUrl(job.applyUrl))) return 'exists';
   const fields=listingFields(job);
   const next = {...found,...(pack && {pack:validatePack(pack)}), url:safeHttps(job.applyUrl), status:'Ready for review', resume:resumeName, score:match,
     source:found.source || fields.source,salary:found.salary || fields.salary};
@@ -121,14 +187,15 @@ export function recordReportedOutcome(url, report, jobId='') {
   if ((!link && (!jobId || url!=='')) || !['reviewing','confirmed','unverified'].includes(report)) return false;
   const records = readLocal('tracker', []);
   const matches = records.filter(record => link ? safeHttps(record.url) === link : !record.url && record.pack?.jobId===jobId);
-  if (matches.length !== 1 || (jobId && matches[0].pack?.jobId!==jobId) || matches[0].status !== 'Ready for review') return false;
+  if (matches.length !== 1 || (jobId && matches[0].pack?.jobId!==jobId) || !outstandingReview(matches[0]) ||
+      (matches[0].status!=='Ready for review' && (!jobId || report==='reviewing'))) return false;
   if (report === 'reviewing') {
     // Record the applicant's update without creating a submission date or receipt.
     return saveLocal('tracker',records.map(item => item === matches[0] ? withTrackerEvent(item,'applicant') : item));
   }
   const status = report === 'confirmed' ? 'Applied' : 'Submission unverified';
   return saveLocal('tracker',records.map(item => item === matches[0]
-    ? withTrackerEvent({ ...item,...(item.pack && report==='confirmed' && {pack:{...item.pack,confirmation:{kind:'applicant',at:new Date().toISOString()}}}),status,date:item.date || localDateKey() },'applicant') : item));
+    ? withTrackerEvent({ ...clearProgressFields(item),...(item.pack && report==='confirmed' && {pack:{...item.pack,confirmation:{kind:'applicant',at:new Date().toISOString()}}}),status,date:item.date || localDateKey() },'applicant') : item));
 }
 
 // Backfill a missing score only for a single, unchanged target. Do not replace

@@ -108,7 +108,7 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
   }
   return <form className="panel add-job" onSubmit={submit} autoComplete="off">
     <h2><BriefcaseBusiness size={20}/> Add a job</h2>
-    <p className="muted">Enter the title, company and description. Add a public job link to return to Workday, Greenhouse, Ashby, Lever or another site after review.</p>
+    <p className="muted">Enter the title, company and description. For direct handoff, use a public Greenhouse, Lever, Ashby, Workday, SmartRecruiters or iCIMS posting. Other links are kept for reference only.</p>
     <div className="columns">
       <label>Job title<input required maxLength={240} placeholder="QA Engineer" value={title} onChange={e => setTitle(e.target.value)}/></label>
       <label>Company<input required maxLength={240} placeholder="Company name" value={company} onChange={e => setCompany(e.target.value)}/></label>
@@ -163,6 +163,7 @@ export default function ApplyPage() {
   const [versions, setVersions] = useState<Version[]>(() => readLocal('resumes', []));
   const [base, setBase] = useState<Version | null>(()=>preferredResume(versions));
   const [job, setJob] = useState<ApplicationJob | null>(null);
+  const [manualEntry,setManualEntry]=useState(false);
   const [auto,setAuto] = useState(() => location.hash === '#auto' || (location.hash !== '#single' && !!readSession()));
   return <div className="wrap apply-page" spellCheck={false}>
     <div className="apply-heading"><h1>Apply</h1>
@@ -174,10 +175,10 @@ export default function ApplyPage() {
     {auto ? <AutoApply base={base} setBase={setBase} versions={versions}/> : <>
     <p>Prepare a tailored resume and cover letter, then review and submit on the employer’s site.</p>
     <div className="apply-grid">
-      <AddJob start={setJob}/>
+      <AddJob start={next=>{setManualEntry(true);setJob(next);}}/>
       <div>
         <MyResume versions={versions} setVersions={setVersions} base={base} setBase={setBase}/>
-        <Shortlist start={setJob}/>
+        <Shortlist start={next=>{setManualEntry(false);setJob(next);}}/>
       </div>
     </div>
     </>}
@@ -186,10 +187,10 @@ export default function ApplyPage() {
           <summary><Puzzle size={19}/> Desktop autofill <small>Optional</small><ChevronDown size={17}/></summary>
           <p className="muted">On desktop Chrome, unzip the file. Open <code>chrome://extensions</code>, enable Developer mode and choose Load unpacked. Select the extracted folder.</p>
           <p className="muted">For direct jobs, reload Jobs after installation. Where available, choose Continue with CareerKit after review. For manual transfers, expand Desktop extension and choose Share with extension. In the popup, choose Import from CareerKit, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
-          <p className="muted">On a permitted employer form, open the extension and choose Auto Apply · review fields. Verify the selected fields and attachments before filling. Submit on the employer’s site, then reopen the popup to record the result.</p>
+          <p className="muted">On a permitted employer form, open the extension and review the proposed fields. Verify the selected fields and attachments before filling. Submit on the employer’s site, then reopen the popup to record the result.</p>
           <a href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
           <ExtensionIntegrity/>
         </details>
-    {job && <Apply job={job} versions={versions} base={base} setBase={setBase} close={() => setJob(null)} tracked={isTracked(job)}/>}
+    {job && <Apply job={job} manualEntry={manualEntry} versions={versions} base={base} setBase={setBase} close={() => setJob(null)} tracked={isTracked(job)}/>}
   </div>;
 }

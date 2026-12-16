@@ -28,15 +28,16 @@ try {
   context = await chromium.launchPersistentContext(join(temp,'user'),{
     channel:'chromium', executablePath:process.env.CAREERKIT_CHROMIUM || undefined,
     ignoreDefaultArgs:['--disable-extensions'],
-    args:['--enable-unsafe-extension-debugging','--disable-extensions-except='+directory,'--load-extension='+directory],
+    args:['--enable-unsafe-extension-debugging','--disable-extensions-except='+directory,'--load-extension='+directory,
+      '--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   });
   context.setDefaultTimeout(10000);
   const blocked = [];
-  const employer='https://greenhouse.careerkit.test/fixture/jobs/123';
+  const employer='https://job-boards.greenhouse.io/fixture/jobs/123';
   let allowed=false;
   await context.route(/^https?:/,route=>{
     const req = route.request();
-    if (req.url()===employer && allowed && req.method()==='GET' && !req.postData() && !req.headers().referer) {
+    if (req.url()===employer && allowed && req.method()==='GET' && !req.postData() && req.isNavigationRequest() && !req.headers().referer && !req.headers().cookie) {
       allowed=false;
       return route.fulfill({contentType:'text/html',body:`<!doctype html><title>Controlled job</title><link rel="icon" href="data:,">
         <form id="application">
@@ -143,8 +144,10 @@ try {
   }
   await dismiss();
   allowed=true;
-  const [form]=await Promise.all([context.waitForEvent('page'),dialog.getByRole('button',{name:'Apply on job site'}).click()]);
+  const [form]=await Promise.all([context.waitForEvent('page'),dialog.getByRole('button',{name:'Apply on Greenhouse'}).click()]);
   await form.getByRole('button',{name:'Submit test'}).waitFor();
+  assert.equal(form.url(),employer);
+  assert.equal(await form.evaluate(()=>document.referrer),'');
   const read=()=>site.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0]);
   assert.equal((await read()).pack.jobId,approved.jobId);
   const assist=await openTools(form,'#assist');
@@ -155,6 +158,10 @@ try {
   await assist.click('#verify');
   await assist.click('#fill');
   await assist.wait('Filled 3 of 3');
+  const progress=await controls.evaluate(async()=> (await chrome.storage.local.get('queue')).queue[0].progress);
+  assert.deepEqual(progress,{status:'filled',reason:'review',portal:'greenhouse',at:progress.at});
+  assert.ok(Number.isFinite(Date.parse(progress.at)));
+  await form.locator('#careerkit-review-summary').waitFor({state:'visible'});
   assert.equal(await form.locator('input[type=email]').inputValue(),'fixture@example.test');
   assert.equal(await form.locator('input[type=file]').evaluateAll(fields=>fields.filter(field=>field.files.length===1).length),2);
   await dismiss();
@@ -192,6 +199,7 @@ try {
   await site.waitForFunction(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0].status==='Applied');
   assert.equal((await read()).pack.confirmation.kind,'observed');
   assert.equal((await read()).pack.letterText,approved.letterText);
+  assert.deepEqual(await context.cookies(),[]);
   assert.deepEqual(blocked,[]);
   console.log('Built site and extracted ZIP passed approval, expiry, revocation, edited drafts, controlled fill, review, submission, receipt and Tracker reconciliation without external requests.');
 } finally {

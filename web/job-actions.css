@@ -29,3 +29,7 @@
 .match-order{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin:8px 0 12px;font-size:.86rem;color:var(--muted)}
 .match-order label{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:640}
 .match-order select{width:auto;min-height:44px;max-width:100%;color:var(--accent)}
+.listing-links{margin:0 0 .75rem;color:var(--muted);font-size:.92rem}
+.listing-links .check{min-height:44px;display:flex;align-items:center;gap:.6rem;cursor:pointer;width:fit-content}
+.match-order label{max-width:100%}
+.match-order select{min-width:0;flex:1}

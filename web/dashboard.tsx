@@ -1,6 +1,7 @@
 import React, {useEffect,useState} from 'react';
 import {ArrowRight,ArrowUpRight,BriefcaseBusiness,CalendarClock,CircleCheck,ClipboardCheck,FileCheck2,LockKeyhole,Pause,Search,ShieldCheck,Sparkles,Zap} from 'lucide-react';
 import {checkReminders} from './lib/reminders.mjs';
+import {withinPublicationWindow} from './lib/publication-window.mjs';
 import {activity,opportunities,strongThreshold} from './lib/insights.mjs';
 import {preferredResume} from './resume-start';
 import {getFeedFile,validFeed,feedSignal} from './lib/public-feed';
@@ -50,7 +51,7 @@ export default function Dashboard() {
       const feed=await response.json();
       if(!validFeed(feed)) throw new Error();
       const jobs=feed.indexes[country]?await getFeedFile(feed.indexes[country],task.signal):[];
-      if(!task.signal.aborted) setMatches(opportunities(jobs,base.text,threshold));
+      if(!task.signal.aborted) setMatches(opportunities(jobs.filter(job=>withinPublicationWindow(job)),base.text,threshold));
     })().catch(()=>{if(!task.signal.aborted)setError('This region’s listings could not be loaded. Check your connection and refresh.');});
     return ()=>task.abort();
   },[base?.text,country,threshold]);

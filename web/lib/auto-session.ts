@@ -1,10 +1,11 @@
-import { countries, roleOptions, sponsorshipLabels, postedTime, isExpired, safeHttps } from './jobs.mjs';
+import { countries, roleOptions, sponsorshipLabels, postedTime, isExpired } from './jobs.mjs';
 import { getFeedFile, validFeed, feedSignal } from './public-feed';
 import { readLocal,saveLocal } from './local.mjs';
 import { guard } from './records.mjs';
 import { isBlocked } from './autopilot.mjs';
 import { validZone } from './watch.mjs';
-import { sources,validPosting } from '../../scripts/sources.mjs';
+import {resolveAtsUrl} from '../../scripts/ats-url.mjs';
+import {withinPublicationWindow,publicationCutoff} from './publication-window.mjs';
 import type { prepareApplication } from './application.mjs';
 
 import { discoveryDefaults } from './discovery.mjs';
@@ -16,7 +17,7 @@ export const initial = {
   since:'', industry:'', workplace:'', location:'', minSalary:'', currency:'', relocation:false, resumeId:'',
 };
 export type Filters = typeof initial;
-export type PickedJob = {id:string,title:string,company:string,country:string};
+export type PickedJob = {id:string,title:string,company:string,country:string, capture?:string};
 export const activityLabels={
   added:'Added from Jobs', removed:'Removed from queue', checked:'Checked listings', paused:'Paused',
   failed:'Refresh failed', saved:'Preferences saved', skipped:'Skipped', opened:'Saved for handoff',
@@ -29,7 +30,7 @@ export type Card = {job:any, score:number|null, matched:string[], gaps:string[],
 export type Batch = {
   minimum:number, bestBelow?:{score:number, title:string, company:string, gaps:string[]}|null,
   cards:Card[], refreshed:string, checked:number, candidates:number, total:number, below:number,
-  hidden:number, delayed:boolean, scanned:number, scannedAt:number, capped:number
+  hidden:number, external:number, needsText:number, delayed:boolean, scanned:number, scannedAt:number, capped:number
 };
 
 export function preferences(value:unknown):Filters {
@@ -56,7 +57,8 @@ export function emptySession(filters:Filters=initial):Session {
   return {filters,opened:[],skipped:[],waiting:[],revision:'',picks:[],history:[],activeUntil:0,checkedAt:0,manualOpened:0,removed:[]};
 }
 const label=(text:unknown,max=240)=>typeof text==='string' && text.trim() && text.length<=max && !/[\p{Cc}\p{Cf}]/u.test(text);
-const validPick=(job:PickedJob)=>job && label(job.id,160) && label(job.title) && label(job.company) && countries.has(job.country);
+const validPick=(job:PickedJob)=>job && label(job.id,160) && label(job.title) && label(job.company) && countries.has(job.country)
+  && (job.capture===undefined || typeof job.capture==='string' && /^[a-f0-9-]{36}$/.test(job.capture));
 const stamp=(n:unknown):n is number=>typeof n==='number' && Number.isSafeInteger(n) && n>0 && n<8.64e15;
 export function readSession():Session|null {
   const data = readLocal('autopilot',null) as Session|null;
@@ -94,20 +96,52 @@ export function isQueued(jobId:string) {
   const current=readSession();
   return !!current && (current.waiting.includes(jobId) || current.picks.some(job=>job.id===jobId));
 }
-export function addToQueue(job:any,country='worldwide') {
+// Never use the queue or captured text as a navigation source. Both the
+// index and full listing are validated again for an applicant-picked job.
+export function currentAts(job:any,now=Date.now()):string {
+  return job && !isExpired(job,now) && withinPublicationWindow(job,now) ? resolveAtsUrl(job) : '';
+}
+const capturePrefix='careerkit:picked-description:';
+const validText=(text:unknown):text is string=>typeof text==='string' && !!text.trim() && text.length<=100000 &&
+  !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ufffe\uffff\p{Cs}]/u.test(text);
+export function removeCaptured(pick?:PickedJob) {
+  try {
+    if (pick?.capture) sessionStorage.removeItem(capturePrefix+pick.capture);
+    if (!pick) for (const key of Object.keys(sessionStorage))
+      if (key.startsWith(capturePrefix)) sessionStorage.removeItem(key);
+  } catch { /* No access to tab storage. A stale entry cannot authorize a review. */ }
+}
+export function addToQueue(job:any,country='worldwide',description?:string,deadline?:number|null) {
   const pick:PickedJob={id:job?.id,title:job?.title,company:job?.company,country};
-  if (!validPick(pick) || isExpired(job) || !safeHttps(job.applyUrl)) return {ok:false,message:'Choose a current listing with a public posting link.'};
+  const target=currentAts(job);
+  if (!validPick(pick) || !target) return {ok:false,message:'Choose a current listing with a verified direct employer application link.'};
   const current=readSession()??emptySession({...initial,country});
-  if (isQueued(pick.id) || current.picks.some(other=>other.title===pick.title && other.company===pick.company && other.country===country))
+  const existing=current.picks.find(item=>item.id===pick.id && item.title===pick.title && item.company===pick.company);
+  if ((!existing || !description) && (isQueued(pick.id) || current.picks.some(other=>other.title===pick.title && other.company===pick.company && other.country===country)))
     return {ok:false,message:'This job is already in your review queue.'};
   if (isBlocked(job,readLocal('tracker',[])) || current.opened.includes(pick.id)) return {ok:false,message:'Check your existing application in Tracker.'};
-  if (current.picks.length>=10) return {ok:false,message:'Review or remove a job first. You can add up to 10 jobs by hand.'};
-  const next=storeSession({...current,activeUntil:0,picks:[...current.picks,pick]},'added',job.title+' · '+job.company);
-  return next ? {ok:true,message:'Added to Autopilot for review.'} : {ok:false,message:'Browser storage unavailable or full.'};
+  if (!existing && current.picks.length>=10) return {ok:false,message:'Review or remove a job first. You can add up to 10 jobs by hand.'};
+  if (description!==undefined) {
+    if (!job.metadataOnly || !validText(description) || (deadline!=null && (!Number.isFinite(deadline)||deadline<=Date.now())))
+      return {ok:false,message:'Check the description and posting deadline before queueing.'};
+    // Explicitly requested public text stays in this tab. Persist only an
+    // opaque handle with the queue. The record never contains a resume.
+    const until=Math.min(publicationCutoff(job),deadline??Infinity,Date.now()+86_400_000,
+      job.expiresAt==null?Infinity:postedTime(job.expiresAt));
+    pick.capture=crypto.randomUUID();
+    try {
+      sessionStorage.setItem(capturePrefix+pick.capture,JSON.stringify({
+        id:pick.id,target,description,until,source:job.source,sourceId:job.sourceId,title:pick.title,company:pick.company,
+      }));
+    } catch {return {ok:false,message:'Unable to keep this description in this tab. Try preparing the job here.'};}
+  }
+  const picks=existing?current.picks.map(item=>item===existing?pick:item):[...current.picks,pick];
+  const next=storeSession({...current,activeUntil:0,picks},'added',job.title+' · '+job.company);
+  if (!next) {removeCaptured(pick);return {ok:false,message:'Browser storage unavailable or full.'};}
+  if (existing) removeCaptured(existing);
+  return {ok:true,message:pick.capture?'Added to Autopilot. The description is available in this tab for up to 24 hours.':'Added to Autopilot for review.'};
 }
 
-// A pick holds no URL, application data or description. Resolve the job and
-// destination again using the current public country index before every review.
 export async function resolvePick(pick:PickedJob,signal:AbortSignal) {
   const response=await fetch('/feed/index.json',{cache:'no-store',credentials:'omit',redirect:'error',signal:feedSignal(signal)});
   if (!response.ok) throw new Error();
@@ -115,13 +149,24 @@ export async function resolvePick(pick:PickedJob,signal:AbortSignal) {
   if (!validFeed(feed) || !validPick(pick)) throw new Error();
   const files=feed.segments[pick.country]??[];
   if (!files.length) return null;
-  const matches=(item:any)=>item.id===pick.id && item.company===pick.company && item.title===pick.title && !isExpired(item);
+  const matches=(item:any)=>item.id===pick.id && item.company===pick.company && item.title===pick.title && !!currentAts(item);
   const item=(await getFeedFile(feed.indexes[pick.country],signal)).find(matches);
   if (!item || !files.includes(item.detailPath)) return null;
-  const fresh=(await getFeedFile(item.detailPath,signal)).find(row=>matches(row) && row.applyUrl===item.applyUrl);
-  if (!fresh || (fresh.availability && fresh.availability!=='active') || postedTime(fresh.posted)>Date.now()
-    || !validPosting(sources.find(source=>source.name===fresh.source),fresh)) return null;
-  return fresh;
+  const job=(await getFeedFile(item.detailPath,signal)).find(row=>matches(row) && row.applyUrl===item.applyUrl &&
+    row.source===item.source && row.sourceId===item.sourceId && currentAts(row)===currentAts(item));
+  if (!job) return null;
+  if (pick.capture) {
+    let saved;
+    try {saved=JSON.parse(sessionStorage.getItem(capturePrefix+pick.capture) || 'null');} catch { /* removed or invalid */ }
+    if (saved && job.metadataOnly && saved.id===pick.id && saved.target===currentAts(job) &&
+        saved.title===pick.title && saved.company===pick.company && saved.source===job.source &&
+        saved.sourceId===job.sourceId && validText(saved.description) &&
+        Number.isFinite(saved.until) && saved.until>Date.now() && saved.until<=Date.now()+86_400_000)
+      return {job,pickedDescription:saved.description,pickedUntil:saved.until};
+    removeCaptured(pick);
+    return null;
+  }
+  return {job};
 }
 export function incomingFilters():Filters|null {
   if (location.hash !== '#auto') return null;
@@ -145,7 +190,7 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
   const tracker=readLocal('tracker',[]);
   const {used,cap,perCompany}=guard(tracker,filters);
   const records = tracker.map(({title,company,country,url,status,date,interview,offer,pack})=>
-    ({title,company,country,url,status,date:!!date,interview:!!interview,offer:!!offer,pack:!!pack}));
+    ({title,company,country,url,status,date:!!date,interview:!!interview,offer:!!offer,pack:pack?{sourceUrl:pack.sourceUrl}:false}));
   const options = {...filters, now, resume, records, perCompany, waiting:state.waiting,
     skipped:[...state.skipped,...state.opened,...state.removed,...state.picks.map(pick=>pick.id)],
     limit:Math.min(cap-used,Number(filters.limit)-state.opened.length-state.skipped.length)};
@@ -170,23 +215,25 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
     const {matches,reasons} = await compute('index',index);
     // On return, revalidate the local selection against live public data.
     // Never fetch a URL stored in a private queue or supplied by a posting.
-    const choices:[string,string,string][] = matches;
+    const choices:[string,string,string,string,string,string,string][] = matches;
     const waiting = new Set(state.waiting);
     choices.sort(([a],[b]) => Number(waiting.has(b))-Number(waiting.has(a)));
     const paths = [...new Set(choices.map(row=>row[1]))].slice(0,5);
-    const selected = new Map(choices.map(([id,path,url]) => [id,{path,url}]));
+    const selected = new Map(choices.map(([id,path,url,company,title,source,sourceId]) => [id,{path,url,company,title,source,sourceId}]));
     const jobs:any[] = [];
     for (const path of paths) {
       if (!files.includes(path)) throw new Error();
       const rows = await getFeedFile(path,signal);
       for (const row of rows) {
         const expected = selected.get(row.id);
-        if (expected?.path === path && expected.url === row.applyUrl) jobs.push(row);
+        if (expected?.path === path && expected.url===row.applyUrl && expected.title===row.title &&
+            expected.company===row.company && expected.source===row.source && expected.sourceId===row.sourceId && currentAts(row))
+          jobs.push(row);
       }
     }
     const result = await compute('details',jobs);
     return {...result, minimum:Number(filters.minMatch), refreshed:feed.refreshed, scanned:index.length, scannedAt:now, checked:jobs.length, candidates:choices.length,
-      hidden:reasons.tracked + reasons.duplicate, capped:reasons.capped+result.capped,
+      external:reasons.external, needsText:reasons.needsText, hidden:reasons.tracked + reasons.duplicate, capped:reasons.capped+result.capped,
       delayed:!!feed.failedSources?.length || now-postedTime(feed.refreshed)>14_400_000};
   } finally { worker.terminate(); }
 }

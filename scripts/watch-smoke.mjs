@@ -9,7 +9,8 @@ import { PDFDocument } from 'pdf-lib';
 import { validateApplication } from '../extension/validation.mjs';
 
 const base = 'http://127.0.0.1:4203';
-const employer = 'https://employer.example.test/openings/qa-demo-'+'x'.repeat(415);
+// Keep the long-link stress case, using only a synthetic board and role.
+const employer = 'https://job-boards.greenhouse.io/fixture-'+'x'.repeat(415)+'/jobs/123';
 const marker = 'ckwatch' + randomUUID().replaceAll('-','').slice(0,12);
 const manual = 'Manual Canada check ' + marker;
 const sponsorship = 'Manual sponsorship check ' + marker;
@@ -36,7 +37,7 @@ try {
     if (i>30 || preview.exitCode!==null) throw new Error('Local preview failed to start.');
     await new Promise(resolve=>setTimeout(resolve,100));
   }
-  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
+  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
   const context = await browser.newContext({viewport:{width:1366,height:900},serviceWorkers:'block',acceptDownloads:true});
   context.setDefaultTimeout(10000);
   const failures = [];
@@ -50,7 +51,7 @@ try {
       failures.push('Private data, payload or unexpected request method');
       return route.abort();
     }
-    if (request.url()===employer && allowed && !opened && request.isNavigationRequest() && !headers.referer) {
+    if (request.url()===employer && allowed && !opened && request.isNavigationRequest() && !headers.referer && !headers.cookie) {
       opened++;
       return route.fulfill({status:200,contentType:'text/html',body:'<h1>Controlled application page</h1>'});
     }
@@ -104,7 +105,7 @@ try {
   const draft = dialog.getByRole('textbox',{name:'Tailored resume'});
   const letter = dialog.getByRole('textbox',{name:'Cover letter',exact:true});
   const approve = dialog.getByRole('checkbox',{name:/reviewed both documents/});
-  const launch = button('Apply on job site');
+  const launch = button('Apply on Greenhouse');
   await dialog.locator('input[type="file"]').setInputFiles({
     name:'damaged.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer:Buffer.from('not an archive'),
   });
@@ -130,7 +131,7 @@ try {
   await report.locator('summary').click();
 
   await dialog.locator('.form-help summary').first().click();
-  for (const name of ['Resume PDF','Cover letter PDF','Export for extension','Apply on job site']) assert.ok(await button(name).isDisabled());
+  for (const name of ['Resume PDF','Cover letter PDF','Export for extension','Apply on Greenhouse']) assert.ok(await button(name).isDisabled());
   assert.equal(await approve.isChecked(),false);
   await approve.check();
   await button('Modern').click();

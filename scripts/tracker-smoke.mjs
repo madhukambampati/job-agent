@@ -120,6 +120,9 @@ try {
   confirm();
   await upload('Restore JSON',backup);
   await row.filter({hasText:'Interested'}).waitFor();
+  await upload('Import extension outcomes',{version:1,kind:'careerkit-extension-outcomes',outcomes:[{title:marker,url,status:'confirmed'}]});
+  await page.getByText(/extension outcome file is invalid/).waitFor();
+  await row.filter({hasText:'Interested'}).waitFor();
   confirm();
   await upload('Import extension outcomes',{version:1,kind:'careerkit-extension-outcomes',outcomes:[{title:marker,url,status:'unverified'}]});
   await row.filter({hasText:'Submission unverified'}).waitFor();
@@ -146,9 +149,8 @@ try {
   assert.equal(await dialog.getByLabel('Resume version').inputValue(),'Imported resume');
   assert.equal(await dialog.getByLabel('Application link').inputValue(),url);
   await dialog.getByText('Reviewed application',{exact:true}).click();
-  const reopen = dialog.getByRole('link',{name:'Reopen posting on example.test'});
-  assert.equal(await reopen.getAttribute('href'),url);
-  assert.equal(await reopen.getAttribute('rel'),'noopener noreferrer');
+  await dialog.getByText('Listing source · example.test').waitFor();
+  assert.equal(await dialog.getByRole('link',{name:/Reopen posting/}).count(),0);
   assert.match(await dialog.innerText(),/Imported resume/);
   assert.doesNotMatch(await dialog.innerText(),/upload-|cafefeed/);
   assert.equal(await dialog.getByLabel('Reviewed resume').inputValue(),pack.resumeText);
@@ -190,6 +192,49 @@ try {
   await dialog.getByText('Reviewed application',{exact:true}).click();
   await dialog.getByText(/Employer confirmation observed/).waitFor();
   await button('Cancel').click();
+  // A restored, paused application needs a distinct, later receipt. No OTP,
+  // browser tab reference or raw employer text is part of its timeline.
+  const jobId='11111111-2222-4333-8444-555555555555';
+  const publicUrl='https://jobs.lever.co/sample/66666666-7777-4888-8999-111111111111';
+  const paused={
+    ...reviewed.records[0],url:publicUrl,receipt:'',status:'Human verification required',
+    pack:{...pack,sourceUrl:publicUrl,jobId},nextAction:'Enter the code on the employer site only.',
+    timeline:[{kind:'progress',portal:'lever',reason:'mfa',status:'Human verification required',at:'2026-12-13T13:30:00.000Z'}],
+  };
+  for (const host of ['himalayas.app','remoteok.com']) {
+    const sourceUrl='https://'+host+'/jobs/sample';
+    confirm();
+    await upload('Restore JSON',{version:1,records:[{...reviewed.records[0],url:sourceUrl,pack:{...pack,sourceUrl}}]});
+    await row.filter({hasText:'Ready for review'}).waitFor();
+    await button('Edit').click();
+    await dialog.getByText('Reviewed application',{exact:true}).click();
+    await dialog.getByText('Listing source · '+host).waitFor();
+    assert.equal(await dialog.locator('a').count(),0);
+    await button('Cancel').click();
+  }
+  await upload('Restore JSON',{version:1,records:[paused,{title:'Alternate title',company:'Sample',status:'Saved',url:publicUrl+'/apply'}]});
+  await page.getByText(/duplicates an earlier record/).waitFor();
+  confirm();
+  await upload('Restore JSON',{version:1,records:[paused]});
+  await row.filter({hasText:'Human verification required'}).waitFor();
+  await button('Edit').click();
+  await dialog.getByText('Application timeline').click();
+  await dialog.getByText(/Lever · Verification code needed/).waitFor();
+  await dialog.getByText('Reviewed application',{exact:true}).click();
+  const reopen=dialog.getByRole('link',{name:'Reopen posting on jobs.lever.co'});
+  assert.equal(await reopen.getAttribute('href'),publicUrl+'/apply');
+  assert.equal(await reopen.getAttribute('rel'),'noopener noreferrer');
+  await button('Cancel').click();
+  const report={...outcome,url:publicUrl,jobId};
+  const earlier='2026-12-13T13:20:00.000Z';
+  await importOutcome({...report,at:earlier,confirmation:{kind:'observed',at:earlier}},/No matching tracker records/);
+  confirm();
+  await importOutcome(report,'Extension outcomes imported.');
+  await row.filter({hasText:'Applied'}).waitFor();
+  const resolved=JSON.parse(await download('Backup JSON')).records[0];
+  assert.deepEqual(resolved.timeline.map(event=>event.kind),['progress','extension']);
+  assert.equal(resolved.nextAction,'');
+  assert.deepEqual(resolved.pack.confirmation,receipt);
   const restore = fields => upload('Restore JSON',{version:1,records:[{title:marker,company:'Example',status:'Saved',...fields}]});
   await restore({timeline:[{kind:'extension',status:'Applied',at:'Tuesday'}]});
   await page.getByText(/Check the application timeline/).waitFor();

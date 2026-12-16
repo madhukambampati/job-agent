@@ -1,3 +1,4 @@
+import { atsFixture } from './queue-fixture.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -22,12 +23,12 @@ const job = {
   applyUrl:'https://jobicy.com/jobs/12-example', availability:'active', posted:refreshed, description,
 };
 
-test('QA matching ignores product copy and recruiting slogans across search, queue and application preparation', () => {
+test('QA matching ignores product copy and recruiting slogans across search, queue and application preparation', t => {
   const report = scoreResume(resume,description);
   assert.deepEqual(report,scoreResume(resume,requirements));
   assert.equal(report.score,100);
   assert.equal(listingMatcher(resume)({matchCriteria:compileMatchCriteria(description)}),100);
-  const [card] = rankJobs([job],{now,resume,minMatch:70}).matches;
+  const [card] = rankJobs([atsFixture(t,job)],{now,resume,minMatch:70}).matches;
   assert.deepEqual(card.gaps,[]);
   assert.ok(card.matched.includes('Manual testing'));
   assert.equal(card.score,report.score);
@@ -40,15 +41,15 @@ test('QA matching ignores product copy and recruiting slogans across search, que
   assert.ok(scoreResume(resume,'Essential skills: SQL.').breakdown[0].mandatory);
 });
 
-test('free-text requirements stay in review and cap the score without appearing as skill names in the queue', () => {
+test('free-text requirements stay unverified without appearing as skill names in the queue', t => {
   const extra = 'Must have an unrestricted work permit.';
   const details = {...job,description:description+'\n'+extra};
   const report = scoreResume(resume,details.description);
   assert.ok(report.breakdown.some(row=>row.kind==='requirement' && row.source===extra && !row.evidence));
-  assert.equal(report.score,69);
-  const [card] = rankJobs([details],{now,resume,minMatch:60}).matches;
+  assert.equal(report.score,86);
+  const [card] = rankJobs([atsFixture(t,details)],{now,resume,minMatch:60}).matches;
   assert.deepEqual(card.gaps,['1 requirement to review']);
-  assert.equal(card.score,69);
+  assert.equal(card.score,86);
 });
 
 test('customer service is recognized as work or a real requirement, not a product category or collaborating team', () => {
@@ -129,16 +130,16 @@ test('section changes and recruiting footers do not turn company slogans or comp
   }
   const gated = scoreResume(resume,details+'\nYou must be eligible for a work permit.');
   assert.equal(gated.breakdown.at(-1).kind,'requirement');
-  assert.equal(gated.cap,69);
+  assert.equal(gated.cap,79);
 });
 
-test('must-have and nice-to-have skills headings set priority and never become standalone labels', () => {
+test('must-have and nice-to-have skills headings set priority and never become standalone labels', t => {
   const text = 'Must-Have Skills:\nSQL and Playwright\nNice-to-Have Skills:\nPython';
   const criteria = scoreResume(resume,text).breakdown;
   assert.deepEqual(criteria.map(i=>[i.skill,i.mandatory,i.weight]),[
     ['SQL',true,4],['Playwright',true,4],['Python',false,1],
   ]);
   assert.deepEqual(compileMatchCriteria(text),compileMatchCriteria('Must have skills: SQL and Playwright\nNice to have skills: Python'));
-  const [card] = rankJobs([{...job,description:text}],{now,resume}).matches;
+  const [card] = rankJobs([atsFixture(t,{...job,description:text})],{now,resume}).matches;
   assert.deepEqual(card.gaps,['Python']);
 });

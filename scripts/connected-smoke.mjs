@@ -9,9 +9,10 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { unzipSync } from 'fflate';
 import { chromium } from 'playwright';
+import { resolveAtsUrl } from './ats-url.mjs';
 
 const base='http://127.0.0.1:4173', stamp=new Date().toISOString(), release='b'.repeat(24);
-const title='Software Development Engineer in Test', company='Sample Employer';
+const title='Software Development Engineer in Test', company='Sample';
 const portals=[
   {
     provider:'Lever', posting:'https://jobs.lever.co/sample/10000000-0000-4000-8000-000000000000',suffix:'/apply',
@@ -30,6 +31,7 @@ const portals=[
   },
 ];
 const marker='CK_LOCAL_ONLY_4123';
+const question='Which project are you proud of?', answer='Checkout regression suite '+marker;
 const email='fixture@example.test', name='Taylor Rivers';
 const resume=[
   'Name: '+name,'Email: '+email,'Skills','SQL, Python, Playwright',
@@ -81,19 +83,24 @@ try {
 async function runPortal(context,id,{provider,posting,suffix,header,description,receipt}) {
   const application=posting+suffix, jobId=posting.split('/').at(-1);
   const row={
-    id:'direct-01', title, company, source:'CleanFeeds', applyUrl:posting,
+    id:'1'.repeat(24), title, company, source:'StoreSignal fresh jobs sample', applyUrl:posting,
+    sourceId:provider.toLowerCase()+':sample:'+jobId, atsUrl:application, availability:'active',
     metadataOnly:true, directEmployer:true, skills:[], verified:stamp, sourceSnapshot:stamp,
-    expiresAt:new Date(Date.now()+48*3600_000).toISOString(), location:'Canada', countries:['canada'],
+    expiresAt:new Date(Date.parse(stamp)+48*3600_000).toISOString(), location:'Canada', countries:['canada'],
     sponsorship:{status:'unknown'},
   };
   const detailPath=release+'/canada-1.json', index=release+'/canada-search.json';
+  assert.equal(resolveAtsUrl({...row,description:''}),application);
+  assert.equal(resolveAtsUrl({...row,detailPath}),application);
   const pages=new Map([
     ['/feed/index.json',{release,refreshed:stamp,failedSources:[],segments:{canada:[detailPath],worldwide:[release+'/worldwide-1.json']},
       indexes:{canada:index,worldwide:release+'/worldwide-search.json'}}],
     ['/feed/'+detailPath,[{...row,description:''}]],
     ['/feed/'+index,[{...row,detailPath}]],
   ]);
+  const validThrough=new Date(Date.now()+600_000).toISOString();
   const jobHtml=`<!doctype html><title>${company} - ${title}</title><link rel="icon" href="data:,">
+    <script type="application/ld+json">${JSON.stringify({'@type':'JobPosting',title,validThrough})}</script>
     <main>${header}
       <section ${description}>
         <p>Required skills include SQL, Python and Playwright. Experience with Kubernetes is preferred.</p>
@@ -108,6 +115,7 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
       <label>Email<input name="email" type="email" required></label>
       <label>Resume<input name="resume" type="file" accept=".docx" required></label>
       <label>Cover letter<input name="cover_letter" type="file" accept=".docx" required></label>
+      <label>${question}<textarea name="project" required></textarea></label>
       <label>Work authorization<input name="authorization"></label>
       <button type="submit">Submit test</button>
     </form><script>
@@ -133,7 +141,7 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
     }
     if (url.origin===base) {
       if (pages.has(url.pathname)) return route.fulfill({json:pages.get(url.pathname)});
-      if (/^\/(?:jobs\/canada\/|application-tracker\/|assets\/[\w.-]+|favicon\.svg|flight\.svg)$/.test(url.pathname))
+      if (/^\/(?:apply\/|jobs\/canada\/|application-tracker\/|assets\/[\w.-]+|favicon\.svg|flight\.svg)$/.test(url.pathname))
         return route.continue();
     } else if (allowed?.url===request.url() && request.isNavigationRequest() && !headers.referer) {
       const {body}=allowed;
@@ -180,6 +188,22 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
 
   const site=await context.newPage();
   const records=()=>site.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker') || '[]'));
+  async function sendToTracker() {
+    const tracker=await toolbar(site,'#tracker');
+    await tracker.popup.evaluate(doc=>{
+      const select=doc.querySelector('#tracker-list');
+      select.selectedIndex=1;
+      select.dispatchEvent(new Event('change'));
+    });
+    site.once('dialog',prompt=>prompt.accept());
+    await tracker.click('#send-receipt');
+  }
+  await site.goto(base+'/apply/');
+  const bank=site.locator('.answer-bank');
+  await bank.locator('summary').click();
+  await bank.getByLabel('Reusable screening answers').fill(question+' | '+answer);
+  await bank.getByRole('button',{name:'Save answers'}).click();
+  await bank.getByRole('status').waitFor();
   await site.goto(base+'/jobs/canada/');
   const start=site.locator('.resume-start');
   await start.getByRole('button',{name:'Paste resume'}).click();
@@ -217,6 +241,12 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   const evidence=await dialog.locator('.match-terms').innerText();
   assert.match(evidence,/Kubernetes/);
   assert.doesNotMatch(evidence,/Terraform|PRIVATE_FORM_TEXT/);
+  await dialog.getByText('Use this description in Autopilot').click();
+  await dialog.getByRole('button',{name:'Add reviewed description to queue'}).click();
+  await dialog.getByText(/Added to Autopilot/).waitFor();
+  const deadline=await site.evaluate(()=>JSON.parse(sessionStorage.getItem(Object.keys(sessionStorage)
+    .find(key=>key.startsWith('careerkit:picked-description:')))).until);
+  assert.equal(deadline,Date.parse(validThrough),'A reviewed description expires at the earlier employer deadline');
   const draft=(await dialog.getByLabel('Tailored resume').inputValue()).trim();
   const letter=(await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue()).trim();
   assert.ok(draft.includes(marker) && draft.includes('Playwright'));
@@ -226,6 +256,7 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   const answers=dialog.locator('.answer-review');
   if (!(await answers.evaluate(el=>el.open))) await answers.locator('summary').click();
   assert.ok((await answers.innerText()).includes(email));
+  assert.ok((await answers.innerText()).includes(answer));
   await answers.getByRole('button',{name:'Include reviewed answers'}).click();
   const approval=dialog.getByRole('checkbox',{name:/reviewed both documents/i});
   const send=dialog.locator('#careerkit-send-job');
@@ -260,30 +291,42 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   assert.equal(packet.application.letterText,letter);
   assert.equal(packet.application.profile.email,email);
   assert.equal(packet.application.profile.name,name);
+  assert.deepEqual(packet.application.answers,[{question,value:answer}]);
   const saved=await records();
   assert.equal(saved.length,1);
   assert.equal(saved[0].pack.jobId,packet.application.jobId);
   assert.equal(saved[0].pack.sourceUrl,posting);
   assert.equal(saved[0].pack.resumeText,draft);
   assert.equal(saved[0].pack.letterText,letter);
+  assert.deepEqual(saved[0].pack.answers,packet.application.answers);
   assert.equal(saved[0].status,'Ready for review');
   assert.equal(saved[0].score+'%',score);
 
+  // A saved master must never displace this job's reviewed DOCX or change
+  // the resume version that Tracker expects when the receipt is returned.
+  await controls.evaluate(()=>chrome.storage.local.set({resumes:[
+    {id:crypto.randomUUID(),name:'Unrelated-master.txt',type:'txt',bytes:btoa('A different synthetic resume')},
+  ]}));
   // No field receives contact or document data until approval in the toolbar.
   const assist=await toolbar(form,'#assist');
   await assist.click('#once');
   await assist.click('#auto');
   await assist.wait('Select the entries');
+  assert.deepEqual(await assist.popup.evaluate(doc=>Array.from(doc.querySelector('#version').options,o=>o.value)),['tailored','']);
   assert.equal(await form.locator('[name=email]').inputValue(),'');
+  assert.equal(await form.locator('[name=project]').inputValue(),'');
   assert.equal(await form.locator('input[type=file]').evaluateAll(els=>els.reduce((n,el)=>n+el.files.length,0)),0);
   await assist.click('#fill');
   await assist.wait('Verify the employer');
   assert.equal(await form.locator('[name=name]').inputValue(),'');
   await assist.click('#verify');
   await assist.click('#fill');
-  await assist.wait('Filled 4 of 4');
+  await assist.wait('Filled 5 of 5');
+  const overlay=form.locator('#careerkit-review-summary');
+  await overlay.waitFor({state:'visible'});
   assert.equal(await form.locator('[name=name]').inputValue(),name);
   assert.equal(await form.locator('[name=email]').inputValue(),email);
+  assert.equal(await form.locator('[name=project]').inputValue(),answer);
   assert.equal(await form.locator('[name=authorization]').inputValue(),'');
   for (const [field,text] of [['resume',draft],['cover_letter',letter]]) {
     const attachment=await form.locator('[name="'+field+'"]').evaluate(async input=>{
@@ -300,31 +343,40 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   }
   assert.equal(await form.evaluate(()=>window.submissions),0);
   await dismiss();
+  // The work authorization question stays manual. An approved progress
+  // update must record the outstanding step without claiming submission.
+  await site.bringToFront();
+  await dialog.getByRole('link',{name:/In Tracker/}).click();
+  await site.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
+  await sendToTracker();
+  await site.waitForFunction(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0].timeline?.at(-1)?.kind==='progress');
+  const [interim]=await records(), progress=interim.timeline.at(-1);
+  assert.equal(interim.status,'Ready for review');
+  assert.equal(interim.pack.confirmation,undefined);
+  assert.deepEqual(progress,{kind:'progress',at:progress.at,reason:'manual',portal:provider.toLowerCase(),status:'Ready for review'});
+  await dismiss();
+  await form.bringToFront();
+  assert.equal(await form.evaluate(()=>window.submissions),0);
   await form.getByRole('button',{name:'Submit test'}).click();
   await form.getByText('Application received.').waitFor();
+  await overlay.waitFor({state:'detached'});
   assert.equal(await form.evaluate(()=>window.submissions),1);
   const outcome=await toolbar(form,'#outcome');
   await controls.waitForFunction(doc=>doc.querySelector('#outcome-state').textContent.includes('Matching portal receipt observed'),outcome.popup);
   await dismiss();
   assert.equal((await records())[0].status,'Ready for review');
-  await site.bringToFront();
-  await dialog.getByRole('link',{name:/In Tracker/}).click();
-  await site.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
-  const tracker=await toolbar(site,'#tracker');
-  await tracker.popup.evaluate(doc=>{
-    const select=doc.querySelector('#tracker-list');
-    select.selectedIndex=1;
-    select.dispatchEvent(new Event('change'));
-  });
-  site.once('dialog',prompt=>prompt.accept());
-  await tracker.click('#send-receipt');
+  await sendToTracker();
   await site.waitForFunction(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0].status==='Applied');
   const final=await records();
   assert.equal(final.length,1);
+  assert.deepEqual(final[0].timeline.find(event=>event.kind==='progress'),progress);
   assert.equal(final[0].pack.confirmation.kind,'observed');
+  assert.equal(final[0].pack.resumeVersion,packet.application.resumeVersion);
+  assert.equal(final[0].pack.resumeText,draft);
   assert.equal(final[0].pack.letterText,letter);
+  assert.deepEqual(final[0].pack.answers,packet.application.answers);
   assert.deepEqual(visits,[posting,application]);
   assert.deepEqual(await context.cookies(),[]);
   assert.deepEqual(errors,[]);
-  console.log(provider+' connected ZIP passed · public job read, local drafting, reviewed transfer, controlled fill, DOCX contents and confirmed Tracker receipt. No external requests.');
+  console.log(provider+' connected ZIP passed · public job read, local drafting, reviewed transfer, controlled contact and screening fill, DOCX contents and confirmed Tracker receipt. No external requests.');
 }

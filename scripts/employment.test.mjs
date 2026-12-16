@@ -1,3 +1,4 @@
+import { atsFixture } from './queue-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { employmentType, employmentLabel, employmentOptions } from '../web/lib/employment.mjs';
@@ -78,7 +79,7 @@ test('titles and explicit declarations support overlooked schedules without gues
   }
 });
 
-test('multi-tag feeds and mixed offers agree across compact index, details, and Auto Apply', () => {
+test('multi-tag feeds and mixed offers agree across compact index, details, and Auto Apply', t => {
   const source=sources.find(s=>s.id==='jobicy');
   const raw = {id:101,url:'https://jobicy.com/jobs/101-example',companyName:'Fixture',jobTitle:'Senior SDET',
     jobGeo:'Canada',jobTypeSlugs:['full-time'],jobDescription:'<p>Required SQL</p>'};
@@ -92,6 +93,6 @@ test('multi-tag feeds and mixed offers agree across compact index, details, and 
   assert.equal(index.type,'mixed');
   assert.ok(!matchesJob(index,{query:'Sdet',type:'full-time'}));
   const prefs={type:'full-time',query:'Sdet',resume:'Required SQL',now:Date.parse(now)};
-  assert.equal(rankJobs([{...offer,type:'full-time'}],prefs).total,0);
-  assert.equal(rankJobs([normalizeJobicy(raw,source,now)],prefs).total,1);
+  assert.equal(rankJobs([atsFixture(t,{...offer,type:'full-time'})],prefs).total,0);
+  assert.equal(rankJobs([atsFixture(t,normalizeJobicy(raw,source,now))],prefs).total,1);
 });

@@ -10,9 +10,9 @@ const release='f'.repeat(24),stamp=new Date(Date.now()-60_000).toISOString();
 const first=release+'/canada-1.json',second=release+'/canada-2.json',index=release+'/canada-search.json';
 const terms='Required skills: manual testing, Playwright, Python, SQL and Git. Preferred: Docker.';
 const common={verified:stamp,location:'Canada',countries:['canada'],workplace:'remote',sponsorship:{status:'unknown'},skills:[]};
-const marketing={...common,id:'board-01',title:'Marketing QA Specialist',company:'Campaign Fixture',source:'Jobicy',
+const marketing={...common,salary:{min:60000,max:100000,currency:'CAD',interval:'year'},id:'board-01',title:'Marketing QA Specialist',company:'Campaign Fixture',source:'Jobicy',
   description:'Required skills: SQL, Kubernetes, Java, Azure, C#, Excel.',applyUrl:'https://jobicy.com/jobs/1-sample',posted:stamp};
-const testing={...common,id:'board-02',title:'QA Automation Engineer',company:'Testing Fixture',source:'Jobicy',
+const testing={...common,salary:{min:92000,max:96000,currency:'CAD',interval:'year'},id:'board-02',title:'QA Automation Engineer',company:'Testing Fixture',source:'Jobicy',
   description:terms,applyUrl:'https://jobicy.com/jobs/2-sample',posted:new Date(Date.now()-86400000).toISOString()};
 const job={...common,id:'direct-01',source:'StoreSignal fresh jobs sample',sourceId:'greenhouse:fixture:123',company:'Fixture',
   title:'Senior QA Engineer',applyUrl:'https://job-boards.greenhouse.io/fixture/jobs/123',
@@ -64,9 +64,34 @@ try {
   await role.selectOption('qa');
   const cards=page.locator('article.job');
   await cards.first().filter({hasText:marketing.title}).waitFor();
-  await page.getByLabel('Upload resume').first().setInputFiles({name:'resume.txt',mimeType:'text/plain',buffer:Buffer.from(resume)});
   const sort=page.getByRole('combobox',{name:'Sort by',exact:true});
-  await sort.waitFor();
+  assert.equal(await sort.inputValue(),'recommended');
+  await page.getByRole('button',{name:/Find direct jobs · 1 needs a description/}).waitFor();
+  assert.equal(await cards.getByText('External listing — no direct apply',{exact:true}).count(),2);
+  assert.equal(await cards.getByRole('button',{name:'Add to Autopilot'}).count(),0);
+  await page.getByRole('button',{name:'More filters'}).click();
+  await page.getByText('Sponsorship across 3 listings before filters').waitFor();
+  const currency=page.getByLabel('Annual salary currency');
+  await currency.fill('CAD');
+  const minimum=page.getByLabel('Minimum annual pay');
+  await minimum.fill('90000');
+  await sort.selectOption('salary');
+  await cards.first().filter({hasText:testing.title}).waitFor();
+  assert.equal(await cards.count(),2);
+  const range=page.getByLabel('Advertised pay range');
+  await range.selectOption('within');
+  await cards.filter({hasText:marketing.title}).waitFor({state:'detached'});
+  assert.equal(await cards.count(),1);
+  await range.selectOption('');
+  await minimum.fill('');
+  await currency.fill('');
+  await page.getByRole('button',{name:'Show jobs'}).click();
+  await sort.selectOption('company');
+  await cards.first().filter({hasText:marketing.title}).waitFor();
+  await page.getByRole('button',{name:'Reset',exact:true}).click();
+  await role.selectOption('qa');
+  await page.getByLabel('Upload resume').first().setInputFiles({name:'resume.txt',mimeType:'text/plain',buffer:Buffer.from(resume)});
+  await page.waitForFunction(()=>document.querySelector('.match-order select')?.value==='match');
   assert.equal(await sort.inputValue(),'match');
   const score=scoreResume(resume,terms).score;
   assert.ok(score>scoreResume(resume,marketing.description).score);
@@ -76,6 +101,8 @@ try {
   await sort.selectOption('match');
   await cards.first().filter({hasText:testing.title}).waitFor();
   assert.equal(await role.inputValue(),'qa');
+  assert.equal(await cards.filter({hasText:job.title}).count(),0);
+  await page.getByRole('checkbox',{name:'Include 1 link without a description'}).check();
   const direct=cards.filter({hasText:job.title});
   assert.equal(await direct.locator('.job-estimate').count(),0);
   await direct.getByRole('button',{name:'Prepare application'}).click();
@@ -99,6 +126,10 @@ try {
   assert.match(await dialog.getByLabel('Tailored resume').inputValue(),/manual and automated test cases/);
   assert.match(await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue(),/Fixture/);
   assert.ok(!await dialog.getByRole('checkbox',{name:/reviewed both documents/}).isChecked());
+  await dialog.getByText('Use this description in Autopilot').click();
+  await dialog.getByRole('button',{name:'Add reviewed description to queue'}).click();
+  await dialog.getByText(/Added to Autopilot/).waitFor();
+  assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).filter(k=>k.startsWith('careerkit:picked-description:')).length),1);
   assert.equal(reads,2);
   assert.deepEqual(errors,[]);
   assert.ok(await page.evaluate(text=>!JSON.stringify([localStorage,sessionStorage]).includes(text),marker));

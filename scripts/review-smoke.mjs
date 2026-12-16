@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
+import { scoreResume } from '../web/lib/scoring.mjs';
 const base = 'http://127.0.0.1:4198';
 const preview = spawn('python3',['scripts/local-preview.py','--port','4198'],{stdio:'ignore'});
 const description = 'Playwright, SQL, Docker.\nISTQB Advanced certification required.\n10+ years in QA.\nPreferred: WCAG, axe and Go/Rust.';
@@ -63,7 +64,9 @@ try {
   await draft.waitFor();
   assert.equal(await page.evaluate(()=>window.modelCalls),0);
   assert.match(await dialog.locator('.document-review').innerText(),/QA baseline.txt/);
-  assert.ok(parseInt(await score.innerText())<=59);
+  const expected=scoreResume(resume,description,'Lead QA Engineer');
+  assert.ok(expected.score>0 && expected.score<100);
+  assert.equal(await score.innerText(),expected.score+'%');
   assert.match(await report.innerText(),/ISTQB Advanced/);
   assert.match(await report.innerText(),/10\+ years/);
   const lesson=report.getByRole('link',{name:/Web accessibility/});
@@ -79,7 +82,9 @@ try {
   assert.match(await letter.inputValue(),/I built 42 Playwright tests/);
   assert.match(await letter.inputValue(),/Sincerely,\nTaylor Rivers/);
   await dialog.getByText('Compare with the original resume',{exact:true}).click();
-  assert.match(await dialog.locator('.diff').innerText(),/Selected work/);
+  const revisedLines=await dialog.locator('.diff pre').last().innerText();
+  assert.match(revisedLines,/Playwright|SQL|Docker/i);
+  assert.ok((await draft.inputValue()).includes(revisedLines.split('\n')[0]));
   await dialog.getByText('Compare with the original resume',{exact:true}).click();
   await dialog.getByText('What changed in these drafts?',{exact:true}).click();
   const link=dialog.locator('.source-line').first();
@@ -102,7 +107,28 @@ try {
       await page.screenshot({path:process.env.CAREERKIT_QA_SHOTS+'/review-'+width+'.png'});
     }
   }
+  // At phone width the approval gate and preview are far apart.
+  // Changing a style invalidates approval. Reselecting it does not.
   await consent.check();
+  await button('Classic').click();
+  assert.ok(await consent.isChecked());
+  await button('Modern').click();
+  const reset=dialog.getByRole('status').filter({hasText:'Template changed.'});
+  await reset.waitFor();
+  assert.ok(!await consent.isChecked());
+  assert.ok(await button('Resume PDF').isDisabled());
+  await button('Compact').click();
+  await dialog.locator('.doc-paper.compact').waitFor();
+  await button('Go to accuracy check').press('Enter');
+  assert.ok(await consent.evaluate(el=>document.activeElement===el));
+  assert.match(await consent.ariaSnapshot(),/reviewed both documents/);
+  assert.match(await consent.evaluate(el=>document.getElementById(el.getAttribute('aria-describedby'))?.textContent),/Compact/);
+  assert.ok(!await consent.isChecked());
+  await consent.press('Space');
+  assert.ok(await consent.isChecked());
+  assert.ok(await button('Resume PDF').isEnabled());
+  assert.equal(await reset.count(),0);
+  assert.equal(await consent.getAttribute('aria-describedby'),null);
   await dialog.locator('.local-rank summary').click();
   await button('Use on-device AI').click();
   await button('Restore standard drafts').waitFor();

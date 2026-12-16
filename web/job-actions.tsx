@@ -9,7 +9,8 @@ import {readPresets,skillFit,preferenceReview} from './lib/insights.mjs';
 import {employmentLabel,employmentType} from './lib/employment.mjs';
 import {addToQueue} from './lib/auto-session';
 import {isTracked} from './lib/track-job.mjs';
-import {connectedJob} from '../extension/direct.mjs';
+import {resolveAtsUrl} from '../scripts/ats-url.mjs';
+import {directDestination} from '../extension/direct.mjs';
 import {bridgeStatus} from './use-employer';
 import './job-actions.css';
 
@@ -58,8 +59,9 @@ function skillCount(fit) {
 export function JobTools({job,match,estimate,status,records,skip,compare,selected,country,queued,notice}) {
   const fit=skillFit(job,match);
   const record=records.find(row=>isTracked(job,[row]));
-  const portal=job.directEmployer && portalName(job.applyUrl);
-  const form=portal && connectedJob(job.applyUrl)?.form;
+  const destination=resolveAtsUrl(job);
+  const portal=portalName(destination);
+  const form=destination && directDestination(destination)?.form;
   const canFill=form && status==='ready';
   const expired=isExpired(job);
   return <div className="ck-job-tools">
@@ -67,19 +69,22 @@ export function JobTools({job,match,estimate,status,records,skip,compare,selecte
       {estimate!=null ? <strong className="job-estimate">{estimate}% estimated resume-to-job match</strong>
         : fit ? <strong>{skillCount(fit)}</strong> : match && !job.metadataOnly ? <span>No comparable skills listed</span> : null}
       {job.metadataOnly && <span>{greenhouseRequest(job)?'Load description when preparing':'Job description needed'}</span>}
-      <span>{canFill?'Copilot · check form':form?'Desktop Copilot option':portal?'Manual form':'Job board'}</span>
+      <span>{destination
+        ? 'Prepare only · '+(canFill?'Review form in extension':portal)
+        : 'External listing — no direct apply'}</span>
       {record&&<a href="/application-tracker/">{record.status}</a>}
     </div>
     {fit && <p className="ck-evidence">{!!fit.hits.length&&<>Found · {fit.hits.slice(0,4).join(', ')} </>}
       {!!fit.gaps.length&&<>{fit.hits.length?' · ':''}Unverified · {fit.gaps.slice(0,3).join(', ')}</>}</p>}
     <div className="ck-choices">
-      <button disabled={expired||queued} onClick={()=>notice(addToQueue(job,country).message)}>{queued?<Check size={14}/>:<Zap size={14}/>}{queued?'Queued':'Add to Autopilot'}</button>
+      {destination && <button disabled={expired||queued} onClick={()=>notice(addToQueue(job,country).message)}>{queued?<Check size={14}/>:<Zap size={14}/>}{queued?'Queued':'Add to Autopilot'}</button>}
       <button onClick={()=>compare(job)} aria-pressed={selected}><Scale size={14}/> Compare</button>
       <button onClick={()=>skip(job.id)}><SkipForward size={14}/> Skip</button>
     </div>
     <details><summary>Source &amp; eligibility</summary><span>{job.source}{portal?' · '+portal:''} · {job.directEmployer?'Snapshot':'Verified'} {Number.isFinite(Date.parse(job.verified))?new Date(job.verified).toLocaleString():'unknown'}</span>
       <div>Sponsorship · {sponsorshipLabels[job.sponsorship.status]}</div>
-      {job.metadataOnly&&<div>Only listing details are available. Confirm requirements with the employer.</div>}
+      {job.metadataOnly ? <div>Only listing details are available. Confirm requirements with the employer.</div>
+        : job.sponsorship.status==='unknown' && <div>Support is unclear from the listing. Check with the employer.</div>}
       {job.sponsorship.evidence&&<p>{job.sponsorship.evidence}</p>}
     </details>
   </div>;

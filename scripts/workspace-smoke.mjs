@@ -17,6 +17,14 @@ for(const country of ['worldwide','canada']){
   feed.segments[country]=[path];feed.indexes[country]=index;feed.workplaces[country]=['remote','onsite'];
   pages.set('/feed/'+path,jobs);pages.set('/feed/'+index,jobs.map(({description,...row})=>({...row,detailPath:path})));
 }
+// An independently verifiable direct ATS result with no licensed description.
+const direct={id:'review-01',title:'SDET',company:'Veeva',source:'CleanFeeds',sourceId:'lever:veeva:10000000-0000-4000-8000-000000000000',
+  applyUrl:'https://jobs.lever.co/veeva/10000000-0000-4000-8000-000000000000',metadataOnly:true,directEmployer:true,
+  description:'',skills:[],verified:stamps,sourceSnapshot:stamps,expiresAt:new Date(Date.parse(stamps)+48*3600_000).toISOString(),
+  location:'United States',countries:['united-states'],sponsorship:{status:'unknown'}};
+const path=release+'/united-states-1.json',index=release+'/united-states-search.json';
+feed.segments['united-states']=[path];feed.indexes['united-states']=index;
+pages.set('/feed/'+path,[direct]);pages.set('/feed/'+index,[{...direct,description:undefined,hasDescription:false,detailPath:path}]);
 let browser;
 try{
   for(let i=0;!(await fetch(base+'/').catch(()=>null));i++){
@@ -100,8 +108,43 @@ try{
   await button('Skip').first().click();
   assert.equal(await page.locator('.job').count(),1);
   await button('Restore skipped (1)').click();
+  assert.equal(await button('Add to Autopilot').count(),0,'Board links cannot be queued');
+  await page.goto(base+'/jobs/united-states/');
   await button('Add to Autopilot').first().click();
   await button('Queued').waitFor();
+  const dialog=page.getByRole('dialog');
+  await button('Prepare application').first().click();
+  const publicText='Python and SQL required. Maintain and verify software releases. PUBLIC_DESCRIPTION_678';
+  await dialog.locator('#employer-description').fill(publicText);
+  await dialog.getByLabel('Standard resume').fill(marker+'\nSkills\nPython and SQL');
+  await button('Prepare both documents').click();
+  await dialog.getByText('Use this description in Autopilot').click();
+  await button('Add reviewed description to queue').click();
+  await dialog.getByText(/The description is available in this tab/).waitFor();
+  assert.ok(await page.evaluate(value=>!JSON.stringify(localStorage).includes(value)&&JSON.stringify(sessionStorage).includes(value),publicText));
+  assert.equal(await page.evaluate(value=>JSON.stringify(sessionStorage).includes(value),marker),false);
+  await page.goto(base+'/autopilot/');
+  await page.getByLabel('Resume for review queue').fill(marker+'\nSkills\nPython and SQL');
+  await button('Prepare').click();
+  assert.ok((await dialog.getByLabel('Tailored resume').inputValue()).includes(marker));
+  await button('Change resume or job description').click();
+  assert.equal(await dialog.locator('#employer-description').inputValue(),publicText);
+  await button('Close application').click();
+  const capture=await page.evaluate(()=>Object.entries(sessionStorage).find(([k])=>k.startsWith('careerkit:picked-description:')));
+  // The same employer and title are insufficient to bind the saved text.
+  // Simulate a replacement posting carrying the earlier local job ID.
+  const replacement={...direct,sourceId:direct.sourceId.replace(/0$/,'1'),applyUrl:direct.applyUrl.replace(/0$/,'1')};
+  pages.set('/feed/'+path,[replacement]);
+  pages.set('/feed/'+index,[{...replacement,description:undefined,hasDescription:false,detailPath:path}]);
+  await button('Prepare').click();
+  await page.getByRole('alert').filter({hasText:/This posting or its saved description/}).waitFor();
+  assert.equal(await dialog.count(),0);
+  assert.equal(await page.evaluate(([key])=>sessionStorage.getItem(key),capture),null);
+  await page.evaluate(([key,value])=>sessionStorage.setItem(key,value),capture);
+  await page.locator('.picked-jobs').getByRole('button',{name:'Remove'}).click();
+  assert.equal(await page.evaluate(value=>JSON.stringify(sessionStorage).includes(value),publicText),false);
+  await page.goto(base+'/jobs/matches/');
+  await page.locator('.job-title').first().waitFor();
   await button('Use dark mode').click();
   for(const width of [1100,1024,768,390,320]){
     await page.setViewportSize({width,height:812});await page.waitForTimeout(120);
@@ -118,11 +161,14 @@ try{
   await button('Back to results').click();
   await page.getByRole('button',{name:'Recently viewed'}).click();
   await page.getByText('1 result',{exact:true}).waitFor();
+  // A session restored with a stale or orphaned capture must clear it too.
+  await page.evaluate(([key,value])=>sessionStorage.setItem(key,value),capture);
   await button('Privacy & data').click();
   page.once('dialog',d=>d.accept());
   await button('Clear all site data').click();
   await page.waitForFunction(()=>!localStorage.getItem('careerkit:resumes'));
   assert.equal(await page.evaluate(()=>['searchPresets','skipped','autopilot','tracker','recent'].some(k=>localStorage.getItem('careerkit:'+k))),false);
+  assert.equal(await page.evaluate(([key])=>sessionStorage.getItem(key),capture),null);
   assert.deepEqual(errors,[]);assert.deepEqual(await context.cookies(),[]);
-  console.log('Workspace passed: 11 routes, responsive navigation, local metrics, saved filters, unknowns, strict contract exclusion, skip and compare, queue, mobile, deletion and privacy.');
+  console.log('Workspace passed: 11 routes, responsive navigation, local metrics, saved filters, unknowns, strict contract exclusion, skip and compare, direct queue, description binding, mobile, deletion and privacy.');
 }finally{await browser?.close();preview.kill();}

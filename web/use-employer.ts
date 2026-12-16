@@ -92,5 +92,5 @@ export function useEmployer(job:ApplicationJob,receive:((text:string)=>void)|nul
     // Only the isolated script armed by this same trusted click can accept.
     if (button.dispatchEvent(new CustomEvent('careerkit:offer',{detail:JSON.stringify(payload),cancelable:true}))) fail();
   }
-  return {target,phase,notice,cancel,start,expired:()=>deadline!==null&&deadline<=Date.now()};
+  return {target,phase,notice,cancel,start,deadline,expired:()=>deadline!==null&&deadline<=Date.now()};
 }

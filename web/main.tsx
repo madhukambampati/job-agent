@@ -1,10 +1,12 @@
 import WorkspaceRoute from './route-loading';
 import ResumeStart, {preferredResume} from './resume-start';
-import { boardName, locationSummary, portalName } from './lib/listing-display.mjs';
+import {resolveAtsUrl} from '../scripts/ats-url.mjs';
+import { locationSummary, portalName } from './lib/listing-display.mjs';
 import {creditsFor,jobCredits} from './lib/job-credits.mjs';
 import {greenhouseRequest} from './lib/greenhouse.mjs';
-import {discoveryDefaults,rankListings,similarOpenings} from './lib/discovery.mjs';
-import DiscoveryFields from './discovery-fields';
+import {discoveryDefaults,rankListings,similarOpenings,hasDescription} from './lib/discovery.mjs';
+import {withinPublicationWindow} from './lib/publication-window.mjs';
+import DiscoveryFields,{SupportCoverage,SupportDetails} from './discovery-fields';
 import {suggestQuery} from './lib/suggest.mjs';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -37,7 +39,7 @@ function postedLabel(timestamp:number, now:number) {
   return hours < 24 ? hours + 'h ago' : Math.floor(hours / 24) + 'd ago';
 }
 function SourceLink({ job }) {
-  const portal = job.directEmployer && portalName(job.applyUrl);
+  const portal = portalName(resolveAtsUrl(job));
   return safeHttps(job.applyUrl) ? <a className={portal ? 'direct-link' : undefined} href={safeHttps(job.applyUrl)} rel="noopener noreferrer" target="_blank">{portal ? 'Direct · '+portal : job.source} <ArrowUpRight size={13}/></a> : job.source;
 }
 
@@ -158,11 +160,23 @@ function App() {
     window.addEventListener('pageshow',restore);
     return ()=>{window.removeEventListener('storage',reset);window.removeEventListener('pageshow',restore);};
   },[]);
-  const [theme, setTheme] = useState(() => readLocal('theme', 'light'));
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    saveLocal('theme', theme);
-  }, [theme]);
+  // A device preference is a fallback, never a saved user choice.
+  const [preference,setPreference]=useState<string|null>(()=>readLocal('theme',null));
+  const [system]=useState(()=>window.matchMedia?.('(prefers-color-scheme: dark)'));
+  const [dark,setDark]=useState(()=>!!system?.matches);
+  useEffect(()=>{
+    if (preference || !system) return;
+    const update=()=>setDark(system.matches);
+    system.addEventListener?.('change',update);
+    update();
+    return ()=>system.removeEventListener?.('change',update);
+  },[preference,system]);
+  const theme=preference ?? (dark?'dark':'light');
+  React.useLayoutEffect(()=>{document.documentElement.dataset.theme=theme;},[theme]);
+  function setTheme(value:string) {
+    setPreference(value);
+    saveLocal('theme',value);
+  }
   return <>
     <a className="skip" href="#main" onClick={() => document.getElementById('main')?.focus()}>Skip to content</a>
     <Workspace path={path} theme={theme} setTheme={setTheme}/>
@@ -296,9 +310,14 @@ function Jobs() {
   const [minMatch, setMinMatch] = useState(personal && base ? String(strongThreshold(readLocal('strongThreshold',80))) : '');
   const selectedResume = base || versions.find(item => item.id === version);
   const indexScore = React.useMemo(() => selectedResume ? indexMatcher(selectedResume.text) : null, [selectedResume]);
-  const [preferDate,setPreferDate]=useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [sort,setSort]=useState('');
+  const [includeLinks,setIncludeLinks]=useState(false);
   const estimate = React.useMemo(()=>selectedResume?.text ? listingMatcher(selectedResume.text) : null,[selectedResume?.text]);
-  const orderByMatch = !!estimate && !preferDate && list==='feed';
+  const canSortPay=/^[A-Z]{3}$/.test(filter.currency);
+  const order = sort && !(sort==='match' && !estimate || sort==='salary' && !canSortPay)
+    ? sort : estimate ? 'match' : 'recommended';
+  const orderByMatch = order==='match' && list==='feed';
   const filteredMatch = (job: any) => {
     if (!indexScore || !minMatch) return true;
     if (job.metadataOnly) return false;
@@ -324,6 +343,7 @@ function Jobs() {
   function reset(keepSearch=false) {
     detailRequest.current?.abort(); setOpening(''); setSelection(null);
     if (!keepSearch) setCountry(initialCountry);
+    setIncludeLinks(false); setSort('');
     setExplore(false); setError(''); updateFilter(keepSearch ? {...defaults,query:filter.query} : defaults);
     setExcluded(''); setMinMatch(''); setCount(40);
   }
@@ -384,7 +404,7 @@ function Jobs() {
   }
   const skipped = new Set(hidden);
   const candidates = (list === 'recent'?recent:list === 'saved' ? saved : searchResults?.map(row=>loadedById.get(row.id) ?? row) ?? jobs)
-    .filter(job => (list !== 'feed' || !isExpired(job,now) && !skipped.has(job.id))
+    .filter(job => (list !== 'feed' || !isExpired(job,now) && withinPublicationWindow(job,now) && !skipped.has(job.id))
       && (list === 'feed' || country === 'worldwide' || job.countries?.includes(country))
       && (segment !== 'sponsorship' || ['available', 'conditional'].includes(job.sponsorship.status)));
   // Every suggestion starts from the same eligible set. Only the role and
@@ -393,14 +413,26 @@ function Jobs() {
   const records = React.useMemo(() => readLocal('tracker', []),[tracking]);
   const constraints = {...filter,query:'',role:''};
   const started = records.filter(item=>!['Saved','Interested'].includes(item.status)||item.date||item.interview||item.offer);
-  const eligible = candidates.filter(job => !exclusions.has(job.company.toLowerCase())
+  const routeMatches = (job:any) => !filter.destination || filter.destination==='board' || !!resolveAtsUrl(job);
+  const eligible = candidates.filter(job => routeMatches(job) && !exclusions.has(job.company.toLowerCase())
     && (!filter.hideApplied || !isTracked(job,started))
     && matchesJob(job,constraints,now) && filteredMatch(job));
   const sorted = (items:any[]) => list==='feed' ? rankListings(items,now,
-    orderByMatch ? matchFor : undefined) : items;
-  const filtered = sorted(eligible.filter(job => matchesJob(job,{role:filter.role,query:filter.query},now)));
+    orderByMatch ? matchFor : undefined, order, filter) : items;
+  // Preserve employer links and every filter without mixing incomplete
+  // entries into jobs that can already be reviewed. An explicit portal
+  // search, a link-only result set and saved jobs always show all matches.
+  const splitLinks = (items:any[]) => {
+    const described = list==='feed' && !filter.destination ? items.filter(hasDescription) : items;
+    const links = items.length - described.length;
+    const directLinks = links && searchResults ? items.filter(job=>!hasDescription(job) && !!resolveAtsUrl(job)).length : 0;
+    const mixed = !!links && !!described.length;
+    return {items:sorted(mixed && !includeLinks ? described : items),links,mixed,directLinks};
+  };
+  const exact=splitLinks(eligible.filter(job => matchesJob(job,{role:filter.role,query:filter.query},now)));
+  const filtered=exact.items;
   const noMatches = list === 'feed' && !filtered.length && !!searchResults && !busy && !searching;
-  const unconfirmed=noMatches && (filter.type || filter.workplace) && !filter.includeUnknown && candidates.filter(job=>
+  const unconfirmed=noMatches && (filter.type || filter.workplace) && !filter.includeUnknown && candidates.filter(job=>routeMatches(job) &&
     !exclusions.has(job.company.toLowerCase()) && (!filter.hideApplied || !isTracked(job,started)) &&
     matchesJob(job,{...filter,includeUnknown:'yes'},now) && filteredMatch(job)).length;
   const correction = noMatches ? suggestQuery(filter.query,eligible) : '';
@@ -409,13 +441,15 @@ function Jobs() {
   const sdet = remainingTerms !== null;
   // Keep the original query, exact count, other terms and filters intact.
   // Related results are a separate view. They never seed the review queue.
-  const related = noMatches && remainingTerms !== null && (!filter.role || filter.role === 'qa')
-    ? sorted(eligible.filter(job=>matchesJob(job,{query:remainingTerms,role:'qa'},now))) : [];
+  const alternatives=splitLinks(noMatches && remainingTerms !== null && (!filter.role || filter.role === 'qa')
+    ? eligible.filter(job=>matchesJob(job,{query:remainingTerms,role:'qa'},now)) : []);
+  const related=alternatives.items;
   const withoutQuery = noMatches && filter.query.trim()
     ? eligible.filter(job=>matchesJob(job,{role:filter.role},now)).length : 0;
   const typePrefix = filter.type && !filter.includeUnknown ? filter.type + ' ' : '';
   const showingRelated = explore && related.length > 0;
   const visible = showingRelated ? related : filtered;
+  const {links,mixed,directLinks}=showingRelated ? alternatives : exact;
   const place = country === 'worldwide' ? 'worldwide' : 'in ' + countries.get(country);
   function toggleRelated(value:boolean) {
     detailRequest.current?.abort(); setOpening(''); setSelection(null); setCount(40); setExplore(value);
@@ -480,7 +514,7 @@ function Jobs() {
     : landingTitle || (initialCountry !== 'worldwide' && country !== 'worldwide' ? 'Jobs in ' + countries.get(country) : 'Find jobs');
   // Fetch the compact regional index, never the selected filters or a resume.
   const hasFilters = Boolean(excluded || minMatch || Object.entries(filter).some(([field,value]) => value !== defaults[field]));
-  const needsIndex = orderByMatch || hasFilters;
+  const needsIndex = orderByMatch || hasFilters || order==='company' || order==='salary' || order==='latest' || showFilters;
   // An application or selected detail belongs to its original feed. Keep it
   // intact until the user closes it or deliberately returns to the results.
   const hold = Boolean(applying || opening || (list === 'feed' && active));
@@ -599,7 +633,6 @@ function Jobs() {
     if (saveLocal('saved', next)) setSaved(next);
     else setError('Your browser could not save this job locally.');
   }
-  const [showFilters, setShowFilters] = useState(false);
   const sinceInput = useRef<HTMLInputElement>(null);
   function datePosted(value:string) {
     if (value !== 'custom') return set('days', value);
@@ -715,12 +748,22 @@ function Jobs() {
         {notice&&<p className="ck-status" role="status">{notice} {notice.includes('Autopilot')&&<a href="/autopilot/">Open Autopilot</a>}</p>}
       </div>
       <Comparison jobs={comparisons} clear={()=>{setComparisons([]);setNotice('');}} match={indexScore}/>
-      {list==='feed' && estimate && <div className="match-order">
-        <label>Sort by <select value={preferDate?'latest':'match'} onChange={event=>{
+      {list==='feed' && <div className="match-order">
+        <label>Sort by <select value={order} onChange={event=>{
           detailRequest.current?.abort();setOpening('');setSelection(null);setCount(40);
-          setPreferDate(event.target.value==='latest');
-        }}><option value="match">Best resume match</option><option value="latest">Latest jobs</option></select></label>
-        <span>{orderByMatch?'Highest estimates first. Unscored roles follow.':'Recent listings with descriptions first.'}</span>
+          setSort(event.target.value);
+        }}>
+          <option value="recommended">Recommended</option>
+          <option value="match" disabled={!estimate}>Best resume match</option>
+          <option value="latest">Latest jobs</option>
+          <option value="company">Company A–Z</option>
+          <option value="salary" disabled={!canSortPay}>Highest starting pay</option>
+        </select></label>
+        <span>{orderByMatch ? 'Highest estimates first. Unscored roles follow.'
+          : order==='company' ? 'Alphabetical by employer.'
+          : order==='salary' ? 'Starting pay in '+filter.currency+' per '+(filter.payPeriod || 'year')+'. Other periods follow.'
+          : order==='latest' ? 'Newest posting dates first. Undated jobs follow.'
+          : 'Recent jobs with descriptions first.'}</span>
       </div>}
       <div className="results-heading">
         <div className="switches">
@@ -757,6 +800,7 @@ function Jobs() {
         <label>Seniority<select value={filter.level} onChange={event => set('level', event.target.value)}>{['', 'entry', 'experienced', 'senior', 'leadership'].map(item => <option key={item} value={item}>{employmentLabel(item) || 'Any level'}</option>)}</select></label>
         <label>City, province or state<input value={filter.location} onChange={event => set('location', event.target.value)}/></label>
         <label>Industry<input value={filter.industry} onChange={event => set('industry', event.target.value)}/></label>
+        <SupportCoverage jobs={list==='feed' && searchResults ? candidates : null} canada={country==='canada'}/>
         <DiscoveryFields value={filter} set={set}/>
         <label>Posted since<input ref={sinceInput} type="date" value={filter.since} onChange={event => set('since', event.target.value)}/></label>
         <label className="check"><input type="checkbox" checked={filter.relocation} onChange={event => set('relocation', event.target.checked)}/> Relocation assistance</label>
@@ -774,6 +818,15 @@ function Jobs() {
             {employmentLabel(filter.type)} <X size={13} aria-hidden="true"/>
           </button>}
           {(hasFilters || country !== initialCountry) && <button className="reset" onClick={() => reset()}>Reset</button>}</div>}
+      {list==='feed' && !!links && !searching && !busy && <div className="listing-links">
+        {mixed && !includeLinks && directLinks>0 && !showingRelated && <button className="direct-toggle" onClick={()=>set('destination','direct')}>
+          <ArrowUpRight size={16}/> Find direct jobs · {directLinks} {directLinks===1?'needs':'need'} a description
+        </button>}
+        {mixed ? <label className="check"><input type="checkbox" checked={includeLinks} onChange={event=>{
+          detailRequest.current?.abort();setOpening('');setSelection(null);setCount(40);setIncludeLinks(event.target.checked);
+        }}/> Include {links} {links===1?'link':'links'} without a description{searchResults?'':' on loaded pages'}</label>
+        : <span>These listings only include links. Check the employer’s requirements before preparing a draft.</span>}
+      </div>}
       {error && <p role="alert">{error}</p>}
       {showingRelated && <div className="related-banner">
         <div><h3 id="related-heading" tabIndex={-1}>{related.length} related {typePrefix}QA {related.length===1?'role':'roles'} {place}</h3>
@@ -808,6 +861,8 @@ function Jobs() {
             <p>Checked {candidates.length} {candidates.length === 1 ? 'listing' : 'listings'} from supported sources{sdet
               ? ' for SDET and equivalent titles. LinkedIn and employer sites may have more openings.'
               : '. Other employers may have openings.'}</p>
+            {!showFilters && (filter.sponsorship || filter.permit || filter.lmia) &&
+              <SupportCoverage jobs={candidates} canada={country==='canada'}/>}
             {filter.destination && <p>Dates, employment type and work style must be stated to match those filters. Choose Any time to include undated jobs.</p>}
             {!!unconfirmed && <p>There {unconfirmed===1?'is 1 listing':'are '+unconfirmed+' listings'} with an unconfirmed workplace or employment type. Check the employer’s terms before applying.</p>}
             <div className="suggestions">
@@ -824,7 +879,7 @@ function Jobs() {
             </div>
           </div>}
           {!filtered.length && !busy && !searching && list !== 'feed' && <div className="empty"><BriefcaseBusiness/><h3>{list==='recent'?'No recent jobs match':'No saved jobs'}</h3><p>Use the bookmark on a job to save it here and in Apply.</p><button onClick={() => setList('feed')}>Browse jobs</button></div>}
-          {!filtered.length && !busy && !searching && list === 'feed' && region && !searchResults && !files.length && <div className="empty"><BriefcaseBusiness/><h3>No jobs in this feed</h3><p>Try Worldwide or check back after the next refresh.</p></div>}
+          {!filtered.length && !busy && !searching && list === 'feed' && region && !searchResults && (!files.length || !candidates.length && page+1>=files.length) && <div className="empty"><BriefcaseBusiness/><h3>No jobs in this feed</h3><p>Try Worldwide or check back after the next refresh.</p></div>}
           {rows.length < visible.length && <button className="load" onClick={() => setCount(count+40)}>{showingRelated?'Show more related roles':'Show more matches'}</button>}
           {sdet && country === 'canada' && list === 'feed' && !!searchResults && !!filtered.length && rows.length === filtered.length &&
             <details className="panel suggestions coverage">
@@ -871,7 +926,9 @@ function Jobs() {
               ? <a className="tracked" href="/application-tracker/"><Check size={16}/> In tracker</a>
               : <button onClick={track}><Plus size={16}/> Track application</button>}
           </div>
-          {boardName(highlighted.applyUrl) && <p className="muted">After review, {boardName(highlighted.applyUrl)} may require sign-up or verification to reach the employer.</p>}
+          <p className="muted">{resolveAtsUrl(highlighted)
+            ? 'Prepare only · Review the documents and submit on the employer’s form.'
+            : 'External listing — no direct apply. You can prepare documents and save them in Tracker.'}</p>
           {highlighted.remoteEligibility === 'unknown' && <p className="muted">Check location eligibility with the employer.</p>}
           <h4>Job description</h4>
           {highlighted.metadataOnly && <p>{greenhouseRequest(highlighted)
@@ -884,8 +941,7 @@ function Jobs() {
           {(!highlighted.detailPath || previewError===highlighted.id) && (!highlighted.description || highlighted.descriptionTruncated) && <a className="full-listing" href={safeHttps(highlighted.applyUrl)} target="_blank" rel="noopener noreferrer">Read full listing on {portalName(highlighted.applyUrl) || highlighted.source} <ArrowUpRight size={14}/></a>}
           {!!highlighted.skills?.length && <p>Skills mentioned · {highlighted.skills.join(', ')}</p>}
           {highlighted.relocation === 'available' && <p>Relocation assistance available</p>}
-          <p>Visa sponsorship · {sponsorshipLabels[highlighted.sponsorship.status]}</p>
-          {highlighted.sponsorship.evidence && <blockquote>{highlighted.sponsorship.evidence}</blockquote>}
+          <SupportDetails job={highlighted}/>
           <p className="muted">{Number.isFinite(postedTime(highlighted.posted)) && <>Posted <FeedTime value={highlighted.posted} full/> · </>}{highlighted.postedDay && <>Posted {highlighted.postedDay} · </>}{highlighted.directEmployer ? 'Source snapshot' : 'Verified'} <FeedTime value={highlighted.verified} full/>
             {highlighted.expiresAt && !highlighted.sourceSnapshot && <> · Listing expires <FeedTime value={highlighted.expiresAt} full/></>}</p>
           <JobCredits jobs={[highlighted]}/>
@@ -894,7 +950,7 @@ function Jobs() {
       <JobCredits jobs={rows}/>
     </section>
     {applying && <Suspense fallback={<p className="notice" role="status">Opening application…</p>}>
-      <Apply key={applying.id} job={applying} versions={versions} base={selectedResume ?? null}
+      <Apply key={applying.id} job={applying} country={country} versions={versions} base={selectedResume ?? null}
         setBase={next=>{setBase(next);setVersion(next?.id || '');if (!next) setMinMatch('');}}
         showDirect={list==='feed' ? ()=>{
           setApplying(null); setTracking(n => n+1); set('destination','direct');

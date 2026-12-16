@@ -9,7 +9,7 @@ self.onmessage = ({data}) => {
   try {
     if (phase === 'index') {
       const { matches, reasons } = filterCandidates(jobs, options);
-      self.postMessage({ matches:matches.map(job => [job.id,job.detailPath,job.applyUrl]), reasons });
+      self.postMessage({ matches:matches.map(job => [job.id,job.detailPath,job.applyUrl,job.company,job.title,job.source,job.sourceId]), reasons });
       return;
     }
     const result = rankJobs(jobs, options);

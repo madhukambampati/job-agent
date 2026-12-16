@@ -1,3 +1,4 @@
+import { atsFixture } from './queue-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {due,interval,refreshWithRetry} from '../web/lib/watch.mjs';
@@ -47,7 +48,7 @@ test('interview pause is on by default, a tracked opening and its receipt consum
   assert.equal(guard(records,{dailyCap:'51'},now).cap,5);
   assert.equal(guard(records,{},new Date(2026,11,2)).used,0);
 });
-test('daily employer budget counts each handoff once and limits draft slots per company',()=>{
+test('daily employer budget counts each handoff once and limits draft slots per company',t => {
   const now=new Date(2026,2,18,12);
   const records=[{company:'Test Works, Inc.',date:localDateKey(now),pack:{at:now.toISOString()}},
     {company:'Test Works',date:localDateKey(new Date(2026,2,17))}];
@@ -60,7 +61,7 @@ test('daily employer budget counts each handoff once and limits draft slots per 
   assert.equal(guard(records,{companyCap:'99'},now).companyCap,2);
   const make=(id,company)=>({id,title:'QA '+id,company,location:'Canada',description:'Required Python',
     applyUrl:'https://jobicy.com/jobs/'+id+'-fixture',source:'Jobicy'});
-  const result=rankJobs([make('1','Test Works'),make('2','Studio'),make('3','Studio Ltd.'),make('4','Other')],
+  const result=rankJobs([make('1','Test Works'),make('2','Studio'),make('3','Studio Ltd.'),make('4','Other')].map(job=>atsFixture(t,job)),
     {...settings,resume:'Python',perCompany});
   assert.deepEqual(result.matches.map(row=>row.job.id),['2','4']);
   assert.equal(result.reasons.capped,2);
@@ -89,10 +90,10 @@ test('review records bind the approved version and never export fingerprint, dat
   assert.throws(()=>validatePack({...pack,confirmation:{kind:'clicked',at:pack.at}}));
   assert.ok(isTracked({applyUrl:pack.sourceUrl+'?utm_source=test',title:'Another name'},[{url:pack.sourceUrl}]));
 });
-test('queue applies company and phrase constraints to the full posting',()=>{
+test('queue applies company and phrase constraints to the full posting',t => {
   const job={id:'1',company:'Test Fixture',title:'QA',location:'Ontario',description:'Python platform, on call',
     applyUrl:'https://jobicy.com/jobs/1-fixture',source:'Jobicy'};
-  const count=filters=>rankJobs([job],{resume:'Python',...filters}).total;
+  const count=filters=>rankJobs([atsFixture(t,job)],{resume:'Python',...filters}).total;
   assert.equal(count({included:'test fixture,other',mustInclude:'Python,ON CALL'}),1);
   for (const config of [{mustExclude:'on call'},{included:'Other'},{mustInclude:'Python,Ruby'},{excluded:'Test Fixture'}]) assert.equal(count(config),0);
 });

@@ -134,6 +134,11 @@ try {
   }
   await prepare(partner.origin+'/jobs/qa-123?other=job');
   assert.equal(await submit.count(),0);
+  await accurate.check();
+  assert.ok(await button('Save reviewed pack').isEnabled());
+  assert.equal(await dialog.getByRole('button',{name:/^(Apply (on|via)|Continue with CareerKit|Share with extension|Export for extension)/,includeHidden:true}).count(),0);
+  assert.equal(await dialog.locator('a[href^="'+partner.origin+'"]').count(),0);
+  assert.deepEqual(await tracker(),[]);
   await button('Close application').click();
   await page.goto(base+'/apply/');
   await prepare(job.applyUrl);

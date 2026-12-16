@@ -151,10 +151,10 @@ try {
   await query.fill('');
   await page.getByRole('button',{name:'Reset',exact:true}).click();
   // Selecting a resume now enables cross-page ranking and fetches the
-  // regional index. Exercise recovery of the paginated date view here.
+  // regional index. Exercise recovery of the paginated recommended view here.
   const order=page.getByRole('combobox',{name:'Sort by',exact:true});
   assert.equal(await order.inputValue(),'match');
-  await order.selectOption('latest');
+  await order.selectOption('recommended');
   failure = '1';
   await country.selectOption('worldwide');
   await status(/page of listings could not be loaded/);

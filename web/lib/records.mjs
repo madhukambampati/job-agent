@@ -1,5 +1,8 @@
 import { validateApplication, questionKey, manualQuestion as excluded } from '../../extension/validation.mjs';
 import { fields, validateProfile } from '../../extension/lib.mjs';
+import { directDestination } from '../../extension/direct.mjs';
+import { partnerFor, validatePartners } from '../../extension/employer-target.mjs';
+import { fixture, partners } from '../../extension/partners.mjs';
 import { localDateKey } from './calendar.mjs';
 
 export const bankFields = {...fields, notice:'Notice period', salary:'Salary expectation with currency',
@@ -58,17 +61,75 @@ export function validatePack(value) {
   return {...rest,at,baseId,...(confirmation ? {confirmation:{kind:confirmation.kind,at:confirmation.at,...(reference ? {reference} : {})}} : {})};
 }
 
+// Only these codes can reach Tracker. Never persist text from a form,
+// an employer's error message, a verification code or an extension command.
+const portals = {greenhouse:'Greenhouse',lever:'Lever',ashby:'Ashby',workday:'Workday',smartrecruiters:'SmartRecruiters',icims:'iCIMS'};
+const progressStatuses = {filled:'Ready for review',verification:'Human verification required',failed:'Failed'};
+const reasons = {
+  review:['filled','Filled for review','Review the form before submitting.'],
+  manual:['filled','Filled with manual steps remaining','Complete missing fields and review the form.'],
+  login:['verification','Sign-in required','Sign in on the employer site and return to the form.'],
+  mfa:['verification','Verification code needed','Enter the code on the employer site only.'],
+  captcha:['verification','Human check required','Complete the human check on the employer site.'],
+  changed:['failed','The form changed','Check the current fields on the employer site.'],
+  unsupported:['failed','Unsupported form','Use your reviewed documents to complete the form manually.'],
+  attachment:['failed','Document attachment failed','Check the files on the form and attach missing documents.'],
+  incomplete:['failed','The form could not be completed','Check the fields and finish the form manually.'],
+  interrupted:['failed','The fill was interrupted','Check the employer site before continuing.'],
+  stopped:['failed','The fill was stopped','Check the form before continuing.'],
+};
+export function progressDetails(data) {
+  const {portal,reason}=data ?? {};
+  if (typeof portal!=='string' || !Object.hasOwn(portals,portal) ||
+      typeof reason!=='string' || !Object.hasOwn(reasons,reason)) return null;
+  const [code,label,nextAction]=reasons[reason];
+  const summary=portals[portal]+' · '+label;
+  return {code,status:progressStatuses[code],summary,nextAction,failureReason:code==='failed' ? summary : ''};
+}
+
+const progressKeys=['kind','version','jobId','title','company','url','status','reason','at','portal'];
+export function validateProgress(data,now=Date.now()) {
+  if (data?.kind!=='careerkit-extension-progress' || data.version!==1 ||
+      Object.keys(data).length!==progressKeys.length || !progressKeys.every(key=>Object.hasOwn(data,key)) ||
+      ![data.title,data.company].every(value=>typeof value==='string' && value.trim() &&
+        value.length<=240 && !/[\p{Cc}\p{Cf}]/u.test(value)) ||
+      !timestamp(data.at) || data.at.length!==24 || Date.parse(data.at)>now || typeof data.jobId!=='string' ||
+      !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(data.jobId)) return null;
+  const details=progressDetails(data);
+  if (!details || details.code!==data.status ||
+      directDestination(data.url)?.provider.toLowerCase()!==data.portal) return null;
+  return details;
+}
+
 export function companyKey(name) {
   return typeof name==='string' ? name.normalize('NFKC').trim().toLowerCase()
     .replace(/[\p{P}\s]+/gu,' ').trim().replace(/ (?:inc|incorporated|ltd|limited|corp|corporation|llc)$/,'') : '';
 }
-// Count openings conservatively, even if the employer has not shown a receipt.
+const registry=validatePartners(partners,fixture);
+const draftStatuses=['Saved','Interested','Preparing application','Ready for review'];
+
+// Saving local documents does not open a posting. Preserve a slot for an
+// employer handoff, including a partner authorization valid at the time of
+// review, and never erase an attempt just because its status was edited.
+export function isLocalPreparation(item) {
+  const pack=item.pack;
+  if (!pack || typeof pack.sourceUrl!=='string' || !timestamp(pack.at) ||
+      !draftStatuses.includes(item.status) || item.date || item.interview || item.offer ||
+      item.receipt || item.method || item.failureReason || pack.confirmation ||
+      directDestination(pack.sourceUrl) || partnerFor(registry,pack.sourceUrl,pack.company,Date.parse(pack.at))) return false;
+  const history=item.timeline ?? [];
+  return Array.isArray(history) && history.every(event=>['created','review','match','edited'].includes(event?.kind)
+    && draftStatuses.includes(event.status));
+}
+
+// Count actual applications and employer handoffs only once on each day.
 export function guard(records,settings={},now=new Date(),company='') {
   const cap = /^[1-9]$|^[1-4]\d$|^50$/.test(String(settings.dailyCap)) ? Number(settings.dailyCap) : 5;
   const today = localDateKey(now);
   const paused = settings.pauseInterviews!==false && records.some(item=>item.status==='Interview scheduled');
   const companyCap=/^([1-9]|10)$/.test(String(settings.companyCap)) ? Number(settings.companyCap) : 2;
-  const counted=records.filter(item=>item.date===today || (item.pack?.at && localDateKey(new Date(item.pack.at))===today));
+  const counted=records.filter(item=>item.date===today ||
+    (item.pack?.at && localDateKey(new Date(item.pack.at))===today && !isLocalPreparation(item)));
   const used=counted.length, perCompany=new Map();
   for (const row of counted) {
     const key=companyKey(row.company);

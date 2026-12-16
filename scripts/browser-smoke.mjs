@@ -22,6 +22,11 @@ try {
   if (executable) await access(executable);
   browser = await chromium.launch({ executablePath: executable || undefined, args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport:{ width:390, height:844 } });
+  // Check the local snapshot as of its recorded refresh, independent of
+  // checkout age. Publication-window tests separately advance this clock.
+  const lookup = await fetch(base + '/feed/index.json').then(response => response.json());
+  const clock = Date.parse(lookup.refreshed);
+  await page.clock.setFixedTime(clock);
   page.setDefaultTimeout(9000);
   const errors = [];
   const leakage = [];
@@ -59,9 +64,8 @@ try {
       return arrow.top >= bounds.top && arrow.bottom <= bounds.bottom;
     }));
   }
-  const lookup = await fetch(base + '/feed/index.json').then(response => response.json());
   const index = await fetch(base + '/feed/' + lookup.indexes.worldwide).then(response => response.json());
-  const later = index.slice(40).find(row => !isExpired(row) && !index.slice(0,40).some(first => first.title === row.title));
+  const later = index.slice(40).find(row => !isExpired(row,clock) && !index.slice(0,40).some(first => first.title === row.title));
   assert.ok(later);
   await page.getByRole('textbox',{ name:'Job title, skill, or company' }).fill(later.title);
   await page.getByRole('button',{ name:'Search jobs' }).click();
@@ -74,7 +78,7 @@ try {
   assert.equal(await page.locator('.job').count(), 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.getByRole('button', { name:'Latest jobs', exact:true }).click();
-  const excerpt = index.find(job => job.descriptionTruncated && !isExpired(job) && index.filter(row => row.title === job.title).length === 1);
+  const excerpt = index.find(job => job.descriptionTruncated && !isExpired(job,clock) && index.filter(row => row.title === job.title).length === 1);
   assert.ok(excerpt);
   await page.getByRole('textbox',{ name:'Job title, skill, or company' }).fill(excerpt.title);
   await page.getByRole('button',{ name:'Search jobs' }).click();
@@ -84,7 +88,7 @@ try {
   await page.getByRole('textbox',{ name:'Job title, skill, or company' }).fill('');
   await page.getByRole('button', { name:'More filters' }).click();
   await page.getByLabel('Employment type').selectOption('freelance');
-  assert.equal(await page.locator('.job').count(), Math.min(40,index.filter(job => matchesJob(job,{type:'freelance'}) && !isExpired(job)).length));
+  assert.equal(await page.locator('.job').count(), Math.min(40,index.filter(job => matchesJob(job,{type:'freelance'}) && !isExpired(job,clock)).length));
   await page.goto(base + '/jobs/canada/');
   await page.getByRole('heading', { name:'Jobs in Canada' }).waitFor();
   await page.goto(base + '/jobs/germany/');
@@ -100,7 +104,6 @@ try {
 
   // A controlled clock keeps time-window checks repeatable as the snapshot ages.
   const search = await browser.newPage({ viewport:{width:390,height:844} });
-  const clock = Date.parse(lookup.refreshed);
   search.setDefaultTimeout(7000);
   await search.clock.setFixedTime(clock);
   search.on('pageerror',error => errors.push(error.message));
@@ -147,40 +150,21 @@ try {
   assert.ok((await letter.inputValue()).includes(selected.company));
   assert.doesNotMatch(await letter.inputValue(),/PhD|Java/);
   await review.check();
-  await sheet.locator('.form-help summary').first().click();
-  const share = sheet.getByRole('button',{name:'Share with extension'});
-  if (await share.count()) {
-    await share.click();
-    const field = sheet.locator('#careerkit-approved-application');
-    assert.equal(await field.isVisible(),false);
-    await sheet.locator('.share-summary time').waitFor();
-    const transfer = validateApplication(JSON.parse(await field.inputValue()));
-    assert.equal(transfer.title,selected.title);
-    assert.equal(transfer.letterText,await letter.inputValue());
-    assert.equal(Number(await field.getAttribute('data-expires')),clock + 60_000);
-    await sheet.getByRole('button',{name:'End sharing'}).click();
-    assert.equal(await field.count(),0);
-    await share.click();
-  }
+  // A source link cannot authorize applicant data to an aggregator.
+  assert.equal(await sheet.getByRole('button',{name:/Share with extension|Export for extension|Apply via/}).count(),0);
+  await sheet.getByText('External listing — no direct apply',{exact:true}).waitFor();
   await letter.fill((await letter.inputValue())+'\nReviewed');
   assert.equal(await doc.isDisabled(),true);
   assert.equal(await sheet.locator('#careerkit-approved-application').count(),0);
   await review.check();
   let resumeDocx;
-  for(const label of ['Resume DOCX','Cover letter DOCX','Export for extension']) {
+  for(const label of ['Resume DOCX','Cover letter DOCX']) {
     const downloaded = search.waitForEvent('download');
     await sheet.getByRole('button',{name:label}).click();
     const bytes = await readFile(await (await downloaded).path());
     if (label === 'Resume DOCX') resumeDocx = bytes;
-    if(label === 'Export for extension') {
-      const packet = validateApplication(JSON.parse(bytes.toString()));
-      assert.equal(packet.title,selected.title);
-      assert.ok(packet.resumeText.includes(synthetic));
-      assert.match(packet.letterText,/Reviewed/);
-    } else {
-      const xml = Buffer.from(unzipSync(bytes)['word/document.xml']).toString();
-      assert.ok(xml.includes(label === 'Resume DOCX' ? synthetic : 'Reviewed'));
-    }
+    const xml = Buffer.from(unzipSync(bytes)['word/document.xml']).toString();
+    assert.ok(xml.includes(label === 'Resume DOCX' ? synthetic : 'Reviewed'));
   }
   assert.equal(await sheet.evaluate(el => el.scrollWidth > el.clientWidth),false);
   assert.equal(await search.evaluate(marker => JSON.stringify(localStorage).includes(marker) || JSON.stringify(sessionStorage).includes(marker),synthetic),false);
@@ -235,14 +219,39 @@ try {
   assert.equal(await application.getByRole('checkbox').isChecked(),false);
   assert.ok(await application.getByRole('checkbox').isDisabled());
   await application.getByRole('alert').waitFor();
-  for(const [host,portal] of [['jobs.lever.co','Lever'],['job-boards.greenhouse.io','Greenhouse'],
-    ['example.wd3.myworkdayjobs.com','Workday'],['jobs.ashbyhq.com','Ashby']]){
-    await paste.fill('https://'+host+'/fixture/jobs/abc');
-    const launch=application.getByRole('button',{name:'Apply on '+portal,exact:true});
+  for (const url of ['https://himalayas.app/jobs/1','https://remoteok.com/remote-jobs/1','https://jobs.lever.co/fixture/redirect','https://example.test/other']){
+    await paste.fill(url);
+    await application.getByRole('checkbox').check();
+    assert.equal(await application.getByRole('button',{name:/Apply on|Apply via|Share with extension|Export for extension/}).count(),0);
+    assert.ok(await application.getByRole('button',{name:'Save reviewed pack'}).isEnabled());
+  }
+  for(const [path,portal] of [['jobs.lever.co/fixture/10000000-0000-4000-8000-000000000000','Lever'],
+    ['job-boards.greenhouse.io/fixture/jobs/123','Greenhouse'],
+    ['example.wd3.myworkdayjobs.com/fixture/job/Canada/Developer_R12345','Workday'],
+    ['jobs.ashbyhq.com/fixture/10000000-0000-4000-8000-000000000000','Ashby']]){
+    await paste.fill('https://'+path);
+    const launch=application.getByRole('button',{name:portal==='Workday'?'Open Workday posting':'Apply on '+portal,exact:true});
     assert.ok(await launch.isDisabled());
     await application.getByRole('checkbox').check();
     assert.ok(await launch.isEnabled());
   }
+  await application.locator('.form-help summary').first().click();
+  const share = application.getByRole('button',{name:'Share with extension'});
+  if (await share.count()) {
+    await share.click();
+    const field = application.locator('#careerkit-approved-application');
+    assert.equal(await field.isVisible(),false);
+    const packet=validateApplication(JSON.parse(await field.inputValue()));
+    assert.equal(packet.title,'Sample Engineer');
+    assert.equal(packet.letterText,await application.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue());
+    assert.equal(Number(await field.getAttribute('data-expires')),clock + 60_000);
+    await application.getByRole('button',{name:'End sharing'}).click();
+    assert.equal(await field.count(),0);
+  }
+  const [packetFile]=await Promise.all([page.waitForEvent('download'),application.getByRole('button',{name:'Export for extension'}).click()]);
+  const packet=validateApplication(JSON.parse((await readFile(await packetFile.path())).toString()));
+  assert.equal(packet.title,'Sample Engineer');
+  assert.ok(packet.resumeText.includes(synthetic));
   await paste.fill('');
   assert.ok(await application.getByRole('button',{name:'Save reviewed pack'}).isDisabled());
   const estimate = await application.locator('.proof-header strong').innerText();
