@@ -10,6 +10,8 @@ Hello recruiting and integration teams,
 
 We’d like to explore a small pilot with your recruiting team. CareerKit helps applicants prepare a resume and cover letter on their own device. For an approved pilot, each applicant would select the exact jobs and documents and authorize a limited batch in desktop Chrome. Your hiring system would receive each application directly.
 
+Separately, could your team permit public display of a complete job description, including scheduled refreshes and temporary static copies? Please specify required attribution and how to remove withdrawn jobs.
+
 Could you confirm whether your organization and hiring platform allow this workflow? If so, please identify the integration owner and a non-production environment where we can validate it using synthetic data. Please include the permitted roles, fields, limits, retention requirements, approval period and a way to suspend access immediately. We can share our [technical requirements](https://github.com/madhukambampati/job-agent/blob/careerkit/migration/EMPLOYER_PROTOCOL.md) for your review.
 
 We will keep jobs requiring account access, identity verification, individual screening or legal declarations in the applicant’s hands. We won’t use real applications for testing. Please use an agreed private channel for any confidential documentation. No production credentials are needed.
@@ -29,6 +31,8 @@ The CareerKit team
 
 | Check | Required evidence |
 |---|---|
+| Discovery | Verify publication and delivery approvals independently. Expiry removes the posting at the next verified rebuild. An incomplete description cannot enable an automatic review. |
+| Paired review | Only the intended desktop extension tab can load the reviewed draft. No employer request until consent. No private fields in the URL. |
 | Normal application | Exactly one record with the intended job, reviewed contact fields, two readable DOCX files and a matching receipt in Tracker. |
 | Permission withdrawn, wrong job or inactive listing | No documents sent. Prove that both preflight and upload reject expired or withdrawn approvals. |
 | Verification, login, screening or consent | No automatic application. Applicant can use the manual route. |

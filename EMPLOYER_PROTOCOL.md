@@ -25,6 +25,36 @@ The following entry is a reserved test fixture. Production rejects it.
 
 The public posting must exactly match `{origin}/jobs/{job}`. Identifiers have 1–100 ASCII letters, digits, underscores or hyphens and start with a letter or digit. URLs containing credentials, extra paths, query strings, fragments, encoded aliases or a trailing slash are ineligible. Any change of company, title or requisition requires a fresh check. Never recycle a requisition identifier.
 
+## Optional publication feed for an approved employer
+
+The website queue can now discover a full posting on a dedicated employer origin. **Two approvals are independent.** A publication grant allows public display. Delivery additionally requires a current intake grant for the exact company and origin and the separate applicant authorization below. An employer may publish jobs without accepting any automatic delivery. An applicant can still manually enter a posting for a currently approved intake without adding it to the catalog.
+
+1. Verify the rights in [the source registry](JOB_SOURCES.md) and the public, credential-free HTTPS origin. Add the reviewed publication configuration to [partner boards](scripts/partner-boards.mjs). Use platform `careerkit`, a stable board ID, company, origin, public rights link, review day, canonical UTC expiry and the verified request interval. Enable commercial reuse and snapshots only if granted.
+2. The employer serves a complete version 1 snapshot at `GET {origin}/jobs/careerkit.json`. It has at most 250 rows. The response below uses a reserved example for controlled testing.
+
+```json
+{
+  "version": 1,
+  "company": "Synthetic Employer",
+  "complete": true,
+  "jobs": [{
+    "id": "QA-01",
+    "title": "Quality Engineer",
+    "description": "Build browser tests. Experience with Playwright is required.",
+    "location": "Toronto, Canada",
+    "active": true,
+    "workplace": "hybrid",
+    "employmentType": "full-time"
+  }]
+}
+```
+
+3. Include `id`, `title`, `description`, `location` and `active` for each row. Optional fields are `posted`, `expiresAt` (ISO timestamps with explicit time zone), `workplace` and `employmentType`. Omit unknown values. The validator rejects unrecognized fields, repeated IDs, partial snapshots and supplied URLs. A complete empty snapshot retires this board's listings. The link is always `{origin}/jobs/{id}`. Keep the normalized description within 12,000 characters for automatic review. Excerpts cannot qualify for delivery through discovery.
+4. The release build must pair the current site and extension. The scan compares publication metadata on the public index and detailed listing. The extension checks intake permission independently. Publication expiry prevents new imports and excludes affected listings on the next valid build. Disable intake immediately if authorization is withdrawn. Verify purge of previously served copies separately, including CDN caches and old deployments. A build failure cannot remove an earlier deployment.
+5. A paired applicant can choose **Open review in extension**. The matching Tracker reservation precedes an in-memory handoff to one newly created extension tab. The receiving page validates the packet again. There is no URL payload, retained transfer file or preselected authorization. Closing the tab, worker interruption or expiry cannot start a submission. The applicant can instead use reviewed JSON files for a batch. Restoring a lost copy from Tracker requires the original, unchanged review and a current matching intake approval. Recovery does not start a request, change the application ID, reset quotas or imply the previous attempt failed. The employer must enforce duplicate protection even after a local reset.
+
+Before onboarding, change the tests that deliberately assert an empty registry to pin the independently reviewed configuration. Keep shipping tests separate from the isolated synthetic build, including the exact network allowlist. Never enable fixture mode in a distributed extension.
+
 ## Check availability
 
 After the user authorizes a batch, the extension requests `GET {origin}/jobs/{job}/careerkit`. This sends no candidate profile, answers, resume, application text or attempt identifier. The employer can see the public job ID and ordinary network metadata, including IP address and browser origin.
@@ -83,4 +113,4 @@ Return HTTP 201 only after accepting the application durably. Echo the exact att
 
 ## Reproduce the isolated tests
 
-Run `node --test --test-isolation=none scripts/employer.test.mjs scripts/partner-export.test.mjs` for the contract and website export checks. These tests use synthetic inputs and stub the HTTP transport. The Chromium integration suite in [scripts/dispatch-smoke.mjs](scripts/dispatch-smoke.mjs) intercepts a reserved test destination. Neither test establishes live employer support.
+Run `node --test --test-isolation=none scripts/employer.test.mjs scripts/partner-export.test.mjs scripts/partner-boards.test.mjs scripts/retire-board.test.mjs` for the contract and website export checks. These tests use synthetic inputs and stub the HTTP transport. The Chromium integration suite in [scripts/dispatch-smoke.mjs](scripts/dispatch-smoke.mjs) intercepts a reserved test destination. Neither test establishes live employer support.

@@ -2,6 +2,16 @@
 
 ## Current phase
 
+December 16, 2026 · Phase 11 · 0.6.6 employer submission pilot. Same branch `careerkit/migration`. Base `f58af91`, backup `backup/before-employer-review-f58af91`. Local only. Production and the Worker configuration are unchanged.
+
+- Completed. Verified public vendor documentation and the live Canada index. Added dedicated publisher support, grant withdrawal and safer Lever extraction in `ac3a58f`. Connected the exact job to the review queue, paired Chrome review and recoverable Tracker draft in `cc95e01`. Minimized offers are bound to one extension tab and the current session. No new host permission.
+- Tests. Baseline 379 Node tests. Final type check, 390 Node tests, 27 Chromium workflows, static build, extension checksum and asset budget passed. The controlled integration checked both attachments, consent, receipt matching, archive recovery and duplicate protection. See [test report](TEST_REPORT.md).
+- Current defects and limitations. The original queue could never route a dedicated intake job. This is fixed locally. A changed validation error in the first restore implementation was corrected. No known failing automated checks. The Canada SDET snapshot had two direct openings and neither listing included a description. The exact instant of a reset during initial claim has code review only. Real employer acceptance, native-device QA and assistive technology remain unverified.
+- Architecture and cost. Keep separate publication and intake grants, local scoring, explicit selection, one short-lived batch, durable unverified attempts, no blind retries and no background employer reads. No paid services, cloud credentials, account automation or remote processing. Existing quota and three-board budget unchanged.
+- Blockers and next task. No commercial publication grant or intake approval for a live employer is configured. Seek one employer-controlled test environment and evaluate SmartRecruiters partner access. Obtain staging receipts and verify employer-side deduplication before any activation. [Research and invitation](AUTO_APPLY_RESEARCH.md) are ready. Nothing has been sent. Do not promote this as unattended public submission.
+
+## Previous release · 0.6.5
+
 December 16, 2026 · Phase 11 · 0.6.5 release checks on `careerkit/migration`. Local recovery branch `backup/audit-dec16-c1394c8`. Baseline 355 passing Node checks. The scheduled refresh at `af31a2b` was preserved.
 
 - Completed provider failure isolation, software QA classification and scoring parity (`4383a16`), evidence-based edits for short resumes (`2dbccc2`), paired extension practice (`57ab2d3`), integrated queue, answer preview, review reservation and default resume (`a069885`), and cross-tab status and mode continuity (`1fae90a`).

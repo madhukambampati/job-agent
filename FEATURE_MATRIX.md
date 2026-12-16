@@ -1,5 +1,16 @@
 # CareerKit feature matrix
 
+## 0.6.6 · Employer pilot
+
+| Scope | Evidence and release status |
+| --- | --- |
+| Full job publication and withdrawal | Verified on synthetic snapshots. Zero employer grants are bundled. |
+| Dedicated employer job → local queue → paired Chrome review | Verified with an isolated browser and a synthetic origin. Only the exact site, authorized company, job, URL, full description and active approval qualify. |
+| Approved batch, employer receipt and local Tracker | Controlled integration only. Each batch requires new extension consent. Tracker import remains deliberate. An unchanged review can recover the same file after interruption. |
+| Lever page reader | Verified on controlled layouts. Live employer variations await permission and validation. |
+| Real applicant delivery on any portal | Blocked by missing authorization and independent sandbox proof. The six named portals remain supervised. |
+| Continuous submission or operation while off | Not implemented. No cloud worker contains applicant information. |
+
 This snapshot covers the local build. **The applicant reviews the documents, authorizes any autofill and submits on the employer’s site.** No real application was submitted in testing. See the release report for deployment status and checks.
 
 “Implemented and verified” means the listed behavior passed local automated checks. Browser checks use Chromium, synthetic applicants and controlled portal fixtures. Each row describes the boundary of that evidence.

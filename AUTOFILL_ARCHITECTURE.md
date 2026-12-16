@@ -25,7 +25,9 @@ The site labels unresolved sources **External listing — no direct apply**. Sou
 
 Run `npm ci` and `npm run build:extension`, or obtain a verified build. Verify the ZIP checksum, extract `dist/careerkit-extension.zip` and load the extracted directory containing `manifest.json` in desktop Chromium under `chrome://extensions` → Developer mode → **Load unpacked**. Reload the paired website after enabling or updating the extension. Loading the source directory `extension/` after building gives the standalone tools without the paired content script and service worker. A build without a paired site also omits those registrations.
 
-## Paired Jobs, Apply and Autopilot flow in version 0.6.5
+## Paired Jobs, Apply and Autopilot flow in version 0.6.6
+
+The separate `review` offer on the paired site can open a local extension page for an eligible employer. It has no authority to start delivery. The extension worker checks the exact sender and employer, retains only a minimal packet in memory for the activation window and releases it once to the designated extension tab. The remaining controls and receipt checks follow [the dedicated protocol](EMPLOYER_PROTOCOL.md). No real employer has been enabled.
 
 On a paired desktop page the version badge can open the extension’s own practice form with a trusted click. Practice runs the actual mapping logic over five synthetic fields and leaves consent untouched. It reads no profile and has no submit route. The local checks for a review reservation, employer, duplicate, base resume, expiry, cap, interview pause and intervening updates also apply to manual transfer and extension JSON export. Repeated transfers in the same open sheet must refer to the unchanged reservation.
 

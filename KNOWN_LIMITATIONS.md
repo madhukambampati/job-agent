@@ -1,5 +1,12 @@
 # Known limitations
 
+## Employer pilot · 0.6.6 local build
+
+- No real employer or ATS has enabled automatic delivery. No real application, browser account, provider contract or mail access was used. The first-party feed and submission path require two independently reviewed rights. Ordinary ATS pages remain supervised.
+- A paired extension review avoids a file for a single job. Multiple jobs can use a reviewed file batch. Receipt transfer to website Tracker remains user-initiated. There is no continuous search-to-submit authorization or operation with the computer off.
+- A partial or ambiguous Lever description may still need manual review. Applicant-authorized page reading does not supply a reusable public job feed. No matching score can replace a missing description.
+- Revocation requires an employer-side stop, a replacement deployment and checks of old assets. With no permitted jobs left, restore fails safely. Previously served copies are outside the build's control.
+
 ## December 15 audit follow-up · 0.6.5
 
 - Some publishers license job metadata alone. Individual Greenhouse reads need network access and permission from the provider. Other direct openings may require an applicant-authorized desktop read or manual description. No bulk scraping, description republication or application route through an aggregator.

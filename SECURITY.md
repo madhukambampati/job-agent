@@ -1,5 +1,9 @@
 # Security
 
+## Paired employer review · 0.6.6
+
+The top-level paired page can offer one draft after a real activation. The extension checks the origin, permitted route, active document, schema, applicant contact fields and exact employer grant. The worker holds the minimized packet in memory for at most the short offer window. Only the exact extension review page in the newly allocated tab can claim it, once. The offer is bound to the extension's current delivery session. A pause or reset invalidates pending claims. Its authorization box and all candidates start unchecked. A recovered file must match the same role, employer, approval reference, minimal contact profile and original review identifier. It confers no send permission. The website never receives a submission capability. The local ZIP and site have empty publication and intake lists. The [pilot protocol](EMPLOYER_PROTOCOL.md) defines the release gates.
+
 ## Direct ATS release checks
 
 Derive the destination from a recognized provider, tenant and vacancy. Reject foreign hosts, redirect parameters, contradictory feed metadata and stale snapshots. Recheck the current posting and selected form at the permission boundary. The public URL, the source link and an approved employer submission endpoint serve separate purposes. No page may supply an arbitrary submission endpoint.
@@ -15,7 +19,7 @@ The separate Greenhouse reader uses its own response policy bound to the exact V
 - The practice action requires a trusted, visible, user-activated control in a paired top frame. It opens only a bundled extension page. The sandbox reads no saved application, requests no employer data and has no submission endpoint. The practice and handoff message types cannot substitute for one another.
 - Sharing or exporting for the extension reserves the same local review as a connected handoff. A locked transfer cannot be edited. Changed evidence, dismissal of the review, a different day or a competing application record prevents reuse. Never rely on browser-local limits to enforce quotas across devices.
 
-- The extension uses restricted local storage, `activeTab` and temporary script execution. The version 0.6.5 paired ZIP registers a content script for the paired home, Jobs, Apply and Autopilot routes and an event-driven extension service worker. There are no persistent employer host permissions, external message handlers, credential collection or unattended employer submissions.
+- The extension uses restricted local storage, `activeTab` and temporary script execution. The version 0.6.6 paired ZIP registers a content script for the paired home, Jobs, Apply and Autopilot routes and an event-driven extension service worker. There are no persistent employer host permissions, external message handlers, credential collection or unattended employer submissions.
 - Report vulnerabilities privately using the project owner's nominated security channel when available. Avoid posting private data in public issues.
 
 ## Website and extension boundary
@@ -37,6 +41,6 @@ PDF generation loads local pdf-lib, fontkit and the two bundled Liberation Sans 
 
 ## Batch delivery isolation
 
-Version 0.6.5 ships with no approved destinations and `connect-src 'none'` on extension pages. Even future releases require explicitly reviewed HTTPS origins, a matching application, an exact preflight, a current applicant grant and a quota reservation. There is no submission message in the site bridge. No page controls selectors or arbitrary endpoints. Attachment generation uses local text. Redirects, cookies, dynamic destinations, unknown fields and ambiguous receipts fail closed. The operator must independently verify employer ownership and permission. The public grant reference is not a credential.
+Version 0.6.6 ships with no approved destinations and `connect-src 'none'` on extension pages. Even future releases require explicitly reviewed HTTPS origins, a matching application, an exact preflight, a current applicant grant and a quota reservation. There is no submission message in the site bridge. No page controls selectors or arbitrary endpoints. Attachment generation uses local text. Redirects, cookies, dynamic destinations, unknown fields and ambiguous receipts fail closed. The operator must independently verify employer ownership and permission. The public grant reference is not a credential.
 
 Interrupted attempts remain unverified and block resubmission. Receipt references are bounded text and retained only for observed confirmations. A file backup is user-controlled data and cannot independently authenticate the employer. Guarding retries across different devices or erased extension installations requires employer-side deduplication.

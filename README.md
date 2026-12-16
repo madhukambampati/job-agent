@@ -10,7 +10,7 @@ CareerKit uses three independent components in the original Job Agent repository
 
 ## Employer submission access
 
-The desktop extension supports a limited batch for employers that explicitly authorize its [application protocol](EMPLOYER_PROTOCOL.md). **There are no enabled employers in this release.** The website can still prepare documents and the applicant submits on the employer form. Run `npm run test:submission` after a local build to test the controlled integration. See the [pilot checklist](EMPLOYER_PILOT.md) for the permission and validation steps.
+The local 0.6.6 build adds employer-published descriptions and direct transfer of one reviewed draft to the paired Chrome extension. See the [competitor research and pilot recommendation](AUTO_APPLY_RESEARCH.md). The desktop extension supports a limited batch for employers that explicitly authorize its [application protocol](EMPLOYER_PROTOCOL.md). **There are no enabled employers in this release.** The website can still prepare documents and the applicant submits on the employer form. Run `npm run test:submission` after a local build to test the controlled integration. See the [pilot checklist](EMPLOYER_PILOT.md) for the permission and validation steps.
 
 ## Workspace and release documentation
 

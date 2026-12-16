@@ -1,4 +1,64 @@
-# CareerKit 0.6.5 test report
+# CareerKit 0.6.6 · Employer review and delivery
+
+December 16, 2026 · Local build on `careerkit/migration`. Feed changes at `ac3a58f` and application changes at `cc95e01`. No deployment or employer outreach. **Do not activate live automated submission.** The production approval lists remain empty. The selected integration has only been exercised on controlled destinations.
+
+## Run details
+
+- Baseline at `f58af91` passed 379 Node cases. Final local checks ran TypeScript, Node tests, the Vite website and extension builds, checksum verification and static budgets. 390 Node cases passed, with zero skipped or failed. The output has 348 files and a largest individual asset of 1,271,915 bytes. Vite retains the large-chunk advisory for document tooling.
+- Local ZIP SHA-256 `3a3b280c4c0cd4b8775be3b8e3641624edc1ebed69ccab8d1f0a54fbeb40ceed`. The tested ZIP pairs only with `http://127.0.0.1:4173` and its default extension connection policy is closed. The pilot harness injects a reserved employer into its own disposable test copy and intercepts all HTTP requests. It never changes the release approval lists.
+- The initial 27 Chromium checks passed before interruption hardening. After recovery and reset handling changed, the rebuilt site and packaged extension passed all 27 scripts again. Browser tests used isolated Chromium and synthetic applicants. All six portal fixtures correctly handled 94 supported fields and left the 30 manual fields alone. The touch suite checked 2,190 targets in the final run and found no issues.
+- Live comparison used two unauthenticated public GETs for the manifest and the Canada index. The SDET search and filtering took place locally. No portal submission, real profile, personally identifying data, mailbox, employer login, paid account or external AI was involved.
+
+| ID | Preconditions and action | Expected and observed result | Evidence and disposition |
+| --- | --- | --- | --- |
+| PIL-01 | Read the December 16 03:53 UTC public snapshot, then run the local SDET matcher with Canada and Any time, applying expiry and publication limits. | 24 matching records. Only two direct roles, both Veeva on Lever and both metadata-only. Zero direct full descriptions. No inference about openings outside this coverage. | Public feed audit. High impact coverage limitation remains open. |
+| PIL-02 | Inject complete, empty, malformed, unapproved, duplicate, expired and future-dated controlled employer catalogs. | Valid records normalize to exact HTTPS job paths. A valid empty snapshot retires jobs. Incomplete or unapproved data fails closed. Missing dates stay absent. | Pass · `partner-boards.test.mjs`, `employer-source.test.mjs`. |
+| PIL-03 | Restore a verified release with both withdrawn and unrelated jobs. Change the hash or link and retry. | Retired rows and related metadata are removed, current listings retain timestamps, invalid rows or changed hashes block publication. An early validation-order regression reported a hash error for an invalid URL. URL validation was restored before comparing the complete hash. | Pass · `retire-board.test.mjs`, `discovery.test.mjs`. Resolved. |
+| PIL-04 | Load eight synthetic job records in the public index and detail page. Rank in the actual worker and open the only eligible review. | Exactly one correct job entered review. A display-only grant, changed ID, false publisher, truncated requirements, closed listing, query string and conflicting ATS alias could not enable a handoff. | Pass · `partner-export-smoke.mjs`. High impact queue disconnect resolved locally. |
+| PIL-05 | Review documents and answers, edit the letter, approve again and open the paired extension. Try claiming the same packet twice. | Editing revoked approval. Exactly one extension page could claim the minimized packet. No file download, preselected consent, answer bank or pre-approval employer requests. | Pass · `bridge.test.mjs`, `partner-export-smoke.mjs`. |
+| PIL-06 | Reopen Tracker after navigating away. Compare the recovered file with the original. Try recovering an edited, unverified, confirmed or mismatched record. | Same private file and original ID. Ineligible records cannot recover a file. No Tracker duplicate, slot reset or automatic replay. | Pass · `partner-export.test.mjs`, `partner-export-smoke.mjs`. Interruption recovery added. |
+| PIL-07 | Authorize one controlled application and inspect the simulated receiver. Import a mismatched receipt, then import the genuine fixture result. | Exactly one availability GET and one POST after consent. Contact details and the two expected DOCX files matched. The mismatched ID was rejected. Only the matching receipt advanced Tracker to Applied. | Pass · `partner-export-smoke.mjs`. No real traffic. |
+| PIL-08 | Simulate human verification, rate limits, failed checks, uncertain acceptance, restarts, duplicates, pause, stop and data erasure. | Protected jobs stayed manual. Uncertain attempts stayed unverified. No automated retry. Consent and expiry checks remained independent of a site click. | Pass · `employer.test.mjs`, `dispatch-smoke.mjs`, `verification-smoke.mjs`. The precise millisecond of a reset during the initial draft claim has code review coverage only. |
+| PIL-09 | Exercise the active-tab reader on labeled, ambiguous and hidden Lever sections. Run controlled Lever, Greenhouse and Ashby document and form handoffs. | Prefer an unambiguous visible description. Ignore unrelated sections. Unsupported or ambiguous pages require manual review. | Pass · `prepare-smoke.mjs`, `connected-smoke.mjs`. Live layouts unverified. |
+| PIL-10 | Check available evidence of permission, employer-side deduplication and acceptance in an approved sandbox. | No grant or staging tenant available. No request made to any employer. | Blocked · [pilot checklist](EMPLOYER_PILOT.md). Required before enabling any real destination. |
+
+Reproduce with Node 24, installed dependencies and Playwright Chromium. Run `npm run typecheck`, `npm test`, `npm run build`, `npm run test:browser`, `npm run test:extension` and `npm run test:paired`. Keep the loopback pairing for these tests. Supported mobile devices, screen readers and actual hiring systems remain outside the evidence.
+
+### Final Chromium runs
+
+Each script below runs from `scripts/`. Durations are elapsed seconds rounded to the local runner clock. The scripts' assertions and controlled inputs define the exact checks. The developer bundle includes a CSV with the captured results.
+
+| ID | Playwright script | Result | Elapsed |
+| --- | --- | --- | --- |
+| CK-066-01 | `ats-adapters-smoke.mjs` | PASS | 4s |
+| CK-066-02 | `audit-queue-smoke.mjs` | PASS | 9s |
+| CK-066-03 | `autopilot-smoke.mjs` | PASS | 16s |
+| CK-066-04 | `autopilot-load-smoke.mjs` | PASS | 5s |
+| CK-066-05 | `browser-smoke.mjs` | PASS | 11s |
+| CK-066-06 | `connected-smoke.mjs` | PASS | 43s |
+| CK-066-07 | `direct-smoke.mjs` | PASS | 6s |
+| CK-066-08 | `dispatch-smoke.mjs` | PASS | 11s |
+| CK-066-09 | `extension-smoke.mjs` | PASS | 13s |
+| CK-066-10 | `interview-smoke.mjs` | PASS | 4s |
+| CK-066-11 | `paired-smoke.mjs` | PASS | 16s |
+| CK-066-12 | `partner-export-smoke.mjs` | PASS | 25s |
+| CK-066-13 | `portal-smoke.mjs` | PASS | 39s |
+| CK-066-14 | `prepare-smoke.mjs` | PASS | 10s |
+| CK-066-15 | `profile-smoke.mjs` | PASS | 13s |
+| CK-066-16 | `reset-smoke.mjs` | PASS | 9s |
+| CK-066-17 | `review-smoke.mjs` | PASS | 7s |
+| CK-066-18 | `round-five-smoke.mjs` | PASS | 3s |
+| CK-066-19 | `round-three-smoke.mjs` | PASS | 6s |
+| CK-066-20 | `studio-smoke.mjs` | PASS | 5s |
+| CK-066-21 | `support-smoke.mjs` | PASS | 7s |
+| CK-066-22 | `touch-smoke.mjs` | PASS | 36s |
+| CK-066-23 | `tracker-smoke.mjs` | PASS | 14s |
+| CK-066-24 | `updates-smoke.mjs` | PASS | 14s |
+| CK-066-25 | `verification-smoke.mjs` | PASS | 25s |
+| CK-066-26 | `watch-smoke.mjs` | PASS | 6s |
+| CK-066-27 | `workspace-smoke.mjs` | PASS | 17s |
+
+## Previous release · 0.6.5
 
 ## December 15 audit retest · December 16, 2026
 

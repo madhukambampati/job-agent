@@ -1,5 +1,41 @@
 # Should CareerKit offer Auto Apply?
 
+## December 16, 2026 · Which applications can run unattended?
+
+Start with one employer that can provide a complete job feed and a tested submission route. Ask SmartRecruiters about a job-board partnership in parallel. A profile, an AI model or an MCP connection can help prepare an application. The hiring system still decides whether to accept it.
+
+### What competing products document
+
+| Service | How the applicant delegates work | Limits of the public evidence |
+| --- | --- | --- |
+| [Tsenta](https://tsenta.com/) and [MCP](https://tsenta.com/mcp) | A click sends a role to Tsenta's cloud. Power allows submission within filters without approval of every job. The MCP client invokes the same account service. | This depends on off-device processing and usage allowances. The pages do not establish an open employer submission API. |
+| [Dreamwork](https://www.dreamworkhq.com/auto-apply-to-jobs) and [data practices](https://www.dreamworkhq.com/security-and-data) | Dreamwork lists Greenhouse, Ashby, Workday, SmartRecruiters and iCIMS for Autopilot. It lists Lever for user-initiated Apply. It describes agents, providers and team members handling some account creation, and an email relay. | Portal and workflow coverage differ. Human intervention is possible. Account handling and remote processing would change CareerKit’s privacy model. |
+| [Simplify](https://simplify.jobs/ai-auto-apply) | A user picks a supported role for Autopilot to tailor and submit. Copilot fills for the applicant to submit. | The supported-job condition is important. Selection and unattended discovery are different capabilities. |
+| [Jobright](https://jobright.ai/tools/ai-job-apply) | The documented autofill flow leaves review and final submission with the applicant. | This observation applies to the cited workflow only. |
+
+These are vendor statements checked on December 16. We did not test paid products, verify individual employer agreements or infer undocumented techniques. No first-party Careerfonia documentation was verified. An applicant can authorize an agent to act on their behalf. That alone does not establish an ATS's terms, permission to republish job text or access to a protected API.
+
+### What the applicant actually sees in Canada
+
+CareerKit's public [feed manifest](https://job-agent.madhukambampatiqat.workers.dev/feed/index.json) was refreshed at 03:53 UTC on December 16. Applying the local title matcher for SDET, Canada and Any time, with the publication and expiry checks, returned 24 results. Two were direct Lever openings at Veeva. Both came from a metadata-only source. The remaining 22 had board links. This measurement is a snapshot of CareerKit's coverage. It is not a count of vacancies across Canada.
+
+The match threshold cannot rank a job without requirements. On a permitted posting, an applicant can explicitly load an eligible Greenhouse description or ask the desktop extension to read one selected page. Keep that text local. Avoid grafting a board description onto a direct opening solely from similar titles. The two jobs may have different requisitions, terms or locations.
+
+### Getting a real submission route
+
+1. **Direct pilot.** Obtain the employer's permission for one named hiring site, eligible jobs, an application limit, approved fields, an expiry and revocation. Ask separately for display and caching rights. Use a synthetic posting and non-production endpoint under the employer's control. Compare a receipt with the employer's test records and check the duplicate count after interruption. [Technical protocol](EMPLOYER_PROTOCOL.md).
+2. **ATS partnership.** [SmartRecruiters](https://developers.smartrecruiters.com/docs/application-api) documents a protected partner API for application questions, creation and status. Ask for sandbox access, allowed delegated workflows, per-tenant approval, limits, cost and a browser-safe authorization design. OAuth scope alone cannot grant access to every tenant. If credentials must remain confidential, keep them with the employer. No CareerKit server or secret in the ZIP.
+3. **Existing boards.** [Greenhouse](https://developers.greenhouse.io/job-board.html) distinguishes public listing reads from application writes using a secret Job Board key. [Lever](https://github.com/lever/postings-api) limits cross-origin requests and requires an employer administrator's API key for submission. Neither key belongs in the applicant's browser. Continue supervised help and use the employer form for legal declarations, sign-in and verification.
+4. **Release proof.** Measure full-description coverage, eligible jobs, accepted test applications, matching receipts, unverified outcomes and duplicates. Require zero unauthorized sends and zero duplicates. Enable only the verified scope in an owner-approved release. A local batch needs its tab and computer available. Fully independent operation during sleep would require another trusted device or service.
+
+### Draft pilot request for the owner
+
+> We are testing CareerKit, a browser-based application assistant. Would your hiring team permit a limited pilot using a non-production requisition and synthetic applicants? We would like to check whether you can share a complete job description for display, accept a small batch of applications explicitly approved by the applicant, reject duplicates and return a verifiable receipt. Please specify eligible jobs, permitted fields, retention and removal terms, the application limit and how to revoke access. We do not need production credentials or any real applicant data.
+
+This draft has not been sent. No employer, paid plan, portal account or production submission was activated.
+
+## Original product proposal · December 13
+
 **Recommendation.** Put Auto Apply inside **Apply**. Let a job seeker prepare up to ten relevant applications from one resume, inspect each draft and decide what to share. Make **Start Auto Apply** a request to prepare drafts. Explain up front that the applicant submits each form on the employer’s site. The most useful first test is whether applicants can prepare a stronger shortlist in less time.
 
 This is a product proposal based on a representative sample of vendor documentation reviewed December 13, 2026. The review did not include hands-on testing or independent verification of performance, employer coverage, interviews or hiring outcomes. The name “Tessenta” likely refers to Tsenta. Careerfonia.com failed DNS resolution and no matching search results surfaced. Careerflow is a separate product.

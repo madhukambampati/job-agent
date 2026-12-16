@@ -1,5 +1,13 @@
 # CareerKit delivery plan
 
+## 0.6.6 · Employer submission first
+
+1. Compare first-party vendor statements, ATS authentication requirements and Canadian direct-link coverage.
+2. Separate publication from delivery. Verify the complete feed, worker selection, detail identity, publication expiry and removal.
+3. Route an explicitly reviewed packet to the paired extension without a file. Keep a download fallback and independent consent, duplicate and receipt checks.
+4. Regression-test the controlled integration, including an unauthorized publisher and an interrupted delivery.
+5. Obtain one documented sandbox agreement. Validate receipts against the employer's records, evaluate a SmartRecruiters partner integration and review release scope with the owner. No live delivery until those checks pass for the selected route.
+
 ## Version 0.6.5 · December 15 site audit
 
 1. Verify the role, source and description boundaries on a public snapshot. Improve provider isolation and retain complete authorized duplicates.

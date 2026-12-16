@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.6 · Local employer pilot · December 16, 2026
+
+Added a separately authorized first-party job feed, revoked-feed retirement and exact discovery-to-review routing. Added a one-use, file-free review in paired Chrome with a private file fallback. Fixed ambiguous Lever description selection. No new live employers, extension permissions, hosting services or automated portal clicks.
+
 ## December 16, 2026 · Audit fixes and extension 0.6.5
 
 - Moved Matches into Find Jobs and combined one job and review queue controls. Added two navigation aliases and one feed health summary.

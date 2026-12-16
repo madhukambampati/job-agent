@@ -38,6 +38,6 @@ There are up to 20 pending reminders. Standalone contact scans without an associ
 
 Run `node --test scripts/ats-adapters.test.mjs scripts/ats-url.test.mjs scripts/posting.test.mjs scripts/alerts.test.mjs` for URL binding, publisher verification, permissions and notification controls. With Chromium installed, `node scripts/ats-adapters-smoke.mjs` tests Workday, SmartRecruiters and iCIMS text capture and form logic on three local fixtures. It asserts authentication pauses, manual steps, byte preservation on synthetic attachments, sensitive field refusal, cross-job form rejection and retry rules. After the usual local extension build, run `node scripts/verification-smoke.mjs` for interruption and recovery, `node scripts/portal-smoke.mjs` for field mapping and duplicate guards, and `npm run test:paired` with the local paired package for the website handoff. Never use real credentials in these tests.
 
-## Automatic submission in 0.6.5
+## Automatic submission in 0.6.6
 
 None of the portal adapters above automatically submits. A public posting URL, permission to read it and permission to fill a form are three distinct things. None authorizes submission. The separate [employer protocol](EMPLOYER_PROTOCOL.md) was exercised with synthetic Chromium fixtures. The public registry is empty. Real employers require written permission, approved integration testing and a separately reviewed release.

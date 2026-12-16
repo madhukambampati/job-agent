@@ -33,4 +33,6 @@ Duplicate checks include posting and form aliases, reviewed pack URLs, job ident
 
 ## Approval boundary
 
+The local 0.6.6 queue admits dedicated employer postings only with both a current publication grant and a separate matching intake grant. The worker and the UI recheck eligibility, source, company, posting ID, deadline and URL. A single active draft can move directly to a new extension review tab through an eight-second, one-time offer. It starts unselected. The private file option remains available for reviewed batches. See [the protocol](EMPLOYER_PROTOCOL.md).
+
 Review is always on for real destinations. Unattended behavior is exercised only in the separately opted-in local loopback build with reserved, offline test pages. It has no production destination. There are no authorized unattended submission partners, employer account creators or credential stores. Use the employer's own sign-in and your browser password manager. Do not enable automatic submissions by loosening the fixture checks. A live path would need documented portal permissions, exact job and employer binding, verified receipts, interruption and duplicate tests, a local vault design if necessary, and explicit applicant opt-in.
