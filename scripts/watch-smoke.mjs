@@ -134,10 +134,13 @@ try {
   assert.equal(await approve.isChecked(),false);
   await approve.check();
   await button('Modern').click();
+  const notice=dialog.getByText(/Template changed. Check the new layout/);
+  await notice.waitFor();
   assert.equal(await approve.isChecked(),false);
   assert.ok(await launch.isDisabled());
   await dialog.locator('.doc-paper.modern').waitFor();
   await approve.check();
+  await notice.waitFor({state:'hidden'});
   const privateCopy = JSON.parse(await download('Export for extension','.json'));
   assert.deepEqual(privateCopy.profile,{});
   assert.deepEqual(privateCopy.answers,[]);
@@ -199,6 +202,14 @@ try {
   assert.deepEqual(snapshot,sent);
   assert.equal(await draft.isEditable(),false);
   assert.equal(await letter.isEditable(),false);
+  assert.equal(await dialog.getByLabel('What happened on the employer site?').inputValue(),'reviewing');
+  await button('Save outcome').click();
+  await dialog.getByText(/Saved as Ready for review in Tracker/).waitFor();
+  const [reviewing] = await records();
+  assert.equal(reviewing.status,'Ready for review');
+  assert.equal(reviewing.date,'');
+  assert.equal(reviewing.timeline.at(-1).kind,'applicant');
+  assert.deepEqual(reviewing.pack,pending[0].pack);
   assert.ok(await button('Save outcome').isDisabled());
   await dialog.getByLabel('What happened on the employer site?').selectOption('confirmed');
   await button('Save outcome').click();

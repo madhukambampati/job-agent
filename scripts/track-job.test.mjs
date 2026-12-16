@@ -67,19 +67,27 @@ test('review and receipt keep the full 2048-character posting URL, including its
   assert.equal(recordReview(opening,'Sample',79,pack),'exists');
   assert.equal(records().length,1);
   assert.equal(recordReportedOutcome(applyUrl.slice(0,400),'confirmed',pack.jobId),false);
+  assert.equal(recordReportedOutcome(applyUrl,'reviewing','other'),false);
+  assert.equal(recordReportedOutcome(applyUrl,'',pack.jobId),false);
   const write=localStorage.setItem;
   localStorage.setItem=()=>{throw new Error('No local storage');};
   assert.equal(recordReportedOutcome(applyUrl,'confirmed',pack.jobId),false);
   assert.equal(records()[0].status,'Ready for review');
   assert.deepEqual(records()[0].timeline.map(item=>item.kind),['created','match','review']);
+  assert.equal(recordReportedOutcome(applyUrl,'reviewing',pack.jobId),false);
   localStorage.setItem=write;
+  assert.equal(recordReportedOutcome(applyUrl,'reviewing',pack.jobId),true);
+  assert.equal(records()[0].date,'');
+  assert.equal(records()[0].status,'Ready for review');
+  assert.equal(records()[0].pack.confirmation,undefined);
   assert.equal(recordReportedOutcome(applyUrl,'confirmed',pack.jobId),true);
   assert.equal(records()[0].status,'Applied');
   assert.deepEqual(records()[0].timeline.map(({kind,status})=>[kind,status]),[
-    ['created','Saved'],['match','Saved'],['review','Ready for review'],['applicant','Applied'],
+    ['created','Saved'],['match','Saved'],['review','Ready for review'],['applicant','Ready for review'],['applicant','Applied'],
   ]);
   assert.equal(recordReportedOutcome(applyUrl,'confirmed',pack.jobId),false);
-  assert.equal(records()[0].timeline.length,4);
+  assert.equal(recordReportedOutcome(applyUrl,'reviewing',pack.jobId),false);
+  assert.equal(records()[0].timeline.length,5);
   storage.clear();
   assert.equal(recordReview(opening,'Sample',79,pack),'added');
   storage.clear();

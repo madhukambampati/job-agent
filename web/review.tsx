@@ -82,7 +82,7 @@ function difference(before:string,after:string) {
 }
 
 export type Template = 'classic'|'modern'|'compact';
-export function DocumentReview({original,name,draft,edited,template,onTemplate,focus}:{template:Template,onTemplate:(value:Template)=>void,original:string,name:string,draft:Draft,edited:boolean,focus?:'resume'|'letter'}) {
+export function DocumentReview({original,name,draft,edited,template,onTemplate,focus,reconfirm}:{reconfirm?:boolean,template:Template,onTemplate:(value:Template)=>void,original:string,name:string,draft:Draft,edited:boolean,focus?:'resume'|'letter'}) {
   const [kind,setKind] = useState<'resume'|'letter'>('resume');
   const comparison=useRef<HTMLDetailsElement>(null);
   const [selectedLine,setSelectedLine]=useState(0);
@@ -132,6 +132,7 @@ export function DocumentReview({original,name,draft,edited,template,onTemplate,f
         {(['classic','modern','compact'] as const).map(t=><button key={t} aria-pressed={template===t} onClick={()=>onTemplate(t)}>{t[0].toUpperCase()+t.slice(1)}</button>)}
       </div>
     </div>
+    {reconfirm && <p className="notice" role="status">Template changed. Check the new layout and confirm accuracy again before downloading or applying.</p>}
     <div key={shown} className="paper-frame" tabIndex={0} role="region" aria-label={shown==='resume'?'Resume layout':'Letter layout'}>
       <div className={'doc-paper '+shown+' '+template}>{rows?.map(({text,type,gap},i)=>
         <div key={i} className={'doc-'+type+(gap?' gap':'')}>{text}</div>)}

@@ -118,10 +118,14 @@ export function recordReview(job, resumeName, score, pack) {
 // Refuse to replace an outcome or an edit from another tab.
 export function recordReportedOutcome(url, report, jobId='') {
   const link = safeHttps(url);
-  if ((!link && (!jobId || url!=='')) || !['confirmed','unverified'].includes(report)) return false;
+  if ((!link && (!jobId || url!=='')) || !['reviewing','confirmed','unverified'].includes(report)) return false;
   const records = readLocal('tracker', []);
   const matches = records.filter(record => link ? safeHttps(record.url) === link : !record.url && record.pack?.jobId===jobId);
   if (matches.length !== 1 || (jobId && matches[0].pack?.jobId!==jobId) || matches[0].status !== 'Ready for review') return false;
+  if (report === 'reviewing') {
+    // Record the applicant's update without creating a submission date or receipt.
+    return saveLocal('tracker',records.map(item => item === matches[0] ? withTrackerEvent(item,'applicant') : item));
+  }
   const status = report === 'confirmed' ? 'Applied' : 'Submission unverified';
   return saveLocal('tracker',records.map(item => item === matches[0]
     ? withTrackerEvent({ ...item,...(item.pack && report==='confirmed' && {pack:{...item.pack,confirmation:{kind:'applicant',at:new Date().toISOString()}}}),status,date:item.date || localDateKey() },'applicant') : item));

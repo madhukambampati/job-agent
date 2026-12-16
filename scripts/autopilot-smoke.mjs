@@ -175,7 +175,7 @@ try {
   assert.equal(after.length,2);
   assert.equal(after.find(row => row.url === tracked.applyUrl)?.status,'Applied');
   assert.equal(after.find(row => row.url === first.applyUrl)?.status,'Ready for review');
-  assert.equal(await button('Save outcome').isDisabled(),true);
+  assert.ok(await button('Save outcome').isEnabled());
   await dialog.getByRole('combobox',{name:'What happened on the employer site?'}).selectOption('unverified');
   await button('Save outcome').click();
   await dialog.getByText(/You recorded this application/).waitFor();

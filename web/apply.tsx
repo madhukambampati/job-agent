@@ -1,4 +1,5 @@
 import {useEmployer} from './use-employer';
+import {resumeWarning} from './lib/resume-warning.mjs';
 import {contactSuggestions} from './lib/contact-suggestions.mjs';
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
 import { boardName, portalName } from './lib/listing-display.mjs';
@@ -51,6 +52,8 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
     const profile = readLocal('profile', {}) as Record<string,string>;
     return profile.name || [profile.givenName, profile.familyName].filter(Boolean).join(' ');
   });
+  const warning = React.useMemo(() => resumeWarning(input), [input]);
+  const [templateNotice,setTemplateNotice] = useState(false);
   const [template,setTemplate] = useState<Template>('classic');
   const [bank] = useState(savedAnswers);
   const suggested=React.useMemo(()=>contactSuggestions(input),[input]);
@@ -91,7 +94,8 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
   const [trackMessage, setTrackMessage] = useState('');
   const [opened,setOpened] = useState(false);
   const [submissionFile,setSubmissionFile] = useState('');
-  const [outcome,setOutcome] = useState('');
+  const [outcome,setOutcome] = useState('reviewing');
+  const [reviewSaved,setReviewSaved] = useState(false);
   const [reported,setReported] = useState(false);
   const [report,setReport] = useState<ReturnType<typeof scoreResume> | null>(() =>
     prepared?.draft ? scoreResume(input, description, job.title) : null);
@@ -182,6 +186,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
     }
   }
   function revokeApproval() {
+    setTemplateNotice(false);
     setReviewId(crypto.randomUUID()); setApproved(false); setTransfer(null); setStatus(''); setError('');
   }
   function confirmDiscard() {
@@ -295,6 +300,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
     {employer.notice && <p role="alert" className="notice">{employer.notice}</p>}
     {employer.phase==='received' && <p className="job-imported"><Check size={16}/> Job description imported from {portal} · Check the requirements before continuing.</p>}
     {tracked && !prepared && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
+    {warning && <p role="status" className="notice">{warning}</p>}
     {generating ? <p role="status" className="notice">Checking requirements, ranking your evidence and drafting both documents on this device…</p> : !draft ? <>
       {!job.metadataOnly && <p>Use your resume to draft a single-column resume and cover letter for this job.</p>}
       <fieldset disabled={busy}>
@@ -357,7 +363,13 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         <button disabled={busy||opened} onClick={()=>void chooseEvidence()}>{ranked ? 'Restore standard drafts' : 'Use on-device AI'}</button>
         {rankingStatus && <p role="status">{rankingStatus}</p>}
       </details>}
-      <DocumentReview original={input} name={displayedName} draft={draft} edited={dirty} template={template} onTemplate={t=>{if(t!==template && !opened && !busy){setTemplate(t); revokeApproval();}}}/>
+      <DocumentReview original={input} name={displayedName} draft={draft} edited={dirty} template={template}
+        reconfirm={templateNotice} onTemplate={t=>{
+          if (t===template || opened || busy) return;
+          setTemplate(t);
+          revokeApproval();
+          setTemplateNotice(approved || templateNotice);
+        }}/>
       <div className="columns">
         <label>Tailored resume<textarea readOnly={busy || opened} rows={14} maxLength={100000} value={draft.resumeText} onChange={e => revise({ resumeText:e.target.value })}/></label>
         <label>Cover letter<textarea readOnly={busy || opened} rows={14} maxLength={12000} value={draft.letterText} onChange={e => revise({ letterText:e.target.value })}/></label>
@@ -400,7 +412,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         </p>)}
         <label className="check"><input ref={approval} type="checkbox" checked={approved}
           disabled={busy || opened || invalidLink || !baseId || !draft.resumeText.trim() || !draft.letterText.trim()}
-          onChange={e => {if(!e.target.checked) revokeApproval(); else setApproved(true);}}/> I reviewed both documents and confirm they are accurate.</label>
+          onChange={e => {if(!e.target.checked) revokeApproval(); else {setApproved(true);setTemplateNotice(false);}}}/> I reviewed both documents and confirm they are accurate.</label>
       </div>
       <div className="actions file-downloads">
         <button disabled={busy || !approved} onClick={() => void save('resume')}><Download size={15}/> Resume DOCX</button>
@@ -461,16 +473,19 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         {!submissionFile && !reported && <div className="actions">
           <label>What happened on the employer site?
             <select value={outcome} onChange={e => setOutcome(e.target.value)}>
-              <option value="">Still reviewing</option>
+              <option value="reviewing">Still reviewing</option>
               <option value="confirmed">I saw confirmation from the employer</option>
               <option value="unverified">I submitted but cannot verify receipt</option>
             </select>
           </label>
-          <button disabled={!outcome} onClick={() => {
+          <button disabled={reviewSaved && outcome==="reviewing"} onClick={() => {
             if (!recordReportedOutcome(sourceUrl,outcome,reviewId)) {setError('Check Tracker. This record has changed or cannot be saved.');return;}
-            setReported(true); setError('');
+            if (outcome==='reviewing') setReviewSaved(true);
+            else setReported(true);
+            setError('');
           }}>Save outcome</button>
         </div>}
+        {reviewSaved && !reported && outcome==='reviewing' && <p role="status">Saved as Ready for review in Tracker. No submission recorded. You can update the outcome later.</p>}
         {reported && <p role="status">You recorded this application as {outcome === 'confirmed' ? 'Applied' : 'Submission unverified'}.</p>}
         <button onClick={exit}>{prepared ? 'Back to queue' : 'Done'}</button>
     </div>}
