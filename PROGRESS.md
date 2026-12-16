@@ -2,7 +2,7 @@
 
 ## Current phase
 
-December 16, 2026 · Phase 11 · 0.6.6 employer submission pilot. Same branch `careerkit/migration`. Base `f58af91`, backup `backup/before-employer-review-f58af91`. Local only. Production and the Worker configuration are unchanged.
+December 16, 2026 · Phase 11 · 0.6.6 employer submission pilot. Same branch `careerkit/migration`. Base `f58af91`, backup `backup/before-employer-review-f58af91`. The owner approved release of the tested site and extension to the existing job-agent Worker. Release candidate `0bad18e`. Check the public ZIP, production origin, feed and GitHub checks after deployment. Both employer registries remain empty. The Worker configuration is unchanged.
 
 - Completed. Verified public vendor documentation and the live Canada index. Added dedicated publisher support, grant withdrawal and safer Lever extraction in `ac3a58f`. Connected the exact job to the review queue, paired Chrome review and recoverable Tracker draft in `cc95e01`. Minimized offers are bound to one extension tab and the current session. No new host permission.
 - Tests. Baseline 379 Node tests. Final type check, 390 Node tests, 27 Chromium workflows, static build, extension checksum and asset budget passed. The controlled integration checked both attachments, consent, receipt matching, archive recovery and duplicate protection. See [test report](TEST_REPORT.md).
