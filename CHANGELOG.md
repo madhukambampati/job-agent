@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.7 · Local release candidate · December 16, 2026
+
+- Added paginated direct employer listings with portal filtering, recovery and an All sources option.
+- Apply drafts a resume and cover letter, creates DOCX files and fills contact details locally. It distinguishes a preliminary role draft from an evidence-backed job-specific match. Greenhouse public questions require opt-in.
+- Added a separate authorized website form protocol with a controlled employer receiver. It fills contact details and attaches both files after review. No employer is enabled in the public configuration.
+- Toolbar Apply can start on a supported employer tab or reuse documents reviewed in CareerKit. Approval to fill is separate from the applicant's final submission.
+
 ## 0.6.6 · Local employer pilot · December 16, 2026
 
 Added a separately authorized first-party job feed, revoked-feed retirement and exact discovery-to-review routing. Added a one-use, file-free review in paired Chrome with a private file fallback. Fixed ambiguous Lever description selection. No new live employers, extension permissions, hosting services or automated portal clicks.

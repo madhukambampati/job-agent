@@ -1,4 +1,24 @@
-# CareerKit 0.6.6 · Employer review and delivery
+# CareerKit 0.6.7 · Apply on the website or from an employer tab
+
+December 16, 2026 · Local test candidate on `careerkit/migration`, development commits `787a68c` and `ad79749`. The deployed site was left unchanged. All candidate data was synthetic. Public listing replay used static job information only.
+
+Final regression passed all 27 distinct Chromium smoke scripts in the browser, extension and paired suites. Touch checks covered 2,265 targets with zero issues reported. The accompanying archive includes commands and actual test output in Browser-results.csv. The earlier selector failures were resolved by checking the accessible textbox name for a preliminary resume separately from a fully tailored resume. No release to a real employer workflow is recommended until authorization and validation.
+
+| ID | Setup and action | Expected and observed | Result |
+| --- | --- | --- | --- |
+| CK-067-01 | Run `npm run pages:build` without deployment variables | TypeScript passed, 416 tests passed, 0 failed. Vite, extension checksum and static budget passed. 348 files in the local snapshot, largest 1,271,915 bytes. | Pass |
+| CK-067-02 | Replay Canada's 03:53 UTC public snapshot at 390 and 1440 px. Inspect first page at 320 and 768 px too | One manifest and the first employer page loaded. Three pages had 116 distinct direct destinations. Portal filters returned 50 Greenhouse, 36 Ashby, 30 Lever and zero Workday. Worldwide Workday showed eight. No overflow detected. | Pass |
+| CK-067-03 | Search for SDET in Canada. Apply to the first direct result, add a synthetic TXT resume | Two direct Veeva results. Both roles were title-only. Drafts, local fields and DOCX files appeared without a score. All sources contained 24 results for the same query. No outbound request. See snapshot replay and direct smoke. | Pass |
+| CK-067-04 | Simulate HTTP 429, then approve a Greenhouse lookup with questions | A failed read preserved preliminary drafts. An approved second read filled supported details and exact answers, left authorization manual and reset approval on edits. Reopening a retained description made no extra read. See round-five smoke. | Pass |
+| CK-067-05 | Use synthetic grants and a cross-origin employer form in a browser without extensions | Active queue review, name omission, user-initiated transfer, two DOCX files, native fields and login stop tested. No transfer on programmatic click. No application submission. Tracker remained Ready for review. See partner-export smoke and check-browser-form. | Pass |
+| CK-067-06 | Start from the extension on controlled employer forms with a saved resume or incomplete job text | The local editor generated the drafts or requested missing details. A separate approval was required to fill. Standalone preparation passed on the extracted candidate ZIP using the existing public site origin too. See prepare smoke. | Pass |
+| CK-067-07 | Exercise paired Greenhouse, Lever and Ashby form fixtures | Verified five selected values including an answer and two extractable DOCX files per form. Sensitive question untouched. Zero submit events before a deliberate fixture click. A separate receipt updated Tracker. See connected smoke. | Pass |
+| CK-067-08 | Run the six controlled portal adapter fixtures | 94 of 94 supported mappings correct. Five manual fields per fixture were left alone. The Workday, SmartRecruiters and iCIMS fixtures enable no live tenant. See portal smoke. | Pass |
+| CK-067-09 | Check release scope | Live accounts, authorization, real uploads, actual submissions and real employer receipt verification are outside this run. Mobile checks are Chromium viewport simulations. No native iOS, Android, Safari or assistive technology certification. | Blocked for live employer approval and validation |
+
+The controlled test grants exist only in the in-memory build. The candidate has no form receiver destinations or third-party frame allowlist. The separate historical employer intake test intercepts its own synthetic request and verifies receipt behavior. The actual extension ZIP differs from the loopback ZIP only in the three origin configuration files. Never use a fresh package checksum to certify a different build.
+
+## Previous release · CareerKit 0.6.6 employer review and delivery
 
 December 16, 2026 · Local build on `careerkit/migration`. Feed changes at `ac3a58f` and application changes at `cc95e01`. No deployment or employer outreach. **Do not activate live automated submission.** The production approval lists remain empty. The selected integration has only been exercised on controlled destinations.
 
