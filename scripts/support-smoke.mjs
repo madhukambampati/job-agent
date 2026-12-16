@@ -33,9 +33,32 @@ try {
     await page.locator('.support h1').waitFor();
     assert.equal(await page.locator('.support h1').textContent(),copy.title);
     assert.equal(await page.locator('.footer nav a[aria-current]').getAttribute('href'),path+'/');
+    // Check both the first layout after a resize and the settled nav.
     for (const width of [320,390,1360]) {
       await page.setViewportSize({width,height:768});
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false,path+' at '+width);
+      await page.locator(width>1080?'.workspace-bar':'.small-top').waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false,path+' after resize to '+width);
+    }
+    if (path === '/privacy') {
+      // Simulate the desktop header persisting until the matchMedia callback.
+      // Wider Linux text metrics previously pushed the theme switch to 332px.
+      const delayed=await browser.newPage({viewport:{width:1360,height:768}});
+      await delayed.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+      await delayed.addInitScript(()=>{
+        const original=MediaQueryList.prototype.addEventListener;
+        MediaQueryList.prototype.addEventListener=function(type,...rest) {
+          if(type==='change' && this.media.includes('1080px')) return;
+          return original.call(this,type,...rest);
+        };
+      });
+      await delayed.goto(base+'/privacy/');
+      await delayed.locator('.workspace-bar').waitFor();
+      await delayed.setViewportSize({width:320,height:768});
+      assert.equal(await delayed.locator('.workspace-bar').count(),1);
+      assert.ok(await delayed.locator('.workspace-bar').isHidden());
+      assert.equal(await delayed.evaluate(()=>document.documentElement.scrollWidth),320);
+      await delayed.close();
     }
     if (path === '/faq') {
       await page.locator('.support details summary').first().click();

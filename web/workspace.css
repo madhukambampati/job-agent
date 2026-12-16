@@ -62,3 +62,6 @@ body{font-variant-numeric:tabular-nums}
 .workspace-bar .ext-pill,#careerkit-test-bridge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;min-height:32px;font-weight:600;font-size:.8rem;border-radius:20px}
 .workspace-bar .ext-pill{background:var(--soft);color:var(--accent)}
 #careerkit-test-bridge{color:var(--accent);border-color:var(--line)}
+/* During a resize, media queries apply before React swaps the navigation.
+   Keep the desktop controls out of narrow layouts for that frame too. */
+@media(max-width:1080px){.desktop-rail,.workspace-bar{display:none}}
