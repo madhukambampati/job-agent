@@ -16,6 +16,7 @@ export const hi: Translations<MessageKey> = {
 
   "footer.promise": "मुफ़्त। कोई खाता नहीं। टूल आपके ब्राउज़र में चलते हैं और आप जो कुछ भी दर्ज करते हैं, वह अपलोड नहीं होता।",
   "footer.settings": "सेटिंग्स, बैकअप और डेटा",
+  "footer.reportAbuse": "दुरुपयोग की शिकायत करें (अंग्रेज़ी में)",
   "footer.myData": "मेरा डेटा",
   "footer.licences": "ओपन-सोर्स लाइसेंस",
   "sponsors.title": "प्रायोजन की जानकारी",

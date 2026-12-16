@@ -744,7 +744,7 @@ importers:
     devDependencies:
       '@axe-core/playwright':
         specifier: 4.14.1
-        version: 4.14.1(playwright-core@1.65.2)
+        version: 4.14.1(playwright-core@1.63.0)
       '@cantoo/pdf-lib':
         specifier: 2.11.1
         version: 2.11.1(html-entities@2.6.0)
@@ -757,6 +757,9 @@ importers:
       mediabunny:
         specifier: 1.66.5
         version: 1.66.5
+      playwright-core:
+        specifier: 1.63.0
+        version: 1.63.0
 
   tools/job-agent-local:
     dependencies:
@@ -3653,10 +3656,10 @@ snapshots:
 
   '@asamuzakjp/nwsapi@2.3.9': {}
 
-  '@axe-core/playwright@4.14.1(playwright-core@1.65.2)':
+  '@axe-core/playwright@4.14.1(playwright-core@1.63.0)':
     dependencies:
       axe-core: 4.14.1
-      playwright-core: 1.65.2
+      playwright-core: 1.63.0
 
   '@babel/code-frame@7.29.17':
     dependencies:

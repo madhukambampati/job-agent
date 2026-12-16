@@ -2,6 +2,7 @@ name: ci
 on: [push, pull_request]
 permissions:
   contents: read
+  checks: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -16,7 +17,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - name: Unit tests (shared packages and tool modules)
-        run: pnpm test
+        run: |
+          pnpm test
+          node --experimental-strip-types --test scripts/preview-https.test.mjs
       - name: MCP tools and catalogue documentation
         run: pnpm --filter @platform/mcp-server test
       - name: Browsers for the job agent and the end-to-end suite
@@ -47,7 +50,19 @@ jobs:
         run: pnpm e2e
       - name: Verify and publish Toolkit HTTPS preview links
         if: github.event_name == 'push' && github.ref == 'refs/heads/claude/unified-platform-architecture-25jo08'
-        run: pnpm preview:verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head_sha=$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)
+          if [[ "$head_sha" == "$GITHUB_SHA" ]]; then
+            deployment_id=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" \
+              --jq '[.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages" and .name == "Cloudflare Pages" and .conclusion == "success")][0].external_id // empty')
+            test -n "$deployment_id" || { echo "No successful Pages deployment for this commit"; exit 1; }
+            export TOOLKIT_PAGES_DEPLOYMENT_ID="$deployment_id"
+          fi
+          unset GH_TOKEN
+          TOOLKIT_HEAD_SHA="$head_sha" pnpm preview:verify
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

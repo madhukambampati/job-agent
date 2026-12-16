@@ -40,6 +40,16 @@ describe("translation catalogues", () => {
     expect(translate("ar", "home.found", { count: 5 })).toBe("عُثر على 5 أدوات");
   });
 
+  it("localizes the abuse link and identifies the English reporting page", async () => {
+    expect(translate("en", "footer.reportAbuse")).toBe("Report abuse");
+    for (const [locale, hint] of [["te", "ఆంగ్లంలో"], ["hi", "अंग्रेज़ी में"], ["es", "en inglés"], ["ar", "بالإنجليزية"]] as const) {
+      await loadLocale(locale);
+      const label = translate(locale, "footer.reportAbuse");
+      expect(label).not.toContain("Report abuse");
+      expect(label).toContain(hint);
+    }
+  });
+
   it("uses the selected brand in restore, offline and account guidance", async () => {
     const name = "Example $& Studio";
     for (const locale of ["en", "es", "hi", "te", "ar"] as const) {

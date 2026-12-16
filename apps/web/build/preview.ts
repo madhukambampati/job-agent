@@ -7,7 +7,7 @@ export function previewOrigin(url?: string) {
   try {
     const u = new URL(url);
     if (u.protocol !== "https:" || u.username || u.password || u.port) return undefined;
-    if (u.origin === workerPreview) return workerPreview;
+    if (u.origin === workerPreview || /^[a-f0-9]{8}-job-agent\.madhukambampatiqat\.workers\.dev$/.test(u.hostname)) return workerPreview;
     if (/^(?:[a-z0-9-]+\.)?toolkit-preview-7d5\.pages\.dev$/.test(u.hostname)) return pagesPreview;
   } catch { /* unconfigured or malformed address */ }
   return undefined;

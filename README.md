@@ -1,6 +1,6 @@
-# Platform monorepo (working name)
+# Toolkit monorepo
 
-A collection of free tools that run in your browser: no account, no subscription, no watermarks. Files and text stay on your device. The product name is configurable (`VITE_BRAND_NAME`); "Toolkit" is a placeholder.
+A collection of free tools that run in your browser: no account, no subscription, no watermarks. Files and text stay on your device. The default product name is Toolkit. It remains configurable with `VITE_BRAND_NAME`.
 
 ## Working tools
 - **Invoice Generator:** totals with exact decimal arithmetic, print or save as PDF, JSON save/open, safe CSV export.

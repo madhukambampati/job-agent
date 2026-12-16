@@ -16,6 +16,7 @@ export const te: Translations<MessageKey> = {
 
   "footer.promise": "ఉచితం. ఖాతా అవసరం లేదు. టూల్స్ మీ బ్రౌజర్‌లోనే పనిచేస్తాయి, మీరు నమోదు చేసేది ఏదీ అప్‌లోడ్ కాదు.",
   "footer.settings": "సెట్టింగ్‌లు, బ్యాకప్‌లు మరియు డేటా",
+  "footer.reportAbuse": "దుర్వినియోగాన్ని నివేదించండి (ఆంగ్లంలో)",
   "footer.myData": "నా డేటా",
   "footer.licences": "ఓపెన్-సోర్స్ లైసెన్సులు",
   "sponsors.title": "స్పాన్సర్‌షిప్ సమాచారం",

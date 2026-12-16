@@ -2,6 +2,12 @@
 
 ## Current phase
 
+**Preview verification and cross-browser recording tests, 16 December 2026 (Toronto).** The generated Pages URLs on two consecutive builds failed TLS negotiation from the QA connection. Both stable preview URLs remained available. CI now checks the current branch head and both stable builds including the bytes served, separately checks the generated hostname using the Cloudflare Pages check ID and publishes only verified links. Cloudflare controls the generated hostname certificate. The additional verification cannot issue or replace that certificate. Workers preview versions are excluded from production metadata.
+
+The reporting link now uses the active language and flags the English destination. Recorder tests explicitly preserve the simulated devices, suppress enumeration of real devices and scope the synthetic capture flag to Chromium. The E2E package pins the Playwright core peer used by axe to its own 1.63.0 runner. The separate job agent remains on 1.65.2.
+
+Local verification passed lint, type checks, 888 unit tests, 10 HTTPS verification tests, 40 recorder and reporting browser scenarios, the build and size checks. The first load measured 229.9 KB. Production DNS and public contact configuration are unchanged.
+
 **Verified preview links, recorder fallback and Toolkit name, 16 December 2026 (Toronto).** The owner confirmed Toolkit. Removed the provisional label and kept build-time branding configurable. Disclosure pages follow the same production decision as indexing, and name Cloudflare consistently on both hosts. The operator’s X fallback is unchanged. On browsers without display capture, Start now requires an explicit choice of Camera only. The failed source is named correctly when a second permission is denied. Four new cases reproduced these issues on the earlier release. Typecheck, lint, the public build, size limits, 886 unit tests and 40 focused browser cases passed locally.
 
 The Pages deployment URL beginning with 5aaa551a failed HTTPS negotiation on both IP families while the stable Pages and Workers previews were reachable. Pages Web Analytics was disabled in the dashboard. The preview build now emits a no-store revision marker only for recognized Cloudflare builds. CI publishes a stable link only after checking HTTPS, revision, origin and the preview HTML. This does not change Cloudflare's certificate on generated subdomains. Verify that URL separately on deployment. Physical permission checks, hosting retention, reporting mailbox and distribution approvals remain separate.
@@ -761,7 +767,6 @@ Desktop Chromium completed 13 pages × five languages. See docs/platform/TOOL_LO
 ## Known defects
 - **Lint:** the previous 15 errors and one warning were fixed on 2026-12-10; local `pnpm lint` reports zero findings. Character sets are preserved through explicit Unicode escapes/code-point checks; the empty statement, unused directive and untyped schema assertion were cleaned up.
 - **Preview deploys (found 2026-12-06):** the preview stopped rebuilding on push after commit 80c2bc0 (Phase 10), although the project is still connected to this branch, so the owner saw an old build. A build of c3a9549 was started by hand through the Cloudflare API and succeeded. Until the GitHub trigger works again, each push is followed by a manual deploy of the preview only.
-- `@axe-core/playwright` resolves its `playwright-core` peer to 1.65.2 (the version `tools/job-agent-local` uses), next to the pinned 1.63.0 used by the e2e runner. axe imports it for types only, so there is no runtime effect. Forcing one version would break the job agent's own Playwright, so this is left as is.
 
 ## Blockers
 None for development. **Preview site (owner-approved, 2026-12-05):** https://toolkit-preview-7d5.pages.dev, a Cloudflare Pages free-plan project that rebuilds on every push to this branch (D-009). Owner approval is still needed for a production launch, any domain, and changes to the GitHub Pages test site.

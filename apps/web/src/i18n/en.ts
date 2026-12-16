@@ -19,6 +19,7 @@ export const en = {
 
   "footer.promise": "Free. No account. Tools run in your browser and nothing you enter is uploaded.",
   "footer.settings": "Settings, backups and data",
+  "footer.reportAbuse": "Report abuse",
   "footer.myData": "My data",
   "footer.licences": "Open-source licences",
   "sponsors.title": "Sponsorship information",

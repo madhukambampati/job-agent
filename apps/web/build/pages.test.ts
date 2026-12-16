@@ -192,6 +192,13 @@ it("uses the verified Worker preview for its own sitemap without setting a produ
   }
 });
 
+it("keeps generated Workers preview versions out of production metadata", () => {
+  const version = "https://e77f62a9-job-agent.madhukambampatiqat.workers.dev";
+  expect(previewOrigin(version)).toBe("https://claude-unified-platform-architecture-25jo08-job-agent.madhukambampatiqat.workers.dev");
+  expect(siteUrlFrom(version)).toBeUndefined();
+  expect(previewOrigin(version + ".example.org")).toBeUndefined();
+});
+
 it("resolves legacy reporting links and isolates the paused redaction route", () => {
   for (const suffix of ["", "/", ".html"]) {
     expect(reportDestination("/dmca"+suffix)).toBe("/copyright");

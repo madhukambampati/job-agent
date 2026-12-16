@@ -16,6 +16,7 @@ export const es: Translations<MessageKey> = {
 
   "footer.promise": "Gratis. Sin cuenta. Las herramientas funcionan en tu navegador y nada de lo que escribes se sube.",
   "footer.settings": "Ajustes, copias de seguridad y datos",
+  "footer.reportAbuse": "Denunciar abuso (en inglés)",
   "footer.myData": "Mis datos",
   "footer.licences": "Licencias de código abierto",
   "sponsors.title": "Información sobre patrocinio",

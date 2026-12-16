@@ -2,9 +2,16 @@ import { readFile } from "node:fs/promises";
 import { ALL_FORMATS, BufferSource, EncodedPacketSink, Input } from "mediabunny";
 import { expect, expectAccessible, test } from "./fixtures";
 
-test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream"] } });
+test.use({
+  launchOptions: async ({ browserName, launchOptions }, provide) => {
+    await provide(browserName === "chromium"
+      ? { ...launchOptions, args: [...(launchOptions.args ?? []), "--use-fake-device-for-media-stream"] }
+      : launchOptions);
+  },
+});
 
-// Synthetic sources only. Don't grant access to a desktop, camera or microphone.
+// Pin a synthetic device object on navigator in each mock. WebKit can discard
+// mutations to its native mediaDevices wrapper between setup and a button press.
 for (const route of ["voice-recorder","screen-recorder"]) {
   test(route+" asks only after Start and recovers from denial",async({page})=>{
     await page.addInitScript(() => {
@@ -12,9 +19,9 @@ for (const route of ["voice-recorder","screen-recorder"]) {
         document.body.dataset.asked = "yes";
         throw new DOMException("Permission denied","NotAllowedError");
       };
-      Object.defineProperties(navigator.mediaDevices,{
-        getDisplayMedia:{value:deny},getUserMedia:{value:deny},
-      });
+      Object.defineProperty(navigator, "mediaDevices", { value: {
+        enumerateDevices: async () => [], getDisplayMedia: deny, getUserMedia: deny,
+      } });
     });
     await page.goto("/"+route);
     const start=page.getByRole("button",{name:"Start recording",exact:true});
@@ -32,15 +39,13 @@ for (const route of ["voice-recorder","screen-recorder"]) {
 for (const api of ["absent", "undefined"] as const) {
   test(`screen recorder with ${api} display capture requires an explicit camera choice`, async ({ page }) => {
     await page.addInitScript(kind => {
-      const devices = navigator.mediaDevices;
-      if (kind === "absent") {
-        Reflect.deleteProperty(Object.getPrototypeOf(devices), "getDisplayMedia");
-      } else {
-        Object.defineProperty(devices, "getDisplayMedia", { value: undefined });
-      }
-      Object.defineProperty(devices, "getUserMedia", { value: async (options: MediaStreamConstraints) => {
-        document.body.dataset.asked = options.video ? "camera" : "microphone";
-        throw new DOMException("Permission denied", "NotAllowedError");
+      Object.defineProperty(navigator, "mediaDevices", { value: {
+        enumerateDevices: async () => [],
+        ...(kind === "undefined" ? { getDisplayMedia: undefined } : {}),
+        getUserMedia: async (options: MediaStreamConstraints) => {
+          document.body.dataset.asked = options.video ? "camera" : "microphone";
+          throw new DOMException("Permission denied", "NotAllowedError");
+        },
       } });
     }, api);
     await page.goto("/screen-recorder");
@@ -74,14 +79,15 @@ for (const denied of ["camera", "microphone"] as const) {
         track = source.getVideoTracks()[0]!;
         return source;
       };
-      Object.defineProperties(navigator.mediaDevices, {
-        getDisplayMedia: { value: async () => video() },
-        getUserMedia: { value: async (options: MediaStreamConstraints) => {
+      Object.defineProperty(navigator, "mediaDevices", { value: {
+        enumerateDevices: async () => [],
+        getDisplayMedia: async () => video(),
+        getUserMedia: async (options: MediaStreamConstraints) => {
           if (!track && options.video) return video();
           document.body.dataset.denied = options.video ? "camera" : "microphone";
           throw new DOMException("Permission denied", "NotAllowedError");
-        } },
-      });
+        },
+      } });
       window.addEventListener("check-source", () => { document.body.dataset.source = track.readyState; });
     });
     await page.goto("/screen-recorder");
@@ -121,16 +127,17 @@ for (const delayed of [false,true]) test("ending a display share releases the ca
       return add(s);
     };
     let grant=()=>{};
-    Object.defineProperties(navigator.mediaDevices,{
-      getDisplayMedia:{value:async()=>video("teal")},
-      getUserMedia:{value:async(o:MediaStreamConstraints)=>{
+    Object.defineProperty(navigator, "mediaDevices", { value: {
+      enumerateDevices: async () => [],
+      getDisplayMedia: async () => video("teal"),
+      getUserMedia: async (o: MediaStreamConstraints) => {
         if(o.video) { camera = video("navy"); return camera; }
         if(delay) await new Promise<void>(resolve=>{grant=resolve;document.body.dataset.waiting="yes";});
         const ctx=new AudioContext(), osc=ctx.createOscillator(), dst=ctx.createMediaStreamDestination();
         osc.connect(dst);osc.start();
         return add(dst.stream);
-      }},
-    });
+      },
+    } });
     window.addEventListener("test-end",()=>{
       const display=tracks[0]!;display.stop();display.dispatchEvent(new Event("ended"));
     });
@@ -218,9 +225,9 @@ for (const route of ["voice-recorder", "screen-recorder", "audio-studio"]) {
           });
         }, {once: true});
       });
-      Object.defineProperties(navigator.mediaDevices, {
-        getUserMedia: {value: wait}, getDisplayMedia: {value: wait},
-      });
+      Object.defineProperty(navigator, "mediaDevices", { value: {
+        enumerateDevices: async () => [], getUserMedia: wait, getDisplayMedia: wait,
+      } });
     });
     await page.goto("/" + route);
     if (route === "audio-studio") await page.getByRole("button", {name: "Set up a recording"}).click();
@@ -241,10 +248,11 @@ for (const route of ["voice-recorder", "screen-recorder"]) {
     await page.addInitScript(() => {
       const tracks: MediaStreamTrack[] = [];
       const add = (s:MediaStream) => { tracks.push(...s.getTracks()); return s; };
-      Object.defineProperties(navigator.mediaDevices, {
-        getDisplayMedia: {value: async () => add(document.createElement("canvas").captureStream(5))},
-        getUserMedia: {value: async () => add(new AudioContext().createMediaStreamDestination().stream)},
-      });
+      Object.defineProperty(navigator, "mediaDevices", { value: {
+        enumerateDevices: async () => [],
+        getDisplayMedia: async () => add(document.createElement("canvas").captureStream(5)),
+        getUserMedia: async () => add(new AudioContext().createMediaStreamDestination().stream),
+      } });
       window.addEventListener("check-sources", () => {
         document.body.dataset.released = String(tracks.length > 0 && tracks.every(t => t.readyState === "ended"));
       });
@@ -279,13 +287,14 @@ test.describe("browser permission denial", () => {
 for (const state of ["denied", "prompt", "unsupported"] as const) {
   test("microphone device error with " + state + " permission has the right recovery", async ({page}) => {
     await page.addInitScript(permission => {
-      Object.defineProperty(navigator.mediaDevices, "getUserMedia", {value: async () => {
-        throw new DOMException("Device unavailable", "NotFoundError");
-      }});
-      Object.defineProperty(navigator.permissions, "query", {value: async () => {
+      Object.defineProperty(navigator, "mediaDevices", { value: {
+        enumerateDevices: async () => [],
+        getUserMedia: async () => { throw new DOMException("Device unavailable", "NotFoundError"); },
+      } });
+      Object.defineProperty(navigator, "permissions", {value: {query: async () => {
         if (permission === "unsupported") throw new TypeError("Unsupported permission");
         return { state: permission };
-      }});
+      }}});
     }, state);
     await page.goto("/voice-recorder");
     const start = page.getByRole("button", {name:"Start recording",exact:true});
@@ -306,13 +315,14 @@ test("an unanswered camera prompt releases the shared tab and rejects a late cam
       tracks.push(...stream.getTracks());
       return stream;
     };
-    Object.defineProperties(navigator.mediaDevices, {
-      getDisplayMedia: { value: async () => source() },
-      getUserMedia: { value: () => new Promise<MediaStream>(resolve => {
+    Object.defineProperty(navigator, "mediaDevices", { value: {
+      enumerateDevices: async () => [],
+      getDisplayMedia: async () => source(),
+      getUserMedia: () => new Promise<MediaStream>(resolve => {
         document.body.dataset.requested = "yes";
         window.addEventListener("test-late-camera", () => resolve(source()), { once: true });
-      }) },
-    });
+      }),
+    } });
     window.addEventListener("test-tracks", () => {
       document.body.dataset.states = tracks.map(t => t.readyState).join(",");
     });

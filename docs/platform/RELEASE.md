@@ -9,9 +9,9 @@ https://toolkit-preview-7d5.pages.dev (D-009).
 
 ### Verified preview links
 
-For the approved development branch, use the links in the GitHub Actions run summary. Run `pnpm preview:verify` from a checkout at the intended revision to check both stable HTTPS addresses. Each host must return its own origin and the first twelve commit characters in `/preview-build.json`, plus the noindex application page. The marker is omitted on ordinary local and production builds. A superseded CI run withholds its links when the host serves another revision.
+Use the links in the GitHub Actions summary for the approved development branch. For a local check, first build the intended commit with `pnpm build`, then run `pnpm preview:verify`. Each stable host must return its expected origin and revision in `/preview-build.json`, preview robots metadata, the expected entry path and the same JavaScript bytes as the build. Normal production and local builds omit the marker. A mismatch on the current branch head fails verification. Only a confirmed newer push can supersede a run.
 
-Cloudflare generates the separate hash hostname. If TLS fails there, record the hostname, UTC time, deployment ID and the stable host result for Cloudflare. A redirect cannot run until negotiation succeeds. Keep normal certificate verification enabled. Confirm any version-specific Workers link against the matching build before sharing.
+The CI runner reads the deployment ID from the successful Cloudflare Pages check on that commit. It checks the generated Pages hostname separately and withholds its link if verification fails. The run summary records any exception. This optional hostname does not control the health of the two stable previews. To repeat locally, set `TOOLKIT_PAGES_DEPLOYMENT_ID` to the UUID from the Pages deployment. A failed TLS handshake happens before any site redirect can run. Keep certificate checks enabled. For a version-specific alternative, verify the Workers deployment URL from the matching build against the same revision and asset.
 
 A build may go to production only when every line below holds for the exact commit being
 released. Results for the current commit are in PROGRESS.md under the latest phase.

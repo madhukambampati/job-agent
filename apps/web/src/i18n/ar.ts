@@ -16,6 +16,7 @@ export const ar: Translations<MessageKey> = {
 
   "footer.promise": "مجاني. بلا حساب. تعمل الأدوات في متصفحك ولا يُرفع أي شيء تدخله.",
   "footer.settings": "الإعدادات والنسخ الاحتياطية والبيانات",
+  "footer.reportAbuse": "الإبلاغ عن إساءة (بالإنجليزية)",
   "footer.myData": "بياناتي",
   "footer.licences": "تراخيص المصادر المفتوحة",
   "sponsors.title": "معلومات الرعاية",
