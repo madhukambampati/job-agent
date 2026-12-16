@@ -25,10 +25,11 @@ released. Results for the current commit are in PROGRESS.md under the latest pha
 
 ## Security review (2026-12-08)
 
-- **Content Security Policy** (a `<meta>` tag in every page, D-011): scripts, workers, styles,
-  fonts and connections are same-origin only; `wasm-unsafe-eval` allows WebAssembly and nothing
-  else; `object-src 'none'`; `form-action 'none'`. The e2e fixture fails any test with a CSP
-  violation, a console error or a request to another origin.
+- **Content Security Policy** (D-011, D-146). Verify that the page header and meta both set
+  `script-src 'self'`. Check the three decoder responses using their current paths in
+  `/sw.js`. Only the HEIC, PDF.js and OCR workers may include `wasm-unsafe-eval`. Each
+  worker needs a single enforcing policy. Run the Cloudflare tests in `pwa-seo.spec.ts`
+  against the deployed site, plus HEIC conversion, PDF rendering and text recognition.
 - **Response headers** (`apps/web/public/_headers`, D-120, D-123): the full Content-Security-Policy
   (filled in from `vite.config.ts` at build time) with `frame-ancestors 'self'` (a `<meta>`
   CSP can't set it), `Strict-Transport-Security: max-age=31536000` (no preload until a domain is chosen), `nosniff`, `no-referrer`, and a Permissions-Policy that turns off

@@ -1,4 +1,16 @@
+import type { APIRequestContext } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
+
+// Vite preview also serves the built Cloudflare configuration as a file. Compare it
+// against actual response headers so the local tests cannot mask missing deploy rules.
+async function builtRules(request: APIRequestContext) {
+  const config = await (await request.get("/_headers")).text();
+  expect(config).not.toContain("%CSP%");
+  return config.replace(/^#.*$/gm, "").trim().split(/\r?\n(?=\S)/).map(block => {
+    const [path, ...headers] = block.split(/\r?\n/);
+    return { path, headers: headers.map(line => line.trim()).filter(Boolean) };
+  });
+}
 
 // Phase 17: installable app, per-page metadata built for each tool, robots.txt.
 
@@ -22,18 +34,58 @@ test.describe("install and search metadata", () => {
     expect(touch.ok()).toBe(true);
   });
 
-  test("the Cloudflare headers file sends the page's own CSP, frame-ancestors and HSTS (QA audit)", async ({ page, request, baseURL }) => {
-    // On Cloudflare, _headers is configuration rather than a public file. Check the actual
-    // response there; the local Vite server instead exposes the built configuration.
+  test("Cloudflare and page CSP forbid script evaluation and WebAssembly on documents", async ({ page, request, baseURL }) => {
     const hosted = new URL(baseURL!).protocol === "https:";
-    const response = await request.get(hosted ? "/" : "/_headers");
-    const text = hosted ? `Content-Security-Policy: ${response.headers()["content-security-policy"]}\nStrict-Transport-Security: ${response.headers()["strict-transport-security"]}` : await response.text();
-    await page.goto("/");
-    const meta = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
-    expect(meta).toContain("connect-src 'self'");
-    expect(text).toContain(`Content-Security-Policy: ${meta}; frame-ancestors 'self'`);
-    expect(text).toContain("Strict-Transport-Security: max-age=31536000");
-    expect(text).not.toContain("%CSP%");
+    const defaults = hosted ? undefined : (await builtRules(request)).find(rule => rule.path === "/*")?.headers;
+    for (const route of ["/", "/heic-to-jpg", "/image-to-text", "/pdf-ocr"]) {
+      const response = await page.goto(route);
+      expect(response?.status(), route).toBe(200);
+      const meta = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+      expect(meta, route).toMatch(/(?:^|;)\s*script-src\s+'self'\s*(?:;|$)/i);
+      expect(meta, route).not.toMatch(/'(?:wasm-)?unsafe-eval'/i);
+      expect(meta, route).toContain("connect-src 'self'");
+      const policy = `${meta}; frame-ancestors 'self'`;
+      expect(response!.headers()["content-security-policy"], route).toBe(policy);
+      if (hosted) expect(response!.headers()["strict-transport-security"], route).toContain("max-age=31536000");
+      else {
+        expect(defaults).toContain(`Content-Security-Policy: ${policy}`);
+        expect(defaults).toContain("Strict-Transport-Security: max-age=31536000");
+      }
+    }
+  });
+
+  test("Cloudflare restricts WebAssembly to the HEIC, OCR and PDF worker files", async ({ request, baseURL }) => {
+    const hosted = new URL(baseURL!).protocol === "https:";
+    const rules = hosted ? [] : await builtRules(request);
+    // Use the actual build manifest so neither stale hashes nor a wildcard exception can pass.
+    const manifest = await (await request.get("/sw.js")).text();
+    const workers = [...manifest.matchAll(/"(\/assets\/(?:(?:heic|ocr)\.worker-[\w-]+\.js|pdf\.worker\.min-[\w-]+\.mjs))"/g)]
+      .map(match => match[1]!).sort();
+    expect(workers.map(path => path.split("-")[0])).toEqual(["/assets/heic.worker", "/assets/ocr.worker", "/assets/pdf.worker.min"]);
+    if (!hosted) {
+      const allowed = rules.filter(rule => rule.headers.some(header => /'wasm-unsafe-eval'/i.test(header)));
+      expect(allowed.map(rule => rule.path).sort()).toEqual(workers);
+    }
+    for (const path of workers) {
+      const response = await request.head(path);
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()["content-type"], path).toMatch(/javascript/i);
+      const policy = response.headers()["content-security-policy"];
+      expect(policy, path).toBeTruthy();
+      if (!hosted) {
+        expect(rules.find(rule => rule.path === path)?.headers, path).toEqual([
+          "! Content-Security-Policy", `Content-Security-Policy: ${policy}`,
+        ]);
+      }
+      // Two CSP rules on one response are both enforced and would break the decoder.
+      expect(policy, path).not.toMatch(/[,\n]|'unsafe-eval'|'unsafe-inline'/i);
+      const ocr = path.startsWith("/assets/ocr.");
+      expect(policy!.split(";").map(directive => directive.trim()), path).toEqual(expect.arrayContaining([
+        "default-src 'none'",
+        `script-src ${ocr ? "blob:" : "'self'"} 'wasm-unsafe-eval'`,
+        `connect-src '${ocr ? "none" : "self"}'`,
+      ]));
+    }
   });
 
   test("tool pages are served with their own title and description before any script runs", async ({ request }) => {

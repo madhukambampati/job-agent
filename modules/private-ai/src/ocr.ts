@@ -1,13 +1,14 @@
 /**
  * On-device text recognition with Tesseract (tesseract.js). Everything it runs comes from the
  * model store, already checked against its pinned SHA-256: the engine and worker are joined into
- * one script and started from a blob URL, and the language data is read from the model store, so
- * tesseract.js never fetches anything from the network (no CDN, no second download).
+ * one script, imported by a dedicated same-origin worker with its own CSP. Language data
+ * is read from the model store only (no CDN, no second download).
  */
 import type { Worker as TessWorker } from "tesseract.js";
 import { OCR_ENGINE, OCR_LANGS, type OcrLang } from "./models";
 import { CACHE_NAME, fileUrl, filesFor, readFile, type Env } from "./manager";
 import type { Capabilities } from "./capability";
+import workerPath from "./ocr.worker.js?url&no-inline";
 
 /** Placeholder address for language data; never contacted (see createOcr). */
 const LANG_HOST = "https://models.invalid";
@@ -123,16 +124,26 @@ export async function createOcr(env: Env, caps: Pick<Capabilities, "simd">, lang
   // before the worker answers that address from the model store. No request leaves the page.
   const map: Record<string, string> = {};
   for (const code of langs) map[`${LANG_HOST}/${code}.traineddata.gz`] = new URL(fileUrl(env, OCR_LANGS[code].files[0]!), location.href).href;
-  const shim = `(()=>{const f=self.fetch.bind(self),M=${JSON.stringify(map)};self.fetch=(u,o)=>{const k=typeof u==="string"?M[u]:void 0;return k?caches.open(${JSON.stringify(CACHE_NAME)}).then(c=>c.match(k)).then(r=>r||new Response(null,{status:404})):f(u,o)};})();\n`;
+  const shim = `(() => {
+    const languages = ${JSON.stringify(map)};
+    self.fetch = async url => {
+      if (typeof url === "string" && Object.hasOwn(languages, url)) {
+        const cache = await caches.open(${JSON.stringify(CACHE_NAME)});
+        const hit = await cache.match(languages[url]);
+        if (hit) return hit;
+      }
+      return new Response(null, { status: 404 });
+    };
+  })();\n`;
+  const { createWorker, OEM } = await import("tesseract.js");
   // The engine defines self.TesseractCore; the worker then uses it instead of fetching one.
   const url = URL.createObjectURL(new Blob([shim, coreJs as BlobPart, "\n;\n", workerJs as BlobPart], { type: "text/javascript" }));
-  const { createWorker, OEM } = await import("tesseract.js");
   let w: TessWorker;
   try {
     w = await createWorker(langs, OEM.LSTM_ONLY, {
-      workerPath: url,
+      workerPath,
       workerBlobURL: false,
-      corePath: "unused.js",
+      corePath: url,
       langPath: LANG_HOST,
       cacheMethod: "none",
       gzip: true,

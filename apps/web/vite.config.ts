@@ -17,13 +17,12 @@ import { thirdPartyLicenses } from "./build/notices";
  * Content Security Policy for production builds (a <meta> tag, since static hosting may not
  * set headers). Scripts, workers, fonts and data requests are same-origin only. Images allow
  * data: and blob: (invoice logos, previews) and https: (remote Markdown images, which the
- * editor blocks unless the user turns them on). 'wasm-unsafe-eval' allows compiling WebAssembly
- * (the HEIC decoder) and nothing else: JavaScript eval stays blocked. Not applied in dev: Vite
- * injects inline scripts.
+ * editor blocks unless the user turns them on). All pages block both JavaScript eval and
+ * WebAssembly compilation. Not applied in dev because Vite injects inline scripts.
  */
 export const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
+  "script-src 'self'",
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
@@ -35,6 +34,27 @@ export const CSP = [
   "form-action 'none'",
 ].join("; ");
 
+// Workers loaded from a same-origin file use the CSP on their own response. Grant WebAssembly
+// only to the three exact build outputs that need it. No wildcard can also match a page or a
+// different worker. OCR imports verified bytes from memory and needs no network access.
+function decoderPolicies(outDir: string) {
+  const files = fs.readdirSync(path.join(outDir, "assets"));
+  const policies = new Map<string, string>();
+  for (const [pattern, scripts, connections] of [
+    [/^heic\.worker-[\w-]+\.js$/, "'self'", "'self'"],
+    [/^pdf\.worker\.min-[\w-]+\.mjs$/, "'self'", "'self'"],
+    [/^ocr\.worker-[\w-]+\.js$/, "blob:", "'none'"],
+  ] as const) {
+    const matches = files.filter(name => pattern.test(name));
+    if (matches.length !== 1) throw new Error(`Expected one decoder worker matching ${pattern}, found ${matches.length}`);
+    policies.set(`/assets/${matches[0]}`, [
+      "default-src 'none'", `script-src ${scripts} 'wasm-unsafe-eval'`, `connect-src ${connections}`,
+      "worker-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+    ].join("; "));
+  }
+  return policies;
+}
+
 function sitePlugin(brandName: string): Plugin {
   let outDir = "dist";
   return {
@@ -42,12 +62,26 @@ function sitePlugin(brandName: string): Plugin {
     configResolved(c) {
       outDir = path.resolve(c.root, c.build.outDir);
     },
-    // The public/_headers file is copied as is; fill in the policy so header and <meta> match.
+    // Vite preview does not interpret Cloudflare's _headers. Exercise the same worker
+    // restrictions in the production-build browser tests, including offline reloads.
+    configurePreviewServer(server) {
+      const policies = decoderPolicies(outDir);
+      server.middlewares.use((req, res, next) => {
+        const pathname = (req.url ?? "").split("?")[0]!;
+        res.setHeader("Content-Security-Policy", policies.get(pathname) ?? `${CSP}; frame-ancestors 'self'`);
+        next();
+      });
+    },
+    // Cloudflare joins overlapping header values. Detach the page policy before setting
+    // each worker policy, or the browser would enforce both and still block the decoder.
     closeBundle() {
       const file = path.join(outDir, "_headers");
       if (!fs.existsSync(file)) return;
       const text = fs.readFileSync(file, "utf8");
-      if (text.includes("%CSP%")) fs.writeFileSync(file, text.replaceAll("%CSP%", CSP));
+      if (!text.includes("%CSP%")) return;
+      const rules = Array.from(decoderPolicies(outDir), ([url, policy]) =>
+        `${url}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${policy}`);
+      fs.writeFileSync(file, text.replaceAll("%CSP%", CSP) + "\n" + rules.join("\n\n") + "\n");
     },
     transformIndexHtml: {
       order: "pre",

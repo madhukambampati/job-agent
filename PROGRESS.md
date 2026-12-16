@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**AppDoctor CSP follow-up, 16 December 2026 (Toronto).** The homepage allowed WebAssembly compilation on every document. D-146 restricts it to the three exact HEIC, PDF.js and OCR worker responses. OCR now starts in a dedicated same-origin worker and loads verified engine bytes with no network access. AppDoctor and its rules are unchanged.
+
+All 347 local HTML outputs omitted the WebAssembly grant. Workspace type checks, lint, build, size budgets and 68 web and Private AI unit tests passed. The production-build browser run passed 21 checks and skipped three duplicate mobile cases, covering headers, HEIC, PDF, offline reopening, English, Hindi and Telugu recognition, export and cancellation. A separate JPEG 2000 PDF check fetched OpenJPEG in the PDF worker and verified the rendered pixels. Recheck both Cloudflare deployments and the live AppDoctor result after publication.
+
 **Preview link follow-up, 16 December 2026 (Toronto).** With 71e38de the Pages homepage served the new bundle, but both desktop and mobile tests found that direct requests for pending products could still return the previous HTML and entry script. Workers returned 404 for those routes. The build now writes temporary redirects for the pending product paths, their HTML and trailing slash forms, and all TechVisual labs. Each rule drops out when that product is enabled. The local build, budgets, lint and 50 web tests passed, including all four redirect configurations. Repeat the hosted checks on the new deployment.
 
 **Ecosystem availability, 16 December 2026 (Toronto).** Toolkit and AppDoctor remain live. TechVisual and CareerKit have localized, non-interactive Coming soon cards. Both are absent by default from the public catalogue, navigation, search, sitemap and direct routes. Academy lessons and the playground remain available. Previously saved data can still be backed up, restored and deleted. Local development keeps both products enabled. The independent build switches and release procedure are in [RELEASE.md](docs/platform/RELEASE.md).

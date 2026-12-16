@@ -2,6 +2,7 @@
 # as the <meta> tag in each page (vite.config.ts), so the two can't drift; the header also enforces
 # what a <meta> tag can't: frame-ancestors (only this site may frame its pages; the code sandbox is
 # framed by the site). The sandbox runner's own stricter <meta> policy still applies on top.
+# The build appends a dedicated CSP for each of the three decoder worker files (D-146).
 # HSTS: HTTPS only for a year; no preload, which would be hard to undo before a domain is chosen.
 /*
   Content-Security-Policy: %CSP%; frame-ancestors 'self'

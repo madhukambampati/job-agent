@@ -142,7 +142,8 @@ A new tool needs only:
 - **Images and other files** (image tools) are read with `File.arrayBuffer()` and never leave the browser. Each file is identified by signature and checked against size, pixel and batch limits from its header before decoding (D-027). Results are offered as downloads made in the browser. Metadata removal verifies its own output (D-026).
 
 ## Security
-- **Production builds** get a CSP `<meta>` tag (D-011): `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'` (WebAssembly for the HEIC decoder, D-024), `worker-src 'self' blob:`, `connect-src 'self'`, `object-src 'none'`, `form-action 'none'`, plus `img-src` for data/blob/https (images the user chose to load) and `media-src 'self' blob:` (playing back audio and video made on the device, D-074).
+- **Production builds** get a CSP `<meta>` tag (D-011): `default-src 'self'`, `script-src 'self'` (no JavaScript evaluation or WebAssembly compilation in the document, D-146), `worker-src 'self' blob:`, `connect-src 'self'`, `object-src 'none'`, `form-action 'none'`, plus `img-src` for data/blob/https (images the user chose to load) and `media-src 'self' blob:` (playing back audio and video made on the device, D-074).
+- **Decoder workers** get their own HTTP policies on the exact hashed files emitted by the build. HEIC and PDF.js use same-origin code and data. The OCR worker accepts a single local blob assembled from SHA-256-checked model files and reads languages from Cache Storage. Its policy blocks network connections. Only these three worker policies include `wasm-unsafe-eval` (D-146).
 - **Referrer:** the page sets `no-referrer`.
 - **Errors:** router error and not-found pages render inside the site, and an outer boundary catches the rest (D-029).
 - **Third-party licences:** `apps/web/public/licenses/` serves the LGPL text and a notice for the HEIC decoder (D-023).
