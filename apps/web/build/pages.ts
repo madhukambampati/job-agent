@@ -11,6 +11,7 @@
  *   VITE_SITE_URL sets the production origin. This project's preview gets a separate noindex map.
  */
 import fs from "node:fs";
+import { productFlags } from "../src/lib/products";
 import { reportRoutes } from "../src/lib/report-routes";
 import { enabled, releaseFlags } from "../../../packages/core/src/release";
 import path from "node:path";
@@ -144,6 +145,16 @@ export const STATIC_PAGES: PageMeta[] = [
 
 export const SITE_DESCRIPTION = "Free tools that run in your browser. No account, no uploads.";
 
+// A preview edge can still return an older document after it disappears from dist.
+// Match the former HTML files and all lab paths before the static host reads its cache.
+export function pendingProductRedirects({ careerKitLive, techVisualLive }: ReturnType<typeof productFlags>): string[] {
+  const paths = [
+    ...(careerKitLive ? [] : ["/careers", "/careers/", "/careers.html"]),
+    ...(techVisualLive ? [] : ["/techvisual", "/techvisual/", "/techvisual.html", "/techvisual/*"]),
+  ];
+  return paths.map(route => route + " /unavailable 302");
+}
+
 export function sitePages(brandName: string, rawSiteUrl: string | undefined): Plugin {
   const preview = buildPreviewOrigin(process.env, rawSiteUrl);
   const opts: SiteOptions = { brandName, siteUrl: preview ? undefined : siteUrlFrom(rawSiteUrl) };
@@ -204,7 +215,7 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
       const aliases = reportRoutes.flatMap(([source, target]) => variants.map(suffix => source + suffix + " " + target + " 302"));
       const deny = closed.filter(id => !reportRoutes.some(([route]) => route === "/" + id))
         .flatMap(id => variants.map(suffix => "/" + id + suffix + " /unavailable 302"));
-      fs.writeFileSync(path.join(outDir, "_redirects"), ["/sandbox/runner.html /sandbox/runner/ 301", ...aliases, ...deny, ""].join("\n"));
+      fs.writeFileSync(path.join(outDir, "_redirects"), ["/sandbox/runner.html /sandbox/runner/ 301", ...aliases, ...deny, ...pendingProductRedirects(productFlags(process.env)), ""].join("\n"));
     },
   };
 }

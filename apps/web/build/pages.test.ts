@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { reportDestination } from "../src/lib/report-routes";
-import { dynamicRouteFiles, notFoundHtml, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
+import { dynamicRouteFiles, notFoundHtml, pendingProductRedirects, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
 import { buildPreviewOrigin, previewOrigin } from "./preview";
 
 const template = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8").replaceAll("%VITE_BRAND_NAME_OR_DEFAULT%", "Toolkit");
@@ -18,6 +18,15 @@ it("has an indexable-route allowlist and a real noindex not-found document", () 
   expect(html).toContain("Page not found · Toolkit");
   expect(html).toContain('name="robots" content="noindex"');
   expect(html).not.toContain('rel="canonical"');
+});
+
+it("retires old product documents on the edge only while their product is pending", () => {
+  const careers = ["/careers", "/careers/", "/careers.html"].map(route => route + " /unavailable 302");
+  const labs = ["/techvisual", "/techvisual/", "/techvisual.html", "/techvisual/*"].map(route => route + " /unavailable 302");
+  expect(pendingProductRedirects({ careerKitLive: false, techVisualLive: false })).toEqual([...careers, ...labs]);
+  expect(pendingProductRedirects({ careerKitLive: true, techVisualLive: false })).toEqual(labs);
+  expect(pendingProductRedirects({ careerKitLive: false, techVisualLive: true })).toEqual(careers);
+  expect(pendingProductRedirects({ careerKitLive: true, techVisualLive: true })).toEqual([]);
 });
 
 describe("per-page HTML", () => {

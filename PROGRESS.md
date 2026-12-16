@@ -2,6 +2,8 @@
 
 ## Current phase
 
+**Preview link follow-up, 16 December 2026 (Toronto).** With 71e38de the Pages homepage served the new bundle, but both desktop and mobile tests found that direct requests for pending products could still return the previous HTML and entry script. Workers returned 404 for those routes. The build now writes temporary redirects for the pending product paths, their HTML and trailing slash forms, and all TechVisual labs. Each rule drops out when that product is enabled. The local build, budgets, lint and 50 web tests passed, including all four redirect configurations. Repeat the hosted checks on the new deployment.
+
 **Ecosystem availability, 16 December 2026 (Toronto).** Toolkit and AppDoctor remain live. TechVisual and CareerKit have localized, non-interactive Coming soon cards. Both are absent by default from the public catalogue, navigation, search, sitemap and direct routes. Academy lessons and the playground remain available. Previously saved data can still be backed up, restored and deleted. Local development keeps both products enabled. The independent build switches and release procedure are in [RELEASE.md](docs/platform/RELEASE.md).
 
 Verified all four combinations with builds, size checks and browser checks. The default sitemap has 327 entries. Workspace type checks, lint and 59 web and Academy unit tests passed. The enabled build had 129 passing browser checks and one skip. The public selection had 51 passes and 17 skips. After preserving the remember preference for explicitly restored workspaces, the final public build passed the size checks and all 12 desktop and mobile ecosystem checks including backup, restore and deletion. CI now builds and tests both variants.
