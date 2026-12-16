@@ -1,4 +1,4 @@
-import { matchesJob } from './jobs.mjs';
+import { hasTerm, matchesJob } from './jobs.mjs';
 
 // These are prospective approaches and interview questions. Never assert a
 // duty, achievement, metric, employer practice or credential from a template.
@@ -54,6 +54,14 @@ const general = ['general', 'what you would most like the person in this role to
 // A posting can select a problem to discuss, never supply prose for the
 // letter or a claim about the applicant. Each example is a proposal.
 const testingTopics = [
+  ['domain',/\b(?:sales performance management|incentive compensation|sales commissions?|commission calculations?|territory planning|compensation plans?)\b/i,
+    'how to check a commission when an account changes hands halfway through a period',
+    'Suppose a sale closes on the day an account moves to a new territory. I’d ask which assignment governs the commission and put a sale on each side of that boundary. The two sellers’ statements should agree with the allocation rule and the total paid should reconcile with the sales record.',
+    'Next I’d correct the original sale after the period closes. I’d check where an adjustment appears, whether the seller can trace it to the original sale and what happens if someone runs the calculation again.'],
+  ['domain',/\b(?:reporting dashboards?|analytics dashboards?|data warehouses?|data pipelines?|business intelligence)\b/i,
+    'how to tell whether a change in a reported figure reflects the business or the way the figure was calculated',
+    'I’d trace a single record from its source to a report, then change its effective date to the previous reporting period. A useful check would show which totals change and whether the person reading the report can tell when the underlying data was updated.',
+    'For a second case I’d resend the original record after the correction. An older update can be valid in isolation and still give a misleading result if it quietly replaces newer information.'],
   ['domain',/\b(?:agentic|ai agents?|autonomous agents?|llms?|large language models?|generative ai|genai|ai systems?)\b/i,
     'how to judge an agent’s decisions when several routes to the same answer are valid',
     'I’d give an agent a task with a clear goal and a deliberate ambiguity. A useful test would show whether it asks for clarification before it acts. I’d review the individual decisions as well as the final result, since a plausible answer can hide a step the user never authorized.',
@@ -94,6 +102,10 @@ const testingTopics = [
     'which checks should run before every change and which can run less often',
     'I’d compare the time a check takes with the decisions it can change. A short check that catches a costly mistake belongs early in the review. For slower checks I’d look at the kinds of changes that have triggered failures and use those patterns to decide when to run them.',
     'When a check starts failing intermittently, I’d preserve the first failure and its context before rerunning it. A clean second run alone would tell us little about what a customer might encounter.'],
+  ['tool',/\b(?:test automation|automated tests?|regression test(?:s|ing)?|test frameworks?|automation frameworks?)\b/i,
+    'which failures are worth turning into automated checks',
+    'I’d take a defect that escaped an earlier round of testing and trace the smallest change that would have revealed it. I’d try that check on the version with the defect and the version with the fix. Seeing it fail for the right reason matters as much as seeing it pass.',
+    'Before adding the check to every run, I’d ask how often the behavior changes, what a failure costs users and whether a developer can act on the result without having to repeat the investigation.'],
 ];
 
 function testingTopicsFor(title,description,proofs) {
@@ -117,13 +129,44 @@ function testingTopicsFor(title,description,proofs) {
 
 function perspective(terms) {
   const has = (...skills) => skills.some(skill => terms.includes(skill));
-  if (has('Playwright','Cypress','Selenium','Test automation')) return 'A useful automated check should tell a developer which step failed, what happened instead and how to reproduce the problem. I’d pay as much attention to the clarity of that information as to the number of checks running.';
+  const browserTool = terms.find(term=>['Playwright','Cypress','Selenium'].includes(term));
+  if (browserTool) return 'With '+browserTool+', I’d record the last action that succeeded and the first visible sign of failure. A developer could then reproduce the problem from a known starting point. I’d keep the test data separate for each run so a result could never depend on the order of the checks.';
+  if (has('Test automation','Regression testing','API testing')) return 'For a regression check, I’d use a small set of fixed inputs and change one value at a time. When two versions disagree, a developer should be able to see the exact input, the result we expected and the first point where the behavior changed.';
   if (has('JMeter','k6','Gatling','Performance testing')) return 'I’m interested in the difference between an acceptable average and the delays individual users see at busy times. I’d compare results under several realistic conditions and check whether an improvement holds up when demand changes.';
   if (has('WCAG','axe','Accessibility testing')) return 'A useful accessibility review should help someone complete a real task. I’d pair the findings of a tool with a careful walkthrough of the task, including the steps a person takes to recover from an error.';
   if (has('CI/CD','Jenkins','GitHub Actions','Kubernetes','Terraform','Docker')) return 'I’d want anyone reviewing a change to be able to see what changed, how to recognize a problem and when to reverse it. Walking through those decisions before a release can reveal questions that are harder to answer under pressure.';
   if (has('Payroll','Bookkeeping','Accounting','Financial analysis')) return 'For a time-sensitive report, I’d make exceptions easy to spot. A colleague reviewing a difference should be able to see where it arose, who can resolve it and whether it affects the figures needed for a decision that day.';
-  if (has('SQL','Tableau','Excel','Power BI','Data analysis')) return 'One question I’d ask early is how the team checks a result that looks plausible but falls outside the usual pattern. I’d want another colleague to be able to follow the reasoning and reproduce the result independently.';
-  return 'I’d make the first version of my work easy for a colleague to review. A concrete example gives us something to question together and helps us catch misunderstandings while there is still time to adjust the approach.';
+  if (has('SQL')) return 'Using SQL, I’d compare individual records before looking at the totals. Two errors can cancel each other out in a summary. Checking for duplicate identifiers and missing rows first would give the person responsible for a discrepancy a short list of records to investigate.';
+  if (has('Tableau','Excel','Power BI','Data analysis')) return 'To check a report, I’d pick a figure that changes sharply between two periods and separate the effect of new records from changes to existing ones. I’d make the calculation visible so a colleague could reproduce the result independently.';
+  if (has('Customer service','HubSpot','Salesforce')) return 'I’d look for requests that reopened after an apparently successful reply. Comparing the first question with the follow-up can show exactly where someone got stuck. I’d try a revised reply on a similar request and check whether the customer could finish the task independently.';
+  return '';
+}
+
+// When evidence is sparse, offer a concrete work sample the applicant could
+// discuss. Never pad the draft with invented personal history or results.
+function workSample(field) {
+  if (field==='qa') return [
+    'For example, consider a form that saves a change but loses its connection before the user sees a reply. A person might reasonably try again. I’d check whether that second attempt creates a duplicate, then reopen the form in a separate session to see what was actually saved.',
+    'The timing matters. I’d run the same case with the interruption just before the save and again just after it. Comparing the results would help separate a problem with saving the change from a problem with telling the user it succeeded.',
+    'I’d document the starting state and the steps to reproduce the failure, then give the report to someone who had never seen the problem. If they needed another detail to reproduce it, that detail would go into the test case.',
+    'For a release decision, I’d explain which users could lose work, how they might recover and which behavior still needs checking. A developer could then weigh the impact of the defect against the risk of changing the code just before release.',
+  ];
+  const samples = {
+    devops:'deployments of the same service',cloud:'changes to a service configuration',network:'network changes',
+    cybersecurity:'incident reviews',rpa:'requests handled by the same process',inference:'requests with similar inputs',
+    'forward-deployed':'customer requests', 'business-analyst':'changes to a business rule', data:'reports covering the same period',
+    ai:'model responses to similar questions',software:'changes to the same feature',project:'milestones involving several teams',
+    product:'feature requests',design:'attempts to complete the same task',support:'customer inquiries about the same issue',
+    sales:'customer proposals',marketing:'campaigns for the same audience',hr:'candidate inquiries',
+    finance:'adjustments to a report',healthcare:'anonymized shift handovers',retail:'requests for a return',
+  };
+  return [
+    'I’d compare two recent '+(samples[field] ?? 'examples of the same task')+', one that went smoothly and one that needed a correction. I’d put the steps side by side and look for the first decision where the person doing the work had different information available.',
+    'A missing detail might be easy to catch when the request first arrives and expensive to correct once several people have acted on it. I’d ask the person who had to make the correction which detail would have changed their decision.',
+    'To test a proposed improvement, I’d give a colleague the original request with that detail included and ask how they would handle it. Their reasoning would show whether the extra information resolved the uncertainty or simply raised another question.',
+    'I’d then try a case where the usual rule should not apply. If the change made it harder to handle an exception, I’d revise it before asking anyone to adopt it. I’d look at repeat requests and time spent on corrections to judge the result.',
+    'The person who handled the first correction could review the revised example and point out any new difficulty it would create in daily use.',
+  ];
 }
 
 function sentence(text) {
@@ -171,11 +214,11 @@ export function makeLetter(title, company, name, result, description = '',tone='
     return [personalIntroduction(profile?.body), ...proofs.slice(1).map((proof,i)=>asSentence(proof,i+1))].filter(Boolean).join(' ');
   }
   function invitation() {
-    const terms = new Intl.ListFormat('en').format(focus.map(row=>row.label));
+    const terms = new Intl.ListFormat('en').format(focus.slice(0,2).map(row=>row.label));
     const team = company && company.length <= 48 ? ' at ' + company : ' on your team';
     const opener = formal ? 'I would welcome the opportunity to discuss how to put ' :
       warm ? 'I’d be glad to talk with you about how to put ' : 'I’d welcome a conversation about how to put ';
-    const skills = terms ? opener + terms + ' to work' + team + '.' : '';
+    const skills = terms && !context ? opener + terms + ' to work' + team + '.' : '';
     const closing=warm ? 'Thank you for taking the time to get to know my work.' : 'Thank you for considering my application.';
     return [context && 'I’d like to hear ' + topic + '.',skills,closing].filter(Boolean).join(' ');
   }
@@ -187,42 +230,31 @@ export function makeLetter(title, company, name, result, description = '',tone='
   while (count()>350 && proofs.length>1) { proofs.pop(); paragraphs[3]=background(); }
   // Omit a proposal before dropping even a long first work example.
   if (count()>350) paragraphs[2]='';
+  function finish() {
+    const letterText=letter();
+    const body=paragraphs.slice(1,6).join(' ');
+    return {letterText,focus:focus.filter(link=>hasTerm(body,link.term)),proofs,profile};
+  }
   // Shorten the proposed approach, leaving the person's actual examples intact.
   if (length==='brief') {
     if (proofs.length || profile) paragraphs[2]='';
-    return {letterText:letter(),focus,proofs,profile};
+    return finish();
   }
-  const detail = context?.followup ?? perspective(focus.map(item=>item.term));
-  if (count()+words(detail)<=350) {
-    if (context) paragraphs[2]+=' '+detail;
-    else paragraphs[4]=detail;
+  if (context && count()+words(context.followup)<=350) paragraphs[2]+=' '+context.followup;
+  const demonstrated=result.matchedSkills.filter(skill=>proofs.some(proof=>hasTerm(proof.body,skill)));
+  const method=perspective([...demonstrated,...focus.map(item=>item.term)]);
+  if (method && count()+words(method)<=350) paragraphs[4]=method;
+  if (count()<250 && proofs.some(row=>/\d+%|\d+ (?:minutes?|hours?|days?)\b/i.test(row.body))) {
+    const measurement='To see whether a similar change helped here, I’d compare the same tasks before and after it. I’d keep the workload and the way we measure it constant so that a change in either could not distort the comparison.';
+    paragraphs[3]=[paragraphs[3],measurement].filter(Boolean).join(' ');
   }
-  if (count()<250 && secondary) paragraphs[4]=secondary.plan;
-  if (count()<250 && proofs.length) {
-    const example = proofs.length===1 ? 'that example' : 'these examples';
-    const discussion = 'In an interview, I could walk you through ' + example +
-      ' in detail. We could compare the constraints behind that work with those your team faces and discuss what I would adapt.';
-    paragraphs[3] = [paragraphs[3],discussion].filter(Boolean).join(' ');
-  }
+  if (count()<250 && secondary) paragraphs[4]=[paragraphs[4],secondary.plan].filter(Boolean).join('\n\n');
   if (count()<250) {
-    const note = field === 'qa'
-      ? 'A short example that a developer can run independently makes a defect easier to investigate. I’d include the expected result and the smallest change in the inputs that makes the problem appear.'
-      : 'Another useful check is to ask the person who depends on the result what they would still have to do by hand. Their answer could change which improvement is worth making first.';
-    paragraphs[4]=[paragraphs[4],note].filter(Boolean).join(' ');
+    const sample=workSample(field);
+    for (const [index,part] of sample.entries()) {
+      if (count()>=250) break;
+      paragraphs[4]+=(paragraphs[4] ? (index%2===1 ? ' ' : '\n\n') : '')+part;
+    }
   }
-  if (count()<250) {
-    paragraphs[2] += field === 'qa'
-      ? ' A conversation with someone who handles customer questions would help me choose which cases to try first. I’d ask what people find confusing and which mistakes are hardest for them to undo.'
-      : ' A recent example that the team considers particularly successful would give me a useful point of comparison. I’d want to understand what made that outcome possible and what might be harder to repeat.';
-  }
-  if (count()<250) {
-    paragraphs[5] = 'What would you want a new colleague to take ownership of first? Your answer would help me understand what to learn early and where I could be most useful.\n\n' + paragraphs[5];
-  }
-  if (count()<250) {
-    paragraphs[4] += ' I’d leave a short account of what we tried, what we learned and what still needs an answer, so the next person could pick up the work easily.';
-  }
-  if (count()<250) {
-    paragraphs[5] = 'I’d also like to learn how you support new colleagues as they take on unfamiliar tasks and how you give feedback on their first assignments. ' + paragraphs[5];
-  }
-  return {letterText:letter(), focus, proofs, profile};
+  return finish();
 }

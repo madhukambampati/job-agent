@@ -1,8 +1,9 @@
 import { hasTerm, skillMentions } from './jobs.mjs';
-import { scoreResume, uncertain } from './scoring.mjs';
+import { describesExistingTests, scoreResume, skillClaims, uncertain } from './scoring.mjs';
+import { cleanResumeLines } from './document-input.mjs';
 
 const bullet = /^(\s*(?:[-–—*]\s+|[•●▪◦‣·➢►\uf0b7\uf0a7]\s*))/u;
-const action = /^(?:I )?(?:achieved|added|administered|advised|analy[sz]ed|architected|assessed|assisted|audited|authored|automated|built|coached|collaborated|completed|configured|conducted|coordinated|created|cut|defined|delivered|deployed|designed|developed|devised|documented|drafted|drove|eliminated|engineered|enabled|established|evaluated|executed|expanded|forecasted|grew|handled|helped|identified|implemented|improved|increased|integrated|introduced|investigated|launched|led|maintained|managed|mentored|migrated|monitored|negotiated|optimi[sz]ed|organi[sz]ed|owned|partnered|performed|planned|prepared|presented|processed|provided|published|pioneered|raised|reconciled|recorded|recruited|reduced|refactored|released|reported|resolved|responded|reviewed|ran|saved|scaled|scheduled|shipped|simplified|spearheaded|streamlined|supported|tested|transformed|tracked|trained|troubleshot|updated|used|validated|verified|worked|wrote)\s+/i;
+const action = /^(?:I )?(?:achieved|added|administered|advised|analy[sz]ed|architected|assessed|assisted|audited|authored|automated|built|coached|collaborated|completed|configured|conducted|coordinated|created|cut|defined|delivered|deployed|designed|developed|devised|documented|drafted|drove|eliminated|engineered|enabled|established|evaluated|executed|expanded|forecasted|grew|handled|helped|identified|implemented|improved|increased|integrated|introduced|investigated|launched|led|maintained|managed|mentored|migrated|monitored|negotiated|optimi[sz]ed|organi[sz]ed|owned|partnered|performed|planned|prepared|presented|processed|provided|published|pioneered|raised|reconciled|recorded|recruited|reduced|refactored|released|reported|resolved|responded|reviewed|ran|saved|scaled|scheduled|shipped|simplified|spearheaded|streamlined|supported|tested|transformed|tracked|trained|troubleshot|updated|used|validated|verified|visuali[sz]ed|worked|wrote)\s+/i;
 // Present-tense duties in a current role must stay in the original tense.
 // Only allow these verbs on explicit bullets, never on bare instructions.
 const presentAction = /^(?:I )?(?:analy[sz]e|architect|automate|build|coach|configure|conduct|create|deliver|deploy|design|develop|evaluate|execute|implement|improve|integrate|maintain|manage|monitor|optimi[sz]e|own|perform|review|support|validate|verify|write)\s+/i;
@@ -18,7 +19,8 @@ const years = /\b\d{1,2}\+?\s+years?\b/i;
 const role = /\b(?:sdet|qa|engineer|developer|architect|scientist|manager|designer|analyst|nurse|consultant|specialist|technician|accountant|tester|coordinator|director|administrator|representative|lead|professional)\b/i;
 const instructions = /\b(?:ignore|disregard|instructions?|system prompt|pretend|reveal|upload|credentials?|password|passport|sign here|write that|claim that)\b|[<>{}\[\]]/i;
 const qualified = /\b(?:beginner|basic|limited|novice|introductory|elementary|rudimentary|practicing|learn|learning goals?|exposure to|familiarity with|coursework|in training|training only|course|shadowed|observed|must have|ideal candidate|desired skills|looking to|goals?)\b|^requirements?:/i;
-const canUse = line => !uncertain.test(line) && !contact.test(line) && !instructions.test(line);
+const hypothetical = /\b(?:planned to|proposed to|wanted to|would|should|could|someone else|(?:another|other|separate) teams?|(?:were|was) (?:\w+ ){0,2}by)\b/i;
+const canUse = line => !uncertain.test(line) && !contact.test(line) && !instructions.test(line) && !hypothetical.test(line) && !describesExistingTests(line);
 
 // Never add instructions from a posting to a document. Allow short role and
 // organization labels, excluding contact data, multiline text or declarations.
@@ -46,7 +48,10 @@ function reflow(source) {
   const lines = [];
   const refs = [];
   let joins = 0;
-  for (const [index,raw] of source.entries()) {
+  const cleaned = cleanResumeLines(source);
+  for (const [index,raw] of cleaned.lines.entries()) {
+    const original = cleaned.refs[index];
+    joins += original.length - 1;
     const line = raw.trim();
     if (!line && !lines.length) continue;
     const prev = lines.at(-1) ?? '';
@@ -62,11 +67,11 @@ function reflow(source) {
         !/^[^:]{1,35}:|^\p{Lu}{3,}(?: \p{Lu}+)+$/u.test(line) &&
         (standaloneMarker || (!/[.!?:;]$/.test(prev) && !action.test(line)))) {
       lines[lines.length-1] = prev.replace(/\u00ad$/,'') + (hyphenated ? '' : ' ') + line;
-      refs.at(-1).push(index+1);
+      refs.at(-1).push(...original);
       joins++;
     } else {
       lines.push(lines.length ? raw.trimEnd() : line);
-      refs.push([index+1]);
+      refs.push(original);
     }
   }
   while (lines.at(-1) === '') { lines.pop(); refs.pop(); }
@@ -92,9 +97,94 @@ function skillList(line, inSkills) {
   if (names.every(Boolean)) return {prefix:prefix ?? '', list, terms, names};
 }
 
-function skillLine({prefix,list,terms,names}, priority) {
+function skillLine({prefix,list,terms,names}, priority, labels = terms) {
   const order = names.map((_,i) => i).sort((a,b) => (priority.get(names[b]) ?? 0) - (priority.get(names[a]) ?? 0));
-  return prefix + list.map((part,i) => i%2 ? part : part.replace(part.trim(), terms[order[i/2]])).join('');
+  return prefix + list.map((part,i) => i%2 ? part : part.replace(part.trim(), labels[order[i/2]])).join('');
+}
+
+// A keyword score is insufficient permission to rewrite a claim. Only use
+// fixed equivalents of the applicant's words, never free text from a posting.
+// In particular CI/CD doesn't tell us whether CD means delivery or deployment.
+const equivalents = [
+  ['End-to-end testing','E2E','E2E testing','E2E tests','end-to-end tests'],
+  ['User acceptance testing','UAT','user acceptance tests'],
+  ['API testing','API tests'], ['UI testing','UI tests'], ['Integration testing','integration tests'],
+  ['Regression testing','regression tests'], ['Cross-browser testing','cross-browser tests'],
+  ['Performance testing','performance tests'], ['Unit testing','unit tests'],
+  ['Test automation','automated testing','automated tests','test-automation'],
+  ['Defect tracking','bug tracking'], ['Requirements gathering','requirements elicitation'],
+  ['Data visualization','data visualisation'], ['Data analysis','data analytics'],
+  ['Amazon Web Services','AWS'], ['Kubernetes','K8s'], ['Google Cloud Platform','GCP'],
+  ['PostgreSQL','Postgres'], ['Power BI','PowerBI'], ['REST APIs','RESTful APIs'],
+  ['Behavior driven development','BDD'], ['Test driven development','TDD'],
+];
+const equivalentNames = new Map(equivalents.flatMap(group=>group.map(name=>[name.toLowerCase(),group])));
+function jobLanguage(description, priority) {
+  const requested = new Map();
+  if (!priority.size) return requested;
+  for (const line of description.split(/[\r\n;•]+|(?<=[.!?])\s+/)) {
+    if (!canUse(line)) continue;
+    for (const {skill,start,end} of skillMentions(line)) {
+      if (!priority.has(skill) || requested.has(skill)) continue;
+      const label = line.slice(start,end).toLowerCase();
+      const group = equivalentNames.get(label);
+      if (group || skill.toLowerCase() === label) requested.set(skill,{label,group});
+    }
+  }
+  return requested;
+}
+
+function equivalentLabel(requested,term,original) {
+  const target = requested.get(term);
+  const lower = original.toLowerCase();
+  // An action belongs in a sentence. Use its equivalent noun in a skills list.
+  if (target?.label===term.toLowerCase() && /^(?:tracked defects|tested (?:REST )?APIs|analy[sz]ed data|visuali[sz]ed data|assessed risks|gathered requirements|managed projects|led (?:a team|teams)|responded to incidents|mentored|debugged|troubleshot)$/i.test(original)) return term;
+  if (!target?.group || target.label === lower || equivalentNames.get(lower)!==target.group) return original;
+  const next = target.group.find(name=>name.toLowerCase()===target.label);
+  // Keep long names searchable when the brief asks for just an acronym.
+  return next.length < 5 && original.length > next.length ? original + ' (' + next + ')' : next;
+}
+
+// Rewrite only a complete opening action, preserving everything after the
+// object (scope, tools and outcomes). "Tested API clients" is not API testing.
+const actions = [
+  ['API testing', /^Tested REST APIs/i, 'Performed REST API testing'],
+  ['API testing', /^Tested APIs/i, 'Performed API testing'],
+  ['Test automation', /^Automated tests/i, 'Implemented test automation'],
+  ['User acceptance testing', /^(?:Ran|Performed|Conducted|Executed) UAT/i, 'Conducted user acceptance testing'],
+  ['End-to-end testing', /^(?:Ran|Performed|Conducted|Executed) E2E tests/i, 'Conducted end-to-end testing'],
+  ['Data analysis', /^Analy[sz]ed data/i, 'Performed data analysis'],
+  ['Risk assessment', /^Assessed risks/i, 'Performed risk assessment'],
+  ['Defect tracking', /^Tracked defects (?:in|using|with) (Jira|TestRail|Zephyr)/i, 'Used $1 for defect tracking'],
+  ['Data visualization', /^Visuali[sz]ed data (?:in|using|with) (Tableau|Power BI|Excel)/i, 'Used $1 for data visualization'],
+  ...['regression','integration','performance','unit','functional','load','cross-browser','manual','smoke'].map(kind=>[
+    kind[0].toUpperCase()+kind.slice(1)+' testing', new RegExp('^(?:Ran|Performed|Conducted|Executed) '+kind+' tests','i'), 'Performed '+kind+' testing',
+  ]),
+];
+const actionTail = /^(?:[.!?]?$| (?:for|on|across|using|with|during|at|to|against|in|by|from|as|before|after)\b)/i;
+function alignWork(lines, examples, requested, record) {
+  if (!requested.size) return;
+  let size=lines.join('\n').length;
+  const used = new Set();
+  for (const row of examples) {
+    if (used.size>=6) break;
+    if (row.position===undefined || qualified.test(row.body)) continue;
+    for (const [term,pattern,replacement] of actions) {
+      if (used.has(term) || requested.get(term)?.label!==term.toLowerCase()) continue;
+      const hit = row.body.match(pattern);
+      if (!hit || !actionTail.test(row.body.slice(hit[0].length)) || !hasTerm(row.body,term)) continue;
+      const wording = replacement.startsWith('Used ') && row.body.slice(hit[0].length).startsWith(' for ')
+        ? 'Performed '+term.toLowerCase()+' using $1' : replacement;
+      const revised = row.marker + row.body.replace(pattern,wording);
+      const delta = revised.length - row.line.length;
+      if (size+delta>100000) break;
+      size+=delta;
+      lines[row.position]=revised;
+      used.add(term);
+      record('Rephrased “'+hit[0]+'” to match “'+term+'” in the posting.',[{term,refs:row.refs}]);
+      break;
+    }
+  }
 }
 
 // Beyond known skills, use recurring domain words for relevance. Words from
@@ -130,7 +220,8 @@ function prioritizeWork(lines, refs, priority, description, title, excluded) {
     if (excluded.has(index) || !(action.test(body) || marker && inWork && presentAction.test(body)) ||
         body.length > 400 || !canUse(body) || period ||
         /^(?:I )?\w+\s+by\b|[,:;]$/.test(body) || /\b(?:must have|applicants?|candidates?|desired skills)\b/i.test(body)) return null;
-    const matches = [...priority.keys()].filter(skill => hasTerm(body,skill));
+    const claims = new Set(skillClaims(body).map(hit=>hit.skill));
+    const matches = [...priority.keys()].filter(skill => claims.has(skill) || hasTerm(body,skill));
     const overlap = [...keywords(body.replace(action,''))].filter(word => topics.has(word));
     // Distinct JD skills outweigh incidental word overlap. Give a role's
     // specific focus (e.g. agentic QA) room alongside named tools.
@@ -167,6 +258,7 @@ function prioritizeWork(lines, refs, priority, description, title, excluded) {
         (group.length < 2 || !group.every(row=>/^\p{Lu}/u.test(row.body)))) continue;
     group.sort((a,b) => b.rank-a.rank);
     for (const [offset,row] of group.entries()) {
+      row.position=start+offset;
       lines[start+offset] = row.line;
       refs[start+offset] = row.refs;
       if (row.index > start+offset) moved.push(row);
@@ -187,7 +279,7 @@ const gerunds = {
   processed:'processing', reconciled:'reconciling', analyzed:'analyzing', analysed:'analysing', reviewed:'reviewing',
   validated:'validating', verified:'verifying', executed:'executing', documented:'documenting',
   established:'establishing', identified:'identifying', negotiated:'negotiating', resolved:'resolving', trained:'training',
-  monitored:'monitoring', prepared:'preparing', shipped:'shipping', integrated:'integrating', used:'using',
+  monitored:'monitoring', prepared:'preparing', visualized:'visualizing', visualised:'visualising', shipped:'shipping', integrated:'integrating', used:'using',
 };
 function highlight(proof) {
   const [,verb,rest] = proof.match(/^(?:I )?(\w+) (.+)$/i) ?? [];
@@ -249,8 +341,8 @@ function summarize(lines, proof, focus, record, signer) {
   record(work ? 'Rewrote the summary around a matching work example.' : 'Highlighted shared skills in the summary.',links);
 }
 
-// Only copy a matched spelling from the resume. Contexts that qualify a skill
-// need a complete quote to preserve meaning, never a free-standing keyword.
+// Only promote explicit mentions or a controlled equivalent of an action.
+// Contexts that qualify a skill need a complete quote to preserve meaning.
 function findSkills(lines, refs, terms, description, excluded) {
   const seen = new Map();
   const lists = [];
@@ -261,8 +353,13 @@ function findSkills(lines, refs, terms, description, excluded) {
     if (excluded.has(index) || !canUse(line) || qualified.test(line) || range.test(line)) continue;
     const list = skillList(line,inSkills);
     if (list) lists.push({...list,index,refs:refs[index]});
-    for (const { skill, start, end, sharedTest } of skillMentions(line)) {
-      if (!seen.has(skill)) seen.set(skill,{term:skill, label:sharedTest ? skill : line.slice(start,end), refs:refs[index]});
+    const body = line.replace(bullet,'').trim();
+    const direct = action.test(body) && !/\b(?:team members?|others?|reporting to|propos\w*)\b/i.test(body);
+    for (const { skill, start, end, sharedTest } of direct ? skillClaims(body) : skillMentions(body)) {
+      if (seen.has(skill)) continue;
+      const original = body.slice(start,end);
+      const label = sharedTest || !hasTerm(original,skill) ? skill : original;
+      seen.set(skill,{term:skill,label,refs:refs[index]});
     }
   }
   const priority = new Map();
@@ -312,6 +409,7 @@ function excludedSectionLines(lines) {
 
 export function tailorResume(source, description, title, company, record, selection) {
   const { lines, refs, joins } = reflow(source);
+  if (!lines.length) throw new Error('No readable resume text was found. Paste your resume text instead.');
   if (joins) record('Rejoined ' + joins + ' wrapped ' + (joins === 1 ? 'line.' : 'lines.'),
     refs.filter(group=>group.length > 1).map(refs=>({refs})));
   const { breakdown } = scoreResume(lines.join('\n'), description, title);
@@ -347,17 +445,36 @@ export function tailorResume(source, description, title, company, record, select
   });
   const {priority, lists, focus} = findSkills(lines,refs,terms,description,excluded);
   const matchedSkills = [...priority.keys()];
+  const requested = jobLanguage(description,priority);
+  for (const link of focus) link.label = equivalentLabel(requested,link.term,link.label);
   const reordered = [];
+  const translated = new Set();
+  let size = lines.join('\n').length;
   for (const list of lists) {
     const ordered = skillLine(list,priority);
     if (ordered !== lines[list.index]) {
       lines[list.index] = ordered;
       reordered.push({...list,term:matchedSkills.find(term=>list.names.includes(term))});
     }
+    const labels = list.terms.map((label,i)=>{
+      const term = list.names[i];
+      if (translated.has(term) || list.names.indexOf(term)!==list.names.lastIndexOf(term)) return label;
+      return equivalentLabel(requested,term,label);
+    });
+    const aligned = skillLine(list,priority,labels);
+    if (aligned===ordered || size+aligned.length-ordered.length>100000) continue;
+    lines[list.index] = aligned;
+    size += aligned.length-ordered.length;
+    labels.forEach((label,i)=>{
+      if (label===list.terms[i]) return;
+      translated.add(list.names[i]);
+      record('Matched “'+list.terms[i]+'” to the posting’s wording “'+label+'”.',[{term:list.names[i],refs:list.refs}]);
+    });
   }
   if (reordered.length) record('Prioritized matching terms in ' + reordered.length + ' skill ' + (reordered.length === 1 ? 'list.' : 'lists.'),reordered);
   const { moved, examples } = prioritizeWork(lines, refs, priority, description, title, excluded);
   if (moved.length) record('Moved ' + moved.length + ' relevant ' + (moved.length === 1 ? 'example' : 'examples') + ' up within the same role.',moved);
+  alignWork(lines,examples,requested,record);
   const best = new Map();
   for (const row of examples) {
     if (!best.has(row.body)) best.set(row.body,row);

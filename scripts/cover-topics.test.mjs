@@ -60,3 +60,17 @@ test('sparse drafts across job families remain bounded without invented evidence
     assert.equal(draft.changeEvidence.length,0);
   }
 });
+
+test('a sales compensation posting produces a worked example tied to real tools and outcomes',()=>{
+  const resume=job.resume.replace('Wrote onboarding documentation.','Automated tests for sales reports and reduced failures by 24%.');
+  const description=tools+' Test automation for incentive compensation, commission calculations and reporting dashboards.';
+  const draft=prepareApplication({...job,resume,description});
+  checkLength(draft.letterText);
+  assert.match(draft.letterText,/which assignment governs the commission/);
+  assert.match(draft.letterText,/With Playwright, I’d record/);
+  assert.match(draft.letterText,/reduced failures by 24%/);
+  assert.match(draft.letterText,/Senior SDET position at Example Labs/);
+  assert.match(draft.letterText,/Sincerely,\nTaylor Rivers$/);
+  assert.doesNotMatch(draft.letterText,/In an interview|What would you want a new colleague|support new colleagues|first version of my work/);
+  assert.doesNotMatch(draft.resumeText,/commissions?|compensation|allocation rule/i);
+});

@@ -6,9 +6,15 @@
 
 CareerKit looks for distinct skills, credentials, education and stated years of experience. It retains excerpts from the description and the resume for review. The same criterion counts once, at its strongest detected priority. A list such as “Java, Ruby or Python” or “Go/Rust” counts once and accepts any listed choice. Adjacent skills such as Selenium for Playwright and exact title matches can provide context but earn no bonus.
 
+When the introduction mentions ELT and data pipelines, then a required section asks for “data pipelines, ETL, or ELT,” the three alternatives share one four-point requirement. The same rule applies to a lower-priority subset of any recognized skill group. At equal priority a stricter subset takes precedence. A standalone ETL requirement still needs ETL evidence, even if the applicant has used ELT. Partially overlapping groups with different choices are checked separately. The requirement list is independent of the applicant’s evidence.
+
 The vocabulary groups specific synonyms and inflections, including GCP and Google Cloud, “debugged” and “debugging,” and “tested APIs” and “API testing.” Resume quotes preserve the wording the applicant used. End-to-end quality engineering and E2E test suites can support an end-to-end testing requirement. An unrelated use such as E2E encryption receives no credit. An explicit shared noun such as “mobile and API testing” supports both test categories. Similar spellings alone earn no points.
 
+“Served as a tech lead” and “led a team of five QA engineers” describe technical leadership. “Reported to the tech lead” and mentoring alone do not establish it. Distributed services and distributed applications support a distributed systems requirement. A distributed team describes where colleagues work. Microservices alone are related evidence and earn no credit for distributed systems. Common single line breaks inside these phrases or a years-of-experience statement are treated as spaces.
+
 Experience limits apply to the stated field. For example, “4 years in test automation using frameworks such as Playwright, Selenium or Cypress” checks four years in test automation, then checks the tools as alternatives. A separate duration for a specific tool remains a separate requirement. The match summary shows the evidenced choice. Expand the evidence to see the full source phrase. Java and JavaScript remain separate skills.
+
+An SDET who states “SDET with over eight years of experience building test frameworks” can meet a five-year minimum in QA, software development or test automation. Specific software testing experience such as API testing can support a broader QA minimum. An unrelated duration or a job title alone leaves the minimum unverified. A relevant role or skill may still be quoted to help the applicant check the gap.
 
 | Criterion | Points |
 | --- | ---: |
@@ -37,6 +43,6 @@ These limits are product heuristics. For example, ten matched ordinary skills ea
 
 ## Jobs and the review queue
 
-Jobs uses unweighted **term coverage** for fast local filtering. The compact regional index contains distinct skill terms and omits most of the description, priority language and qualifications. A single covered term can yield 100% coverage without establishing a full match.
+The selected job and application review use the same estimate from the original resume and available job description. Other job cards show skill counts. The separate **skill overlap** filter uses the compact search index. It compares distinct skill terms without weighting priorities, years, credentials or education. One overlapping term can clear this filter when the index lists only one skill. The detailed estimate may still identify unmet requirements.
 
 The review queue uses compact terms to prioritize up to five pages, then evaluates available descriptions with the weighted rules and ceilings above. The minimum score applies to that second pass. Results sort by score, recency and stable ID. Unscored roles come last and only appear at a zero threshold. Each application starts from the selected base resume.

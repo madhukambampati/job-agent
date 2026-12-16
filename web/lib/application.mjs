@@ -1,5 +1,6 @@
 import { makeLetter } from './application-letter.mjs';
 import { hasTerm } from './jobs.mjs';
+import { skillClaims } from './scoring.mjs';
 import { plainLabel, tailorResume } from './resume-tailoring.mjs';
 import { renderApplicationDocx } from './document-layout.mjs';
 
@@ -34,14 +35,18 @@ export function prepareApplication({ resume, description = '', title = '', compa
     const seen = new Set();
     for (const {refs,term} of links) {
       for (const line of refs) {
-        const relevant = term && hasTerm(source[line-1],term);
+        const original = source[line-1];
+        // PDF list glyphs can occupy an entire input line. Link to the text
+        // it accompanies so the first visible quote is meaningful.
+        if (refs.length>1 && /^[\s•●▪◦‣\uf0b7]+$/u.test(original)) continue;
+        const relevant = term && (hasTerm(original,term) || skillClaims(original.replace(/^\s*[•●▪◦‣]\s*/u,'')).some(hit=>hit.skill===term));
         const key = line + '/' + (relevant ? term : '');
         if (seen.has(key)) continue;
         seen.add(key);
         changeEvidence.push({change,line,evidence:source[line-1],...(relevant && {term})});
       }
     }
-    if (seen.size) changes.push(change);
+    if (seen.size && !changes.includes(change)) changes.push(change);
   }
   const position = plainLabel(title), employer = plainLabel(company);
   const result = tailorResume(source, description, position, employer, reportFor==='letter' ? ()=>{} : record, selection);

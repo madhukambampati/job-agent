@@ -1,10 +1,11 @@
-import { canonicalSkill, detectSkills, hasTerm, skillMentions, termIndex } from './jobs.mjs';
+import { canonicalSkill, hasTerm, skillMentions, termIndex } from './jobs.mjs';
 
 const adjacentSkills = new Map([
   ['JavaScript', ['TypeScript']], ['TypeScript', ['JavaScript']], ['React', ['Vue', 'Angular']],
   ['AWS', ['Azure', 'Google Cloud']], ['Azure', ['AWS', 'Google Cloud']],
   ['Playwright', ['Selenium', 'Cypress']], ['Selenium', ['Playwright', 'Cypress']],
   ['SQL', ['PostgreSQL', 'MySQL', 'SQLite']], ['Power BI', ['Tableau']], ['Tableau', ['Power BI']],
+  ['Distributed systems', ['Microservices']], ['Technical leadership', ['Team leadership','Mentorship']],
 ]);
 
 export const uncertain = /\b(?:no|none|not|never|without|lack(?:s|ing)?|unable to|zero experience|unfamiliar|cannot|(?<!machine |deep |reinforcement )learning|training only|interested in|aspiring|hoping to|plan(?:ning)? to|seeking|(?:can|haven|hasn|don|doesn|didn|isn|wasn|won)['’]t|would like to|in progress|studying|pursuing|expected|pending|expired|preparing for|working toward(?:s)?|not yet|want to|aim to|intend to|would love to|wish to|willing to learn)\b|@|:\/\//i;
@@ -14,14 +15,29 @@ export const uncertain = /\b(?:no|none|not|never|without|lack(?:s|ing)?|unable t
 const contacts = /(?:\b(?:[a-z]+:\/\/|www\.)[^\s|<>]+|(?<![\p{L}\d._%+-])(?:mailto:)?[\p{L}\d._%+-]*@[\p{L}\d._-]+|\b(?:github|linkedin)\.com\/[^\s|<>]+)/giu;
 const boundary = /[;\r\n|•]+|(?<=[.!?])\s+|\b(?:but|however|whereas)\b\s*|(?:,|\band\b)\s+(?=(?:I |currently )?(?:have|use|used|worked|built|developed|managed|implemented|learning|studying|pursuing|seeking|lack|never|not|no|without|unfamiliar|interested in|experienced in|proficient in|do not|don['’]t)\b)/i;
 function resumeClauses(resume) {
-  const parts = resume.replace(contacts,'…').split(boundary).map(line=>line.trim()).filter(Boolean);
+  // A PDF can place a single line break inside a qualification. Join only
+  // these continuations, preserving paragraph, bullet and sentence breaks.
+  const text = resume.replace(contacts,'…')
+    .replace(/\b(distributed|technical|tech)[ \t]*\r?\n[ \t]*(?=systems?|architecture|applications?|services?|lead(?:er(?:ship)?)?\b)/gi,'$1 ')
+    .replace(/\b(years?|yrs?|years? of|years? of experience)[ \t]*\r?\n[ \t]*(?=(?:of|in|as|with|experience)\b)/gi,'$1 ')
+    .replace(/\b(years?(?: of experience)? (?:in|with|as)|years? of)[ \t]*\r?\n[ \t]*(?=[\p{L}])/giu,'$1 ');
+  const parts = text.split(boundary).map(line=>line.trim()).filter(Boolean);
   // A qualifier in "SQL, Python (learning), Java" belongs to Python. In
   // "no experience with SQL, Python, Java" it applies to the entire list.
   return parts.flatMap(line=>line.includes(',') && line.includes('(') && !uncertain.test(line.replace(/\([^()]{1,100}\)/g,''))
     ? line.split(/,\s*(?=[^()]{0,90}\([^()]{1,80}\))|(?<=\)),\s*/) : [line]);
 }
+// "Automated tests" can be the subject of a sentence, not a claim that
+// the applicant built them. Never turn a report on an existing suite into
+// a first-person achievement. An explicit "I automated" remains an action.
+export function describesExistingTests(line) {
+  const start = /^\s*(?:[-–—*•●▪◦‣·➢►\uf0b7\uf0a7]\s*)?automated tests?\b/iu.exec(line);
+  if (!start) return false;
+  const clause = line.slice(start[0].length).split(/\b(?:and|then)\s+(?=reduced|saved|improved|cut|increased|eliminated|detected|found)/i,1)[0];
+  return /\b(?:is|are|was|were|have|has|had|failed|passed|caught|detected|found|revealed|exposed|existed|ran|(?<!to |that |which )run|took|covered|required|remain(?:ed)?|written by|owned by|maintained by|created by|developed by)\b/i.test(clause);
+}
 function ambiguous(line) {
-  return uncertain.test(line.replace(/\b(?:not only|(?:without|no|zero) (?:any )?(?:downtime|incidents|regressions|outages|disruption|defects))\b/gi,''));
+  return describesExistingTests(line) || uncertain.test(line.replace(/\b(?:not only|(?:without|no|zero) (?:any )?(?:downtime|incidents|regressions|outages|disruption|defects))\b/gi,''));
 }
 export const positiveClauses = resume => resumeClauses(resume).filter(line=>!ambiguous(line));
 
@@ -33,7 +49,32 @@ function quote(text, start, end) {
 
 export function evidenceQuote(text, term) {
   const index = termIndex(text,term);
-  return index < 0 ? '' : quote(text,index,index+term.length);
+  if (index >= 0) return quote(text,index,index+term.length);
+  const claim = skillClaims(text).find(hit=>hit.skill===term);
+  return claim ? quote(text,claim.start,claim.end) : '';
+}
+
+// Context matters for role names. Reporting to a tech lead, a distributed
+// team or the use of microservices alone cannot prove these skills.
+const claimPatterns = [
+  ['Technical leadership', /^(?:[-–—*]\s*)?(?:(?:I )?(?:(?:(?:served|worked|acted|serving|acting) )?as|(?:was )?promoted to) (?:an? |the )?)?(?:senior )?(?:(?:tech(?:nical)?|QA(?: automation)?|SDET|engineering|test automation) (?:team )?lead(?:er)?|lead (?:SDET|(?:QA|test automation) (?:engineer|developer|analyst)))\b(?!\s*(?::|(?:is|was|has|had|will|must|should)\b))/gi],
+  ['Technical leadership', /(?:^(?:[-–—*]\s*)?|\b(?:and |I ))(?:led|managed|headed|directed|leading) (?:an? |the )?(?:team of )?(?:(?:\d+\+?|two|three|four|five|six|seven|eight|nine|ten) )?(?:(?:QA|SDET|test automation|software(?: engineering| development)?|engineering|quality assurance|technical|development) (?:teams?|engineers?|developers?|testers?|initiatives?)|SDETs|engineers|developers|test automation|(?:technical|engineering) strategy)\b/gi],
+  ['Distributed systems', /\bdistributed[ -](?:(?:software|event[- ]driven|backend|cloud)[ -])?(?:systems?|architectures?|applications?|platforms?|services?|microservices|computing)\b/gi],
+  ['ETL', /\bextract(?:ion)?[ ,/-]+transform(?:ation)?[ ,/-]+(?:and )?load(?:ing)?\b/gi],
+  ['ELT', /\bextract(?:ion)?[ ,/-]+load(?:ing)?[ ,/-]+(?:and )?transform(?:ation)?\b/gi],
+];
+
+export function skillClaims(text) {
+  const result = skillMentions(text).filter(hit=>hit.skill!=='Technical leadership' ||
+    !/\b(?:reported to|reporting to|worked with|supported|under|coordinated with|met with|presented to) (?:the |our )?$/i.test(text.slice(Math.max(0,hit.start-40),hit.start)));
+  const seen = new Set(result.map(hit=>hit.skill+'|'+hit.start));
+  for (const [skill,pattern] of claimPatterns) {
+    for (const hit of text.matchAll(pattern)) {
+      if (seen.has(skill+'|'+hit.index)) continue;
+      result.push({skill,start:hit.index,end:hit.index+hit[0].length});
+    }
+  }
+  return result.sort((a,b)=>a.start-b.start);
 }
 
 const optional = /\b(?:preferred|nice[- ]to[- ]have|desirable|bonus|optional|ideally|is a plus|an asset|would be a plus|good to have|not (?:strictly )?required)\b/i;
@@ -98,7 +139,7 @@ function credentials(line) {
     result.push({skill, kind:'certification',start:hit.index,end:hit.index+hit[0].length});
   }
   const named = result.slice();
-  for (const hit of skillMentions(line)) {
+  for (const hit of skillClaims(line)) {
     if (named.some(item=>hit.start >= item.start && hit.start < item.end)) continue;
     result.push({...hit,kind:badges.has(hit.skill) ? 'certification' : 'skill'});
   }
@@ -130,16 +171,16 @@ function educationMatches(target, claim) {
 }
 
 const numbers = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
-const years = /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)(?:\s*(?:[-–—]|to)\s*\d{1,2})?\s*(?:\+|or more)?[- ]*(?:years?|yrs?)\b/gi;
+const years = /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)(?:\s*(?:[-–—]|to)\s*\d{1,2})?\s*(?:\+|plus|or more)?[- ]*(?:years?|yrs?)\b/gi;
 const domains = [
-  ['QA', /\b(?:qa|quality assurance|quality engineering|software testing|sdet|engineer in test)\b/i],
-  ['Software development', /\b(?:software (?:development|engineering|developer|engineer)|programming)\b/i],
+  ['QA', /\b(?:qa|quality assurance|quality engineers?|quality engineering|software test(?:ing|ers?)?|test engineering|sdet|(?:developer|engineer) in test)\b/i],
+  ['Software development', /\b(?:software (?:development|engineering|developer|engineer)(?! (?:engineer )?in test)|programming)\b/i],
   ['DevOps', /\bdevops\b/i], ['Banking', /\bbanking\b/i], ['Finance', /\bfinanc(?:e|ial services)\b/i],
   ['Healthcare', /\bhealthcare\b/i], ['Management', /\b(?:management|managing teams?)\b/i],
 ];
 
 function durationTerms(text) {
-  return [...new Set([...skillMentions(text).map(m=>m.skill), ...domains.filter(([,pattern])=>pattern.test(text)).map(([name])=>name)])];
+  return [...new Set([...skillClaims(text).map(m=>m.skill), ...domains.filter(([,pattern])=>pattern.test(text)).map(([name])=>name)])];
 }
 
 // Keep examples of tools or job titles outside a stated tenure. The posting
@@ -161,7 +202,7 @@ function durations(line) {
   for (const [i,hit] of hits.entries()) {
     const count = Number(hit[1]) || numbers.indexOf(hit[1].toLowerCase());
     const end = hit.index+hit[0].length;
-    const before = line.slice(Math.max(0,hit.index-45),hit.index);
+    const before = line.slice(Math.max(0,hit.index-95),hit.index);
     const tail = line.slice(end,Math.min(hits[i+1]?.index ?? Infinity,end+140));
     if (count <= 0 || /(?:less than|under|up to|almost|nearly|fewer than|last|past|next|<|\d\.)\s*$/i.test(before)
       || /^\s*(?:old|ago|of age|of service|in business|anniversary|of operation|of growth|at the company|of company)\b/i.test(tail)
@@ -171,9 +212,18 @@ function durations(line) {
     const terms = durationTerms(focus);
     // Include "Python: 5 years" without borrowing a technology from an
     // earlier, unrelated claim in the same sentence.
-    if (!terms.length && /(?:\bwith|:)\s*$/i.test(before)) {
-      const role = before.split(',').at(-1);
-      terms.push(...durationTerms(role));
+    const role = before.replace(/(?:,?\s+with|:|,)\s*(?:(?:over|more than|at least) )?$/i,'');
+    if (role !== before && !/\b(?:reported to|reporting to|worked with|under|supported|hired|recruited|mentored)\b/i.test(role)) {
+      const prefix = role.split(',').at(-1).trim();
+      const field = durationTerms(prefix);
+      // “SDET with over 8 years of experience building test frameworks”
+      // names the role first. Never transfer “8 years in finance” to QA.
+      const generic = !focus.trim() || /^['’]?\s*(?:of )?(?:(?:hands-on|professional|industry|relevant) )?experience\b/i.test(focus);
+      if (!terms.length && generic && !/\b(?:in|as|with|at|for)\s+\S/i.test(focus)) terms.push(...field);
+      else if (/^['’]?\s*(?:of )?(?:(?:hands-on|professional|industry|relevant) )?experience\s+(?:in )?(?:building|writing|creating|developing|designing|using|implementing|testing|working on)\b/i.test(focus)
+        && !domains.some(([name])=>terms.includes(name))) {
+        for (const [name] of domains) if (field.includes(name) && !terms.includes(name)) terms.push(name);
+      }
     }
     const alternatives = /\bor\b|\//i.test(focus.replace(/(?:CI\/CD|TCP\/IP)/gi,''));
     const skill = count+'+ years' + (terms.length ? ' in '+terms.join(alternatives ? ' or ' : ' and ') : '');
@@ -182,8 +232,11 @@ function durations(line) {
   return result;
 }
 
+const qaPractice = new Set(['Test automation','API testing','UI testing','Regression testing','Functional testing',
+  'Manual testing','Exploratory testing','Integration testing','End-to-end testing','Mobile testing','Cross-browser testing']);
+
 function durationMatches(target, claim) {
-  const overlaps = term => claim.terms.includes(term);
+  const overlaps = term => claim.terms.includes(term) || (term==='QA' && claim.terms.some(value=>qaPractice.has(value)));
   return claim.count >= target.count && (!target.terms.length || (target.alternatives
     ? target.terms.some(overlaps) : target.terms.every(overlaps)));
 }
@@ -233,6 +286,15 @@ function resumeEvidence(resume) {
       const related = item.kind==='experience' ? claims.find(claim=>!item.terms.length || item.terms.some(term=>claim.terms.includes(term)))
         : degrees.find(claim=>!item.names.size || [...item.names].some(name=>claim.names.has(name)));
       if (related) return quote(related.line,related.start,related.end);
+      if (item.kind==='experience') {
+        const partial = item.terms.map(term=>terms.get(term) ?? mentions.get(term)).find(Boolean);
+        if (partial) return partial;
+        for (const [name,pattern] of domains) {
+          if (!item.terms.includes(name)) continue;
+          const line = lines.find(line=>pattern.test(line));
+          if (line) return evidenceQuote(line,pattern.exec(line)[0]);
+        }
+      }
     }
     if (item.kind==='certification' && /^(?:ISTQB|AWS )/.test(item.skill)) {
       const family = item.skill.startsWith('ISTQB') ? 'ISTQB' : 'AWS ';
@@ -289,6 +351,28 @@ export function criterionLabel(row) {
   return (duration ? duration+'one of ' : 'One of ') + short;
 }
 
+// A description can mention individual tools in its introduction, then
+// require only one of them. Compare canonical alternatives before scoring,
+// independently of the candidate. At the same priority keep the stricter
+// subset. Different or only partially overlapping requirements stay distinct.
+function distinctCriteria(criteria) {
+  const groups = [...criteria.values()];
+  const accepted = [];
+  const skills = groups.filter(group=>group.choices);
+  if (!skills.some(group=>group.choices.size>1)) return groups.map(group=>group.row);
+  const redundant = new Set();
+  for (const group of skills.sort((a,b)=>b.row.weight-a.row.weight || a.choices.size-b.choices.size)) {
+    const overlap = accepted.some(other=>{
+      if (other.choices.size===group.choices.size) return false; // Equal sets already share a key.
+      const [a,b] = other.choices.size<group.choices.size ? [other,group] : [group,other];
+      return [...a.choices].every(value=>b.choices.has(value));
+    });
+    if (overlap) redundant.add(group);
+    else accepted.push(group);
+  }
+  return groups.filter(group=>!redundant.has(group)).map(group=>group.row);
+}
+
 export function scoreResume(resume, posting, title = '') {
   const proof = resumeEvidence(resume);
   const qualifications = new Set();
@@ -315,22 +399,23 @@ export function scoreResume(resume, posting, title = '') {
       const must = strict || (!preferred && options.some(term=>term.kind!=='skill'));
       const weight = preferred ? 1 : must ? 4 : 3;
       const key = options.map(term=>term.skill).sort().join('|').toLowerCase();
-      if ((criteria.get(key)?.weight ?? 0) >= weight) continue;
+      if ((criteria.get(key)?.row.weight ?? 0) >= weight) continue;
       if (criteria.size >= 200) break;
       const quotes = options.map(proof.find);
       const matched = quotes.findIndex(Boolean);
       const evidence = quotes[matched];
       const mention = evidence ? undefined : options.map(proof.mention).find(Boolean);
       const related = evidence ? [] : [...new Set(options.flatMap(term=>adjacentSkills.get(term.skill) ?? []).filter(name=>proof.terms.has(name)))];
-      criteria.set(key, {
+      const row = {
         skill:options.map(term=>term.skill).join(' or '), kind:options[0].kind, required:!preferred, mandatory:must,
         matchedChoice:options.length>1 && evidence ? options[matched].skill : undefined,
         source:quote(line,options[0].start,options.at(-1).end), evidence, mention, related, weight,
-      });
+      };
+      criteria.set(key,{row,choices:options.every(term=>term.kind==='skill') ? new Set(options.map(term=>term.skill)) : null});
     }
   }
 
-  const breakdown = [...criteria.values()];
+  const breakdown = distinctCriteria(criteria);
   const total = breakdown.reduce((sum,item)=>sum+item.weight,0);
   const earned = breakdown.reduce((sum,item)=>sum+(item.evidence ? item.weight : 0),0);
   const missing = breakdown.filter(item=>item.mandatory && !item.evidence).length;
@@ -352,7 +437,7 @@ export function scoreResume(resume, posting, title = '') {
 // A summary index has distinct skill terms but no preference weights.
 // Scan a resume once for the entire result set.
 export function indexMatcher(resume) {
-  const demonstrated = new Set(detectSkills(positiveClauses(resume).join('\n')));
+  const demonstrated = new Set(positiveClauses(resume).flatMap(line=>skillClaims(line).map(hit=>hit.skill)));
   return skills => {
     const terms = [...new Set(skills.map(canonicalSkill))];
     return terms.length ? Math.round(100 * terms.filter(term => demonstrated.has(term)).length / terms.length) : null;
