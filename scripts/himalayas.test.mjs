@@ -104,6 +104,6 @@ test('complete Canadian index includes SDET on later pages, removes expired list
   assert.equal(after.release,release);
   assert.deepEqual(after.failedSources,['Himalayas']);
   assert.equal(after.refreshed,now);
-  assert.equal(Date.parse(after.retryAfter.Himalayas),timestamp(1)*1000+3600000);
+  assert.equal(Date.parse(after.retryAfter.Himalayas),timestamp(1)*1000+source.minMinutes*60_000);
   await assert.rejects(refresh({...options,sourceSet:[{...source,maxPages:1}],fetcher}),/budget/);
 });

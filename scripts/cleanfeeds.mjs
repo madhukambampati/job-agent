@@ -1,5 +1,5 @@
 import { withinPublicationWindow } from '../web/lib/publication-window.mjs';
-import { classifyLocation, postedTime } from '../web/lib/jobs.mjs';
+import { classifyLocation, matchesJob, postedTime } from '../web/lib/jobs.mjs';
 import { decodeFeedText } from './feed-text.mjs';
 
 const dataset = 'cleanfeeds/tech-jobs-daily';
@@ -75,7 +75,7 @@ function workplace(location) {
 
 function rank(row) {
   const canada = classifyLocation(row.location).includes('canada');
-  const qa = /\b(?:SDET|QA|tests?|testing|quality (?:assurance|engineer))\b/i.test(row.title);
+  const qa = matchesJob({title:row.title},{role:'qa'});
   return Number(canada)*2 + Number(qa);
 }
 

@@ -1,6 +1,6 @@
 import {localDateKey} from './calendar.mjs';
 import {canonicalSkill, isExpired, postedTime} from './jobs.mjs';
-import {indexMatcher} from './scoring.mjs';
+import {indexMatcher,listingMatcher} from './scoring.mjs';
 
 const outcomes=new Set(['Applied','Assessment','Interview scheduled','Interview completed','Offer received']);
 const interviews=new Set(['Interview scheduled','Interview completed','Offer received']);
@@ -30,21 +30,23 @@ export function skillFit(job,match) {
   return {score:match(skills),hits:skills.filter(key=>match([key])===100),gaps:skills.filter(key=>match([key])===0)};
 }
 export function opportunities(jobs,resume,threshold,now=new Date()) {
-  const match=indexMatcher(resume);
+  const match=indexMatcher(resume), estimate=listingMatcher(resume);
   const today=localDateKey(now), gaps=new Map();
   let total=0, rated=0, strong=0, fresh=0;
   for(const job of jobs) {
     if (isExpired(job,now.getTime())) continue;
     total++;
-    const result=skillFit(job,match);
-    if(!result) continue;
+    // Use the same weighted estimate as the job card and review queue.
+    // Separate tags can help explain gaps but never establish a score.
+    const score=estimate(job);
+    if(score===null) continue;
     rated++;
-    if(result.score>=threshold) {
+    if(score>=threshold) {
       strong++;
       const date=postedTime(job.posted);
       if(date<=now.getTime() && localDateKey(new Date(date))===today) fresh++;
     }
-    if(result.score>0) for(const term of result.gaps) gaps.set(term,(gaps.get(term)??0)+1);
+    if(score>0) for(const term of skillFit(job,match)?.gaps ?? []) gaps.set(term,(gaps.get(term)??0)+1);
   }
   return {total,rated,strong,fresh,gaps:[...gaps].sort((a,b)=>b[1]-a[1]).slice(0,5)};
 }

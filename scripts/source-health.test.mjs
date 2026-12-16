@@ -61,6 +61,8 @@ test('per-source health distinguishes cooldown, rate limits, stale checks, empty
   assert.equal(partial.retryAfter[remote.name],iso(14));
   const before=sourceHealthRows(partial,ts(11)).find(r=>r.name===remote.name);
   assert.equal(before.reason,'Request limit reached');
+  assert.equal(before.retryAfter,iso(14));
+  assert.equal(sourceHealthRows(partial,ts(14)).find(r=>r.name===remote.name).retryAfter,undefined);
   assert.equal(before.count,1);
   const expired=sourceHealthRows(partial,ts(12)).find(r=>r.name===remote.name);
   assert.equal(expired.count,0);
@@ -128,6 +130,7 @@ test('first-time failures never fabricate prior success or publish provider exce
   assert.equal(JSON.stringify(feed).includes('PRIVATE_MARKER'),false);
   const row=sourceHealthRows(feed,ts(1)).find(item=>item.name===remote.name);
   assert.deepEqual(row,{name:remote.name,lastAttempt:iso(1),lastSuccess:null,status:'Unavailable',
+    retryAfter:new Date(ts(1)+remote.minMinutes*60_000).toISOString(),
     count:0,cached:false,reason:'Connection failed',legacy:false});
 });
 
@@ -159,4 +162,50 @@ test('oversized source state leaves the previous manifest readable',async t=>{
   const {read,path}=await setup(t);
   await assert.rejects(publishManifest(path,{large:'x'.repeat(160000)}),/restore budget/);
   assert.deepEqual(await read(),{segments:{}});
+});
+
+test('Remote OK isolates a single malformed listing, reports it through an outage and clears the warning on recovery',async t=>{
+  const {run,read}=await setup(t);
+  const rows=Array.from({length:20},(_,index)=>({...posting,id:index+1,position:'Engineer '+index,
+    url:'https://remoteOK.com/remote-jobs/fixture-'+(index+1)}));
+  const bad={...posting,url:'https://untrusted.invalid/private',description:'PRIVATE_MARKER'};
+  const load=(n,stamp)=>async url=>url===remote.endpoint?Response.json([
+    {legal:'Please link back and mention Remote OK as a source',last_updated:ts(stamp)/1000},
+    ...rows.slice(n),...Array(n).fill(bad),
+  ]):success(url);
+  const first=await run(1,load(1,0));
+  assert.equal(first.jobs.filter(x=>x.source===remote.name).length,19);
+  assert.ok(first.jobs.filter(x=>x.source===remote.name).every(job=>job.verified===iso(0)));
+  const initial=await read();
+  assert.equal(initial.sourceHealth[remote.name].rejected,1);
+  assert.equal(sourceHealthRows(initial,ts(1)).find(x=>x.name===remote.name).rejected,1);
+  assert.ok(!JSON.stringify([initial,first.jobs]).includes('PRIVATE_MARKER'));
+  await run(3,load(2,2));
+  const outage=await read();
+  assert.equal(outage.release,initial.release);
+  assert.equal(outage.sourceHealth[remote.name].rejected,1);
+  assert.equal(outage.sourceHealth[remote.name].reason,'validation');
+  assert.equal(outage.retryAfter[remote.name],new Date(ts(3)+remote.minMinutes*60_000).toISOString());
+  const during=await run(4,async()=>assert.fail('must wait until allowed'));
+  assert.ok(during.unchanged);
+  await run(5,load(0,4));
+  const recovered=await read();
+  assert.equal(recovered.sourceHealth[remote.name].rejected,undefined);
+  assert.equal(recovered.sourceHealth[remote.name].count,20);
+  assert.equal(recovered.retryAfter[remote.name],undefined);
+});
+
+test('Remote OK does not treat old, future or rolled-back public snapshots as new verifications',async t=>{
+  const {run,read}=await setup(t);
+  const load=stamp=>url=>url===remote.endpoint?Response.json([
+    {legal:'link back and mention Remote OK as a source',last_updated:stamp},posting,
+  ]):success(url);
+  await run(1,load(ts(1)/1000));
+  const prior=await read();
+  for (const [hour,stamp] of [[3,ts(0)/1000],[5,ts(6)/1000],[7,ts(-24)/1000],[9,'bad']]) {
+    await run(hour,load(stamp));
+    const report=await read();
+    assert.equal(report.sourceHealth[remote.name].reason,'validation');
+    assert.equal(report.sourceChecks[remote.name],prior.sourceChecks[remote.name]);
+  }
 });

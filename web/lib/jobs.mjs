@@ -255,12 +255,19 @@ function localMidnight(date) {
     ? midnight.getTime() : NaN;
 }
 
+// QA is also used for manufacturing, clinical audits and business operations.
+// Reject an explicit non-software specialty unless the title itself identifies
+// software testing. Neither employer names nor description keywords qualify it.
+const physicalQuality = /\b(?:factory|usine|packaging|emballage|supplier|fournisseur|manufacturing|fabrication|production line|industrial|assembly|automotive|autonomous vehicle|construction|hvac|mep|hardware|materiel|consumer devices?|wireless|interconnects?|electrical|mechanical|food (?:production|safety|quality)|test(?:ing)? (?:equipment|lab)|laboratoire|laboratory|inspection)\b/;
+// An isolated “mobile” qualifier can describe the equipment in physical tests.
+const equipmentTesting = /\b(?:camera|electromagnetic|actuation|flight test|aviation|aircraft|ssd|semiconductor|silicon|chipset|electronic components?|circuit board|weapon|hil|hardware in the loop)\b/;
+const businessQuality = /\b(?:clinical|nurs(?:e|ing)|physician|patient care|pharmaceutical|medical (?:device|records)|medicare|cqv|cmc|financial crimes?|curriculum|marketing|campaigns?|call cent(?:er|re)|contact cent(?:er|re)|customer service|training supervisor|data annotation|art qa|audio qa|qa verifications?|compliance quality assurance)\b/;
+const explicitSoftware = /\b(?:software|web|mobile (?:app|apps|applications?)|logiciels?|logicielle|sdet|sde t|s d e t|api|ios|android|playwright|selenium|cypress|devops|saas|salesforce)\b/;
 function titleMatches(title, role) {
   if (role === 'qa') {
-    // "Engineer in Test Lab" can be a physical testing role. Check the
-    // specialty before accepting either an expanded title or a QA keyword.
-    if (/\b(clinical|nursing|physician|patient care|pharmaceutical|laboratory|manufacturing|food safety|hardware|medical device|construction|test(?:ing)? (?:equipment|lab)|materiel|laboratoire)\b/.test(title)
-      && !/\b(software|web|mobile|logiciels?|logicielle|sdet|sde t|s d e t)\b/.test(title)) return false;
+    const specialty = equipmentTesting.test(title) ||
+      (physicalQuality.test(title) || businessQuality.test(title)) && !/\bmobile\b/.test(title);
+    if (specialty && !explicitSoftware.test(title)) return false;
     if (inTest.test(title)) return true;
   }
   if (!rolePatterns.get(role)?.test(title)) return false;

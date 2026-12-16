@@ -137,7 +137,7 @@ export function normalizeJobicy(raw, source, now, previous) {
   return { ...job, ...salaryFields(job, { min, max, currency, interval }) };
 }
 
-function normalizeListings(data, source, now, previous) {
+function normalizeListings(data, source, now, previous, report) {
   if (source.id === 'wwr') {
     return parseWwr(data).map(raw => {
       const job = normalizeRemotive(raw, source, now, previous);
@@ -164,7 +164,35 @@ function normalizeListings(data, source, now, previous) {
     if (!/link back/i.test(data[0].legal) || !/mention Remote OK as a source/i.test(data[0].legal)) {
       throw new Error(source.name + ' API notice changed and needs review');
     }
-    return data.slice(1).map(raw => normalizeRemoteOk(raw, source, now, previous));
+    // Keep the publisher's actual verification time. During a CDN outage
+    // even a successful HTTP response can replay a stale or older snapshot.
+    const published = data[0].last_updated;
+    const stamp = published===undefined ? Date.parse(now) : published*1000;
+    if ((published!==undefined && !Number.isSafeInteger(published)) ||
+        !(stamp<=Date.parse(now)) || stamp<=Date.parse(now)-86_400_000)
+      throw new Error('Invalid or stale Remote OK timestamp');
+    const verified = new Date(stamp).toISOString();
+    const prior = [...previous.values()].find(job=>job.source===source.name && job.sourceSnapshot);
+    if (prior && postedTime(prior.sourceSnapshot)>stamp)
+      throw new Error('Remote OK snapshot moved backwards');
+    const rows = [];
+    for (const raw of data.slice(1)) {
+      const row = normalizeRemoteOk(raw,source,now,previous);
+      if (!row) continue;
+      if (published!==undefined) {
+        row.verified=verified;
+        row.sourceSnapshot=verified;
+      }
+      rows.push(row);
+    }
+    // One broken listing should not erase the other 99. Never use a
+    // rejected row or promote its secondary application URL. A larger
+    // change likely indicates a schema issue and retains the last feed.
+    const rejected = data.length-1-rows.length;
+    if (rejected>5 || rejected*20>data.length-1)
+      throw new Error('Remote OK returned too many invalid listings');
+    if (rejected) report.rejected=rejected;
+    return rows;
   }
   if (!Array.isArray(data.jobs) || data.jobs.length > 3000 || (Number.isInteger(data['job-count']) && data['job-count'] !== data.jobs.length)) {
     throw new Error(source.name + ' returned an invalid or incomplete listing collection');
@@ -242,19 +270,24 @@ function markSimilar(rows) {
     ? {...row,discovery:{...row.discovery,similarIds:similar.get(row.id)}} : row);
 }
 
-// Prefer the original approved feed when Remote OK names the exact same
-// requisition. No field, attribution or URL is copied between publishers.
-// Ambiguous, stale and conflicting references leave the board row external.
+// Keep the intact direct listing with an authorized description when a
+// separate metadata publisher names the exact same verified job. A board
+// URL never confers trust. Never transfer text, attribution or a destination.
 function preferOriginal(jobs,now) {
-  if (!jobs.some(job=>remoteReferences.has(job))) return jobs;
-  const byUrl = new Map();
+  const mirrors = jobs.some(job=>remoteReferences.has(job));
+  if (!mirrors && !jobs.some(job=>job.directEmployer && !job.metadataOnly && job.description)) return jobs;
+  const byUrl = new Map(), withText = new Map();
   for (const row of jobs) {
     if (!row.directEmployer || isExpired(row,now) || !withinPublicationWindow(row,now)) continue;
     const url = resolveAtsUrl(row);
-    if (url) byUrl.set(url,byUrl.has(url) ? null : row);
+    if (!url) continue;
+    // Multiple independent matches can be ambiguous. In that case leave
+    // each record alone and let the normal metadata rules apply below.
+    if (mirrors) byUrl.set(url,byUrl.has(url) ? null : row);
+    if (!row.metadataOnly && row.description?.trim()) withText.set(url,withText.has(url) ? null : row);
   }
   return jobs.filter(job=>{
-    const row = byUrl.get(remoteReferences.get(job));
+    const row = job.metadataOnly && withText.size ? withText.get(resolveAtsUrl(job)) : byUrl.get(remoteReferences.get(job));
     return !row || !job.location || locationKey(job)!==locationKey(row)
       || fold(job.company)!==fold(row.company) || canonicalTitle(job.title)!==canonicalTitle(row.title)
       || !compatibleTerms(job,row);
@@ -456,7 +489,7 @@ function retryTime(value, now) {
   if (time > now && time < 8.64e15) return new Date(time).toISOString();
 }
 
-async function collect(source, fetcher, now, previous, pause, deadline) {
+async function collect(source, fetcher, now, previous, pause, deadline, report) {
   const rss = source.id === 'wwr';
   const maxPages = source.maxPages ?? 1;
   let requests = 0;
@@ -495,7 +528,7 @@ async function collect(source, fetcher, now, previous, pause, deadline) {
   let confirmedClosure = false;
   for (let page = 0; page < maxPages; page++) {
     const data = await read(endpoint);
-    const normalized = normalizeListings(data, source, now, previous);
+    const normalized = normalizeListings(data, source, now, previous, report);
     if (!normalized.length || normalized.some(job => !job)) throw new Error(source.name + ' returned an invalid listing or empty response');
     confirmedClosure ||= normalized.some(job => isExpired(job,Date.parse(now)));
     rows.push(...normalized.filter(active));
@@ -521,6 +554,7 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
   const collected = [];
   const sourceChecks = {}, sourceAttempts = {}, retryAfter = {}, failedSources = [], failures = {};
   const time = Date.parse(now);
+  const rejected = {};
   let successes = 0, attempts = 0;
   for (const source of sourceSet) {
     const name = source.name;
@@ -542,14 +576,21 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     sourceAttempts[name] = now;
     try {
       // Commit a provider only after all its pages validate.
-      collected.push(...await collect(source, fetcher, now, previous, pause, started + 180_000));
+      const report = {};
+      collected.push(...await collect(source, fetcher, now, previous, pause, started + 180_000, report));
+      if (report.rejected) rejected[name]=report.rejected;
       sourceChecks[name] = now;
       successes++;
     } catch (error) {
       if (!scheduled) throw error;
       failures[name] = failureReason(error);
       console.warn('Unable to refresh ' + name + ' (' + failures[name] + '). Preserving eligible cached jobs.');
-      if (error.retryAt) retryAfter[name] = error.retryAt;
+      // An earliest retry time is useful even when the server sends no
+      // Retry-After. Never make a second request during the current pass.
+      const earliest = time + source.minMinutes*60_000;
+      if (Number.isFinite(earliest)) {
+        retryAfter[name] = new Date(Math.max(earliest,Date.parse(error.retryAt) || 0)).toISOString();
+      } else if (error.retryAt) retryAfter[name] = error.retryAt;
       failedSources.push(name);
       collected.push(...cached);
     }
@@ -577,7 +618,7 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     refreshed:now, newestPosted:jobs[0].posted, release, previousRelease:old.release,
     sources:Object.keys(sourceChecks), sourceChecks, sourceAttempts, failedSources, staleSources, retryAfter, segments, indexes, workplaces, discoveryVersion,
   };
-  manifest.sourceHealth = buildSourceHealth({...manifest,sourceHealth:old.sourceHealth},jobs,sourceSet,time,failures);
+  manifest.sourceHealth = buildSourceHealth({...manifest,sourceHealth:old.sourceHealth},jobs,sourceSet,time,failures,rejected);
   await publishManifest(manifestPath,manifest);
   if (old.previousRelease && old.previousRelease !== old.release && old.previousRelease !== release && /^[a-f0-9]{24}$/.test(old.previousRelease)) {
     await rm(folder + '/' + old.previousRelease, { recursive:true, force:true }).catch(error => {

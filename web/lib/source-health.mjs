@@ -50,7 +50,11 @@ export function sourceHealthRows(manifest, now = Date.now()) {
     const status = unavailable ? 'Unavailable' : !lastSuccess ? 'Unknown' : stale ? 'Stale' : 'Available';
     const count = remaining(row,now);
     const cached = count===null ? null : count>0 && (unavailable || Boolean(stale) || row.cached===true);
-    rows.push({name,lastSuccess,lastAttempt,status,count,cached,reason:unavailable ? labels.get(row.reason) : undefined,
+    const retryAfter = date(record(manifest?.retryAfter)[name]);
+    rows.push({name,lastSuccess,lastAttempt,status,count,cached,
+      ...(unavailable && postedTime(retryAfter)>now && {retryAfter}),
+      ...(Number.isInteger(row.rejected) && row.rejected>0 && row.rejected<=6000 && {rejected:row.rejected}),
+      reason:unavailable ? labels.get(row.reason) : undefined,
       legacy:!Object.hasOwn(health,name)});
   }
   return rows;

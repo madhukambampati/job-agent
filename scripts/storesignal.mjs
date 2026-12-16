@@ -21,13 +21,14 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const tenantNames = new Map([
   ['greenhouse:encorem','Encore Market Engagement'],
   ['greenhouse:clutch','Clutch Technologies Inc.'],
+  ['smartrecruiters:afry','AFRY AB'], ['smartrecruiters:hmgroup','H & M Hennes & Mauritz GBC AB'],
 ]);
 const compact = text => text.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const region = new Map([
   ['CA','canada'],['US','united-states'],['GB','united-kingdom'],['UK','united-kingdom'],
   ['IN','india'],['MY','malaysia'],['DE','germany'],['AU','australia'],['ZA','south-africa'],
   ['NZ','new-zealand'],['SG','singapore'],['CH','switzerland'],['AE','united-arab-emirates'],
-  ['NL','netherlands'],['IE','ireland'],
+  ['NL','netherlands'],['IE','ireland'],['SE','sweden'],
 ]);
 
 function clean(value) {

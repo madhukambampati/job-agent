@@ -86,7 +86,9 @@ test('StoreSignal pins a licensed snapshot and emits only recent, direct ATS met
 test('StoreSignal recognizes only exact SmartRecruiters requisitions and makes no unverified posting-date claim',async()=>{
   const url='https://jobs.smartrecruiters.com/Fixture/744000167022958-test-engineer';
   const id='smartrecruiters:fixture:744000167022958';
-  const [job]=await collect(lines([fixture(1,{url,id,ats:'smartrecruiters'})]));
+  const [job]=await collect(lines([fixture(1,{url,id,ats:'smartrecruiters',country:'SE',location:'Stockholm'})]));
+  assert.deepEqual(job.countries,['sweden']);
+  assert.equal(job.location,'Stockholm, Sweden');
   assert.equal(resolveAtsUrl(job),url);
   assert.equal(job.posted,undefined);
   assert.equal(validStoresignal({...job,posted:stamp}),false);

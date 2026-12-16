@@ -12,7 +12,7 @@ test('submission metrics exclude prepared, verification and inconclusive outcome
   assert.equal(activity([],now).interviewRate,null);
 });
 test('fresh matches need dated evidence, comparable skills and a current listing',()=>{
-  const job={skills:['SQL','Python','SQL'],posted:now.toISOString(),verified:now.toISOString()};
+  const job={skills:['SQL','Python','SQL'],description:'Required: SQL and Python.',posted:now.toISOString(),verified:now.toISOString()};
   const jobs=[job,{...job,posted:''},{...job,metadataOnly:true},{...job,expiresAt:new Date(+now-100).toISOString()}];
   const report=opportunities(jobs,'Skills\nSQL',50,now);
   assert.deepEqual([report.total,report.rated,report.fresh,report.strong],[3,2,1,2]);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { collectJobtech, jobtechSource as source, validJobtech } from './jobtech.mjs';
-import { normalizeRemotive } from './refresh.mjs';
+import { deduplicate, normalizeRemotive } from './refresh.mjs';
 import { validPosting } from './sources.mjs';
 import { resolveAtsUrl } from './ats-url.mjs';
 import { isExpired } from '../web/lib/jobs.mjs';
@@ -94,4 +94,47 @@ test('JobTech rejects incomplete responses, repeated IDs, and changes to the fix
   await assert.rejects(run([fixture,fixture]),/Invalid/);
   for (const option of [{endpoint:url},{fields:'*'}])
     await assert.rejects(run([],{source:{...source,...option},read:async()=>assert.fail('unexpected fetch')}),/Unapproved/);
+});
+
+test('Swedish SmartRecruiters excerpts are bound to the confirmed company and tenant, excluding contact and tracking data',async()=>{
+  const suffix='?oga=true&trid=aaaaaaaa-0000-1111-2222-cccccccccccc';
+  const targets = [
+    {company:'H & M Hennes & Mauritz GBC AB',number:'5560701715',tenant:'HMGroup',heading:'About the Role',stop:'WHY JOIN US'},
+    {company:'AFRY AB',number:'5561206474',tenant:'AFRY',heading:'Your responsibilities',stop:'Additional Information'},
+  ];
+  for (const {company,number,tenant,heading,stop} of targets) {
+    const url='https://jobs.smartrecruiters.com/'+tenant+'/744000000000001-fixture-software-engineer';
+    const text=requirements.replace('How you’ll make an impact',heading);
+    const input={...fixture,employer:{name:company,organization_number:number},
+      application_details:{url:url+(tenant==='AFRY'?suffix:'')},
+      description:{text:'Company intro\n'+text+'\n'+stop+'\nContact jobs@example.test'}};
+    assert.ok(new URL(source.endpoint).searchParams.getAll('employer').includes(number));
+    const [job]=await run([input]);
+    assert.equal(job.description,text);
+    assert.equal(job.applyUrl,url);
+    assert.equal(resolveAtsUrl(job),url);
+    const {description,...index}=job;
+    assert.equal(resolveAtsUrl({...index,detailPath:'a'.repeat(24)+'/sweden-1.json'}),url);
+    assert.doesNotMatch(JSON.stringify(job),/jobs@example|trid|Company intro/);
+    assert.equal(validJobtech({...job,applyUrl:url+suffix}),false);
+    assert.deepEqual(await run([{...input,employer:{...input.employer,organization_number:'5560297029'}}]),[]);
+    for (const unsafe of [url+'/apply', url.replace(tenant,'Other'),url.replace('com/','com.invalid/'),
+      url+'?next=example.org',url+suffix+'&next=external',url+'#form',url.replace('744000000000001','id')]) {
+      assert.equal(validJobtech({...job,applyUrl:unsafe}),false);
+      assert.deepEqual(await run([{...input,application_details:{url:unsafe}}]),[]);
+    }
+  }
+});
+
+test('when two validated publishers agree on the requisition, prefer the intact permitted excerpt',async()=>{
+  const url='https://jobs.smartrecruiters.com/AFRY/744000000000001-fixture-software-engineer';
+  const [job]=await run([{...fixture,employer:{name:'AFRY AB',organization_number:'5561206474'},application_details:{url}}]);
+  const summary={...job,id:'b'.repeat(24),source:'StoreSignal fresh jobs sample',sourceId:'smartrecruiters:afry:744000000000001',
+    metadataOnly:true,description:'',descriptionTruncated:false,posted:undefined,expiresAt:'2026-12-17T08:00:00.000Z'};
+  assert.equal(resolveAtsUrl(summary),url);
+  assert.deepEqual(deduplicate([summary,job],Date.parse(now)),[job]);
+  assert.deepEqual(deduplicate([job,summary],Date.parse(now)),[job]);
+  for (const change of [{title:'Different role'},{location:'Other city, Sweden'},{type:'part-time'},{sourceId:'invalid'}]) {
+    assert.equal(deduplicate([job,{...summary,...change}],Date.parse(now)).length,2);
+  }
 });

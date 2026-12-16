@@ -525,8 +525,8 @@ export function listingMatcher(resume) {
   };
 }
 
-// Skill overlap is a separate, explicitly labeled filter and dashboard metric.
-// Scan a resume once for the entire result set.
+// Skill overlap explains individual tags and prioritizes legacy records.
+// Match thresholds use weighted criteria. Scan once per resume.
 export function indexMatcher(resume) {
   const demonstrated = new Set(positiveClauses(resume).flatMap(line=>skillClaims(line).map(hit=>hit.skill)));
   return skills => {

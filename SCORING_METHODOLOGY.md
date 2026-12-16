@@ -2,7 +2,7 @@
 
 ## List order and review
 
-With a resume selected, Find Jobs evaluates compact public criteria locally across the regional index. Required, ordinary and preferred groups have the same weights, alternatives, education, duration checks and caps as the detailed explanation. Unknown descriptions and malformed criteria have no index score. A tie uses freshness and description availability. Personal skill overlap is still a separate filter. Saved and recently viewed lists retain their own order.
+With a resume selected, Find Jobs evaluates compact public criteria locally across the regional index. Required, ordinary and preferred groups have the same weights, alternatives, education, duration checks and caps as the detailed explanation. Unknown descriptions and malformed criteria have no index score. A tie uses freshness and description availability. Find Jobs, My Matches and the dashboard use that same estimate for their thresholds. Saved and recently viewed lists retain their own order.
 
 The matcher reads “manual and automated test cases” as evidence of both manual testing and test automation. An employer describing its customer service platform does not establish a customer service requirement. Raw requirements needing human review count toward caps and appear in detail. The queue summarizes them as a count. Test cases and test plans alone no longer create a redundant skills line. Check the original evidence in context before applying.
 
@@ -43,6 +43,6 @@ For example, ten ordinary matches earn 30 points. With a mandatory certification
 
 ## Jobs and the review queue
 
-The selected job and application review use the same estimate from the original resume and available job description. Eligible cards use the regional criteria for the same estimate. Cards with insufficient text can show skill counts. The separate **skill overlap** filter uses the compact search index. It compares distinct skill terms without weighting priorities, years, credentials or education. One overlapping term can clear this filter when the index lists only one skill. The detailed estimate may still identify unmet requirements.
+The selected job and application review use the same estimate from the original resume and available job description. Eligible cards use the regional criteria for the same estimate. Cards with insufficient text can show skill counts. Skill counts explain which listed terms appear in the resume. They do not establish an estimated match or clear a minimum score. A listing with no description remains unscored. The minimum filter shows only scored jobs. Clear it to inspect other opportunities. Where matching direct jobs lack descriptions, the search offers a separate action that removes the minimum and narrows the results to direct links. All other active role and employment filters still apply.
 
 The review queue uses compact terms to prioritize up to five pages, then evaluates available descriptions with the weighted rules and ceilings above. The minimum score applies to that second pass. Results sort by score, recency and stable ID. Unscored roles come last and only appear at a zero threshold. Each application starts from the selected base resume.

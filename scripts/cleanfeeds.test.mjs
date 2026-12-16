@@ -41,6 +41,8 @@ catalog.push(
   greenhouse(4,{location:'Remote-Friendly, Canada',posted_at:older}),
   greenhouse(5,{location:'Canada',company:'stripe',url:'https://stripe.com/jobs/search?gh_jid=5'}),
   greenhouse(6,{location:'Canada',title:'QA Engineer',posted_at:aged}),
+  greenhouse(7,{title:'Factory System Test Lead',posted_at:older}),
+  greenhouse(8,{title:'Software Development Engineer in Test',posted_at:older}),
   lever, ashby,
 );
 async function collect({metadata=meta, rows=catalog, calls=[], previous=new Map(), ...changes}={}) {
@@ -82,6 +84,8 @@ test('CleanFeeds pins the licensed snapshot, preserves direct URLs and caps the 
   assert.equal(byId(3).workplace,'hybrid');
   assert.equal(byId(4).workplace,'');
   assert.equal(byId(6),undefined,'prune a dated old link before the 1550-row cap');
+  assert.equal(byId(7),undefined,'factory testing must not displace a current software vacancy');
+  assert.equal(byId(8).title,'Software Development Engineer in Test');
   assert.ok(!records.some(r=>r.company==='Stripe'));
   for (const change of [{sourceSnapshot:now},{verified:now},{expiresAt:now},{posted:snapshot},{description:'Employer text'}]) {
     assert.ok(!validCleanfeeds({...sdet,...change}));
