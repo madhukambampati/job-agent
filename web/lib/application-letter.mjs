@@ -259,7 +259,11 @@ export function makeLetter(title, company, name, result, description = '',tone='
       : ' Your posting left me curious about ' + topic + '.');
   }
   function background() {
-    return [personalIntroduction(profile?.body), ...proofs.slice(1).map((proof,i)=>asSentence(proof,i+1))].filter(Boolean).join(' ');
+    // An explicit skills statement supports naming tools, never an invented
+    // project, outcome or duration for an individual tool.
+    const tools=result.profileSkills?.filter(skill=>focus.includes(skill) && (!profile || !hasTerm(profile.body,skill.term)));
+    const skills=tools?.length ? 'My skills include '+new Intl.ListFormat('en').format(tools.map(item=>item.label))+'.' : '';
+    return [personalIntroduction(profile?.body),skills,...proofs.slice(1).map((proof,i)=>asSentence(proof,i+1))].filter(Boolean).join(' ');
   }
   function invitation() {
     const terms = new Intl.ListFormat('en').format(focus.slice(0,2).map(row=>row.label));
