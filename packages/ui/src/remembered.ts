@@ -22,7 +22,13 @@ export async function commitRemembered<T>(commit: () => T): Promise<T> {
 }
 
 type Fields<T> = { [K in keyof T]: string };
-type Options<T> = { flag: string; keys: Fields<T>; initial: T; enabledValue?: string; singleDraft?: boolean; normalize?: (data: T) => T };
+type Records<T> = {
+  read(): T;
+  save(before: T, after: T): void;
+  clear(): void;
+  matches(key: string): boolean;
+};
+type Options<T> = { records?: Records<T>; flag: string; keys: Fields<T>; initial: T; enabledValue?: string; singleDraft?: boolean; normalize?: (data: T) => T };
 type Snapshot<T> = { data: T; remember: boolean; warning: string };
 
 /**
@@ -30,7 +36,7 @@ type Snapshot<T> = { data: T; remember: boolean; warning: string };
  * A patch may run twice (optimistic view, then latest saved data under the lock).
  * Capture input values and IDs before calling edit.
  */
-export function createRememberedStore<T extends object>({ flag, keys, initial, enabledValue = "true", singleDraft, normalize }: Options<T>) {
+export function createRememberedStore<T extends object>({ flag, keys, initial, enabledValue = "true", singleDraft, normalize, records }: Options<T>) {
   const fields = Object.keys(keys) as (keyof T)[];
   const listeners = new Set<() => void>();
   const empty = { data: initial, remember: false, warning: "" };
@@ -42,6 +48,7 @@ export function createRememberedStore<T extends object>({ flag, keys, initial, e
 
   function read(): T | null {
     if (localStorage.getItem(flag) !== enabledValue) return null;
+    if (records) return records.read();
     const data = { ...initial };
     for (const field of fields) {
       const raw = localStorage.getItem(keys[field]);
@@ -80,7 +87,7 @@ export function createRememberedStore<T extends object>({ flag, keys, initial, e
   function onStorage(e: StorageEvent) {
     if (!current.remember || e.storageArea !== localStorage) return;
     if (e.key === null || (e.key === flag && e.newValue !== enabledValue)) reset(empty);
-    else if (e.key === flag || fields.some(k => keys[k] === e.key)) refresh();
+    else if (e.key === flag || records?.matches(e.key) || fields.some(k => keys[k] === e.key)) refresh();
   }
   function resume() { if (current.remember) refresh(); }
   function subscribe(listener: () => void) {
@@ -104,21 +111,34 @@ export function createRememberedStore<T extends object>({ flag, keys, initial, e
       if (on) {
         if (localStorage.getItem(flag) === enabledValue &&
             !window.confirm("Replace the data another tab has saved for this tool with this tab’s copy?")) return;
-        const previous = fields.map(field => [keys[field], localStorage.getItem(keys[field])] as const);
-        try {
-          for (const field of fields) localStorage.setItem(keys[field], JSON.stringify(current.data[field]));
+        if (records) {
+          const previousFlag = localStorage.getItem(flag);
+          const before = records.read();
           localStorage.setItem(flag, enabledValue);
-        } catch (error) {
-          // Do not leave a partial record in a backup if the quota is reached.
-          for (const [key, value] of previous) {
-            if (value === null) localStorage.removeItem(key);
-            else localStorage.setItem(key, value);
+          try { records.save(before, current.data); }
+          catch (error) {
+            if (previousFlag === null) localStorage.removeItem(flag);
+            else localStorage.setItem(flag, previousFlag);
+            throw error;
           }
-          throw error;
+        } else {
+          const previous = fields.map(field => [keys[field], localStorage.getItem(keys[field])] as const);
+          try {
+            for (const field of fields) localStorage.setItem(keys[field], JSON.stringify(current.data[field]));
+            localStorage.setItem(flag, enabledValue);
+          } catch (error) {
+            // Do not leave a partial record in a backup if the quota is reached.
+            for (const [key, value] of previous) {
+              if (value === null) localStorage.removeItem(key);
+              else localStorage.setItem(key, value);
+            }
+            throw error;
+          }
         }
       } else {
         localStorage.removeItem(flag);
-        for (const field of fields) localStorage.removeItem(keys[field]);
+        if (records) records.clear();
+        else for (const field of fields) localStorage.removeItem(keys[field]);
       }
       reset({ data: current.data, remember: on, warning: "" });
     } catch {
@@ -147,10 +167,11 @@ export function createRememberedStore<T extends object>({ flag, keys, initial, e
         reset({ data: latest, remember: true, warning: "This edit conflicts with a change from another tab. Review the latest entries and try again." });
         return;
       }
-      for (const field of fields) {
+      if (records) records.save(latest, next);
+      else for (const field of fields) {
         if (next[field] !== latest[field]) localStorage.setItem(keys[field], JSON.stringify(next[field]));
       }
-      if (--pending === 0) publish({ data: next, remember: true, warning: "" });
+      if (--pending === 0) publish({ data: records ? records.read() : next, remember: true, warning: "" });
     }
     function fail() {
       if (token === generation) reset({ ...current, remember: false, warning: failed });

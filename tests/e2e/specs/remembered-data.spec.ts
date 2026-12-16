@@ -8,15 +8,15 @@ const shift = async (p: Page, day: number, hours: number) => {
   await p.getByLabel("Employer (optional)").fill("Test " + day);
   await p.getByRole("button", { name: "Add shift" }).click();
 };
-const card = async (p: Page, text: string) => {
+const fillCard = async (p: Page, text: string) => {
   await p.getByLabel("Front (question)").fill(text);
   await p.getByLabel("Back (answer)").fill("Answer " + text);
-  await p.getByRole("button", { name: "Add card", exact: true }).click();
 };
+const submitCard = (p: Page) => p.getByRole("button", { name: "Add card", exact: true }).click();
+const card = async (p: Page, text: string) => { await fillCard(p, text); await submitCard(p); };
 const notes = (p: Page) => p.getByLabel(/Notes for this lesson/);
 const completed = "I've completed this lesson";
 const bank = "Open a bank account", help = "Save 211 for local help", scams = "Learn the common scams aimed at newcomers";
-
 type Scenario = {
   route: string; prefix: string; consent: RegExp; prepare?: (p: Page) => Promise<void>;
   first: (p: Page) => Promise<void>; later: (p: Page) => Promise<void>;
@@ -128,11 +128,22 @@ test("submitting cards concurrently keeps both after a reload", async ({ page, c
   const b = await context.newPage();
   await b.goto(page.url());
   await expect(b.getByLabel(/Remember my cards/)).toBeChecked();
-  await Promise.all([card(page, "Alpha"), card(b, "Beta")]);
-  for (const p of [page, b]) {
-    await expect(p.getByText("Alpha", { exact: true })).toBeVisible();
-    await expect(p.getByText("Beta", { exact: true })).toBeVisible();
-  }
-  await page.reload();
-  await expect(page.getByText("2 cards · 2 due now")).toBeVisible();
+  const tabs = [page, b];
+  const verify = async (expected: string[]) => {
+    for (const p of tabs) {
+      await expect(p.getByText(`${expected.length} cards · ${expected.length} due now`)).toBeVisible();
+      for (const text of expected) await expect(p.getByText(text, { exact: true })).toBeVisible();
+    }
+  };
+  // Finish typing first so the two saves can race even if one form renders more slowly.
+  await Promise.all([fillCard(page, "Alpha"), fillCard(b, "Beta")]);
+  await Promise.all(tabs.map(submitCard));
+  await verify(["Alpha", "Beta"]);
+  await Promise.all(tabs.map(p => p.reload()));
+  await verify(["Alpha", "Beta"]);
+
+  await Promise.all([card(page, "Gamma"), card(b, "Delta")]);
+  await verify(["Alpha", "Beta", "Gamma", "Delta"]);
+  await Promise.all(tabs.map(p => p.reload()));
+  await verify(["Alpha", "Beta", "Gamma", "Delta"]);
 });

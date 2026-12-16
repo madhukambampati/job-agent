@@ -2,6 +2,8 @@
 
 ## Current phase
 
+**Concurrent flashcard saves, 16 December 2026 (Toronto).** On the deployed preview, WebKit lost one card after a two-tab save and reload in three of eleven stress trials. Separate opt-in card records now keep one tab from overwriting unrelated additions made in another tab. The next saved change migrates legacy decks, and turning off saving removes card records. The two-tab browser regression checks both simultaneous clicks and concurrent entry, including a reload of each tab. All 896 local unit tests passed, including eight storage regressions. Type checking and lint passed. Recheck both browsers and HTTPS on the new preview before sharing it.
+
 **Preview verification and cross-browser recording tests, 16 December 2026 (Toronto).** The generated Pages URLs on two consecutive builds failed TLS negotiation from the QA connection. Both stable preview URLs remained available. CI now checks the current branch head and both stable builds including the bytes served, separately checks the generated hostname using the Cloudflare Pages check ID and publishes only verified links. Cloudflare controls the generated hostname certificate. The additional verification cannot issue or replace that certificate. Workers preview versions are excluded from production metadata.
 
 The reporting link now uses the active language and flags the English destination. Recorder tests explicitly preserve the simulated devices, suppress enumeration of real devices and scope the synthetic capture flag to Chromium. The E2E package pins the Playwright core peer used by axe to its own 1.63.0 runner. The separate job agent remains on 1.65.2.

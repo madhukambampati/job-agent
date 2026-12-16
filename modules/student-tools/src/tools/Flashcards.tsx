@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Button, downloadFile, inputClass, readTextFile, useRememberedFields } from "@platform/ui";
 import { BOX_DAYS, cardsToTsv, dueCards, parseCards, review, type Card } from "../engine";
+import { cardStorage } from "../card-storage";
 import { card as cardCls } from "../ui";
 
 let n = 0;
@@ -9,7 +10,7 @@ const newId = () => globalThis.crypto?.randomUUID?.() ?? `c${Date.now().toString
 /** Flashcards with spaced repetition (Leitner boxes). Cards stay on this device only if you ask. */
 export default function Flashcards() {
   const { data: { cards }, remember, setRemember, edit, warning } = useRememberedFields({
-    flag: "student.cards.remember", keys: { cards: "student.cards" }, initial: { cards: [] as Card[] },
+    records: cardStorage(), flag: "student.cards.remember", keys: { cards: "student.cards" }, initial: { cards: [] as Card[] },
   });
   const setCards = (change: (latest: Card[]) => Card[]) => edit(p => ({ cards: change(p.cards) }));
   const [front, setFront] = useState("");
