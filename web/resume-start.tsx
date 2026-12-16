@@ -3,6 +3,7 @@ import {ChevronDown, FileCheck2, FileText, LockKeyhole, Upload} from 'lucide-rea
 import type {Version} from './apply';
 import {resumeLabel, savedResumeLabel} from '../extension/resume-name.mjs';
 import {validateResumeText} from './lib/document-input.mjs';
+import {resumeWarning} from './lib/resume-warning.mjs';
 import {readLocal, saveLocal} from './lib/local.mjs';
 import './resume-start.css';
 
@@ -30,6 +31,7 @@ export default function ResumeStart({versions,base,onChange}:Props) {
   const selected = base?.id && versions.find(item=>item.id===base.id && item.text===base.text);
   const preferred = selected && preferredResume(versions)?.id===selected.id;
   const label = selected ? savedResumeLabel(selected,versions) : resumeLabel(base?.name,'Pasted resume');
+  const warning = React.useMemo(()=>resumeWarning(base?.text ?? ''),[base?.text]);
 
   useEffect(()=>{
     // Back/forward restores search filters, but must discard private drafts.
@@ -133,6 +135,7 @@ export default function ResumeStart({versions,base,onChange}:Props) {
           </>}
       </div>
     </div>
+    {warning && <p role="status" className="notice">{warning}</p>}
     {panel==='change' && <div className="rs-panel">
       {!!versions.length && <label>Saved resume
         <select autoFocus disabled={reading} value={selected ? selected.id : ''} onChange={event=>{

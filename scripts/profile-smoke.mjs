@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { PDFDocument } from 'pdf-lib';
 
 const base='http://127.0.0.1:4263';
 const server=spawn('python3',['scripts/local-preview.py','--port','4263'],{stdio:'ignore'});
 const marker='CK_PROFILE_PRIVATE_1729';
 const email='fixture+'+marker+'@example.test';
-const resume='Taylor Rivers\n'+email+' | +1 (416) 555-0112\nSkills\nPlaywright, SQL\nExperience\n• Built SQL checks for '+marker+'.';
+const resume='Taylor Rivers\n'+email+' | +1 (416) 555-0112\nToronto, ON | linkedin.com/in/ck-fixture | github.com/ck-fixture\nSkills\nPlaywright, SQL\nExperience\n• Built SQL checks for '+marker+'.';
 let browser;
 try {
   for(let i=0;;i++) {
@@ -50,12 +51,29 @@ try {
   await page.goto(base+'/profile/');
   await page.getByRole('heading',{name:'Profile',exact:true}).waitFor();
   await label('Profile label').fill('Quality engineering');
+  await label('Upload resume').setInputFiles({name:'tiny.txt',mimeType:'text/plain',buffer:Buffer.from('Taylor Rivers\nSQL')});
+  const notices=page.locator('.resume-start .notice');
+  await notices.filter({hasText:/looks incomplete/}).waitFor();
+  assert.ok(await button('Save as default').isEnabled());
+  const letter=await PDFDocument.create();
+  letter.addPage().drawText('Dear Hiring Manager,\nI am applying for the analyst role.\nTaylor Rivers',{x:50,y:700});
+  await button('Change resume').click();
+  await label('Upload resume').setInputFiles({name:'untitled.pdf',mimeType:'application/pdf',buffer:Buffer.from(await letter.save())});
+  await notices.filter({hasText:/looks like a cover letter/}).waitFor();
+  assert.equal(await stored('resumes'),null);
+  await button('Change resume').click();
   await label('Upload resume').setInputFiles({name:'qa.txt',mimeType:'text/plain',buffer:Buffer.from(resume)});
+  await notices.waitFor({state:'detached'});
   await summary(/Review details found/).click();
   assert.equal(await label('Email').inputValue(),'');
   await button('Use full name').click();
   await button('Use email').click();
   await button('Use phone').click();
+  for (const [field,value] of [['City','Toronto'],['LinkedIn URL','https://linkedin.com/in/ck-fixture'],['GitHub URL','https://github.com/ck-fixture']]) {
+    assert.equal(await label(field).inputValue(),'');
+    await button('Use '+field.toLowerCase()).click();
+    assert.equal(await label(field).inputValue(),value);
+  }
   assert.equal(await label('Full name').inputValue(),'Taylor Rivers');
   assert.equal(await label('Email').inputValue(),email);
   assert.equal(await stored('profile'),null);

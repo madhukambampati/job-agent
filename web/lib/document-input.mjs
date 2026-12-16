@@ -4,6 +4,39 @@ class ImportError extends Error {}
 const tooLong = 'This resume contains too much text. Keep it within 100,000 characters and 2,000 lines.';
 const unreadable = 'No readable text was found. Scanned PDFs require a text layer. Paste the resume text instead.';
 
+const onlyBullets = /^[•●▪◦‣·➢►\uF0A7\uF0B7\s]+$/u;
+const startsBullet = /^(?:[•●▪◦‣·➢►\uF0A7\uF0B7]|[-–—*]\s)/u;
+const section = /^(?:(?:professional |work |career |technical |core )?(?:experience|summary|profile|skills)|employment history|education(?: and training)?|certifications|(?:selected |personal )?projects|achievements|volunteering|languages|expériences? professionnelles?|formation|compétences(?: techniques)?|langues|projets)\s*:?$/i;
+
+// PDF producers sometimes draw a marker separately from its text. Rejoin a
+// detached marker once, never across a blank, heading or already marked line.
+// Keep 1-based references so review can still point to the original evidence.
+export function cleanResumeLines(source) {
+  const lines = [], refs = [];
+  let marker = null;
+  for (const [index, original] of source.entries()) {
+    const value = original.trim();
+    if (value && onlyBullets.test(value)) {
+      // A batch of drawing glyphs has no reliable association with the
+      // following text (which can even be a page header or candidate name).
+      marker = { line:index + 1, glyph:value[0], grouped:marker !== null || value.length > 1 };
+      continue;
+    }
+    const attach = marker && !marker.grouped && value && !startsBullet.test(value) && !section.test(value)
+      && !/^(?:[\p{Lu} /&-]{3,48}|.*:)$|@|https?:\/\/|\b(?:19|20)\d{2}\s*[-–—]/u.test(value);
+    const line = attach ? marker.glyph + ' ' + original.trimStart() : original;
+    // Word's Symbol font often emits a private-use glyph for the list marker.
+    lines.push(line.replace(/^(\s*)[\uF0A7\uF0B7‣➢►]/u, '$1•'));
+    refs.push(attach ? [marker.line, index + 1] : [index + 1]);
+    marker = null;
+  }
+  return { lines, refs };
+}
+
+export function cleanResumeBullets(text) {
+  return cleanResumeLines(text.split(/\r\n?|\n/)).lines.join('\n');
+}
+
 export function validateResumeText(raw) {
   const text = raw.replace(/\r\n?/g, '\n').trim();
   if (text.length > 100_000 || text.split('\n').length > 2_000) throw new ImportError(tooLong);
@@ -11,7 +44,7 @@ export function validateResumeText(raw) {
   if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069\uFFFD-\uFFFF\p{Cs}]/u.test(text)) {
     throw new ImportError('Some characters could not be read safely. Save as UTF-8 plain text or paste a clean copy.');
   }
-  return text;
+  return cleanResumeBullets(text).trim();
 }
 
 export function decodeText(bytes) {
@@ -75,7 +108,7 @@ async function pages(task) {
     }
     result.push(text);
   }
-  return result.join('\n');
+  return validateResumeText(result.join('\n'));
 }
 
 export async function pdfText(bytes, pdfjs) {

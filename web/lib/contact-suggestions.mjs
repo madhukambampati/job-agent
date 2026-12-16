@@ -1,12 +1,15 @@
 // Resume contact details are suggestions for review. Never infer a name from
-// an email/handle, split a name, add a country code or build a missing URL.
+// an email/handle, split a name, add a country code or infer a URL from a
+// username. Accept only visible profile addresses, never hidden link targets.
+import { countries } from './jobs.mjs';
 /** @type {[string,RegExp][]} */
 const labels = [
   ['name', /^(?:full )?name$/i],
   ['email', /^e-?mail(?: address)?$/i],
   ['tel', /^(?:tel(?:ephone)?|phone|mobile(?: phone)?|cell(?: phone)?)(?: number)?$/i],
-  ['linkedin', /^linkedin(?: profile)?(?: url)?$/i],
-  ['github', /^github(?: profile)?(?: url)?$/i],
+  ['city', /^(?:current )?(?:city|location)$/i],
+  ['linkedin', /^linkedin(?: profile)?(?: url| link)?$/i],
+  ['github', /^github(?: profile)?(?: url| link)?$/i],
 ];
 const contactHeading = /^(?:(?:my |personal )?contact(?: information| details| info)?|personal details):?$/i;
 const section = /^(?:(?:career|professional|executive|personal|work|technical|core|key|relevant|selected|employment|industry) )?(?:summary|profile|objective|about me|experience|employment|history|skills|competencies|achievements|projects|education|qualifications|certifications?|work history|languages|awards|volunteering|interests|publications)\b/i;
@@ -44,12 +47,38 @@ function telephone(value, labeled) {
   return digits.length >= 10 && digits.length <= 12 && (labeled || /^(?:1[ .-]?)?(?:\(\d{3}\)|\d{3})[ .-]?\d{3}[ .-]\d{4}$/.test(value));
 }
 
+// A place in a contact header must carry an explicit city/location label
+// or a recognized geographic suffix. Never infer a country or use an area
+// code, street address, workplace or relocation preference as the city.
+const countryNames = new Set([...countries].filter(([key])=>key!=='worldwide' && key!=='other')
+  .map(([,name])=>name.toLowerCase()).concat(['usa','us','uk','uae']));
+const canadaRegion = /^(?:AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT|Alberta|British Columbia|Manitoba|New Brunswick|Newfoundland and Labrador|Nova Scotia|Northwest Territories|Nunavut|Ontario|Prince Edward Island|Qu[eé]bec|Saskatchewan|Yukon)$/i;
+const stateCode = /^(?:AL|AK|AZ|AR|CA|CO|CT|DC|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)$/;
+function cityValue(raw, labeled) {
+  const parts = raw.split(',').map(s=>s.trim());
+  if (parts.length===1) {
+    const suffix = raw.match(/^(.+) ([A-Z]{2})$/);
+    if (suffix && (canadaRegion.test(suffix[2]) || stateCode.test(suffix[2]))) parts.splice(0,1,suffix[1].trim(),suffix[2]);
+    else if (!labeled) return '';
+  }
+  const [city,region,country] = parts;
+  if (parts.length>3 || parts.some(part=>!part)) return '';
+  if (country && !countryNames.has(country.toLowerCase())) return '';
+  if (region && !canadaRegion.test(region) && !stateCode.test(region) && (country || !countryNames.has(region.toLowerCase()))) return '';
+  if (!/^[\p{L}][\p{L}\p{M} .’'-]{1,69}$/u.test(city) || city.split(/ +/).length>6 ||
+      (nonName.test(city) && !/^Toronto$/i.test(city)) ||
+      /\b(?:hybrid|based|relocate|relocation|open to|preferred|available|street|avenue|road|work|office|hiring|recruiter|client|visa|citizen|resident)\b/i.test(city) ||
+      countryNames.has(city.toLowerCase()) || canadaRegion.test(city)) return '';
+  return city;
+}
+
 function valid(key, value, labeled) {
   if (!value || value.length > 240) return false;
   if (key === 'name') return person(value,labeled);
   if (key === 'email') return email(value);
   if (key === 'tel') return telephone(value,labeled);
-  if (key === 'linkedin') return /^https:\/\/(?:www\.)?linkedin\.com\/in\/[a-z0-9][a-z0-9_-]*\/?$/i.test(value);
+  if (key === 'city') return true; // Already checked by cityValue.
+  if (key === 'linkedin') return /^https:\/\/(?:(?:www|[a-z]{2})\.)?linkedin\.com\/in\/[a-z0-9][a-z0-9_-]*\/?$/i.test(value);
   if (key === 'github') {
     const user = value.match(/^https:\/\/(?:www\.)?github\.com\/([a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?)\/?$/i)?.[1];
     return !!user && !user.includes('--') && !githubPage.test(user);
@@ -58,22 +87,35 @@ function valid(key, value, labeled) {
 }
 
 function field(value, header, first) {
-  const explicit = value.match(/^([a-z -]{2,28})\s*:\s*(.*)$/i);
+  const explicit = value.match(/^([a-z -]{2,28})\s*:\s*(.*)$/i) ??
+    value.match(/^(linkedin|github) +(?:- +)?((?:https?:\/\/)?(?:[a-z]{2,3}\.)?(?:linkedin|github)\.com\/.*)$/i);
   const key = labels.find(([,pattern])=>pattern.test(explicit?.[1].trim() ?? ''))?.[0];
+  if (key==='city') return {key,value:cityValue(explicit[2],true),labeled:true};
+  if (key==='linkedin' || key==='github' || (!key && header)) {
+    const url = key ? explicit[2] : value;
+    const domain = url.match(/^(https?:\/\/)?(?:[a-z]{2,3}\.)?(linkedin|github)\.com\b/i);
+    if (domain) return {key:key ?? domain[2].toLowerCase(),value:domain[1] ? url : 'https://'+url,
+      labeled:!!key, bare:!domain[1] && !key};
+  }
   if (key) return {key,value:explicit[2],labeled:true};
   // Outside the header, require a contact heading and exact field labels.
   if (!header) return;
-  if (/^https?:\/\/(?:www\.)?linkedin\.com\b/i.test(value)) return {key:'linkedin',value};
-  if (/^https?:\/\/(?:www\.)?github\.com\b/i.test(value)) return {key:'github',value};
   if (value.includes('@')) return {key:'email',value};
   if (telephone(value,false)) return {key:'tel',value};
+  const city = cityValue(value,false);
+  if (city) return {key:'city',value:city};
   if (first && person(value,false)) return {key:'name',value};
 }
 
 // PDF extraction can put neighboring columns on one line. Only separate a
 // run when every part is itself a contact field, never a sentence fragment.
 function fields(value, header, first) {
-  const parts = value.split(/(?<=[^\s:]) +(?=(?:https?:\/\/|\+\d|[a-z0-9._%+-]+@|(?:e-?mail|tel|phone|mobile|linkedin|github)\s*:))|(?<=[a-z]) +(?=\(?\d{3}[) .-])/i);
+  const parts = value.split(/(?<=[^\s:]) +(?=(?:https?:\/\/|(?:[a-z]{2,3}\.)?(?:linkedin|github)\.com\/|\+\d|[a-z0-9._%+-]+@|(?:e-?mail|tel|phone|mobile|city|location|linkedin|github)\s*:))|(?<=[a-z]) +(?=\(?\d{3}[) .-])/i)
+    .flatMap(part=>{
+      // Some PDF text layers place a city immediately after the phone/email.
+      const pair = header && part.match(/^(.+\d|\S+@\S+) +(\p{L}[^,]*,.+)$/u);
+      return pair && cityValue(pair[2],false) ? pair.slice(1) : [part];
+    });
   if (parts.length > 1) {
     const parsed = parts.map((part,i)=>field(part,header,first && i===0));
     if (parsed.every(item=>item && valid(item.key,item.value,item.labeled))) return parsed;
@@ -83,13 +125,15 @@ function fields(value, header, first) {
 }
 
 /**
- * Return literal, unambiguous fields from the top contact block only.
+ * Return unambiguous fields from the top contact block only. A scheme-less
+ * profile link includes its literal domain and path, normalized to HTTPS.
  * @param {string} text
- * @returns {Partial<Record<'name'|'email'|'tel'|'linkedin'|'github',string>>}
+ * @returns {Partial<Record<'name'|'email'|'tel'|'city'|'linkedin'|'github',string>>}
  */
 export function contactSuggestions(text) {
   if (typeof text !== 'string' || text.length > 100_000) return {};
   const found = new Map();
+  const bare = new Set();
   let header = true, remaining = 9, first = true, named = false;
   function candidate(key, value, labeled) {
     if (!valid(key,value,labeled) || (found.has(key) && found.get(key)!==value)) found.set(key,null);
@@ -103,18 +147,23 @@ export function contactSuggestions(text) {
     if (section.test(line) || !remaining || line.length > 600) { header = false; remaining = 0; continue; }
     remaining--;
     if (unsafe.test(raw)) return {};
-    const parts = line.split(/[|•·●▪;\t]| +[–—/] +|,\s+(?=(?:e-?mail|tel|phone|mobile|linkedin|github)\s*:)/i);
+    const parts = line.split(/[|•·●▪;\t]| +[–—/] +|,\s+(?=(?:e-?mail|tel|phone|mobile|city|location|linkedin|github)\s*:)/i);
     for (const part of parts) {
-      const value = part.trim();
+      const value = part.trim().replace(/^(?:📍|🔗|☎|📞|✉|📧)\uFE0F?\s*/u,'');
       if (!value) continue;
       for (const item of fields(value,header,first)) {
         candidate(item.key,item.value,item.labeled);
+        if (item.bare) bare.add(item.key);
         if (item.key==='name' && item.labeled) named = true;
       }
       first = false;
     }
   }
   const result = Object.fromEntries([...found].filter(([,value])=>value));
+  if (!result.email && !result.tel && !result.name) {
+    delete result.city;
+    for (const key of bare) delete result[key];
+  }
   if (!named && !Object.keys(result).some(key=>key!=='name')) delete result.name;
   return result;
 }

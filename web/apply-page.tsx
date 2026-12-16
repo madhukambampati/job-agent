@@ -5,6 +5,7 @@ import {AnswerBank} from './answer-bank';
 import {ExtensionIntegrity} from './support';
 import Apply, { type ApplicationJob, type Version } from './apply';
 import { extractResume } from './lib/documents';
+import { resumeWarning } from './lib/resume-warning.mjs';
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
 import { isExpired, safeHttps } from './lib/jobs.mjs';
 import { readLocal, saveLocal } from './lib/local.mjs';
@@ -24,6 +25,7 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState('');
   const version = base ?? { id:'', name:'', text:'' };
+  const warning = React.useMemo(()=>resumeWarning(version.text),[version.text]);
   const selected = versions.find(item => item.id === version.id);
   const displayName = selected && selected.name === version.name ? savedResumeLabel(selected,versions) : version.name;
   function change(next:Version | null) {
@@ -70,6 +72,7 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
         <input type="file" accept=".pdf,.docx,.txt" onChange={e => { void importFile(e.target.files?.[0]); e.target.value = ''; }}/>
       </label>
       {fileError && <p role="alert">{fileError}</p>}
+      {warning && <p role="status" className="notice">{warning}</p>}
       <label>Resume text<textarea rows={5} maxLength={100000} placeholder="Or paste your resume here" value={version.text}
         onChange={e => change({ ...version, text:e.target.value })}/></label>
       <label>Resume name<input maxLength={80} placeholder="My resume" value={displayName}

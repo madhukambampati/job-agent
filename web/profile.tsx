@@ -233,9 +233,11 @@ function Editor({initial}:{initial:Directory}) {
       <section className="panel pf-contact">
         <h2><ContactRound size={20}/> Contact details</h2>
         <p>These fields and your screening answers update the Answer bank in Apply. Keep passwords, identification numbers and banking details out of your profile.</p>
+        {base && <p className="muted">Check each suggestion before saving. Enter profile links manually if the resume only shows a label or icon.</p>}
         {!!suggestions.length && <details className="pf-hints">
           <summary>Review details found in your resume · {suggestions.length}</summary>
-          <p>Use only accurate details, then save your profile.</p>
+          {suggestions.some(([field])=>field==='linkedin' || field==='github') &&
+            <p>CareerKit adds HTTPS to visible profile addresses that omit it.</p>}
           {suggestions.map(([key,value])=><div key={key}><span><b>{labels[key]}</b>{value}</span>
             <button onClick={()=>{
               if (!draft.bank[key] || confirm('Replace the current '+labels[key].toLowerCase()+' with the suggested value?')) update(key,value!);

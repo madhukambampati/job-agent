@@ -1,6 +1,7 @@
 import { splitResume } from './resume-editor.mjs';
+import { cleanResumeBullets } from './document-input.mjs';
 
-const bullet = /^[-–—*•●▪◦‣]\s+\S/u;
+const bullet = /^(?:[-–—*]\s+|[•●▪◦‣·]\s*)\S/u;
 const contact = /@|https?:\/\/|(?:linkedin|github)\.com\/|\+?\d[\d ().-]{6,}\d/i;
 const dateRange = /\b(?:19|20)\d{2}\s*[-–—]\s*(?:\w+\s+)?(?:\d{4}|present|current)\b/i;
 const extraSection = /^(?:profil(?: professionnel)?|résumé(?: professionnel)?|compétences(?: techniques)?|expérience(?:s)?(?: professionnelle[s]?)?|formation(?: académique)?|projets|langues|réalisations|profile|objective|professional profile|summary of qualifications|core competencies|areas of expertise|technical expertise|professional skills|technologies|work history|relevant experience|employment|awards|volunteer experience|publications|training|licenses and certifications):?$/i;
@@ -8,7 +9,7 @@ const extraSection = /^(?:profil(?: professionnel)?|résumé(?: professionnel)?|
 // The editable text is authoritative. Style existing lines without synthesizing
 // names, headings, bullet markers or other text that the applicant didn't review.
 export function documentLayout(text, kind = 'resume') {
-  const source = text.trim().replace(/\r\n?/g, '\n');
+  const source = cleanResumeBullets(text).trim();
   const letter = kind === 'letter';
   const blocks = letter ? [{lines:source.split('\n')}] : splitResume(source);
   const rows = [];
@@ -54,7 +55,7 @@ const themes = {
   },
   compact:{
     resume:{ margin:37.44, size:10, leading:1.1 }, letter:{ margin:54, size:10.5, leading:1.2 },
-    name:17, heading:11, contact:9.5, ink:'222B35', title:'1F3442', accent:'1F3442', muted:'415362',
+    name:17, heading:11, contact:10, ink:'222B35', title:'1F3442', accent:'1F3442', muted:'415362',
     rule:'', thickness:0, section:6, gap:1,
   },
 };
@@ -89,7 +90,8 @@ function exportLayout(text, kind, template) {
     after:type === 'heading' ? theme.section * 0.55 : type === 'name' ? 4 : theme.gap,
     rule:type === 'heading' ? theme.rule : '',
   }));
-  return { rows, margin, size, leading, color:theme.ink, thickness:theme.thickness };
+  if (!rows.length) throw new Error('Enter your ' + kind + ' first.');
+  return { kind, rows, margin, size, leading, color:theme.ink, thickness:theme.thickness };
 }
 
 export async function renderApplicationDocx(text, kind = 'resume', template = 'classic') {

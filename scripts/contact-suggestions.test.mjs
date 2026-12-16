@@ -16,10 +16,43 @@ test('keeps the actual header text and only fields accepted by both contact stor
     'References','Name: Another Person','Phone: +1 416 555 0190','Email: different@example.test',
   ].join('\r\n');
   const result = contactSuggestions(resume);
-  assert.deepEqual(result,profile);
+  assert.deepEqual(result,{...profile,city:'Toronto'});
   for (const value of Object.values(result)) assert.ok(resume.includes(value));
   assert.deepEqual(reviewAnswers(result).profile,result);
   assert.deepEqual(validateProfile(result),result);
+});
+
+test('visible profile addresses and contact-block cities survive text and PDF header variations', () => {
+  const links={linkedin:'https://ca.linkedin.com/in/taylor-example',github:'https://github.com/taylor-example'};
+  const details={name:'Taylor Example',email:'taylor@example.test',city:'Montréal',...links};
+  for (const block of [
+    'Montréal, QC · ca.linkedin.com/in/taylor-example · github.com/taylor-example',
+    'Location: Montréal, Québec, Canada\nLinkedIn URL: ca.linkedin.com/in/taylor-example\nGitHub link: github.com/taylor-example',
+    'Montréal QC ca.linkedin.com/in/taylor-example github.com/taylor-example',
+    'City: Montréal\nLinkedIn ca.linkedin.com/in/taylor-example | GitHub github.com/taylor-example',
+    '📍 Montréal, QC | 🔗 ca.linkedin.com/in/taylor-example | GitHub - github.com/taylor-example',
+  ]) {
+    const result=contactSuggestions(details.name+'\n'+details.email+'\n'+block+'\nExperience\nOttawa, ON');
+    assert.deepEqual(result,details);
+    assert.deepEqual(reviewAnswers(result).profile,result);
+    assert.deepEqual(validateProfile(result),result);
+  }
+  assert.deepEqual(contactSuggestions('London, United Kingdom\n'+profile.email),{city:'London',email:profile.email});
+  assert.deepEqual(contactSuggestions('St. John’s, NL\n'+profile.email),{city:'St. John’s',email:profile.email});
+  assert.deepEqual(contactSuggestions(profile.email+' Toronto, ON '+profile.github),{city:'Toronto',email:profile.email,github:profile.github});
+  assert.deepEqual(contactSuggestions(profile.tel+' Vancouver, BC'),{city:'Vancouver',tel:profile.tel});
+});
+
+test('location ambiguity, missing link targets, search URLs and redirects stay out of suggestions', () => {
+  for (const line of [
+    'Toronto, ON\nVancouver, BC','Toronto, ON\nLocation: Remote','Location: 123 Main Street',
+    'Location: Ontario','Open to Toronto, ON','Software Engineer, Canada','Vancouver, BC or Seattle, WA',
+    'Preferred location: Toronto, ON','Experience\nVancouver, BC','References\nCity: Ottawa',
+    'LinkedIn | GitHub','LinkedIn: @example','GitHub: example','GitHub: linkedin.com/in/example',
+    'linkedin.com/company/example','github.com/search','github.com/example/other','github.com/example?token=dummy',
+    'linkedin.com/in/example#other','github.com.evil.test/example','https://github.com@example.test/other',
+    'github.com/taylor-example\nhttps://github.com/other',
+  ]) assert.deepEqual(contactSuggestions(profile.email+'\n'+line),{email:profile.email},line);
 });
 
 test('handles exact labels and adjacent PDF columns without inferring names or changing phone formats', () => {

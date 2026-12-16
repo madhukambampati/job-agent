@@ -3,7 +3,7 @@ import test from 'node:test';
 import { strFromU8, unzipSync, zipSync, strToU8 } from 'fflate';
 import { exportApplicationDocx } from '../web/lib/application.mjs';
 import { documentLayout, renderApplicationDocx, renderApplicationPdf } from '../web/lib/document-layout.mjs';
-import { decodeText, pdfText, validateResumeText, wordXml } from '../web/lib/document-input.mjs';
+import { cleanResumeLines, decodeText, pdfText, validateResumeText, wordXml } from '../web/lib/document-input.mjs';
 
 async function inspect(text, kind) {
   const blob = await exportApplicationDocx(text, kind);
@@ -126,6 +126,7 @@ test('direct export boundaries reject unknown formats, excess text, hidden contr
     await assert.rejects(render('Fixture', 'summary'), /format/);
     await assert.rejects(render('Fixture', 'resume','__proto__'), /template/);
     await assert.rejects(render('  '), /Enter/);
+    await assert.rejects(render('•\n•'), /Enter/);
     await assert.rejects(render('a'.repeat(100001)), /characters/);
     await assert.rejects(render('a'.repeat(12001),'letter'), /characters/);
     await assert.rejects(render('a\n'.repeat(2001)), /lines/);
@@ -165,4 +166,107 @@ test('PDF reading cleans up stalled or protected files and does not repeat parse
   await assert.rejects(read(Promise.reject(new Error('PRIVATE_MARKER'))), error =>
     !error.message.includes('PRIVATE_MARKER') && error.message.includes('valid PDF'));
   assert.equal(destroyed, 3);
+});
+
+test('detached list markers preserve source references, headings, dates and inline separators', () => {
+  const source = ['•','Experience','•','Example Co 2020–2024','•','Reviewed results.','•','• Tested reports.',
+    'Toronto • Montréal','\uF0B7','Reproduced defects.','•','','Education','•'];
+  const cleaned = cleanResumeLines(source);
+  assert.deepEqual(cleaned.lines, ['Experience','Example Co 2020–2024','• Reviewed results.','• Tested reports.',
+    'Toronto • Montréal','• Reproduced defects.','','Education']);
+  assert.deepEqual(cleaned.refs, [[2],[4],[5,6],[8],[9],[10,11],[13],[14]]);
+  assert.equal(validateResumeText(source.join('\r\n')), cleaned.lines.join('\n'));
+  assert.deepEqual(cleanResumeLines(cleaned.lines).lines, cleaned.lines);
+  assert.equal(validateResumeText('•\n•\nAlex Example\n• • •\nQuality Engineer'), 'Alex Example\nQuality Engineer');
+});
+
+// Synthetic two-page resume with hard-wrapped text and separately drawn markers.
+const detached = [
+  'Alex Example', 'Toronto, Ontario', 'fixture@example.invalid',
+  'Professional Summary', 'Quality engineer working with developers and business analysts on payment systems,',
+  'data services and accessibility. Comfortable translating business risks into test plans,',
+  'designing test fixtures and investigating production incidents with engineering teams.',
+  'Helped product teams prepare bilingual reports, prioritize defects and release changes',
+  'for multiple web applications across different Canadian provinces.',
+  'Technical Skills', 'TypeScript, Playwright, Node.js, Selenium, REST APIs, SQL, Python, Azure, Git',
+  'Experience', 'Senior quality engineer | Example Studio | 2021–2025',
+  ...['checkout','product search','data imports','onboarding','international payments','account recovery',
+    'navigation','currency display','email receipts','date filters','order status','data export',
+    'document rendering','account updates','address validation','stock reports','purchase history',
+    'user settings','keyboard navigation','shopping cart','analytics','refunds','session timeout'].flatMap((topic,i) => [
+      ...(i === 11 ? ['Quality engineer | Example Labs | 2018–2021'] : []),
+      '•',
+      'Designed automated regression tests for '+ topic +' with Playwright,',
+      'documented expected results in a shared release checklist and worked with developers',
+      'to investigate failures across environments before deployment.',
+    ]),
+  'Education', 'Bachelor of Science in Computer Science | Example University | 2018',
+  'Certifications', 'Foundation Level Software Testing | 2019',
+  'Languages', 'English and French',
+].join('\n');
+
+test('23 detached PDF markers rejoin their achievements in preview, DOCX and selectable two-page PDFs', async () => {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const { PDFDocument } = await import('pdf-lib');
+  assert.equal(detached.split(/\s+/).length, 771);
+  assert.equal(detached.match(/^•$/gm).length, 23);
+  const source = await PDFDocument.create();
+  const lines = detached.split('\n');
+  while (lines.length) source.addPage([612,792]).drawText(lines.splice(0,56).join('\n'), { x:42, y:746, size:10, lineHeight:12 });
+  const expected = detached.replaceAll('•\n','• ');
+  const imported = await pdfText(await source.save(), pdfjs);
+  assert.equal(imported, expected);
+  for (const text of [detached, imported]) {
+    const rows = documentLayout(text);
+    assert.equal(rows.filter(row => row.type === 'bullet').length, 23);
+    assert.equal(rows.map(row => row.text).join('\n'), expected);
+  }
+  for (const template of templates) {
+    const docx = await renderApplicationDocx(detached, 'resume', template);
+    const xml = await wordXml(new Uint8Array(await docx.arrayBuffer()));
+    const runs = [...xml.matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>/g)].map(match => match[1]);
+    assert.equal(runs.join('\n'), expected);
+    const file = await renderApplicationPdf(detached, 'resume', template);
+    const task = pdfjs.getDocument({ data:await file.arrayBuffer(), verbosity:0 });
+    try {
+      const pdf = await task.promise;
+      assert.equal(pdf.numPages, 2, template);
+      let markers = 0;
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const {items} = await (await pdf.getPage(n)).getTextContent();
+        for (const item of items.filter(item => item.str?.trim())) {
+          assert.ok(item.height >= 10, template);
+          assert.ok(item.transform[4] >= 36 && item.transform[4] + item.width <= 577);
+          assert.ok(item.transform[5] > 36 && item.transform[5] < 756);
+          assert.notEqual(item.str.trim(), '•');
+          if (item.str.startsWith('• ')) markers++;
+        }
+      }
+      assert.equal(markers, 23);
+    } finally { await task.destroy(); }
+    assert.equal(plain(await pdfText(new Uint8Array(await file.arrayBuffer()), pdfjs)), plain(expected));
+  }
+});
+
+test('long resumes keep all selectable content instead of truncating to two pages', async () => {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const text = [...Array.from({length:180}, (_, i) => '• Checked report ' + i + '.'), 'Final reference'].join('\n');
+  const file = await renderApplicationPdf(text);
+  const task = pdfjs.getDocument({ data:await file.arrayBuffer(), verbosity:0 });
+  try { assert.ok((await task.promise).numPages > 2); }
+  finally { await task.destroy(); }
+  assert.equal(plain(await pdfText(new Uint8Array(await file.arrayBuffer()), pdfjs)), plain(text));
+});
+
+test('a very long URL never wraps its bullet onto a separate PDF line', async () => {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const url = 'https://example.invalid/' + 'x'.repeat(300);
+  const file = await renderApplicationPdf('• ' + url);
+  const task = pdfjs.getDocument({ data:await file.arrayBuffer(), verbosity:0 });
+  try {
+    const page = await (await task.promise).getPage(1);
+    const { items } = await page.getTextContent();
+    assert.match(items[0].str, /^• https:/);
+    assert.equal(items.map(item => item.str).join(''), '• ' + url);
+  } finally { await task.destroy(); }
 });

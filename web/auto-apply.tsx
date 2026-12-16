@@ -11,6 +11,7 @@ import { employmentOptions } from './lib/employment.mjs';
 import { recordReview } from './lib/track-job.mjs';
 import { isBlocked } from './lib/autopilot.mjs';
 import { extractResume } from './lib/documents';
+import { resumeWarning } from './lib/resume-warning.mjs';
 import { activityLabels, buildBatch, completeSession, emptySession, readSession, resolvePick, storeSession,
   initial, incomingFilters, preferences, type Session, type Batch, type Card, type Filters, type PickedJob } from './lib/auto-session';
 import './apply-page.css';
@@ -141,6 +142,7 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
   const [filters,setFilters] = useState(session?.filters ?? incoming ?? initial);
   const [resume,setResume] = useState<Version>(() =>
     versions.find(v => v.id === filters.resumeId) ?? (session?.checkedAt && base?.id ? null : base) ?? {id:'',name:'',text:''});
+  const documentWarning = React.useMemo(()=>resumeWarning(resume.text),[resume.text]);
   const [batch,setBatch] = useState<Batch|null>(null);
   const [review,setReview] = useState<Card|null>(null);
   const [manual,setManual]=useState<{job:any,at:number,base:Version|null}|null>(null);
@@ -421,6 +423,7 @@ export default function AutoApply({base,setBase,versions,startFilters}:Props) {
             <option value="">Use another resume</option>{versions.map(v=><option value={v.id} key={v.id}>{savedResumeLabel(v,versions)}</option>)}</select></label>}
           <label>Import PDF, DOCX or TXT · up to 5 MB<input type="file" accept=".pdf,.docx,.txt" disabled={reading||working} onChange={e=>{ void importFile(e.target.files?.[0]); e.target.value=''; }}/></label>
           {fileError && <p role="alert">{fileError}</p>}
+          {documentWarning && <p role="status" className="notice">{documentWarning}</p>}
           <label>Resume for review queue<textarea rows={6} maxLength={100000} value={resume.text} disabled={reading||working}
             onChange={e=>{setFileError('');setResume({id:'',name:'',text:e.target.value});}} placeholder="Paste your standard resume here"/></label>
           <label>Run mode<select value={filters.dryRun?'dry':'review'} onChange={e=>setFilters({...filters,dryRun:e.target.value==='dry'})}>
