@@ -16,6 +16,10 @@ async function handle(request,sender) {
   }
   const task=siteMessage(request,sender,siteOrigin);
   if (!task) return failure;
+  if (task.kind==='practice') {
+    await chrome.tabs.create({url:chrome.runtime.getURL('practice.html'),windowId:sender.tab.windowId});
+    return {accepted:true};
+  }
   const {target}=task;
   if (task.kind==='read') {
     const tab=await chrome.tabs.create({url:target.link,active:false,windowId:sender.tab.windowId});

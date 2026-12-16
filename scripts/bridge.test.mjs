@@ -13,13 +13,19 @@ const prepare={kind:'prepare',id,until:read.until,packet:{
 test('the local Jobs bridge only accepts the exact origin, active top-level document, route, schema and short activation',()=>{
   const result=siteMessage(read,sender,origin,now);
   assert.ok(siteMessage(read,{...sender,url:origin+'/autopilot/'},origin,now));
+  assert.ok(siteMessage(read,{...sender,url:origin+'/apply/'},origin,now));
+  const practice={kind:'practice',id,until:now+8000};
+  assert.deepEqual(siteMessage(practice,sender,origin,now),{kind:'practice'});
+  assert.equal(siteMessage({...practice,url:read.url},sender,origin,now),undefined);
+  assert.equal(siteMessage(practice,{...sender,origin:'https://evil.test'},origin,now),undefined);
+  assert.equal(siteMessage(practice,{...sender,frameId:1},origin,now),undefined);
   assert.equal(result.request.tabId,9);
   assert.equal(result.request.documentId,'sheet-1');
   assert.equal(result.request.link,read.url);
   assert.ok(result.request.expires<=now+600000);
   assert.equal(siteMessage(read,sender,'',now),undefined);
   for(const change of [{origin:'https://evil.test'},{frameId:1},{tab:{active:false,id:9}},{tab:{}},{documentId:''},
-      {url:origin+'.invalid/jobs/'},{url:origin+'/application-tracker/'},{url:origin+'/apply/'}]){
+      {url:origin+'.invalid/jobs/'},{url:origin+'/application-tracker/'},{url:origin+'/apply/unknown/'}]){
     assert.equal(siteMessage(read,{...sender,...change},origin,now),undefined);
   }
   for (const change of [{kind:'submit'},{kind:'fill'},{id:'foo'},{until:now-1},{until:now+10001},{selector:'input'},{tabId:22},{title:'one\ntwo'}]) {

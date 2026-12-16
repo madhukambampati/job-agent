@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Autofill check • CareerKit</title>
+  <link rel="stylesheet" href="practice.css">
+</head>
+<body>
+  <main>
+    <p class="label">CareerKit · Local practice form</p>
+    <h1>Autofill check</h1>
+    <p>This practice form uses example data built into the extension. It has no submit action and never reads your profile or contacts an employer.</p>
+    <p role="status">Checking the sample fields…</p>
+    <form id="application" autocomplete="off">
+      <label>Full name<input type="text"></label>
+      <label>Email<input type="email"></label>
+      <label>Country<select><option value="">Choose</option><option>Canada</option></select></label>
+      <label>Resume<input type="file" accept=".txt"></label>
+      <label class="wide">Cover letter<textarea rows="3"></textarea></label>
+      <label class="wide"><input type="checkbox" required> I agree to the example terms</label>
+    </form>
+    <p>The checkbox stays empty because only you can agree to terms. Real employer forms vary. Always check the fields, documents and employer before submitting.</p>
+    <button type="button">Run again</button>
+  </main>
+  <script type="module" src="practice.mjs"></script>
+</body>
+</html>

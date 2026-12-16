@@ -1,8 +1,8 @@
 function attachCareerKit(siteOrigin) {
   // Packaged inside a closure with the build's fixed siteOrigin. This is a
-  // top-frame isolated script on Jobs and Autopilot only. There is no website API to read
+  // top-frame isolated script on Home, Jobs, Apply and Autopilot. There is no website API to read
   // the extension's records or trigger a field scan.
-  if (location.origin!==siteOrigin || window!==top || !/^\/(?:autopilot\/|jobs\/(?:[a-z0-9-]+\/)*)?$/.test(location.pathname)) return;
+  if (location.origin!==siteOrigin || window!==top || !/^\/(?:apply\/|autopilot\/|jobs\/(?:[a-z0-9-]+\/)*)?$/.test(location.pathname)) return;
   let pending=null;
   const announce=(type,detail)=>document.dispatchEvent(new CustomEvent(type,{detail:JSON.stringify(detail),cancelable:true}));
   function forget() {
@@ -40,6 +40,13 @@ function attachCareerKit(siteOrigin) {
   window.addEventListener('click',event=>{
     if (!event.isTrusted || !navigator.userActivation.isActive || !document.hasFocus() ||
         !chrome.runtime.id || event.button!==0) return;
+    const practice=event.target.closest?.('.workspace-bar button#careerkit-test-bridge');
+    if (practice && !practice.disabled && practice.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) {
+      const failed=()=>document.dispatchEvent(new Event('careerkit:test-unavailable'));
+      chrome.runtime.sendMessage({kind:'practice',id:crypto.randomUUID(),until:Date.now()+8000})
+        .then(result=>{if (!result?.accepted) failed();}).catch(failed);
+      return;
+    }
     const button=event.target.closest?.('dialog[open].apply-sheet button');
     if (!button || button.disabled || !button.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) return;
     const kind=button.id==='careerkit-read-job'?'read':button.id==='careerkit-send-job'?'prepare':'';

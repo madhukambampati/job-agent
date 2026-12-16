@@ -50,13 +50,13 @@ if (siteOrigin) {
   // runtime as well as in the worker, including in the loopback ZIP.
   const manifest=JSON.parse(new TextDecoder().decode(files['manifest.json']));
   const host=paired.protocol+'//'+paired.hostname;
-  manifest.content_scripts=[{matches:[host+'/',host+'/jobs/*',host+'/autopilot/'],js:['generated/bridge.js'],run_at:'document_start'}];
+  manifest.content_scripts=[{matches:[host+'/',host+'/jobs/*',host+'/autopilot/',host+'/apply/'],js:['generated/bridge.js'],run_at:'document_start'}];
   manifest.background={service_worker:'bridge-worker.mjs',type:'module'};
   const code=await readFile('extension/bridge.js','utf8');
   files['generated/bridge.js']=new TextEncoder().encode('(()=>{\n'+code+'\nattachCareerKit('+JSON.stringify(siteOrigin)+');})();');
   files['manifest.json']=new TextEncoder().encode(JSON.stringify(manifest,null,2));
 }
-for (const required of ['dispatch.html','dispatch.mjs','delivery.mjs','partners.mjs','employer.mjs','employer-target.mjs','bridge-worker.mjs','direct.mjs','attempts.mjs','manifest.json','alerts.mjs','notification.png','popup.html','options.html','prepare.html','posting.mjs','validation.mjs','generated/kit.js','generated/site.js']) {
+for (const required of ['practice.html','practice.mjs','practice.css','dispatch.html','dispatch.mjs','delivery.mjs','partners.mjs','employer.mjs','employer-target.mjs','bridge-worker.mjs','direct.mjs','attempts.mjs','manifest.json','alerts.mjs','notification.png','popup.html','options.html','prepare.html','posting.mjs','validation.mjs','generated/kit.js','generated/site.js']) {
   if (!(required in files)) throw new Error('Missing extension asset ' + required);
 }
 await mkdir('dist',{recursive:true});

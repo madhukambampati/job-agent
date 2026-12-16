@@ -62,9 +62,12 @@ export function portalGuidance(url,phase) {
 export function siteMessage(message,sender,site,now=Date.now()) {
   if (!site || sender?.origin!==site || sender.frameId!==0 || !sender.tab?.active || !Number.isInteger(sender.tab.id) ||
       !sender.documentId || !URL.canParse(sender.url) || new URL(sender.url).origin!==site ||
-      !/^\/(?:autopilot\/|jobs\/(?:[a-z0-9-]+\/)*)?$/.test(new URL(sender.url).pathname) ||
+      !/^\/(?:apply\/|autopilot\/|jobs\/(?:[a-z0-9-]+\/)*)?$/.test(new URL(sender.url).pathname) ||
       !uuid(message?.id) || !Number.isSafeInteger(message.until) || message.until<=now || message.until>now+10000) return;
   const {id,kind}=message;
+  // Fixed extension-owned practice page. The caller cannot supply a URL,
+  // choose fields, or read the results of the exercise.
+  if (kind==='practice' && Object.keys(message).length===3) return {kind};
   if (kind==='read' && Object.keys(message).length===6) {
     const target=connectedJob(message.url);
     if (!target || !label(message.title) || !label(message.company)) return;

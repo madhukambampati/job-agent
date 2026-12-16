@@ -62,6 +62,21 @@ try {
   const title = 'Fixture QA Engineer';
   const company = 'Example Hiring Fixture';
   await site.goto(base+'/apply/');
+  const practice=site.getByRole('button',{name:'Test autofill',exact:true});
+  await practice.waitFor();
+  await practice.evaluate(el=>el.click());
+  const practiceUrl='chrome-extension://'+id+'/practice.html';
+  assert.equal(context.pages().some(p=>p.url()===practiceUrl),false);
+  const opened=context.waitForEvent('page');
+  await practice.click();
+  const demo=await opened;
+  await demo.waitForURL(practiceUrl);
+  await demo.getByRole('status').filter({hasText:'5 example fields filled'}).waitFor();
+  assert.equal(await demo.locator('input[type=checkbox]').isChecked(),false);
+  assert.equal(await demo.locator('input[type=email]').inputValue(),'alex@example.test');
+  assert.equal(await demo.locator('input[type=file]').evaluate(el=>el.files[0].name),'Example-resume.txt');
+  await demo.close();
+  await site.bringToFront();
   await site.locator('.answer-bank summary').click();
   await site.getByLabel('Email',{exact:true}).fill('fixture@example.test');
   await site.getByRole('button',{name:'Save answers'}).click();
@@ -73,6 +88,8 @@ try {
   const dialog = site.getByRole('dialog');
   await dialog.getByLabel('Standard resume').fill(marker+'\nSkills\nPython, SQL');
   await dialog.getByRole('button',{name:'Prepare both documents'}).click();
+  // Exercise the manual path too, now that Apply supports pairing.
+  await dialog.getByRole('button',{name:'Manual',exact:true}).click();
   await dialog.locator('.form-help summary').first().click();
   const share = dialog.getByRole('button',{name:'Share with extension'});
   assert.ok(await share.isDisabled());
@@ -81,6 +98,10 @@ try {
   assert.equal(await packet.count(), 0);
   await dialog.locator('.answer-review summary').click();
   await dialog.getByRole('button',{name:'Include reviewed answers'}).click();
+  await approval.check();
+  await dialog.getByLabel('Cover letter').fill('A revised test letter for ' + title + '.');
+  assert.equal(await packet.count(), 0);
+  assert.ok(await share.isDisabled());
   await approval.check();
   await share.click();
   assert.equal(await packet.count(), 1);
@@ -95,11 +116,11 @@ try {
   await dialog.getByRole('button',{name:'End sharing'}).click();
   assert.equal(await packet.count(), 0);
   await share.click();
-  await dialog.getByLabel('Cover letter').fill('A revised test letter for ' + title + '.');
-  assert.equal(await packet.count(), 0);
-  assert.ok(await share.isDisabled());
-  await approval.check();
-  await share.click();
+  assert.ok(!await dialog.getByLabel('Cover letter').isEditable());
+  const shared=await site.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')));
+  assert.equal(shared.length,1);
+  assert.equal(shared[0].status,'Ready for review');
+  assert.equal(shared[0].pack.letterText,await dialog.getByLabel('Cover letter').inputValue());
   assert.ok(await packet.isHidden());
   const session = () => controls.evaluate(async () => (await chrome.storage.session.get('application')).application);
   assert.equal(await session(),undefined);
