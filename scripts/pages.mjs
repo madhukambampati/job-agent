@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { countries, isExpired, matchesJob, postedTime } from '../web/lib/jobs.mjs';
+import { countries, isExpired, matchesJob } from '../web/lib/jobs.mjs';
+import { withinPublicationWindow } from '../web/lib/publication-window.mjs';
 import { jobLanding, jobLandingPaths } from '../web/lib/landing.mjs';
 import { issues, supportPages } from '../web/lib/support.mjs';
 import { origin, workerOrigin } from './origin.mjs';
@@ -14,11 +15,9 @@ const navigation = '<nav><a href="/jobs/">Jobs</a> · <a href="/apply/">Apply</a
   + Object.entries(supportPages).map(([path,page]) => '<a href="' + path + '/">' + escape(page.title) + '</a>').join(' · ') + '</nav>';
 
 function eligible(job, now) {
-  const age = now - postedTime(job?.verified);
   return validPosting(sourceMap.get(job?.source),job)
     && ['id','company','title','location'].every(key => typeof job[key] === 'string')
-    && job.availability === 'active' && !isExpired(job,now) && !(postedTime(job.posted) > now)
-    && age >= 0 && age < 7*86_400_000;
+    && job.availability === 'active' && !isExpired(job,now) && withinPublicationWindow(job,now);
 }
 
 function enough(jobs) {

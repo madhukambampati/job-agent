@@ -1,13 +1,13 @@
 import {portalName,boardName} from './listing-display.mjs';
 // Public metadata only. No search criteria leave the caller's browser.
 export const discoveryDefaults = Object.freeze({
-  destination:'', hasDescription:'', company:'', skills:'', mustExclude:'', hideApplied:'', includeUnknown:'', maxSalary:'', payPeriod:'', experience:'', commitment:'', companySize:'', companyStage:'',
+  destination:'', hasDescription:'', company:'', skills:'', mustExclude:'', hideApplied:'', includeUnknown:'', maxSalary:'', payPeriod:'', payRange:'', experience:'', commitment:'', companySize:'', companyStage:'',
   language:'', lmia:'', permit:'', bilingual:'', excludeAgencies:'', excludeGhosts:'',
 });
 const support = [['available','Offered'],['conditional','Conditional'],['unavailable','Not offered'],['unknown','Unspecified']];
 const options = list => list.map(value => [value.toLowerCase(), value]);
 export const discoveryOptions = {
-  destination:[['direct','Direct to employer'],['Lever','Lever'],['Greenhouse','Greenhouse'],['Ashby','Ashby'],['Workday','Workday'],['board','Job board']],
+  destination:[['direct','Direct to employer'],['Lever','Lever'],['Greenhouse','Greenhouse'],['Ashby','Ashby'],['Workday','Workday'],['SmartRecruiters','SmartRecruiters'],['iCIMS','iCIMS'],['board','Job board']],
   payPeriod:[['year','Annual'],['month','Monthly'],['fortnight','Fortnightly'],['week','Weekly'],['hour','Hourly']],
   commitment:[['permanent','Permanent'],['fixed-term','Fixed term'],['temporary','Temporary'],
     ['contract','Contract'],['internship','Internship'],['freelance','Freelance']],
@@ -24,9 +24,9 @@ const clean = value => typeof value === 'string' ? value.toLowerCase().trim() : 
 const periodFactor = (salary, period) => salary.interval === period ? 1
   : salary.currency === 'CAD' && salary.interval === 'month' && period === 'year' ? 12 : 0;
 
-// A filter asks whether the two ranges overlap. Hours and weeks are never
+// Overlap is the default. A strict search requires both bounds to fit. Hours and weeks are never
 // assumed. Only an explicit monthly CAD amount can be annualized (x12).
-function matchesPay(salary, { minSalary, maxSalary, currency, payPeriod }) {
+function matchesPay(salary, { minSalary, maxSalary, currency, payPeriod, payRange }) {
   const floor = selected(minSalary), ceiling = selected(maxSalary);
   const code = clean(currency).toUpperCase();
   if (!floor && !ceiling && !code && !payPeriod) return true;
@@ -36,7 +36,9 @@ function matchesPay(salary, { minSalary, maxSalary, currency, payPeriod }) {
   const period = payPeriod || (floor || ceiling ? 'year' : salary.interval);
   const multiplier = periodFactor(salary, period);
   const low = floor ? Number(minSalary) : 0, high = ceiling ? Number(maxSalary) : Infinity;
-  return multiplier > 0 && low >= 0 && low <= high && salary.max * multiplier >= low && salary.min * multiplier <= high;
+  if (!multiplier || !(low >= 0 && low <= high) || (payRange && payRange!=='within')) return false;
+  const min=salary.min * multiplier, max=salary.max * multiplier;
+  return payRange==='within' ? min>=low && max<=high : max>=low && min<=high;
 }
 
 // Treat offset-free source timestamps consistently as UTC across devices.
@@ -55,7 +57,7 @@ export const staleVerification = (job, now = Date.now()) => {
 };
 
 const maxPostingAge = 90 * 86_400_000;
-const hasDescription = job => !job.metadataOnly && (typeof job.description === 'string'
+export const hasDescription = job => !job.metadataOnly && (typeof job.description === 'string'
   ? !!job.description.trim() : !!job.detailPath && job.hasDescription !== false);
 
 function publication(job, now) {
@@ -70,21 +72,33 @@ function publication(job, now) {
 // Search and related results use the same ranking after all constraints.
 // Calculate each date and optional score only once, keeping the caller's
 // original array and the publisher's order for equal matches.
-export function rankListings(rows, now = Date.now(), scoreForJob) {
+export function rankListings(rows, now = Date.now(), scoreForJob, order='recommended', pay={}) {
+  const byName=order==='company' ? new Intl.Collator('en',{sensitivity:'base',numeric:true}) : null;
   return rows.map(job => {
     const date = publication(job, now);
     const age = job.discovery?.evergreen ? 3 : date == null ? 1 : now - date > maxPostingAge ? 2 : 0;
     return {
       job,
       age,
+      // Salary comparisons must have a common currency and period. An
+      // unconvertible range sorts last, never as a zero or exchange estimate.
+      startingPay: order==='salary' && pay.currency && job.salary?.currency===pay.currency &&
+        Number.isFinite(job.salary.min) && job.salary.min>0
+        ? job.salary.min * periodFactor(job.salary,pay.payPeriod || 'year') : 0,
       stale: Number(staleVerification(job, now)),
       hasText: Number(hasDescription(job)),
       score: hasDescription(job) ? scoreForJob?.(job) ?? -1 : -1,
       date: date ?? -Infinity,
     };
-  }).sort((a,b) => b.score - a.score || a.age - b.age || a.stale - b.stale ||
-    b.hasText - a.hasText || b.date - a.date ||
-    Number(!!b.job.directEmployer) - Number(!!a.job.directEmployer)).map(item => item.job);
+  }).sort((a,b) => {
+    const byDate=b.date-a.date || 0;
+    if (order==='latest') return byDate;
+    if (byName) return byName.compare(a.job.company,b.job.company) || byDate;
+    if (order==='salary') return b.startingPay-a.startingPay || byDate;
+    return b.score - a.score || a.age - b.age || a.stale - b.stale ||
+      b.hasText - a.hasText || byDate ||
+      Number(!!b.job.directEmployer) - Number(!!a.job.directEmployer);
+  }).map(item => item.job);
 }
 
 // Near mirrors retain separate evidence and application destinations. Resolve
@@ -133,6 +147,21 @@ const supportTopics = {
   visa:/\b(?:(?:employment-based |work )?(?:visa|immigration|h-?1b|skilled worker|employment pass|s pass|(?:eu )?blue card) (?:support|sponsorship|assistance)|sponsorship (?:for|of) (?:an? |your )?(?:work |employment )?visas?|(?:accredited employer work |work |employment )?visas?|h-?1b|skilled worker visa|employment pass|s pass|(?:eu )?blue card)\b/i,
 };
 
+// Count only the records provided by the active collection. Missing permit
+// fields are unknown, even when the role takes a position on visa sponsorship.
+export function supportCoverage(jobs) {
+  const counts = () => ({available:0,conditional:0,unavailable:0,unknown:0});
+  const summary = {total:jobs.length,sponsorship:counts(),permit:counts(),lmia:counts()};
+  for (const job of jobs) {
+    for (const key of ['sponsorship','permit','lmia']) {
+      const value = key==='sponsorship' ? job.sponsorship?.status : job.discovery?.[key];
+      const bucket = typeof value==='string' && Object.hasOwn(summary[key],value) ? value : 'unknown';
+      summary[key][bucket]++;
+    }
+  }
+  return summary;
+}
+
 // A matched noun is not an offer. Require a nearby support action or an
 // explicit policy, and retain the relevant source text even on long lines.
 export function supportClaim(sentence, key) {
@@ -156,6 +185,15 @@ function claimAt(sentence,key,match) {
   const explicit = /support|sponsorship|assistance/i.test(match[0]) ||
     /^[\s,:-]*(?:support|assistance|sponsorship)\b/i.test(after);
   const response = after.replace(/^[\s,:-]*(?:support|assistance|sponsorship)?\s*(?:and transfer support)?\s*(?:[:–-]\s*)?/i,'');
+  // A service offered to customers is not assistance for this hire.
+  if (/^(?:(?:is|are|will be|may be|might be|can be) )?(?:(?:provided|offered|available) )?(?:for|to) (?:our |the |its )?(?:customers?|clients?|consumers?)\b/i.test(response)) return;
+  if (/\b(?:this|the) (?:job|position|role|opening) (?:does not qualify|is not eligible) for\s*$/i.test(before))
+    return claim('unavailable');
+  // A role can rule out applicants who need sponsorship even without
+  // saying “we cannot sponsor”. Limit the rule to an explicit exclusion.
+  if (explicit && (/\b(?:not (?:currently )?considering|(?:cannot|can['’]t|will not|not able to|unable to) consider) (?:candidates|applicants)(?: for this (?:role|position|job))? (?:who|that) (?:currently or in the future )?(?:will )?require (?:any type of )?$/i.test(before)
+      || /\bmust have work authori[sz]ation that does not (?:now or in the future )?require $/i.test(before)))
+    return claim('unavailable');
   const denial = /\b(?:cannot|can't|can’t|unable to|won['’]t|will not|do not|does not|don['’]t|doesn['’]t|not able to)\s+(?:currently )?(?:provide|offer|support|sponsor|apply for|assist with|sponsor or take over|qualify for)(?: an?| any| new| relocation or| u\.s\.)?\s*$/i;
   if (/\b(?:but |and )?not (?:available )?for this (?:job|position|role|opening)\b/i.test(after)
       || denial.test(before) || /\b(?:aucune? |ne (?:proposons|fournissons) pas d['’])$/i.test(before)
@@ -171,7 +209,12 @@ function claimAt(sentence,key,match) {
   if (/^visa$/i.test(match[0]) && !explicit && !/\bsponsor\b/i.test(before)) return;
   const active = /\b(?:we|(?:the )?(?:company|employer)|our team)(?: (?:may|might|can|will|could|are able to|is able to|help|assist|be able to)){0,2} (?:offer|provide|sponsor|support|assist with|apply for|help with|provide support for)s?(?: an?| the| your| canadian| new){0,2}\s*$/i.test(before);
   const passive = /^(?:(?:is|are|will be|may be|might be|can be) )?(?:available|provided|offered|supported|considered|yes)\b/i.test(response);
-  if (explicit && /\bthis (?:role|position|job) (?:may|might|can) be eligible for\s*$/i.test(before)) return claim('conditional');
+  // Eligibility for this particular opening indicates possible support.
+  // Eligibility of an applicant, company or other positions does not.
+  if (explicit && /\bthis (?:role|position|job|opening) (?:is|(?:may|might|can) be) eligible for (?:relocation (?:and|&) )?$/i.test(before))
+    return claim('conditional');
+  if (explicit && /^(?:[A-Z]{2,3} )?$/.test(before) && /^\s*\(if applicable\)[.!]?$/i.test(after))
+    return claim('conditional');
   const stated = passive && (explicit || key === 'lmia');
   const french = key !== 'visa' && /^(?:est )?(?:disponible|offerte?|fournie?)\b/i.test(response);
   if (!active && !stated && !french) return;
@@ -197,7 +240,7 @@ const sector = /\b(?:we are|we['’]re|is) (?:an? |the )(?:leading |global |fast
 
 // Keep each literal quote with the detail only. Summary indexes carry the
 // compact categories, so filtering never requires a request per candidate.
-export function discoveryMetadata(job) {
+export function discoveryMetadata(job, sourceText = job.description) {
   const discovery = {}, discoveryEvidence = {};
   const put = (key,value,quote) => {
     discovery[key] = value;
@@ -218,6 +261,21 @@ export function discoveryMetadata(job) {
     const fixed = text.match(duration);
     if (fixed) put('commitment','fixed-term',fixed[0]);
     else if (term && (!discovery.commitment || /fixed/i.test(term[1]))) put('commitment',term[1].toLowerCase().replace(' ','-'),term[0]);
+  }
+  // Inspect the same bounded source text used by the visa classifier, even
+  // when the public detail page can retain only a shorter excerpt.
+  const supportText = title + '\n' + (sourceText || '').slice(0,60_000);
+  if (supportTopics.lmia.test(supportText) || supportTopics.permit.test(supportText)) {
+    for (const sentence of supportText.split(/(?<=[.!?;])(?<!\b[A-Z]\.[A-Z]\.)\s+|\n+/)) {
+      const line = sentence.trim();
+      for (const key of ['lmia','permit']) {
+        const claim = supportClaim(line,key);
+        if (!claim) continue;
+        if (discovery[key] && discovery[key] !== claim.status)
+          put(key,'conditional', [discoveryEvidence[key],claim.evidence].map(quote=>quote.slice(0,118)).join(' / '));
+        else put(key,claim.status,claim.evidence);
+      }
+    }
   }
   const companyAgency = company.match(/\b(?:staffing|recruitment|recruiting) (?:solutions|services|agency|group|partners|inc\.?|ltd\.?)\b/i);
   if (companyAgency) put('agency',true,companyAgency[0]);
@@ -252,13 +310,6 @@ export function discoveryMetadata(job) {
       }
       const industry = line.match(sector);
       if (industry) put('industry',industry[1],industry[0]);
-    }
-    for (const key of ['lmia','permit']) {
-      const claim = supportClaim(line,key);
-      if (!claim) continue;
-      if (discovery[key] && discovery[key] !== claim.status)
-        put(key,'conditional', [discoveryEvidence[key],claim.evidence].map(quote=>quote.slice(0,118)).join(' / '));
-      else put(key,claim.status,claim.evidence);
     }
     const names = line.match(languageNames) ?? [];
     if ((!names.length && !/\bbilingu/i.test(line)) || /\b(?:not required|no need|not necessary|no (?:language|french|english|bilingual))\b/i.test(line)) continue;

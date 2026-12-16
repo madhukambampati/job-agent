@@ -2,6 +2,7 @@ import { readFile, rm } from 'node:fs/promises';
 import { countries, postedTime } from '../web/lib/jobs.mjs';
 import { boundedText, manifestLimit, publishManifest, refresh, releaseId, writeSegments } from './refresh.mjs';
 import { sources, validPosting } from './sources.mjs';
+import { resolveAtsUrl } from './ats-url.mjs';
 import { buildSourceHealth } from './source-health.mjs';
 import { workerOrigin } from './origin.mjs';
 
@@ -9,6 +10,7 @@ const releasePattern = /^[a-f0-9]{24}$/;
 const validJob = job => {
   const source = sources.find(item => item.name === job?.source);
   return validPosting(source,job) && releasePattern.test(job.id)
+    && (job.atsUrl===undefined || (job.atsUrl && job.atsUrl===resolveAtsUrl(job)))
     && Array.isArray(job.countries) && job.countries.every(key => countries.has(key) && key !== 'worldwide')
     && ['title','company','description','location'].every(key => typeof job[key] === 'string')
     && Number.isFinite(postedTime(job.verified)) && job.availability === 'active';

@@ -1,3 +1,4 @@
+import { withinPublicationWindow } from '../web/lib/publication-window.mjs';
 import { compileMatchCriteria } from '../web/lib/scoring.mjs';
 import { buildSourceHealth, failureReason } from './source-health.mjs';
 import { collectJobtech } from './jobtech.mjs';
@@ -15,6 +16,7 @@ import { parseWwr } from './wwr.mjs';
 import { collectHimalayas } from './himalayas.mjs';
 import { collectRfj } from './rfj.mjs';
 import { sources, validPosting } from './sources.mjs';
+import { attachAtsUrl, directAtsUrl, resolveAtsUrl } from './ats-url.mjs';
 import { collectEmployer } from './employer-collector.mjs';
 import { discoveryMetadata, staleVerification } from '../web/lib/discovery.mjs';
 import { employmentType } from '../web/lib/employment.mjs';
@@ -41,7 +43,7 @@ function publicationState(raw) {
 }
 
 function enrich(job, sourceText = job.description) {
-  const metadata = discoveryMetadata(job);
+  const metadata = discoveryMetadata(job, sourceText);
   const sponsorship = classifySponsorship(job.title + '\n' + sourceText);
   return { ...job, ...metadata, sponsorship, search:searchText(job),
     remoteEligibility:metadata.workplace === 'remote' ? job.remoteEligibility : 'unknown' };
@@ -89,12 +91,16 @@ export function normalizeRemotive(raw, source, now, previous = new Map()) {
   return enrich(job,description);
 }
 
+// A public API reference can corroborate a duplicate, never supply a
+// destination. Keep it transient and out of public records and backups.
+const remoteReferences = new WeakMap();
+
 export function normalizeRemoteOk(raw, source, now, previous) {
   // Their public API spells the host remoteOK.com. Fold only that literal
   // origin and keep both the exact path and all ordinary URL validation.
   const url = typeof raw?.url === 'string'
     ? raw.url.replace(/^https:\/\/remoteok\.com\//i, 'https://remoteok.com/') : '';
-  return normalizeRemotive({
+  const job = normalizeRemotive({
     id: raw?.id,
     title: raw?.position,
     company_name: raw?.company,
@@ -105,6 +111,9 @@ export function normalizeRemoteOk(raw, source, now, previous) {
     tags: raw?.tags,
     status:raw?.status, closed:raw?.closed, active:raw?.active, expired:raw?.expired, expires_at:raw?.expires_at,
   }, source, now, previous);
+  const reference = directAtsUrl(raw?.apply_url);
+  if (job && reference) remoteReferences.set(job,reference);
+  return job;
 }
 
 export function normalizeJobicy(raw, source, now, previous) {
@@ -233,10 +242,29 @@ function markSimilar(rows) {
     ? {...row,discovery:{...row.discovery,similarIds:similar.get(row.id)}} : row);
 }
 
+// Prefer the original approved feed when Remote OK names the exact same
+// requisition. No field, attribution or URL is copied between publishers.
+// Ambiguous, stale and conflicting references leave the board row external.
+function preferOriginal(jobs,now) {
+  if (!jobs.some(job=>remoteReferences.has(job))) return jobs;
+  const byUrl = new Map();
+  for (const row of jobs) {
+    if (!row.directEmployer || isExpired(row,now) || !withinPublicationWindow(row,now)) continue;
+    const url = resolveAtsUrl(row);
+    if (url) byUrl.set(url,byUrl.has(url) ? null : row);
+  }
+  return jobs.filter(job=>{
+    const row = byUrl.get(remoteReferences.get(job));
+    return !row || !job.location || locationKey(job)!==locationKey(row)
+      || fold(job.company)!==fold(row.company) || canonicalTitle(job.title)!==canonicalTitle(row.title)
+      || !compatibleTerms(job,row);
+  });
+}
+
 export function deduplicate(jobs, now = Date.now()) {
   const direct = new Map();
   const seen = new Set(), byOpening = new Map(), kept = [];
-  for (const job of jobs) {
+  for (const job of preferOriginal(jobs,now)) {
     if (isExpired(job,now) || seen.has(job.id)) continue;
     seen.add(job.id);
     // Two independent metadata publishers can use different company spellings
@@ -298,10 +326,17 @@ function upgradeCached(job) {
   // establish when the employer first published the opening.
   if (job.source === 'StoreSignal fresh jobs sample' && job.sourceId?.startsWith('lever:')) delete updated.posted;
   if (job.salary) Object.assign(updated, salaryFields(updated, job.salary));
-  // Keep a literal quote captured before excerpting a long description.
-  const quote = job.descriptionTruncated && typeof job.sponsorship?.evidence === 'string'
-    ? job.sponsorship.evidence.slice(0,720) : '';
-  return enrich({ ...updated, type:employmentType(updated) },job.description + '\n' + quote);
+  // Retain literal quotes from beyond the published excerpt. Re-evaluate
+  // the words, never the stored classification or any unquoted assertion.
+  const evidence = [job.description];
+  if (job.descriptionTruncated) {
+    for (const [value,limit] of [[job.sponsorship?.evidence,720],
+      [job.discoveryEvidence?.lmia,240],[job.discoveryEvidence?.permit,240]]) {
+      const quote = typeof value === 'string' ? value.slice(0,limit).trim() : '';
+      if (quote && !evidence.some(text=>text?.includes(quote))) evidence.push(quote);
+    }
+  }
+  return enrich({ ...updated, type:employmentType(updated) }, evidence.join('\n'));
 }
 
 export async function boundedText(response, limit = 12_000_000) {
@@ -381,7 +416,7 @@ export async function writeSegments(folder, release, jobs) {
 // A static build can inherit a verified release from before discovery
 // metadata existed. Upgrade only the build copy, without contacting a
 // source, overwriting immutable pages or advancing a verification date.
-const discoveryVersion = 5;
+const discoveryVersion = 6;
 export async function reindexLegacy(folder, now = Date.now()) {
   const path = folder + '/index.json';
   const old = JSON.parse(await readFile(path, 'utf8'));
@@ -398,7 +433,12 @@ export async function reindexLegacy(folder, now = Date.now()) {
     rows.push(...data);
   }
   if (releaseId(old.refreshed,rows) !== old.release) throw new Error('Inconsistent legacy feed');
-  const jobs = deduplicate(rows.filter(job => !isExpired(job,now)).map(upgradeCached),now).sort(newestFirst);
+  // Reconstruct the original snapshot, using the latest known successful
+  // refresh as the publication clock. Clients apply the same policy again
+  // at display time, even during an outage or on an old offline checkout.
+  const published = postedTime(old.refreshed);
+  const jobs = deduplicate(rows.filter(job => !isExpired(job,now)).map(upgradeCached)
+    .filter(job => withinPublicationWindow(job,published)),now).sort(newestFirst).map(attachAtsUrl);
   if (!jobs.length) throw new Error('No unexpired listings to reindex');
   const release = releaseId(old.refreshed,jobs);
   const files = await writeSegments(folder,release,jobs);
@@ -526,8 +566,10 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     }
     return { release:old.release, jobs:[...previous.values()], unchanged:true };
   }
-  if (!collected.length) throw new Error('No active listings to publish from ' + sourceSet.map(source=>source.name).join(', '));
-  const jobs = deduplicate(collected,time).sort(newestFirst);
+  // Check the window before deduplication so an aged mirror cannot displace
+  // a current listing. This also prunes rows held during a partial outage.
+  const jobs = deduplicate(collected.filter(job=>withinPublicationWindow(job,time)),time).sort(newestFirst).map(attachAtsUrl);
+  if (!jobs.length) throw new Error('No active listings to publish from ' + sourceSet.map(source=>source.name).join(', '));
   const release = releaseId(now, jobs);
   const { segments, indexes, workplaces } = await writeSegments(folder, release, jobs);
   const staleSources = Object.keys(sourceChecks).filter(name=>staleVerification({verified:sourceChecks[name]},time));

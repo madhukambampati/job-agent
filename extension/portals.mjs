@@ -11,25 +11,26 @@ const providers = [
     aliases:{ name:'name',email:'email',phone:'tel',location:'city',resume:'resume','urls[linkedin]':'linkedin','urls[github]':'github','urls[portfolio]':'portfolio' },
   },
   {
-    name:'ashby', hosts:['jobs.ashbyhq.com'], path:/^\/[\w-]+\/([\w-]+)\/application\/?$/, marker:'[data-testid="application-success"]',
+    name:'ashby', hosts:['jobs.ashbyhq.com'], path:/^\/[\w-]+(?:[.][\w-]+)*\/([\w-]+)\/application\/?$/, marker:'[data-testid="application-success"]',
     aliases:{ _systemfield_name:'name',_systemfield_email:'email',_systemfield_phone:'tel',_systemfield_location:'city',_systemfield_resume:'resume',_systemfield_coverletter:'letter' },
   },
   // These three are offline adapter contracts only. No live tenant is
   // registered. Accounts, credentials and multi-step portals stay manual.
   {
     name:'workday', hosts:[], path:/^\/fixture\/job\/[\w-]+\/[\w-]+_(\d+)\/apply$/, marker:'[data-automation-id="applicationSubmitted"]',
-    aliases:{ legalnamesection_firstname:'givenName',legalnamesection_lastname:'familyName',emailaddress:'email',phone_number:'tel' },
+    aliases:{ legalnamesection_firstname:'givenName',legalnamesection_lastname:'familyName',emailaddress:'email',phone_number:'tel',addresssection_city:'city',addresssection_country:'country',resumeupload:'resume',coverletterupload:'letter' },
   },
   {
     name:'smartrecruiters', hosts:[], path:/^\/fixture\/(\d+)-[\w-]+\/apply$/, marker:'[data-test="application-received"]',
-    aliases:{ firstname:'givenName',lastname:'familyName',phonenumber:'tel',email:'email' },
+    aliases:{ firstname:'givenName',lastname:'familyName',phonenumber:'tel',email:'email',resumefile:'resume',coverletterfile:'letter',linkedinurl:'linkedin' },
   },
   {
     name:'icims', hosts:[], path:/^\/fixture\/jobs\/(\d+)\/[\w-]+\/apply$/, marker:'#icims-application-received',
-    aliases:{ person_firstname:'givenName',person_lastname:'familyName',person_email:'email',person_phone:'tel' },
+    aliases:{ person_firstname:'givenName',person_lastname:'familyName',person_email:'email',person_phone:'tel',person_city:'city',person_country:'country',person_resume:'resume',person_coverletter:'letter' },
   },
 ];
 export function portalFor(url) {
+  if (typeof url!=='string' || !URL.canParse(url)) return {unsupported:true};
   const location = new URL(url);
   const entry = providers.find(({name,hosts}) => hosts.includes(location.hostname) || location.hostname === name + '.careerkit.test');
   if (!entry) {
@@ -38,7 +39,12 @@ export function portalFor(url) {
   }
   const { name,path,marker,aliases } = entry;
   const job = location.pathname.match(path)?.[1];
-  if (!job || location.protocol !== 'https:' || location.port || location.username || location.password) return { unsupported:true };
+  if (!job || url.split(/[?#]/,1)[0]!==location.origin+location.pathname ||
+      /^\/(?:apply|application)\//i.test(location.pathname) ||
+      /\/(?:account|candidate|login|log-in|signin|sign-in|register|signup|profile|password|user|verify|auth|oauth|sso)(?:\/|$)/i.test(location.pathname) ||
+      [...location.searchParams.keys()].some(key=>!/^(?:utm_(?:source|medium|campaign|content|term)|ref|source|gh_src|gh_jid|t)$/i.test(key)) ||
+      location.searchParams.getAll('gh_jid').some(id=>name!=='greenhouse' || id!==job) ||
+      location.protocol !== 'https:' || location.port || location.username || location.password) return { unsupported:true };
   return { name,job,marker,aliases,fixture:location.hostname === name + '.careerkit.test' };
 }
 
@@ -50,6 +56,14 @@ export function receiptProbe(mode, url, id, portal) {
   const { marker } = portal;
   const blocked = () => location.href !== url ||
     document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="signin" i],form[action*="sign-in" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile,[role=alert]:not([hidden]),[aria-invalid=true]');
+  const sameJob = value => {
+    try {
+      const target=new URL(value,location.href);
+      return !target.username && !target.password && target.origin===location.origin &&
+        target.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'') &&
+        (!target.search || target.search===location.search);
+    } catch { return false; }
+  };
   if (!marker || blocked()) return false;
   const key = Symbol.for('careerkit.review');
   if (mode === 'arm') {
@@ -71,8 +85,8 @@ export function receiptProbe(mode, url, id, portal) {
       form.removeEventListener('click', activation, true);
       if (!state.simulating && (!event.submitter || event.submitter !== state.button || Date.now() - state.activated > 2000)) return;
       if (event.target !== form || !event.isTrusted || globalThis[key] !== state || blocked() || document.querySelector(marker) ||
-          state.expires <= Date.now() || new URL(form.action).origin !== location.origin ||
-          (event.submitter?.hasAttribute('formaction') && new URL(event.submitter.formAction).origin !== location.origin)) return;
+          state.expires <= Date.now() || !sameJob(Object.getOwnPropertyDescriptor(HTMLFormElement.prototype,'action').get.call(form)) ||
+          (event.submitter?.hasAttribute('formaction') && !sameJob(event.submitter.formAction))) return;
       state.submitted = true;
     }, { capture:true, once:true });
     return true;

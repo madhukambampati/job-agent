@@ -15,13 +15,14 @@ export function boardName(url) {
 // Presentation only. Recognizing a host never grants autofill or feed permissions.
 const portals = new Map([
   ['jobs.lever.co','Lever'], ['jobs.eu.lever.co','Lever'],
-  ['jobs.ashbyhq.com','Ashby'], ['recruitment.edmonton.ca','City of Edmonton'],
+  ['jobs.smartrecruiters.com','SmartRecruiters'], ['jobs.ashbyhq.com','Ashby'], ['recruitment.edmonton.ca','City of Edmonton'],
   ...['boards','boards.eu','job-boards','job-boards.eu'].map(prefix=>[prefix+'.greenhouse.io','Greenhouse']),
 ]);
 export function portalName(url) {
   try {
     const {protocol,hostname,username,password,port}=new URL(url);
     if (protocol!=='https:' || username || password || port) return '';
+    if (hostname.endsWith('.icims.com')) return 'iCIMS';
     return hostname.endsWith('.myworkdayjobs.com') ? 'Workday' : portals.get(hostname) ?? '';
   } catch { return ''; }
 }

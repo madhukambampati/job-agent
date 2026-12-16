@@ -7,7 +7,8 @@ import { isExpired, matchesJob } from '../web/lib/jobs.mjs';
 
 const now = '2026-12-15T10:00:00.000Z';
 const snapshot = '2026-12-15T05:01:00.000Z';
-const older = '2026-01-10T09:45:00.000Z';
+const older = '2026-12-10T09:45:00.000Z';
+const aged = '2024-01-23T10:00:00.000Z';
 const meta = {
   id:'cleanfeeds/tech-jobs-daily', sha:'a'.repeat(40), cardData:{license:'cc-by-4.0'},
   private:false, gated:false, disabled:false, lastModified:snapshot,
@@ -18,7 +19,7 @@ const identifier='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const lever = {
   id:identifier, title:'Test fixture • SDET', company:'veeva', source:'lever',
   location:'Canada - Toronto', url:'https://jobs.lever.co/veeva/'+identifier,
-  posted_at:snapshot, updated_at:null, description:'This field must not enter the feed.',
+  posted_at:aged, updated_at:null, description:'This field must not enter the feed.',
 };
 const ashby = {
   ...lever, company:'perplexity', source:'ashby', title:'Fixture Engineer',
@@ -39,6 +40,7 @@ catalog.push(
   greenhouse(3,{location:'Hybrid - Toronto',posted_at:null}),
   greenhouse(4,{location:'Remote-Friendly, Canada',posted_at:older}),
   greenhouse(5,{location:'Canada',company:'stripe',url:'https://stripe.com/jobs/search?gh_jid=5'}),
+  greenhouse(6,{location:'Canada',title:'QA Engineer',posted_at:aged}),
   lever, ashby,
 );
 async function collect({metadata=meta, rows=catalog, calls=[], previous=new Map(), ...changes}={}) {
@@ -79,6 +81,7 @@ test('CleanFeeds pins the licensed snapshot, preserves direct URLs and caps the 
   assert.equal(byId(3).posted,undefined);
   assert.equal(byId(3).workplace,'hybrid');
   assert.equal(byId(4).workplace,'');
+  assert.equal(byId(6),undefined,'prune a dated old link before the 1550-row cap');
   assert.ok(!records.some(r=>r.company==='Stripe'));
   for (const change of [{sourceSnapshot:now},{verified:now},{expiresAt:now},{posted:snapshot},{description:'Employer text'}]) {
     assert.ok(!validCleanfeeds({...sdet,...change}));

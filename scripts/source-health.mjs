@@ -1,4 +1,5 @@
 // Public source state only. No request URLs, raw exceptions or response text.
+import { publicationCutoff } from '../web/lib/publication-window.mjs';
 import { isExpired, postedTime } from '../web/lib/jobs.mjs';
 
 export function failureReason(error) {
@@ -12,7 +13,8 @@ export function failureReason(error) {
 }
 
 // Build counts from the final worldwide release, after deduplication. Small
-// expiry buckets let the browser subtract closures without fetching the index.
+// expiry buckets let the browser subtract both closures and aged listings
+// without fetching an index. The local cutoff is never an employer deadline.
 export function buildSourceHealth(manifest, jobs, sourceSet, time, failures = {}) {
   const health = Object.create(null);
   const retained = Object.values(manifest.sourceAttempts ?? {})
@@ -35,12 +37,11 @@ export function buildSourceHealth(manifest, jobs, sourceSet, time, failures = {}
   for (const job of jobs) {
     const row = health[job.source];
     if (!row || isExpired(job,time)) continue;
+    const cutoff = Math.min(publicationCutoff(job,time), job.expiresAt ? postedTime(job.expiresAt) : Infinity);
+    if (!(time < cutoff)) continue;
     row.count++;
     row.cached = retained || row.availability !== 'available' || row.lastSuccess !== manifest.refreshed;
-    if (job.expiresAt) {
-      const expiry = postedTime(job.expiresAt);
-      row.expiries[expiry] = (row.expiries[expiry] ?? 0) + 1;
-    }
+    row.expiries[cutoff] = (row.expiries[cutoff] ?? 0) + 1;
   }
   return health;
 }

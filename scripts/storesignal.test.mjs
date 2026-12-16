@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeRemotive } from './refresh.mjs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { normalizeRemotive, refresh } from './refresh.mjs';
 import { collectStoresignal, storesignalSource as source, validStoresignal } from './storesignal.mjs';
-import { validPosting } from './sources.mjs';
+import { sources, validPosting } from './sources.mjs';
+import { resolveAtsUrl } from './ats-url.mjs';
 import { isExpired, matchesJob } from '../web/lib/jobs.mjs';
 
 const stamp='2026-10-10T15:00:00.000Z', now='2026-10-10T17:00:00.000Z';
@@ -79,6 +83,21 @@ test('StoreSignal pins a licensed snapshot and emits only recent, direct ATS met
   }
 });
 
+test('StoreSignal recognizes only exact SmartRecruiters requisitions and makes no unverified posting-date claim',async()=>{
+  const url='https://jobs.smartrecruiters.com/Fixture/744000167022958-test-engineer';
+  const id='smartrecruiters:fixture:744000167022958';
+  const [job]=await collect(lines([fixture(1,{url,id,ats:'smartrecruiters'})]));
+  assert.equal(resolveAtsUrl(job),url);
+  assert.equal(job.posted,undefined);
+  assert.equal(validStoresignal({...job,posted:stamp}),false);
+  for (const applyUrl of [url+'?source=test',url.replace('Fixture','Other'),url.replace('958-','951-'),
+    url.replace('958-','9581-'),url+'/apply',url.replace('jobs.','accounts.'),url+'#form',url+'%2fopaque']) {
+    assert.equal(validStoresignal({...job,applyUrl}),false);
+  }
+  assert.equal(validStoresignal({...job,company:'Login',sourceId:id.replace('fixture','login'),
+    applyUrl:url.replace('Fixture','Login')}),false);
+});
+
 test('StoreSignal rejects wrong tenants, offsite links, credentials and ambiguous recruiter endpoints',()=>{
   const id='greenhouse:fixture:123';
   const valid=(applyUrl,sourceId=id,company='Fixture')=>validStoresignal({sourceId,company,applyUrl});
@@ -115,4 +134,44 @@ test('StoreSignal caps the sample after prioritizing Canada and QA',async()=>{
   assert.equal(rows.length,650);
   assert.equal(rows[0].sourceId,fixture(700).id);
   assert.equal(rows[1].sourceId,fixture(701).id);
+});
+
+test('a refresh uses only approved source requests and keeps external listings separate from validated ATS routes',async t=>{
+  const folder=await mkdtemp(join(tmpdir(),'ck-ats-refresh-'));
+  t.after(()=>rm(folder,{recursive:true,force:true}));
+  const index=join(folder,'index.json');
+  await writeFile(index,'{"segments":{}}');
+  const remote=sources.find(row=>row.id==='remote-ok');
+  const job=fixture(1,{ats:'lever',id:'lever:fixture:'+uuid,url:'https://jobs.lever.co/fixture/'+uuid,
+    remote:'true',location:'Canada',country:'CA'});
+  const board={position:job.title,company:job.company,location:job.location,date:stamp,
+    apply_url:job.url+'/apply',description:'An external job listing.'};
+  const endpoints=new Map([
+    [remote.endpoint,Response.json([{legal:'link back and mention Remote OK as a source'},
+      {...board,id:1,url:'https://remoteok.com/jobs/1'},
+      {...board,id:2,url:'https://remoteok.com/jobs/2',location:'Sweden'}])],
+    [source.endpoint,Response.json(meta)],
+    [source.rights+'/raw/'+meta.sha+'/jobs.jsonl',new Response(lines([job]))],
+  ]);
+  const {jobs}=await refresh({folder,now,sourceSet:[remote,source],pause:async()=>{},fetcher:async (url,options)=>{
+    assert.equal(options.redirect,'error');
+    const response=endpoints.get(url);
+    assert.ok(response,'unexpected request');
+    endpoints.delete(url);
+    return response;
+  }});
+  assert.equal(endpoints.size,0);
+  assert.equal(jobs.length,2);
+  const manifest=JSON.parse(await readFile(index,'utf8'));
+  const list=JSON.parse(await readFile(join(folder,manifest.indexes.worldwide),'utf8'));
+  for (const entries of [jobs,list]) {
+    const employer=entries.find(row=>row.source===source.name);
+    const external=entries.find(row=>row.source===remote.name);
+    assert.equal(employer.applyUrl,job.url);
+    assert.equal(employer.atsUrl,job.url+'/apply');
+    assert.equal(resolveAtsUrl(employer),employer.atsUrl);
+    assert.equal(external.applyUrl,'https://remoteok.com/jobs/2');
+    assert.ok(!JSON.stringify(external).includes('lever.co'));
+    assert.equal(resolveAtsUrl(external),'');
+  }
 });

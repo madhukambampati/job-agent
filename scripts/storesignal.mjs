@@ -1,6 +1,7 @@
 // Public, metadata-only CC BY 4.0 compilation. See JOB_SOURCES.md for credit.
 // Pin the file to the same revision as its public access and license checks.
 import { classifyLocation, countries, matchesJob, postedTime } from '../web/lib/jobs.mjs';
+import { publicPosting } from '../extension/posting.mjs';
 import { decodeFeedText } from './feed-text.mjs';
 
 const dataset = 'storesignalhq/fresh-jobs-sample';
@@ -14,6 +15,7 @@ const hosts = {
   greenhouse:['job-boards.greenhouse.io','boards.greenhouse.io','job-boards.eu.greenhouse.io','boards.eu.greenhouse.io'],
   lever:['jobs.lever.co','jobs.eu.lever.co'],
   ashby:['jobs.ashbyhq.com'],
+  smartrecruiters:['jobs.smartrecruiters.com'],
 };
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const tenantNames = new Map([
@@ -51,18 +53,24 @@ export function validStoresignal(job) {
   // Preserve the original URL exactly. No wildcard paths, tracking query,
   // custom employer redirects or cross-tenant job ID substitutions.
   const path=url.pathname.split('/');
-  if (path[1].toLowerCase()!==slug.toLowerCase() || path.at(-1)!==id) return false;
-  if (ats==='greenhouse') {
-    if (path.length!==4 || path[2]!=='jobs' || !/^\d{1,20}$/.test(id)
+  if (path[1].toLowerCase()!==slug.toLowerCase()) return false;
+  if (ats==='smartrecruiters') {
+    // Preserve the publisher's exact path. The title slug can vary, but the
+    // numeric requisition and employer must match the structured record.
+    const reference=/^([1-9]\d{0,19})(?:-[a-z0-9_-]{1,240})?$/i.exec(path[2]);
+    if (path.length!==3 || reference?.[1]!==id || applyUrl.includes('?')
+        || publicPosting(applyUrl)?.provider!=='SmartRecruiters') return false;
+  } else if (ats==='greenhouse') {
+    if (path.length!==4 || path[2]!=='jobs' || path[3]!==id || !/^\d{1,20}$/.test(id)
       || (applyUrl.includes('?') && url.search!=='?gh_jid='+id)) return false;
-  } else if (path.length!==3 || !uuid.test(id) || applyUrl.includes('?')) return false;
+  } else if (path.length!==3 || path[2]!==id || !uuid.test(id) || applyUrl.includes('?')) return false;
   if (job.id!==undefined || job.verified!==undefined) {
     const stamp=postedTime(job.sourceSnapshot);
     const index=job.description===undefined && typeof job.detailPath==='string'
       && /^[a-f0-9]{24}\/[a-z-]{1,45}-[1-9]\d{0,2}\.json$/.test(job.detailPath);
     if (!Number.isFinite(stamp) || job.verified!==job.sourceSnapshot || postedTime(job.expiresAt)!==stamp+2*day
         || (!index && job.description!=='') || job.directEmployer!==true || job.metadataOnly!==true
-        || (job.posted!==undefined && !(postedTime(job.posted)<=stamp && postedTime(job.posted)>=stamp-day))) return false;
+        || (job.posted!==undefined && (ats==='smartrecruiters' || !(postedTime(job.posted)<=stamp && postedTime(job.posted)>=stamp-day)))) return false;
   }
   return true;
 }
@@ -96,7 +104,8 @@ function candidate(row,stamp) {
   // For Lever this sample's postedAt duplicates the posting's createdAt.
   // Keep checking freshness, but neither creation nor firstSeen demonstrates
   // when a role became publicly available.
-  const publication_date = row.ats==='lever' ? undefined : row.postedAt || undefined;
+  // The sample doesn't verify what a SmartRecruiters timestamp means.
+  const publication_date = ['lever','smartrecruiters'].includes(row.ats) ? undefined : row.postedAt || undefined;
   return {priority, timestamp:posted || 0, regions, raw:{
     id:row.id, title, company_name:company, candidate_required_location:place, url:row.url,
     publication_date, description:'', workplace,

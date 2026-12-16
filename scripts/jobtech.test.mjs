@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { collectJobtech, jobtechSource as source, validJobtech } from './jobtech.mjs';
 import { normalizeRemotive } from './refresh.mjs';
 import { validPosting } from './sources.mjs';
+import { resolveAtsUrl } from './ats-url.mjs';
 import { isExpired } from '../web/lib/jobs.mjs';
 
 const now = '2026-12-15T08:00:00.000Z';
@@ -30,6 +31,7 @@ test('JobTech uses a bounded public search, direct Workday links, real hours and
   const [job] = await run([fixture]);
   assert.ok(validPosting(source,job));
   assert.equal(job.applyUrl,url);
+  assert.equal(resolveAtsUrl(job),url);
   assert.equal(job.sourceId,fixture.id);
   assert.equal(job.company,fixture.employer.name);
   assert.equal(job.description,requirements);
@@ -70,6 +72,7 @@ test('JobTech respects Swedish daylight time and the earliest deadline, drops re
 test('JobTech restore verifies tenant, public requisition path, bounded lifetime, and role excerpt',async()=>{
   const [job] = await run([fixture]);
   const {description,...index} = job;
+  assert.equal(resolveAtsUrl({...index,detailPath:'a'.repeat(24)+'/sweden-1.json'}),url);
   assert.ok(validJobtech({...index,detailPath:'a'.repeat(24)+'/sweden-1.json'}));
   assert.ok(!validJobtech(index));
   for (const change of [{company:'Other'},{company:'Lyten AB'}, {sourceId:'wrong'}, {directEmployer:false},

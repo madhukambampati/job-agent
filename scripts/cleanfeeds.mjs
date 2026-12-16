@@ -1,3 +1,4 @@
+import { withinPublicationWindow } from '../web/lib/publication-window.mjs';
 import { classifyLocation, postedTime } from '../web/lib/jobs.mjs';
 import { decodeFeedText } from './feed-text.mjs';
 
@@ -87,7 +88,8 @@ export async function collectCleanfeeds({source,now,previous,read,normalize}) {
     typeof meta.sha==='string' && /^[a-f0-9]{40}$/.test(meta.sha) &&
     Array.isArray(meta.siblings) && meta.siblings.length<=500);
   const stamp = postedTime(meta.lastModified);
-  const age = postedTime(now)-stamp;
+  const time = postedTime(now);
+  const age = time-stamp;
   check(age>=0 && age<maxAge && new Date(stamp).toISOString()===meta.lastModified);
   const file = 'data/jobs-'+meta.lastModified.slice(0,10)+'.json';
   check(meta.siblings.some(row=>row?.rfilename===file));
@@ -115,18 +117,23 @@ export async function collectCleanfeeds({source,now,previous,read,normalize}) {
     check(timestamp<=stamp);
     platforms.add(row.source);
     seen.add(id);
-    eligible.push({row,company,id,priority:rank(row),timestamp});
+    // Apply age limits before the sample cap. An old link with high regional
+    // priority should never displace an eligible opening. Lever's creation
+    // timestamp is not a publication date, even for retention decisions.
+    const posted = row.source==='lever' ? undefined : row.posted_at;
+    if (withinPublicationWindow({verified:meta.lastModified,posted,metadataOnly:true},time))
+      eligible.push({row,company,id,posted,priority:rank(row),timestamp});
   }
-  check(platforms.size===3 && eligible.length>=maxRows);
+  check(platforms.size===3 && seen.size>=maxRows);
   eligible.sort((a,b)=>b.priority-a.priority || b.timestamp-a.timestamp || a.id.localeCompare(b.id));
   const expiresAt = new Date(stamp+maxAge).toISOString();
-  return eligible.slice(0,maxRows).map(({row,company,id})=>{
+  return eligible.slice(0,maxRows).map(({row,company,id,posted})=>{
     // The producer uses first_published and publishedAt for Greenhouse and
     // Ashby. Lever's createdAt cannot establish a public posting date.
     const job = normalize({
       id, title:row.title, company_name:company, url:row.url,
       candidate_required_location:row.location, workplace:workplace(row.location),
-      publication_date:row.source==='lever' ? undefined : row.posted_at,
+      publication_date:posted,
       description:'', expires_at:expiresAt,
     },source,now,previous);
     check(job);

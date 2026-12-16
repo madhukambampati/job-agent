@@ -20,22 +20,29 @@
 | Lever | Adapter disabled | Official posting API supports published company postings. Establish individual board republication rights before onboarding. [Postings API](https://github.com/lever/postings-api) |
 | Ashby | Adapter disabled | Official job-posting API describes a company's published jobs and its own career page. Establish individual board republication rights before onboarding. [Posting API](https://developers.ashbyhq.com/docs/public-job-posting-api) |
 | Workday | Native collection disabled | No direct tenant publication grant on file. Do not crawl tenant sites or call private application endpoints. |
-| Workable, SmartRecruiters, company and government feeds | Pending evaluation | Verify feed-specific commercial redistribution, attribution and rate limits before adding a collector. |
+| SmartRecruiters | Selected links via StoreSignal only | No SmartRecruiters API requests or tenant crawl. Only licensed metadata passing the checks below can appear. |
+| iCIMS | No approved feed | An applicant can supply a recognized public requisition link for manual preparation. |
+| Workable, other company and government feeds | Pending evaluation | Verify feed-specific commercial redistribution, attribution and rate limits before adding a collector. |
 | Arbeitnow | Pending | General terms restrict commercial redistribution. The API section requires attribution and leaves redistribution rights unclear. [Terms](https://www.arbeitnow.com/terms) |
 | LinkedIn, Indeed, Glassdoor | Excluded | No collection integration. |
 
 The catalogs include both remote boards and direct employer destinations. A listing may explicitly require on-site or hybrid work. Removal from a capped catalog can reflect rotation, hiring changes, or closure. Country pages show positively classified locations. Uncategorized locations reside under Other Countries. Remotive publication timestamps reflect the source listing. The linked posting is the source listing and can lead to an employer application page. Remotive salary text is displayed as provided. Remote OK numeric ranges are omitted while currency and pay interval are unverified.
 
-## Direct application links
+## Source attribution and direct ATS links
 
-Reviewed December 15, 2026. These four providers supply links to individual openings. They grant no permission to copy the linked pages or automate employer forms. The schedule never calls an employer ATS. Keep the six job boards’ original links and credits intact. All four new sources run only in the scheduled Worker build. Revalidate IDs, destinations and expiry on restore. Stop on schema, rights or access changes and retain only unexpired previous rows.
+The December 15, 2026 review covers four additional sources of individual openings. They grant no permission to copy the linked pages or automate employer forms. The scheduled Worker build collects these sources without requesting employer pages. Revalidate IDs, destinations and expiry on restore. Stop on schema, rights or access changes and retain only eligible previous rows.
+
+Every published row keeps its source, source ID and validated original listing URL (`applyUrl`). That URL supplies attribution and record identity. The version 6 build derives a separate `atsUrl` only for a recognized employer posting. Both regional indexes and details carry the result. [The resolver](scripts/ats-url.mjs) checks the source registry, publisher-specific employer and job identifiers, snapshot rules and [allowed portal routes](extension/direct.mjs). A supplied `atsUrl` cannot establish eligibility. The website recomputes the destination and refuses a conflicting value. A manual ATS URL is checked separately and cannot promote a board row into Autopilot.
+
+The six job boards retain their original credits and links. CareerKit never follows a redirect, guesses a tenant from a company name, or takes a link from description text to find an application form. A listing without a validated ATS destination shows **External listing — no direct apply**. Applicants can still view the source and prepare documents. The site excludes these listings from the application queue. **Prepare only** identifies a direct destination where the applicant must complete submission. See the [portal matrix](AUTOFILL_ARCHITECTURE.md#direct-ats-routes).
 
 - The two daily datasets are public and ungated. Each uses one Hugging Face metadata request and one raw file pinned to the same SHA, at least 600 minutes between attempts. Reject snapshots at 48 hours, future stamps, rollbacks and partial files. Publish selected title, employer, explicit location, public URL and supported timestamps. Keep the listed authors, source links, modification notice and license visible in HTML and in the Jobs interface. No employer description is licensed by assumption.
 - CleanFeeds is capped at 1,550 openings across reviewed tenants. StoreSignal uses up to 650 records from its 5,000-row sample with employer identity and path checks. Both favor Canada and testing roles within their caps. Merge matching canonical employer requisition URLs across datasets, keeping the freshest complete row. Never splice an unrelated description into an opening.
+- Both compilations can supply Greenhouse, Lever and Ashby links. StoreSignal can also supply SmartRecruiters links. Require `jobs.smartrecruiters.com`, a tenant matching the structured employer identity, and a numeric requisition matching the ID before the optional title slug. Reject query strings, fragments, redirects and extra path components. Keep the original URL. Use StoreSignal's observation time to check freshness and omit the unconfirmed SmartRecruiters publication date from display and date filters.
 - The December 14–15 samples had identical Lever creation times on matching Veeva and Palantir links. Neither feed establishes the public posting time for these Lever jobs. Omit that date from display and date filters. Keep verified Greenhouse and Ashby posting timestamps. Use explicit title or feed evidence for workplace and employment type. A city, an employer's general work policy, or a remote tag alone cannot establish full-time hours. Unknown pay, schedule and location attributes stay out of corresponding strict filters.
-- Edmonton uses one public JSON request per 360 minutes or longer. Keep the public requisition URL, drop only the known marketing suffix, preserve calendar dates separately, and expire no later than the close boundary or 24 hours after verification.
-- JobTech uses one field-limited search per 300 minutes or longer. Employer organization IDs, names and tenant routes must match. Check Swedish local times and removal flags. Suppress ambiguous timestamps. Retire records at the earlier of the deadline and 24 hours from verification.
-- The Direct to employer filter tests both feed classification and recognized destination. A portal name indicates where an individual opening is hosted. It says nothing about form permissions, employer sign-in, sponsorship or acceptance. Listings with no job text require a user-provided description or an explicitly approved local import. Do not put them in automatic candidate ranking.
+- Edmonton uses one public JSON request per 360 minutes or longer. Keep the public requisition URL, drop only the known marketing suffix, preserve calendar dates separately, and expire no later than the close boundary or 24 hours after verification. The city's careers site is outside the six ATS routes and remains an external source link.
+- JobTech uses one field-limited search per 300 minutes or longer. Employer organization IDs, names and Workday tenant routes must match. Check Swedish local times and removal flags. Suppress ambiguous timestamps. Retire records at the earlier of the deadline and 24 hours from verification.
+- The Direct to employer filter on the active feed checks classification and validated destination. A portal name indicates where an individual opening is hosted. It says nothing about form permissions, employer sign-in, sponsorship or acceptance. Listings with no job text require a user-provided description or an explicitly approved import. Autopilot skips them during automatic ranking. The applicant may add a current direct listing to the review queue by hand.
 
 ## Employer directory
 
@@ -59,6 +66,18 @@ Jobicy limits clients to 30 requests per second per IP, asks schedulers to avoid
 
 Successful source refreshes replace that source’s previous rows. Known expirations are filtered again on the device. A listing can close earlier, so always verify availability on the source page. Times with offsets are ordered by their actual instant. For timestamps without an offset we assume UTC consistently. Undated jobs cannot qualify for rolling date windows.
 
+### Version 6 discovery windows
+
+Apply [the same limits](web/lib/publication-window.mjs) before feed deduplication, in active browser results and when selecting applications. The earliest applicable cutoff wins, including any shorter publisher deadline. At the cutoff the row leaves discovery. Its removal does not establish that the employer closed it or delete a saved job or Tracker record.
+
+| Listing | Maximum time since verification | Maximum time since posting |
+| --- | --- | --- |
+| Dated, with job text | 7 days | 90 days |
+| Dated, metadata only or missing job text | 48 hours | 30 days |
+| Undated, with or without text | 48 hours | Unknown |
+
+Missing, malformed or future verification dates and postings later than verification fail the window check. A calendar date uses midnight UTC for retention only. Compact results normally omit the description, so the build records missing text explicitly. Restoring and reindexing a legacy release uses its original refresh time for the window and preserves verification dates. The browser checks the current time again. **Any time** removes the applicant's date constraint within these limits.
+
 Descriptions use plain text with a 60,000-character source limit and a 12,000-character output limit. Truncated descriptions carry an explicit excerpt flag. Direct email references are replaced with a pointer to the source page. Remote OK application instructions containing a collector-specific tag are left on the original listing, and we mark those descriptions as excerpts. Jobicy salary ranges require numeric ordered bounds, a currency code and a known period. Only explicitly annual ranges qualify for annual salary filtering. No external logos, paid links, affiliate IDs or applicant data are included in collection.
 
 ## Source health and fallback
@@ -69,11 +88,11 @@ The manifest records counts from the final worldwide feed after filtering and de
 
 When a check fails, the collector retains eligible listings and original verification dates. A failed source is unavailable even if its cache contains jobs. A healthy source on cooldown can also show cached jobs. A successful check older than 24 hours is stale. Rate limits, access failures, HTTP responses, timeouts, connection issues and validation problems are grouped into fixed messages without copying provider error bodies or request details into the manifest. Retry times and failure state survive subsequent builds. When all requested sources fail, the collector updates the health report atomically while retaining the last good snapshot and its refresh time. Reports are limited to the 160,000-byte restore budget.
 
-Remote OK's public API has used the mixed-case host `remoteOK.com`. The importer lowercases only the known HTTPS origin for URL validation and preserves the attributed posting path. Third-party application URLs remain excluded.
+Remote OK's public API has used the mixed-case host `remoteOK.com`. The importer lowercases only the known HTTPS origin for URL validation and preserves the attributed posting path. Its structured `apply_url` can corroborate a duplicate during collection only. Suppress the duplicate board row when one independently eligible ATS record has that exact validated destination, matching company, title and location, and compatible terms. Keep the independently sourced record intact. Never publish the raw reference or use it to grant a route. Missing, ambiguous or conflicting references leave the original board link external.
 
 ## Listing quality
 
-In date order the index groups dated, undated, older than 90 days and evergreen results in that order. Within each group, recent verification and available descriptions take precedence over a direct employer destination. My Matches then orders by skill coverage. A date without a time can inform the 90-day filter but cannot establish that a job appeared in the last 24 hours. Older and undated jobs can still be open. The optional age filter excludes both, along with evergreen listings and stale checks.
+Recommended order uses estimated match first when enabled, then publication group, verification freshness, available description, posting date and direct employer status. Latest sorts by posting date. A calendar date cannot establish that a job appeared in the last 24 hours. The optional unverified filter also excludes undated and evergreen listings and stale checks.
 
 Different requisitions can share boilerplate. For highly similar openings at the same employer and location published within 48 hours, the detail panel points to other matching results. Keep differences in required skills and destination links intact. Never carry a receipt across two listings merely because their wording is similar.
 

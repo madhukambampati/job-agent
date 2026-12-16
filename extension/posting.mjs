@@ -2,7 +2,14 @@
 // forms. Discard query strings, fragments and any path that might hold an account.
 const uuid = '[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}';
 const posting = new RegExp('^/[a-z0-9_-]+/'+uuid+'/?$','i');
+const ashbyPosting = new RegExp('^/[a-z0-9_-]+(?:[.][a-z0-9_-]+)*/'+uuid+'/?$','i');
 const greenhouse = /^\/[a-z0-9_-]+\/jobs\/\d{1,20}\/?$/i;
+// Posting hosts are distinct from login/SSO and profiling hosts. A
+// company path, job reference and expected suffix are all required.
+const workdayHost = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.wd\d{1,3}\.myworkdayjobs\.com$/;
+const icimsHost = /^(?:careers|jobs)-[a-z0-9](?:[a-z0-9-]{0,53}[a-z0-9])?\.icims\.com$/;
+const icims = /^\/jobs\/[1-9]\d{0,19}\/[\w.,%~-]+\/job\/?$/;
+const smartRecruiters = /^\/[a-z\d_-]{1,128}\/[1-9]\d{0,19}(?:-[\w.,%~-]+)?\/?$/i;
 const workday = /^\/(?:[a-z]{2}-[a-z]{2}\/)?[\w-]+\/job\/(?:[\w.,%~-]+\/)?[\w.,%~-]+_[\w-]+\/?$/i;
 
 export function publicPosting(href) {
@@ -10,13 +17,16 @@ export function publicPosting(href) {
   const {origin,protocol,username,password,hostname,port,pathname} = new URL(href);
   let decoded;
   try { decoded=decodeURIComponent(pathname); } catch { return null; }
-  if (protocol !== 'https:' || username || password || port || origin.length+pathname.length>2048 ||
-      /%2f/i.test(pathname) || /[%#?@\\\p{Cc}\p{Cf}]|\/(?:profile|account|login|signin|apply|application|candidate|user)(?:\/|$)/iu.test(decoded)) return null;
+  if (href.split(/[?#]/,1)[0]!==origin+pathname || /[\p{Cc}\p{Cf}\\]/u.test(href) ||
+      protocol !== 'https:' || username || password || port || origin.length+pathname.length>2048 ||
+      /%2f/i.test(pathname) || /[%#?@\\\p{Cc}\p{Cf}]|\/(?:profile|account|login|signin|sign-in|register|signup|apply|application|candidate|user|oauth|auth|verify|password|reset|sso)(?:\/|$)/iu.test(decoded)) return null;
   let provider;
   if (/^(?:job-)?boards(?:\.eu)?\.greenhouse\.io$/.test(hostname) && greenhouse.test(pathname)) provider='Greenhouse';
   if (['jobs.lever.co','jobs.eu.lever.co'].includes(hostname) && posting.test(pathname)) provider='Lever';
-  if (hostname==='jobs.ashbyhq.com' && posting.test(pathname)) provider='Ashby';
-  if (/^[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com$/.test(hostname) && workday.test(pathname)) provider='Workday';
+  if (hostname==='jobs.ashbyhq.com' && ashbyPosting.test(pathname)) provider='Ashby';
+  if (workdayHost.test(hostname) && workday.test(pathname) && /_[\w-]*\d[\w-]*\/?$/.test(pathname)) provider='Workday';
+  if (hostname==='jobs.smartrecruiters.com' && smartRecruiters.test(pathname)) provider='SmartRecruiters';
+  if (icimsHost.test(hostname) && icims.test(pathname)) provider='iCIMS';
   return provider ? {origin,provider,link:origin+pathname} : null;
 }
 
@@ -37,10 +47,19 @@ export function postingAllowsForm(url, application, posting) {
       if (source && formSuffix[source.provider]!=='/'+suffix) return false;
     }
   }
-  if (!source) return true;
+  if (!source) {
+    // An invalid link on a known ATS must not fall back to a generic
+    // same-origin permission, which could target a different employer.
+    return typeof posting==='string' && URL.canParse(posting) &&
+      !/(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|myworkdaysite\.com|smartrecruiters\.com|icims\.com)\.?$/i.test(new URL(posting).hostname);
+  }
   const suffix=formSuffix[source.provider];
   if (suffix===undefined || application.source!==source.origin || !URL.canParse(url)) return false;
   const target=new URL(url);
+  if (url.split(/[?#]/,1)[0]!==target.origin+target.pathname ||
+      [...target.searchParams.keys()].some(key=>!/^(?:utm_(?:source|medium|campaign|content|term)|ref|source|gh_src|gh_jid|t)$/i.test(key))) return false;
+  if (target.searchParams.has('gh_jid') && (source.provider!=='Greenhouse' ||
+      target.searchParams.getAll('gh_jid').some(id=>id!==target.pathname.split('/').filter(Boolean).at(-1)))) return false;
   return !target.username && !target.password && target.origin===source.origin &&
     target.pathname.replace(/\/$/,'')===new URL(source.link).pathname.replace(/\/$/,'')+suffix;
 }
@@ -56,6 +75,8 @@ export function readPosting({url:expected,provider}) {
     Lever:['.posting-headline h2,.posting-headline h1', '[data-qa="job-description"],.posting-page .section-wrapper.page-full-width > .section.page-centered', '.posting-headline .company-name'],
     Ashby:['.ashby-job-posting-heading,[class*="_jobPostingHeader_"] h1', '.ashby-job-posting-job-description,[class*="_jobPostingDescription_"]', '.ashby-job-posting-company-name'],
     Workday:['[data-automation-id="jobPostingHeader"]', '[data-automation-id="jobPostingDescription"]', '[data-automation-id="companyName"]'],
+    SmartRecruiters:['.job-title, h1[itemprop="title"]', '#st-jobDescription, .job-description', '.company-name'],
+    iCIMS:['.iCIMS_Header h1, .iCIMS_JobTitle', '.iCIMS_JobContent, .iCIMS_JobDescription', '.iCIMS_CompanyName'],
   }[provider];
   if (!selectors) return null;
   const excluded='form,fieldset,label,input,textarea,select,button,dialog,iframe,object,embed,script,style,noscript,template,svg,canvas,[hidden],[aria-hidden=true i],[inert],[role=form],[role=combobox],[role=textbox],[contenteditable]';
