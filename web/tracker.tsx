@@ -10,7 +10,12 @@ import {
 } from './lib/track-job.mjs';
 import { resumeLabel } from '../extension/resume-name.mjs';
 import { directDestination } from '../extension/direct.mjs';
+import { recoverReview } from './lib/partner-export.mjs';
+import { validatePartners } from '../extension/employer-target.mjs';
+import { partners,fixture } from '../extension/partners.mjs';
 import './tracker.css';
+
+const registry=validatePartners(partners,fixture);
 
 const dateFields = ['date','interview','followup'];
 const firstTrackerDate = '1900-01-01';
@@ -67,6 +72,7 @@ function ReviewedApplication({item}:{item:Application}) {
   catch { return <p role="alert">The saved review is invalid or belongs to a different job.</p>; }
   if (!pack) return null;
   const {confirmation} = pack;
+  const recovery = recoverReview(registry,item);
   const posting = directDestination(pack.sourceUrl)?.destination;
   const source = safeHttps(pack.sourceUrl);
   return <details>
@@ -79,6 +85,15 @@ function ReviewedApplication({item}:{item:Application}) {
       <a className="tr-posting" href={posting} target="_blank" rel="noopener noreferrer">
         Reopen posting on {new URL(posting).hostname} <ArrowUpRight size={16}/>
       </a>}
+    {recovery && <>
+      <p>Lost the review tab? Check the extension history first. Only use this file if no submission was attempted.</p>
+      <button type="button" onClick={()=>{
+        const current=readApplications().filter(row=>row.id===item.id);
+        if (current.length!==1 || recoverReview(registry,current[0])!==recovery)
+          return alert('This review changed or is no longer eligible. Reopen Tracker.');
+        download('careerkit-reviewed-application.json',recovery,'application/json');
+      }}>Download review file</button>
+    </>}
     <p className="muted">This copy records what you reviewed. Edits on the employer site may differ. The job title, company and link stay tied to this copy.</p>
     <label>Reviewed resume<textarea readOnly rows={6} value={pack.resumeText}/></label>
     <label>Reviewed cover letter<textarea readOnly rows={6} value={pack.letterText}/></label>

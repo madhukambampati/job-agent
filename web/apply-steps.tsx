@@ -32,20 +32,22 @@ export function ApplicationSteps({active,ready,approved,opened,direct,paused,go}
 }
 
 type Answer = {question:string,value:string};
-export function HandoffPreview({connected,portal,host,template,resume,letter,answers,paused}:{
-  connected:boolean, portal:string, host:string, template:string, resume:string, letter:string, answers:Answer[], paused:boolean
+export function HandoffPreview({intake,connected,portal,host,template,resume,letter,answers,paused}:{
+  intake:boolean, connected:boolean, portal:string, host:string, template:string, resume:string, letter:string, answers:Answer[], paused:boolean
 }) {
-  const method=paused ? 'Private preview' : connected ? 'Preview for the extension' : portal ? 'Manual handoff' : 'Local copy';
+  const method=paused ? 'Private preview' : intake ? 'Review for the employer' : connected ? 'Preview for the extension' : portal ? 'Manual handoff' : 'Local copy';
   return <section aria-label="Application preview" className="delivery-preview">
     <h3>{method}</h3>
-    <p>{paused ? 'Review your files here. No transfer is available.' : connected
+    <p>{paused ? 'Review your files here. No transfer is available.' : intake
+      ? <>Check both documents and your contact details for <strong>{host}</strong>. The extension requires separate approval before sending. Screening answers stay here.</>
+      : connected
       ? <>Review fields on <strong>{host}</strong> before filling. The extension receives these documents, included answers, posting details and review identifiers.</>
       : portal ? <>You’ll upload the documents on <strong>{host}</strong>. This preview stays here unless you share it.</>
       : 'You can save these documents and any included answers in Tracker on this device.'}</p>
     <div className="delivery-files">
       {([['Resume',resume],['Cover-Letter',letter]] as const).map(([label,text])=>
         <details key={label}>
-          <summary><FileText size={15} aria-hidden="true"/> {connected?label+'.docx':label.replace('-',' ').toLowerCase()+' text'} · {template}</summary>
+          <summary><FileText size={15} aria-hidden="true"/> {connected||intake?label+'.docx':label.replace('-',' ').toLowerCase()+' text'} · {template}</summary>
           <pre tabIndex={0}>{text.trim()}</pre>
         </details>)}
     </div>

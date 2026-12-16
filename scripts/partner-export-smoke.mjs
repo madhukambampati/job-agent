@@ -14,14 +14,34 @@ const partner = {origin:'https://hiring.example.test',company:'Test Workshop',ap
 const registry = validatePartners([partner],true);
 const registryModule = 'export const partners='+JSON.stringify([partner])+'; export const fixture=true;';
 const job = {title:'Testing Intern',company:partner.company,applyUrl:partner.origin+'/jobs/qa-123'};
+const board = {enabled:true,commercialReuse:true,staticSnapshots:true,platform:'careerkit',board:'workshop',
+  company:partner.company,origin:partner.origin,rights:partner.origin+'/terms',reviewed:'2026-01-01',expires:partner.expires,minMinutes:120};
+const publicationOnly = {...board,board:'read',company:'Read Only',origin:'https://readonly.example.test',rights:'https://readonly.example.test/terms'};
+const plugins = ()=>[{
+  name:'synthetic-employer',enforce:'pre',
+  load(path) {
+    if (path.endsWith('/extension/partners.mjs')) return registryModule;
+    if (path.endsWith('/scripts/partner-boards.mjs')) return 'export const partnerBoards='+JSON.stringify([board,publicationOnly]);
+  },
+}];
 const out = await build({
-  logLevel:'silent',build:{write:false},plugins:[{
-    name:'synthetic-employer',enforce:'pre',
-    load(path) {
-      if (path.endsWith('/extension/partners.mjs')) return registryModule;
-    },
-  }],
+  logLevel:'silent',build:{write:false},plugins:plugins(),worker:{plugins},
 });
+const release='b'.repeat(24),refreshed=new Date(Date.now()-60_000).toISOString();
+const detailPath=release+'/worldwide-1.json',index=release+'/worldwide-search.json';
+const opening={...job,description:'Required skills include SQL and Python.',id:'a'.repeat(24),sourceId:'qa-123',
+  availability:'active',verified:refreshed,source:'Test Workshop via CareerKit (workshop)',directEmployer:true,
+  location:'Canada',countries:['canada'],skills:['SQL','Python'],sponsorship:{status:'unknown'}};
+const jobs=[
+  {...opening,id:'1'.repeat(24),company:publicationOnly.company,source:'Read Only via CareerKit (read)',applyUrl:publicationOnly.origin+'/jobs/qa-123'},
+  {...opening,id:'2'.repeat(24),sourceId:'different'},
+  {...opening,id:'3'.repeat(24),source:'Himalayas'},
+  {...opening,id:'4'.repeat(24),descriptionTruncated:true},
+  {...opening,id:'5'.repeat(24),availability:'closed'},
+  {...opening,id:'6'.repeat(24),applyUrl:opening.applyUrl+'?redirect=1'},
+  {...opening,id:'7'.repeat(24),atsUrl:opening.applyUrl},
+  opening,
+];
 const assets = new Map(out.output.map(row=>['/'+row.fileName,row.type==='chunk'?row.code:row.source]));
 const base='http://127.0.0.1:4173';
 const marker='CK_PRIVATE_MARKER_314';
@@ -101,6 +121,9 @@ try {
       errors.push('Unexpected request');return route.abort();
     }
     const path=url.pathname.endsWith('/')?'/index.html':url.pathname;
+    if (path==='/feed/index.json') return route.fulfill({json:{release,refreshed,segments:{worldwide:[detailPath]},indexes:{worldwide:index}}});
+    if (path==='/feed/'+index) return route.fulfill({json:jobs.map(({description,...item})=>({...item,detailPath}))});
+    if (path==='/feed/'+detailPath) return route.fulfill({json:jobs});
     if (path==='/favicon.svg'||path==='/flight.svg') return route.fulfill({contentType:'image/svg+xml',body:await readFile('public'+path)});
     if (!assets.has(path)) { errors.push('Unexpected asset');return route.abort(); }
     const type=path.endsWith('.css')?'text/css':path.endsWith('.html')?'text/html':'application/javascript';
@@ -142,6 +165,19 @@ try {
   await button('Close application').click();
   await page.goto(base+'/apply/');
   await prepare(job.applyUrl);
+  await submit.waitFor();
+  await button('Close application').click();
+  // A publication grant alone, spoofed or incomplete record must never
+  // reach the send review, even when the underlying URL looks plausible.
+  await page.goto(base+'/autopilot/');
+  await page.getByLabel('Resume for review queue').fill('Casey Example\nExperience\nBuilt tests in SQL and Python.');
+  await button('Start review queue').click();
+  await button('Review').first().waitFor();
+  assert.equal(await button('Review').count(),1);
+  await page.getByText(/Approved employer · Review required/).waitFor();
+  await button('Review').click();
+  await accurate.waitFor();
+  await submit.waitFor();
   assert.ok(await submit.isDisabled());
   await accurate.check();
   assert.ok(await submit.isDisabled());
@@ -154,8 +190,33 @@ try {
   assert.ok(await submit.isDisabled());
   await accurate.check();
   assert.deepEqual(await tracker(),[]);
+  const paired=button('Open review in extension');
+  await paired.waitFor();
+  assert.ok(await paired.isEnabled());
+  const preview=await dialog.getByRole('region',{name:'Application preview'}).textContent();
+  assert.ok(preview.includes(contact.email) && !preview.includes(marker));
+  const downloads=[];
+  page.on('download',()=>downloads.push('file'));
+  // A page script cannot arm the isolated extension bridge.
+  await paired.evaluate(el=>el.dispatchEvent(new CustomEvent('careerkit:offer',{detail:'{}'})));
+  assert.deepEqual(await tracker(),[]);
+  const opened=context.waitForEvent('page');
+  await paired.click();
+  const dispatch=await opened;
+  await dispatch.waitForURL(extension+'/dispatch.html');
+  await dispatch.locator('#status').filter({hasText:'Draft received'}).waitFor();
+  assert.equal(await dispatch.locator('#packets').evaluate(el=>el.files.length),0);
+  assert.deepEqual(downloads,[]);
+  assert.equal(await dispatch.locator('#candidates input:checked').count(),0);
+  assert.ok(await dispatch.locator('#start').isDisabled());
+  assert.deepEqual(requests,[]);
+  assert.ok(!(await dispatch.locator('body').textContent()).includes(marker));
+  assert.ok((await dispatch.locator('#candidates').textContent()).includes('Reviewed test letter'));
+  // Even the very same extension tab cannot claim a second copy.
+  assert.deepEqual(await dispatch.evaluate(()=>chrome.runtime.sendMessage({kind:'claim-review'})),{accepted:false});
+  await page.bringToFront();
   const downloaded=page.waitForEvent('download');
-  await submit.click();
+  await button('Download review file').click();
   const file=await downloaded;
   const applicationFile=await file.path();
   const raw=await readFile(applicationFile,'utf8');
@@ -170,19 +231,33 @@ try {
   assert.equal(saved.pack.jobId,packet.jobId);
   assert.deepEqual(saved.pack.profile,contact);
   assert.deepEqual(saved.pack.answers,[]);
-  assert.equal(context.pages().length,1);
-  await dialog.getByText(/Nothing has been sent/).waitFor();
-  const repeated=page.waitForEvent('download');
-  await button('Download the same review again').click();
-  assert.equal(await readFile(await (await repeated).path(),'utf8'),raw);
+  assert.equal(context.pages().length,2);
+  await dialog.getByText(/Draft shared locally/).waitFor();
   assert.equal((await tracker()).length,1);
-  await button('Done').click();
+  await button('Back to queue').click();
+  // A new website document can recover an interrupted review, with the same
+  // identifier and contact-only profile, before the extension has sent it.
+  await page.goto(base+'/application-tracker/');
+  await button('Edit').click();
+  await dialog.getByText('Reviewed application',{exact:true}).click();
+  const recovery=page.waitForEvent('download');
+  await button('Download review file').click();
+  assert.equal(await readFile(await (await recovery).path(),'utf8'),raw);
+  await button('Close editor').click();
+  assert.equal((await tracker()).length,1);
 
-  // Carry the actual website download through the installed extension UI.
-  const dispatch=await context.newPage();
-  await dispatch.goto(extension+'/dispatch.html');
-  await dispatch.locator('#setup').waitFor();
-  await dispatch.locator('#packets').setInputFiles(applicationFile);
+  // A fallback file is valid in a separate view, but does not pre-select,
+  // grant a send, or change the draft in the paired page.
+  const fallback=await context.newPage();
+  await fallback.goto(extension+'/dispatch.html');
+  await fallback.locator('#setup').waitFor();
+  assert.equal(await fallback.locator('#candidates input').count(),0);
+  await fallback.locator('#packets').setInputFiles(applicationFile);
+  await fallback.locator('#candidates input').waitFor();
+  assert.equal(await fallback.locator('#candidates').textContent(),await dispatch.locator('#candidates').textContent());
+  assert.ok(await fallback.locator('#start').isDisabled());
+  await fallback.close();
+  await dispatch.bringToFront();
   const selected=dispatch.locator('#candidates input[type=checkbox]');
   await selected.waitFor();
   assert.equal(await selected.count(),1);
@@ -227,10 +302,12 @@ try {
   await page.getByText('Extension outcomes imported.').waitFor();
   assert.equal((await tracker())[0].status,'Applied');
   assert.equal((await tracker())[0].pack.confirmation.reference,'EMPLOYER-456');
+  await button('Edit').click();
+  assert.equal(await dialog.getByText('Download review file').count(),0);
   assert.deepEqual(errors,[]);
   assert.deepEqual(await context.cookies(),[]);
   assert.deepEqual(requests,['GET','POST']);
-  console.log('Website export, explicit ZIP extension approval, controlled employer receipt and Tracker import passed. No real employer received a request.');
+  console.log('Employer discovery, queue eligibility, local review handoff and file fallback, explicit ZIP extension approval, controlled employer receipt and Tracker import passed. No real employer received a request.');
 } finally {
   await context?.close();
   await rm(folder,{recursive:true,force:true});

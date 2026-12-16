@@ -149,7 +149,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
   const resumeName = inputName || savedVersion?.name || '';
   const displayedName = savedVersion ? savedResumeLabel(savedVersion,versions) : resumeLabel(resumeName,'Pasted text');
   const sourceUrl = safeHttps(job.applyUrl);
-  const trackerUpdate=useHandoffStatus(locked&&!selfReported&&!submissionFile,reviewId,sourceUrl,job.title,job.company);
+  const trackerUpdate=useHandoffStatus(locked&&!selfReported,reviewId,sourceUrl,job.title,job.company);
   const reported=selfReported || !!trackerUpdate?.closed;
   useEffect(()=>{
     if (trackerUpdate || selfReported) setTransfer(null);
@@ -313,17 +313,18 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     setInTracker(true);setError('');
     return snapshot;
   }
-  function launch(button?:HTMLButtonElement | 'export') {
+  function launch(button?:HTMLButtonElement | 'export',localReview=false) {
     if (!approved || opened || busy || !draft || !canLaunch || postingExpired()) return;
     try {
-      const snapshot=reserveReview(button==='export'?'partner':'manual');
+      const snapshot=reserveReview(button==='export'||localReview?'partner':'manual');
       setOpened(true); setStep('finish'); setTransfer(null);
-      if (button === 'export') {
-        // The download comes after the same guarded Tracker write used by
-        // manual launch. No employer tab, website request or bridge message.
+      if (button === 'export' || localReview) {
+        // The paired handoff opens a local review page only. A separate
+        // confirmation in the extension is required for any network request.
         const file = JSON.stringify(packetFor(snapshot));
         setSubmissionFile(file); setTransfer(null); setStatus('');
-        download('careerkit-review-'+reviewId+'.json',file,'application/json');
+        if (button && button!=='export') employer.start(button,'review',packetFor(snapshot));
+        else download('careerkit-review-'+reviewId+'.json',file,'application/json');
         return;
       }
       if (!destination || !route || directAtsUrl(route.destination)!==destination) return;
@@ -371,7 +372,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     </div>
     <ApplicationSteps
       active={!draft?'match':step} ready={!!draft&&!generating}
-      approved={approved} opened={opened || reported || !!trackerUpdate} direct={!!destination} paused={paused} go={go}/>
+      approved={approved} opened={opened || reported || !!trackerUpdate} direct={!!destination||!!partner} paused={paused} go={go}/>
     {!paused && sourceUrl && !destination && !partner && <p className="board-notice"><strong>External listing — no direct apply</strong>
       Prepare your documents and save a copy in Tracker. CareerKit could not verify a direct employer form for this listing.
       {showDirect && !opened && <button type="button" disabled={busy||generating} onClick={()=>{
@@ -520,9 +521,10 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
             <button aria-pressed={!manual} onClick={()=>{setManual(false);revokeApproval();}}>With extension</button>
             <button aria-pressed={manual} onClick={()=>{setManual(true);revokeApproval();}}>Manual</button>
           </div>}
-          <HandoffPreview connected={connected} host={host} portal={portal} paused={paused}
+          <HandoffPreview intake={!!partner} connected={connected} host={host} portal={portal} paused={paused}
             template={template} resume={draft.resumeText} letter={draft.letterText}
-            answers={include ? reviewRows.filter(({id})=>!omitted.has(id)) : []}/>
+            answers={partner ? Object.entries(contact ?? {}).map(([key,value])=>({question:bankFields[key],value:String(value)}))
+              : include ? reviewRows.filter(({id})=>!omitted.has(id)) : []}/>
           {!opened && !paused && destination && (connected ? <p id="apply-instructions">
             <strong>Continue with CareerKit</strong> saves this review in Tracker, replaces the extension’s session drafts with these documents{include?' and included answers':''}, keeps the posting link and opens {portal}. Use the toolbar to approve fields and attachments. You submit on the employer’s form.
           </p> : <p id="apply-instructions">
@@ -544,13 +546,14 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       {partner && !locked && <section className="notice">
         <strong>Automatic submission with desktop Chrome</strong>
         <p>{job.company} · {host} · Employer approval expires <time dateTime={partner.expires}>{new Date(partner.expires).toLocaleString()}</time>.</p>
-        <p>Save a private JSON file with this job, both documents and the contact details below. Screening answers stay out of this file. You decide whether to send it in the extension.</p>
+        <p>Save both documents and the contact details below in Tracker. Review them in the extension before sending. Screening answers stay out of the transfer.</p>
         {!include ? <p>Open <strong>Review answers</strong>, check your contact details and select <strong>Include reviewed answers</strong>.</p>
           : contact ? <p>{contact.name} · {contact.email}{contact.tel && ' · '+contact.tel}</p>
           : <p>Check your name, email and optional phone number in Profile, then reopen this job.</p>}
-        <button disabled={!approved || busy || !canLaunch || !contact} onClick={()=>launch('export')}>
+        {employer.canReview && <button disabled={!approved || busy || !canLaunch || !contact} onClick={()=>launch('export')}>
           <Download size={15}/> Save in Tracker and export for automatic submission
-        </button>
+        </button>}
+        <button disabled={!approved || busy || !canLaunch} onClick={()=>launch()}>Save reviewed pack only</button>
       </section>}
       {route?.form && !connected && !paused && !reported && !trackerUpdate && !submissionFile && <details className="form-help" onToggle={e=>{if (!e.currentTarget.open) setTransfer(null);}}>
         <summary>Desktop extension · Optional</summary>
@@ -573,7 +576,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         <p role="status">For the next minute, open the extension on this tab and choose <strong>Import from CareerKit</strong>. Check the job details and confirm to keep a copy in the extension session.</p>
         <button onClick={() => setTransfer(null)}>End sharing</button>
       </div>}
-      {!destination && sourceUrl && !reported && !paused && <details className="form-help">
+      {!destination && !partner && sourceUrl && !reported && !paused && <details className="form-help">
         <summary>Can’t reach the application form?</summary>
         <p>Look for the same job on {job.company}’s careers page. Check the title and location before applying.</p>
         <button onClick={()=>void copy(job.title+' · '+job.company)}>Copy title and company</button>
@@ -586,10 +589,12 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     {draft && locked && <div className="auto-handoff" data-review-step={opened || trackerUpdate || reported ? 'finish' : undefined} ref={handoff} tabIndex={-1}>
         <strong>Saved in Tracker</strong>
         {trackerUpdate && <p role="status">{trackerUpdate.message}</p>}
-        {submissionFile ? <>
-          <p role="status">Nothing has been sent. In the CareerKit extension, open <strong>Options → Automatic submission</strong>. Select your private JSON file, check the documents and destination, then authorize the batch.</p>
-          <p>After the run, choose <strong>Export application outcomes</strong> in the extension. In Applications, use <strong>Import extension outcomes</strong> to update Tracker. Check any unverified result before applying again.</p>
-          <button onClick={()=>download('careerkit-review-'+reviewId+'.json',submissionFile,'application/json')}>Download the same review again</button>
+        {submissionFile ? trackerUpdate?.closed ? null : <>
+          {employer.phase==='sending' ? <p role="status">Opening the private extension review…</p>
+            : employer.phase==='sent' ? <p role="status">Draft shared locally. Check the outcome in the extension before taking any further action.</p>
+            : <p role="status">Nothing has been sent by this page. In the CareerKit extension, open <strong>Options → Automatic submission</strong>. Select the private JSON file, check the documents and destination, then authorize the batch.</p>}
+          <p>After the run, open Applications and choose <strong>Send update to Tracker</strong> in the paired extension. You can also export and import the outcome file. Check any unverified result before applying again.</p>
+          <button onClick={()=>download('careerkit-review-'+reviewId+'.json',submissionFile,'application/json')}>{employer.phase==='idle'?'Download the same review again':'Download review file'}</button>
         </> : !destination ? <p role="status">Documents saved for review. No website was opened or application sent.</p> : !reported && (employer.phase==='sent' ? <p role="status">Your documents are in the extension. On the {portal} form, open CareerKit, allow this tab on a permitted form, then review fields and attachments. Check the completed application before submitting.</p>
           : employer.phase==='sending'? <p role="status">Opening your form…</p>
           : <p>{opened || trackerUpdate ? 'Finish the application on the employer’s site. Return here to record the result.' :
@@ -631,12 +636,16 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     {draft && !opened && !paused && !reported && !trackerUpdate && <div className="apply-dock" data-review-step="finish" tabIndex={-1} onFocus={()=>setStep('finish')}>
       {postingExpired() ? <span role="status">This job has expired.</span>
         : !approved ? <button className="review-first" onClick={accuracy.goToCheck}>Review first <ArrowDown size={15}/></button>
+        : partner ? <span className="ready-note">{!contact?'Review your contact details first.':'You authorize sending in the extension.'}</span>
         : <span className="ready-note">{connected?'Review fields in the Chrome toolbar.':destination ? 'Opens a new tab. You submit on the employer’s site.' : 'Save a copy in Tracker on this device.'}</span>}
-      <button id={connected?'careerkit-send-job':undefined} className="primary" disabled={!approved || busy || !canLaunch}
+      {partner ? <button id={employer.canReview?'careerkit-review-pack':undefined} className="primary" disabled={!approved || busy || !canLaunch || !contact}
+        onClick={event=>employer.canReview ? launch(event.currentTarget,true) : launch('export')}>
+        {employer.canReview ? <><Puzzle size={15}/> Open review in extension</> : <><Download size={15}/> Export for extension review</>}
+      </button> : <button id={connected?'careerkit-send-job':undefined} className="primary" disabled={!approved || busy || !canLaunch}
         onClick={event=>launch(connected ? event.currentTarget : undefined)}
         aria-describedby={destination?'apply-instructions':undefined}>
         {destination ? <>{connected?'Continue with CareerKit':applyLabel} <ArrowUpRight size={17}/></> : 'Save reviewed pack'}
-      </button>
+      </button>}
     </div>}
   </dialog>;
 }

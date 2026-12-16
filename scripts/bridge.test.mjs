@@ -56,3 +56,25 @@ test('require a complete v2 packet without scripts, privileged options, sensitiv
     assert.equal(siteMessage({...prepare,packet:{...prepare.packet,...change}},sender,origin,now),undefined);
   }
 });
+
+test('intake handoff can open only an approved local review and strips private fields',async()=>{
+  const {validatePartners}=await import('../extension/employer-target.mjs');
+  const employer={origin:'https://hiring.example.test',company:'Sample',approval:'A1',expires:'2099-01-01T00:00:00.000Z'};
+  const registry=validatePartners([employer],true);
+  const profile={name:'Casey Example',email:'casey@example.test',city:'Private'};
+  const message={...prepare,kind:'review',packet:{...prepare.packet,sourceUrl:employer.origin+'/jobs/sample',profile}};
+  const evaluate=(data,context=sender)=>siteMessage(data,context,origin,now,registry);
+  const review=evaluate(message);
+  assert.equal(review.kind,'review');
+  assert.deepEqual(review.packet.profile,{name:profile.name,email:profile.email});
+  assert.equal(review.packet.sourceUrl,message.packet.sourceUrl);
+  assert.equal(siteMessage(message,sender,origin,now),undefined);
+  assert.equal(siteMessage(message,sender,origin,Date.parse(employer.expires),registry),undefined);
+  for (const changes of [{url:origin+'/other/'},{frameId:1},{origin:'https://unrelated.test'},{tab:{id:42,active:false}}])
+    assert.equal(evaluate(message,{...sender,...changes}),undefined);
+  for (const change of [{kind:'send'},{kind:'submit'},{kind:'claim-review'},{consent:true},{until:now},{endpoint:employer.origin}])
+    assert.equal(evaluate({...message,...change}),undefined);
+  for (const change of [{sourceUrl:read.url},{sourceUrl:employer.origin+'/jobs/sample?t'},{company:'Other'},
+    {answers:[{question:'Skills?',value:'Private'}]},{auto:true},{jobId:'wrong'},{profile:{}}])
+    assert.equal(evaluate({...message,packet:{...message.packet,...change}}),undefined);
+});

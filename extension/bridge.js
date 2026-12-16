@@ -15,6 +15,7 @@ function attachCareerKit(siteOrigin) {
   function ready() {
     if (!chrome.runtime.id) return;
     document.documentElement.dataset.careerkitBridge='1';
+    document.documentElement.dataset.careerkitReview='1';
     document.documentElement.dataset.careerkitVersion=chrome.runtime.getManifest().version;
     document.dispatchEvent(new Event('careerkit:connected'));
   }
@@ -49,7 +50,8 @@ function attachCareerKit(siteOrigin) {
     }
     const button=event.target.closest?.('dialog[open].apply-sheet button');
     if (!button || button.disabled || !button.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) return;
-    const kind=button.id==='careerkit-read-job'?'read':button.id==='careerkit-send-job'?'prepare':'';
+    const kind=button.id==='careerkit-read-job'?'read':button.id==='careerkit-send-job'?'prepare':
+      button.id==='careerkit-review-pack'?'review':'';
     if (!kind) return;
     const deliver=signal=>{
       if (typeof signal.detail!=='string' || signal.detail.length>700000) return;

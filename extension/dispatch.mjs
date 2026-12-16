@@ -180,6 +180,32 @@ async function init() {
   await history();
   if (!active.length) return;
   epoch=await readEpoch();
+  chrome.storage.onChanged.addListener((changes,area)=>{
+    if (area!=='local') return;
+    if (changes.deliveryEpoch || changes.paused?.newValue || changes.interview?.newValue) {
+      epoch=changes.deliveryEpoch?.newValue || '';
+      interrupt(true);
+      byId('activity').replaceChildren();
+      status('Approval ended. Reload to review new applications.');
+    }
+    if (changes.queue || changes.daily || changes.session || changes.interview || changes.paused) void history();
+  });
+  if (chrome.runtime.getManifest().background?.service_worker) {
+    const offered=await chrome.runtime.sendMessage({kind:'claim-review'}).catch(()=>null);
+    if (offered?.packet) {
+      try {
+        const target=resolveEmployer(registry,offered.packet);
+        const {queue=[],deliveryEpoch,paused,interview}=await chrome.storage.local.get(['queue','deliveryEpoch','paused','interview']);
+        if (!epoch || epoch!==offered.epoch || epoch!==deliveryEpoch || paused || interview) {
+          status('Review cancelled. Check the current queue or recover your file in Tracker.');
+        } else if (duplicate(queue,target)) status('Already tracked. Check the original outcome.');
+        else {
+          byId('candidates').replaceChildren(preview(target));
+          status('Draft received from CareerKit. Check the documents, then select and approve to send. Choosing files replaces this draft.');
+        }
+      } catch {status('This draft is no longer eligible. Check the original posting.');}
+    }
+  }
   byId('setup').hidden=false;
   controls(true);
   packets.onchange=()=>loadFiles().catch(()=>{reset();status('Unable to read these files. Check local storage.');});
@@ -191,16 +217,6 @@ async function init() {
   });
   byId('stop').onclick=()=>interrupt(true);
   byId('pause').onclick=()=>interrupt(false);
-  chrome.storage.onChanged.addListener((changes,area)=>{
-    if (area!=='local') return;
-    if (changes.deliveryEpoch || changes.paused?.newValue || changes.interview?.newValue) {
-      epoch=changes.deliveryEpoch?.newValue || '';
-      interrupt(true);
-      byId('activity').replaceChildren();
-      status('Approval ended. Reload to review new applications.');
-    }
-    if (changes.queue || changes.daily || changes.session || changes.interview || changes.paused) void history();
-  });
   addEventListener('pagehide',()=>interrupt(true));
 }
 init().catch(()=>{

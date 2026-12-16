@@ -1,3 +1,4 @@
+import {hasPublishedRoute} from '../../scripts/employer-source.mjs';
 import {portalName,boardName} from './listing-display.mjs';
 // Public metadata only. No search criteria leave the caller's browser.
 export const discoveryDefaults = Object.freeze({
@@ -116,7 +117,7 @@ export function matchesDiscovery(job, filter = {}, now = Date.now()) {
   // Search rows point at the full text in a separate static page.
   if (filter.hasDescription && !hasDescription(job)) return false;
   if (filter.destination) {
-    const portal = job.directEmployer && portalName(job.applyUrl);
+    const portal = job.directEmployer && (portalName(job.applyUrl) || (filter.destination==='direct' && hasPublishedRoute(job,now)));
     if (filter.destination==='board' ? !boardName(job.applyUrl)
         : !portal || (filter.destination!=='direct' && filter.destination!==portal)) return false;
   }

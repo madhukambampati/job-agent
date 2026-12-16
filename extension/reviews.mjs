@@ -13,6 +13,18 @@ export function jobPath(url) {
   return origin + (pathname.replace(/\/+$/, '') || '/');
 }
 
+// The epoch has no authority of its own. Changing it invalidates all prior
+// previews, even when a second options tab rapidly pauses and resumes.
+export async function readEpoch() {
+  return navigator.locks.request('careerkit-review-queue',async()=>{
+    const {deliveryEpoch}=await chrome.storage.local.get('deliveryEpoch');
+    if (deliveryEpoch) return deliveryEpoch;
+    const id=crypto.randomUUID();
+    await chrome.storage.local.set({deliveryEpoch:id});
+    return id;
+  });
+}
+
 export function priorReview(queue, url, application, posting) {
   const paths = [jobPath(url), jobPath(posting)].filter(Boolean);
   const key = vacancy(url) || vacancy(posting);

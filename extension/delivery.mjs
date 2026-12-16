@@ -14,17 +14,7 @@ const originOf = target => target.partner.origin;
 export const postingOf = target => originOf(target)+'/jobs/'+target.job;
 export const grantTime = 10 * 60_000;
 
-// The epoch has no authority of its own. Changing it invalidates all prior
-// previews, even when a second options tab rapidly pauses and resumes.
-export async function readEpoch() {
-  return locked(async()=>{
-    const {deliveryEpoch}=await chrome.storage.local.get('deliveryEpoch');
-    if (deliveryEpoch) return deliveryEpoch;
-    const id=crypto.randomUUID();
-    await chrome.storage.local.set({deliveryEpoch:id});
-    return id;
-  });
-}
+export { readEpoch } from './reviews.mjs';
 
 export function duplicate(queue, target) {
   const path=postingOf(target);

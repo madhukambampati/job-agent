@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveEmployer, validatePartners } from '../extension/employer-target.mjs';
-import { submissionPartner, submissionPack } from '../web/lib/partner-export.mjs';
+import { recoverReview, submissionPartner, submissionPack } from '../web/lib/partner-export.mjs';
 import { packetFor, validatePack } from '../web/lib/records.mjs';
 
 const now = Date.parse('2026-01-03T12:00:00.000Z');
@@ -23,7 +23,8 @@ test('only an active, exact approved posting offers submission export', () => {
     assert.throws(()=>submissionPack(registry,job,pending,pack,now));
   }
   for (const override of [
-    {availability:'closed'},{expiresAt:new Date(now).toISOString()},{company:'Another company'},
+    {directEmployer:true}, {source:'Himalayas'}, {sourceId:'qa-123'}, {id:'from-a-feed'},
+    {atsUrl:job.applyUrl}, {metadataOnly:true}, {availability:'closed'},{expiresAt:new Date(now).toISOString()},{company:'Another company'},
     {applyUrl:''},{applyUrl:'https://himalayas.app/jobs/qa-123'},{applyUrl:job.applyUrl+'?other=job'},
     {applyUrl:partner.origin+'/jobs/../jobs/qa-123'},{applyUrl:'https://other.example.test/jobs/qa-123'},
   ]) assert.equal(submissionPartner(registry,{...job,...override},undefined,now),undefined);
@@ -55,4 +56,18 @@ test('a changed or confirmed review and missing or invalid private contact data 
     {confirmation:{kind:'observed',at:pack.at}}, {profile:{}}, {profile:{email:pack.profile.email}},
     {profile:{name:'Casey'}}, {profile:{...pack.profile,email:'bad email'}}, {profile:{...pack.profile,tel:'not a phone'}},
   ]) assert.throws(()=>submissionPack(registry,job,undefined,{...pack,...change},now));
+});
+
+test('interrupted handoff recovers only the exact contact-only review with a current employer grant',()=>{
+  const ready=submissionPack(registry,job,undefined,pack,now);
+  const item={status:'Ready for review',title:job.title,company:job.company,url:job.applyUrl,
+    timeline:[{kind:'review'}],pack:ready};
+  const raw=recoverReview(registry,item,now);
+  assert.deepEqual(JSON.parse(raw),packetFor(ready));
+  assert.ok(!raw.includes(partner.approval));
+  for (const changes of [{status:'Submission unverified'},{status:'Applied'},{title:'Different'},{date:'2026-01-03'},
+      {receipt:'R1'},{timeline:[{kind:'edited'}]},{pack},{pack:{...ready,deliveryApproval:'revoked'}},
+      {pack:{...ready,profile:pack.profile}},{pack:{...ready,answers:pack.answers}}])
+    assert.equal(recoverReview(registry,{...item,...changes},now),undefined);
+  assert.equal(recoverReview(registry,item,Date.parse(partner.expires)),undefined);
 });

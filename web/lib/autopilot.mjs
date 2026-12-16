@@ -1,4 +1,4 @@
-import { resolveAtsUrl } from '../../scripts/ats-url.mjs';
+import { reviewDestination } from './partner-route.mjs';
 import { withinPublicationWindow } from './publication-window.mjs';
 import { countries, isExpired, matchesJob, postedTime, safeHttps } from './jobs.mjs';
 import { criterionLabel, indexMatcher, listingMatcher, scoreResume } from './scoring.mjs';
@@ -58,7 +58,7 @@ export function isBlocked(job, records) {
   return trackerIdentities(records).has(key(job));
 }
 
-function supported(job, indexOnly, metadata = false) {
+function supported(job, indexOnly, now, metadata = false) {
   if (!job || !['id','title','company','applyUrl'].every(key => typeof job[key] === 'string' && job[key].trim())
     || job.title.length > 240 || job.company.length > 240 || job.applyUrl.length > 2048
     || job.availability != null && job.availability !== 'active'
@@ -68,7 +68,7 @@ function supported(job, indexOnly, metadata = false) {
     || job.skills != null && (!Array.isArray(job.skills) || !job.skills.every(skill => typeof skill === 'string'))) return false;
   // No attribution URL, arbitrary feed field, metadata-only description
   // or user-provided text may grant an automatic destination.
-  if (!resolveAtsUrl(job)) return false;
+  if (!reviewDestination(job,now)) return false;
   const page = indexOnly && typeof job.detailPath === 'string' && /^[a-f0-9]{24}\/[a-z0-9-]+-\d+\.json$/.test(job.detailPath);
   if (metadata) return page && job.metadataOnly === true && (job.description === undefined || job.description === '') &&
     job.id.length <= 160 && ![job.id,job.title,job.company].some(value=>/[\p{Cc}\p{Cf}]/u.test(value));
@@ -95,7 +95,7 @@ function select(jobs, options, indexOnly) {
   const validResume = typeof resume === 'string' && resume.trim() && resume.length <= 100_000 && resume.split(/\r\n?|\n/).length <= 2_000;
   if (!validResume) return { matches, pending, closest, bestBelow:null, total:0, reasons:{ ...reasons, unsupported:jobs.length } };
   if (skipIds.size) {
-    for (const job of jobs) if (skipIds.has(job?.id) && (supported(job, indexOnly) || supported(job, indexOnly, true))) skippedJobs.add(key(job));
+    for (const job of jobs) if (skipIds.has(job?.id) && (supported(job, indexOnly, now) || supported(job, indexOnly, now, true))) skippedJobs.add(key(job));
   }
   let estimate, legacySkills;
   const minimum = Number(options.minMatch ?? 0);
@@ -118,13 +118,13 @@ function select(jobs, options, indexOnly) {
   const links = [];
   for (const job of jobs) {
     if (job && isExpired(job, now)) { reasons.expired++; continue; }
-    if (!supported(job, indexOnly) || !withinPublicationWindow(job,now)) {
+    if (!supported(job, indexOnly, now) || !withinPublicationWindow(job,now)) {
       reasons.unsupported++;
       if (job && withinPublicationWindow(job,now)) {
-        if (!resolveAtsUrl(job)) reasons.external++;
+        if (!reviewDestination(job,now)) reasons.external++;
         else if (job.metadataOnly || job.hasDescription===false || !indexOnly && (typeof job.description!=='string' || !job.description.trim())) {
           reasons.needsText++;
-          if (supported(job,indexOnly,true)) links.push(job);
+          if (supported(job,indexOnly,now,true)) links.push(job);
         }
       }
       continue;

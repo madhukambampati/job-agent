@@ -1,4 +1,5 @@
 import { publicPosting, postingAllowsForm } from './posting.mjs';
+import { resolveEmployer } from './employer-target.mjs';
 import { portalFor } from './portals.mjs';
 import { validateApplication, manualQuestion } from './validation.mjs';
 
@@ -59,7 +60,7 @@ export function portalGuidance(url,phase) {
   return '';
 }
 
-export function siteMessage(message,sender,site,now=Date.now()) {
+export function siteMessage(message,sender,site,now=Date.now(),registry=undefined) {
   if (!site || sender?.origin!==site || sender.frameId!==0 || !sender.tab?.active || !Number.isInteger(sender.tab.id) ||
       !sender.documentId || !URL.canParse(sender.url) || new URL(sender.url).origin!==site ||
       !/^\/(?:apply\/|autopilot\/|jobs\/(?:[a-z0-9-]+\/)*)?$/.test(new URL(sender.url).pathname) ||
@@ -73,6 +74,15 @@ export function siteMessage(message,sender,site,now=Date.now()) {
     if (!target || !label(message.title) || !label(message.company)) return;
     return {kind,target,request:{id,tabId:sender.tab.id,documentId:sender.documentId,link:target.link,
       title:message.title,company:message.company,expires:now+10*60_000}};
+  }
+  // A paired page can offer a minimized draft to the local review UI.
+  // It cannot select a recipient, approve a batch or trigger any request.
+  if (kind==='review' && Object.keys(message).length===4 && uuid(message.packet?.jobId)) {
+    try {
+      const {application,partner,job}=resolveEmployer(registry,message.packet,now);
+      const {source,...review}=application;
+      return {kind,packet:{...review,kind:'careerkit-application',version:2,sourceUrl:partner.origin+'/jobs/'+job}};
+    } catch { return; }
   }
   if (kind==='prepare' && Object.keys(message).length===4) {
     const packet=message.packet;

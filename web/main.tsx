@@ -1,5 +1,6 @@
 import WorkspaceRoute from './route-loading';
 import ResumeStart, {preferredResume} from './resume-start';
+import {approvedIntakeUrl,reviewDestination} from './lib/partner-route.mjs';
 import {resolveAtsUrl} from '../scripts/ats-url.mjs';
 import { locationSummary, portalName } from './lib/listing-display.mjs';
 import {creditsFor,jobCredits} from './lib/job-credits.mjs';
@@ -438,7 +439,7 @@ function Jobs() {
   const records = React.useMemo(() => readLocal('tracker', []),[tracking]);
   const constraints = {...filter,query:'',role:''};
   const started = records.filter(item=>!['Saved','Interested'].includes(item.status)||item.date||item.interview||item.offer);
-  const routeMatches = (job:any) => !filter.destination || filter.destination==='board' || !!resolveAtsUrl(job);
+  const routeMatches = (job:any) => !filter.destination || filter.destination==='board' || !!reviewDestination(job);
   const available = candidates.filter(job => routeMatches(job) && !exclusions.has(job.company.toLowerCase())
     && (!filter.hideApplied || !isTracked(job,started))
     && matchesJob(job,constraints,now));
@@ -984,7 +985,9 @@ function Jobs() {
               ? <a className="tracked" href="/application-tracker/"><Check size={16}/> In tracker</a>
               : <button onClick={track}><Plus size={16}/> Track application</button>}
           </div>
-          <p className="muted">{resolveAtsUrl(highlighted)
+          <p className="muted">{approvedIntakeUrl(highlighted)
+            ? 'Approved employer · Review your documents and authorize delivery in the desktop extension.'
+            : resolveAtsUrl(highlighted)
             ? 'Prepare only · Review the documents and submit on the employer’s form.'
             : 'External listing — no direct apply. You can prepare documents and save them in Tracker.'}</p>
           {highlighted.remoteEligibility === 'unknown' && <p className="muted">Check location eligibility with the employer.</p>}

@@ -9,7 +9,7 @@ import {readPresets,skillFit,preferenceReview} from './lib/insights.mjs';
 import {employmentLabel,employmentType} from './lib/employment.mjs';
 import {addToQueue} from './lib/auto-session';
 import {isTracked} from './lib/track-job.mjs';
-import {resolveAtsUrl} from '../scripts/ats-url.mjs';
+import {reviewDestination,approvedIntakeUrl} from './lib/partner-route.mjs';
 import {directDestination} from '../extension/direct.mjs';
 import {bridgeStatus} from './use-employer';
 import './job-actions.css';
@@ -59,7 +59,7 @@ function skillCount(fit) {
 export function JobTools({job,match,estimate,status,records,skip,compare,selected,country,queued,notice}) {
   const fit=skillFit(job,match);
   const record=records.find(row=>isTracked(job,[row]));
-  const destination=resolveAtsUrl(job);
+  const destination=reviewDestination(job);
   const portal=portalName(destination);
   const form=destination && directDestination(destination)?.form;
   const canFill=form && status==='ready';
@@ -69,7 +69,7 @@ export function JobTools({job,match,estimate,status,records,skip,compare,selecte
       {estimate!=null ? <strong className="job-estimate">{estimate}% estimated resume-to-job match</strong>
         : fit ? <strong>{skillCount(fit)}</strong> : match && !job.metadataOnly ? <span>No comparable skills listed</span> : null}
       {job.metadataOnly && <span>{greenhouseRequest(job)?'Load description when preparing':'Job description needed'}</span>}
-      <span>{destination
+      <span>{approvedIntakeUrl(job) ? 'Approved employer · Review required' : destination
         ? 'Prepare only · '+(canFill?'Review form in extension':portal)
         : 'External listing — no direct apply'}</span>
       {record&&<a href="/application-tracker/">{record.status}</a>}

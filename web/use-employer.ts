@@ -3,7 +3,7 @@ import {connectedJob} from '../extension/direct.mjs';
 import {isExpired} from './lib/jobs.mjs';
 import type {ApplicationJob} from './apply';
 
-type Action='read'|'prepare';
+type Action='read'|'prepare'|'review';
 const unavailable='The desktop connection is unavailable. Check the extension or continue manually with the same documents.';
 const normalized=(text:string)=>text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]+/gu,' ').trim();
 const companyKey=(text:string)=>normalized(text).replace(/ (?:inc|ltd|llc|corp|limited|incorporated)$/,'');
@@ -81,8 +81,9 @@ export function useEmployer(job:ApplicationJob,receive:((text:string)=>void)|nul
     document.addEventListener('careerkit:posting',posting);
     return ()=>{document.removeEventListener('careerkit:reply',reply);document.removeEventListener('careerkit:posting',posting);};
   });
+  const canReview=paired && document.documentElement.dataset.careerkitReview==='1';
   function start(button:HTMLButtonElement,kind:Action,packet?:unknown) {
-    if (!target || isExpired(job) || (deadline && deadline<=Date.now()) || !connected()) {fail();return;}
+    if ((kind==='review' ? !canReview : !target) || isExpired(job) || (deadline && deadline<=Date.now()) || !connected()) {fail();return;}
     reset();
     const id=crypto.randomUUID(), until=Date.now()+8000;
     const payload=kind==='read' ? {kind,id,until,url:job.applyUrl,title:job.title,company:job.company}
@@ -92,5 +93,5 @@ export function useEmployer(job:ApplicationJob,receive:((text:string)=>void)|nul
     // Only the isolated script armed by this same trusted click can accept.
     if (button.dispatchEvent(new CustomEvent('careerkit:offer',{detail:JSON.stringify(payload),cancelable:true}))) fail();
   }
-  return {target,phase,notice,cancel,start,deadline,expired:()=>deadline!==null&&deadline<=Date.now()};
+  return {target,phase,notice,cancel,canReview,start,deadline,expired:()=>deadline!==null&&deadline<=Date.now()};
 }

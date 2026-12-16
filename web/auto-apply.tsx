@@ -1,6 +1,7 @@
 import { QuickLookup } from './greenhouse-import';
 import SubmissionAccess from './submission-access';
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
+import {approvedIntakeUrl} from './lib/partner-route.mjs';
 import { locationSummary, portalName } from './lib/listing-display.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, FileText, LockKeyhole, Pause, Play, RefreshCw, SlidersHorizontal, Zap } from 'lucide-react';
@@ -680,7 +681,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
           </> : <p>Try a different role or check that your resume includes relevant experience.</p>}
         </section>}
         {ready.map(card=><article key={card.job.id} className="panel auto-card">
-          <div className="auto-line"><div><h3>{card.job.title}</h3><p>{card.job.company} · {locationSummary(card.job) || 'Check location'} · {card.job.source} · {portalName(card.job.applyUrl)} · Prepare only</p></div>
+          <div className="auto-line"><div><h3>{card.job.title}</h3><p>{card.job.company} · {locationSummary(card.job) || 'Check location'} · {card.job.source} · {approvedIntakeUrl(card.job) ? 'Approved employer · Review required' : portalName(card.job.applyUrl)+' · Prepare only'}</p></div>
             <strong className="auto-score">{card.score===null?'Unscored':card.score+'% match'}</strong></div>
           <p className="auto-skills">{card.matched.length ? 'In your resume · '+card.matched.slice(0,6).join(', ') : 'Check the role requirements manually.'}</p>
           {!!card.gaps.length && <p className="muted">Check before applying · {card.gaps.slice(0,5).join(', ')}</p>}

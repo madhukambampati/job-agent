@@ -4,7 +4,7 @@ import { readLocal,saveLocal } from './local.mjs';
 import { guard } from './records.mjs';
 import { filterCandidates, isBlocked } from './autopilot.mjs';
 import { validZone } from './watch.mjs';
-import {resolveAtsUrl} from '../../scripts/ats-url.mjs';
+import {reviewDestination} from './partner-route.mjs';
 import {withinPublicationWindow,publicationCutoff} from './publication-window.mjs';
 import type { prepareApplication } from './application.mjs';
 
@@ -105,7 +105,7 @@ export function isQueued(jobId:string) {
 // Never use the queue or captured text as a navigation source. Both the
 // index and full listing are validated again for an applicant-picked job.
 export function currentAts(job:any,now=Date.now()):string {
-  return job && !isExpired(job,now) && withinPublicationWindow(job,now) ? resolveAtsUrl(job) : '';
+  return job && !isExpired(job,now) && withinPublicationWindow(job,now) ? reviewDestination(job,now) : '';
 }
 const capturePrefix='careerkit:picked-description:';
 const validText=(text:unknown):text is string=>typeof text==='string' && !!text.trim() && text.length<=100000 &&

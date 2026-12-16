@@ -1,7 +1,7 @@
 import { validateApplication, questionKey, manualQuestion as excluded } from '../../extension/validation.mjs';
 import { fields, validateProfile } from '../../extension/lib.mjs';
 import { directDestination } from '../../extension/direct.mjs';
-import { partnerFor, validatePartners } from '../../extension/employer-target.mjs';
+import { partnerFor, validatePartners, validReference } from '../../extension/employer-target.mjs';
 import { fixture, partners } from '../../extension/partners.mjs';
 import { localDateKey } from './calendar.mjs';
 
@@ -46,7 +46,8 @@ export function packetFor(pack) {
 export function validatePack(value) {
   if (value===undefined) return;
   if (!value || !timestamp(value.at) || typeof value.baseId!=='string' || value.baseId.length>160) throw new Error('Invalid application record.');
-  const {at,baseId,confirmation}=value;
+  const {at,baseId,confirmation,deliveryApproval}=value;
+  if (deliveryApproval!==undefined && !validReference(deliveryApproval)) throw new Error('Invalid review reference.');
   const packet=packetFor(value);
   if(value.sourceUrl==='') {
     // An offline, manually entered job can have a saved pack but must never
@@ -58,7 +59,7 @@ export function validatePack(value) {
   if (reference!==undefined && (confirmation.kind!=='observed' || typeof reference!=='string' ||
       !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$/.test(reference))) throw new Error('Invalid employer reference.');
   const {kind,version,...rest}=packet;
-  return {...rest,at,baseId,...(confirmation ? {confirmation:{kind:confirmation.kind,at:confirmation.at,...(reference ? {reference} : {})}} : {})};
+  return {...rest,at,baseId,...(deliveryApproval ? {deliveryApproval} : {}),...(confirmation ? {confirmation:{kind:confirmation.kind,at:confirmation.at,...(reference ? {reference} : {})}} : {})};
 }
 
 // Only these codes can reach Tracker. Never persist text from a form,

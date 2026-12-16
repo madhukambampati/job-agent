@@ -1,11 +1,40 @@
 // Handles explicit paired clicks. No polling, outbound requests, history or employer permissions.
 import { siteOrigin } from './generated/site.js';
+import { partners, fixture } from './partners.mjs';
+import { validatePartners } from './employer-target.mjs';
 import { siteMessage } from './direct.mjs';
 import { retryCount, retryLimit } from './attempts.mjs';
-import { budgetError, guardKeys, priorReview } from './reviews.mjs';
+import { budgetError, guardKeys, priorReview, readEpoch } from './reviews.mjs';
 
 const session=chrome.storage.session;
 const failure={accepted:false};
+const registry=validatePartners(partners,fixture);
+const reviewPage=chrome.runtime.getURL('dispatch.html');
+// Keep drafts in memory only, addressed to a single extension tab. The
+// review page must claim the offer during the original activation window.
+// Suspension, tab closure, or a timeout leaves the local file fallback.
+const offers=new Map();
+chrome.storage.onChanged.addListener((changes,area)=>{
+  if (area!=='local' || !changes.deliveryEpoch) return;
+  for (const offer of offers.values()) if (offer.epoch!==changes.deliveryEpoch.newValue) offer.done(false);
+});
+async function openReview(packet,sender,until) {
+  const epoch=await readEpoch();
+  const state=await chrome.storage.local.get([...guardKeys,'deliveryEpoch']);
+  if (state.deliveryEpoch!==epoch || budgetError(state) || priorReview(state.queue ?? [],packet.sourceUrl,packet,packet.sourceUrl) || until<=Date.now()) return failure;
+  const tab=await chrome.tabs.create({url:'about:blank',active:false,windowId:sender.tab.windowId});
+  const id=tab.id;
+  return new Promise(resolve=>{
+    const done=accepted=>{
+      clearTimeout(timer);
+      offers.delete(id);
+      resolve({accepted});
+    };
+    const timer=setTimeout(()=>done(false),Math.max(0,until-Date.now()));
+    offers.set(id,{packet,done,until,epoch});
+    chrome.tabs.update(id,{active:true,url:reviewPage}).catch(()=>done(false));
+  });
+}
 async function handle(request,sender) {
   if (sender.id!==chrome.runtime.id || !siteOrigin || sender.origin!==siteOrigin || sender.frameId!==0) return failure;
   if (request?.kind==='forget') {
@@ -14,8 +43,9 @@ async function handle(request,sender) {
       await session.remove('careerkitRequest');
     return failure;
   }
-  const task=siteMessage(request,sender,siteOrigin);
+  const task=siteMessage(request,sender,siteOrigin,Date.now(),registry);
   if (!task) return failure;
+  if (task.kind==='review') return openReview(task.packet,sender,request.until);
   if (task.kind==='practice') {
     await chrome.tabs.create({url:chrome.runtime.getURL('practice.html'),windowId:sender.tab.windowId});
     return {accepted:true};
@@ -41,6 +71,17 @@ async function handle(request,sender) {
   return {accepted:true};
 }
 chrome.runtime.onMessage.addListener((request,sender,respond)=>{
+  // The internal claim runs outside the site lock held by openReview.
+  if (request?.kind==='claim-review') {
+    const offer=offers.get(sender.tab?.id);
+    if (sender.id!==chrome.runtime.id || sender.frameId!==0 || sender.url!==reviewPage ||
+        !offer || offer.until<=Date.now() || Object.keys(request).length!==1) {
+      respond(failure);return;
+    }
+    respond({packet:offer.packet,epoch:offer.epoch});
+    offer.done(true);
+    return;
+  }
   navigator.locks.request('careerkit-site-handoff',()=>handle(request,sender)).then(respond,()=>respond(failure));
   return true;
 });
