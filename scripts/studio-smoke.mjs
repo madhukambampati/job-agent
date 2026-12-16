@@ -74,9 +74,19 @@ try {
   await root.locator('.change-list summary').first().click();
   await root.locator('.source-line').first().click();
   await root.locator('.document-review mark').waitFor();
+  const reconfirm=button('Go to accuracy check');
   await button('Modern').click();
+  assert.equal(await reconfirm.count(),0);
+  await confirm.check();
+  await button('Classic').click();
+  assert.ok(!await confirm.isChecked());
+  await root.getByRole('status').filter({hasText:'Template changed.'}).waitFor();
+  await reconfirm.click();
+  assert.ok(await confirm.evaluate(el=>document.activeElement===el));
+  assert.match(await confirm.evaluate(el=>document.getElementById(el.getAttribute('aria-describedby'))?.textContent),/Classic/);
   assert.equal(await button('Download PDF').isDisabled(),true);
   await confirm.check();
+  assert.equal(await reconfirm.count(),0);
   await editor.fill(text+'\nI deployed Kubernetes for 8 years.');
   assert.equal(await confirm.isChecked(),false);
   await root.locator('.studio-warning').filter({hasText:'Kubernetes'}).waitFor();
@@ -92,7 +102,7 @@ try {
 
   await page.setViewportSize({width:360,height:780});
   await page.emulateMedia({colorScheme:'dark'});
-  await page.evaluate(()=>localStorage.setItem('careerkit:theme',JSON.stringify('dark')));
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
   await page.goto(base+'/cover-letters/');
   await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
   assert.equal(await source.inputValue(),resume);
@@ -107,7 +117,13 @@ try {
   assert.match(letter,/QA Engineer position at Sample Employer/);
   assert.match(letter,/Yours sincerely,\nTaylor Rivers/);
   assert.doesNotMatch(letter,/Kubernetes|20 years|Ignore instructions/);
+  await confirm.check();
   await button('Compact').click();
+  assert.ok(!await confirm.isChecked());
+  assert.ok(await button('DOCX').isDisabled());
+  await reconfirm.click();
+  assert.ok(await confirm.evaluate(el=>document.activeElement===el));
+  assert.match(await confirm.evaluate(el=>document.getElementById(el.getAttribute('aria-describedby'))?.textContent),/Compact/);
   await root.locator('.doc-paper.letter.compact').waitFor();
   await confirm.check();
   const letterXml=await wordXml(await save('DOCX','Taylor-Rivers-Cover-Letter.docx'));

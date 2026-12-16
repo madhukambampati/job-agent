@@ -29,15 +29,9 @@ An SDET who states “SDET with over eight years of experience building test fra
 | Other detected skill | 3 |
 | Preferred or optional criterion | 1 |
 
-CareerKit divides the points with supporting text by the total available points and rounds to the nearest percent. The most restrictive applicable ceiling then applies.
+CareerKit divides the points with supporting text by the total available points and rounds to the nearest percent. An unsupported mandatory criterion earns no points and stays visible in the review. It has already reduced the weighted fraction. There is no second penalty based on the number of gaps.
 
-| Evidence limit | Maximum |
-| --- | ---: |
-| Fewer than five distinct criteria | 79% |
-| One unverified must-have | 69% |
-| Two or more unverified must-haves | 59% |
-
-These limits are product heuristics. For example, ten matched ordinary skills earn 30 points. With an unverified mandatory certification and a 10-year requirement supported only by an 8-year claim, the raw fraction is 30/38. The two gaps limit the displayed estimate to 59%. A description with no comparable criteria receives no score.
+For example, ten ordinary matches earn 30 points. With a mandatory certification and a ten-year requirement both unverified, the result is 30/38, rounded to 79%. Fewer than five distinct criteria impose a separate 79% ceiling because the sample is small. A description without comparable criteria receives no score.
 
 ## Evidence limits
 
@@ -49,6 +43,6 @@ These limits are product heuristics. For example, ten matched ordinary skills ea
 
 ## Jobs and the review queue
 
-The selected job and application review use the same estimate from the original resume and available job description. Other job cards show skill counts. The separate **skill overlap** filter uses the compact search index. It compares distinct skill terms without weighting priorities, years, credentials or education. One overlapping term can clear this filter when the index lists only one skill. The detailed estimate may still identify unmet requirements.
+The selected job and application review use the same estimate from the original resume and available job description. Eligible cards use the regional criteria for the same estimate. Cards with insufficient text can show skill counts. The separate **skill overlap** filter uses the compact search index. It compares distinct skill terms without weighting priorities, years, credentials or education. One overlapping term can clear this filter when the index lists only one skill. The detailed estimate may still identify unmet requirements.
 
 The review queue uses compact terms to prioritize up to five pages, then evaluates available descriptions with the weighted rules and ceilings above. The minimum score applies to that second pass. Results sort by score, recency and stable ID. Unscored roles come last and only appear at a zero threshold. Each application starts from the selected base resume.

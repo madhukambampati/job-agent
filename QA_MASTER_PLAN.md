@@ -29,7 +29,7 @@ For an employer portal, only use a permitted test environment. An account wall, 
 
 - Use a controlled Canadian feed with SDET contracts, one full-time QA automation title, mixed offers and a contract tagged as full-time. Verify Explore, Back, Clear search, Clear filters, dates, job details and queue transfer. Check for contract testing duties that describe a skill only.
 - Replay equivalent board postings and conflicting salary currencies locally. Require matching employer, title, location and description before deduplication. Verify scalar pay, entity decoding and held-provider refreshes.
-- Use synthetic applicant text for a role requiring 10 years and ISTQB Advanced. An 8-year resume without the credential must surface both gaps and score at most 59%. Verify single-column previews, edited diffs, signature, reapproval, extraction, approved DOCX contents, tracked 0% and protection of existing records.
+- Use synthetic applicant text for a role requiring 10 years and ISTQB Advanced. An 8-year resume without the credential must surface both gaps with no credit for either. Recompute the weighted fraction and check the sparse-description ceiling. Verify single-column previews, edited diffs, signature, reapproval, extraction, approved DOCX contents, tracked 0% and protection of existing records.
 - Test local ranking with model stubs for opt-in, unsupported devices, malformed output, cancellation and prompt injection. A live installed model still requires device testing.
 - Install the extracted ZIP in isolated Chromium. Ensure the approved packet is invisible, the expiry and role are visible, permission can be revoked, edits cancel sharing and the popup requires a second approval. Only use controlled employer fixtures.
 

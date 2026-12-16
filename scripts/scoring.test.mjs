@@ -1,3 +1,4 @@
+import { atsFixture } from './queue-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {detectSkills,hasTerm} from '../web/lib/jobs.mjs';
@@ -12,8 +13,8 @@ test('reported QA terms appear as distinct gaps without adding unverified resume
   const resume = core + '\n8+ years in QA.\nISTQB Foundation.\nLearning Gatling.';
   const report = scoreResume(resume,jd);
   assert.deepEqual(missing(report), ['Gatling','Go or Rust','WCAG','axe','Kafka','Pact','k6','ISTQB Advanced','10+ years in QA']);
-  assert.ok(report.score > 0 && report.score <= 59);
-  assert.equal(report.cap,59);
+  assert.equal(report.score,45);
+  assert.equal(report.cap,null);
   assert.match(report.reasons.join(' '),/9 must-haves/);
   assert.ok(report.breakdown.every(row=>jd.includes(row.source)));
   assert.ok(report.breakdown.filter(row=>!row.evidence).every(row=>row.mandatory && row.weight===4));
@@ -23,14 +24,14 @@ test('reported QA terms appear as distinct gaps without adding unverified resume
   assert.equal(scoreResume(resume,jd+'\nGatling required.').score,report.score);
 });
 
-test('caps distinguish thin evidence, one unverified gate and multiple gates', () => {
+test('only thin evidence has a ceiling and every unverified must-have earns zero points', () => {
   assert.equal(scoreResume(core, 'Python SQL Git Docker').score,79);
   assert.equal(scoreResume(core, core).score,100);
-  assert.equal(scoreResume(core,core+'\n10+ years').score,69);
-  assert.equal(scoreResume(core,core+'\n10+ years\nMandatory: ISTQB Advanced').score,59);
+  assert.equal(scoreResume(core,core+'\n10+ years').score,88);
+  assert.equal(scoreResume(core,core+'\n10+ years\nMandatory: ISTQB Advanced').score,79);
   assert.equal(scoreResume(core,core+'\nPreferred: ISTQB Advanced, Gatling').score,94);
   const manual = scoreResume(core,core+'\nMust have an unrestricted work permit.');
-  assert.equal(manual.score,69);
+  assert.equal(manual.score,88);
   assert.equal(manual.breakdown.at(-1).kind,'requirement');
   assert.equal(scoreResume(core,'No experience required.').score,null);
 });
@@ -97,14 +98,14 @@ test('case, aliases and skill boundaries preserve accurate original quotes', () 
   assert.deepEqual(scoreResume('TypeScript','JavaScript').breakdown[0].related,['TypeScript']);
 });
 
-test('the review queue enforces full-description caps even with perfect index terms', () => {
+test('the queue uses the weighted description estimate even with perfect index terms', t => {
   const job = {id:'synthetic',title:'QA Engineer',company:'Test fixture',source:'Jobicy',
     applyUrl:'https://jobicy.com/jobs/12-fixture',availability:'active',skills:detectSkills(core),
     description:core+'\n10+ years in QA\nRequired: ISTQB Advanced certification'};
   const options = {resume:core+'\n8+ years in QA'};
-  assert.equal(rankJobs([job],{...options,minMatch:60}).total,0);
-  const match=rankJobs([job],{...options,minMatch:0}).matches[0];
-  assert.equal(match.score,59);
+  assert.equal(rankJobs([atsFixture(t,job)],{...options,minMatch:80}).total,0);
+  const match=rankJobs([atsFixture(t,job)],{...options,minMatch:79}).matches[0];
+  assert.equal(match.score,79);
   assert.deepEqual(match.gaps,['10+ years in QA','ISTQB Advanced']);
 });
 
@@ -139,12 +140,12 @@ test('local qualifiers stay scoped and uncertain quotes never earn points', () =
   assert.equal(later.mention,undefined);
 });
 
-test('partial qualifications appear for review without overriding safety caps', () => {
+test('partial qualifications appear for review without earning points', () => {
   const report = scoreResume('8+ years in quality assurance. ISTQB Foundation. Studying an MBA.',
     '10 years in QA, ISTQB Advanced required\nMBA');
   assert.equal(report.score,0);
   assert.deepEqual(report.breakdown.map(item=>item.mention),['8+ years in quality assurance.','ISTQB Foundation.','Studying an MBA.']);
-  assert.equal(report.cap,59);
+  assert.equal(report.cap,79);
   const legal = scoreResume('I have an unrestricted work permit.','Must have an unrestricted work permit.');
   assert.equal(legal.score,0);
   assert.match(legal.breakdown[0].mention,/unrestricted work permit/);

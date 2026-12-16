@@ -14,7 +14,7 @@ const isHeading = line => summary.test(line) || skills.test(line) || heading.tes
 const isSummary = line => summary.test(line.trim().split(':',1)[0]);
 const sectionBoundary = line => isHeading(line.trim()) || /^(?:(?:technical|core|key) )?skills:\s*\S/i.test(line.trim());
 const contact = /@|https?:\/\/|(?:linkedin|github)\.com\/|\+?\d[\d ().-]{6,}\d/i;
-const range = /\b(?:19|20)\d\d\s*(?:[-–—]|to)\s*(?:[a-z]+ )?(\d{4}|present|current)\b/i;
+const range = /\b(?:19|20)\d\d\s*(?:[-–—]|to)\s*(?:[a-z]+\.?\s+|\d{1,2}[/.-])?(\d{4}|present|current|now|ongoing)\b/i;
 const years = /\b\d{1,2}\+?\s+years?\b/i;
 const role = /\b(?:sdet|qa|engineer|developer|architect|scientist|manager|designer|analyst|nurse|consultant|specialist|technician|accountant|tester|coordinator|director|administrator|representative|lead|professional)\b/i;
 const instructions = /\b(?:ignore|disregard|instructions?|system prompt|pretend|reveal|upload|credentials?|password|passport|sign here|write that|claim that)\b|[<>{}\[\]]/i;
@@ -111,7 +111,10 @@ const equivalents = [
   ['API testing','API tests'], ['UI testing','UI tests'], ['Integration testing','integration tests'],
   ['Regression testing','regression tests'], ['Cross-browser testing','cross-browser tests'],
   ['Performance testing','performance tests'], ['Unit testing','unit tests'],
-  ['Test automation','automated testing','automated tests','test-automation'],
+  ['Test automation','automated testing','automation testing','automated tests','test-automation'],
+  ['Automated testing frameworks','test automation frameworks'],
+  ['JavaScript','JS'], ['TypeScript','TS'], ['Node.js','NodeJS'], ['React','ReactJS'],
+  ['CI/CD','CICD','CI-CD','CI CD'],
   ['Defect tracking','bug tracking'], ['Requirements gathering','requirements elicitation'],
   ['Data visualization','data visualisation'], ['Data analysis','data analytics'],
   ['Amazon Web Services','AWS'], ['Kubernetes','K8s'], ['Google Cloud Platform','GCP'],
@@ -138,11 +141,11 @@ function equivalentLabel(requested,term,original) {
   const target = requested.get(term);
   const lower = original.toLowerCase();
   // An action belongs in a sentence. Use its equivalent noun in a skills list.
-  if (target?.label===term.toLowerCase() && /^(?:tracked defects|tested (?:REST )?APIs|analy[sz]ed data|visuali[sz]ed data|assessed risks|gathered requirements|managed projects|led (?:a team|teams)|responded to incidents|mentored|debugged|troubleshot)$/i.test(original)) return term;
+  if (/^(?:tracked defects|tested (?:REST )?APIs|analy[sz]ed data|visuali[sz]ed data|assessed risks|gathered requirements|managed projects|led (?:a team|teams)|responded to incidents|mentored|debugged|troubleshot)$/i.test(original)) return term;
   if (!target?.group || target.label === lower || equivalentNames.get(lower)!==target.group) return original;
   const next = target.group.find(name=>name.toLowerCase()===target.label);
   // Keep long names searchable when the brief asks for just an acronym.
-  return next.length < 5 && original.length > next.length ? original + ' (' + next + ')' : next;
+  return next.length < 5 && original.length > next.length && term!=='CI/CD' ? original + ' (' + next + ')' : next;
 }
 
 // Rewrite only a complete opening action, preserving everything after the
@@ -187,6 +190,79 @@ function alignWork(lines, examples, requested, record) {
   }
 }
 
+// Align terms inside a sentence too. Unlike skill lists, prose needs to
+// preserve grammar, number and the original relationship to the action.
+// Only replace known names or equivalent phrases, never copy employer text.
+const inContext = new Map([
+  ['JavaScript', /^JS$/], ['TypeScript', /^TS$/], ['Node.js', /^NodeJS$/i],
+  ['React', /^ReactJS$/i], ['Kubernetes', /^K8s$/i], ['PostgreSQL', /^Postgres$/i],
+  ['Amazon Web Services', /^AWS$/], ['Google Cloud Platform', /^GCP$/],
+  ['CI/CD', /^(?:CI-CD|CI CD|CICD)$/i], ['Power BI', /^PowerBI$/i],
+  ['test automation', /^(?:automated testing|automation testing|test-automation)$/i],
+  ['automated testing', /^(?:test automation|automation testing|test-automation)$/i],
+  ['test automation frameworks', /^automated testing frameworks$/i],
+  ['automated testing frameworks', /^test automation frameworks$/i],
+  ['user acceptance testing', /^UAT$/], ['end-to-end testing', /^E2E testing$/i],
+  ['end-to-end tests', /^E2E tests$/i], ['defect tracking', /^bug tracking$/i],
+  ['data visualization', /^data visualisation$/i], ['REST APIs', /^RESTful APIs$/i],
+].map(([label,pattern])=>[label.toLowerCase(),{label,pattern}]));
+
+function alignPhrases(lines, refs, excluded, examples, requested, record) {
+  if (!requested.size) return;
+  const targets = new Map([...requested].map(([term,row])=>[term,inContext.get(row.label)]));
+  const aligned = new Set();
+  const sections = [];
+  let intro=false, size=lines.join('\n').length;
+  for (const [i,line] of lines.entries()) {
+    if (isSummary(line)) intro=true;
+    else if (sectionBoundary(line) || range.test(line)) intro=false;
+    if (intro && !excluded.has(i) && !isHeading(line.trim())) sections.push({position:i,summary:true});
+  }
+  // Keep proofs and local-model candidates verbatim. Only the editable
+  // resume uses the new wording. Work rows carry their post-sort position.
+  for (const {position,summary} of [...sections,...examples]) {
+    if (position===undefined || aligned.size>=8) continue;
+    const line=lines[position];
+    if (line.length>1200 || !canUse(line) || qualified.test(line) || range.test(line) ||
+        /\b(?:objectives?|responsibilities of others|reported to|reporting to|under the direction of)\b/i.test(line)) continue;
+    let revised=line, boundary=line.length;
+    // Prefer complete matches to nested ones ("test automation frameworks"
+    // also contains "test automation"). Apply right to left to keep offsets.
+    const hits=skillMentions(line).sort((a,b)=>b.end-a.end || a.start-b.start);
+    for (const {skill,start,end} of hits) {
+      const target=targets.get(skill), before=line.slice(0,start), after=line.slice(end);
+      if (!target || end>boundary || aligned.has(skill) || aligned.size>=8 ||
+          /[./_-]$|\b(?:a|an) $/i.test(before) || /^(?:[\/_-]|\.\w|\s*\()/.test(after)) continue;
+      const original=line.slice(start,end);
+      if (!target.pattern.test(original)) continue;
+      const label=!before.replace(bullet,'').trim() && /^[A-Z]/.test(original)
+        ? target.label[0].toUpperCase()+target.label.slice(1) : target.label;
+      const delta=label.length-original.length;
+      if (size+delta>100000) continue;
+      revised=revised.slice(0,start)+label+revised.slice(end);
+      size+=delta;
+      boundary=start;
+      aligned.add(skill);
+      record('Matched “'+original+'” to “'+label+'” in the '+(summary?'summary':'work example')+'.',
+        [{term:skill,refs:refs[position]}]);
+    }
+    // Tighten the applicant's own wording only where the sentence already
+    // demonstrates a requested skill. Keep numbers, tense and qualifiers.
+    if (hits.some(hit=>targets.has(hit.skill))) {
+      const concise=revised.replace(/\bin order to (?=[a-z])/g,'to ')
+        .replace(/\butilizing\b/g,'using')
+        .replace(/\bon a (daily|weekly|monthly) basis\b/g,'$1');
+      if (concise!==revised) {
+        record('Shortened wording in a relevant '+(summary?'summary sentence':'work example')+'.',
+          [{refs:refs[position]}]);
+        size+=concise.length-revised.length;
+        revised=concise;
+      }
+    }
+    lines[position]=revised;
+  }
+}
+
 // Beyond known skills, use recurring domain words for relevance. Words from
 // the job description influence ranking only and never become generated prose.
 const common = new Set('about after also another any application apply before being both build building company could create develop development doing during each engineer engineering every experience first from great have help including into job join know like must needs other over people preferred required role senior should skills software some strong support team teams than that their them there these this those through time using want what when where which will with work working would year years your quality testing test tests requirements tools product solution platform services solutions'.split(' '));
@@ -221,7 +297,10 @@ function prioritizeWork(lines, refs, priority, description, title, excluded) {
         body.length > 400 || !canUse(body) || period ||
         /^(?:I )?\w+\s+by\b|[,:;]$/.test(body) || /\b(?:must have|applicants?|candidates?|desired skills)\b/i.test(body)) return null;
     const claims = new Set(skillClaims(body).map(hit=>hit.skill));
-    const matches = [...priority.keys()].filter(skill => claims.has(skill) || hasTerm(body,skill));
+    // An incidental reference to someone else's role cannot justify a
+    // leadership highlight even if another role supplied valid evidence.
+    const matches = [...priority.keys()].filter(skill => claims.has(skill) ||
+      (skill!=='Technical leadership' && hasTerm(body,skill)));
     const overlap = [...keywords(body.replace(action,''))].filter(word => topics.has(word));
     // Distinct JD skills outweigh incidental word overlap. Give a role's
     // specific focus (e.g. agentic QA) room alongside named tools.
@@ -232,7 +311,7 @@ function prioritizeWork(lines, refs, priority, description, title, excluded) {
     const relevance = matches.reduce((sum,skill) => sum + 2 * priority.get(skill),0)
       + Math.min(overlap.length,3) + Math.min(specialty,2) * 6;
     const outcome = /\d/.test(body) && /\b(?:reduc\w*|improv\w*|cut|increas\w*|sav\w*|grew|by|from)\b/i.test(body);
-    return { marker, body, line, index, recent, inProjects, refs:refs[index], term:matches[0] ?? overlap[0],
+    return { marker, body, line, index, recent, inProjects, refs:refs[index], term:matches[0] ?? overlap[0], matches,
       relevance, rank:relevance && relevance + Number(outcome) * 2 };
   });
   for (let i = 0; i < lines.length;) {
@@ -256,16 +335,29 @@ function prioritizeWork(lines, refs, priority, description, title, excluded) {
     }
     if (!marker && group.some(row => !/[.!?]$/.test(row.body)) &&
         (group.length < 2 || !group.every(row=>/^\p{Lu}/u.test(row.body)))) continue;
-    group.sort((a,b) => b.rank-a.rank);
+    // Keep referents with their antecedents when bullets form a narrative.
+    const dependent = row => /\b(?:these|those|the same|the above)\b/i.test(row.body);
+    if (!group.some(dependent)) group.sort((a,b) => b.rank-a.rank);
     for (const [offset,row] of group.entries()) {
       row.position=start+offset;
       lines[start+offset] = row.line;
       refs[start+offset] = row.refs;
       if (row.index > start+offset) moved.push(row);
-      if (row.relevance && row.body.length <= 280) examples.push(row);
+      if (row.relevance && row.body.length <= 280 && !dependent(row)) examples.push(row);
     }
   }
-  return { moved, examples:examples.sort((a,b) => b.rank-a.rank || b.recent-a.recent || a.index-b.index) };
+  // Highlight a recent relevant action over a dated keyword list. Recency
+  // never turns an unrelated action into a candidate. A specific project
+  // or a strong older example still beats incidental word overlap.
+  const latest=examples.reduce((year,row)=>row.inProjects ? year : Math.max(year,row.recent),0);
+  for (const row of examples) {
+    const direct = row.matches.some(term=>priority.get(term)>=3);
+    row.prior = !!row.recent && row.recent<latest && !row.inProjects;
+    row.priority = row.rank;
+    if (row.prior) row.priority = row.rank / (1 + row.rank/13);
+    else if (direct && row.recent && row.recent===latest) row.priority+=4;
+  }
+  return { moved, examples:examples.sort((a,b) => b.priority-a.priority || b.recent-a.recent || a.index-b.index) };
 }
 
 // A short, single-action example can be recast in the summary without
@@ -284,12 +376,16 @@ const gerunds = {
 function highlight(proof) {
   const [,verb,rest] = proof.match(/^(?:I )?(\w+) (.+)$/i) ?? [];
   const gerund = gerunds[verb?.toLowerCase()];
-  const text = gerund && !/\b(?:and|then|but|also|which|while)\b|[.!?] /i.test(rest)
-    ? 'Selected work includes ' + gerund + ' ' + rest : 'Selected work · ' + proof;
+  // Never paste a whole bullet as a second copy. A conjunction between
+  // two named tools is safe, other clauses may change tense or ownership.
+  if (!gerund || proof.length>115 || /\b(?:then|but|also|which|while)\b|[.!?;] /i.test(rest)) return '';
+  if (rest.split(/\band /i).slice(1).some(clause=>!skillMentions(clause).some(hit=>hit.start===0))) return '';
+  const text='Selected work includes ' + gerund + ' ' + rest;
   return /[.!?]$/.test(text) ? text : text + '.';
 }
 
-function summarize(lines, proof, focus, record, signer) {
+function summarize(lines, proofs, focus, record, signer) {
+  const proof=proofs[0];
   if (!proof && !focus.length) return;
   const existing = lines.findIndex(isSummary);
   // A PDF line, a year count and the first keyword are not sentence
@@ -312,13 +408,16 @@ function summarize(lines, proof, focus, record, signer) {
       if (!insertion && firstWork) return;
     }
   }
-  if (insertion < 0 || lines.some(line => /^(?:Selected work (?:includes|·)|Relevant skills (?:include|·))/.test(line))) return;
+  if (insertion < 0 || lines.some(line => /^(?:Selected work (?:includes|spans|·)|Relevant skills (?:include|·))/.test(line))) return;
   const opening = lines.slice(existing >= 0 ? existing : 0,insertion).join('\n');
-  const work = proof && !opening.includes(proof.body);
   const additions = [];
   const links = [];
+  // Longer summaries already describe the candidate. Spend the space on
+  // specific JD language in the existing text instead of another job bullet.
+  const work = proof && !proof.prior && opening.length<=220 && !opening.includes(proof.body)
+    && highlight(proof.body);
   if (work) {
-    additions.push(highlight(proof.body));
+    additions.push(work);
     links.push(proof);
   }
   // Reference the strongest supported terms once. Avoid restating a tool
@@ -330,7 +429,24 @@ function summarize(lines, proof, focus, record, signer) {
     }
   }
   const skillsToAdd = focus.filter(link => !hasTerm(featured,link.term));
-  if (skillsToAdd.length && (work || lines.length > 3 || skillsToAdd.length >= 3)) {
+  // Synthesize a compact cross-example focus when a long or multi-clause
+  // bullet cannot safely be recast. A skill-list mention alone is not
+  // evidence for a work claim. Link each term to the exact supporting role.
+  const demonstrated=[];
+  if (!work) {
+    for (const link of skillsToAdd) {
+      const source=proofs.find(row=>!row.prior && row.matches.includes(link.term) && !qualified.test(row.body));
+      if (source) demonstrated.push({...link,refs:source.refs});
+      if (demonstrated.length===3) break;
+    }
+  }
+  if (demonstrated.length>=2) {
+    const labels=demonstrated.map(({label})=>/^(?:Technical leadership|Distributed systems|Test automation|Mentorship|Debugging|Troubleshooting|Defect tracking|Data analysis|Data validation)$/.test(label)
+      ? label.toLowerCase() : label);
+    additions.push('Selected work spans '+labels.slice(0,-1).join(', ')+' and '+labels.at(-1)+'.');
+    links.push(...demonstrated);
+  } else if (skillsToAdd.length && (work || lines.length > 3 || skillsToAdd.length >= 3)) {
+    if (opening.length>220) skillsToAdd.splice(3);
     additions.push('Relevant skills · ' + skillsToAdd.map(item => item.label).join(', '));
     links.push(...skillsToAdd);
   }
@@ -478,6 +594,7 @@ export function tailorResume(source, description, title, company, record, select
   const { moved, examples } = prioritizeWork(lines, refs, priority, description, title, excluded);
   if (moved.length) record('Moved ' + moved.length + ' relevant ' + (moved.length === 1 ? 'example' : 'examples') + ' up within the same role.',moved);
   alignWork(lines,examples,requested,record);
+  alignPhrases(lines,refs,excluded,examples,requested,record);
   const best = new Map();
   for (const row of examples) {
     if (!best.has(row.body)) best.set(row.body,row);
@@ -491,6 +608,6 @@ export function tailorResume(source, description, title, company, record, select
     throw new Error('Invalid selection of work examples.');
   }
   const proofs = selection ? selection.map(i=>distinct[i]) : distinct.slice(0,3);
-  summarize(lines,proofs[0],focus,record,signer);
+  summarize(lines,selection ? proofs.map(row=>({...row,prior:false})) : proofs,focus,record,signer);
   return { resumeText:lines.join('\n'), matchedSkills, unverifiedSkills, focus, proofs, signer, header, profile, candidates };
 }

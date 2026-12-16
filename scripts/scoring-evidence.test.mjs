@@ -92,7 +92,7 @@ test('a required alternative replaces general and preferred repetitions, indepen
     const gap = scoreResume('SQL',jd);
     assert.deepEqual(gap.breakdown.map(row=>row.skill),['SQL','Data pipelines or ETL or ELT']);
     assert.equal(gap.score,50);
-    assert.equal(gap.cap,69);
+    assert.equal(gap.cap,79);
     const pipeline = gap.breakdown[1];
     assert.equal(pipeline.weight,4);
     assert.match(pipeline.source,/data pipelines, ETL, or ELT/);

@@ -54,77 +54,125 @@ const general = ['general', 'what you would most like the person in this role to
 // A posting can select a problem to discuss, never supply prose for the
 // letter or a claim about the applicant. Each example is a proposal.
 const testingTopics = [
+  ['pipeline',/\b(?:data pipelines?|etl|elt|extract,? (?:load,? transform|transform,? load))\b/i,
+    'how to catch a data pipeline that finishes successfully but leaves the wrong records behind',
+    'Suppose a load stops after writing part of a batch. I’d restart it with one corrected record and compare the result with a clean run of the same batch. Matching totals alone could hide a missing row and a duplicate of equal value.',
+    'I’d also send the original record again after the correction. The test should show whether an older event can quietly overwrite a newer value, and which step accepted it.',
+    'One more useful boundary is a change of schema halfway through the batch. I’d add a field to one record and leave it absent from the next, then check whether anyone reading the result can tell an omitted value from an explicit zero.'],
   ['domain',/\b(?:sales performance management|incentive compensation|sales commissions?|commission calculations?|territory planning|compensation plans?)\b/i,
     'how to check a commission when an account changes hands halfway through a period',
     'Suppose a sale closes on the day an account moves to a new territory. I’d ask which assignment governs the commission and put a sale on each side of that boundary. The two sellers’ statements should agree with the allocation rule and the total paid should reconcile with the sales record.',
-    'Next I’d correct the original sale after the period closes. I’d check where an adjustment appears, whether the seller can trace it to the original sale and what happens if someone runs the calculation again.'],
-  ['domain',/\b(?:reporting dashboards?|analytics dashboards?|data warehouses?|data pipelines?|business intelligence)\b/i,
+    'Next I’d correct the original sale after the period closes. I’d check where an adjustment appears, whether the seller can trace it to the original sale and what happens if someone runs the calculation again.',
+    'Splitting credit between sellers adds a rounding question. I’d use a sale whose commission cannot be divided evenly at the smallest currency unit and check which statement receives the remainder. That small difference matters when the rule applies to a month of sales.'],
+  ['domain',/\b(?:reporting dashboards?|analytics dashboards?|data warehouses?|business intelligence)\b/i,
     'how to tell whether a change in a reported figure reflects the business or the way the figure was calculated',
     'I’d trace a single record from its source to a report, then change its effective date to the previous reporting period. A useful check would show which totals change and whether the person reading the report can tell when the underlying data was updated.',
-    'For a second case I’d resend the original record after the correction. An older update can be valid in isolation and still give a misleading result if it quietly replaces newer information.'],
+    'For a second case I’d resend the original record after the correction. An older update can be valid in isolation and still give a misleading result if it quietly replaces newer information.',
+    'Two people could open the same dashboard minutes apart and reasonably expect the same result. I’d save a snapshot on each side of a refresh and check whether an export can be tied back to the figures each person actually saw.'],
   ['domain',/\b(?:agentic|ai agents?|autonomous agents?|llms?|large language models?|generative ai|genai|ai systems?)\b/i,
     'how to judge an agent’s decisions when several routes to the same answer are valid',
     'I’d give an agent a task with a clear goal and a deliberate ambiguity. A useful test would show whether it asks for clarification before it acts. I’d review the individual decisions as well as the final result, since a plausible answer can hide a step the user never authorized.',
-    'For a repeatable comparison, I’d run the same cases several times before and after a change. I’d keep examples where reviewers disagreed about the right response and use those disagreements to refine the criteria.'],
+    'For a repeatable comparison, I’d run the same cases several times before and after a change. I’d keep examples where reviewers disagreed about the right response and use those disagreements to refine the criteria.',
+    'For an agent that can change a record, I’d include a task where the user withdraws permission partway through. Even if the final answer reads well, the history of the record should show whether the agent stopped at the right time.'],
   ['domain',/\b(?:deliveries|last[- ]mile|dispatch(?:er|ing)?|couriers?|fleet management|logistics|route optimi[zs]ation)\b/i,
     'what happens when a delivery changes while a driver is offline',
     'Imagine a dispatcher reassigning a stop while a driver has a poor connection. I’d check what each person sees when the device reconnects, including whether an old update can undo a new assignment. A useful test would also check which notification ultimately reaches the customer.',
-    'I’d put the sequence of events on one timeline and mark the last point at which everyone had the same information. That would give the team a concrete starting point for reproducing a discrepancy.'],
+    'I’d put the sequence of events on one timeline and mark the last point at which everyone had the same information. That would give the team a concrete starting point for reproducing a discrepancy.',
+    'A second driver might already have accepted the stop. I’d let each device reconnect in a different order and compare the final assignments. The key question is whether both drivers can still see the same stop as their responsibility.'],
   ['domain',/\b(?:payments?|checkout|e-?commerce|billing|transactions?)\b/i,
     'what a customer should see when a payment succeeds but the confirmation is delayed',
     'I’d interrupt a test transaction just after the payment goes through and try the same action again. The customer should be able to find out what happened without risking a second charge. I’d compare what the customer sees with the order history and the records available to support.',
-    'I’d also check what happens when a delayed confirmation arrives after a refund. A second message could look reasonable on its own and still leave someone with the wrong impression about the balance.'],
+    'I’d also check what happens when a delayed confirmation arrives after a refund. A second message could look reasonable on its own and still leave someone with the wrong impression about the balance.',
+    'Another case worth testing is an order split across two shipments. I’d cancel one shipment before the original confirmation arrives, then compare the order total with the amount charged. Only the amount for the remaining items should survive the cancellation.'],
   ['specialty',/\b(?:accessibility|accessible design|wcag|screen readers?|axe-core)\b/i,
     'how someone using a keyboard can find and correct an error in a form',
     'I’d choose a task that involves several fields and deliberately leave an important one blank. Then I’d check where the keyboard focus moves, how the error is announced and whether the person can correct it without losing information already entered.',
-    'I’d ask a colleague to try the same task without hints. A technically valid message can still be hard to act on, and the first place someone hesitates can show us exactly which wording needs attention.'],
+    'I’d ask a colleague to try the same task without hints. A technically valid message can still be hard to act on, and the first place someone hesitates can show us exactly which wording needs attention.',
+    'I’d also correct the first of two errors and submit the form again. Someone using a screen reader should be able to tell which error remains, where to find the field and whether the first correction has been retained.'],
   ['specialty',/\b(?:mobile|ios|android|appium|smartphones?)\b/i,
     'how a phone can preserve someone’s progress through an interruption',
     'I’d take a task that involves entering information and interrupt it with a call, a change of connection or a restart. On returning to the app, I’d check which details were kept and whether the user could tell if the last action went through.',
-    'For a failure that appears on one device, I’d keep the inputs constant and vary the operating system and connection separately. I’d share the shortest set of steps that still produces the problem.'],
+    'For a failure that appears on one device, I’d keep the inputs constant and vary the operating system and connection separately. I’d share the shortest set of steps that still produces the problem.',
+    'A return from the background is a useful place to check the boundary between local and saved data. I’d make a change on a second device during the interruption, then see whether the first phone lets the person resolve a conflict before anything is overwritten.'],
   ['specialty',/\b(?:load testing|performance test(?:ing|s)?|stress tests?|jmeter|gatling|k6|locust|latency)\b/i,
     'how to spot the delays that an average response time can hide',
     'I’d agree on a realistic mix of short requests and longer tasks, then watch how the slowest responses change as demand rises. I’d keep the inputs and timing of each run so a colleague could compare two versions under the same conditions.',
-    'The period after a surge would be worth checking too. A service can handle new requests quickly while earlier work is still waiting. I’d measure how long it takes for those users to receive a result.'],
+    'The period after a surge would be worth checking too. A service can handle new requests quickly while earlier work is still waiting. I’d measure how long it takes for those users to receive a result.',
+    'To tell waiting time from processing time, I’d note when a request enters the queue and when work actually starts. A rise in either interval can look identical to someone using the service, yet the remedies are quite different.'],
   ['specialty',/\b(?:apis?|restful|graphql|postman|microservices?|webhooks?|contract testing)\b/i,
     'how to keep an interface reliable when the systems on either side change independently',
     'I’d test what happens when a request reaches a service but its reply never reaches the caller. If the caller tries again, I’d check both the response and the resulting records. A successful response can still leave a duplicate that only becomes visible later.',
-    'I’d keep one example each of an older request and a newer one. Running both against a proposed change would show whether an existing client could still complete its task after the update.'],
+    'I’d keep one example each of an older request and a newer one. Running both against a proposed change would show whether an existing client could still complete its task after the update.',
+    'I’d give each request a distinct reference and follow that reference from the caller through to the final record. The same timeline could show a client retry, a delayed response or a service that processed the request twice before sending a reply.'],
   ['tool',/\b(?:sql|databases?|data validation|data integrity|etl|migrations?)\b/i,
     'how to catch an incorrect result that still looks plausible on screen',
     'I’d build a small set of records whose expected totals we can calculate by hand. I’d include a duplicate, a missing value and an update that arrives late. Then I’d compare the result at each stage to find the first point where it differs from what we expected.',
-    'After a correction, I’d check which downstream results should change and which should stay the same. A useful regression case would catch a fix that restores the total while assigning it to the wrong record.'],
+    'After a correction, I’d check which downstream results should change and which should stay the same. A useful regression case would catch a fix that restores the total while assigning it to the wrong record.',
+    'Another useful comparison would keep the overall total fixed while moving a record between two accounts. The summary should stay unchanged and each account should show its own adjustment. That case could catch a faulty join even when a check on the total passes.'],
   ['tool',/\b(?:playwright|cypress|selenium|cross[- ]browser|browsers?|web apps?|web applications?|end[- ]to[- ]end|e2e)\b/i,
     'how to keep a browser test useful as the page around it changes',
     'I’d pick a task a customer needs to finish and write down what success looks like in the customer’s own terms. I’d make the check follow visible controls, then verify the result after a refresh. That last step can reveal a change that appeared to save but never reached the server.',
-    'For an intermittent failure, I’d compare one passing run and one failing run at the first point where the page behaved differently. That comparison would help distinguish a slow response from a genuine defect.'],
+    'For an intermittent failure, I’d compare one passing run and one failing run at the first point where the page behaved differently. That comparison would help distinguish a slow response from a genuine defect.',
+    'For a page that changes frequently, I’d run the check on two versions with the same behavior and different layouts. A failure caused by moving a button would tell me which assumption about the page I should remove from the test.'],
   ['tool',/\b(?:ci[ /-]?cd|continuous integration|pipelines?|jenkins|github actions|deployment)\b/i,
     'which checks should run before every change and which can run less often',
     'I’d compare the time a check takes with the decisions it can change. A short check that catches a costly mistake belongs early in the review. For slower checks I’d look at the kinds of changes that have triggered failures and use those patterns to decide when to run them.',
-    'When a check starts failing intermittently, I’d preserve the first failure and its context before rerunning it. A clean second run alone would tell us little about what a customer might encounter.'],
+    'When a check starts failing intermittently, I’d preserve the first failure and its context before rerunning it. A clean second run alone would tell us little about what a customer might encounter.',
+    'I’d also look for pairs of checks that pass alone but fail together. Reversing their order and isolating the records each one creates would help show whether the delay came from a product defect or from tests that interfere with one another.'],
   ['tool',/\b(?:test automation|automated tests?|regression test(?:s|ing)?|test frameworks?|automation frameworks?)\b/i,
     'which failures are worth turning into automated checks',
     'I’d take a defect that escaped an earlier round of testing and trace the smallest change that would have revealed it. I’d try that check on the version with the defect and the version with the fix. Seeing it fail for the right reason matters as much as seeing it pass.',
-    'Before adding the check to every run, I’d ask how often the behavior changes, what a failure costs users and whether a developer can act on the result without having to repeat the investigation.'],
+    'Before adding the check to every run, I’d ask how often the behavior changes, what a failure costs users and whether a developer can act on the result without having to repeat the investigation.',
+    'One way to test the value of that check would be to change the same behavior in a second part of the product. If a user can reach the defect by another route, I’d look for a common rule that both routes should satisfy.'],
 ];
 
-function testingTopicsFor(title,description,proofs) {
+// Prefer an explicit role section to corporate introductions, awards and
+// benefits. Posting text may select a scenario, never supply a sentence.
+function responsibilities(description) {
+  const heading = /^[ \t]*(?:summary of the role(?: and team)?|about (?:the|this) (?:position|role|job)|(?:key |your |job )?responsibilities|what you(?:’ll|'ll| will) (?:be doing|do)|your (?:role|impact))(?:[ \t]*[:–—-])?[ \t]*$/im;
+  const stop = /^[ \t]*(?:company benefits|(?:compensation (?:&|and) )?benefits|perks|about (?:us|the company)|what we offer|how to apply|equal opportunity)(?:[ \t]*[:–—-])?[ \t]*$/im;
+  const start=heading.exec(description);
+  const section=description.slice(start ? start.index+start[0].length : 0);
+  return section.slice(0,stop.exec(section)?.index).trim() || description;
+}
+
+function testingTopic(title,description,proofs) {
   const matched = [];
   const lead = proofs[0]?.body ?? '';
   const others = proofs.slice(1).map(row=>row.body).join(' ');
   // A domain in the posting (e.g. deliveries) is a more useful prompt
   // for a proposed test than a tool shared by hundreds of unrelated roles.
-  const priority = {domain:6,specialty:3,tool:0};
-  for (const [kind,pattern,question,plan,followup] of testingTopics) {
+  const priority = {pipeline:7,domain:6,specialty:3,tool:0};
+  for (const [kind,pattern,question,plan,followup,boundary] of testingTopics) {
     const inTitle = pattern.test(title);
     if (!inTitle && !pattern.test(description)) continue;
     const first = pattern.test(lead), second = pattern.test(others);
     const score = (inTitle ? 10 : 0) + priority[kind] + (first ? 2 : second ? 1 : 0);
-    matched.push({question,plan,followup,score,first,second});
+    matched.push({kind,question,plan,followup,boundary,score});
   }
   matched.sort((a,b)=>b.score-a.score);
-  const [primary,...remaining] = matched;
-  return [primary,remaining.find(row=>row.second) ?? remaining.find(row=>row.first)];
+  return matched[0];
+}
+
+// Extend the proposed check with a method anchored in the selected
+// resume evidence. The role can suggest a question, never past tool use.
+function pipelineMethod(terms) {
+  const tool=terms.find(skill=>['SQL','API testing','Java','Python','TypeScript','JavaScript','C#','C++'].includes(skill));
+  if (tool==='SQL') return 'I’d use SQL to compare the expected and actual rows by key and report the first difference, including the values on both sides. That would let a developer investigate one transformation without searching through a whole batch.';
+  if (tool==='API testing') return 'I’d capture the input to the service and the response for each attempt. If the service reported success twice, the test would still check the final state of the affected records independently.';
+  if (tool) return 'I’d use '+tool+' to generate the original and corrected batches from the same small fixture. Keeping the expected records separate from the code under test would help catch an error in the transformation itself.';
+  return 'I’d keep the sample small enough for a reviewer to work through by hand. For each input record, the example would show its expected value after the interruption, the retry and the correction.';
+}
+
+function releaseCheck(description,proofs,terms) {
+  if (/\b(?:mentor(?:ing)?|coach(?:ing)?)\b/i.test(description) &&
+      proofs.some(row=>/\b(?:mentored|coached|trained|mentor|coach)\b/i.test(row.body)))
+    return 'That case would make a useful pairing exercise with another engineer. We could each predict the result before running the check. A disagreement would give us a precise question to take to the product team before encoding an assumption in the test.';
+  if (terms.some(term=>['Jenkins','CI/CD','GitHub Actions','GitLab CI'].includes(term)))
+    return 'For each proposed change, I’d run the smallest version of this check first. The failure report should show the input, the expected result and the actual result together, so the author can repeat the failure locally before trying a fix.';
+  if (/\b(?:agentic|AI[- ]enabled|AI[- ]powered|AI agents?)\b/i.test(description))
+    return 'If an automated assistant suggested a cause for the failure, I’d ask it to point to the first unexpected result. Replaying that step independently would help the team tell a useful diagnosis from a plausible explanation.';
+  return '';
 }
 
 function perspective(terms) {
@@ -195,7 +243,8 @@ export function makeLetter(title, company, name, result, description = '',tone='
   const proofs = [...result.proofs];
   let profile = result.profile;
   const focus = result.focus.slice(0,5);
-  const [context,secondary] = field === 'qa' ? testingTopicsFor(title,description,proofs) : [];
+  const duties=field==='qa' ? responsibilities(description) : '';
+  const context = field === 'qa' ? testingTopic(title,duties,proofs) : null;
   const formal=tone==='formal', warm=tone==='warm';
   const greeting=formal ? 'Dear Hiring Committee,' : warm ? 'Hello hiring team,' : 'Dear hiring team,';
   const signoff = name ? (warm ? 'Warm regards,' : formal ? 'Yours sincerely,' : 'Sincerely,')+'\n'+name : '';
@@ -203,11 +252,10 @@ export function makeLetter(title, company, name, result, description = '',tone='
   // Open with a concrete achievement when the resume supports one. Keep
   // numbers, qualifiers and evidence intact even on unusually long drafts.
   function opening() {
-    const intro = proofs.length
-      ? asSentence(proofs[0],0) + ' That work drew me to ' + position
-      : 'I’m applying for ' + position;
+    const evidence = proofs.length ? asSentence(proofs[0],0)+' ' : '';
+    const intro = evidence+(formal?'I am applying for ':'I’m applying for ')+position;
     return sentence(intro) + (context
-      ? ' Your description made me think about ' + context.question + '.'
+      ? ' Your posting raised a question for me about ' + context.question + '.'
       : ' Your posting left me curious about ' + topic + '.');
   }
   function background() {
@@ -220,7 +268,9 @@ export function makeLetter(title, company, name, result, description = '',tone='
       warm ? 'I’d be glad to talk with you about how to put ' : 'I’d welcome a conversation about how to put ';
     const skills = terms && !context ? opener + terms + ' to work' + team + '.' : '';
     const closing=warm ? 'Thank you for taking the time to get to know my work.' : 'Thank you for considering my application.';
-    return [context && 'I’d like to hear ' + topic + '.',skills,closing].filter(Boolean).join(' ');
+    const interest = context?.kind==='pipeline' ? 'which data errors are hardest for your team to trace and how you decide when it’s safe to rerun a load' : topic;
+    const discussion = (formal?'I would welcome a conversation about ':warm?'I’d love to hear ':'I’d like to discuss ') + interest + '.';
+    return [context && discussion,skills,closing].filter(Boolean).join(' ');
   }
   const paragraphs = [greeting,opening(),context?.plan ?? plan,background(),'',invitation(),signoff];
   const letter = () => paragraphs.filter(Boolean).join('\n\n');
@@ -231,6 +281,13 @@ export function makeLetter(title, company, name, result, description = '',tone='
   // Omit a proposal before dropping even a long first work example.
   if (count()>350) paragraphs[2]='';
   function finish() {
+    // Keep a short second proof beside the first one instead of leaving a
+    // four-word paragraph stranded between two parts of a proposed check.
+    if (proofs.length>1 && !profile && words(paragraphs[3])<=18) {
+      const lead=asSentence(proofs[0],0);
+      paragraphs[1]=lead+' '+paragraphs[3]+paragraphs[1].slice(lead.length);
+      paragraphs[3]='';
+    }
     const letterText=letter();
     const body=paragraphs.slice(1,6).join(' ');
     return {letterText,focus:focus.filter(link=>hasTerm(body,link.term)),proofs,profile};
@@ -241,16 +298,23 @@ export function makeLetter(title, company, name, result, description = '',tone='
     return finish();
   }
   if (context && count()+words(context.followup)<=350) paragraphs[2]+=' '+context.followup;
-  const demonstrated=result.matchedSkills.filter(skill=>proofs.some(proof=>hasTerm(proof.body,skill)));
-  const method=perspective([...demonstrated,...focus.map(item=>item.term)]);
+  const demonstrated=proofs.flatMap(proof=>result.matchedSkills.filter(skill=>hasTerm(proof.body,skill)));
+  const terms=[...new Set([...demonstrated,...focus.map(item=>item.term)])];
+  const method=context?.kind==='pipeline' ? pipelineMethod(terms) : perspective(terms);
   if (method && count()+words(method)<=350) paragraphs[4]=method;
-  if (count()<250 && proofs.some(row=>/\d+%|\d+ (?:minutes?|hours?|days?)\b/i.test(row.body))) {
-    const measurement='To see whether a similar change helped here, I’d compare the same tasks before and after it. I’d keep the workload and the way we measure it constant so that a change in either could not distort the comparison.';
-    paragraphs[3]=[paragraphs[3],measurement].filter(Boolean).join(' ');
+  if (count()<250 && field==='qa') {
+    const release=releaseCheck(duties,proofs,terms);
+    if (release) paragraphs[4]=[paragraphs[4],release].filter(Boolean).join(' ');
   }
-  if (count()<250 && secondary) paragraphs[4]=[paragraphs[4],secondary.plan].filter(Boolean).join('\n\n');
+  // Finish a single job-specific case instead of appending unrelated
+  // examples to meet the standard length. Sparse drafts still have a plan.
   if (count()<250) {
-    const sample=workSample(field);
+    const sample=context ? [
+      context.boundary,
+      'For a release decision, I’d include the starting conditions, the first unexpected result and a comparison with the last working version. That would give the team a concrete way to judge who could be affected and whether a correction can safely wait.',
+      'Before adding the check to a shared suite, I’d ask a colleague to reproduce the issue from the report alone. Any detail they needed to ask about would go into the example so another person could repeat it independently.',
+      'I’d bring the smallest version of that test to a discussion with the team and ask what it might miss under real working conditions.',
+    ] : workSample(field);
     for (const [index,part] of sample.entries()) {
       if (count()>=250) break;
       paragraphs[4]+=(paragraphs[4] ? (index%2===1 ? ' ' : '\n\n') : '')+part;

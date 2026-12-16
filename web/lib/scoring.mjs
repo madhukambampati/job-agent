@@ -13,16 +13,26 @@ export const uncertain = /\b(?:no|none|not|never|without|lack(?:s|ing)?|unable t
 // Remove only the contact token, preserving the neighboring claim. Never
 // accept a keyword from an address, profile handle or a URL as evidence.
 const contacts = /(?:\b(?:[a-z]+:\/\/|www\.)[^\s|<>]+|(?<![\p{L}\d._%+-])(?:mailto:)?[\p{L}\d._%+-]*@[\p{L}\d._-]+|\b(?:github|linkedin)\.com\/[^\s|<>]+)/giu;
-const boundary = /[;\r\n|•]+|(?<=[.!?])\s+|\b(?:but|however|whereas)\b\s*|(?:,|\band\b)\s+(?=(?:I |currently )?(?:have|use|used|worked|built|developed|managed|implemented|learning|studying|pursuing|seeking|lack|never|not|no|without|unfamiliar|interested in|experienced in|proficient in|do not|don['’]t)\b)/i;
+const numbers = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+const yearCount = '(\\d{1,2}|'+numbers.slice(1).join('|')+')';
+const years = new RegExp('\\b'+yearCount+'(?:\\s*(?:[-–—]|to)\\s*\\d{1,2})?(?:\\s*(?:\\+|plus|or more))?[- \\t]*(?:years?|yrs?)\\b(?:\\.(?= (?:in|as|of|with)\\b))?','gi');
+const splitCount = new RegExp('\\b'+yearCount+'((?:[ \\t]*(?:\\+|plus|or more))?)[ \\t]*\\r?\\n[ \\t]*(?=(?:\\+ *)?(?:years?|yrs?)\\b)','gi');
+const splitConnector = new RegExp('\\b(with|bringing|offering|over|at least|more than|under|nearly|less than)[ \\t]*\\r?\\n[ \\t]*(?='+yearCount+'\\b)','gi');
+const boundary = /[;\r\n|•]+|(?<=[.!?])(?<!\byrs?\.)\s+|\b(?:but|however|whereas)\b\s*|(?:,|\band\b)\s+(?=(?:I |currently )?(?:have|use|used|worked|built|developed|managed|implemented|learning|studying|pursuing|seeking|lack|never|not|no|without|unfamiliar|interested in|experienced in|proficient in|do not|don['’]t)\b)/i;
 function resumeClauses(resume) {
   // A PDF can place a single line break inside a qualification. Join only
   // these continuations, preserving paragraph, bullet and sentence breaks.
   const text = resume.replace(contacts,'…')
+    .replace(splitCount,'$1$2 ')
+    .replace(splitConnector,'$1 ')
+    .replace(/\b(quality|software|test|distributed|microservices?)[ \t]*\r?\n[ \t]*(?=(?:assurance|testing|automation|quality|development|engineering|microservices?|architectures?)\b)/gi,'$1 ')
+    .replace(/\b((?:qa|test automation|software|quality assurance) (?:engineer|analyst|tester|lead)|sdet)[ \t]*\r?\n[ \t]*(?=with\b)/gi,'$1 ')
+    .replace(/\b(led|spearheaded|managed|headed|directed|led a team of)[ \t]*\r?\n[ \t]*(?=(?:(?:an?|the|[0-9]+) )?(?:qa|engineering|test|sdet|quality|software)\b)/gi,'$1 ')
     .replace(/\b(manual|automated|manual and|automated and)[ \t]*\r?\n[ \t]*(?=(?:and )?(?:automated|manual) tests?\b)/gi,'$1 ')
     .replace(/\b(manual|automated)[ \t]*\r?\n[ \t]*(?=test cases?\b)/gi,'$1 ')
     .replace(/\b(distributed|technical|tech)[ \t]*\r?\n[ \t]*(?=systems?|architecture|applications?|services?|lead(?:er(?:ship)?)?\b)/gi,'$1 ')
-    .replace(/\b(years?|yrs?|years? of|years? of experience)[ \t]*\r?\n[ \t]*(?=(?:of|in|as|with|experience)\b)/gi,'$1 ')
-    .replace(/\b(years?(?: of experience)? (?:in|with|as)|years? of)[ \t]*\r?\n[ \t]*(?=[\p{L}])/giu,'$1 ');
+    .replace(/\b((?:years?|yrs?\.?)(?: of)?(?: (?:professional|hands-on|industry|relevant|IT))?(?: experience)?)[ \t]*\r?\n[ \t]*(?=(?:of|in|as|with|experience)\b)/gi,'$1 ')
+    .replace(/\b((?:years?|yrs?\.?)(?: of)?(?: (?:professional|hands-on|industry|relevant|IT))?(?: experience)? (?:in|with|as|of))[ \t]*\r?\n[ \t]*(?=[\p{L}])/giu,'$1 ');
   const parts = text.split(boundary).map(line=>line.trim()).filter(Boolean);
   // A qualifier in "SQL, Python (learning), Java" belongs to Python. In
   // "no experience with SQL, Python, Java" it applies to the entire list.
@@ -58,17 +68,26 @@ export function evidenceQuote(text, term) {
 
 // Context matters for role names. Reporting to a tech lead, a distributed
 // team or the use of microservices alone cannot prove these skills.
+const leader = /^(?:[-–—*]\s*)?(?:(?:I )?(?:(?:(?:served|worked|acted|serving|acting) )?as|(?:was )?promoted to) (?:an? |the )?)?(?:senior )?(?:(?:tech(?:nical)?|QA(?: automation| test)?|SDET|engineering|quality assurance|quality engineering|test(?: automation)?) (?:team )?lead(?:er)?|lead (?:SDET|(?:QA(?: automation)?|test(?: automation)?|quality assurance|quality) (?:engineer|developer|analyst)))\b(?!\s*(?::|(?:is|was|has|had|will|must|should|required|wanted|assigned|instructed|asked|gave|taught|mentored|coached|provided|reviewed|approved|guided|at my company)\b))/gi;
+// Require both a leadership action and a technical object. Mentoring by
+// itself, work on a team or leading nontechnical staff is not equivalent.
+const leadTeam = /(?:^(?:[-–—*]\s*)?|\b(?:and |I ))(?:led|managed|headed|directed|leading|oversaw)(?: (?:and|&) (?:mentored|coached|managed))? (?:an? |the )?(?:(?:cross[- ]functional|distributed|global|remote|offshore|onshore|agile) )?(?:team of )?(?:(?:\d+\+?|two|three|four|five|six|seven|eight|nine|ten) )?(?:(?:QA(?: automation)?|SDET|test automation|automation|software(?: engineering| development)?|engineering|quality assurance|technical|development) (?:teams?|engineers?|developers?|testers?|analysts?|initiatives?)|SDETs|engineers|developers)\b/gi;
+const leadWork = /(?:^(?:[-–—*]\s*)?|\b(?:and |I ))(?:led|directed|headed|managed|leading|spearheaded|oversaw|drove|owned) (?:an? |the )?(?:end[- ]to[- ]end )?(?:(?:test|QA) automation(?! (?:scripts?|suites?|tools?|tests?|frameworks?|code|repositories|pipelines?)\b)|(?:technical|engineering|test(?:ing)?|QA|quality engineering|quality assurance|automation) (?:strategy|initiatives?|efforts?|practice))\b/gi;
 const claimPatterns = [
-  ['Technical leadership', /^(?:[-–—*]\s*)?(?:(?:I )?(?:(?:(?:served|worked|acted|serving|acting) )?as|(?:was )?promoted to) (?:an? |the )?)?(?:senior )?(?:(?:tech(?:nical)?|QA(?: automation)?|SDET|engineering|test automation) (?:team )?lead(?:er)?|lead (?:SDET|(?:QA|test automation) (?:engineer|developer|analyst)))\b(?!\s*(?::|(?:is|was|has|had|will|must|should)\b))/gi],
-  ['Technical leadership', /(?:^(?:[-–—*]\s*)?|\b(?:and |I ))(?:led|managed|headed|directed|leading) (?:an? |the )?(?:team of )?(?:(?:\d+\+?|two|three|four|five|six|seven|eight|nine|ten) )?(?:(?:QA|SDET|test automation|software(?: engineering| development)?|engineering|quality assurance|technical|development) (?:teams?|engineers?|developers?|testers?|initiatives?)|SDETs|engineers|developers|test automation|(?:technical|engineering) strategy)\b/gi],
-  ['Distributed systems', /\bdistributed[ -](?:(?:software|event[- ]driven|backend|cloud)[ -])?(?:systems?|architectures?|applications?|platforms?|services?|microservices|computing)\b/gi],
+  ['Technical leadership',leader],
+  ['Technical leadership',leadTeam],
+  ['Technical leadership',leadWork],
+  ['Technical leadership',/^(?:[-–—*]\s*)?(?:I )?(?:provided|set|gave) technical (?:direction|guidance) (?:to|for) (?:an? |the )?(?:(?:QA|engineering|development|software|test automation) )?(?:teams?|engineers?|developers?|testers?)\b/gi],
+  ['Distributed systems', /\bdistributed[ -](?:(?:software|event[- ]driven|backend|web|enterprise|cloud(?:[- ]native)?|microservices?[- ]based)[ -])?(?:systems?|architectures?|applications?|platforms?|services?|micro[- ]?services?|computing|databases?)\b/gi],
+  // An architecture or service-to-service interaction shows distribution.
+  // A technology list containing only "microservices" remains related.
+  ['Distributed systems', /\b(?:micro[- ]?services?(?:[- ]based)? (?:system|architecture)s?|(?:communication|messaging|interactions?|integration|transactions?) (?:between|across) (?:multiple |independent )?micro[- ]?services|(?:event[- ]driven|interconnected|communicating) micro[- ]?services)\b/gi],
   ['ETL', /\bextract(?:ion)?[ ,/-]+transform(?:ation)?[ ,/-]+(?:and )?load(?:ing)?\b/gi],
   ['ELT', /\bextract(?:ion)?[ ,/-]+load(?:ing)?[ ,/-]+(?:and )?transform(?:ation)?\b/gi],
 ];
 
 export function skillClaims(text) {
-  const result = skillMentions(text).filter(hit=>hit.skill!=='Technical leadership' ||
-    !/\b(?:reported to|reporting to|worked with|supported|under|coordinated with|met with|presented to) (?:the |our )?$/i.test(text.slice(Math.max(0,hit.start-40),hit.start)));
+  const result = skillMentions(text);
   const seen = new Set(result.map(hit=>hit.skill+'|'+hit.start));
   for (const [skill,pattern] of claimPatterns) {
     for (const hit of text.matchAll(pattern)) {
@@ -76,7 +95,13 @@ export function skillClaims(text) {
       result.push({skill,start:hit.index,end:hit.index+hit[0].length});
     }
   }
-  return result.sort((a,b)=>a.start-b.start);
+  return result.filter(({skill,start,end})=>{
+    if (skill==='Technical leadership') {
+      return !/\b(?:(?:report(?:ed|ing)?|presented|updates?) to|worked with|supported|under|coordinated with|met with|collaborated with|partnered with|from|alongside) (?:the |our |senior |company['’]s )*$/i.test(text.slice(Math.max(0,start-70),start));
+    }
+    if (skill==='Distributed systems') return !/^\s+(?:team|teams|department|group)\b/i.test(text.slice(end));
+    return true;
+  }).sort((a,b)=>a.start-b.start);
 }
 
 const optional = /\b(?:preferred|nice[- ]to[- ]have|desirable|bonus|optional|ideally|is a plus|an asset|would be a plus|good to have|not (?:strictly )?required)\b/i;
@@ -177,10 +202,8 @@ function educationMatches(target, claim) {
     && (!target.fields.length || target.fields.some(field=>claim.fields.some(value=>value.toLowerCase()===field.toLowerCase())));
 }
 
-const numbers = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
-const years = /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)(?:\s*(?:[-–—]|to)\s*\d{1,2})?\s*(?:\+|plus|or more)?[- ]*(?:years?|yrs?)\b/gi;
 const domains = [
-  ['QA', /\b(?:qa|quality assurance|quality engineers?|quality engineering|software test(?:ing|ers?)?|test engineering|sdet|(?:developer|engineer) in test)\b/i],
+  ['QA', /\b(?:qa|sqa|quality assurance|quality engineers?|quality engineering|software test(?:ing|ers?)?|test engineers?|test engineering|sdet|(?:developer|engineer) in test)\b/i],
   ['Software development', /\b(?:software (?:development|engineering|developer|engineer)(?! (?:engineer )?in test)|programming)\b/i],
   ['DevOps', /\bdevops\b/i], ['Banking', /\bbanking\b/i], ['Finance', /\bfinanc(?:e|ial services)\b/i],
   ['Healthcare', /\bhealthcare\b/i], ['Management', /\b(?:management|managing teams?)\b/i],
@@ -213,21 +236,22 @@ function durations(line) {
     const tail = line.slice(end,Math.min(hits[i+1]?.index ?? Infinity,end+140));
     if (count <= 0 || /(?:less than|under|up to|almost|nearly|fewer than|last|past|next|<|\d\.)\s*$/i.test(before)
       || /^\s*(?:old|ago|of age|of service|in business|anniversary|of operation|of growth|at the company|of company)\b/i.test(tail)
-      || /\b(?:our company|our team|my team|the company|we have|founded|established)\b/i.test(before)) continue;
+      || /\b(?:our company|our team|my team|the company|we have|founded|established)\b/i.test(before)
+      || /\b(?:recruited|hired|interviewed|mentored|worked with|reported to|supported|under|collaborated with)\b.{0,48}\b(?:SDET|candidate|engineer|tester|developer|consultant|analyst|team|lead|manager)s? (?:with|offering|having|for) (?:over |at least |more than )?$/i.test(before)) continue;
     const focus = /^\s*(?:of (?:relevant |professional )?experience\s*)?[,/]/i.test(tail) ? '' :
       tenureScope(tail.split(/(?:[, ]+(?:and\s+)?(?:a |an )?(?:(?:bachelor|master|certif|degree|ISTQB|CTFL|CTAL|PMP)|\d)|\b(?:plus|as well as|required|preferred)\b|[.;])/i)[0]);
     const terms = durationTerms(focus);
     // Include "Python: 5 years" without borrowing a technology from an
     // earlier, unrelated claim in the same sentence.
-    const role = before.replace(/(?:,?\s+with|:|,)\s*(?:(?:over|more than|at least) )?$/i,'');
-    if (role !== before && !/\b(?:reported to|reporting to|worked with|under|supported|hired|recruited|mentored)\b/i.test(role)) {
+    const role = before.replace(/(?:,?\s+(?:with|offering|bringing|having|possessing|for)|:|,)\s*(?:(?:over|more than|at least) )?$/i,'');
+    if (role !== before && !/\b(?:reported to|reporting to|worked with|under|supported|hired|recruited|mentored|coached|collaborated with|managed|seeking|looking for)\b/i.test(role)) {
       const prefix = role.split(',').at(-1).trim();
       const field = durationTerms(prefix);
       // “SDET with over 8 years of experience building test frameworks”
       // names the role first. Never transfer “8 years in finance” to QA.
-      const generic = !focus.trim() || /^['’]?\s*(?:of )?(?:(?:hands-on|professional|industry|relevant) )?experience\b/i.test(focus);
-      if (!terms.length && generic && !/\b(?:in|as|with|at|for)\s+\S/i.test(focus)) terms.push(...field);
-      else if (/^['’]?\s*(?:of )?(?:(?:hands-on|professional|industry|relevant) )?experience\s+(?:in )?(?:building|writing|creating|developing|designing|using|implementing|testing|working on)\b/i.test(focus)
+      const work = focus.trim().replace(/^['’]?\s*(?:of )?(?:(?:hands-on|professional|industry|relevant|progressive|overall) ){0,3}experience\b\s*/i,'');
+      if (!terms.length && (!work || /^across\b/i.test(work))) terms.push(...field);
+      else if (/^(?:(?:in|of) )?(?:building|writing|creating|developing|designing|using|implementing|testing|automating|delivering|working on)\b/i.test(work)
         && !domains.some(([name])=>terms.includes(name))) {
         for (const [name] of domains) if (field.includes(name) && !terms.includes(name)) terms.push(name);
       }
@@ -436,17 +460,13 @@ function scoreTotals(breakdown) {
   const earned = breakdown.reduce((sum,item)=>sum+(item.evidence ? item.weight : 0),0);
   const missing = breakdown.filter(item=>item.mandatory && !item.evidence).length;
   const reasons = [];
-  let cap = null;
-  if (total && !missing && breakdown.length < 5) {
-    cap = 79;
-    reasons.push('Fewer than five distinct criteria were detected. The estimate is limited to 79%.');
-  }
-  if (missing) {
-    cap = missing === 1 ? 69 : 59;
-    reasons.push(missing + (missing===1 ? ' must-have is' : ' must-haves are') + ' unverified. The estimate is limited to '+cap+'%.');
-  }
+  // A must-have without evidence already costs four points. A second
+  // deduction obscured differences in evidence across otherwise strong jobs.
+  const cap = total && breakdown.length < 5 ? 79 : null;
+  if (cap) reasons.push('Fewer than five distinct criteria were detected. The estimate is limited to 79%.');
+  if (missing) reasons.push(missing + (missing===1 ? ' must-have is' : ' must-haves are') + ' unverified. Check before applying.');
   const score = total ? Math.min(cap ?? 100,Math.round(100*earned/total)) : null;
-  return {score,cap,reasons};
+  return {score,earned,total,cap,reasons};
 }
 
 export function scoreResume(resume, posting, title = '') {

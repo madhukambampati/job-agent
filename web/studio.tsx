@@ -2,7 +2,7 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {ArrowLeft,ArrowRight,ArrowUp,ArrowDown,BriefcaseBusiness,Copy,Download,FileText,LockKeyhole,Mail} from 'lucide-react';
 import type {Version} from './apply';
 import ResumeStart,{preferredResume} from './resume-start';
-import {DocumentReview,MatchSummary,type Template} from './review';
+import {DocumentReview,MatchSummary,useAccuracyCheck,type Template} from './review';
 import {savedResumeLabel} from '../extension/resume-name.mjs';
 import {download,readLocal} from './lib/local.mjs';
 import {renderApplicationDocx,renderApplicationPdf} from './lib/document-layout.mjs';
@@ -124,7 +124,8 @@ function Review({letters,result,resumeName,edit}:{letters:boolean,result:Result,
   const generated=letters ? draft.letterText : draft.resumeText;
   const [text,setText]=useState(generated);
   const [template,setTemplate]=useState<Template>('classic');
-  const [approved,setApproved]=useState(false);
+  const accuracy=useAccuracyCheck(template);
+  const {approved}=accuracy;
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState('');
   const [error,setError]=useState('');
@@ -135,7 +136,7 @@ function Review({letters,result,resumeName,edit}:{letters:boolean,result:Result,
   const edited=generated!==text;
   const revision={...draft,...(letters ? {letterText:text}:{resumeText:text})};
   function change(value:string) {
-    setText(value);setApproved(false);setStatus('');setError('');
+    setText(value);accuracy.revoke();setStatus('');setError('');
     if (!letters) setReport(null);
   }
   async function save(format:'pdf'|'docx') {
@@ -178,8 +179,10 @@ function Review({letters,result,resumeName,edit}:{letters:boolean,result:Result,
           <strong>Check these additions against your source</strong> · {warnings.join(', ')}. Only keep claims you can support.
         </p>}
         <p className="studio-hint">Check names, dates, skills and figures. The local checks can miss unsupported claims.</p>
+        {accuracy.reminder}
         <label className="check">
-          <input type="checkbox" disabled={!text.trim()||busy||current!==text} checked={approved} onChange={e=>setApproved(e.target.checked)}/>
+          <input {...accuracy.inputProps} type="checkbox" disabled={!text.trim()||busy||current!==text} checked={approved}
+            onChange={e=>e.target.checked ? accuracy.confirm() : accuracy.revoke()}/>
           I reviewed the draft and confirm it is accurate.
         </label>
         <div className="studio-actions">
@@ -191,8 +194,8 @@ function Review({letters,result,resumeName,edit}:{letters:boolean,result:Result,
       </section>
       <section className="studio-card">
         <DocumentReview original={original} name={resumeName} draft={revision} edited={edited}
-          focus={kind} template={template} onTemplate={value=>{
-            if (!busy && value!==template) {setTemplate(value);setApproved(false);setStatus('');}
+          focus={kind} template={template} reconfirm={accuracy.reconfirm} onTemplate={value=>{
+            if (!busy && value!==template) {setTemplate(value);accuracy.revoke('template');setStatus('');setError('');}
           }}/>
       </section>
     </div>

@@ -21,7 +21,8 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
     {excerpt && <p>Based on a posting excerpt. Use the full description to check all requirements.</p>}
     {report.score === null && <p>No scorable criteria detected. Check the full posting manually.</p>}
     {!!required.length && <p><b>Required but unverified</b> · {required.map(item=>criterionLabel(item)).join(', ')}</p>}
-    {report.reasons.length > 0 && <p>{report.reasons.at(-1)}</p>}
+    {report.total>0 && <p className="match-points">{report.earned} of {report.total} weighted points · {shared.length} of {report.breakdown.length} criteria supported</p>}
+    {report.reasons.map(reason=><p key={reason}>{reason}</p>)}
     <div className="match-terms">
       <p><b>Shared terms</b>{shared.map(item=>criterionLabel(item)).join(', ') || 'None detected'}</p>
       <p><b>Missing from your resume or unverified</b>{missing.map(item=>criterionLabel(item)).join(', ') || 'None detected'}</p>
@@ -82,7 +83,29 @@ function difference(before:string,after:string) {
 }
 
 export type Template = 'classic'|'modern'|'compact';
-export function DocumentReview({original,name,draft,edited,template,onTemplate,focus,reconfirm}:{reconfirm?:boolean,template:Template,onTemplate:(value:Template)=>void,original:string,name:string,draft:Draft,edited:boolean,focus?:'resume'|'letter'}) {
+// Studio and Apply share one explicit accuracy gate. Jumping to it never
+// checks it, and a second style change keeps the explanation visible.
+export function useAccuracyCheck(template:Template) {
+  const input=useRef<HTMLInputElement>(null);
+  const id=React.useId();
+  const [state,setState]=useState<'pending'|'approved'|'layout'>('pending');
+  const changed=state==='layout';
+  function goToCheck() {
+    input.current?.scrollIntoView({block:'center'});
+    input.current?.focus({preventScroll:true});
+  }
+  return {
+    approved:state==='approved',
+    confirm:()=>setState('approved'),
+    revoke:(reason?:'template')=>setState(was=>reason==='template' && was!=='pending'?'layout':'pending'),
+    goToCheck,
+    reconfirm:changed ? goToCheck : undefined,
+    inputProps:{ref:input,'aria-describedby':changed?id:undefined},
+    reminder:changed && <p id={id}><strong>Accuracy check reset.</strong> Review the {template[0].toUpperCase()+template.slice(1)} layout and confirm again.</p>,
+  };
+}
+
+export function DocumentReview({original,name,draft,edited,template,onTemplate,focus,reconfirm}:{reconfirm?:()=>void,template:Template,onTemplate:(value:Template)=>void,original:string,name:string,draft:Draft,edited:boolean,focus?:'resume'|'letter'}) {
   const [kind,setKind] = useState<'resume'|'letter'>('resume');
   const comparison=useRef<HTMLDetailsElement>(null);
   const [selectedLine,setSelectedLine]=useState(0);
@@ -132,7 +155,10 @@ export function DocumentReview({original,name,draft,edited,template,onTemplate,f
         {(['classic','modern','compact'] as const).map(t=><button key={t} aria-pressed={template===t} onClick={()=>onTemplate(t)}>{t[0].toUpperCase()+t.slice(1)}</button>)}
       </div>
     </div>
-    {reconfirm && <p className="notice" role="status">Template changed. Check the new layout and confirm accuracy again before downloading or applying.</p>}
+    <div className={reconfirm?'notice':undefined}>
+      <div role="status" aria-atomic="true">{reconfirm && <p>Template changed. Check the new layout and confirm accuracy again before {focus?'downloading':'downloading or applying'}.</p>}</div>
+      {reconfirm && <button type="button" onClick={reconfirm}>Go to accuracy check</button>}
+    </div>
     <div key={shown} className="paper-frame" tabIndex={0} role="region" aria-label={shown==='resume'?'Resume layout':'Letter layout'}>
       <div className={'doc-paper '+shown+' '+template}>{rows?.map(({text,type,gap},i)=>
         <div key={i} className={'doc-'+type+(gap?' gap':'')}>{text}</div>)}
