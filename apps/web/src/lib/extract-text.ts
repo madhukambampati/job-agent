@@ -1,7 +1,7 @@
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 export async function extractText(file: File): Promise<{ text: string; pages: number }> {
-  if (file.size > 5 * 1024 * 1024) throw new Error("Choose a résumé that is 5 MB or smaller.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Choose a resume that is 5 MB or smaller.");
   const name = file.name.toLowerCase();
   if (name.endsWith(".doc")) throw new Error("Please re-save as .docx or PDF.");
   if (name.endsWith(".pdf")) {
@@ -48,6 +48,6 @@ function clean(t: string) {
 }
 
 function limitText(text: string) {
-  if (text.length > 100_000) throw new Error("This résumé has too much text. Upload a shorter version (up to 100,000 characters).");
+  if (text.length > 100_000) throw new Error("This resume has too much text. Upload a shorter version (up to 100,000 characters).");
   return text;
 }

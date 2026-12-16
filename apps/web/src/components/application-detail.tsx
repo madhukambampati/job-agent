@@ -135,7 +135,7 @@ export function ApplicationDetail({ app, job, onClose }: { app: Application; job
                 {app.submissions.map((s) => <SubmissionItem key={s.id} s={s} open={openSub === s.id} onToggle={() => setOpenSub(openSub === s.id ? null : s.id)} />)}
               </ul>
             ) : (
-              <p className="mt-2 text-xs text-muted-foreground">Each time you approve or send this application, the exact résumé, cover note and answers are saved here as a version.</p>
+              <p className="mt-2 text-xs text-muted-foreground">Each time you approve or send this application, the exact resume, cover note and answers are saved here as a version.</p>
             )}
           </section>
 

@@ -20,7 +20,7 @@ import { tools as aiTools } from "@platform/private-ai";
 const careerKit: ToolEntry = {
   id: "job-search",
   name: "Job Search and Application Tracker",
-  description: "Match your résumé to roles, prepare drafts built only from your own résumé lines, and track every application. Live listings are not available yet; you can try matching on fictional samples.",
+  description: "Match your resume to roles, prepare drafts built only from your own resume lines, and track every application. Live listings are not available yet; you can try matching on fictional samples.",
   category: "careers",
   route: "/careers",
   keywords: ["jobs", "resume", "résumé", "cv", "career", "tracker", "applications", "ats", "cover letter"],
@@ -34,7 +34,7 @@ const careerKit: ToolEntry = {
   knownLimitations: [
     "Live job listings are not available yet: only fictional samples, off by default.",
     "Match scores are keyword-based estimates, not an employer's ATS score.",
-    "The résumé, drafts and tracker are kept only for this tab unless you tick \"Remember my résumé and tracker on this device\".",
+    "The resume, drafts and tracker are kept only for this tab unless you tick \"Remember my resume and tracker on this device\".",
   ],
 };
 

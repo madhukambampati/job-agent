@@ -67,8 +67,8 @@ function highlighted(text: string, skills: string[]) {
     : part);
 }
 
-function DocEditor({ label, file, value, original, resume, skills, postingSkills, onChange, onReset }: {
-  label: string; file: string; value: string; original: string; resume: Resume; skills: string[]; postingSkills: string[];
+function DocEditor({ kind, file, value, original, resume, skills, postingSkills, onChange, onReset }: {
+  kind: "resume" | "cover"; file: string; value: string; original: string; resume: Resume; skills: string[]; postingSkills: string[];
   onChange: (v: string) => void; onReset: () => void;
 }) {
   const editorId = useId();
@@ -76,13 +76,14 @@ function DocEditor({ label, file, value, original, resume, skills, postingSkills
   const skillKey = postingSkills.join("\n");
   const flagged = useMemo(() => honestyReport(value, resume.text, skillKey ? skillKey.split("\n") : []), [value, resume, skillKey]);
   const edited = value !== original;
-  const isResume = label === "Tailored résumé";
+  const isResume = kind === "resume";
+  const label = isResume ? "Tailored resume" : "Cover note";
   return (
     <section className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-semibold">{label}</h3>
-          <p className="text-xs text-muted-foreground">{edited ? "Edited by you" : "Built from your résumé"} · {value.split(/\s+/).filter(Boolean).length} words</p>
+          <p className="text-xs text-muted-foreground">{edited ? "Edited by you" : "Built from your resume"} · {value.split(/\s+/).filter(Boolean).length} words</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {edited && editing && <button onClick={onReset} className="rounded-lg px-2 py-2 text-sm hover:bg-muted">Reset</button>}
@@ -115,7 +116,7 @@ function DocEditor({ label, file, value, original, resume, skills, postingSkills
       )}
       {flagged.length > 0 && (
         <div role="alert" className="mt-3 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-xs">
-          <b>Check before sending:</b> only claim what your résumé supports.
+          <b>Check before sending:</b> only claim what your resume supports.
           <ul className="mt-1 list-disc ps-4 text-muted-foreground">{flagged.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul>
         </div>
       )}
@@ -235,8 +236,8 @@ export function ReviewView() {
     return { resume: tailorResume(resume, job), cover: coverNote(resume, job, prefs, f?.evidence ?? []) };
   }, [job, resume, prefs]);
 
-  if (!job) return <EmptyState title="No application in review" body="Pick a match in Find Jobs and choose Tailor application to prepare a résumé and cover note for it." />;
-  if (!resume || !base) return <EmptyState title="Upload your résumé first" body={`Documents for ${job.title} at ${job.company} are built only from what your résumé contains.`} />;
+  if (!job) return <EmptyState title="No application in review" body="Pick a match in Find Jobs and choose Tailor application to prepare a resume and cover note for it." />;
+  if (!resume || !base) return <EmptyState title="Upload your resume first" body={`Documents for ${job.title} at ${job.company} are built only from what your resume contains.`} />;
 
   const draft: Draft = { resume: drafts[job.id]?.resume || base.resume, cover: drafts[job.id]?.cover || base.cover, answers: drafts[job.id]?.answers ?? {} };
   const who = slug(parseContact(resume).name || "resume");
@@ -272,17 +273,17 @@ export function ReviewView() {
             <h3 className="mt-1 text-2xl font-semibold">{job.title}</h3>
             <p className="text-sm text-muted-foreground">{job.company} · {job.location}{fit ? ` · estimated match ${fit.score}/100` : ""}</p>
           </div>
-          <p className="max-w-xs text-end text-xs text-muted-foreground">Drafts are assembled from your own résumé lines by fixed templates on this device. No AI and no upload.</p>
+          <p className="max-w-xs text-end text-xs text-muted-foreground">Drafts are assembled from your own resume lines by fixed templates on this device. No AI and no upload.</p>
         </div>
         {matched.length > 0 && <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <strong>Matched</strong>
           {matched.map((skill) => <span key={skill} className="rounded bg-accent px-2 py-1 text-accent-foreground">{skill}</span>)}
         </div>}
         {fit && fit.missing.length > 0 && (
-          <p className="rounded-xl border border-warning/50 bg-warning/10 px-4 py-3 text-sm"><b>Not in your résumé:</b> {fit.missing.join(", ")}. These are left out rather than invented.</p>
+          <p className="rounded-xl border border-warning/50 bg-warning/10 px-4 py-3 text-sm"><b>Not in your resume:</b> {fit.missing.join(", ")}. These are left out rather than invented.</p>
         )}
-        <DocEditor label="Tailored résumé" file={files.resume} value={draft.resume} original={base.resume} resume={resume} skills={matched} postingSkills={postingSkills} onChange={(v) => setDraft(job.id, { resume: v })} onReset={() => setDraft(job.id, { resume: "", origin: "lines" })} />
-        <DocEditor label="Cover note" file={files.cover} value={draft.cover} original={base.cover} resume={resume} skills={matched} postingSkills={postingSkills} onChange={(v) => setDraft(job.id, { cover: v })} onReset={() => setDraft(job.id, { cover: "", origin: "lines" })} />
+        <DocEditor kind="resume" file={files.resume} value={draft.resume} original={base.resume} resume={resume} skills={matched} postingSkills={postingSkills} onChange={(v) => setDraft(job.id, { resume: v })} onReset={() => setDraft(job.id, { resume: "", origin: "lines" })} />
+        <DocEditor kind="cover" file={files.cover} value={draft.cover} original={base.cover} resume={resume} skills={matched} postingSkills={postingSkills} onChange={(v) => setDraft(job.id, { cover: v })} onReset={() => setDraft(job.id, { cover: "", origin: "lines" })} />
       </div>
       <aside className="min-w-0 rounded-xl border bg-card p-4 lg:sticky lg:top-28 lg:self-start">
         <h3 className="font-display text-lg font-semibold">Next steps</h3>

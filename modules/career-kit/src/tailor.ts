@@ -88,7 +88,7 @@ export function coverNote(resume: Resume, job: Job, prefs: Preferences, evidence
   const picks = groupEvidence(evidence).slice(0, 3);
   const para = picks.length
     ? `A few things from my background that line up with the role:\n${picks.map(({ quote, skills }) => `• ${skills.join(", ")}: ${quote.replace(/\.$/, "")}.`).join("\n")}`
-    : `My résumé is attached for your review.`;
+    : `My resume is attached for your review.`;
   return [
     `Hi ${(/\bteam$/i.test(job.company) ? job.company : `${job.company} team`)},`,
     "",

@@ -66,7 +66,7 @@ describe("matching", () => {
     expect(jobs[0].sponsorship.status).toBe("available");
   });
 
-  it("scores only from résumé evidence and lists what is missing", () => {
+  it("scores only from resume evidence and lists what is missing", () => {
     const [job] = dedupe([listing({ required: ["Playwright", "Kubernetes"] })]).jobs;
     const fit = scoreJob(job, resume, prefs)!;
     expect(fit.missing).toEqual(["Kubernetes"]);
@@ -88,7 +88,7 @@ describe("matching", () => {
 });
 
 describe("tailoring and the honesty guard", () => {
-  it("a tailored résumé contains only lines from the original", () => {
+  it("a tailored resume contains only lines from the original", () => {
     const [job] = dedupe([listing()]).jobs;
     const out = tailorResume(resume, job);
     const src = RESUME.replace(/\s+/g, " ");
@@ -102,7 +102,7 @@ describe("tailoring and the honesty guard", () => {
     expect(newSkillClaims("Expert in Kubernetes and Playwright", RESUME, ["Kubernetes", "Playwright"])).toEqual(["Kubernetes"]);
     const r = honestyReport("Built Playwright suites in TypeScript covering 900 checks across 12 teams.", RESUME, []);
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatch(/number your résumé doesn't/);
+    expect(r[0]).toMatch(/number your resume doesn't/);
   });
 });
 

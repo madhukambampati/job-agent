@@ -33,8 +33,18 @@ test.describe("CareerKit", () => {
   });
 
   test("scores are labelled as an estimated match", async ({ page }) => {
-    await page.getByRole("button", { name: "Try a sample résumé" }).click();
+    await page.getByRole("button", { name: "Try a sample resume" }).click();
     await expect(page.getByRole("img", { name: /^Estimated match \d+ out of 100$/ }).first()).toBeVisible();
+  });
+
+  test("the resume keeps its document headings and the cover note keeps plain paragraphs", async ({ page }) => {
+    await page.getByRole("button", { name: "Try a sample resume" }).click();
+    await page.getByRole("button", { name: "Tailor application" }).first().click();
+    const resume = page.getByLabel("Tailored resume preview", { exact: true });
+    const note = page.getByLabel("Cover note preview", { exact: true });
+    await expect(resume.getByRole("heading").first()).toBeVisible();
+    await expect(note.locator("p").first()).toBeVisible();
+    await expect(note.getByRole("heading")).toHaveCount(0);
   });
 });
 

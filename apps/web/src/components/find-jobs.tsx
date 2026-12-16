@@ -23,7 +23,7 @@ function ScoreRing({ score }: { score: number | null }) {
   const c = 2 * Math.PI * 22;
   const tone = score === null ? "text-muted-foreground" : score >= 75 ? "text-success" : score >= 50 ? "text-warning" : "text-destructive";
   return (
-    <div role="img" aria-label={score === null ? "Add résumé to score" : `Estimated match ${score} out of 100`} title={score === null ? "Add résumé to score" : undefined} className={`relative grid size-14 shrink-0 place-items-center ${tone}`}>
+    <div role="img" aria-label={score === null ? "Add resume to score" : `Estimated match ${score} out of 100`} title={score === null ? "Add resume to score" : undefined} className={`relative grid size-14 shrink-0 place-items-center ${tone}`}>
       <svg viewBox="0 0 52 52" className="absolute inset-0 -rotate-90">
         <circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="5" />
         <circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (c * (score ?? 0)) / 100} />
@@ -74,7 +74,7 @@ function ResumePanel() {
       const { text, pages } = await extractText(file);
       loadResume(file.name, pages, text);
     } catch (e) {
-      setError(e instanceof Error && e.name === "Error" ? e.message : "Could not read this résumé. Check that the file opens and try an unprotected PDF, DOCX, or TXT.");
+      setError(e instanceof Error && e.name === "Error" ? e.message : "Could not read this resume. Check that the file opens and try an unprotected PDF, DOCX, or TXT.");
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -85,8 +85,8 @@ function ResumePanel() {
   return (
     <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
       <div className="rounded-2xl border bg-card p-5">
-        <h3 className="text-base font-semibold">Your résumé</h3>
-        <input id="resume-upload" ref={fileRef} type="file" accept=".pdf,.docx,.txt" aria-label="Upload résumé" className="sr-only" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) void handle(f); }} />
+        <h3 className="text-base font-semibold">Your resume</h3>
+        <input id="resume-upload" ref={fileRef} type="file" accept=".pdf,.docx,.txt" aria-label="Upload resume" className="sr-only" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) void handle(f); }} />
         {resume ? (
           <>
             <div className="mt-1 flex items-start justify-between gap-2">
@@ -96,7 +96,7 @@ function ResumePanel() {
               </div>
               <button className="shrink-0 rounded px-2 py-1 text-sm font-medium text-primary focus-visible:ring-2" onClick={() => fileRef.current?.click()}>Replace</button>
             </div>
-            {skills.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-1" aria-label="Detected résumé skills">
+            {skills.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-1" aria-label="Detected resume skills">
               {skills.slice(0, 4).map((skill) => <span key={skill} className="rounded bg-muted px-2 py-1 text-xs">{skill}</span>)}
               {skills.length > 4 && <span className="text-xs text-muted-foreground">+{skills.length - 4} more</span>}
             </div>}
@@ -111,10 +111,10 @@ function ResumePanel() {
               className={`mt-3 w-full rounded-lg border-2 border-dashed px-3 py-4 text-sm font-semibold ${drag ? "border-primary bg-accent" : "hover:border-primary/60"}`}>
               Drop or choose a file
             </button>
-            <button onClick={() => { setError(null); loadResume("maya-chen-resume.txt", 0, SAMPLE_RESUME); }} className="mt-2 w-full rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted">Try a sample résumé</button>
+            <button onClick={() => { setError(null); loadResume("maya-chen-resume.txt", 0, SAMPLE_RESUME); }} className="mt-2 w-full rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted">Try a sample resume</button>
           </>
         )}
-        {busy && <p role="status" className="mt-2 text-sm">Reading your résumé…</p>}
+        {busy && <p role="status" className="mt-2 text-sm">Reading your resume…</p>}
         {error && <p role="alert" className="mt-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive">{error}</p>}
       </div>
 
@@ -213,7 +213,7 @@ function JobCard({ job, fit, hasResume }: { job: Job; fit: Fit | null; hasResume
           }}
           className={`rounded-lg px-3 py-2 text-sm font-semibold ${hasResume ? "bg-primary text-primary-foreground hover:bg-primary/90" : "border hover:bg-muted"}`}
         >
-          {hasResume ? "Tailor application" : "Add résumé to tailor"}
+          {hasResume ? "Tailor application" : "Add resume to tailor"}
         </button>
         <button onClick={() => {
           if (!saved) saveApplication(job.id);
@@ -284,7 +284,7 @@ export function FindJobs() {
         <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-2">
           <section aria-labelledby="job-data-heading" className="rounded-xl border bg-card p-4 text-sm">
             <h2 id="job-data-heading" className="font-semibold">Job listings</h2>
-            <p className="mt-1 text-muted-foreground">Live listings are not available yet. They will come from a scheduled public-data pipeline once each job source's terms have been checked. Until then you can try résumé matching on fictional samples.</p>
+            <p className="mt-1 text-muted-foreground">Live listings are not available yet. They will come from a scheduled public-data pipeline once each job source's terms have been checked. Until then you can try resume matching on fictional samples.</p>
             <label className="mt-2 flex items-center gap-2 text-xs">
               <input type="checkbox" checked={includeSamples} onChange={(e) => setState({ includeSamples: e.target.checked })} className="accent-[var(--primary)]" />
               Show fictional sample listings (not real jobs)
@@ -305,7 +305,7 @@ export function FindJobs() {
           </div>}
           <details id="scoring" className="scroll-mt-24 px-1 text-xs text-muted-foreground">
             <summary className="w-fit cursor-pointer font-medium text-primary">How fit scoring works</summary>
-            <p className="mt-2">The score is an estimated match from your résumé's wording, not a prediction of the outcome. Required skills contribute up to 78 points, preferred skills up to 12, and workplace, salary, and location up to 10. Skills listed without supporting context earn partial credit. Roles with no listed skills score up to 50 based on preferences.</p>
+            <p className="mt-2">The score is an estimated match from your resume's wording, not a prediction of the outcome. Required skills contribute up to 78 points, preferred skills up to 12, and workplace, salary, and location up to 10. Skills listed without supporting context earn partial credit. Roles with no listed skills score up to 50 based on preferences.</p>
           </details>
         {results.length ? (
           results.map(({ job, fit }) => <JobCard key={job.id} job={job} fit={fit} hasResume={!!resume} />)

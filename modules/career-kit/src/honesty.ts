@@ -24,7 +24,7 @@ export function newSkillClaims(draft: string, resumeText: string, skills: string
 /** Everything the guard found, ready to show next to the draft. Empty means nothing to flag. */
 export function honestyReport(draft: string, resumeText: string, skills: string[] = []): string[] {
   return [
-    ...newSkillClaims(draft, resumeText, skills).map((s) => `Mentions ${s}, which your résumé doesn't.`),
-    ...ungroundedLines(draft, { text: resumeText }).map((l) => `Has a number your résumé doesn't: “${l.length > 90 ? `${l.slice(0, 87)}…` : l}”`),
+    ...newSkillClaims(draft, resumeText, skills).map((s) => `Mentions ${s}, which your resume doesn't.`),
+    ...ungroundedLines(draft, { text: resumeText }).map((l) => `Has a number your resume doesn't: “${l.length > 90 ? `${l.slice(0, 87)}…` : l}”`),
   ];
 }

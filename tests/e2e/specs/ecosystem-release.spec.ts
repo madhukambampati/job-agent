@@ -18,6 +18,7 @@ test("the ecosystem offers only Toolkit and AppDoctor as live destinations", asy
   const ecosystem = page.locator(panel);
   const rows = ecosystem.getByRole("listitem");
   await expect(rows).toHaveCount(4);
+  await expect(rows.filter({ hasText: "CareerKit" }).getByText("Match your resume to roles and track applications.", { exact: true })).toBeVisible();
   for (const name of ["TechVisual", "CareerKit"]) {
     const row = rows.filter({ hasText: name });
     await expect(row.getByText(/^Coming soon$/i)).toBeVisible();

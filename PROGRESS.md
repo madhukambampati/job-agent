@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**English resume wording, 16 December 2026 (Toronto).** The CareerKit description used two accented letters in a single text node. Chrome reported the same 13 px system font for the entire line and the other three cards at 1440, 390 and 320 px. Standardized on “resume” across English interface copy, including document templates, guidance and storage notices. Kept accented search support, user text and all four translations intact. Document kind now controls the resume formatting independently of the label.
+
+Verified both builds and size budgets, type checks, lint, all 2,245 catalogue entries per locale and 123 unit tests. The isolated product build passed 22 workflow checks and an eight-case Careers rerun including the new document heading test. The default build passed 41 browser checks with one duplicate skipped. Chrome showed consistent card typography at all three widths. Both upcoming products remain disabled on the public preview.
+
 **Offline download completion, 16 December 2026 (Toronto).** Both preview hosts exposed a timing issue when Settings finished navigating just after service worker activation. The download completed but Settings missed its final update. With a 750 ms delayed navigation the old build showed “Cancel download · 0.0 MB” with all 475 files cached. The worker now claims late tabs on an explicit offline download. The browser test checks the visible result before making any status requests.
 
 The new regression failed before the fix and passed afterwards. With the same delay, the local production build showed “Ready offline” with all 475 files cached. Three more offline merge and reload runs passed, as did type checks, lint, the build, budgets and all 69 web and Private AI unit tests.

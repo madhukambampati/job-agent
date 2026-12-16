@@ -141,7 +141,7 @@ const STEPS: Record<string, string[]> = {
   "collage-maker": ["Pick a layout and the size you need.", "Add photos, then adjust each photo's zoom and position.", "Set gaps, borders, corners and background, then download."],
   "asset-library": ["Add the images you use often: logos, photos, backgrounds.", "Use them from any studio with one click.", "Tick 'Keep my asset library' to keep them on this device."],
   // Careers
-  "job-search": ["Upload or paste your résumé. It stays in this browser.", "See matching roles (fictional samples for now) and why they match.", "Prepare drafts from your own résumé lines, and track each application."],
+  "job-search": ["Upload or paste your resume. It stays in this browser.", "See matching roles (fictional samples for now) and why they match.", "Prepare drafts from your own resume lines, and track each application."],
 };
 
 /** Steps for a tool, falling back to the tool it is a preset of (e.g. HEIC to JPG → Image Converter). */

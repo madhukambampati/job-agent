@@ -8,12 +8,12 @@ for (const careers of [true, false]) {
   const route = careers ? "/careers?view=find" : "/asset-library";
   const flag = careers ? "careers.remember" : "studio.assets.remember";
   const record = careers ? "careers.workspace" : "studio.assets";
-  const consent = (p: Page) => p.getByLabel(careers ? "Remember my résumé and tracker on this device" : "Keep my asset library on this device");
+  const consent = (p: Page) => p.getByLabel(careers ? "Remember my resume and tracker on this device" : "Keep my asset library on this device");
   const saved = (p: Page) => p.getByText(careers ? /Saved in this browser only/ : "Saved on this device.");
   const file = (label: string) => careers
     ? { name: label + ".txt", mimeType: "text/plain", buffer: Buffer.from("Example candidate\nQA engineer\nSKILLS\nTesting, Automation\nA fictional résumé for offline tests.") }
     : { name: label + ".png", mimeType: "image/png", buffer: Buffer.from(encodePng(new Uint8Array(16 * 16 * 3), 16, 16)) };
-  const upload = (p: Page, label: string) => p.getByLabel(careers ? "Upload résumé" : "Add images to the library", { exact: true }).setInputFiles(file(label));
+  const upload = (p: Page, label: string) => p.getByLabel(careers ? "Upload resume" : "Add images to the library", { exact: true }).setInputFiles(file(label));
   const visible = (p: Page, label: string) => p.getByText(file(label).name, { exact: true });
 
   test("clearing in another tab pauses saving until a fresh opt-in on " + route, async ({ page, context }) => {

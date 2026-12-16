@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
-const REMEMBER = "Remember my résumé and tracker on this device";
+const REMEMBER = "Remember my resume and tracker on this device";
 const SAMPLES = "Show fictional sample listings (not real jobs)";
 
 /** The careers workspace as stored in IndexedDB, or null. Call only after the app has opened the database. */
@@ -41,7 +41,7 @@ test.describe("careers workspace storage", () => {
   test("is not saved unless the user asks", async ({ page }) => {
     await openCareers(page);
     await expect(page.getByLabel(REMEMBER)).not.toBeChecked();
-    await expect(page.getByText("Not saved: your résumé, drafts and tracker are cleared")).toBeVisible();
+    await expect(page.getByText("Not saved: your resume, drafts and tracker are cleared")).toBeVisible();
     await saveFirstSample(page);
     expect(await storedWorkspace(page)).toBeNull();
     await page.reload();
@@ -124,7 +124,7 @@ test.describe("settings and backups", () => {
     await page.getByRole("button", { name: "Restore this backup" }).click();
     await page.getByRole("checkbox", { name: "I understand this replaces the data currently saved by Toolkit on this device.", exact: true }).check();
   await page.getByRole("button", { name: "Restore backup now", exact: true }).click();
-  await expect(page.getByText(/Restored\. Your résumé and tracker are remembered/)).toBeVisible();
+  await expect(page.getByText(/Restored\. Your resume and tracker are remembered/)).toBeVisible();
     const restored = page.waitForEvent("load");
     await page.getByRole("button", { name: "Reload to finish" }).click();
     await restored;

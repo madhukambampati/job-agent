@@ -241,8 +241,8 @@ export const TEMPLATES: Template[] = [
     ])]),
   },
   {
-    id: "resume", label: "Résumé design", group: "Presentations and documents", size: "A4 portrait, 1240 × 1754 px (150 DPI)", width: 1240, height: 1754,
-    build: () => doc("Résumé", 1240, 1754, [page("#ffffff", [
+    id: "resume", label: "Resume design", group: "Presentations and documents", size: "A4 portrait, 1240 × 1754 px (150 DPI)", width: 1240, height: 1754,
+    build: () => doc("Resume", 1240, 1754, [page("#ffffff", [
       rect(0, 0, 400, 1754, "#1e1b4b", { name: "Sidebar" }),
       text("Your Name", 460, 110, 720, 80, { weight: 700, color: "#1e1b4b", align: "left" }),
       text("Role you're applying for", 460, 210, 720, 40, { color: "#4338ca", align: "left" }),

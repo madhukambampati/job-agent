@@ -22,7 +22,7 @@ export const Route = createFileRoute("/careers")({
   component: Home,
 });
 
-const headline = "Find roles that fit your résumé.";
+const headline = "Find roles that fit your resume.";
 
 function Hero() {
   return (
@@ -31,10 +31,10 @@ function Hero() {
       <div className="relative mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
         <h1 className="hero-title-shadow max-w-3xl font-display text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">{headline}</h1>
         <p className="hero-sub-shadow mt-4 max-w-xl text-base leading-relaxed text-white/95">
-          Upload your résumé to find roles that match your experience, prepare an application, and track your progress.
+          Upload your resume to find roles that match your experience, prepare an application, and track your progress.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <a href="#workspace" className="rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground">Upload résumé &amp; search</a>
+          <a href="#workspace" className="rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground">Upload resume &amp; search</a>
           <a href="#scoring" onClick={() => {
             const explanation = document.getElementById("scoring");
             if (explanation instanceof HTMLDetailsElement) explanation.open = true;

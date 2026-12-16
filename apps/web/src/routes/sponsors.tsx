@@ -22,9 +22,9 @@ const PLACEMENTS = [
 
 const RULES = [
   "Sponsored content is always labelled “Sponsored”.",
-  "No sponsor placements inside tools that handle your files, documents, résumé or money.",
-  "Sponsors never get your files, documents, résumé, browsing activity or any personal data. The site doesn't collect them in the first place.",
-  "Sponsorship never changes job matches, résumé scores, housing information, learning recommendations or search results.",
+  "No sponsor placements inside tools that handle your files, documents, resume or money.",
+  "Sponsors never get your files, documents, resume, browsing activity or any personal data. The site doesn't collect them in the first place.",
+  "Sponsorship never changes job matches, resume scores, housing information, learning recommendations or search results.",
   "No fake sponsors, ratings or audience statistics.",
 ];
 

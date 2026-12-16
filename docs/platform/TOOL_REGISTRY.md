@@ -251,7 +251,7 @@ From Phase 6 on, limitations are kept only in code and shown on each tool page (
 
 **Job Search and Application Tracker**
 - Live job listings are not available yet: only fictional samples, off by default.
-- The résumé, drafts and tracker are kept only for this tab unless you tick "Remember my résumé and tracker on this device".
+- The resume, drafts and tracker are kept only for this tab unless you tick "Remember my resume and tracker on this device".
 - Match scores are keyword-based estimates, not an employer's ATS score.
 
 **Image Converter and its eight shortcut pages**
