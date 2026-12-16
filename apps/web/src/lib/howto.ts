@@ -110,7 +110,7 @@ const STEPS: Record<string, string[]> = {
   "citation-generator": ["Pick the source type (book, journal article or web page) and the style (APA 7 or MLA 9).", "Fill in the details you have.", "Copy the citation, or add it to your sorted reference list."],
   "student-resources": ["Filter by country or type.", "Read each programme's summary and the date it was checked.", "Open the official page to apply."],
   // Learning
-  "learning-academy": ["Pick a course.", "Open the first lesson, read it, then try the quick check and labs.", "Finish the final assessment for a completion record. It is not an accredited certificate."],
+  "learning-academy": ["Pick a course.", "Read the first lesson and try the quick check.", "Finish the final assessment for a completion record. It is not an accredited certificate."],
   "free-learning-resources": ["Filter by topic.", "Read what each resource offers.", "Open it on its official site."],
   techvisual: ["Pick a visual lab, for example how a web request works.", "Press Play, or step forward and back.", "Change the experiment switches and watch what happens."],
   "code-playground": ["Type JavaScript in the editor or pick an example.", "Press Run. Code runs in a locked sandbox with no internet and a 3-second limit.", "Read the output and errors below."],

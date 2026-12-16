@@ -1,3 +1,4 @@
+import { careerKitLive } from "../../../apps/web/src/lib/products";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { PDFDocument } from "@cantoo/pdf-lib";
@@ -200,6 +201,7 @@ test("reporting links, visible notices and the preview sitemap", async ({page,ba
     ["careers", /No interview or job is guaranteed/], ["ai-models", /Mobile data charges/],
     ["image-to-text", /Mobile data charges/], ["pdf-ocr", /Mobile data charges/],
   ] as const) {
+    if (route === "careers" && !careerKitLive) continue;
     await page.goto("/"+route);
     const note = page.locator("[data-safeguard]");
     await expect(note).toBeVisible();
@@ -243,6 +245,7 @@ test("the navy navigation surface stays legible in the light theme",async ({page
 });
 
 test("Careers controls are legible from the first frame with reduced motion", async ({ page }) => {
+  test.skip(!careerKitLive, "CareerKit is pending in this build.");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     // Capture the first paint of each panel. A retrying assertion can miss a fade.

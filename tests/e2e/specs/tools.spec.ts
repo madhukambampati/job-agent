@@ -1,3 +1,4 @@
+import { careerKitLive } from "../../../apps/web/src/lib/products";
 import { readFile } from "node:fs/promises";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -20,7 +21,7 @@ test.describe("home", () => {
 
   test("All tools lists working tools and filters by group", async ({ page }) => {
     await page.goto("/tools");
-    for (const name of ["Invoice Generator", "Markdown Editor", "Regex Tester", "Scientific Calculator Pro", "Job Search and Application Tracker"]) {
+    for (const name of ["Invoice Generator", "Markdown Editor", "Regex Tester", "Scientific Calculator Pro", ...(careerKitLive ? ["Job Search and Application Tracker"] : [])]) {
       await expect(page.getByRole("link", { name: new RegExp(name) })).toBeVisible();
     }
     await page.getByRole("list", { name: "Quick tools" }).getByRole("link", { name: "PDF Tools" }).click();
@@ -291,6 +292,7 @@ test.describe("invoice generator", () => {
 });
 
 test.describe("careers", () => {
+  test.skip(!careerKitLive, "CareerKit is pending in this build.");
   test("shows only fictional samples, off by default", async ({ page }) => {
     await page.goto("/careers?view=find");
     await expect(page.getByText("Live listings are not available yet")).toBeVisible();

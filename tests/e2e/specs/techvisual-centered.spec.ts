@@ -1,4 +1,7 @@
+import { techVisualLive } from "../../../apps/web/src/lib/products";
 import { expect, test } from "./fixtures";
+
+test.skip(!techVisualLive, "TechVisual is pending in this build.");
 
 test("TechVisual lesson links cover their headings and open from the center", async ({ page, isMobile }) => {
   await page.setViewportSize({ width: isMobile ? 390 : 1348, height: 844 });

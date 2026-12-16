@@ -87,6 +87,19 @@ Madhu Babu K independently operates Toolkit (working name) from Canada. The plan
 4. After the first deploy: open the site on a phone and a desktop, check the response headers,
    install it, reload offline, and submit the sitemap to search engines if the owner wants.
 
+## Ecosystem availability
+
+The public build and the shared Cloudflare preview show TechVisual and CareerKit as **Coming soon** by default. The cards have no actions. The web catalogue, sitemap, links, Academy labs and direct routes follow the same release choices. Learning Academy, the JavaScript playground and data export or deletion stay available. Existing standalone sites are independent.
+
+Use the local Vite development server to work on both products. For a release-style test, set the following environment variables on the build process and the corresponding Playwright run. Only the value `1` opts a production build in. Each variable works independently. An explicit `0` also disables that product on the development server.
+
+| Product | Environment variable |
+| --- | --- |
+| CareerKit | `TOOLKIT_CAREERKIT_LIVE` |
+| TechVisual | `TOOLKIT_TECHVISUAL_LIVE` |
+
+Keep both unset in public deployments until each product is ready to launch. Rebuild after changing a switch. CI exercises an enabled build first and rebuilds with both pending for the public suite. To verify the pending cards locally, run `pnpm build` and then `pnpm --filter @platform/e2e test ecosystem-release.spec.ts` with both variables unset.
+
 ## Rollback
 
 - **Fastest:** in Cloudflare Pages, roll the production project back to the previous successful

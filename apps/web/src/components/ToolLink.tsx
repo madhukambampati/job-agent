@@ -3,12 +3,14 @@ import { Link } from "@tanstack/react-router";
 import { TECHVISUAL_URL } from "@platform/techvisual";
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/i18n";
+import { careerKitLive, techVisualLive } from "@/lib/products";
 
 type Props = { to: string; children: ReactNode; className?: string; lang?: string; onClick?: () => void };
 
-/** User-initiated launches only. Direct lab URLs and offline bookmarks still resolve in Toolkit. */
+/** Don't turn a stale favourite or recent entry into a link to a paused product. */
 export function ToolLink({ to, children, ...props }: Props) {
   const t = useT();
+  if ((!techVisualLive && to === "/techvisual") || (!careerKitLive && to === "/careers")) return null;
   if (to !== "/techvisual") return <Link to={to} {...props}>{children}</Link>;
   return (
     <a href={TECHVISUAL_URL} rel="noreferrer" {...props}>

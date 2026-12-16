@@ -9,6 +9,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { SOURCES } from "../../modules/private-ai/src/sources";
 import { MANIFEST } from "../../modules/private-ai/src/manifest";
+import { productFlags } from "./src/lib/products";
 import { sitePages } from "./build/pages";
 import { thirdPartyLicenses } from "./build/notices";
 
@@ -179,7 +180,8 @@ function copiedPackageDirs(): string[] {
 }
 const licences = thirdPartyLicenses(copiedPackageDirs);
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command, isPreview }) => ({
+  define: { __TOOLKIT_PRODUCTS__: JSON.stringify(productFlags(process.env, command === "serve" && !isPreview)) },
   plugins: [
     sitePlugin(loadEnv(mode, process.cwd(), "VITE_").VITE_BRAND_NAME?.trim() || "Toolkit"),
     tanstackRouter({

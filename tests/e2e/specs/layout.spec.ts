@@ -1,3 +1,4 @@
+import { careerKitLive, techVisualLive } from "../../../apps/web/src/lib/products";
 import { enabled } from "../../../packages/core/src/release";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -8,7 +9,7 @@ const dir = fileURLToPath(new URL("../../../apps/web/src/routes/", import.meta.u
 const ROUTES = [
   ...readdirSync(dir).filter((f) => f.endsWith(".tsx") && enabled(f.slice(0,-4)) && !f.startsWith("__") && !f.includes("$")).map((f) => (f === "index.tsx" ? "/" : `/${f.replace(/\.tsx$/, "").replace(/\.index$/, "")}`)),
   "/techvisual/web-request", "/learn/how-the-web-works", "/learn/how-the-web-works/urls-and-dns",
-];
+].filter(r => (careerKitLive || r !== "/careers") && (techVisualLive || !r.startsWith("/techvisual")));
 
 test.skip(({ isMobile }) => isMobile, "Uses its own 320 px viewport.");
 test.use({ viewport: { width: 320, height: 844 } });

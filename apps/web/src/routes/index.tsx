@@ -6,12 +6,13 @@ import { ToolLink } from "@/components/ToolLink";
 import { ToolText } from "@platform/ui";
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, Briefcase, Check, ChevronRight, Code2, History, Laptop, Layers, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Briefcase, Check, ChevronRight, Code2, History, Laptop, Layers, Network, Star, Wrench } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { availableTools, favourites, recentTools, subscribeUsage, usageVersion } from "@platform/core";
 import { useLocale, useT } from "@/i18n";
 import { brand, registry, usePageTitle } from "@/lib/site";
 import { GROUPS } from "@/lib/catalog";
+import { careerKitLive, techVisualLive } from "@/lib/products";
 import Discovery from "@/components/home/Discovery";
 import { SponsorSlot, SupportPrompt } from "@/components/home/Community";
 import { SmartFileDrop } from "@/components/home/SmartFileDrop";
@@ -164,8 +165,30 @@ function RecommendedActions() {
 
 function LearningPaths() {
   const t = useT();
-  const links = [{ to: "/learn", title: "nav.learn", body: "home.pathLearn" }, { to: "/careers", title: "nav.careers", body: "home.pathCareers" }, { to: "/newcomer-canada", title: "nav.abroad", body: "home.pathAbroad" }] as const;
-  return <section aria-labelledby="learning-paths-heading" className="space-y-3"><h2 id="learning-paths-heading" className="text-2xl font-semibold">{t("home.paths")}</h2><ToolLink to="/techvisual" className="inline-flex min-h-11 items-center gap-1 rounded-lg font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary">TechVisual</ToolLink><ul className="grid gap-3 md:grid-cols-3">{links.map(x => <li key={x.to}><Link to={x.to} className="block h-full rounded-2xl border bg-card p-5 hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"><h3 className="font-semibold">{t(x.title)}</h3><p className="mt-2 text-sm text-muted-foreground">{t(x.body)}</p><ArrowRight aria-hidden className="mt-3 size-4 text-primary" /></Link></li>)}</ul></section>;
+  const links = [
+    { to: "/learn", title: "nav.learn", body: "home.pathLearn" },
+    { to: "/careers", title: "nav.careers", body: "home.pathCareers" },
+    { to: "/newcomer-canada", title: "nav.abroad", body: "home.pathAbroad" },
+  ] as const;
+  return (
+    <section aria-labelledby="learning-paths-heading" className="space-y-3">
+      <h2 id="learning-paths-heading" className="text-2xl font-semibold">{t("home.paths")}</h2>
+      {techVisualLive && (
+        <ToolLink to="/techvisual" className="inline-flex min-h-11 items-center gap-1 rounded-lg font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary">TechVisual</ToolLink>
+      )}
+      <ul className={`grid gap-3 ${careerKitLive ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+        {links.filter(x => x.to !== "/careers" || careerKitLive).map(x => (
+          <li key={x.to}>
+            <Link to={x.to} className="block h-full rounded-2xl border bg-card p-5 hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
+              <h3 className="font-semibold">{t(x.title)}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{t(x.body)}</p>
+              <ArrowRight aria-hidden className="mt-3 size-4 text-primary rtl:rotate-180" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 function Panel({ id, title, icon: Icon, children, className = "" }: { id: string; title: string; icon: LucideIcon; children: ReactNode; className?: string }) {
@@ -177,9 +200,62 @@ function Panel({ id, title, icon: Icon, children, className = "" }: { id: string
   );
 }
 
+function ProductSummary({ icon: Icon, name, description, live }: { icon: LucideIcon; name: string; description: string; live: boolean }) {
+  const t = useT();
+  const tone = live ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200";
+  return (
+    <>
+      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><Icon className="size-5" /></span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <bdi className="font-semibold">{name}</bdi>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{t(live ? "home.live" : "soon")}</span>
+        </span>
+        <span className="mt-1 block text-[13px] leading-5 text-muted-foreground">{description}</span>
+      </span>
+    </>
+  );
+}
+
+function Ecosystem() {
+  const t = useT();
+  const row = "flex h-full items-start gap-2.5 rounded-xl px-2 py-3";
+  const link = `${row} hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary`;
+  const labs = <ProductSummary icon={Network} name="TechVisual" description={t("home.techVisualBody")} live={techVisualLive} />;
+  const careers = <ProductSummary icon={Briefcase} name={t("home.careerKit")} description={t("home.careerKitBody")} live={careerKitLive} />;
+  return (
+    <Panel id="ecosystem-heading" title={t("home.ecosystemTitle")} icon={Layers} className="bg-card">
+      <ul className="-mx-2 grid gap-1 sm:grid-cols-2 xl:grid-cols-1">
+        <li>
+          <Link to="/tools" className={link}>
+            <ProductSummary icon={Wrench} name={brand.name} description={t("home.toolkitBody")} live />
+            <ChevronRight aria-hidden className="mt-1 size-4 shrink-0 text-primary rtl:rotate-180" />
+          </Link>
+        </li>
+        <li>
+          <a href={APPDOCTOR_URL} target="_blank" rel="noopener noreferrer" className={link}>
+            <ProductSummary icon={Code2} name={t("home.appDoctor")} description={t("home.appDoctorBody")} live />
+            <ArrowUpRight aria-hidden className="mt-1 size-4 shrink-0 text-primary rtl:-scale-x-100" />
+          </a>
+        </li>
+        <li>
+          {techVisualLive ? <ToolLink to="/techvisual" className={link}>{labs}</ToolLink> : <div className={row}>{labs}</div>}
+        </li>
+        <li>
+          {careerKitLive ? (
+            <Link to="/careers" search={{ view: "find" }} className={link}>
+              {careers}
+              <ChevronRight aria-hidden className="mt-1 size-4 shrink-0 text-primary rtl:rotate-180" />
+            </Link>
+          ) : <div className={row}>{careers}</div>}
+        </li>
+      </ul>
+    </Panel>
+  );
+}
+
 function Aside() {
   const t = useT();
-  const row = "flex items-center gap-3 rounded-xl p-2.5 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary";
   return (
     <aside className="space-y-4">
       <Panel id="workspace-heading" title={t("home.workspaceTitle")} icon={Laptop} className="border-border bg-accent">
@@ -189,32 +265,7 @@ function Aside() {
           ))}
         </ul>
       </Panel>
-      <Panel id="ecosystem-heading" title={t("home.ecosystemTitle")} icon={Layers} className="bg-card">
-        <ul className="-mx-2 space-y-1">
-          <li>
-            <Link to="/careers" search={{ view: "find" }} className={row}>
-              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><Briefcase className="size-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block font-semibold">{t("home.careerKit")}</span><span className="block text-xs text-muted-foreground">{t("home.careerKitBody")}</span></span>
-              <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
-            </Link>
-          </li>
-          <li>
-            {APPDOCTOR_URL ? (
-              <a href={APPDOCTOR_URL} target="_blank" rel="noopener noreferrer" className={row}>
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><Code2 className="size-5" /></span>
-                <span className="min-w-0 flex-1"><span className="block font-semibold">{t("home.appDoctor")}</span><span className="block text-xs text-muted-foreground">{t("home.appDoctorBody")}</span></span>
-                <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
-              </a>
-            ) : (
-              <div className="flex items-center gap-3 p-2.5">
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><Code2 className="size-5" /></span>
-                <span className="min-w-0 flex-1"><span className="block font-semibold">{t("home.appDoctor")}</span><span className="block text-xs text-muted-foreground">{t("home.appDoctorPending")}</span></span>
-              </div>
-            )}
-          </li>
-        </ul>
-      </Panel>
-
+      <Ecosystem />
     </aside>
   );
 }

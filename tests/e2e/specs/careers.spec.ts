@@ -1,4 +1,7 @@
+import { careerKitLive } from "../../../apps/web/src/lib/products";
 import { expect, expectAccessible, test } from "./fixtures";
+
+test.skip(!careerKitLive, "CareerKit is pending in this build.");
 
 const NORTHGATE = /Northgate \(fictional sample\)/;
 const TIDEPOOL = /Tidepool \(fictional sample\)/;

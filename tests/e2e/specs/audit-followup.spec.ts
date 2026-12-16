@@ -1,3 +1,4 @@
+import { careerKitLive } from "../../../apps/web/src/lib/products";
 import { X509Certificate, createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { PDFDocument, PDFName } from "@cantoo/pdf-lib";
@@ -91,6 +92,7 @@ test("certificate fingerprint and validity match OpenSSL, damaged DER clears the
 });
 
 test("a tracked sample keeps its status and date across tabs but not an unconsented reload",async ({page})=>{
+  test.skip(!careerKitLive, "CareerKit is pending in this build.");
   await page.goto("/careers?view=find");
   await page.getByLabel("Show fictional sample listings (not real jobs)").check();
   const card = page.locator("article").filter({hasText:"Northgate (fictional sample)"}).first();

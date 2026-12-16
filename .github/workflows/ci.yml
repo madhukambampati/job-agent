@@ -19,20 +19,27 @@ jobs:
         run: pnpm test
       - name: MCP tools and catalogue documentation
         run: pnpm --filter @platform/mcp-server test
-      - name: Build the web app
-        run: pnpm build
-      - name: Size budgets for the built site
-        run: pnpm --filter @platform/web budget
       - name: Browsers for the job agent and the end-to-end suite
         run: |
           pnpm --filter job-agent exec playwright install --with-deps chromium
           pnpm --filter @platform/e2e exec playwright install --with-deps chromium
+      - name: Test CareerKit and TechVisual in an isolated development build
+        env:
+          TOOLKIT_CAREERKIT_LIVE: "1"
+          TOOLKIT_TECHVISUAL_LIVE: "1"
+        run: |
+          pnpm build
+          pnpm --filter @platform/e2e test careers.spec.ts device-consent.spec.ts storage.spec.ts learning.spec.ts techvisual-centered.spec.ts audit-followup.spec.ts launch-safety.spec.ts /tools.spec.ts --reporter=list
+      - name: Build the public web app
+        run: pnpm build
+      - name: Size budgets for the built site
+        run: pnpm --filter @platform/web budget
       - name: Job agent tests
         run: pnpm test:job-agent
       - name: Job agent evals (deterministic suites, fail below floors)
         run: pnpm eval:job-agent
       - name: Regression, language, portal and launch safety scenarios (desktop and mobile)
-        run: pnpm --filter @platform/e2e test regression.spec.ts i18n.spec.ts portal.spec.ts growth.spec.ts launch-safety.spec.ts
+        run: pnpm --filter @platform/e2e test ecosystem-release.spec.ts regression.spec.ts i18n.spec.ts portal.spec.ts growth.spec.ts launch-safety.spec.ts
       - name: Repeated PDF fullscreen and search transitions (desktop and mobile)
         run: |
           pnpm --filter @platform/e2e test pdf-more.spec.ts --grep 'viewer: pages, search' --repeat-each=10 --workers=2

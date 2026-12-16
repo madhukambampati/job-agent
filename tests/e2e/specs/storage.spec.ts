@@ -1,3 +1,4 @@
+import { careerKitLive } from "../../../apps/web/src/lib/products";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
@@ -36,6 +37,7 @@ async function saveFirstSample(page: Page) {
 }
 
 test.describe("careers workspace storage", () => {
+  test.skip(!careerKitLive, "CareerKit is pending in this build.");
   test("is not saved unless the user asks", async ({ page }) => {
     await openCareers(page);
     await expect(page.getByLabel(REMEMBER)).not.toBeChecked();
@@ -87,6 +89,7 @@ test.describe("careers workspace storage", () => {
 
 test.describe("settings and backups", () => {
   test("backs up with a passphrase, clears everything, and restores", async ({ page }) => {
+    test.skip(!careerKitLive, "CareerKit is pending in this build.");
     page.on("dialog", (d) => void d.accept());
     await openCareers(page);
     await saveFirstSample(page);

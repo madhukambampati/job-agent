@@ -1,4 +1,5 @@
 /** Every tool the site knows about, as plain data (no React): the build reads it for per-page metadata. */
+import { careerKitLive, techVisualLive } from "./products";
 import type { ToolEntry } from "@platform/core";
 import { tools as everydayTools } from "@platform/everyday-tools";
 import { tools as fileTools } from "@platform/file-center";
@@ -38,5 +39,5 @@ const careerKit: ToolEntry = {
 };
 
 /** Every tool the site knows about. Only "available" ones are listed to users. */
-export const registry: ToolEntry[] = [...fileTools, ...imageTools, ...pdfTools, ...govTools, ...studentTools, ...financeTools, ...everydayTools, ...newcomerTools, ...learningTools, ...techvisualTools, ...studioTools, ...mediaTools, ...videoTools, ...devTools, ...aiTools, careerKit];
+export const registry: ToolEntry[] = [...fileTools, ...imageTools, ...pdfTools, ...govTools, ...studentTools, ...financeTools, ...everydayTools, ...newcomerTools, ...learningTools, ...techvisualTools.filter(t => t.id !== "techvisual" || techVisualLive), ...studioTools, ...mediaTools, ...videoTools, ...devTools, ...aiTools, ...(careerKitLive ? [careerKit] : [])];
 

@@ -5,6 +5,7 @@ import {
 import { enabled, type ToolEntry } from "@platform/core";
 import type { MessageKey } from "@/i18n";
 import { DEV_GROUPS } from "@platform/dev-tools";
+import { careerKitLive, techVisualLive } from "./products";
 
 /**
  * Quick-tool groups shown on the home page and as filters on All Tools. A group lists real tools
@@ -32,7 +33,7 @@ const RECORDING = ["voice-recorder", "screen-recorder"];
 const VIDEO = ["video-studio", "video-tools"];
 const LEARN = ["learning-academy", "free-learning-resources", "techvisual", "code-playground"];
 
-export const GROUPS: ToolGroup[] = [
+const groups: ToolGroup[] = [
   { id: "image", icon: Image, title: "group.image", blurb: "group.image.blurb", tone: "bg-accent text-accent-foreground", match: ids(...IMAGE) },
   { id: "pdf", icon: FileType2, title: "group.pdf", blurb: "group.pdf.blurb", tone: "bg-accent text-accent-foreground", match: ids(...PDF) },
   { id: "documents", icon: FileText, title: "group.documents", blurb: "group.documents.blurb", tone: "bg-accent text-accent-foreground", match: ids(...DOCS) },
@@ -44,7 +45,7 @@ export const GROUPS: ToolGroup[] = [
   { id: "text", icon: Type, title: "group.text", blurb: "group.text.blurb", tone: "bg-accent text-accent-foreground", match: ids(...DEV_GROUPS.text) },
   { id: "security", icon: ShieldCheck, title: "group.security", blurb: "group.security.blurb", tone: "bg-accent text-accent-foreground", match: ids(...DEV_GROUPS.security, "password-generator") },
   { id: "everyday", icon: Calculator, title: "group.everyday", blurb: "group.everyday.blurb", tone: "bg-accent text-accent-foreground", match: ids(...EVERYDAY) },
-  { id: "learn", icon: BookOpen, title: "group.learn", blurb: "group.learn.blurb", tone: "bg-accent text-accent-foreground", match: ids(...LEARN) },
+  { id: "learn", icon: BookOpen, title: "group.learn", blurb: techVisualLive ? "group.learn.blurb" : "group.learn.coursesBlurb", tone: "bg-accent text-accent-foreground", match: ids(...LEARN) },
   { id: "careers", icon: Briefcase, title: "group.careers", blurb: "group.careers.blurb", tone: "bg-accent text-accent-foreground", match: (t) => t.category === "careers" },
   { id: "abroad", icon: Plane, title: "group.abroad", blurb: "group.abroad.blurb", tone: "bg-accent text-accent-foreground", match: (t) => t.category === "move-abroad" },
   { id: "create", icon: Wrench, title: "group.create", blurb: "group.create.blurb", tone: "bg-accent text-accent-foreground", match: (t) => t.category === "create" && !AUDIO.includes(t.id) && !RECORDING.includes(t.id) && !ids(...VIDEO)(t) },
@@ -55,6 +56,7 @@ export const GROUPS: ToolGroup[] = [
   { id: "ai", icon: Sparkles, title: "group.ai", blurb: "group.ai.blurb", tone: "bg-accent text-accent-foreground", match: (t) => t.category === "ai" },
 ];
 
+export const GROUPS = groups.filter((g) => g.id !== "careers" || careerKitLive);
 export const groupById = (id: string | undefined) => GROUPS.find((g) => g.id === id && !g.soon);
 
 /** The first live group a tool belongs to (for breadcrumbs). */

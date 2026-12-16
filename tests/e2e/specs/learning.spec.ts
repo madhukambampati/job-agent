@@ -1,3 +1,4 @@
+import { techVisualLive } from "../../../apps/web/src/lib/products";
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -9,6 +10,7 @@ async function runCode(page: Page, code: string, scope = page.getByRole("region"
 
 test.describe("Learning Academy and TechVisual", () => {
   test("TechVisual opens the original site by choice while the built-in labs stay local", async ({ page }) => {
+    test.skip(!techVisualLive, "TechVisual is pending in this build.");
     const site = "https://techvisual-fresher-roadmaps.techvisual.pages.dev/";
     const external = `a[href="${site}"][rel~="noreferrer"]`;
     await page.goto("/learn");
@@ -42,6 +44,7 @@ test.describe("Learning Academy and TechVisual", () => {
   test("pages load and pass accessibility checks", async ({ page }) => {
     test.setTimeout(90_000);
     for (const r of ["/learn", "/learn/how-the-web-works", "/learn/software-testing-fundamentals/partitions-and-boundaries", "/learning-resources", "/techvisual", "/techvisual/web-request", "/techvisual/load-balancing", "/techvisual/tokenization", "/code-playground"]) {
+      if (!techVisualLive && r.startsWith("/techvisual")) continue;
       await page.goto(r);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectAccessible(page);
@@ -153,6 +156,7 @@ test.describe("Learning Academy and TechVisual", () => {
   });
 
   test("web request lab: caching removes DNS hops, failures and recovery", async ({ page }) => {
+    test.skip(!techVisualLive, "TechVisual is pending in this build.");
     await page.goto("/techvisual/web-request");
     const viz = page.getByRole("region", { name: "Web request visualisation" });
     await expect(viz.getByText(/Step 1 of 14:/)).toBeVisible();
@@ -171,6 +175,7 @@ test.describe("Learning Academy and TechVisual", () => {
   });
 
   test("cluster lab: node failure, self-healing, and total outage", async ({ page }) => {
+    test.skip(!techVisualLive, "TechVisual is pending in this build.");
     await page.goto("/techvisual/load-balancing");
     await expect(page.getByText(/not a real Kubernetes cluster/)).toBeVisible();
     await page.getByRole("button", { name: "Send 6 requests" }).click();
@@ -189,6 +194,7 @@ test.describe("Learning Academy and TechVisual", () => {
   });
 
   test("tokenizer lab: merges change the token count", async ({ page }) => {
+    test.skip(!techVisualLive, "TechVisual is pending in this build.");
     await page.goto("/techvisual/tokenization");
     await page.getByLabel("Text to tokenize").fill("reading");
     const tokens = page.getByRole("list", { name: "Tokens" }).getByRole("listitem");

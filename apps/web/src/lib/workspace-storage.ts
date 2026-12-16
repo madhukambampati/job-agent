@@ -7,6 +7,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { deviceConsent, getKV, type KV } from "@platform/storage";
+import { careerKitLive } from "./products";
 import { tNow } from "@/i18n";
 import { getState, hydrate, isEmptyWorkspace, onLocalChange, serialize, setSyncStatus } from "./store";
 
@@ -96,6 +97,12 @@ export async function pauseWorkspaceForRestore(): Promise<() => void> {
 export async function initWorkspaceStorage(open: () => Promise<KV> = getKV) {
   openStore = open;
   const kv = await openStore();
+  // Opening the database recovers interrupted site restores. Leave saved Careers
+  // data in place for backup or deletion without loading or migrating a résumé.
+  if (!careerKitLive) {
+    update({ ready: true, available: kv.persistent });
+    return;
+  }
   let remember = consent.read() && kv.persistent;
   let migrated = false;
 
@@ -141,7 +148,7 @@ export async function initWorkspaceStorage(open: () => Promise<KV> = getKV) {
 }
 
 export async function setRemember(on: boolean) {
-  if (on && !status.available) return;
+  if (on && (!careerKitLive || !status.available)) return;
   consent.write(on);
   setSyncStatus({ kind: "guest" });
   setNoticePending(false);

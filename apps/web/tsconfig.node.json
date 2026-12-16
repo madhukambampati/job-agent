@@ -21,6 +21,7 @@
     "vite.config.ts",
     "../../packages/core/src/release.ts",
     "src/lib/report-routes.ts",
+    "src/lib/products.ts",
     "build/**/*.ts",
     "../../modules/private-ai/src/sources.ts",
     "../../modules/private-ai/src/manifest.ts"

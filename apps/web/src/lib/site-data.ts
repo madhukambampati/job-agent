@@ -1,5 +1,6 @@
 import { clearAllSiteData, collectSiteData, createBackup, getKV, inspectBackup, readBackup, restoreSiteData, validateBackupData, type BackupData } from "@platform/storage";
 import { clearHandoff } from "@platform/core";
+import { careerKitLive } from "./products";
 import { tNow } from "@/i18n";
 import { getState, isEmptyWorkspace, serialize } from "./store";
 import { pauseWorkspaceForRestore, REMEMBER_KEY, WORKSPACE_KEY } from "./workspace-storage";
@@ -17,7 +18,7 @@ export async function clearEverything() {
 export async function buildBackup(passphrase?: string): Promise<string> {
   const data = await collectSiteData(await getKV());
   // The user asked for a backup, so include a workspace that is only in memory too.
-  if (!isEmptyWorkspace(getState())) data.kv[WORKSPACE_KEY] = serialize(getState());
+  if (careerKitLive && !isEmptyWorkspace(getState())) data.kv[WORKSPACE_KEY] = serialize(getState());
   return createBackup(data, passphrase || undefined);
 }
 

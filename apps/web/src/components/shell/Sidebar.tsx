@@ -6,6 +6,7 @@ import {
   AudioLines, ChevronDown, MonitorPlay, BookOpen, Briefcase, CircleHelp, FileType2, FolderOpen, History, Home, Image, LayoutGrid, LayoutTemplate, Palette, Plane, Settings, ShieldCheck, Sparkles, SquareUser, Video, Database, Braces, Table2, Type, KeyRound,
 } from "lucide-react";
 import { useT, type MessageKey } from "@/i18n";
+import { careerKitLive } from "@/lib/products";
 import { brand } from "@/lib/site";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
@@ -55,7 +56,7 @@ const SECTIONS: { title?: MessageKey; items: Item[] }[] = [
     title: "nav.grow",
     items: [
       { to: "/learn", label: "nav.learn", icon: BookOpen },
-      { to: "/careers", label: "nav.careers", icon: Briefcase, search: { view: "find" } },
+      ...(careerKitLive ? [{ to: "/careers", label: "nav.careers" as const, icon: Briefcase, search: { view: "find" } }] : []),
       { to: "/newcomer-canada", label: "nav.abroad", icon: Plane },
     ],
   },

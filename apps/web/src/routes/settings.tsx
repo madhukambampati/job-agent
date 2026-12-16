@@ -8,6 +8,7 @@ import { BackupError, MAX_BACKUP_BYTES, type BackupData, type BackupErrorCode } 
 import { Button, downloadFile, Field, inputClass, readTextFile } from "@platform/ui";
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { useCountry } from "@/lib/preferences";
+import { careerKitLive } from "@/lib/products";
 import { usePageTitle } from "@/lib/site";
 import { applyBackup, buildBackup, clearEverything, inspectBackup, reviewBackup } from "@/lib/site-data";
 import { setRemember, useWorkspacePersistence } from "@/lib/workspace-storage";
@@ -106,7 +107,7 @@ function BackupSection() {
 
   return (
     <Section id="backup-heading" icon={Archive} title={t("backup.title")}>
-      <p>{t("backup.intro")}</p>
+      <p>{t(careerKitLive ? "backup.intro" : "backup.savedIntro")}</p>
       <label className="flex items-center gap-2 font-medium">
         <input type="checkbox" className="size-4 shrink-0 accent-[var(--primary)]" checked={protect} onChange={(e) => setProtect(e.target.checked)} />
         {t("backup.protect")}
@@ -176,7 +177,7 @@ function RestoreSection() {
       setPending(null);
       setReview(null); setApproved(false); setPass("");
       setDone(true);
-      setMsg({ text: `${t(hadWorkspace ? "restore.doneWorkspace" : "restore.done")} ${summary}` });
+      setMsg({ text: `${t(careerKitLive && hadWorkspace ? "restore.doneWorkspace" : "restore.done")} ${summary}` });
     } catch (e) {
       setMsg({ text: errorText(e, "restore.failed"), error: true });
     } finally {
@@ -256,10 +257,24 @@ function OfflineSection() {
   );
 }
 
+function CareersStorage() {
+  const t = useT();
+  const ws = useWorkspacePersistence();
+  return (
+    <li>
+      {t("settings.storedWorkspace")} {t(ws.remember ? "settings.storedWorkspaceOn" : "settings.storedWorkspaceOff")}{" "}
+      {ws.ready && ws.available && (
+        <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => void setRemember(!ws.remember)}>
+          {t(ws.remember ? "settings.stopRemembering" : "settings.rememberIt")}
+        </button>
+      )}
+    </li>
+  );
+}
+
 function Settings() {
   const t = useT();
   usePageTitle(t("settings.title"));
-  const ws = useWorkspacePersistence();
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
       <InfoPageHeader icon={Settings2} title={t("settings.title")} intro={t("settings.intro")} />
@@ -268,20 +283,13 @@ function Settings() {
 
       <Section id="stored-heading" icon={HardDrive} title={t("settings.stored")}>
         <ul className="list-disc space-y-2 ps-5">
-          <li>
-            {t("settings.storedWorkspace")} {t(ws.remember ? "settings.storedWorkspaceOn" : "settings.storedWorkspaceOff")}{" "}
-            {ws.ready && ws.available && (
-              <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => void setRemember(!ws.remember)}>
-                {t(ws.remember ? "settings.stopRemembering" : "settings.rememberIt")}
-              </button>
-            )}
-          </li>
+          {careerKitLive && <CareersStorage />}
           <li>{t("settings.storedTools")}</li>
           <li>{t("settings.storedPrefs")}</li>
         </ul>
         <p className="rounded-lg border-s-4 border-warning bg-muted px-4 py-3 text-muted-foreground">
           {t("settings.storedWarning")}{" "}
-          <Link to="/careers" search={{ view: "find" }} className="underline underline-offset-2">{t("settings.goCareers")}</Link>
+          {careerKitLive && <Link to="/careers" search={{ view: "find" }} className="underline underline-offset-2">{t("settings.goCareers")}</Link>}
         </p>
       </Section>
 

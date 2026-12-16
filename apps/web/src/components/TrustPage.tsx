@@ -42,7 +42,7 @@ const pages = {
       ],
       [
         "Third parties",
-        "This build includes no advertising trackers or analytics SDK. External links such as TechVisual, AppDoctor, X and Buy Me a Coffee open separate services with their own terms. Contact messages go through the service you use. Do not send private files, passwords or IDs. See Contact for privacy questions or requests."
+        "This build includes no advertising trackers or analytics SDK. External links such as AppDoctor, X and Buy Me a Coffee open separate services with their own terms. Contact messages go through the service you use. Do not send private files, passwords or IDs. See Contact for privacy questions or requests."
       ]
     ]
   ],

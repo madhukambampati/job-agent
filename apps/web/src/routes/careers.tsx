@@ -1,6 +1,7 @@
+import { careerKitLive } from "@/lib/products";
 import { SafetyNotice } from "@/lib/SafetyNotice";
 import { lazy, Suspense } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { notFound, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { MotionConfig } from "framer-motion";
 import { WorkspaceStorageControl } from "@/components/workspace-storage-control";
 import { FindJobs } from "@/components/find-jobs";
@@ -14,6 +15,7 @@ type View = "find" | "review" | "tracker";
 const HERO = `${import.meta.env.BASE_URL}images/job-agent-hero.webp`;
 
 export const Route = createFileRoute("/careers")({
+  beforeLoad: () => { if (!careerKitLive) throw notFound(); },
   validateSearch: (s: Record<string, unknown>): { view: View } => ({
     view: s.view === "review" || s.view === "tracker" ? s.view : "find",
   }),

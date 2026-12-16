@@ -6,6 +6,7 @@ import { getKV } from "@platform/storage";
 import { Button } from "@platform/ui";
 import { useT } from "@/i18n";
 import { registry, usePageTitle } from "@/lib/site";
+import { careerKitLive } from "@/lib/products";
 import { clearEverything } from "@/lib/site-data";
 import { groupStoredData, type DataGroup } from "@/lib/my-data";
 
@@ -83,7 +84,7 @@ function Stored() {
                 <p className="font-medium">{g.label} <span className="font-normal text-muted-foreground">· about {kb(g.bytes)}</span></p>
                 <p className="text-muted-foreground">{g.about}</p>
               </div>
-              {g.route && <Link to={g.route} className="rounded-lg border px-3 py-2 font-medium hover:bg-muted">Open</Link>}
+              {g.route && (g.id !== "careers" || careerKitLive) && <Link to={g.route} className="rounded-lg border px-3 py-2 font-medium hover:bg-muted">Open</Link>}
               <Button onClick={() => void remove(g)}>Delete {g.label}</Button>
             </li>
           ))}

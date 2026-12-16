@@ -7,7 +7,7 @@ const common: Omit<ToolEntry, "id" | "name" | "route" | "description" | "keyword
 
 export const tools: ToolEntry[] = [
   { ...common, id: "learning-academy", name: "Learning Academy", route: "/learn",
-    description: "Original, complete courses with chapters, interactive labs, coding exercises, quizzes, a final assessment, a guided project and interview questions. Progress, notes and bookmarks stay on your device, and a completion record you can print (not an accredited certificate).",
+    description: "Take courses with coding exercises, quizzes, a final assessment, a guided project and interview questions. Keep progress, notes and bookmarks on your device and print a completion record.",
     keywords: ["learn", "course", "courses", "academy", "tutorial", "http", "dns", "api", "rest", "software testing", "qa", "sdet", "manual testing", "quiz", "certificate", "interview questions", "study"],
     formats: { input: [], output: ["md"] },
     knownLimitations: ["Two courses so far: How the Web Works, and Software Testing Fundamentals.", "Completion records are generated on your device: they are not accredited and can't be verified by anyone else.", "Progress is kept only for this visit unless you tick \"Remember my progress on this device\".", "Course text is in English only."] },

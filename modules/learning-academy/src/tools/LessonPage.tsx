@@ -6,7 +6,7 @@ import { setProgress, setRemember, todayYmd, useProgress, useRemember } from "..
 import { BlockView, card, href, RememberToggle } from "../ui";
 
 /** One lesson with its blocks, completion, bookmark, notes and previous/next links. */
-export default function LessonPage({ courseId, lessonId }: { courseId: string; lessonId: string }) {
+export default function LessonPage({ courseId, lessonId, showLabs }: { courseId: string; lessonId: string; showLabs: boolean }) {
   const c = courseById(courseId);
   const lesson = c && allLessons(c).find((l) => l.id === lessonId);
   const p = useProgress();
@@ -25,7 +25,9 @@ export default function LessonPage({ courseId, lessonId }: { courseId: string; l
           <Button onClick={() => setProgress((x) => toggleBookmark(x, key))} aria-pressed={marked}>{marked ? "Bookmarked" : "Bookmark"}</Button>
         </div>
       </header>
-      <div className="space-y-4 leading-relaxed">{lesson.blocks.map((b, i) => <BlockView key={i} b={b} onExercisePass={() => setPassed((n) => n + 1)} />)}</div>
+      <div className="space-y-4 leading-relaxed">{lesson.blocks.map((b, i) =>
+        b.t === "lab" && !showLabs ? null : <BlockView key={i} b={b} onExercisePass={() => setPassed((n) => n + 1)} />
+      )}</div>
       {passed > 0 && <p className="text-sm text-emerald-700 dark:text-emerald-400">Exercise solved.</p>}
       <section aria-labelledby="ls-notes" className={card}>
         <h2 id="ls-notes" className="font-semibold">My notes</h2>

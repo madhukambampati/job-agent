@@ -1,3 +1,4 @@
+import { careerKitLive } from "../../../apps/web/src/lib/products";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { encodePng } from "../../../modules/gov-center/test/samples";
@@ -16,6 +17,7 @@ for (const careers of [true, false]) {
   const visible = (p: Page, label: string) => p.getByText(file(label).name, { exact: true });
 
   test("clearing in another tab pauses saving until a fresh opt-in on " + route, async ({ page, context }) => {
+    test.skip(careers && !careerKitLive, "CareerKit is pending in this build.");
     await page.goto(route);
     await upload(page, "before");
     await expect(visible(page, "before")).toBeVisible();

@@ -1,7 +1,8 @@
+import { techVisualLive } from "@/lib/products";
 import { ToolLink } from "@/components/ToolLink";
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/i18n";
-import { createFileRoute } from "@tanstack/react-router";
+import { notFound, createFileRoute } from "@tanstack/react-router";
 import LabPage from "@platform/techvisual/lab-page";
 import { labById } from "@platform/techvisual/labs";
 import { recordScore } from "@platform/learning-academy/engine";
@@ -24,4 +25,7 @@ function Page() {
   );
 }
 
-export const Route = createFileRoute("/techvisual/$labId")({ component: Page });
+export const Route = createFileRoute("/techvisual/$labId")({
+  beforeLoad: () => { if (!techVisualLive) throw notFound(); },
+  component: Page,
+});

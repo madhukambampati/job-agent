@@ -7,7 +7,7 @@ import { resetProgress, setProgress, setRemember, todayYmd, useProgress, useReme
 import { Bar, card, href, RememberToggle } from "../ui";
 
 /** The Academy front page: catalogue, my learning, goals and bookmarks. */
-export default function AcademyHome() {
+export default function AcademyHome({ showLabs }: { showLabs: boolean }) {
   const p = useProgress();
   const remember = useRemember();
   const today = todayYmd();
@@ -37,12 +37,14 @@ export default function AcademyHome() {
       </section>
       <section aria-labelledby="ac-labs" className={card}>
         <h2 id="ac-labs" className="text-lg font-semibold">
-          <a href={TECHVISUAL_URL} rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary">
+          {showLabs ? <a href={TECHVISUAL_URL} rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary">
             TechVisual <span aria-hidden>↗</span>
-          </a>
+          </a> : "Practice here in Toolkit"}
         </h2>
-        <p className="text-sm font-medium">Practice here in Toolkit</p>
-        <ul className="list-disc space-y-1 ps-5 text-sm">{LABS.map((l) => <li key={l.id}><a className="underline" href={href(`techvisual/${l.id}`)}>{l.title}</a>{p.scores[`lab/${l.id}`] ? ` · quiz best ${p.scores[`lab/${l.id}`].best}%` : ""}</li>)}</ul>
+        {showLabs && <>
+          <p className="text-sm font-medium">Practice here in Toolkit</p>
+          <ul className="list-disc space-y-1 ps-5 text-sm">{LABS.map((l) => <li key={l.id}><a className="underline" href={href(`techvisual/${l.id}`)}>{l.title}</a>{p.scores[`lab/${l.id}`] ? ` · quiz best ${p.scores[`lab/${l.id}`].best}%` : ""}</li>)}</ul>
+        </>}
         <p className="text-sm"><a className="underline" href={href("code-playground")}>JavaScript playground</a></p>
       </section>
       <section aria-labelledby="ac-me" className={card}>
