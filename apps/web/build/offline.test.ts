@@ -6,7 +6,7 @@ const source = readFileSync(new URL("../sw/sw-template.js", import.meta.url), "u
 type Status = { cached: number; total: number; downloading: boolean; bytes: number };
 
 // Run the actual worker message handlers with a 200 ms cache fill per program file.
-function worker(size: number, failOnce?: string) {
+function worker(size: number, failOnce?: string, controlled = true) {
   vi.useFakeTimers();
   const assets = Array.from({ length: size }, (_, i) => `/assets/${i}.js`);
   const cached = new Set(["/"]);
@@ -39,7 +39,10 @@ function worker(size: number, failOnce?: string) {
     },
     caches: { open: async () => cache },
     self: {
-      clients: { matchAll: async () => [client] },
+      clients: {
+        claim: async () => { controlled = true; },
+        matchAll: async () => controlled ? [client] : [],
+      },
       addEventListener(type: string, handler: typeof receive) { if (type === "message") receive = handler; },
     },
   });
@@ -63,6 +66,14 @@ it("fills a 468-file offline pack within the existing 60-second wait with bounde
   expect(sw.peak()).toBe(4);
   expect(sw.requests).toHaveLength(467);
   expect(sw.updates.some(s => s.downloading && s.cached > 1 && s.cached < s.total)).toBe(true);
+});
+
+it("delivers completion to a settings tab that finished navigating after activation", async () => {
+  const sw = worker(3, undefined, false);
+  const fill = sw.send("fill");
+  await vi.advanceTimersByTimeAsync(500);
+  await fill;
+  expect(sw.updates).toEqual([expect.objectContaining({ cached: 4, total: 4, downloading: false })]);
 });
 
 it("stops pending work on cancellation and resumes only missing files after a failure", async () => {

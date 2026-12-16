@@ -47,9 +47,16 @@ self.addEventListener("message", (event) => {
   if (msg.type === "warm" && Array.isArray(msg.urls)) {
     event.waitUntil(fillRest(msg.urls.slice(0, ASSETS.length)).then(status).then(s => event.source?.postMessage({type:"status", ...s})));
   }
-  if (msg.type === "fill" && !transfer) {
+  if (msg.type === "fill") {
+    // A navigation can finish after activate claimed its clients. Include that tab in
+    // the completion broadcast and take control before it starts using cached tools.
+    const claimed = self.clients.claim();
+    if (transfer) {
+      event.waitUntil(claimed);
+      return;
+    }
     transfer = new AbortController();
-    event.waitUntil(fillRest(ASSETS, transfer.signal, event.source).finally(async () => {
+    event.waitUntil(claimed.then(() => fillRest(ASSETS, transfer.signal, event.source)).finally(async () => {
       transfer = undefined;
       const data = { type:"status", ...await status() };
       for (const client of await self.clients.matchAll()) client.postMessage(data);

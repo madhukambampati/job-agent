@@ -1,30 +1,19 @@
-import type { Page } from "@playwright/test";
 import { pdfText, samplePdf } from "../../../modules/pdf-tools/test/samples";
 import { expect, test } from "./fixtures";
 
 // TK-001: a tool that was loaded once keeps working, and reopens, without a connection.
 test.skip(({ isMobile }) => isMobile, "Service worker behaviour doesn't depend on the viewport.");
 
-/** Waits until the service worker reports every file of this build cached. */
-async function waitOfflineReady(page: Page) {
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-  await expect.poll(async () => page.evaluate(async () => {
-    const reg = await navigator.serviceWorker.ready;
-    return new Promise<string>((resolve) => {
-      const ch = (e: MessageEvent) => { if (e.data?.type === "status") { navigator.serviceWorker.removeEventListener("message", ch); resolve(`${e.data.cached}/${e.data.total}`); } };
-      navigator.serviceWorker.addEventListener("message", ch);
-      reg.active!.postMessage({ type: "status" });
-    });
-  }), { timeout: 60_000, intervals: [500] }).toMatch(/^(\d+)\/\1$/);
-}
-
 test("a loaded PDF tool works and the site reopens while offline", async ({ page, context }) => {
   test.setTimeout(120_000);
   await page.goto("/merge-pdf");
   await page.goto("/settings");
   await page.getByRole("button", {name:/Download everything for offline use/}).click();
-  await waitOfflineReady(page);
+  // Polling the worker for status here can update the UI and hide a missing completion
+  // notification. Check what a user sees, then confirm this page is controlled.
+  await expect(page.getByText(/Ready offline: (\d+) of \1 files/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: /Cancel download/ })).toHaveCount(0);
+  expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   await page.goto("/merge-pdf");
   // Hosting may redirect /index.html to /. A redirected cached response cannot be replayed
   // as a Chrome navigation, even though in-page tools can still use their cached scripts.
