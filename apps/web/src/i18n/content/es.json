@@ -2243,5 +2243,6 @@
   "This PDF couldn't be read. ({detail})": "No se pudo leer este PDF. ({detail})",
   "This PDF couldn't be read. It may be damaged. ({detail})": "No se pudo leer este PDF. Puede estar dañado. ({detail})",
   "This PDF couldn't be read: no pages were found. It may be damaged.": "No se encontraron páginas en este PDF. Puede estar dañado.",
-  "This PDF has {count} pages. The limit is {max}.": "Este PDF tiene {count} páginas. El límite es de {max}."
+  "This PDF has {count} pages. The limit is {max}.": "Este PDF tiene {count} páginas. El límite es de {max}.",
+  "Screen recording isn't available in this browser. To record video, choose {camera}.": "Este navegador no permite grabar la pantalla. Para grabar un vídeo, selecciona {camera}."
 }

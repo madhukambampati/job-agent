@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Button, Field, useToolText } from "@platform/ui";
+import { Button, Field, ToolText, useToolText } from "@platform/ui";
 import { download, formatTime } from "../audio/browser";
 import { mediaErrorMessage, useStreamRecorder } from "./useRecorder";
 import { LevelMeter, MicSelect, RecordingBadge } from "./parts";
@@ -11,7 +11,7 @@ const MODES: Record<Mode, string> = { screen: "Screen (a tab, window or whole sc
 const extOf = (b: Blob) => (b.type.includes("mp4") ? "mp4" : "webm");
 
 export function displaySupported() {
-  return !!globalThis.navigator?.mediaDevices && "getDisplayMedia" in navigator.mediaDevices;
+  return typeof globalThis.navigator?.mediaDevices?.getDisplayMedia === "function";
 }
 
 /**
@@ -76,7 +76,7 @@ function composite(screen: MediaStream, camera: MediaStream) {
 export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void } = {}) {
   const tx=useToolText();
   const r = useStreamRecorder("video");
-  const [mode, setMode] = useState<Mode>(onEdit ? "camera" : "screen");
+  const [selectedMode, setMode] = useState<Mode>(onEdit ? "camera" : "screen");
   const [mic, setMic] = useState(true);
   const [micId, setMicId] = useState("");
   const [systemAudio, setSystemAudio] = useState(true);
@@ -88,6 +88,8 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
   const id = useId();
   const recording = r.state === "recording" || r.state === "paused";
   const canScreen = displaySupported();
+  // Never silently switch a request for screen capture to the user's camera.
+  const mode = canScreen || selectedMode === "camera" ? selectedMode : null;
 
   const request = useRef(0);
   const dispose = useCallback(() => {
@@ -108,6 +110,7 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
   }, [cancelRequest, dispose]);
 
   const start = async () => {
+    if (!mode) return;
     setError(""); setStarting(true);
     const id=++request.current;
     const opened: MediaStream[] = [];
@@ -147,6 +150,7 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
     };
     cleanup.current=()=>{extraStop();stopAll();};
     const expired=()=>{ if(id===request.current)return false;stopAll();return true; };
+    let source = mode === "camera" ? "camera" : "screen";
     try {
       let video: MediaStream;
       if (mode === "camera") {
@@ -156,6 +160,7 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
         const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: systemAudio });
         opened.push(screen); if(expired()) return; watchSource(screen); if(expired()) return;
         if (mode === "screen-camera") {
+          source = "camera";
           const cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 } }, audio: false });
           opened.push(cam); if(expired()) return; watchSource(cam); if(expired()) return;
           const c = composite(screen, cam);
@@ -170,6 +175,7 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
       const shared = opened[0]!.getAudioTracks();
       if (shared.length) audioIn.push(new MediaStream(shared));
       if (mic) {
+        source = "microphone";
         const m = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: micId ? { exact: micId } : undefined, echoCancellation: true, noiseSuppression: true }, video: false });
         opened.push(m); if(expired()) return; watchSource(m); if(expired()) return; audioIn.push(m);
       }
@@ -198,7 +204,7 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
     } catch (e) {
       if (request.current!==id) return;
       cleanup.current?.(); cleanup.current=null;
-      setError(mediaErrorMessage(e, mode === "camera" ? "camera" : mic ? "screen, camera or microphone" : "screen"));
+      setError(mediaErrorMessage(e, source));
     }
     setStarting(false);
   };
@@ -213,22 +219,24 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
             {!recording && !starting && (
               <>
                 <p className="rounded-lg border border-primary/30 bg-accent/50 p-3 text-sm">
-                  {onEdit?tx("Allow access only to what you want to record. Stop ends capture. Your recording stays on this device."):<>
+                  {onEdit || !canScreen ? tx("Allow access only to what you want to record. Stop ends capture. Your recording stays on this device.") : <>
                   Recording starts only when you press <strong>Start recording</strong> and choose what to share in your browser's window.
                   Your browser shows that it is recording until you press Stop or end sharing. The video stays on this device and is never uploaded.</>}
                 </p>
-                <fieldset className="space-y-2">
+                <fieldset className="space-y-2" aria-describedby={canScreen ? undefined : `${id}-screen-help`}>
                   <legend className="mb-1 text-sm font-medium">{tx("What to record")}</legend>
                   {(Object.keys(MODES) as Mode[]).map((m) => (
                     <label key={m} className={`flex items-center gap-2 text-sm ${m !== "camera" && !canScreen ? "opacity-50" : ""}`}>
                       <input type="radio" name={`${id}-mode`} value={m} checked={mode === m} disabled={m !== "camera" && !canScreen} onChange={() => setMode(m)} /> {tx(MODES[m])}
                     </label>
                   ))}
-                  {!canScreen && <p className="text-xs text-muted-foreground">Screen recording isn't available in this browser (most phones can't share their screen with a web page). Camera recording still works.</p>}
+                  {!canScreen && <p id={`${id}-screen-help`} className="text-sm text-muted-foreground">
+                    <ToolText text="Screen recording isn't available in this browser. To record video, choose {camera}." vars={{ camera: tx("Camera only") }} />
+                  </p>}
                 </fieldset>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /> {tx("Record my microphone")}</label>
-                  {mode !== "camera" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={systemAudio} onChange={(e) => setSystemAudio(e.target.checked)} /> Include sound from the shared tab or screen, if the browser offers it</label>}
+                  {mode && mode !== "camera" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={systemAudio} onChange={(e) => setSystemAudio(e.target.checked)} /> Include sound from the shared tab or screen, if the browser offers it</label>}
                 </div>
                 {mic && <Field label={tx("Microphone")} className="max-w-sm">{(f) => <MicSelect id={f.id} value={micId} onChange={setMicId} refreshKey={r.state} />}</Field>}
               </>
@@ -238,7 +246,7 @@ export default function ScreenRecorder({ onEdit }: { onEdit?: (file:File)=>void 
             <div className="flex flex-wrap gap-2">
               {!recording ? (
                 starting ? <Button onClick={cancelRequest}>{tx("Cancel recording request")}</Button>
-                  : <Button variant="primary" onClick={() => void start()}>{tx("Start recording")}</Button>
+                  : <Button variant="primary" disabled={!mode} onClick={() => void start()}>{tx("Start recording")}</Button>
               ) : (
                 <>
                   <Button variant="primary" onClick={r.stop}>{tx("Stop")}</Button>

@@ -9,7 +9,7 @@ import { Button, downloadFile, Field, inputClass, readTextFile } from "@platform
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { useCountry } from "@/lib/preferences";
 import { careerKitLive } from "@/lib/products";
-import { usePageTitle } from "@/lib/site";
+import { brand, usePageTitle } from "@/lib/site";
 import { applyBackup, buildBackup, clearEverything, inspectBackup, reviewBackup } from "@/lib/site-data";
 import { setRemember, useWorkspacePersistence } from "@/lib/workspace-storage";
 import { installApp, useInstallState } from "@/lib/install";
@@ -209,7 +209,7 @@ function RestoreSection() {
         <h3 id="restore-review-heading" ref={reviewHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{t("restore.review")}</h3>
         <p>{t("restore.summary", { preferences: Object.keys(review.localStorage).length, workspaces: Object.keys(review.kv).length })}</p>
         <p>{t("restore.confirm")}</p>
-        <label className="flex items-start gap-2 font-medium"><input type="checkbox" className="mt-1 size-4 shrink-0 accent-[var(--primary)]" disabled={busy} checked={approved} onChange={(e) => setApproved(e.target.checked)} />{t("restore.approval")}</label>
+        <label className="flex items-start gap-2 font-medium"><input type="checkbox" className="mt-1 size-4 shrink-0 accent-[var(--primary)]" disabled={busy} checked={approved} onChange={(e) => setApproved(e.target.checked)} />{t("restore.approval", { name: brand.name })}</label>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" disabled={busy || !approved} onClick={() => void commitRestore()}>{t("restore.commit")}</Button>
           <Button disabled={busy} onClick={() => { setReview(null); setApproved(false); setMsg({ text: t("restore.cancelled") }); }}>{t("restore.cancel")}</Button>
@@ -228,7 +228,7 @@ function OfflineSection() {
   const done = s.total > 0 && s.cached >= s.total;
   return (
     <Section id="offline-heading" icon={Download} title={t("offline.title")}>
-      <p>{t("offline.intro")}</p>
+      <p>{t("offline.intro", { name: brand.name })}</p>
       {!s.supported ? (
         <p className="text-muted-foreground">{t("offline.unsupported")}</p>
       ) : (

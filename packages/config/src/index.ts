@@ -1,15 +1,13 @@
 export * from "./countries";
 
 /**
- * Brand and site configuration. The final product name is not decided yet, so every
+ * Brand and site configuration. Toolkit is the approved default. Every
  * user-visible brand string comes from here. Rebranding is a change to this file (or to the
  * VITE_BRAND_* build variables), never to components.
  */
 export interface BrandConfig {
   /** Product name shown in the header, titles and footer. */
   name: string;
-  /** True while the name is a placeholder; the footer says so. */
-  temporaryName: boolean;
   tagline: string;
   /** True when VITE_BRAND_TAGLINE set the tagline; then it is shown as-is in every language. */
   customTagline: boolean;
@@ -70,7 +68,6 @@ export function brandFromEnv(env: Env = {}): BrandConfig {
   const name = env.VITE_BRAND_NAME?.trim();
   return {
     name: name || "Toolkit",
-    temporaryName: !name,
     tagline: env.VITE_BRAND_TAGLINE?.trim() || "Learn. Create. Work. Live.",
     customTagline: !!env.VITE_BRAND_TAGLINE?.trim(),
     philosophy: "Everything in one place. Free, and it runs on your device.",

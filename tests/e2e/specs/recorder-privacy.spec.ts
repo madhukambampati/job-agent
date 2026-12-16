@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { ALL_FORMATS, BufferSource, EncodedPacketSink, Input } from "mediabunny";
-import { expect, test } from "./fixtures";
+import { expect, expectAccessible, test } from "./fixtures";
 
 test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream"] } });
 
@@ -21,10 +21,79 @@ for (const route of ["voice-recorder","screen-recorder"]) {
     await expect(start).toBeEnabled();
     await expect(page.locator("body")).not.toHaveAttribute("data-asked");
     await start.click();
-    await expect(page.getByRole("alert").filter({hasText:"Permission to use"})).toBeVisible();
+    const denied = route === "screen-recorder" ? "screen" : "microphone";
+    await expect(page.getByRole("alert").filter({hasText:`Permission to use the ${denied} was not given`})).toBeVisible();
     await expect(start).toBeEnabled();
     await expect(page.getByRole("button",{name:"Stop",exact:true})).toHaveCount(0);
     await expect(page.getByRole("button",{name:/^Download (WAV|WebM|MP4)$/i})).toHaveCount(0);
+  });
+}
+
+for (const api of ["absent", "undefined"] as const) {
+  test(`screen recorder with ${api} display capture requires an explicit camera choice`, async ({ page }) => {
+    await page.addInitScript(kind => {
+      const devices = navigator.mediaDevices;
+      if (kind === "absent") {
+        Reflect.deleteProperty(Object.getPrototypeOf(devices), "getDisplayMedia");
+      } else {
+        Object.defineProperty(devices, "getDisplayMedia", { value: undefined });
+      }
+      Object.defineProperty(devices, "getUserMedia", { value: async (options: MediaStreamConstraints) => {
+        document.body.dataset.asked = options.video ? "camera" : "microphone";
+        throw new DOMException("Permission denied", "NotAllowedError");
+      } });
+    }, api);
+    await page.goto("/screen-recorder");
+    const start = page.getByRole("button", { name: "Start recording", exact: true });
+    const camera = page.getByRole("radio", { name: "Camera only" });
+    await expect(page.getByText(/Screen recording isn't available in this browser/)).toBeVisible();
+    await expect(page.getByRole("radio", { name: /^Screen \(/ })).toBeDisabled();
+    await expect(page.getByRole("radio", { name: /^Screen with/ })).toBeDisabled();
+    await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+    await expect(page.getByLabel(/Include sound from the shared tab/)).toHaveCount(0);
+    await expect(start).toBeDisabled();
+    await expectAccessible(page);
+    await camera.focus();
+    await camera.press("Space");
+    await expect(camera).toBeChecked();
+    await expect(start).toBeEnabled();
+    await expect(page.locator("body")).not.toHaveAttribute("data-asked");
+    await start.click();
+    await expect(page.locator("body")).toHaveAttribute("data-asked", "camera");
+    await expect(page.getByRole("alert")).toContainText("Permission to use the camera was not given");
+    await expect(start).toBeEnabled();
+  });
+}
+
+for (const denied of ["camera", "microphone"] as const) {
+  test(`denying the second permission names the ${denied} and releases the first source`, async ({ page }) => {
+    await page.addInitScript(() => {
+      let track: MediaStreamTrack;
+      const video = () => {
+        const source = document.createElement("canvas").captureStream(5);
+        track = source.getVideoTracks()[0]!;
+        return source;
+      };
+      Object.defineProperties(navigator.mediaDevices, {
+        getDisplayMedia: { value: async () => video() },
+        getUserMedia: { value: async (options: MediaStreamConstraints) => {
+          if (!track && options.video) return video();
+          document.body.dataset.denied = options.video ? "camera" : "microphone";
+          throw new DOMException("Permission denied", "NotAllowedError");
+        } },
+      });
+      window.addEventListener("check-source", () => { document.body.dataset.source = track.readyState; });
+    });
+    await page.goto("/screen-recorder");
+    await page.getByLabel(denied === "camera" ? "Screen with my camera in a corner" : "Camera only").check();
+    const start = page.getByRole("button", { name: "Start recording", exact: true });
+    await start.click();
+    await expect(page.locator("body")).toHaveAttribute("data-denied", denied);
+    await expect(page.getByRole("alert")).toContainText(`Permission to use the ${denied} was not given`);
+    await page.evaluate(() => window.dispatchEvent(new Event("check-source")));
+    await expect(page.locator("body")).toHaveAttribute("data-source", "ended");
+    await expect(start).toBeEnabled();
+    await expect(page.getByLabel("Recording 1", { exact: true })).toHaveCount(0);
   });
 }
 

@@ -3,7 +3,7 @@ import { ChevronDown, CircleHelp } from "lucide-react";
 import { useSourceText } from "@platform/i18n/react";
 import { InfoPageHeader } from "@/components/InfoPageHeader";
 import { isLoaded, useLocale, useT } from "@/i18n";
-import { usePageDescription, usePageTitle } from "@/lib/site";
+import { brand, usePageDescription, usePageTitle } from "@/lib/site";
 
 export const Route = createFileRoute("/help")({
   component: Help,
@@ -70,7 +70,7 @@ function Help() {
               </span>
             </summary>
             <div className="max-w-2xl space-y-2 pb-4 leading-relaxed text-muted-foreground">
-              <p>{t(`help.${id}.answer`)}</p>
+              <p>{t(`help.${id}.answer`, { name: brand.name })}</p>
               <GuideActions id={id} />
             </div>
           </details>

@@ -10,7 +10,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { SOURCES } from "../../modules/private-ai/src/sources";
 import { MANIFEST } from "../../modules/private-ai/src/manifest";
 import { productFlags } from "./src/lib/products";
-import { sitePages } from "./build/pages";
+import { brandHomeHtml, sitePages } from "./build/pages";
 import { thirdPartyLicenses } from "./build/notices";
 
 /**
@@ -86,7 +86,7 @@ function sitePlugin(brandName: string): Plugin {
     transformIndexHtml: {
       order: "pre",
       handler(html, ctx) {
-        let out = html.replaceAll("%VITE_BRAND_NAME_OR_DEFAULT%", brandName);
+        let out = brandHomeHtml(html, brandName);
         if (!ctx.server) out = out.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`);
         return out;
       },

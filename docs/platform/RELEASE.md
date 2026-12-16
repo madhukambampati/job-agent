@@ -7,6 +7,12 @@ https://toolkit-preview-7d5.pages.dev (D-009).
 
 ## Release gate
 
+### Verified preview links
+
+For the approved development branch, use the links in the GitHub Actions run summary. Run `pnpm preview:verify` from a checkout at the intended revision to check both stable HTTPS addresses. Each host must return its own origin and the first twelve commit characters in `/preview-build.json`, plus the noindex application page. The marker is omitted on ordinary local and production builds. A superseded CI run withholds its links when the host serves another revision.
+
+Cloudflare generates the separate hash hostname. If TLS fails there, record the hostname, UTC time, deployment ID and the stable host result for Cloudflare. A redirect cannot run until negotiation succeeds. Keep normal certificate verification enabled. Confirm any version-specific Workers link against the matching build before sharing.
+
 A build may go to production only when every line below holds for the exact commit being
 released. Results for the current commit are in PROGRESS.md under the latest phase.
 
@@ -48,7 +54,7 @@ released. Results for the current commit are in PROGRESS.md under the latest pha
 
 ## Privacy review · 13 December 2026
 
-Madhu Babu K independently operates Toolkit (working name) from Canada. The planned audience is worldwide where local law allows. Review the applicable laws and the actual hosting settings before a broader launch. See the [operator checklist](PREVIEW_COMPLIANCE.md).
+Madhu Babu K independently operates Toolkit from Canada. The planned audience is worldwide where local law allows. Review the applicable laws and the actual hosting settings before a broader launch. See the [operator checklist](PREVIEW_COMPLIANCE.md).
 
 - The tested build contains no analytics SDK or advertising script. Page and software requests reach the host. Do not put personal details in links. Tool input stays in the browser on the tested local paths. Optional remote Markdown images, external searches, messages, sponsorship and donations have separate destinations.
 - The OCR packages load from this origin after consent. Offline caching can fetch other program assets on a first visit. Recorders require a user action and permission. A stored browser permission may skip the prompt.

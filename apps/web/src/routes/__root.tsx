@@ -56,7 +56,6 @@ function RootLayout() {
           <div className="mx-auto flex max-w-7xl flex-col flex-wrap gap-3 px-6 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <span>
               <span className="font-display font-semibold text-foreground">{brand.name}</span>
-              {brand.temporaryName && <span className="ms-1 text-xs">{t("brand.workingName")}</span>}
             </span>
             <span>{t("footer.promise")}</span>
             <span className="flex flex-wrap items-center gap-2">

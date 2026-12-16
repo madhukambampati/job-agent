@@ -12,11 +12,11 @@
  */
 import fs from "node:fs";
 import { productFlags } from "../src/lib/products";
-import { reportRoutes } from "../src/lib/report-routes";
+import { policyMetadata, reportRoutes } from "../src/lib/report-routes";
 import { enabled, releaseFlags } from "../../../packages/core/src/release";
 import path from "node:path";
 import { runnerImport, type Plugin } from "vite";
-import { buildPreviewOrigin, previewOrigin } from "./preview";
+import { buildPreviewOrigin, previewOrigin, previewDeployment } from "./preview";
 
 export interface PageMeta {
   /** Route path, e.g. "/merge-pdf". "/" is the home page (index.html itself). */
@@ -32,6 +32,11 @@ export interface SiteOptions {
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Escape the brand where Vite inserts it into both title text and a quoted social tag. */
+export function brandHomeHtml(html: string, brandName: string) {
+  return html.replaceAll("%VITE_BRAND_NAME_OR_DEFAULT%", () => esc(brandName).replaceAll("%", "&#37;"));
+}
 
 /** Routes that can become a file name: one lowercase segment. */
 export const prerenderable = (route: string) => /^\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(route);
@@ -127,14 +132,10 @@ export function webManifest(opts: SiteOptions & { description: string }): string
 }
 
 /** Pages that are not in the tool registry, in English (the default language). */
-export const STATIC_PAGES: PageMeta[] = [
-  { route: "/privacy", title: "Privacy Policy", description: "How Toolkit processes files, connects to other sites and stores your choices." },
-  { route: "/terms", title: "Terms of Use", description: "Conditions for using Toolkit and keeping control of your original files." },
-  { route: "/acceptable-use", title: "Acceptable Use Policy", description: "Use Toolkit only with permission and respect other people’s privacy and rights." },
-  { route: "/copyright", title: "Copyright complaints", description: "How to report possible infringement on a public Toolkit page." },
-  { route: "/disclaimer", title: "Disclaimer", description: "Limits of generated files, calculations, identification photos and other outputs." },
-  { route: "/contact", title: "Contact and report abuse", description: "Reach the Toolkit owner about privacy, accessibility, copyright or misuse." },
-  { route: "/cookies", title: "Cookies and local storage", description: "What Toolkit stores on this device and how to remove it." },
+export const staticPages = (brandName: string): PageMeta[] => [
+  ...Object.entries(policyMetadata(brandName)).map(([topic, [title, description]]) => ({
+    route: "/" + topic, title, description,
+  })),
   { route: "/tools", title: "All tools", description: "Every tool works in your browser. Filter by group or search." },
   { route: "/recent", title: "Recently used tools", description: "Return to tools you opened on this device. Recent tools stay in this tab unless you choose to remember them." },
   { route: "/help", title: "Help & Guides", description: "Short answers about how this site works and how to get the best results." },
@@ -155,13 +156,22 @@ export function pendingProductRedirects({ careerKitLive, techVisualLive }: Retur
   return paths.map(route => route + " /unavailable 302");
 }
 
-export function sitePages(brandName: string, rawSiteUrl: string | undefined): Plugin {
+export function buildOrigins(rawSiteUrl?: string) {
   const preview = buildPreviewOrigin(process.env, rawSiteUrl);
-  const opts: SiteOptions = { brandName, siteUrl: preview ? undefined : siteUrlFrom(rawSiteUrl) };
+  return { preview, siteUrl: preview ? undefined : siteUrlFrom(rawSiteUrl) };
+}
+
+export function sitePages(brandName: string, rawSiteUrl: string | undefined): Plugin {
+  const { preview, siteUrl } = buildOrigins(rawSiteUrl);
+  const opts: SiteOptions = { brandName, siteUrl };
   let root = process.cwd(), outDir = "dist";
   return {
     name: "platform-site-pages",
     apply: "build",
+    config() {
+      // The status belongs to the build, even when navigating from a private noindex page.
+      return { define: { "import.meta.env.TOOLKIT_PUBLIC_SITE": Boolean(opts.siteUrl) } };
+    },
     configResolved(c) {
       root = c.root;
       outDir = path.resolve(c.root, c.build.outDir);
@@ -169,17 +179,19 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
     transformIndexHtml(html) {
       const tags = `    <link rel="manifest" href="/manifest.webmanifest" />\n    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />\n    <meta name="theme-color" content="#0F2040" />\n`;
       let out = html.replace("</head>", `${tags}  </head>`);
-      if (opts.siteUrl) out = out.replace("</head>", `  <link rel="canonical" href="${opts.siteUrl}/" />\n  </head>`);
+      if (siteUrl) out = out.replace("</head>", () => `  <link rel="canonical" href="${esc(siteUrl)}/" />\n  </head>`);
       return applyIndexing(out, Boolean(opts.siteUrl));
     },
     generateBundle() {
+      const deployment = previewDeployment(process.env);
+      if (deployment) this.emitFile({ type: "asset", fileName: "preview-build.json", source: JSON.stringify(deployment) });
       this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: webManifest({ ...opts, description: SITE_DESCRIPTION }) });
       this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(opts) });
     },
     async writeBundle() {
       const { module } = await runnerImport<{ registry: { route: string; name: string; description: string; status: string }[] }>(path.join(root, "src/lib/registry.ts"), { configFile: false, root });
       const tools: PageMeta[] = module.registry.filter((t) => t.status === "available").map((t) => ({ route: t.route, title: t.name, description: t.description }));
-      const pages = [...tools, ...STATIC_PAGES];
+      const pages = [...tools, ...staticPages(brandName)];
       const template = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
       const seen = new Set<string>();
       for (const p of pages) {

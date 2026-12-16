@@ -1,11 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { reportDestination } from "../src/lib/report-routes";
-import { dynamicRouteFiles, notFoundHtml, pendingProductRedirects, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, STATIC_PAGES, webManifest } from "./pages";
-import { buildPreviewOrigin, previewOrigin } from "./preview";
+import { brandHomeHtml, dynamicRouteFiles, notFoundHtml, pendingProductRedirects, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, buildOrigins, staticPages, webManifest } from "./pages";
+import { buildPreviewOrigin, previewOrigin, previewDeployment } from "./preview";
 
-const template = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8").replaceAll("%VITE_BRAND_NAME_OR_DEFAULT%", "Toolkit");
+const source = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
+const template = brandHomeHtml(source, "Toolkit");
 const page = { route: "/merge-pdf", title: "Merge PDF", description: 'Join PDFs "in order" <fast> & free, $1 $& kept.' };
 
 it("has an indexable-route allowlist and a real noindex not-found document", () => {
@@ -27,6 +28,43 @@ it("retires old product documents on the edge only while their product is pendin
   expect(pendingProductRedirects({ careerKitLive: true, techVisualLive: false })).toEqual(labs);
   expect(pendingProductRedirects({ careerKitLive: false, techVisualLive: true })).toEqual(careers);
   expect(pendingProductRedirects({ careerKitLive: true, techVisualLive: true })).toEqual([]);
+});
+
+it("renders the configured brand literally in home and policy metadata", () => {
+  const brandName = 'A $& "B" <Studio>';
+  const escaped = "A $&amp; &quot;B&quot; &lt;Studio&gt;";
+  const home = brandHomeHtml(source, brandName);
+  expect(home).toContain(`<title>${escaped}: free tools`);
+  expect(home).toContain(`<meta property="og:title" content="${escaped}"`);
+  expect(home).not.toContain("%VITE_BRAND_NAME_OR_DEFAULT%");
+  for (const route of ["/privacy", "/terms", "/acceptable-use", "/copyright", "/contact", "/cookies"]) {
+    const policy = staticPages(brandName).find(p => p.route === route)!;
+    expect(policy.description).toContain(brandName);
+    const html = renderPage(home, policy, { brandName });
+    expect(html).toContain(escaped);
+    expect(html).not.toContain("<Studio>");
+    expect(html).not.toContain("Toolkit");
+  }
+});
+
+it("only hides the policy preview badge on a configured production build", () => {
+  const publicBuild = (url?: string) => Boolean(buildOrigins(url).siteUrl);
+  try {
+    vi.stubEnv("CF_PAGES_URL", undefined);
+    vi.stubEnv("WORKERS_CI", undefined);
+    expect(publicBuild()).toBe(false);
+    expect(publicBuild("http://example.org")).toBe(false);
+    expect(publicBuild("https://toolkit-preview-7d5.pages.dev")).toBe(false);
+    expect(publicBuild("https://example.org")).toBe(true);
+    vi.stubEnv("CF_PAGES_URL", "https://abc.toolkit-preview-7d5.pages.dev");
+    expect(publicBuild("https://example.org")).toBe(false);
+    vi.stubEnv("CF_PAGES_URL", undefined);
+    vi.stubEnv("WORKERS_CI", "1");
+    vi.stubEnv("WORKERS_CI_BRANCH", "claude/unified-platform-architecture-25jo08");
+    expect(publicBuild("https://example.org")).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 describe("per-page HTML", () => {
@@ -109,7 +147,7 @@ describe("robots, sitemap and manifest", () => {
     expect(prerenderable("/")).toBe(false);
     expect(prerenderable("/learn/x")).toBe(false);
     expect(prerenderable("/../x")).toBe(false);
-    for (const p of STATIC_PAGES) expect(prerenderable(p.route)).toBe(true);
+    for (const p of staticPages("Toolkit")) expect(prerenderable(p.route)).toBe(true);
   });
 });
 
@@ -161,4 +199,16 @@ it("resolves legacy reporting links and isolates the paused redaction route", ()
     expect(reportDestination("/redact-pdf"+suffix)).toBe("/redaction-status");
     expect(reportDestination("/card-number-checker"+suffix)).toBeUndefined();
   }
+});
+
+it("identifies the exact preview build without advertising a deployment subdomain", () => {
+  const sha = "ab".repeat(20);
+  const pages = { CF_PAGES_URL: "https://abcd1234.toolkit-preview-7d5.pages.dev", CF_PAGES_COMMIT_SHA: sha };
+  const workers = { WORKERS_CI: "1", WORKERS_CI_BRANCH: "claude/unified-platform-architecture-25jo08", WORKERS_CI_COMMIT_SHA: sha };
+  expect(previewDeployment(pages)).toEqual({ origin: "https://toolkit-preview-7d5.pages.dev", revision: sha.slice(0, 12) });
+  expect(previewDeployment(workers)).toEqual({ origin: "https://claude-unified-platform-architecture-25jo08-job-agent.madhukambampatiqat.workers.dev", revision: sha.slice(0, 12) });
+  expect(previewDeployment({ ...pages, CF_PAGES_URL: "https://unrelated.pages.dev" })).toBeUndefined();
+  expect(previewDeployment({ ...pages, CF_PAGES_COMMIT_SHA: "untrusted" })).toBeUndefined();
+  expect(previewDeployment({ ...workers, WORKERS_CI_BRANCH: "main" })).toBeUndefined();
+  expect(previewDeployment({})).toBeUndefined();
 });

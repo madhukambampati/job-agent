@@ -19,3 +19,13 @@ export function buildPreviewOrigin(env: NodeJS.ProcessEnv, configuredUrl?: strin
   }
   return previewOrigin(env.CF_PAGES_URL) ?? previewOrigin(configuredUrl);
 }
+
+// Cloudflare owns TLS on each deployment subdomain. Only advertise the stable
+// HTTPS origins, and only after the current deployment has been verified.
+export function previewDeployment(env: NodeJS.ProcessEnv) {
+  const origin = buildPreviewOrigin(env);
+  if (!origin) return;
+  const sha = origin === pagesPreview ? env.CF_PAGES_COMMIT_SHA : env.WORKERS_CI_COMMIT_SHA;
+  if (!sha || !/^[0-9a-f]{40}$/i.test(sha)) return;
+  return { origin, revision: sha.toLowerCase().slice(0, 12) };
+}

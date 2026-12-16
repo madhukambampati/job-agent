@@ -8,7 +8,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check, ChevronDown, ChevronRight, LayoutGrid, Search, WifiOff, Lock, Globe } from "lucide-react";
 import { searchTools, suggestSearch, type ToolEntry } from "@platform/core";
 import { useLocale, useT } from "@/i18n";
-import { usePageTitle } from "@/lib/site";
+import { brand, usePageTitle } from "@/lib/site";
 import { GROUPS, groupById, groupOf } from "@/lib/catalog";
 import { ToolText, useToolText } from "@platform/ui";
 
@@ -49,7 +49,7 @@ function ToolCard({ tool, variants = [] }: { tool: ToolEntry; variants?: ToolEnt
       </ToolLink>
       {external && (
         <Link to={tool.route} className="mx-4 mb-2 inline-flex min-h-11 items-center gap-2 border-t text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
-          <WifiOff aria-hidden className="size-4 shrink-0" /> Toolkit · {t("nav.techvisual")} · {t("home.offline")}
+          <WifiOff aria-hidden className="size-4 shrink-0" /> {brand.name} · {t("nav.techvisual")} · {t("home.offline")}
         </Link>
       )}
       {variants.length > 0 && (

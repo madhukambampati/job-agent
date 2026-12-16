@@ -10,6 +10,7 @@
     "dev": "pnpm --filter @platform/web dev",
     "build": "pnpm --filter @platform/web build",
     "pages:build": "pnpm build",
+    "preview:verify": "node --experimental-strip-types scripts/verify-preview.mjs",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present --filter './packages/*' --filter './modules/*' --filter @platform/web test",
     "test:job-agent": "pnpm --filter job-agent test",

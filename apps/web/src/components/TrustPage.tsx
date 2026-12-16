@@ -2,23 +2,24 @@ import { Link } from "@tanstack/react-router";
 import { FileText, Mail } from "lucide-react";
 import { InfoPageHeader } from "@/components/InfoPageHeader";
 import { brand, usePageTitle, usePageDescription } from "@/lib/site";
+import { policyMetadata } from "@/lib/report-routes";
 
 const reporting = brand.supportEmail
   ? "Use the support email below. Your mail provider and the recipient will handle your address and message."
   : "Use the owner’s X profile below to ask for a private channel. X controls message availability and requires an account. There is currently no dedicated reporting inbox.";
 
+const policy = policyMetadata(brand.name);
 const pages = {
   "privacy": [
-    "Privacy Policy",
-    "How Toolkit processes files, connects to other sites and stores your choices.",
+    ...policy["privacy"],
     [
       [
         "Files and text",
-        "Toolkit runs its file and text tools in your browser. We do not provide a file upload service, an account or cloud storage for your work. Files passed between tools stay in memory. Closing a tool can discard work that you have not downloaded or chosen to save."
+        `${brand.name} runs its file and text tools in your browser. We do not provide a file upload service, an account or cloud storage for your work. Files passed between tools stay in memory. Closing a tool can discard work that you have not downloaded or chosen to save.`
       ],
       [
         "What goes over the network",
-        "Our host, Cloudflare Pages, receives requests for pages and software, including your IP address, requested address, time and browser information. It can process those requests for delivery, security and diagnostics. We have not verified a hosting log retention period. Never put private data in a URL. Ordinary tool searches stay in memory. Links shared with a search parameter already contain that text."
+        "Our host, Cloudflare, receives requests for pages and software, including your IP address, requested address, time and browser information. It can process those requests for delivery, security and diagnostics. We have not verified a hosting log retention period. Never put private data in a URL. Ordinary tool searches stay in memory. Links shared with a search parameter already contain that text."
       ],
       [
         "Optional connections",
@@ -47,16 +48,15 @@ const pages = {
     ]
   ],
   "terms": [
-    "Terms of Use",
-    "Conditions for using Toolkit and keeping control of your original files.",
+    ...policy["terms"],
     [
       [
-        "Using Toolkit",
+        `Using ${brand.name}`,
         "Core browser tools are free. You need permission to process every file, record a person, use a signature or share a result. Keep original files and check results before relying on them. If you cannot accept these terms, do not use the tools."
       ],
       [
         "Your work",
-        "Toolkit does not claim ownership of your inputs or exports. You remain responsible for rights, accuracy, required disclosures and where you share them. Template examples do not grant rights to third-party material."
+        `${brand.name} does not claim ownership of your inputs or exports. You remain responsible for rights, accuracy, required disclosures and where you share them. Template examples do not grant rights to third-party material.`
       ],
       [
         "Availability",
@@ -65,8 +65,7 @@ const pages = {
     ]
   ],
   "acceptable-use": [
-    "Acceptable Use Policy",
-    "Use Toolkit only with permission and respect other people’s privacy and rights.",
+    ...policy["acceptable-use"],
     [
       [
         "Use authorized material",
@@ -83,8 +82,7 @@ const pages = {
     ]
   ],
   "copyright": [
-    "Copyright complaints",
-    "How to report possible infringement on a public Toolkit page.",
+    ...policy["copyright"],
     [
       [
         "Copyright and DMCA requests",
@@ -92,7 +90,7 @@ const pages = {
       ],
       [
         "Identify the material",
-        "Request a private channel before sharing identifying details. Give the public Toolkit page without query parameters, the title of the work, where the original can be found and which part you believe infringes your rights."
+        `Request a private channel before sharing identifying details. Give the public ${brand.name} page without query parameters, the title of the work, where the original can be found and which part you believe infringes your rights.`
       ],
       [
         "Explain your authority",
@@ -100,13 +98,12 @@ const pages = {
       ],
       [
         "What can be reviewed",
-        "The owner can review public Toolkit material and may ask for clarification, correct it or remove it. For material hosted elsewhere, contact that service. This process is for informal reports and does not claim to be a registered statutory notice channel."
+        `The owner can review public ${brand.name} material and may ask for clarification, correct it or remove it. For material hosted elsewhere, contact that service. This process is for informal reports and does not claim to be a registered statutory notice channel.`
       ]
     ]
   ],
   "disclaimer": [
-    "Disclaimer",
-    "Limits of generated files, calculations, identification photos and other outputs.",
+    ...policy["disclaimer"],
     [
       [
         "Check the result",
@@ -123,8 +120,7 @@ const pages = {
     ]
   ],
   "contact": [
-    "Contact and report abuse",
-    "Reach the Toolkit owner about privacy, accessibility, copyright or misuse.",
+    ...policy["contact"],
     [
       [
         "Report abuse",
@@ -141,12 +137,11 @@ const pages = {
     ]
   ],
   "cookies": [
-    "Cookies and local storage",
-    "What Toolkit stores on this device and how to remove it.",
+    ...policy["cookies"],
     [
       [
         "Cookies",
-        "Toolkit’s application code does not set advertising or tracking cookies. The hosting provider may use technical cookies for security. Linked services have separate cookie policies."
+        `${brand.name}’s application code does not set advertising or tracking cookies. The hosting provider may use technical cookies for security. Linked services have separate cookie policies.`
       ],
       [
         "Browser storage",
@@ -170,8 +165,8 @@ export function TrustPage({topic}: {topic: keyof typeof pages}) {
   usePageDescription(description);
   return <article lang="en" dir="ltr" className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
     <InfoPageHeader icon={topic === "contact" ? Mail : FileText} title={title} intro={description}>
-      <p className="text-sm font-semibold text-primary">{brand.name} · 13 December 2026 · Preview</p>
-      <p className="text-sm leading-6 text-muted-foreground">Madhu Babu K independently operates {brand.name}{brand.temporaryName ? " (working name)" : ""} from Canada. This free, privacy-first platform is intended for worldwide use where local law allows.</p>
+      <p className="text-sm font-semibold text-primary">{brand.name} · 13 December 2026{!import.meta.env.TOOLKIT_PUBLIC_SITE && " · Preview"}</p>
+      <p className="text-sm leading-6 text-muted-foreground">Madhu Babu K independently operates {brand.name} from Canada. This free, privacy-first platform is intended for worldwide use where local law allows.</p>
       {topic === "contact" && <Link className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4" to="/copyright">Copyright complaint process</Link>}
     </InfoPageHeader>
     <div className="divide-y rounded-2xl border bg-card px-4 shadow-sm sm:px-6">

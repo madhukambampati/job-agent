@@ -39,4 +39,14 @@ describe("translation catalogues", () => {
     expect(translate("ar", "home.found", { count: 2 })).toBe("عُثر على أداتين");
     expect(translate("ar", "home.found", { count: 5 })).toBe("عُثر على 5 أدوات");
   });
+
+  it("uses the selected brand in restore, offline and account guidance", async () => {
+    const name = "Example $& Studio";
+    for (const locale of ["en", "es", "hi", "te", "ar"] as const) {
+      await loadLocale(locale);
+      for (const key of ["restore.approval", "offline.intro", "help.account.answer"] as const) {
+        expect(translate(locale, key, { name })).toContain(name);
+      }
+    }
+  });
 });

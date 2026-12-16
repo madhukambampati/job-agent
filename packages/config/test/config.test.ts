@@ -28,9 +28,9 @@ describe("countries", () => {
 });
 
 describe("brand", () => {
-  it("uses a placeholder name until one is configured", () => {
-    expect(brandFromEnv({})).toMatchObject({ name: "Toolkit", temporaryName: true, customTagline: false, supportUrl: "https://buymeacoffee.com/madhubabu" });
-    expect(brandFromEnv({ VITE_BRAND_NAME: "Acme", VITE_BRAND_TAGLINE: "Hi" })).toMatchObject({ name: "Acme", temporaryName: false, tagline: "Hi", customTagline: true });
+  it("uses Toolkit by default and allows a configured name", () => {
+    expect(brandFromEnv({})).toMatchObject({ name: "Toolkit", customTagline: false, supportUrl: "https://buymeacoffee.com/madhubabu" });
+    expect(brandFromEnv({ VITE_BRAND_NAME: "Acme", VITE_BRAND_TAGLINE: "Hi" })).toMatchObject({ name: "Acme", tagline: "Hi", customTagline: true });
   });
 
   it("shows feedback and sponsorship contacts only when the owner sets valid ones", () => {
