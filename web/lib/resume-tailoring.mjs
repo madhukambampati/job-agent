@@ -389,7 +389,10 @@ function findSkills(lines, refs, terms, description, excluded) {
       if (hit.skill !== term) covered.add(hit.skill);
     }
   }
-  return {priority, lists, focus:supported.filter(item=>!covered.has(item.term)).slice(0,7)};
+  // Artifact nouns can support a requirement and a work example, but
+  // repeating one as a standalone skill adds nothing to a summary or letter.
+  return {priority, lists, focus:supported.filter(item=>!covered.has(item.term)
+    && !['Test cases','Test plans'].includes(item.term)).slice(0,7)};
 }
 
 // A negative or aspirational heading qualifies the entire list that follows.

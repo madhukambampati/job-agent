@@ -119,8 +119,8 @@ export const canonicalSkill = term => skillNames.get(term.toLowerCase()) ?? term
 const bounded = terms => '(?<![\\p{L}\\p{N}])(?:' + terms.map(escape).join('|') + ')(?![\\p{L}\\p{N}])';
 // In "mobile and API testing", the first modifier shares the second noun.
 // Match only test categories joined affirmatively and keep both source offsets.
-const categories = '(?:mobile|API|UI|unit|integration|regression|functional|manual|exploratory|end-to-end|E2E)';
-const sharedTest = String.raw`\b(${categories})(?=[ \t]+(?:and|&)[ \t]+${categories}[ \t]+test(?:s|ing)?\b)`;
+const categories = '(?:mobile|API|UI|unit|integration|regression|functional|manual|automated|exploratory|end-to-end|E2E)';
+const sharedTest = String.raw`\b(${categories})(?=[ \t]+(?:(?:and|&)[ \t]+${categories}[ \t]+test(?:s|ing)?\b|test[ \t]+cases?\b))`;
 const scan = new RegExp(sharedTest+'|'+bounded([...skillNames.keys()].sort((a,b) => b.length-a.length)), 'giu');
 const skillPatterns = new Map(skills.map(skill => [skill,new RegExp(bounded([...(aliases[skill] ?? []),skill]), 'iu')]));
 
@@ -130,6 +130,16 @@ function isLanguage(text,index) {
   if (/^(?:-|[ ](?:to|live|above|beyond|through|out|the|for|into|ahead|further|with|on|from)\b)/i.test(after)) return false;
   return (!before.trim() && !after.trim()) || /^\s*[,/|+)]/.test(after) || /^(?:\s+(?:or|and)\s+(?:Rust|Java|Python|Ruby|Kotlin|C\+\+)\b|\s+(?:programming|developer|development|language|engineer|code|services|applications|microservices|experience|skills?|required)\b)/i.test(after)
     || /(?:[,/|:(]|(?:in|using|languages?|with|including|skills|and|or|requires?|required|learned|know|use|used|write|wrote|built))\s*$/i.test(before);
+}
+
+// An employer building a customer service platform, or an engineer
+// working with a service department, is not claiming customer service work.
+function serviceContext(text,start,end) {
+  const after = text.slice(end,end+85);
+  return /^\s+(?:(?:and|&)\s+operations?\s+)?(?:platforms?|software|products?|solutions?|applications?|systems?|tools?|objectives?|automation)\b/i.test(after)
+    || /^\s+(?:or|and) operational settings?\b/i.test(after)
+    || /^\s+(?:teams?|departments?|staff)\b/i.test(after)
+      && /\b(?:with|to|for|alongside|across|from)\s+(?:(?:the|our|their)\s+)?$/i.test(text.slice(Math.max(0,start-45),start));
 }
 
 // A single scan keeps the original offsets for quotes and "X or Y" groups.
@@ -142,6 +152,7 @@ export function skillMentions(text) {
       continue;
     }
     const skill = skillNames.get(hit[0].toLowerCase());
+    if (skill==='Customer service' && serviceContext(text,hit.index,hit.index+hit[0].length)) continue;
     if (skill === 'Go' && hit[0].length === 2 && !isLanguage(text,hit.index)) continue;
     // E2E is common as a standalone skill, but "E2E encryption" and
     // "end-to-end delivery" do not demonstrate testing experience.
@@ -164,7 +175,7 @@ export function skillMentions(text) {
 }
 export const termIndex = (text, term) => {
   const skill = canonicalSkill(term);
-  if (['Go','JavaScript','TypeScript','End-to-end testing'].includes(skill) || (skill.endsWith(' testing') && /(?: and | & )/i.test(text))) return skillMentions(text).find(hit => hit.skill === skill)?.start ?? -1;
+  if (['Go','JavaScript','TypeScript','End-to-end testing','Test automation','Customer service'].includes(skill) || (skill.endsWith(' testing') && /(?: and | & )/i.test(text))) return skillMentions(text).find(hit => hit.skill === skill)?.start ?? -1;
   return (skillPatterns.get(skill) ?? new RegExp(bounded([term]),'iu')).exec(text)?.index ?? -1;
 };
 export const hasTerm = (text, term) => termIndex(text,term) >= 0;

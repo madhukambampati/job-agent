@@ -32,8 +32,8 @@ test('R4 discovery ranks evidenced, current matches without discarding direct an
   const scores = new Map([[ready.id,89],[newer.id,75],[old.id,99],[missing.id,100]]);
   let calls = 0;
   const ranked = rankListings(matches,now,job=>{calls++; return scores.get(job.id)});
-  assert.deepEqual(ranked.slice(0,2),[ready,newer]);
-  assert.equal(calls,matches.length);
+  assert.deepEqual(ranked.slice(0,3),[old,ready,newer]);
+  assert.equal(calls,matches.filter(job=>job.description).length);
   assert.deepEqual(matches,initial);
 });
 

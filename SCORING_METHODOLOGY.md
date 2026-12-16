@@ -1,5 +1,11 @@
 # Scoring methodology
 
+## List order and review
+
+With a resume selected, Find Jobs evaluates compact public criteria locally across the regional index. Required, ordinary and preferred groups have the same weights, alternatives, education, duration checks and caps as the detailed explanation. Unknown descriptions and malformed criteria have no index score. A tie uses freshness and description availability. Personal skill overlap is still a separate filter. Saved and recently viewed lists retain their own order.
+
+The matcher reads “manual and automated test cases” as evidence of both manual testing and test automation. An employer describing its customer service platform does not establish a customer service requirement. Raw requirements needing human review count toward caps and appear in detail. The queue summarizes them as a count. Test cases and test plans alone no longer create a redundant skills line. Check the original evidence in context before applying.
+
 **Estimated resume-to-job match score.** This browser-side estimate measures how much of the available job description can be supported by text in a resume. The employer may use different criteria. A gap means CareerKit could not establish a match from the document. Applicants should verify the underlying requirement before revising their resume.
 
 ## What earns credit

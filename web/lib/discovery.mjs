@@ -79,11 +79,11 @@ export function rankListings(rows, now = Date.now(), scoreForJob) {
       age,
       stale: Number(staleVerification(job, now)),
       hasText: Number(hasDescription(job)),
-      score: scoreForJob?.(job) ?? -1,
+      score: hasDescription(job) ? scoreForJob?.(job) ?? -1 : -1,
       date: date ?? -Infinity,
     };
-  }).sort((a,b) => a.age - b.age || a.stale - b.stale || b.hasText - a.hasText ||
-    b.score - a.score || b.date - a.date ||
+  }).sort((a,b) => b.score - a.score || a.age - b.age || a.stale - b.stale ||
+    b.hasText - a.hasText || b.date - a.date ||
     Number(!!b.job.directEmployer) - Number(!!a.job.directEmployer)).map(item => item.job);
 }
 

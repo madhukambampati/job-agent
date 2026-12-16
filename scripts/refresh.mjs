@@ -1,3 +1,4 @@
+import { compileMatchCriteria } from '../web/lib/scoring.mjs';
 import { buildSourceHealth, failureReason } from './source-health.mjs';
 import { collectJobtech } from './jobtech.mjs';
 import { collectStoresignal } from './storesignal.mjs';
@@ -286,9 +287,13 @@ const timestamp = job => job.posted ? postedTime(job.posted) : -Infinity;
 const newestFirst = (a,b) => timestamp(b) - timestamp(a) || a.id.localeCompare(b.id);
 
 function upgradeCached(job) {
+  const text = job.title + '\n' + job.description;
+  // Preserve source tags but discard an old chip inferred solely from a
+  // platform or department name. A separate affirmative mention reinstates it.
+  const previousSkills = (job.skills ?? []).filter(name=>name !== 'Customer service' || !/\bcustomer service\b/i.test(text));
   const updated = { ...job, title:field(job.title), company:field(job.company),
     location:field(job.location, 4000), industry:field(job.industry),
-    skills:[...new Set([...(job.skills ?? []), ...detectSkills(job.title + '\n' + job.description)])] };
+    skills:[...new Set([...previousSkills, ...detectSkills(text)])] };
   // Legacy StoreSignal Lever rows carried a creation date. It cannot
   // establish when the employer first published the opening.
   if (job.source === 'StoreSignal fresh jobs sample' && job.sourceId?.startsWith('lever:')) delete updated.posted;
@@ -343,6 +348,12 @@ export async function writeSegments(folder, release, jobs) {
   const segments = {};
   const indexes = {};
   const workplaces = {};
+  const compiled = new Map();
+  // Reuse compact public criteria across the regional indexes. No changes
+  // to the immutable detail records or their verification timestamps.
+  for (const row of jobs) {
+    if (!row.metadataOnly && row.description?.trim()) compiled.set(row.id,compileMatchCriteria(row.description));
+  }
   await mkdir(folder + '/' + release, { recursive: true });
   for (const [key, batch] of Object.entries(segmentJobs)) {
     segments[key] = [];
@@ -354,7 +365,7 @@ export async function writeSegments(folder, release, jobs) {
       await writeFile(folder + '/' + path, JSON.stringify(page));
       segments[key].push(path);
       summary.push(...page.map(({ description, sponsorship, discoveryEvidence, ...job }) => ({
-        ...job, ...(!description?.trim() && !job.metadataOnly ? {hasDescription:false} : {}),
+        ...job, matchCriteria:compiled.get(job.id), ...(!description?.trim() && !job.metadataOnly ? {hasDescription:false} : {}),
         discovery:job.discovery ?? discoveryMetadata({...job,description}).discovery,
         sponsorship: { status:sponsorship.status }, detailPath:path, testingMention:testingMention({ description }),
       })));
@@ -370,7 +381,7 @@ export async function writeSegments(folder, release, jobs) {
 // A static build can inherit a verified release from before discovery
 // metadata existed. Upgrade only the build copy, without contacting a
 // source, overwriting immutable pages or advancing a verification date.
-const discoveryVersion = 4;
+const discoveryVersion = 5;
 export async function reindexLegacy(folder, now = Date.now()) {
   const path = folder + '/index.json';
   const old = JSON.parse(await readFile(path, 'utf8'));

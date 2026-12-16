@@ -18,6 +18,8 @@ function resumeClauses(resume) {
   // A PDF can place a single line break inside a qualification. Join only
   // these continuations, preserving paragraph, bullet and sentence breaks.
   const text = resume.replace(contacts,'…')
+    .replace(/\b(manual|automated|manual and|automated and)[ \t]*\r?\n[ \t]*(?=(?:and )?(?:automated|manual) tests?\b)/gi,'$1 ')
+    .replace(/\b(manual|automated)[ \t]*\r?\n[ \t]*(?=test cases?\b)/gi,'$1 ')
     .replace(/\b(distributed|technical|tech)[ \t]*\r?\n[ \t]*(?=systems?|architecture|applications?|services?|lead(?:er(?:ship)?)?\b)/gi,'$1 ')
     .replace(/\b(years?|yrs?|years? of|years? of experience)[ \t]*\r?\n[ \t]*(?=(?:of|in|as|with|experience)\b)/gi,'$1 ')
     .replace(/\b(years?(?: of experience)? (?:in|with|as)|years? of)[ \t]*\r?\n[ \t]*(?=[\p{L}])/giu,'$1 ');
@@ -31,10 +33,10 @@ function resumeClauses(resume) {
 // the applicant built them. Never turn a report on an existing suite into
 // a first-person achievement. An explicit "I automated" remains an action.
 export function describesExistingTests(line) {
-  const start = /^\s*(?:[-–—*•●▪◦‣·➢►\uf0b7\uf0a7]\s*)?automated tests?\b/iu.exec(line);
+  const start = /^\s*(?:[-–—*•●▪◦‣·➢►\uf0b7\uf0a7]\s*)?(?:(?:manual|automated) (?:and |& ))?(?:manual|automated) tests?\b/iu.exec(line);
   if (!start) return false;
   const clause = line.slice(start[0].length).split(/\b(?:and|then)\s+(?=reduced|saved|improved|cut|increased|eliminated|detected|found)/i,1)[0];
-  return /\b(?:is|are|was|were|have|has|had|failed|passed|caught|detected|found|revealed|exposed|existed|ran|(?<!to |that |which )run|took|covered|required|remain(?:ed)?|written by|owned by|maintained by|created by|developed by)\b/i.test(clause);
+  return /\b(?:is|are|was|were|have|has|had|failed|passed|caught|detected|found|revealed|exposed|existed|ran|(?<!to |that |which )run|took|covered|required|remain(?:ed)?|written by|owned by|maintained by|created by|developed by|designed by)\b/i.test(clause);
 }
 function ambiguous(line) {
   return describesExistingTests(line) || uncertain.test(line.replace(/\b(?:not only|(?:without|no|zero) (?:any )?(?:downtime|incidents|regressions|outages|disruption|defects))\b/gi,''));
@@ -78,12 +80,17 @@ export function skillClaims(text) {
 }
 
 const optional = /\b(?:preferred|nice[- ]to[- ]have|desirable|bonus|optional|ideally|is a plus|an asset|would be a plus|good to have|not (?:strictly )?required)\b/i;
-const mandatory = /\b(?:required|mandatory|must|essential|minimum|at least|need to have|non[- ]negotiable)\b/i;
+// "An essential industry" describes the business. Reserve essential for
+// express skill requirements and keep generic hiring copy out of the score.
+const mandatory = /\b(?:required|mandatory|must|minimum|at least|need to have|non[- ]negotiable|(?:is|are) essential)\b|^essential(?:\s*[:–-]|\s+(?:skills?|qualifications?|requirements?)\b)|\bessential[.!]?$/i;
+const hiringCopy = /^(?:(?:recruitment |staffing )?agencies (?:are|must|should|may)\b|(?:if (?:a )?)?reasonable accommodations?\b|(?:pay )?rate:\s*[$£€\d]|(?:apply|send your (?:resume|cv)) (?:now|today)\b)/i;
+// An invitation to apply despite gaps is not another missing credential.
+const encouragement = /^(?:you (?:do not|don['’]t) need to (?:match|meet|satisfy) (?:all|every) (?:the )?(?:lines?|requirements?|qualifications?|skills?|criteria)(?: (?:below|above|listed))?|if (?:most of )?(?:it|this|that|the above) describes you, (?:please )?apply(?: anyway)?)[.!:]?$/i;
 const headings = [
-  ['preferred', /^(?:nice[- ]to[- ]haves?|preferred(?: skills| qualifications| experience)?|bonus(?: points)?|optional|good to have|desirable(?: skills)?)$/i],
-  ['required', /^(?:must[- ]haves?|required|minimum|essential|mandatory|(?:(?:key|basic|minimum|required|essential|technical|mandatory|job) )?(?:qualifications|skills|requirements|experience)|what you(?: will|['’]ll)? (?:bring|need)|to be successful in this role you will|what we(?: are|['’]re) looking for)$/i],
-  ['ignore', /^(?:about (?:us|the company)|(?:overview of |our )?benefits|perks|what we offer|how to apply|equal opportunity|compensation(?: and benefits)?)$/i],
-  ['general', /^(?:about (?:you|the role)|responsibilities|job description|the role|what you(?: will|['’]ll) (?:be doing|do)|role overview|key responsibilities|duties|your role|success outcomes|what success looks like|next steps)$/i],
+  ['preferred', /^(?:nice[- ]to[- ]haves?(?: skills| qualifications)?|preferred(?: skills| qualifications| experience)?|bonus(?: points)?|optional|good to have|desirable(?: skills)?)$/i],
+  ['required', /^(?:must[- ]haves?(?: skills| qualifications)?|you have|required|minimum|essential|mandatory|(?:(?:key|basic|minimum|required|essential|technical|mandatory|job) )?(?:qualifications|skills|requirements|experience)|what you(?: will|['’]ll)? (?:bring|need)|to be successful in this role you will|what we(?: are|['’]re) looking for)$/i],
+  ['ignore', /^(?:about (?:us|the company)|(?:(?:overview of|our|company|flexible|compensation (?:and|&)) )?benefits(?: package)?|perks|what we offer|why you(?: will|['’]ll) love it here|how to apply|equal opportunity|compensation)$/i],
+  ['general', /^(?:additional information|about (?:you|the role)|responsibilities|job description|the role|what you(?: will|['’]ll) (?:be doing|do)|role overview|key responsibilities|duties|your role|success outcomes|what success looks like|next steps)$/i],
 ];
 
 function* criteriaLines(posting) {
@@ -99,7 +106,7 @@ function* criteriaLines(posting) {
       if (colon < 0) continue;
       line = line.slice(colon+1).trim();
     }
-    if (!line || section === 'ignore') continue;
+    if (!line || section === 'ignore' || hiringCopy.test(line) || encouragement.test(line)) continue;
     // Isolate changes of priority in prose without breaking lists of alternatives.
     for (const part of line.split(/,\s+(?=(?:preferred|optional|required|mandatory|must[- ]have|nice[- ]to[- ]have)\b)|(?<=\brequired|\bpreferred|\boptional|\bmandatory),\s+/i)) {
       if (/^(?:no|without)\b.*\brequired\b/i.test(part)) continue;
@@ -108,7 +115,7 @@ function* criteriaLines(posting) {
       const preferred = optional.test(primary) || /\((?:preferred|optional|bonus|nice to have)\)/i.test(part)
         || (!explicit && section === 'preferred');
       const strict = !preferred && (explicit || section === 'required');
-      const manual = strict && (explicit || part.length < 80 || /\b(?:have|knowledge of|experience|fluency|proficien(?:t|cy))\b/i.test(part));
+      const manual = strict && !/^join (?:us|our|the)\b/i.test(part) && (explicit || part.length < 80 || /\b(?:have|knowledge of|experience|fluency|proficien(?:t|cy))\b/i.test(part));
       yield {line:part, preferred, strict, manual};
     }
   }
@@ -373,8 +380,7 @@ function distinctCriteria(criteria) {
   return groups.filter(group=>!redundant.has(group)).map(group=>group.row);
 }
 
-export function scoreResume(resume, posting, title = '') {
-  const proof = resumeEvidence(resume);
+function extractCriteria(posting) {
   const qualifications = new Set();
   const criteria = new Map();
   for (const { line, preferred, strict, manual } of criteriaLines(posting)) {
@@ -401,21 +407,31 @@ export function scoreResume(resume, posting, title = '') {
       const key = options.map(term=>term.skill).sort().join('|').toLowerCase();
       if ((criteria.get(key)?.row.weight ?? 0) >= weight) continue;
       if (criteria.size >= 200) break;
-      const quotes = options.map(proof.find);
-      const matched = quotes.findIndex(Boolean);
-      const evidence = quotes[matched];
-      const mention = evidence ? undefined : options.map(proof.mention).find(Boolean);
-      const related = evidence ? [] : [...new Set(options.flatMap(term=>adjacentSkills.get(term.skill) ?? []).filter(name=>proof.terms.has(name)))];
       const row = {
-        skill:options.map(term=>term.skill).join(' or '), kind:options[0].kind, required:!preferred, mandatory:must,
-        matchedChoice:options.length>1 && evidence ? options[matched].skill : undefined,
-        source:quote(line,options[0].start,options.at(-1).end), evidence, mention, related, weight,
+        options, weight, required:!preferred, mandatory:must,
+        source:quote(line,options[0].start,options.at(-1).end),
       };
       criteria.set(key,{row,choices:options.every(term=>term.kind==='skill') ? new Set(options.map(term=>term.skill)) : null});
     }
   }
 
-  const breakdown = distinctCriteria(criteria);
+  return {rows:distinctCriteria(criteria),qualifications:[...qualifications]};
+}
+
+// The index needs the exact scoring rules, never employer prose, excerpts
+// or a candidate. Alternative terms share a weight. A null alternative is
+// a manual requirement that no resume keyword can establish.
+export function compileMatchCriteria(posting) {
+  const term = item => {
+    if (item.kind==='requirement') return null;
+    if (item.kind==='education') return {names:[...item.names],fields:item.fields};
+    if (item.kind==='experience') return {count:item.count,terms:item.terms,alternatives:item.alternatives};
+    return item.skill;
+  };
+  return extractCriteria(posting).rows.map(({weight,options})=>[weight,...options.map(term)]);
+}
+
+function scoreTotals(breakdown) {
   const total = breakdown.reduce((sum,item)=>sum+item.weight,0);
   const earned = breakdown.reduce((sum,item)=>sum+(item.evidence ? item.weight : 0),0);
   const missing = breakdown.filter(item=>item.mandatory && !item.evidence).length;
@@ -430,11 +446,66 @@ export function scoreResume(resume, posting, title = '') {
     reasons.push(missing + (missing===1 ? ' must-have is' : ' must-haves are') + ' unverified. The estimate is limited to '+cap+'%.');
   }
   const score = total ? Math.min(cap ?? 100,Math.round(100*earned/total)) : null;
-  const titleEvidence = title.trim().length > 3 ? proof.lines.find(line=>hasTerm(line,title.trim()))?.slice(0,280) : undefined;
-  return { score, breakdown, qualifications:[...qualifications], titleEvidence, cap, reasons };
+  return {score,cap,reasons};
 }
 
-// A summary index has distinct skill terms but no preference weights.
+export function scoreResume(resume, posting, title = '') {
+  const proof = resumeEvidence(resume);
+  const {rows,qualifications}=extractCriteria(posting);
+  const breakdown = rows.map(({options,...criterion}) => {
+    const quotes = options.map(proof.find);
+    const matched = quotes.findIndex(Boolean);
+    const evidence = quotes[matched];
+    const mention = evidence ? undefined : options.map(proof.mention).find(Boolean);
+    const related = evidence ? [] : [...new Set(options.flatMap(term=>adjacentSkills.get(term.skill) ?? []).filter(name=>proof.terms.has(name)))];
+    return {
+      ...criterion, skill:options.map(term=>term.skill).join(' or '), kind:options[0].kind,
+      matchedChoice:options.length>1 && evidence ? options[matched].skill : undefined,
+      evidence, mention, related,
+    };
+  });
+  const titleEvidence = title.trim().length > 3 ? proof.lines.find(line=>hasTerm(line,title.trim()))?.slice(0,280) : undefined;
+  return { ...scoreTotals(breakdown), breakdown, qualifications, titleEvidence };
+}
+
+const stringList = list => Array.isArray(list) && list.length<=256 &&
+  list.every(value=>typeof value==='string' && value.length<=240);
+function readCriterion(value) {
+  if (value===null) return {kind:'requirement'};
+  if (typeof value==='string' && value && value.length<=240) return {kind:'skill',skill:value};
+  if (stringList(value?.names) && stringList(value?.fields))
+    return {kind:'education',names:new Set(value.names),fields:value.fields};
+  if (Number.isInteger(value?.count) && value.count>=0 && value.count<=99 &&
+      stringList(value.terms) && typeof value.alternatives==='boolean')
+    return {kind:'experience',count:value.count,terms:value.terms,alternatives:value.alternatives};
+  return null;
+}
+
+// One resume analysis per resume, one score per public index record. Never
+// substitute skill overlap for the full estimate on old or malformed feeds.
+export function listingMatcher(resume) {
+  const proof=resumeEvidence(resume);
+  const cache=new WeakMap();
+  return job=>{
+    if (!job || typeof job!=='object' || job.metadataOnly) return null;
+    if (cache.has(job)) return cache.get(job);
+    const rows = job.matchCriteria ?? (job.description ? compileMatchCriteria(job.description) : null);
+    if (!Array.isArray(rows) || rows.length>200) return null;
+    const breakdown=[];
+    for (const row of rows) {
+      if (!Array.isArray(row) || row.length<2 || row.length>257 || ![1,3,4].includes(row[0])) return null;
+      const options=row.slice(1).map(readCriterion);
+      if (options.some(item=>!item)) return null;
+      const weight=row[0];
+      breakdown.push({weight,mandatory:weight===4,evidence:options.some(proof.find)});
+    }
+    const {score}=scoreTotals(breakdown);
+    cache.set(job,score);
+    return score;
+  };
+}
+
+// Skill overlap is a separate, explicitly labeled filter and dashboard metric.
 // Scan a resume once for the entire result set.
 export function indexMatcher(resume) {
   const demonstrated = new Set(positiveClauses(resume).flatMap(line=>skillClaims(line).map(hit=>hit.skill)));
