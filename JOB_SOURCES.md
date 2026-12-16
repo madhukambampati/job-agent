@@ -1,5 +1,9 @@
 # Job source registry
 
+## Greenhouse · individual applicant lookup · December 16, 2026
+
+[Job Board API documentation](https://docs.greenhouse.io/job-board.html#retrieve-a-job) documents public GET access to a single published job. This release does not add a feed collector or republish that description. No commercial bulk redistribution grant was established. The applicant may request one listing from the application sheet on supported, active CleanFeeds or StoreSignal records. Validate the employer, title, board path, job ID, dates and source. Reject mismatches or custom destinations, enforce time and size bounds and stop on throttling. No retries in the background. Cross-origin access is subject to the API provider. Keep the original link, manual entry and permitted extension capture available. No access to My Greenhouse, application POSTs or credentials.
+
 | Source | State | Permission and use |
 | --- | --- | --- |
 | Remotive | Active | Public API expressly supports sharing with source attribution and link back to its listing. The feed is delayed by 24 hours. CareerKit requests once per collection. Remotive recommends at most four calls per day. It places no signup gate on listings and does not submit them to third-party aggregators or emit JobPosting markup. [Terms](https://remotive.com/remote-jobs/api) · [API docs and rate limits](https://github.com/remotive-com/remote-jobs-api) |
@@ -69,7 +73,7 @@ Remote OK's public API has used the mixed-case host `remoteOK.com`. The importer
 
 ## Listing quality
 
-The current index groups dated, undated, older than 90 days and evergreen results in that order. Within each group, recent verification and available descriptions take precedence over a direct employer destination. My Matches then orders by skill coverage. A date without a time can inform the 90-day filter but cannot establish that a job appeared in the last 24 hours. Older and undated jobs can still be open. The optional age filter excludes both, along with evergreen listings and stale checks.
+In date order the index groups dated, undated, older than 90 days and evergreen results in that order. Within each group, recent verification and available descriptions take precedence over a direct employer destination. My Matches then orders by skill coverage. A date without a time can inform the 90-day filter but cannot establish that a job appeared in the last 24 hours. Older and undated jobs can still be open. The optional age filter excludes both, along with evergreen listings and stale checks.
 
 Different requisitions can share boilerplate. For highly similar openings at the same employer and location published within 48 hours, the detail panel points to other matching results. Keep differences in required skills and destination links intact. Never carry a receipt across two listings merely because their wording is similar.
 

@@ -16,3 +16,6 @@
 /assets/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
+/assets/greenhouse-worker-*.js
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; connect-src https://boards-api.greenhouse.io/v1/boards/; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

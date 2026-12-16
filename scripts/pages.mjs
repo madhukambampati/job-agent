@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { countries, isExpired, matchesJob, postedTime } from '../web/lib/jobs.mjs';
 import { jobLanding, jobLandingPaths } from '../web/lib/landing.mjs';
@@ -114,6 +114,16 @@ function metadata(page, host, canonical, checksum, collections) {
 }
 
 export async function generateSite(folder = 'dist', host = origin || workerOrigin, now = Date.now()) {
+  // Scope the public job reader policy to its exact immutable script.
+  const files=await readdir(folder);
+  if(files.includes('_headers') && files.includes('assets')) {
+    const headers=await readFile(folder+'/_headers','utf8');
+    const readers=(await readdir(folder+'/assets')).filter(name=>/^greenhouse-worker-[a-zA-Z0-9_-]+\.js$/.test(name));
+    if(headers.includes('/assets/greenhouse-worker-*.js')) {
+      if(readers.length!==1) throw new Error('Cannot bind public posting reader policy.');
+      await writeFile(folder+'/_headers',headers.replace('/assets/greenhouse-worker-*.js','/assets/'+readers[0]));
+    }
+  }
   const index = await readFile(folder + '/index.html','utf8');
   const checksum = await verifyExtension(folder + '/careerkit-extension.zip');
   const routes = await jobRoutes(folder,now);

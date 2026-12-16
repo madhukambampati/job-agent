@@ -22,13 +22,28 @@ def preview_headers(directory):
     return headers
 
 
+def worker_headers(directory, path):
+    # Reproduce the one constrained reader's separate response policy.
+    config = directory / "_headers"
+    if not config.is_file():
+        return {}
+    block = config.read_text(encoding="utf-8").partition("\n" + path + "\n")[2]
+    for line in block.splitlines():
+        if line.startswith("  Content-Security-Policy:"):
+            return {"Content-Security-Policy": line.split(":", 1)[1].strip()}
+    return {}
+
+
 class PreviewHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, headers, **kwargs):
         self.preview_headers = headers
         super().__init__(*args, **kwargs)
 
     def end_headers(self):
-        for name, value in self.preview_headers.items():
+        headers = self.preview_headers
+        if self.path.startswith("/assets/greenhouse-worker-"):
+            headers = {**headers, **worker_headers(Path(self.directory), self.path)}
+        for name, value in headers.items():
             self.send_header(name, value)
         self.send_header("Cache-Control", "no-store")
         super().end_headers()

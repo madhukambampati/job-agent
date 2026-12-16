@@ -1,3 +1,5 @@
+import GreenhouseImport from './greenhouse-import';
+import {greenhouseRequest} from './lib/greenhouse.mjs';
 import {useEmployer} from './use-employer';
 import {resumeWarning} from './lib/resume-warning.mjs';
 import {contactSuggestions} from './lib/contact-suggestions.mjs';
@@ -92,6 +94,8 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
   const [status, setStatus] = useState('');
   const [inTracker, setInTracker] = useState(tracked);
   const [trackMessage, setTrackMessage] = useState('');
+  const [readingJob,setReadingJob] = useState(false);
+  const [importedJob,setImportedJob] = useState<{text:string,validUntil:number|null}|null>(null);
   const [opened,setOpened] = useState(false);
   const [submissionFile,setSubmissionFile] = useState('');
   const [outcome,setOutcome] = useState('reviewing');
@@ -121,13 +125,18 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
   const host = sourceUrl ? new URL(sourceUrl).hostname : '';
   const applyLabel = board ? 'Apply via '+board : portal ? 'Apply on '+portal : 'Apply on job site';
   const employer=useEmployer(prepared?.paused?{...job,directEmployer:false}:job, !draft && !generating && !busy && !opened && !description.trim() ? acceptDescription : null);
+  const canLookup = !prepared && !!greenhouseRequest(job);
+  const lookup = canLookup && !description.trim() && !draft && !generating && !opened;
+  function postingExpired() {
+    return isExpired(job) || employer.expired() || !!(importedJob?.validUntil && importedJob.validUntil<=Date.now());
+  }
   const connected=!!employer.target?.form && !manual;
   const waiting=['waiting','reading'].includes(employer.phase);
   function acceptDescription(text:string) {
     setDescription(text);
     if (input.trim()) void generate(input,version,inputName,text);
   }
-  const canLaunch = !employer.expired() && !prepared?.paused && !invalidLink && !isExpired(job) && (!job.applyUrl || !!sourceUrl);
+  const canLaunch = !postingExpired() && !prepared?.paused && !invalidLink && (!job.applyUrl || !!sourceUrl);
   useEffect(()=>{
     if (opened) handoff.current?.focus({preventScroll:false});
   },[opened]);
@@ -223,7 +232,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
     catch {setError('Clipboard unavailable. Select the text and use Copy on your device.');}
   }
   function launch(button?:HTMLButtonElement | 'export') {
-    if (!approved || opened || busy || !draft || !canLaunch || isExpired(job) || employer.expired()) return;
+    if (!approved || opened || busy || !draft || !canLaunch || postingExpired()) return;
     try {
       const records = readLocal('tracker',[]) as any[];
       const settings=readSession()?.filters;
@@ -267,7 +276,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
     const filename = job.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,55).replace(/^-|-$/g,'') || 'application';
     try {
       if (kind === 'application' || kind === 'transfer') {
-        if (prepared?.paused || isExpired(job) || employer.expired()) throw new Error('Refresh this job before sharing.');
+        if (prepared?.paused || postingExpired()) throw new Error('Refresh this job before sharing.');
         const packet = packetFor(pack());
         validateApplication(packet);
         if (kind === 'transfer') {
@@ -295,15 +304,19 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
       {showDirect && !opened && <button type="button" disabled={busy||generating} onClick={()=>{
         if (confirmDiscard()) showDirect();
       }}>Show direct jobs instead <ArrowRight size={15}/></button>}</p>}
-    {!prepared?.paused && portal && !employer.target && <p className="board-notice"><strong>Apply on {portal}</strong>{host} · Review the form and submit there.</p>}
+    {!prepared?.paused && portal && !employer.target && !lookup && <p className="board-notice"><strong>Apply on {portal}</strong>{host} · Review the form and submit there.</p>}
     {prepared?.dryRun && <p role="status" className="notice">Dry run · Review your drafts locally. Employer links, extension transfer and Tracker handoff are disabled.</p>}
     {employer.notice && <p role="alert" className="notice">{employer.notice}</p>}
-    {employer.phase==='received' && <p className="job-imported"><Check size={16}/> Job description imported from {portal} · Check the requirements before continuing.</p>}
+    {(employer.phase==='received' || importedJob && importedJob.text===description) && <p className="job-imported"><Check size={16}/> Job description imported from {portal} · Check the requirements before continuing.</p>}
     {tracked && !prepared && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
     {warning && <p role="status" className="notice">{warning}</p>}
     {generating ? <p role="status" className="notice">Checking requirements, ranking your evidence and drafting both documents on this device…</p> : !draft ? <>
       {!job.metadataOnly && <p>Use your resume to draft a single-column resume and cover letter for this job.</p>}
-      <fieldset disabled={busy}>
+      {lookup && !waiting && <GreenhouseImport job={job} ready={!!input.trim()} disabled={busy}
+        reading={readingJob} setReading={setReadingJob} receive={(text,validUntil)=>{
+          setImportedJob({text,validUntil});setError('');acceptDescription(text);
+        }}/>}
+      <fieldset disabled={busy||readingJob}>
         {job.metadataOnly && <div className="employer-description">
           {employer.target && !isExpired(job) && !employer.expired() && !description.trim() && <div className="connected-import">
             <strong>{input.trim() ? 'Resume ready · '+displayedName : 'Get the job description'}</strong>
@@ -315,13 +328,13 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
               <button className="primary" id="careerkit-read-job" onClick={event=>employer.start(event.currentTarget,'read')}>Get job from {portal} <ArrowUpRight size={16}/></button>
             </>}
           </div>}
-          {sourceUrl && !prepared?.paused && !isExpired(job) && !employer.expired() && <a className={employer.target?'manual-posting':'primary'} href={sourceUrl} target="_blank" rel="noopener noreferrer">
+          {sourceUrl && !prepared?.paused && !isExpired(job) && !employer.expired() && <a className={employer.target||lookup?'manual-posting':'primary'} href={sourceUrl} target="_blank" rel="noopener noreferrer">
             Open job on {portal || host} <ArrowUpRight size={17}/></a>}
-          {!employer.target && <p>{input.trim()?'Resume ready. Paste the employer’s description to generate your match estimate, resume and letter.':'Paste the employer’s description here, then choose a resume to prepare both documents.'}{!prepared?.paused && ' You can also apply directly on that page.'}</p>}
+          {!employer.target && !canLookup && !description.trim() && <p>{input.trim()?'Resume ready. Paste the employer’s description to generate your match estimate, resume and letter.':'Paste the employer’s description here, then choose a resume to prepare both documents.'}{!prepared?.paused && ' You can also apply directly on that page.'}</p>}
           {!prepared?.paused && canImport && !employer.target && <details><summary>Use the desktop extension instead</summary>
             <p>Install the <a href="/help/#extension" target="_blank" rel="noopener noreferrer">desktop Chrome extension</a> and reload Jobs before adding a resume. On a supported posting, use <strong>Get job from {portal}</strong> and approve a one-time read to bring the description back here. You can also open the extension on the posting and select <strong>Import this job</strong>.</p>
           </details>}
-          <label>Employer’s job description<textarea id="employer-description" rows={employer.target?3:5} onPaste={event=>{
+          <label>{lookup?'Or paste the description instead':'Employer’s job description'}<textarea id="employer-description" rows={employer.target||lookup?3:5} onPaste={event=>{
             if (!input.trim() || description || busy || generating) return;
             const text=event.clipboardData.getData('text/plain');
             if (!text.trim() || text.length>100000) return;
@@ -468,7 +481,7 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         </> : !reported && (employer.phase==='sent' ? <p role="status">Your documents are in the extension. On the {portal} form, open CareerKit, allow this tab on a permitted form, then select Auto Apply to review fields and attachments. Check the completed application before submitting.</p>
           : employer.phase==='sending'? <p role="status">Opening your form…</p>
           : <p>Finish the application on the employer’s site. Return here to record the result.</p>)}
-        {!submissionFile && sourceUrl && !reported && !isExpired(job) && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">Reopen posting <ArrowUpRight size={15}/></a>}
+        {!submissionFile && sourceUrl && !reported && !postingExpired() && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">Reopen posting <ArrowUpRight size={15}/></a>}
         <a className="tracked" href="/application-tracker/">In Tracker · Update status</a>
         {!submissionFile && !reported && <div className="actions">
           <label>What happened on the employer site?
@@ -499,10 +512,10 @@ export default function Apply({ job:originalJob, versions, base, setBase, close,
         }}>Save match to Tracker</button>}
       {trackMessage && <p role="status" className="muted">{trackMessage}</p>}
       {!draft && !sourceUrl && <p className="muted">Upload the reviewed documents on the employer’s site.</p>}
-      {!prepared && sourceUrl && !isExpired(job) && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">View on {portal || job.source} <ArrowUpRight size={16}/></a>}
+      {!prepared && sourceUrl && !postingExpired() && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">View on {portal || job.source} <ArrowUpRight size={16}/></a>}
     </div>}
     {draft && !opened && !prepared?.paused && <div className="apply-dock">
-      {isExpired(job) || employer.expired() ? <span role="status">This job has expired.</span>
+      {postingExpired() ? <span role="status">This job has expired.</span>
         : !approved ? <button className="review-first" onClick={()=>{
           approval.current?.closest('.review-consent')?.scrollIntoView({block:'center'});
           approval.current?.focus({preventScroll:true});

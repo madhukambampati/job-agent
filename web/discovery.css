@@ -239,3 +239,6 @@ body:has(.apply-sheet[open]){overflow:hidden}
 .manual-posting{width:fit-content;min-height:40px;font-weight:650}
 .apply-method{flex-wrap:wrap}
 .apply-method [aria-pressed=true]{color:var(--paper);background:var(--accent)}
+.gh-import{margin-bottom:16px}
+.gh-import button{min-height:44px;white-space:normal}
+.gh-import [role=alert]{margin:10px 0 0}
