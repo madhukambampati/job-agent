@@ -1,4 +1,6 @@
 import { postedTime } from '../web/lib/jobs.mjs';
+import { employmentOptions } from '../web/lib/employment.mjs';
+import { exactRecord } from '../extension/employer-target.mjs';
 import { approvedSource, validEmployerPosting } from './employer-source.mjs';
 import { salaryFields } from './feed-salary.mjs';
 
@@ -16,6 +18,30 @@ function locations(values) {
   const result = [...new Set(list)].join(', ');
   check(result.length<=4000);
   return result;
+}
+
+const required = ['id','title','description','location','active'];
+const optional = ['posted','expiresAt','workplace','employmentType'];
+function extractPublication(source,row,seen,time) {
+  check(exactRecord(row,[...required,...optional.filter(key=>Object.hasOwn(row,key))]));
+  const {id,title,description,location,active,posted,expiresAt,workplace,employmentType} = row;
+  check(typeof id === 'string' && !seen.has(id) && typeof active === 'boolean'
+    && typeof title === 'string' && title.trim() && title.length <= 240
+    && typeof description === 'string' && description.trim() && description.length <= 60_000
+    && typeof location === 'string' && location.trim() && location.length <= 4000
+    && (!Object.hasOwn(row,'workplace') || ['remote','hybrid','onsite'].includes(workplace))
+    && (!Object.hasOwn(row,'employmentType') || employmentOptions.includes(employmentType)));
+  for (const key of ['posted','expiresAt']) {
+    if (Object.hasOwn(row,key)) check(typeof row[key] === 'string' && row[key].length <= 32 &&
+      /(?:Z|[+-]\d{2}:\d{2})$/.test(row[key]) && Number.isFinite(postedTime(row[key])));
+  }
+  check(!posted || !expiresAt || postedTime(posted) < postedTime(expiresAt));
+  const url = source.origin+'/jobs/'+id;
+  check(validEmployerPosting(source,id,url));
+  seen.add(id);
+  if (!active || postedTime(expiresAt) <= time || postedTime(posted) > time) return null;
+  return {id,url,title,description,candidate_required_location:location,workplace,job_type:employmentType,
+    publication_date:posted,expiryDate:expiresAt};
 }
 
 function extract(source, row) {
@@ -50,18 +76,26 @@ function extract(source, row) {
 }
 
 export async function collectEmployer({ source, now, previous, read, normalize }) {
-  if (!approvedSource(source) || source.reviewed > now.slice(0,10)) throw new Error('Unapproved employer board');
+  const time = postedTime(now);
+  if (!approvedSource(source) || !approvedSource(source,time) || source.reviewed > now.slice(0,10))
+    throw new Error('Unapproved employer board');
   const payload = await read(source.endpoint);
+  if (!approvedSource(source)) throw new Error('Unapproved employer board');
+  const publication = source.platform === 'careerkit';
+  if (publication) check(exactRecord(payload,['version','company','complete','jobs'])
+    && payload.version === 1 && payload.company === source.company && payload.complete === true);
   const rows = source.platform==='lever' ? payload : payload?.jobs;
   check(Array.isArray(rows) && rows.length<=250);
   if (source.platform==='lever') check(rows.length<100);
   if (source.platform==='greenhouse') check(payload.meta?.total===rows.length);
   if (source.platform==='ashby') check(!payload.moreDataAvailable && !payload.nextCursor);
   const jobs = new Map();
+  const seen = new Set();
   for (const row of rows) {
     check(row && typeof row==='object');
-    if (row.isListed===false || row.active===false || row.isArchived===true || row.closedAt) continue;
-    const input = extract(source,row);
+    if (!publication && (row.isListed===false || row.active===false || row.isArchived===true || row.closedAt)) continue;
+    const input = publication ? extractPublication(source,row,seen,time) : extract(source,row);
+    if (!input) continue;
     check(typeof input.description==='string' && input.description.trim()
       && (input.publication_date == null || Number.isFinite(postedTime(input.publication_date)))
       && validEmployerPosting(source,input.id,input.url));

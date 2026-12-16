@@ -15,7 +15,7 @@ const active = (partner, now = Date.now()) => Number.isFinite(now) && Date.parse
 
 // A dedicated employer-owned HTTPS origin must be verified independently
 // before inclusion. Never infer a partner from a recognized ATS hostname.
-function dedicated(origin, fixture) {
+export function dedicated(origin, fixture) {
   if (typeof origin !== 'string' || !URL.canParse(origin)) return false;
   const url = new URL(origin);
   const host = url.hostname;

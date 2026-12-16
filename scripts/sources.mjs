@@ -4,9 +4,9 @@ import { edmontonSource, validEdmonton } from './edmonton.mjs';
 import { cleanfeedsSource, validCleanfeeds } from './cleanfeeds.mjs';
 import { himalayasSource } from './himalayas.mjs';
 import { rfjSource } from './rfj.mjs';
-import { approvedEmployerBoards, employerSource, validEmployerPosting } from './employer-source.mjs';
+import { employerSources, validEmployerPosting } from './employer-source.mjs';
 
-if (approvedEmployerBoards.length > 3) throw new Error('Review employer collection limits before adding more boards');
+if (employerSources.length > 3) throw new Error('Review employer collection limits before adding more boards');
 
 export const sources = [
   { id: 'remotive', minMinutes: 370, name: 'Remotive', endpoint: 'https://remotive.com/api/remote-jobs', host: 'remotive.com', rights: 'https://remotive.com/remote-jobs/api' },
@@ -20,7 +20,7 @@ export const sources = [
   edmontonSource,
   storesignalSource,
   jobtechSource,
-  ...approvedEmployerBoards.map(employerSource),
+  ...employerSources,
 ];
 
 // Use the same source/tenant/path checks for newly fetched and restored rows.

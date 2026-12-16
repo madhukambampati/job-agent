@@ -155,6 +155,25 @@ try {
     await vacancy.setContent(heading+'<section '+description+'>'+details+'</section><p '+company+'>'+employer+'</p>');
     assert.deepEqual(await read(provider),posting);
   }
+  // Lever can use the same layout class for navigation, the job and a footer.
+  // Only the visible, labelled job may supply the application evidence.
+  const leverPage=async body=>{
+    await vacancy.setContent('<main class="posting-page"><header class="posting-headline"><h2>QA Engineer</h2>'+
+      '<span class="company-name">'+employer+'</span></header><div class="section-wrapper page-full-width">'+body+'</div></main>');
+    return read('Lever');
+  };
+  const section=text=>'<section class="section page-centered">'+text+'</section>';
+  const noisy=section('Other vacancies and general information about our business.');
+  const labelled='<div data-qa="job-description">'+details+'</div>';
+  const hidden='<div hidden data-qa="job-description">PRIVATE_HIDDEN</div>'+
+    '<form><div data-qa="job-description">PRIVATE_FORM</div></form>';
+  assert.deepEqual(await leverPage(noisy+section('Navigation'+labelled+hidden)+noisy),posting);
+  assert.deepEqual(await leverPage(noisy+'<div itemprop="description">'+details+'</div>'),posting);
+  assert.deepEqual(await leverPage(section(details)),posting);
+  assert.equal(await leverPage(hidden+noisy),null);
+  assert.equal(await leverPage(labelled+labelled),null);
+  assert.equal(await leverPage(labelled+section('<div class="job-description">Another vacancy</div>')),null);
+  assert.equal(await leverPage(section(details)+noisy),null);
   await vacancy.setContent(contents+metadata(schema));
   await vacancy.bringToFront();
   const cdp=await context.browser().newBrowserCDPSession();

@@ -70,9 +70,10 @@ export function postingAllowsForm(url, application, posting) {
 export function readPosting({url:expected,provider}) {
   if (window !== window.top || location.href!==expected || document.designMode==='on' ||
       document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="sign-in" i],form[action*="signin" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')) return null;
+  const sharedDescription='[data-testid="job-description"],[itemprop=description],.job-description';
   const selectors = {
     Greenhouse:['.job__title h1,h1.app-title,.job__title-header h1', '.job__description,#content', '.company-name,.job__company-name'],
-    Lever:['.posting-headline h2,.posting-headline h1', '[data-qa="job-description"],.posting-page .section-wrapper.page-full-width > .section.page-centered', '.posting-headline .company-name'],
+    Lever:['.posting-headline h2,.posting-headline h1', '[data-qa="job-description"],'+sharedDescription, '.posting-headline .company-name'],
     Ashby:['.ashby-job-posting-heading,[class*="_jobPostingHeader_"] h1', '.ashby-job-posting-job-description,[class*="_jobPostingDescription_"]', '.ashby-job-posting-company-name'],
     Workday:['[data-automation-id="jobPostingHeader"]', '[data-automation-id="jobPostingDescription"]', '[data-automation-id="companyName"]'],
     SmartRecruiters:['.job-title, h1[itemprop="title"]', '#st-jobDescription, .job-description', '.company-name'],
@@ -122,7 +123,11 @@ export function readPosting({url:expected,provider}) {
   }
   try {
     const title=select(selectors[0],'[data-testid="job-title"],[itemprop=title],main h1',240).replace(/\s+/g,' ');
-    const description=select(selectors[1],'[data-testid="job-description"],[itemprop=description],.job-description',100000);
+    // Lever reuses page sections for unrelated content. Only try that older
+    // layout when no description label exists, even if a label is hidden.
+    const descriptionSelector=provider==='Lever' && !document.querySelector(selectors[1])
+      ? '.posting-page .section-wrapper.page-full-width > .section.page-centered' : selectors[1];
+    const description=select(descriptionSelector,sharedDescription,100000);
     let company=select(selectors[2],'[data-testid="company-name"],[itemprop=hiringOrganization] [itemprop=name]',240).replace(/\s+/g,' ');
     if (provider==='Greenhouse') company=company.replace(/^at /,'');
     if (!title || description.length<30 || description.length>100000 ||
