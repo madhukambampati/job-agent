@@ -9,7 +9,9 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
-import { classifyLocation, classifySponsorship, detectSkills, isExpired, postedTime, safeHttps, testingMention } from '../web/lib/jobs.mjs';
+import { classifyLocation, classifySponsorship, countries, detectSkills, isExpired, postedTime, safeHttps, testingMention } from '../web/lib/jobs.mjs';
+import { mixEmployerPortals } from '../web/lib/listing-display.mjs';
+import { reviewDestination } from '../web/lib/partner-route.mjs';
 import { decodeFeedText } from './feed-text.mjs';
 import { salaryFields } from './feed-salary.mjs';
 import { parseWwr } from './wwr.mjs';
@@ -406,6 +408,33 @@ export async function publishManifest(path, manifest) {
   await rename(pending,path);
 }
 
+// Keep the canonical public snapshot intact. A visitor can load a page of
+// employer destinations without first requesting the entire search index.
+async function writeEmployerPages(folder, release, jobs) {
+  const regions = new Map();
+  for (const job of jobs) {
+    // Validate publisher, tenant and posting before using the destination
+    // to group jobs. An ATS-shaped URL or a source flag alone is insufficient.
+    if (!reviewDestination(job)) continue;
+    for (const key of new Set(['worldwide', ...job.countries])) {
+      if (!countries.has(key)) continue;
+      if (!regions.has(key)) regions.set(key, []);
+      regions.get(key).push(job);
+    }
+  }
+  const employerPages = {};
+  for (const [key, entries] of regions) {
+    const rows = mixEmployerPortals(entries);
+    employerPages[key] = [];
+    for (let offset = 0; offset < rows.length; offset += 40) {
+      const path = release + '/' + key + '-employers-' + (offset / 40 + 1) + '.json';
+      await writeFile(folder + '/' + path, JSON.stringify(rows.slice(offset, offset + 40)));
+      employerPages[key].push(path);
+    }
+  }
+  return employerPages;
+}
+
 export async function writeSegments(folder, release, jobs) {
   // Every published snapshot must fit the same 150-page restore budget.
   if (jobs.length>150*40) throw new Error('Worldwide job page budget exceeded');
@@ -443,7 +472,8 @@ export async function writeSegments(folder, release, jobs) {
       await writeFile(folder + '/' + indexes[key], JSON.stringify(summary));
     }
   }
-  return { segments, indexes, workplaces };
+  const employerPages = await writeEmployerPages(folder, release, jobs);
+  return { segments, indexes, workplaces, employerPages };
 }
 
 // A static build can inherit a verified release from before discovery
@@ -453,7 +483,8 @@ const discoveryVersion = 6;
 export async function reindexLegacy(folder, now = Date.now()) {
   const path = folder + '/index.json';
   const old = JSON.parse(await readFile(path, 'utf8'));
-  if (old.discoveryVersion === discoveryVersion && old.workplaces) return old;
+  const current = old.discoveryVersion === discoveryVersion && old.workplaces;
+  if (current && old.employerPages) return old;
   const pages = old.segments?.worldwide;
   if (!/^[a-f0-9]{24}$/.test(old.release) || !Number.isFinite(postedTime(old.refreshed))
     || !Array.isArray(pages) || !pages.length || pages.length > 150) throw new Error('Invalid legacy feed manifest');
@@ -466,6 +497,13 @@ export async function reindexLegacy(folder, now = Date.now()) {
     rows.push(...data);
   }
   if (releaseId(old.refreshed,rows) !== old.release) throw new Error('Inconsistent legacy feed');
+  if (current) {
+    // Existing version 6 releases only need the optional employer pages.
+    // Do not change their digest, canonical pages or source timestamps.
+    const manifest = {...old, employerPages:await writeEmployerPages(folder, old.release, rows)};
+    await publishManifest(path,manifest);
+    return manifest;
+  }
   // Reconstruct the original snapshot, using the latest known successful
   // refresh as the publication clock. Clients apply the same policy again
   // at display time, even during an outage or on an old offline checkout.
@@ -612,11 +650,11 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
   const jobs = deduplicate(collected.filter(job=>withinPublicationWindow(job,time)),time).sort(newestFirst).map(attachAtsUrl);
   if (!jobs.length) throw new Error('No active listings to publish from ' + sourceSet.map(source=>source.name).join(', '));
   const release = releaseId(now, jobs);
-  const { segments, indexes, workplaces } = await writeSegments(folder, release, jobs);
+  const files = await writeSegments(folder, release, jobs);
   const staleSources = Object.keys(sourceChecks).filter(name=>staleVerification({verified:sourceChecks[name]},time));
   const manifest = {
     refreshed:now, newestPosted:jobs[0].posted, release, previousRelease:old.release,
-    sources:Object.keys(sourceChecks), sourceChecks, sourceAttempts, failedSources, staleSources, retryAfter, segments, indexes, workplaces, discoveryVersion,
+    sources:Object.keys(sourceChecks), sourceChecks, sourceAttempts, failedSources, staleSources, retryAfter, ...files, discoveryVersion,
   };
   manifest.sourceHealth = buildSourceHealth({...manifest,sourceHealth:old.sourceHealth},jobs,sourceSet,time,failures,rejected);
   await publishManifest(manifestPath,manifest);

@@ -2,6 +2,14 @@
 
 ## Current phase
 
+December 16, 2026 · Phase 11 · 0.6.7 local candidate on `careerkit/migration`. Backup `backup/direct-listings-96ff78c` preserves the deployed 0.6.6 revision `96ff78c`. The production URL and infrastructure are unchanged.
+
+- Discovery now builds optional employer-only country pages in groups of 40, without changing canonical feed identity or freshness. New and old manifests remain readable. Existing authorization, attribution, expiry and search checks apply.
+- Baseline 390 passing Node tests. Employer pagination and fallback checks passed in the 394-test run. An isolated replay of the 03:53 UTC public snapshot found 116 unique direct Canadian listings and two Canadian SDET results. The replay is evidence from that snapshot only.
+- Apply and desktop extension changes are in local verification. The website requires a cooperating employer for a real form. No live employer has authorized the integration. No new infrastructure or recurring costs. Next, finish the consent, attachment, recovery and privacy regression runs.
+
+## Prior release · 0.6.6
+
 December 16, 2026 · Phase 11 · 0.6.6 employer submission pilot. Same branch `careerkit/migration`. Base `f58af91`, backup `backup/before-employer-review-f58af91`. The owner approved release of the tested site and extension to the existing job-agent Worker. Release candidate `0bad18e`. Check the public ZIP, production origin, feed and GitHub checks after deployment. Both employer registries remain empty. The Worker configuration is unchanged.
 
 - Completed. Verified public vendor documentation and the live Canada index. Added dedicated publisher support, grant withdrawal and safer Lever extraction in `ac3a58f`. Connected the exact job to the review queue, paired Chrome review and recoverable Tracker draft in `cc95e01`. Minimized offers are bound to one extension tab and the current session. No new host permission.

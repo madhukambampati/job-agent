@@ -2,9 +2,10 @@ import { postedTime, safeHttps } from './jobs.mjs';
 
 export type Feed = {
   release:string, refreshed:string, newestPosted?:string, sourceChecks?:Record<string,string>, failedSources?:string[],
-  workplaces?:Record<string,string[]>, segments:Record<string,string[]>, indexes:Record<string,string>
+  workplaces?:Record<string,string[]>, segments:Record<string,string[]>, indexes:Record<string,string>,
+  employerPages?:Record<string,string[]>
 };
-export type Region = { feed:Feed, key:string, page:number, jobs:any[], index:any[] | null };
+export type Region = { feed:Feed, key:string, page:number, jobs:any[], index:any[] | null, employerPage:boolean };
 const feedFile = /^[a-f0-9]{24}\/[a-z0-9-]+\.json$/;
 // Older browsers can still cancel on navigation even without timeout composition.
 export function feedSignal(signal:AbortSignal) {
@@ -38,11 +39,31 @@ export async function getFeedFile(path: string, signal?: AbortSignal) {
   )) throw new Error('Invalid feed page.');
   return entries;
 }
-export async function getRegion(feed:Feed, key:string, indexed:boolean, signal:AbortSignal):Promise<Region> {
+// A malformed optional directory must not break ordinary browsing or let
+// another region or release choose the URL requested for this one.
+export function employerFiles(feed:Feed | undefined, key:string) {
+  const pages=feed?.employerPages?.[key];
+  return feed && Array.isArray(pages) && pages.length<=150 && feed.segments[key]?.length &&
+    pages.every((path,i)=>path===feed.release+'/'+key+'-employers-'+(i+1)+'.json') ? pages : [];
+}
+
+export async function getRegion(feed:Feed, key:string, indexed:boolean, signal:AbortSignal, preferEmployers=false):Promise<Region> {
   const file = feed.segments[key]?.[0];
+  const first = preferEmployers && !indexed && employerFiles(feed,key)[0];
+  if (first) {
+    try {
+      const jobs=await getFeedFile(first,signal);
+      return {feed,key,page:0,jobs,index:null,employerPage:true};
+    } catch {
+      // An edge may still be missing this derived file. Apply the same
+      // direct filter to the complete regional index, never substitute boards.
+      signal.throwIfAborted();
+      indexed=true;
+    }
+  }
   const [jobs,index] = await Promise.all([
     file ? getFeedFile(file,signal) : [],
     file && indexed ? getFeedFile(feed.indexes[key],signal) : null,
   ]);
-  return { feed, key, jobs, index, page:0 };
+  return { feed, key, jobs, index, page:0, employerPage:false };
 }

@@ -27,6 +27,25 @@ export function portalName(url) {
   } catch { return ''; }
 }
 
+// Only for jobs whose employer destination was already validated. Round
+// robin keeps one large portal from occupying the entire first page while
+// retaining the order of jobs on each portal.
+export function mixEmployerPortals(jobs) {
+  if (jobs.length<2) return jobs;
+  const groups = new Map();
+  let rounds=0;
+  for (const job of jobs) {
+    const portal=portalName(job.applyUrl) || 'Employer';
+    if (!groups.has(portal)) groups.set(portal,[]);
+    rounds=Math.max(rounds,groups.get(portal).push(job));
+  }
+  const rows=[];
+  for (let i=0;i<rounds;i++) {
+    for (const group of groups.values()) if (i<group.length) rows.push(group[i]);
+  }
+  return rows;
+}
+
 // The Himalayas catalog uses comma-separated ISO names. Preserve embedded
 // commas in names such as “Bonaire, Sint Eustatius and Saba” and “Virgin Islands, British”.
 export function locationSummary({location,source}) {
