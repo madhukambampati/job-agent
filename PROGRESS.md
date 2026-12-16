@@ -2,6 +2,16 @@
 
 ## Current phase
 
+December 16, 2026 · Phase 11 · Round 5 release verification on `careerkit/migration`. Local backup `backup/before-round-five-53b6daa` preserves the prior site.
+
+- Completed in 0.6.3 — opt-in single-posting Greenhouse lookup, weighted ranking across result pages, corrected QA evidence and requirement sections, below-minimum one-time previews, deferred document code and route recovery. See [the test report](TEST_REPORT.md).
+- Local checks passed — 310 Node tests, TypeScript, static budget and extension verification, all 25 Chromium scripts and an offline comparison of 2,122 cached descriptions. The first mobile card and pagination test regressions were resolved and retested.
+- Retain the 70% default and review gate. Preparation remains local. Only a deliberate public description lookup contacts Greenhouse. No new backend, paid service, employer approval or automatic submission.
+- Current limits include unverified live posting responses, user-specific match quality and native Safari coverage. The reported network stall could be simulated but did not occur naturally in six pre-release attempts. No known local release blocker.
+- Next task — verify the same Worker, job index version 5, dedicated reader policy, extension ZIP and live navigation after publication. Keep automatic delivery blocked pending [employer authorization](EMPLOYER_PILOT.md).
+
+## Previous release · 0.6.2
+
 December 16, 2026 · Phase 11 · Round 4 release verification, version 0.6.2 on `careerkit/migration`. Backup `backup/before-round-four-74e75c9` preserves the earlier revision. The scheduled public collector advanced the same branch to `ecf45f8` before the fixes.
 
 - Completed review outcomes, template messaging, import warnings, contact suggestions, layout fixes, evidence and ranking revisions, age and sponsorship filters, mobile controls, search and share metadata. See [the retest report](TEST_REPORT.md).

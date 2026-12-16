@@ -1,5 +1,9 @@
 # Architecture
 
+## Round 5 changes
+
+The version 5 regional indexes include compact public match criteria alongside existing skill tags. The same browser evidence and score caps power ranking and detailed review. No search text, resume or personal ranking goes to the build. A voluntary single-posting lookup is isolated from site requests in a short-lived worker with a dedicated CSP. The website has no server proxy, account or background Greenhouse fetcher. See [Privacy](PRIVACY.md) and [source registry](JOB_SOURCES.md).
+
 1. Public sources → bounded Node collection → normalization, deduplication and classification → immutable JSON pages and compact on-demand regional indexes → atomic manifest update → static hosting.
 2. Vite/React website with Jobs, Apply and Tracker → same-origin public feeds → client-side query and optional private resume matching. React renders untrusted copy as text. Local and session storage hold deliberately saved data and local handoffs. PDF.js uses a local worker. DOCX extraction accepts only bounded document XML.
 3. Chromium Manifest V3 extension → local storage in trusted contexts → approved active tab with exact origin and document binding → visible field review → isolated script that fills approved contact fields, files and letter text. The paired ZIP adds a content script for home, Jobs and Autopilot and a local, event-driven extension service worker. Neither performs scheduled collection or unattended submissions.
@@ -10,7 +14,7 @@ Hosting CSP and other headers are in `public/_headers`. The scheduled job never 
 
 Jobs holds an uploaded or pasted resume in page memory. A user can save the extracted text as a named version and choose a default in site storage. Jobs selects an existing default or the only saved version. Clearing the selection affects this page. Removing a version in Apply also removes its default reference. A saved website version is independent of any original files saved in the extension.
 
-Version 0.6.2 pairs the packaged extension to one configured site. Its isolated content script runs on the top-level routes at `/`, `/jobs/*` and `/autopilot/` and checks the exact runtime origin. The extension worker validates a user-initiated request and opens a supported public posting or form. No persistent employer host access is granted. The source manifest loaded directly from `extension/` lacks these packaged registrations.
+Version 0.6.3 pairs the packaged extension to one configured site. Its isolated content script runs on the top-level routes at `/`, `/jobs/*` and `/autopilot/` and checks the exact runtime origin. The extension worker validates a user-initiated request and opens a supported public posting or form. No persistent employer host access is granted. The source manifest loaded directly from `extension/` lacks these packaged registrations.
 
 1. For a supported direct listing missing a description, the applicant can request one public posting. The extension session holds one pending request for up to ten minutes, bound to the original tab, its document and the employer tab. A separate toolbar action checks the listing and returns its visible text to the requesting sheet. Matching and drafting use the resume on the website.
 2. **Continue with CareerKit** saves the approved pack in website Tracker before attempting a local transfer. On acceptance the extension replaces its session packet, retains the public link and opens the matching form. An interrupted transfer can leave a local review without an employer submission. Field review and final employer submission remain separate user actions.
@@ -34,6 +38,6 @@ Website Settings controls count-based Tracker reminders while a site tab is visi
 
 ## Approved employer intake
 
-The static website and the packaged extension share a validated, source-controlled [employer list](extension/partners.mjs). The list is empty in 0.6.2. A supported public job would require an exact approved company and HTTPS path. The website creates a matching Tracker record before downloading a reviewed file. The extension can import one to ten files into its own page. Only an explicit selection, a checked authorization and a trusted confirmation start delivery. Approval lives for one run of at most ten minutes.
+The static website and the packaged extension share a validated, source-controlled [employer list](extension/partners.mjs). The list is empty in 0.6.3. A supported public job would require an exact approved company and HTTPS path. The website creates a matching Tracker record before downloading a reviewed file. The extension can import one to ten files into its own page. Only an explicit selection, a checked authorization and a trusted confirmation start delivery. Approval lives for one run of at most ten minutes.
 
 The browser coordinates the batch with a single-run Web Lock. Individual attempts use the same storage lock and counters as assisted reviews. A one-use employer check precedes a durable unverified reservation. The network call occurs outside the storage lock. A matching HTTP 201 receipt promotes only that exact attempt. The extension and website reconcile through an explicit outcome export or a selected paired receipt. No automatic submission loop, tenant credential, scheduler or remote worker is added to CareerKit.

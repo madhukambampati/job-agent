@@ -1,4 +1,29 @@
-# CareerKit 0.6.2 test report
+# CareerKit 0.6.3 test report
+
+## December 16, 2026 · Round 5
+
+**Recommendation** — release the reviewed workflows on the existing site. Keep live automated employer submissions blocked. No applicant information was requested or sent. All candidate examples used synthetic inputs. No live employer application was attempted.
+
+Baseline at `53b6daa` passed 289 tests. The updated `npm run pages:build` passed type checking, **310/310 Node tests**, the static asset budget and the unpacked extension ZIP checksum check. The local build served by `scripts/local-preview.py` passed **25/25 Chromium scripts** from the browser, extension, pairing and submission suites, including 2,163 touch-target checks with zero flagged issues. The build used Node 24. The review included desktop and phone viewports.
+
+| Test ID and impact | Setup and steps | Expected and observed result | Evidence and resolution |
+| --- | --- | --- | --- |
+| R5-01 · high | Select a synthetic Canadian Greenhouse listing with a resume, approve a single lookup, intercept a 429 and try again with a matching response. | No lookup on load or synthetic click. A throttled lookup retains manual entry. The next approved GET generates a score and both drafts with review unchecked. No marker, cookie, referrer or application POST. | Passed `greenhouse.test` and `round-five-smoke`. Live employer responses remain unverified. |
+| R5-02 · medium | Set the minimum to 70% and use a synthetic profile scoring 68%. Pause, resume and request the one-time preview. | The best checked result names its gap. The preview does not store waiting IDs, open an employer link or enable transfer. The next normal check stays at 70%. | Passed `autopilot.test` and `autopilot-smoke`. |
+| R5-03 · medium | Score an SDET description including an invitation, product copy, mandatory skills and unrecognized requirements. | The invitation and a customer service platform do not become skills. Real mandatory gaps still count and prose is available for review. Benefits and section headings are excluded. | Passed `skill-context.test`. |
+| R5-04 · medium | Score and tailor a resume mentioning manual and automated test cases. | Both categories get evidence without a generic test cases skills line. Negative examples stay uncredited. | Passed `skill-context.test`. |
+| R5-05 · high | Filter to QA with a newer marketing job, an unscored job and an older high-scoring role on another page. Toggle sorting. | Highest score first, date order selectable, no invented score for missing descriptions. The first mobile card initially lost its percentage on a later page. Fixed and retested. | Passed `match-index.test`, `round-five-smoke` and `updates-smoke`. The paginated retry check explicitly selects date order. |
+| R5-06 · medium | Delay a route module past six seconds, then fail a separate load. | Slow download offers recovery and continues on arrival. An aborted import leaves navigation available. User-initiated reload restores saved preferences. | Passed `autopilot-load-smoke`. The original network failure remains unconfirmed. |
+
+### Additional evidence
+
+- The previous live site opened Autopilot in six fresh Chromium contexts in 548–747 ms on this network. A controlled delay reproduced the loading screen. A blocked module previously removed the workspace. This does not establish the cause of the original cloud browser stall.
+- An offline comparison of **2,122** cached public descriptions with a synthetic QA resume found zero differences between the compact score and full description score. This checks implementation consistency. It cannot validate a particular employer’s decisions.
+- All 73 Greenhouse identifiers in the cached Canadian sample met the local identity gate. These were offline checks only. They establish no live listing count, API availability or permission to submit.
+- An initial browser regression expected paginated results while the newly selected resume enabled a regional match sort. The test now explicitly selects date order to exercise paginated recovery. The new match test independently verifies ordering across pages.
+- Native devices, assistive technology, the reporter’s particular resume and cloud connection and real employer integrations remain outside verified coverage. See [limitations](KNOWN_LIMITATIONS.md).
+
+## Archived 0.6.2 report
 
 ## December 16, 2026 · Round 4
 

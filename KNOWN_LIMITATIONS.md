@@ -1,5 +1,12 @@
 # Known limitations
 
+## Round 5
+
+- A selected Greenhouse listing needs a current supported board link. A custom employer URL, identity mismatch, provider policy, blocked CORS request, rate limit or network failure may require the extension or manual entry. Tests use controlled postings.
+- The 70% default still applies. A positive near miss can be previewed once. The summary covers otherwise eligible listings checked within the five-detail-page budget. Jobs without descriptions cannot be ranked as full matches.
+- Match order does not measure employer intent. The corrections address known QA phrasing. Other ambiguous text may need individual review.
+- Slow route recovery requires the main application shell to have loaded. A reload loses work that has not been saved. Native iOS Safari and the reported cloud network require independent verification.
+
 ## Current workspace release
 
 - Import suggestions require readable text. A city needs an explicit label or recognizable location suffix. Hidden PDF link targets are ignored. Short resumes and cover letters can trigger a nonblocking warning.
@@ -10,7 +17,7 @@
 - This is a local review assistant. On supported forms it can prepare answers and attachments for explicit approval. No employer integration has been validated for automatic final submission, employer account creation, credential vaulting, cross-origin resumes after authentication or background operation with the device unavailable.
 - Chrome desktop extension testing uses intercepted employer pages. It cannot guarantee live tenant support. Full verification recovery depends on the original tab surviving. Browser interruptions may require manually reopening the employer page. Verification and reminders are separate on the website and extension. Optional notifications depend on OS policies.
 - Candidate profiles switch local answer banks and resumes. Saved jobs, Tracker, search history and queue settings belong to the whole browser profile. Use separate browser profiles for different people. Changing profiles is not a security boundary. Local storage is quota-limited and readable by others using the same browser profile.
-- Search indexes score skill overlap for listings with comparable terms. Missing descriptions or skills prevent a meaningful automatic score. The full score is a local estimate only. Exact preference text and same-currency comparisons are deliberately conservative. No reliable coordinates are available for radius filters.
+- The skill overlap filter and match percentage use different criteria. Missing descriptions or criteria prevent a meaningful automatic score. The full score is a local estimate only. Exact preference text and same-currency comparisons are deliberately conservative. No reliable coordinates are available for radius filters.
 - Source freshness is per provider. New validation fixes take effect on the next permitted feed refresh. Dates, salary, location restrictions and schedules may be absent. Unconfirmed terms need a separate opt-in. Search does not guarantee live worldwide coverage.
 - No physical device, screen reader, live operating-system alert delivery or production employer acceptance is certified. Browser emulation and controlled form fixtures do not replace those tests. The accountless workflow has no cloud backup, recovery email, backend AI or paid fallback.
 

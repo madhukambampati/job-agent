@@ -1,5 +1,12 @@
 # Changelog
 
+## December 16, 2026 · Round 5 and extension 0.6.3
+
+- Load one eligible Greenhouse description on request and generate the match, resume and letter with a selected resume.
+- Rank filtered jobs by the same local estimate used in review, with a date-order option.
+- Correct QA evidence, noisy skill gaps and redundant tailoring. Explain near misses and allow a one-time, local draft preview.
+- Defer document code until needed and preserve navigation with recovery controls on slow or failed page downloads.
+
 ## December 16, 2026 · Round 4 and extension 0.6.2
 
 - Saved **Still reviewing** outcomes keep the application ready for review without recording a submission. Changed templates explain the need to confirm accuracy again.

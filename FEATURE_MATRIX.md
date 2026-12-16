@@ -4,12 +4,23 @@ This snapshot covers the local build. **The applicant reviews the documents, aut
 
 “Implemented and verified” means the listed behavior passed local automated checks. Browser checks use Chromium, synthetic applicants and controlled portal fixtures. Each row describes the boundary of that evidence.
 
+## 0.6.3 retest
+
+| Capability | Status | Evidence or constraint |
+| --- | --- | --- |
+| Public Greenhouse description | Partially supported | Explicit one-job lookup on current supported listings, verified under a controlled API with a throttled response and successful retry. Provider access, custom career domains and live posting coverage remain unverified. |
+| Best resume match | Implemented and verified | Regional ranking with weighted scores and optional date order. Multi-page mobile QA fixture includes a newer, weaker marketing role and an unscored direct link. |
+| QA terms and tailoring | Implemented and verified | Shared testing nouns, context-specific skills and human review of raw requirements. |
+| Below-minimum preview | Implemented and verified | A 68% synthetic job against a 70% minimum. Explicit dry run, regular minimum retained, no draft transfer or persisted queue entry. |
+| Autopilot load recovery | Implemented and verified | Controlled slow and aborted JavaScript fetches with wait, navigation and reload paths. |
+| Unattended employer delivery | Blocked by external dependencies | No authorized live employer endpoint. Preparing documents never authorizes submission. |
+
 ## 0.6.2 retest
 
 | Capability | Status | Evidence or constraint |
 | --- | --- | --- |
 | Keep a review open | Implemented and verified | The selected outcome writes an applicant event. It preserves the approved pack without setting an application date or receipt. |
-| Evidence and scoring | Implemented and verified | One percentage for the selected description and initial review. Skills on other cards are simple counts. Separate evidence rules cover scoped experience, technical leadership, distributed systems and overlapping alternatives. |
+| Evidence and scoring | Implemented and verified | The selected description and initial review use the same estimate. Round 5 extends that estimate to the full list. Separate evidence rules cover scoped experience, technical leadership, distributed systems and overlapping alternatives. |
 | Resume and letter drafting | Partially supported | Tested edits use bounded equivalents with evidence. Free-form writing and unrelated occupations can require manual improvement. |
 | Document import and export | Implemented and verified | Warnings, reviewed visible contact fields, detached bullet handling, template confirmation and selectable synthetic PDF round trips. Exact layout for a particular applicant is unverified. |
 | Ranking and filtering | Implemented and verified | Fresh descriptions, optional age exclusions, visible alternate requisitions and neutral unknown sponsorship. |

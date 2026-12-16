@@ -26,7 +26,7 @@ For example, search for `SDET`, choose **Canada**, pick **Last 7 days** and sele
 - Check **Source & eligibility** for the source date and any sponsorship evidence. A remote job can restrict eligible locations. Unknown sponsorship means the listing has insufficient evidence. Verify work permit requirements directly with the employer.
 - Use **Save** to bookmark a job, **Compare** on two listings, or **Skip** to hide one. **Restore skipped** brings hidden results back. **Saved searches** keeps named filters in this browser.
 - Dated openings with a description appear ahead of undated listings. Use **Hide evergreen, undated and older listings** to exclude future hiring pools, postings over 90 days old and those without a check in the past 24 hours. Compare similar openings before applying.
-- The selected job shows a match estimate when your resume and the job description are available. Other cards show counts of listed skills found. These counts do not predict a weighted score.
+- Upload your resume and use **Sort by → Best resume match**. Highest match estimates appear first across all pages of the selected region. **Latest jobs** switches back to freshness. Roles without a score have insufficient detail. Check the evidence in the application sheet.
 - [My Matches](https://job-agent.madhukambampatiqat.workers.dev/jobs/matches/) uses skill overlap. Set the region and strong-overlap threshold in [Settings](https://job-agent.madhukambampatiqat.workers.dev/settings/). A full description enables a more detailed resume match report. Both measures are estimates.
 
 The feed contains supported sources only. **Check for updates** checks the latest published snapshot. Collection is scheduled, individual sources can delay listings and jobs can close between updates. Zero matches may mean limited coverage or missing details. Check active filters and the employer's current posting.
@@ -34,7 +34,7 @@ The feed contains supported sources only. **Check for updates** checks the lates
 ## 3. Prepare one application
 
 1. Choose **Prepare application**. For a role you found elsewhere, [Apply](https://job-agent.madhukambampatiqat.workers.dev/apply/) lets you enter a title, company, description and optional public link. Choose **Start application**.
-2. If CareerKit has only listing details, open the employer posting and paste its requirements, or use the desktop shortcut below. Select a resume and choose **Prepare both documents** if drafts do not appear automatically.
+2. If you see **Load from Greenhouse & prepare**, choose it to load the selected public description and prepare both drafts with your resume. This gives Greenhouse the job ID, board, site origin, IP address and browser information. Your resume and answers stay here. If the listing lacks this option or the lookup fails, use the desktop shortcut below or paste the employer’s requirements. Select a resume and choose **Prepare both documents** if drafts do not appear automatically.
 3. Open **Why this match?** and compare the job's requirements with your own evidence. A missing term means the tool could not verify it in the text. The estimate cannot predict the employer's decision. Inspect the changes, review the resume and letter, correct the wording and **Recalculate match** after resume edits.
 4. Check **Review answers**. Suggested contacts and reusable answers stay out of the transfer unless you choose **Include reviewed answers**. The documents themselves may contain personal information.
 5. Confirm both documents are accurate. If you change the layout, check the new preview and confirm again. For manual applications, download PDF or DOCX copies and use the button naming the destination. Upload the reviewed files, finish questions and submit there. With no link, **Save reviewed pack** stores a local Tracker copy.
@@ -50,7 +50,7 @@ The feed contains supported sources only. **Check for updates** checks the lates
 1. In desktop Chrome on a trusted device, open [Installation and checksum](https://job-agent.madhukambampatiqat.workers.dev/help/#extension). Select **Download extension ZIP** and then **Verify extension ZIP**. Choose the downloaded file. If the checksum differs, discard the file and download again.
 2. Extract the ZIP into a permanent folder. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the extracted folder containing `manifest.json`. Keep the extension enabled. Pin CareerKit from Chrome’s Extensions menu for quick access.
 3. Reload Find Jobs on this same site and look for **Extension connected**. If you see **Update desktop extension**, back up the extension profile and review outcomes first. Replace the unpacked files with the verified download in the same folder, select **Reload** in Chrome and reopen Jobs.
-4. The paired 0.6.2 extension connects to this site's home, Jobs and Autopilot pages. Employer access requires a separate action. On a phone, an unsupported portal or a browser without the extension, use the manual workflow.
+4. The paired 0.6.3 extension connects to this site's home, Jobs and Autopilot pages. Employer access requires a separate action. On a phone, an unsupported portal or a browser without the extension, use the manual workflow.
 
 Choose **Manual** before confirming a particular application to skip the extension transfer. Under **Profile, origins and queue → Authorized form origins**, you can manage approved employer sites. Only approve an exact HTTPS origin if that employer permits autofill. A saved origin still requires a toolbar action in the active tab. Disable the extension at `chrome://extensions` and reload CareerKit to disconnect it. Back up anything you need before removing it.
 
@@ -70,6 +70,10 @@ On a supported public posting, open the toolbar, choose **Other extension tools*
 For a reviewed website application, the optional **Share with extension** route gives you one minute to open CareerKit on that same tab, select **Import from CareerKit**, inspect the packet and choose **Confirm application**. Keep the posting link for matching outcomes. **Export for extension** and **Import CareerKit application** provide a private JSON alternative. Keep this file secure.
 
 ## 5. Start, pause and stop Autopilot
+
+Autopilot starts at 70%. If no eligible listing clears your minimum, the best positive estimate among the checked jobs offers a button such as **Preview from 68% once**. This shows drafts for review on this device only. The queue, application permissions and saved minimum stay unchanged. To use a different minimum for regular checks, edit your preferences. One unverified must-have can limit a score to 69%.
+
+If Autopilot is slow to download, you can wait for the page to open. **Reload Autopilot** retries all page files and clears unsaved input in the current tab.
 
 Open [Autopilot](https://job-agent.madhukambampatiqat.workers.dev/autopilot/) or choose **Review queue** in Jobs to bring over your filters. **Add to Autopilot** puts a specific listing under **Added from Jobs**. Choose **Prepare** to inspect it. Hand-picked roles can still need a description.
 
@@ -106,7 +110,7 @@ There is no account recovery or cloud sync. Keep backups and downloaded document
 
 ## 8. Check automatic submission availability
 
-**No employer is approved in the public 0.6.2 extension.** On Autopilot, expand **Automatic submission**. In Chrome, open CareerKit → **Profile, origins and queue** → **Check employers and manage submissions**. The extension displays current access and instructions. You cannot enable a company by entering its URL. Use supervised application steps for all current jobs.
+**No employer is approved in the public 0.6.3 extension.** On Autopilot, expand **Automatic submission**. In Chrome, open CareerKit → **Profile, origins and queue** → **Check employers and manage submissions**. The extension displays current access and instructions. You cannot enable a company by entering its URL. Use supervised application steps for all current jobs.
 
 If a later release lists an approved employer, check that the job is eligible, review your documents and included contact details and choose **Save in Tracker and export for automatic submission**. The file is private. Import up to ten reviewed files on the extension’s Automatic submission page. Select the intended jobs, check each recipient, set your company limit and explicitly authorize one batch. This does not grant standing permission. No screening or legal questions can be answered through this channel.
 
