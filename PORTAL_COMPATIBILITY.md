@@ -2,19 +2,24 @@
 
 **Website on phone and desktop.** For an eligible public Greenhouse listing, **Load from Greenhouse** requests just that description after disclosure. This separate website feature requires a current supported link, a matching public response and browser permission for the cross-origin read. No extension is required for that lookup. See [source limits](JOB_SOURCES.md).
 
-This matrix describes controlled Chromium tests. Every external-looking URL in the tests is intercepted locally. No employer tenant, live submission, successful delivery, contractual permission, or mobile extension support has been validated. Applicants must check each employer’s rules and authorize access to the active tab.
+**All six portals are labelled Prepare only.** The Chromium tests use synthetic applicants and intercepted pages. They do not validate any live employer, delivery, permission to automate or mobile extension support. A recognized job URL and a supported public description are separate checks. Public text capture requires a one-time user action and recognizable visible content. A missing or ambiguous description needs manual review.
 
-| Portal | Public posting capture | Form and documents | Receipt handling | Verification coverage |
-| --- | --- | --- | --- | --- |
-| Greenhouse | Known board hosts and numeric job paths | Reviewed fields and two DOCX inputs on fixtures | Same-document, job-bound confirmation fixture | CAPTCHA before scanning and during the receipt check |
-| Lever | Known job hosts and UUID posting paths | Reviewed fields and two DOCX inputs on the corresponding apply path | Same-document, job-bound confirmation fixture | Sign-in before a write, followed by a second-factor prompt |
-| Ashby | Known job host and UUID posting paths | Reviewed fields and two DOCX inputs on the corresponding application path | Same-document, job-bound confirmation fixture | Verification during a write, separate application remains available |
-| Workday | Selected public job paths only | Offline fixture adapter only. Real accounts and multi-step forms are manual. | Fixture only | No live account or verification testing |
-| SmartRecruiters | Manual | Offline fixture adapter only | Fixture only | No live verification testing |
-| iCIMS | Manual | Offline fixture adapter only | Fixture only | No live verification testing |
-| Other permitted employer forms | Select public text manually on an approved origin | Standard controls on a single identifiable same-origin form. Custom widgets, hidden frames and unsupported uploads remain manual. | Record an observed outcome yourself or leave it unverified | The same visible-page guard applies to authorized form scans. |
+| Portal | Discovery and public posting capture | Form, attachments and screening | Submission and confirmation |
+| --- | --- | --- | --- |
+| Greenhouse | Eligible feed metadata or a known board and numeric job path | Reviewed fields, two DOCX files and exact answers on a controlled job form | Applicant submits on the portal. Same-document receipt fixture |
+| Lever | Eligible feed metadata or a supported tenant and UUID path | Controlled `/apply` form, reviewed fields, two DOCX files and exact answers | Applicant submits on the portal. Same-document receipt fixture |
+| Ashby | Eligible feed metadata or a tenant and UUID path, including dotted tenants | Controlled `/application` form, reviewed fields, two DOCX files and exact answers | Applicant submits on the portal. Same-document receipt fixture |
+| Workday | Selected public `*.wdN.myworkdayjobs.com` paths with a site, job and requisition. No tenant crawler | Manual on real sites. Offline fixtures cover individual information, experience, upload and screening steps | Applicant handles the account, code, final review and submission. Record the observed result manually |
+| SmartRecruiters | Eligible StoreSignal metadata or `jobs.smartrecruiters.com/<tenant>/<numeric-id>[-title]` | Manual on real sites. Field, upload and screening adapters run on reserved test fixtures only | Applicant submits and records the observed result manually |
+| iCIMS | Selected public `careers-<tenant>` or `jobs-<tenant>` hosts on `icims.com` with `/jobs/<id>/<slug>/job`. No crawler | Manual on real sites. Field, upload and screening adapters run on reserved test fixtures only | Applicant submits and records the observed result manually |
 
-Unsupported destinations have no form adapter. Use the local drafts and the employer’s official submission flow. A matching URL or a verified publisher does not establish permission to automate on any individual tenant.
+## Where application data can go
+
+- CareerKit validates the publisher, tenant and vacancy before exposing a direct destination from a feed. An unresolved board URL stays **External listing — no direct apply**. Use local drafts or choose a verified direct job. The board cannot receive an application pack or enter Autopilot. The source link serves attribution.
+- On the first three portals the desktop extension can offer field review on a recognized form. Check employer permission first. Open the toolbar, confirm the exact origin, employer and role, then review the fields and selected documents. The site can read each value as soon as it is filled. An in-page reminder asks the applicant to finish any missing steps and submit on the employer page. The extension cannot approve terms, declarations or sensitive answers.
+- A different tenant, a changed document, an unexpected form target, unsupported widgets, ambiguous options or a blocked upload can require manual completion. Field-specific reasons appear in the popup. A failed fill can be reviewed again up to three times only when no write was attempted. Each fresh authorized attempt counts toward the configured limits. Partial, interrupted or uncertain writes must be checked manually.
+- For Workday, create an account or sign in on the employer site using your own browser password manager. Enter the code on Workday. CareerKit never reads email, saves credentials or advances account pages. Review each section and attach the approved files there. The offline Workday tests use applicant-driven step changes and stop for disclosures and final review.
+- A captured confirmation needs the active job, a recent user submission and a new visible matching receipt in the same document. A redirect, a click or a vanished tab cannot confirm submission. If you lack reliable evidence, keep **Submission unverified** and avoid reapplying. Other permitted employer forms may allow a separately authorized basic contact scan. Prepared ATS packs remain job-bound.
 
 ## Human verification
 
@@ -31,8 +36,8 @@ There are up to 20 pending reminders. Standalone contact scans without an associ
 
 ## Reproduction
 
-Run `node --test scripts/alerts.test.mjs` for mocked permissions, count-only payloads, revocation and reset. After the usual local extension build, run `node scripts/verification-smoke.mjs` for interruption and recovery, `node scripts/portal-smoke.mjs` for field mapping and duplicate guards, and `npm run test:paired` with the local paired package for the website handoff. These tests use synthetic applicants and never require real credentials. A receipt is eligible for automatic recognition only for a new, visible, job-bound confirmation in the original document following deliberate submission. Otherwise confirm it manually or mark the result unverified.
+Run `node --test scripts/ats-adapters.test.mjs scripts/ats-url.test.mjs scripts/posting.test.mjs scripts/alerts.test.mjs` for URL binding, publisher verification, permissions and notification controls. With Chromium installed, `node scripts/ats-adapters-smoke.mjs` tests Workday, SmartRecruiters and iCIMS text capture and form logic on three local fixtures. It asserts authentication pauses, manual steps, byte preservation on synthetic attachments, sensitive field refusal, cross-job form rejection and retry rules. After the usual local extension build, run `node scripts/verification-smoke.mjs` for interruption and recovery, `node scripts/portal-smoke.mjs` for field mapping and duplicate guards, and `npm run test:paired` with the local paired package for the website handoff. Never use real credentials in these tests.
 
-## Automatic submission in 0.6.3
+## Automatic submission in 0.6.4
 
 None of the portal adapters above automatically submits. A public posting URL, permission to read it and permission to fill a form are three distinct things. None authorizes submission. The separate [employer protocol](EMPLOYER_PROTOCOL.md) was exercised with synthetic Chromium fixtures. The public registry is empty. Real employers require written permission, approved integration testing and a separately reviewed release.

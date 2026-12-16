@@ -12,12 +12,15 @@
 <section><h2>Automatic submission</h2>
 <p id="partner-status">Off by default. Only registered employers with a verified submission agreement qualify. Approving a form for autofill does not grant permission to submit.</p>
 <a href="dispatch.html">Check employers and manage submissions</a></section>
-<section><h2>Application review queue</h2><p>Queue up to 10 authorized application pages. Review each form and submit on the employer page. Confirmation requires an observed receipt or your own verification. Auto Apply keeps selected pack text and answers locally. Exports can include private drafts.</p>
+<section><h2>Application review queue</h2><p>Queue up to 10 direct employer portal links. Review each form and submit on the employer page. Confirmation requires an observed receipt or your own verification. Filling keeps selected drafts and answers locally. Exports can include private drafts.</p>
 <form id="queue-form"><label>Job title <input id="title" required maxlength="160"></label><label>Authorized application URL <input id="url" type="url" required></label><label>Resume for review <select id="queue-resume"><option value="">Choose later</option></select></label><button>Add to queue</button></form>
 <label>Import CareerKit job file <input type="file" id="import-jobs" accept=".json"></label><form id="session-form"><label>Maximum reviews per session <input id="session-limit" type="number" min="1" max="10" value="5" required></label><label>Maximum reviews per rolling 24 hours <input id="day-limit" type="number" min="1" max="50" value="5" required></label><button>Start new session</button></form><p id="queue-summary"></p><button id="pause">Pause</button><button id="resume">Resume</button><button id="stop">Stop and clear waiting jobs</button>
 <label><input type="checkbox" id="interview"> Pause new reviews during interviews</label>
 <label id="simulation-label" hidden><input type="checkbox" id="simulation"> Skip field review in offline .test simulations this session. Never on real application sites.</label>
-<button id="clear-queue">Clear queue</button><button id="export-results">Export application outcomes</button><ul id="queue"></ul></section>
+<button id="clear-queue">Clear queue</button><button id="export-results">Export application outcomes</button><ul id="queue"></ul>
+<details id="past-attempts" hidden><summary>Stopped reviews and failed fills</summary>
+<p>You can retry up to three times per job. Each retry requires a fresh review and counts toward your daily limit. If any data was filled, check the employer site before continuing.</p>
+<ul id="attempt-log"></ul></details></section>
 <section><h2>Desktop notifications</h2>
 <p>Optional alerts show counts for verification checks, information needing review and confirmations. Anyone who sees your screen can see these counts. No names, employers, jobs or documents are included. Alerts depend on Chrome and your device settings.</p>
 <label><input type="checkbox" id="desktop-alerts" disabled> Enable local desktop notifications</label>

@@ -1,6 +1,7 @@
 // Handles explicit paired clicks. No polling, outbound requests, history or employer permissions.
 import { siteOrigin } from './generated/site.js';
 import { siteMessage } from './direct.mjs';
+import { retryCount, retryLimit } from './attempts.mjs';
 import { budgetError, guardKeys, priorReview } from './reviews.mjs';
 
 const session=chrome.storage.session;
@@ -24,8 +25,8 @@ async function handle(request,sender) {
   }
 
   const {application,posting}=task;
-  const state=await chrome.storage.local.get(guardKeys);
-  if (budgetError(state) || priorReview(state.queue ?? [],target.form,application,posting)) return failure;
+  const state=await chrome.storage.local.get([...guardKeys,'pastFills']);
+  if (retryCount(state.pastFills ?? [],target.form)>retryLimit || budgetError(state) || priorReview(state.queue ?? [],target.form,application,posting)) return failure;
   // Block an immediate replay. A fresh handoff replaces the session drafts
   // and still requires a separate field review on the employer tab.
   const {lastHandoff}=await session.get('lastHandoff');

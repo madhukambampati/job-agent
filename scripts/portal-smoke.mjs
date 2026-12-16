@@ -187,6 +187,10 @@ try {
     await click('#auto');
     await wait('Select the entries');
     assert.match(await popup.evaluate(doc => doc.querySelector('#status').textContent),/Work authorization.*sponsorship.*Consent.*Unrecognized question/);
+    const issues = await popup.evaluate(doc => doc.querySelector('#issues').textContent);
+    assert.match(issues,/Work authorization · Sensitive information/);
+    assert.match(issues,/Unrecognized question.*No matching approved answer/);
+    assert.doesNotMatch(issues,/CAREERKIT_ONLY_LOCAL|@example.invalid/);
     const values = {...row.names,email:profile.email,phone:profile.tel,location:profile.city,country:'CA',
       'urls[LinkedIn]':profile.linkedin,'urls[GitHub]':profile.github,notice:profile.notice,salary:profile.salary,
       years:'4',question:answers[1].value,shift:'1',office:'TO'};
@@ -196,6 +200,10 @@ try {
     await click('#verify');
     await click('#fill');
     await wait('Filled '+count+' of '+count);
+    const overlay = page.locator('#careerkit-review-summary');
+    assert.equal(await overlay.isVisible(),true);
+    assert.equal(await overlay.evaluate(host => host.shadowRoot),null);
+    assert.doesNotMatch(await overlay.evaluate(host => host.outerHTML),/CAREERKIT_ONLY_LOCAL|@example.invalid|Synthetic/);
     for (const [name,value] of Object.entries(values)) {
       const actual = await page.evaluate(name => new FormData(document.forms[0]).get(name),name);
       assert.equal(actual,value,row.name+' · '+name);
@@ -222,6 +230,9 @@ try {
     const pending = (await queue()).at(-1);
     assert.equal(pending.url,url);
     assert.equal(pending.status,'review');
+    assert.equal(pending.progress.portal,row.name);
+    assert.equal(pending.progress.status,'filled');
+    assert.equal(pending.progress.reason,'manual');
     assert.equal(pending.resumeText,packet.resumeText);
     assert.equal(pending.letterText,packet.letterText);
     assert.equal(pending.template,row.template);
@@ -236,6 +247,7 @@ try {
     await page.locator('[name=consent]').check();
     await page.getByRole('button',{name:'Submit test application'}).click();
     assert.equal(await page.evaluate(() => window.submissions),1);
+    assert.equal(await overlay.count(),0);
     const reopened = await toolbar(row, '#outcome-title');
     await reopened.click('#receipt');
     await reopened.wait('No matching receipt');
@@ -368,6 +380,36 @@ try {
   assert.equal(await last.page.evaluate(() => window.submissions),0);
   assert.equal(await last.page.locator('[name=first_name]').inputValue(),'');
   await last.page.close();
+
+  // Swap a reviewed form before the first write. A fresh review is always
+  // required. Only the original attempt plus three retries are permitted.
+  await settings.locator('#day-limit').fill('20');
+  await settings.locator('#session-form button').click();
+  await settings.getByText('New local review session started.').waitFor();
+  const changed = {...row,company:'Change fixture',job:'907',path:'jobs/907'};
+  routes.set(fixtureUrl(changed),routes.get(url));
+  const retry = await launch(changed);
+  for (let attempt=0;attempt<4;attempt++) {
+    const current = attempt === 0 ? retry : await toolbar(changed);
+    await current.click('#auto');
+    await current.wait('Select the entries');
+    await current.click('#verify');
+    await retry.page.locator('form').evaluate(form=>form.replaceWith(form.cloneNode(true)));
+    await current.click('#fill');
+    await current.wait(attempt===3 ? 'Retry limit reached' : 'retries left');
+    assert.match(await current.popup.evaluate(doc=>doc.querySelector('#issues').textContent),/Form changed/);
+    assert.equal(await retry.page.locator('[name=first_name]').inputValue(),'');
+    assert.equal((await queue()).length,all.length+1);
+    assert.equal(await retry.page.evaluate(()=>window.submissions),0);
+  }
+  const exhausted = await toolbar(changed);
+  assert.equal(await exhausted.popup.evaluate(doc=>doc.querySelector('#auto').disabled),true);
+  const {pastFills} = await settings.evaluate(()=>chrome.storage.local.get('pastFills'));
+  assert.equal(pastFills.length,4);
+  assert.deepEqual(pastFills.map(entry=>entry.progress.reason),Array(4).fill('changed'));
+  assert.doesNotMatch(JSON.stringify(pastFills),/CAREERKIT_ONLY_LOCAL|@example.invalid|resumeText|answers/);
+  assert.equal(await settings.locator('#attempt-log li').count(),4);
+  await retry.page.close();
   settings.once('dialog',dialog => dialog.accept());
   const reload = settings.waitForEvent('load');
   await settings.locator('#erase').click();
@@ -376,7 +418,7 @@ try {
   assert.deepEqual(await settings.evaluate(() => chrome.storage.session.get(null)),{});
   assert.deepEqual(errors,[]);
   assert.deepEqual(requests,[]);
-  console.log(correct+'/'+expected+' synthetic supported mappings correct. Review, known-answer, sensitive, duplicate, rolling cap, interview, fixture simulation, receipt and private export/reset checks passed.');
+  console.log(correct+'/'+expected+' synthetic supported mappings correct. Review, known-answer, sensitive, duplicate, review overlay, no-write retry limit, rolling cap, interview, fixture simulation, receipt and private export/reset checks passed.');
 } finally {
   await context?.close();
   await rm(folder,{recursive:true,force:true});

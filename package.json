@@ -13,7 +13,7 @@
     "jobs:refresh": "node scripts/refresh.mjs",
     "test:browser": "node scripts/browser-smoke.mjs && node scripts/updates-smoke.mjs && node scripts/review-smoke.mjs && node scripts/tracker-smoke.mjs && node scripts/autopilot-smoke.mjs && node scripts/watch-smoke.mjs && node scripts/support-smoke.mjs && node scripts/reset-smoke.mjs && node scripts/round-three-smoke.mjs && node scripts/direct-smoke.mjs && node scripts/profile-smoke.mjs && node scripts/studio-smoke.mjs && node scripts/interview-smoke.mjs && node scripts/workspace-smoke.mjs && node scripts/touch-smoke.mjs && node scripts/round-five-smoke.mjs && node scripts/autopilot-load-smoke.mjs",
     "typecheck": "tsc --noEmit",
-    "test:extension": "node scripts/extension-smoke.mjs && node scripts/prepare-smoke.mjs && node scripts/portal-smoke.mjs && node scripts/verification-smoke.mjs",
+    "test:extension": "node scripts/extension-smoke.mjs && node scripts/prepare-smoke.mjs && node scripts/portal-smoke.mjs && node scripts/verification-smoke.mjs && node scripts/ats-adapters-smoke.mjs",
     "build:extension": "node scripts/package-extension.mjs",
     "extension:verify": "node scripts/check-extension.mjs",
     "pages:build": "node scripts/pages-build.mjs",

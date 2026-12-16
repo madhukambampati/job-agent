@@ -448,9 +448,49 @@ try {
   assert.equal(await direct.locator('#first').inputValue(), '');
   assert.equal(await direct.evaluate(() => window.submitted), false);
   await direct.close();
+
+  // Never navigate to any ATS. Exercise legacy alias records in local
+  // storage and replace the tab API before using the actual review buttons.
+  const vacancyId = '12345678-1234-1234-1234-123456789012';
+  const pairs = [
+    ['https://jobs.lever.co/sample/'+vacancyId,'https://jobs.lever.co/sample/'+vacancyId+'/apply'],
+    ['https://jobs.ashbyhq.com/sample/'+vacancyId,'https://jobs.ashbyhq.com/sample/'+vacancyId+'/application'],
+    ['https://job-boards.greenhouse.io/sample/jobs/123','https://boards.greenhouse.io/sample/jobs/123'],
+  ];
+  const jobs = pairs.flat().map((url,index)=>({title:'Synthetic alias '+index,url}));
+  await page.evaluate(async jobs=>chrome.storage.local.set({
+    origins:[...new Set(jobs.map(job=>new URL(job.url).origin))],queue:[],paused:false,interview:false,
+    session:{opened:0,limit:5},daily:{attempts:[],limit:5},
+  }),jobs);
+  await page.goto(options);
+  await page.evaluate(()=>{
+    window.tabAttempts=0;
+    chrome.tabs.create=async()=>{ window.tabAttempts++; throw new Error('Unexpected open'); };
+  });
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#import-jobs').setInputFiles({name:'jobs.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({version:1,jobs}))});
+  await page.getByText('Jobs added to the local review queue.').waitFor();
+  assert.deepEqual((await queue()).map(row=>row.url),pairs.map(([link])=>link));
+  await page.locator('#title').fill('Same employer job');
+  await page.locator('#url').fill(pairs[0][1]);
+  await page.locator('#queue-form button').click();
+  await page.getByText('This application is already tracked in the queue.').waitFor();
+  assert.equal((await queue()).length,3);
+
+  const legacy=jobs.map((job,index)=>({...job,status:index%2 ? 'queued' : index===2 ? 'unverified' : 'confirmed'}));
+  await page.evaluate(queue=>chrome.storage.local.set({queue}),legacy);
+  for (const index of [1,3,5]) {
+    const row=page.locator('#queue li').filter({hasText:jobs[index].title});
+    await page.locator('#status').evaluate(el=>{ el.textContent=''; });
+    await row.getByRole('button',{name:'Open for review'}).click();
+    await page.getByText('This job already has a review or outcome.',{exact:false}).waitFor();
+  }
+  assert.deepEqual(await queue(),legacy);
+  assert.equal(await page.evaluate(()=>window.tabAttempts),0);
+  assert.deepEqual(await page.evaluate(async()=> (await chrome.storage.local.get('daily')).daily.attempts),[]);
   assert.deepEqual(errors, []);
   assert.deepEqual(unauthorized, []);
-  console.log('Unpacked Chromium extension smoke passed: local profile, exact-origin configuration, queue persistence, pause/resume, skip/requeue, review limits, local approved resume, unverified outcome export, blocked unauthorized scan, packet approval, DOCX attachments, cover letter, changed form, authentication safeguards, selected job description reviewed one-way web import and Auto Apply duplicate protection.');
+  console.log('Unpacked Chromium extension smoke passed: local profile, exact-origin configuration, queue persistence, pause/resume, skip/requeue, review limits, local approved resume, unverified outcome export, blocked unauthorized scan, packet approval, DOCX attachments, cover letter, changed form, authentication safeguards, selected job description reviewed one-way web import and duplicate protection across imported, manual and legacy ATS alias records.');
 } finally {
   await context?.close();
   await rm(profile, { recursive:true, force:true });

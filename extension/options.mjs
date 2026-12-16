@@ -1,14 +1,15 @@
 import { alertsEnabled, disableAlerts, enableAlerts, notifyCount } from './alerts.mjs';
 import { savedResumeLabel } from './resume-name.mjs';
 import { siteOrigin } from './generated/site.js';
-import { budgetError, countAttempt, dailyBudget, exportOutcome, guardKeys, jobPath, outcomeFields } from './reviews.mjs';
+import { budgetError, countAttempt, dailyBudget, exportOutcome, guardKeys, jobPath, outcomeFields, priorReview } from './reviews.mjs';
+import { progressText, queueAllowed, vacancy } from './attempts.mjs';
 import { resumeTypes } from './application.mjs';
 import { applicationUrl, fields, validateProfile } from './lib.mjs';
 const find = id => document.getElementById(id);
 const status = message => { find('status').textContent = message; };
 const controls = {};
 await chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
-let { interview = false, checks = [], daily, profile = {}, origins = [], queue = [], paused = false, resumes = [], session = { opened:0, limit:5 } } = await chrome.storage.local.get(['profile','origins','resumes',...guardKeys]);
+let { pastFills = [], interview = false, checks = [], daily, profile = {}, origins = [], queue = [], paused = false, resumes = [], session = { opened:0, limit:5 } } = await chrome.storage.local.get(['profile','origins','resumes','pastFills',...guardKeys]);
 for (const [key, name] of Object.entries(fields)) {
   const label = document.createElement('label');
   const input = document.createElement('input');
@@ -104,10 +105,18 @@ async function editWaiting(change) {
   });
 }
 
+// A portal can publish one vacancy under a detail page, an application
+// form and a second board hostname. Older records may retain either URL.
+const queueKey = url => vacancy(url) || jobPath(url);
+const queueKeys = items => new Set(items.flatMap(item => [queueKey(item.url),queueKey(item.employerPath)]).filter(Boolean));
 async function enqueue(items) {
   await editWaiting(current => {
-    const existing = new Set(current.flatMap(item => [jobPath(item.url), item.employerPath]));
-    if (items.some(item => existing.has(jobPath(item.url)))) throw new Error('This application is already tracked in the queue.');
+    const existing = queueKeys(current);
+    for (const item of items) {
+      const key = queueKey(item.url);
+      if (existing.has(key)) throw new Error('This application is already tracked in the queue.');
+      existing.add(key);
+    }
     if (current.filter(item => item.status === 'queued').length + items.length > 10 || current.length + items.length > 300) {
       throw new Error('The queue is at its local limit.');
     }
@@ -121,10 +130,17 @@ function showQueue() {
   find('queue-summary').textContent = (interview ? 'Interview pause. ' : paused ? 'Paused. ' : 'Ready. ') +
     budget.attempts.length + '/' + budget.limit + ' in the last 24 hours. ' + session.opened + '/' + session.limit + ' reviews opened this session. ' + queue.length + ' entries. ' +
     (counts.review?.length ?? 0) + ' awaiting review, ' + checks.length + ' awaiting verification, ' + (counts.confirmed?.length ?? 0) + ' confirmed, ' + (counts.unverified?.length ?? 0) + ' unverified.';
+  find('attempt-log').replaceChildren(...pastFills.slice().reverse().map(record => {
+    const item = document.createElement('li');
+    item.textContent = [record.title,record.company,record.progress.portal,new Date(record.progress.at).toLocaleString(),progressText(record.progress)].join(' · ');
+    return item;
+  }));
+  find('past-attempts').hidden = !pastFills.length;
   find('queue').replaceChildren(...queue.map(item => {
     const row = document.createElement('li');
     const itemUrl = applicationUrl(item.url);
     row.append(item.title + ' · ' + (itemUrl ? new URL(itemUrl).origin : 'Invalid URL') + ' · ' + item.status + ' ');
+    if (item.progress && item.status==='review') row.append(progressText(item.progress)+' ');
     if (item.delivery) {
       row.append(item.receipt ? 'Employer reference ' + item.receipt + ' ' :
         item.status === 'unverified' ? 'Automatic attempt. Verify with the employer and do not send again. ' : '');
@@ -146,17 +162,22 @@ function showQueue() {
       const resume = resumes.find(entry => entry.id === item.resumeId);
       if (resume && item.status === 'review') row.append(action('Download selected resume', () => downloadResume(resume)));
     }
-    if (item.status === 'queued') row.append(action('Open for review', async () => {
+    if (item.status==='queued' && !queueAllowed(itemUrl,siteOrigin)) row.append('External listing — no direct apply. ');
+    if (item.status === 'queued' && queueAllowed(itemUrl,siteOrigin)) row.append(action('Open for review', async () => {
       const claimed = await navigator.locks.request('careerkit-review-queue', async () => {
         const state = await chrome.storage.local.get(['origins',...guardKeys]);
         const { origins:liveOrigins = [], queue:liveQueue = [] } = state;
         if (budgetError(state) || !itemUrl || !liveOrigins.includes(new URL(itemUrl).origin) ||
             !liveQueue.some(entry => entry.url === item.url && entry.status === 'queued')) return false;
-        queue = liveQueue.map(entry => entry.url === item.url ? { ...entry, status:'review' } : entry);
+        // Check again inside the lock in case another tab recorded an
+        // outcome after rendering, or a legacy queue has duplicate links.
+        if (priorReview(liveQueue,itemUrl)) return 'duplicate';
+        queue = liveQueue.map(entry => entry.url === item.url && entry.status === 'queued' ? { ...entry, status:'review' } : entry);
         await chrome.storage.local.set({ queue, ...countAttempt(state) });
         showQueue();
         return true;
       });
+      if (claimed==='duplicate') { status('This job already has a review or outcome. Check the original application before continuing.'); return; }
       if (!claimed) { status('Finish the current review, check the session and daily limits, resume the queue, or verify the approved origin.'); return; }
       try { await chrome.tabs.create({ url: itemUrl }); } catch {
         await setQueueStatus({ ...item, status:'review' }, 'queued');
@@ -170,7 +191,7 @@ function showQueue() {
     }
     if (item.status === 'review') row.append(action('Record unverified outcome', () => setQueueStatus(item, 'unverified')));
     if (item.status === 'queued') row.append(action('Skip', () => setQueueStatus(item, 'skipped')));
-    if (item.status === 'skipped') row.append(action('Requeue', () => setQueueStatus(item, 'queued')));
+    if (item.status === 'skipped' && queueAllowed(itemUrl,siteOrigin)) row.append(action('Requeue', () => setQueueStatus(item, 'queued')));
     if (['queued','skipped'].includes(item.status)) row.append(action('Remove', async () => {
       await editWaiting(current => current.filter(entry =>
         entry.url !== item.url || !['queued','skipped'].includes(entry.status)));
@@ -237,6 +258,7 @@ find('queue-form').onsubmit = async event => {
   const url = applicationUrl(find('url').value);
   const title = find('title').value.trim();
   if (!url || !title || !origins.includes(new URL(url).origin)) { status('Enter a title and an application URL on an authorized origin.'); return; }
+  if (!queueAllowed(url,siteOrigin)) { status('Only direct employer portal links can be queued.'); return; }
   try { await enqueue([{ title, url, status:'queued', resumeId:find('queue-resume').value }]); }
   catch (error) { status(error.message); return; }
   event.target.reset(); showQueue(); status('Application queued.');
@@ -249,13 +271,14 @@ find('import-jobs').onchange = async event => {
     const data = JSON.parse(await file.text());
     if (data.version !== 1 || !Array.isArray(data.jobs) || !data.jobs.length || data.jobs.length > 10) throw new Error('This job file is invalid.');
     queue = (await chrome.storage.local.get('queue')).queue ?? [];
-    const keys = new Set(queue.flatMap(item => [jobPath(item.url), item.employerPath]));
+    const keys = queueKeys(queue);
     const candidates = [];
     for (const entry of data.jobs) {
       const url = typeof entry?.url === 'string' && entry.url.length <= 2000 ? applicationUrl(entry.url) : '';
       if (!url || typeof entry.title !== 'string' || !entry.title.trim() || entry.title.length > 160) throw new Error('The job file contains an invalid entry.');
+      if (!queueAllowed(url,siteOrigin)) throw new Error('Only direct employer portal links can be queued.');
       if (!origins.includes(new URL(url).origin)) throw new Error('Approve the permitted origin before importing this job.');
-      const key = jobPath(url);
+      const key = queueKey(url);
       if (keys.has(key)) continue;
       keys.add(key);
       candidates.push({ url, title: entry.title.trim(), status:'queued' });
@@ -364,6 +387,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.daily) { daily = changes.daily.newValue; find('day-limit').value = String(dailyBudget(daily).limit); showQueue(); }
   if (changes.desktopAlerts) alerts.checked = changes.desktopAlerts.newValue === true;
   if (changes.checks) { checks = changes.checks.newValue ?? []; showQueue(); }
+  if (changes.pastFills) { pastFills = changes.pastFills.newValue ?? []; showQueue(); }
   if (changes.queue) { queue = changes.queue.newValue ?? []; showQueue(); }
   if (changes.paused) { paused = changes.paused.newValue ?? false; showQueue(); }
   if (changes.origins) { origins = changes.origins.newValue ?? []; showOrigins(); }

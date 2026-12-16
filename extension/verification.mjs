@@ -1,3 +1,5 @@
+import { directDestination } from './direct.mjs';
+import { progressFor } from './attempts.mjs';
 import { notifyCount } from './alerts.mjs';
 import { jobPath, outcomeFields } from './reviews.mjs';
 
@@ -32,7 +34,7 @@ async function remind(count) {
 // A review interrupted during a write retains both its duplicate protection
 // and its charged attempt. This job leaves the active slot so other jobs can
 // proceed. A profile-only scan with no associated job leaves no history.
-export async function pauseForCheck({url, tabId, application, reason, auto, reviewId, started}) {
+export async function pauseForCheck({url, tabId, application, posting, reason, auto, reviewId, started}) {
   if (!Object.hasOwn(instructions,reason)) return false;
   return lock(async () => {
     const {checks=[],queue=[]} = await chrome.storage.local.get(['checks','queue']);
@@ -50,6 +52,14 @@ export async function pauseForCheck({url, tabId, application, reason, auto, revi
       // values. Never replay that write or infer a submission.
       manualOnly:Boolean(started),
     };
+    // Only an explicitly retained public posting or already approved review
+    // may be returned to Tracker. Never retain a login page or challenge URL.
+    const link = review?.url || posting;
+    const progress = progressFor(url,'verification',reason);
+    if (progress) {
+      record.progress = progress;
+      if (directDestination(link)) record.url = link;
+    }
     const next = [{...record,reason},...checks.filter(row => row !== existing)];
     const data = {checks:next};
     if (review) data.queue = queue.map(row => row === review ? {...row,status:'verification',checkId:record.id} : row);

@@ -26,11 +26,11 @@
     <ul id="verification-list"></ul>
   </section>
   <section id="tracker" hidden>
-    <h2>Return one outcome</h2>
+    <h2>Update an application</h2>
     <label>Recorded application<select id="tracker-list"></select></label>
     <p id="tracker-details"></p>
-    <p>Share the job link, reviewed job and document identifiers, timestamp, outcome and employer reference (if available) with this local Tracker. Your documents and answers stay in the extension.</p>
-    <button class="primary" id="send-receipt" disabled>Send receipt to Tracker</button>
+    <p>Share the job link, reviewed job and document identifiers, portal, timestamp, status, reason and employer reference (if available) with this local Tracker. Your documents and answers stay in the extension.</p>
+    <button class="primary" id="send-receipt" disabled>Send update to Tracker</button>
   </section>
   <section id="site" hidden>
     <button class="primary" id="import-site">Import from CareerKit</button>
@@ -39,7 +39,7 @@
       <p>Confirm by <time id="import-expiry"></time> to keep these drafts in this browser session.</p>
       <p id="import-data"></p><details id="import-details"><summary>Preview documents and included answers</summary><pre id="import-answers"></pre><pre id="import-resume"></pre><hr><pre id="import-letter"></pre></details>
       <p>This replaces any earlier drafts in the extension. Nothing is sent to the employer.</p>
-      <label><input type="checkbox" id="remember-link"> Keep the public posting link for Tracker. Required if the employer form has a different URL.</label>
+      <label><input type="checkbox" id="remember-link"> Keep the public posting link for Tracker. Required to fill a supported employer form.</label>
       <button class="primary" id="accept-site">Confirm application</button>
       <button id="cancel-site">Cancel</button>
     </div>
@@ -49,8 +49,9 @@
     <h2 id="assist-title"></h2>
     <p id="assist-destination"></p>
     <label id="once-label"><input type="checkbox" id="once"> This employer permits autofill. Allow it on this tab for this review.</label>
-    <button class="primary" id="auto">Auto Apply · review fields</button>
-    <small>You choose what to share and submit on the employer’s site.</small>
+    <button class="primary" id="auto">Review fields to fill</button>
+    <small>Prepare only until you approve a field review. You submit on the employer’s site.</small>
+    <p id="retry"></p>
   </section>
   <section id="outcome" hidden>
     <h2 id="outcome-title"></h2>
@@ -83,9 +84,9 @@
   <a href="prepare.html" target="_blank" rel="noopener">Prepare from a job description</a>
   <section>
     <label><input type="checkbox" id="remember-file-link"> Keep the posting link from the next application file for Tracker</label>
-    <small>Tracker requires the original job URL. Choose this before file import if the employer form has a different link.</small>
+    <small>Tracker requires the original job URL. Choose this before file import to fill a supported employer form.</small>
     <label>Import CareerKit application <input type="file" id="application" accept=".json"></label>
-    <small>Drafts stay in this browser session. Auto Apply retains the reviewed pack locally until you clear extension data.</small>
+    <small>Drafts stay in this browser session. An approved fill keeps the selected drafts and answers locally until you clear extension data.</small>
     <div id="packet" hidden>
       <h2 id="job"></h2><p id="source"></p>
       <p id="data"></p><details><summary>Review resume and cover letter</summary><pre id="answers"></pre><pre id="resume"></pre><hr><pre id="letter"></pre></details>
@@ -105,6 +106,7 @@
     <p>Check dashed amber outlines, complete remaining questions and submit yourself on the employer page.</p>
   </section>
   <p id="status" role="status"></p>
+  <ul id="issues" aria-label="Fields to check"></ul>
   </div>
 </main>
 <script type="module" src="popup.mjs"></script>

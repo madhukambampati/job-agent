@@ -148,6 +148,8 @@ try {
   for (const [provider,heading,description,company] of [
     ['Lever','<div class="posting-headline"><h2>QA Engineer</h2></div>','data-qa="job-description"','data-testid="company-name"'],
     ['Ashby','<h1 class="ashby-job-posting-heading">QA Engineer</h1>','class="ashby-job-posting-job-description"','class="ashby-job-posting-company-name"'],
+    ['iCIMS','<div class="iCIMS_Header"><h1>QA Engineer</h1></div>','class="iCIMS_JobContent"','class="iCIMS_CompanyName"'],
+    ['SmartRecruiters','<h1 class="job-title">QA Engineer</h1>','id="st-jobDescription"','class="company-name"'],
     ['Workday','<h2 data-automation-id="jobPostingHeader">QA Engineer</h2>','data-automation-id="jobPostingDescription"','data-automation-id="companyName"'],
   ]) {
     await vacancy.setContent(heading+'<section '+description+'>'+details+'</section><p '+company+'>'+employer+'</p>');
@@ -257,6 +259,27 @@ try {
   assert.equal(queue.length,1);
   assert.equal(queue[0].status,'review');
   assert.equal(queue[0].url,perma);
+  // A recognized public page can prepare local drafts without implying
+  // account, form, or submission access on a real tenant.
+  await page.goto('chrome-extension://' + id + '/prepare.html');
+  for (const [provider,link] of [
+    ['SmartRecruiters','https://jobs.smartrecruiters.com/Sample/2401-Test'],
+    ['iCIMS','https://careers-sample.icims.com/jobs/2401/test/job'],
+    ['Workday','https://sample.wd1.myworkdayjobs.com/en-US/External/job/City/Test_R2401'],
+  ]) {
+    const pending = {...posting,provider,link,version:'demo',sourceTab:42,origin:new URL(link).origin,expires:Date.now()+60_000};
+    await page.evaluate(async job=>{
+      const tab = await chrome.tabs.getCurrent();
+      await chrome.storage.session.set({['selectedJob:'+tab.id]:job});
+    },pending);
+    await page.reload();
+    await page.locator('#review').waitFor();
+    assert.match(await page.locator('#transfer-help').textContent(),/Prepare only/);
+    assert.equal(await page.locator('#description').inputValue(),details);
+    assert.equal(await page.locator('#url').inputValue(),link);
+    assert.equal(await page.locator('#transfer').isDisabled(),true);
+    assert.deepEqual((await session()).application,approved.application);
+  }
   assert.deepEqual(outgoing,[]);
   assert.deepEqual(errors,[]);
   console.log('Public job capture passed on controlled pages, including one-time permission, metadata conflicts, no form data, scoring, approval, original-tab return and separate review before filling.');

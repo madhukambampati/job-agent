@@ -56,7 +56,7 @@ if (siteOrigin) {
   files['generated/bridge.js']=new TextEncoder().encode('(()=>{\n'+code+'\nattachCareerKit('+JSON.stringify(siteOrigin)+');})();');
   files['manifest.json']=new TextEncoder().encode(JSON.stringify(manifest,null,2));
 }
-for (const required of ['dispatch.html','dispatch.mjs','delivery.mjs','partners.mjs','employer.mjs','employer-target.mjs','bridge-worker.mjs','direct.mjs','manifest.json','alerts.mjs','notification.png','popup.html','options.html','prepare.html','posting.mjs','validation.mjs','generated/kit.js','generated/site.js']) {
+for (const required of ['dispatch.html','dispatch.mjs','delivery.mjs','partners.mjs','employer.mjs','employer-target.mjs','bridge-worker.mjs','direct.mjs','attempts.mjs','manifest.json','alerts.mjs','notification.png','popup.html','options.html','prepare.html','posting.mjs','validation.mjs','generated/kit.js','generated/site.js']) {
   if (!(required in files)) throw new Error('Missing extension asset ' + required);
 }
 await mkdir('dist',{recursive:true});

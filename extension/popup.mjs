@@ -1,11 +1,13 @@
 import { notifyCount } from './alerts.mjs';
 import { finishCheck, pauseForCheck, pendingCheck, samePack, showChecks } from './verification.mjs';
-import { postingAllowsForm, publicPosting, readPosting } from './posting.mjs';
+import { publicPosting, readPosting } from './posting.mjs';
 import { requestedJob, returnJob } from './return-job.mjs';
 import { resumeLabel, savedResumeLabel } from './resume-name.mjs';
 import { portalFor, receiptProbe } from './portals.mjs';
 import { questionKey } from './validation.mjs';
-import { claimReview, exportOutcome, jobPath, priorReview, recordOutcome, sendReceipt, trackerReceipt } from './reviews.mjs';
+import { packAllowed, progressText, retryCount, retryLimit, reviewOverlay } from './attempts.mjs';
+import { portalGuidance } from './direct.mjs';
+import { claimReview, exportOutcome, finishFill, jobPath, priorReview, recordOutcome, sendReceipt, trackerChoices } from './reviews.mjs';
 import { siteOrigin } from './generated/site.js';
 import { applicationUrl, fieldPlan, fields, permitsScan, readSharedApplication, selectedJobText } from './lib.mjs';
 import { documentAttachment, readApplication } from './application.mjs';
@@ -25,6 +27,7 @@ function resetReview() {
   reviewed = null;
   find('review').hidden = true;
   find('plan').replaceChildren();
+  find('issues').replaceChildren();
   find('verify').checked = false;
   status('');
 }
@@ -50,11 +53,13 @@ async function loadDocuments() {
   find('source').textContent = application ? 'Source · ' + (posting || application.source) : '';
   find('resume').textContent = application?.resumeText ?? '';
   find('letter').textContent = application?.letterText ?? '';
+  // A paired review binds both drafts and their template to the Tracker ID.
+  // The applicant may omit the resume, but changing it needs a new review.
   find('resume-choice').hidden = !resumes.length;
   find('version').replaceChildren(
     ...(application ? [new Option('Tailored resume · DOCX','tailored')] : []),
     new Option('No resume', ''),
-    ...resumes.map(item => new Option(savedResumeLabel(item,resumes), item.id)),
+    ...(application?.jobId ? [] : resumes.map(item => new Option(savedResumeLabel(item,resumes), item.id))),
   );
 }
 
@@ -88,10 +93,9 @@ async function offerReceipts(tab) {
     return;
   }
   status('');
-  const { queue = [] } = await chrome.storage.local.get('queue');
-  const options = queue.filter(row => trackerReceipt(row)).reverse();
-  if (!options.length) { status('No eligible local outcomes. Finish an Auto Apply review to return a receipt.'); return; }
-  tracker = { tabId:tab.id, documentId, url:tab.url, receipts:new Map(options.map(row => [row.id,trackerReceipt(row)])) };
+  const options = trackerChoices(await chrome.storage.local.get(['queue','checks','pastFills']));
+  if (!options.length) { status('No applications to update yet. Review an employer form first.'); return; }
+  tracker = { tabId:tab.id, documentId, url:tab.url, receipts:new Map(options.map(row => [row.id,row.receipt])) };
   find('tracker-list').replaceChildren(new Option('Select an application',''), ...options.map(row =>
     new Option(row.title + ' · ' + row.company + ' · ' + row.status,row.id)));
   find('tracker').hidden = false;
@@ -100,8 +104,9 @@ find('tracker-list').onchange = () => {
   const data = tracker?.receipts.get(find('tracker-list').value);
   find('send-receipt').disabled = !data;
   if (!data) { find('tracker-details').textContent = ''; return; }
-  const [record] = JSON.parse(data).outcomes;
-  find('tracker-details').textContent = [record.url,record.resumeVersion && resumeLabel(record.resumeVersion),record.template,
+  const packet = JSON.parse(data);
+  const record = packet.outcomes?.[0] ?? packet;
+  find('tracker-details').textContent = [record.url,record.portal,progressText(record),record.resumeVersion && resumeLabel(record.resumeVersion),record.template,
     new Date(record.at).toLocaleString()].filter(Boolean).join(' · ');
 };
 find('send-receipt').onclick = async () => {
@@ -110,10 +115,10 @@ find('send-receipt').onclick = async () => {
   if (!data) return;
   find('send-receipt').disabled = true;
   try {
-    const {queue = []} = await chrome.storage.local.get('queue');
+    const current = trackerChoices(await chrome.storage.local.get(['queue','checks','pastFills']));
     const [tab] = await chrome.tabs.query({ active:true,currentWindow:true });
     if (tab?.id !== tracker.tabId || tab.url !== tracker.url || id !== find('tracker-list').value ||
-        trackerReceipt(queue.find(row => row.id === id)) !== data) throw new Error();
+        current.find(row => row.id === id)?.receipt !== data) throw new Error();
     const [{result}] = await chrome.scripting.executeScript({
       target:{tabId:tab.id,documentIds:[tracker.documentId]},func:sendReceipt,args:[siteOrigin,data],
     });
@@ -368,7 +373,7 @@ find('receipt').onclick = async () => {
 };
 
 const unsupportedText = find('unsupported').textContent;
-const wrongJob = 'Autofill is limited to the exact employer and job in your saved link. Open its supported application form or use the reviewed documents manually.';
+const wrongJob = 'Autofill is limited to the exact employer and job in your saved link. Keep the posting link when importing, then open that job’s supported form. Otherwise use your reviewed documents manually.';
 let outcome;
 async function showVerification() {
   const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
@@ -382,24 +387,31 @@ async function interrupted(cause, context, message) {
     await showVerification();
     find('verification').scrollIntoView();
   }
-  status(message + (saved ? ' This job is paused. Recheck from Verification needed when ready.' : ' Review the employer page manually.'));
+  const step = portalGuidance(context.url,cause);
+  status(message + (step ? ' '+step : '') + (saved ? ' This job is paused. Recheck from Verification needed when ready.' : ' Review the employer page manually.'));
 }
 async function showAssistance() {
   const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
   const { application, posting, simulate, receipt } = await chrome.storage.session.get(['application','posting','simulate','receipt']);
-  const { origins = [], queue = [] } = await chrome.storage.local.get(['origins','queue']);
+  const { origins = [], queue = [], pastFills = [] } = await chrome.storage.local.get(['origins','queue','pastFills']);
   const url = applicationUrl(tab?.url);
   const origin = url && new URL(url).origin;
-  const matches = postingAllowsForm(url, application, posting);
+  const matches = packAllowed(url, application, posting, siteOrigin);
   const previous = priorReview(queue, url, application, posting);
   outcome = previous?.assisted && previous.status !== 'verification' ? previous : queue.find(row => row.assisted && row.status === 'review');
   find('assist').hidden = !application || !url || !matches || !employerPermitted(url, [origin]) || Boolean(previous || outcome);
+  find('scan').hidden = onCareerKit(url) || Boolean(application && url && portalFor(url)?.job);
+  const tries = retryCount(pastFills,url);
+  find('retry').textContent = !tries ? '' : tries > retryLimit ? 'Retry limit reached. Finish manually with your reviewed files.'
+    : 'Previous review stopped. Check the employer page first. Retry ' + tries + ' of ' + retryLimit + ' requires a fresh review.';
+  find('auto').disabled = tries > retryLimit;
   find('auto').textContent = simulationAllowed({url,origins,application,posting,simulate})
-    ? 'Run offline test application' : 'Auto Apply · review fields';
+    ? 'Run offline test application' : 'Review fields to fill';
   find('assist-title').textContent = !find('assist').hidden ? application.title + ' · ' + application.company : '';
   find('assist-destination').textContent = origin;
-  find('unsupported').textContent = matches ? unsupportedText : wrongJob;
-  find('unsupported').hidden = !url || !application || onCareerKit(url) || (matches && employerPermitted(url, [origin]));
+  const guidance = portalGuidance(url,'review');
+  find('unsupported').textContent = guidance || (matches ? unsupportedText : wrongJob);
+  find('unsupported').hidden = !url || (!application && !guidance) || onCareerKit(url) || (matches && employerPermitted(url, [origin]));
   find('once-label').hidden = origins.includes(origin);
   find('once').checked = false;
   find('outcome').hidden = !outcome;
@@ -409,7 +421,7 @@ async function showAssistance() {
   }
   find('outcome-title').textContent = outcome.title + ' · ' + outcome.company;
   find('outcome-state').textContent = {
-    review:'Review pending. Check the employer page and submit there only if you approve. Reopen CareerKit to record the result.',
+    review:progressText(outcome.progress) || 'Review pending. Check the employer page and submit there only if you approve. Reopen CareerKit to record the result.',
     unverified:'Submission unverified. Do not repeat it. Check with the employer before updating this result.',
     confirmed:outcome.confirmation?.kind === 'observed' ? 'Matching portal receipt observed. Repeat filling is blocked.' :
       'Employer confirmation recorded by you. Repeat filling is blocked.',
@@ -453,7 +465,7 @@ async function checkPacket(scan, url, application, posting) {
   const latest = await chrome.storage.session.get(['application','posting']);
   if (scan!==generation || posting!==latest.posting ||
       JSON.stringify(application)!==JSON.stringify(latest.application) ||
-      !postingAllowsForm(url, latest.application, latest.posting)) throw new Error();
+      !packAllowed(url, latest.application, latest.posting, siteOrigin)) throw new Error();
 }
 
 async function scanTab(auto, resumeCheck = null) {
@@ -464,7 +476,10 @@ async function scanTab(auto, resumeCheck = null) {
     const url = applicationUrl(tab?.url) ? tab.url : '';
     const { origins = [], profile = {}, resumes = [] } = await chrome.storage.local.get(['origins','profile','resumes']);
     const { application, posting, simulate } = await chrome.storage.session.get(['application','posting','simulate']);
-    if (!postingAllowsForm(url, application, posting)) { status(wrongJob); return; }
+    if (!packAllowed(url, application, posting, siteOrigin)) { status(wrongJob); return; }
+    // A bound application always goes through the same cap, review and
+    // outcome controls, even if the applicant used the standalone scan button.
+    if (application && portalFor(url)?.job) auto = true;
     const check = await pendingCheck(url);
     if (check && !resumeCheck) {
       status('Complete authentication or verification manually. Recheck from Verification needed.');
@@ -492,7 +507,7 @@ async function scanTab(auto, resumeCheck = null) {
     });
     await checkPacket(scan,url,application,posting);
     if (result.blocked) {
-      await interrupted(result.reason,{url,tabId:tab.id,application,auto},'Complete authentication or verification manually.');
+      await interrupted(result.reason,{url,tabId:tab.id,application,posting,auto},'Complete authentication or verification manually.');
       return;
     }
     if (check) {
@@ -508,7 +523,8 @@ async function scanTab(auto, resumeCheck = null) {
         return;
       }
     }
-    const resume = resumes.find(item => item.id === find('version').value);
+    // Enforce the pairing again at scan time, even after a stale selection.
+    const resume = application?.jobId ? undefined : resumes.find(item => item.id === find('version').value);
     // Preview and attach using the same filename. Keep the original local
     // record unchanged for outcome matching.
     const attachment = resume && { ...resume, name:savedResumeLabel(resume,resumes) };
@@ -517,7 +533,11 @@ async function scanTab(auto, resumeCheck = null) {
     for (const mapping of result.matches) {
       const value = fieldValue(mapping, sourceProfile, attachment, application);
       if (!value) {
-        if (mapping.required || portalFor(url)) result.manual.push(mapping.label);
+        if (mapping.required || portalFor(url)) {
+          result.manual.push(mapping.label);
+          result.failures.push({label:mapping.label,reason:mapping.key==='answer' ?
+            'No matching approved answer in your answer bank.' : 'No approved value in your profile or documents.'});
+        }
         continue;
       }
       const label = document.createElement('label');
@@ -543,10 +563,27 @@ async function scanTab(auto, resumeCheck = null) {
     updateApproval();
     if (auto && choices.length) find('review').scrollIntoView();
     if (result.manual.length) await notifyCount('missing',new Set(result.manual).size);
-    status((choices.length ? 'Select the entries to share.' : 'No supported empty fields match your profile or documents.') +
+    fieldIssues(result);
+    status((result.step ? result.step+' · ' : '') + (choices.length ? 'Select the entries to share.' : 'No supported empty fields match your profile or documents.') +
       (result.manual.length ? ' Fields for manual review: ' + result.manual.join(', ') : ''));
   } catch { status('This page cannot be scanned.'); }
 };
+
+// Render applicant-visible details only in this popup, never in the page,
+// activity history, Tracker event payload or console.
+function fieldIssues(result,missing=[]) {
+  const failures = new Map((result.failures ?? []).map(item=>[item.label,item.reason]));
+  for (const field of missing) if (!failures.has(field.label)) {
+    failures.set(field.label,'This field changed, disappeared or was already filled. Check the employer form.');
+  }
+  find('issues').replaceChildren(...Array.from(failures,([label,reason])=>{
+    const item = document.createElement('li');
+    const name = document.createElement('bdi');
+    name.textContent = label;
+    item.append(name,' · '+reason);
+    return item;
+  }));
+}
 
 find('fill').onclick = () => fillApproved(false);
 async function fillApproved(simulation) {
@@ -574,7 +611,7 @@ async function fillApproved(simulation) {
     });
     await checkPacket(scan,url,application,posting);
     if (preflight.blocked) {
-      await interrupted(preflight.reason,{url,tabId,application,auto},'Form changed or requires manual verification.');
+      await interrupted(preflight.reason,{url,tabId,application,posting,auto},'Form changed or requires manual verification.');
       return;
     }
     const id = crypto.randomUUID();
@@ -588,11 +625,26 @@ async function fillApproved(simulation) {
     const portal = portalFor(url);
     const [{ result }] = await chrome.scripting.executeScript({ target:{ tabId, documentIds:[documentId] }, func:fieldPlan, args:[approved, url, portal] });
     if (result.blocked) {
-      await interrupted(result.reason,{url,tabId,application,auto,reviewId:auto ? id : undefined,started:true},
+      await interrupted(result.reason,{url,tabId,application,posting,auto,reviewId:auto ? id : undefined,started:true},
         'Form changed or requires manual verification. Review fields on the employer page.');
       return;
     }
-    const manual = new Set([...result.manual, ...approved.filter(field => !result.filled.includes(field.index)).map(field => field.label)]);
+    const missed = approved.filter(field => !result.filled.includes(field.index));
+    const manual = new Set([...result.manual,...missed.map(field => field.label)]);
+    fieldIssues(result,missed);
+    const retries = auto && portal?.job ? await finishFill(id,result,approved) : undefined;
+    if (retries !== undefined) {
+      await showAssistance();
+      status('No fields were written. Check the details below. ' + (retries ?
+        'Review the form again to retry. '+retries+' retries left.' : 'Retry limit reached. Complete the form manually.'));
+      return;
+    }
+    if (!simulation && portal?.job && result.filled.length) {
+      // Non-privileged, optional reminder. A navigation can close the page
+      // before the banner mounts. Never retry a fill on a missing banner.
+      await chrome.scripting.executeScript({target:{tabId,documentIds:[documentId]},func:reviewOverlay,
+        args:[url,result.filled.length,approved.length,manual.size]}).catch(()=>{});
+    }
     if (auto && portal && result.filled.length) {
       const receipt = {id,tabId,documentId,once,expires:Date.now()+30*60_000};
       if (await probe('arm',receipt,url)) {
@@ -611,7 +663,8 @@ async function fillApproved(simulation) {
         }
       }
     }
-    status('Filled ' + result.filled.length + ' of ' + approved.length + ' selected fields. Review the form and submit yourself on the employer page.' +
+    status((result.step ? result.step+' · ' : '') + 'Filled ' + result.filled.length + ' of ' + approved.length + ' selected fields. ' +
+      (portalGuidance(url,'filled') || 'Review the form and submit yourself on the employer page.') +
       (manual.size ? ' Complete manually: ' + [...manual].join(', ') : ''));
     if (auto) find('outcome').scrollIntoView();
   } catch { status('Could not complete the fill. Check your review and the employer form before continuing.'); }
@@ -621,7 +674,7 @@ async function openTools() {
   chrome.storage.onChanged.addListener((changes, area) => {
     if ((area === 'session' && (changes.application || changes.posting)) || (area === 'local' && changes.resumes)) void loadDocuments();
     else if (area === 'local' && (changes.profile || changes.origins)) resetReview();
-    if (changes.application || changes.posting || changes.origins || changes.queue || changes.simulate) void showAssistance();
+    if (changes.application || changes.posting || changes.origins || changes.queue || changes.pastFills || changes.simulate) void showAssistance();
     if (changes.application || changes.origins || changes.checks) void showVerification();
   });
   await loadDocuments();

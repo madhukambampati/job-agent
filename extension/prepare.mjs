@@ -1,4 +1,5 @@
 import { publicPosting } from './posting.mjs';
+import { directDestination } from './direct.mjs';
 import { savedResumeLabel } from './resume-name.mjs';
 import { permitsScan } from './lib.mjs';
 import { validateApplication } from './application.mjs';
@@ -81,7 +82,7 @@ async function loadSelectedJob() {
     const destination = publicPosting(link);
     if (typeof title!=='string' || !title.trim() || title.length>240 ||
         typeof company!=='string' || company.length>240 ||
-        !['Greenhouse','Lever','Ashby','Workday'].includes(provider) ||
+        !['Greenhouse','Lever','Ashby','Workday','SmartRecruiters','iCIMS'].includes(provider) ||
         (validUntil!==null && !(Number.isFinite(validUntil) && validUntil>Date.now())) ||
         (link && (!destination || destination.link!==link || destination.provider!==provider ||
           destination.origin!==origin || !Number.isInteger(sourceTab)))) {
@@ -175,6 +176,10 @@ find('sources').onsubmit = event => {
     const posting = captured?.link===url.href ? captured.link : '';
     target = { kind:'careerkit-application', title, company, sourceUrl:posting || url.origin,
       ...(captured ? { version:2,jobId:crypto.randomUUID(),template:'classic',resumeVersion:versionName.slice(0,240),answers:[],profile:{} } : {version:1}) };
+    find('transfer-help').textContent = (directDestination(posting)?.form
+      ? 'You can review eligible fields on this employer form if it permits filling.'
+      : 'Prepare only. Copy the text or download the files to complete this application manually.')+
+      ' Approving replaces any previous drafts for this browser session.';
     find('transfer').textContent = posting ? 'Use drafts and return to employer' : 'Use drafts in CareerKit';
     find('resume-draft').value = drafts.resumeText;
     find('letter-draft').value = drafts.letterText;
@@ -220,14 +225,16 @@ find('transfer').onclick = async () => {
   try {
     await chrome.storage.session.remove('posting');
     await chrome.storage.session.set({ application,...(posting ? {posting} : {}) });
-    if (target === job) result('Drafts ready in CareerKit. Return to the employer’s form and open the extension. Review the fields before filling, then submit on the employer’s page.');
+    if (target === job) result(directDestination(posting)?.form
+      ? 'Drafts ready in CareerKit. Return to the employer’s form and open the extension. Review the fields before filling, then submit on the employer’s page.'
+      : 'Drafts ready in CareerKit. Prepare only. Attach your reviewed files manually on the employer page.');
   } catch { result('Could not store the drafts for this session. Copy the text or download the files to apply manually.'); return; }
   if (posting && target===job) {
     try {
       const tab=await chrome.tabs.get(captured.sourceTab);
       if (publicPosting(tab.url)?.link!==posting || target!==job) throw new Error();
       await chrome.tabs.update(tab.id,{active:true});
-    } catch { result('Drafts ready. The original tab closed or changed. Open the correct employer posting yourself and check the role before filling.'); }
+    } catch { result('Drafts ready. The original tab closed or changed. Open the correct employer posting yourself and check the role before applying.'); }
   }
 };
 

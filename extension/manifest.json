@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "CareerKit Autofill",
   "description": "Prepare documents locally. Review and fill selected contact fields, resumes and cover letters on permitted forms.",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "content_security_policy": {
     "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; form-action 'none'; connect-src 'none'; base-uri 'none'"
   },
