@@ -50,8 +50,11 @@ export function siteUrlFrom(raw: string | undefined): string | undefined {
 
 const privatePages = new Set(["/my-data", "/settings", "/recent", "/404", "/redaction-status"]);
 
-function noIndex(html: string) {
-  return html.includes('name="robots"') ? html : html.replace("</head>", '  <meta name="robots" content="noindex" />\n</head>');
+// A page can inherit the preview template. Only remove the tag this build owns.
+const noIndexTag = '<meta name="robots" content="noindex" />';
+function applyIndexing(html: string, indexable: boolean) {
+  if (indexable) return html.replaceAll(noIndexTag, "");
+  return html.includes(noIndexTag) ? html : html.replace("</head>", `  ${noIndexTag}\n</head>`);
 }
 
 /** Rewrites the built index.html for one page. Throws if the template lost a tag it relies on. */
@@ -71,14 +74,12 @@ export function renderPage(template: string, page: PageMeta, opts: SiteOptions):
     out = out.replace(re, (...m) => to(...(m as string[])));
   }
   if (!opts.siteUrl || privatePages.has(page.route)) {
-    return noIndex(out.replace(/\s*<link rel="canonical"[^>]*>/g, "").replace(/\s*<meta property="og:url"[^>]*>/g, ""));
+    return applyIndexing(out.replace(/\s*<link rel="canonical"[^>]*>/g, "").replace(/\s*<meta property="og:url"[^>]*>/g, ""), false);
   }
-  if (opts.siteUrl) {
-    const url = opts.siteUrl + page.route;
-    out = out.replace(/\s*<link rel="canonical" href="[^"]*" \/>/, "");
-    out = out.replace("</head>", () => `  <link rel="canonical" href="${esc(url)}" />\n    <meta property="og:url" content="${esc(url)}" />\n  </head>`);
-  }
-  return out;
+  const url = opts.siteUrl + page.route;
+  out = out.replace(/\s*<link rel="canonical" href="[^"]*" \/>/, "");
+  out = out.replace("</head>", () => `  <link rel="canonical" href="${esc(url)}" />\n    <meta property="og:url" content="${esc(url)}" />\n  </head>`);
+  return applyIndexing(out, true);
 }
 
 export function robotsTxt(opts: SiteOptions): string {
@@ -158,7 +159,7 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
       const tags = `    <link rel="manifest" href="/manifest.webmanifest" />\n    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />\n    <meta name="theme-color" content="#0F2040" />\n`;
       let out = html.replace("</head>", `${tags}  </head>`);
       if (opts.siteUrl) out = out.replace("</head>", `  <link rel="canonical" href="${opts.siteUrl}/" />\n  </head>`);
-      return opts.siteUrl ? out : noIndex(out);
+      return applyIndexing(out, Boolean(opts.siteUrl));
     },
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: webManifest({ ...opts, description: SITE_DESCRIPTION }) });

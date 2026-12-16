@@ -41,6 +41,18 @@ describe("per-page HTML", () => {
   it("fails loudly if index.html changes shape", () => {
     expect(() => renderPage("<html></html>", page, { brandName: "Toolkit" })).toThrow(/missing/);
   });
+
+  it("clears the preview robots tag only for public production pages", () => {
+    const preview = template.replace("</head>", '<meta name="robots" content="noindex" /></head>');
+    const production = { brandName: "Toolkit", siteUrl: "https://example.org" };
+    expect(renderPage(preview, page, production)).not.toContain("noindex");
+    expect(renderPage(preview, page, { brandName: "Toolkit" }).match(/name="robots"/g)).toHaveLength(1);
+    for (const route of ["/settings", "/recent", "/my-data", "/404", "/redaction-status"]) {
+      const html = renderPage(preview, { ...page, route }, production);
+      expect(html.match(/name="robots" content="noindex"/g), route).toHaveLength(1);
+      expect(html, route).not.toContain('rel="canonical"');
+    }
+  });
 });
 
 describe("site address", () => {

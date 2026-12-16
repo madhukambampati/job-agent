@@ -55,11 +55,26 @@ test.describe("install and search metadata", () => {
     await page.goto("/");
     const link = page.getByRole("contentinfo").getByRole("link", { name: "Open-source licences" });
     await expect(link).toHaveAttribute("href", "/licenses/THIRD_PARTY_NOTICES.txt");
-    const notices = await (await request.get("/licenses/THIRD_PARTY_NOTICES.txt")).text();
+    const response = await request.get("/licenses/THIRD_PARTY_NOTICES.txt");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("text/plain");
+    const notices = await response.text();
     expect(notices).toContain("third-party-licenses.txt");
     const full = await (await request.get("/licenses/third-party-licenses.txt")).text();
     for (const pkg of ["react ", "pdfjs-dist ", "libheif-js ", "mediabunny ", "tesseract.js ", "@fontsource-variable/noto-sans-arabic "]) expect(full).toContain(`\n${pkg}`);
     expect(full).toMatch(/Permission is hereby granted/);
+  });
+
+  test("plain text pages have a real root favicon instead of an HTML fallback", async ({ request }) => {
+    const icon = await request.get("/favicon.ico", { maxRedirects: 0 });
+    expect(icon.status()).toBe(200);
+    expect(icon.headers()["content-type"]).toMatch(/^image\/(x-icon|vnd\.microsoft\.icon)\b/i);
+    const bytes = await icon.body();
+    expect([...bytes.subarray(0, 6)]).toEqual([0, 0, 1, 0, 1, 0]);
+    const offset = bytes.readUInt32LE(18);
+    const png = await request.get("/favicon.png");
+    expect(png.status()).toBe(200);
+    expect(bytes.subarray(offset, offset + bytes.readUInt32LE(14))).toEqual(await png.body());
   });
 
   test("robots.txt allows crawling", async ({ request }) => {

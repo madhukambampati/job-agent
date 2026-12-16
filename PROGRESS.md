@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**Pre-launch spot checks, 15 December 2026 (Toronto).** The production build drops the generated preview robots tag on public pages. A separate build with `VITE_SITE_URL=https://toolkit.example.org` verified 332 unique public canonical URLs, 349 public HTML files including slash variants and five intentionally excluded pages. Both preview builds kept all 354 app documents out of the index, including when the test origin was configured. Set the final HTTPS origin in the separate production project before building. No production domain was changed.
+
+Added the existing 64 px PNG in an ICO container at `/favicon.ico` after reproducing the HTML 404 from the preview. Type checks, lint, size budgets, 48 web unit tests and 12 local browser checks passed. In Chrome Guest on macOS the live recorder requested the built-in microphone and produced a short take. The screen recorder captured only the public notices tab, stopped and handled cancellation. The live HEIC converter produced an upright 3024 × 4032 JPEG from a public iPhone 12 Pro sample in desktop Chrome. No recordings or source photos were added to the repository.
+
 **Preview QA follow-up, 15 December 2026 (Toronto).** Careers and Asset Library stop saving when another tab clears site data or disables remembering. Open edits stay available in memory. The user can opt back in without reloading. Pending writes check consent, and a fresh connection replaces the one closed during deletion. Date Calculator and Savings Planner now use singular English time units for one without changing the calculations.
 
 The original preview reproduced QA-01 through QA-04. Checks on the updated build passed for all 48 focused desktop and mobile browser cases and all 228 unit tests in the five affected packages. Workspace type checks, lint and the production build passed. First load measured 229.1 KiB against 235 KiB. The next step is to confirm both Cloudflare builds and GitHub CI, then rerun the live preview QA.
