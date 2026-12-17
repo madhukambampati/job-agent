@@ -261,7 +261,7 @@ export const te: Translations<MessageKey> = {
   "home.ecosystemTitle": "మా ఎకోసిస్టమ్",
   "home.live": "అందుబాటులో ఉంది",
   "home.toolkitBody": "PDFలు, ఫోటోలు, వీడియోలు, మరెన్నో పనుల కోసం టూల్స్ చూడండి.",
-  "home.techVisualBody": "టెక్నాలజీ ఎలా పనిచేస్తుందో ఇంటరాక్టివ్ ల్యాబ్‌లలో తెలుసుకోండి.",
+  "home.techVisualBody": "టెక్నాలజీ ఎలా పనిచేస్తుందో ఇంటరాక్టివ్ ల్యాబ్‌లలో తెలుసుకోండి. వేరే సైట్ తెరుచుకుంటుంది.",
   "home.careerKit": "CareerKit",
   "home.careerKitBody": "మీ రెజ్యూమేను ఉద్యోగాలతో సరిపోల్చి దరఖాస్తులను ట్రాక్ చేయండి.",
   "home.appDoctor": "AppDoctor",

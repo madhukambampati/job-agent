@@ -261,7 +261,7 @@ export const hi: Translations<MessageKey> = {
   "home.ecosystemTitle": "हमारा इकोसिस्टम",
   "home.live": "उपलब्ध",
   "home.toolkitBody": "PDF, फ़ोटो, वीडियो और दूसरे कामों के लिए टूल देखें।",
-  "home.techVisualBody": "इंटरैक्टिव लैब में समझें कि तकनीक कैसे काम करती है।",
+  "home.techVisualBody": "इंटरैक्टिव लैब में समझें कि तकनीक कैसे काम करती है। एक अलग साइट खुलती है।",
   "home.careerKit": "CareerKit",
   "home.careerKitBody": "अपने रिज़्यूमे को नौकरियों से मिलाएँ और आवेदन ट्रैक करें।",
   "home.appDoctor": "AppDoctor",

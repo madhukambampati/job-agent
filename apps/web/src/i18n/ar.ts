@@ -261,7 +261,7 @@ export const ar: Translations<MessageKey> = {
   "home.ecosystemTitle": "منظومتنا",
   "home.live": "متاح",
   "home.toolkitBody": "تصفّح أدوات لملفات PDF والصور والفيديو وغيرها.",
-  "home.techVisualBody": "اكتشف كيف تعمل التقنية من خلال مختبرات تفاعلية.",
+  "home.techVisualBody": "اكتشف كيف تعمل التقنية من خلال مختبرات تفاعلية. يفتح موقعًا منفصلًا.",
   "home.careerKit": "CareerKit",
   "home.careerKitBody": "طابق سيرتك الذاتية مع الوظائف وتابع طلباتك.",
   "home.appDoctor": "AppDoctor",

@@ -264,7 +264,7 @@ export const en = {
   "home.ecosystemTitle": "Our ecosystem",
   "home.live": "Live",
   "home.toolkitBody": "Browse tools for PDFs, photos, video and more.",
-  "home.techVisualBody": "Explore how technology works with interactive labs.",
+  "home.techVisualBody": "Explore how technology works with interactive labs. Opens a separate site.",
   "home.careerKit": "CareerKit",
   "home.careerKitBody": "Match your resume to roles and track applications.",
   "home.appDoctor": "AppDoctor",
