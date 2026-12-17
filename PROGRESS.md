@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**TechVisual ecosystem link, 16 December 2026 (Toronto).** The home card now opens the standalone production site in a new tab. The public build keeps local labs disabled and CareerKit pending. The standalone homepage returned HTTP 200 with its production canonical URL. The release tests cover the external destination, tab isolation and translated status labels.
+**TechVisual ecosystem link, 16 December 2026 (Toronto).** The home card now opens the standalone production site in a new tab. The public build keeps local labs disabled and CareerKit pending. On the Pages preview at 3d24383, the desktop keyboard and two emulated phone taps opened the production site with no opener or referrer. The five supported languages fit a 320 px viewport. The CI deployment lookup now recognizes Cloudflare’s project-specific check name and the legacy preview check, tested against 3d24383 and f52eb16 respectively.
 
 **Concurrent flashcard saves, 16 December 2026 (Toronto).** On the deployed preview, WebKit lost one card after a two-tab save and reload in three of eleven stress trials. Separate opt-in card records now keep one tab from overwriting unrelated additions made in another tab. The next saved change migrates legacy decks, and turning off saving removes card records. The two-tab browser regression checks both simultaneous clicks and concurrent entry, including a reload of each tab. All 896 local unit tests passed, including eight storage regressions. Type checking and lint passed. Recheck both browsers and HTTPS on the new preview before sharing it.
 
