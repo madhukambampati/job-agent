@@ -4,7 +4,7 @@ import { enabled } from "../../../../packages/core/src/release";
 export const reportRoutes = [
   ["/dmca", "/copyright"],
   ["/abuse", "/contact"],
-  ...(!enabled("redact-pdf") ? [["/redact-pdf", "/redaction-status"] as const] : []),
+  enabled("redact-pdf") ? ["/redaction-status", "/redact-pdf"] as const : ["/redact-pdf", "/redaction-status"] as const,
 ] as const;
 
 export function reportDestination(path: string) {

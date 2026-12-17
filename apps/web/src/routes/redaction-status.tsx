@@ -1,10 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { enabled } from "@platform/core";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { ShieldAlert } from "lucide-react";
 import { useToolText } from "@platform/ui";
 import { usePageTitle } from "@/lib/site";
 import { useT } from "@/i18n";
 
-export const Route = createFileRoute("/redaction-status")({ component: RedactionStatus });
+export const Route = createFileRoute("/redaction-status")({ component: enabled("redact-pdf") ? () => <Navigate to="/redact-pdf" replace /> : RedactionStatus });
 
 function RedactionStatus() {
   const tx = useToolText();

@@ -63,6 +63,7 @@ Madhu Babu K independently operates Toolkit from Canada. The planned audience is
 - Use only a dedicated monitored **public** mailbox for `VITE_SUPPORT_EMAIL`. Configure it in the preview build environment and rebuild. Invalid or missing values retain the approved X fallback on /contact, /copyright and /privacy. Check all three links before announcing the change. No message is sent automatically. Never put private mailboxes, access tokens or secrets in Vite variables.
 - `VITE_BUSINESS_CONTACT` remains separate for sponsorship. `VITE_SITE_URL` controls production canonical URLs and the public sitemap. The verified Toolkit preview uses `CF_PAGES_URL` solely to recognize this project and build a test map at the stable preview origin. Preview pages retain noindex and omit canonicals. The preview robots file does not advertise the map. Never submit the preview sitemap.
 - Check the reporting shortcuts `/dmca` and `/abuse`. They lead to the informal copyright process and abuse contact page. Keep the approved X fallback while there is no monitored public address.
+- When redaction is enabled, verify that legacy /redaction-status bookmarks lead to /redact-pdf. Only /redact-pdf appears in the public sitemap.
 - While redaction is disabled, `/redact-pdf` leads only to the noindex explanation at `/redaction-status`. Verify no file inputs, exported tool, shortcut, search result or sitemap entry. Other retired routes still end at 404.
 - After a preview deployment, compare the stable site's script to the local build, verify its certificate normally, and check the hash-specific hostname separately. A failed TLS handshake happens before Pages redirects can run. Never disable verification to make an alias appear healthy.
 
@@ -122,3 +123,11 @@ Keep both unset in public deployments until each product is ready to launch. Reb
   version, and an older build refuses a newer backup with a message rather than misreading it
   (`packages/storage/src/backup.ts`). Before rolling back over a release that changed what is
   stored, check that the older build still reads it.
+
+## 17 December 2026 · PDF redaction and hosted regression
+
+Every page is rebuilt as an opaque image in a fresh document. No original page objects are copied. The preview and export use the same view with annotations and widgets disabled. Search marks complete text runs. Review all pages, especially split text, scans and unusual fonts. The exported copy loses selectable text, links, form fields, metadata and screen-reader access. Lower resolution or split the file when the rendering limit is reached.
+
+An independent automated review used pypdf 7.2.0 and Ghostscript 10.03.1 alongside real Chrome downloads in two profiles. Synthetic fixtures included raster images, vectors, text, hidden content, layers, crop and rotation, nondefault physical units, transformed text, metadata, attachments, form fields, annotations, thumbnails and incremental history. The initial scaled fixture left 12,832 sensitive pixels visible. The corrected candidate passed all 12 downloads, with zero exposed target pixels in the examined saved images and 144 DPI renders. These checks cannot determine which information the user meant to remove. Verify a new fixture whenever changing the renderer or search geometry.
+
+For the public production run use `TOOLKIT_PRODUCTION_URL=https://toolkit-ondevice.pages.dev pnpm e2e:live`. For Pages preview use `pnpm e2e:live` with neither origin variable set. The hosted suite checks the live sitemap, public canonical and indexing policy even without a local build. Do not configure the preview and production selectors together.

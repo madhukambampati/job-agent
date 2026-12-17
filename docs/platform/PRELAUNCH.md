@@ -2,7 +2,11 @@
 
 Owner decision on 12 December 2026. These controls supersede earlier inventory and release notes. The approved target is the existing Toolkit preview. No production publish or AppDoctor changes.
 
-## Distribution
+## December 17 release update
+
+The owner requested production deployment after verification. The redaction review below was performed with synthetic documents and independent PDF readers. See RELEASE.md for scope and limitations. The current release enables PDF redaction, keeps the other paused tools disabled and leaves AppDoctor unchanged.
+
+## Original distribution policy, December 12
 
 Image, video and PDF watermark-removal tools and the card checker have been removed. Existing watermark addition remains available. Aadhaar, PAN, SIN, TOTP and PDF redaction are disabled in `packages/core/src/release.ts`. Registry filtering, catalogue generation, route generation and processing specs all use the release policy. Changes require a new build. No query string or browser setting enables a tool. Earlier deployments, installed copies and open tabs are outside the control of this build.
 

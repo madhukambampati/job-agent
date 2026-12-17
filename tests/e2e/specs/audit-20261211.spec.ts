@@ -1,7 +1,7 @@
 import { releaseFlags } from "../../../packages/core/src/release";
 import { createBackup } from "../../../packages/storage/src/backup";
 import { readFile } from "node:fs/promises";
-import { PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
+import { PDFDocument, PDFName, PDFNumber, StandardFonts } from "@cantoo/pdf-lib";
 import { pdfRegionPixels, pdfText } from "../../../modules/pdf-tools/test/samples";
 import { encodeBmp } from "../../../modules/image-tools/src/engine/bmp";
 import { fileURLToPath } from "node:url";
@@ -204,7 +204,7 @@ test("audit B-D1: variable-width text matches leave no visible glyphs at the red
   await expect(page.getByRole("status").filter({ hasText: "Marked 2" })).toBeVisible();
   await page.getByRole("button", { name: "Redact and save", exact: true }).click();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download variable-width-redacted.pdf", exact: true }).click();
+  await page.getByRole("button", { name: "Download redacted.pdf", exact: true }).click();
   const bytes = new Uint8Array(await readFile((await (await download).path())!));
   expect((await pdfText(bytes)).join(" ")).not.toContain("1234.56");
   const regions = await pdfRegionPixels(bytes, prefixes.map((prefix, i) => ({ x: 40 + font.widthOfTextAtSize(prefix, 18), y: 792 - (650 - i * 60) - 16, width: font.widthOfTextAtSize("1234.56", 18), height: 18 })));
@@ -212,6 +212,30 @@ test("audit B-D1: variable-width text matches leave no visible glyphs at the red
     let exposed = 0;
     for (let k = 0; k < pixels.length; k += 4) if (pixels[k]! > 30 || pixels[k + 1]! > 30 || pixels[k + 2]! > 30) exposed++;
     expect(exposed, `Visible pixels in the true glyph bounds on line ${i + 1}`).toBe(0);
+  }
+});
+
+test("redaction covers the full run on a PDF with non-default physical units", async ({ page }) => {
+  test.skip(!releaseFlags["redact-pdf"], "Redaction is paused.");
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const sheet = doc.addPage([300, 400]);
+  sheet.node.set(PDFName.of("UserUnit"), PDFNumber.of(2));
+  const secret = "PRIVATE-776622";
+  sheet.drawText(secret, { x: 22, y: 310, size: 18, font });
+  await page.goto("/redact-pdf");
+  await page.getByLabel("Choose a PDF", { exact: true }).setInputFiles({ name: "units.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
+  await page.getByLabel("Word or phrase").fill(secret);
+  await page.getByRole("button", { name: "Find and mark" }).click();
+  await expect(page.getByText("Marked 1 match on page 1.")).toBeVisible();
+  await page.getByLabel("Quality of redacted pages").selectOption("100");
+  await page.getByRole("button", { name: "Redact and save" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download redacted.pdf", exact: true }).click();
+  const bytes = new Uint8Array(await readFile((await (await download).path())!));
+  const [pixels] = await pdfRegionPixels(bytes, [{ x: 44, y: 148, width: 2 * font.widthOfTextAtSize(secret, 18), height: 34 }]);
+  for (let p = 0; p < pixels!.length; p += 4) {
+    if (pixels![p]! > 16 || pixels![p+1]! > 16 || pixels![p+2]! > 16 || pixels![p+3] !== 255) throw new Error("Found an unmasked pixel in the scaled text run.");
   }
 });
 

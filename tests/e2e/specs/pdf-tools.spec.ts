@@ -29,6 +29,7 @@ const readyPdf = (page: Page, pages: number) => expect(page.getByText(new RegExp
 
 const ROUTES = [
   "/merge-pdf", "/split-pdf", "/organize-pdf", "/images-to-pdf", "/jpg-to-pdf", "/png-to-pdf", "/heic-to-pdf", "/pdf-to-images", "/pdf-to-jpg", "/pdf-to-png",
+  ...(releaseFlags["redact-pdf"] ? ["/redact-pdf"] : []),
   "/compress-pdf", "/compress-pdf-to-200kb", "/compress-pdf-to-1mb", "/pdf-page-numbers", "/pdf-metadata", "/protect-pdf", "/unlock-pdf", "/txt-to-pdf",
 ];
 
@@ -237,11 +238,53 @@ test.describe("PDF tool pages", () => {
     await expect(page.getByRole("list", { name: "Marked areas on page 1" }).getByRole("listitem")).toHaveCount(1);
     await expectAccessible(page);
     await page.getByRole("button", { name: "Redact and save" }).click();
-    const out = await download(page, "statement-redacted.pdf");
+    const out = await download(page, "redacted.pdf");
     const text = await pdfText(out.bytes);
-    expect(text).toEqual(["", "Nothing to hide here"]);
+    expect(text).toEqual(["", ""]);
+    expect(out.name).toBe("redacted.pdf");
+    expect(extractImages(await openPdf(out.bytes)).images).toHaveLength(2);
     expect(Buffer.from(out.bytes).includes(Buffer.from("SECRET"))).toBe(false);
     await expect(page.getByText(/Checked: redacted pages contain no text/)).toBeVisible();
+  });
+
+  test("redaction drops hidden data on unmarked pages and withdraws stale exports", async ({ page, guard }) => {
+    test.skip(!releaseFlags["redact-pdf"], "Redaction is paused.");
+    test.setTimeout(90_000);
+    const source = await openPdf(await samplePdf(2, { text: (i) => i ? "Visible second page" : "MASK-ME" }));
+    source.setAuthor("PRIVATE-AUTHOR");
+    await source.attach(new Uint8Array([1, 2, 3]), "private.txt");
+    const field = source.getForm().createTextField("private-field");
+    field.setText("PRIVATE-FIELD");
+    field.addToPage(source.getPage(1), { x: 40, y: 420, width: 200, height: 40 });
+    await page.goto("/redact-pdf");
+    await choose(page, "Choose a PDF", asFile("private-name.pdf", await source.save()));
+    await readyPdf(page, 2);
+    await page.getByLabel("Word or phrase").fill("MASK-ME");
+    await page.getByRole("button", { name: "Find and mark" }).click();
+    await expect(page.getByText("Marked 1 match on page 1.")).toBeVisible();
+    const save = page.getByRole("button", { name: "Redact and save" });
+    await save.click();
+    const result = await download(page, "redacted.pdf");
+    const doc = await openPdf(result.bytes);
+    expect(doc.getAuthor()).toBeUndefined();
+    expect(doc.getForm().getFields()).toHaveLength(0);
+    expect(await pdfText(result.bytes)).toEqual(["", ""]);
+    expect(extractImages(doc).images).toHaveLength(2);
+    expect(guard.requests.join(" ")).not.toMatch(/private-name|MASK-ME/);
+    const button = page.getByRole("button", { name: "Download redacted.pdf", exact: true });
+    await page.getByLabel("Quality of redacted pages").selectOption("100");
+    await expect(button).toHaveCount(0);
+    await save.click();
+    await expect(button).toBeVisible();
+    await page.getByRole("button", { name: "Remove area 1 on page 1" }).click();
+    await expect(button).toHaveCount(0);
+    await expect(save).toBeDisabled();
+    await page.getByRole("button", { name: "Next page" }).click();
+    await page.getByRole("button", { name: "Black out this whole page" }).click();
+    await expect(page.getByRole("button", { name: "Remove area 1 on page 2" })).toBeVisible();
+    await expect(save).toBeDisabled();
+    await page.getByRole("button", { name: "Clear all marks" }).click();
+    await expect(page.getByText("Nothing marked yet.", { exact: false })).toBeVisible();
   });
 
   test("redaction by drawing a box", async ({ page }) => {
@@ -261,7 +304,7 @@ test.describe("PDF tool pages", () => {
     await page.mouse.up();
     await expect(page.getByRole("button", { name: "Remove area 1 on page 1" })).toBeVisible();
     await page.getByRole("button", { name: "Redact and save" }).click();
-    const out = await download(page, "scan-redacted.pdf");
+    const out = await download(page, "redacted.pdf");
     expect(await pdfText(out.bytes)).toEqual([""]);
   });
 
