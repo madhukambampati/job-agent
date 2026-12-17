@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { enabled } from "../../../packages/core/src/release";
 import { reportDestination } from "../src/lib/report-routes";
 import { brandHomeHtml, dynamicRouteFiles, notFoundHtml, pendingProductRedirects, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, buildOrigins, staticPages, webManifest } from "./pages";
 import { buildPreviewOrigin, previewOrigin, previewDeployment } from "./preview";
@@ -199,11 +200,12 @@ it("keeps generated Workers preview versions out of production metadata", () => 
   expect(previewOrigin(version + ".example.org")).toBeUndefined();
 });
 
-it("resolves legacy reporting links and isolates the paused redaction route", () => {
+it("resolves reporting links and routes old redaction bookmarks in one direction", () => {
   for (const suffix of ["", "/", ".html"]) {
     expect(reportDestination("/dmca"+suffix)).toBe("/copyright");
     expect(reportDestination("/abuse"+suffix)).toBe("/contact");
-    expect(reportDestination("/redact-pdf"+suffix)).toBe("/redaction-status");
+    expect(reportDestination("/redact-pdf"+suffix)).toBe(enabled("redact-pdf") ? undefined : "/redaction-status");
+    expect(reportDestination("/redaction-status"+suffix)).toBe(enabled("redact-pdf") ? "/redact-pdf" : undefined);
     expect(reportDestination("/card-number-checker"+suffix)).toBeUndefined();
   }
 });

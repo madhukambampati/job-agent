@@ -5,7 +5,7 @@ export const releaseFlags = {
   "pan-validator": false,
   "sin-validator": false,
   "totp-generator": false,
-  "redact-pdf": false,
+  "redact-pdf": true,
 } as const;
 
 export function enabled(id: string): boolean {

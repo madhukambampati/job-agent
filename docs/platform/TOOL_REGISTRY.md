@@ -63,7 +63,7 @@ A tool is listed on the home page only when its status is `available`, which req
 | `pdf-metadata` | PDF Metadata Viewer and Remover | `/pdf-metadata` | `modules/pdf-tools` | Local only | Yes | Available | Strip unit tests, 1 e2e × 2 (no author bytes left) |
 | `protect-pdf` | Protect PDF with a Password | `/protect-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Encryption unit test, 1 e2e × 2 |
 | `unlock-pdf` | Unlock PDF | `/unlock-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Owner-password unit test, 1 e2e × 2 (wrong password refused) |
-| `redact-pdf` | Redact PDF | `/redact-pdf` | `modules/pdf-tools` | Local only | Yes | Available | 2 e2e × 2 (find text; drawn box). The text is checked gone from the downloaded bytes |
+| `redact-pdf` | Redact PDF | `/redact-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Desktop and mobile checks cover search, manual marks, physical units, variable glyphs, hidden data and stale downloads |
 | `txt-to-pdf` | Text to PDF | `/txt-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Wrapping unit tests, 1 e2e × 2 |
 | `delete-pdf-pages` | Delete PDF Pages | `/delete-pdf-pages` | `modules/pdf-tools` | Local only | Yes | Available | Page-order unit tests, e2e × 2 |
 | `rotate-pdf` | Rotate PDF | `/rotate-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Page-order unit tests, e2e × 2 |
@@ -307,8 +307,8 @@ From Phase 6 on, limitations are kept only in code and shown on each tool page (
 - Any change invalidates a digital signature; signed files get a warning.
 - Password-protected PDFs can be used after entering their password; results are saved without it unless Protect PDF is used.
 - Merge, split and organise don't carry over bookmarks or form fields.
-- "Pages as pictures" and "Fit a size limit" compression, and redacted pages, lose selectable text, links and form fields.
-- Redaction finds only text stored as text; scanned words must be boxed by hand. The saved file is read back and refused if anything searched for remains.
+- "Pages as pictures" and "Fit a size limit" compression, and all pages of a redaction export, lose selectable text, links and form fields.
+- Redaction finds only text stored as text; scanned words must be boxed by hand. The output is rebuilt from images. The saved file is checked for text layers and black marks. Review all pages manually.
 - Unlocking needs the password; the title and author are not kept (library limitation).
 - Text to PDF covers Western European languages only; other scripts are refused with a list of the characters.
 - Up to 200 MB and 2,000 pages per PDF.

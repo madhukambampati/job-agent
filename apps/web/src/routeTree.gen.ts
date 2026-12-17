@@ -234,6 +234,7 @@ import { Route as RandomTokenGeneratorRouteImport } from './routes/random-token-
 import { Route as RatioCalculatorRouteImport } from './routes/ratio-calculator'
 import { Route as ReadabilityCheckerRouteImport } from './routes/readability-checker'
 import { Route as RecentRouteImport } from './routes/recent'
+import { Route as RedactPdfRouteImport } from './routes/redact-pdf'
 import { Route as RedactionStatusRouteImport } from './routes/redaction-status'
 import { Route as RegexTesterRouteImport } from './routes/regex-tester'
 import { Route as RemoveAccentsRouteImport } from './routes/remove-accents'
@@ -1457,6 +1458,11 @@ const RecentRoute = RecentRouteImport.update({
   path: '/recent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RedactPdfRoute = RedactPdfRouteImport.update({
+  id: '/redact-pdf',
+  path: '/redact-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RedactionStatusRoute = RedactionStatusRouteImport.update({
   id: '/redaction-status',
   path: '/redaction-status',
@@ -2170,6 +2176,7 @@ export interface FileRoutesByFullPath {
   '/ratio-calculator': typeof RatioCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
   '/recent': typeof RecentRoute
+  '/redact-pdf': typeof RedactPdfRoute
   '/redaction-status': typeof RedactionStatusRoute
   '/regex-tester': typeof RegexTesterRoute
   '/remove-accents': typeof RemoveAccentsRoute
@@ -2494,6 +2501,7 @@ export interface FileRoutesByTo {
   '/ratio-calculator': typeof RatioCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
   '/recent': typeof RecentRoute
+  '/redact-pdf': typeof RedactPdfRoute
   '/redaction-status': typeof RedactionStatusRoute
   '/regex-tester': typeof RegexTesterRoute
   '/remove-accents': typeof RemoveAccentsRoute
@@ -2819,6 +2827,7 @@ export interface FileRoutesById {
   '/ratio-calculator': typeof RatioCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
   '/recent': typeof RecentRoute
+  '/redact-pdf': typeof RedactPdfRoute
   '/redaction-status': typeof RedactionStatusRoute
   '/regex-tester': typeof RegexTesterRoute
   '/remove-accents': typeof RemoveAccentsRoute
@@ -3145,6 +3154,7 @@ export interface FileRouteTypes {
     | '/ratio-calculator'
     | '/readability-checker'
     | '/recent'
+    | '/redact-pdf'
     | '/redaction-status'
     | '/regex-tester'
     | '/remove-accents'
@@ -3469,6 +3479,7 @@ export interface FileRouteTypes {
     | '/ratio-calculator'
     | '/readability-checker'
     | '/recent'
+    | '/redact-pdf'
     | '/redaction-status'
     | '/regex-tester'
     | '/remove-accents'
@@ -3793,6 +3804,7 @@ export interface FileRouteTypes {
     | '/ratio-calculator'
     | '/readability-checker'
     | '/recent'
+    | '/redact-pdf'
     | '/redaction-status'
     | '/regex-tester'
     | '/remove-accents'
@@ -4118,6 +4130,7 @@ export interface RootRouteChildren {
   RatioCalculatorRoute: typeof RatioCalculatorRoute
   ReadabilityCheckerRoute: typeof ReadabilityCheckerRoute
   RecentRoute: typeof RecentRoute
+  RedactPdfRoute: typeof RedactPdfRoute
   RedactionStatusRoute: typeof RedactionStatusRoute
   RegexTesterRoute: typeof RegexTesterRoute
   RemoveAccentsRoute: typeof RemoveAccentsRoute
@@ -5794,6 +5807,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/redact-pdf': {
+      id: '/redact-pdf'
+      path: '/redact-pdf'
+      fullPath: '/redact-pdf'
+      preLoaderRoute: typeof RedactPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/redaction-status': {
       id: '/redaction-status'
       path: '/redaction-status'
@@ -6702,6 +6722,7 @@ const rootRouteChildren: RootRouteChildren = {
   RatioCalculatorRoute: RatioCalculatorRoute,
   ReadabilityCheckerRoute: ReadabilityCheckerRoute,
   RecentRoute: RecentRoute,
+  RedactPdfRoute: RedactPdfRoute,
   RedactionStatusRoute: RedactionStatusRoute,
   RegexTesterRoute: RegexTesterRoute,
   RemoveAccentsRoute: RemoveAccentsRoute,

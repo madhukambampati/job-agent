@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { registry } from "../../../apps/web/src/lib/registry";
 import { releaseFlags } from "../../../packages/core/src/release";
+import { indexingOrigins, sitemapPaths } from "../site-target";
 import { expect, expectAccessible, test } from "./fixtures";
 
 const removed = ["image-watermark-remover", "video-watermark-remover", "pdf-watermark-remover", "card-number-checker"];
@@ -43,7 +44,8 @@ test("closed tools are absent from metadata, search, directory, deep links and h
   await page.goto("/");
   await page.getByLabel("Choose files",{exact:true}).setInputFiles({name:"synthetic.pdf",mimeType:"application/pdf",buffer:Buffer.from(await (await PDFDocument.create()).save())});
   await expect(page.getByText("synthetic.pdf").first()).toBeVisible();
-  await expect(page.locator("main")).not.toContainText(/watermark (repair|remover)|redact pdf/i);
+  await expect(page.locator("main")).not.toContainText(/watermark (repair|remover)/i);
+  if (!releaseFlags["redact-pdf"]) await expect(page.locator("main")).not.toContainText(/redact pdf/i);
 });
 
 test("CSV preserves ragged rows and duplicate headers in downloaded JSON and rejects corrupted or oversized input", async ({page})=>{
@@ -186,7 +188,7 @@ test("blocked storage still allows in-memory generation and clearing secrets",as
   await expect(generated.locator("code")).toHaveCount(1);
 });
 
-test("reporting links, visible notices and the preview sitemap", async ({page,baseURL}) => {
+test("reporting links, visible notices and site indexing", async ({page,baseURL}) => {
   test.setTimeout(90000);
   for (const [alias, destination, heading] of [["dmca","copyright","Copyright and DMCA requests"],["abuse","contact","Report abuse"]] as const) {
     const response = await page.goto("/"+alias);
@@ -210,14 +212,25 @@ test("reporting links, visible notices and the preview sitemap", async ({page,ba
       await expect(page.getByRole("region",{name:"Download the model"})).toContainText(/Download size: .+Wi-Fi/);
     }
   }
-  const xml = await (await page.request.get("/sitemap.xml")).text();
-  if (baseURL?.startsWith("https:")) {
-    const locs = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g),m => new URL(m[1]!));
-    expect(locs.length).toBeGreaterThanOrEqual(registry.filter(t=>t.status==="available").length);
-    expect(locs.every(url=>url.origin===new URL(baseURL).origin)).toBe(true);
-    expect(locs.map(url=>url.pathname)).toEqual(expect.arrayContaining(["/","/merge-pdf","/copyright","/contact"]));
-    expect(locs.filter(url=>["/settings","/recent","/my-data","/redact-pdf","/redaction-status","/dmca","/abuse"].includes(url.pathname))).toHaveLength(0);
+  const { preview, siteUrl } = await indexingOrigins(baseURL);
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  const paths = sitemapPaths(await sitemap.text(), preview ?? siteUrl);
+  if (preview || siteUrl) {
+    const tools = registry.filter(t => t.status === "available").map(t => t.route);
+    expect(paths).toEqual(expect.arrayContaining(["/", "/merge-pdf", "/copyright", "/contact", ...tools]));
+    expect(paths.filter(path => ["/settings", "/recent", "/my-data", "/404", "/redaction-status", "/dmca", "/abuse"].includes(path))).toHaveLength(0);
+    expect(paths.includes("/redact-pdf")).toBe(releaseFlags["redact-pdf"]);
+  } else {
+    expect(paths).toEqual([]);
+  }
+  const canonical = page.locator('link[rel="canonical"]');
+  if (siteUrl) {
+    await expect(page.locator('meta[name=robots][content*="noindex" i], meta[name=robots][content="none" i]')).toHaveCount(0);
+    await expect(canonical).toHaveAttribute("href", siteUrl + new URL(page.url()).pathname);
+  } else {
     await expect(page.locator("meta[name=robots]")).toHaveAttribute("content","noindex");
+    await expect(canonical).toHaveCount(0);
   }
 });
 

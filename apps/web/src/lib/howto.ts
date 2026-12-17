@@ -52,7 +52,7 @@ const STEPS: Record<string, string[]> = {
   "pdf-metadata": ["Choose a PDF.", "See its hidden details: author, software, dates and earlier saved versions.", "Save a copy without them and download it."],
   "protect-pdf": ["Choose a PDF.", "Type a strong password and choose whether printing, copying and editing are allowed. Keep the password safe: it cannot be recovered.", "Download the protected PDF."],
   "unlock-pdf": ["Choose a password-protected PDF you are allowed to unlock.", "Type its password. Nothing is guessed or bypassed.", "Download a copy without the password."],
-  ...(enabled("redact-pdf") ? { "redact-pdf": ["Choose an authorized PDF.", "Select areas for redaction.", "Check the exported document independently before sharing it."] } : {}),
+  ...(enabled("redact-pdf") ? { "redact-pdf": ["Choose a PDF you have permission to edit.", "Find text or draw boxes over sensitive content. Check scanned pages and split words by hand.", "Select Redact and save. Review every page of the image-only copy before sharing."] } : {}),
   "txt-to-pdf": ["Type or paste your text, or choose a .txt file.", "Pick the page size and margins.", "Create the PDF and download it."],
   "delete-pdf-pages": ["Choose a PDF.", "Type the pages to remove, for example 2, 5-7.", "Press Delete pages and download the new PDF."],
   "rotate-pdf": ["Choose a PDF.", "Pick the angle and, if you like, only some pages.", "Press Rotate pages and download."],

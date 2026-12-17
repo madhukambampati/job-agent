@@ -1,19 +1,16 @@
 import { defineConfig } from "@playwright/test";
 import base from "./playwright.config";
-import { pagesPreview, workerPreview } from "../../apps/web/build/preview";
+import { liveOrigin } from "./site-target";
 
-// Explicitly target this project's two approved preview hosts, never another live product.
-const target = new URL(process.env.TOOLKIT_PREVIEW_URL || pagesPreview);
-if (![pagesPreview, workerPreview].includes(target.origin) || target.protocol !== "https:" || target.username || target.password || target.pathname !== "/" || target.search || target.hash) {
-  throw new Error("Live tests may target only the approved Toolkit preview origins.");
-}
+// Preview remains the default. Production requires TOOLKIT_PRODUCTION_URL=https://toolkit-ondevice.pages.dev.
+const baseURL = liveOrigin(process.env);
 const channel = process.env.TOOLKIT_BROWSER_CHANNEL;
 
 export default defineConfig({
   ...base,
   webServer: undefined,
   workers: 2,
-  use: { ...base.use, baseURL: target.origin },
+  use: { ...base.use, baseURL },
   projects: base.projects?.map((project) => ({ ...project, use: { ...project.use, ...(channel ? { channel } : {}) } })),
   outputDir: "test-results/live-artifacts",
   reporter: [["list"], ["json", { outputFile: "test-results/live-results.json" }], ["html", { outputFolder: "playwright-report/live", open: "never" }]],
