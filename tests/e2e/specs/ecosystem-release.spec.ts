@@ -6,33 +6,47 @@ import { hi } from "../../../apps/web/src/i18n/hi";
 import { te } from "../../../apps/web/src/i18n/te";
 import { expect, test } from "./fixtures";
 
-test.skip(careerKitLive || techVisualLive, "This suite checks the public release with both products pending.");
+test.skip(careerKitLive || techVisualLive, "This suite checks the public release with CareerKit and embedded labs disabled.");
 
 const panel = 'section[aria-labelledby="ecosystem-heading"]';
-const blockedLinks = 'a[href^="/careers"], a[href^="/techvisual"], a[href*="techvisual.pages.dev"]';
+const techVisualSite = "https://techvisual.pages.dev/";
+const localLinks = 'a[href^="/careers"], a[href^="/techvisual"]';
+const blockedLinks = localLinks + ', a[href*="techvisual.pages.dev"]';
 const productNames = /TechVisual Labs|Job Search and Application Tracker/i;
 const queries = ["TechVisual", "job search", "CareerKit"];
 
-test("the ecosystem offers only Toolkit and AppDoctor as live destinations", async ({ page }) => {
+test("the ecosystem links to TechVisual and AppDoctor while CareerKit stays unavailable", async ({ page }) => {
   await page.goto("/");
   const ecosystem = page.locator(panel);
   const rows = ecosystem.getByRole("listitem");
   await expect(rows).toHaveCount(4);
-  await expect(rows.filter({ hasText: "CareerKit" }).getByText("Match your resume to roles and track applications.", { exact: true })).toBeVisible();
-  for (const name of ["TechVisual", "CareerKit"]) {
-    const row = rows.filter({ hasText: name });
-    await expect(row.getByText(/^Coming soon$/i)).toBeVisible();
-    await expect(row.locator('a,button,[role="button"],[role="link"],[tabindex]')).toHaveCount(0);
-    expect(await row.evaluate(el => el.tabIndex)).toBeLessThan(0);
-  }
-  for (const name of ["Toolkit", "AppDoctor"]) {
+  const careers = rows.filter({ hasText: "CareerKit" });
+  await expect(careers.getByText("Match your resume to roles and track applications.", { exact: true })).toBeVisible();
+  await expect(careers.getByText(/^Coming soon$/i)).toBeVisible();
+  await expect(careers.locator('a,button,[role="button"],[role="link"],[tabindex]')).toHaveCount(0);
+  expect(await careers.evaluate(el => el.tabIndex)).toBeLessThan(0);
+  for (const name of ["Toolkit", "AppDoctor", "TechVisual"]) {
     await expect(rows.filter({ hasText: name }).getByText("Live", { exact: true })).toBeVisible();
   }
   const appDoctor = ecosystem.getByRole("link", { name: /AppDoctor/ });
   await expect(appDoctor).toHaveAttribute("href", /^https:\/\/appdoctor\.pages\.dev\/?$/);
   await expect(appDoctor).toHaveAttribute("target", "_blank");
   await expect(appDoctor).toHaveAttribute("rel", /\bnoreferrer\b/);
-  await expect(page.locator(blockedLinks)).toHaveCount(0);
+  await expect(page.locator(localLinks)).toHaveCount(0);
+  await expect(page.locator('a[href*="techvisual.pages.dev"]')).toHaveCount(1);
+  const techVisual = ecosystem.getByRole("link", { name: /TechVisual/ });
+  await expect(techVisual).toHaveAttribute("href", techVisualSite);
+  await expect(techVisual).toHaveAttribute("target", "_blank");
+  await expect(techVisual).toHaveAttribute("rel", /\bnoopener\b/);
+  await expect(techVisual).toHaveAttribute("rel", /\bnoreferrer\b/);
+  // Keep CI independent of the external site while verifying a real click and tab isolation.
+  await page.context().route(techVisualSite, route => route.fulfill({ contentType: "text/html", body: "<title>TechVisual</title>" }));
+  const opened = page.waitForEvent("popup");
+  await techVisual.click();
+  const destination = await opened;
+  await expect(destination).toHaveURL(techVisualSite);
+  expect(await destination.evaluate(() => window.opener === null && document.referrer === "")).toBe(true);
+  await destination.close();
   await ecosystem.getByRole("link", { name: /Toolkit/ }).click();
   await expect(page).toHaveURL(/\/tools$/);
   await expect(page.locator('a[data-tool-result][href="/merge-pdf"]')).toBeVisible();
@@ -176,9 +190,10 @@ test("localized release badges fit a narrow phone including right-to-left text",
   for (const [locale, messages] of Object.entries({ te, hi, es, ar })) {
     await page.getByRole("banner").getByRole("combobox").selectOption(locale);
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
-    await expect(ecosystem.getByText(messages.soon!, { exact: true })).toHaveCount(2);
-    await expect(ecosystem.getByText(messages["home.live"]!, { exact: true })).toHaveCount(2);
-    await expect(ecosystem.locator(blockedLinks)).toHaveCount(0);
+    await expect(ecosystem.getByText(messages.soon!, { exact: true })).toHaveCount(1);
+    await expect(ecosystem.getByText(messages["home.live"]!, { exact: true })).toHaveCount(3);
+    await expect(ecosystem.locator(localLinks)).toHaveCount(0);
+    await expect(ecosystem.getByRole("link", { name: /TechVisual/ })).toHaveAttribute("href", techVisualSite);
     await page.evaluate(() => document.fonts.ready.then(() => true));
     expect(await page.evaluate(() => document.documentElement.scrollWidth), locale).toBeLessThanOrEqual(320);
   }

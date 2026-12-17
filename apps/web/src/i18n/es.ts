@@ -261,7 +261,7 @@ export const es: Translations<MessageKey> = {
   "home.ecosystemTitle": "Nuestro ecosistema",
   "home.live": "Disponible",
   "home.toolkitBody": "Explora herramientas para PDF, fotos, vídeos y más.",
-  "home.techVisualBody": "Descubre cómo funciona la tecnología con laboratorios interactivos.",
+  "home.techVisualBody": "Descubre cómo funciona la tecnología con laboratorios interactivos. Abre otro sitio.",
   "home.careerKit": "CareerKit",
   "home.careerKitBody": "Compara tu currículum con ofertas y sigue tus candidaturas.",
   "home.appDoctor": "AppDoctor",

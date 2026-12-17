@@ -11,7 +11,7 @@ async function runCode(page: Page, code: string, scope = page.getByRole("region"
 test.describe("Learning Academy and TechVisual", () => {
   test("TechVisual opens the original site by choice while the built-in labs stay local", async ({ page }) => {
     test.skip(!techVisualLive, "TechVisual is pending in this build.");
-    const site = "https://techvisual-fresher-roadmaps.techvisual.pages.dev/";
+    const site = "https://techvisual.pages.dev/";
     const external = `a[href="${site}"][rel~="noreferrer"]`;
     await page.goto("/learn");
     await expect(page.locator(`#ac-labs ${external}`)).toBeVisible();

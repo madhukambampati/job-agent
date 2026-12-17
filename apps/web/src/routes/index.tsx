@@ -3,6 +3,7 @@ import QuickArt from "@/components/home/QuickArt";
 import StudioArt from "@/components/home/StudioArt";
 import { ActionIcon } from "@/components/ActionIcon";
 import { ToolLink } from "@/components/ToolLink";
+import { TECHVISUAL_URL } from "@platform/techvisual";
 import { ToolText } from "@platform/ui";
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -221,7 +222,6 @@ function Ecosystem() {
   const t = useT();
   const row = "flex h-full items-start gap-2.5 rounded-xl px-2 py-3";
   const link = `${row} hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary`;
-  const labs = <ProductSummary icon={Network} name="TechVisual" description={t("home.techVisualBody")} live={techVisualLive} />;
   const careers = <ProductSummary icon={Briefcase} name={t("home.careerKit")} description={t("home.careerKitBody")} live={careerKitLive} />;
   return (
     <Panel id="ecosystem-heading" title={t("home.ecosystemTitle")} icon={Layers} className="bg-card">
@@ -239,7 +239,10 @@ function Ecosystem() {
           </a>
         </li>
         <li>
-          {techVisualLive ? <ToolLink to="/techvisual" className={link}>{labs}</ToolLink> : <div className={row}>{labs}</div>}
+          <a href={TECHVISUAL_URL} target="_blank" rel="noopener noreferrer" className={link}>
+            <ProductSummary icon={Network} name="TechVisual" description={t("home.techVisualBody")} live />
+            <ArrowUpRight aria-hidden className="mt-1 size-4 shrink-0 text-primary rtl:-scale-x-100" />
+          </a>
         </li>
         <li>
           {careerKitLive ? (
