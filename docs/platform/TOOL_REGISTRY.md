@@ -1,5 +1,14 @@
 # Tool registry
 
+## December 20 additions
+
+| Route | Tool | Local processing | Coverage |
+|---|---|---|---|
+| /batch-file-renamer | Batch File Renamer | Renamed copies in a ZIP | Archive contents, names, safety, duplicate names, desktop and mobile |
+| /compare-pdf | Compare PDFs | Visual page comparison on this device | Revision, unchanged page, added page, highlight toggle and reset |
+| /calendar-event-generator | Calendar Event Generator | Timed and all-day iCalendar files | Date validation, escaping, Unicode folding and calendar downloads |
+| /file-inspector | File Inspector enhancement | Group by size and SHA-256 | Same content with distinct names, distinct content of identical length |
+
 ## Preview inventory on 12 December 2026
 
 The verified registry contains 233 base tools and 71 shortcut routes, for 304 distinct entries. Four former tools were removed and five are gated by packages/core/src/release.ts. Disabled tools have no public routes. The [document tools](DOCUMENT_WORKFLOWS.md) add Scan Document, Sign PDF and QR Code Generator. Creator Hub was added in the earlier preview. The homepage count excludes shortcut variants.

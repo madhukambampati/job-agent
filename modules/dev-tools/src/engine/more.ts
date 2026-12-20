@@ -190,13 +190,14 @@ export function formatCss(css: string, indent = "  "): string {
   return out.replace(/;;/g, ";").replace(/\n\s*\n/g, "\n").replace(/[ \t]+$/gm, "").trim() + "\n";
 }
 
-const BLOCK = /^(p|div|br|li|tr|h[1-6]|section|article|header|footer|ul|ol|table|blockquote|pre|hr)$/i;
+const BLOCK = /^(p|div|br|li|tr|h[1-6]|section|article|header|footer|ul|ol|table|blockquote|pre|hr|address|aside|dd|dl|dt|fieldset|figcaption|figure|form|main|nav|summary|details|caption)$/i;
 
 /** Plain text from HTML: tags removed, scripts and styles dropped, entities decoded, block elements become line breaks. Nothing is rendered or run. */
 export function stripHtml(html: string, keepLines = true): string {
   let s = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, "");
-  s = s.replace(/<\/?([a-z][a-z0-9]*)\b[^>]*>/gi, (_, tag: string) => (keepLines && BLOCK.test(tag) ? "\n" : tag.toLowerCase() === "td" || tag.toLowerCase() === "th" ? " " : ""));
+  s = s.replace(/<\/?([a-z][a-z0-9]*)\b[^>]*>/gi, (_, tag: string) => (BLOCK.test(tag) ? (keepLines ? "\n" : " ") : tag.toLowerCase() === "td" || tag.toLowerCase() === "th" ? " " : ""));
   s = s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (m, e: string) => (e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " } as Record<string, string>)[e.toLowerCase()] ?? m));
+  if (!keepLines) return s.replace(/\s+/g, " ").trim();
   return s.replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{2,}/g, "\n").trim();
 }
 
@@ -229,9 +230,9 @@ export function joinLines(text: string, sep: string, skipEmpty = true): string {
   return text.split(/\r?\n/).map((l) => l.trim()).filter((l) => !skipEmpty || l).join(unescapeSep(sep));
 }
 
-export function splitText(text: string, sep: string, trim = true): string {
+export function splitText(text: string, sep: string, trim = true, keepEmpty = false): string {
   if (!sep) throw new Error("Type what to split at, such as , or ;.");
-  return text.split(unescapeSep(sep)).map((x) => (trim ? x.trim() : x)).filter((x) => x !== "").join("\n");
+  return text.split(unescapeSep(sep)).map((x) => (trim ? x.trim() : x)).filter((x) => keepEmpty || x !== "").join("\n");
 }
 
 export function wrapText(text: string, width: number): string {
@@ -460,7 +461,7 @@ const HTTP: [number, string, string][] = [
   [100, "Continue", "The server got the request headers; send the body."], [101, "Switching Protocols", "The server is switching protocol (for example to WebSocket)."], [103, "Early Hints", "Preload hints sent before the final response."],
   [200, "OK", "The request succeeded."], [201, "Created", "A new resource was created."], [202, "Accepted", "Accepted for processing, not finished yet."], [204, "No Content", "Succeeded, with nothing to return."], [206, "Partial Content", "Part of the resource, as asked with a Range header."],
   [301, "Moved Permanently", "The resource has a new permanent URL."], [302, "Found", "Temporarily at another URL."], [303, "See Other", "Get the result from another URL with GET."], [304, "Not Modified", "The cached copy is still valid."], [307, "Temporary Redirect", "Temporarily at another URL; repeat the same method."], [308, "Permanent Redirect", "Permanently at another URL; repeat the same method."],
-  [400, "Bad Request", "The request is malformed."], [401, "Unauthorized", "Authentication is needed or failed."], [403, "Forbidden", "Authenticated, but not allowed."], [404, "Not Found", "Nothing at this URL."], [405, "Method Not Allowed", "This method isn't supported here."], [406, "Not Acceptable", "No version matches the Accept headers."], [408, "Request Timeout", "The client took too long to send the request."], [409, "Conflict", "Conflicts with the resource's current state."], [410, "Gone", "Removed permanently."], [411, "Length Required", "A Content-Length header is needed."], [412, "Precondition Failed", "An If-… header condition was false."], [413, "Content Too Large", "The request body is too large."], [414, "URI Too Long", "The URL is too long."], [415, "Unsupported Media Type", "The body's format isn't supported."], [416, "Range Not Satisfiable", "The requested range is outside the resource."], [418, "I'm a teapot", "An April Fools' joke code (RFC 2324)."], [422, "Unprocessable Content", "Well-formed but semantically invalid (often validation errors)."], [425, "Too Early", "Refused to risk processing a replayed request."], [426, "Upgrade Required", "Switch to another protocol."], [428, "Precondition Required", "The request must be conditional."], [429, "Too Many Requests", "Rate limit reached; wait (see Retry-After)."], [431, "Request Header Fields Too Large", "Headers are too large."], [451, "Unavailable For Legal Reasons", "Blocked for legal reasons."],
+  [400, "Bad Request", "The request is malformed."], [401, "Unauthorized", "Authentication is needed or failed."], [403, "Forbidden", "Authenticated, but not allowed."], [404, "Not Found", "The server could not find the requested resource or is unwilling to disclose it."], [405, "Method Not Allowed", "This method isn't supported here."], [406, "Not Acceptable", "No version matches the Accept headers."], [408, "Request Timeout", "The client took too long to send the request."], [409, "Conflict", "Conflicts with the resource's current state."], [410, "Gone", "Removed permanently."], [411, "Length Required", "A Content-Length header is needed."], [412, "Precondition Failed", "An If-… header condition was false."], [413, "Content Too Large", "The request body is too large."], [414, "URI Too Long", "The URL is too long."], [415, "Unsupported Media Type", "The body's format isn't supported."], [416, "Range Not Satisfiable", "The requested range is outside the resource."], [418, "I'm a teapot", "An April Fools' joke code (RFC 2324)."], [422, "Unprocessable Content", "Well-formed but semantically invalid (often validation errors)."], [425, "Too Early", "Refused to risk processing a replayed request."], [426, "Upgrade Required", "Switch to another protocol."], [428, "Precondition Required", "The request must be conditional."], [429, "Too Many Requests", "Rate limit reached; wait (see Retry-After)."], [431, "Request Header Fields Too Large", "Headers are too large."], [451, "Unavailable For Legal Reasons", "Blocked for legal reasons."],
   [500, "Internal Server Error", "The server failed unexpectedly."], [501, "Not Implemented", "The server doesn't support this function."], [502, "Bad Gateway", "An upstream server sent an invalid response."], [503, "Service Unavailable", "Overloaded or down for maintenance."], [504, "Gateway Timeout", "An upstream server didn't answer in time."], [505, "HTTP Version Not Supported", "This HTTP version isn't supported."], [507, "Insufficient Storage", "The server can't store the representation."], [511, "Network Authentication Required", "Sign in to the network (captive portal)."],
 ];
 
@@ -483,7 +484,16 @@ export function jsonToXml(value: unknown, root = "root"): string {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const node = (k: string, v: unknown, pad: string): string => {
     if (Array.isArray(v)) return v.map((x) => node(k, x, pad)).join("");
-    if (v && typeof v === "object") { const inner = Object.entries(v).map(([ck, cv]) => node(name(ck), cv, pad + "  ")).join(""); return inner ? `${pad}<${k}>\n${inner}${pad}</${k}>\n` : `${pad}<${k}/>\n`; }
+    if (v && typeof v === "object") {
+      const children = new Set<string>();
+      const inner = Object.entries(v).map(([ck, cv]) => {
+        const child = name(ck);
+        if (children.has(child)) throw new Error(`Two keys would become the XML element "${child}". Rename one of the keys before converting.`);
+        children.add(child);
+        return node(child, cv, pad + "  ");
+      }).join("");
+      return inner ? `${pad}<${k}>\n${inner}${pad}</${k}>\n` : `${pad}<${k}/>\n`;
+    }
     if (v === null) return `${pad}<${k}/>\n`;
     return `${pad}<${k}>${esc(String(v))}</${k}>\n`;
   };

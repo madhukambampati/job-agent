@@ -14,6 +14,7 @@
     "./rotate": "./src/tools/RotateFlip.tsx",
     "./metadata": "./src/tools/ImageMetadata.tsx",
     "./dimensions": "./src/tools/ImageDimensions.tsx",
+    "./batch-file-renamer": "./src/tools/BatchRename.tsx",
     "./inspector": "./src/tools/FileInspector.tsx",
     "./effect": "./src/tools/ImageEffect.tsx",
     "./inspect": "./src/tools/ImageInspect.tsx",

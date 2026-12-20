@@ -27,6 +27,7 @@ import { Route as Base32RouteImport } from './routes/base32'
 import { Route as Base64RouteImport } from './routes/base64'
 import { Route as Base64DecodeRouteImport } from './routes/base64-decode'
 import { Route as Base64EncodeRouteImport } from './routes/base64-encode'
+import { Route as BatchFileRenamerRouteImport } from './routes/batch-file-renamer'
 import { Route as BatesNumberingRouteImport } from './routes/bates-numbering'
 import { Route as BillSplitterRouteImport } from './routes/bill-splitter'
 import { Route as BinaryToTextRouteImport } from './routes/binary-to-text'
@@ -36,6 +37,7 @@ import { Route as BmpToJpgRouteImport } from './routes/bmp-to-jpg'
 import { Route as BmpToPngRouteImport } from './routes/bmp-to-png'
 import { Route as BudgetPlannerRouteImport } from './routes/budget-planner'
 import { Route as CaesarCipherRouteImport } from './routes/caesar-cipher'
+import { Route as CalendarEventGeneratorRouteImport } from './routes/calendar-event-generator'
 import { Route as CalorieCalculatorRouteImport } from './routes/calorie-calculator'
 import { Route as CareersRouteImport } from './routes/careers'
 import { Route as CaseConverterRouteImport } from './routes/case-converter'
@@ -46,6 +48,7 @@ import { Route as CitationGeneratorRouteImport } from './routes/citation-generat
 import { Route as CodePlaygroundRouteImport } from './routes/code-playground'
 import { Route as CollageMakerRouteImport } from './routes/collage-maker'
 import { Route as ColorConverterRouteImport } from './routes/color-converter'
+import { Route as ComparePdfRouteImport } from './routes/compare-pdf'
 import { Route as CompressImageTo100kbRouteImport } from './routes/compress-image-to-100kb'
 import { Route as CompressImageTo10kbRouteImport } from './routes/compress-image-to-10kb'
 import { Route as CompressImageTo150kbRouteImport } from './routes/compress-image-to-150kb'
@@ -423,6 +426,11 @@ const Base64EncodeRoute = Base64EncodeRouteImport.update({
   path: '/base64-encode',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BatchFileRenamerRoute = BatchFileRenamerRouteImport.update({
+  id: '/batch-file-renamer',
+  path: '/batch-file-renamer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BatesNumberingRoute = BatesNumberingRouteImport.update({
   id: '/bates-numbering',
   path: '/bates-numbering',
@@ -466,6 +474,11 @@ const BudgetPlannerRoute = BudgetPlannerRouteImport.update({
 const CaesarCipherRoute = CaesarCipherRouteImport.update({
   id: '/caesar-cipher',
   path: '/caesar-cipher',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarEventGeneratorRoute = CalendarEventGeneratorRouteImport.update({
+  id: '/calendar-event-generator',
+  path: '/calendar-event-generator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CalorieCalculatorRoute = CalorieCalculatorRouteImport.update({
@@ -516,6 +529,11 @@ const CollageMakerRoute = CollageMakerRouteImport.update({
 const ColorConverterRoute = ColorConverterRouteImport.update({
   id: '/color-converter',
   path: '/color-converter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComparePdfRoute = ComparePdfRouteImport.update({
+  id: '/compare-pdf',
+  path: '/compare-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompressImageTo100kbRoute = CompressImageTo100kbRouteImport.update({
@@ -1969,6 +1987,7 @@ export interface FileRoutesByFullPath {
   '/base64': typeof Base64Route
   '/base64-decode': typeof Base64DecodeRoute
   '/base64-encode': typeof Base64EncodeRoute
+  '/batch-file-renamer': typeof BatchFileRenamerRoute
   '/bates-numbering': typeof BatesNumberingRoute
   '/bill-splitter': typeof BillSplitterRoute
   '/binary-to-text': typeof BinaryToTextRoute
@@ -1978,6 +1997,7 @@ export interface FileRoutesByFullPath {
   '/bmp-to-png': typeof BmpToPngRoute
   '/budget-planner': typeof BudgetPlannerRoute
   '/caesar-cipher': typeof CaesarCipherRoute
+  '/calendar-event-generator': typeof CalendarEventGeneratorRoute
   '/calorie-calculator': typeof CalorieCalculatorRoute
   '/careers': typeof CareersRoute
   '/case-converter': typeof CaseConverterRoute
@@ -1988,6 +2008,7 @@ export interface FileRoutesByFullPath {
   '/code-playground': typeof CodePlaygroundRoute
   '/collage-maker': typeof CollageMakerRoute
   '/color-converter': typeof ColorConverterRoute
+  '/compare-pdf': typeof ComparePdfRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-10kb': typeof CompressImageTo10kbRoute
   '/compress-image-to-150kb': typeof CompressImageTo150kbRoute
@@ -2294,6 +2315,7 @@ export interface FileRoutesByTo {
   '/base64': typeof Base64Route
   '/base64-decode': typeof Base64DecodeRoute
   '/base64-encode': typeof Base64EncodeRoute
+  '/batch-file-renamer': typeof BatchFileRenamerRoute
   '/bates-numbering': typeof BatesNumberingRoute
   '/bill-splitter': typeof BillSplitterRoute
   '/binary-to-text': typeof BinaryToTextRoute
@@ -2303,6 +2325,7 @@ export interface FileRoutesByTo {
   '/bmp-to-png': typeof BmpToPngRoute
   '/budget-planner': typeof BudgetPlannerRoute
   '/caesar-cipher': typeof CaesarCipherRoute
+  '/calendar-event-generator': typeof CalendarEventGeneratorRoute
   '/calorie-calculator': typeof CalorieCalculatorRoute
   '/careers': typeof CareersRoute
   '/case-converter': typeof CaseConverterRoute
@@ -2313,6 +2336,7 @@ export interface FileRoutesByTo {
   '/code-playground': typeof CodePlaygroundRoute
   '/collage-maker': typeof CollageMakerRoute
   '/color-converter': typeof ColorConverterRoute
+  '/compare-pdf': typeof ComparePdfRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-10kb': typeof CompressImageTo10kbRoute
   '/compress-image-to-150kb': typeof CompressImageTo150kbRoute
@@ -2620,6 +2644,7 @@ export interface FileRoutesById {
   '/base64': typeof Base64Route
   '/base64-decode': typeof Base64DecodeRoute
   '/base64-encode': typeof Base64EncodeRoute
+  '/batch-file-renamer': typeof BatchFileRenamerRoute
   '/bates-numbering': typeof BatesNumberingRoute
   '/bill-splitter': typeof BillSplitterRoute
   '/binary-to-text': typeof BinaryToTextRoute
@@ -2629,6 +2654,7 @@ export interface FileRoutesById {
   '/bmp-to-png': typeof BmpToPngRoute
   '/budget-planner': typeof BudgetPlannerRoute
   '/caesar-cipher': typeof CaesarCipherRoute
+  '/calendar-event-generator': typeof CalendarEventGeneratorRoute
   '/calorie-calculator': typeof CalorieCalculatorRoute
   '/careers': typeof CareersRoute
   '/case-converter': typeof CaseConverterRoute
@@ -2639,6 +2665,7 @@ export interface FileRoutesById {
   '/code-playground': typeof CodePlaygroundRoute
   '/collage-maker': typeof CollageMakerRoute
   '/color-converter': typeof ColorConverterRoute
+  '/compare-pdf': typeof ComparePdfRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-10kb': typeof CompressImageTo10kbRoute
   '/compress-image-to-150kb': typeof CompressImageTo150kbRoute
@@ -2947,6 +2974,7 @@ export interface FileRouteTypes {
     | '/base64'
     | '/base64-decode'
     | '/base64-encode'
+    | '/batch-file-renamer'
     | '/bates-numbering'
     | '/bill-splitter'
     | '/binary-to-text'
@@ -2956,6 +2984,7 @@ export interface FileRouteTypes {
     | '/bmp-to-png'
     | '/budget-planner'
     | '/caesar-cipher'
+    | '/calendar-event-generator'
     | '/calorie-calculator'
     | '/careers'
     | '/case-converter'
@@ -2966,6 +2995,7 @@ export interface FileRouteTypes {
     | '/code-playground'
     | '/collage-maker'
     | '/color-converter'
+    | '/compare-pdf'
     | '/compress-image-to-100kb'
     | '/compress-image-to-10kb'
     | '/compress-image-to-150kb'
@@ -3272,6 +3302,7 @@ export interface FileRouteTypes {
     | '/base64'
     | '/base64-decode'
     | '/base64-encode'
+    | '/batch-file-renamer'
     | '/bates-numbering'
     | '/bill-splitter'
     | '/binary-to-text'
@@ -3281,6 +3312,7 @@ export interface FileRouteTypes {
     | '/bmp-to-png'
     | '/budget-planner'
     | '/caesar-cipher'
+    | '/calendar-event-generator'
     | '/calorie-calculator'
     | '/careers'
     | '/case-converter'
@@ -3291,6 +3323,7 @@ export interface FileRouteTypes {
     | '/code-playground'
     | '/collage-maker'
     | '/color-converter'
+    | '/compare-pdf'
     | '/compress-image-to-100kb'
     | '/compress-image-to-10kb'
     | '/compress-image-to-150kb'
@@ -3597,6 +3630,7 @@ export interface FileRouteTypes {
     | '/base64'
     | '/base64-decode'
     | '/base64-encode'
+    | '/batch-file-renamer'
     | '/bates-numbering'
     | '/bill-splitter'
     | '/binary-to-text'
@@ -3606,6 +3640,7 @@ export interface FileRouteTypes {
     | '/bmp-to-png'
     | '/budget-planner'
     | '/caesar-cipher'
+    | '/calendar-event-generator'
     | '/calorie-calculator'
     | '/careers'
     | '/case-converter'
@@ -3616,6 +3651,7 @@ export interface FileRouteTypes {
     | '/code-playground'
     | '/collage-maker'
     | '/color-converter'
+    | '/compare-pdf'
     | '/compress-image-to-100kb'
     | '/compress-image-to-10kb'
     | '/compress-image-to-150kb'
@@ -3923,6 +3959,7 @@ export interface RootRouteChildren {
   Base64Route: typeof Base64Route
   Base64DecodeRoute: typeof Base64DecodeRoute
   Base64EncodeRoute: typeof Base64EncodeRoute
+  BatchFileRenamerRoute: typeof BatchFileRenamerRoute
   BatesNumberingRoute: typeof BatesNumberingRoute
   BillSplitterRoute: typeof BillSplitterRoute
   BinaryToTextRoute: typeof BinaryToTextRoute
@@ -3932,6 +3969,7 @@ export interface RootRouteChildren {
   BmpToPngRoute: typeof BmpToPngRoute
   BudgetPlannerRoute: typeof BudgetPlannerRoute
   CaesarCipherRoute: typeof CaesarCipherRoute
+  CalendarEventGeneratorRoute: typeof CalendarEventGeneratorRoute
   CalorieCalculatorRoute: typeof CalorieCalculatorRoute
   CareersRoute: typeof CareersRoute
   CaseConverterRoute: typeof CaseConverterRoute
@@ -3942,6 +3980,7 @@ export interface RootRouteChildren {
   CodePlaygroundRoute: typeof CodePlaygroundRoute
   CollageMakerRoute: typeof CollageMakerRoute
   ColorConverterRoute: typeof ColorConverterRoute
+  ComparePdfRoute: typeof ComparePdfRoute
   CompressImageTo100kbRoute: typeof CompressImageTo100kbRoute
   CompressImageTo10kbRoute: typeof CompressImageTo10kbRoute
   CompressImageTo150kbRoute: typeof CompressImageTo150kbRoute
@@ -4358,6 +4397,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Base64EncodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/batch-file-renamer': {
+      id: '/batch-file-renamer'
+      path: '/batch-file-renamer'
+      fullPath: '/batch-file-renamer'
+      preLoaderRoute: typeof BatchFileRenamerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/bates-numbering': {
       id: '/bates-numbering'
       path: '/bates-numbering'
@@ -4419,6 +4465,13 @@ declare module '@tanstack/react-router' {
       path: '/caesar-cipher'
       fullPath: '/caesar-cipher'
       preLoaderRoute: typeof CaesarCipherRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar-event-generator': {
+      id: '/calendar-event-generator'
+      path: '/calendar-event-generator'
+      fullPath: '/calendar-event-generator'
+      preLoaderRoute: typeof CalendarEventGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/calorie-calculator': {
@@ -4489,6 +4542,13 @@ declare module '@tanstack/react-router' {
       path: '/color-converter'
       fullPath: '/color-converter'
       preLoaderRoute: typeof ColorConverterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare-pdf': {
+      id: '/compare-pdf'
+      path: '/compare-pdf'
+      fullPath: '/compare-pdf'
+      preLoaderRoute: typeof ComparePdfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compress-image-to-100kb': {
@@ -6515,6 +6575,7 @@ const rootRouteChildren: RootRouteChildren = {
   Base64Route: Base64Route,
   Base64DecodeRoute: Base64DecodeRoute,
   Base64EncodeRoute: Base64EncodeRoute,
+  BatchFileRenamerRoute: BatchFileRenamerRoute,
   BatesNumberingRoute: BatesNumberingRoute,
   BillSplitterRoute: BillSplitterRoute,
   BinaryToTextRoute: BinaryToTextRoute,
@@ -6524,6 +6585,7 @@ const rootRouteChildren: RootRouteChildren = {
   BmpToPngRoute: BmpToPngRoute,
   BudgetPlannerRoute: BudgetPlannerRoute,
   CaesarCipherRoute: CaesarCipherRoute,
+  CalendarEventGeneratorRoute: CalendarEventGeneratorRoute,
   CalorieCalculatorRoute: CalorieCalculatorRoute,
   CareersRoute: CareersRoute,
   CaseConverterRoute: CaseConverterRoute,
@@ -6534,6 +6596,7 @@ const rootRouteChildren: RootRouteChildren = {
   CodePlaygroundRoute: CodePlaygroundRoute,
   CollageMakerRoute: CollageMakerRoute,
   ColorConverterRoute: ColorConverterRoute,
+  ComparePdfRoute: ComparePdfRoute,
   CompressImageTo100kbRoute: CompressImageTo100kbRoute,
   CompressImageTo10kbRoute: CompressImageTo10kbRoute,
   CompressImageTo150kbRoute: CompressImageTo150kbRoute,

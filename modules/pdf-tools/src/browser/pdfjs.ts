@@ -142,15 +142,41 @@ export async function rasterize(doc: PDFDocumentProxy, index: number, dpi: numbe
 
 /** Positions of every occurrence of `query` on a page, as boxes (case-insensitive). */
 export async function findText(doc: PDFDocumentProxy, index: number, query: string, wholeItems = false): Promise<Box[]> {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
+  return (await searchPage(doc, index, query, wholeItems)).boxes;
+}
+
+/** Redaction needs to distinguish an absent query from a page with no searchable text. */
+export async function searchPage(doc: PDFDocumentProxy, index: number, query: string, wholeItems = false) {
+  const raw = query.trim().toLowerCase();
+  const q = wholeItems ? raw.replace(/\s+/g, " ") : raw;
+  if (!q) return { boxes: [], hasText: false };
   const page = await doc.getPage(index + 1);
   const vp = page.getViewport({ scale: 1 });
   const tc = await page.getTextContent();
   const m = await pdfjs();
   const boxes: Box[] = [];
-  for (const item of tc.items) {
-    if (!("str" in item) || !item.str) continue;
+  const items = tc.items.filter(it => "str" in it).filter(it => it.str.trim());
+  // Adjacent text runs may use different fonts. Search the phrase across
+  // runs on one line and cover each entire participating run separately.
+  const matched = new Set<number>();
+  if (wholeItems) {
+    let line = "";
+    const ranges = items.map(item => {
+      const start = line.length;
+      line += item.str.trim().toLowerCase().replace(/\s+/g, " ");
+      const end = line.length;
+      line += item.hasEOL ? "\n" : " ";
+      return { start, end };
+    });
+    let hit = line.indexOf(q);
+    for (const [i, range] of ranges.entries()) {
+      while (hit >= 0 && hit + q.length <= range.start) hit = line.indexOf(q, hit + 1);
+      if (hit < 0) break;
+      if (hit < range.end) matched.add(i);
+    }
+  }
+  for (const [i, item] of items.entries()) {
+    if (wholeItems && !matched.has(i)) continue;
     const text = item.str.toLowerCase();
     // The item's baseline-to-top box in viewport space.
     const t = m.Util.transform(vp.transform, item.transform);
@@ -159,7 +185,7 @@ export async function findText(doc: PDFDocumentProxy, index: number, query: stri
     // PageViewport.scale excludes /UserUnit. The transform includes both the
     // physical unit and the page rotation, as do the displayed coordinates.
     const width = item.width * Math.hypot(vp.transform[0], vp.transform[1]);
-    for (let at = text.indexOf(q); at >= 0; at = text.indexOf(q, at + 1)) {
+    for (let at = wholeItems ? 0 : text.indexOf(q); at >= 0; at = text.indexOf(q, at + 1)) {
       if (wholeItems) {
         // A PDF text run has an exact advance width, but no reliable per-character positions.
         // For redaction cover the whole run, including rotated text, instead of estimating
@@ -185,7 +211,7 @@ export async function findText(doc: PDFDocumentProxy, index: number, query: stri
       boxes.push({ x: x0 - pad, y: baseline - fontHeight - pad, width: x1 - x0 + 2 * pad, height: fontHeight * 1.3 + 2 * pad });
     }
   }
-  return boxes;
+  return { boxes, hasText: items.length > 0 };
 }
 
 /** Re-render the saved PDF and require each marked area's interior to be solid black. */

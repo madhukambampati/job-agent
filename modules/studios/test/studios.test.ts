@@ -238,6 +238,13 @@ describe("design model", () => {
     expect(M.reorder(d, 0, [a.id], "front").pages[0].elements.map((e) => e.id)).toEqual([b.id, a.id]);
     expect(M.reorder(d, 0, [b.id], "backward").pages[0].elements.map((e) => e.id)).toEqual([b.id, a.id]);
     const locked = M.updateElements(d, 0, [a.id], () => ({ locked: true }));
+    expect(M.updateElements(locked, 0, [a.id], () => ({ x: 900 }))).toBe(locked);
+    const changed = M.updateElements(locked, 0, [a.id, b.id], () => ({ x: 910 }));
+    expect(changed.pages[0].elements.map(e => e.x)).toEqual([100, 910]);
+    const visible = M.toggleLayer(locked, 0, a.id, "hidden");
+    expect(visible.pages[0].elements[0]).toMatchObject({ locked: true, hidden: true });
+    const unlocked = M.toggleLayer(visible, 0, a.id, "locked");
+    expect(M.updateElements(unlocked, 0, [a.id], () => ({ x: 123 })).pages[0].elements[0].x).toBe(123);
     expect(M.removeElements(locked, 0, [a.id, b.id]).pages[0].elements.map((e) => e.id)).toEqual([a.id]);
     expect(M.moveElements(locked, 0, new Map([[a.id, { dx: 50, dy: 0 }]])).pages[0].elements[0].x).toBe(100);
     const p2 = M.addPage(d, 0, 0);

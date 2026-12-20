@@ -74,6 +74,8 @@ toolkit-mcp call json-formatter '{"input_file": "data.json", "sort": true}'
 
 These web tools need things only a browser has, or a library this binary deliberately doesn't carry:
 
+- **Batch File Renamer, Compare PDFs, Calendar Event Generator and duplicate grouping in File Inspector.**
+  These interactive website tools use the browser file picker, PDF renderer or event form.
 - **Image conversion and resizing, JPEG/WebP effects, compressing to a size, PDF to image, PDF compression.**
   These need image codecs (the website uses the browser's). Only PNG is decoded here, with our own decoder
   on the runtime's zlib.

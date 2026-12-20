@@ -10,9 +10,10 @@ interface RowProps {
   second: [label: string, initial: string];
   calculate: (a: number, b: number) => number | null;
   suffix?: string;
+  undefinedReason?: string;
 }
 
-function Row({ title, first, second, calculate, suffix = "" }: RowProps) {
+function Row({ title, first, second, calculate, suffix = "", undefinedReason }: RowProps) {
   const { locale } = useToolLocale();
   const tx = useToolText();
   const [a, setA] = useState(first[1]), [b, setB] = useState(second[1]);
@@ -29,6 +30,11 @@ function Row({ title, first, second, calculate, suffix = "" }: RowProps) {
           {result === null || !Number.isFinite(result) ? "—" : Number(result.toPrecision(12)).toLocaleString(locale, { maximumFractionDigits: 6 }) + suffix}
         </output>
       </div>
+      {x !== null && y !== null && (result === null || !Number.isFinite(result)) && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {result === null ? undefinedReason : "This result is too large to display."}
+        </p>
+      )}
     </section>
   );
 }
@@ -38,10 +44,10 @@ export default function PercentageCalculator() {
   return (
     <div className="space-y-4">
       <Row title="What is X% of Y?" first={["Percent", "15"]} second={["Of", "200"]} calculate={percentOf} />
-      <Row title="X is what percent of Y?" first={["Value", "30"]} second={["Of total", "200"]} calculate={whatPercent} suffix="%" />
-      <Row title="Percentage change from X to Y" first={["From", "80"]} second={["To", "100"]} calculate={change} suffix="%" />
+      <Row title="X is what percent of Y?" first={["Value", "30"]} second={["Of total", "200"]} calculate={whatPercent} suffix="%" undefinedReason="The total must be nonzero to calculate a percentage." />
+      <Row title="Percentage change from X to Y" first={["From", "80"]} second={["To", "100"]} calculate={change} suffix="%" undefinedReason="Percentage change is undefined when the starting value is zero." />
       <Row title="Increase or decrease X by Y%" first={["Value", "200"]} second={["Percent (negative to decrease)", "-10"]} calculate={applyChange} />
-      <Row title="Original value before a Y% change" first={["Value after the change", "110"]} second={["Percent change", "10"]} calculate={reverse} />
+      <Row title="Original value before a Y% change" first={["Value after the change", "110"]} second={["Percent change", "10"]} calculate={reverse} undefinedReason="A 100% decrease always gives zero. The original value cannot be recovered." />
       <p className="text-xs text-muted-foreground">Percentage change is measured against the starting value. A change from 10% to 12% is 2 percentage points but a 20% increase.</p>
     </div>
   );

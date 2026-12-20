@@ -42,7 +42,8 @@ export default function PdfPageNumbers() {
       const skipSet = new Set(parsedSkip?.ok ? parsedSkip.ranges.flat() : []);
       await addPageNumbers(doc, { position, format, start: startNum, skip: skipSet, countSkipped, fontSize, margin: 24 });
       const bytes = await savePdf(doc);
-      setResults([{ name: outName(it.file.name, "-numbered"), blob: pdfBlob(bytes), note: `${it.pages! - skipSet.size} pages numbered` }]);
+      const count = it.pages! - skipSet.size;
+      setResults([{ name: outName(it.file.name, "-numbered"), blob: pdfBlob(bytes), note: `${count} page${count === 1 ? "" : "s"} numbered` }]);
     } catch (e) {
       setError(errorText(e));
     } finally {

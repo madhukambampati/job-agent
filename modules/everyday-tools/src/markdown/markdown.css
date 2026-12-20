@@ -9,8 +9,8 @@
 .md-preview ul { list-style: disc; padding-left: 1.6em; }
 .md-preview ol { list-style: decimal; padding-left: 1.6em; }
 .md-preview li > ul, .md-preview li > ol { margin: 0.2em 0; }
-.md-preview li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.3em; }
-.md-preview input[type="checkbox"] { margin-right: 0.4em; vertical-align: middle; }
+.md-preview li:has(> input[type="checkbox"], > p:first-child > input[type="checkbox"]) { list-style: none; margin-inline-start: -1.3em; }
+.md-preview input[type="checkbox"] { margin-inline-end: 0.4em; vertical-align: middle; }
 .md-preview a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
 .md-preview code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; background: var(--muted); padding: 0.1em 0.35em; border-radius: 4px; }
 .md-preview pre { background: var(--muted); padding: 0.9em 1em; border-radius: 8px; overflow-x: auto; }

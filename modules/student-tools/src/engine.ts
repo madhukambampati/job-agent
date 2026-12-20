@@ -98,12 +98,45 @@ export function dueCards(cards: Card[], now = Date.now()): Card[] {
   return cards.filter((c) => c.due <= now).sort((a, b) => a.box - b.box || a.due - b.due);
 }
 
-/** Parses "front<TAB>back" or CSV "front,back" lines (quotes allowed). Returns cards and bad line numbers. */
+// Only this exact header opts a deck into the extended TSV format. Ordinary
+// question/answer TSV and CSV (including answers with commas) stay compatible.
+const DECK_HEADER = "Question\tAnswer\tReview box\tDue (Unix ms)";
+
+function tsvCell(text: string, schedule: boolean): string {
+  const clean = schedule
+    ? text.replace(/\\/g, "\\\\").replace(/\t/g, "\\t").replace(/\r/g, "\\r").replace(/\n/g, "\\n")
+    : text.replace(/[\t\r\n]/g, " ");
+  // Keep formula-like text literal in spreadsheets. Escape apostrophes too
+  // so restoring a progress export removes only our own prefix.
+  return /^[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠"']/u.test(clean) ? "'" + clean : clean;
+}
+
+function readTsvCell(text: string): string {
+  return text.replace(/^'/, "").replace(/\\([\\trn])/g, (_, c: string) =>
+    c === "n" ? "\n" : c === "r" ? "\r" : c === "t" ? "\t" : "\\");
+}
+
+/** Read legacy question/answer decks and Toolkit TSV decks with a review schedule. */
 export function parseCards(text: string, makeId: () => string): { cards: Card[]; bad: number[] } {
   const cards: Card[] = [];
   const bad: number[] = [];
-  text.replace(/\r/g, "").split("\n").forEach((line, i) => {
-    if (!line.trim()) return;
+  const lines = text.replace(/^\uFEFF/, "").replace(/\r/g, "").split("\n");
+  const schedule = lines[0] === DECK_HEADER;
+  lines.forEach((line, i) => {
+    if (!line.trim() || (schedule && i === 0)) return;
+    if (schedule) {
+      const fields = line.split("\t");
+      const front = readTsvCell(fields[0] ?? ""), back = readTsvCell(fields[1] ?? "");
+      const box = Number(fields[2]) - 1, due = Number(fields[3]);
+      if (fields.length !== 4 || !front.trim() || !back.trim() || front.length > 1000 || back.length > 4000 ||
+        !Number.isInteger(box) || box < 0 || box >= BOX_DAYS.length ||
+        !/^\d+$/.test(fields[3]!) || !Number.isSafeInteger(due) || due > 8.64e15) {
+        bad.push(i + 1);
+      } else {
+        cards.push({ id: makeId(), front, back, box, due });
+      }
+      return;
+    }
     const cells = line.includes("\t") ? line.split("\t") : csvCells(line);
     const [front, back] = [cells[0]?.trim() ?? "", cells.slice(1).join(", ").trim()];
     if (!front || !back || front.length > 1000 || back.length > 4000) { bad.push(i + 1); return; }
@@ -129,8 +162,14 @@ function csvCells(line: string): string[] {
   return out;
 }
 
-export function cardsToTsv(cards: Card[]): string {
-  return cards.map((c) => `${c.front.replace(/[\t\n]/g, " ")}\t${c.back.replace(/[\t\n]/g, " ")}`).join("\n");
+export function cardsToTsv(cards: Card[], schedule = true): string {
+  const lines = cards.map(c => {
+    const cells = [tsvCell(c.front, schedule), tsvCell(c.back, schedule)];
+    if (schedule) cells.push(String(c.box + 1), String(c.due));
+    return cells.join("\t");
+  });
+  if (schedule) lines.unshift(DECK_HEADER);
+  return lines.join("\n");
 }
 
 // ---- Pomodoro ----------------------------------------------------------------------

@@ -3,7 +3,17 @@ import { Button, downloadFile, Field, inputClass, ToolText, useHandoff, useToolL
 import { LocaleNumberField } from "@platform/ui/locale-number";
 import { parseCanonicalNumber } from "@platform/i18n/numbers";
 import { META } from "./meta";
+import { checksumNote } from "./local-operations";
 import { SPECS, type Out, type Values } from "./specs";
+
+const checksumOptions: Values = {};
+const secretHints = {
+  "data-1p-ignore": "true",
+  "data-lpignore": "true",
+  "data-bwignore": "true",
+  autoCapitalize: "none",
+  autoCorrect: "off",
+};
 
 const MAX_TEXT = 5_000_000;
 const MAX_FILE = 64_000_000;
@@ -53,8 +63,9 @@ export default function TextTool({ id }: { id: string }) {
   const tx = useToolText();
   const { locale } = useToolLocale();
   const errors: Record<string, string> = {};
+  const options = spec.options?.filter(o => o.type !== "number" || !o.visibleWhen || o.visibleWhen(opts));
   if (!DRAW_TOOLS.has(meta?.of ?? id)) {
-    for (const option of spec.options ?? []) {
+    for (const option of options ?? []) {
       if (option.type !== "number") continue;
       const { key, min, max, step } = option;
       const raw = opts[key], value = Number(raw);
@@ -68,9 +79,15 @@ export default function TextTool({ id }: { id: string }) {
   // reinterpret malformed input such as Spanish "1,234,567" as a valid grouped value.
   const invalidDecimal = decimal && text !== "" && parseCanonicalNumber(text) === null;
   const validOptions = Object.keys(errors).length === 0 && !invalidDecimal;
-  const out: Out = invalidDecimal ? { error: tx("Enter a number, for example 1200 or 12.5.") } : validOptions ? result : {};
+  const compared = id === "file-checksum" && result.rows
+    ? { ...result, note: checksumNote(result.rows, String(opts.expected ?? ""), result.note) }
+    : result;
+  const out: Out = invalidDecimal ? { error: tx("Enter a number, for example 1200 or 12.5.") } : validOptions ? compared : {};
   const ready = validOptions && (spec.input === "none" || (spec.input === "file" ? !!file : !!spec.allowEmpty || text.length > 0));
   const values = useMemo(() => ({ ...opts, __nonce: nonce }), [opts, nonce]);
+  // The file is hashed once. The optional comparison never starts a worker.
+  const runOptions = id === "file-checksum" ? checksumOptions : values;
+  const inputLabel = spec.inputLabelFor?.(values) ?? spec.inputLabel;
   const example = typeof spec.sample === "function" ? spec.sample(values) : meta?.sample ?? spec.sample;
   const resultText = out.text ?? out.rows?.map(([label, value]) => `${label}: ${value}`).join("\n") ?? (out.table ? [out.table.head, ...out.table.rows].map((row) => row.join("\t")).join("\n") : undefined);
 
@@ -78,11 +95,15 @@ export default function TextTool({ id }: { id: string }) {
 
   useEffect(() => {
     setBusy(false);
-    setOut({});
+    // Keep ordinary text transformations mounted while editing so the page
+    // doesn't collapse and scroll. Never enable actions on a pending result.
+    const keepText = meta?.group === "text" && !DRAW_TOOLS.has(id);
+    if (!keepText || !ready || fileError) setOut({});
     if (!ready || fileError) return;
     if (text.length > MAX_TEXT) { setOut({ error: "This is more than 5 MB of text, the most this tool handles." }); return; }
     if (id === "password-strength-checker" && text.length > 1024) { setOut({error: "Use at most 1,024 characters."}); return; }
     let live = true;
+    if (keepText) setBusy(true);
     const t = setTimeout(async () => {
       setBusy(true);
       try {
@@ -98,18 +119,18 @@ export default function TextTool({ id }: { id: string }) {
           };
           worker.onmessage = e => finish(e.data);
           worker.onerror = e => { e.preventDefault(); finish({error:"The local worker failed. Try a smaller input or reload."}); };
-          worker.postMessage({ id, input: { text, bytes: file?.bytes, name: file?.name }, values });
+          worker.postMessage({ id, input: { text, bytes: file?.bytes, name: file?.name }, values: runOptions });
           return;
         }
-        const r = await spec.run({ text, text2, bytes: file?.bytes, name: file?.name }, values);
+        const r = await spec.run({ text, text2, bytes: file?.bytes, name: file?.name }, runOptions);
         if (live) setOut(r);
       } catch (e) {
         if (live) setOut({ error: e instanceof Error ? e.message : String(e) });
       }
       if (live) setBusy(false);
-    }, spec.input === "text" && text.length > 20000 ? 250 : 60);
+    }, spec.input === "text" && text.length > 20000 ? 250 : keepText ? 0 : 60);
     return () => { live = false; clearTimeout(t); running.current?.terminate(); running.current = null; };
-  }, [id, text, text2, file, values, ready, spec, fileError]);
+  }, [id, text, text2, file, runOptions, ready, spec, fileError, meta?.group]);
 
   const copy = async () => {
     const version = revision.current;
@@ -129,16 +150,16 @@ export default function TextTool({ id }: { id: string }) {
               setText(value);
             }} />
           ) : spec.short ? (
-            <Field label={spec.inputLabel ?? "Input"}>
+            <Field label={inputLabel ?? "Input"}>
               {(p) => (
                 <div className="flex gap-2">
-                  <input {...p} type={spec.secret && !show ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={e => { fileRevision.current++; setFileError(""); setText(e.target.value); }} />
+                  <input {...p} {...(spec.secret ? secretHints : {})} type={spec.secret && !show ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={e => { fileRevision.current++; setFileError(""); setText(e.target.value); }} />
                   {spec.secret && <Button onClick={() => setShow(!show)} aria-pressed={show}>{show ? "Hide" : "Show"}</Button>}
                 </div>
               )}
             </Field>
           ) : (
-            <Field label={spec.inputLabel ?? "Input"}>
+            <Field label={inputLabel ?? "Input"}>
               {(p) => <textarea autoComplete="off" {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={e => { fileRevision.current++; setFileError(""); setText(e.target.value); }} />}
             </Field>
           )}
@@ -185,10 +206,10 @@ export default function TextTool({ id }: { id: string }) {
           {file && <Button onClick={() => { ++fileRevision.current; setFile(null); }}>Clear file</Button>}
         </div>
       )}
-      {!!spec.options?.length && (
+      {!!options?.length && (
         <fieldset className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3">
           <legend className="px-1 text-sm font-semibold">Options</legend>
-          {spec.options.map((o) => o.type === "check" ? (
+          {options.map((o) => o.type === "check" ? (
             <label key={o.key} className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" className="accent-[var(--primary)]" checked={!!opts[o.key]} onChange={(e) => set(o.key, e.target.checked)} />{o.label}</label>
           ) : (
             <Field key={o.key} label={o.label} error={errors[o.key] && <span lang={locale} dir="auto" role="status">{errors[o.key]}</span>}>
@@ -198,7 +219,7 @@ export default function TextTool({ id }: { id: string }) {
                 <input {...p} type="number" inputMode={o.step && o.step < 1 ? "decimal" : "numeric"} step={o.step ?? 1} min={o.min} max={o.max}
                   required autoComplete="off" className={inputClass} value={String(opts[o.key])} onChange={(e) => set(o.key, e.target.value)} />
               ) : (
-                <input {...p} type={o.key === "key" ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={String(opts[o.key])} placeholder={o.placeholder} onChange={(e) => set(o.key, e.target.value)} />
+                <input {...p} {...(o.key === "key" ? secretHints : {})} type={o.key === "key" ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={String(opts[o.key])} placeholder={o.placeholder} onChange={(e) => set(o.key, e.target.value)} />
               )}
             </Field>
           ))}
@@ -210,7 +231,7 @@ export default function TextTool({ id }: { id: string }) {
         <p role="status">Processing on this device…</p>
         <Button onClick={() => { running.current?.terminate(); running.current = null; setBusy(false); setOut({note:"Cancelled. Change the input to retry."}); }}>Cancel</Button>
       </div>}
-      <section aria-label="Result" aria-busy={busy} className="space-y-3">
+      <section aria-label="Result" aria-busy={busy} className="space-y-3 aria-busy:opacity-70">
         {out.error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm font-medium text-destructive">
           {/* Extraction errors are static. Other tools can include user text in a parser error. */}
           {spec === SPECS["extract-from-text"] ? <span lang={locale} dir="auto"><ToolText text={out.error} /></span> : out.error}
@@ -246,16 +267,16 @@ export default function TextTool({ id }: { id: string }) {
               {(p) => <textarea autoComplete="off" {...p} readOnly rows={Math.min(18, Math.max(3, out.text!.split("\n").length + 1))} spellCheck={false} className={`${inputClass} font-mono`} value={out.text} />}
             </Field>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => void copy()}>Copy</Button>
-              {spec.file && <Button onClick={() => downloadFile(spec.file!(opts, file?.name), out.text!, spec.mime ? `${spec.mime};charset=utf-8` : undefined)}>Download {spec.file(opts, file?.name)}</Button>}
-              {spec.input === "text" && <Button variant="ghost" onClick={() => setText(out.text!)}>Use result as input</Button>}
+              <Button disabled={busy} onClick={() => void copy()}>Copy</Button>
+              {spec.file && <Button disabled={busy} onClick={() => downloadFile(spec.file!(opts, file?.name), out.text!, spec.mime ? `${spec.mime};charset=utf-8` : undefined)}>Download {spec.file(opts, file?.name)}</Button>}
+              {spec.input === "text" && <Button disabled={busy} variant="ghost" onClick={() => setText(out.text!)}>Use result as input</Button>}
             </div>
           </div>
         )}
         {!out.error && out.note && <p className="text-sm text-muted-foreground" data-testid="note">{out.note}</p>}
         {!out.error && out.text === undefined && resultText !== undefined && <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void copy()}>Copy result</Button>
-          <Button onClick={() => downloadFile(spec.file?.(opts, file?.name) ?? `${id}.txt`, resultText, "text/plain;charset=utf-8")}>Download result</Button>
+          <Button disabled={busy} onClick={() => void copy()}>Copy result</Button>
+          <Button disabled={busy} onClick={() => downloadFile(spec.file?.(opts, file?.name) ?? `${id}.txt`, resultText, "text/plain;charset=utf-8")}>Download result</Button>
         </div>}
         <p role="status" className="text-sm">{msg || received}</p>
       </section>

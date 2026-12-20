@@ -39,7 +39,9 @@ describe("every tool runs on its example", () => {
     const bytes = new TextEncoder().encode("abc");
     const ok = await SPECS["file-checksum"]!.run({ text: "", bytes, name: "a.txt" }, { expected: "SHA256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD" });
     expect(ok.note).toMatch(/Matches the expected SHA-256/);
-    const bad = await SPECS["file-checksum"]!.run({ text: "", bytes, name: "a.txt" }, { expected: "00" });
+    const partial = await SPECS["file-checksum"]!.run({ text: "", bytes, name: "a.txt" }, { expected: "00" });
+    expect(partial.note).toContain("complete checksum");
+    const bad = await SPECS["file-checksum"]!.run({ text: "", bytes, name: "a.txt" }, { expected: "00".repeat(32) });
     expect(bad.note).toMatch(/Doesn't match/);
   });
   test("random numbers stay in range and respect no-repeats", async () => {

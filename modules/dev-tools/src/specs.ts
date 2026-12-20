@@ -7,7 +7,7 @@ import { MORE_SPECS_2 } from "./specs-more2";
 export type Opt =
   | { key: string; label: string; type: "select"; choices: [string, string][]; default: string }
   | { key: string; label: string; type: "check"; default: boolean }
-  | { key: string; label: string; type: "number"; default: number; min: number; max: number; step?: number }
+  | { key: string; label: string; type: "number"; default: number; min: number; max: number; step?: number; visibleWhen?: (values: Values) => boolean }
   | { key: string; label: string; type: "text"; default: string; placeholder?: string };
 
 export type Values = Record<string, string | number | boolean>;
@@ -28,6 +28,7 @@ export interface Input { text: string; text2?: string; bytes?: Uint8Array; name?
 export interface Spec {
   input: "text" | "file" | "none";
   inputLabel?: string;
+  inputLabelFor?: (options: Values) => string;
   placeholder?: string;
   /** Example input, offered with a "Try an example" button. */
   sample?: string | ((options: Values) => string);
@@ -80,7 +81,7 @@ export const SPECS: Record<string, Spec> = {
   "xml-formatter": {
     input: "text", inputLabel: "XML", sample: '<?xml version="1.0"?><catalog><book id="1"><title>Rivers</title><price currency="INR">299</price></book><book id="2"><title>Hills</title></book></catalog>',
     options: [{ key: "mode", label: "Output", type: "select", choices: [["format", "Formatted"], ["minify", "Minified"]], default: "format" }],
-    run: ({ text }, o) => ({ text: o.mode === "minify" ? E.minifyXml(text) : E.formatXml(text), note: "Well-formed: every tag is closed and properly nested." }),
+    run: ({ text }, o) => ({ text: o.mode === "minify" ? E.minifyXml(text) : E.formatXml(text), note: "Tags are properly nested. Text and mixed content stay together. Line breaks between child elements may be treated as indentation." }),
     outputLabel: "Result", file: () => "data.xml", mime: "application/xml",
   },
   base64: {
@@ -106,7 +107,7 @@ export const SPECS: Record<string, Spec> = {
       { key: "mode", label: "Direction", type: "select", choices: [["encode", "Escape"], ["decode", "Unescape"]], default: "encode" },
       { key: "all", label: "Also escape every non-ASCII character", type: "check", default: false },
     ],
-    run: ({ text }, o) => ({ text: o.mode === "decode" ? E.htmlDecode(text) : E.htmlEncode(text, !!o.all) }), outputLabel: "Result", file: () => "escaped.txt",
+    run: ({ text }, o) => ({ text: o.mode === "decode" ? E.htmlDecode(text) : E.htmlEncode(text, !!o.all) }), outputLabel: "Result", file: (o) => o.mode === "decode" ? "unescaped.txt" : "escaped.txt",
   },
   "jwt-decoder": {
     input: "text", inputLabel: "JSON Web Token", placeholder: "eyJhbGciOi…",
@@ -178,7 +179,7 @@ export const SPECS: Record<string, Spec> = {
       { key: "delimiter", label: "Separator", type: "select", choices: DELIMS_OUT, default: "," },
       { key: "safe", label: "Protect against spreadsheet formulas (adds ' before = + - @)", type: "check", default: true },
     ],
-    run: ({ text }, o) => { const csv = E.jsonToCsv(E.parseJson(text), o.delimiter as E.Delimiter, !!o.safe); return { text: csv, note: `${csv.trimEnd().split("\r\n").length - 1} rows · nested fields become columns like address.city` }; },
+    run: ({ text }, o) => { const csv = E.jsonToCsv(E.parseJson(text), o.delimiter as E.Delimiter, o.safe !== false); return { text: csv, note: `${csv.trimEnd().split("\r\n").length - 1} rows · nested fields become columns like address.city` }; },
     outputLabel: "CSV", file: () => "data.csv", mime: "text/csv",
   },
   "csv-delimiter-converter": {
@@ -258,7 +259,7 @@ export const SPECS: Record<string, Spec> = {
     run: ({ text }) => {
       const info = E.inspectChars(text);
       const hidden = info.filter((c) => /Invisible|Control/.test(c.category) || c.codePoint === "U+00A0").length;
-      return { table: { head: ["Character", "Code point", "Kind", "UTF-8 bytes", "HTML", "JavaScript"], rows: info.map((c) => [c.char || "(invisible)", c.codePoint, c.category, c.utf8, c.html, c.js]) }, note: `${info.length} code point${info.length === 1 ? "" : "s"} (each row is one Unicode code point) · ${[...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)].length} visible characters (graphemes; an emoji or accented letter can be several code points)${hidden ? ` · ${hidden} invisible or special — often the cause of "identical" text not matching` : ""}${[...text].length > 2000 ? " · first 2000 shown" : ""}` };
+      return { table: { head: ["Character", "Code point", "Kind", "UTF-8 bytes", "HTML", "JavaScript"], rows: info.map((c) => [c.char || "(invisible)", c.codePoint, c.category, c.utf8, c.html, c.js]) }, note: `${info.length} code point${info.length === 1 ? "" : "s"} (each row is one Unicode code point) · ${[...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)].length} graphemes (including invisible characters)${hidden ? ` · ${hidden} invisible or special — often the cause of "identical" text not matching` : ""}${[...text].length > 2000 ? " · first 2000 shown" : ""}` };
     },
   },
   "lorem-ipsum-generator": {

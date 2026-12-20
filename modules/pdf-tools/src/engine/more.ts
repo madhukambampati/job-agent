@@ -116,6 +116,8 @@ export interface StampOptions {
   angle: number;
   bold: boolean;
   margin: number;
+  /** Optional bottom baseline override for running footers. */
+  footerMargin?: number;
   /** 0-based pages to stamp; all when empty. */
   pages?: Set<number>;
   date: string;
@@ -169,7 +171,11 @@ function drawStamp(page: PDFPage, font: PDFFont, text: string, pos: StampPositio
   const w1 = Math.max(...lines.map((l) => font.widthOfTextAtSize(l, 1)));
   const h1 = 1.2 * (lines.length - 1) + 1;
   const c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
-  const fit = Math.min((vw - 2 * o.margin) / (w1 * c + h1 * sn), (vh - 2 * o.margin) / (w1 * sn + h1 * c));
+  const bottom = pos.startsWith("bottom-") ? o.footerMargin ?? o.margin : o.margin;
+  if (o.footerMargin !== undefined && pos.startsWith("bottom-") && bottom + o.fontSize >= vh) {
+    throw new PdfError("damaged", "The footer would be outside this page. Select a smaller footer distance or text size.");
+  }
+  const fit = Math.min((vw - 2 * o.margin) / (w1 * c + h1 * sn), (vh - o.margin - bottom) / (w1 * sn + h1 * c));
   const size = Math.max(4, Math.min(o.fontSize, fit * 0.98));
   const lh = size * 1.2;
   const blockW = w1 * size;
@@ -177,7 +183,7 @@ function drawStamp(page: PDFPage, font: PDFFont, text: string, pos: StampPositio
   const [v, h] = pos === "center" ? ["middle", "center"] : (pos.split("-") as [string, string]);
   // Centre of the text block in displayed coordinates.
   const cx = h === "left" ? o.margin + blockW / 2 : h === "right" ? vw - o.margin - blockW / 2 : vw / 2;
-  const cy = v === "bottom" ? o.margin + blockH / 2 : v === "top" ? vh - o.margin - blockH / 2 : vh / 2;
+  const cy = v === "bottom" ? bottom + blockH / 2 : v === "top" ? vh - o.margin - blockH / 2 : vh / 2;
   const rot = rotationOf(page);
   lines.forEach((line, li) => {
     const w = font.widthOfTextAtSize(line, size);

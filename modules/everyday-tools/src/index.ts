@@ -8,6 +8,14 @@ const common = { privacy: "local-only", offline: true, status: "available" } as 
 
 export const tools: ToolEntry[] = [
   {
+    ...common, id: "calendar-event-generator", name: "Calendar Event Generator", route: "/calendar-event-generator", category: "everyday",
+    description: "Create an .ics calendar file for a timed or all-day event with a location, notes and an optional reminder.",
+    keywords: ["icalendar", "calendar invite", "ical", "ics", "meeting", "appointment", "reminder", "outlook", "apple calendar", "google calendar"],
+    formats: { input: ["text"], output: ["ics"] }, processing: "On this device",
+    browserRequirements: [], dependencies: [],
+    knownLimitations: ["One event per file. Import it into your calendar to save it. No invitations or reminders are sent by Toolkit.", "Timed events use your device time zone or UTC. Alarm support depends on your calendar app."],
+  },
+  {
     ...common, id: "qr-code-generator", name: "QR Code Generator", route: "/qr-code-generator", category: "everyday",
     description: "Make a QR code for text or a link and save it as PNG or SVG.",
     keywords: ["qr", "qrcode", "generate qr code", "barcode", "qr maker", "url to qr", "código qr", "رمز الاستجابة السريعة", "क्यूआर", "క్యూఆర్"],

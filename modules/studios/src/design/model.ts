@@ -267,7 +267,15 @@ export function updatePage(doc: Doc, pageIndex: number, fn: (p: Page) => Page): 
 }
 
 export function updateElements(doc: Doc, pageIndex: number, ids: string[], patch: (e: Element) => Partial<Element>): Doc {
-  return updatePage(doc, pageIndex, (p) => ({ ...p, elements: p.elements.map((e) => (ids.includes(e.id) ? ({ ...e, ...patch(e) } as Element) : e)) }));
+  if (!doc.pages[pageIndex].elements.some(e => ids.includes(e.id) && !e.locked)) return doc;
+  return updatePage(doc, pageIndex, (p) => ({ ...p, elements: p.elements.map((e) => (ids.includes(e.id) && !e.locked ? ({ ...e, ...patch(e) } as Element) : e)) }));
+}
+
+/** Only the Layers controls may change a locked layer's visibility or unlock it. */
+export function toggleLayer(doc: Doc, pageIndex: number, id: string, key: "hidden" | "locked"): Doc {
+  return updatePage(doc, pageIndex, p => ({
+    ...p, elements: p.elements.map(e => e.id === id ? { ...e, [key]: !e[key] || undefined } : e),
+  }));
 }
 
 export function moveElements(doc: Doc, pageIndex: number, moves: Map<string, { dx: number; dy: number }>): Doc {
@@ -307,8 +315,8 @@ export type Order = "forward" | "backward" | "front" | "back";
 export function reorder(doc: Doc, pageIndex: number, ids: string[], how: Order): Doc {
   return updatePage(doc, pageIndex, (p) => {
     const els = [...p.elements];
-    const sel = els.filter((e) => ids.includes(e.id));
-    const rest = els.filter((e) => !ids.includes(e.id));
+    const sel = els.filter((e) => ids.includes(e.id) && !e.locked);
+    const rest = els.filter((e) => !sel.includes(e));
     if (!sel.length) return p;
     if (how === "front") return { ...p, elements: [...rest, ...sel] };
     if (how === "back") return { ...p, elements: [...sel, ...rest] };
@@ -325,7 +333,7 @@ export function reorder(doc: Doc, pageIndex: number, ids: string[], how: Order):
 }
 
 export function group(doc: Doc, pageIndex: number, ids: string[]): Doc {
-  if (ids.length < 2) return doc;
+  if (doc.pages[pageIndex].elements.filter(e => ids.includes(e.id) && !e.locked).length < 2) return doc;
   const g = newId("group");
   return updateElements(doc, pageIndex, ids, () => ({ groupId: g }));
 }

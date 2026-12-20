@@ -28,41 +28,63 @@ export function tokenize(xml: string): Tok[] {
   return toks;
 }
 
-/** Checks nesting and returns the document re-indented. Text with mixed content keeps its spacing. */
-export function formatXml(xml: string, indent = "  "): string {
+/** Validate first so we know whether a later sibling contributes mixed content.
+ * In text-bearing elements, preserve the full subtree instead of inserting
+ * indentation around inline tags. Only reflow indentation between child tags.
+ */
+function renderXml(xml: string, indent: string | null): string {
   if (!xml.trim()) throw new Error("There is no XML to read.");
   const toks = tokenize(xml.trim());
-  const stack: string[] = [];
-  const out: string[] = [];
+  const stack: { start: number; name: string; preserve: boolean; hasMarkup: boolean }[] = [];
+  const verbatim = new Map<number, number>();
   let roots = 0;
-  for (let i = 0; i < toks.length; i++) {
-    const t = toks[i]!;
-    const pad = indent.repeat(stack.length);
-    if (t.kind === "text") {
-      if (!t.raw.trim()) continue;
-      if (!stack.length) throw new Error(`Text "${t.raw.trim().slice(0, 30)}" is outside the root element.`);
-      out.push(pad + t.raw.trim());
+  for (const [i, t] of toks.entries()) {
+    const parent = stack[stack.length - 1];
+    if (t.kind === "text" || t.kind === "cdata") {
+      if (!parent) {
+        if (t.raw.trim()) throw new Error(`Text "${t.raw.trim().slice(0, 30)}" is outside the root element.`);
+      } else if (t.kind === "cdata" || /[^ \t\r\n]/.test(t.raw) || !/[\r\n]/.test(t.raw)) {
+        parent.preserve = true;
+      }
       continue;
-    }
-    if (t.kind === "open") {
-      if (!stack.length && roots++) throw new Error("An XML document has one root element; this one has more.");
-      // <a>text</a> stays on one line.
-      const n1 = toks[i + 1], n2 = toks[i + 2];
-      if (n1?.kind === "text" && n2?.kind === "close" && n2.name === t.name && !n1.raw.includes("\n")) { out.push(pad + t.raw + n1.raw.trim() + n2.raw); i += 2; continue; }
-      if (n1?.kind === "close" && n1.name === t.name) { out.push(pad + t.raw + n1.raw); i += 1; continue; }
-      out.push(pad + t.raw); stack.push(t.name!); continue;
     }
     if (t.kind === "close") {
       const top = stack.pop();
-      if (top !== t.name) throw new Error(top ? `</${t.name}> closes <${top}>, which is still open.` : `</${t.name}> has no matching opening tag.`);
-      out.push(indent.repeat(stack.length) + t.raw); continue;
+      if (top?.name !== t.name) throw new Error(top ? `</${t.name}> closes <${top.name}>, which is still open.` : `</${t.name}> has no matching opening tag.`);
+      if (top && (top.preserve || !top.hasMarkup)) verbatim.set(top.start, i);
+      continue;
     }
-    if (t.kind === "self" && !stack.length && roots++) throw new Error("An XML document has one root element; this one has more.");
-    out.push(pad + t.raw);
+    if (parent) parent.hasMarkup = true;
+    if (!parent && (t.kind === "open" || t.kind === "self") && roots++) throw new Error("An XML document has one root element. This one has more.");
+    if (t.kind === "open") {
+      stack.push({ start: i, name: t.name!, preserve: /\sxml:space\s*=\s*["']preserve["']/.test(t.raw), hasMarkup: false });
+    }
   }
-  if (stack.length) throw new Error(`<${stack[stack.length - 1]}> is never closed.`);
+  if (stack.length) throw new Error(`<${stack[stack.length - 1]!.name}> is never closed.`);
   if (!roots) throw new Error("There is no root element.");
-  return out.join("\n") + "\n";
+
+  const out: string[] = [];
+  let depth = 0, length = 0;
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i]!;
+    if (t.kind === "text" || (indent === null && t.kind === "comment")) continue;
+    if (t.kind === "close") depth--;
+    const end = verbatim.get(i);
+    const spaces = (indent?.length ?? 0) * depth;
+    length += spaces + t.raw.length + 1;
+    if (length > 20_000_000) throw new Error("Formatting would produce too much indentation. Try a smaller document.");
+    if (indent !== null) out.push(indent.repeat(depth));
+    out.push(t.raw);
+    if (end !== undefined) {
+      while (i < end) {
+        const inner = toks[++i]!;
+        if (indent !== null || inner.kind !== "comment") out.push(inner.raw);
+      }
+    } else if (t.kind === "open") depth++;
+    if (indent !== null) out.push("\n");
+  }
+  return out.join("");
 }
 
-export const minifyXml = (xml: string) => { formatXml(xml); return tokenize(xml.trim()).filter((t) => t.kind !== "comment" && !(t.kind === "text" && !t.raw.trim())).map((t) => t.raw).join(""); };
+export const formatXml = (xml: string, indent = "  ") => renderXml(xml, indent);
+export const minifyXml = (xml: string) => renderXml(xml, null);

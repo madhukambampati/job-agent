@@ -55,13 +55,15 @@ export function parseCsv(text: string, delimiter: Delimiter = ",", strict = fals
   return strict ? rows : rows.filter((r) => !(r.length === 1 && r[0] === ""));
 }
 
-const FORMULA = /^[=+\-@\t\r]/;
+// Spreadsheet importers can discard leading spaces, controls and format marks.
+// Prefix the original field so leading whitespace stays part of the literal.
+const FORMULA = /^[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠\t\r\n]/u;
 
 const PLAIN_NUMBER = /^[+-]?(\d+([.,]\d+)*|\.\d+)([eE][+-]?\d+)?%?$/;
 
 /**
  * Writes one field, quoting when needed. With `safe`, text that a spreadsheet would run as a formula
- * (starting = + - @, tab or return) gets a leading '. Plain numbers such as -12.5 are left alone.
+ * gets a leading apostrophe. Plain numbers such as -12.5 are left alone.
  */
 export function csvField(v: unknown, delimiter: Delimiter = ",", safe = false): string {
   let s = v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);

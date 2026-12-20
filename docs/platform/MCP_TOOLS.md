@@ -86,7 +86,7 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | `remove-line-breaks` | Remove Line Breaks | input, input_file, mode |
 | `add-prefix-suffix` | Add Prefix and Suffix to Lines | input, input_file, prefix, suffix, skip |
 | `join-lines` | Join Lines | input, input_file, sep |
-| `split-text` | Split Text into Lines | input, input_file, sep |
+| `split-text` | Split Text into Lines | input, input_file, sep, keepEmpty |
 | `word-wrap` | Word Wrap | input, input_file, width |
 | `extract-from-text` | Extract Emails, Links and Numbers | input, input_file, kind, unique |
 | `strip-html-tags` | Strip HTML Tags | input, input_file, lines |

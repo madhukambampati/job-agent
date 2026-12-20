@@ -258,11 +258,20 @@ export const tools: ToolEntry[] = [
   },
   {
     ...common,
+    id: "batch-file-renamer", name: "Batch File Renamer", route: "/batch-file-renamer",
+    description: "Rename files together with numbering, prefixes and find and replace. Preview every name and download a ZIP of the renamed copies.",
+    keywords: ["bulk rename", "file names", "rename files", "batch rename", "archive", "zip", "number files", "organize"],
+    formats: { input: ["any"], output: ["zip"] }, processing: "On this device",
+    browserRequirements: [], dependencies: ["fflate (ZIP)"],
+    knownLimitations: ["Up to 100 files and 100 MB in total. Folders are not preserved. Original files stay unchanged.", "Extensions are preserved. Unsafe characters are replaced and matching names are numbered to prevent overwrites."],
+  },
+  {
+    ...common,
     id: "file-inspector",
     name: "File Inspector",
-    description: "Find out what a file really is from its content, whatever its name says: type, exact size, dates, SHA-256 checksum, image details and ZIP contents.",
+    description: "Find duplicate files by SHA-256 checksum and inspect file type, exact size, dates, image details and ZIP contents.",
     route: "/file-inspector",
-    keywords: ["file", "type", "extension", "checksum", "hash", "sha256", "sha-256", "size", "metadata", "zip", "inspect", "mime", "magic"],
+    keywords: ["file", "type", "extension", "checksum", "hash", "sha256", "sha-256", "size", "metadata", "zip", "inspect", "mime", "magic", "duplicate file finder", "identical files", "deduplicate"],
     formats: { input: ["any"], output: [] },
     processing: "On this device",
     browserRequirements: ["Web Crypto (for SHA-256)"],
@@ -270,7 +279,7 @@ export const tools: ToolEntry[] = [
     knownLimitations: [
       "Recognises common image, document, archive, audio and video formats by their signature; other files show as unknown.",
       "ZIP contents are listed without extracting anything. Other archive types are identified but not listed.",
-      "Files up to 200 MB.",
+      "Up to 100 files and 200 MB in total. Matches use file size and SHA-256. Similar images with different bytes are separate files.",
     ],
   },
   ...EFFECT_PAGES.map<ToolEntry>((e) => ({

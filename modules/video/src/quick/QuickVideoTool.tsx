@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, getFirstEncodableAudioCodec, Input, Mp4OutputFormat, OggOutputFormat, Output, QUALITY_LOW, QUALITY_MEDIUM, QUALITY_VERY_LOW,
+  ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, EncodedPacketSink, getFirstEncodableAudioCodec, Input, Mp4OutputFormat, OggOutputFormat, Output, QUALITY_LOW, QUALITY_MEDIUM, QUALITY_VERY_LOW,
   WavOutputFormat, WebMOutputFormat, type ConversionAudioOptions, type ConversionVideoOptions, type Rotation,
 } from "mediabunny";
 import { Button, CompressionResult, focusResult, OutputFile } from "@platform/ui";
@@ -93,6 +93,16 @@ export async function convert(s: MediaSource, kind: OutKind, o: { video?: Conver
     let compatibilityNote = "";
     const sourceVideo = await input.getPrimaryVideoTrack();
     const sourceAudio = await input.getPrimaryAudioTrack();
+    const first = s.video ? await s.video.getFirstTimestamp() : 0;
+    const trim = o.trim ? { start: o.trim.start + first, end: o.trim.end + first } : undefined;
+    if (trim && sourceVideo && !video?.discard && !video?.forceTranscode) {
+      // Packet copy can retain an entire long still frame past a cut. Re-encoding
+      // clamps its duration to the requested range without dropping the frame.
+      const packet = await new EncodedPacketSink(sourceVideo).getPacket(trim.end, { metadataOnly: true });
+      if (packet && packet.timestamp < trim.end && packet.timestamp + packet.duration > trim.end + 0.001) {
+        video = { ...video, forceTranscode: true };
+      }
+    }
     const videoChange = video && (video.forceTranscode || video.process || video.width || video.height || video.crop || video.rotate || video.flip);
     // MP4 conversion must not silently remux WebM's VP9 video into an Apple-incompatible file.
     if (!video?.discard && sourceVideo && (kind === "mp4" || kind === "webm") && (videoChange || kind === "webm" || sourceVideo.codec !== "avc")) {
@@ -108,8 +118,7 @@ export async function convert(s: MediaSource, kind: OutKind, o: { video?: Conver
       if (plan.codec === "opus") compatibilityNote = "This browser can't encode AAC for this file. The sound is Opus and some Apple apps can't play it.";
       else if (plan.sampleRate !== sourceAudio.sampleRate) compatibilityNote = "Audio resampled to " + plan.sampleRate + " Hz.";
     }
-    const first = s.video ? await s.video.getFirstTimestamp() : 0;
-    const conversion = await Conversion.init({ input, output, video, audio, trim: o.trim ? { start: o.trim.start + first, end: o.trim.end + first } : undefined });
+    const conversion = await Conversion.init({ input, output, video, audio, trim });
     if (!conversion.isValid) {
       const why = conversion.discardedTracks.map((d) => d.reason).join(", ");
       throw new VideoError(`This file can't be converted that way in this browser${why ? ` (${why.replace(/_/g, " ")})` : ""}. Try the other file type.`);
@@ -127,6 +136,7 @@ export async function convert(s: MediaSource, kind: OutKind, o: { video?: Conver
     let codecs = "";
     try {
       const savedVideo = await saved.getPrimaryVideoTrack(), savedAudio = await saved.getPrimaryAudioTrack();
+      if (sourceVideo && !video?.discard && !savedVideo?.codec) throw new VideoError("No video was saved. Try a different range or file type.");
       if (kind === "mp4" && sourceVideo && !video?.discard && savedVideo?.codec !== "avc") throw new VideoError("The saved MP4 could not be verified as H.264. Nothing was kept.");
       if (sourceAudio && !audio?.discard && (kind === "mp4" || !lostAudio) && !savedAudio?.codec) throw new VideoError("The saved sound track could not be verified. Nothing was kept.");
       codecs = [savedVideo ? `Video: ${savedVideo.codec === "avc" ? "H.264" : savedVideo.codec?.toUpperCase() ?? "unknown"}` : "", savedAudio ? `Audio: ${savedAudio.codec?.toUpperCase() ?? "unknown"}` : "No audio track"].filter(Boolean).join(" · ");
@@ -195,13 +205,14 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
   useEffect(() => () => { for (const r of results) URL.revokeObjectURL(r.url); }, [results]);
   useEffect(() => { if (fixed) setMode(fixed); }, [fixed]);
 
-  const reset = (src: MediaSource | undefined) => {
+  const reset = (src: MediaSource | undefined, action = mode) => {
     setStart(0);
     setEnd(src ? +src.duration.toFixed(2) : 0);
     if (src) {
+      setMaxHeight(0);
       setCrop({ left: 0, top: 0, width: src.width, height: src.height });
       setHeight(src.height > 720 ? 720 : src.height >= 480 ? 480 : src.height);
-      setContainer(to ?? (/\.webm$/i.test(src.name) && mode !== "convert" ? "webm" : "mp4"));
+      setContainer(to ?? (/\.webm$/i.test(src.name) && action !== "convert" ? "webm" : "mp4"));
       setCuts(src.duration > 2 ? String(+(src.duration / 2).toFixed(1)) : "");
     }
   };
@@ -275,7 +286,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
           setBusy("Compressing… this re-encodes every frame and can take a while.");
           const q = { medium: QUALITY_MEDIUM, small: QUALITY_LOW, smallest: QUALITY_VERY_LOW }[quality];
           const scale = maxHeight && s!.height > maxHeight ? maxHeight / s!.height : 1;
-          const r = await vid({ video: { forceTranscode: true, bitrate: q, ...(scale < 1 ? { width: even(s!.width * scale), height: even(s!.height * scale) } : {}) }, audio: { bitrate: q } }, "smaller");
+          const r = await vid({ video: { forceTranscode: true, bitrate: q, ...(scale < 1 ? { width: even(s!.width * scale), height: even(s!.height * scale), fit: "fill" as const } : {}) }, audio: { bitrate: q } }, "smaller");
           const saved = 1 - r.blob.size / s!.file.size;
           msg = [msg, saved > 0 ? `${mb(s!.file.size)} → ${mb(r.blob.size)} (${(saved * 100).toFixed(1)}% smaller).` : `The result (${mb(r.blob.size)}) isn't smaller than the original (${mb(s!.file.size)}). Keep the original, or try "Smallest" with a lower size.`].filter(Boolean).join(" ");
           break;
@@ -395,7 +406,19 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
     <div className="space-y-4">
       {!fixed && (
         <Labeled label="What do you want to do?">{(id) => (
-          <select id={id} value={mode} onChange={(e) => { const m = e.target.value as QuickMode; setMode(m); setResults([]); setError(""); if (m !== "merge" && files.length > 1) { files.slice(1).forEach(closeSource); setFiles(files.slice(0, 1)); } }} className={`${selectClass} max-w-sm`}>
+          <select id={id} value={mode} disabled={running || !!busy} onChange={(e) => {
+            const m = e.target.value as QuickMode;
+            setMode(m);
+            setResults([]);
+            setNote("");
+            setError("");
+            if (mode === "merge" && m !== "merge") {
+              const video = files.find(f => f.kind === "video");
+              files.filter(f => f !== video).forEach(closeSource);
+              setFiles(video ? [video] : []);
+              reset(video, m);
+            }
+          }} className={`${selectClass} max-w-sm`}>
             {Object.entries(QUICK_MODES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         )}</Labeled>
@@ -545,7 +568,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
         </>
       )}
 
-      {compressionFile && results[0]?.original && <CompressionResult original={results[0].original} processed={compressionFile} quality={[results[0].quality, note].filter(Boolean).join(" ")} onRetry={() => setResults([])}>
+      {compressionFile && results[0]?.original && <CompressionResult original={results[0].original} processed={compressionFile} quality={[results[0].quality, note].filter(Boolean).join(" ")} onRetry={() => { setResults([]); setNote(""); }}>
         <video src={results[0].url} controls aria-label="Result" className="max-h-72 max-w-full rounded bg-black" />
       </CompressionResult>}
       {results.length > 0 && !compressionFile && (
@@ -563,7 +586,6 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
           {results.length > 1 && <Button variant="primary" onClick={async () => download(await makeZip(results), "video-parts.zip")}>Download all as ZIP ({mb(total)})</Button>}
         </section>
       )}
-      {note && !results.length && !error && <p className="text-sm">{note}</p>}
     </div>
   );
 }

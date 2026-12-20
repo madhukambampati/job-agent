@@ -10,11 +10,28 @@ export const csvResult: Spec["run"] = ({ text }, o) => {
   return { text: JSON.stringify(rows, null, 2), note: rows.length + " row(s). " + headers + values };
 };
 
+/** Compare locally against the already calculated rows as the user edits.
+ * A prefix may also be a complete digest for a different algorithm. Never
+ * infer the origin or safety of the file from this user-supplied value.
+ */
+export function checksumNote(rows: [string, string][], expected: string, fallback?: string): string | undefined {
+  if (!expected.trim()) return fallback;
+  const prefix = /^(sha-?\d+|md5)[:\s]+/i.exec(expected.trim());
+  const algorithm = prefix?.[1]?.replace("-", "").toLowerCase();
+  const want = expected.trim().slice(prefix?.[0].length ?? 0).toLowerCase();
+  const candidates = rows.filter(([a]) => !algorithm || a.replace("-", "").toLowerCase() === algorithm);
+  if (!candidates.length || /[^0-9a-f]/.test(want)) return "Enter a hexadecimal checksum for one of the listed algorithms.";
+  const matching = candidates.find(([, digest]) => digest === want);
+  if (matching) return `✓ Matches the expected ${matching[0]} checksum. Confirm that the expected value came from a trusted source.`;
+  const complete = candidates.find(([, digest]) => digest.length === want.length);
+  if (complete) return `Doesn't match the ${complete[0]} checksum. If you are entering a longer checksum, keep typing.`;
+  return `Enter a complete checksum (${candidates.map(([, digest]) => digest.length).join(", ")} hexadecimal characters).`;
+}
+
 export const checksumResult: Spec["run"] = async ({ bytes, name }, o) => {
-      if (!bytes) return {};
-      const rows: [string, string][] = [];
-      let match: string | null = null;
-      const want = String(o.expected ?? "").trim().toLowerCase().replace(/^(sha\d+|md5)[:\s]+/, "");
-      for (const a of HASHES) { const h = await hash(a, bytes); rows.push([a, h]); if (want && h === want) match = a; }
-      return { rows, note: want ? (match ? `✓ Matches the expected ${match} checksum: the file is the one published.` : "✗ Doesn't match any of these checksums. The file may be damaged, a different version, or tampered with.") : `${name || "Selected file"} · ${bytes.length.toLocaleString("en")} bytes. The file is read on this device and never uploaded.` };
-    };
+  if (!bytes) return {};
+  const rows: [string, string][] = [];
+  for (const a of HASHES) rows.push([a, await hash(a, bytes)]);
+  const info = `${name || "Selected file"} · ${bytes.length.toLocaleString("en")} bytes. The file is read on this device and never uploaded.`;
+  return { rows, note: checksumNote(rows, String(o.expected ?? ""), info) };
+};

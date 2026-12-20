@@ -67,8 +67,8 @@ export function Properties({ selected, elements = [], patch, onReplaceImage }: {
   if (!e) return <p className="text-sm text-muted-foreground">{tx("Select something on the canvas, or in the layers list, to edit it.")}</p>;
   const multi = selected.length > 1;
   return (
-    <div className="space-y-3" aria-label={tx("Properties")}>
-      <p className="text-sm font-medium">{multi ? tx("{count} items selected", { count: selected.length }) : layerLabel(e, tx("Empty text"))}</p>
+    <fieldset disabled={e.locked} className="min-w-0 space-y-3 disabled:opacity-70" aria-label={tx("Properties")}>
+      <p className="text-sm font-medium">{e.locked && tx("(locked) ")}{multi ? tx("{count} items selected", { count: selected.length }) : layerLabel(e, tx("Empty text"))}</p>
       {!multi && (
         <div className="grid grid-cols-2 gap-2">
           <Num label="X" value={e.x} onChange={(v) => patch(() => ({ x: v }))} />
@@ -145,7 +145,7 @@ export function Properties({ selected, elements = [], patch, onReplaceImage }: {
         </>
       )}
       <Palettes onPick={(c) => patch((x) => (x.type === "text" ? { color: c } : x.type === "line" ? { stroke: c } : x.type === "image" ? {} : { fill: c }))} />
-    </div>
+    </fieldset>
   );
 }
 
@@ -169,8 +169,8 @@ export function Layers({ elements, selection, onSelect, onToggle, onOrder }: {
           </button>
           <button type="button" className="min-h-9 min-w-7 px-1" aria-label={`${e.hidden ? tx("Show") : tx("Hide")} ${layerLabel(e, tx("Empty text"))}`} onClick={() => onToggle(e.id, "hidden")}>{e.hidden ? tx("Show") : tx("Hide")}</button>
           <button type="button" className="min-h-9 min-w-7 px-1" aria-label={`${e.locked ? tx("Unlock") : tx("Lock")} ${layerLabel(e, tx("Empty text"))}`} onClick={() => onToggle(e.id, "locked")}>{e.locked ? tx("Unlock") : tx("Lock")}</button>
-          <button type="button" className="min-h-9 min-w-7 px-1" aria-label={tx("Move {name} up", { name: layerLabel(e, tx("Empty text")) })} disabled={i === 0} onClick={() => onOrder(e.id, "forward")}>↑</button>
-          <button type="button" className="min-h-9 min-w-7 px-1" aria-label={tx("Move {name} down", { name: layerLabel(e, tx("Empty text")) })} disabled={i === top.length - 1} onClick={() => onOrder(e.id, "backward")}>↓</button>
+          <button type="button" className="min-h-9 min-w-7 px-1" aria-label={tx("Move {name} up", { name: layerLabel(e, tx("Empty text")) })} disabled={e.locked || i === 0} onClick={() => onOrder(e.id, "forward")}>↑</button>
+          <button type="button" className="min-h-9 min-w-7 px-1" aria-label={tx("Move {name} down", { name: layerLabel(e, tx("Empty text")) })} disabled={e.locked || i === top.length - 1} onClick={() => onOrder(e.id, "backward")}>↓</button>
         </li>
       ))}
     </ul>

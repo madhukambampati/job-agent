@@ -154,6 +154,8 @@ describe("model manager", () => {
   });
 
   it("formats sizes", () => {
+    expect(formatBytes(0)).toBe("0 B");
+    expect(formatBytes(4)).toBe("4 B");
     expect(formatBytes(2048)).toBe("2 KB");
     expect(formatBytes(3.5 * 1024 * 1024)).toBe("3.5 MB");
   });

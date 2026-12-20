@@ -66,6 +66,7 @@ test.describe("Private AI: text recognition", () => {
     await list.getByRole("button", { name: "Remove all models" }).click();
     await expect(page.getByText("Removed every model.")).toBeVisible();
     await expect(list.getByText(/^Stored, /)).toHaveCount(0);
+    await expect(list.getByRole("heading")).toHaveText("Models (0 B stored)");
     await page.goto("/image-to-text");
     await expect(page.getByRole("region", { name: "Download the model" })).toBeVisible();
   });
@@ -126,6 +127,7 @@ for (const [language, original] of [
     await expect(list.getByText(/^Stored, /)).toHaveCount(2);
     await list.getByRole("button",{name:"Remove all models"}).click();
     await expect(list.getByText(/^Stored, /)).toHaveCount(0);
+    await expect(list.getByRole("heading")).toHaveText("Models (0 B stored)");
   });
 }
 

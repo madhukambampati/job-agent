@@ -160,7 +160,7 @@ describe("calculators", () => {
     expect(E.formatInZone(d, "UTC")).toMatch(/03:30.*UTC\+00:00/);
   });
   test("references", () => {
-    expect(E.httpStatus("404")[0]).toEqual(["404", "Not Found", "Nothing at this URL."]);
+    expect(E.httpStatus("404")[0]).toEqual(["404", "Not Found", "The server could not find the requested resource or is unwilling to disclose it."]);
     expect(E.httpStatus("5xx").every(([c]) => c.startsWith("5"))).toBe(true);
     expect(E.mimeLookup(".docx")[0]![1]).toMatch(/wordprocessingml/);
     expect(E.jsonToXml({ a: [1, 2], "b c": null })).toBe('<?xml version="1.0" encoding="UTF-8"?>\n<root>\n  <a>1</a>\n  <a>2</a>\n  <b_c/>\n</root>\n');

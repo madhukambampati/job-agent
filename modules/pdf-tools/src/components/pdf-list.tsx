@@ -125,23 +125,30 @@ export function PdfPicker({ multiple = true, label, onFiles, disabled, hint }: {
   return <FilePicker multiple={multiple} accept="application/pdf,.pdf" label={label} onFiles={onFiles} disabled={disabled} hint={hint ?? tx("Nothing is uploaded: the files are read in your browser.")} />;
 }
 
+// Native masking and a non-form control keep PDF passphrases separate from
+// website logins. Password manager hints are advisory and may be ignored.
+export const pdfSecretProps = {
+  type: "password", autoComplete: "off", spellCheck: false, autoCorrect: "off", autoCapitalize: "none",
+  "data-1p-ignore": "true", "data-lpignore": "true", "data-bwignore": "true", "data-form-type": "other",
+} as const;
+
 function PasswordForm({ item, onUnlock }: { item: PdfItem; onUnlock: (pw: string) => void }) {
   const tx = useToolText();
   const [pw, setPw] = useState("");
   const id = useId();
   return (
-    <form
-      className="mt-2 flex flex-wrap items-end gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (pw) onUnlock(pw);
-      }}
-    >
+    <div className="mt-2 flex flex-wrap items-end gap-2">
       <label htmlFor={id} className="w-full text-xs font-medium">{tx("Password for {name}", { name: item.file.name })}</label>
-      <input id={id} type="password" autoComplete="off" className={`${inputClass} max-w-64`} value={pw} onChange={(e) => setPw(e.target.value)} />
-      <Button type="submit" disabled={!pw}>{tx("Open")}</Button>
+      <input id={id} {...pdfSecretProps} className={`${inputClass} max-w-64`} value={pw} onChange={(e) => setPw(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === "Enter" && !e.nativeEvent.isComposing && pw && !e.repeat) {
+            e.preventDefault();
+            onUnlock(pw);
+          }
+        }} />
+      <Button type="button" onClick={() => onUnlock(pw)} disabled={!pw}>{tx("Open")}</Button>
       {item.error && <p role="alert" className="w-full text-xs font-medium text-destructive">{item.error}</p>}
-    </form>
+    </div>
   );
 }
 
@@ -153,7 +160,7 @@ export function pdfWarnings(it: PdfItem): string[] {
   return w;
 }
 
-export function PdfFileList({ list, reorder, thumbnails = false, disabled = false, label = "Chosen PDFs" }: { list: ReturnType<typeof usePdfList>; reorder?: boolean; thumbnails?: boolean; disabled?: boolean; label?: string }) {
+export function PdfFileList({ list, reorder, thumbnails = false, disabled = false, label = "Chosen PDFs", readOnly = false }: { readOnly?: boolean; list: ReturnType<typeof usePdfList>; reorder?: boolean; thumbnails?: boolean; disabled?: boolean; label?: string }) {
   const tx = useToolText();
   if (!list.items.length) return null;
   return (
@@ -182,7 +189,7 @@ export function PdfFileList({ list, reorder, thumbnails = false, disabled = fals
           </div>
           {it.status === "error" && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{it.error}</p>}
           {it.status === "needs-password" && <PasswordForm item={it} onUnlock={(pw) => list.unlock(it.id, pw)} />}
-          {it.status === "ready" && pdfWarnings(it).map((w) => <p key={w} className="mt-1 text-xs text-amber-700 dark:text-amber-400">{tx(w)}</p>)}
+          {!readOnly && it.status === "ready" && pdfWarnings(it).map((w) => <p key={w} className="mt-1 text-xs text-amber-700 dark:text-amber-400">{tx(w)}</p>)}
         </li>
       ))}
     </ul>

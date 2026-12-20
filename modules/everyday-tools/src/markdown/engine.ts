@@ -39,7 +39,8 @@ export function escapeHtml(s: string): string {
 const EXPORT_CSS = `body{font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
 pre{background:#f4f4f5;padding:1rem;overflow:auto;border-radius:6px}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
 table{border-collapse:collapse}th,td{border:1px solid #d4d4d8;padding:.35rem .6rem}blockquote{border-left:4px solid #d4d4d8;margin:0;padding-left:1rem;color:#52525b}
-img{max-width:100%}`;
+li:has(> input[type="checkbox"], > p:first-child > input[type="checkbox"]){list-style:none;margin-inline-start:-1.3em}
+input[type="checkbox"]{margin-inline-end:.4em;vertical-align:middle}img{max-width:100%}`;
 
 /** A self-contained HTML document. Its CSP blocks every script, so it is safe to open anywhere. */
 export function standaloneHtml(title: string, markdown: string, lang = "en"): string {

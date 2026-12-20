@@ -170,25 +170,33 @@ export default function ImageCropper() {
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       <div className={file && size ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]" : "hidden"}>
         <div className="rounded-2xl border bg-card p-3">
-          <div ref={stage} className="relative touch-none" onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+          <div ref={stage} className="relative mx-auto touch-none" style={size ? { maxWidth: `calc(65vh * ${size.width / size.height})` } : undefined} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
             <div ref={preview} />
             {size && (
-              <div
-                role="group"
-                tabIndex={0}
-                aria-label={`Crop area ${rect.width} by ${rect.height} pixels at ${rect.x}, ${rect.y}. Arrow keys move it; Alt+arrow keys resize it; hold Shift for 10-pixel steps.`}
-                onKeyDown={onKey}
-                onPointerDown={onDown("move")}
-                className="absolute cursor-move outline-2 outline-offset-0 outline-white focus-visible:outline-primary"
-                style={{ left: pct(rect.x, size.width), top: pct(rect.y, size.height), width: pct(rect.width, size.width), height: pct(rect.height, size.height), boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.55)" }}
-              >
-                <div aria-hidden className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
-                  {Array.from({ length: 9 }, (_, i) => <span key={i} className="border border-white/30" />)}
+              <>
+                {/* The mask stops at the preview edge. Resize handles can still extend beyond it. */}
+                <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full"
+                  viewBox={`0 0 ${size.width} ${size.height}`} preserveAspectRatio="none">
+                  <path fill="black" opacity={0.55} fillRule="evenodd"
+                    d={`M0 0H${size.width}V${size.height}H0Z M${rect.x} ${rect.y}h${rect.width}v${rect.height}h-${rect.width}Z`} />
+                </svg>
+                <div
+                  role="group"
+                  tabIndex={0}
+                  aria-label={`Crop area ${rect.width} by ${rect.height} pixels at ${rect.x}, ${rect.y}. Arrow keys move it; Alt+arrow keys resize it; hold Shift for 10-pixel steps.`}
+                  onKeyDown={onKey}
+                  onPointerDown={onDown("move")}
+                  className="absolute cursor-move outline-2 outline-offset-0 outline-white focus-visible:outline-primary"
+                  style={{ left: pct(rect.x, size.width), top: pct(rect.y, size.height), width: pct(rect.width, size.width), height: pct(rect.height, size.height) }}
+                >
+                  <div aria-hidden className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
+                    {Array.from({ length: 9 }, (_, i) => <span key={i} className="border border-white/30" />)}
+                  </div>
+                  {HANDLES.map((h) => (
+                    <span key={h} aria-hidden onPointerDown={onDown(h)} className={`absolute size-4 rounded-sm border-2 border-white bg-primary ${HANDLE_POS[h]}`} />
+                  ))}
                 </div>
-                {HANDLES.map((h) => (
-                  <span key={h} aria-hidden onPointerDown={onDown(h)} className={`absolute size-4 rounded-sm border-2 border-white bg-primary ${HANDLE_POS[h]}`} />
-                ))}
-              </div>
+              </>
             )}
           </div>
         </div>

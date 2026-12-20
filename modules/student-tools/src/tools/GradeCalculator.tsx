@@ -45,7 +45,8 @@ export default function GradeCalculator() {
           <div><dt className="text-xs text-muted-foreground">Secured towards the final grade</dt><dd className="text-xl font-semibold">{fmt(res.secured, 1)}%</dd></div>
           <div><dt className="text-xs text-muted-foreground">Needed on the rest</dt><dd className="text-xl font-semibold">{res.needed === null ? "—" : `${fmt(Math.max(0, res.needed), 1)}%`}</dd></div>
         </dl>
-        {res.needed !== null && res.needed > 100 && <p className="text-sm">The target can't be reached even with full marks on the remaining work (best possible: {fmt(res.finalIfPerfect, 1)}%).</p>}
+        {res.needed !== null && res.needed > 100 && <p className="text-sm">Scoring 100% on all remaining work gives a final grade of {fmt(res.finalIfPerfect, 1)}%.{" "}
+          {res.needed > 200 ? "This target exceeds the calculator’s 200% mark limit." : "Reaching the target requires extra credit."}</p>}
         {res.needed !== null && res.needed <= 0 && <p className="text-sm">You have already secured the target.</p>}
       </section>
     </div>

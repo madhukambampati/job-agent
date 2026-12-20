@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attendance, cgpa, cite, clock, dueCards, EXAMPLE_SCALES, gpa, nextPhase, parseCards, review, sentenceCase, titleCase, weightedGrade, type Card, editionText } from "../src/engine";
+import { attendance, cardsToTsv, cgpa, cite, clock, dueCards, EXAMPLE_SCALES, gpa, nextPhase, parseCards, review, sentenceCase, titleCase, weightedGrade, type Card, editionText } from "../src/engine";
 
 const scale = EXAMPLE_SCALES["letter-4"].rows;
 
@@ -57,6 +57,18 @@ describe("attendance", () => {
 
 describe("flashcards", () => {
   const card: Card = { id: "1", front: "a", back: "b", box: 2, due: 0 };
+  it("backs up review timing and escaped text without relying on the original IDs", () => {
+    const original = { ...card, front: " =1+1", back: "'Hi\tthere\n\\n", due: 1800000000000 };
+    const tsv = cardsToTsv([original]);
+    expect(tsv).toContain("' =1+1");
+    expect(parseCards(tsv, () => "restored")).toEqual({ cards: [{ ...original, id: "restored" }], bad: [] });
+    expect(cardsToTsv([card], false)).toBe("a\tb");
+    expect(parseCards("a\tb", () => "q").cards[0]).toMatchObject({ box: 0, due: 0 });
+  });
+  it("rejects invalid review metadata instead of hiding a card from review", () => {
+    const invalid = cardsToTsv([card]) + "\na\tb\t0\t30\nc\td\t2\tNaN\nx\ty\t7\t123";
+    expect(parseCards(invalid, () => "new").bad).toEqual([3, 4, 5]);
+  });
   it("Leitner boxes", () => {
     expect(review(card, true, 0)).toMatchObject({ box: 3, due: 7 * 86400000 });
     expect(review(card, false, 0)).toMatchObject({ box: 0, due: 0 });

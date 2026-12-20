@@ -102,6 +102,25 @@ const KEYBOARD = ["qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890", "098765432
 
 export interface Strength { score: 0 | 1 | 2 | 3 | 4; label: string; bits: number; crackTime: string; warnings: string[] }
 
+// Find consecutive equal blocks, including those with an unrelated prefix
+// or suffix. A trailing character should add at most one character's worth
+// to a repeated phrase. Count complete copies and keep the surrounding text.
+function collapseRepeat(value: string): string {
+  const chars = [...value];
+  let best = 0, start = 0;
+  for (let width = 1; width * 2 <= chars.length; width++) {
+    let run = 0;
+    for (let i = width; i < chars.length; i++) {
+      run = chars[i] === chars[i - width] ? run + 1 : 0;
+      if (run >= width && run % width === 0 && run > best && (run >= 3 || run + width === chars.length)) {
+        best = run;
+        start = i + 1 - run;
+      }
+    }
+  }
+  return chars.slice(0, start).join("") + chars.slice(start + best).join("");
+}
+
 /**
  * A rough strength estimate: character-set entropy, reduced for common words, keyboard runs,
  * repeats and dates. It is an estimate, not a guarantee; it never leaves the page.
@@ -109,6 +128,7 @@ export interface Strength { score: 0 | 1 | 2 | 3 | 4; label: string; bits: numbe
 export function passwordStrength(pw: string): Strength {
   const warnings: string[] = [];
   if (!pw) return { score: 0, label: "Empty", bits: 0, crackTime: "instantly", warnings: ["Type a password to check it."] };
+  if (pw.length > 1024) throw new Error("Use at most 1,024 characters.");
   const chars = [...pw];
   let pool = 0;
   if (/[a-z]/.test(pw)) pool += 26;
@@ -119,9 +139,8 @@ export function passwordStrength(pw: string): Strength {
   // Apply word, sequence and date penalties to a single pattern. Capping the
   // length after the penalties would let repetition cancel those penalties.
   const folded = pw.toLowerCase();
-  const period = (folded + folded).indexOf(folded, 1);
-  const raw = folded.slice(0, period);
-  const repeated = period < folded.length;
+  const raw = collapseRepeat(folded);
+  const repeated = raw.length < folded.length;
   let effective = Math.min(chars.length, [...raw].length);
   if (repeated) warnings.push("The same pattern repeats. Use unrelated words or generate a unique password.");
   const lower = raw.replace(/[@4]/g, "a").replace(/3/g, "e").replace(/[1!]/g, "i").replace(/0/g, "o").replace(/[5$]/g, "s").replace(/7/g, "t");

@@ -36,9 +36,11 @@ export default function StampPdf({ mode }: { mode: StampMode }) {
   const [date, setDate] = useState(today);
   const [datePrefix, setDatePrefix] = useState("");
   const [bates, setBates] = useState({ prefix: "DOC-", start: 1, digits: 6, suffix: "" });
+  // Leave space for the 24 pt baseline used by Add Page Numbers.
+  const [footerMargin, setFooterMargin] = useState(44);
   const [pagesText, setPagesText] = useState("");
   const [busy, setBusy] = useState(false);
-  const inputs = [list.items, mode, text, diagonal, opacity, size, color, bold, position, hf, date, datePrefix, bates, pagesText];
+  const inputs = [list.items, mode, text, diagonal, opacity, size, color, bold, position, hf, date, datePrefix, bates, pagesText, footerMargin];
   const [result, setResult] = usePdfOutput<(PdfResult & { count: number; last: string }) | null>(inputs, null);
   const [error, setError] = usePdfOutput<unknown>(inputs, null);
   const pv = usePagesValue(pagesText, it?.pages, true, tx);
@@ -66,6 +68,7 @@ export default function StampPdf({ mode }: { mode: StampMode }) {
       const doc = await openPdf(it.bytes, it.password);
       const n = await stampPdf(doc, {
         stamps: stamps(), fontSize: size, opacity, color, bold, margin: mode === "watermark" ? 0 : 24,
+        footerMargin: mode === "header-footer" ? footerMargin : undefined,
         angle: mode === "watermark" && diagonal ? 45 : 0, pages: pv.set ?? undefined, date, file: it.file.name,
         bates: mode === "bates" ? bates : undefined,
       });
@@ -103,6 +106,12 @@ export default function StampPdf({ mode }: { mode: StampMode }) {
                   <Field key={k} label={POSITIONS.find((x) => x[0] === k)![1]}>{(p) => <input {...p} className={inputClass} value={hf[k]} maxLength={120} onChange={(e) => setHf({ ...hf, [k]: e.target.value })} />}</Field>
                 ))}
               </div>
+              <Field label="Footer distance from bottom edge" className="max-w-xs">
+                {(p) => <select {...p} className={inputClass} value={footerMargin} onChange={e => setFooterMargin(Number(e.target.value))}>
+                  {[12, 24, 36, 44, 54, 72].map(pt => <option key={pt} value={pt}>{pt} pt</option>)}
+                </select>}
+              </Field>
+              <p className="text-sm text-muted-foreground">Check the result for overlap with existing text. If the PDF already has page numbers, clear the bottom centre field or move the footer to a free area.</p>
               <Field label="Date for {date}" className="max-w-48">{(p) => <input {...p} type="date" className={inputClass} value={date} onChange={(e) => setDate(e.target.value || today())} />}</Field>
             </>
           )}

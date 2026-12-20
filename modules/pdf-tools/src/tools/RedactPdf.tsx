@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { addRasterPage, newPdf, savePdf } from "../engine";
-import { findText, openForView, pageText, rasterize, redactionAreasAreBlack, renderPage, type Box } from "../browser/pdfjs";
+import { searchPage, openForView, pageText, rasterize, redactionAreasAreBlack, renderPage, type Box } from "../browser/pdfjs";
 import { errorText, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfResult } from "../components/pdf-list";
 
 type Boxes = Record<number, Box[]>;
@@ -32,6 +32,7 @@ export default function RedactPdf() {
   const redactedPages = Object.keys(boxes).map(Number).filter((i) => boxes[i]!.length).sort((a, b) => a - b);
 
   useEffect(() => {
+    const cancelPending = () => { revision.current++; };
     setPage(0);
     setBoxes({});
     setMatches({});
@@ -40,7 +41,7 @@ export default function RedactPdf() {
     setError(null);
     setResults([]);
     setBusy(null);
-    return () => { revision.current++; };
+    return cancelPending;
   }, [it?.id]);
 
   const edit = (i: number, next: Box[]) => {
@@ -59,11 +60,12 @@ export default function RedactPdf() {
     setBusy("Searching…");
     setFound(null);
     let count = 0;
-    const on: number[] = [];
+    const on: number[] = [], noText: number[] = [];
     const next = { ...boxes }, required = { ...matches };
     try {
       for (let i = 0; i < pages; i++) {
-        const b = await findText(it.view, i, query, true);
+        const { boxes: b, hasText } = await searchPage(it.view, i, query, true);
+        if (!hasText) noText.push(i + 1);
         if (revision.current !== token) return;
         if (b.length) {
           next[i] = [...(next[i] ?? []), ...b];
@@ -74,7 +76,11 @@ export default function RedactPdf() {
       }
       setBoxes(next);
       setMatches(required);
-      setFound(count ? `Marked ${count} match${count === 1 ? "" : "es"} on page${on.length === 1 ? "" : "s"} ${on.join(", ")}.` : "No matching text found. Draw a box over scanned or split text.");
+      const summary = count ? `Marked ${count} ${count === 1 ? "match" : "matching text areas"} on page${on.length === 1 ? "" : "s"} ${on.join(", ")}.` : "No matching text found.";
+      const skipped = noText.length === pages
+        ? "This PDF has no searchable text. Words in pictures or scans cannot be found. Draw boxes over the visible text on every page."
+        : noText.length ? `No searchable text on page${noText.length === 1 ? "" : "s"} ${noText.join(", ")}. Inspect these pages and draw boxes manually.` : "";
+      setFound(noText.length === pages ? skipped : [summary, skipped || (!count && "Draw a box over scanned or split text.")].filter(Boolean).join(" "));
       setQuery("");
     } catch (e) {
       if (revision.current === token) setError(errorText(e));
@@ -153,7 +159,7 @@ export default function RedactPdf() {
           <fieldset className="min-w-0 space-y-4" disabled={Boolean(busy)}>
             <section aria-labelledby="find-heading" className="space-y-3 rounded-2xl border bg-card p-4">
               <h2 id="find-heading" className="font-semibold">Find text to redact</h2>
-              <p className="text-sm text-muted-foreground">Search marks the entire PDF text run containing a match, which can include neighbouring words. This avoids guessing individual character widths. Check every page. Search can miss scans, split text and unusual fonts. Draw boxes over any missed content.</p>
+              <p className="text-sm text-muted-foreground">Search marks the entire PDF text run containing a match, which can include neighbouring words. This avoids guessing individual character widths. Check every page. Search only reads the PDF text layer. Pictures, scans, split words and unusual fonts may be missed. Draw boxes over any missed content.</p>
               <form
                 className="flex flex-wrap items-end gap-2"
                 onSubmit={(e) => {

@@ -9,6 +9,8 @@ import { registry } from "./site";
 const IMAGE = ["image/*"], PDF = ["application/pdf"], TEXT = ["text/plain"];
 const LIST: [id: string, accepts: string[], multiple: boolean][] = [
   ["file-inspector", ["image/*", "application/*", "text/*", "video/*", "audio/*"], true],
+  ["batch-file-renamer", ["image/*", "application/*", "text/*", "video/*", "audio/*"], true],
+  ["compare-pdf", PDF, true],
   ["sign-pdf", PDF, false],
   ["scan-document", scanTypes, true],
   ["images-to-pdf", IMAGE, true],

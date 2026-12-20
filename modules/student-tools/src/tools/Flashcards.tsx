@@ -15,6 +15,7 @@ export default function Flashcards() {
   const setCards = (change: (latest: Card[]) => Card[]) => edit(p => ({ cards: change(p.cards) }));
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
+  const [includeSchedule, setIncludeSchedule] = useState(true);
   const [paste, setPaste] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [studying, setStudying] = useState(false);
@@ -61,8 +62,13 @@ export default function Flashcards() {
   const cancelEdit = () => { setEditing(null); setFront(""); setBack(""); };
   const importText = (text: string) => {
     const r = parseCards(text, newId);
+    if (cards.length + r.cards.length > 5000) {
+      setNotice("Import would exceed the 5,000 card limit. Nothing was added.");
+      return;
+    }
     setCards(latest => [...latest, ...r.cards].slice(0, 5000));
-    setNotice(`Added ${r.cards.length} card${r.cards.length === 1 ? "" : "s"}.${r.bad.length ? ` Skipped line${r.bad.length === 1 ? "" : "s"} ${r.bad.slice(0, 10).join(", ")}${r.bad.length > 10 ? "…" : ""} (needs a front and a back).` : ""}`);
+    setClock(Date.now());
+    setNotice(`Added ${r.cards.length} card${r.cards.length === 1 ? "" : "s"}.${r.bad.length ? ` Skipped line${r.bad.length === 1 ? "" : "s"} ${r.bad.slice(0, 10).join(", ")}${r.bad.length > 10 ? "…" : ""} (check the question, answer and any review schedule).` : ""}`);
   };
   const answer = (ok: boolean) => {
     if (!current || !flipped) return;
@@ -105,7 +111,7 @@ export default function Flashcards() {
           <label className="text-xs text-muted-foreground">Back (answer)<textarea rows={2} className={inputClass} value={back} onChange={(e) => setBack(e.target.value)} maxLength={4000} /></label>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={add} disabled={!front.trim() || !back.trim()}>{editing ? "Save changes" : "Add card"}</Button>
+          <Button variant="primary" onClick={add} disabled={!front.trim() || !back.trim() || (!editing && cards.length >= 5000)}>{editing ? "Save changes" : "Add card"}</Button>
           {editing && <Button onClick={cancelEdit}>Cancel</Button>}
         </div>
         <label className="block text-xs text-muted-foreground">Or paste many: one card per line, "front, back" or front and back separated by a tab
@@ -116,8 +122,17 @@ export default function Flashcards() {
           <label className="inline-flex cursor-pointer items-center rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted">Import file (.txt, .csv, .tsv)
             <input type="file" accept=".txt,.csv,.tsv,text/plain,text/csv" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { importText(await readTextFile(f, 2_000_000)); } catch (err) { setNotice(err instanceof Error ? err.message : "That file couldn't be read."); } }} />
           </label>
-          <Button onClick={() => downloadFile("flashcards.tsv", cardsToTsv(cards), "text/tab-separated-values;charset=utf-8")} disabled={!cards.length}>Export (.tsv)</Button>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={includeSchedule} onChange={e => setIncludeSchedule(e.target.checked)} />
+            Include review boxes and due dates
+          </label>
+          <Button onClick={() => downloadFile("flashcards.tsv", cardsToTsv(cards, includeSchedule), "text/tab-separated-values;charset=utf-8")} disabled={!cards.length}>Export (.tsv)</Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Importing adds cards to your deck. Keep the schedule to restore progress. Without it, question and answer pairs start in box 1 and are due immediately.
+        </p>
         {notice && <p role="status" className="text-sm">{notice}</p>}
       </section>
       {cards.length > 0 && (

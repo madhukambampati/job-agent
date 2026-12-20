@@ -108,8 +108,8 @@ export const MORE_SPECS: Record<string, Spec> = {
   },
   "split-text": {
     input: "text", inputLabel: "Text", sample: "apple, banana, cherry, dates",
-    options: [{ key: "sep", label: "Split at (\\t is a tab)", type: "text", default: "," }],
-    run: ({ text }, o) => ({ text: E.splitText(text, s(o.sep)) }),
+    options: [{ key: "sep", label: "Split at (\\t is a tab)", type: "text", default: "," }, { key: "keepEmpty", label: "Keep empty items as blank lines", type: "check", default: true }],
+    run: ({ text }, o) => ({ text: E.splitText(text, s(o.sep), true, o.keepEmpty !== false) }),
     outputLabel: "One item per line",
   },
   "word-wrap": {
@@ -142,9 +142,15 @@ export const MORE_SPECS: Record<string, Spec> = {
     outputLabel: "Upside down",
   },
   "text-repeater": {
-    input: "text", inputLabel: "Text", sample: "Happy birthday! ",
+    input: "text", inputLabel: "Text", sample: "Happy birthday!",
     options: [{ key: "times", label: "Times", type: "number", default: 5, min: 1, max: 10000 }, { key: "sep", label: "Between copies", type: "select", choices: [["", "Nothing"], [" ", "Space"], ["\n", "New line"], [", ", "Comma"]], default: "\n" }],
-    run: ({ text }, o) => { const out = Array(Number(o.times)).fill(text).join(s(o.sep)); if (out.length > 5_000_000) throw new Error("That would be over 5 million characters."); return { text: out }; },
+    run: ({ text }, o) => {
+      const times = Number(o.times), sep = s(o.sep);
+      const item = sep === ", " ? text.trim() : text;
+      if (!Number.isInteger(times) || times < 1 || times > 10_000) throw new Error("Repeat 1 to 10,000 times.");
+      if (item.length * times + sep.length * (times - 1) > 5_000_000) throw new Error("That would be over 5 million characters.");
+      return { text: Array(times).fill(item).join(sep) };
+    },
     outputLabel: "Result",
   },
   "random-line-picker": {
@@ -155,10 +161,10 @@ export const MORE_SPECS: Record<string, Spec> = {
       if (!items.length) throw new Error("Type a list with one item per line.");
       const count = Number(o.count);
       if (!Number.isInteger(count) || count < 1 || count > 1000) throw new Error("Enter a whole number from 1 to 1,000 for the count.");
-      const k = Math.min(count, items.length);
+      if (count > items.length) throw new Error(`Only ${items.length} non-empty lines available. Reduce the count or add more lines.`);
       const a = [...items];
       for (let i = a.length - 1; i > 0; i--) { const j = E.randomBelow(i + 1); [a[i], a[j]] = [a[j]!, a[i]!]; }
-      return { text: a.slice(0, k).join("\n"), note: `Picked ${k} of ${items.length} lines. Duplicate lines are separate entries and may give the same text.` };
+      return { text: a.slice(0, count).join("\n"), note: `Picked ${count} of ${items.length} lines. Duplicate lines are separate entries and may give the same text.` };
     },
     outputLabel: "Picked",
   },

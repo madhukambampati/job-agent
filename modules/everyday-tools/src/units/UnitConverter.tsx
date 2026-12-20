@@ -16,6 +16,7 @@ export default function UnitConverter() {
   const tx = useToolText();
   const v = parseCanonicalNumber(value);
   const error = !value.trim() ? tx("Enter a number.") : v === null ? tx("Enter a number, for example 1200 or 12.5.") : undefined;
+  const belowZero = qid === "temperature" && v !== null && v < (from === "k" ? 0 : from === "f" ? -459.67 : -273.15);
   const result = v !== null && q.units.some((u) => u.id === from) && q.units.some((u) => u.id === to) ? convert(q, from, to, v) : null;
   return (
     <div className="space-y-4">
@@ -30,6 +31,7 @@ export default function UnitConverter() {
           <Field label="To">{(p) => <select {...p} className={inputClass} value={to} onChange={(e) => setTo(e.target.value)}>{q.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>}</Field>
         </div>
         <p className="text-2xl font-semibold" aria-live="polite">{result === null || v === null ? "—" : `${display(v, locale)} ${q.units.find((u) => u.id === from)!.name} = ${display(result, locale)} ${q.units.find((u) => u.id === to)!.name}`}</p>
+        {belowZero && <p role="status" className="text-sm text-amber-700 dark:text-amber-400">This temperature is below absolute zero (0 K). The conversion shows the arithmetic only.</p>}
       </section>
       {v !== null && (
         <section aria-labelledby="all" className="rounded-2xl border bg-card p-4">

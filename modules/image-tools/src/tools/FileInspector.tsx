@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useState } from "react";
 import { Button } from "@platform/ui";
 import { extensionMismatch, formatBytes, listZip, looksComplete, sniff, type ImageInfo, type ZipListing } from "../engine";
 import { loadFile, type LoadedFile } from "../browser/decode";
@@ -9,27 +9,54 @@ interface Inspected {
   id: number;
   file: File;
   loaded?: LoadedFile;
+  digest?: string;
   error?: string;
 }
 
 const hex = (b: Uint8Array, n = 16) => [...b.subarray(0, n)].map((x) => x.toString(16).padStart(2, "0")).join(" ");
 
-function Sha256({ bytes }: { bytes: Uint8Array }) {
-  const [digest, setDigest] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    if (!crypto.subtle) {
-      setDigest("unavailable (needs a secure https page)");
-      return;
-    }
-    void crypto.subtle.digest("SHA-256", bytes as BufferSource).then((d) => live && setDigest([...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("")));
-    return () => {
-      live = false;
-    };
-  }, [bytes]);
+async function inspect(file: File) {
+  const loaded = await loadFile(file);
+  try {
+    const hash = await crypto.subtle.digest("SHA-256", loaded.bytes as BufferSource);
+    return { loaded, digest: [...new Uint8Array(hash)].map(x => x.toString(16).padStart(2, "0")).join("") };
+  } catch {
+    return { loaded, digest: undefined };
+  }
+}
+
+function Duplicates({ items }: { items: Inspected[] }) {
+  const groups = new Map<string, Inspected[]>();
+  const pending = items.some(i => !i.loaded && !i.error);
+  for (const it of items) {
+    if (!it.digest) continue;
+    const key = it.file.size + "-" + it.digest;
+    const group = groups.get(key) ?? [];
+    group.push(it);
+    groups.set(key, group);
+  }
+  const copies = [...groups.values()].filter(group => group.length > 1);
+  const skipped = items.filter(it => !it.digest).length;
+  const extra = copies.reduce((n,g) => n + g[0].file.size * (g.length - 1), 0);
+  return <section role="status" lang="en" className="space-y-2 rounded-xl border bg-card p-4 text-sm">
+    <h2 className="font-semibold">Duplicate files</h2>
+    {pending ? <p>Comparing file sizes and SHA-256 checksums…</p> : <>
+      {copies.length ? <>
+        <p>{copies.length} matching {copies.length === 1 ? "group" : "groups"} · {formatBytes(extra)} in extra copies. Originals stay on your device.</p>
+        <ol className="space-y-2">{copies.map(group => <li key={group[0].id} className="rounded-lg bg-muted p-3">
+          <strong>{group.length} files with the same size and SHA-256 · {formatBytes(group[0].file.size)} each</strong>
+          <ul>{group.map(it => <li className="break-all" key={it.id}>{it.file.name}</li>)}</ul>
+        </li>)}</ol>
+      </> : <p>{items.length - skipped < 2 ? "At least two readable files are needed." : "No duplicates found among the files checked."}</p>}
+      {skipped > 0 && <p>Unable to compare {skipped} of {items.length} files.</p>}
+    </>}
+  </section>;
+}
+
+function Sha256({ digest }: { digest?: string }) {
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <code className="break-all text-xs">{digest ?? "Calculating…"}</code>
+      <code className="break-all text-xs">{digest ?? "Unavailable on this device"}</code>
       {digest && /^[0-9a-f]{64}$/.test(digest) && <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => void navigator.clipboard?.writeText(digest)} aria-label="Copy SHA-256">Copy</Button>}
     </span>
   );
@@ -68,20 +95,20 @@ function ZipDetails({ z }: { z: ZipListing }) {
   );
 }
 
-function Card({ it }: { it: Inspected }) {
-  if (it.error) return <li className="rounded-xl border bg-card p-4 text-sm"><p className="font-semibold">{it.file.name}</p><p role="alert" className="text-destructive">{it.error}</p></li>;
-  if (!it.loaded) return <li className="rounded-xl border bg-card p-4 text-sm">{it.file.name}: reading…</li>;
+const Card = memo(function Card({ it }: { it: Inspected }) {
+  if (it.error) return <li className="rounded-xl border bg-card p-4 text-sm [overflow-wrap:anywhere]"><p className="font-semibold">{it.file.name}</p><p role="alert" className="text-destructive">{it.error}</p></li>;
+  if (!it.loaded) return <li className="rounded-xl border bg-card p-4 text-sm [overflow-wrap:anywhere]">{it.file.name}: reading…</li>;
   const { bytes, info } = it.loaded;
   const kind = sniff(bytes);
   const mismatch = extensionMismatch(it.file.name, kind);
   const zip = kind.kind === "zip" ? listZip(bytes) : null;
   const complete = looksComplete(bytes, kind.kind);
   const pdfVersion = kind.kind === "pdf" ? /^%PDF-(\d\.\d)/.exec(new TextDecoder().decode(bytes.subarray(0, 16)))?.[1] : null;
-  const lines = kind.kind === "text" || kind.kind === "svg" ? new TextDecoder().decode(bytes).split(/\r\n|\r|\n/).length : null;
+  const lines = bytes.length <= 1024 * 1024 && (kind.kind === "text" || kind.kind === "svg") ? new TextDecoder().decode(bytes).split(/\r\n|\r|\n/).length : null;
   return (
-    <li className="rounded-xl border bg-card p-4 text-sm">
+    <li className="rounded-xl border bg-card p-4 text-sm [overflow-wrap:anywhere]">
       <h3 className="break-all font-semibold">{it.file.name}</h3>
-      <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 [&_dt]:text-muted-foreground">
+      <dl className="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] [overflow-wrap:anywhere] gap-x-3 gap-y-1 [&_dt]:text-muted-foreground">
         <dt>Actual type</dt>
         <dd>{kind.label} <span className="text-muted-foreground">({kind.mime})</span></dd>
         {mismatch && (
@@ -105,23 +132,29 @@ function Card({ it }: { it: Inspected }) {
         {pdfVersion && <><dt>PDF version</dt><dd>{pdfVersion}</dd></>}
         {lines !== null && <><dt>Text</dt><dd>UTF-8, {lines.toLocaleString()} lines</dd></>}
         <dt>SHA-256</dt>
-        <dd><Sha256 bytes={bytes} /></dd>
+        <dd><Sha256 digest={it.digest} /></dd>
         <dt>First bytes</dt>
         <dd><code className="text-xs">{hex(bytes) || "(empty file)"}</code></dd>
       </dl>
     </li>
   );
-}
+});
 
 let ids = 0;
 export default function FileInspector() {
+  const [notice, setNotice] = useState("");
   const [items, setItems] = useState<Inspected[]>([]);
   const add = (files: File[]) => {
-    const fresh = files.slice(0, 100).map((file) => ({ id: ++ids, file }));
+    if (items.length + files.length > 100 || [...items.map(it => it.file), ...files].reduce((n, f) => n + f.size, 0) > 200 * 1024 * 1024) {
+      setNotice("Selection not added. Choose up to 100 files and 200 MB in total.");
+      return;
+    }
+    setNotice("");
+    const fresh = files.map((file) => ({ id: ++ids, file }));
     setItems((p) => [...fresh, ...p].slice(0, 100));
     for (const f of fresh) {
-      loadFile(f.file).then(
-        (loaded) => setItems((p) => p.map((i) => (i.id === f.id ? { ...i, loaded } : i))),
+      inspect(f.file).then(
+        (loaded) => setItems((p) => p.map((i) => (i.id === f.id ? { ...i, ...loaded } : i))),
         (e) => setItems((p) => p.map((i) => (i.id === f.id ? { ...i, error: errorMessage(e) } : i))),
       );
     }
@@ -129,9 +162,11 @@ export default function FileInspector() {
   return (
     <div className="space-y-4">
       <FilePicker label="Choose files" accept="" hint="Any kind of file. It's read in your browser and never uploaded." onFiles={add} />
+      {notice && <p role="alert">{notice}</p>}
+      {items.length > 1 && <Duplicates items={items} />}
       {items.length > 0 && (
         <>
-          <Button variant="ghost" onClick={() => setItems([])}>Clear all</Button>
+          <Button variant="ghost" onClick={() => { setItems([]); setNotice(""); }}>Clear all</Button>
           <ul className="grid gap-3 lg:grid-cols-2" aria-label="Inspected files">{items.map((it) => <Card key={it.id} it={it} />)}</ul>
         </>
       )}

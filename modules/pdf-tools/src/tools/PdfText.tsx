@@ -56,7 +56,7 @@ export default function PdfText({ mode }: { mode: TextMode }) {
           <details><summary className="cursor-pointer text-sm font-medium">Words per page</summary>
             <ol className="mt-2 grid grid-cols-2 gap-1 text-sm sm:grid-cols-4">{pages.map((p, i) => <li key={i}>Page {i + 1}: {countWords(p).toLocaleString()}</li>)}</ol>
           </details>
-          <p className="text-xs text-muted-foreground">Counts the PDF's text layer. Headers, footers and page numbers are included; text inside pictures isn't.</p>
+          <p className="text-xs text-muted-foreground">Counts words in the text layer, including headers, footers and page numbers. Decimals, grouped numbers and hyphenated words count as one each. Text in pictures is excluded.</p>
         </section>
       )}
       {pages && !empty && mode !== "words" && (

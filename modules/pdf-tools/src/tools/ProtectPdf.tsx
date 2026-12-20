@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { openPdf, PdfError, savePdf } from "../engine";
-import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList } from "../components/pdf-list";
+import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, pdfSecretProps, usePdfList } from "../components/pdf-list";
 import { usePdfResults } from "../components/usePdfOutput";
 
 /** Adds a password (AES-256) to a PDF. */
@@ -19,8 +19,9 @@ export default function ProtectPdf() {
   const pwError = pw && pw.length < 6 ? "Use at least 6 characters; longer is safer." : undefined;
   const confirmError = confirm && confirm !== pw ? "The passwords don't match." : undefined;
 
+  const canProtect = !!it && !busy && !!pw && !pwError && confirm === pw;
   const run = async () => {
-    if (!it?.bytes) return;
+    if (!canProtect || !it?.bytes) return;
     setBusy(true);
     setError(null);
     setResults([]);
@@ -44,25 +45,25 @@ export default function ProtectPdf() {
     }
   };
 
+  const onSecretKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing && !e.repeat) {
+      e.preventDefault();
+      void run();
+    }
+  };
+
   return (
     <div className="space-y-4">
       <PdfPicker multiple={false} label="Choose a PDF" onFiles={list.add} disabled={busy} />
       <PdfFileList list={list} label="Chosen PDF" />
-      <form
-        aria-labelledby="protect-heading"
-        className="space-y-3 rounded-2xl border bg-card p-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run();
-        }}
-      >
+      <section aria-labelledby="protect-heading" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="protect-heading" className="font-semibold">Set a password</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Password" error={pwError}>
-            {(p) => <input {...p} type="password" autoComplete="new-password" className={inputClass} value={pw} onChange={(e) => setPw(e.target.value)} />}
+            {(p) => <input {...p} {...pdfSecretProps} onKeyDown={onSecretKey} className={inputClass} value={pw} onChange={(e) => setPw(e.target.value)} />}
           </Field>
           <Field label="Type it again" error={confirmError}>
-            {(p) => <input {...p} type="password" autoComplete="new-password" className={inputClass} value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
+            {(p) => <input {...p} {...pdfSecretProps} onKeyDown={onSecretKey} className={inputClass} value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
           </Field>
         </div>
         <fieldset className="space-y-1 text-sm">
@@ -75,12 +76,12 @@ export default function ProtectPdf() {
           ))}
           <p className="text-xs text-muted-foreground">These limits are requests that most viewers honour; anyone with the password can still read the content.</p>
         </fieldset>
-        <Button type="submit" variant="primary" disabled={!it || busy || !pw || Boolean(pwError) || confirm !== pw}>
+        <Button type="button" variant="primary" disabled={!canProtect} onClick={() => void run()}>
           {busy ? "Protecting…" : "Protect PDF"}
         </Button>
-        <p className="text-xs text-muted-foreground">Uses AES-256 encryption. The password is not stored anywhere and can't be recovered: if you forget it, the file can't be opened.</p>
-      </form>
-      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="protected.zip" error={error} />
+        <p className="text-xs text-muted-foreground">Uses AES-256 encryption. Toolkit cannot recover a forgotten password. If your browser offers to save it, decline on a shared device.</p>
+      </section>
+      <PdfResults busy={Boolean(busy)} onRestart={() => { setPw(""); setConfirm(""); list.clear(); }} results={results} zipName="protected.zip" error={error} />
     </div>
   );
 }

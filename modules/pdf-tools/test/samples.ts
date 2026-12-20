@@ -98,3 +98,15 @@ export async function pdfRegionPixels(bytes: Uint8Array, boxes: { x: number; y: 
     } finally { factory.destroy(drawing); }
   } finally { await doc.loadingTask.destroy(); }
 }
+
+/** Check the vertical placement of selectable text independently of the writer. */
+export async function firstPageTextRows(bytes: Uint8Array) {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const doc = await pdfjs.getDocument({ data: bytes.slice(), verbosity: 0, useSystemFonts: false }).promise;
+  try {
+    const content = await (await doc.getPage(1)).getTextContent();
+    return content.items.flatMap(it => "str" in it ? [{ text: it.str, y: it.transform[5] as number }] : []);
+  } finally {
+    await doc.loadingTask.destroy();
+  }
+}

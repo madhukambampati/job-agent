@@ -204,7 +204,7 @@ export const TEMPLATES: Template[] = [
       return doc("Brochure", 1650, 1275, [
         page("#ffffff", [
           rect(col * 2, 0, col, 1275, "#0f766e", { name: "Cover panel" }),
-          text("Organisation\nName", col * 2 + 50, 420, col - 100, 80, { weight: 700, color: "#ffffff" }),
+          text("Organisation\nName", col * 2 + 50, 444, col - 100, 60, { weight: 700, color: "#ffffff" }),
           text("A short description of what you offer.", col * 2 + 50, 680, col - 100, 34, { color: "#99f6e4", lines: 3 }),
           text("Contact us", col + 50, 120, col - 100, 54, { weight: 700, color: "#042f2e" }),
           text("Address line\nYour City\n+00 00000 00000\nhello@example.com", col + 50, 220, col - 100, 34, { color: "#374151", lineHeight: 1.5 }),

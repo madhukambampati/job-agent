@@ -189,6 +189,7 @@ export default function DesignStudio() {
   const pg = Math.min(page, doc.pages.length - 1);
   const els = doc.pages[pg].elements;
   const selected = els.filter((e) => sel.includes(e.id));
+  const editable = selected.filter(e => !e.locked);
   // Leave room for the canvas frame's padding and border.
   const fit = Math.max(0.05, Math.min(1, (areaW - 40) / doc.width, 640 / doc.height));
   const zoom = zoomPct === "fit" ? fit : zoomPct / 100;
@@ -208,7 +209,7 @@ export default function DesignStudio() {
   };
 
   const placeAsset = (a: Asset) => {
-    const target = replaceTarget.current ?? (selected.length === 1 && selected[0].type === "image" ? selected[0].id : null);
+    const target = replaceTarget.current ?? (selected.length === 1 && selected[0].type === "image" && !selected[0].locked ? selected[0].id : null);
     replaceTarget.current = null;
     if (target) { apply((d) => M.updateElements(d, pg, [target], () => ({ src: a.dataUrl, name: a.name }))); setSel([target]); return; }
     const k = Math.min((doc.width * 0.6) / a.width, (doc.height * 0.6) / a.height, 1);
@@ -293,17 +294,17 @@ export default function DesignStudio() {
         <Button className={tb} disabled={!hist.future.length} onClick={() => setHist((h) => h && M.redo(h))}>{tx("Redo")}</Button>
         <span className="mx-1 w-px bg-border" />
         <Button className={tb} disabled={!sel.length} onClick={duplicate}>{tx("Duplicate")}</Button>
-        <Button className={tb} disabled={!sel.length} onClick={() => { apply((d) => M.removeElements(d, pg, sel)); setSel([]); }}>{tx("Delete")}</Button>
-        <Button className={tb} disabled={sel.length < 2} onClick={() => apply((d) => M.group(d, pg, sel))}>{tx("Group")}</Button>
-        <Button className={tb} disabled={!selected.some((e) => e.groupId)} onClick={() => apply((d) => M.ungroup(d, pg, sel))}>{tx("Ungroup")}</Button>
-        <Button className={tb} disabled={!sel.length} onClick={() => apply((d) => M.reorder(d, pg, sel, "front"))}>{tx("Bring to front")}</Button>
-        <Button className={tb} disabled={!sel.length} onClick={() => apply((d) => M.reorder(d, pg, sel, "back"))}>{tx("Send to back")}</Button>
+        <Button className={tb} disabled={!editable.length} onClick={() => { apply((d) => M.removeElements(d, pg, sel)); setSel([]); }}>{tx("Delete")}</Button>
+        <Button className={tb} disabled={editable.length < 2} onClick={() => apply((d) => M.group(d, pg, sel))}>{tx("Group")}</Button>
+        <Button className={tb} disabled={!editable.some((e) => e.groupId)} onClick={() => apply((d) => M.ungroup(d, pg, sel))}>{tx("Ungroup")}</Button>
+        <Button className={tb} disabled={!editable.length} onClick={() => apply((d) => M.reorder(d, pg, sel, "front"))}>{tx("Bring to front")}</Button>
+        <Button className={tb} disabled={!editable.length} onClick={() => apply((d) => M.reorder(d, pg, sel, "back"))}>{tx("Send to back")}</Button>
         <span className="mx-1 w-px bg-border" />
         {alignBtns.map(([edge, label]) => (
-          <Button key={edge} className={tb} disabled={!sel.length} onClick={() => apply((d) => M.moveElements(d, pg, M.alignMoves(d.pages[pg].elements, sel, edge, { x: 0, y: 0, w: d.width, h: d.height })))}>{tx(label)}</Button>
+          <Button key={edge} className={tb} disabled={!editable.length} onClick={() => apply((d) => M.moveElements(d, pg, M.alignMoves(d.pages[pg].elements, sel, edge, { x: 0, y: 0, w: d.width, h: d.height })))}>{tx(label)}</Button>
         ))}
-        <Button className={tb} disabled={sel.length < 3} onClick={() => apply((d) => M.moveElements(d, pg, M.distributeMoves(d.pages[pg].elements, sel, "horizontal")))}>{tx("Space evenly across")}</Button>
-        <Button className={tb} disabled={sel.length < 3} onClick={() => apply((d) => M.moveElements(d, pg, M.distributeMoves(d.pages[pg].elements, sel, "vertical")))}>{tx("Space evenly down")}</Button>
+        <Button className={tb} disabled={editable.length < 3} onClick={() => apply((d) => M.moveElements(d, pg, M.distributeMoves(d.pages[pg].elements, sel, "horizontal")))}>{tx("Space evenly across")}</Button>
+        <Button className={tb} disabled={editable.length < 3} onClick={() => apply((d) => M.moveElements(d, pg, M.distributeMoves(d.pages[pg].elements, sel, "vertical")))}>{tx("Space evenly down")}</Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -342,14 +343,14 @@ export default function DesignStudio() {
         <aside className="min-w-0 space-y-4">
           <section className="rounded-xl border p-3">
             <h3 className="mb-2 text-sm font-semibold">{tx("Properties")}</h3>
-            <Properties selected={selected} elements={els} patch={patch} onReplaceImage={() => { replaceTarget.current = selected[0]?.id ?? null; fileIn.current?.click(); }} />
+            <Properties selected={editable.length ? editable : selected} elements={els} patch={patch} onReplaceImage={() => { replaceTarget.current = editable[0]?.id ?? null; fileIn.current?.click(); }} />
           </section>
           <section className="rounded-xl border p-3">
             <h3 className="mb-2 text-sm font-semibold">{tx("Layers")}</h3>
             <Layers
               elements={els} selection={sel}
               onSelect={(id, addSel) => setSel((s) => (addSel ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : M.expandToGroups(els, [id])))}
-              onToggle={(id, what) => apply((d) => M.updateElements(d, pg, [id], (e) => ({ [what]: !e[what] || undefined })))}
+              onToggle={(id, what) => apply((d) => M.toggleLayer(d, pg, id, what))}
               onOrder={(id, dir) => apply((d) => M.reorder(d, pg, [id], dir))}
             />
           </section>

@@ -62,7 +62,7 @@ export default function LayoutPdf({ mode }: { mode: LayoutMode }) {
         const sheets = mode === "n-up" ? nUpSheets(n, per, size, landscape) : mode === "booklet" ? bookletSheets(n, size) : resizeSheets(src, mode === "resize" ? size : null, marginMm * MM);
         bytes = await savePdf(await layoutPages(src, sheets));
         suffix = mode === "n-up" ? `-${per}-up` : mode === "booklet" ? "-booklet" : mode === "resize" ? `-${sheet.toLowerCase()}` : "-margins";
-        note = mode === "booklet" ? `${sheets.length / 2} sheets of paper: print on both sides, flipping on the short edge, then fold` : `${sheets.length} page${sheets.length === 1 ? "" : "s"}`;
+        note = mode === "booklet" ? `${sheets.length / 2} sheet${sheets.length === 2 ? "" : "s"} of paper. Print on both sides, flip on the short edge, then fold.` : `${sheets.length} page${sheets.length === 1 ? "" : "s"}`;
       }
       setResults([{ name: outName(it.file.name, suffix), blob: pdfBlob(bytes), note }]);
     } catch (e) {

@@ -253,6 +253,13 @@ const catalog: ToolEntry[] = [
     dependencies: [PDF_LIB],
     knownLimitations: ["The built-in PDF fonts cover English and Western European languages only. Text in other scripts is refused with a list of the characters; use the browser's Print → Save as PDF for those.", "Up to 5 MB of text."],
   },
+  {
+    ...common, id: "compare-pdf", name: "Compare PDFs", route: "/compare-pdf",
+    description: "Compare two PDFs side by side. Highlight visual changes in text, images and layout and jump between changed pages.",
+    keywords: ["compare pdf", "pdf comparison", "pdf diff", "differences", "highlights", "versions", "changes"],
+    formats: { input: ["pdf"], output: [] }, dependencies: [PDFJS], browserRequirements: [],
+    knownLimitations: ["Compares up to 100 pages per file in page order. An inserted page can shift later comparisons.", "Compares rendered pages at screen resolution. Very fine detail, hidden data, links and metadata may differ even if the pages look identical."],
+  },
   ...moreTools,
 ];
 

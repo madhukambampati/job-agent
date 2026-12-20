@@ -37,7 +37,10 @@ const STEPS: Record<string, string[]> = {
   "rotate-flip-image": ["Choose your images.", "Press rotate left or right, or flip, until they look right.", "Download the turned images."],
   "image-metadata": ["Choose a photo.", "Read what is hidden inside it: camera, date and, if present, GPS location.", "Remove it and download a clean copy that is safer to share."],
   "image-dimensions-dpi": ["Choose an image.", "See its size in pixels, its DPI and its printed size.", "Change the DPI if a form asks for it (for example 300) and download. The image is not re-compressed."],
-  "file-inspector": ["Choose any file.", "See its real type (read from the file itself, not its name), size and details.", "Use this to check a file before you upload it to a form."],
+  "batch-file-renamer": ["Choose the files to rename.", "Set the name, prefix or numbering and review the proposed names.", "Create the ZIP and download your renamed copies."],
+  "compare-pdf": ["Choose the original PDF first, then the revised copy.", "Press Compare PDFs to scan corresponding pages.", "Choose a page to inspect the highlighted differences. Switch off highlights to see the originals."],
+  "calendar-event-generator": ["Enter a title, dates and times or choose All day.", "Add an optional location, reminder or description.", "Create the calendar file, download it and open it with your calendar app."],
+  "file-inspector": ["Choose files together to find duplicates or select a single file to inspect.", "See its real type (read from the file itself, not its name), size and details.", "Use this to check a file before you upload it to a form."],
   // PDF tools
   "qr-code-generator": ["Enter text or a web address.", "Create and scan the code to check it.", "Download a PNG or SVG."],
   "sign-pdf": ["Choose a PDF and a page.", "Draw your signature or type your name.", "Position the signature and save a new PDF."],

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button, inputClass, usePreference } from "@platform/ui";
 import { CalcError, evaluate, FUNCTIONS, formatResult, type AngleMode } from "./engine";
 
@@ -6,6 +6,8 @@ interface HistoryItem {
   expr: string;
   result: string;
   value: number;
+  angle: AngleMode;
+  ans?: number;
 }
 
 type Key = { label: string; insert?: string; action?: "clear" | "back" | "equals"; aria?: string; hint?: string; kind?: "fn" | "op" | "num" | "eq" };
@@ -71,12 +73,15 @@ export default function Calculator() {
     }
   }, [expr, angle, ans]);
 
-  function focusAt(pos: number) {
-    requestAnimationFrame(() => {
-      input.current?.focus();
-      input.current?.setSelectionRange(pos, pos);
-    });
-  }
+  // Place the caret in the same commit as the new expression. A delayed
+  // animation frame can overwrite the selection for the user's next edit.
+  const [caret, setCaret] = useState<{ pos: number } | null>(null);
+  const focusAt = (pos: number) => setCaret({ pos });
+  useLayoutEffect(() => {
+    if (!caret) return;
+    input.current?.focus();
+    input.current?.setSelectionRange(caret.pos, caret.pos);
+  }, [caret]);
 
   function insert(text: string) {
     const el = input.current;
@@ -100,7 +105,7 @@ export default function Calculator() {
     try {
       const value = evaluate(expr, { angle, ans });
       const result = formatResult(value);
-      setHistory((h) => [{ expr, result, value }, ...h].slice(0, 100));
+      setHistory((h) => [{ expr, result, value, angle, ans }, ...h].slice(0, 100));
       setExpr(result);
       setError(null);
       setJustEvaluated(true);
@@ -127,6 +132,38 @@ export default function Calculator() {
     else if (k.insert) insert(k.insert);
   }
 
+  function reuse(item: HistoryItem) {
+    // Freeze the answer used at evaluation time so "ans + 1" does not drift on recall.
+    const expression = item.ans === undefined ? item.expr : item.expr.replace(/ans/gi, `(${item.ans})`);
+    setExpr(expression);
+    setAngle(item.angle);
+    setJustEvaluated(false);
+    setError(null);
+    focusAt(expression.length);
+  }
+
+  function recallMemory() {
+    // MR replaces the current number. After an operator it supplies the missing operand.
+    const base = justEvaluated ? "" : expr.trimEnd();
+    const prefix = /[+−\-×÷*/^(,]$/.test(base) ? base
+      : base.match(/^(.*[+−\-×÷*/^(,])(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/)?.[1] ?? "";
+    const recalled = formatResult(memory);
+    const next = prefix + (memory < 0 && prefix ? `(${recalled})` : recalled);
+    setExpr(next);
+    setJustEvaluated(false);
+    setError(null);
+    focusAt(next.length);
+  }
+
+  function changeMemory(sign: number) {
+    const v = memoryValue();
+    if (v === null) return;
+    const next = memory + sign * v;
+    if (!Number.isFinite(next)) { setError("Memory value is too large."); return; }
+    setMemory(next);
+    setError(null);
+  }
+
   function memoryValue(): number | null {
     try {
       return expr.trim() ? evaluate(expr, { angle, ans }) : ans ?? null;
@@ -142,7 +179,7 @@ export default function Calculator() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div role="radiogroup" aria-label="Angle unit" className="inline-flex rounded-lg border p-0.5">
             {(["deg", "rad"] as const).map((m) => (
-              <button key={m} role="radio" aria-checked={angle === m} onClick={() => setAngle(m)}
+              <button key={m} role="radio" aria-checked={angle === m} onClick={() => { setAngle(m); setError(null); }}
                 className={`rounded-md px-3 py-1 text-xs font-semibold uppercase ${angle === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>
                 {m === "deg" ? "Degrees" : "Radians"}
               </button>
@@ -151,9 +188,9 @@ export default function Calculator() {
           <div role="group" className="flex items-center gap-1" aria-label="Memory">
             <span className="me-1 text-xs text-muted-foreground" aria-live="polite">M = {formatResult(memory)}</span>
             <Button className="px-2 py-1 text-xs" onClick={() => setMemory(0)} title="Memory clear">MC</Button>
-            <Button className="px-2 py-1 text-xs" onClick={() => insert(formatResult(memory))} title="Memory recall">MR</Button>
-            <Button className="px-2 py-1 text-xs" onClick={() => { const v = memoryValue(); if (v !== null) setMemory((m) => m + v); }} title="Memory add">M+</Button>
-            <Button className="px-2 py-1 text-xs" onClick={() => { const v = memoryValue(); if (v !== null) setMemory((m) => m - v); }} title="Memory subtract">M−</Button>
+            <Button className="px-2 py-1 text-xs" onClick={recallMemory} title="Recall memory in place of the current number">MR</Button>
+            <Button className="px-2 py-1 text-xs" onClick={() => changeMemory(1)} title="Memory add">M+</Button>
+            <Button className="px-2 py-1 text-xs" onClick={() => changeMemory(-1)} title="Memory subtract">M−</Button>
           </div>
         </div>
 
@@ -166,7 +203,7 @@ export default function Calculator() {
             onChange={(e) => { setExpr(e.target.value); setError(null); setJustEvaluated(false); }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || (e.key === "=" && !e.shiftKey)) { e.preventDefault(); equals(); }
-              if (e.key === "Escape") { e.preventDefault(); setExpr(""); setError(null); }
+              if (e.key === "Escape") { e.preventDefault(); setExpr(""); setError(null); setJustEvaluated(false); }
             }}
             autoComplete="off"
             spellCheck={false}
@@ -203,10 +240,11 @@ export default function Calculator() {
             <ol className="mt-2 max-h-80 space-y-1 overflow-auto">
               {history.map((h, i) => (
                 <li key={`${i}-${h.expr}`}>
-                  <button type="button" onClick={() => { setExpr(h.expr); setJustEvaluated(false); focusAt(h.expr.length); }}
-                    className="w-full rounded-lg px-2 py-1.5 text-end font-mono text-sm hover:bg-muted" aria-label={`Reuse ${h.expr} equals ${h.result}`}>
+                  <button type="button" onClick={() => reuse(h)}
+                    className="w-full rounded-lg px-2 py-1.5 text-end font-mono text-sm hover:bg-muted" aria-label={`Reuse ${h.expr} equals ${h.result} in ${h.angle === "deg" ? "degrees" : "radians"}`}>
                     <span className="block truncate text-muted-foreground">{h.expr}</span>
-                    <span className="block font-semibold">= {h.result}</span>
+                    <span className="me-2 text-xs uppercase text-muted-foreground">{h.angle}</span>
+                    <span className="font-semibold">= {h.result}</span>
                   </button>
                 </li>
               ))}
@@ -225,6 +263,7 @@ export default function Calculator() {
               <li key={n}><code>{n}</code>: {f.help}</li>
             ))}
             <li>Constants: <code>pi</code> (π), <code>e</code>, <code>tau</code>, <code>phi</code>; <code>ans</code> is the last result</li>
+            <li>MR replaces the last number or supplies the next value after an operator. History restores the angle unit.</li>
             <li>Keyboard: Enter evaluates, Esc clears</li>
           </ul>
         </details>

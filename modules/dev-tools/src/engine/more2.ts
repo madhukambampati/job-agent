@@ -354,11 +354,16 @@ export function base32Encode(bytes: Uint8Array, pad = true): string {
 }
 
 export function base32Decode(s: string): Uint8Array {
-  const c = s.toUpperCase().replace(/[\s=-]/g, "");
-  if (!/^[A-Z2-7]*$/.test(c)) throw new Error("Base32 uses only A–Z and 2–7.");
+  const input = s.replace(/\s/g, "");
+  if (!/^[A-Za-z2-7]*={0,6}$/.test(input)) throw new Error("Base32 uses A–Z and 2–7, with padding only at the end.");
+  const c = input.replace(/=+$/, "").toUpperCase();
+  const padding = input.length - c.length;
+  if ((s.length && !c.length) || ![0, 2, 4, 5, 7].includes(c.length % 8)) throw new Error("Incomplete Base32 input. Check the final group.");
+  if (padding && input.length % 8 !== 0) throw new Error("Incorrect Base32 padding. Finish the 8-character group or omit padding.");
   let bits = 0, val = 0;
   const out: number[] = [];
   for (const ch of c) { val = (val << 5) | B32.indexOf(ch); bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
+  if (val & ((1 << bits) - 1)) throw new Error("Invalid Base32 input. The unused final bits must be zero.");
   return new Uint8Array(out);
 }
 
@@ -446,7 +451,7 @@ export function domainToAscii(d: string): string {
 }
 export const domainToUnicode = (d: string) => domainToAscii(d).split(".").map((l) => (/^xn--/i.test(l) ? punyDecode(l.slice(4)) : l)).join(".");
 
-export interface Subnet { network: string; broadcast: string; mask: string; wildcard: string; prefix: number; first: string; last: string; hosts: number; total: number; kind: string; binaryMask: string }
+export interface Subnet { network: string; broadcast: string | null; mask: string; wildcard: string; prefix: number; first: string; last: string; hosts: number; total: number; kind: string; binaryMask: string }
 
 const ipToInt = (ip: string) => { const p = ip.trim().split("."); if (p.length !== 4 || !p.every((x) => /^\d{1,3}$/.test(x) && Number(x) <= 255)) throw new Error(`"${ip}" isn't an IPv4 address.`); return p.reduce((a, x) => a * 256 + Number(x), 0); };
 const intToIp = (n: number) => [24, 16, 8, 0].map((s) => Math.floor(n / 2 ** s) % 256).join(".");
@@ -462,9 +467,22 @@ export function subnet(input: string): Subnet {
   const size = 2 ** (32 - prefix);
   const network = Math.floor(ip / size) * size, broadcast = network + size - 1;
   const maskInt = 2 ** 32 - size;
-  const a = Math.floor(network / 2 ** 24), b = Math.floor(network / 2 ** 16) % 256;
-  const kind = a === 10 || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) ? "Private (RFC 1918)" : a === 127 ? "Loopback" : a === 169 && b === 254 ? "Link-local" : a === 100 && b >= 64 && b < 128 ? "Shared (carrier-grade NAT)" : a >= 224 && a < 240 ? "Multicast" : a >= 240 ? "Reserved" : "Public";
-  return { network: intToIp(network), broadcast: intToIp(broadcast), mask: intToIp(maskInt), wildcard: intToIp(size - 1), prefix, first: prefix >= 31 ? intToIp(network) : intToIp(network + 1), last: prefix >= 31 ? intToIp(broadcast) : intToIp(broadcast - 1), hosts: prefix === 32 ? 1 : prefix === 31 ? 2 : size - 2, total: size, kind, binaryMask: maskInt.toString(2).padStart(32, "0").replace(/(.{8})(?=.)/g, "$1.") };
+  // Classify the address the user entered, even when the CIDR spans multiple ranges.
+  const a = ip >>> 24, b = (ip >>> 16) & 255, c = (ip >>> 8) & 255;
+  const kind =
+    a === 10 || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) ? "Private (RFC 1918)" :
+    a === 0 ? "This network" :
+    a === 127 ? "Loopback" :
+    a === 169 && b === 254 ? "Link-local" :
+    a === 100 && b >= 64 && b < 128 ? "Shared (carrier-grade NAT)" :
+    (a === 192 && b === 0 && c === 2) || (a === 198 && b === 51 && c === 100) ||
+      (a === 203 && b === 0 && c === 113) ? "Documentation (RFC 5737)" :
+    a === 198 && (b === 18 || b === 19) ? "Benchmarking" :
+    a === 192 && b === 0 && c === 0 ? "IETF protocol assignments" :
+    a === 192 && b === 88 && c === 99 ? "Deprecated 6to4 relay range" :
+    ip === 0xffffffff ? "Limited broadcast" :
+    a >= 224 && a < 240 ? "Multicast" : a >= 240 ? "Reserved" : "Public";
+  return { network: intToIp(network), broadcast: prefix >= 31 ? null : intToIp(broadcast), mask: intToIp(maskInt), wildcard: intToIp(size - 1), prefix, first: prefix >= 31 ? intToIp(network) : intToIp(network + 1), last: prefix >= 31 ? intToIp(broadcast) : intToIp(broadcast - 1), hosts: prefix === 32 ? 1 : prefix === 31 ? 2 : size - 2, total: size, kind, binaryMask: maskInt.toString(2).padStart(32, "0").replace(/(.{8})(?=.)/g, "$1.") };
 }
 
 export interface SemVer { raw: string; major: number; minor: number; patch: number; pre: (string | number)[] }
@@ -660,7 +678,7 @@ export function compareLists(a: string, b: string, op: ListOp, caseSensitive = f
 // ---------------------------------------------------------------- Security and ID checks (format only)
 
 export async function totp(secret: string, o: { digits?: number; period?: number; algorithm?: "SHA-1" | "SHA-256" | "SHA-512"; time?: number } = {}): Promise<{ code: string; remaining: number; next: string }> {
-  const key = base32Decode(secret.replace(/^otpauth:.*secret=([^&]+).*$/i, "$1"));
+  const key = base32Decode(secret.replace(/^otpauth:.*secret=([^&]+).*$/i, "$1").replace(/-/g, ""));
   if (key.length < 10) throw new Error("This secret is too short. Paste the setup key (Base32) shown under the QR code.");
   const digits = o.digits ?? 6, period = o.period ?? 30, now = (o.time ?? Date.now()) / 1000;
   const at = async (counter: number) => {
@@ -902,7 +920,7 @@ export function solveRatio(a: string, b: string, c: string) {
 }
 
 export function bmr(o: { sex: "male" | "female"; age: number; weightKg: number; heightCm: number; activity: number }): { bmr: number; maintenance: number } {
-  if (o.age < 15 || o.age > 100) throw new Error("This formula is for ages 15 to 100.");
+  if (!Number.isInteger(o.age) || o.age < 18 || o.age > 100) throw new Error("Enter an age from 18 to 100 in whole years.");
   const b = 10 * o.weightKg + 6.25 * o.heightCm - 5 * o.age + (o.sex === "male" ? 5 : -161);
   return { bmr: Math.round(b), maintenance: Math.round(b * o.activity) };
 }

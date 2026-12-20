@@ -12,6 +12,7 @@
     "./word-counter": "./src/text/WordCounter.tsx",
     "./text-cleaner": "./src/text/TextCleaner.tsx",
     "./text-compare": "./src/text/TextCompare.tsx",
+    "./calendar-event-generator": "./src/dates/CalendarEvent.tsx",
     "./date-calculator": "./src/dates/DateCalculator.tsx",
     "./percentage": "./src/percent/PercentageCalculator.tsx",
     "./unit-converter": "./src/units/UnitConverter.tsx",
