@@ -1,4 +1,4 @@
-import { expect, expectAccessible, test } from "./fixtures";
+import { expect, expectAccessible, productionOrigin, test } from "./fixtures";
 
 const profile = "https://x.com/madhubabukm";
 
@@ -74,12 +74,17 @@ test("compact language selection and bottom navigation fit 320 px in dark Arabic
   await expectAccessible(page);
 });
 
-test("phone navigation leaves no exposed strip below it and page-end actions stay reachable", async ({ page }, testInfo) => {
+test("phone navigation leaves no exposed strip below it and page-end actions stay reachable", async ({ page, baseURL }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile-chromium", "Phone navigation behavior");
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Quick navigation", exact: true }).filter({ visible: true });
   const sponsor = page.getByRole("link", { name: "Sponsor this space — DM me on X", exact: true });
   const clearData = page.getByRole("contentinfo").getByRole("button", { name: "Clear all site data", exact: true });
+  // Only the production footer includes the keyboard-accessible visitor privacy link.
+  const visitor = baseURL === productionOrigin
+    ? page.getByRole("contentinfo").locator('a[href="/privacy#visitor-count"]')
+    : undefined;
+  if (visitor) await expect(visitor).toBeVisible({ timeout: 10_000 });
   // Changing visible heights covers expanded/collapsed browser space, not native Safari chrome.
   for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 500 }, { width: 844, height: 390 }, { width: 320, height: 568 }]) {
     await page.setViewportSize(viewport);
@@ -95,6 +100,13 @@ test("phone navigation leaves no exposed strip below it and page-end actions sta
     expect(footerAction.y + footerAction.height).toBeLessThanOrEqual(bar.y);
     await clearData.focus();
     await page.keyboard.press("Tab");
+    if (visitor) {
+      await expect(visitor).toBeFocused();
+      const counter = (await visitor.boundingBox())!;
+      expect(counter.y).toBeGreaterThanOrEqual(0);
+      expect(counter.y + counter.height).toBeLessThanOrEqual(bar.y);
+      await page.keyboard.press("Tab");
+    }
     await expect(nav.getByRole("link", { name: "Home", exact: true })).toBeFocused();
   }
 });

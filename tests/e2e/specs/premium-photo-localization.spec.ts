@@ -6,7 +6,7 @@ import te from "../../../apps/web/src/i18n/content/te.json" with { type: "json" 
 import hi from "../../../apps/web/src/i18n/content/hi.json" with { type: "json" };
 import es from "../../../apps/web/src/i18n/content/es.json" with { type: "json" };
 import ar from "../../../apps/web/src/i18n/content/ar.json" with { type: "json" };
-import { expect, expectAccessible, test } from "./fixtures";
+import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
 const catalogues: Record<string, Record<string, string>> = { te, hi, es, ar };
 const locales = ["en", "te", "hi", "es", "ar"] as const;
@@ -23,7 +23,7 @@ for (const locale of locales) {
   const tx = (s: string) => catalogues[locale]?.[s] ?? s;
   test(`photo localization ${locale}: native text/crop, actual pixels, undo and unchanged original`, async ({ page }, info) => {
     await page.addInitScript(l => localStorage.setItem("ui.locale", l), locale);
-    const uploads: string[] = []; page.on("request", r => { if (!["GET", "HEAD"].includes(r.method()) || r.postDataBuffer()) uploads.push(r.url()); });
+    const uploads: string[] = []; page.on("request", r => { if (unexpectedTransfer(r)) uploads.push(r.url()); });
     await page.goto("/photo-studio");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(tx("Photo Studio"));
     const original = solid();

@@ -7,7 +7,7 @@ import te from "../../../apps/web/src/i18n/content/te.json" with { type: "json" 
 import hi from "../../../apps/web/src/i18n/content/hi.json" with { type: "json" };
 import es from "../../../apps/web/src/i18n/content/es.json" with { type: "json" };
 import ar from "../../../apps/web/src/i18n/content/ar.json" with { type: "json" };
-import { expect, expectAccessible, test } from "./fixtures";
+import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
 // Independent expected interface labels; native-language wording still needs human review.
 const labels = {
@@ -53,7 +53,7 @@ for (const locale of Object.keys(labels) as (keyof typeof labels)[]) {
     const [, , , , choose, merge, download, preview] = labels[locale];
     await page.addInitScript(l => localStorage.setItem("ui.locale", l), locale);
     const uploads: string[] = [];
-    page.on("request", r => { if (!['GET', 'HEAD'].includes(r.method()) || r.postDataBuffer()) uploads.push(r.url()); });
+    page.on("request", r => { if (unexpectedTransfer(r)) uploads.push(r.url()); });
     await page.goto("/merge-pdf");
     await page.getByLabel(choose, { exact: true }).setInputFiles([
       { name: "Original-synthetic-A.pdf", mimeType: "application/pdf", buffer: Buffer.from(await samplePdf(1, { text: () => "ALPHA" })) },

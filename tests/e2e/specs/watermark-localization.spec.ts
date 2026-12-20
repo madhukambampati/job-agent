@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { pdfText, samplePdf } from "../../../modules/pdf-tools/test/samples";
 import { formatMessage } from "../../../packages/i18n/src/index";
 import rows from "../../../scripts/i18n/tool-phrases.json" with { type: "json" };
-import { expect, expectAccessible, test } from "./fixtures";
+import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
 for (const [index, locale] of (["te", "hi", "es", "ar"] as const).entries()) {
   const tx = (source: string, vars?: Record<string, string | number>) => {
@@ -13,7 +13,7 @@ for (const [index, locale] of (["te", "hi", "es", "ar"] as const).entries()) {
 
   test(`Watermark PDF in ${locale} translates controls and validation and stamps both saved pages`, async ({ page }) => {
     const uploads: string[] = [];
-    page.on("request", r => { if (!["GET", "HEAD"].includes(r.method()) || r.postDataBuffer()) uploads.push(r.url()); });
+    page.on("request", r => { if (unexpectedTransfer(r)) uploads.push(r.url()); });
     await page.goto("/watermark-pdf");
     await page.getByRole("combobox", { name: "Language", exact: true }).selectOption(locale);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(tx("Add Watermark to PDF"));

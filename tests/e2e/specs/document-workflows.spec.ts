@@ -4,7 +4,7 @@ import { PDFDocument } from "@cantoo/pdf-lib";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import jsQR from "jsqr";
-import { expect, expectAccessible, test } from "./fixtures";
+import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
 async function capture(page: Page, name: string) {
   if (process.env.TOOLKIT_VISUAL_DOCS) await page.screenshot({path: test.info().outputPath(name + ".png"), fullPage:true, animations:"disabled"});
@@ -13,7 +13,7 @@ async function capture(page: Page, name: string) {
 function trackPrivateRequests(page: Page) {
   const sent: string[] = [];
   page.on("request", r => {
-    if (r.postDataBuffer() || !["GET", "HEAD"].includes(r.method()) || /private-synthetic/.test(r.url())) sent.push(r.url());
+    if (unexpectedTransfer(r) || /private-synthetic/.test(r.url())) sent.push(r.url());
   });
   return sent;
 }

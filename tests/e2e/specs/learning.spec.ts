@@ -207,7 +207,10 @@ test.describe("Learning Academy and TechVisual", () => {
     await page.goto("/learning-resources");
     const items = page.getByRole("list", { name: "Learning resources" }).getByRole("listitem");
     await page.getByLabel("Cost and access").selectOption("mixed");
-    await expect(items).toHaveCount(2);
+    await expect(items).toHaveCount(3);
+    for (const name of ["Microsoft Learn training", "AWS Skill Builder", "Cisco Networking Academy"]) {
+      await expect(items.getByRole("heading", { name, exact: true })).toBeVisible();
+    }
     for (const a of await page.getByRole("list", { name: "Learning resources" }).getByRole("link").all()) await expect(a).toHaveAttribute("href", /^https:\/\//);
   });
 });

@@ -1,5 +1,8 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Page, type Request } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+
+export const productionOrigin = "https://toolkit-ondevice.pages.dev";
+const visitorURL = productionOrigin + "/api/visitors";
 
 /**
  * Every test records network requests and console errors. After the test it fails if any
@@ -12,12 +15,31 @@ export const test = base.extend<{ guard: { requests: string[]; expectedNotFound:
     const problems: string[] = [];
     const expectedNotFound = new Set<string>();
     const expectedOcrParameters: string[] = [];
-    page.on("request", (r) => requests.push(r.url()));
+    const visitorChecks: Promise<void>[] = [];
+    page.on("request", (r) => {
+      requests.push(r.url());
+      if (r.url() === visitorURL && (r.method() !== "POST" || unexpectedTransfer(r))) {
+        problems.push("unexpected visitor request");
+      }
+    });
+    // Rapid navigation can cancel a read before the browser has raw headers.
+    // Check every outgoing request above, then inspect cookies and credentials
+    // on completed reads. Keep the actual values out of any failure reports.
+    page.on("requestfinished", r => {
+      if (r.url() !== visitorURL) return;
+      visitorChecks.push(r.allHeaders().then(h => {
+        if (h.cookie || h.authorization || h.referer
+          || Object.keys(h).some(name => name.startsWith("x-") && name !== "x-toolkit-visitors")) {
+          problems.push("unexpected visitor headers");
+        }
+      }).catch(() => { problems.push("could not inspect visitor headers"); }));
+    });
     page.on("console", (m) => {
       if (m.type() === "error" && !(expectedNotFound.has(m.location().url) && /Failed to load resource: the server responded with a status of 404/.test(m.text()))) problems.push(`console: ${m.text()}`);
     });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
     await use({ requests, expectedNotFound, expectedOcrParameters });
+    await Promise.all(visitorChecks);
     const origin = new URL(baseURL!).origin;
     // Sandboxed lessons create opaque-origin blob workers locally. Network origins must match exactly.
     const foreign = requests.filter((u) => !u.startsWith("data:") && !u.startsWith("blob:null/") && new URL(u).origin !== origin);
@@ -31,6 +53,18 @@ export const test = base.extend<{ guard: { requests: string[]; expectedNotFound:
 });
 
 export { expect };
+
+/** The production footer reads totals with a bodyless POST. It is only a read
+ * if WebDriver sends the correct header to that exact URL, with no payload.
+ * The origin check above still inspects every request, including this one. */
+export function unexpectedTransfer(r: Request): boolean {
+  if (r.postDataBuffer()) return true;
+  if (r.method() === "GET" || r.method() === "HEAD") return false;
+  const h = r.headers();
+  return r.method() !== "POST" || r.url() !== visitorURL
+    || h["x-toolkit-visitors"] !== "read" || !!h.referer || !!h.authorization
+    || !!h.cookie || !!h["content-type"] || Number(h["content-length"] ?? "0") !== 0;
+}
 
 /** Serious and critical axe (WCAG 2.1 A and AA) violations, after entrance animations settle. */
 export async function seriousViolations(page: Page): Promise<string[]> {
