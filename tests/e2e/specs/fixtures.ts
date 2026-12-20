@@ -1,6 +1,9 @@
 import { test as base, expect, type Page, type Request } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+export const productionOrigin = "https://toolkit-ondevice.pages.dev";
+const visitorURL = productionOrigin + "/api/visitors";
+
 /**
  * Every test records network requests and console errors. After the test it fails if any
  * request went to a different origin (privacy) or the page logged a CSP violation or an
@@ -12,12 +15,25 @@ export const test = base.extend<{ guard: { requests: string[]; expectedNotFound:
     const problems: string[] = [];
     const expectedNotFound = new Set<string>();
     const expectedOcrParameters: string[] = [];
-    page.on("request", (r) => requests.push(r.url()));
+    const visitorChecks: Promise<void>[] = [];
+    page.on("request", (r) => {
+      requests.push(r.url());
+      if (r.url() !== visitorURL) return;
+      // headers() can omit cookies. Check the full headers and wait for every
+      // read before ending the test. Keep any header values out of reports.
+      visitorChecks.push(r.allHeaders().then(h => {
+        if (r.method() !== "POST" || unexpectedTransfer(r) || h.cookie || h.authorization || h.referer
+          || Object.keys(h).some(name => name.startsWith("x-") && name !== "x-toolkit-visitors")) {
+          problems.push("unexpected visitor request");
+        }
+      }).catch(() => { problems.push("could not inspect visitor headers"); }));
+    });
     page.on("console", (m) => {
       if (m.type() === "error" && !(expectedNotFound.has(m.location().url) && /Failed to load resource: the server responded with a status of 404/.test(m.text()))) problems.push(`console: ${m.text()}`);
     });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
     await use({ requests, expectedNotFound, expectedOcrParameters });
+    await Promise.all(visitorChecks);
     const origin = new URL(baseURL!).origin;
     // Sandboxed lessons create opaque-origin blob workers locally. Network origins must match exactly.
     const foreign = requests.filter((u) => !u.startsWith("data:") && !u.startsWith("blob:null/") && new URL(u).origin !== origin);
@@ -39,7 +55,7 @@ export function unexpectedTransfer(r: Request): boolean {
   if (r.postDataBuffer()) return true;
   if (r.method() === "GET" || r.method() === "HEAD") return false;
   const h = r.headers();
-  return r.method() !== "POST" || r.url() !== "https://toolkit-ondevice.pages.dev/api/visitors"
+  return r.method() !== "POST" || r.url() !== visitorURL
     || h["x-toolkit-visitors"] !== "read" || !!h.referer || !!h.authorization
     || !!h.cookie || !!h["content-type"] || Number(h["content-length"] ?? "0") !== 0;
 }
