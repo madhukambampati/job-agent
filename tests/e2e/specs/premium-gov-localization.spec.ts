@@ -8,7 +8,7 @@ import hi from "../../../apps/web/src/i18n/content/hi.json" with { type: "json" 
 import es from "../../../apps/web/src/i18n/content/es.json" with { type: "json" };
 import ar from "../../../apps/web/src/i18n/content/ar.json" with { type: "json" };
 import { formatMessage } from "../../../packages/i18n/src/index";
-import { expect, expectAccessible, test } from "./fixtures";
+import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
 const languages = ["en", "te", "hi", "es", "ar"] as const;
 const catalogues: Record<string, Record<string, string>> = { te, hi, es, ar };
@@ -68,7 +68,7 @@ for (const locale of languages) {
   test(`government localization ${locale}: sourced passport guidance and actual checked JPEG/print sheet`, async ({ page }, info) => {
     await page.addInitScript(l => localStorage.setItem("ui.locale", l), locale);
     const transmissions: string[] = [];
-    page.on("request", r => { if (!["GET", "HEAD"].includes(r.method()) || r.postDataBuffer()) transmissions.push(r.url()); });
+    page.on("request", r => { if (unexpectedTransfer(r)) transmissions.push(r.url()); });
     await page.goto("/passport-photo");
     await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(tx("Passport and Application Photo Maker"));

@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { ALL_FORMATS, BufferSource, Input } from "mediabunny";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { samplePdf, pdfText } from "../../../modules/pdf-tools/test/samples";
-import { expect, expectAccessible, test } from "./fixtures";
+import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
 const photo = fileURLToPath(new URL("../../../modules/image-tools/test/fixtures/photo.jpg", import.meta.url));
 const clip = fileURLToPath(new URL("../fixtures/clip.webm", import.meta.url));
@@ -57,7 +57,7 @@ test("the entire studio illustration opens its named workspace", async ({ page }
 
 test("home PDF selection hands every file directly to Merge PDF and saves the correct document", async ({ page }) => {
   const transmissions: string[] = [];
-  page.on("request", r => { if (!["GET", "HEAD"].includes(r.method()) || r.postDataBuffer()) transmissions.push(`${r.method()} ${r.url()}`); });
+  page.on("request", r => { if (unexpectedTransfer(r)) transmissions.push(`${r.method()} ${r.url()}`); });
   await page.goto("/");
   const first = Buffer.from(await samplePdf(1, { text: () => "FIRST SYNTHETIC PAGE" })), second = Buffer.from(await samplePdf(1, { text: () => "SECOND SYNTHETIC PAGE" }));
   await page.getByLabel("Choose files", { exact: true }).setInputFiles([{ name: "synthetic-private-a.pdf", mimeType: "application/pdf", buffer: first }, { name: "synthetic-private-b.pdf", mimeType: "application/pdf", buffer: second }]);

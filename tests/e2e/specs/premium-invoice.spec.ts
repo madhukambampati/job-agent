@@ -2,11 +2,11 @@ import { readFile, writeFile } from "node:fs/promises";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { emptyInvoice } from "../../../modules/file-center/src/invoice/engine";
 import { pdfText } from "../../../modules/pdf-tools/test/samples";
-import { expect, expectAccessible, test } from "./fixtures";
+import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
 test("invoice direct PDF retains independently checked amounts and the print workflow", async ({ page, isMobile }, info) => {
   const transmissions: string[] = [];
-  page.on("request", r => { if (!["GET", "HEAD"].includes(r.method()) || r.postDataBuffer()) transmissions.push(r.url()); });
+  page.on("request", r => { if (unexpectedTransfer(r)) transmissions.push(r.url()); });
   await page.addInitScript(() => { window.print = () => {}; });
   await page.goto("/invoice-generator");
   await page.getByLabel("Business or your name", { exact: true }).fill("Synthetic Design Studio");

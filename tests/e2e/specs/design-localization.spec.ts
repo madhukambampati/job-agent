@@ -2,13 +2,13 @@ import { readFile } from "node:fs/promises";
 import { openPdf } from "../../../modules/pdf-tools/src/engine";
 import { encodePng } from "../../../modules/gov-center/test/samples";
 import rows from "../../../scripts/i18n/tool-phrases.json" with { type: "json" };
-import { expect, expectAccessible, test } from "./fixtures";
+import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
 for (const [i, locale] of ["en","te","hi","es","ar"].entries()) {
   const tx = (key: string) => rows.find(row => row[0] === key)?.[i] ?? key;
   test(`Design Studio ${locale} keeps user text and exports two correctly sized pages`, async ({ page }) => {
     const uploads: string[] = [];
-    page.on("request", r => { if (r.postDataBuffer() || r.method() !== "GET") uploads.push(r.url()); });
+    page.on("request", r => { if (unexpectedTransfer(r) || r.method() === "HEAD") uploads.push(r.url()); });
     await page.addInitScript(l => localStorage.setItem("ui.locale", l), locale);
     await page.goto("/design-studio");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(tx("Design Studio"));

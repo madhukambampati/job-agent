@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { ALL_FORMATS, BufferSource, Input } from "mediabunny";
 import { encodeWav, tone } from "../../../modules/media/src/audio/engine";
-import { expect, expectAccessible, test } from "./fixtures";
+import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
 const video = fileURLToPath(new URL("../fixtures/clip.webm", import.meta.url));
 test("studio discloses Opus fallback before exporting and saves audible H.264 MP4", async ({ page }, info) => {
@@ -108,7 +108,7 @@ test("studio empty state opens a working quick conversion directly", async ({ pa
 for (const container of ["mp4", "webm"]) test(`studio audio: video and an unmuted WAV survive a 480p ${container} export`, async ({ page }, info) => {
   test.setTimeout(90_000);
   const transmissions: string[] = [];
-  page.on("request", r => { if (!["GET", "HEAD"].includes(r.method()) || r.postDataBuffer()) transmissions.push(r.url()); });
+  page.on("request", r => { if (unexpectedTransfer(r)) transmissions.push(r.url()); });
   await page.goto("/video-studio");
   await page.getByLabel("Add media", { exact: true }).first().setInputFiles([
     { name: "synthetic-video.webm", mimeType: "video/webm", buffer: await readFile(video) },

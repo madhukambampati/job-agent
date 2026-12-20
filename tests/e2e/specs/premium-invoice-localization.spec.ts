@@ -5,7 +5,7 @@ import te from "../../../apps/web/src/i18n/content/te.json" with { type: "json" 
 import hi from "../../../apps/web/src/i18n/content/hi.json" with { type: "json" };
 import es from "../../../apps/web/src/i18n/content/es.json" with { type: "json" };
 import ar from "../../../apps/web/src/i18n/content/ar.json" with { type: "json" };
-import { expect, expectAccessible, test } from "./fixtures";
+import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
 const inputs = { en: ["2", "50.00"], te: ["౨", "౫౦.౦౦"], hi: ["२", "५०.००"], es: ["2", "50,00"], ar: ["٢", "٥٠٫٠٠"] };
 function amount(value: string, locale: string) {
@@ -18,7 +18,7 @@ for (const [locale, input] of Object.entries(inputs)) test(`invoice ${locale}: l
   test.setTimeout(60_000);
   const text = (key: string) => ({ te, hi, es, ar } as Record<string, Record<string, string>>)[locale]?.[key] ?? key;
   const uploads: string[] = [];
-  page.on("request", r => { if (!['GET', 'HEAD'].includes(r.method()) || r.postDataBuffer()) uploads.push(r.url()); });
+  page.on("request", r => { if (unexpectedTransfer(r)) uploads.push(r.url()); });
   await page.addInitScript(l => { localStorage.setItem("ui.locale", l); window.print = () => {}; }, locale);
   await page.goto("/invoice-generator");
   await expect(page.getByText(text("Direct PDF downloads use picture pages without selectable text or document accessibility. Browser-printed PDFs can copy or search Telugu, Hindi and Arabic text incorrectly. Use HTML for selectable Unicode text, and review PDFs before sharing. All exports stay on this device."), { exact: true })).toBeVisible();

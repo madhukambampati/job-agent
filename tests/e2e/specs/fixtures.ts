@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Page, type Request } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 /**
@@ -31,6 +31,18 @@ export const test = base.extend<{ guard: { requests: string[]; expectedNotFound:
 });
 
 export { expect };
+
+/** The production footer reads totals with a bodyless POST. It is only a read
+ * if WebDriver sends the correct header to that exact URL, with no payload.
+ * The origin check above still inspects every request, including this one. */
+export function unexpectedTransfer(r: Request): boolean {
+  if (r.postDataBuffer()) return true;
+  if (r.method() === "GET" || r.method() === "HEAD") return false;
+  const h = r.headers();
+  return r.method() !== "POST" || r.url() !== "https://toolkit-ondevice.pages.dev/api/visitors"
+    || h["x-toolkit-visitors"] !== "read" || !!h.referer || !!h.authorization
+    || !!h.cookie || !!h["content-type"] || Number(h["content-length"] ?? "0") !== 0;
+}
 
 /** Serious and critical axe (WCAG 2.1 A and AA) violations, after entrance animations settle. */
 export async function seriousViolations(page: Page): Promise<string[]> {
