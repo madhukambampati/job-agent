@@ -8,7 +8,7 @@ test("the sponsorship page offers an owner-approved X enquiry without invented s
   await expect(page.getByText("There are no sponsors yet.", { exact: false }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Sponsor this space — DM me on X" })).toHaveAttribute("href", "https://x.com/madhubabukm");
   await expect(page.getByTestId("no-contact")).toHaveCount(0);
-  await expect(page.getByText("The site has no analytics, so there are no visitor numbers to share.")).toBeVisible();
+  await expect(page.getByText("We do not promise a minimum audience or number of impressions.")).toBeVisible();
   await expect(page.getByText(/\d+ free tools that run in the browser/)).toBeVisible();
   await expect(page.getByText("Sponsored", { exact: true })).toHaveCount(0);
   await expectAccessible(page);

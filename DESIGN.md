@@ -18,7 +18,7 @@ Toolkit uses its own indigo identity, generous spacing and practical studio/work
 
 ## Community and contact
 
-- Display **Free for everyone** until the owner supplies a verified audience count and its source. This revision adds no counter, analytics, tracking or backend. Any measurement implementation needs a separate privacy/cost review and owner approval.
+- Keep **Free for everyone**. The approved footer shows estimated activity only for a valid response from the same-origin counter (D-147). Hide it if offline or unavailable. Never substitute sample counts.
 - Support and sponsorship enquiries use the owner-approved https://x.com/madhubabukm profile. The support link is a contact action; no payment checkout is implied.
 - Sponsorship stays outside tools that handle files, financial information or résumés. No advertiser, audience figure, price or availability is invented.
 

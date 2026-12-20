@@ -2,6 +2,8 @@
 
 ## Current phase
 
+**Visitor card, 19 December 2026.** Approved for Toolkit production on Cloudflare Free, disabled on previews. The footer displays two verified API fields or hides when unavailable. Seven local SQLite and handler tests passed. The isolated React preview passed 160 layout combinations and simulated browser network checks. Production requires the dedicated D1 binding, a separate server secret and the visitor flag. Deployment and hosted checks follow the commit. See [visitor setup](docs/platform/VISITORS.md).
+
 **Redaction and live QA, 17 December 2026.** Rebuilt every exported page as a fresh lossless image, including unmarked pages. Fixed an independently reproduced /UserUnit scaling leak. Updated the hosted regression suite to distinguish production, preview and local builds. Ten focused Playwright checks passed on the isolated component in Chrome desktop and Pixel 7 emulation. Ghostscript and pypdf independently checked 12 candidate exports, 36 pages, 144 objects and 84 decoded streams. See the dated note in docs/platform/RELEASE.md. Physical device permission testing and third-party certification are outside this automated check.
 
 **TechVisual ecosystem link, 16 December 2026 (Toronto).** The home card now opens the standalone production site in a new tab. The public build keeps local labs disabled and CareerKit pending. On the Pages preview at 3d24383, the desktop keyboard and two emulated phone taps opened the production site with no opener or referrer. The five supported languages fit a 320 px viewport. The CI deployment lookup now recognizes Cloudflare’s project-specific check name and the legacy preview check, tested against 3d24383 and f52eb16 respectively.

@@ -14,6 +14,11 @@ export const ar: Translations<MessageKey> = {
   "nav.toggleTheme": "تبديل المظهر",
   "nav.language": "اللغة",
 
+  "footer.visitors": "الزوار شهريًا",
+  "footer.period": "آخر 30 يومًا",
+  "footer.here": "{count} هنا الآن",
+  "footer.live": "مباشر",
+  "footer.countInfo": "عدد الزوار تقديري. النشطون خلال آخر 5 دقائق. راجع الخصوصية للتفاصيل.",
   "footer.promise": "مجاني. بلا حساب. تعمل الأدوات في متصفحك ولا يُرفع أي شيء تدخله.",
   "footer.settings": "الإعدادات والنسخ الاحتياطية والبيانات",
   "footer.reportAbuse": "الإبلاغ عن إساءة (بالإنجليزية)",

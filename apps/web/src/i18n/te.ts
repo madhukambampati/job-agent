@@ -14,6 +14,11 @@ export const te: Translations<MessageKey> = {
   "nav.toggleTheme": "థీమ్ మార్చండి",
   "nav.language": "భాష",
 
+  "footer.visitors": "నెలవారీ సందర్శకులు",
+  "footer.period": "గత 30 రోజులు",
+  "footer.here": "ఇప్పుడు {count} మంది",
+  "footer.live": "లైవ్",
+  "footer.countInfo": "సందర్శకుల అంచనా. గత 5 నిమిషాల్లో క్రియాశీలంగా ఉన్నవారు. వివరాలకు గోప్యత చూడండి.",
   "footer.promise": "ఉచితం. ఖాతా అవసరం లేదు. టూల్స్ మీ బ్రౌజర్‌లోనే పనిచేస్తాయి, మీరు నమోదు చేసేది ఏదీ అప్‌లోడ్ కాదు.",
   "footer.settings": "సెట్టింగ్‌లు, బ్యాకప్‌లు మరియు డేటా",
   "footer.reportAbuse": "దుర్వినియోగాన్ని నివేదించండి (ఆంగ్లంలో)",

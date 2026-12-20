@@ -14,6 +14,11 @@ export const es: Translations<MessageKey> = {
   "nav.toggleTheme": "Cambiar tema",
   "nav.language": "Idioma",
 
+  "footer.visitors": "Visitas únicas",
+  "footer.period": "Últimos 30 días",
+  "footer.here": "{count} en línea",
+  "footer.live": "En vivo",
+  "footer.countInfo": "Estimaciones de visitantes y actividad en los últimos 5 minutos. Consulta la política de privacidad.",
   "footer.promise": "Gratis. Sin cuenta. Las herramientas funcionan en tu navegador y nada de lo que escribes se sube.",
   "footer.settings": "Ajustes, copias de seguridad y datos",
   "footer.reportAbuse": "Denunciar abuso (en inglés)",

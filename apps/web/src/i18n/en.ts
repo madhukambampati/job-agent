@@ -17,6 +17,11 @@ export const en = {
   "nav.toggleTheme": "Toggle theme",
   "nav.language": "Language",
 
+  "footer.visitors": "Monthly visitors",
+  "footer.period": "Last 30 days",
+  "footer.here": "{count} here now",
+  "footer.live": "Live",
+  "footer.countInfo": "Estimated visitors. Active in the last 5 minutes. See Privacy for details.",
   "footer.promise": "Free. No account. Tools run in your browser and nothing you enter is uploaded.",
   "footer.settings": "Settings, backups and data",
   "footer.reportAbuse": "Report abuse",

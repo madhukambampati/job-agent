@@ -14,6 +14,11 @@ export const hi: Translations<MessageKey> = {
   "nav.toggleTheme": "थीम बदलें",
   "nav.language": "भाषा",
 
+  "footer.visitors": "मासिक विज़िटर",
+  "footer.period": "पिछले 30 दिन",
+  "footer.here": "अभी {count} यहाँ हैं",
+  "footer.live": "लाइव",
+  "footer.countInfo": "विज़िटर का अनुमान। पिछले 5 मिनट में सक्रिय। विवरण के लिए गोपनीयता देखें।",
   "footer.promise": "मुफ़्त। कोई खाता नहीं। टूल आपके ब्राउज़र में चलते हैं और आप जो कुछ भी दर्ज करते हैं, वह अपलोड नहीं होता।",
   "footer.settings": "सेटिंग्स, बैकअप और डेटा",
   "footer.reportAbuse": "दुरुपयोग की शिकायत करें (अंग्रेज़ी में)",

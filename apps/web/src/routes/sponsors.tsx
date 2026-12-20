@@ -50,7 +50,7 @@ function Sponsors() {
         <section aria-labelledby="sp-audience" className="rounded-2xl border bg-card p-5 shadow-sm">
           <h2 id="sp-audience" className="text-lg font-semibold">Who it is for</h2>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted-foreground">{AUDIENCES.map((a) => <li key={a}>{a}</li>)}</ul>
-          <p className="mt-2 text-sm text-muted-foreground">The site has no analytics, so there are no visitor numbers to share.</p>
+          <p className="mt-2 text-sm text-muted-foreground">We do not promise a minimum audience or number of impressions.</p>
         </section>
         <section aria-labelledby="sp-places" className="rounded-2xl border bg-card p-5 shadow-sm">
           <h2 id="sp-places" className="text-lg font-semibold">Placements</h2>

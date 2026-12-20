@@ -5,6 +5,7 @@ import { brand } from "@/lib/site";
 import { useEffect, useState } from "react";
 import { setupHandoff } from "@/lib/handoff";
 import { createRootRoute, Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
+import { VisitorFooter } from "@/components/shell/VisitorFooter";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
 import { PrimaryNavigation } from "@/components/shell/PrimaryNavigation";
@@ -69,6 +70,7 @@ function RootLayout() {
               <button type="button" className="rounded border px-2 py-1 font-medium hover:bg-muted" onClick={() => void clearEverything()}>{t("footer.clear")}</button>
             </span>
           </div>
+          {import.meta.env.VITE_VISITORS === "1" && <VisitorFooter />}
         </footer>
       </div>
       <PrimaryNavigation mobile />

@@ -12,7 +12,7 @@
     "pages:build": "pnpm build",
     "preview:verify": "node --experimental-strip-types scripts/verify-preview.mjs",
     "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm -r --if-present --filter './packages/*' --filter './modules/*' --filter @platform/web test",
+    "test": "pnpm -r --if-present --filter './packages/*' --filter './modules/*' --filter @platform/web test && node --test scripts/visitors.test.mjs",
     "test:job-agent": "pnpm --filter job-agent test",
     "eval:job-agent": "pnpm --filter job-agent eval -- --ci",
     "lint": "apps/web/node_modules/.bin/eslint apps/web apps/mcp-server modules packages tests/e2e",
