@@ -18,13 +18,19 @@ export const test = base.extend<{ guard: { requests: string[]; expectedNotFound:
     const visitorChecks: Promise<void>[] = [];
     page.on("request", (r) => {
       requests.push(r.url());
+      if (r.url() === visitorURL && (r.method() !== "POST" || unexpectedTransfer(r))) {
+        problems.push("unexpected visitor request");
+      }
+    });
+    // Rapid navigation can cancel a read before the browser has raw headers.
+    // Check every outgoing request above, then inspect cookies and credentials
+    // on completed reads. Keep the actual values out of any failure reports.
+    page.on("requestfinished", r => {
       if (r.url() !== visitorURL) return;
-      // headers() can omit cookies. Check the full headers and wait for every
-      // read before ending the test. Keep any header values out of reports.
       visitorChecks.push(r.allHeaders().then(h => {
-        if (r.method() !== "POST" || unexpectedTransfer(r) || h.cookie || h.authorization || h.referer
+        if (h.cookie || h.authorization || h.referer
           || Object.keys(h).some(name => name.startsWith("x-") && name !== "x-toolkit-visitors")) {
-          problems.push("unexpected visitor request");
+          problems.push("unexpected visitor headers");
         }
       }).catch(() => { problems.push("could not inspect visitor headers"); }));
     });
