@@ -5,9 +5,9 @@
 | Route | Tool | Local processing | Coverage |
 |---|---|---|---|
 | /batch-file-renamer | Batch File Renamer | Renamed copies in a ZIP | Archive contents, names, safety, duplicate names, desktop and mobile |
-| /compare-pdf | Compare PDFs | Visual page comparison on this device | Revision, unchanged page, added page, highlight toggle and reset |
-| /calendar-event-generator | Calendar Event Generator | Timed and all-day iCalendar files | Date validation, escaping, Unicode folding and calendar downloads |
-| /file-inspector | File Inspector enhancement | Group by size and SHA-256 | Same content with distinct names, distinct content of identical length |
+| /compare-pdf | Compare PDFs | Visual page comparison on this device | Revision, unchanged page, added page, screen-only and hidden annotations, highlight toggle and reset |
+| /calendar-event-generator | Calendar Event Generator | Timed and all-day iCalendar files | Date validation, skipped and repeated local times, escaping, Unicode folding and calendar downloads |
+| /file-inspector | File Inspector enhancement | Group by size and SHA-256 | Selection IDs, repeated names, conservative storage estimates and distinct content of identical length |
 
 ## Preview inventory on 12 December 2026
 

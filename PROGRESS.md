@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**20 December 2026 · File QA follow-up.** Compare PDFs includes annotations visible on screen even when they are excluded from printing. Redaction keeps annotations disabled. File Inspector labels selections individually and does not count a repeated name within a matching group as extra storage. Browsers cannot verify whether those selections came from separate folders. Calendar exports require a choice for each ambiguous local time when clocks go back and validate the chosen instants.
+
+Local checks passed for 922 package and web tests, seven visitor tests, ten preview checks, lint, type checking, production build and size limits. The built site passed 30 targeted desktop and mobile tests and 26 real-file workflow checks including the original annotation examples.
+
 **20 December 2026 · Toolkit quality pass.** Added browser-only batch file renaming with a ZIP preview, page-by-page visual PDF comparison, and timed and all-day calendar export. File Inspector groups matching sizes and SHA-256 values. Added title translations in all four content locales. The production catalog now has 235 tools plus 71 shortcuts.
 
 Addressed the reported spreadsheet, XML, text, encoding, password estimate, subnet, calculator, study, resource filter, video, design, image, PDF and model size findings. Local tests passed for 913 package and web checks, seven visitor tests and ten preview checks. MCP tests passed 140 with three skipped. Checks included example downloads, a single-frame WebM split, both requested video downscales, missing text layers, reading back redacted PDFs and eight repeats for calculator history and memory. Password managers control save prompts. Compare PDFs checks rendered pages in order. Image-only invoices need manual redaction and users must inspect the final output. The intermittent Chrome download failure was not reproduced.

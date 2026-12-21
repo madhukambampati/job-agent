@@ -71,7 +71,7 @@ export const MAX_RENDER_PIXELS = 36_000_000;
  * Draws page `index` (0-based) onto a new canvas at `dpi` (72 = the PDF's own size), on white.
  * The resolution is lowered if the page would exceed MAX_RENDER_PIXELS.
  */
-export async function renderPage(doc: PDFDocumentProxy, index: number, dpi: number, redaction = false): Promise<{ canvas: HTMLCanvasElement; dpi: number }> {
+export async function renderPage(doc: PDFDocumentProxy, index: number, dpi: number, mode: "print" | "display" | "redaction" = "print"): Promise<{ canvas: HTMLCanvasElement; dpi: number }> {
   const page = await doc.getPage(index + 1);
   const base = page.getViewport({ scale: 1 });
   let scale = dpi / 72;
@@ -86,7 +86,9 @@ export async function renderPage(doc: PDFDocumentProxy, index: number, dpi: numb
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   // Use the same visible layers for redaction preview and export. Never print a hidden
   // layer, a widget value or a note that was absent when the user positioned the boxes.
-  const options = redaction ? { intent: "display" as const, annotationMode: (await pdfjs()).AnnotationMode.DISABLE } : { intent: "print" as const };
+  const options = mode === "redaction"
+    ? { intent: "display" as const, annotationMode: (await pdfjs()).AnnotationMode.DISABLE }
+    : { intent: mode };
   await page.render({ canvas, canvasContext: ctx, viewport, ...options }).promise;
   page.cleanup();
   return { canvas, dpi: scale * 72 };
@@ -120,7 +122,7 @@ export async function rasterize(doc: PDFDocumentProxy, index: number, dpi: numbe
   const vp = page.getViewport({ scale: 1 });
   // An empty list means an unmarked page in a redaction export. Omitting the
   // argument is the JPEG compression path.
-  const r = await renderPage(doc, index, dpi, boxes !== undefined);
+  const r = await renderPage(doc, index, dpi, boxes !== undefined ? "redaction" : "print");
   try {
     if (boxes) {
       const ctx = r.canvas.getContext("2d")!;

@@ -1,20 +1,40 @@
 import { useState } from "react";
 import { Button, OutputFile, SendTo, inputClass } from "@platform/ui";
-import { initial, makeCalendar } from "./calendar";
+import { initial, makeCalendar, repeatedTimes } from "./calendar";
 
 export default function CalendarEvent() {
   const [data, setData] = useState(initial);
   const [result, setResult] = useState<File | null>(null);
   const [error, setError] = useState("");
   const change = (update: Partial<typeof initial>) => {
-    setError(""); setResult(null); setData({ ...data, ...update });
+    const next = { ...data, ...update };
+    const modeChanged = data.allDay !== next.allDay || data.zone !== next.zone;
+    if (modeChanged || next.start !== data.start || next.startTime !== data.startTime) next.startOccurrence = "";
+    if (modeChanged || next.end !== data.end || next.endTime !== data.endTime) next.endOccurrence = "";
+    setError(""); setResult(null); setData(next);
   };
   const create = () => {
     try {
       const ics = makeCalendar(data, crypto.randomUUID() + "@toolkit");
       setResult(new File([ics], "event.ics", { type: "text/calendar;charset=utf-8" }));
       setError("");
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setResult(null); setError((e as Error).message); }
+  };
+  const occurrence = (side: "start" | "end") => {
+    if (data.allDay || data.zone !== "local") return null;
+    const time = side === "start" ? data.startTime : data.endTime;
+    const choices = repeatedTimes(data[side], time);
+    if (!choices.length) return null;
+    const key = side === "start" ? "startOccurrence" : "endOccurrence";
+    return <div className="space-y-1">
+      <p id={key + "-hint"} className="text-muted-foreground">The clock moves back and {time} occurs twice on this date.</p>
+      <label className="block space-y-1"><span>{side === "start" ? "Start occurrence" : "End occurrence"}</span>
+        <select aria-describedby={key + "-hint"} className={inputClass} value={data[key]} onChange={e => change({ [key]: e.target.value })}>
+          <option value="">Choose first or second</option>
+          {choices.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+        </select>
+      </label>
+    </div>;
   };
   const field = (key: "start" | "end" | "title" | "location" | "startTime" | "endTime", label: string, type = "text") =>
     <label className="block min-w-0 space-y-1"><span>{label}</span>
@@ -27,8 +47,8 @@ export default function CalendarEvent() {
       {field("title", "Event title")}
       <label className="flex items-center gap-2"><input type="checkbox" checked={data.allDay} onChange={e => change({ allDay: e.target.checked })} />All day</label>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="min-w-0 space-y-3">{field("start", "Start date", "date")}{!data.allDay && field("startTime", "Start time", "time")}</div>
-        <div className="min-w-0 space-y-3">{field("end", data.allDay ? "Last day (included)" : "End date", "date")}{!data.allDay && field("endTime", "End time", "time")}</div>
+        <div className="min-w-0 space-y-3">{field("start", "Start date", "date")}{!data.allDay && field("startTime", "Start time", "time")}{occurrence("start")}</div>
+        <div className="min-w-0 space-y-3">{field("end", data.allDay ? "Last day (included)" : "End date", "date")}{!data.allDay && field("endTime", "End time", "time")}{occurrence("end")}</div>
       </div>
       {!data.allDay && <div className="grid gap-3 sm:grid-cols-2">
         <label className="min-w-0 space-y-1"><span>Time zone</span><select className={inputClass} value={data.zone} onChange={e => change({ zone: e.target.value })}>
