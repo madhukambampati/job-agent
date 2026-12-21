@@ -243,7 +243,7 @@ function PageCanvas({ doc, index, boxes, onBox }: { doc: NonNullable<ReturnType<
     let live = true, url: string | null = null;
     void (async () => {
       const vp = (await doc.getPage(index + 1)).getViewport({ scale: 1 });
-      const { canvas } = await renderPage(doc, index, (VIEW_WIDTH * 2 * 72) / vp.width, true);
+      const { canvas } = await renderPage(doc, index, (VIEW_WIDTH * 2 * 72) / vp.width, "redaction");
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
       canvas.width = canvas.height = 0;
       if (!blob && live) setFailed(true);

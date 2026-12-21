@@ -19,7 +19,8 @@ async function compare(pair: Pair, index: number) {
   const w = Math.ceil(width * scale), h = Math.ceil(height * scale);
   const images = await Promise.all(pair.map(async (item, side) => {
     if (!pages[side]) return null;
-    const { canvas } = await renderPage(item.view!, index, scale * 72);
+    // Compare what the reader sees, including annotations with the Print flag off.
+    const { canvas } = await renderPage(item.view!, index, scale * 72, "display");
     const image = canvas.getContext("2d")!.getImageData(0, 0, w, h);
     canvas.width = canvas.height = 0;
     return image;
