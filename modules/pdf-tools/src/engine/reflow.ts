@@ -1,7 +1,7 @@
 /** Plain text, HTML, Markdown, spreadsheets and comics as documents ready to typeset. */
 import { BASE_PARA, BASE_RUN, DocxError, type Block, type Cell, type PageSetup, type Para, type Parts, type RunProps, type Section } from "./docx";
 import { decodeText, embedded, type DomEnv, type Read, type ReflowOptions } from "./epub";
-import { docOf, fixed, numberFooter, readHtml, webLink } from "./html-doc";
+import { docOf, fixed, numberFooter, readHtml, textFooter, webLink } from "./html-doc";
 
 const avail = (p: PageSetup) => p.w - p.left - p.right;
 
@@ -35,7 +35,7 @@ export function readWebPage(html: string, dom: DomEnv, o: ReflowOptions, extraCs
   if (!blocks.length) throw new DocxError("There is no text to convert in this file. Pages that build themselves with scripts save empty: print them from your browser instead.");
   if (missing) warnings.add(`${missing} picture${missing === 1 ? " is" : "s are"} linked, not stored in the file, and ${missing === 1 ? "was" : "were"} left out. Nothing is fetched from the internet.`);
   if (doc.querySelector('link[rel~="stylesheet" i]')) warnings.add("The page's design is in a separate style file, which isn't used. The text keeps a simple layout.");
-  return { parts, model: docOf([{ page: o.page, newPage: true, blocks, ...(o.pageNumbers ? { footer: numberFooter(o.size, "Arial") } : {}) }], { title: doc.title.trim(), warnings: [...warnings] }) };
+  return { parts, model: docOf([{ page: o.page, newPage: true, blocks, ...(o.pageNumbers || o.footer ? { footer: [...(o.footer ? textFooter(o.footer, "Arial") : []), ...(o.pageNumbers ? numberFooter(o.size, "Arial") : [])] } : {}) }], { title: doc.title.trim(), warnings: [...warnings] }) };
 }
 
 export const htmlText = (b: Uint8Array) => decodeText(b, /<meta[^>]+charset=["']?([\w-]+)/i.exec(new TextDecoder("latin1").decode(b.subarray(0, 2048)))?.[1]);

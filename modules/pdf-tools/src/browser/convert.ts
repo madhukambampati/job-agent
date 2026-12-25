@@ -102,8 +102,8 @@ async function draw({ model, parts }: Read, pageSize: "document" | PageSize, sta
 }
 
 /** HTML written by one of our own tools, with its pictures by name, as a PDF. */
-export async function htmlToPdf(html: string, o: { css?: string; files?: Parts; page?: PageSize; landscape?: boolean; size?: number; pageNumbers?: boolean; margin?: number } = {}, status: (text: string) => void = () => {}): Promise<Converted> {
-  const flow = { page: pageOf(o.page ?? "a4", !!o.landscape, o.margin), size: o.size ?? 11, pageNumbers: !!o.pageNumbers };
+export async function htmlToPdf(html: string, o: { css?: string; files?: Parts; page?: PageSize; landscape?: boolean; size?: number; pageNumbers?: boolean; margin?: number; footer?: string } = {}, status: (text: string) => void = () => {}): Promise<Converted> {
+  const flow = { page: pageOf(o.page ?? "a4", !!o.landscape, o.margin), size: o.size ?? 11, pageNumbers: !!o.pageNumbers, ...(o.footer ? { footer: o.footer } : {}) };
   return draw(readWebPage(html, dom, flow, o.css, o.files), "document", status);
 }
 

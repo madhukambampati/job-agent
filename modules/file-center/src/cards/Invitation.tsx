@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
 import { PdfResults, type PdfResult } from "@platform/pdf-tools/results";
 import { DESIGNS, invitation, type Invitation } from "./draw";
-import { paint, pictureSheets } from "./output";
+import { paint, picturePage } from "./output";
 
 type Lang = "en" | "te" | "hi";
 type Event = "wedding" | "home" | "birthday" | "naming";
@@ -32,7 +32,7 @@ export default function InvitationMaker() {
     setBusy(true); setError(null);
     try {
       const png = await paint(W, H, c => invitation(c, W, H, card), "image/png");
-      setResults([{ name: "invitation.png", blob: new Blob([png as BlobPart], { type: "image/png" }), note: tx("Picture to send in a message") }, { name: "invitation.pdf", blob: await pictureSheets([png], 127, 177.8, false, card.occasion), note: tx("5 × 7 inch page to print") }]);
+      setResults([{ name: "invitation.png", blob: new Blob([png as BlobPart], { type: "image/png" }), note: tx("Picture to send in a message") }, { name: "invitation.pdf", blob: await picturePage(png, 127, 177.8, card.occasion), note: tx("5 × 7 inch page to print") }]);
     } catch (e) { setError(e instanceof Error ? tx(e.message) : String(e)); }
     setBusy(false);
   };

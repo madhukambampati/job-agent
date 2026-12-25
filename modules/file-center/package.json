@@ -8,7 +8,6 @@
     "./invoice": "./src/invoice/InvoiceGenerator.tsx",
     "./archive": "./src/archive/Archive.tsx",
     "./invitation": "./src/cards/Invitation.tsx",
-    "./bulk-cards": "./src/cards/BulkCards.tsx",
     "./papers": "./src/papers/PaperMaker.tsx"
   },
   "scripts": {

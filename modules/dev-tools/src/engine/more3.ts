@@ -51,22 +51,30 @@ const entities = (s: string) => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e: st
   const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
   return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
 });
-const attr = (tag: string, name: string) => entities(tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"))?.slice(1).find(x => x !== undefined) ?? "");
+const attr = (tag: string, name: string) => entities(tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>"']+))`, "i"))?.slice(1).find(x => x !== undefined) ?? "");
+/** Links that only open a page, a mail or a call. Anything that could run code gives "". */
+const safeLink = (href: string, picture = false) => {
+  const v = plainUrl(href), scheme = v.match(/^([a-z][a-z0-9+.-]*):/)?.[1];
+  if (scheme && !/^(?:https?|mailto|tel)$/.test(scheme) && !(picture && /^data:image\/(?:png|jpe?g|gif|webp);/.test(v))) return "";
+  return href.trim().replace(/[()<>\s\p{Cc}]/gu, c => c === "(" ? "%28" : c === ")" ? "%29" : encodeURIComponent(c));
+};
+/** Page text stays text: it must not turn into a link or a tag when the Markdown is read. */
+const literal = (s: string) => s.replace(/\](?=[([:])/g, "\\]").replace(/<(?=[a-z/!?])/gi, "\\<");
 /** Reads tags one by one. Scripts, styles and comments are dropped; unknown tags keep their text. */
 export function htmlToMarkdown(html: string): string {
-  let out = "", pre = false, cell: string | null = null, row: string[] = [], rows = 0;
+  let out = "", pre = false, code = false, cell: string | null = null, row: string[] = [], rows = 0;
   const lists: { ordered: boolean; n: number }[] = [], links: string[] = [];
   const quotes: string[] = [];
   const put = (s: string) => { if (cell !== null) cell += s; else out += s; };
   const block = () => { if (cell !== null) { cell += " "; return; } out = out.replace(/[ \t]+$/, ""); out = out.trim() ? out.replace(/\n*$/, "") + "\n\n" : ""; };
   const line = () => { if (cell !== null) { cell += " "; return; } out = out.replace(/[ \t]+$/, "") + "\n"; };
   const src = html.replace(/<!--[\s\S]*?-->|<(script|style|head|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, "");
-  for (const t of src.match(/<\/?[a-z][^>]*>|<![^>]*>|[^<]+|</gi) ?? []) {
+  for (const t of src.match(/<\/?[a-z](?:"[^"]*"|'[^']*'|[^"'>])*>|<\/?[a-z][^>]*>|<![^>]*>|[^<]+|</gi) ?? []) {
     const m = t.match(/^<(\/?)([a-z][\w-]*)/i);
     if (!m) {
       if (t.startsWith("<!")) continue;
       if (pre) { put(entities(t)); continue; }
-      const s = entities(t.replace(/\s+/g, " ")), host = cell ?? out;
+      const s = code ? entities(t.replace(/\s+/g, " ")) : literal(entities(t.replace(/\s+/g, " "))), host = cell ?? out;
       put(/(^|\s)$/.test(host) ? s.replace(/^ /, "") : s);
       continue;
     }
@@ -78,11 +86,11 @@ export function htmlToMarkdown(html: string): string {
     else if (tag === "strong" || tag === "b") put("**");
     else if (tag === "em" || tag === "i") put("*");
     else if (tag === "del" || tag === "s") put("~~");
-    else if (tag === "code" && !pre) put("`");
+    else if (tag === "code" && !pre) { put("`"); code = open; }
     else if (tag === "pre") { block(); if (open) { put("```\n"); pre = true; } else { pre = false; out = out.replace(/\s*$/, "") + "\n```"; block(); } }
     else if (tag === "blockquote") { block(); if (open) { quotes.push(out); out = ""; } else if (quotes.length) { const inner = out.trim(); out = quotes.pop()! + (inner ? inner.split("\n").map(l => `> ${l}`.trimEnd()).join("\n") : ""); block(); } }
-    else if (tag === "a") { if (open) { links.push(attr(t, "href")); put("["); } else put(`](${(links.pop() ?? "").replace(/[()\s]/g, encodeURIComponent)})`); }
-    else if (tag === "img") put(`![${attr(t, "alt")}](${attr(t, "src")})`);
+    else if (tag === "a") { if (open) { const to = safeLink(attr(t, "href")); links.push(to); if (to) put("["); } else { const to = links.pop(); if (to) put(`](${to})`); } }
+    else if (tag === "img") { const alt = literal(attr(t, "alt")), src = safeLink(attr(t, "src"), true); put(src ? `![${alt}](${src})` : alt); }
     else if (tag === "ul" || tag === "ol") { if (open) { if (!lists.length) block(); lists.push({ ordered: tag === "ol", n: 0 }); } else { lists.pop(); if (!lists.length) block(); } }
     else if (tag === "li" && open) { const l = lists.at(-1) ?? { ordered: false, n: 0 }; if (out.trim() && !out.endsWith("\n")) line(); put("   ".repeat(Math.max(0, lists.length - 1)) + (l.ordered ? `${++l.n}. ` : "- ")); }
     else if (tag === "td" || tag === "th") { if (open) cell = ""; else { row.push((cell ?? "").trim().replaceAll("|", "\\|")); cell = null; } }
@@ -283,9 +291,7 @@ export async function unlockText(text: string, pass: string) {
 
 /** Smaller SVG with the same picture. Works on the text; anything with <text>, <style> or <script> keeps its spaces. */
 export function optimizeSvg(svg: string, places: number): string {
-  if (!/<svg[\s>]/i.test(svg)) throw new Error("This isn't an SVG file: no <svg> tag was found.");
-  let t = svg.replace(/<\?xml[\s\S]*?\?>/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<!DOCTYPE[^>[]*>/gi, "").trim();
-  if (/<!(?:DOCTYPE|ENTITY)/i.test(t)) throw new Error("This SVG defines its own entities. Export it again as plain SVG.");
+  let t = cleanSvg(svg).text;
   t = t.replace(/<metadata\b[\s\S]*?<\/metadata>|<metadata\b[^>]*\/>/gi, "").replace(/<(sodipodi|inkscape):[\w-]+\b[^>]*\/>/g, "").replace(/<(sodipodi|inkscape):([\w-]+)\b[\s\S]*?<\/\1:\2>/g, "");
   t = t.replace(/<[a-zA-Z][^\s>/]*(?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)*\s*\/?>/g, tag => tag
     .replace(/\s+(?:(?:inkscape|sodipodi|sketch):[\w-]+|xmlns:(?:inkscape|sodipodi|sketch|cc|dc|rdf|svg)|enable-background)\s*=\s*(?:"[^"]*"|'[^']*')/g, "")
@@ -293,7 +299,52 @@ export function optimizeSvg(svg: string, places: number): string {
     .replace(/(\s(?:d|points)\s*=\s*)("[^"]*"|'[^']*')/g, (_, k: string, v: string) => k + v.replace(/\s+/g, " ").replace(/\s*([a-zA-Z,])\s*/g, "$1").replace(/^(["'])\s+|\s+(["'])$/g, "$1$2"))
     .replace(/\s+(?=(?:[^"']|"[^"]*"|'[^']*')*$)/g, " ").replace(/ (\/?>)$/, "$1"));
   if (!/<(?:text|style|script|foreignObject)\b/i.test(t) && !/xml:space/.test(t)) t = t.replace(/>\s+</g, "><");
+  // The shortening above works on plain text, so what it made is checked once more.
+  if (cleanSvg(t).removed) throw new Error("This SVG could not be made safe. Export it again as plain SVG.");
   return t;
+}
+/** What a browser would read: character codes decoded, and the spaces and control characters it skips left out. */
+const plainUrl = (v: string) => entities(v.replace(/&colon;/gi, ":").replace(/&(?:Tab|NewLine);/gi, "")).replace(/[\s\p{Cc}\p{Cf}]+/gu, "").toLowerCase();
+const RUNS = /(?:java|vb|live)script:/, ACTIVE = new Set(["script", "foreignobject", "handler", "listener", "iframe", "object", "embed", "link", "meta", "base", "form"]);
+/**
+ * An SVG without anything that can run or load a page: scripts, event attributes, script links and foreign HTML.
+ * It reads the file tag by tag and writes it again, so a file it can't follow is refused, not passed through.
+ */
+export function cleanSvg(svg: string): { text: string; removed: number } {
+  if (!/<svg[\s>]/i.test(svg)) throw new Error("This isn't an SVG file: no <svg> tag was found.");
+  const src = svg.replace(/<!--[\s\S]*?-->/g, "").replace(/<!DOCTYPE[^>[]*>/gi, "").trim();
+  if (/<!(?:DOCTYPE|ENTITY)/i.test(src)) throw new Error("This SVG defines its own entities. Export it again as plain SVG.");
+  const bad = () => new Error("This SVG has a broken tag. Export it again from your drawing app.");
+  const token = /<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<\/([^\s<>/]+)\s*>|<([a-zA-Z_][^\s<>/="']*)((?:\s+[^\s<>/="']+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|[^<]+/y;
+  const open: string[] = [];
+  let out = "", removed = 0, skip = 0;
+  for (let at = 0; at < src.length; at = token.lastIndex) {
+    token.lastIndex = at;
+    const m = token.exec(src); if (!m) throw bad();
+    const [all, cdata, end, name, attrs, single] = m;
+    if (all.startsWith("<?")) continue;
+    if (end !== undefined) { if (open.pop() !== end) throw bad(); if (skip) { if (open.length < skip) skip = 0; } else out += `</${end}>`; continue; }
+    if (name === undefined) {
+      if (skip) continue;
+      let text = cdata === undefined ? all : cdata.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      if (/^(?:.*:)?style$/i.test(open.at(-1) ?? "") && RUNS.test(plainUrl(text))) { text = ""; removed++; }
+      out += text; continue;
+    }
+    const tag = name.toLowerCase().replace(/^.*:/, "");
+    let keep = "", drop = ACTIVE.has(tag);
+    for (const [, key, value] of attrs!.matchAll(/([^\s=]+)\s*=\s*("[^"]*"|'[^']*')/g)) {
+      const k = key!.toLowerCase().replace(/^.*:/, ""), v = plainUrl(value!.slice(1, -1));
+      if (k === "attributename" && /^(?:.*:)?on/.test(v)) drop = true;
+      const picture = /^data:(?:image\/(?:png|jpe?g|gif|webp|avif|bmp)|font\/|application\/(?:x-)?font)/.test(v) || (/^(?:fe)?image$/.test(tag) && v.startsWith("data:image/svg+xml"));
+      if (/^on/.test(k) || k === "srcdoc" || RUNS.test(v) || (/^(?:href|src|to|from|by|values)$/.test(k) && v.includes("data:") && !picture)) { if (!skip && !drop) removed++; continue; }
+      keep += ` ${key}=${value!.replace(/</g, "&lt;")}`;
+    }
+    if (drop && !skip) { removed++; if (!single) skip = open.length + 1; }
+    else if (!skip) out += `<${name}${keep}${single}>`;
+    if (!single) open.push(name);
+  }
+  if (open.length) throw bad();
+  return { text: out.trim(), removed };
 }
 /** Rounds only the digits after the point: "a1 1 0 01.5.5" packs two flags in front of a number, so the front must stay. */
 const short = (v: string, places: number) => v.replace(/\.(\d+)(e[-+]?\d+)?/gi, (all, f: string, e?: string) => {

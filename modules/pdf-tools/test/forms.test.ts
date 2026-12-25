@@ -1,6 +1,6 @@
 import { degrees, PDFDocument } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
-import { drawMarks, fillForm, inkOf, readForm } from "../src/engine/forms";
+import { drawMarks, fillForm, inkOf, judgePage, readForm } from "../src/engine/forms";
 
 async function form() {
   const doc = await PDFDocument.create(), a = doc.addPage([400, 600]), b = doc.addPage([400, 600]), f = doc.getForm();
@@ -35,4 +35,11 @@ it("puts marks on upright and turned pages without failing", async () => {
 it("measures ink against the paper's own colour", () => {
   const page = (paper: number, dark: number) => { const d = new Uint8ClampedArray(4000).fill(paper); for (let i = 0; i < dark * 4; i++) d[i] = 20; return d; };
   expect(inkOf(page(255, 0))).toBe(0); expect(inkOf(page(215, 0))).toBe(0); expect(inkOf(page(215, 10))).toBeCloseTo(10);
+});
+
+it("only a page with nothing on it is blank", () => {
+  const p = { text: "", extras: false, pictures: false, ink: 0, faint: 0 }, state = (x: Partial<typeof p> | { text: null }) => judgePage({ ...p, ...x }).state;
+  expect(state({})).toBe("blank"); expect(state({ text: " \n" })).toBe("blank");
+  expect(state({ text: "7" })).toBe("keep"); expect(state({ text: null })).toBe("keep"); expect(state({ extras: true })).toBe("keep"); expect(state({ ink: 2.1 })).toBe("keep");
+  expect(state({ ink: 0.01 })).toBe("unsure"); expect(state({ faint: 0.01 })).toBe("unsure"); expect(state({ pictures: true })).toBe("unsure");
 });

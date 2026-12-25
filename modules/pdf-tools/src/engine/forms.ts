@@ -84,12 +84,28 @@ export async function drawMarks(doc: PDFDocument, marks: Mark[], drawLine: DrawL
   }
 }
 
-/** Share of a page's pixels that differ clearly from its background, in thousandths. */
-export function inkOf(data: Uint8ClampedArray): number {
+/** Share of a page's pixels that differ clearly from its background, in thousandths. A small `gap` also counts faint marks. */
+export function inkOf(data: Uint8ClampedArray, gap = 48): number {
   // The commonest brightness is the paper, which in scans is often grey or cream.
   const seen = new Uint32Array(32), light = (i: number) => (data[i]! * 3 + data[i + 1]! * 6 + data[i + 2]!) / 10;
   for (let i = 0; i < data.length; i += 4) seen[light(i) >> 3]!++;
   const paper = seen.indexOf(Math.max(...seen)) * 8 + 4; let ink = 0;
-  for (let i = 0; i < data.length; i += 4) if (Math.abs(light(i) - paper) > 48) ink++;
+  for (let i = 0; i < data.length; i += 4) if (Math.abs(light(i) - paper) > gap) ink++;
   return ink / (data.length / 4) * 1000;
+}
+
+/** What was found on a page. `text` is null when words are drawn but can't be read. */
+export interface PageSigns { text: string | null; extras: boolean; pictures: boolean; ink: number; faint: number }
+/**
+ * Decides if a page may be deleted as blank. Losing a page is worse than keeping an empty one, so only a page
+ * with nothing at all is "blank"; anything doubtful is "unsure" and stays unless the person picks it.
+ */
+export function judgePage(p: PageSigns): { state: "blank" | "unsure" | "keep"; reason: string } {
+  if (p.text?.trim()) return { state: "keep", reason: "has text" };
+  if (p.extras) return { state: "keep", reason: "has a form field, note or link" };
+  if (p.text === null) return { state: "keep", reason: "has letters that can't be read as text" };
+  if (p.ink > 2) return { state: "keep", reason: "has a picture, drawing or scan" };
+  if (p.ink > 0 || p.faint > 0) return { state: "unsure", reason: "No text, but there are small or faint marks" };
+  if (p.pictures) return { state: "unsure", reason: "No text, but there is a picture that looks empty" };
+  return { state: "blank", reason: "No text, pictures or marks" };
 }

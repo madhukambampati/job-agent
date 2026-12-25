@@ -436,20 +436,17 @@ Other behaviour worth knowing that is not in the limitation lists:
 | `upi-qr-code` | UPI Payment QR Code | `/upi-qr-code` | `modules/everyday-tools` | Local only | Yes | Available | `modules/everyday-tools/test` and `new-tools-3.spec.ts` × 2 |
 | `wifi-qr-code` | Wi-Fi QR Code | `/wifi-qr-code` | `modules/everyday-tools` | Local only | Yes | Available | `modules/everyday-tools/test` and `new-tools-3.spec.ts` × 2 |
 | `biodata-maker` | Marriage Biodata Maker | `/biodata-maker` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
-| `certificate-maker` | Bulk Certificate Maker | `/certificate-maker` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `create-zip` | Create ZIP | `/create-zip` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `credit-note-generator` | Credit Note Generator | `/credit-note-generator` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `exam-seating-plan` | Exam Seating Plan | `/exam-seating-plan` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `extract-zip` | Extract ZIP | `/extract-zip` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `file-locker` | File Locker | `/file-locker` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
-| `id-card-maker` | Bulk ID Card Maker | `/id-card-maker` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `invitation-maker` | Invitation Card Maker | `/invitation-maker` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `letter-writer` | Letter Writer | `/letter-writer` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `medicine-schedule` | Medicine Schedule | `/medicine-schedule` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `purchase-order-generator` | Purchase Order Generator | `/purchase-order-generator` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `quotation-generator` | Quotation Generator | `/quotation-generator` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `receipt-generator` | Receipt Generator | `/receipt-generator` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
-| `rent-receipt-generator` | Rent Receipt Generator | `/rent-receipt-generator` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `rental-agreement-generator` | Rental Agreement Draft | `/rental-agreement-generator` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
 | `add-logo-to-image` | Add Logo to Images | `/add-logo-to-image` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
 | `batch-file-renamer` | Batch File Renamer | `/batch-file-renamer` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |

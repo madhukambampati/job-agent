@@ -30,7 +30,7 @@ export default function PaperMaker({ id }: { id: string }) {
   const pdf = (html: string) => attempt(async () => {
     setStatus(tx("Making PDF…"));
     const { htmlToPdf } = await import("@platform/pdf-tools/html-pdf");
-    const r = await htmlToPdf(html, { css: paper.css, landscape: paper.landscape, margin: paper.margin, size: paper.size, files: photo && values.photo ? { photo } : {} });
+    const r = await htmlToPdf(html, { css: paper.css, landscape: paper.landscape, margin: paper.margin, size: paper.size, footer: paper.notice, files: photo && values.photo ? { photo } : {} });
     setStatus(""); setResults([{ name: `${paper.file}.pdf`, blob: r.blob, note: tx(r.pages === 1 ? "{pages} page" : "{pages} pages", { pages: r.pages }) }]);
   });
 
@@ -61,9 +61,10 @@ export default function PaperMaker({ id }: { id: string }) {
         <Field label={tx("Read it and change anything you need")}>{p => <textarea {...p} rows={18} className={`${inputClass} font-mono text-sm`} value={text} onChange={e => { clear(); setText(e.target.value); }} />}</Field>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" disabled={busy || !text.trim()} onClick={() => void pdf(textHtml(text))}>{tx("Make PDF")}</Button>
-          <Button onClick={() => void navigator.clipboard.writeText(text).then(() => setStatus(tx("Copied")), () => setStatus(tx("Your browser blocked copying. Select the text and copy it yourself.")))}>{tx("Copy")}</Button>
+          <Button onClick={() => void navigator.clipboard.writeText(paper.notice ? `${text.trimEnd()}\n\n${paper.notice}\n` : text).then(() => setStatus(tx("Copied")), () => setStatus(tx("Your browser blocked copying. Select the text and copy it yourself.")))}>{tx("Copy")}</Button>
         </div>
       </section>}
+      {paper.notice && <p className="text-sm text-muted-foreground">{tx("Printed at the foot of each page:")} <span lang="en" dir="ltr">{paper.notice}</span></p>}
       <p role="status" className="text-sm text-muted-foreground">{status}</p>
       <PdfResults results={results} zipName={`${paper.file}.zip`} error={error} />
       {results[0] && <PdfPreview blob={results[0].blob} />}

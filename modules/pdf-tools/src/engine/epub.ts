@@ -4,7 +4,7 @@ import { docOf, numberFooter, readHtml, webLink } from "./html-doc";
 
 /** DOM parsing supplied by the browser, or jsdom in tests. */
 export interface DomEnv { parse(text: string, type: "application/xml" | "text/html" | "application/xhtml+xml"): Document }
-export interface ReflowOptions { page: PageSetup; size: number; pageNumbers: boolean }
+export interface ReflowOptions { page: PageSetup; size: number; pageNumbers: boolean; /** A small line at the foot of every page. */ footer?: string }
 export interface Read { model: DocxModel; parts: Parts }
 
 const all = (e: ParentNode & { getElementsByTagNameNS?: Document["getElementsByTagNameNS"] }, name: string) => [...(e as Document).getElementsByTagNameNS("*", name)];

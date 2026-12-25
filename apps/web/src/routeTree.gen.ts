@@ -51,7 +51,6 @@ import { Route as CareersRouteImport } from './routes/careers'
 import { Route as CaseConverterRouteImport } from './routes/case-converter'
 import { Route as CbzToPdfRouteImport } from './routes/cbz-to-pdf'
 import { Route as CertificateDecoderRouteImport } from './routes/certificate-decoder'
-import { Route as CertificateMakerRouteImport } from './routes/certificate-maker'
 import { Route as ChangePdfPasswordRouteImport } from './routes/change-pdf-password'
 import { Route as CharCodeConverterRouteImport } from './routes/char-code-converter'
 import { Route as ChatToPdfRouteImport } from './routes/chat-to-pdf'
@@ -179,7 +178,6 @@ import { Route as HtmlToPdfRouteImport } from './routes/html-to-pdf'
 import { Route as HttpStatusCodesRouteImport } from './routes/http-status-codes'
 import { Route as IbanValidatorRouteImport } from './routes/iban-validator'
 import { Route as IcoToPngRouteImport } from './routes/ico-to-png'
-import { Route as IdCardMakerRouteImport } from './routes/id-card-maker'
 import { Route as ImageColorPaletteRouteImport } from './routes/image-color-palette'
 import { Route as ImageColorPickerRouteImport } from './routes/image-color-picker'
 import { Route as ImageCompressorRouteImport } from './routes/image-compressor'
@@ -321,7 +319,6 @@ import { Route as RemoveInvisibleCharactersRouteImport } from './routes/remove-i
 import { Route as RemoveLineBreaksRouteImport } from './routes/remove-line-breaks'
 import { Route as RemovePdfMetadataRouteImport } from './routes/remove-pdf-metadata'
 import { Route as RemovePunctuationRouteImport } from './routes/remove-punctuation'
-import { Route as RentReceiptGeneratorRouteImport } from './routes/rent-receipt-generator'
 import { Route as RentalAgreementGeneratorRouteImport } from './routes/rental-agreement-generator'
 import { Route as ResizePdfRouteImport } from './routes/resize-pdf'
 import { Route as ResizeVideoRouteImport } from './routes/resize-video'
@@ -634,11 +631,6 @@ const CbzToPdfRoute = CbzToPdfRouteImport.update({
 const CertificateDecoderRoute = CertificateDecoderRouteImport.update({
   id: '/certificate-decoder',
   path: '/certificate-decoder',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CertificateMakerRoute = CertificateMakerRouteImport.update({
-  id: '/certificate-maker',
-  path: '/certificate-maker',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChangePdfPasswordRoute = ChangePdfPasswordRouteImport.update({
@@ -1276,11 +1268,6 @@ const IbanValidatorRoute = IbanValidatorRouteImport.update({
 const IcoToPngRoute = IcoToPngRouteImport.update({
   id: '/ico-to-png',
   path: '/ico-to-png',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const IdCardMakerRoute = IdCardMakerRouteImport.update({
-  id: '/id-card-maker',
-  path: '/id-card-maker',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImageColorPaletteRoute = ImageColorPaletteRouteImport.update({
@@ -1989,11 +1976,6 @@ const RemovePunctuationRoute = RemovePunctuationRouteImport.update({
   path: '/remove-punctuation',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RentReceiptGeneratorRoute = RentReceiptGeneratorRouteImport.update({
-  id: '/rent-receipt-generator',
-  path: '/rent-receipt-generator',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const RentalAgreementGeneratorRoute =
   RentalAgreementGeneratorRouteImport.update({
     id: '/rental-agreement-generator',
@@ -2554,7 +2536,6 @@ export interface FileRoutesByFullPath {
   '/case-converter': typeof CaseConverterRoute
   '/cbz-to-pdf': typeof CbzToPdfRoute
   '/certificate-decoder': typeof CertificateDecoderRoute
-  '/certificate-maker': typeof CertificateMakerRoute
   '/change-pdf-password': typeof ChangePdfPasswordRoute
   '/char-code-converter': typeof CharCodeConverterRoute
   '/chat-to-pdf': typeof ChatToPdfRoute
@@ -2682,7 +2663,6 @@ export interface FileRoutesByFullPath {
   '/http-status-codes': typeof HttpStatusCodesRoute
   '/iban-validator': typeof IbanValidatorRoute
   '/ico-to-png': typeof IcoToPngRoute
-  '/id-card-maker': typeof IdCardMakerRoute
   '/image-color-palette': typeof ImageColorPaletteRoute
   '/image-color-picker': typeof ImageColorPickerRoute
   '/image-compressor': typeof ImageCompressorRoute
@@ -2824,7 +2804,6 @@ export interface FileRoutesByFullPath {
   '/remove-line-breaks': typeof RemoveLineBreaksRoute
   '/remove-pdf-metadata': typeof RemovePdfMetadataRoute
   '/remove-punctuation': typeof RemovePunctuationRoute
-  '/rent-receipt-generator': typeof RentReceiptGeneratorRoute
   '/rental-agreement-generator': typeof RentalAgreementGeneratorRoute
   '/resize-pdf': typeof ResizePdfRoute
   '/resize-video': typeof ResizeVideoRoute
@@ -2972,7 +2951,6 @@ export interface FileRoutesByTo {
   '/case-converter': typeof CaseConverterRoute
   '/cbz-to-pdf': typeof CbzToPdfRoute
   '/certificate-decoder': typeof CertificateDecoderRoute
-  '/certificate-maker': typeof CertificateMakerRoute
   '/change-pdf-password': typeof ChangePdfPasswordRoute
   '/char-code-converter': typeof CharCodeConverterRoute
   '/chat-to-pdf': typeof ChatToPdfRoute
@@ -3100,7 +3078,6 @@ export interface FileRoutesByTo {
   '/http-status-codes': typeof HttpStatusCodesRoute
   '/iban-validator': typeof IbanValidatorRoute
   '/ico-to-png': typeof IcoToPngRoute
-  '/id-card-maker': typeof IdCardMakerRoute
   '/image-color-palette': typeof ImageColorPaletteRoute
   '/image-color-picker': typeof ImageColorPickerRoute
   '/image-compressor': typeof ImageCompressorRoute
@@ -3242,7 +3219,6 @@ export interface FileRoutesByTo {
   '/remove-line-breaks': typeof RemoveLineBreaksRoute
   '/remove-pdf-metadata': typeof RemovePdfMetadataRoute
   '/remove-punctuation': typeof RemovePunctuationRoute
-  '/rent-receipt-generator': typeof RentReceiptGeneratorRoute
   '/rental-agreement-generator': typeof RentalAgreementGeneratorRoute
   '/resize-pdf': typeof ResizePdfRoute
   '/resize-video': typeof ResizeVideoRoute
@@ -3391,7 +3367,6 @@ export interface FileRoutesById {
   '/case-converter': typeof CaseConverterRoute
   '/cbz-to-pdf': typeof CbzToPdfRoute
   '/certificate-decoder': typeof CertificateDecoderRoute
-  '/certificate-maker': typeof CertificateMakerRoute
   '/change-pdf-password': typeof ChangePdfPasswordRoute
   '/char-code-converter': typeof CharCodeConverterRoute
   '/chat-to-pdf': typeof ChatToPdfRoute
@@ -3519,7 +3494,6 @@ export interface FileRoutesById {
   '/http-status-codes': typeof HttpStatusCodesRoute
   '/iban-validator': typeof IbanValidatorRoute
   '/ico-to-png': typeof IcoToPngRoute
-  '/id-card-maker': typeof IdCardMakerRoute
   '/image-color-palette': typeof ImageColorPaletteRoute
   '/image-color-picker': typeof ImageColorPickerRoute
   '/image-compressor': typeof ImageCompressorRoute
@@ -3661,7 +3635,6 @@ export interface FileRoutesById {
   '/remove-line-breaks': typeof RemoveLineBreaksRoute
   '/remove-pdf-metadata': typeof RemovePdfMetadataRoute
   '/remove-punctuation': typeof RemovePunctuationRoute
-  '/rent-receipt-generator': typeof RentReceiptGeneratorRoute
   '/rental-agreement-generator': typeof RentalAgreementGeneratorRoute
   '/resize-pdf': typeof ResizePdfRoute
   '/resize-video': typeof ResizeVideoRoute
@@ -3811,7 +3784,6 @@ export interface FileRouteTypes {
     | '/case-converter'
     | '/cbz-to-pdf'
     | '/certificate-decoder'
-    | '/certificate-maker'
     | '/change-pdf-password'
     | '/char-code-converter'
     | '/chat-to-pdf'
@@ -3939,7 +3911,6 @@ export interface FileRouteTypes {
     | '/http-status-codes'
     | '/iban-validator'
     | '/ico-to-png'
-    | '/id-card-maker'
     | '/image-color-palette'
     | '/image-color-picker'
     | '/image-compressor'
@@ -4081,7 +4052,6 @@ export interface FileRouteTypes {
     | '/remove-line-breaks'
     | '/remove-pdf-metadata'
     | '/remove-punctuation'
-    | '/rent-receipt-generator'
     | '/rental-agreement-generator'
     | '/resize-pdf'
     | '/resize-video'
@@ -4229,7 +4199,6 @@ export interface FileRouteTypes {
     | '/case-converter'
     | '/cbz-to-pdf'
     | '/certificate-decoder'
-    | '/certificate-maker'
     | '/change-pdf-password'
     | '/char-code-converter'
     | '/chat-to-pdf'
@@ -4357,7 +4326,6 @@ export interface FileRouteTypes {
     | '/http-status-codes'
     | '/iban-validator'
     | '/ico-to-png'
-    | '/id-card-maker'
     | '/image-color-palette'
     | '/image-color-picker'
     | '/image-compressor'
@@ -4499,7 +4467,6 @@ export interface FileRouteTypes {
     | '/remove-line-breaks'
     | '/remove-pdf-metadata'
     | '/remove-punctuation'
-    | '/rent-receipt-generator'
     | '/rental-agreement-generator'
     | '/resize-pdf'
     | '/resize-video'
@@ -4647,7 +4614,6 @@ export interface FileRouteTypes {
     | '/case-converter'
     | '/cbz-to-pdf'
     | '/certificate-decoder'
-    | '/certificate-maker'
     | '/change-pdf-password'
     | '/char-code-converter'
     | '/chat-to-pdf'
@@ -4775,7 +4741,6 @@ export interface FileRouteTypes {
     | '/http-status-codes'
     | '/iban-validator'
     | '/ico-to-png'
-    | '/id-card-maker'
     | '/image-color-palette'
     | '/image-color-picker'
     | '/image-compressor'
@@ -4917,7 +4882,6 @@ export interface FileRouteTypes {
     | '/remove-line-breaks'
     | '/remove-pdf-metadata'
     | '/remove-punctuation'
-    | '/rent-receipt-generator'
     | '/rental-agreement-generator'
     | '/resize-pdf'
     | '/resize-video'
@@ -5066,7 +5030,6 @@ export interface RootRouteChildren {
   CaseConverterRoute: typeof CaseConverterRoute
   CbzToPdfRoute: typeof CbzToPdfRoute
   CertificateDecoderRoute: typeof CertificateDecoderRoute
-  CertificateMakerRoute: typeof CertificateMakerRoute
   ChangePdfPasswordRoute: typeof ChangePdfPasswordRoute
   CharCodeConverterRoute: typeof CharCodeConverterRoute
   ChatToPdfRoute: typeof ChatToPdfRoute
@@ -5194,7 +5157,6 @@ export interface RootRouteChildren {
   HttpStatusCodesRoute: typeof HttpStatusCodesRoute
   IbanValidatorRoute: typeof IbanValidatorRoute
   IcoToPngRoute: typeof IcoToPngRoute
-  IdCardMakerRoute: typeof IdCardMakerRoute
   ImageColorPaletteRoute: typeof ImageColorPaletteRoute
   ImageColorPickerRoute: typeof ImageColorPickerRoute
   ImageCompressorRoute: typeof ImageCompressorRoute
@@ -5336,7 +5298,6 @@ export interface RootRouteChildren {
   RemoveLineBreaksRoute: typeof RemoveLineBreaksRoute
   RemovePdfMetadataRoute: typeof RemovePdfMetadataRoute
   RemovePunctuationRoute: typeof RemovePunctuationRoute
-  RentReceiptGeneratorRoute: typeof RentReceiptGeneratorRoute
   RentalAgreementGeneratorRoute: typeof RentalAgreementGeneratorRoute
   ResizePdfRoute: typeof ResizePdfRoute
   ResizeVideoRoute: typeof ResizeVideoRoute
@@ -5736,13 +5697,6 @@ declare module '@tanstack/react-router' {
       path: '/certificate-decoder'
       fullPath: '/certificate-decoder'
       preLoaderRoute: typeof CertificateDecoderRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/certificate-maker': {
-      id: '/certificate-maker'
-      path: '/certificate-maker'
-      fullPath: '/certificate-maker'
-      preLoaderRoute: typeof CertificateMakerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/change-pdf-password': {
@@ -6632,13 +6586,6 @@ declare module '@tanstack/react-router' {
       path: '/ico-to-png'
       fullPath: '/ico-to-png'
       preLoaderRoute: typeof IcoToPngRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/id-card-maker': {
-      id: '/id-card-maker'
-      path: '/id-card-maker'
-      fullPath: '/id-card-maker'
-      preLoaderRoute: typeof IdCardMakerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/image-color-palette': {
@@ -7628,13 +7575,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RemovePunctuationRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/rent-receipt-generator': {
-      id: '/rent-receipt-generator'
-      path: '/rent-receipt-generator'
-      fullPath: '/rent-receipt-generator'
-      preLoaderRoute: typeof RentReceiptGeneratorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/rental-agreement-generator': {
       id: '/rental-agreement-generator'
       path: '/rental-agreement-generator'
@@ -8402,7 +8342,6 @@ const rootRouteChildren: RootRouteChildren = {
   CaseConverterRoute: CaseConverterRoute,
   CbzToPdfRoute: CbzToPdfRoute,
   CertificateDecoderRoute: CertificateDecoderRoute,
-  CertificateMakerRoute: CertificateMakerRoute,
   ChangePdfPasswordRoute: ChangePdfPasswordRoute,
   CharCodeConverterRoute: CharCodeConverterRoute,
   ChatToPdfRoute: ChatToPdfRoute,
@@ -8530,7 +8469,6 @@ const rootRouteChildren: RootRouteChildren = {
   HttpStatusCodesRoute: HttpStatusCodesRoute,
   IbanValidatorRoute: IbanValidatorRoute,
   IcoToPngRoute: IcoToPngRoute,
-  IdCardMakerRoute: IdCardMakerRoute,
   ImageColorPaletteRoute: ImageColorPaletteRoute,
   ImageColorPickerRoute: ImageColorPickerRoute,
   ImageCompressorRoute: ImageCompressorRoute,
@@ -8672,7 +8610,6 @@ const rootRouteChildren: RootRouteChildren = {
   RemoveLineBreaksRoute: RemoveLineBreaksRoute,
   RemovePdfMetadataRoute: RemovePdfMetadataRoute,
   RemovePunctuationRoute: RemovePunctuationRoute,
-  RentReceiptGeneratorRoute: RentReceiptGeneratorRoute,
   RentalAgreementGeneratorRoute: RentalAgreementGeneratorRoute,
   ResizePdfRoute: ResizePdfRoute,
   ResizeVideoRoute: ResizeVideoRoute,

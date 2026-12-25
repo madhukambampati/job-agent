@@ -1,4 +1,6 @@
-/** Our own certificate, card and invitation designs, drawn on a canvas so that every script is shaped by the browser. */
+/** Our own invitation designs, drawn on a canvas so that every script is shaped by the browser. */
+import { CARD_NOTICE } from "../notice";
+
 type Ctx = CanvasRenderingContext2D;
 export const SERIF = 'Georgia, "Noto Serif Telugu", "Noto Serif Devanagari", "Noto Serif", "Tiro Telugu", serif';
 export const SANS = 'system-ui, "Noto Sans Telugu", "Noto Sans Devanagari", "Nirmala UI", Arial, sans-serif';
@@ -34,55 +36,6 @@ function leaf(c: Ctx, x: number, y: number, len: number, angle: number, colour: 
   c.save(); c.translate(x, y); c.rotate(angle); c.fillStyle = colour; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(len * 0.5, -len * 0.32, len, 0); c.quadraticCurveTo(len * 0.5, len * 0.32, 0, 0); c.fill(); c.restore();
 }
 function corners(w: number, h: number, m: number, draw: (x: number, y: number, dx: number, dy: number) => void) { draw(m, m, 1, 1); draw(w - m, m, -1, 1); draw(m, h - m, 1, -1); draw(w - m, h - m, -1, -1); }
-function picture(c: Ctx, img: CanvasImageSource & { width: number; height: number }, x: number, y: number, w: number, h: number, cover = false) {
-  const k = (cover ? Math.max : Math.min)(w / img.width, h / img.height), dw = img.width * k, dh = img.height * k;
-  c.save(); if (cover) { c.beginPath(); c.rect(x, y, w, h); c.clip(); }
-  c.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); c.restore();
-}
-
-export type Certificate = { design: string; colour: string; title: string; intro: string; name: string; body: string; date: string; sign1: string; sign2: string; org: string; logo?: ImageBitmap };
-export function certificate(c: Ctx, w: number, h: number, v: Certificate) {
-  const u = h / 1000, col = v.colour, x = w / 2;
-  c.fillStyle = v.design === "classic" ? "#fffdf6" : "#ffffff"; c.fillRect(0, 0, w, h);
-  if (v.design === "classic") {
-    box(c, 34 * u, w, h, col, 14 * u); box(c, 56 * u, w, h, "#b8902f", 3 * u);
-    corners(w, h, 56 * u, (a, b) => flower(c, a, b, 44 * u, 8, "#b8902f", col));
-  } else if (v.design === "modern") {
-    c.fillStyle = col; for (const [a, b, d, e] of [[0, 0, 1, 1], [w, h, -1, -1]] as const) { c.globalAlpha = 1; c.beginPath(); c.moveTo(a, b); c.lineTo(a + d * 300 * u, b); c.lineTo(a, b + e * 300 * u); c.fill(); c.globalAlpha = 0.25; c.beginPath(); c.moveTo(a, b); c.lineTo(a + d * 420 * u, b); c.lineTo(a, b + e * 420 * u); c.fill(); } c.globalAlpha = 1;
-  } else { box(c, 40 * u, w, h, col, 3 * u); corners(w, h, 40 * u, (a, b, dx, dy) => { line(c, a, b + dy * 90 * u, a, b, col, 14 * u); line(c, a - dx * 7 * u, b, a + dx * 90 * u, b, col, 14 * u); }); }
-  let y = (v.logo ? 92 : 140) * u;
-  if (v.logo) { picture(c, v.logo, x - 110 * u, y, 220 * u, 100 * u); y += 108 * u; }
-  y = write(c, v.org, x, y, w * 0.72, { size: 34 * u, bold: true, colour: "#444444" }) + 22 * u;
-  y = write(c, v.title, x, y, w * 0.78, { size: 76 * u, font: SERIF, bold: true, colour: col }) + 34 * u;
-  y = write(c, v.intro, x, y, w * 0.7, { size: 28 * u, colour: "#555555", lines: 2 }) + 22 * u;
-  y = write(c, v.name, x, y, w * 0.74, { size: 74 * u, font: SERIF, italic: /^[ -\u024F]*$/.test(v.name), colour: "#1d1d1d" });
-  line(c, x - w * 0.25, y + 4 * u, x + w * 0.25, y + 4 * u, col, 2 * u);
-  write(c, v.body, x, y + 34 * u, w * 0.72, { size: 31 * u, min: 17 * u, lines: Math.max(1, Math.floor((790 * u - y) / (42 * u))), colour: "#333333" });
-  const at = 868 * u;
-  const signs = [v.date, v.sign1, v.sign2].filter(s => s.trim());
-  signs.forEach((s, i) => { const sx = w * (i + 1) / (signs.length + 1); if (s !== v.date) line(c, sx - 140 * u, at, sx + 140 * u, at, "#777777", 2 * u); write(c, s, sx, at + 6 * u, w * 0.23, { size: 25 * u, lines: 2, min: 14 * u, colour: "#333333", leading: 1.2 }); });
-}
-
-export type IdCard = { colour: string; org: string; title: string; name: string; lines: [string, string][]; footer: string; logo?: ImageBitmap; photo?: ImageBitmap };
-/** 85.6 × 54 mm, the size of a bank card. */
-export function idCard(c: Ctx, w: number, h: number, v: IdCard) {
-  const u = h / 540;
-  c.fillStyle = "#ffffff"; c.fillRect(0, 0, w, h); c.fillStyle = v.colour; c.fillRect(0, 0, w, 112 * u); c.fillRect(0, h - 46 * u, w, 46 * u);
-  if (v.logo) { c.fillStyle = "#ffffff"; c.fillRect(20 * u, 16 * u, 80 * u, 80 * u); picture(c, v.logo, 24 * u, 20 * u, 72 * u, 72 * u); }
-  const left = v.logo ? 118 * u : 24 * u;
-  write(c, v.org, left, 14 * u, w - left - 20 * u, { size: 38 * u, bold: true, colour: "#ffffff", align: "left" });
-  write(c, v.title, left, 64 * u, w - left - 20 * u, { size: 24 * u, colour: "#ffffff", align: "left" });
-  const px = 28 * u, py = 140 * u, pw = 216 * u, ph = 270 * u;
-  if (v.photo) picture(c, v.photo, px, py, pw, ph, true); else { c.fillStyle = "#f1f1f1"; c.fillRect(px, py, pw, ph); write(c, "Photo", px + pw / 2, py + ph / 2 - 20 * u, pw, { size: 24 * u, colour: "#777777" }); }
-  c.strokeStyle = v.colour; c.lineWidth = 3 * u; c.strokeRect(px, py, pw, ph);
-  const tx = 272 * u, tw = w - tx - 24 * u;
-  let y = write(c, v.name, tx, 128 * u, tw, { size: 42 * u, bold: true, colour: v.colour, align: "left", lines: 1 }) + 8 * u;
-  const room = h - 60 * u - y, step = Math.min(50 * u, room / Math.max(1, v.lines.length));
-  const label = Math.min(tw * 0.42, 190 * u);
-  for (const [k, t] of v.lines) { write(c, k, tx, y, label - 10 * u, { size: step * 0.5, colour: "#666666", align: "left" }); write(c, t, tx + label, y, tw - label, { size: step * 0.54, bold: true, align: "left" }); y += step; }
-  write(c, v.footer, w / 2, h - 42 * u, w - 40 * u, { size: 24 * u, colour: "#ffffff" });
-}
-
 export type Invitation = { design: string; top: string; hosts: string; invite: string; names: string; occasion: string; when: string; where: string; note: string };
 export const DESIGNS: Record<string, [paper: string, main: string, accent: string, ink: string]> = { marigold: ["#fff8e8", "#8a1f2d", "#e08a1e", "#3a2320"], leaf: ["#f6faf3", "#1f5c3f", "#c49a2c", "#22332a"], night: ["#1c2446", "#f0cf7a", "#d9a441", "#f6f1e2"], rose: ["#fff6f7", "#9c2f55", "#e39ab0", "#40262e"] };
 export function invitation(c: Ctx, w: number, h: number, v: Invitation) {
@@ -105,4 +58,5 @@ export function invitation(c: Ctx, w: number, h: number, v: Invitation) {
   for (; k > 0.4; k *= 0.94) { tall = place(0, k); if (tall <= room) break; }
   c.restore();
   place(top + Math.max(0, (room - tall) / 2), k);
+  write(c, CARD_NOTICE, x, h - 88 * u, w * 0.5, { size: 17 * u, lines: 2, colour: ink });
 }

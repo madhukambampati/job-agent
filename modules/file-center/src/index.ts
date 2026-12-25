@@ -54,13 +54,6 @@ export const tools: ToolEntry[] = [
     knownLimitations: ["Does arithmetic only. It doesn't know which taxes apply to you or what the law asks for in your country: enter your own rates and check local rules.", "Make papers only for real sales and payments of your own.", "PDF pages are pictures without selectable text. The HTML download keeps the text."],
   },
   {
-    ...common, id: "rent-receipt-generator", name: "Rent Receipt Generator", route: "/rent-receipt-generator", category: "files",
-    description: "Make rent receipts for one month or a whole year, with the amount in words and the landlord's PAN.",
-    keywords: ["rent receipt", "hra", "house rent", "landlord", "pan", "tax proof"],
-    formats: { input: [], output: ["pdf"] }, processing: "On this device",
-    knownLimitations: ["Only for rent that was really paid. The landlord must sign each receipt.", "Tax rules and stamp rules change. Check what your employer or tax office asks for.", "Text uses standard PDF fonts. Telugu, Hindi and similar scripts look right but are saved as pictures, so they can't be searched or copied."],
-  },
-  {
     ...common, id: "rental-agreement-generator", name: "Rental Agreement Draft", route: "/rental-agreement-generator", category: "files",
     description: "Fill in a form to get a plain-language house rental agreement, edit any line and save it as PDF.",
     keywords: ["rental agreement", "rent agreement", "lease", "11 months", "tenant", "landlord"],
@@ -87,20 +80,6 @@ export const tools: ToolEntry[] = [
     keywords: ["wedding card", "invitation", "invite", "gruhapravesam", "birthday card", "శుభలేఖ", "शादी कार्ड"],
     formats: { input: [], output: ["png", "pdf"] }, processing: "On this device",
     knownLimitations: ["The text uses the fonts on your device, so it can look a little different on another phone.", "The ready-made Telugu and Hindi wording can be edited. Ask a fluent reader to check it before printing many copies."],
-  },
-  {
-    ...common, id: "certificate-maker", name: "Bulk Certificate Maker", route: "/certificate-maker", category: "files",
-    description: "Turn a list of names from Excel into certificates, one for each person, up to 1,000 at a time.",
-    keywords: ["certificate", "bulk certificates", "award", "school", "participation", "mail merge"],
-    formats: { input: ["xlsx", "csv", "txt"], output: ["pdf", "png", "zip"] }, processing: "On this device",
-    knownLimitations: ["Only for certificates your own school, club or organisation gives. Don't copy another organisation's or a government design.", "Text is saved as a picture. Large lists take a while on a phone."],
-  },
-  {
-    ...common, id: "id-card-maker", name: "Bulk ID Card Maker", route: "/id-card-maker", category: "files",
-    description: "Make student or staff cards from an Excel list with photos, on A4 sheets ready to cut.",
-    keywords: ["id card", "identity card", "student card", "staff card", "badge", "school"],
-    formats: { input: ["xlsx", "csv", "txt", "jpg", "png"], output: ["pdf", "png", "zip"] }, processing: "On this device",
-    knownLimitations: ["Only for your own school, club or company. Not for government identity documents or another organisation's cards.", "Cards show up to six details. Text is saved as a picture."],
   },
   {
     ...common, id: "exam-seating-plan", name: "Exam Seating Plan", route: "/exam-seating-plan", category: "students",

@@ -3,7 +3,7 @@ import { Button, Field, OutputFile, SendTo, focusResult, inputClass, useToolText
 import { matrix, maxBytes, vector } from "./engine";
 
 /** `value` comes from a form given as `children`; without it the person types the text. */
-export default function QrGenerator({ value, file = "qr-code", children }: { value?: string; file?: string; children?: ReactNode } = {}) {
+export default function QrGenerator({ value, file = "qr-code", check, children }: { value?: string; file?: string; /** What to verify, shown above the downloads. */ check?: ReactNode; children?: ReactNode } = {}) {
   const tx = useToolText();
   const [typed, setText] = useState(""), text = value ?? typed;
   const [result, setResult] = useState<{ png: File; svg: Blob; size: number }>();
@@ -54,6 +54,7 @@ export default function QrGenerator({ value, file = "qr-code", children }: { val
       <h2 tabIndex={-1} ref={heading} className="font-semibold" aria-live="polite">{tx(result ? "Scan to check your code" : "Preview")}</h2>
       <canvas className="mx-auto w-full max-w-xs" hidden={!result} ref={canvas} role="img" aria-label={tx("QR code preview")} />
       {result ? <>
+        {check}
         <OutputFile name={result.png.name} blob={result.png} note={result.size + " × " + result.size + " px"} />
         <OutputFile name={`${file}.svg`} blob={result.svg} />
         <SendTo files={[result.png]} from={tx("QR Code Generator")} />

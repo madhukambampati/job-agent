@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { PDFDocument } from "@cantoo/pdf-lib";
-import { zipSync, strToU8, unzipSync } from "fflate";
+import { zipSync, strToU8 } from "fflate";
 
 const save = async (page: Page, name: string) => { const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: `Download ${name}` }).click()]); return readFileSync(await d.path()); };
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
-for (const [id, file, pages] of [["rent-receipt-generator", "rent-receipts", 1], ["biodata-maker", "biodata", 1], ["exam-seating-plan", "seating-plan", 3], ["medicine-schedule", "medicine-schedule", 1], ["rental-agreement-generator", "rental-agreement-draft", 1], ["letter-writer", "leave-letter", 1]] as const) test(`${id} makes its PDF`, async ({ page }) => {
+for (const [id, file, pages] of [["biodata-maker", "biodata", 1], ["exam-seating-plan", "seating-plan", 3], ["medicine-schedule", "medicine-schedule", 1], ["rental-agreement-generator", "rental-agreement-draft", 1], ["letter-writer", "leave-letter", 1]] as const) test(`${id} makes its PDF`, async ({ page }) => {
   await page.goto(`/${id}`);
   await page.getByRole("button", { name: /^(Make PDF|Write the draft)$/ }).click();
   await expect(page.getByText(/^Fill in:/)).toBeVisible();
@@ -40,25 +40,4 @@ test("invitation saves a picture and a 5 × 7 page", async ({ page }) => {
   expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1500, 2100]);
   const p = (await PDFDocument.load(await save(page, "invitation.pdf"))).getPage(0).getSize();
   expect(Math.round(p.width)).toBe(360); expect(Math.round(p.height)).toBe(504);
-});
-
-test("certificates: one page a person, and a wrong column is reported", async ({ page }) => {
-  await page.goto("/certificate-maker");
-  await page.getByLabel("Or open an Excel or CSV file").setInputFiles({ name: "a.csv", mimeType: "text/csv", buffer: Buffer.from('Name,Event,Place\n"Rao, Asha",Quiz,First\nRavi,Quiz,Second\nMina,Quiz,Third\n') });
-  await page.getByRole("button", { name: "Make 3" }).click();
-  expect((await PDFDocument.load(await save(page, "certificates.pdf"))).getPageCount()).toBe(3);
-  await page.getByLabel("Save as").selectOption("png");
-  await page.getByRole("button", { name: "Make 3" }).click();
-  expect(Object.keys(unzipSync(await save(page, "certificates.zip"))).sort()).toEqual(["Mina.png", "Rao Asha.png", "Ravi.png"]);
-  await page.getByLabel("Words below the name").fill("for {Prize}");
-  await expect(page.getByText("No column is called: Prize")).toBeVisible();
-});
-
-test("ID cards match photos and share an A4 sheet", async ({ page }) => {
-  await page.goto("/id-card-maker");
-  await page.getByLabel("Photos").setInputFiles({ name: "101.png", mimeType: "image/png", buffer: png });
-  await page.getByRole("button", { name: "Make 2" }).click();
-  await expect(page.getByText("2 people · 1 without a photo")).toBeVisible();
-  const doc = await PDFDocument.load(await save(page, "id-cards.pdf"));
-  expect(doc.getPageCount()).toBe(1); expect(Math.round(doc.getPage(0).getWidth())).toBe(595);
 });

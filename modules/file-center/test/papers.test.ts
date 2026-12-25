@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inWords, LETTERS, monthsBetween, PAPERS, RENT_AGREEMENT, RENT_RECEIPT, rollNumbers, rupees, seat, textHtml, type Paper } from "../src/papers/engine";
+import { inWords, LETTERS, PAPERS, RENT_AGREEMENT, rollNumbers, rupees, seat, textHtml, type Paper } from "../src/papers/engine";
 
 const example = (p: Paper) => Object.fromEntries(p.fields.map(f => [f.key, f.example ?? f.def ?? ""]));
 
@@ -12,11 +12,11 @@ describe("papers", () => {
     }
     expect(LETTERS.length).toBeGreaterThan(5);
   });
-  it("rent receipts cover each month across a year end and escape names", () => {
-    expect(monthsBetween("2026-11", "2027-02")).toEqual(["2026-11", "2026-12", "2027-01", "2027-02"]);
-    expect(() => monthsBetween("2026-05", "2026-04")).toThrow();
-    const html = RENT_RECEIPT.html!({ ...example(RENT_RECEIPT), tenant: "A <b>", from: "2027-02", to: "2027-02" });
-    expect(html).toContain("A &lt;b&gt;"); expect(html).toContain("28 February 2027"); expect(html).toContain("Rs. 18,000"); expect(html).toContain("Rupees eighteen thousand only");
+  it("every paper but the seating plan prints a notice", () => {
+    for (const p of Object.values(PAPERS).flat()) if (p.id !== "exam-seating-plan") expect(p.notice, p.id).toMatch(/verify details before use.*Not .*advice/i);
+    expect(PAPERS["rental-agreement-generator"]![0]!.notice).toMatch(/DRAFT TEMPLATE.*not a registered or legal agreement/);
+    expect(PAPERS["medicine-schedule"]![0]!.notice).toMatch(/Follow your doctor's prescription/);
+    expect(PAPERS["rent-receipt-generator"]).toBeUndefined();
   });
   it("money", () => {
     expect(rupees(1234567.5)).toBe("Rs. 12,34,567.50");

@@ -1,5 +1,6 @@
 /** Forms that become a finished page: each paper lists its fields and writes HTML, or text the person can edit first. */
 import { numberToWords } from "@platform/dev-tools/engine";
+import { NOTICE } from "../notice";
 
 export type Values = Record<string, string>;
 export interface PaperField { key: string; label: string; type?: "text" | "area" | "date" | "month" | "number" | "select" | "photo"; def?: string; example?: string; choices?: [string, string][]; optional?: boolean; wide?: boolean; hint?: string }
@@ -8,6 +9,8 @@ export interface Paper {
   /** Text to review and edit before the PDF is made. */
   text?: (v: Values) => string;
   html?: (v: Values) => string;
+  /** Printed at the foot of every page. */
+  notice?: string;
   css?: string; landscape?: boolean; margin?: number; size?: number;
 }
 
@@ -19,38 +22,9 @@ const amount = (s: string) => { const n = Number(s); if (!(n > 0) || n > 1e11) t
 export const rupees = (n: number) => `Rs. ${n.toLocaleString("en-IN", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 export const inWords = (n: number) => { const whole = Math.floor(n), paise = Math.round((n - whole) * 100), w = numberToWords(whole, "indian"); return `Rupees ${w.toLowerCase()}${paise ? ` and ${numberToWords(paise, "indian").toLowerCase()} paise` : ""} only`; };
 
-/** Every month from one "2026-04" to another, inclusive. */
-export function monthsBetween(from: string, to: string): string[] {
-  const read = (s: string) => { const m = /^(\d{4})-(\d{2})$/.exec(s); if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) throw new Error("Choose the first and the last month."); return Number(m[1]) * 12 + Number(m[2]) - 1; };
-  const a = read(from), b = read(to);
-  if (b < a) throw new Error("The last month must not be before the first one.");
-  if (b - a > 35) throw new Error("Make up to 36 receipts at a time.");
-  return Array.from({ length: b - a + 1 }, (_, i) => `${Math.floor((a + i) / 12)}-${String((a + i) % 12 + 1).padStart(2, "0")}`);
-}
-const lastDay = (month: string) => { const [y, m] = month.split("-").map(Number); return `${month}-${String(new Date(y!, m!, 0).getDate()).padStart(2, "0")}`; };
-const monthName = (month: string) => { const [y, m] = month.split("-").map(Number); return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(y!, m! - 1, 1)); };
-
-export const RENT_RECEIPT: Paper = {
-  id: "rent-receipt-generator", name: "Rent Receipt", file: "rent-receipts", margin: 40, size: 10.5,
-  fields: [
-    { key: "tenant", label: "Tenant's name", example: "Asha Reddy" }, { key: "landlord", label: "Landlord's name", example: "Ravi Kumar" },
-    { key: "address", label: "Address of the rented home", type: "area", wide: true, example: "Flat 302, Lake View, Hyderabad 500001" },
-    { key: "rent", label: "Monthly rent (₹)", type: "number", example: "18000" },
-    { key: "how", label: "Paid by", type: "select", def: "bank transfer", choices: [["bank transfer", "Bank transfer"], ["UPI", "UPI"], ["cash", "Cash"], ["cheque", "Cheque"]] },
-    { key: "from", label: "First month", type: "month", example: "2026-04" }, { key: "to", label: "Last month", type: "month", example: "2026-06" },
-    { key: "pan", label: "Landlord's PAN", optional: true }, { key: "place", label: "Place", optional: true, example: "Hyderabad" },
-  ],
-  css: "table{width:100%;border-collapse:collapse;margin-top:14pt} td.box{border:1px solid #555555;padding:12pt} h2{text-align:center;font-size:14pt;margin:0 0 6pt} p{margin:5pt 0} .r{text-align:right;margin-top:26pt} .new{page-break-before:always;margin:0;font-size:4pt}",
-  html: v => {
-    const rent = amount(v.rent!);
-    return monthsBetween(v.from!, v.to!).map((m, i) => `${i && i % 3 === 0 ? '<p class="new">&nbsp;</p>' : ""}<table><tr><td class="box"><h2>RENT RECEIPT</h2><p>Receipt no. ${i + 1} · Date: ${day(lastDay(m))}</p>
-<p>Received from <b>${esc(v.tenant!)}</b> the sum of <b>${rupees(rent)}</b> (${inWords(rent)}) by ${esc(v.how!)}, as rent for the month of <b>${monthName(m)}</b> for the home at ${br(v.address!).replace(/<br>/g, ", ")}.</p>
-${v.pan ? `<p>Landlord's PAN: ${esc(v.pan.toUpperCase())}</p>` : ""}${v.place ? `<p>Place: ${esc(v.place)}</p>` : ""}<p class="r">Signature of landlord<br><b>${esc(v.landlord!)}</b></p></td></tr></table>`).join("");
-  },
-};
-
 export const RENT_AGREEMENT: Paper = {
   id: "rental-agreement-generator", name: "Rental Agreement Draft", file: "rental-agreement-draft",
+  notice: "DRAFT TEMPLATE generated with Toolkit — not a registered or legal agreement. Verify details before use. Not legal advice.",
   fields: [
     { key: "landlord", label: "Landlord's name", example: "Ravi Kumar" }, { key: "tenant", label: "Tenant's name", example: "Asha Reddy" },
     { key: "laddress", label: "Landlord's address", type: "area", example: "12 Park Road, Hyderabad" }, { key: "taddress", label: "Tenant's permanent address", type: "area", example: "4 Temple Street, Vijayawada" },
@@ -182,7 +156,7 @@ const BIO: Record<string, string[]> = {
 };
 const BIO_KEYS = ["name", "dob", "birth", "height", "community", "education", "work", "income", "father", "mother", "siblings", "phone", "address"];
 export const BIODATA: Paper = {
-  id: "biodata-maker", name: "Marriage Biodata", file: "biodata", margin: 45, size: 12,
+  id: "biodata-maker", name: "Marriage Biodata", file: "biodata", notice: NOTICE, margin: 45, size: 12,
   fields: [
     { key: "lang", label: "Headings in", type: "select", def: "en", choices: [["en", "English"], ["te", "తెలుగు"], ["hi", "हिन्दी"]] },
     { key: "colour", label: "Colour", type: "select", def: "8A2F3B", choices: [["8A2F3B", "Maroon"], ["8A6A12", "Gold"], ["0B6B5B", "Green"], ["1F4E8C", "Blue"]] },
@@ -254,7 +228,7 @@ export const SEATING: Paper = {
 };
 
 export const MEDICINE: Paper = {
-  id: "medicine-schedule", name: "Medicine Schedule", file: "medicine-schedule", landscape: true, margin: 36,
+  id: "medicine-schedule", name: "Medicine Schedule", file: "medicine-schedule", notice: "Follow your doctor's prescription. Generated with Toolkit — verify details before use. Not medical advice.", landscape: true, margin: 36,
   fields: [
     { key: "name", label: "Name", example: "Lakshmi Reddy" }, { key: "start", label: "Start date", type: "date", example: "2026-04-06" },
     { key: "list", label: "One medicine per line: name, dose, times", type: "area", wide: true, hint: "Times: morning, noon, evening, night, or a clock time. Add “before food” or “after food” at the end.", example: "Tablet A, 1 tablet, morning night, after food\nSyrup B, 5 ml, 14:00, before food" },
@@ -275,8 +249,8 @@ export const MEDICINE: Paper = {
   },
 };
 
-export const PAPERS: Record<string, Paper[]> = Object.fromEntries([[RENT_RECEIPT], [RENT_AGREEMENT], [BIODATA], [SEATING], [MEDICINE]].map(p => [p[0]!.id, p]));
-PAPERS["letter-writer"] = LETTERS;
+export const PAPERS: Record<string, Paper[]> = Object.fromEntries([[RENT_AGREEMENT], [BIODATA], [SEATING], [MEDICINE]].map(p => [p[0]!.id, p]));
+PAPERS["letter-writer"] = LETTERS.map(l => ({ ...l, notice: NOTICE }));
 
 export const missing = (p: Paper, v: Values) => p.fields.filter(f => !f.optional && !v[f.key]?.trim()).map(f => f.label);
 /** Edited text as HTML: blank lines separate paragraphs, a first line in capitals is the title. */

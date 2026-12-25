@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { degrees, PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
+import { degrees, PDFDocument, rgb, StandardFonts } from "@cantoo/pdf-lib";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
@@ -79,12 +79,24 @@ for (const turn of [0, 90]) test(`marks land where they are drawn on a page turn
   expect(Math.abs(x! / v.width - 0.2)).toBeLessThan(0.03); expect(Math.abs(y! / v.height - 0.1)).toBeLessThan(0.05);
 });
 
-test("blank pages are found and removed", async ({ page }) => {
-  await page.goto("/delete-blank-pdf-pages"); await choose(page, "scan.pdf", await (await pdf(["One", "", "Three", ""])).save());
-  await expect(page.getByText("2 blank pages found.")).toBeVisible();
-  await page.getByLabel("Page 4").uncheck(); await page.getByRole("button", { name: "Delete 1 page" }).click();
-  const t = await texts((await save(page)).bytes);
-  expect(t.map(x => x.split(" ")[0])).toEqual(["One", "Three", ""]);
+test("only empty pages are ticked, and deleting needs a second yes with the page numbers", async ({ page }) => {
+  const doc = await pdf(["One", "", "", "", "", "", ""]), font = await doc.embedFont(StandardFonts.Helvetica), at = (n: number) => doc.getPage(n - 1);
+  at(3).drawText("7", { x: 148, y: 10, size: 5, font }); // a tiny page number
+  at(4).drawText("Hidden", { x: 30, y: 200, size: 10, font, color: rgb(1, 1, 1) });
+  at(5).drawLine({ start: { x: 30, y: 200 }, end: { x: 50, y: 200 }, thickness: 0.5, color: rgb(0.8, 0.8, 0.8) }); // faint pencil
+  for (let y = 60; y < 360; y += 20) at(7).drawText("Text", { x: 30, y, size: 14, font });
+  doc.getForm().createTextField("sign").addToPage(at(6), { x: 30, y: 30, width: 100, height: 20, borderWidth: 0 });
+  await page.goto("/delete-blank-pdf-pages"); await choose(page, "scan.pdf", await doc.save());
+  await expect(page.getByText("1 blank page found. 1 page to check yourself.")).toBeVisible();
+  expect(await page.getByRole("checkbox").evaluateAll(b => b.map(x => [/Page \d+$/.exec(x.closest("label")!.textContent!)?.[0], (x as HTMLInputElement).checked]))).toEqual([["Page 2", true], ["Page 5", false]]);
+  await page.getByText("5 pages with content, always kept").click();
+  for (const s of ["Page 1: has text", "Page 3: has text", "Page 4: has text", "Page 6: has a form field, note or link"]) await expect(page.getByText(s)).toBeVisible();
+  await page.getByLabel("Page 5").check(); await page.getByRole("button", { name: "Delete 2 pages…" }).click();
+  await expect(page.getByRole("heading", { name: "Delete pages 2, 5?" })).toBeVisible();
+  await expect(page.locator("main").getByRole("button", { name: /^Download/ })).toHaveCount(0);
+  await page.getByLabel("Page 5").uncheck(); await page.getByRole("button", { name: "Delete 1 page…" }).click();
+  await page.getByRole("button", { name: "Yes, delete page 2" }).click();
+  expect((await texts((await save(page)).bytes)).map(x => x.split(" ")[0])).toEqual(["One", "7", "Hidden", "", "", "Text"]);
 });
 
 test("a password is changed only by someone who knows the old one", async ({ page }) => {
