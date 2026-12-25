@@ -1,6 +1,6 @@
 export { scanLimits, scanTypes } from "./engine/scan";
 import type { ToolEntry } from "@platform/core";
-import { moreTools } from "./more-tools";
+import { COPY_PASSWORD as PASSWORD, moreTools } from "./more-tools";
 
 const common = { privacy: "local-only", offline: true, status: "available", category: "files", processing: "On this device" } as const;
 
@@ -8,7 +8,6 @@ const PDF_LIB = "@cantoo/pdf-lib (MIT)";
 const PDFJS = "pdfjs-dist (Apache-2.0)";
 const SIGNED = "Any change invalidates a digital signature on the PDF; you are warned when the file is signed.";
 const LIMITS = "Up to 200 MB and 2,000 pages per PDF.";
-const PASSWORD = "Password-protected PDFs can be used after entering their password; the result is saved without it.";
 const RASTER = "Pages turned into pictures lose selectable text, links and form fields, and are not readable by screen readers.";
 
 const IMAGE_INPUT = ["jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "gif", "bmp", "tiff"];
@@ -35,6 +34,7 @@ const COMPRESS_LIMITS = [
   "\"Clean up\" keeps text and links but often saves little: it removes unused and duplicate data only.",
   "\"Pages as pictures\" and \"Fit a size limit\" redraw every page as a JPEG. " + RASTER,
   "Sizes are counted as 1 KB = 1000 bytes and 1 MB = 1000 KB, so the result passes either way a form counts.",
+  PASSWORD,
   SIGNED,
   LIMITS,
 ];

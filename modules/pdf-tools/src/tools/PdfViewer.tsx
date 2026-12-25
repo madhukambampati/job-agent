@@ -47,7 +47,7 @@ function ViewPage({ doc, index, zoom, boxes, current }: { doc: PDFDocumentProxy;
 
 /** Reads a PDF on this device: zoom, page jump, search with highlights, and full-screen presentation. */
 export default function PdfViewer() {
-  const list = usePdfList(false);
+  const list = usePdfList(false, "read");
   const it = list.ready[0];
   const doc = it?.view;
   const n = it?.pages ?? 0;

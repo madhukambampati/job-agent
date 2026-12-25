@@ -1,5 +1,5 @@
 import { useId, useState, type ComponentType } from "react";
-import { Button, downloadFile, SendTo, useToolLocale, useToolText } from "@platform/ui";
+import { Button, DownloadButton, downloadFile, SendTo, useToolLocale, useToolText } from "@platform/ui";
 import { ModelGate, type ModelsState } from "../components/ModelGate";
 import { OCR_ENGINE, OCR_LANGS, type OcrLang } from "../models";
 import type { OcrProgress, Reading } from "../ocr";
@@ -139,12 +139,12 @@ function ReviewedText({ originals, allName }: { originals: TextResult[]; allName
           <div className="flex flex-wrap gap-2">
             {edits.has(originals[i]!) && <Button onClick={() => change(i, originals[i]!.text)}>{tx("Restore recognised text")}</Button>}
             <Button disabled={!r.text.trim()} onClick={() => void copy(r.text)}>Copy text</Button>
-            <Button disabled={!r.text.trim()} onClick={() => downloadFile(`${r.name.replace(/\.[^.]+$/, "")}.txt`, r.text)}>Download {r.name.replace(/\.[^.]+$/, "")}.txt</Button>
+            <DownloadButton result={r} disabled={!r.text.trim()} onClick={() => downloadFile(`${r.name.replace(/\.[^.]+$/, "")}.txt`, r.text)}>Download {r.name.replace(/\.[^.]+$/, "")}.txt</DownloadButton>
           </div>
           {r.text && <SendTo files={[new File([r.text], `${r.name.replace(/\.[^.]+$/, "")}.txt`, { type: "text/plain" })]} />}
         </div>
       ))}
-      {results.length > 1 && <Button disabled={!results.some(r => r.text.trim())} variant="primary" onClick={() => downloadFile(allName, results.map((r) => `=== ${r.name} ===\n${r.text}`).join("\n\n"))}>Download all as {allName}</Button>}
+      {results.length > 1 && <DownloadButton result={results} disabled={!results.some(r => r.text.trim())} variant="primary" onClick={() => downloadFile(allName, results.map((r) => `=== ${r.name} ===\n${r.text}`).join("\n\n"))}>Download all as {allName}</DownloadButton>}
       <p className="text-xs text-muted-foreground">Recognised by a machine: check names, numbers and dates before you rely on them.</p>
     </section>
   );

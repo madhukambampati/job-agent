@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, downloadFile } from "@platform/ui";
+import { DownloadButton, downloadFile } from "@platform/ui";
 import { inspectPdf, openPdf, type PdfReport } from "../engine";
 import { errorText, formatBytes, PdfFileList, PdfPicker, usePdfList } from "../components/pdf-list";
 
@@ -23,7 +23,7 @@ function Table({ caption, head, rows }: { caption: string; head: string[]; rows:
 
 /** Reads a PDF's facts: pages and paper sizes, version, fonts, attachments, colour spaces and what takes up space. Nothing is changed. */
 export default function InspectPdf({ mode = "all" }: { mode?: InspectMode }) {
-  const list = usePdfList(false);
+  const list = usePdfList(false, "read");
   const it = list.ready[0];
   const [report, setReport] = useState<PdfReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -80,7 +80,7 @@ export default function InspectPdf({ mode = "all" }: { mode?: InspectMode }) {
                 {r.attachments.map((a, i) => (
                   <li key={i} className="flex flex-wrap items-center gap-3 rounded-lg border p-2 text-sm">
                     <span className="min-w-0 flex-1 truncate"><span className="font-medium">{a.name}</span> · {formatBytes(a.size)}{a.description ? ` · ${a.description}` : ""}</span>
-                    <Button onClick={() => downloadFile(a.name, new Blob([a.bytes() as BlobPart]))} aria-label={`Save ${a.name}`}>Save</Button>
+                    <DownloadButton result={a} onClick={() => downloadFile(a.name, new Blob([a.bytes() as BlobPart]))} aria-label={`Save ${a.name}`}>Save</DownloadButton>
                   </li>
                 ))}
               </ul>

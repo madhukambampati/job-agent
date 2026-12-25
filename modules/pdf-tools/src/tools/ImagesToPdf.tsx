@@ -85,14 +85,16 @@ export default function ImagesToPdf({ intro }: { intro?: string }) {
           {items.map((it, i) => (
             <li key={it.id} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 text-sm">
               <span className="w-6 text-end text-muted-foreground">{i + 1}.</span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-32">
                 <p className="truncate font-medium">{it.file.name}</p>
                 <p className="text-muted-foreground">{formatBytes(it.file.size)}{it.loaded?.info ? ` · ${it.loaded.info.displayWidth} × ${it.loaded.info.displayHeight} · ${it.loaded.kind.toUpperCase()}` : it.error ? "" : " · Reading…"}</p>
                 {it.error && <p role="alert" className="text-xs font-medium text-destructive">{it.error}</p>}
               </div>
-              <Button variant="ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${it.file.name} up`}>↑</Button>
-              <Button variant="ghost" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={`Move ${it.file.name} down`}>↓</Button>
-              <Button variant="ghost" onClick={() => setItems((p) => p.filter((x) => x.id !== it.id))} aria-label={`Remove ${it.file.name}`}>✕</Button>
+              <div className="ms-auto flex flex-wrap items-center gap-2">
+                <Button variant="ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${it.file.name} up`}>↑</Button>
+                <Button variant="ghost" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={`Move ${it.file.name} down`}>↓</Button>
+                <Button variant="ghost" onClick={() => setItems((p) => p.filter((x) => x.id !== it.id))} aria-label={`Remove ${it.file.name}`}>✕</Button>
+              </div>
             </li>
           ))}
         </ol>

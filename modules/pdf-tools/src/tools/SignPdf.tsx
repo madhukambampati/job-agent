@@ -90,8 +90,7 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
   const [size, setSize] = useState(32);
   const [error, setError] = useState(false);
   const [results, setResults] = useState<PdfResult[]>([]);
-  // A completed document is read-only. Entering edit mode alone leaves the
-  // download valid until a real change invalidates it.
+  // Saved previews stay read-only until the user explicitly starts a new edit.
   const [locked, setLocked] = useState(false);
   const ready = mode === "type" ? !!name.trim() : drawing.length > 0;
   const box = fitMark(ratio || 1, markWidth / markHeight, x / 100, y / 100, size / 100);
@@ -112,6 +111,17 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
     const r = e.currentTarget.getBoundingClientRect();
     return [bound((e.clientX-r.left)/r.width,1)*markWidth, bound((e.clientY-r.top)/r.height,1)*markHeight];
   };
+  const unsaved = !locked && (ready || drawingStroke);
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
+
   const canSave = !locked && ready && ratio > 0 && !busy && !dragging && !drawingStroke;
   async function save() {
     if (!canSave) return;
@@ -139,12 +149,12 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
         <div className="flex flex-wrap gap-2">
           {(["type","draw"] as const).map(m => <Button key={m} variant={m === mode ? "primary" : "secondary"} aria-pressed={m === mode} onClick={() => { setMode(m); invalidate(); }}>{tx(m === "type" ? "Type name" : "Draw signature")}</Button>)}
         </div>
+        <p className="text-xs text-muted-foreground">{tx("Add one signature per copy. Type or draw it here. Signature images are not supported.")}</p>
         {mode === "type" && <Field label={tx("Your name")}>{props => <input {...props} className={inputClass} dir="auto" maxLength={64} autoComplete="off" spellCheck={false} value={name} onChange={e => { setName(e.target.value); invalidate(); }} />}</Field>}
         {mode === "type" && <StylePicker name={name} style={style} loaded={fonts} choose={chooseStyle} />}
         <canvas hidden={mode !== "draw"} ref={pad} aria-label={tx("Signature")} role="img" width={markWidth} height={markHeight} className={"w-full rounded-xl border bg-white " + (mode === "draw" && !locked ? "touch-none cursor-crosshair" : "")}
           onPointerDown={e => {
-            if (locked) return;
-            if (mode !== "draw" || busy || !e.isPrimary || e.button !== 0) return;
+            if (locked || mode !== "draw" || busy || !e.isPrimary || e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             setDrawingStroke(true);
             active.current = { id:e.pointerId, points:[point(e)] };
@@ -173,7 +183,7 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
         {(["Signature width", "Horizontal position", "Vertical position"] as const).map((label, i) => {
           const value = [size, Math.round(x), Math.round(y)][i];
           return <Field key={label} label={tx(label) + " · " + value + "%"}>{p =>
-            <input {...p} dir="ltr" type="range" className="block h-10 w-full accent-primary" value={value}
+            <input {...p} dir="ltr" type="range" className="block h-11 w-full accent-primary" value={value}
               min={i ? 0 : 8} max={i ? 100 : 80} onChange={e => {
                 const n = Number(e.target.value);
                 if (!i) { setSize(n); invalidate(); }
@@ -193,7 +203,7 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
           </div>
           {ready && <Button variant="secondary" onClick={() => setReveal(n => n + 1)}>{tx("Show signature")}</Button>}
         </div>
-        <p className="text-sm">{locked ? tx("Signature locked. Download your signed PDF below.") : tx("Scroll through the pages. Tap to place your signature or drag it to the edge to scroll.")}</p>
+        <p className="text-sm">{locked ? tx("Signature locked. Download your signed PDF below.") : tx("Tap another page to keep the same position. Tap again to place your signature, or drag it to the edge to scroll.")}</p>
         <SignaturePages doc={item.view!} position={position} width={size} aspect={markWidth / markHeight}
           move={move} busy={busy} locked={locked} setDragging={setDragging} preview={preview} report={setPreview} reveal={reveal}>
           {ready && <canvas data-sign-mark="" ref={paint} width={markWidth} height={markHeight}
@@ -201,7 +211,7 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
         </SignaturePages>
         <div className="flex flex-wrap items-center justify-between gap-2">
           {locked
-            ? <Button variant="secondary" onClick={() => { setLocked(false); setReveal(n => n + 1); }}>{tx("Edit signature")}</Button>
+            ? <Button variant="secondary" onClick={() => { invalidate(); setLocked(false); setReveal(n => n + 1); }}>{tx("Edit signature")}</Button>
             : <Button variant="primary" disabled={!canSave} onClick={save}>{tx(busy ? "Saving PDF…" : "Save signed PDF")}</Button>}
           <span className="text-sm" role="status">{tx("Page {page} of {pages}", { page:index + 1, pages:item.pages! })}</span>
         </div>
@@ -212,7 +222,7 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
 }
 
 export default function SignPdf() {
-  const tx = useToolText(), list = usePdfList(false);
+  const tx = useToolText(), list = usePdfList(false, "sign");
   const [busy,setBusy] = useState(false);
   const [fonts, setFonts] = useState<boolean[] | null>(null);
   useEffect(() => {

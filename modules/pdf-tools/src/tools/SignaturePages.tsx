@@ -170,7 +170,8 @@ export default function SignaturePages({ doc, position, width, aspect, busy, loc
 
   function start(e: PointerEvent<HTMLButtonElement>) {
     if (busy || drag.current || !e.isPrimary || e.button !== 0) return;
-    const rect = e.currentTarget.getBoundingClientRect();
+    // The touch target can be larger than the ink on small screens.
+    const rect = e.currentTarget.parentElement!.querySelector("[data-sign-mark]")!.getBoundingClientRect();
     // Capture on the permanent viewport: the handle itself changes parents
     // when it crosses a page boundary.
     scroll.current!.setPointerCapture(e.pointerId);
@@ -222,11 +223,17 @@ export default function SignaturePages({ doc, position, width, aspect, busy, loc
   const box = fitMark(ratio || 1, aspect, x / 100, y / 100, width / 100);
   const markStyle = { left: box.x * 100 + "%", top: box.y * 100 + "%", width: box.width * 100 + "%", height: box.height * 100 + "%" };
   pages[index] = <Sheet key={index} index={index} doc={doc} locked={locked} near={near.has(index)} active queue={queue} report={report}>
-    {ratio > 0 && children && (locked
-      ? <div className="absolute" style={markStyle} role="img" aria-label={tx("Saved signature")}>{children}</div>
-      : <button type="button" aria-label={tx("Move signature")} title={tx("Use the arrow keys to move the signature.")}
-      className="absolute touch-none cursor-grab select-none rounded-sm outline-1 outline-dashed outline-teal-700 ring-2 ring-white active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-primary after:absolute after:inset-0 after:m-auto after:min-h-7 after:min-w-7"
-      style={markStyle}
+    {ratio > 0 && children && <div className={"absolute " + (locked ? "" : "rounded-sm outline-1 outline-dashed outline-teal-700 ring-2 ring-white")}
+      style={markStyle} role={locked ? "img" : undefined} aria-label={locked ? tx("Saved signature") : undefined}>
+      {children}
+    </div>}
+    {ratio > 0 && children && !locked && <button type="button" aria-label={tx("Move signature")} title={tx("Use the arrow keys to move the signature.")}
+      className="absolute min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-1/2 touch-none cursor-grab select-none rounded-sm active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-primary"
+      style={{
+        width: markStyle.width, height: markStyle.height,
+        left: `clamp(22px, ${(box.x + box.width / 2) * 100}%, 100% - 22px)`,
+        top: `clamp(22px, ${(box.y + box.height / 2) * 100}%, 100% - 22px)`,
+      }}
       onPointerDown={start} onKeyDown={e => {
         if (busy || !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) return;
         e.preventDefault();
@@ -235,9 +242,7 @@ export default function SignaturePages({ doc, position, width, aspect, busy, loc
         const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
         const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
         move({ index, x: bound(100 * (box.x + box.width / 2) + dx, 100), y: bound(100 * (box.y + box.height / 2) + dy, 100) });
-      }}>
-      {children}
-    </button>)}
+      }} />}
   </Sheet>;
 
   return <div ref={scroll} data-sign-scroll="" role="region" aria-label={tx("PDF pages")} tabIndex={0}
@@ -246,9 +251,16 @@ export default function SignaturePages({ doc, position, width, aspect, busy, loc
       if (locked || busy || !(e.target instanceof HTMLButtonElement)) return;
       const target = e.target.parentElement!;
       if (!target.dataset.signPage || !e.target.hasAttribute("data-sign-place")) return;
+      const next = Number(target.dataset.signPage) - 1;
+      // Switching sheets is distinct from choosing a point on the current one.
+      // Keyboard activation has no pointer coordinates.
+      if (next !== index || !e.detail) {
+        if (next !== index) move({ ...position, index: next });
+        return;
+      }
       const r = target.getBoundingClientRect();
-      move({ index: Number(target.dataset.signPage) - 1, x: e.detail ? Math.round(100 * (e.clientX - r.left) / r.width) : 50,
-        y: e.detail ? Math.round(100 * (e.clientY - r.top) / r.height) : 50 });
+      move({ index, x: Math.round(100 * (e.clientX - r.left) / r.width),
+        y: Math.round(100 * (e.clientY - r.top) / r.height) });
     }}
     onPointerMove={e => {
       const d = drag.current;

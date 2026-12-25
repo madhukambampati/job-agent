@@ -9,7 +9,7 @@ import { usePdfResults } from "../components/usePdfOutput";
  * password: the file has to be opened with it first.
  */
 export default function UnlockPdf() {
-  const list = usePdfList(false);
+  const list = usePdfList(false, "manage");
   const it = list.ready[0];
   const [authorised, setAuthorised] = useState(false);
   const [busy, setBusy] = useState(false);

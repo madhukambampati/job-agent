@@ -52,7 +52,7 @@ test("dragging the signature keeps the grab offset and invalidates a previous do
   await save(page).click();
   await expect(download(page)).toBeVisible();
   await edit(page).click();
-  await expect(download(page)).toBeVisible();
+  await expect(download(page)).toHaveCount(0);
   await center(mark(page));
   await center(scroll(page));
   await expect(mark(page)).toBeInViewport();
@@ -132,7 +132,7 @@ test("after saving, taps on the PDF leave a drawn signature and its download int
   await expectSignedPages(page, [0, 1]);
 
   await edit(page).click();
-  await expect(download(page)).toBeVisible();
+  await expect(download(page)).toHaveCount(0);
   await center(sheet(page, 1));
   await expect(sheet(page, 1).getByRole("button", { name: "Move signature to page 1", exact: true })).toBeEnabled();
   await tapPaper(1);
@@ -183,7 +183,7 @@ test("four typed styles render distinct ink and changing style clears the old re
   await save(page).click();
   await expect(download(page)).toBeVisible();
   await edit(page).click();
-  await expect(download(page)).toBeVisible();
+  await expect(download(page)).toHaveCount(0);
   for (let index = 1; index < 4; index++) {
     await expect(styles.nth(index)).toBeEnabled();
     await styles.nth(index).click();
@@ -210,4 +210,86 @@ test("keyboard nudges keep the mark in view and oversized PDFs do not mount the 
   await expect(page.getByText(/This PDF has 2,?001 pages/)).toBeVisible();
   await expect(scroll(page)).toHaveCount(0);
   await expect(save(page)).toHaveCount(0);
+});
+
+test("page switches preserve a custom placement and size for pointer, keyboard and select", async ({ page, isMobile }) => {
+  const sliders = page.getByRole("slider");
+  await sliders.nth(0).press("Home");
+  await sliders.nth(1).press("ArrowLeft");
+  await sliders.nth(2).press("ArrowLeft");
+  const check = async (n: number) => {
+    await expect(selection(page)).toHaveValue(String(n - 1));
+    await expect(sheet(page, n).locator("[data-sign-mark]")).toBeVisible();
+    const placement = await mark(page).evaluate(el => {
+      const r = el.getBoundingClientRect(), s = el.closest("[data-sign-page]")!.getBoundingClientRect();
+      return [100 * (r.x + r.width / 2 - s.x) / s.width, 100 * (r.y + r.height / 2 - s.y) / s.height, 100 * r.width / s.width].map(Math.round);
+    });
+    expect(placement).toEqual([69, 79, 8]);
+    const target = (await page.getByRole("button", { name: "Move signature", exact: true }).boundingBox())!;
+    expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+  };
+  await check(1);
+  const second = sheet(page, 2).getByRole("button", { name: "Move signature to page 2" });
+  await center(second);
+  await expect(second).toBeEnabled();
+  await second.press("Enter");
+  await check(2);
+  await selection(page).selectOption("0");
+  await check(1);
+  await center(second);
+  if (isMobile) await second.tap();
+  else await second.click();
+  await check(2);
+  await save(page).click();
+  await expectSignedPages(page, [0, 1]);
+});
+
+test("unsaved signature prompts before reload, saving clears the prompt and editing restores it", async ({ page }) => {
+  await page.getByLabel("Your name").press("End");
+  const guarded = () => page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable:true })));
+  await expect.poll(guarded).toBe(true);
+  const dialog = page.waitForEvent("dialog", { timeout: 8000 });
+  const session = await page.context().newCDPSession(page);
+  const reload = session.send("Page.reload");
+  const prompt = await dialog;
+  expect(prompt.type()).toBe("beforeunload");
+  await prompt.dismiss();
+  await reload;
+  await session.detach();
+  await expect(mark(page)).toHaveCount(1);
+  await save(page).click();
+  await expect(download(page)).toBeVisible();
+  await expect.poll(guarded).toBe(false);
+  await edit(page).click();
+  await expect(download(page)).toHaveCount(0);
+  await expect.poll(guarded).toBe(true);
+  await save(page).click();
+  await expect(download(page)).toBeVisible();
+  await expect.poll(guarded).toBe(false);
+});
+
+test("dragging into opposite corners keeps the full signature on the paper", async ({ page, isMobile }) => {
+  for (const n of [1, 2]) {
+    await selection(page).selectOption(String(n - 1));
+    await page.getByRole("button", { name: "Show signature" }).click();
+    await center(scroll(page));
+    const canvas = sheet(page, n).locator("[data-sign-mark]");
+    await expect(canvas).toBeInViewport();
+    const r = (await canvas.boundingBox())!, area = (await scroll(page).boundingBox())!;
+    const end = n === 1 ? { x: area.x + 2, y: area.y + 2 }
+      : { x: area.x + area.width - 2, y: area.y + area.height - 2 };
+    await drag(page, isMobile, { x: r.x + r.width / 2, y: r.y + r.height / 2 }, end, async () => {
+      await expect.poll(() => scroll(page).evaluate((el, first) =>
+        first ? el.scrollTop : el.scrollHeight - el.clientHeight - el.scrollTop, n === 1)).toBeLessThan(2);
+    });
+    await expect(canvas).toBeVisible();
+    const edges = await canvas.evaluate(el => {
+      const ink = el.getBoundingClientRect(), paper = el.closest("[data-sign-page]")!.getBoundingClientRect();
+      return [ink.left - paper.left, ink.top - paper.top, paper.right - ink.right, paper.bottom - ink.bottom];
+    });
+    expect(Math.min(...edges)).toBeGreaterThanOrEqual(-0.1);
+    expect(Math.max(...(n === 1 ? edges.slice(0, 2) : edges.slice(2)))).toBeLessThan(1);
+  }
+  await save(page).click();
+  await expectSignedPages(page, [0, 1]);
 });
