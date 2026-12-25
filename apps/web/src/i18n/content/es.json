@@ -2285,5 +2285,13 @@
   "Excel to CSV": "Excel a CSV",
   "CSV to Excel": "CSV a Excel",
   "Python Playground": "Zona de práctica de Python",
-  "SQL Playground": "Zona de práctica de SQL"
+  "SQL Playground": "Zona de práctica de SQL",
+  "File to PDF": "Archivo a PDF",
+  "EPUB to PDF": "EPUB a PDF",
+  "HTML to PDF": "HTML a PDF",
+  "Markdown to PDF": "Markdown a PDF",
+  "ODT to PDF": "ODT a PDF",
+  "RTF to PDF": "RTF a PDF",
+  "Excel to PDF": "Excel a PDF",
+  "CBZ to PDF": "CBZ a PDF"
 }

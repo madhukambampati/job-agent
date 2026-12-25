@@ -11,6 +11,9 @@ ffmpeg -i clip.mp4 -c copy clip.mov
 ffmpeg -f lavfi -i testsrc2=size=240x320:rate=30 -t 2 -c:v libvpx-vp9 -b:v 200k -pix_fmt yuv420p tall.webm
 ```
 
+`novel.epub`, `note.rtf`, `note.odt` and `comic.cbz` hold invented content for the File to PDF pages: pandoc made the book
+(and a .docx that LibreOffice saved as RTF and ODT); the comic is a ZIP of three generated pictures named p1, p2 and p10.
+
 `report.docx` (python-docx) and `book.xlsx` (openpyxl) hold invented content for the Word and Excel tools: headings, lists,
 a banded table that crosses a page, a picture, Telugu and Hindi text and page-number fields; dates, a leading-zero code, text
 that looks like a formula, a second sheet and an empty one.

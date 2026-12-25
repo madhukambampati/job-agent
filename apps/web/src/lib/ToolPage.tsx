@@ -10,6 +10,7 @@ import { useT } from "@/i18n";
 import { toolById, usePageDescription, usePageTitle } from "@/lib/site";
 import { groupOf } from "@/lib/catalog";
 import { howToFor } from "@/lib/howto";
+import limitations from "virtual:tool-limitations";
 
 /** Optional instructions; preserve an explicit reader preference without pushing the task down. */
 function HowTo({ steps }: { steps: string[] }) {
@@ -110,7 +111,7 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
       {/* Converted controls follow the interface direction; other interiors retain their honest English island. */}
       <div lang={localizedInterior ? undefined : "en"} dir={localizedInterior ? undefined : "ltr"}>{children}</div>
       {id==="creator-hub"&&<div className="mt-6"><HowTo steps={howToFor(tool)} /></div>}
-      <div className="no-print"><Limitations items={tool.knownLimitations} /></div>
+      <div className="no-print"><Limitations items={limitations[tool.id] ?? []} /></div>
     </div>
   );
 }

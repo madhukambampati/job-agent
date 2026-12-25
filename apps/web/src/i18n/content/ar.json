@@ -2285,5 +2285,13 @@
   "Excel to CSV": "تحويل Excel إلى CSV",
   "CSV to Excel": "تحويل CSV إلى Excel",
   "Python Playground": "ساحة تجربة Python",
-  "SQL Playground": "ساحة تجربة SQL"
+  "SQL Playground": "ساحة تجربة SQL",
+  "File to PDF": "تحويل الملفات إلى PDF",
+  "EPUB to PDF": "تحويل EPUB إلى PDF",
+  "HTML to PDF": "تحويل HTML إلى PDF",
+  "Markdown to PDF": "تحويل Markdown إلى PDF",
+  "ODT to PDF": "تحويل ODT إلى PDF",
+  "RTF to PDF": "تحويل RTF إلى PDF",
+  "Excel to PDF": "تحويل Excel إلى PDF",
+  "CBZ to PDF": "تحويل CBZ إلى PDF"
 }

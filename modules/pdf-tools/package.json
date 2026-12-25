@@ -19,6 +19,7 @@
     "./protect": "./src/tools/ProtectPdf.tsx",
     "./unlock": "./src/tools/UnlockPdf.tsx",
     "./redact": "./src/tools/RedactPdf.tsx",
+    "./file-to-pdf": "./src/tools/FileToPdf.tsx",
     "./word-to-pdf": "./src/tools/WordToPdf.tsx",
     "./txt-to-pdf": "./src/tools/TxtToPdf.tsx",
     "./page-tools": "./src/tools/PageTools.tsx",
@@ -42,10 +43,12 @@
     "@fontsource/great-vibes": "5.3.1",
     "@fontsource/pacifico": "5.3.1",
     "@platform/core": "workspace:*",
+    "@platform/data-lab": "workspace:*",
     "@platform/i18n": "workspace:*",
     "@platform/image-tools": "workspace:*",
     "@platform/ui": "workspace:*",
     "fflate": "0.8.3",
+    "marked": "18.4.4",
     "pdfjs-dist": "6.5.438"
   },
   "peerDependencies": {

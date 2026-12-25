@@ -368,7 +368,7 @@ export const hi: Translations<MessageKey> = {
   "drop.kind.video": "वीडियो",
   "drop.kind.audio": "ऑडियो",
   "drop.kind.text": "टेक्स्ट और डेटा",
-  "drop.kind.office": "Word और Excel फ़ाइलें",
+  "drop.kind.office": "दस्तावेज़ और किताबें",
   "drop.kind.archive": "संग्रह फ़ाइलें",
   "drop.kind.unknown": "अन्य या अपरिचित फ़ाइलें",
   "home.recommended": "सुझाए गए त्वरित काम",

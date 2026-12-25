@@ -12,6 +12,7 @@ import { MANIFEST } from "../../modules/private-ai/src/manifest";
 import { productFlags } from "./src/lib/products";
 import { brandHomeHtml, sitePages } from "./build/pages";
 import { thirdPartyLicenses } from "./build/notices";
+import { toolLimitations } from "./build/limitations";
 import { DATA_FILES, PYODIDE_PATH, PYODIDE_VERSION, SCRIPT_FILES } from "../../modules/data-lab/src/python/files";
 
 /**
@@ -263,6 +264,7 @@ export default defineConfig(({ mode, command, isPreview }) => ({
     modelAssets(),
     pythonAssets(),
     serviceWorker(),
+    toolLimitations(__dirname),
     licences.main,
     sitePages(loadEnv(mode, process.cwd(), "VITE_").VITE_BRAND_NAME?.trim() || "Toolkit", loadEnv(mode, process.cwd(), "VITE_").VITE_SITE_URL),
   ],

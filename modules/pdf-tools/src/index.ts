@@ -24,6 +24,13 @@ export const PDF_TO_IMAGES_PRESETS = [
   { id: "pdf-to-png", to: "PNG", output: "png", keywords: ["pdf to picture", "lossless"] },
 ];
 
+/** What every tool that lays text out again shares. */
+const REFLOW = [
+  "Fonts are replaced with similar standard ones, so line and page breaks differ from the original.",
+  "Telugu, Hindi, Arabic and other scripts the standard PDF fonts don't cover are placed as pictures of the words. They print sharply but can't be searched or copied.",
+  "Up to 100 MB per file, 20 files at a time and 2,000 pages per PDF.",
+];
+
 /** "Compress PDF to 200 KB" pages: the compressor with a size limit pre-filled (KB of 1000 bytes). */
 export const COMPRESS_PDF_PRESETS = [
   { id: "compress-pdf-to-200kb", label: "200 KB", kb: 200 },
@@ -264,6 +271,64 @@ const catalog: ToolEntry[] = [
       "Columns become one column. Text boxes move into the text. Charts, SmartArt, drawn shapes, comments and EMF or WMF pictures are left out. Equations become plain text.",
       "Works with .docx files, not the older .doc format or password-protected documents. Up to 50 MB per file and 20 files at a time.",
     ],
+  },
+  {
+    ...common, id: "file-to-pdf", name: "File to PDF", route: "/file-to-pdf",
+    description: "Convert books, documents, web pages, spreadsheets and comics to PDF on your device: EPUB, Word, ODT, RTF, HTML, Markdown, text, Excel, CSV and CBZ.",
+    keywords: ["convert to pdf", "file to pdf", "any file to pdf", "document to pdf", "make pdf", "ebook", "PDFగా మార్చు", "पीडीएफ बनाएं"],
+    formats: { input: ["epub", "docx", "odt", "rtf", "html", "md", "txt", "xlsx", "csv", "cbz"], output: ["pdf"] }, dependencies: [PDF_LIB, "fflate (MIT)", "marked (MIT)", "read-excel-file (MIT)"], browserRequirements: ["Canvas"],
+    knownLimitations: [
+      "Copy-protected (DRM) books, Kindle files and password-protected documents are refused. Convert only files you own or have permission to use.",
+      ...REFLOW,
+      "Not supported: PowerPoint, the older .doc, .xls and .ppt formats, and .cbr comics.",
+    ],
+  },
+  {
+    ...common, id: "epub-to-pdf", name: "EPUB to PDF", route: "/epub-to-pdf", variantOf: "file-to-pdf",
+    description: "Convert EPUB books without copy protection to PDF, with chapters, pictures, working links and bookmarks. Pick the page and text size.",
+    keywords: ["epub to pdf", "ebook to pdf", "book", "epub", "ఈబుక్", "ईबुक"],
+    formats: { input: ["epub"], output: ["pdf"] }, dependencies: [PDF_LIB, "fflate (MIT)"], browserRequirements: ["Canvas"],
+    knownLimitations: [
+      "Copy-protected (DRM) books and Kindle files are refused. Convert only books you own or have permission to use.",
+      "Books with a fixed page design, such as some picture books, keep their text and pictures but not the exact layout. Sound, video and scripts are left out.",
+      ...REFLOW,
+    ],
+  },
+  {
+    ...common, id: "html-to-pdf", name: "HTML to PDF", route: "/html-to-pdf", variantOf: "file-to-pdf",
+    description: "Turn saved .html pages into clean, readable PDFs.",
+    keywords: ["html to pdf", "web page to pdf", "htm"], formats: { input: ["html"], output: ["pdf"] }, dependencies: [PDF_LIB], browserRequirements: ["Canvas"],
+    knownLimitations: ["Makes a simple reading layout, not a copy of the page on screen. Scripts don't run, and linked pictures and style files aren't fetched. For an exact copy, use Print in your browser.", ...REFLOW],
+  },
+  {
+    ...common, id: "markdown-to-pdf", name: "Markdown to PDF", route: "/markdown-to-pdf", variantOf: "file-to-pdf",
+    description: "Turn Markdown (.md) files into PDFs with headings, lists, tables, code and links.",
+    keywords: ["markdown to pdf", "md to pdf", "readme"], formats: { input: ["md"], output: ["pdf"] }, dependencies: [PDF_LIB, "marked (MIT)"], browserRequirements: ["Canvas"],
+    knownLimitations: ["Linked pictures aren't fetched, and maths and diagram code stays as text.", ...REFLOW],
+  },
+  {
+    ...common, id: "odt-to-pdf", name: "ODT to PDF", route: "/odt-to-pdf", variantOf: "file-to-pdf",
+    description: "Convert LibreOffice and OpenOffice documents (.odt) to PDF.",
+    keywords: ["odt to pdf", "libreoffice", "openoffice", "opendocument"], formats: { input: ["odt"], output: ["pdf"] }, dependencies: [PDF_LIB, "fflate (MIT)"], browserRequirements: ["Canvas"],
+    knownLimitations: ["Columns become one column, and text boxes move into the text. Drawn shapes, comments and some charts and equations are left out.", ...REFLOW],
+  },
+  {
+    ...common, id: "rtf-to-pdf", name: "RTF to PDF", route: "/rtf-to-pdf", variantOf: "file-to-pdf",
+    description: "Convert Rich Text (.rtf) documents to PDF.",
+    keywords: ["rtf to pdf", "rich text", "wordpad", "textedit"], formats: { input: ["rtf"], output: ["pdf"] }, dependencies: [PDF_LIB], browserRequirements: ["Canvas"],
+    knownLimitations: ["Drawn shapes, comments, and EMF or WMF pictures are left out. Table borders are drawn as thin grey lines.", ...REFLOW],
+  },
+  {
+    ...common, id: "excel-to-pdf", name: "Excel to PDF", route: "/excel-to-pdf", variantOf: "file-to-pdf",
+    description: "Turn Excel and CSV files into PDF tables. Wide sheets turn sideways and headings repeat.",
+    keywords: ["excel to pdf", "xlsx to pdf", "csv to pdf", "spreadsheet to pdf"], formats: { input: ["xlsx", "xlsm", "csv", "tsv"], output: ["pdf"] }, dependencies: [PDF_LIB, "read-excel-file (MIT)"], browserRequirements: ["Canvas"],
+    knownLimitations: ["Prints the saved values in a plain table. Colours, charts, pictures, merged cells and number formats such as currency signs are left out.", "Up to 200,000 cells per file. The old .xls format isn't supported.", ...REFLOW],
+  },
+  {
+    ...common, id: "cbz-to-pdf", name: "CBZ to PDF", route: "/cbz-to-pdf", variantOf: "file-to-pdf",
+    description: "Turn CBZ comics into PDFs, one picture per page.",
+    keywords: ["cbz to pdf", "comic to pdf", "manga"], formats: { input: ["cbz"], output: ["pdf"] }, dependencies: [PDF_LIB, "fflate (MIT)"], browserRequirements: ["Canvas"],
+    knownLimitations: ["Only .cbz (ZIP) comics open. Unpack .cbr (RAR) files first.", "Convert only comics you own or have permission to use. Up to 100 MB per file."],
   },
   {
     ...common, id: "compare-pdf", name: "Compare PDFs", route: "/compare-pdf",

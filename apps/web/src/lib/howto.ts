@@ -8,6 +8,10 @@ import { STANDARD_COUNTRIES } from "@platform/gov-center";
  */
 const STEPS: Record<string, string[]> = {
   "creator-hub": ["Pick a hook or start with your own words.", "Edit the script, plan shots and rehearse at your own pace.", "Export your draft or keep a calendar of posts."],
+  "file-to-pdf": ["Choose one or more files. You can mix kinds, such as a book and a spreadsheet.", "Pick the page size and text size, or keep the automatic choice.", "Press Convert to PDF, look through the preview, then download."],
+  "epub-to-pdf": ["Choose one or more EPUB books that aren't copy-protected.", "Pick a page size and a text size that's comfortable to read.", "Press Convert to PDF. The book's contents become bookmarks in the PDF."],
+  "excel-to-pdf": ["Choose Excel or CSV files.", "Pick the page size, and whether the first row repeats on every page.", "Press Convert to PDF, check the preview, then download."],
+  "cbz-to-pdf": ["Choose one or more .cbz comics.", "Press Convert to PDF.", "Check the page order in the preview, then download."],
   "word-to-pdf": ["Choose one or more Word files (.docx).", "Keep the document's page size and closest font, or pick others.", "Press Convert to PDF, look through the preview, then download."],
   "barcode-generator": ["Pick the barcode type your shop, book or scanner needs.", "Type one value per line, or press Use an example.", "Create the barcodes and download the PNG or SVG. Test a printed copy with your scanner."],
   "excel-converter": ["Choose the direction: from Excel, or to Excel.", "Choose the file and, for a workbook, the sheet and format. Check the preview.", "Convert and download."],

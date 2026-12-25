@@ -2285,5 +2285,13 @@
   "Excel to CSV": "Excel నుండి CSV",
   "CSV to Excel": "CSV నుండి Excel",
   "Python Playground": "పైథాన్ ప్లేగ్రౌండ్",
-  "SQL Playground": "SQL ప్లేగ్రౌండ్"
+  "SQL Playground": "SQL ప్లేగ్రౌండ్",
+  "File to PDF": "ఫైల్ నుండి PDF",
+  "EPUB to PDF": "EPUB నుండి PDF",
+  "HTML to PDF": "HTML నుండి PDF",
+  "Markdown to PDF": "Markdown నుండి PDF",
+  "ODT to PDF": "ODT నుండి PDF",
+  "RTF to PDF": "RTF నుండి PDF",
+  "Excel to PDF": "Excel నుండి PDF",
+  "CBZ to PDF": "CBZ నుండి PDF"
 }

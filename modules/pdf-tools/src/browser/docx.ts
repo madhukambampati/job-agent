@@ -22,11 +22,11 @@ export async function openDocx(file: File): Promise<{ model: DocxModel; parts: P
   return { parts, model: readDocx(parts, xml => new DOMParser().parseFromString(xml, "application/xml")) };
 }
 
-const jpeg = (b: Uint8Array) => b[0] === 0xff && b[1] === 0xd8;
-const png = (b: Uint8Array) => b[0] === 0x89 && b[1] === 0x50;
+export const jpeg = (b: Uint8Array) => b[0] === 0xff && b[1] === 0xd8;
+export const png = (b: Uint8Array) => b[0] === 0x89 && b[1] === 0x50;
 
 /** Whether the EXIF orientation tag (0x0112, a short) says anything but "upright". The browser then turns the picture first. */
-function turned(b: Uint8Array): boolean {
+export function turned(b: Uint8Array): boolean {
   for (let i = 0; i < Math.min(b.length, 4096) - 10; i++) {
     const big = b[i] === 0x01 && b[i + 1] === 0x12 && b[i + 2] === 0 && b[i + 3] === 3 && b[i + 7] === 1;
     const little = b[i] === 0x12 && b[i + 1] === 0x01 && b[i + 2] === 3 && b[i + 3] === 0 && b[i + 4] === 1;
@@ -35,7 +35,7 @@ function turned(b: Uint8Array): boolean {
   return false;
 }
 
-async function redraw(bytes: Uint8Array, type: string, crop?: Picture["crop"]): Promise<Uint8Array> {
+export async function redraw(bytes: Uint8Array, type: string, crop?: Picture["crop"]): Promise<Uint8Array> {
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
   try {
     const img = new Image();
@@ -64,8 +64,8 @@ export async function preparePictures(model: DocxModel, parts: Parts): Promise<{
     const key = p.path + (p.crop?.join() ?? "");
     let ready = same.get(key);
     if (ready === undefined) {
-      const bytes = parts[p.path]!;
       try {
+        const bytes = parts[p.path]!;
         if ((jpeg(bytes) || png(bytes)) && !p.crop && !(jpeg(bytes) && turned(bytes))) ready = { bytes, kind: jpeg(bytes) ? "jpeg" : "png" };
         else {
           const ext = p.path.split(".").pop()!.toLowerCase();
@@ -120,9 +120,17 @@ export async function browserText(model: DocxModel, progress?: (page: number) =>
       ctx.direction = s.rtl ? "rtl" : "ltr";
       ctx.textAlign = "left";
       ctx.fillText(text, over, up);
+      const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height), at = { w: width / SCALE, h: height / SCALE, ascent: up / SCALE };
+      const mask = new Uint8Array(width * height), [r, g, b] = [0, 2, 4].map(i => parseInt(s.color.slice(i, i + 2), 16)) as [number, number, number];
+      let plain = true;
+      for (let i = 0; i < mask.length; i++) {
+        const k = i * 4, a = mask[i] = data[k + 3]!;
+        if (a > 128 && Math.abs(data[k]! - r) + Math.abs(data[k + 1]! - g) + Math.abs(data[k + 2]! - b) > 24) { plain = false; break; }
+      }
+      if (plain) return { mask: { data: mask, width, height }, ...at };
       const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/png"));
       if (!blob) throw new DocxError("Your browser couldn't draw some of the text.");
-      return { png: new Uint8Array(await blob.arrayBuffer()), w: canvas.width / SCALE, h: canvas.height / SCALE, ascent: up / SCALE };
+      return { png: new Uint8Array(await blob.arrayBuffer()), ...at };
     },
     async progress(page) {
       progress?.(page);
