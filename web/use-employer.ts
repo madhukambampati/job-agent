@@ -1,12 +1,12 @@
 import {useEffect,useRef,useState} from 'react';
 import {connectedJob} from '../extension/direct.mjs';
 import {isExpired} from './lib/jobs.mjs';
+import {employerMatches} from './lib/employer-name.mjs';
 import type {ApplicationJob} from './apply';
 
 type Action='read'|'prepare'|'review';
 const unavailable='The desktop connection is unavailable. Check the extension or continue manually with the same documents.';
 const normalized=(text:string)=>text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]+/gu,' ').trim();
-const companyKey=(text:string)=>normalized(text).replace(/ (?:inc|ltd|llc|corp|limited|incorporated)$/,'');
 export function bridgeStatus() {
   const data=document.documentElement.dataset;
   if(location.origin!==import.meta.env.CAREERKIT_SITE || data.careerkitBridge!=='1') return 'absent';
@@ -16,7 +16,7 @@ function connected() {return bridgeStatus()==='ready';}
 
 // The bridge can deliver plain job text once to this sheet. No website event
 // can submit a form, retrieve an extension profile or change a Tracker outcome.
-export function useEmployer(job:ApplicationJob,receive:((text:string)=>void)|null) {
+export function useEmployer(job:ApplicationJob,receive:((text:string,company:string)=>void)|null) {
   const [paired,setPaired]=useState(connected);
   const target=job.directEmployer && paired ? connectedJob(job.applyUrl) : null;
   const [phase,setPhase]=useState<'idle'|'waiting'|'sent'|'reading'|'received'|'sending'|'failed'>('idle');
@@ -66,7 +66,8 @@ export function useEmployer(job:ApplicationJob,receive:((text:string)=>void)|nul
       if (data?.id!==current.id || data.link!==target.link || data.kind!=='careerkit-return-job') return;
       const {description,title,company,validUntil}=data;
       if (typeof title!=='string' || title.length>240 || normalized(title)!==normalized(job.title) ||
-          typeof company!=='string' || company.length>240 || company && companyKey(company)!==companyKey(job.company) ||
+          typeof company!=='string' || company.length>240 || company && !employerMatches(company,job.company,target.link) ||
+          /[\p{Cc}\p{Cf}]/u.test(company) ||
           typeof description!=='string' || description.trim().length<30 || description.length>100000 ||
           /[\u0000\u202a-\u202e\u2066-\u2069]/.test(description) ||
           !(validUntil===null || (Number.isFinite(validUntil)&&validUntil>Date.now()))) {
@@ -75,7 +76,7 @@ export function useEmployer(job:ApplicationJob,receive:((text:string)=>void)|nul
       event.preventDefault();
       clearTimeout(current.timeout);request.current=null;
       setNotice('');setPhase('received');setDeadline(validUntil);
-      receive(description);
+      receive(description,company.trim());
     }
     document.addEventListener('careerkit:reply',reply);
     document.addEventListener('careerkit:posting',posting);

@@ -10,13 +10,17 @@ type Props={
   onProfile:(key:string,value:string)=>void, onAnswer:(i:number,value:string)=>void,
   locked:boolean, portal:string, copy:(value:string)=>void
 };
+const nameParts=['givenName','familyName'];
 type Prompt={label:string,required:boolean,key?:string,index?:number,document?:string};
 
 export default function CandidateForm({profile,answers,questions,onProfile,onAnswer,locked,portal,copy}:Props) {
   const heading=useId();
   const prompts:Prompt[]=portal==='Greenhouse' ? candidatePrompts(questions,answers) : [];
+  // Greenhouse always asks for the two parts. Never guess where a name splits.
+  const separateNames=portal==='Greenhouse';
+  const missingName=separateNames && nameParts.some(key=>!profile[key]?.trim());
   const contactKeys=['name','email','tel',...Object.keys(fields).filter(key=>
-    !['name','email','tel'].includes(key) && (Object.hasOwn(profile,key) || prompts.some(q=>q.key===key)))];
+    !['name','email','tel'].includes(key) && (Object.hasOwn(profile,key) || prompts.some(q=>q.key===key) || separateNames && nameParts.includes(key)))];
   const custom=prompts.filter(q=>q.index!==undefined);
   const manual=prompts.filter(q=>!q.key && q.index===undefined && !q.document);
   const files=prompts.filter(q=>q.document);
@@ -38,6 +42,7 @@ export default function CandidateForm({profile,answers,questions,onProfile,onAns
   return <section aria-labelledby={heading} className="candidate-form">
     <h3 id={heading}>Application details</h3>
     <p>Check the details filled in on this device. Edits apply to this draft only. Use Copy to enter them on {portal || 'the employer’s form'}.</p>
+    {missingName && <p>Greenhouse asks for your first and last name separately. Enter both below so the extension can fill them. Save them in your profile to reuse them.</p>}
     <div className="candidate-contacts">
       {contactKeys.map(key=>{
         const prompt=prompts.find(q=>q.key===key);

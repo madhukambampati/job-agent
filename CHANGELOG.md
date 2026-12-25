@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.6.13 · Release candidate · December 25, 2026
+## 0.6.14 · Release candidate · December 25, 2026
+
+- Importing a description no longer fails when the listing shows an employer's board name and the posting shows its full name, such as Veeva and Veeva Systems. The board in the link and the job title must still match. New drafts use the name on the posting.
+- Reviews for Greenhouse jobs ask for a first and last name, because its forms need them separately. AspirantsForYou never guesses where a name splits.
+
+## 0.6.13 · Released · December 25, 2026
 
 - The desktop extension recognizes “Link to LinkedIn Profile” and similar labels as the LinkedIn field.
 

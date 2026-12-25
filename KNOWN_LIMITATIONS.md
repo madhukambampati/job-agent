@@ -23,7 +23,7 @@
 
 ## Direct ATS release · 0.6.4
 
-- **Prepare only** remains the public status for all six ATS families. Greenhouse, Lever and Ashby have controlled form tests and optional user-approved assistance. Forms can differ per employer. On December 25, 2026 the field scanner filled synthetic values on twelve live public forms without submitting. The complete toolbar flow, accepted uploads and submission were not exercised there. Page scripts can still reject or replace values, and a resume parser on the employer page can overwrite fields. These checks cannot prove compatibility with every employer.
+- **Prepare only** remains the public status for all six ATS families. Greenhouse, Lever and Ashby have controlled form tests and optional user-approved assistance. Forms can differ per employer. On December 25, 2026 the field scanner filled synthetic values on twelve live public forms without submitting. The complete toolbar flow was then checked on one live job per provider. Accepted uploads and submission were not exercised. Page scripts can still reject or replace values, and a resume parser on the employer page can overwrite fields. These checks cannot prove compatibility with every employer.
 - Ashby has no form element to bind a receipt to, so record its outcome manually.
 - Workday, SmartRecruiters and iCIMS require manual form completion. Use the employer’s own sign-in, account creation and code entry. AspirantsForYou has no mailbox or credential vault access.
 - Source licenses limit job text and direct routes. A board URL alone cannot authorize a handoff. Without text, automatic scanning cannot assess evidence. A reviewed description for a picked job is restricted to its tab and posting.

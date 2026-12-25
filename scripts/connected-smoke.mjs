@@ -13,10 +13,12 @@ import { resolveAtsUrl } from './ats-url.mjs';
 
 const base='http://127.0.0.1:4173', stamp=new Date().toISOString(), release='b'.repeat(24);
 const title='Software Development Engineer in Test', company='Sample';
+// The listing names the Lever board. Its page shows the employer's full name.
+const brand='Sample Systems';
 const portals=[
   {
     provider:'Lever', posting:'https://jobs.lever.co/sample/10000000-0000-4000-8000-000000000000',suffix:'/apply',
-    header:`<header class="posting-headline"><h2>${title}</h2><span class="company-name">${company}</span></header>`,
+    header:`<header class="posting-headline"><h2>${title}</h2><span class="company-name">${brand}</span></header>`,
     description:'data-qa="job-description"',receipt:'class="application-success"',
   },
   {
@@ -274,7 +276,8 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   const letter=(await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue()).trim();
   assert.ok(draft.includes(marker) && draft.includes('Playwright'));
   assert.doesNotMatch(draft,/Kubernetes|Terraform|PRIVATE_FORM_TEXT/);
-  assert.ok(letter.includes(company) && letter.includes(title));
+  assert.ok(letter.includes(provider==='Lever'?brand:company) && letter.includes(title));
+  assert.equal(await dialog.getByText('The posting names the employer '+brand+'.').count(),provider==='Lever'?1:0);
   assert.deepEqual(await records(),[]);
   // Before any form opens, the applicant can inspect both attachment
   // contents. Sensitive questions are never included in this preview.
@@ -287,6 +290,15 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   assert.deepEqual(await preview.locator('pre').allTextContents(),[draft,letter]);
   assert.deepEqual(await session(),{});
   assert.deepEqual(visits,[posting]);
+  // Greenhouse needs two name parts. Ask for them and never split the name.
+  const first=dialog.getByRole('region',{name:'Application details'}).getByRole('textbox',{name:'First name',exact:true});
+  if (provider==='Greenhouse') {
+    assert.equal(await first.inputValue(),'');
+    await dialog.getByText('Greenhouse asks for your first and last name separately.').waitFor();
+    await first.fill('Taylor');
+    await dialog.getByRole('textbox',{name:'Last name',exact:true}).fill('Rivers');
+    await dialog.getByText('Greenhouse asks for your first and last name separately.').waitFor({state:'detached'});
+  } else assert.equal(await first.count(),0);
   const answers=dialog.locator('.answer-review');
   if (!(await answers.evaluate(el=>el.open))) await answers.locator('summary').click();
   assert.ok((await answers.innerText()).includes(email));
@@ -328,6 +340,7 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   assert.equal(packet.application.letterText,letter);
   assert.equal(packet.application.profile.email,email);
   assert.equal(packet.application.profile.name,name);
+  assert.deepEqual([packet.application.profile.givenName,packet.application.profile.familyName],provider==='Greenhouse'?['Taylor','Rivers']:[undefined,undefined]);
   assert.deepEqual(packet.application.answers,[{question,value:answer}]);
   const saved=await records();
   assert.equal(saved.length,1);

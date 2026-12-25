@@ -164,6 +164,9 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
   const [trackMessage, setTrackMessage] = useState('');
   const [readingJob,setReadingJob] = useState(false);
   const [queuedNotice,setQueuedNotice]=useState('');
+  // The posting can name the employer better than a listing's board label.
+  // Use it in the drafts only. Job identity keeps the listing's own value.
+  const [pageCompany,setPageCompany] = useState('');
   const [importedJob,setImportedJob] = useState<{text:string,validUntil:number|null}|null>(null);
   const [opened,setOpened] = useState(false);
   // A file or one-minute share can leave this page before its employer
@@ -221,9 +224,9 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
   }
   const connected=!!employer.target?.form && !manual && !reserved;
   const waiting=['waiting','reading'].includes(employer.phase);
-  function acceptDescription(text:string) {
-    setDescription(text);
-    if (input.trim()) void generate(input,version,inputName,text);
+  function acceptDescription(text:string,company='') {
+    setDescription(text);setPageCompany(company);
+    if (input.trim()) void generate(input,version,inputName,text,company);
   }
   const readGreenhouse=lookup && !waiting && <GreenhouseImport job={job} ready={!!input.trim()} disabled={busy||dirty}
     reading={readingJob} setReading={active=>{setReadingJob(active);if (active) revokeApproval();}} receive={(text,validUntil,prompts=[])=>{
@@ -243,13 +246,13 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       : 'Could not save this job. Check your browser storage and job link.'
       : outcome === 'exists' ? 'This job is already in your tracker.' : 'Added to your tracker as “' + state + '”.');
   }
-  async function generate(text:string, id:string, fileName=inputName, posting=description) {
+  async function generate(text:string, id:string, fileName=inputName, posting=description, employerName=pageCompany) {
     setGenerating(true);setInclude(false);setOmitted(new Set());revokeApproval(); setRanked(false); setRankingStatus('');
     try {
       await new Promise<void>(resolve=>requestAnimationFrame(()=>window.setTimeout(resolve,0)));
       if(!dialog.current?.open) return;
       if (!posting.trim() && !roleOnly) throw new Error('Paste the job description so the draft can reflect the role.');
-      const source={resume:text,title:job.title,company:job.company,name};
+      const source={resume:text,title:job.title,company:employerName||job.company,name};
       const result = posting.trim() ? prepareApplication({...source,description:posting}) : prepareRoleDraft(source);
       setDraft(result); setDirty(false); setStep('match');
       setReport(posting.trim() ? scoreResume(text,posting,job.title) : null);
@@ -275,7 +278,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     try {
       const order = ranked ? undefined : await rankExamples(draft.candidates,description,controller.signal);
       if (controller.signal.aborted) return;
-      const next = prepareApplication({resume:input,description,title:job.title,company:job.company,name},order);
+      const next = prepareApplication({resume:input,description,title:job.title,company:pageCompany||job.company,name},order);
       const unchanged = next.letterText === draft.letterText && next.resumeText === draft.resumeText;
       setDraft(next); setRanked(!ranked);
       setReport(scoreResume(input,description,job.title));
@@ -456,7 +459,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       {portal==='Workday' && <> Use your browser’s password manager to create an account or sign in. Enter any code on Workday yourself, then continue on that tab. AspirantsForYou cannot access your email or credentials.</>}</p>}
     {prepared?.dryRun && <p role="status" className="notice">Dry run · Review your drafts locally. Employer links, extension transfer and Tracker handoff are disabled.</p>}
     {employer.notice && <p role="alert" className="notice">{employer.notice}</p>}
-    {(employer.phase==='received' || importedJob && importedJob.text===description) && <p className="job-imported"><Check size={16}/> Job description imported from {portal} · Check the requirements before continuing.</p>}
+    {(employer.phase==='received' || importedJob && importedJob.text===description) && <p className="job-imported"><Check size={16}/> Job description imported from {portal} · Check the requirements before continuing.{!!pageCompany && pageCompany!==job.company && ' The posting names the employer '+pageCompany+'.'}</p>}
     {tracked && !prepared && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
     {warning && <p role="status" className="notice">{warning}</p>}
     {generating ? <p role="status" className="notice">Checking requirements, ranking your evidence and drafting both documents on this device…</p> : !draft ? <>
