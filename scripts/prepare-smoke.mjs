@@ -170,6 +170,13 @@ try {
   assert.deepEqual(await leverPage(noisy+section('Navigation'+labelled+hidden)+noisy),posting);
   assert.deepEqual(await leverPage(noisy+'<div itemprop="description">'+details+'</div>'),posting);
   assert.deepEqual(await leverPage(section(details)),posting);
+  // Live Lever pages list duties and requirements beside the introduction.
+  const listed=(heading,text)=>section('<h3>'+heading+'</h3><div data-qa="posting-requirements"><ul><li>'+text+'</li></ul></div>');
+  const full=await leverPage(noisy+labelled+listed('Requirements','Proficiency with SQL')+listed('Nice to Have','Jira')+
+    '<section hidden><div data-qa="posting-requirements">PRIVATE_HIDDEN</div></section>'+noisy);
+  assert.ok(full.description.startsWith(posting.description));
+  assert.match(full.description,/Requirements\s+Proficiency with SQL[\s\S]*Nice to Have\s+Jira/);
+  assert.doesNotMatch(full.description,/PRIVATE_HIDDEN|Other vacancies/);
   assert.equal(await leverPage(hidden+noisy),null);
   assert.equal(await leverPage(labelled+labelled),null);
   assert.equal(await leverPage(labelled+section('<div class="job-description">Another vacancy</div>')),null);

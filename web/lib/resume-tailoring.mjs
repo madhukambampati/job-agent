@@ -3,10 +3,13 @@ import { describesExistingTests, scoreResume, skillClaims, uncertain } from './s
 import { cleanResumeLines } from './document-input.mjs';
 
 const bullet = /^(\s*(?:[-–—*]\s+|[•●▪◦‣·➢►\uf0b7\uf0a7]\s*))/u;
-const action = /^(?:I )?(?:achieved|added|administered|advised|analy[sz]ed|architected|assessed|assisted|audited|authored|automated|built|coached|collaborated|completed|configured|conducted|coordinated|created|cut|defined|delivered|deployed|designed|developed|devised|documented|drafted|drove|eliminated|engineered|enabled|established|evaluated|executed|expanded|forecasted|grew|handled|helped|identified|implemented|improved|increased|integrated|introduced|investigated|launched|led|maintained|managed|mentored|migrated|monitored|negotiated|optimi[sz]ed|organi[sz]ed|owned|partnered|performed|planned|prepared|presented|processed|provided|published|pioneered|raised|reconciled|recorded|recruited|reduced|refactored|released|reported|resolved|responded|reviewed|ran|saved|scaled|scheduled|shipped|simplified|spearheaded|streamlined|supported|tested|transformed|tracked|trained|troubleshot|updated|used|validated|verified|visuali[sz]ed|worked|wrote)\s+/i;
+const action = /^(?:I )?(?:achieved|added|administered|advised|analy[sz]ed|architected|assessed|assisted|audited|authored|automated|built|coached|collaborated|completed|configured|conducted|coordinated|created|cut|defined|delivered|deployed|designed|developed|devised|documented|drafted|drove|eliminated|engineered|enabled|established|evaluated|executed|expanded|forecasted|grew|handled|helped|identified|implemented|improved|increased|integrated|introduced|investigated|launched|led|maintained|managed|mentored|debugged|diagnosed|moved|traced|migrated|monitored|negotiated|optimi[sz]ed|organi[sz]ed|owned|partnered|performed|planned|prepared|presented|processed|provided|published|pioneered|raised|reconciled|recorded|recruited|reduced|refactored|released|reported|resolved|responded|reviewed|ran|saved|scaled|scheduled|shipped|simplified|spearheaded|streamlined|supported|tested|transformed|tracked|trained|troubleshot|updated|used|validated|verified|visuali[sz]ed|worked|wrote)\s+/i;
 // Present-tense duties in a current role must stay in the original tense.
 // Only allow these verbs on explicit bullets, never on bare instructions.
-const presentAction = /^(?:I )?(?:analy[sz]e|architect|automate|build|coach|configure|conduct|create|deliver|deploy|design|develop|evaluate|execute|implement|improve|integrate|maintain|manage|monitor|optimi[sz]e|own|perform|review|support|validate|verify|write)\s+/i;
+const presentAction = /^(?:I )?(?:analy[sz]e|architect|automate|build|coach|configure|conduct|create|deliver|deploy|design|develop|evaluate|execute|implement|improve|integrate|maintain|manage|monitor|optimi[sz]e|own|perform|review|run|support|test|validate|verify|write)\s+/i;
+// Work bullets often open with a short topic, such as "API testing: Built ...".
+const topicLabel = /^\p{Lu}[\p{L}\d &/,+'’–-]{1,48}:\s+(?=\p{Lu}\p{Ll})/u;
+const otherOwner = /\b(?:teams?|groups?|others?|responsibilities|goals?|objectives?|requirements?|training|targets?|plans?|planned|proposed|future|learning)\b/i;
 const summary = /^(?:(?:professional |career |executive )?(?:summary|profile)|summary of qualifications|about me):?$/i;
 const skills = /^(?:(?:technical|core|professional|key) skills|skills|technologies|technical expertise|core competencies|areas of expertise|toolkit|tech stack):?$/i;
 const heading = /^(?:(?:work |professional |relevant |industry )?(?:experience|history)|employment(?: history)?|(?:selected |personal )?projects|achievements|education(?: and training)?|certifications?|languages|references|volunteering|awards):?$/i;
@@ -386,7 +389,9 @@ function prioritizeWork(lines, refs, priority, description, title, excluded, rol
     }
     if (inSummary) return null;
     const marker = line.match(bullet)?.[0] ?? '';
-    const body = line.slice(marker.length).trim();
+    const text = line.slice(marker.length).trim();
+    const topic = marker && inWork && text.match(topicLabel)?.[0];
+    const body = topic && !otherOwner.test(topic) ? text.slice(topic.length) : text;
     if (excluded.has(index) || !(action.test(body) || marker && inWork && presentAction.test(body)) ||
         body.length > 400 || !canUse(body) || period ||
         /^(?:I )?\w+\s+by\b|[,:;]$/.test(body) || /\b(?:must have|applicants?|candidates?|desired skills)\b/i.test(body)) return null;
@@ -576,7 +581,8 @@ function findSkills(lines, refs, terms, description, excluded) {
     for (const { skill, start, end, sharedTest } of direct ? skillClaims(body) : skillMentions(body)) {
       if (seen.has(skill)) continue;
       const original = body.slice(start,end);
-      const label = sharedTest || !hasTerm(original,skill) ? skill : original;
+      // A bare verb reads badly in a list of skills.
+      const label = sharedTest || !hasTerm(original,skill) || /^debug(?:s|ged)?$/i.test(original) ? skill : original;
       seen.set(skill,{term:skill,label,refs:refs[index]});
     }
   }
@@ -656,7 +662,12 @@ export function tailorResume(source, description, title, company, record, select
   const excluded = excludedSectionLines(lines);
   // A surname can be a product name. Do not turn a header into a skill.
   if (signer) excluded.add(0);
-  const profile = lines.slice(0,12).map((line,i)=>({body:line.replace(bullet,'').trim(),refs:refs[i],index:i})).find((row,i)=>{
+  const profile = lines.slice(0,12).map((line,i)=>{
+    // A longer summary can open with one complete profile sentence.
+    const text=line.replace(bullet,'').trim();
+    const first=text.split(/(?<=[\p{L}\d)][.!?])\s+(?=\p{Lu})/u)[0];
+    return {body:first!==text && canUse(text) && profileLine(first) ? first : text,refs:refs[i],index:i};
+  }).find((row,i)=>{
     if (excluded.has(i) || !profileLine(row.body) || roleOnly && qualified.test(row.body)) return false;
     const next = lines.slice(i+1).find(line=>line.trim());
     return /[.!?]$/.test(row.body) || !next || isHeading(next.trim()) || bullet.test(next) || range.test(next);

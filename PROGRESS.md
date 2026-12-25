@@ -2,12 +2,20 @@
 
 ## Current phase
 
-December 25, 2026 · 0.6.15 candidate on `careerkit/migration`. The description reader and field scanner were run on one live job from each of the 37 employers with a direct Greenhouse, Lever or Ashby link in the live Canada feed. Nothing was filled or submitted.
+December 25, 2026 · 0.6.16 candidate on `careerkit/migration`. Drafts for six live Canadian QA postings on Lever were reviewed locally with an applicant's resume, which was not stored in the repository or sent anywhere.
+
+- The reader had kept only the introduction of each posting (1,145 to 1,943 characters). It now reads 4,174 to 6,146 characters, including requirements. Match estimates changed from 50% or unavailable to between 36% and 68%.
+- The cover letters had contained no work history because every resume bullet opened with a topic label. All six now use three examples from the resume.
+- Tests on Node 24. TypeScript, 423 Node checks and the build passed. 28 of 29 Chromium workflows passed in the full run. `connected-smoke` timed out waiting for the Tracker popup. It then passed 10 of 12 repeat runs, and the unchanged 0.6.15 code failed the same step in 1 of 5. The cause is not known.
+- Next. Owner approval to publish 0.6.16. Find the cause of the intermittent `connected-smoke` timeout.
+
+## Prior release · 0.6.15
+
+December 25, 2026 · 0.6.15 on `careerkit/migration`, published at `1f06101` with owner approval. The Worker build and GitHub check succeeded and the live ZIP matched its checksum. The description reader and field scanner were run on one live job from each of the 37 employers with a direct Greenhouse, Lever or Ashby link in the live Canada feed. Nothing was filled or submitted.
 
 - 34 postings loaded. One had closed and two hosts were outside this environment's network access. 33 descriptions were read with a matching title and employer. The exception publishes no description on its form page.
 - 30 of 34 forms offered name, email and resume. Three ask for a legal name, which stays manual. One was in French and offered only the resume. It now offers six fields.
 - Tests on Node 24. TypeScript, 422 Node checks, the build and all 29 Chromium workflows passed.
-- Next. Owner approval to publish 0.6.15.
 
 ## Prior release · 0.6.14
 

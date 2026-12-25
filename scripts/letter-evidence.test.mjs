@@ -70,3 +70,23 @@ test('a selected testing scenario stays coherent for a short resume and differen
   checkLength(pipeline);
   checkLength(checkout);
 });
+
+test('work bullets that open with a topic label supply evidence, never another owner’s work', () => {
+  const resume=`Alex Morgan
+alex@example.test
+PROFESSIONAL SUMMARY
+QA Engineer with 6+ years of experience testing APIs and web applications. Builds automation in Java with Selenium, and runs it in CI/CD. Experienced with payment platforms and reporting tools used by several operations groups.
+PROFESSIONAL EXPERIENCE
+QA Engineer | Riverstone | Toronto   2022 – Present
+•   API Testing:   Test APIs with Postman and REST Assured to confirm JSON contracts.
+•   Team Goals:   Built Kubernetes performance tests with JMeter for every service.
+•   Root Cause Analysis:   Debugged failures with SQL and Linux logs in test environments.`;
+  const {letterText,resumeText}=prepareApplication({resume,title:'QA Engineer',company:'Northwind',
+    description:'Requirements\nAPI testing with Postman\nSQL\nDebugging failures on Linux\nKubernetes\nJMeter'});
+  assert.match(letterText,/I (?:also )?test APIs with Postman/);
+  assert.match(letterText,/I (?:also )?debugged failures with SQL/);
+  assert.match(letterText,/I’m a QA Engineer with 6\+ years of experience testing APIs and web applications\./);
+  assert.doesNotMatch(letterText,/Kubernetes performance|API Testing:/);
+  assert.match(resumeText,/•   API Testing:   Test APIs with Postman/);
+  assert.doesNotMatch(resumeText,/spans debug\b/);
+});

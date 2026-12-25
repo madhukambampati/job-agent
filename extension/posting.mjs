@@ -143,7 +143,17 @@ export function readPosting({url:expected,provider,allowIncomplete=false}) {
     // layout when no description label exists, even if a label is hidden.
     const descriptionSelector=provider==='Lever' && !document.querySelector(selectors[1])
       ? '.posting-page .section-wrapper.page-full-width > .section.page-centered' : selectors[1];
-    const description=select(descriptionSelector,sharedDescription,100000);
+    let description=select(descriptionSelector,sharedDescription,100000);
+    // Lever keeps duties and requirements in sections beside the introduction.
+    // Read only labelled list sections that share the introduction's parent.
+    if (provider==='Lever' && description) {
+      const [intro,...others]=Array.from(document.querySelectorAll('[data-qa="job-description"]')).filter(visible);
+      if (intro && !others.length) for (const section of intro.parentElement.children) {
+        if (section===intro || !visible(section) || section.querySelector('[data-qa="job-description"]') ||
+            Array.from(section.querySelectorAll('[data-qa="posting-requirements"]')).filter(visible).length!==1) continue;
+        description+='\n'+read(section,100000);
+      }
+    }
     let company=select(selectors[2],'[data-testid="company-name"],[itemprop=hiringOrganization] [itemprop=name]',240).replace(/\s+/g,' ');
     if (provider==='Greenhouse') company=company.replace(/^at /,'');
     // A dedicated application page may omit the public description. Only

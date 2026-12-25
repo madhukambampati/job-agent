@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.6.15 · Release candidate · December 25, 2026
+## 0.6.16 · Release candidate · December 25, 2026
+
+- Reading a Lever job now includes the duties, requirements and other listed sections. Earlier versions read only the introduction, so matches and documents were based on an incomplete posting.
+- Resume bullets that open with a topic, such as "API testing: Tested ...", now count as work examples in the cover letter. Topics that describe a team, goal or plan are still left out.
+- A cover letter can use the opening sentence of a longer resume summary to introduce the applicant.
+
+## 0.6.15 · Released · December 25, 2026
 
 - The desktop extension recognizes common French contact, resume, cover letter and salary labels. French questions about work permits, status, criminal records, consent and similar topics stay manual.
 
