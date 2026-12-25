@@ -2277,5 +2277,13 @@
   "This PDF couldn't be read. It may be damaged. ({detail})": "ఈ PDF చదవడం సాధ్యం కాలేదు. ఫైల్ దెబ్బతిని ఉండవచ్చు. ({detail})",
   "This PDF couldn't be read: no pages were found. It may be damaged.": "ఈ PDFలో పేజీలు కనిపించలేదు. ఫైల్ దెబ్బతిని ఉండవచ్చు.",
   "This PDF has {count} pages. The limit is {max}.": "ఈ PDFలో {count} పేజీలు ఉన్నాయి. గరిష్ఠ పరిమితి {max}.",
-  "Screen recording isn't available in this browser. To record video, choose {camera}.": "ఈ బ్రౌజర్‌లో స్క్రీన్ రికార్డింగ్ అందుబాటులో లేదు. వీడియో రికార్డ్ చేయడానికి {camera} ఎంచుకోండి."
+  "Screen recording isn't available in this browser. To record video, choose {camera}.": "ఈ బ్రౌజర్‌లో స్క్రీన్ రికార్డింగ్ అందుబాటులో లేదు. వీడియో రికార్డ్ చేయడానికి {camera} ఎంచుకోండి.",
+  "Word to PDF": "Word నుండి PDF",
+  "Barcode Generator": "బార్‌కోడ్ తయారీ",
+  "MP3 Converter": "MP3 మార్పిడి",
+  "Excel Converter": "Excel మార్పిడి",
+  "Excel to CSV": "Excel నుండి CSV",
+  "CSV to Excel": "CSV నుండి Excel",
+  "Python Playground": "పైథాన్ ప్లేగ్రౌండ్",
+  "SQL Playground": "SQL ప్లేగ్రౌండ్"
 }

@@ -24,6 +24,7 @@
     "src/lib/products.ts",
     "build/**/*.ts",
     "../../modules/private-ai/src/sources.ts",
-    "../../modules/private-ai/src/manifest.ts"
+    "../../modules/private-ai/src/manifest.ts",
+    "../../modules/data-lab/src/python/files.ts"
   ]
 }

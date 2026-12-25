@@ -10,3 +10,7 @@ ffmpeg -f lavfi -i testsrc2=size=320x240:rate=30 -f lavfi -i sine=frequency=660:
 ffmpeg -i clip.mp4 -c copy clip.mov
 ffmpeg -f lavfi -i testsrc2=size=240x320:rate=30 -t 2 -c:v libvpx-vp9 -b:v 200k -pix_fmt yuv420p tall.webm
 ```
+
+`report.docx` (python-docx) and `book.xlsx` (openpyxl) hold invented content for the Word and Excel tools: headings, lists,
+a banded table that crosses a page, a picture, Telugu and Hindi text and page-number fields; dates, a leading-zero code, text
+that looks like a formula, a second sheet and an empty one.

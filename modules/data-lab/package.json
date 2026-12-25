@@ -1,0 +1,36 @@
+{
+  "name": "@platform/data-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./excel": "./src/excel/ExcelConverter.tsx",
+    "./python": "./src/python/PythonPlayground.tsx",
+    "./sql": "./src/sql/SqlPlayground.tsx",
+    "./pyodide-files": "./src/python/files.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*",
+    "@platform/dev-tools": "workspace:*",
+    "@platform/image-tools": "workspace:*",
+    "@platform/ui": "workspace:*",
+    "pyodide": "314.0.8",
+    "read-excel-file": "9.3.32",
+    "sql.js": "1.17.0",
+    "write-excel-file": "4.1.23"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.10",
+    "react": "^19.1.1",
+    "typescript": "~5.8.3",
+    "vitest": "^5.1.0"
+  }
+}

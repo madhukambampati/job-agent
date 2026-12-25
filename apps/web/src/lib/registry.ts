@@ -15,6 +15,7 @@ import { tools as studioTools } from "@platform/studios";
 import { tools as mediaTools } from "@platform/media";
 import { tools as videoTools } from "@platform/video";
 import { tools as devTools } from "@platform/dev-tools";
+import { tools as dataTools } from "@platform/data-lab";
 import { tools as aiTools } from "@platform/private-ai";
 
 const careerKit: ToolEntry = {
@@ -39,5 +40,5 @@ const careerKit: ToolEntry = {
 };
 
 /** Every tool the site knows about. Only "available" ones are listed to users. */
-export const registry: ToolEntry[] = [...fileTools, ...imageTools, ...pdfTools, ...govTools, ...studentTools, ...financeTools, ...everydayTools, ...newcomerTools, ...learningTools, ...techvisualTools.filter(t => t.id !== "techvisual" || techVisualLive), ...studioTools, ...mediaTools, ...videoTools, ...devTools, ...aiTools, ...(careerKitLive ? [careerKit] : [])];
+export const registry: ToolEntry[] = [...fileTools, ...imageTools, ...pdfTools, ...govTools, ...studentTools, ...financeTools, ...everydayTools, ...newcomerTools, ...learningTools, ...techvisualTools.filter(t => t.id !== "techvisual" || techVisualLive), ...studioTools, ...mediaTools, ...videoTools, ...devTools, ...dataTools, ...aiTools, ...(careerKitLive ? [careerKit] : [])];
 

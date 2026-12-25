@@ -2,7 +2,7 @@
 # as the <meta> tag in each page (vite.config.ts), so the two can't drift; the header also enforces
 # what a <meta> tag can't: frame-ancestors (only this site may frame its pages; the code sandbox is
 # framed by the site). The sandbox runner's own stricter <meta> policy still applies on top.
-# The build appends a dedicated CSP for each of the three decoder worker files (D-146).
+# The build appends a dedicated CSP for each worker file that needs WebAssembly (D-146, D-150).
 # HSTS: HTTPS only for a year; no preload, which would be hard to undo before a domain is chosen.
 /*
   Content-Security-Policy: %CSP%; frame-ancestors 'self'
@@ -21,6 +21,10 @@
 
 # Built files have content hashes in their names, so they never change.
 /assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The Python runtime's folder name holds its version.
+/python/*
   Cache-Control: public, max-age=31536000, immutable
 
 /preview-build.json

@@ -54,14 +54,14 @@ test.describe("install and search metadata", () => {
     }
   });
 
-  test("Cloudflare restricts WebAssembly to the HEIC, OCR and PDF worker files", async ({ request, baseURL }) => {
+  test("Cloudflare restricts WebAssembly to the worker files that need it", async ({ request, baseURL }) => {
     const hosted = new URL(baseURL!).protocol === "https:";
     const rules = hosted ? [] : await builtRules(request);
     // Use the actual build manifest so neither stale hashes nor a wildcard exception can pass.
     const manifest = await (await request.get("/sw.js")).text();
-    const workers = [...manifest.matchAll(/"(\/assets\/(?:(?:heic|ocr)\.worker-[\w-]+\.js|pdf\.worker\.min-[\w-]+\.mjs))"/g)]
+    const workers = [...manifest.matchAll(/"(\/assets\/(?:(?:heic|ocr|python|sql|mediabunny-mp3-encoder)\.worker-[\w-]+\.js|pdf\.worker\.min-[\w-]+\.mjs))"/g)]
       .map(match => match[1]!).sort();
-    expect(workers.map(path => path.split("-")[0])).toEqual(["/assets/heic.worker", "/assets/ocr.worker", "/assets/pdf.worker.min"]);
+    expect(workers.map(path => path.replace(/-[\w-]{8}\.m?js$/, ""))).toEqual(["/assets/heic.worker", "/assets/mediabunny-mp3-encoder.worker", "/assets/ocr.worker", "/assets/pdf.worker.min", "/assets/python.worker", "/assets/sql.worker"]);
     if (!hosted) {
       const allowed = rules.filter(rule => rule.headers.some(header => /'wasm-unsafe-eval'/i.test(header)));
       expect(allowed.map(rule => rule.path).sort()).toEqual(workers);
@@ -79,11 +79,11 @@ test.describe("install and search metadata", () => {
       }
       // Two CSP rules on one response are both enforced and would break the decoder.
       expect(policy, path).not.toMatch(/[,\n]|'unsafe-eval'|'unsafe-inline'/i);
-      const ocr = path.startsWith("/assets/ocr.");
+      const ocr = path.startsWith("/assets/ocr."), sealed = ocr || /python|mp3/.test(path);
       expect(policy!.split(";").map(directive => directive.trim()), path).toEqual(expect.arrayContaining([
         "default-src 'none'",
         `script-src ${ocr ? "blob:" : "'self'"} 'wasm-unsafe-eval'`,
-        `connect-src '${ocr ? "none" : "self"}'`,
+        `connect-src '${sealed ? "none" : "self"}'`,
       ]));
     }
   });

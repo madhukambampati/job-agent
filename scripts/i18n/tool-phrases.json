@@ -2277,5 +2277,13 @@
   ["This PDF couldn't be read. It may be damaged. ({detail})", "ఈ PDF చదవడం సాధ్యం కాలేదు. ఫైల్ దెబ్బతిని ఉండవచ్చు. ({detail})", "यह PDF पढ़ी नहीं जा सकी। फ़ाइल क्षतिग्रस्त हो सकती है। ({detail})", "No se pudo leer este PDF. Puede estar dañado. ({detail})", "تعذّرت قراءة ملف PDF هذا. قد يكون تالفًا. ({detail})"],
   ["This PDF couldn't be read: no pages were found. It may be damaged.", "ఈ PDFలో పేజీలు కనిపించలేదు. ఫైల్ దెబ్బతిని ఉండవచ్చు.", "इस PDF में कोई पृष्ठ नहीं मिला। फ़ाइल क्षतिग्रस्त हो सकती है।", "No se encontraron páginas en este PDF. Puede estar dañado.", "لم يُعثر على صفحات في ملف PDF هذا. قد يكون تالفًا."],
   ["This PDF has {count} pages. The limit is {max}.", "ఈ PDFలో {count} పేజీలు ఉన్నాయి. గరిష్ఠ పరిమితి {max}.", "इस PDF में {count} पृष्ठ हैं। सीमा {max} है।", "Este PDF tiene {count} páginas. El límite es de {max}.", "عدد صفحات ملف PDF هذا هو {count}. الحد الأقصى هو {max}."],
-  ["Screen recording isn't available in this browser. To record video, choose {camera}.", "ఈ బ్రౌజర్‌లో స్క్రీన్ రికార్డింగ్ అందుబాటులో లేదు. వీడియో రికార్డ్ చేయడానికి {camera} ఎంచుకోండి.", "इस ब्राउज़र में स्क्रीन रिकॉर्डिंग उपलब्ध नहीं है। वीडियो रिकॉर्ड करने के लिए {camera} चुनें।", "Este navegador no permite grabar la pantalla. Para grabar un vídeo, selecciona {camera}.", "لا يدعم هذا المتصفح تسجيل الشاشة. لتسجيل فيديو، اختر {camera}."]
+  ["Screen recording isn't available in this browser. To record video, choose {camera}.", "ఈ బ్రౌజర్‌లో స్క్రీన్ రికార్డింగ్ అందుబాటులో లేదు. వీడియో రికార్డ్ చేయడానికి {camera} ఎంచుకోండి.", "इस ब्राउज़र में स्क्रीन रिकॉर्डिंग उपलब्ध नहीं है। वीडियो रिकॉर्ड करने के लिए {camera} चुनें।", "Este navegador no permite grabar la pantalla. Para grabar un vídeo, selecciona {camera}.", "لا يدعم هذا المتصفح تسجيل الشاشة. لتسجيل فيديو، اختر {camera}."],
+  ["Word to PDF", "Word నుండి PDF", "Word से PDF", "Word a PDF", "تحويل Word إلى PDF"],
+  ["Barcode Generator", "బార్‌కోడ్ తయారీ", "बारकोड जनरेटर", "Generador de códigos de barras", "منشئ الباركود"],
+  ["MP3 Converter", "MP3 మార్పిడి", "MP3 कन्वर्टर", "Convertidor a MP3", "محول MP3"],
+  ["Excel Converter", "Excel మార్పిడి", "Excel कन्वर्टर", "Convertidor de Excel", "محول Excel"],
+  ["Excel to CSV", "Excel నుండి CSV", "Excel से CSV", "Excel a CSV", "تحويل Excel إلى CSV"],
+  ["CSV to Excel", "CSV నుండి Excel", "CSV से Excel", "CSV a Excel", "تحويل CSV إلى Excel"],
+  ["Python Playground", "పైథాన్ ప్లేగ్రౌండ్", "पायथन प्लेग्राउंड", "Zona de práctica de Python", "ساحة تجربة Python"],
+  ["SQL Playground", "SQL ప్లేగ్రౌండ్", "SQL प्लेग्राउंड", "Zona de práctica de SQL", "ساحة تجربة SQL"]
 ]

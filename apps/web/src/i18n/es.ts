@@ -368,6 +368,7 @@ export const es: Translations<MessageKey> = {
   "drop.kind.video": "Vídeo",
   "drop.kind.audio": "Audio",
   "drop.kind.text": "Texto y datos",
+  "drop.kind.office": "Archivos de Word y Excel",
   "drop.kind.archive": "Archivos comprimidos",
   "drop.kind.unknown": "Otros archivos o formatos desconocidos",
   "home.recommended": "Acciones recomendadas",

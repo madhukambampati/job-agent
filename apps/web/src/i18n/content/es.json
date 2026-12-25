@@ -2277,5 +2277,13 @@
   "This PDF couldn't be read. It may be damaged. ({detail})": "No se pudo leer este PDF. Puede estar dañado. ({detail})",
   "This PDF couldn't be read: no pages were found. It may be damaged.": "No se encontraron páginas en este PDF. Puede estar dañado.",
   "This PDF has {count} pages. The limit is {max}.": "Este PDF tiene {count} páginas. El límite es de {max}.",
-  "Screen recording isn't available in this browser. To record video, choose {camera}.": "Este navegador no permite grabar la pantalla. Para grabar un vídeo, selecciona {camera}."
+  "Screen recording isn't available in this browser. To record video, choose {camera}.": "Este navegador no permite grabar la pantalla. Para grabar un vídeo, selecciona {camera}.",
+  "Word to PDF": "Word a PDF",
+  "Barcode Generator": "Generador de códigos de barras",
+  "MP3 Converter": "Convertidor a MP3",
+  "Excel Converter": "Convertidor de Excel",
+  "Excel to CSV": "Excel a CSV",
+  "CSV to Excel": "CSV a Excel",
+  "Python Playground": "Zona de práctica de Python",
+  "SQL Playground": "Zona de práctica de SQL"
 }

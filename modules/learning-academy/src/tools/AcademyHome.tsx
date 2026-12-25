@@ -45,7 +45,7 @@ export default function AcademyHome({ showLabs }: { showLabs: boolean }) {
           <p className="text-sm font-medium">Practice here in Toolkit</p>
           <ul className="list-disc space-y-1 ps-5 text-sm">{LABS.map((l) => <li key={l.id}><a className="underline" href={href(`techvisual/${l.id}`)}>{l.title}</a>{p.scores[`lab/${l.id}`] ? ` · quiz best ${p.scores[`lab/${l.id}`].best}%` : ""}</li>)}</ul>
         </>}
-        <p className="text-sm"><a className="underline" href={href("code-playground")}>JavaScript playground</a></p>
+        <p className="text-sm"><a className="underline" href={href("code-playground")}>JavaScript playground</a> · <a className="underline" href={href("python-playground")}>Python playground</a> · <a className="underline" href={href("sql-playground")}>SQL playground</a></p>
       </section>
       <section aria-labelledby="ac-me" className={card}>
         <h2 id="ac-me" className="text-lg font-semibold">My learning</h2>

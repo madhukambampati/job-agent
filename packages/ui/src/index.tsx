@@ -114,7 +114,7 @@ export function OutputFile({ name, blob, note, children, actionLabel = "Download
   name: string; blob: Blob; note?: string; children?: ReactNode; actionLabel?: string;
 }) {
   const tx = useToolText();
-  const format = ({ "application/pdf": "PDF", "application/zip": "ZIP", "application/json": "JSON", "text/plain": "Text", "text/csv": "CSV", "image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WebP", "image/svg+xml": "SVG", "video/mp4": "MP4", "video/webm": "WebM", "audio/wav": "WAV", "audio/ogg": "Ogg", "audio/opus": "Opus" } as Record<string, string>)[blob.type.split(";")[0]!] || /\.([a-z\d]{1,8})$/i.exec(name)?.[1]?.toUpperCase() || blob.type || "File";
+  const format = ({ "application/pdf": "PDF", "application/zip": "ZIP", "application/json": "JSON", "text/plain": "Text", "text/csv": "CSV", "image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WebP", "image/svg+xml": "SVG", "video/mp4": "MP4", "video/webm": "WebM", "audio/wav": "WAV", "audio/mpeg": "MP3", "audio/ogg": "Ogg", "audio/opus": "Opus" } as Record<string, string>)[blob.type.split(";")[0]!] || /\.([a-z\d]{1,8})$/i.exec(name)?.[1]?.toUpperCase() || blob.type || "File";
   return <div className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 text-sm shadow-sm">
     <p className="break-all font-semibold">{name}</p>
     <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-muted/50 p-3 tabular-nums"><div><dt className="text-xs text-muted-foreground">{tx("Format")}</dt><dd className="font-medium">{format}</dd></div><div><dt className="text-xs text-muted-foreground">{tx("File size")}</dt><dd className="font-medium">{tx("{count} bytes", { count: blob.size })}</dd></div></dl>

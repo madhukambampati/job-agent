@@ -368,6 +368,7 @@ export const ar: Translations<MessageKey> = {
   "drop.kind.video": "فيديو",
   "drop.kind.audio": "صوت",
   "drop.kind.text": "نصوص وبيانات",
+  "drop.kind.office": "ملفات Word وExcel",
   "drop.kind.archive": "أرشيفات",
   "drop.kind.unknown": "ملفات أخرى أو غير معروفة",
   "home.recommended": "إجراءات سريعة مقترحة",

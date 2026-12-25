@@ -3,6 +3,7 @@ import { Button, CompressionResult, Field, focusResult, OutputFile } from "@plat
 import { FilePicker, makeZip } from "@platform/image-tools/ui";
 import { AudioError, duration, findSilences, normalize, resample, slice, toChannels, type Audio } from "./engine";
 import { AUDIO_ACCEPT, baseName, decodeFile, download, exportAudio, extensionFor, formatTime, opusSupported, type ExportFormat } from "./browser";
+import { mp3Rate } from "./mp3";
 
 interface Result { name: string; blob: Blob; info: string; original?: File }
 
@@ -26,9 +27,10 @@ export function trimEnds(a: Audio, thresholdDb = -50): Audio {
   return to - from > 0.05 && (from > 0 || to < d) ? slice(a, from, to) : a;
 }
 
-export default function AudioConverter() {
+export default function AudioConverter({ to = "pcm16" }: { to?: ExportFormat }) {
   const [files, setFiles] = useState<File[]>([]);
-  const [format, setFormat] = useState<ExportFormat>("pcm16");
+  const [format, setFormat] = useState<ExportFormat>(to);
+  const [kbps, setKbps] = useState(192);
   const [rate, setRate] = useState<Rate>("keep");
   const [channels, setChannels] = useState<Channels>("keep");
   const [norm, setNorm] = useState(false);
@@ -52,11 +54,12 @@ export default function AudioConverter() {
         if (format !== "opus" && rate !== "keep" && Number(rate) !== a.sampleRate) a = resample(a, Number(rate));
         if (trim) a = trimEnds(a);
         if (norm) a = normalize(a, -1);
-        const blob = await exportAudio(a, format);
+        const label = `Converting ${i + 1} of ${files.length}: ${f.name}`;
+        const blob = await exportAudio(a, format, p => setBusy(`${label} (${Math.round(p * 100)}%)`), kbps);
         let name = `${baseName(f.name)}.${extensionFor(format)}`;
         for (let n = 2; used.has(name); n++) name = `${baseName(f.name)}-${n}.${extensionFor(format)}`;
         used.add(name);
-        out.push({ name, blob, info: `${formatTime(duration(a))} · ${format === "opus" ? 48000 : a.sampleRate} Hz · ${a.channels.length === 1 ? "mono" : "stereo"} · ${f.size.toLocaleString()} → ${blob.size.toLocaleString()} bytes`, ...(format === "opus" ? { original: f } : {}) });
+        out.push({ name, blob, info: `${formatTime(duration(a))} · ${format === "opus" ? 48000 : format === "mp3" ? mp3Rate(a.sampleRate) : a.sampleRate} Hz · ${a.channels.length === 1 ? "mono" : "stereo"} · ${f.size.toLocaleString()} → ${blob.size.toLocaleString()} bytes`, ...(format === "opus" ? { original: f } : {}) });
       } catch (e) {
         errs.push(e instanceof AudioError ? e.message : `${f.name} couldn't be converted.`);
       }
@@ -80,10 +83,21 @@ export default function AudioConverter() {
               <option value="pcm16">WAV, 16-bit</option>
               <option value="pcm24">WAV, 24-bit</option>
               <option value="float32">WAV, 32-bit float</option>
+              <option value="mp3">MP3 (.mp3)</option>
               <option value="opus" disabled={!canOpus}>Opus (.opus), 128 kbps{canOpus ? "" : " – not supported here"}</option>
             </select>
           )}
         </Field>
+        {format === "mp3" && <Field label="MP3 quality" hint="Higher sounds better and makes a larger file.">
+          {(f) => (
+            <select {...f} value={kbps} onChange={(e) => setKbps(Number(e.target.value))} className={selectClass}>
+              <option value={96}>96 kbps (speech, small)</option>
+              <option value={128}>128 kbps</option>
+              <option value={192}>192 kbps (good for music)</option>
+              <option value={320}>320 kbps (largest)</option>
+            </select>
+          )}
+        </Field>}
         <Field label="Sample rate" hint={format === "opus" ? "Opus always uses 48 kHz." : undefined}>
           {(f) => (
             <select {...f} value={rate} onChange={(e) => setRate(e.target.value as Rate)} disabled={format === "opus"} className={selectClass}>

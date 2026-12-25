@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./barcode-generator": "./src/barcode/BarcodeGenerator.tsx",
     "./qr-code-generator": "./src/qr/QrGenerator.tsx",
     ".": "./src/index.ts",
     "./calculator": "./src/calculator/Calculator.tsx",
@@ -26,7 +27,9 @@
   "dependencies": {
     "@platform/core": "workspace:*",
     "@platform/i18n": "workspace:*",
+    "@platform/image-tools": "workspace:*",
     "@platform/ui": "workspace:*",
+    "jsbarcode": "3.12.3",
     "micromark": "4.0.3",
     "micromark-extension-gfm": "3.0.0",
     "uqr": "0.1.2"

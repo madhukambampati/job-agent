@@ -368,6 +368,7 @@ export const te: Translations<MessageKey> = {
   "drop.kind.video": "వీడియో",
   "drop.kind.audio": "ఆడియో",
   "drop.kind.text": "టెక్స్ట్ మరియు డేటా",
+  "drop.kind.office": "Word, Excel ఫైళ్లు",
   "drop.kind.archive": "ఆర్కైవ్ ఫైళ్లు",
   "drop.kind.unknown": "ఇతర లేదా గుర్తించని ఫైళ్లు",
   "home.recommended": "సూచించిన త్వరిత పనులు",

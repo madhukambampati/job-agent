@@ -92,3 +92,15 @@ The build recorded 95 runtime packages, including workers, separately emitted as
 | libheif-js 1.23.7 | The gate compares the separate JS and WASM byte for byte to npm. WASM also matched the upstream Emscripten build. The packager processes its loader with esbuild. Publish both GNU texts and pinned libheif 1.23.7, libde265 1.0.15, Emscripten and packaging sources in THIRD_PARTY_NOTICES.txt. Recheck availability, usable replacement and patent questions before launch. |
 
 The [1.23.6](https://github.com/strukturag/libheif/releases/tag/v1.23.6) and [1.23.7](https://github.com/strukturag/libheif/releases/tag/v1.23.7) upstream advisories prompted the move from 1.23.5 even though the npm audit reported no matching advisory. The 1.23.7 WASM matched the publisher’s release archive. The upstream packaging script changed only its version pin. Six conversion cases on a temporary copy of the older build passed after replacing just the separate decoder and loader. This verifies one compatible replacement path. It does not settle patent rights.
+
+## Added on 2026-12-25 (D-148 to D-151)
+Licences were read in each installed package. All versions are pinned.
+
+| Package | Version | Licence | Where | Shipped to browsers | Notes |
+|---|---|---|---|---|---|
+| pyodide | 314.0.8 | MPL-2.0; contains CPython 3.14.2 (PSF-2.0) and libffi, zstd, bzip2, zlib, XZ, SQLite | `modules/data-lab` | 13.5 MB in `python/314.0.8/`, unmodified, only after Run | The npm archive has no licence file, so the text of the 314.0.8 tag is in `apps/web/build/attributions/`. Terms of the built-in libraries: `licenses/python-LICENSE.txt` |
+| @mediabunny/mp3-encoder | 1.66.5 | MPL-2.0; contains LAME 3.100 (LGPL-2.0-or-later) | `modules/media` | One 387 KB worker file, unmodified (checked at build), only for MP3 output | The build publishes the bridge source; `lame-3.100-source.tar.gz` is checked against its SHA-256 |
+| sql.js | 1.17.0 | MIT; contains SQLite (public domain) | `modules/data-lab` | 59 KB worker and 688 KB wasm, on the SQL page and for offline use | |
+| read-excel-file, write-excel-file | 9.3.32, 4.1.23 | MIT | `modules/data-lab` | Yes, only when converting | |
+| jsbarcode | 3.12.3 | MIT | `modules/everyday-tools` | Yes, on the barcode page | |
+| @zxing/library | 0.23.0 | Apache-2.0 | `tests/e2e` | No (tests only) | Reads the saved barcodes independently |

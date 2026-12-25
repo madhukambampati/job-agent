@@ -8,6 +8,14 @@ import { STANDARD_COUNTRIES } from "@platform/gov-center";
  */
 const STEPS: Record<string, string[]> = {
   "creator-hub": ["Pick a hook or start with your own words.", "Edit the script, plan shots and rehearse at your own pace.", "Export your draft or keep a calendar of posts."],
+  "word-to-pdf": ["Choose one or more Word files (.docx).", "Keep the document's page size and closest font, or pick others.", "Press Convert to PDF, look through the preview, then download."],
+  "barcode-generator": ["Pick the barcode type your shop, book or scanner needs.", "Type one value per line, or press Use an example.", "Create the barcodes and download the PNG or SVG. Test a printed copy with your scanner."],
+  "excel-converter": ["Choose the direction: from Excel, or to Excel.", "Choose the file and, for a workbook, the sheet and format. Check the preview.", "Convert and download."],
+  "excel-to-csv": ["Choose an Excel workbook (.xlsx).", "Pick a sheet, or all of them, and the separator. Check the preview.", "Press Convert to CSV and download."],
+  "csv-to-excel": ["Choose one or more CSV or JSON files.", "Check the preview, and whether numbers should become Excel numbers.", "Press Make Excel file and download. Each file is a sheet."],
+  "mp3-converter": ["Choose your audio files.", "Pick the MP3 quality: 192 kbps suits most music, 96 kbps suits speech.", "Convert, listen to the result and download."],
+  "python-playground": ["Write Python code or choose an example. Type answers for input() in the box below it.", "Press Run. The first run downloads Python, about 14 MB.", "Read the output or the error, change the code and run again. Copy code you want to keep."],
+  "sql-playground": ["Look at the tables of the practice shop, or open your own SQLite file.", "Write a query or choose an example, then press Run.", "Read the result, and save it as CSV if you need it."],
   // Image tools
   "grayscale-image": ["Choose one or more images.", "Pick greyscale, or black and white with a threshold, and check the preview.", "Press Apply and download the results."],
   "invert-image": ["Choose one or more images.", "Check the preview: every colour is reversed.", "Press Apply and download the results."],

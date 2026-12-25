@@ -254,6 +254,18 @@ const catalog: ToolEntry[] = [
     knownLimitations: ["The built-in PDF fonts cover English and Western European languages only. Text in other scripts is refused with a list of the characters; use the browser's Print → Save as PDF for those.", "Up to 5 MB of text."],
   },
   {
+    ...common, id: "word-to-pdf", name: "Word to PDF", route: "/word-to-pdf",
+    description: "Convert Word documents (.docx) to PDF on your device. Keeps headings, lists, tables, pictures, links, headers, footers and page numbers.",
+    keywords: ["word to pdf", "docx to pdf", "convert word", "doc to pdf", "docx", "word", "resume to pdf", "letter", "microsoft word", "వర్డ్", "वर्ड"],
+    formats: { input: ["docx"], output: ["pdf"] }, dependencies: [PDF_LIB, "fflate (MIT)"], browserRequirements: ["Canvas"],
+    knownLimitations: [
+      "Fonts are replaced with similar standard ones, so line and page breaks can differ from Word. Check the PDF before you send it.",
+      "Telugu, Hindi, Arabic and other scripts the standard PDF fonts don't cover are placed as pictures of the words. They print sharply but can't be searched or copied.",
+      "Columns become one column. Text boxes move into the text. Charts, SmartArt, drawn shapes, comments and EMF or WMF pictures are left out. Equations become plain text.",
+      "Works with .docx files, not the older .doc format or password-protected documents. Up to 50 MB per file and 20 files at a time.",
+    ],
+  },
+  {
     ...common, id: "compare-pdf", name: "Compare PDFs", route: "/compare-pdf",
     description: "Compare two PDFs side by side. Highlight visual changes in text, images and layout and jump between changed pages.",
     keywords: ["compare pdf", "pdf comparison", "pdf diff", "differences", "highlights", "versions", "changes"],

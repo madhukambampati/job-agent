@@ -1,6 +1,6 @@
 import { extensionMismatch, sniff } from "@platform/image-tools/engine";
 
-export type FileGroup = "pdf" | "image" | "video" | "audio" | "text" | "archive" | "unknown";
+export type FileGroup = "pdf" | "image" | "video" | "audio" | "text" | "office" | "archive" | "unknown";
 export interface SmartFile { file: File; group: FileGroup; format: string; mismatch: boolean; dataFormat?: "json" | "json-array" | "csv"; issue?: "empty" | "large" | "unreadable" }
 export const MAX_DISCOVERY_FILES = 50;
 const MAX_BYTES = 1_000_000_000;
@@ -27,6 +27,9 @@ export async function identifyFile(file: File): Promise<SmartFile> {
         try { const rows = parseCsv(text, detectDelimiter(text)); if (rows.length > 1 && rows[0]!.length > 1 && rows.every(r => r.length === rows[0]!.length)) dataFormat = "csv"; } catch { /* Keep generic text actions for malformed tables. */ }
       }
     }
+    // Word and Excel files are ZIPs inside. Their tools check the contents again.
+    const office = info.kind === "zip" ? /\.(docx|xlsx)$/i.exec(file.name)?.[1]?.toLowerCase() as "docx" | "xlsx" | undefined : undefined;
+    if (office) return { file: new File([file], file.name, { type: `application/vnd.openxmlformats-officedocument.${office === "docx" ? "wordprocessingml.document" : "spreadsheetml.sheet"}`, lastModified: file.lastModified }), group: "office", format: office === "docx" ? "Word" : "Excel", mismatch: false };
     return { file: new File([file], file.name, { type: mime, lastModified: file.lastModified }), group, format: dataFormat === "csv" ? "CSV" : dataFormat ? "JSON" : info.kind.toUpperCase(), mismatch, ...(dataFormat ? { dataFormat } : {}) };
   } catch { return { file, group: "unknown", format: "", mismatch: false, issue: "unreadable" }; }
 }
