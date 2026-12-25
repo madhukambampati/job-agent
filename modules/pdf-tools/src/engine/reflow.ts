@@ -16,13 +16,14 @@ export function readText(bytes: Uint8Array, o: ReflowOptions): Read {
   return { parts: {}, model: docOf([{ page: o.page, newPage: true, blocks, ...(o.pageNumbers ? { footer: numberFooter(o.size, "Arial") } : {}) }]) };
 }
 
-export function readWebPage(html: string, dom: DomEnv, o: ReflowOptions, extraCss = ""): Read {
+export function readWebPage(html: string, dom: DomEnv, o: ReflowOptions, extraCss = "", files: Parts = {}): Read {
   const doc = dom.parse(html, "text/html"), parts: Parts = {}, warnings = new Set<string>();
   let missing = 0, drawings = 0;
   const blocks = readHtml(doc.body, {
     avail: avail(o.page), size: o.size, zoom: o.size / 12, font: "Arial", outline: true, warnings,
     sheets: [extraCss, ...[...doc.querySelectorAll("style")].map(s => s.textContent ?? "")],
     picture: src => {
+      if (Object.hasOwn(files, src)) { parts[src] = files[src]!; return src; }
       const data = /^data:image\/([\w+.-]+);base64,(.+)$/is.exec(src.trim()), name = data ? embedded(parts, data[1]!, data[2]!) : undefined;
       if (!name) missing++;
       return name;

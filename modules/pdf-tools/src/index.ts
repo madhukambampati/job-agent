@@ -273,6 +273,17 @@ const catalog: ToolEntry[] = [
     ],
   },
   {
+    ...common, id: "chat-to-pdf", name: "WhatsApp Chat to PDF", route: "/chat-to-pdf",
+    description: "Turn a chat you exported from WhatsApp into a tidy PDF with dates, names and photos. Pick dates and hide phone numbers.",
+    keywords: ["whatsapp", "chat to pdf", "export chat", "whatsapp pdf", "print chat", "conversation", "వాట్సాప్", "व्हाट्सएप"],
+    formats: { input: ["txt", "zip"], output: ["pdf"] }, dependencies: [PDF_LIB, "fflate (MIT)"], browserRequirements: ["Canvas"],
+    knownLimitations: [
+      "Use only your own chats, and get the other person's agreement before you share them. The PDF is not proof that a message is genuine: exported text can be edited.",
+      "Reads the .txt or .zip made by Export chat in the app. Photos show when they are in the ZIP; videos, voice notes and stickers are listed by name.",
+      "Not connected to or approved by WhatsApp. WhatsApp is a trademark of its owner.",
+    ],
+  },
+  {
     ...common, id: "file-to-pdf", name: "File to PDF", route: "/file-to-pdf",
     description: "Convert books, documents, web pages, spreadsheets and comics to PDF on your device: EPUB, Word, ODT, RTF, HTML, Markdown, text, Excel, CSV and CBZ.",
     keywords: ["convert to pdf", "file to pdf", "any file to pdf", "document to pdf", "make pdf", "ebook", "PDFగా మార్చు", "पीडीएफ बनाएं"],
