@@ -4,7 +4,7 @@ permissions:
   contents: read
   checks: read
 jobs:
-  test:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -46,10 +46,70 @@ jobs:
       - name: Repeated PDF fullscreen and search transitions (desktop and mobile)
         run: |
           pnpm --filter @platform/e2e test pdf-more.spec.ts --grep 'viewer: pages, search' --repeat-each=10 --workers=2
-      - name: Full end-to-end and accessibility suite (desktop and mobile)
-        run: pnpm e2e
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: reports
+          path: |
+            tools/job-agent-local/evals/RESULTS.md
+            tests/e2e/playwright-report/
+          if-no-files-found: ignore
+
+  # The full suite, split over four machines. Every test runs in exactly one part.
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Browser for the end-to-end suite
+        run: pnpm --filter @platform/e2e exec playwright install --with-deps chromium
+      - name: Build the public web app
+        run: pnpm build
+      - name: Full end-to-end and accessibility suite, part ${{ matrix.part }} of 4 (desktop and mobile)
+        run: pnpm e2e --shard=${{ matrix.part }}/4
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: reports-browser-${{ matrix.part }}
+          path: |
+            tests/e2e/playwright-report/
+          if-no-files-found: ignore
+
+  # Branch protection requires this check by name. It must run even when a part
+  # fails: GitHub counts a skipped required check as passed.
+  test:
+    needs: [checks, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      PREVIEW: ${{ github.event_name == 'push' && github.ref == 'refs/heads/claude/unified-platform-architecture-25jo08' }}
+    steps:
+      - name: Every part passed
+        run: test "${{ needs.checks.result }} ${{ needs.browser.result }}" = "success success"
+      - uses: actions/checkout@v7.0.1
+        if: env.PREVIEW == 'true'
+      - uses: pnpm/action-setup@v6.1.1
+        if: env.PREVIEW == 'true'
+      - uses: actions/setup-node@v7.2.0
+        if: env.PREVIEW == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: env.PREVIEW == 'true'
+      - run: pnpm build
+        if: env.PREVIEW == 'true'
       - name: Verify and publish Toolkit HTTPS preview links
-        if: github.event_name == 'push' && github.ref == 'refs/heads/claude/unified-platform-architecture-25jo08'
+        if: env.PREVIEW == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -67,11 +127,3 @@ jobs:
           fi
           unset GH_TOKEN
           TOOLKIT_HEAD_SHA="$head_sha" pnpm preview:verify
-      - uses: actions/upload-artifact@v7.0.2
-        if: always()
-        with:
-          name: reports
-          path: |
-            tools/job-agent-local/evals/RESULTS.md
-            tests/e2e/playwright-report/
-          if-no-files-found: ignore

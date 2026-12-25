@@ -636,7 +636,7 @@ Desktop Chromium completed 13 pages × five languages. See docs/platform/TOOL_LO
 - **Clean-up:** 44 unused shadcn/ui components and 30 unused dependencies (Radix primitives, recharts, cmdk, vaul, date-fns, react-hook-form and others) removed.
 - **Tooling:**
   - Lint covers the app, packages, modules and e2e specs.
-  - CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on pnpm: install with a frozen lockfile, typecheck, lint, unit tests, build, e2e on desktop and mobile, job-agent tests, and deterministic evals.
+  - CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on pnpm: install with a frozen lockfile, typecheck, lint, unit tests, build, e2e on desktop and mobile, job-agent tests, and deterministic evals. The full browser suite runs in four parts on separate machines; the required `test` check passes only when every part does.
 
 ### Phase 10 (Design and Photo Studios)
 - **New module `modules/studios`** (category Create), 4 pages, all in the browser:
