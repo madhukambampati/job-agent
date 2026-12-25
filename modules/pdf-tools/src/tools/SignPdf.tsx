@@ -1,6 +1,5 @@
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
-import { canvasToBlob } from "../browser/pdfjs";
 import { outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfItem, type PdfResult } from "../components/pdf-list";
 import { MAX_PAGES, openPdf, savePdf } from "../engine";
 import { addMark, bound, fitMark } from "../engine/sign";
@@ -130,7 +129,8 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
       const el = pad.current!;
       const pixels = el.getContext("2d")!.getImageData(0,0,markWidth,markHeight).data;
       if (!pixels.some((v,i) => i % 4 === 3 && v > 0)) throw new Error();
-      const png = new Uint8Array(await (await canvasToBlob(el, "image/png")).arrayBuffer());
+      // Not toBlob: Chromium leaves that for idle time, which can take over 6 seconds. This picture is small.
+      const png = Uint8Array.from(atob(el.toDataURL("image/png").split(",")[1]!), c => c.charCodeAt(0));
       const doc = await openPdf(item.bytes!, item.password);
       await addMark(doc, index, png, box);
       const bytes = await savePdf(doc);
