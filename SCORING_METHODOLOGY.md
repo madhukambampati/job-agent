@@ -31,7 +31,7 @@ An SDET who states “SDET with over eight years of experience building test fra
 
 AspirantsForYou divides the points with supporting text by the total available points and rounds to the nearest percent. An unsupported mandatory criterion earns no points and stays visible in the review. It has already reduced the weighted fraction. There is no second penalty based on the number of gaps.
 
-For example, ten ordinary matches earn 30 points. With a mandatory certification and a ten-year requirement both unverified, the result is 30/38, rounded to 79%. Fewer than five distinct criteria impose a separate 79% ceiling because the sample is small. A description without comparable criteria receives no score.
+For example, ten ordinary matches earn 30 points. With a mandatory certification and a ten-year requirement both unverified, the result is 30/38, rounded to 79%. Fewer than five distinct criteria impose a separate ceiling because the sample is small: 50% for one, 60% for two, 70% for three and 79% for four. A description without comparable criteria receives no score.
 
 ## Evidence limits
 

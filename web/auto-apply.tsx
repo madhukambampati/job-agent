@@ -1,4 +1,6 @@
-import { QuickLookup } from './greenhouse-import';
+import { QuickLookup, batchLimit, readPostings } from './greenhouse-import';
+import { greenhouseRequest } from './lib/greenhouse.mjs';
+import { scoreResume } from './lib/scoring.mjs';
 import SubmissionAccess from './submission-access';
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
 import {approvedIntakeUrl} from './lib/partner-route.mjs';
@@ -145,8 +147,8 @@ function Evidence({card}:{card:Card}) {
 
 type Lookup = {text:string, validUntil:number|null};
 const pageSize=5;
-function PendingDescriptions({rows,active,previewOnly,prepare,remove}:{
-  rows:Pending[], active:boolean, previewOnly:boolean,
+function PendingDescriptions({rows,active,previewOnly,prepare,remove,checkable,check}:{
+  rows:Pending[], active:boolean, previewOnly:boolean, checkable:number, check:()=>void,
   prepare:(row:Pending,lookup?:Lookup)=>void, remove:(row:Pending)=>void
 }) {
   const [offset,setOffset]=useState(0);
@@ -163,6 +165,11 @@ function PendingDescriptions({rows,active,previewOnly,prepare,remove}:{
       Choose one for individual review outside the automatic match threshold. {previewOnly
         ? 'In preview mode you can paste a description to try drafting locally.'
         : 'Use an available lookup, read a posting with the desktop extension or paste the description.'}</p>
+    {!previewOnly && checkable>0 && <div className="batch-lookup">
+      <button className="primary" disabled={!active} aria-describedby="batch-disclosure" onClick={event=>{if(event.isTrusted)check();}}>
+        Check {Math.min(checkable,batchLimit)} Greenhouse {Math.min(checkable,batchLimit)===1?'description':'descriptions'}</button>
+      <small id="batch-disclosure">Closest titles first. Greenhouse sees each job request, site origin, IP and browser details. Your resume stays here and scores each job on this device. Lever and Ashby need the desktop extension or a pasted description.</small>
+    </div>}
     {rows.slice(start,end).map(row=><article key={row.id}>
       <div><h3>{row.title}</h3>
         <small>{row.company} · {locationSummary(row) || 'Check location'} · {portalName(row.applyUrl)} · Prepare only</small>
@@ -201,6 +208,8 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
   const [warning,setWarning] = useState('');
   const [problem,setProblem] = useState('');
   const [retry,setRetry] = useState(1);
+  const [checking,setChecking]=useState<{done:number,total:number}|null>(null);
+  const [checkedIds,setCheckedIds]=useState<string[]>([]);
   const [fileError,setFileError]=useState('');
   const request = useRef<AbortController|null>(null);
   const quota=(company='')=>guard(readLocal('tracker',[]),filters,new Date(),company);
@@ -275,7 +284,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
         criteria.dryRun?'preview':'checked',result.checked+' checked · '+result.cards.length+' drafts ready')) return;
       ownsQueue.current=true;
       if (!session) setIncoming(null);
-      setFilters(config); setBatch(result); setPaused(false);
+      setFilters(config); setBatch(result); setPaused(false);setCheckedIds([]);
       setBase(resume);
       if(!previewClosest && config.hourly && config.notifications && 'Notification' in window && Notification.permission==='granted') {
         try {new Notification('AspirantsForYou review queue',{body:result.cards.length+' ready for review · '+result.checked+' listings checked in detail',tag:'careerkit-summary'});}
@@ -475,6 +484,51 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
     }
     return result;
   }
+  // Listings already tried stay out of the next check until the queue is
+  // refreshed. Text below the minimum match is not kept.
+  const checkable=(batch?.pending??[]).filter(row=>!checkedIds.includes(row.id) && !!greenhouseRequest(row));
+  async function checkDescriptions() {
+    if (!batch || !session || !ownsQueue.current || paused || complete || previewOnly || request.current || working || manual || review) return;
+    if (conflict()) return setProblem(otherTab);
+    if (Date.now()-batch.scannedAt>=interval) return setProblem('Refresh the queue before checking descriptions.');
+    const room=10-(readSession()?.picks.length??0);
+    if (room<=0) return setProblem('Review or remove a hand-picked job first. You can keep up to 10.');
+    const current=new AbortController();
+    request.current=current;
+    const rows=checkable.slice(0,Math.min(batchLimit,room));
+    let tried=0;
+    const low:{title:string,company:string,score:number}[]=[];
+    let added=0, unscored=0;
+    setChecking({done:0,total:rows.length});setProblem('');setWarning('');
+    try {
+      const result=await readPostings(rows,current.signal,(row,text,deadline)=>{
+        const {score}=scoreResume(resume.text,text,row.title);
+        if (score===null) {unscored++;return '';}
+        if (score<Number(filters.minMatch)) {low.push({title:row.title,company:row.company,score});return '';}
+        const words=text.normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
+        if (filters.mustExclude.normalize('NFKC').toLowerCase().split(',').some(term=>term.trim() && words.includes(term.trim()))) return '';
+        const saved=addToQueue(row,filters.country,text,deadline,revision.current);
+        if (!saved.ok) return saved.message;
+        const updated=readSession();
+        if (!updated) return 'Unable to recheck the saved queue. Reload before continuing.';
+        revision.current=updated.revision;
+        setSession(updated);added++;
+        return '';
+      },done=>{tried=done;setChecking({done,total:rows.length});});
+      if (current!==request.current) return;
+      setCheckedIds(previous=>[...previous,...rows.slice(0,tried).map(row=>row.id)]);
+      const kept=new Set(readSession()?.picks.map(pick=>pick.id));
+      setBatch(value=>value && {...value,pending:value.pending.filter(row=>!kept.has(row.id))});
+      const best=low.sort((a,b)=>b.score-a.score)[0];
+      setWarning(result.read+' read · '+added+' added to Hand-picked jobs · '+low.length+' below '+filters.minMatch+'%'+
+        (unscored ? ' · '+unscored+' without comparable requirements' : '')+(result.failed ? ' · '+result.failed+' unavailable' : '')+'.'+
+        (!added && best ? ' Best checked · '+best.score+'% '+best.title+' at '+best.company+'.' : '')+
+        (result.stopped ? ' '+result.stopped : ''));
+    } finally {
+      setChecking(null);
+      if (request.current===current) request.current=null;
+    }
+  }
   function openPending(row:Pending,lookup?:Lookup) {
     if (!batch || !ownsQueue.current || paused || complete || (lookup && previewOnly) ||
       !batch.pending.includes(row) || !currentAts(row) || Date.now()-batch.scannedAt>=interval)
@@ -653,6 +707,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
       </fieldset>
     </form>}
     {working && <p role="status" className="notice">Checking listings and preparing documents on this device… {retry>1 && 'Attempt '+retry+' of 3.'} <button onClick={pause}>Cancel</button></p>}
+    {checking && <p role="status" className="notice">Reading descriptions from Greenhouse… {checking.done} of {checking.total}. <button onClick={()=>request.current?.abort()}>Cancel check</button></p>}
     {problem && <p role="alert">{problem}</p>}
     {session && !setup && <div className="auto-results">
       <div className="auto-banner panel" tabIndex={-1}>
@@ -708,7 +763,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
           </>}</div>
         </article>)}
         {!!batch.pending.length && <PendingDescriptions key={batch.scannedAt} rows={batch.pending}
-          active={!paused&&!working&&!review&&!manual} previewOnly={previewOnly} prepare={openPending} remove={hidePending}/>}
+          active={!paused&&!working&&!review&&!manual&&!checking} checkable={checkable.length} check={()=>void checkDescriptions()} previewOnly={previewOnly} prepare={openPending} remove={hidePending}/>}
       </>}
     </div>}
     {!!session?.history.length && <details className="panel pilot-log"><summary>Activity · {session.history.length} recent events</summary>

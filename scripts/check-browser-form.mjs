@@ -73,6 +73,8 @@ export async function checkBrowserForm({assets,base,contact,marker,release,refre
       }
       await page.goto(base+'/autopilot/');
       await page.getByLabel('Resume for review queue').fill('Casey Example\nExperience\nBuilt tests in SQL and Python.');
+      // Two criteria have a 60% ceiling.
+      await page.getByLabel('Minimum match (%)').fill('60');
       await button('Start review queue').click();
       await button('Apply').click();
       const fill=button('Fill employer form');

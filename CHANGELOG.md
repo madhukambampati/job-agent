@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.6.9 · Local release candidate · December 25, 2026
+## 0.6.10 · Local release candidate · December 25, 2026
+
+- The review queue can read up to ten public Greenhouse descriptions after one click. Requests run one at a time with a two second pause and stop on cancel or a rate limit. Each job is scored on the device. Jobs at or above the minimum match move to Hand-picked jobs. The rest show a count and the best score.
+- Direct jobs awaiting descriptions are ordered by how much of the title appears in the resume, then by date. This order is not a score.
+- Match estimates with little evidence have lower ceilings: 50% for one criterion, 60% for two and 70% for three. Four keep the 79% ceiling. One shared word could previously reach 79%.
+
+## 0.6.9 · Released · December 25, 2026
 
 - Fixed autofill on current public form layouts. Lever forms were always stopped by an inactive hCaptcha widget, Ashby forms were not recognized because they have no form element, and Greenhouse documents were not attached because the file controls are labelled "Attach".
 - An inactive anti-abuse badge no longer stops a review. A visible challenge still does. The extension never interacts with either.

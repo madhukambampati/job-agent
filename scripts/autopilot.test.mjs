@@ -24,12 +24,12 @@ test('full descriptions determine weighted scores and gaps independent of index 
   ];
   const { matches, total } = rankJobs(jobs, options);
   assert.equal(total, 4);
-  assert.deepEqual(matches.map(m => m.score), [79,67,0,null]);
-  assert.deepEqual(matches[1], { job:jobs[2], score:67, matched:['Python'], gaps:['SQL','Excel'] });
+  assert.deepEqual(matches.map(m => m.score), [67,50,0,null]);
+  assert.deepEqual(matches[0], { job:jobs[2], score:67, matched:['Python'], gaps:['SQL','Excel'] });
   assert.deepEqual(matches[2].gaps.sort(), ['SQL','Selenium']);
   assert.deepEqual(matches[3].matched, []);
   assert.deepEqual(matches[3].gaps, []);
-  const threshold = rankJobs(jobs, { ...options, minMatch:'67' });
+  const threshold = rankJobs(jobs, { ...options, minMatch:'50' });
   assert.equal(threshold.total, 2);
   assert.equal(threshold.reasons.score, 2);
   assert.equal(rankJobs(jobs, { ...options, minMatch:101 }).total, 0);
@@ -50,7 +50,22 @@ test('compact rows prioritize page selection without discarding poor or unscored
   // One recognized criterion cannot establish a 100% full-description score.
   const single = [listing(1, { skills:['SQL'] })];
   assert.equal(rankJobs(single, config).total, 0);
-  assert.equal(rankJobs(single, {...config,minMatch:79}).matches[0].score, 79);
+  assert.equal(rankJobs(single, {...config,minMatch:50}).matches[0].score, 50);
+});
+
+test('listings without text are ordered by title words in the resume and get no score', t => {
+  const listing=listings(t);
+  const link = (id,title,hours) => {
+    const stamp=new Date(now-hours*3600_000).toISOString();
+    return {...listing(id,{title,metadataOnly:true}),company:'Fixture '+id,description:undefined,posted:undefined,
+      source:'StoreSignal fresh jobs sample',sourceId:'greenhouse:fixture'+id+':'+id,
+      applyUrl:'https://job-boards.greenhouse.io/fixture'+id+'/jobs/'+id,detailPath:'0123456789abcdef01234567/canada-1.json',
+      verified:stamp,sourceSnapshot:stamp,expiresAt:new Date(Date.parse(stamp)+48*3600_000).toISOString()};
+  };
+  const { pending,matches } = filterCandidates([link(11,'Warehouse Manager',1),link(12,'QA Engineer',5),link(13,'Playwright QA Engineer',2)],options);
+  assert.deepEqual(pending.map(job=>job.id),['12','13','11']);
+  assert.equal(matches.length,0);
+  assert.ok(pending.every(job=>job.score===undefined));
 });
 
 test('local preferences, skipping and excluded companies work together', t => {

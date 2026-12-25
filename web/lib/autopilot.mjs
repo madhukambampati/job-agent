@@ -171,7 +171,15 @@ function select(jobs, options, indexOnly) {
   // A complete listing always takes precedence over a duplicate metadata
   // row. Report missing text separately from qualified candidates.
   for (const job of links) if (!rejected(job,true)) pending.push(job);
-  pending.sort((a,b)=>newest(b)-newest(a));
+  // With no description, a title is the only local hint. It orders the list
+  // and never creates a score or removes a listing.
+  const words = text => normalize(text).match(/[\p{L}\d+#]{2,}/gu) ?? [];
+  const known = new Set(pending.length ? words(resume) : []);
+  const hint = new Map(pending.map(job => {
+    const title = [...new Set(words(job.title))];
+    return [job,title.length ? title.filter(word=>known.has(word)).length/title.length : 0];
+  }));
+  pending.sort((a,b)=>hint.get(b)-hint.get(a) || newest(b)-newest(a));
   const [first]=closest;
   const bestBelow = !matches.length && first
     ? {score:first.score,title:first.title,company:first.company,gaps:first.gaps} : null;

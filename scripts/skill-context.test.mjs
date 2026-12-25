@@ -130,7 +130,7 @@ test('section changes and recruiting footers do not turn company slogans or comp
   }
   const gated = scoreResume(resume,details+'\nYou must be eligible for a work permit.');
   assert.equal(gated.breakdown.at(-1).kind,'requirement');
-  assert.equal(gated.cap,79);
+  assert.equal(gated.cap,70);
 });
 
 test('must-have and nice-to-have skills headings set priority and never become standalone labels', t => {

@@ -90,7 +90,7 @@ try{
   assert.deepEqual(await page.evaluate(()=>window.displayed),['Ready for review · 1']);
   await reminders.uncheck();
   await page.getByRole('combobox',{name:'Region',exact:true}).selectOption('canada');
-  await page.getByLabel('Strong resume match (%)').fill('70');
+  await page.getByLabel('Strong resume match (%)').fill('60');
   await button('Save preferences').click();
   await page.evaluate(m=>{
     localStorage.setItem('careerkit:resumes',JSON.stringify([{id:'r',name:'Resume',text:m+'\nSkills\nPython, SQL'}]));

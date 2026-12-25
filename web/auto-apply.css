@@ -85,3 +85,5 @@
 .pending-descriptions article > :nth-child(3){flex-basis:100%}
 .pending-descriptions h2:focus{outline-offset:3px}
 .pending-descriptions .actions{flex-wrap:wrap}
+.batch-lookup{display:grid;gap:8px;justify-items:start;margin-block:12px}
+.batch-lookup small{line-height:1.5}

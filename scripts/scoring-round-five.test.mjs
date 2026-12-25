@@ -111,6 +111,6 @@ test('two mandatory gaps retain the weighted score and let incremental evidence 
       assert.ok(['Docker','Jenkins'].every(term=>queue.matches[0].gaps.includes(term)));
     } else assert.equal(queue.bestBelow.score,score);
   }
-  assert.equal(checked('Python','Python').score,79);
+  assert.equal(checked('Python','Python').score,50);
   assert.equal(checked('Python','').score,null);
 });

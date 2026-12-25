@@ -178,6 +178,7 @@ try {
   // reach the send review, even when the underlying URL looks plausible.
   await page.goto(base+'/autopilot/');
   await page.getByLabel('Resume for review queue').fill('Casey Example\nExperience\nBuilt tests in SQL and Python.');
+  await page.getByLabel('Minimum match (%)').fill('60');
   await button('Start review queue').click();
   await button('Review').first().waitFor();
   assert.equal(await button('Review').count(),1);

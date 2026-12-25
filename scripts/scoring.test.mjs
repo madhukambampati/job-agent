@@ -25,7 +25,7 @@ test('reported QA terms appear as distinct gaps without adding unverified resume
 });
 
 test('only thin evidence has a ceiling and every unverified must-have earns zero points', () => {
-  assert.equal(scoreResume(core, 'Python SQL Git Docker').score,79);
+  assert.deepEqual(['Python','Python SQL','Python SQL Git','Python SQL Git Docker'].map(text=>scoreResume(core,text).score),[50,60,70,79]);
   assert.equal(scoreResume(core, core).score,100);
   assert.equal(scoreResume(core,core+'\n10+ years').score,88);
   assert.equal(scoreResume(core,core+'\n10+ years\nMandatory: ISTQB Advanced').score,79);
@@ -75,7 +75,7 @@ test('alternatives share one criterion, alongside separate required and preferre
   assert.equal(scoreResume('SQL', 'One of Java, SQL, Python').breakdown.length,1);
   assert.equal(scoreResume('Docker', 'Kubernetes, Docker or similar tools').breakdown.length,1);
   assert.equal(scoreResume('SQL','A degree or 3 years of experience').score,0);
-  assert.equal(scoreResume('3 years of professional experience','A degree or 3 years of experience').score,79);
+  assert.equal(scoreResume('3 years of professional experience','A degree or 3 years of experience').score,50);
 });
 
 test('education checks named fields, section boundaries exclude benefits and promotional text', () => {
@@ -145,7 +145,7 @@ test('partial qualifications appear for review without earning points', () => {
     '10 years in QA, ISTQB Advanced required\nMBA');
   assert.equal(report.score,0);
   assert.deepEqual(report.breakdown.map(item=>item.mention),['8+ years in quality assurance.','ISTQB Foundation.','Studying an MBA.']);
-  assert.equal(report.cap,79);
+  assert.equal(report.cap,70);
   const legal = scoreResume('I have an unrestricted work permit.','Must have an unrestricted work permit.');
   assert.equal(legal.score,0);
   assert.match(legal.breakdown[0].mention,/unrestricted work permit/);

@@ -10,6 +10,56 @@ const failure='Could not reach Greenhouse. Open the posting and use the extensio
 let inFlight:Worker|null=null;
 let queueCooldown=0;
 
+export const batchLimit=10;
+type BatchResult={read:number,failed:number,stopped:string};
+// One applicant click reads a short, visible list one posting at a time.
+// Stop on a limit, a cancel or a closed page. Never retry or continue later.
+export async function readPostings<T extends ApplicationJob>(jobs:T[],signal:AbortSignal,
+  receive:(job:T,text:string,validUntil:number|null)=>string,progress:(done:number)=>void):Promise<BatchResult> {
+  const result={read:0,failed:0,stopped:''};
+  if (inFlight) return {...result,stopped:'Finish the current job lookup first.'};
+  if (Date.now()<queueCooldown) return {...result,stopped:'Please wait '+Math.ceil((queueCooldown-Date.now())/1000)+' seconds before another lookup.'};
+  for (const [index,job] of jobs.slice(0,batchLimit).entries()) {
+    if (index) await new Promise(resolve=>setTimeout(resolve,2000));
+    if (signal.aborted) return {...result,stopped:'Check cancelled.'};
+    const posting=greenhouseRequest(job);
+    if (!posting) {result.failed++;progress(index+1);continue;}
+    const data=await new Promise<any>(resolve=>{
+      let worker:Worker;
+      try {worker=new Worker(new URL('./lib/greenhouse-worker.ts',import.meta.url),{type:'module'});}
+      catch {resolve({error:failure});return;}
+      inFlight=worker;
+      const finish=(value:any)=>{
+        clearTimeout(timer);signal.removeEventListener('abort',cancel);
+        worker.terminate();
+        if (inFlight===worker) inFlight=null;
+        resolve(value);
+      };
+      const cancel=()=>finish({error:'cancelled'});
+      const timer=window.setTimeout(()=>finish({error:failure}),15000);
+      signal.addEventListener('abort',cancel,{once:true});
+      worker.onerror=event=>{event.preventDefault();finish({error:failure});};
+      worker.onmessage=({data})=>finish(data);
+      worker.postMessage(posting);
+    });
+    queueCooldown=Date.now()+2000;
+    if (signal.aborted) return {...result,stopped:'Check cancelled.'};
+    if (/limiting requests/.test(data?.error)) {
+      queueCooldown=Date.now()+60000;
+      return {...result,stopped:'Greenhouse is limiting requests. Try again later.'};
+    }
+    const current=typeof data?.description==='string' && data.description.trim() && greenhouseRequest(job) &&
+      (data.validUntil===null || Number.isFinite(data.validUntil) && data.validUntil>Date.now());
+    if (current) {
+      result.read++;
+      const stopped=receive(job,data.description,data.validUntil);
+      if (stopped) return {...result,stopped};
+    } else result.failed++;
+    progress(index+1);
+  }
+  return result;
+}
+
 type Props={
   quick?:boolean,
   job:ApplicationJob, ready:boolean, disabled:boolean, reading:boolean,

@@ -2,7 +2,17 @@
 
 ## Current phase
 
-December 25, 2026 · 0.6.9 local candidate on `careerkit/migration`. Not deployed. 0.6.8 was published at `eb5e59d` with owner approval. The Worker build succeeded and the live home page shows the new name.
+December 25, 2026 · 0.6.10 local candidate on `careerkit/migration`. Not deployed. 0.6.9 was published at `eb74c5d` with owner approval. The Worker build and the GitHub check succeeded, and the live extension ZIP matched its checksum.
+
+- Added a one-click check of up to ten Greenhouse descriptions in the queue, title ordering for jobs without text and lower ceilings for thin evidence. See the changelog.
+- Measured on the live December 25 Canada feed. 169 of 439 listings are direct and none has a description. By portal: 50 SmartRecruiters, 33 Lever, 29 Greenhouse, 23 Ashby and 34 City of Edmonton. For the QA role, 9 direct listings await text. Six are Veeva test or quality roles on Lever and only two are on Greenhouse, both biotech quality operations. This release therefore does not fill a Canada software QA queue. Lever text needs the desktop extension or a paste.
+- Tests on Node 24. TypeScript, 418 Node checks and the build passed. 28 of 29 Chromium workflows passed in the final parallel run, including the new `batch-lookup-smoke.mjs`. `browser-smoke.mjs` timed out once waiting for the Tracker page during that run, passed in the previous full run and then passed three of three runs alone. Checks that pinned the old 79% ceiling for one to three criteria were updated on purpose.
+- Not tested. A live Greenhouse request from a browser. The checks intercept every request.
+- Next. Owner approval to publish 0.6.10. Then shorten the extension read for Lever and Ashby jobs in the queue, and look for more licensed Canadian QA sources.
+
+## Prior release · 0.6.9
+
+December 25, 2026 · 0.6.9 on `careerkit/migration`, published at `eb74c5d`. 0.6.8 was published at `eb5e59d` with owner approval. The Worker build succeeded and the live home page shows the new name.
 
 - The 0.6.8 GitHub check failed after release. The sidebar name was clipped with the runner's wider font. Fixed, and the check now also measures a wide fallback font.
 - Offline replay of six public form pages, two each from Greenhouse, Lever and Ashby. With 0.6.8, both Lever and both Ashby pages filled nothing, and Greenhouse missed both documents. With 0.6.9 every approved field and file was filled on all six. Scripts were removed, values were synthetic, and no employer site was contacted from the test browser.

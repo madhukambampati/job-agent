@@ -462,8 +462,9 @@ function scoreTotals(breakdown) {
   const reasons = [];
   // A must-have without evidence already costs four points. A second
   // deduction obscured differences in evidence across otherwise strong jobs.
-  const cap = total && breakdown.length < 5 ? 79 : null;
-  if (cap) reasons.push('Fewer than five distinct criteria were detected. The estimate is limited to 79%.');
+  // One shared word is weak evidence. The ceiling rises with each criterion.
+  const cap = total && breakdown.length < 5 ? [50,60,70,79][breakdown.length-1] : null;
+  if (cap) reasons.push('Fewer than five distinct criteria were detected. The estimate is limited to '+cap+'%.');
   if (missing) reasons.push(missing + (missing===1 ? ' must-have is' : ' must-haves are') + ' unverified. Check before applying.');
   const score = total ? Math.min(cap ?? 100,Math.round(100*earned/total)) : null;
   return {score,earned,total,cap,reasons};

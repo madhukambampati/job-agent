@@ -132,7 +132,7 @@ export function Settings(){
       <h2><Search size={18}/>My Matches</h2>
       <label>Region<select value={country} onChange={e=>setCountry(e.target.value)}>{[...countries].map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label>
       <label>Strong resume match (%)<input type="number" required min="1" max="100" value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>
-      <p>This controls your dashboard and My Matches. Estimates with fewer than five criteria are capped at 79%. Your <a href="/autopilot/">Autopilot preferences</a> are separate.</p>
+      <p>This controls your dashboard and My Matches. Estimates with fewer than five criteria are capped between 50% and 79%. Your <a href="/autopilot/">Autopilot preferences</a> are separate.</p>
       <button className="primary">Save preferences</button><p role="status">{message}</p></form>
     <section className="ck-panel"><h2><CalendarClock size={18}/>Tracker reminders</h2>
       <p>Show counts for interviews and follow-ups today, reviews, verifications, confirmations, failures and daily limits. Your device may display these on a lock screen. Requires an open, visible tab.</p>
