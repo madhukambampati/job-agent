@@ -66,6 +66,16 @@ This is a local Node tool and is never shipped to browsers. Its dependencies are
 - jsqr 1.4.0 (Apache-2.0, pinned) is a test-only decoder, independent of uqr. No runtime app bundle impact. It decodes the exported PNG and SVG from synthetic test inputs only.
 - The workspace audit reported zero advisories on this date. Both libraries are used with bounded inputs. Desktop and mobile Chrome emulation were tested.
 
+### Sign PDF · 25 December 2026
+
+| Fontsource package | Version | Licence | Shipped asset |
+|---|---|---|---|
+| @fontsource/great-vibes | 5.3.1 | OFL-1.1 | Regular Latin WOFF2, 42,800 bytes |
+| @fontsource/caveat | 5.3.1 | OFL-1.1 | Regular Latin WOFF2, 48,836 bytes |
+| @fontsource/pacifico | 5.3.1 | OFL-1.1 | Regular Latin WOFF2, 32,280 bytes |
+
+The Sign PDF module loads the three unmodified font files from this site via the browser's FontFace API. The build includes each package's copyright and licence in the third-party notices. The fonts are bundled with the tool and never sold separately. On updates, check the licence files, asset sizes, browser rendering and offline cache. All three packages were updated in December 2026 and have no runtime dependencies. The 25 December workspace audit listed no advisories for these packages.
+
 ### Preview distribution review · 13 December 2026
 
 The build recorded 95 runtime packages, including workers, separately emitted assets and copied data. This count excludes development tools and nested native code. No new runtime dependency or change to the allowed licence set was required. Keep package licences, attribution files and third-party source adjacent to the site's distribution. A text-presence check alone cannot determine licence compatibility.

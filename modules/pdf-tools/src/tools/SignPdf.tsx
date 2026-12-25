@@ -1,26 +1,40 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
-import { canvasToBlob, renderPage } from "../browser/pdfjs";
+import { canvasToBlob } from "../browser/pdfjs";
 import { outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfItem, type PdfResult } from "../components/pdf-list";
-import { openPdf, savePdf } from "../engine";
+import { MAX_PAGES, openPdf, savePdf } from "../engine";
 import { addMark, bound, fitMark } from "../engine/sign";
+import SignaturePages, { type Position } from "./SignaturePages";
+import { loadSignatureFonts, signatureFonts } from "./signature-fonts";
 
 type Point = [number, number];
 const ink = "#0F2040";
 const markWidth = 960, markHeight = 300;
 
-function drawMark(canvas: HTMLCanvasElement, typed: string, strokes: Point[][]) {
+const styles = ["Classic", "Flourish", "Handwritten", "Bold script"] as const;
+const usesFallback = (name: string) => /[^\u0020-\u00ff\u2010-\u201f]/u.test(name);
+
+function drawMark(canvas: HTMLCanvasElement, typed: string, strokes: Point[][], style: number) {
   const c = canvas.getContext("2d")!;
   c.clearRect(0, 0, canvas.width, canvas.height);
   c.lineWidth = 6;
   c.strokeStyle = c.fillStyle = ink;
   c.lineCap = c.lineJoin = "round";
   if (typed) {
+    c.save();
     c.textAlign = "center";
-    c.textBaseline = "middle";
+    c.textBaseline = "alphabetic";
     c.direction = /[\u0590-\u08ff]/.test(typed) ? "rtl" : "ltr";
-    c.font = "italic 134px Georgia, serif";
-    c.fillText(typed, markWidth / 2, markHeight / 2, markWidth - 72);
+    c.font = style === 0 ? "italic 180px Georgia, serif" : '180px "' + signatureFonts[style - 1] + '", cursive, sans-serif';
+    // Size to actual ink, including flourishes and descenders outside the advance width.
+    const m = c.measureText(typed);
+    const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    const h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    const scale = Math.min(1.4, (markWidth - 48) / Math.max(1, w), (markHeight - 36) / Math.max(1, h));
+    c.translate(markWidth / 2, markHeight / 2);
+    c.scale(scale, scale);
+    c.fillText(typed, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+    c.restore();
   } else {
     for (const stroke of strokes) {
       c.beginPath();
@@ -30,61 +44,77 @@ function drawMark(canvas: HTMLCanvasElement, typed: string, strokes: Point[][]) 
   }
 }
 
-function Editor({ item, busy, setBusy, reset }: { item: PdfItem; busy: boolean; setBusy: (b: boolean) => void; reset: () => void }) {
+const StylePicker = memo(function StylePicker({ name, style, loaded, choose }: {
+  name: string; style: number; loaded: boolean[] | null; choose: (value: number) => void;
+}) {
   const tx = useToolText();
-  const [index, setIndex] = useState(0);
+  return <fieldset className="min-w-0 space-y-2">
+    <legend className="text-xs font-semibold">{tx("Signature style")}</legend>
+    <div className="grid grid-cols-2 gap-2">
+      {styles.map((label, i) => {
+        const available = !i || loaded?.[i - 1];
+        return <button key={label} type="button" data-sign-style={i} disabled={!available} aria-pressed={style === i}
+          className={"relative flex min-w-0 flex-col items-center rounded-xl border p-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 " +
+            (style === i ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted")}
+          onClick={() => choose(i)}>
+          <canvas aria-hidden="true" className="mb-1.5 w-full rounded-lg bg-white" width={markWidth} height={markHeight}
+            ref={el => { if (el && available) drawMark(el, name.trim() || "Aa", [], i); }} />
+          <span>{style === i && <span aria-hidden="true">✓ </span>}{tx(label)}</span>
+        </button>;
+      })}
+    </div>
+    {!loaded && <p role="status" className="text-xs">{tx("Loading styles…")}</p>}
+    {loaded?.includes(false) && <p role="status" className="text-xs">{tx("Some styles are unavailable. You can still type or draw.")}</p>}
+    {usesFallback(name) && <p className="text-xs">{tx("Some letters use your device font.")}</p>}
+  </fieldset>;
+});
+
+function Editor({ item, busy, setBusy, reset, fonts }: {
+  item: PdfItem; busy: boolean; setBusy: (b: boolean) => void; reset: () => void; fonts: boolean[] | null;
+}) {
+  const tx = useToolText();
+  const pageId = useId();
+  const [position, setPosition] = useState<Position>({index: 0, x: 70, y: 80});
+  const { index, x, y } = position;
+  const [preview, setPreview] = useState<{ index: number; ratio: number } | null>(null);
+  const ratio = preview?.index === index ? preview.ratio : 0;
+  const [reveal, setReveal] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [drawingStroke, setDrawingStroke] = useState(false);
+  const [style, setStyle] = useState(0);
   const [mode, setMode] = useState<"type" | "draw">("type");
   const [name, setName] = useState("");
   const [drawing, setDrawing] = useState<Point[][]>([]);
   const active = useRef<{ id: number; points: Point[] } | null>(null);
-  const pad = useRef<HTMLCanvasElement>(null), overlay = useRef<HTMLCanvasElement>(null);
-  const preview = useRef<HTMLCanvasElement>(null);
-  const [ratio, setRatio] = useState(0);
-  const [failedPreview, setFailedPreview] = useState(false);
-  const [x, setX] = useState(70), [y, setY] = useState(80), [size, setSize] = useState(32);
+  const pad = useRef<HTMLCanvasElement>(null);
+  const [size, setSize] = useState(32);
   const [error, setError] = useState(false);
   const [results, setResults] = useState<PdfResult[]>([]);
   const ready = mode === "type" ? !!name.trim() : drawing.length > 0;
   const box = fitMark(ratio || 1, markWidth / markHeight, x / 100, y / 100, size / 100);
-  const invalidate = () => { setResults([]); setError(false); };
+  const invalidate = useCallback(() => { setResults(old => old.length ? [] : old); setError(false); }, []);
+  const chooseStyle = useCallback((i: number) => { setStyle(i); invalidate(); }, [invalidate]);
 
-  useEffect(() => {
-    let alive = true;
-    const doc = item.view!;
-    async function paint() {
-      const page = await doc.getPage(index + 1);
-      const vp = page.getViewport({ scale: 1 });
-      const edge = Math.max(vp.width, vp.height);
-      if (Math.min(vp.width, vp.height) / edge < 0.01) throw new Error();
-      const { canvas } = await renderPage(doc, index, 72 * 1400 / edge);
-      if (alive && preview.current) {
-        const el = preview.current;
-        el.width = canvas.width; el.height = canvas.height;
-        el.getContext("2d")!.drawImage(canvas, 0, 0);
-        setRatio(vp.width / vp.height);
-      }
-      canvas.width = canvas.height = 0;
-    }
-    void paint().catch(() => { if (alive) setFailedPreview(true); });
-    return () => { alive = false; };
-  }, [item.view, index]);
+  const move = (next: Position) => { setPosition(next); invalidate(); };
+  const options = useMemo(() => Array.from({length: item.pages!}, (_, i) =>
+    <option key={i} value={i}>{tx("{page} of {pages}", { page:i + 1, pages:item.pages! })}</option>
+  ), [item.pages, tx]);
 
-  useEffect(() => {
-    const text = mode === "type" ? name.trim() : "";
-    const strokes = mode === "draw" ? drawing : [];
-    if (pad.current) drawMark(pad.current, text, strokes);
-    if (overlay.current) drawMark(overlay.current, text, strokes);
-  }, [mode, name, drawing]);
+  const paint = useCallback((el: HTMLCanvasElement | null) => {
+    if (el) drawMark(el, mode === "type" ? name.trim() : "", mode === "draw" ? drawing : [], style);
+  }, [mode, name, drawing, style]);
+  useEffect(() => { paint(pad.current); }, [paint]);
 
   const point = (e: PointerEvent<HTMLCanvasElement>): Point => {
     const r = e.currentTarget.getBoundingClientRect();
     return [bound((e.clientX-r.left)/r.width,1)*markWidth, bound((e.clientY-r.top)/r.height,1)*markHeight];
   };
+  const canSave = ready && ratio > 0 && !busy && !dragging && !drawingStroke;
   async function save() {
-    if (!ready || !ratio || busy) return;
+    if (!canSave) return;
     setBusy(true); invalidate();
     try {
-      const el = overlay.current!;
+      const el = pad.current!;
       const pixels = el.getContext("2d")!.getImageData(0,0,markWidth,markHeight).data;
       if (!pixels.some((v,i) => i % 4 === 3 && v > 0)) throw new Error();
       const png = new Uint8Array(await (await canvasToBlob(el, "image/png")).arrayBuffer());
@@ -98,17 +128,19 @@ function Editor({ item, busy, setBusy, reset }: { item: PdfItem; busy: boolean; 
   }
 
   return <>
-    <fieldset disabled={busy} className="grid min-w-0 items-start gap-5 lg:grid-cols-2">
+    <fieldset disabled={busy} className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(18rem,2fr)_minmax(0,3fr)]">
       <legend className="sr-only">{tx("Signature")}</legend>
       <div className="min-w-0 space-y-4 rounded-2xl border bg-card p-4">
         <div className="flex flex-wrap gap-2">
           {(["type","draw"] as const).map(m => <Button key={m} variant={m === mode ? "primary" : "secondary"} aria-pressed={m === mode} onClick={() => { setMode(m); invalidate(); }}>{tx(m === "type" ? "Type name" : "Draw signature")}</Button>)}
         </div>
         {mode === "type" && <Field label={tx("Your name")}>{props => <input {...props} className={inputClass} dir="auto" maxLength={64} autoComplete="off" spellCheck={false} value={name} onChange={e => { setName(e.target.value); invalidate(); }} />}</Field>}
-        <canvas ref={pad} aria-label={tx("Signature")} role="img" width={markWidth} height={markHeight} className={"w-full rounded-xl border bg-white " + (mode === "draw" ? "touch-none cursor-crosshair" : "")}
+        {mode === "type" && <StylePicker name={name} style={style} loaded={fonts} choose={chooseStyle} />}
+        <canvas hidden={mode !== "draw"} ref={pad} aria-label={tx("Signature")} role="img" width={markWidth} height={markHeight} className={"w-full rounded-xl border bg-white " + (mode === "draw" ? "touch-none cursor-crosshair" : "")}
           onPointerDown={e => {
             if (mode !== "draw" || busy || !e.isPrimary || e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
+            setDrawingStroke(true);
             active.current = { id:e.pointerId, points:[point(e)] };
             invalidate();
           }}
@@ -124,6 +156,7 @@ function Editor({ item, busy, setBusy, reset }: { item: PdfItem; busy: boolean; 
             const path = active.current;
             if (path?.id === e.pointerId) {
               active.current = null;
+              setDrawingStroke(false);
               if (path.points.length > 1) setDrawing(old => [...old,path.points]);
             }
           }} />
@@ -131,25 +164,39 @@ function Editor({ item, busy, setBusy, reset }: { item: PdfItem; busy: boolean; 
           <Button disabled={!drawing.length} onClick={() => { setDrawing(drawing.slice(0,-1)); invalidate(); }}>{tx("Undo")}</Button>
           <Button disabled={!drawing.length} onClick={() => { setDrawing([]); invalidate(); }}>{tx("Clear")}</Button>
         </div>}
-        <Field label={tx("Page")}>{p => <select {...p} className={inputClass} value={index} onChange={e => { setIndex(Number(e.target.value)); setRatio(0); setFailedPreview(false); invalidate(); }}>
-          {Array.from({length:item.pages!}, (_,i) => <option value={i} key={i}>{tx("{page} of {pages}", {page:i+1,pages:item.pages!})}</option>)}
-        </select>}</Field>
-        {([["Signature width",size,setSize,8,80],["Horizontal position",x,setX,0,100],["Vertical position",y,setY,0,100]] as const).map(([label,value,set,min,max]) =>
-          <Field key={label} label={tx(label) + " · " + value + "%"}>{p => <input {...p} dir="ltr" type="range" className="block h-11 w-full accent-primary" value={value} min={min} max={max} onChange={e => { set(Number(e.target.value)); invalidate(); }} />}</Field>)}
+        {(["Signature width", "Horizontal position", "Vertical position"] as const).map((label, i) => {
+          const value = [size, Math.round(x), Math.round(y)][i];
+          return <Field key={label} label={tx(label) + " · " + value + "%"}>{p =>
+            <input {...p} dir="ltr" type="range" className="block h-10 w-full accent-primary" value={value}
+              min={i ? 0 : 8} max={i ? 100 : 80} onChange={e => {
+                const n = Number(e.target.value);
+                if (!i) { setSize(n); invalidate(); }
+                else move({ ...position, [i === 1 ? "x" : "y"]: n });
+              }} />}
+          </Field>;
+        })}
       </div>
       <div className="min-w-0 space-y-3">
-        <p className="text-sm">{tx("Tap the page to place your signature, or use the sliders.")}</p>
-        {!ratio && <p role="status">{tx(failedPreview ? "Could not preview this page. Try another page." : "Opening preview…")}</p>}
-        <button type="button" dir="ltr" className="relative block w-full cursor-crosshair border bg-white focus-visible:outline-2 focus-visible:outline-primary" hidden={!ratio} aria-label={tx("Place signature")} onClick={e => {
-          const r=e.currentTarget.getBoundingClientRect();
-          setX(e.detail ? Math.round(100*(e.clientX-r.left)/r.width) : 50);
-          setY(e.detail ? Math.round(100*(e.clientY-r.top)/r.height) : 50);
-          invalidate();
-        }}>
-          <canvas className="block w-full" ref={preview} />
-          <canvas aria-hidden="true" ref={overlay} width={markWidth} height={markHeight} className="pointer-events-none absolute" style={{ left: box.x*100+"%", top:box.y*100+"%", width:box.width*100+"%", height:box.height*100+"%" }} />
-        </button>
-        <Button variant="primary" disabled={!ready || !ratio || busy} onClick={save}>{tx(busy ? "Saving PDF…" : "Save signed PDF")}</Button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <label htmlFor={pageId}>{tx("Page")}</label>
+            <select id={pageId} className={inputClass + " !w-auto"} value={index} onChange={e => {
+              move({ ...position, index: Number(e.target.value) });
+              setReveal(n => n + 1);
+            }}>{options}</select>
+          </div>
+          {ready && <Button variant="secondary" onClick={() => setReveal(n => n + 1)}>{tx("Show signature")}</Button>}
+        </div>
+        <p className="text-sm">{tx("Scroll through the pages. Tap to place your signature or drag it to the edge to scroll.")}</p>
+        <SignaturePages doc={item.view!} position={position} width={size} aspect={markWidth / markHeight}
+          move={move} busy={busy} setDragging={setDragging} preview={preview} report={setPreview} reveal={reveal}>
+          {ready && <canvas data-sign-mark="" ref={paint} width={markWidth} height={markHeight}
+            className="block h-full w-full" aria-hidden="true" />}
+        </SignaturePages>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button variant="primary" disabled={!canSave} onClick={save}>{tx(busy ? "Saving PDF…" : "Save signed PDF")}</Button>
+          <span className="text-sm" role="status">{tx("Page {page} of {pages}", { page:index + 1, pages:item.pages! })}</span>
+        </div>
       </div>
     </fieldset>
     <PdfResults results={results} zipName="signed.zip" onRestart={reset} busy={busy} error={error ? tx("Could not save this PDF. Check the page and signature, then try again.") : null} />
@@ -159,10 +206,18 @@ function Editor({ item, busy, setBusy, reset }: { item: PdfItem; busy: boolean; 
 export default function SignPdf() {
   const tx = useToolText(), list = usePdfList(false);
   const [busy,setBusy] = useState(false);
+  const [fonts, setFonts] = useState<boolean[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadSignatureFonts().then(loaded => { if (live) setFonts(loaded); });
+    return () => { live = false; };
+  }, []);
   const item = list.ready[0];
   return <div className="space-y-4">
     <PdfPicker multiple={false} label={tx("Choose a PDF")} onFiles={list.add} disabled={busy} />
     <PdfFileList list={list} disabled={busy} />
-    {item && <Editor key={item.id} item={item} busy={busy} setBusy={setBusy} reset={list.clear} />}
+    {item && (item.pages! > MAX_PAGES
+      ? <p role="alert">{tx("This PDF has {count} pages. The limit is {max}.", { count: item.pages!, max: MAX_PAGES })}</p>
+      : <Editor fonts={fonts} key={item.id} item={item} busy={busy} setBusy={setBusy} reset={list.clear} />)}
   </div>;
 }

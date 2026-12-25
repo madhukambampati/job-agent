@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**25 December 2026 · Sign PDF.** A continuous preview supports scrolling, tapping and dragging one visible signature between pages with a pointer or touch. Hold at the top or bottom to scroll while dragging. Keyboard nudges and the page selector are also available. Classic, Flourish, Handwritten and Bold script preview the same ink used for export. New fonts are served locally. Device fallback applies to unsupported letters. The editor renders nearby pages on demand and blocks saving during a gesture.
+
+Local checks passed for lint, types, translated catalogues, build, size budgets, 56 PDF tests, 57 web tests and 24 desktop and emulated mobile browser cases. A separate check reopened 12 synthetic exports across both viewports, covering four styles, a middle landscape page and the final page of a 105-page file. No physical phone was used.
+
 **20 December 2026 · File QA follow-up.** Compare PDFs includes annotations visible on screen even when they are excluded from printing. Redaction keeps annotations disabled. File Inspector labels selections individually and does not count a repeated name within a matching group as extra storage. Browsers cannot verify whether those selections came from separate folders. Calendar exports require a choice for each ambiguous local time when clocks go back and validate the chosen instants.
 
 Local checks passed for 922 package and web tests, seven visitor tests, ten preview checks, lint, type checking, production build and size limits. The built site passed 30 targeted desktop and mobile tests and 26 real-file workflow checks including the original annotation examples.
