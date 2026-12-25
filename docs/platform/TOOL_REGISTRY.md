@@ -329,6 +329,13 @@ Other behaviour worth knowing that is not in the limitation lists:
 - Image tools flag unreadable, damaged and over-limit files as soon as they are added, and number outputs that would otherwise share a name.
 - Re-encoded files may carry the standard sRGB colour profile the browser writes; it describes colours only.
 
+| `word-to-pdf` | Word to PDF | `/word-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Reader and typesetter unit tests; 3 e2e × 2 (page count, text read back, refused files, home page hand-off); pages compared by eye with LibreOffice |
+| `barcode-generator` | Barcode Generator | `/barcode-generator` | `modules/everyday-tools` | Local only | Yes | Available | Check-digit and bar-pattern unit tests; 2 e2e × 2 (saved PNGs read by ZXing) |
+| `mp3-converter` | MP3 Converter (shortcut to Audio Converter) | `/mp3-converter` | `modules/media` | Local only | Yes | Available | 2 e2e × 2 (codec, length, pitch and level of the saved MP3; studio and video sound) |
+| `excel-converter` | Excel Converter (+ Excel to CSV, CSV to Excel) | `/excel-converter`, `/excel-to-csv`, `/csv-to-excel` | `modules/data-lab` | Local only | Yes | Available | Unit tests with a real workbook round trip; 3 e2e × 2 |
+| `python-playground` | Python Playground | `/python-playground` | `modules/data-lab` | Local only | Yes, after the first run | Available | 2 e2e × 2 (input, errors, blocked network, Stop, output limit), 1 offline |
+| `sql-playground` | SQL Playground | `/sql-playground` | `modules/data-lab` | Local only | Yes | Available | 2 e2e × 2 (queries, errors, CSV, saved database reopened, Stop) |
+
 ## Languages
 Tool pages, names, descriptions and limitations are in English only. The site shell, home page and settings are also available in Telugu and Hindi (unreviewed drafts). Tool search matches English keywords.
 

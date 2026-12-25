@@ -19,6 +19,7 @@
     "@platform/career-kit": "workspace:*",
     "@platform/config": "workspace:*",
     "@platform/core": "workspace:*",
+    "@platform/data-lab": "workspace:*",
     "@platform/dev-tools": "workspace:*",
     "@platform/everyday-tools": "workspace:*",
     "@platform/file-center": "workspace:*",

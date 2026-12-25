@@ -56,7 +56,7 @@ export function play(a: Audio, fromSec: number, onTime: (t: number) => void, onE
   return () => { stopped = true; cancelAnimationFrame(raf); try { src.stop(); } catch { /* already stopped */ } src.disconnect(); };
 }
 
-export type ExportFormat = WavFormat | "opus";
+export type ExportFormat = WavFormat | "opus" | "mp3";
 
 export async function opusSupported(channels = 2): Promise<boolean> {
   if (typeof AudioEncoder === "undefined") return false;
@@ -101,12 +101,13 @@ export async function encodeOpus(input: Audio, bitrate = 128000, onProgress?: (f
   return muxOggOpus(packets, ch, input.sampleRate, total, preSkip);
 }
 
-export async function exportAudio(a: Audio, format: ExportFormat, onProgress?: (f: number) => void): Promise<Blob> {
+export async function exportAudio(a: Audio, format: ExportFormat, onProgress?: (f: number) => void, mp3Kbps = 192): Promise<Blob> {
+  if (format === "mp3") return (await import("./mp3")).encodeMp3(a, mp3Kbps, onProgress);
   if (format === "opus") return new Blob([(await encodeOpus(a, 128000, onProgress)) as Uint8Array<ArrayBuffer>], { type: "audio/ogg" });
   return new Blob([encodeWav(a, format) as Uint8Array<ArrayBuffer>], { type: "audio/wav" });
 }
 
-export const extensionFor = (f: ExportFormat) => (f === "opus" ? "opus" : "wav");
+export const extensionFor = (f: ExportFormat) => (f === "opus" || f === "mp3" ? f : "wav");
 
 export function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);

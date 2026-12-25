@@ -19,6 +19,7 @@
     "./protect": "./src/tools/ProtectPdf.tsx",
     "./unlock": "./src/tools/UnlockPdf.tsx",
     "./redact": "./src/tools/RedactPdf.tsx",
+    "./word-to-pdf": "./src/tools/WordToPdf.tsx",
     "./txt-to-pdf": "./src/tools/TxtToPdf.tsx",
     "./page-tools": "./src/tools/PageTools.tsx",
     "./stamp": "./src/tools/StampPdf.tsx",
@@ -44,6 +45,7 @@
     "@platform/i18n": "workspace:*",
     "@platform/image-tools": "workspace:*",
     "@platform/ui": "workspace:*",
+    "fflate": "0.8.3",
     "pdfjs-dist": "6.5.438"
   },
   "peerDependencies": {
@@ -52,6 +54,7 @@
   "devDependencies": {
     "@types/node": "^24.3.1",
     "@types/react": "^19.1.10",
+    "jsdom": "^27",
     "react": "^19.1.1",
     "typescript": "~5.8.3",
     "vitest": "^5.1.0"

@@ -153,11 +153,12 @@ export default function AudioStudio() {
     await new Promise((r) => setTimeout(r, 20));
     try {
       const mix = render(project, audioMap, 48000);
-      setBusy(format === "opus" ? "Encoding Opus…" : "Writing WAV…");
-      const blob = await exportAudio(mix, format, (f) => setBusy(`Encoding Opus… ${Math.round(f * 100)}%`));
+      const kind = format === "opus" ? "Opus" : format === "mp3" ? "MP3" : "WAV";
+      setBusy(kind === "WAV" ? "Writing WAV…" : `Encoding ${kind}…`);
+      const blob = await exportAudio(mix, format, (f) => setBusy(`Encoding ${kind}… ${Math.round(f * 100)}%`));
       const first = sources.values().next().value as Source | undefined;
       download(blob, `${first ? baseName(first.name) : "audio"}-mix.${extensionFor(format)}`);
-      setNotice(`Exported ${formatTime(duration(mix))} as ${format === "opus" ? "Opus" : "WAV"}.`);
+      setNotice(`Exported ${formatTime(duration(mix))} as ${kind}.`);
     } catch (e) { setError(errText(e)); }
     setBusy("");
   };
@@ -384,13 +385,14 @@ export default function AudioStudio() {
                   <option value="pcm16">WAV, 16-bit (most compatible)</option>
                   <option value="pcm24">WAV, 24-bit</option>
                   <option value="float32">WAV, 32-bit float</option>
+                  <option value="mp3">MP3, 192 kbps (plays everywhere)</option>
                   <option value="opus" disabled={!canOpus}>Opus, 128 kbps (small){canOpus ? "" : " – not supported here"}</option>
                 </select>
               )}
             </Field>
             <Button variant="primary" disabled={!total || !!busy} onClick={() => void doExport()}>Export mix</Button>
           </div>
-          <p className="text-xs text-muted-foreground">Exports at 48 kHz stereo. MP3 and AAC are not offered because browsers can't encode them without extra software.</p>
+          <p className="text-xs text-muted-foreground">Exports at 48 kHz stereo. MP3 and Opus files are much smaller than WAV. AAC export isn't available.</p>
         </section>
       </div>
 

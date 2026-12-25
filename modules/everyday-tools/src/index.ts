@@ -16,6 +16,14 @@ export const tools: ToolEntry[] = [
     knownLimitations: ["One event per file. Import it into your calendar to save it. No invitations or reminders are sent by Toolkit.", "Timed events use your device time zone or UTC. Alarm support depends on your calendar app."],
   },
   {
+    ...common, id: "barcode-generator", name: "Barcode Generator", route: "/barcode-generator", category: "everyday",
+    description: "Make barcodes for products, stock, books and library cards: Code 128, EAN-13, EAN-8, UPC-A, ITF-14, Code 39 and more. Save as PNG or SVG, or many at once in a ZIP.",
+    keywords: ["barcode", "bar code", "barcode maker", "code 128", "ean", "ean-13", "upc", "isbn", "itf-14", "code 39", "product label", "inventory", "asset tag", "బార్‌కోడ్", "बारकोड", "código de barras", "باركود"],
+    formats: { input: ["text"], output: ["png", "svg", "zip"] }, processing: "On this device",
+    browserRequirements: ["Canvas"], dependencies: ["jsbarcode (MIT)"],
+    knownLimitations: ["Makes the picture only. Numbers for products sold in shops (EAN and UPC) must be bought from GS1, and ISBNs come from your country's ISBN agency.", "Test a printed sample with your own scanner before printing many. Keep the white margin on both sides.", "Up to 200 barcodes at a time. For QR codes, use the QR Code Generator."],
+  },
+  {
     ...common, id: "qr-code-generator", name: "QR Code Generator", route: "/qr-code-generator", category: "everyday",
     description: "Make a QR code for text or a link and save it as PNG or SVG.",
     keywords: ["qr", "qrcode", "generate qr code", "barcode", "qr maker", "url to qr", "código qr", "رمز الاستجابة السريعة", "क्यूआर", "క్యూఆర్"],

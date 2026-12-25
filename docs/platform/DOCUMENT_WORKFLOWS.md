@@ -12,6 +12,8 @@
 
 All three use the site's registry, responsive tool frame, theme, search, instructions, local file handling and shared translation catalogues. The inventory is now 242 base tools and 71 shortcut entries. The [earlier validation record](PREVIEW_VALIDATION.md) and [audit dispositions](QA_FOLLOWUP_COYNG55F.md) give the earlier journeys and defect details.
 
+/word-to-pdf (2026-12-25) turns .docx files into PDFs on the device: 50 MB per file, 20 at a time, 1,000 pages. Output can go straight to signing, merging or compression. Layout can differ from Word; see D-151 for scripts drawn as pictures.
+
 ## Trust and implementation
 
 - The scanner asks for camera video only on activation. Tracks are stopped on cancellation, capture, page hide and unmount. Late permission responses are rejected. Denial leaves the photo picker available. Camera use requires browser support, a secure context and permission.

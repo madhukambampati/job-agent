@@ -83,3 +83,33 @@ This software is based in part on the work of the Independent JPEG Group.
 Native dependency notices and source revisions are in /licenses/OCR-NOTICES.txt.
   https://github.com/naptha/tesseract.js-core/tree/acffef2b66eb44a31df297e11d905f4b39001068
   https://github.com/naptha/tesseract.js/tree/42eae669e4b3a66429d8516f078912cc747a89df
+
+LAME 3.100 in @mediabunny/mp3-encoder 1.66.5 (saving MP3 files)
+---------------------------------------------------------------
+Files:    assets/mediabunny-mp3-encoder.worker-*.js
+Licence:  LAME: GNU Lesser General Public License v2 or later (see lame-LGPL.txt in this folder)
+          Encoder package: Mozilla Public License 2.0 (see mediabunny-MPL-2.0.txt)
+Toolkit uses the LAME MP3 encoder: https://lame.sourceforge.io
+The worker file is the one from the npm package, served separately and unchanged.
+Source and build instructions, available without payment
+  /licenses/lame-3.100-source.tar.gz on this site (the unmodified LAME source)
+  /licenses/mediabunny-mp3-encoder-1.66.5-source.tgz on this site (bridge code and build steps in README.md)
+  https://github.com/Vanilagy/mediabunny/tree/52ca0157194bad6ae3f2a4238cf7cffaa7b8449a/packages/mp3-encoder
+To use a changed LAME, rebuild the worker with those steps, replace the file under the same name
+on a local copy of the site and reload. Changes, relinking and reverse engineering for debugging
+such changes are permitted.
+
+Pyodide 314.0.8 with CPython 3.14.2 (Python Playground)
+-------------------------------------------------------
+Files:    python/314.0.8/*
+Licence:  Pyodide: Mozilla Public License 2.0 (same text as mediabunny-MPL-2.0.txt)
+          CPython: Python Software Foundation License 2; the terms of Python and of the
+          libraries built into it are in python-LICENSE.txt in this folder. SQLite and XZ
+          (liblzma) are in the public domain.
+The files are the ones from the npm package, served separately and unchanged. They are
+downloaded only when someone runs Python code, and may then be cached for offline use.
+Source: https://github.com/pyodide/pyodide/tree/314.0.8
+        https://github.com/pyodide/hiwire (MPL-2.0)
+        https://www.python.org/ftp/python/3.14.2/
+
+SQL Playground: sql.js 1.17.0 (MIT) contains SQLite, which is in the public domain.

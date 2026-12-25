@@ -19,7 +19,7 @@ const PERMISSIVE = new Set(["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "0BSD"
 /** Licences allowed only for these packages, each shipped unmodified in its own file with a notice (AGENTS.md). */
 const NAMED: Record<string, RegExp> = {
   "LGPL-3.0": /^libheif-js$/,
-  "MPL-2.0": /^mediabunny$/,
+  "MPL-2.0": /^(mediabunny|@mediabunny\/mp3-encoder|pyodide)$/,
   "OFL-1.1": /^@fontsource(-variable)?\//,
 };
 
@@ -46,7 +46,7 @@ export function licenseAllowed(name: string, license: string): boolean {
   return Boolean(only && only.test(name));
 }
 
-const LICENSE_FILE = /^(licen[cs]e|copying|notice)([.-].*)?$/i;
+const LICENSE_FILE = /^(mit-)?(licen[cs]e|copying|notice)([.-].*)?$/i;
 
 export function readPackage(dir: string): PackageInfo {
   const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")) as { name: string; version: string; license?: string | { type: string } };
@@ -66,6 +66,11 @@ export function readPackage(dir: string): PackageInfo {
   if (!texts.length && pkg.name === "react-remove-scroll-bar" && pkg.version === "2.3.8" && license === "MIT") {
     // Upstream licence at 7301c160fda44cb8cf2b9fdfde61efad35736196, absent in the 2.3.8 tarball.
     const url = new URL("./attributions/react-remove-scroll-bar-2.3.8.txt", import.meta.url);
+    texts.push({ file: "LICENSE", text: fs.readFileSync(fileURLToPath(url), "utf8").trim() });
+  }
+  if (!texts.length && pkg.name === "pyodide" && pkg.version === "314.0.8" && license === "MPL-2.0") {
+    // The npm archive has no licence file. This is the one in the project's 314.0.8 tag.
+    const url = new URL("./attributions/pyodide-314.0.8.txt", import.meta.url);
     texts.push({ file: "LICENSE", text: fs.readFileSync(fileURLToPath(url), "utf8").trim() });
   }
   if (license === "(MIT AND Zlib)") {
@@ -90,7 +95,7 @@ export function renderNotices(pkgs: PackageInfo[]): string {
   ].join("\n");
   const body = pkgs.map((p) => {
     const title = `${p.name} ${p.version} (${p.license})`;
-    if (!p.texts.some(t => /^(licen[cs]e|copying|4\.0\.0_best_int)/i.test(t.file) && t.text.trim().length >= 100)) {
+    if (!p.texts.some(t => /^((mit-)?licen[cs]e|copying|4\.0\.0_best_int)/i.test(t.file) && t.text.trim().length >= 100)) {
       throw new Error("Missing licence text for " + title);
     }
     const texts = p.texts.map(t => (p.texts.length > 1 ? "[" + t.file + "]\n" + t.text : t.text)).join("\n\n");
@@ -130,9 +135,9 @@ export function thirdPartyLicenses(extraDirs: () => string[]): { main: Plugin; w
         const dir = fs.realpathSync(d);
         const p = readPackage(dir);
         if (p.name === "tesseract.js-core" && p.version !== "7.0.0") throw new Error("Refresh OCR-NOTICES.txt for the new engine");
-        if (p.name === "mediabunny" || p.name === "libheif-js" || p.name === "pdfjs-dist") {
+        if (["mediabunny", "@mediabunny/mp3-encoder", "libheif-js", "pdfjs-dist", "pyodide"].includes(p.name)) {
           const key = p.name + "@" + p.version;
-          if (!["mediabunny@1.66.5", "libheif-js@1.23.7", "pdfjs-dist@6.5.438"].includes(key)) {
+          if (!["mediabunny@1.66.5", "@mediabunny/mp3-encoder@1.66.5", "libheif-js@1.23.7", "pdfjs-dist@6.5.438", "pyodide@314.0.8"].includes(key)) {
             throw new Error("Review source distribution and notices for " + key);
           }
           sources.set(p.name, dir);
@@ -151,6 +156,18 @@ export function thirdPartyLicenses(extraDirs: () => string[]): { main: Plugin; w
         // Users can retrieve the exact MPL source even if npm is unavailable.
         execFileSync("tar", ["-czf", path.join(dest, "mediabunny-1.66.5-source.tgz"), "-C", media, "src", "package.json", "LICENSE", "README.md"],
           {env: { ...process.env, COPYFILE_DISABLE: "1" }});
+      }
+      const mp3 = sources.get("@mediabunny/mp3-encoder");
+      if (mp3) {
+        execFileSync("tar", ["-czf", path.join(dest, "mediabunny-mp3-encoder-1.66.5-source.tgz"), "-C", mp3, "src", "licenses", "package.json", "LICENSE", "README.md"],
+          {env: { ...process.env, COPYFILE_DISABLE: "1" }});
+        const assets = path.join(outDir, "assets");
+        const name = fs.readdirSync(assets).find(n => n.startsWith("mediabunny-mp3-encoder.worker-"));
+        if (!name || !fs.readFileSync(path.join(assets, name)).equals(fs.readFileSync(path.join(mp3, "dist/bundles/mediabunny-mp3-encoder.worker.js")))) {
+          throw new Error("The MP3 encoder must be shipped separately and unmodified");
+        }
+        const lame = createHash("sha256").update(fs.readFileSync(path.join(dest, "lame-3.100-source.tar.gz"))).digest("hex");
+        if (lame !== "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e") throw new Error("Check the LAME source against the pinned source distribution");
       }
       const heif = sources.get("libheif-js");
       if (heif) {

@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { checkSize, dateText, sheetName, sheetToCsv, sheetToJson, textToRows, toCell, trimRows } from "../src/excel/engine";
+import { readExcel, writeExcel } from "../src/excel/files";
+import { QUERIES, resultCsv } from "../src/sql/engine";
+
+describe("Excel conversion", () => {
+  it("keeps codes, long IDs and phone numbers as text", () => {
+    for (const s of ["007", "+919999999999", "1e5", "1234567890123456", "1,000", " 5", "0x10", "-0", "1."]) expect(toCell(s), s).toBe(s);
+    expect([toCell("12"), toCell("-3.50"), toCell("0"), toCell("0.5"), toCell("TRUE"), toCell("")]).toEqual([12, -3.5, 0, 0.5, true, null]);
+  });
+  it("writes dates and times without time-zone changes", () => {
+    expect(dateText(new Date(Date.UTC(2026, 0, 31)))).toBe("2026-01-31");
+    expect(dateText(new Date(Date.UTC(2026, 0, 31, 9, 4, 59, 999)))).toBe("2026-01-31 09:05:00");
+    expect(dateText(new Date(Date.UTC(1899, 11, 30, 14, 30)))).toBe("14:30:00");
+  });
+  it("trims formatted but empty rows and columns", () => {
+    expect(trimRows([["a", null, null], [null, "b", ""], [null, null, null]])).toEqual([["a", null], [null, "b"]]);
+    expect(trimRows([[null], [""]])).toEqual([]);
+  });
+  it("guards formulas in CSV and leaves numbers alone", () => {
+    expect(sheetToCsv([["=1+1", -5, "a,b", null, true]], ",", true)).toBe(`'=1+1,-5,"a,b",,true\r\n`);
+    expect(sheetToCsv([["=1+1"]], ",", false)).toBe("=1+1\r\n");
+  });
+  it("names JSON fields from the header, filling blanks and repeats", () => {
+    expect(JSON.parse(sheetToJson([["a", "a", null], [1, 2, 3], [4, null, null]], true))).toEqual([{ a: 1, a_2: 2, column3: 3 }, { a: 4, a_2: null, column3: null }]);
+    expect(JSON.parse(sheetToJson([["__proto__"], ["x"]], false))).toEqual([["__proto__"], ["x"]]);
+  });
+  it("reads CSV with any separator, and JSON", () => {
+    expect(textToRows("\uFEFFa;b\n1;007\n", true)).toEqual({ kind: "CSV", rows: [["a", "b"], [1, "007"]] });
+    expect(textToRows('[{"a":1,"b":{"c":"x"}},{"d":true}]', true)).toEqual({ kind: "JSON", rows: [["a", "b.c", "d"], [1, "x", null], [null, null, true]] });
+    expect(() => textToRows("  ", true)).toThrow("empty");
+  });
+  it("makes sheet names Excel accepts", () => {
+    const used = new Set<string>();
+    expect(sheetName("a/b:c.csv", used)).toBe("a b c");
+    expect(sheetName("A b C.csv", used)).toBe("A b C (2)");
+    expect(sheetName("x".repeat(40), used)).toHaveLength(31);
+  });
+  it("refuses more than a sheet can hold", () => {
+    expect(() => checkSize([["x".repeat(32768)]])).toThrow("32,767");
+    expect(() => checkSize([Array(16385).fill(1)])).toThrow("16,384");
+  });
+  it("survives a round trip through a real workbook", async () => {
+    const rows = [["name", "code", "n", "ok"], ["తెలుగు <&> \"q\"", "007", 0.1, true], ["=HYPERLINK(1)", "1234567890123456", -12, false], ["two\nlines", null, 9007199254740991, null]];
+    const blob = await writeExcel([{ name: "First.csv", rows }, { name: "Second.csv", rows: [["x"]] }]);
+    const sheets = await readExcel(new File([blob], "a.xlsx"));
+    expect(sheets).toEqual([{ name: "First", rows }, { name: "Second", rows: [["x"]] }]);
+  });
+  it("explains files it can't open", async () => {
+    await expect(readExcel(new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])], "a.xls"))).rejects.toThrow("save it as .xlsx");
+    await expect(readExcel(new File(["hello"], "a.xlsx"))).rejects.toThrow("isn't an Excel workbook");
+  });
+});
+
+describe("SQL results", () => {
+  it("saves CSV that Excel can open safely", () => {
+    expect(resultCsv({ sql: "", columns: ["a"], rows: [["=x"], [null], [2]], total: 3 }).replace(/\r/g, "")).toBe("\uFEFFa\n'=x\n\n2\n");
+    expect(QUERIES.every(q => q.sql.trim().endsWith(";"))).toBe(true);
+  });
+});

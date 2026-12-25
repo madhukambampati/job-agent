@@ -25,13 +25,13 @@ export interface ToolGroup {
 
 const ids = (...list: string[]) => (t: ToolEntry) => list.includes(t.id) || (t.variantOf !== undefined && list.includes(t.variantOf));
 const IMAGE = ["image-converter", "image-compressor", "compress-image-to-size", "image-resizer", "image-cropper", "rotate-flip-image", "image-metadata", "image-dimensions-dpi", "file-inspector", "batch-file-renamer", "grayscale-image", "invert-image", "sepia-image", "adjust-image", "blur-image", "sharpen-image", "pixelate-image", "add-border-to-image", "square-image", "round-image-corners", "remove-background-color", "add-text-to-image", "split-image-grid", "favicon-generator", "image-to-base64", "image-color-palette", "image-color-picker"];
-const PDF = ["scan-document", "sign-pdf", "merge-pdf", "split-pdf", "organize-pdf", "images-to-pdf", "pdf-to-images", "compress-pdf", "pdf-page-numbers", "pdf-metadata", "protect-pdf", "unlock-pdf", "redact-pdf", "txt-to-pdf", "delete-pdf-pages", "rotate-pdf", "reverse-pdf", "duplicate-pdf-pages", "extract-odd-even-pages", "interleave-pdf", "watermark-pdf", "pdf-header-footer", "add-date-to-pdf", "bates-numbering", "n-up-pdf", "pdf-booklet", "resize-pdf", "pdf-margins", "crop-pdf", "inspect-pdf", "pdf-to-text", "pdf-word-counter", "pdf-to-html", "flatten-pdf", "extract-pdf-images", "pdf-viewer", "compare-pdf"].filter(enabled);
+const PDF = ["scan-document", "sign-pdf", "merge-pdf", "split-pdf", "organize-pdf", "images-to-pdf", "pdf-to-images", "compress-pdf", "pdf-page-numbers", "pdf-metadata", "protect-pdf", "unlock-pdf", "redact-pdf", "word-to-pdf", "txt-to-pdf", "delete-pdf-pages", "rotate-pdf", "reverse-pdf", "duplicate-pdf-pages", "extract-odd-even-pages", "interleave-pdf", "watermark-pdf", "pdf-header-footer", "add-date-to-pdf", "bates-numbering", "n-up-pdf", "pdf-booklet", "resize-pdf", "pdf-margins", "crop-pdf", "inspect-pdf", "pdf-to-text", "pdf-word-counter", "pdf-to-html", "flatten-pdf", "extract-pdf-images", "pdf-viewer", "compare-pdf"].filter(enabled);
 const DOCS = ["invoice-generator", "markdown-editor", "word-counter", "text-cleaner", "text-compare", "regex-tester"];
-const EVERYDAY = ["qr-code-generator", "scientific-calculator", "percentage-calculator", "date-calculator", "calendar-event-generator", "unit-converter", "password-generator", ...DEV_GROUPS.everyday];
+const EVERYDAY = ["qr-code-generator", "barcode-generator", "scientific-calculator", "percentage-calculator", "date-calculator", "calendar-event-generator", "unit-converter", "password-generator", ...DEV_GROUPS.everyday];
 const AUDIO = ["audio-studio", "audio-converter"];
 const RECORDING = ["voice-recorder", "screen-recorder"];
 const VIDEO = ["video-studio", "video-tools"];
-const LEARN = ["learning-academy", "free-learning-resources", "techvisual", "code-playground"];
+const LEARN = ["learning-academy", "free-learning-resources", "techvisual", "code-playground", "python-playground", "sql-playground"];
 
 const groups: ToolGroup[] = [
   { id: "image", icon: Image, title: "group.image", blurb: "group.image.blurb", tone: "bg-accent text-accent-foreground", match: ids(...IMAGE) },
@@ -41,7 +41,7 @@ const groups: ToolGroup[] = [
   { id: "students", icon: GraduationCap, title: "group.students", blurb: "group.students.blurb", tone: "bg-accent text-accent-foreground", match: (t) => t.category === "students" },
   { id: "finance", icon: Wallet, title: "group.finance", blurb: "group.finance.blurb", tone: "bg-accent text-accent-foreground", match: (t) => t.category === "finance" },
   { id: "developer", icon: Braces, title: "group.developer", blurb: "group.developer.blurb", tone: "bg-accent text-accent-foreground", match: ids(...DEV_GROUPS.developer) },
-  { id: "data", icon: Table2, title: "group.data", blurb: "group.data.blurb", tone: "bg-accent text-accent-foreground", match: ids(...DEV_GROUPS.data) },
+  { id: "data", icon: Table2, title: "group.data", blurb: "group.data.blurb", tone: "bg-accent text-accent-foreground", match: ids(...DEV_GROUPS.data, "excel-converter") },
   { id: "text", icon: Type, title: "group.text", blurb: "group.text.blurb", tone: "bg-accent text-accent-foreground", match: ids(...DEV_GROUPS.text) },
   { id: "security", icon: ShieldCheck, title: "group.security", blurb: "group.security.blurb", tone: "bg-accent text-accent-foreground", match: ids(...DEV_GROUPS.security, "password-generator") },
   { id: "everyday", icon: Calculator, title: "group.everyday", blurb: "group.everyday.blurb", tone: "bg-accent text-accent-foreground", match: ids(...EVERYDAY) },

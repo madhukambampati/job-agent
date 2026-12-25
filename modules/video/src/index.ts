@@ -27,7 +27,7 @@ export const QUICK_PRESETS: QuickPreset[] = [
   { id: "mov-to-mp4", name: "MOV to MP4", mode: "convert", to: "mp4", description: "Convert iPhone and camera MOV videos to MP4. When the codecs allow it, the video is copied without quality loss.", keywords: ["mov to mp4", "iphone video", "quicktime", "convert mov"], output: ["mp4"] },
   { id: "mp4-to-webm", name: "MP4 to WebM", mode: "convert", to: "webm", description: "Convert MP4 videos to WebM (VP9 or VP8 with Opus sound) for the web.", keywords: ["mp4 to webm", "convert to webm", "vp9"], output: ["webm"] },
   { id: "webm-to-mp4", name: "WebM to MP4", mode: "convert", to: "mp4", description: "Convert WebM videos, such as screen recordings, to MP4 so they play on more devices.", keywords: ["webm to mp4", "convert webm", "screen recording to mp4"], output: ["mp4"] },
-  { id: "extract-audio-from-video", name: "Extract Audio from Video", mode: "audio", description: "Save the sound of a video as WAV or Opus. MP3 isn't offered because browsers can't create MP3 files without extra software.", keywords: ["video to audio", "extract audio", "video to mp3", "video to wav", "rip audio"], output: ["wav", "opus"], limits: ["MP3 output isn't available: browsers can't encode MP3. WAV plays everywhere; Opus is small."] },
+  { id: "extract-audio-from-video", name: "Extract Audio from Video", mode: "audio", description: "Save the sound of a video as MP3, WAV or Opus.", keywords: ["video to audio", "extract audio", "video to mp3", "video to wav", "rip audio"], output: ["mp3", "wav", "opus"], limits: ["MP3 is saved at 192 kbps. AAC (M4A) output isn't available."] },
   { id: "video-to-frames", name: "Extract Frames from Video", mode: "frames", description: "Save still pictures from a video at a regular interval, as PNG or JPG in a ZIP.", keywords: ["extract frames", "video to images", "video to jpg", "video to png", "screenshot video", "thumbnail"], output: ["png", "jpg", "zip"], limits: ["At most 300 pictures per run."] },
   { id: "video-to-gif", name: "Video to GIF", mode: "gif", description: "Turn up to 15 seconds of a video into an animated GIF.", keywords: ["video to gif", "gif maker", "make gif", "mp4 to gif", "animated gif"], output: ["gif"], limits: ["Up to 15 seconds, 480 px wide. GIFs have 256 colours, so gradients can look banded."] },
 ];
@@ -49,7 +49,7 @@ export const tools: ToolEntry[] = [
   { ...common, id: "video-tools", name: "Video Quick Tools", route: "/video-tools",
     description: "One-step video jobs on your device: trim, split, merge, compress, crop, resize, rotate, mute, convert between MOV, MP4 and WebM, extract the audio, save frames as pictures and make GIFs.",
     keywords: ["video tools", "video converter", "convert video", "video cutter", "compress video", "video to gif"],
-    formats: { input: ["mp4", "mov", "webm", "mkv"], output: ["mp4", "webm", "wav", "opus", "png", "jpg", "gif", "zip"] },
+    formats: { input: ["mp4", "mov", "webm", "mkv"], output: ["mp4", "webm", "mp3", "wav", "opus", "png", "jpg", "gif", "zip"] },
     knownLimitations: QUICK_LIMITS },
   ...QUICK_PRESETS.map<ToolEntry>((p) => ({
     ...common, id: p.id, name: p.name, route: `/${p.id}`, description: p.description, keywords: p.keywords,

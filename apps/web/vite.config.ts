@@ -12,6 +12,7 @@ import { MANIFEST } from "../../modules/private-ai/src/manifest";
 import { productFlags } from "./src/lib/products";
 import { brandHomeHtml, sitePages } from "./build/pages";
 import { thirdPartyLicenses } from "./build/notices";
+import { DATA_FILES, PYODIDE_PATH, PYODIDE_VERSION, SCRIPT_FILES } from "../../modules/data-lab/src/python/files";
 
 /**
  * Content Security Policy for production builds (a <meta> tag, since static hosting may not
@@ -35,8 +36,9 @@ export const CSP = [
 ].join("; ");
 
 // Workers loaded from a same-origin file use the CSP on their own response. Grant WebAssembly
-// only to the three exact build outputs that need it. No wildcard can also match a page or a
-// different worker. OCR imports verified bytes from memory and needs no network access.
+// only to the exact build outputs that need it. No wildcard can also match a page or a
+// different worker. OCR, MP3 and Python get their bytes from the page or from script files of this
+// site and have no network access, so code typed into the Python page can't send anything.
 function decoderPolicies(outDir: string) {
   const files = fs.readdirSync(path.join(outDir, "assets"));
   const policies = new Map<string, string>();
@@ -44,6 +46,9 @@ function decoderPolicies(outDir: string) {
     [/^heic\.worker-[\w-]+\.js$/, "'self'", "'self'"],
     [/^pdf\.worker\.min-[\w-]+\.mjs$/, "'self'", "'self'"],
     [/^ocr\.worker-[\w-]+\.js$/, "blob:", "'none'"],
+    [/^mediabunny-mp3-encoder\.worker-[\w-]+\.js$/, "'self'", "'none'"],
+    [/^python\.worker-[\w-]+\.js$/, "'self'", "'none'"],
+    [/^sql\.worker-[\w-]+\.js$/, "'self'", "'self'"],
   ] as const) {
     const matches = files.filter(name => pattern.test(name));
     if (matches.length !== 1) throw new Error(`Expected one decoder worker matching ${pattern}, found ${matches.length}`);
@@ -133,6 +138,34 @@ function pdfjsAssets(): Plugin {
   };
 }
 
+/** Python runtime for the Python Playground: unmodified npm files under a versioned path, fetched on first use. */
+function pythonAssets(): Plugin {
+  const root = path.dirname(createRequire(path.resolve(__dirname, "../../modules/data-lab/package.json")).resolve("pyodide/package.json"));
+  const files: readonly string[] = [...DATA_FILES, ...SCRIPT_FILES];
+  let outDir = "dist";
+  return {
+    name: "python-runtime",
+    configResolved(c) {
+      outDir = path.resolve(c.root, c.build.outDir);
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = (req.url ?? "").split("?")[0]!.split(`/${PYODIDE_PATH}`)[1];
+        if (!name || !files.includes(name)) return next();
+        res.setHeader("Content-Type", name.endsWith(".wasm") ? "application/wasm" : name.endsWith(".mjs") ? "text/javascript" : "application/octet-stream");
+        fs.createReadStream(path.join(root, name)).pipe(res);
+      });
+    },
+    closeBundle() {
+      const { version } = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as { version: string };
+      if (version !== PYODIDE_VERSION) throw new Error(`modules/data-lab/src/python/files.ts names Pyodide ${PYODIDE_VERSION}, but ${version} is installed`);
+      const dest = path.join(outDir, PYODIDE_PATH);
+      fs.mkdirSync(dest, { recursive: true });
+      for (const f of files) fs.copyFileSync(path.join(root, f), path.join(dest, f));
+    },
+  };
+}
+
 /**
  * Private AI model files (D-106): copied from their pinned npm packages to /models/ at build and
  * served from node_modules in dev. The build fails if a file's size or SHA-256 differs from
@@ -198,7 +231,7 @@ function serviceWorker(): Plugin {
         const sizes = assets.map(url => fs.statSync(path.join(outDir, url.slice(base.length), url.endsWith("/") ? "index.html" : "")).size);
         const version = crypto.createHash("sha256").update(JSON.stringify([shell, assets])).update(fs.readFileSync(path.join(outDir, "_headers"))).update(fs.readFileSync(path.join(outDir, "sandbox/runner.js"))).digest("hex").slice(0, 12);
         const src = fs.readFileSync(path.resolve(__dirname, "sw/sw-template.js"), "utf8")
-          .replace("__VERSION__", version).replace("__BASE__", base)
+          .replace("__VERSION__", version).replace("__BASE__", base).replace("__PYTHON__", base + PYODIDE_PATH)
           .replace("__SIZES__", JSON.stringify(sizes)).replace("__SHELL__", JSON.stringify(shell)).replace("__ASSETS__", JSON.stringify(assets));
         fs.writeFileSync(path.join(outDir, "sw.js"), src);
       },
@@ -206,11 +239,12 @@ function serviceWorker(): Plugin {
   };
 }
 
-/** Packages whose files are copied outside the bundle: pdf.js data (pdfjsAssets) and model files (modelAssets). */
+/** Packages whose files are copied outside the bundle: pdf.js data, model files and the Python runtime. */
 function copiedPackageDirs(): string[] {
   const web = createRequire(import.meta.url);
   const ai = createRequire(path.resolve(__dirname, "../../modules/private-ai/package.json"));
-  return [path.dirname(web.resolve("pdfjs-dist/package.json")), ...new Set(SOURCES.map((s) => path.dirname(ai.resolve(`${s.pkg}/package.json`))))];
+  const lab = createRequire(path.resolve(__dirname, "../../modules/data-lab/package.json"));
+  return [path.dirname(web.resolve("pdfjs-dist/package.json")), path.dirname(lab.resolve("pyodide/package.json")), ...new Set(SOURCES.map((s) => path.dirname(ai.resolve(`${s.pkg}/package.json`))))];
 }
 const licences = thirdPartyLicenses(copiedPackageDirs);
 
@@ -227,6 +261,7 @@ export default defineConfig(({ mode, command, isPreview }) => ({
     tailwindcss(),
     pdfjsAssets(),
     modelAssets(),
+    pythonAssets(),
     serviceWorker(),
     licences.main,
     sitePages(loadEnv(mode, process.cwd(), "VITE_").VITE_BRAND_NAME?.trim() || "Toolkit", loadEnv(mode, process.cwd(), "VITE_").VITE_SITE_URL),
@@ -235,9 +270,11 @@ export default defineConfig(({ mode, command, isPreview }) => ({
     plugins: () => [licences.worker()],
   },
   resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
+    alias: [
+      { find: "@", replacement: path.resolve(__dirname, "./src") },
+      // The package's export map hides this file, which must be served unmodified on its own.
+      { find: /^mp3-encoder-worker(?=\?)/, replacement: path.join(path.dirname(createRequire(path.resolve(__dirname, "../../modules/media/package.json")).resolve("@mediabunny/mp3-encoder")), "mediabunny-mp3-encoder.worker.js") },
+    ],
     dedupe: ["react", "react-dom"],
   },
   optimizeDeps: {

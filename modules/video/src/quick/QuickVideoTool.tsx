@@ -5,7 +5,7 @@ import {
 } from "mediabunny";
 import { Button, CompressionResult, focusResult, OutputFile } from "@platform/ui";
 import { FilePicker, makeZip } from "@platform/image-tools/ui";
-import { baseName, download, formatTime } from "@platform/media/audio-browser";
+import { baseName, decodeFile, download, exportAudio, formatTime } from "@platform/media/audio-browser";
 import { addClip, ASPECTS, emptyProject, newClip, newId, trackEnd, VideoError, type Aspect, type Resolution } from "../engine/project";
 import { buildPalette, encodeIndexedGif, mapToPalette } from "../engine/gif";
 import { exportVideo, pickCodecs, type Container } from "../browser/export";
@@ -24,7 +24,7 @@ export const QUICK_MODES: Record<QuickMode, { label: string; action: string; hel
   rotate: { label: "Rotate or flip a video", action: "Rotate video", help: "Turn a sideways or upside-down video the right way round." },
   mute: { label: "Remove the sound", action: "Remove sound", help: "Save the video without its audio track." },
   convert: { label: "Convert to MP4 or WebM", action: "Convert video", help: "Change the file type, for example a MOV from an iPhone to MP4." },
-  audio: { label: "Extract the audio", action: "Extract audio", help: "Save just the sound as WAV or Opus." },
+  audio: { label: "Extract the audio", action: "Extract audio", help: "Save just the sound as MP3, WAV or Opus." },
   frames: { label: "Save frames as pictures", action: "Save frames", help: "Save still pictures from the video at a regular interval, as a ZIP." },
   gif: { label: "Make a GIF", action: "Make GIF", help: "Turn a short part of the video into an animated GIF." },
 };
@@ -191,7 +191,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
   const [height, setHeight] = useState(720);
   const [rotate, setRotate] = useState<Rotation>(90);
   const [flip, setFlip] = useState(false);
-  const [audioFormat, setAudioFormat] = useState<"wav" | "opus">("wav");
+  const [audioFormat, setAudioFormat] = useState<"wav" | "mp3" | "opus">("wav");
   const [interval, setIntervalSec] = useState(1);
   const [frameType, setFrameType] = useState<"png" | "jpg">("png");
   const [gifFps, setGifFps] = useState(10);
@@ -320,8 +320,11 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
         case "audio": {
           if (!s!.hasAudio) throw new VideoError("This video has no sound track that this browser can read.");
           setBusy("Extracting the audio…");
-          const r = await convert(s!, audioFormat, { video: { discard: true }, audio: audioFormat === "opus" ? { codec: "opus", bitrate: 128000 } : { codec: "pcm-s16" }, trim: start > 0 || end < s!.duration - 0.01 ? { start, end } : undefined }, (f) => setProgress(f), ctrl.signal);
-          add(r.blob, `${stem}.${audioFormat}`);
+          // MP3 is made from the exact decoded sound, so cut points stay the same in every format.
+          const r = await convert(s!, audioFormat === "opus" ? "opus" : "wav", { video: { discard: true }, audio: audioFormat === "opus" ? { codec: "opus", bitrate: 128000 } : { codec: "pcm-s16" }, trim: start > 0 || end < s!.duration - 0.01 ? { start, end } : undefined }, (f) => setProgress(audioFormat === "mp3" ? f / 2 : f), ctrl.signal);
+          const sound = audioFormat === "mp3" ? await exportAudio(await decodeFile(r.blob), "mp3", (f) => setProgress(0.5 + f / 2)) : r.blob;
+          if (ctrl.signal.aborted) throw new DOMException("Cancelled", "AbortError");
+          add(sound, `${stem}.${audioFormat}`);
           break;
         }
         case "frames": {
@@ -522,7 +525,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
               </div>
             )}
             {mode === "audio" && (
-              <Labeled label="Audio format">{(id) => <select id={id} value={audioFormat} onChange={(e) => setAudioFormat(e.target.value as "wav" | "opus")} className={selectClass}><option value="wav">WAV (largest, plays everywhere)</option><option value="opus">Opus (small, modern players)</option></select>}</Labeled>
+              <Labeled label="Audio format">{(id) => <select id={id} value={audioFormat} onChange={(e) => setAudioFormat(e.target.value as typeof audioFormat)} className={selectClass}><option value="wav">WAV (largest, plays everywhere)</option><option value="mp3">MP3, 192 kbps (small, plays everywhere)</option><option value="opus">Opus (small, modern players)</option></select>}</Labeled>
             )}
             {mode === "frames" && (
               <div className="grid grid-cols-2 gap-2">

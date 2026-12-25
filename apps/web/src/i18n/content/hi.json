@@ -2277,5 +2277,13 @@
   "This PDF couldn't be read. It may be damaged. ({detail})": "यह PDF पढ़ी नहीं जा सकी। फ़ाइल क्षतिग्रस्त हो सकती है। ({detail})",
   "This PDF couldn't be read: no pages were found. It may be damaged.": "इस PDF में कोई पृष्ठ नहीं मिला। फ़ाइल क्षतिग्रस्त हो सकती है।",
   "This PDF has {count} pages. The limit is {max}.": "इस PDF में {count} पृष्ठ हैं। सीमा {max} है।",
-  "Screen recording isn't available in this browser. To record video, choose {camera}.": "इस ब्राउज़र में स्क्रीन रिकॉर्डिंग उपलब्ध नहीं है। वीडियो रिकॉर्ड करने के लिए {camera} चुनें।"
+  "Screen recording isn't available in this browser. To record video, choose {camera}.": "इस ब्राउज़र में स्क्रीन रिकॉर्डिंग उपलब्ध नहीं है। वीडियो रिकॉर्ड करने के लिए {camera} चुनें।",
+  "Word to PDF": "Word से PDF",
+  "Barcode Generator": "बारकोड जनरेटर",
+  "MP3 Converter": "MP3 कन्वर्टर",
+  "Excel Converter": "Excel कन्वर्टर",
+  "Excel to CSV": "Excel से CSV",
+  "CSV to Excel": "CSV से Excel",
+  "Python Playground": "पायथन प्लेग्राउंड",
+  "SQL Playground": "SQL प्लेग्राउंड"
 }

@@ -2,6 +2,7 @@
    Nothing here talks to another origin: it only caches this site's own files on this device. */
 const VERSION = "__VERSION__";
 const BASE = "__BASE__";
+const PYTHON = "__PYTHON__"; // versioned folder of the Python runtime
 const SHELL = __SHELL__; // canonical base URL, entry script/style, fonts and icons: cached at install
 const ASSETS = __ASSETS__; // every other built script, style, font and decoder: cached after install
 const PRECACHE = `precache-${VERSION}`;
@@ -37,6 +38,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     for (const k of await caches.keys()) if (k.startsWith("precache-") && k !== PRECACHE) await caches.delete(k);
     await caches.delete("runtime-v1");
+    const runtime = await caches.open(RUNTIME);
+    for (const r of await runtime.keys()) { const p = new URL(r.url).pathname; if (p.startsWith(`${BASE}python/`) && !p.startsWith(PYTHON)) await runtime.delete(r); }
     await self.clients.claim();
   })());
 });
@@ -97,6 +100,14 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname === `${BASE}sw.js`) return;
   // Private AI models are stored by the model manager only after the user agrees; never cache them here.
   if (url.pathname.startsWith(`${BASE}models/`)) return;
+  if (url.pathname.startsWith(PYTHON)) {
+    // The folder name holds the version, so a cached copy is always right.
+    event.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); event.waitUntil(caches.open(RUNTIME).then(c => c.put(req, copy)).catch(() => {})); }
+      return res;
+    })));
+    return;
+  }
   if (!url.pathname.startsWith(BASE + "pdfjs/") && !url.pathname.startsWith(BASE + "licenses/")) return;
   // Only public PDF resources and licence notices belong in this cache.
   event.respondWith(fetch(req).then((res) => {

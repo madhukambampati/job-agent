@@ -2277,5 +2277,13 @@
   "This PDF couldn't be read. It may be damaged. ({detail})": "تعذّرت قراءة ملف PDF هذا. قد يكون تالفًا. ({detail})",
   "This PDF couldn't be read: no pages were found. It may be damaged.": "لم يُعثر على صفحات في ملف PDF هذا. قد يكون تالفًا.",
   "This PDF has {count} pages. The limit is {max}.": "عدد صفحات ملف PDF هذا هو {count}. الحد الأقصى هو {max}.",
-  "Screen recording isn't available in this browser. To record video, choose {camera}.": "لا يدعم هذا المتصفح تسجيل الشاشة. لتسجيل فيديو، اختر {camera}."
+  "Screen recording isn't available in this browser. To record video, choose {camera}.": "لا يدعم هذا المتصفح تسجيل الشاشة. لتسجيل فيديو، اختر {camera}.",
+  "Word to PDF": "تحويل Word إلى PDF",
+  "Barcode Generator": "منشئ الباركود",
+  "MP3 Converter": "محول MP3",
+  "Excel Converter": "محول Excel",
+  "Excel to CSV": "تحويل Excel إلى CSV",
+  "CSV to Excel": "تحويل CSV إلى Excel",
+  "Python Playground": "ساحة تجربة Python",
+  "SQL Playground": "ساحة تجربة SQL"
 }

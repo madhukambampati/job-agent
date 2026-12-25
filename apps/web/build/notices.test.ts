@@ -17,6 +17,9 @@ describe("third-party licences", () => {
     expect(licenseAllowed("libheif-js", "LGPL-3.0")).toBe(true);
     expect(licenseAllowed("other-heif", "LGPL-3.0")).toBe(false);
     expect(licenseAllowed("mediabunny", "MPL-2.0")).toBe(true);
+    expect(licenseAllowed("@mediabunny/mp3-encoder", "MPL-2.0")).toBe(true);
+    expect(licenseAllowed("pyodide", "MPL-2.0")).toBe(true);
+    expect(licenseAllowed("pyodide-other", "MPL-2.0")).toBe(false);
     expect(licenseAllowed("@fontsource-variable/noto-sans-telugu", "OFL-1.1")).toBe(true);
     expect(licenseAllowed("some-lib", "GPL-3.0")).toBe(false);
     expect(licenseAllowed("some-lib", "AGPL-3.0")).toBe(false);
