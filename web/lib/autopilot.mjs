@@ -58,7 +58,7 @@ export function isBlocked(job, records) {
   return trackerIdentities(records).has(key(job));
 }
 
-function supported(job, indexOnly, now, metadata = false) {
+function supported(job, indexOnly, now, metadata = false, board = false) {
   if (!job || !['id','title','company','applyUrl'].every(key => typeof job[key] === 'string' && job[key].trim())
     || job.title.length > 240 || job.company.length > 240 || job.applyUrl.length > 2048
     || job.availability != null && job.availability !== 'active'
@@ -68,7 +68,8 @@ function supported(job, indexOnly, now, metadata = false) {
     || job.skills != null && (!Array.isArray(job.skills) || !job.skills.every(skill => typeof skill === 'string'))) return false;
   // No attribution URL, arbitrary feed field, metadata-only description
   // or user-provided text may grant an automatic destination.
-  if (!reviewDestination(job,now)) return false;
+  // A job board link is for reading and drafting only, never a destination.
+  if (board ? job.metadataOnly || !safeHttps(job.applyUrl) || !!reviewDestination(job,now) : !reviewDestination(job,now)) return false;
   const page = indexOnly && typeof job.detailPath === 'string' && /^[a-f0-9]{24}\/[a-z0-9-]+-\d+\.json$/.test(job.detailPath);
   if (metadata) return page && job.metadataOnly === true && (job.description === undefined || job.description === '') &&
     job.id.length <= 160 && ![job.id,job.title,job.company].some(value=>/[\p{Cc}\p{Cf}]/u.test(value));
@@ -79,7 +80,7 @@ function supported(job, indexOnly, now, metadata = false) {
 
 // The caller selects the country feed. No query or private filtering state is
 // used to construct a network request here. Each rejection has one reason.
-function select(jobs, options, indexOnly) {
+function select(jobs, options, indexOnly, board = false) {
   const { resume, query, role, type, level, sponsorship, excluded = '', records = [], skipped = [], now = Date.now() } = options;
   const {location} = options;
   const days = options.days ? String(options.days) : '';
@@ -118,9 +119,9 @@ function select(jobs, options, indexOnly) {
   const links = [];
   for (const job of jobs) {
     if (job && isExpired(job, now)) { reasons.expired++; continue; }
-    if (!supported(job, indexOnly, now) || !withinPublicationWindow(job,now)) {
+    if (!supported(job, indexOnly, now, false, board) || !withinPublicationWindow(job,now)) {
       reasons.unsupported++;
-      if (job && withinPublicationWindow(job,now)) {
+      if (!board && job && withinPublicationWindow(job,now)) {
         if (!reviewDestination(job,now)) reasons.external++;
         else if (job.metadataOnly || job.hasDescription===false || !indexOnly && (typeof job.description!=='string' || !job.description.trim())) {
           reasons.needsText++;
@@ -191,6 +192,20 @@ function select(jobs, options, indexOnly) {
 export function filterCandidates(jobs, options) {
   const result = select(jobs, options, true);
   return { ...result, matches:result.matches.map(item => item.job) };
+}
+
+// Job board listings with public text. They are ranked for drafting and never
+// join the review queue, its limits or an employer handoff.
+export function boardCandidates(jobs, options) {
+  return select(jobs, options, true, true).matches.map(item=>item.job);
+}
+export function rankBoards(jobs, options) {
+  const ranked = select(jobs, {...options,minMatch:0}, false, true).matches;
+  const minimum = Number(options.minMatch ?? 0);
+  const matches = ranked.filter(row=>!minimum || row.score!==null && row.score>=minimum);
+  const below = ranked.filter(row=>row.score!==null && row.score<minimum);
+  return { matches:matches.slice(0,10), total:matches.length, best:below[0]?.score ?? null,
+    near:below.filter(row=>row.score>=minimum-10).length };
 }
 
 export function rankJobs(jobs, options) {

@@ -1,4 +1,4 @@
-import { filterCandidates, rankJobs } from './autopilot.mjs';
+import { boardCandidates, filterCandidates, rankBoards, rankJobs } from './autopilot.mjs';
 import { prepareApplication } from './application.mjs';
 import { criterionLabel, scoreResume } from './scoring.mjs';
 
@@ -12,7 +12,12 @@ self.onmessage = ({data}) => {
       // Return offsets so the UI can display the original public index
       // entries without cloning or storing thousands of unscored rows.
       const offsets=new Map(jobs.map((job,index)=>[job,index]));
-      self.postMessage({ pending:pending.map(job=>offsets.get(job)), matches:matches.map(job => [job.id,job.detailPath,job.applyUrl,job.company,job.title,job.source,job.sourceId]), reasons });
+      const boards=boardCandidates(jobs,options).slice(0,100).map(job=>offsets.get(job));
+      self.postMessage({ boards, pending:pending.map(job=>offsets.get(job)), matches:matches.map(job => [job.id,job.detailPath,job.applyUrl,job.company,job.title,job.source,job.sourceId]), reasons });
+      return;
+    }
+    if (phase === 'boards') {
+      self.postMessage(rankBoards(jobs,options));
       return;
     }
     const result = rankJobs(jobs, options);

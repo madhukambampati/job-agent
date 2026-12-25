@@ -87,3 +87,7 @@
 .pending-descriptions .actions{flex-wrap:wrap}
 .batch-lookup{display:grid;gap:8px;justify-items:start;margin-block:12px}
 .batch-lookup small{line-height:1.5}
+.board-matches{overflow-wrap:anywhere}
+.board-matches article > div:first-child{flex:1 1 300px;min-width:0}
+.board-matches small{display:block;line-height:1.5}
+.board-matches .actions{flex-wrap:wrap;align-items:center}

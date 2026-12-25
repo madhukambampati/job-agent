@@ -2,7 +2,16 @@
 
 ## Current phase
 
-December 25, 2026 · 0.6.10 local candidate on `careerkit/migration`. Not deployed. 0.6.9 was published at `eb74c5d` with owner approval. The Worker build and the GitHub check succeeded, and the live extension ZIP matched its checksum.
+December 25, 2026 · 0.6.11 on `careerkit/migration`. The owner asked for development to continue without a prompt at each step.
+
+- The queue page skipped every job board listing, including about 40 Canadian QA roles with public text. It now ranks them in a separate Job board matches section.
+- Measured locally with a real applicant resume on the live December 25 Canada feed, QA role. 38 board candidates, 37 loaded within the five page budget. 3 reached 70%, 14 reached 60% and 27 reached 50%. The resume is not in the repository.
+- Tests on Node 24. TypeScript, 419 Node checks, the build and all 29 Chromium workflows passed.
+- Remaining. A live Greenhouse request from a browser, autofill on a live employer site, and a shorter extension read for Lever and Ashby descriptions. The one-time approval in that read is deliberate and was not removed.
+
+## Prior release · 0.6.10
+
+December 25, 2026 · 0.6.10 on `careerkit/migration`, published at `a0fd3f0` with owner approval. The Worker build and GitHub check succeeded and the live ZIP matched its checksum. 0.6.9 was published at `eb74c5d` with owner approval. The Worker build and the GitHub check succeeded, and the live extension ZIP matched its checksum.
 
 - Added a one-click check of up to ten Greenhouse descriptions in the queue, title ordering for jobs without text and lower ceilings for thin evidence. See the changelog.
 - Measured on the live December 25 Canada feed. 169 of 439 listings are direct and none has a description. By portal: 50 SmartRecruiters, 33 Lever, 29 Greenhouse, 23 Ashby and 34 City of Edmonton. For the QA role, 9 direct listings await text. Six are Veeva test or quality roles on Lever and only two are on Greenhouse, both biotech quality operations. This release therefore does not fill a Canada software QA queue. Lever text needs the desktop extension or a paste.

@@ -2,7 +2,7 @@ import { atsFixture } from './queue-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compileMatchCriteria, evidenceQuote } from '../web/lib/scoring.mjs';
-import { filterCandidates, isBlocked, rankJobs } from '../web/lib/autopilot.mjs';
+import { boardCandidates, rankBoards, filterCandidates, isBlocked, rankJobs } from '../web/lib/autopilot.mjs';
 
 const now = Date.parse('2026-12-13T19:00:00Z');
 const options = { now, resume:'QA Engineer\nPython, Playwright\nLearning SQL' };
@@ -51,6 +51,23 @@ test('compact rows prioritize page selection without discarding poor or unscored
   const single = [listing(1, { skills:['SQL'] })];
   assert.equal(rankJobs(single, config).total, 0);
   assert.equal(rankJobs(single, {...config,minMatch:50}).matches[0].score, 50);
+});
+
+test('job board listings rank separately and never enter the direct queue', t => {
+  const listing=listings(t);
+  const board=(id,description,overrides={})=>({...listing(id),source:'Jobicy',sourceId:String(id),directEmployer:undefined,company:'Board '+id,
+    applyUrl:'https://jobicy.com/jobs/'+id+'-fixture',description,...overrides});
+  const jobs=[board(1,'Required Python'),board(2,'Required Python\nRequired Playwright'),board(3,'Required Java'),
+    board(4,'',{metadataOnly:true}),board(5,'Required Python',{availability:'closed'}),listing(6,{description:'Required Python'})];
+  const ranked=rankBoards(jobs,{...options,minMatch:'55'});
+  assert.deepEqual(ranked.matches.map(row=>[row.job.id,row.score]),[['2',60]]);
+  assert.deepEqual([ranked.total,ranked.best,ranked.near],[1,50,1]);
+  assert.deepEqual(rankJobs(jobs,options).matches.map(row=>row.job.id),['6']);
+  const index=jobs.map(({description,...job})=>({...job,detailPath:'0123456789abcdef01234567/canada-1.json'}));
+  assert.deepEqual(boardCandidates(index,options).map(job=>job.id).sort(),['1','2','3']);
+  assert.ok(!filterCandidates(index,options).matches.some(job=>job.source==='Jobicy'));
+  const tracked=[{title:jobs[1].title,company:jobs[1].company,url:jobs[1].applyUrl,status:'Applied',date:true}];
+  assert.equal(rankBoards(jobs,{...options,minMatch:'55',records:tracked}).total,0);
 });
 
 test('listings without text are ordered by title words in the resume and get no score', t => {

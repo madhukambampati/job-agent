@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.6.10 · Local release candidate · December 25, 2026
+## 0.6.11 · Release candidate · December 25, 2026
+
+- The review queue page now scores job board listings with public descriptions and shows up to ten matches in their own section. Prepare documents there and follow the original board link to apply. These listings never join the direct queue or an employer handoff.
+- When few jobs reach the minimum match, the page shows how many scored within ten points of it.
+
+## 0.6.10 · Released · December 25, 2026
 
 - The review queue can read up to ten public Greenhouse descriptions after one click. Requests run one at a time with a two second pause and stop on cancel or a rate limit. Each job is scored on the device. Jobs at or above the minimum match move to Hand-picked jobs. The rest show a count and the best score.
 - Direct jobs awaiting descriptions are ordered by how much of the title appears in the resume, then by date. This order is not a score.

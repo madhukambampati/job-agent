@@ -9,7 +9,7 @@ import { locationSummary, portalName } from './lib/listing-display.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, FileText, LockKeyhole, Pause, Play, RefreshCw, SlidersHorizontal, Zap } from 'lucide-react';
 import type { Version } from './apply';
-import { countries, roleOptions, sponsorshipLabels } from './lib/jobs.mjs';
+import { countries, isExpired, roleOptions, safeHttps, sponsorshipLabels } from './lib/jobs.mjs';
 import { localDateKey } from './lib/calendar.mjs';
 import { readLocal, saveLocal } from './lib/local.mjs';
 import { employmentOptions } from './lib/employment.mjs';
@@ -20,7 +20,7 @@ import {ResumeDrop,ResumeSave} from './resume-start';
 import {preferredResume,queueResume,queueResumeId} from './lib/resume-choice.mjs';
 import {profileSuggestions} from './lib/profile-suggestions.mjs';
 import { addToQueue, type Pending, activityLabels, buildBatch, currentAts, removeCaptured, completeSession, emptySession, readSession, resolvePick, storeSession,
-  initial, incomingFilters, preferences, type Session, type Batch, type Card, type Filters, type PickedJob } from './lib/auto-session';
+  initial, incomingFilters, preferences, type Session, type Batch, type Board, type Card, type Filters, type PickedJob } from './lib/auto-session';
 import './apply-page.css';
 import './auto-apply.css';
 
@@ -145,6 +145,29 @@ function Evidence({card}:{card:Card}) {
   </details>;
 }
 
+function BoardMatches({boards,minimum,active,draft}:{boards:Batch['boards'], minimum:number, active:boolean, draft:(row:Board)=>void}) {
+  if (!boards.checked) return null;
+  return <section className="panel picked-jobs board-matches" aria-labelledby="board-title">
+    <h2 id="board-title">Job board matches ({boards.matches.length})</h2>
+    <p className="muted">These listings link to a job board, so they stay outside the queue and its limits. Prepare your documents here, then find the employer's application through the board.
+      If you reach a Greenhouse, Lever or Ashby form, the desktop extension can fill it for your review.</p>
+    {!boards.matches.length && <p>{boards.checked} checked. {boards.best===null ? 'None had comparable requirements.' : 'None reached '+minimum+'%. Best match · '+boards.best+'%.'}</p>}
+    {boards.matches.map(row=><article key={row.job.id}>
+      <div><h3>{row.job.title}</h3>
+        <small>{row.job.company} · {locationSummary(row.job) || 'Check location'} · {row.score===null?'Unscored':row.score+'% match'}</small>
+        {!!row.matched.length && <small>In your resume · {row.matched.slice(0,6).join(', ')}</small>}
+        {!!row.gaps.length && <small>Check before applying · {row.gaps.slice(0,4).join(', ')}</small>}
+      </div>
+      <div className="actions">
+        <button disabled={!active} onClick={()=>draft(row)}>Prepare documents <ArrowRight size={15}/></button>
+        <a href={safeHttps(row.job.applyUrl)} target="_blank" rel="noopener noreferrer">View on {row.job.source}</a>
+      </div>
+    </article>)}
+    {boards.near>0 && <p>{boards.near} more scored between {Math.max(0,minimum-10)}% and {minimum-1}%. Lower Minimum match in Edit preferences to see them.</p>}
+    {boards.total>boards.matches.length && <p className="muted">Showing the best {boards.matches.length} of {boards.total}. See the rest in <a href="/jobs/">Find Jobs</a>.</p>}
+  </section>;
+}
+
 type Lookup = {text:string, validUntil:number|null};
 const pageSize=5;
 function PendingDescriptions({rows,active,previewOnly,prepare,remove,checkable,check}:{
@@ -208,6 +231,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
   const [warning,setWarning] = useState('');
   const [problem,setProblem] = useState('');
   const [retry,setRetry] = useState(1);
+  const [boardJob,setBoardJob]=useState<any>(null);
   const [checking,setChecking]=useState<{done:number,total:number}|null>(null);
   const [checkedIds,setCheckedIds]=useState<string[]>([]);
   const [fileError,setFileError]=useState('');
@@ -291,7 +315,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
         catch {setWarning('This device could not show a notification. Check the queue here.');}
       }
       if (!batch || previewClosest) requestAnimationFrame(()=>document.querySelector<HTMLElement>('.auto-banner')?.focus());
-      if (!result.cards.length && !result.bestBelow && !result.pending.length) setWarning(result.below > 0
+      if (!result.cards.length && !result.bestBelow && !result.pending.length && !result.boards.matches.length) setWarning(result.below > 0
         ? 'The checked descriptions had no scorable requirements. Open a listing in Jobs to review it manually.'
         : !result.checked && result.external
             ? 'No direct openings fit these filters. You can still prepare documents for external listings in Jobs.'
@@ -621,6 +645,19 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
     if (reason) return setProblem(reason);
     setReview(card);
   }
+  function draftBoard({job}:Board) {
+    if (!batch || paused || working || review || manual || previewOnly) return;
+    if (isExpired(job) || Date.now()-batch.scannedAt>=interval) return setProblem('Refresh the queue before preparing this job.');
+    if (isBlocked(job,readLocal('tracker',[]))) return setProblem('This job is already in Tracker.');
+    setProblem('');setBoardJob(job);
+  }
+  function closeBoard() {
+    const job=boardJob;
+    setBoardJob(null);
+    // A tracked application leaves the list. Its record is in Tracker.
+    if (job && isBlocked(job,readLocal('tracker',[]))) setBatch(value=>value && {...value,
+      boards:{...value.boards,total:value.boards.total-1,matches:value.boards.matches.filter(row=>row.job.id!==job.id)}});
+  }
   function closeReview() {
     const handedOff=!!review && !!session?.opened.includes(review.job.id);
     setReview(null);setManual(null);
@@ -737,7 +774,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
         {batch.delayed && <p className="notice">Some sources may be delayed. Check availability before applying.</p>}
         {warning && <p role="status" className="panel">{warning}</p>}
         {bestBelow && <section className="panel auto-card close-match">
-          <h3>No checked job reached {batch.minimum}%. Best match · {bestBelow.score}%</h3>
+          <h3>No direct job reached {batch.minimum}%. Best match · {bestBelow.score}%</h3>
           <ol className="closest-list">
             {batch.closest.map((row,index)=><li key={index}>
               <strong>{row.score}%</strong> · {row.title} · {row.company}
@@ -762,6 +799,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
             <button disabled={paused||working} onClick={()=>setProblem(finish(card,'removed'))}>Remove</button>
           </>}</div>
         </article>)}
+        <BoardMatches boards={batch.boards} minimum={batch.minimum} active={!paused&&!working&&!review&&!manual&&!checking&&!previewOnly} draft={draftBoard}/>
         {!!batch.pending.length && <PendingDescriptions key={batch.scannedAt} rows={batch.pending}
           active={!paused&&!working&&!review&&!manual&&!checking} checkable={checkable.length} check={()=>void checkDescriptions()} previewOnly={previewOnly} prepare={openPending} remove={hidePending}/>}
       </>}
@@ -776,6 +814,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
     <React.Suspense fallback={<p className="notice" role="status">Opening application…</p>}>
       {review && <Apply key={review.job.id} job={review.job} versions={versions} base={resume} setBase={setBase} close={closeReview}
         tracked={false} prepared={{paused:paused||previewOnly,dryRun:previewOnly,draft:review.draft,score:review.score,onOpen:(score,pack)=>finish(review,'opened',score,pack)}}/>}
+      {boardJob && <Apply key={boardJob.id} job={boardJob} versions={versions} base={resume.text ? resume : null} setBase={setBase} close={closeBoard} tracked={false}/>}
       {manual && <Apply job={manual.job} versions={versions} base={manual.base} setBase={value=>setManual(current=>current&&{...current,base:value})} close={closeReview}
         tracked={false} prepared={{picked:true,
           onCapture:!previewOnly&&manual.job.metadataOnly ? (text,deadline)=>capture(manual.job,manual.country,text,deadline) : undefined,

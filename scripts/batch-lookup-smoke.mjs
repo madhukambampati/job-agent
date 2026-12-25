@@ -16,7 +16,9 @@ const direct=(i,title='QA Engineer',portal='greenhouse')=>({
   applyUrl:'https://job-boards.greenhouse.io/fixture'+i+'/jobs/'+i,
   verified:stamp,sourceSnapshot:stamp,expiresAt:new Date(Date.parse(stamp)+48*3600_000).toISOString(),description:'',
 });
-const rows=[direct(1,'Warehouse Manager'),direct(2),direct(3),direct(4)];
+const board=(i,description)=>({title:'SDET',company:'Board '+i,id:'board-'+i,location:'Toronto, Canada',sponsorship:{status:'unknown'},
+  source:'Jobicy',sourceId:String(i),applyUrl:'https://jobicy.com/jobs/'+i+'-fixture',availability:'active',posted:stamp,verified:stamp,description});
+const rows=[direct(1,'Warehouse Manager'),direct(2),direct(3),direct(4),board(71,strong),board(72,'Required: Python\nRequired: SQL')];
 const preview=spawn('python3',['scripts/local-preview.py','--port',port],{stdio:'ignore'});
 let browser;
 try {
@@ -99,6 +101,18 @@ try {
   assert.equal(await dialog.locator('.proof-header strong').innerText(),'100%');
   assert.equal(await dialog.getByRole('checkbox',{name:/reviewed both documents/}).isChecked(),false);
   await button('Close application').click();
+  assert.equal(reads.length,total);
+  // Scored board listings are drafted here but never join the queue.
+  const boards=page.locator('.board-matches');
+  assert.equal(await boards.locator('article').count(),1);
+  assert.match(await boards.innerText(),/Job board matches \(1\)[\s\S]*Board 71[\s\S]*100% match[\s\S]*1 more scored between 60% and 69%/);
+  assert.equal(await boards.getByRole('link',{name:'View on Jobicy'}).getAttribute('href'),'https://jobicy.com/jobs/71-fixture');
+  await boards.getByRole('button',{name:'Prepare documents'}).click();
+  await dialog.waitFor();
+  assert.match(await dialog.innerText(),/Board 71/);
+  await button('Close application').click();
+  assert.equal(await boards.locator('article').count(),1);
+  assert.ok(!(await state()).waiting.concat((await state()).picks.map(pick=>pick.id)).some(id=>id.startsWith('board')));
   assert.equal(reads.length,total);
   // A rate limit stops the list after one request.
   await button('Refresh queue').click();

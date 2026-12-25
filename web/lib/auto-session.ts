@@ -31,7 +31,9 @@ export type Pending = {
   id:string, title:string, company:string, location:string, applyUrl:string, source:string, sourceId:string,
   detailPath:string, posted?:string, metadataOnly:true
 };
+export type Board = {job:any, score:number|null, matched:string[], gaps:string[]};
 export type Batch = {
+  boards:{matches:Board[], total:number, best:number|null, near:number, checked:number},
   pending:Pending[], closest:{score:number, title:string, company:string, terms:string[]}[],
   minimum:number, bestBelow?:{score:number, title:string, company:string, gaps:string[]}|null,
   cards:Card[], refreshed:string, checked:number, candidates:number, total:number, below:number,
@@ -248,7 +250,7 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
     });
   }
   try {
-    const {matches,reasons,pending} = await compute('index',index);
+    const {matches,reasons,pending,boards:boardOffsets} = await compute('index',index);
     const published = new Set(files);
     const links:Pending[] = pending.map((offset:number)=>index[offset]).filter((row:Pending)=>published.has(row.detailPath));
     // On return, revalidate the local selection against live public data.
@@ -270,7 +272,21 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
       }
     }
     const result = await compute('details',jobs);
-    return {...result, pending:links, minimum:Number(filters.minMatch), refreshed:feed.refreshed, scanned:index.length, scannedAt:now, checked:jobs.length, candidates:choices.length,
+    // Board listings have their own small page budget. Match every loaded
+    // row to its index entry, as for direct postings above.
+    const wanted:any[] = boardOffsets.map((offset:number)=>index[offset]);
+    const boardPaths = [...new Set(wanted.map(row=>row.detailPath))].slice(0,5);
+    const boardJobs:any[] = [];
+    for (const path of boardPaths) {
+      if (!published.has(path)) throw new Error();
+      const expected = new Map(wanted.filter(row=>row.detailPath===path).map(row=>[row.id,row]));
+      for (const row of await getFeedFile(path,signal)) {
+        const listed = expected.get(row.id);
+        if (listed && ['applyUrl','title','company','source','sourceId'].every(field=>listed[field]===row[field])) boardJobs.push(row);
+      }
+    }
+    const boards = {...await compute('boards',boardJobs),checked:boardJobs.length};
+    return {...result, boards, pending:links, minimum:Number(filters.minMatch), refreshed:feed.refreshed, scanned:index.length, scannedAt:now, checked:jobs.length, candidates:choices.length,
       external:reasons.external, needsText:reasons.needsText, hidden:reasons.tracked + reasons.duplicate, capped:reasons.capped+result.capped,
       delayed:!!feed.failedSources?.length || now-postedTime(feed.refreshed)>14_400_000};
   } finally { worker.terminate(); }
