@@ -30,7 +30,10 @@ export function Button({ variant = "secondary", className = "", type = "button",
  * focus and the original user gesture so mobile browsers can save the file. */
 export function DownloadButton({ result, onClick, ...props }: Parameters<typeof Button>[0] & { result: object }) {
   const retryAt = useRef(0);
-  useLayoutEffect(() => { retryAt.current = 0; }, [result]);
+  // Switching languages changes the accessible action. Allow an immediate
+  // download in the new language even when the file bytes are unchanged.
+  const label = props["aria-label"];
+  useLayoutEffect(() => { retryAt.current = 0; }, [result, label]);
   return <Button {...props} onClick={event => {
     const now = performance.now();
     if (now < retryAt.current) return;

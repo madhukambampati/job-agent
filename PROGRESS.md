@@ -2,6 +2,8 @@
 
 ## Current phase
 
+**25 December 2026 · Language-switch download regression.** The first full CI run found the one-second duplicate guard also suppressed a deliberate new Passport Photo download immediately after changing the language. Changing the accessible download label now resets that guard. Local build, size checks, scoped lint and all six desktop and emulated mobile language-switch, duplicate-download and target-size checks passed.
+
 **25 December 2026 · PDF safety and interaction fixes.** Protected inputs now need explicit confirmation for each unprotected rewrite. The signed copy has no password, which is explained before enabling signing. Switching pages preserves placement and width. Saving locks the mark, and choosing Edit signature now immediately removes the prior result. Unsaved marks request a browser reload warning. The editor explains the single typed or drawn signature limit. Rapid duplicate download actions are coalesced for one second per result. Header and footer fields share measured space and long filenames retain both ends. PDF touch controls use at least 44 CSS pixels.
 
 Local checks passed for build, size limits, lint, types, catalogues, 60 PDF and 57 web tests. Browser checks exercised all nine requested protected rewrite flows, post-save taps, download retries, 12 additional PDF presets and mobile target sizes. After correcting a test that expected the range Up key to decrease its value, page switching, unsaved reload and drag-to-corner cases passed 6/6 on desktop and emulated mobile. Separate Chrome and WebKit checks verified rapid signed downloads and PDF readback. A physical phone was not used.
