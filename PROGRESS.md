@@ -2,14 +2,22 @@
 
 ## Current phase
 
-December 25, 2026 · 0.6.14 candidate on `careerkit/migration`. The packaged extension ran the complete path on one live public job each at Greenhouse, Ashby and Lever: job card, one-time description read, draft review, transfer, toolbar field review and approved fill.
+December 25, 2026 · 0.6.15 candidate on `careerkit/migration`. The description reader and field scanner were run on one live job from each of the 37 employers with a direct Greenhouse, Lever or Ashby link in the live Canada feed. Nothing was filled or submitted.
+
+- 34 postings loaded. One had closed and two hosts were outside this environment's network access. 33 descriptions were read with a matching title and employer. The exception publishes no description on its form page.
+- 30 of 34 forms offered name, email and resume. Three ask for a legal name, which stays manual. One was in French and offered only the resume. It now offers six fields.
+- Tests on Node 24. TypeScript, 422 Node checks, the build and all 29 Chromium workflows passed.
+- Next. Owner approval to publish 0.6.15.
+
+## Prior release · 0.6.14
+
+December 25, 2026 · 0.6.14 on `careerkit/migration`, published at `c39d0c7` with owner approval. The Worker build and GitHub check succeeded and the live ZIP matched its checksum. The packaged extension ran the complete path on one live public job each at Greenhouse, Ashby and Lever: job card, one-time description read, draft review, transfer, toolbar field review and approved fill.
 
 - The site was a local preview with one synthetic listing per real posting URL. Contact details and resume were synthetic. Uploads and all other requests after filling were blocked and Submit was never clicked.
 - All selected fields and files were filled and still present three seconds later: 6 on Greenhouse, 4 on Ashby and 4 on Lever.
 - Lever's own CAPTCHA script was loaded. Its idle frames did not stop the review, and no challenge was solved. When that script was blocked, the extension stopped and asked for verification.
 - Two defects were found and fixed. Descriptions were refused when the listing used the employer's board name, which affected all 29 Veeva listings in the measured Canada feed and could affect others. Greenhouse first and last names were left empty when only a full name was known.
 - Tests on Node 24. TypeScript, 422 Node checks, the build and all 29 Chromium workflows passed.
-- Next. Owner approval to publish 0.6.14.
 - Not tested. An accepted resume upload, a real submission and employer receipt.
 
 ## Prior release · 0.6.13

@@ -105,6 +105,18 @@ try {
     assert.equal((await run(url)).reason,'captcha',name);
     assert.deepEqual(await page.locator('input:not([type=radio]):not([type=checkbox])').evaluateAll(list=>list.map(el=>el.value).filter(Boolean)),[],name);
   }
+  // A French form fills only recognized contact fields. Eligibility stays manual.
+  posting=`<div id="form" role="tabpanel">${entry('_systemfield_name','Nom')}${entry('_systemfield_email','Adresse e-mail','email')}
+    ${entry('fr1','Téléphone','tel')}${entry('fr2','Lien vers ton profil LinkedIn')}${entry('fr3','Nom')}
+    ${entry('fr4','Êtes-vous autorisé à travailler au Canada ?')}${entry('fr5','Condamnations criminelles')}${entry('fr6','Statut de résident permanent')}</div>`;
+  const frenchUrl=`https://jobs.ashbyhq.com/french/${id}/application`;
+  await page.goto(frenchUrl);
+  const french=await run(frenchUrl);
+  assert.deepEqual(french.matches.filter(row=>row.key!=='answer').map(row=>row.key),['name','email','tel','linkedin']);
+  assert.deepEqual(french.matches.filter(row=>row.key==='answer').map(row=>row.label),['Nom']);
+  assert.equal(french.failures.filter(row=>row.reason.startsWith('Sensitive')).length,3);
+  posting='';
+
   // Two candidate panels are ambiguous, and any real form takes precedence.
   const ashby=layouts[2];
   await page.goto(ashby.url);

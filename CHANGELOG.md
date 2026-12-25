@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.6.14 · Release candidate · December 25, 2026
+## 0.6.15 · Release candidate · December 25, 2026
+
+- The desktop extension recognizes common French contact, resume, cover letter and salary labels. French questions about work permits, status, criminal records, consent and similar topics stay manual.
+
+## 0.6.14 · Released · December 25, 2026
 
 - Importing a description no longer fails when the listing shows an employer's board name and the posting shows its full name, such as Veeva and Veeva Systems. The board in the link and the job title must still match. New drafts use the name on the posting.
 - Reviews for Greenhouse jobs ask for a first and last name, because its forms need them separately. AspirantsForYou never guesses where a name splits.

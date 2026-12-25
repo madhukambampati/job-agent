@@ -166,6 +166,18 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
     labels.letter = /^(?:(?:attach|upload|paste) (?:your )?)?cover letter(?: \(optional\))?$/;
     labels.resume = /^(?:(?:attach|upload) (?:your )?)?(?:résumé|resume|cv|resume\s*\/\s*cv|curriculum vitae)(?: file)?$/;
   }
+  // Canadian employers also publish French forms. "Nom" alone is a full name on
+  // some forms and a family name on others, so the field's own name decides.
+  const french = {
+    givenName: /^prénom$/, familyName: /^nom de famille$/, name: /^(?:nom complet|prénom et nom|nom et prénom)$/,
+    email: /^(?:(?:adresse )?(?:e-mail|courriel)|adresse électronique)$/,
+    tel: /^(?:(?:numéro de )?téléphone|(?:téléphone )?(?:cellulaire|mobile))$/,
+    linkedin: /^(?:lien (?:vers|de) (?:ton |votre )?)?profil linkedin$/,
+    resume: /^curriculum vitæ$/, letter: /^lettre de (?:motivation|présentation)$/,
+    salary: /^(?:salaire (?:recherché|souhaité)|(?:attentes|prétentions) salariales)$/,
+  };
+  const frenchKey = (label,alias) => !aliases ? '' : label==='nom' ? (['name','familyName'].includes(alias) ? alias : '')
+    : Object.keys(french).find(key => french[key].test(label)) ?? '';
   const matches = [], manual = [], filled = [], written = [], failures = [];
   let attempted=false;
   const normalize = value => value.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
@@ -232,6 +244,7 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
     /gender|disab|veteran|\brace\b|racial|ethnic|nationality|religio|marital|demograph|sexual|\bsex\b|politic|protected|military|indigenous|pronoun|identity|\bage\b|birth|\bdei\b|\beeo\b|affirmative action/i,
     /citizen|passport|authori[sz]|sponsor|work.?permit|lawful|visa|eligible|eligibility|right to work|immigration|residency|lmia|permitted to work|allowed to work/i,
     /declar|consent|password|securit|signature|ssn|tax.?id|legal|certify|agree|terms|privacy|criminal|clearance|background check|\bsin\b|attest|convict|passcode|driv(?:ing|er).?licen|social insurance|data protection/i,
+    /autoris(?:é|ation|er)|permis de (?:travail|conduire)|parrain|citoyen|immigra|droit de travailler|légalement|résident|genre|sexe|handicap|autochtone|minorité|ethni|combattant|condamn|judiciaire|antécédents|consen|j.accepte|confidentialité|naissance|certifi|attest|accommodement|santé/i,
     /bank|credit card|insurance number|current salary|salary history|previous salary|pay history|compensation history|vaccine|health|medical|accommodation/i,
   ];
   const risky = value => sensitive.some(pattern => pattern.test(value.replace(/[_-]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2')));
@@ -268,7 +281,7 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
       email:'Email',city:'City',country:'Country',linkedin:'LinkedIn URL',github:'GitHub URL',portfolio:'Portfolio URL',resume:'Resume',letter:'Cover letter'}[alias]) || '';
     const required = input.required || input.getAttribute('aria-required') === 'true';
     const ac = input.getAttribute('autocomplete')?.trim().split(/\s+/).at(-1);
-    const key = Object.keys(labels).find(key => labels[key].test(normalize(label))) ||
+    const key = Object.keys(labels).find(key => labels[key].test(normalize(label))) || frenchKey(normalize(label),alias) ||
       (aliases && original && original.length <= 240 && /[\p{L}]/u.test(original) ? 'answer' : '');
     const names = [label, option, questionFor(input), input.name, input.id, input.getAttribute('aria-label'),input.placeholder,
       !aliases || !Object.hasOwn(aliases,hints[2]) ? input.dataset.automationId : '',
