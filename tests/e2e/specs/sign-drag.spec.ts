@@ -133,6 +133,8 @@ test("after saving, taps on the PDF leave a drawn signature and its download int
 
   await edit(page).click();
   await expect(download(page)).toBeVisible();
+  await center(sheet(page, 1));
+  await expect(sheet(page, 1).getByRole("button", { name: "Move signature to page 1", exact: true })).toBeEnabled();
   await tapPaper(1);
   await expect(selection(page)).toHaveValue("0");
   await expect(download(page)).toHaveCount(0);
@@ -165,6 +167,9 @@ test("scrolling the paper leaves the mark in place, while tap and keyboard can m
   await expect(sheet(page, 2).locator("[data-sign-mark]")).toBeVisible();
   const first = sheet(page, 1).getByRole("button", { name: "Move signature to page 1", exact: true });
   await center(first);
+  // Scrolling back can remount an offscreen canvas. Unlike click, press
+  // sends the key even when the placement button is still disabled.
+  await expect(first).toBeEnabled();
   await first.press("Enter");
   await expect(selection(page)).toHaveValue("0");
   await expect(sheet(page, 1).locator("[data-sign-mark]")).toBeVisible();
