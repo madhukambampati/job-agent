@@ -68,7 +68,11 @@ test("payment, gold, chat and security pages say what to check", async ({ page }
 });
 
 test("making papers sends nothing out and sets no cookies", async ({ page, context }) => {
-  const out: string[] = []; page.on("request", r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && (u.host !== new URL(page.url() === "about:blank" ? r.url() : page.url()).host || r.method() !== "GET")) out.push(`${r.method()} ${u.host}`); });
+  const out: string[] = []; page.on("request", r => {
+    const u = new URL(r.url());
+    // Production's approved visitor count (docs/platform/VISITORS.md) is an empty request; anything in it is a failure.
+    if (u.pathname === "/api/visitors" && !u.search && r.postData() === null) return;
+    if (/^https?:$/.test(u.protocol) && (u.host !== new URL(page.url() === "about:blank" ? r.url() : page.url()).host || r.method() !== "GET")) out.push(`${r.method()} ${u.host}`); });
   for (const id of ["letter-writer", "medicine-schedule", "biodata-maker"]) {
     await page.goto(`/${id}`); await page.getByRole("button", { name: "Fill with an example" }).click();
     const draft = page.getByRole("button", { name: "Write the draft" }); if (await draft.count()) await draft.click();
