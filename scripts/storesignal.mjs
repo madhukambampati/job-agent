@@ -24,6 +24,20 @@ const tenantNames = new Map([
   ['smartrecruiters:afry','AFRY AB'], ['smartrecruiters:hmgroup','H & M Hennes & Mauritz GBC AB'],
 ]);
 const compact = text => text.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
+const legalSuffix = /[\s,]+(?:inc|llc|ltd|limited|corp|corporation|gmbh|se|ag|sa|bv|ab|plc)\.?$/i;
+export const sampleLimit = 1200;
+
+// ATS hosts add a short number when a tenant name is taken, for example
+// Nagarro1. Boards also report a legal suffix that the tenant omits. Accept
+// only those two differences. The remaining name must still match exactly.
+function sameEmployer(company,slug) {
+  const tenant=compact(slug), name=compact(company), short=compact(company.replace(legalSuffix,''));
+  if (!tenant || !name) return false;
+  if (tenant===name) return true;
+  if (short.length<3) return false;
+  const base=tenant.replace(/(?<=\D)[1-9]\d?$/,'');
+  return [tenant,base].some(value=>value===name || value===short);
+}
 const region = new Map([
   ['CA','canada'],['US','united-states'],['GB','united-kingdom'],['UK','united-kingdom'],
   ['IN','india'],['MY','malaysia'],['DE','germany'],['AU','australia'],['ZA','south-africa'],
@@ -46,8 +60,8 @@ export function validStoresignal(job) {
   const parts=sourceId.split(':');
   const [ats,slug,id]=parts;
   if (parts.length!==3 || !Object.hasOwn(hosts,ats) || !/^[a-z0-9][a-z0-9_.-]{0,95}$/i.test(slug)
-      || /^(jobgether|clera)$/i.test(slug) || uuid.test(company)) return false;
-  if (compact(company)!==compact(slug) && tenantNames.get(ats+':'+slug)!==company) return false;
+      || /^(?:jobgether|clera)\d{0,2}$/i.test(slug) || uuid.test(company)) return false;
+  if (!sameEmployer(company,slug) && tenantNames.get(ats+':'+slug)!==company) return false;
   const url=new URL(applyUrl);
   if (url.href!==applyUrl || url.protocol!=='https:' || url.username || url.password || url.port
       || !hosts[ats].includes(url.hostname) || applyUrl.includes('#')) return false;
@@ -146,7 +160,7 @@ export async function collectStoresignal({source,now,previous,read,normalize}) {
   check(candidates.length>0);
   candidates.sort((a,b)=>b.priority-a.priority || b.timestamp-a.timestamp || a.raw.id.localeCompare(b.raw.id));
   const expiresAt=new Date(stamp+2*day).toISOString();
-  return candidates.slice(0,650).map(({raw,regions})=>{
+  return candidates.slice(0,sampleLimit).map(({raw,regions})=>{
     const job=normalize(raw,source,now,previous);
     check(job);
     return {...job,countries:regions,verified:meta.lastModified,sourceSnapshot:meta.lastModified,expiresAt};

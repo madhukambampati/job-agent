@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { normalizeRemotive, refresh } from './refresh.mjs';
-import { collectStoresignal, storesignalSource as source, validStoresignal } from './storesignal.mjs';
+import { collectStoresignal, sampleLimit, storesignalSource as source, validStoresignal } from './storesignal.mjs';
 import { sources, validPosting } from './sources.mjs';
 import { resolveAtsUrl } from './ats-url.mjs';
 import { isExpired, matchesJob } from '../web/lib/jobs.mjs';
@@ -114,6 +114,24 @@ test('StoreSignal rejects wrong tenants, offsite links, credentials and ambiguou
   assert.equal(valid('https://jobs.lever.co/Fixture/'+uuid+'/apply','lever:fixture:'+uuid),false);
 });
 
+test('StoreSignal accepts a numbered tenant or omitted legal suffix, never a different employer',()=>{
+  const valid=(slug,company)=>validStoresignal({sourceId:'greenhouse:'+slug+':123',company,
+    applyUrl:'https://job-boards.greenhouse.io/'+slug+'/jobs/123'});
+  for (const [slug,company] of [['fixture1','Fixture'],['fixture12','Fixture GmbH'],['fixture','Fixture, Inc.'],
+    ['fixturegroup2','Fixture Group'],['fixtureinc','Fixture Inc'],['studio54','Studio 54']]) {
+    assert.ok(valid(slug,company),slug);
+  }
+  for (const [slug,company] of [['fixture123','Fixture'],['fixture0','Fixture'],['fixture1','Other'],
+    ['fixture','Fixture Staffing'],['fixturelabs','Fixture'],['fixture','Fixture 2'],['studio5','Studio 54'],
+    ['ab1','AB'],['123','Fixture']]) {
+    assert.equal(valid(slug,company),false,slug);
+  }
+  // A numbered tenant still has to match the path of the posting.
+  assert.equal(validStoresignal({sourceId:'greenhouse:fixture1:123',company:'Fixture',
+    applyUrl:'https://job-boards.greenhouse.io/fixture/jobs/123'}),false);
+  assert.equal(valid('jobgether1','jobgether'),false);
+});
+
 test('StoreSignal fails closed on a changed license, access policy, stale date or incomplete snapshot',async()=>{
   const text=lines([fixture(2)]);
   for(const change of [{cardData:{license:'other'}},{disabled:true},{private:true},{gated:'auto'},
@@ -130,12 +148,12 @@ test('StoreSignal fails closed on a changed license, access policy, stale date o
 });
 
 test('StoreSignal caps the sample after prioritizing Canada and QA',async()=>{
-  const jobs=Array.from({length:650},(_,i)=>fixture(i+1));
-  jobs.push(fixture(700,{location:'Calgary',country:'CA',postedAt:''}),fixture(701,{title:'QA Engineer',postedAt:''}));
+  const jobs=Array.from({length:sampleLimit},(_,i)=>fixture(i+1));
+  jobs.push(fixture(4000,{location:'Calgary',country:'CA',postedAt:''}),fixture(4001,{title:'QA Engineer',postedAt:''}));
   const rows=await collect(lines(jobs));
-  assert.equal(rows.length,650);
-  assert.equal(rows[0].sourceId,fixture(700).id);
-  assert.equal(rows[1].sourceId,fixture(701).id);
+  assert.equal(rows.length,sampleLimit);
+  assert.equal(rows[0].sourceId,fixture(4000).id);
+  assert.equal(rows[1].sourceId,fixture(4001).id);
 });
 
 test('a refresh uses only approved source requests and keeps external listings separate from validated ATS routes',async t=>{
