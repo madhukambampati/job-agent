@@ -63,7 +63,7 @@ This is a local Node tool and is never shipped to browsers. Its dependencies are
 ### Local QR creation and verification · 12 December 2026
 
 - uqr 0.1.2 (MIT, pinned) encodes bytes as a QR matrix. No transitive runtime dependencies. The lazily loaded generator including its UI measured 5.6 KB gzip. The app draws the PNG on canvas and emits SVG geometry without interpolating private payloads. No network provider. Recheck maintenance, UTF-8 fidelity and license before upgrades.
-- jsqr 1.4.0 (Apache-2.0, pinned) is a test-only decoder, independent of uqr. No runtime app bundle impact. It decodes the exported PNG and SVG from synthetic test inputs only.
+- jsqr 1.4.0 (Apache-2.0, pinned) decodes QR codes, independent of uqr. First a test-only dependency; since 25 December 2026 it also ships in the lazily loaded QR Code Scanner. The build writes its licence into `licenses/third-party-licenses.txt`.
 - The workspace audit reported zero advisories on this date. Both libraries are used with bounded inputs. Desktop and mobile Chrome emulation were tested.
 
 ### Sign PDF · 25 December 2026

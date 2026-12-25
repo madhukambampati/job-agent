@@ -1,7 +1,7 @@
 import { useToolText } from "@platform/ui";
 import { availableTools } from "@platform/core";
 import { registry } from "./registry";
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
 /** Shared by the visible Search action and keyboard shortcuts, including narrow tool pages. */
@@ -14,13 +14,26 @@ export function useToolSearch() {
   }, [navigate]);
 }
 
+/** Search words arrive just after the first page. Until then, search reads names and descriptions. */
+let words: Record<string, string[]> | null = null, loading = false;
+const waiting = new Set<() => void>();
+function loadWords() {
+  if (words || loading) return;
+  loading = true;
+  void import("virtual:tool-keywords").then(m => { words = m.default; for (const update of waiting) update(); }, () => { loading = false; });
+}
+const onWords = (fn: () => void) => { waiting.add(fn); return () => { waiting.delete(fn); }; };
+
 /** Index the displayed localized title while keeping original names and aliases searchable. */
 export function useSearchTools() {
   const tx = useToolText();
-  return useMemo(() => availableTools(registry).map(tool => {
+  const more = useSyncExternalStore(onWords, () => words);
+  useEffect(loadWords, []);
+  return useMemo(() => availableTools(registry).map(entry => {
+    const tool = more?.[entry.id] ? { ...entry, keywords: more[entry.id]! } : entry;
     const title = tx(tool.name);
     return title === tool.name ? tool : { ...tool, keywords: [...tool.keywords, title] };
-  }), [tx]);
+  }), [tx, more]);
 }
 
 /** One in-memory channel between the header and directory. Never serialize typed queries. */

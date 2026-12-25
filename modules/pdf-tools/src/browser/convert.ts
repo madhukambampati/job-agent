@@ -9,9 +9,10 @@ import { pageOf, type PageSize } from "../engine/html-doc";
 import { comicPages, htmlText, readMarkdown, readSheets, readText, readWebPage } from "../engine/reflow";
 import { readOdt } from "../engine/odt";
 import { readRtf } from "../engine/rtf";
+import { readPptx } from "../engine/pptx";
 import { browserText, jpeg, openDocx, png, preparePictures, redraw, turned } from "./docx";
 
-export type FileKind = "epub" | "docx" | "odt" | "rtf" | "html" | "markdown" | "text" | "sheet" | "comic";
+export type FileKind = "epub" | "docx" | "pptx" | "odt" | "rtf" | "html" | "markdown" | "text" | "sheet" | "comic";
 export interface ConvertOptions { page: "auto" | PageSize; size: "small" | "medium" | "large"; pageNumbers: boolean; header: boolean }
 export interface Converted { blob: Blob; pages: number; notes: string[] }
 
@@ -40,14 +41,14 @@ export function kindOf(name: string, b: Uint8Array): FileKind {
     if (has("META-INF/container.xml")) return "epub";
     if (has("word/document.xml") || zip.entries.some(x => /^word\//.test(x.name))) return "docx";
     if (zip.entries.some(x => /^xl\/workbook\./.test(x.name))) return "sheet";
-    if (zip.entries.some(x => /^ppt\//.test(x.name))) throw new DocxError("PowerPoint files aren't supported. In PowerPoint or Google Slides, use Export or Download as PDF.");
+    if (zip.entries.some(x => /^ppt\//.test(x.name))) return "pptx";
     if (has("content.xml")) return "odt";
     if (e === "cbz" || (zip.entries.some(x => /\.(jpe?g|png|webp|gif|avif)$/i.test(x.name)) && e === "zip")) return "comic";
     throw new DocxError("This kind of file can't be converted here.");
   }
   if (starts(b, "{\\rtf")) return "rtf";
   if (starts(b, "%PDF-")) throw new DocxError("This is already a PDF.");
-  if (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) throw new DocxError("This is an old Office file (.doc, .xls or .ppt) or a password-protected one. Open it, remove any password, and save it as .docx or .xlsx first.");
+  if (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) throw new DocxError("This is an old Office file (.doc, .xls or .ppt) or a password-protected one. Open it, remove any password, and save it as .docx, .xlsx or .pptx first.");
   if (starts(b.subarray(60, 68), "BOOKMOBI") || /^(azw3?|azw4|kfx|mobi|prc|kpf)$/.test(e)) throw new DocxError("Kindle books aren't supported. Most are sold with copy protection. If the shop or author offers an EPUB without protection, use that.");
   if (starts(b, "Rar!") || e === "cbr") throw new DocxError("This archive uses RAR (.cbr). Unpack it and make a .cbz (ZIP) instead.");
   if (jpeg(b) || png(b) || starts(b, "GIF8") || starts(b.subarray(8, 12), "WEBP")) throw new DocxError("For photos and pictures, use Images to PDF.");
@@ -59,7 +60,7 @@ export function kindOf(name: string, b: Uint8Array): FileKind {
 }
 
 const SIZES = { small: 10, medium: 11.5, large: 14.5 };
-const LANDSCAPE_FREE = new Set<FileKind>(["docx", "odt", "rtf"]);
+const LANDSCAPE_FREE = new Set<FileKind>(["docx", "pptx", "odt", "rtf"]);
 
 export async function convertFile(file: File, o: ConvertOptions, status: (text: string) => void): Promise<Converted & { kind: FileKind }> {
   if (!file.size) throw new DocxError("This file is empty.");
@@ -71,6 +72,7 @@ export async function convertFile(file: File, o: ConvertOptions, status: (text: 
   const flow = { page: pageOf(page, false, kind === "sheet" ? 36 : undefined), size: SIZES[o.size], pageNumbers: o.pageNumbers };
   let read: Read;
   if (kind === "docx") read = await openDocx(file);
+  else if (kind === "pptx") { const parts = await openZip(bytes, n => /^(_rels\/|docProps\/core\.xml|ppt\/)/.test(n) && !/^ppt\/(embeddings|fonts|activeX|notesSlides|comments)\/|\.(mp4|m4v|mov|wmv|avi|mp3|m4a|wav)$/i.test(n)); read = { parts, model: readPptx(parts, xml => dom.parse(xml, "application/xml")) }; }
   else if (kind === "odt") read = readOdt(await openZip(bytes, n => /^(content|styles|meta)\.xml$|^META-INF\/manifest\.xml$|^Pictures\/|^media\/|^ObjectReplacements\//.test(n)), dom);
   else if (kind === "epub") read = await readEpub(await openZip(bytes, n => !/\.(otf|ttf|woff2?|mp3|mp4|m4a|ogg|wav|js)$/i.test(n)), dom, flow, async (n, of) => { status(`${file.name}: reading part ${n} of ${of}…`); if (n % 10 === 0) await new Promise(r => setTimeout(r)); });
   else if (kind === "rtf") read = readRtf(bytes, dom);
@@ -83,7 +85,7 @@ export async function convertFile(file: File, o: ConvertOptions, status: (text: 
       : [textRows((await import("@platform/data-lab/excel-engine")).textToRows(decodeText(bytes), false).rows).then(rows => ({ name: "", rows }))];
     read = readSheets(await Promise.all(sheets), { ...flow, header: o.header });
   }
-  const made = await draw(read, LANDSCAPE_FREE.has(kind) && o.page !== "auto" ? o.page : "document", text => status(`${file.name}: ${text}`), kind === "epub");
+  const made = await draw(read, LANDSCAPE_FREE.has(kind) && kind !== "pptx" && o.page !== "auto" ? o.page : "document", text => status(`${file.name}: ${text}`), kind === "epub");
   return { kind, ...made };
 }
 

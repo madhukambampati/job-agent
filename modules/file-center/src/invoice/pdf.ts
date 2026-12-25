@@ -88,7 +88,7 @@ export async function invoicePdf(inv: Invoice, totals: Totals, locale: string, o
     start();
     if (lines(inv.title || tx("Invoice"), W - M * 2, 28, true).length > 3 || lines(`${tx("Number")}: ${inv.number}`, W - M * 2).length > 4) throw new Error(tx("Shorten the invoice title or number so the heading fits on the page."));
     y += paint(inv.title || tx("Invoice"), M, y, W - M * 2, 28, true) + 8;
-    y += paint(`${tx("Number")}: ${inv.number}\n${tx("Issued")}: ${invoiceDate(inv.issueDate, locale)}\n${tx("Due")}: ${invoiceDate(inv.dueDate, locale)}`, M, y, W - M * 2, 12) + 22;
+    y += paint(`${tx("Number")}: ${inv.number}\n${tx("Issued")}: ${invoiceDate(inv.issueDate, locale)}${inv.dueDate ? `\n${tx("Due")}: ${invoiceDate(inv.dueDate, locale)}` : ""}`, M, y, W - M * 2, 12) + 22;
     if (inv.logo) {
       const logo = new Image(); logo.src = inv.logo; await logo.decode();
       if (logo.naturalWidth * logo.naturalHeight > 16_000_000) throw new Error(tx("Use a logo of 16 megapixels or less."));

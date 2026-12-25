@@ -284,14 +284,44 @@ const catalog: ToolEntry[] = [
     ],
   },
   {
+    ...common, id: "powerpoint-to-pdf", name: "PowerPoint to PDF", route: "/powerpoint-to-pdf", variantOf: "file-to-pdf",
+    description: "Turn PowerPoint slides (.pptx) into a PDF, one page per slide.",
+    keywords: ["pptx to pdf", "ppt to pdf", "slides to pdf", "presentation", "powerpoint", "స్లైడ్లు", "स्लाइड"], formats: { input: ["pptx"], output: ["pdf"] }, dependencies: [PDF_LIB, "fflate (MIT)"], browserRequirements: ["Canvas"],
+    knownLimitations: ["Charts, shadows, glows, 3D effects, animations and slide notes are left out. Hidden slides are skipped. Videos become a still picture.", "Text uses built-in PDF fonts close to yours, so line breaks can shift a little. Check each slide.", "The older .ppt format isn't supported: save it as .pptx first."],
+  },
+  {
+    ...common, id: "fill-pdf-form", name: "Fill PDF Form", route: "/fill-pdf-form",
+    description: "Type into a PDF form's fields, tick its boxes and save it.",
+    keywords: ["pdf form", "fill form", "form filler", "application form", "acroform", "ఫారం", "फॉर्म"], formats: { input: ["pdf"], output: ["pdf"] }, dependencies: [PDF_LIB, PDFJS], browserRequirements: ["Canvas"],
+    knownLimitations: ["Works with PDFs that have real form fields. For a scan or a printed form, use Annotate PDF.", "Fields can hold only Latin letters. Forms made with Adobe LiveCycle (XFA) may not open, and calculations in a form don't run.", "Any change invalidates a digital signature on the PDF.", "Up to 200 MB and 2,000 pages per PDF."],
+  },
+  {
+    ...common, id: "annotate-pdf", name: "Annotate PDF", route: "/annotate-pdf",
+    description: "Write on a PDF: add text, highlights, boxes, lines, arrows and pen marks.",
+    keywords: ["write on pdf", "edit pdf", "add text to pdf", "highlight pdf", "draw on pdf", "mark up", "comment"], formats: { input: ["pdf"], output: ["pdf"] }, dependencies: [PDF_LIB, PDFJS], browserRequirements: ["Canvas"],
+    knownLimitations: ["Marks become part of the page. Text already in the PDF can't be changed.", "A box or highlight doesn't hide what is under it. Use Redact PDF to remove private details.", "Telugu, Hindi and other non-Latin text is added as a picture of the words.", "Any change invalidates a digital signature on the PDF.", "Up to 200 MB and 2,000 pages per PDF."],
+  },
+  {
+    ...common, id: "delete-blank-pdf-pages", name: "Delete Blank PDF Pages", route: "/delete-blank-pdf-pages",
+    description: "Find empty pages in a PDF or scan, check them and delete them.",
+    keywords: ["blank pages", "empty pages", "remove blank", "scan"], formats: { input: ["pdf"], output: ["pdf"] }, dependencies: [PDF_LIB, PDFJS], browserRequirements: ["Canvas"],
+    knownLimitations: ["Very faint writing can look blank, so check each page before you delete it.", "Bookmarks and form fields are not carried over.", "Any change invalidates a digital signature on the PDF.", "Up to 200 MB and 2,000 pages per PDF."],
+  },
+  {
+    ...common, id: "change-pdf-password", name: "Change PDF Password", route: "/change-pdf-password", variantOf: "protect-pdf",
+    description: "Open a PDF with its current password and save it with a new one.",
+    keywords: ["change password", "new password", "pdf password", "encrypt"], formats: { input: ["pdf"], output: ["pdf"] }, dependencies: [PDF_LIB, PDFJS], browserRequirements: ["Canvas"],
+    knownLimitations: ["You need the current password: Toolkit can't guess or break one.", "Copies you shared before keep the old password.", "Any change invalidates a digital signature on the PDF.", "Up to 200 MB and 2,000 pages per PDF."],
+  },
+  {
     ...common, id: "file-to-pdf", name: "File to PDF", route: "/file-to-pdf",
-    description: "Convert books, documents, web pages, spreadsheets and comics to PDF on your device: EPUB, Word, ODT, RTF, HTML, Markdown, text, Excel, CSV and CBZ.",
+    description: "Convert books, documents, web pages, spreadsheets and comics to PDF on your device: EPUB, Word, PowerPoint, ODT, RTF, HTML, Markdown, text, Excel, CSV and CBZ.",
     keywords: ["convert to pdf", "file to pdf", "any file to pdf", "document to pdf", "make pdf", "ebook", "PDFగా మార్చు", "पीडीएफ बनाएं"],
-    formats: { input: ["epub", "docx", "odt", "rtf", "html", "md", "txt", "xlsx", "csv", "cbz"], output: ["pdf"] }, dependencies: [PDF_LIB, "fflate (MIT)", "marked (MIT)", "read-excel-file (MIT)"], browserRequirements: ["Canvas"],
+    formats: { input: ["epub", "docx", "pptx", "odt", "rtf", "html", "md", "txt", "xlsx", "csv", "cbz"], output: ["pdf"] }, dependencies: [PDF_LIB, "fflate (MIT)", "marked (MIT)", "read-excel-file (MIT)"], browserRequirements: ["Canvas"],
     knownLimitations: [
       "Copy-protected (DRM) books, Kindle files and password-protected documents are refused. Convert only files you own or have permission to use.",
       ...REFLOW,
-      "Not supported: PowerPoint, the older .doc, .xls and .ppt formats, and .cbr comics.",
+      "Not supported: the older .doc, .xls and .ppt formats, and .cbr comics.",
     ],
   },
   {

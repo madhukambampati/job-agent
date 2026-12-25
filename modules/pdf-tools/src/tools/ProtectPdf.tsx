@@ -5,7 +5,7 @@ import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, pdfSec
 import { usePdfResults } from "../components/usePdfOutput";
 
 /** Adds a password (AES-256) to a PDF. */
-export default function ProtectPdf() {
+export default function ProtectPdf({ change = false }: { change?: boolean } = {}) {
   const list = usePdfList(false, "manage");
   const it = list.ready[0];
   const [pw, setPw] = useState("");
@@ -37,7 +37,7 @@ export default function ProtectPdf() {
       }
       if (!locked) throw new Error("The saved file opened without the password, so it was not kept.");
       await openPdf(bytes, pw);
-      setResults([{ name: outName(it.file.name, "-protected"), blob: pdfBlob(bytes), note: "Checked: it needs the password to open." }]);
+      setResults([{ name: outName(it.file.name, change ? "-new-password" : "-protected"), blob: pdfBlob(bytes), note: "Checked: it needs the password to open." }]);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -54,15 +54,16 @@ export default function ProtectPdf() {
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={list.add} disabled={busy} />
+      <PdfPicker multiple={false} label={change ? "Choose a password-protected PDF" : "Choose a PDF"} onFiles={list.add} disabled={busy} />
       <PdfFileList list={list} label="Chosen PDF" />
       <section aria-labelledby="protect-heading" className="space-y-3 rounded-2xl border bg-card p-4">
-        <h2 id="protect-heading" className="font-semibold">Set a password</h2>
+        <h2 id="protect-heading" className="font-semibold">{change ? "Set a new password" : "Set a password"}</h2>
+        {change && it && !it.password && <p className="text-sm">This PDF opens without a password. Saving will add one.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Password" error={pwError}>
+          <Field label={change ? "New password" : "Password"} error={pwError}>
             {(p) => <input {...p} {...pdfSecretProps} onKeyDown={onSecretKey} className={inputClass} value={pw} onChange={(e) => setPw(e.target.value)} />}
           </Field>
-          <Field label="Type it again" error={confirmError}>
+          <Field label={change ? "New password again" : "Type it again"} error={confirmError}>
             {(p) => <input {...p} {...pdfSecretProps} onKeyDown={onSecretKey} className={inputClass} value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
           </Field>
         </div>
@@ -77,7 +78,7 @@ export default function ProtectPdf() {
           <p className="text-xs text-muted-foreground">These limits are requests that most viewers honour; anyone with the password can still read the content.</p>
         </fieldset>
         <Button type="button" variant="primary" disabled={!canProtect} onClick={() => void run()}>
-          {busy ? "Protecting…" : "Protect PDF"}
+          {busy ? "Protecting…" : change ? "Save with the new password" : "Protect PDF"}
         </Button>
         <p className="text-xs text-muted-foreground">Uses AES-256 encryption. Toolkit cannot recover a forgotten password. If your browser offers to save it, decline on a shared device.</p>
       </section>

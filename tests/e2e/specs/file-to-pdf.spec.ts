@@ -83,7 +83,7 @@ test("protected books and unsupported files are refused with a reason; good file
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("Kindle books aren't supported");
   await expect(alert).toContainText("locked.epub: This book is copy-protected (DRM)");
-  await expect(alert).toContainText("save it as .docx or .xlsx first");
+  await expect(alert).toContainText("save it as .docx, .xlsx or .pptx first");
   await expect(alert).toContainText("broken.epub: This file is damaged");
   const { name, bytes } = await saved(page);
   expect(name).toBe("notes.pdf");

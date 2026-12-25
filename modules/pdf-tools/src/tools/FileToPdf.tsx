@@ -8,8 +8,9 @@ import { usePdfOutput, usePdfResults } from "../components/usePdfOutput";
 
 const MAX_FILES = 20;
 const KINDS = {
-  any: { accept: ".epub,.docx,.odt,.rtf,.html,.htm,.xhtml,.md,.markdown,.txt,.xlsx,.xlsm,.csv,.tsv,.cbz", label: "Choose files", hint: "EPUB, Word, OpenDocument, RTF, HTML, Markdown, text, Excel, CSV or CBZ" },
+  any: { accept: ".epub,.docx,.pptx,.odt,.rtf,.html,.htm,.xhtml,.md,.markdown,.txt,.xlsx,.xlsm,.csv,.tsv,.cbz", label: "Choose files", hint: "EPUB, Word, PowerPoint, OpenDocument, RTF, HTML, Markdown, text, Excel, CSV or CBZ" },
   epub: { accept: ".epub,application/epub+zip", label: "Choose EPUB books", hint: ".epub books without copy protection" },
+  slides: { accept: ".pptx,.ppsx,.potx,.pptm", label: "Choose PowerPoint files", hint: ".pptx files" },
   odt: { accept: ".odt", label: "Choose OpenDocument files", hint: ".odt files" },
   rtf: { accept: ".rtf", label: "Choose RTF files", hint: ".rtf files" },
   html: { accept: ".html,.htm,.xhtml", label: "Choose HTML files", hint: "Saved .html pages" },
@@ -50,7 +51,7 @@ export default function FileToPdf({ kind = "any" }: { kind?: keyof typeof KINDS 
   };
 
   // Documents that carry their own page keep it; the reading options are for everything else.
-  const reflows = !/^(odt|rtf|comic)$/.test(kind);
+  const reflows = !/^(odt|rtf|comic|slides)$/.test(kind);
   const check = (label: string, on: boolean, set: (v: boolean) => void) => <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5" checked={on} disabled={!!busy} onChange={e => set(e.target.checked)} /><span>{label}</span></label>;
   return (
     <div className="space-y-4">
@@ -62,7 +63,7 @@ export default function FileToPdf({ kind = "any" }: { kind?: keyof typeof KINDS 
           <ul className="divide-y rounded-lg border bg-card text-sm">{files.map((f, i) => <li key={i} className="truncate px-3 py-2">{f.name}</li>)}</ul>
         </div>
       )}
-      {kind !== "comic" && <div className="grid gap-3 sm:grid-cols-2">
+      {kind !== "comic" && kind !== "slides" && <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Page size">
           {p => <select {...p} className={inputClass} value={page} disabled={!!busy} onChange={e => setPage(e.target.value as typeof page)}>
             <option value="auto">{reflows ? kind === "epub" ? "A5 (book)" : kind === "any" ? "Automatic" : "A4" : "Same as the document"}</option>

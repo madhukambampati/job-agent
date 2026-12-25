@@ -2,7 +2,8 @@ import { useToolText } from "@platform/ui";
 import { displayInvoiceNumber } from "./numbers";
 import { LocaleNumberField } from "@platform/ui/locale-number";
 import { invoiceHtml } from "./html";
-import { Fragment, useEffect, useMemo, useRef, useState, type Ref } from "react";
+import { KINDS, type PaperKind } from "./kinds";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { Button, downloadFile, Field, inputClass, OutputFile, printElement, readTextFile, SendTo, useRememberedDraft } from "@platform/ui";
 import {
   computeTotals, detectImage, emptyInvoice, formatMoney, InvoiceInputError, itemsCsv, MAX_LOGO_BYTES, newItemId, nextInvoiceNumber,
@@ -30,14 +31,20 @@ interface BusinessProfile {
 }
 
 const MAX_ITEMS = 500;
+const dayAfter = (days: number | null) => { if (days === null) return ""; const d = new Date(); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 /** `defaultCurrency` (from the user's country preference) applies when no business details are remembered. */
-export default function InvoiceGenerator({ defaultCurrency, locale = typeof navigator !== "undefined" ? navigator.language : "en" }: { defaultCurrency?: string; locale?: string } = {}) {
-  const tx = useToolText();
+export default function InvoiceGenerator({ defaultCurrency, locale = typeof navigator !== "undefined" ? navigator.language : "en", kind: paper }: { defaultCurrency?: string; locale?: string; kind?: keyof typeof KINDS } = {}) {
+  const translate = useToolText(), kind: PaperKind | undefined = paper && KINDS[paper];
+  const tx = useCallback((s: string, vars?: Record<string, string | number>) => translate(kind?.words[s] ?? s, vars), [translate, kind]);
   const { value: profile, setValue: setProfile, remember, setRemember, warning } =
     useRememberedDraft<BusinessProfile | null>("invoice.business", null, "invoice.remember");
   const [inv, setInv] = useState<Invoice>(() => {
     const base = { ...emptyInvoice(), title: tx("Invoice"), taxLabel: tx("Tax"), ...(defaultCurrency ? { currency: defaultCurrency } : {}) };
+    if (kind) {
+      const own = { title: tx("Invoice"), number: kind.number, dueDate: dayAfter(kind.days) };
+      return profile ? { ...base, seller: profile.seller, logo: profile.logo, currency: profile.currency, taxLabel: profile.taxLabel, terms: profile.terms, ...own } : { ...base, ...own };
+    }
     return profile ? { ...base, seller: profile.seller, logo: profile.logo, currency: profile.currency, title: profile.title, taxLabel: profile.taxLabel, terms: profile.terms, number: profile.nextNumber } : base;
   });
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
@@ -57,7 +64,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
   const hasErrors = Object.keys(totals.errors).length > 0;
   const fieldError = (message?: string) => message ? /^".*" is not a number$/s.test(message) ? tx("Enter a valid number.") : tx(message) : undefined;
 
-  const profileOf = (i: Invoice): BusinessProfile => ({ seller: i.seller, logo: i.logo, currency: i.currency, title: i.title, taxLabel: i.taxLabel, terms: i.terms, nextNumber: i.number });
+  const profileOf = (i: Invoice): BusinessProfile => ({ seller: i.seller, logo: i.logo, currency: i.currency, taxLabel: i.taxLabel, terms: i.terms, ...(kind ? { title: profile?.title ?? translate("Invoice"), nextNumber: profile?.nextNumber ?? "INV-0001" } : { title: i.title, nextNumber: i.number }) });
 
   // Keep the remembered business profile in step with the form while "remember" is on.
   useEffect(() => {
@@ -103,7 +110,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
   function newInvoice() {
     if (!window.confirm(tx("Start a new invoice? Your business details stay; client, items and notes are cleared."))) return;
     const base = emptyInvoice();
-    setInv((p) => ({ ...base, seller: p.seller, logo: p.logo, currency: p.currency, title: p.title, taxLabel: p.taxLabel, terms: p.terms, number: nextInvoiceNumber(p.number) }));
+    setInv((p) => ({ ...base, seller: p.seller, logo: p.logo, currency: p.currency, title: p.title, taxLabel: p.taxLabel, terms: p.terms, number: nextInvoiceNumber(p.number), ...(kind ? { dueDate: dayAfter(kind.days) } : {}) }));
   }
 
   const partyFields = (who: "seller" | "client") => (
@@ -197,7 +204,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
             <datalist id="invoice-titles">{["Invoice", "Tax Invoice", "Proforma Invoice", "Quote", "Estimate", "Receipt"].map(title => <option key={title} value={tx(title)} />)}</datalist>
             <Field label={tx("Invoice number")}>{(p) => <input {...p} value={inv.number} onChange={(e) => set("number", e.target.value)} className={inputClass} />}</Field>
             <Field label={tx("Issue date")}>{(p) => <input {...p} type="date" value={inv.issueDate} onChange={(e) => set("issueDate", e.target.value)} className={inputClass} />}</Field>
-            <Field label={tx("Due date")} error={fieldError(totals.errors.dueDate)}>{(p) => <input {...p} type="date" value={inv.dueDate} onChange={(e) => set("dueDate", e.target.value)} className={inputClass} />}</Field>
+            {kind?.days !== null && <Field label={tx("Due date")} error={fieldError(totals.errors.dueDate)}>{(p) => <input {...p} type="date" value={inv.dueDate} onChange={(e) => set("dueDate", e.target.value)} className={inputClass} />}</Field>}
             <Field label={tx("Search currencies")} hint={tx("Search by currency code or name. Currency is independent of the interface language.")}>{p => <input {...p} type="search" className={inputClass} value={currencySearch} onChange={e => setCurrencySearch(e.target.value)} placeholder={tx("e.g. INR or euro")} />}</Field>
             <Field label={tx("Currency")} error={fieldError(totals.errors.currency)}>
               {(p) => (
@@ -312,7 +319,7 @@ function InvoiceSheet({ inv, totals, locale, ref }: { inv: Invoice; totals: Tota
           <dl className="mt-2 grid grid-cols-[auto_auto] justify-end gap-x-3 text-sm">
             <dt className="text-neutral-500">{tx("Number")}</dt><dd className="font-medium">{inv.number || "—"}</dd>
             <dt className="text-neutral-500">{tx("Issued")}</dt><dd>{fmtDate(inv.issueDate, locale)}</dd>
-            <dt className="text-neutral-500">{tx("Due")}</dt><dd>{fmtDate(inv.dueDate, locale)}</dd>
+            {inv.dueDate && <><dt className="text-neutral-500">{tx("Due")}</dt><dd>{fmtDate(inv.dueDate, locale)}</dd></>}
           </dl>
         </div>
       </div>

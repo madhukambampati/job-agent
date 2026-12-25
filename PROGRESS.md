@@ -2,6 +2,15 @@
 
 ## Current phase
 
+**25 December 2026 · More tools, in four waves.** On the preview, awaiting the owner's approval for production (D-155 to D-157).
+
+1. Calculators (FD, RD, PPF, gold, land units and more), developer, security and clock tools.
+2. WhatsApp chat to PDF, rent receipt, rental agreement, letters, biodata, invitations, medicine schedule, and certificates and ID cards in bulk.
+3. Photo filters, memes, logos, CSS generators, special QR codes and a scanner, typing test, sound tools, ZIP files and a file locker.
+4. PowerPoint to PDF, Fill PDF Form, Annotate PDF, Delete Blank PDF Pages, Change PDF Password, and quotation, purchase order, credit note and receipt pages.
+
+PowerPoint output was compared by eye with LibreOffice's on a test deck and four of its templates. Form values, marks (upright and turned pages), blank pages and new passwords are read back with a second PDF reader. Audio to text is held back until its Telugu accuracy and phone speed are tested.
+
 **25 December 2026 · File to PDF.** EPUB, HTML, Markdown, ODT, RTF, Excel/CSV and CBZ now convert to PDF in the browser, from one page or a page per format (D-152). Copy-protected books are refused. Checked with 21 EPUB and ODT files made by other software, including a 197-page novel, and by reading text, links and bookmarks back with a second PDF reader. Telugu and Hindi documents convert about five times faster into smaller files, and spaces before bold words are fixed in Word to PDF too (D-153). Tool limitations left the first download, now 226.6 KB of 235 KB (D-154).
 
 Sign PDF saves faster. CI caught a save that took over five seconds: Chromium's `toBlob` waits for idle time, 1 second as a rule and 6.7 at worst. The signature picture is now encoded at once.
