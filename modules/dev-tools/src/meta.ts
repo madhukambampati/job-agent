@@ -1,6 +1,6 @@
 /** Names, descriptions and limits of the developer, data, text, security and utility tools. */
 
-export type DevGroup = "developer" | "data" | "text" | "security" | "everyday" | "government";
+export type DevGroup = "developer" | "data" | "text" | "security" | "everyday" | "government" | "finance";
 
 export interface Meta {
   id: string;
@@ -159,21 +159,65 @@ const catalog: Meta[] = [
   { id: "time-duration-calculator", name: "Time Duration Calculator", group: "everyday", description: "Add and subtract hours and minutes (1:30 + 2:45) to get a total time.", keywords: ["time", "duration", "hours", "minutes", "add time", "timesheet"] },
   { id: "dice-roller", name: "Dice Roller and Coin Flip", group: "everyday", description: "Roll dice (4 to 20 sides) or flip coins fairly.", keywords: ["dice", "roll", "coin", "flip", "random", "d20"], output: ["txt"] },
   { id: "number-formatter", name: "Number Formatter", group: "everyday", description: "Show a number with international or Indian grouping, in scientific notation, and rounded to significant figures.", keywords: ["number", "format", "commas", "lakh", "scientific notation", "significant figures", "round"] },
+  { id: "fd-calculator", name: "FD Calculator", group: "finance", description: "Work out what a fixed deposit pays at the end, with interest added monthly, quarterly or yearly.", keywords: ["fd", "fixed deposit", "bank deposit", "maturity", "term deposit"] },
+  { id: "rd-calculator", name: "RD Calculator", group: "finance", description: "Work out what a monthly recurring deposit pays, the way Indian banks calculate it.", keywords: ["rd", "recurring deposit", "monthly deposit", "post office"] },
+  { id: "ppf-calculator", name: "PPF Calculator", group: "finance", description: "See a PPF account grow year by year, with yearly or monthly deposits and the rate you type.", keywords: ["ppf", "public provident fund", "provident", "tax saving"] },
+  { id: "sip-calculator", name: "SIP Calculator", group: "finance", description: "Estimate a monthly investment over the years, with a yearly raise and a starting lump sum.", keywords: ["sip", "mutual fund", "step up", "lumpsum", "monthly investment"] },
+  { id: "gold-price-calculator", name: "Gold Price Calculator", group: "finance", description: "Work out a jewellery bill: gold value, making charge and GST, in grams, tulam, tola or pavan. You type the gold price; it is not a live rate.", keywords: ["gold", "jewellery", "tulam", "tola", "sovereign", "making charges", "22k"] },
+  { id: "land-area-converter", name: "Land Area Converter", group: "finance", description: "Convert acres, guntas, cents, square yards, bigha, katha, ankanam, kanal and hectares.", keywords: ["land", "acre", "gunta", "guntha", "cent", "bigha", "gaj", "square yard", "plot"] },
+  { id: "inflation-calculator", name: "Inflation Calculator", group: "finance", description: "See what today's money will be worth later, and how much you will need to buy the same things.", keywords: ["inflation", "future value", "cost of living"] },
+  { id: "cagr-calculator", name: "CAGR and ROI Calculator", group: "finance", description: "Find yearly growth, total return and the time to double from a start and an end value.", keywords: ["cagr", "roi", "return", "growth", "rule of 72"] },
+  { id: "profit-margin-calculator", name: "Profit Margin Calculator", group: "finance", description: "Work out margin, markup, profit and the price to charge.", keywords: ["margin", "markup", "profit", "selling price", "shop"] },
+  { id: "break-even-calculator", name: "Break-Even Calculator", group: "finance", description: "Find how many units you must sell to cover your costs or reach a profit.", keywords: ["break even", "fixed cost", "business", "units"] },
+  { id: "ad-metrics-calculator", name: "Ad Metrics Calculator", group: "finance", description: "Work out CPM, CPC, CTR, conversion rate, cost per sale and ROAS for an ad.", keywords: ["cpm", "cpc", "ctr", "roas", "cpa", "ads", "marketing"] },
+  { id: "freelance-rate-calculator", name: "Freelance Rate Calculator", group: "finance", description: "Find the hourly and daily rate that gives you the income you want.", keywords: ["freelance", "hourly rate", "contractor", "day rate"] },
+  { id: "electricity-cost-calculator", name: "Electricity Cost Calculator", group: "everyday", description: "Work out the units and cost of running an AC, geyser, fan or any appliance.", keywords: ["electricity", "current bill", "units", "kwh", "watts", "ac"] },
+  { id: "unit-price-calculator", name: "Unit Price Calculator", group: "everyday", description: "Compare pack sizes and find the cheapest for each 100 g, 100 ml or piece.", keywords: ["unit price", "compare prices", "grocery", "best value"] },
+  { id: "quadratic-solver", name: "Quadratic Equation Solver", group: "everyday", description: "Solve ax² + bx + c = 0, with real or complex answers.", keywords: ["quadratic", "equation", "algebra", "roots", "maths"] },
+  { id: "json-diff", name: "JSON Compare", group: "data", description: "Find what was added, removed or changed between two pieces of JSON, ignoring key order.", keywords: ["json", "diff", "compare", "difference"] },
+  { id: "json-to-sql", name: "JSON to SQL", group: "data", description: "Turn a list of JSON objects into CREATE TABLE and INSERT statements.", keywords: ["json", "sql", "insert", "table", "database"] },
+  { id: "html-to-markdown", name: "HTML to Markdown", group: "developer", description: "Turn HTML into clean Markdown with headings, lists, links, tables and code.", keywords: ["html", "markdown", "md", "convert"] },
+  { id: "curl-converter", name: "cURL Converter", group: "developer", description: "Turn a cURL command into JavaScript or Python code. Nothing is sent.", keywords: ["curl", "fetch", "axios", "python requests", "api"] },
+  { id: "gitignore-generator", name: ".gitignore Generator", group: "developer", description: "Make a .gitignore for Node, Python, Java, Android, Go and more.", keywords: ["gitignore", "git", "ignore"] },
+  { id: "ascii-table", name: "ASCII Table", group: "developer", description: "All 128 ASCII characters in decimal, hex, octal and binary.", keywords: ["ascii", "character codes", "table"] },
+  { id: "ip-range-to-cidr", name: "IP Range to CIDR", group: "developer", description: "Turn a first and last IPv4 address into the fewest CIDR blocks.", keywords: ["ip", "cidr", "range", "network", "firewall"] },
+  { id: "ipv6-calculator", name: "IPv6 Calculator", group: "developer", description: "Shorten or expand an IPv6 address and see the range of its prefix.", keywords: ["ipv6", "prefix", "expand", "compress", "network"] },
+  { id: "utm-builder", name: "UTM Link Builder", group: "developer", description: "Add campaign tags to a link so you can see where visitors come from.", keywords: ["utm", "campaign", "link", "analytics", "marketing"] },
+  { id: "mock-data-generator", name: "Test Data Generator", group: "developer", description: "Make a list of invented people as CSV, JSON or SQL to test an app.", keywords: ["mock data", "fake data", "test data", "sample"] },
+  { id: "svg-optimizer", name: "SVG Optimizer", group: "developer", description: "Make SVG code smaller by removing comments, editor data and extra decimals. Scripts and script links are taken out.", keywords: ["svg", "minify", "compress", "icon", "vector"], input: ["svg"], output: ["svg"] },
+  { id: "url-cleaner", name: "Link Cleaner", group: "security", description: "Remove tracking tags such as utm_source and fbclid from links.", keywords: ["clean url", "tracking", "utm", "fbclid", "privacy"] },
+  { id: "key-pair-generator", name: "Key Pair Generator", group: "security", description: "Make an Ed25519, ECDSA or RSA key pair in PEM format on this device.", keywords: ["rsa", "ed25519", "ecdsa", "public key", "private key", "pem"] },
+  { id: "jwt-generator", name: "JWT Generator", group: "security", description: "Make a signed HS256, HS384 or HS512 token to test an app.", keywords: ["jwt", "token", "sign", "hs256"] },
+  { id: "text-encryptor", name: "Text Locker", group: "security", description: "Lock text with a passphrase (AES-256) and unlock it again.", keywords: ["encrypt", "decrypt", "aes", "secret message", "passphrase"] },
 ];
 
 export const META = catalog.filter(m => enabled(m.of ?? m.id));
 
-const SPECS_NONE = new Set(["bmi-calculator", "tip-calculator", "discount-calculator", "gst-calculator", "aspect-ratio-calculator", "data-size-converter", "ratio-calculator", "speed-distance-time", "fuel-cost-calculator", "calorie-calculator"]);
-const GENERATORS = new Set(["uuid-generator", "lorem-ipsum-generator", "random-token-generator", "random-number-generator", "random-line-picker", "ulid-generator", "nanoid-generator", "dice-roller"]);
+const SPECS_NONE = new Set(["fd-calculator", "rd-calculator", "ppf-calculator", "sip-calculator", "gold-price-calculator", "land-area-converter", "inflation-calculator", "cagr-calculator", "profit-margin-calculator", "break-even-calculator", "ad-metrics-calculator", "freelance-rate-calculator", "electricity-cost-calculator", "quadratic-solver", "ip-range-to-cidr", "bmi-calculator", "tip-calculator", "discount-calculator", "gst-calculator", "aspect-ratio-calculator", "data-size-converter", "ratio-calculator", "speed-distance-time", "fuel-cost-calculator", "calorie-calculator"]);
+/** Pages with a live preview (CssGenerator.tsx) in place of a text spec. */
+export const PREVIEW_PAGES: Meta[] = [
+  { id: "css-gradient-generator", name: "CSS Gradient Generator", group: "developer", description: "Make a linear, radial or conic gradient and copy the CSS.", keywords: ["gradient", "background", "linear-gradient"], output: ["css"] },
+  { id: "css-shadow-generator", name: "CSS Box Shadow Generator", group: "developer", description: "Design a box shadow with sliders and copy the CSS.", keywords: ["box-shadow", "shadow", "card"], output: ["css"] },
+  { id: "css-text-shadow-generator", name: "CSS Text Shadow Generator", group: "developer", description: "Design a text shadow and copy the CSS.", keywords: ["text-shadow", "glow"], output: ["css"] },
+  { id: "css-border-radius-generator", name: "CSS Border Radius Generator", group: "developer", description: "Round each corner on its own and copy the CSS.", keywords: ["border-radius", "rounded", "corners", "blob"], output: ["css"] },
+  { id: "css-glass-generator", name: "CSS Glass Effect Generator", group: "developer", description: "Make a frosted glass card and copy the CSS.", keywords: ["glassmorphism", "backdrop-filter", "blur", "frosted"], output: ["css"] },
+  { id: "css-button-generator", name: "CSS Button Generator", group: "developer", description: "Design a button with hover and focus styles and copy the HTML and CSS.", keywords: ["button", "hover", "call to action"], output: ["css"] },
+  { id: "css-grid-generator", name: "CSS Grid Generator", group: "developer", description: "Set rows, columns and gaps and copy the CSS grid.", keywords: ["grid", "layout", "columns", "rows"], output: ["css"] },
+  { id: "color-palette-generator", name: "Colour Palette Generator", group: "developer", description: "Make matching colours from one colour: shades, opposites and neighbours.", keywords: ["palette", "colour scheme", "shades", "complementary", "tint"], output: ["css"] },
+];
+
+const GENERATORS = new Set(["mock-data-generator", "key-pair-generator", "gitignore-generator", "uuid-generator", "lorem-ipsum-generator", "random-token-generator", "random-number-generator", "random-line-picker", "ulid-generator", "nanoid-generator", "dice-roller"]);
 
 /** "How to use" steps for a tool page in this module, or undefined if the id isn't one of ours. */
 export function devHowTo(id: string): string[] | undefined {
-  const m = META.find((x) => x.id === id);
+  const m = [...META, ...PREVIEW_PAGES].find((x) => x.id === id);
   if (!m) return undefined;
   const base = m.of ?? m.id;
   if (GENERATORS.has(base)) return ["Choose the options.", "The result appears straight away; press the generate button for a new one.", "Copy the result or download it as a text file."];
   if (base === "file-checksum") return ["Choose the file you downloaded.", "Paste the checksum published by the site you downloaded it from.", "See whether it matches. The file is read on this device and never uploaded."];
   if (base === "password-strength-checker") return ["Type the password (it stays hidden unless you press Show).", "Read the estimated strength and what weakens it.", "Nothing you type is sent or saved; close the page when done."];
+  if (PREVIEW_PAGES.includes(m)) return ["Move the sliders and pick the colours.", "Watch the preview change.", "Copy the code into your page."];
+  if (base === "ascii-table") return ["Find the character or its number.", "Read its decimal, hex, octal and binary codes.", "Copy or download the table."];
   if (SPECS_NONE.has(base)) return ["Type the numbers.", "The result updates straight away.", "Change any number to see the new result."];
   return ["Type or paste your input, open a text file, or press Try an example.", "Choose the options, if any.", "The result updates as you type: copy it, download it, or use it as the next input."];
 }

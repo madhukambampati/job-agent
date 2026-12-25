@@ -338,6 +338,142 @@ Other behaviour worth knowing that is not in the limitation lists:
 | `rtf-to-pdf` | RTF to PDF | `/rtf-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `file-to-pdf.test.ts` and `file-to-pdf.spec.ts` × 2 (text, links and bookmarks read back, refused files) |
 | `excel-to-pdf` | Excel to PDF | `/excel-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `file-to-pdf.test.ts` and `file-to-pdf.spec.ts` × 2 (text, links and bookmarks read back, refused files) |
 | `cbz-to-pdf` | CBZ to PDF | `/cbz-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `file-to-pdf.test.ts` and `file-to-pdf.spec.ts` × 2 (text, links and bookmarks read back, refused files) |
+| `ad-metrics-calculator` | Ad Metrics Calculator | `/ad-metrics-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `ascii-table` | ASCII Table | `/ascii-table` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `base32` | Base32 Encoder and Decoder | `/base32` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `break-even-calculator` | Break-Even Calculator | `/break-even-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `cagr-calculator` | CAGR and ROI Calculator | `/cagr-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `calorie-calculator` | Calorie Needs Calculator | `/calorie-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `certificate-decoder` | SSL Certificate Decoder | `/certificate-decoder` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `char-code-converter` | Character Code Converter | `/char-code-converter` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `color-palette-generator` | Colour Palette Generator | `/color-palette-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `css-border-radius-generator` | CSS Border Radius Generator | `/css-border-radius-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `css-button-generator` | CSS Button Generator | `/css-button-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `css-glass-generator` | CSS Glass Effect Generator | `/css-glass-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `css-gradient-generator` | CSS Gradient Generator | `/css-gradient-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `css-grid-generator` | CSS Grid Generator | `/css-grid-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `css-shadow-generator` | CSS Box Shadow Generator | `/css-shadow-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `css-text-shadow-generator` | CSS Text Shadow Generator | `/css-text-shadow-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `csv-columns` | CSV Column Picker | `/csv-columns` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `csv-filter` | Filter CSV Rows | `/csv-filter` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `csv-remove-duplicates` | Remove Duplicate CSV Rows | `/csv-remove-duplicates` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `csv-sort` | Sort CSV by Column | `/csv-sort` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `csv-summary` | CSV Column Summary | `/csv-summary` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `csv-to-sql` | CSV to SQL INSERT | `/csv-to-sql` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `csv-to-tsv` | CSV to TSV | `/csv-to-tsv` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `csv-transpose` | Transpose CSV | `/csv-transpose` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `curl-converter` | cURL Converter | `/curl-converter` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `dice-roller` | Dice Roller and Coin Flip | `/dice-roller` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `electricity-cost-calculator` | Electricity Cost Calculator | `/electricity-cost-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `env-to-json` | .env to JSON | `/env-to-json` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `fd-calculator` | FD Calculator | `/fd-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `filter-lines` | Filter Lines | `/filter-lines` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `fraction-calculator` | Fraction Calculator | `/fraction-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `freelance-rate-calculator` | Freelance Rate Calculator | `/freelance-rate-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `fuel-cost-calculator` | Fuel Cost Calculator | `/fuel-cost-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `gcd-lcm-calculator` | GCD and LCM Calculator | `/gcd-lcm-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `gitignore-generator` | .gitignore Generator | `/gitignore-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `gold-price-calculator` | Gold Price Calculator | `/gold-price-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `hash-identifier` | Hash Identifier | `/hash-identifier` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `html-table-to-csv` | HTML Table to CSV | `/html-table-to-csv` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `html-to-markdown` | HTML to Markdown | `/html-to-markdown` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `inflation-calculator` | Inflation Calculator | `/inflation-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `ip-range-to-cidr` | IP Range to CIDR | `/ip-range-to-cidr` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `ipv6-calculator` | IPv6 Calculator | `/ipv6-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `json-diff` | JSON Compare | `/json-diff` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `json-flatten` | JSON Flatten and Unflatten | `/json-flatten` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `json-lines` | JSON Lines Converter | `/json-lines` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `json-query` | JSON Path Query | `/json-query` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `json-schema-generator` | JSON Schema Generator | `/json-schema-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `json-to-sql` | JSON to SQL | `/json-to-sql` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `jwt-generator` | JWT Generator | `/jwt-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `key-pair-generator` | Key Pair Generator | `/key-pair-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `land-area-converter` | Land Area Converter | `/land-area-converter` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `list-compare` | Compare Two Lists | `/list-compare` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `markdown-table-to-csv` | Markdown Table to CSV | `/markdown-table-to-csv` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `mock-data-generator` | Test Data Generator | `/mock-data-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `nanoid-generator` | Nano ID Generator | `/nanoid-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `nato-alphabet` | NATO Phonetic Alphabet | `/nato-alphabet` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `number-formatter` | Number Formatter | `/number-formatter` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `ppf-calculator` | PPF Calculator | `/ppf-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `prime-factorization` | Prime Factorisation | `/prime-factorization` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `profit-margin-calculator` | Profit Margin Calculator | `/profit-margin-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `punycode-converter` | Punycode Converter | `/punycode-converter` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `quadratic-solver` | Quadratic Equation Solver | `/quadratic-solver` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `query-string-converter` | Query String to JSON | `/query-string-converter` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `ratio-calculator` | Ratio Calculator | `/ratio-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `rd-calculator` | RD Calculator | `/rd-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `readability-checker` | Readability Checker | `/readability-checker` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `remove-accents` | Remove Accents | `/remove-accents` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `remove-invisible-characters` | Remove Invisible Characters | `/remove-invisible-characters` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `remove-punctuation` | Remove Punctuation | `/remove-punctuation` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `semver-sorter` | Semantic Version Sorter | `/semver-sorter` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `sip-calculator` | SIP Calculator | `/sip-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `smart-quotes` | Smart Quotes Converter | `/smart-quotes` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `speed-distance-time` | Speed, Distance and Time | `/speed-distance-time` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `sql-formatter` | SQL Formatter | `/sql-formatter` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `string-escaper` | String Escaper | `/string-escaper` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `subnet-calculator` | IP Subnet Calculator | `/subnet-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `svg-optimizer` | SVG Optimizer | `/svg-optimizer` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `text-encryptor` | Text Locker | `/text-encryptor` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `time-duration-calculator` | Time Duration Calculator | `/time-duration-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `tsv-to-csv` | TSV to CSV | `/tsv-to-csv` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `ulid-generator` | ULID Generator | `/ulid-generator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `unicode-escape` | Unicode Escape and Unescape | `/unicode-escape` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `unit-price-calculator` | Unit Price Calculator | `/unit-price-calculator` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `url-cleaner` | Link Cleaner | `/url-cleaner` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `url-defang` | URL Defanger | `/url-defang` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `utm-builder` | UTM Link Builder | `/utm-builder` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `xml-to-json` | XML to JSON | `/xml-to-json` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `yaml-to-json` | YAML to JSON | `/yaml-to-json` | `modules/dev-tools` | Local only | Yes | Available | `modules/dev-tools/test` and `new-tools-1.spec.ts` × 2 |
+| `calendar-event-generator` | Calendar Event Generator | `/calendar-event-generator` | `modules/everyday-tools` | Local only | Yes | Available | `modules/everyday-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `contact-qr-code` | Contact QR Code | `/contact-qr-code` | `modules/everyday-tools` | Local only | Yes | Available | `modules/everyday-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `countdown-timer` | Countdown Timer | `/countdown-timer` | `modules/everyday-tools` | Local only | Yes | Available | `modules/everyday-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `qr-code-generator` | QR Code Generator | `/qr-code-generator` | `modules/everyday-tools` | Local only | Yes | Available | `modules/everyday-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `qr-code-scanner` | QR Code Scanner | `/qr-code-scanner` | `modules/everyday-tools` | Local only | Yes | Available | `modules/everyday-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `stopwatch` | Stopwatch | `/stopwatch` | `modules/everyday-tools` | Local only | Yes | Available | `modules/everyday-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `typing-speed-test` | Typing Speed Test | `/typing-speed-test` | `modules/everyday-tools` | Local only | Yes | Available | `modules/everyday-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `upi-qr-code` | UPI Payment QR Code | `/upi-qr-code` | `modules/everyday-tools` | Local only | Yes | Available | `modules/everyday-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `wifi-qr-code` | Wi-Fi QR Code | `/wifi-qr-code` | `modules/everyday-tools` | Local only | Yes | Available | `modules/everyday-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `biodata-maker` | Marriage Biodata Maker | `/biodata-maker` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `create-zip` | Create ZIP | `/create-zip` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `credit-note-generator` | Credit Note Generator | `/credit-note-generator` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `exam-seating-plan` | Exam Seating Plan | `/exam-seating-plan` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `extract-zip` | Extract ZIP | `/extract-zip` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `file-locker` | File Locker | `/file-locker` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `invitation-maker` | Invitation Card Maker | `/invitation-maker` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `letter-writer` | Letter Writer | `/letter-writer` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `medicine-schedule` | Medicine Schedule | `/medicine-schedule` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `purchase-order-generator` | Purchase Order Generator | `/purchase-order-generator` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `quotation-generator` | Quotation Generator | `/quotation-generator` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `receipt-generator` | Receipt Generator | `/receipt-generator` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `rental-agreement-generator` | Rental Agreement Draft | `/rental-agreement-generator` | `modules/file-center` | Local only | Yes | Available | `modules/file-center/test` and `new-tools-2`, `-3`, `-4.spec.ts` × 2 |
+| `add-logo-to-image` | Add Logo to Images | `/add-logo-to-image` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `batch-file-renamer` | Batch File Renamer | `/batch-file-renamer` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `compress-image-to-100kb` | Compress Image to 100 KB | `/compress-image-to-100kb` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `compress-image-to-10kb` | Compress Image to 10 KB | `/compress-image-to-10kb` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `compress-image-to-150kb` | Compress Image to 150 KB | `/compress-image-to-150kb` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `compress-image-to-200kb` | Compress Image to 200 KB | `/compress-image-to-200kb` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `compress-image-to-300kb` | Compress Image to 300 KB | `/compress-image-to-300kb` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `compress-image-to-30kb` | Compress Image to 30 KB | `/compress-image-to-30kb` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `compress-image-to-40kb` | Compress Image to 40 KB | `/compress-image-to-40kb` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `compress-image-to-500kb` | Compress Image to 500 KB | `/compress-image-to-500kb` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `compress-image-to-50kb` | Compress Image to 50 KB | `/compress-image-to-50kb` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `image-to-ascii` | Image to ASCII Art | `/image-to-ascii` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `meme-maker` | Meme Maker | `/meme-maker` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `photo-filters` | Photo Filters | `/photo-filters` | `modules/image-tools` | Local only | Yes | Available | `modules/image-tools/test` and `new-tools-3.spec.ts` × 2 |
+| `metronome` | Metronome | `/metronome` | `modules/media` | Local only | Yes | Available | `modules/media/test` and `new-tools-3.spec.ts` × 2 |
+| `noise-generator` | White, Pink and Brown Noise | `/noise-generator` | `modules/media` | Local only | Yes | Available | `modules/media/test` and `new-tools-3.spec.ts` × 2 |
+| `tone-generator` | Tone Generator | `/tone-generator` | `modules/media` | Local only | Yes | Available | `modules/media/test` and `new-tools-3.spec.ts` × 2 |
+| `annotate-pdf` | Annotate PDF | `/annotate-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `pptx.test.ts`, `forms.test.ts` and `new-tools-4.spec.ts` × 2 |
+| `change-pdf-password` | Change PDF Password | `/change-pdf-password` | `modules/pdf-tools` | Local only | Yes | Available | `pptx.test.ts`, `forms.test.ts` and `new-tools-4.spec.ts` × 2 |
+| `chat-to-pdf` | WhatsApp Chat to PDF | `/chat-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `new-tools-2.spec.ts` × 2 |
+| `compare-pdf` | Compare PDFs | `/compare-pdf` | `modules/pdf-tools` | Local only | Yes | Available | covered by its own browser tests |
+| `delete-blank-pdf-pages` | Delete Blank PDF Pages | `/delete-blank-pdf-pages` | `modules/pdf-tools` | Local only | Yes | Available | `pptx.test.ts`, `forms.test.ts` and `new-tools-4.spec.ts` × 2 |
+| `fill-pdf-form` | Fill PDF Form | `/fill-pdf-form` | `modules/pdf-tools` | Local only | Yes | Available | `pptx.test.ts`, `forms.test.ts` and `new-tools-4.spec.ts` × 2 |
+| `powerpoint-to-pdf` | PowerPoint to PDF | `/powerpoint-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `pptx.test.ts`, `forms.test.ts` and `new-tools-4.spec.ts` × 2 |
+| `scan-document` | Scan Document | `/scan-document` | `modules/pdf-tools` | Local only | Yes | Available | covered by its own browser tests |
+| `sign-pdf` | Sign PDF | `/sign-pdf` | `modules/pdf-tools` | Local only | Yes | Available | covered by its own browser tests |
 | `barcode-generator` | Barcode Generator | `/barcode-generator` | `modules/everyday-tools` | Local only | Yes | Available | Check-digit and bar-pattern unit tests; 2 e2e × 2 (saved PNGs read by ZXing) |
 | `mp3-converter` | MP3 Converter (shortcut to Audio Converter) | `/mp3-converter` | `modules/media` | Local only | Yes | Available | 2 e2e × 2 (codec, length, pitch and level of the saved MP3; studio and video sound) |
 | `excel-converter` | Excel Converter (+ Excel to CSV, CSV to Excel) | `/excel-converter`, `/excel-to-csv`, `/csv-to-excel` | `modules/data-lab` | Local only | Yes | Available | Unit tests with a real workbook round trip; 3 e2e × 2 |

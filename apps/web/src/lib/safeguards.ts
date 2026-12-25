@@ -8,6 +8,14 @@ register("extract-from-text extract-emails", "Use your own text or obtain permis
 register("signature-resizer", "Use only an authorized signature. A visible image cannot verify identity or certify a document. Check whether the recipient allows resizing or editing.");
 register("sign-pdf", "Sign only with permission. A visible signature does not verify identity or create a certificate-based digital signature. Check that the recipient accepts this format.");
 register("invoice-generator", "Invoice only real transactions. Check names, amounts, taxes and local requirements before sending. Toolkit provides no accounting or tax advice.");
+register("rental-agreement-generator", "This is a draft template, not a registered or legal agreement and not legal advice. Have it checked locally before you sign.");
+register("chat-to-pdf", "The chat stays on this device and is never uploaded. Convert only chats you have the right to share, and respect the other people in them.");
+register("medicine-schedule", "This chart does not check medicines or doses. Follow your doctor's prescription.");
+register("key-pair-generator", "Keys are made on this device and never uploaded. If you lose the private key, it cannot be recovered. Anyone who has it can use it.");
+register("jwt-generator", "Tokens are signed on this device and never uploaded. Use a test secret. A lost secret cannot be recovered.");
+register("file-locker text-encryptor", "Locking happens on this device and nothing is uploaded. If you lose the passphrase, your data cannot be recovered. No lock is perfect: a weak passphrase can be guessed.");
+register("upi-qr-code", "Check the name and UPI ID before you share the code. Money sent to a wrong ID may not come back.");
+register("receipt-generator quotation-generator purchase-order-generator credit-note-generator", "Use only for real transactions. Check names, amounts, taxes and local rules before sending. This is not accounting or tax advice.");
 register("careers", "Match scores are estimates based on your resume and the job description. Employers use their own criteria. No interview or job is guaranteed.");
 register("learning-academy", "A completion certificate records self-study only. It is not accredited, independently verified or an official qualification.");
 register("certificate-decoder", "This decoder reads certificate fields only. It does not check the live site, trust chain or revocation status. Never paste a private key.");

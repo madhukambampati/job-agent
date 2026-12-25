@@ -3,7 +3,7 @@ import { formatMoney, type Invoice, type Party, type Totals } from "./engine";
 import { displayInvoiceNumber } from "./numbers";
 import { formatMessage } from "@platform/i18n";
 
-const W = 794, H = 1123, M = 48, BOTTOM = H - 62;
+const W = 794, H = 1123, M = 48;
 
 /** Date-only civil values use the same local-date rules as the print preview. */
 export function invoiceDate(iso: string, locale: string): string {
@@ -12,7 +12,8 @@ export function invoiceDate(iso: string, locale: string): string {
   try { return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(y, m - 1, d)); } catch { return iso; }
 }
 
-export async function invoicePdf(inv: Invoice, totals: Totals, locale: string, onProgress: (page: number) => void = () => {}, tx: (source: string, vars?: Record<string, string | number>) => string = (source, vars) => formatMessage(source, "en", vars)) {
+export async function invoicePdf(inv: Invoice, totals: Totals, locale: string, onProgress: (page: number) => void = () => {}, tx: (source: string, vars?: Record<string, string | number>) => string = (source, vars) => formatMessage(source, "en", vars), notice = "") {
+  const BOTTOM = H - (notice ? 84 : 62);
   if (Object.keys(totals.errors).length) throw new Error(tx("Fix the highlighted fields before downloading."));
   const { newPdf, savePdf, openPdf } = await import("@platform/pdf-tools/engine");
   await document.fonts.ready;
@@ -62,6 +63,7 @@ export async function invoicePdf(inv: Invoice, totals: Totals, locale: string, o
   }
   async function finish() {
     if (++pages > 50) throw new Error(tx("This invoice needs more than 50 pages. Split it into smaller invoices."));
+    if (notice) paint(notice, M, H - 70, W - M * 2, 9, false, "start", "#475569");
     paint(`${inv.number || inv.title} · ${pages}`, M, H - 39, W - M * 2, 10, false, "end", "#475569");
     const blob = await new Promise<Blob>((resolve, reject) => c.toBlob(b => b ? resolve(b) : reject(new Error(tx("The PDF page could not be drawn."))), "image/png"));
     totalBytes += blob.size;
@@ -88,7 +90,7 @@ export async function invoicePdf(inv: Invoice, totals: Totals, locale: string, o
     start();
     if (lines(inv.title || tx("Invoice"), W - M * 2, 28, true).length > 3 || lines(`${tx("Number")}: ${inv.number}`, W - M * 2).length > 4) throw new Error(tx("Shorten the invoice title or number so the heading fits on the page."));
     y += paint(inv.title || tx("Invoice"), M, y, W - M * 2, 28, true) + 8;
-    y += paint(`${tx("Number")}: ${inv.number}\n${tx("Issued")}: ${invoiceDate(inv.issueDate, locale)}\n${tx("Due")}: ${invoiceDate(inv.dueDate, locale)}`, M, y, W - M * 2, 12) + 22;
+    y += paint(`${tx("Number")}: ${inv.number}\n${tx("Issued")}: ${invoiceDate(inv.issueDate, locale)}${inv.dueDate ? `\n${tx("Due")}: ${invoiceDate(inv.dueDate, locale)}` : ""}`, M, y, W - M * 2, 12) + 22;
     if (inv.logo) {
       const logo = new Image(); logo.src = inv.logo; await logo.decode();
       if (logo.naturalWidth * logo.naturalHeight > 16_000_000) throw new Error(tx("Use a logo of 16 megapixels or less."));

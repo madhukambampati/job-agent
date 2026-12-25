@@ -11,12 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AcceptableUseRouteImport } from './routes/acceptable-use'
+import { Route as AdMetricsCalculatorRouteImport } from './routes/ad-metrics-calculator'
 import { Route as AddBorderToImageRouteImport } from './routes/add-border-to-image'
 import { Route as AddDateToPdfRouteImport } from './routes/add-date-to-pdf'
+import { Route as AddLogoToImageRouteImport } from './routes/add-logo-to-image'
 import { Route as AddPrefixSuffixRouteImport } from './routes/add-prefix-suffix'
 import { Route as AddTextToImageRouteImport } from './routes/add-text-to-image'
 import { Route as AdjustImageRouteImport } from './routes/adjust-image'
 import { Route as AiModelsRouteImport } from './routes/ai-models'
+import { Route as AnnotatePdfRouteImport } from './routes/annotate-pdf'
+import { Route as AsciiTableRouteImport } from './routes/ascii-table'
 import { Route as AspectRatioCalculatorRouteImport } from './routes/aspect-ratio-calculator'
 import { Route as AssetLibraryRouteImport } from './routes/asset-library'
 import { Route as AttendanceCalculatorRouteImport } from './routes/attendance-calculator'
@@ -32,24 +36,30 @@ import { Route as BatchFileRenamerRouteImport } from './routes/batch-file-rename
 import { Route as BatesNumberingRouteImport } from './routes/bates-numbering'
 import { Route as BillSplitterRouteImport } from './routes/bill-splitter'
 import { Route as BinaryToTextRouteImport } from './routes/binary-to-text'
+import { Route as BiodataMakerRouteImport } from './routes/biodata-maker'
 import { Route as BlurImageRouteImport } from './routes/blur-image'
 import { Route as BmiCalculatorRouteImport } from './routes/bmi-calculator'
 import { Route as BmpToJpgRouteImport } from './routes/bmp-to-jpg'
 import { Route as BmpToPngRouteImport } from './routes/bmp-to-png'
+import { Route as BreakEvenCalculatorRouteImport } from './routes/break-even-calculator'
 import { Route as BudgetPlannerRouteImport } from './routes/budget-planner'
 import { Route as CaesarCipherRouteImport } from './routes/caesar-cipher'
+import { Route as CagrCalculatorRouteImport } from './routes/cagr-calculator'
 import { Route as CalendarEventGeneratorRouteImport } from './routes/calendar-event-generator'
 import { Route as CalorieCalculatorRouteImport } from './routes/calorie-calculator'
 import { Route as CareersRouteImport } from './routes/careers'
 import { Route as CaseConverterRouteImport } from './routes/case-converter'
 import { Route as CbzToPdfRouteImport } from './routes/cbz-to-pdf'
 import { Route as CertificateDecoderRouteImport } from './routes/certificate-decoder'
+import { Route as ChangePdfPasswordRouteImport } from './routes/change-pdf-password'
 import { Route as CharCodeConverterRouteImport } from './routes/char-code-converter'
+import { Route as ChatToPdfRouteImport } from './routes/chat-to-pdf'
 import { Route as ChmodCalculatorRouteImport } from './routes/chmod-calculator'
 import { Route as CitationGeneratorRouteImport } from './routes/citation-generator'
 import { Route as CodePlaygroundRouteImport } from './routes/code-playground'
 import { Route as CollageMakerRouteImport } from './routes/collage-maker'
 import { Route as ColorConverterRouteImport } from './routes/color-converter'
+import { Route as ColorPaletteGeneratorRouteImport } from './routes/color-palette-generator'
 import { Route as ComparePdfRouteImport } from './routes/compare-pdf'
 import { Route as CompressImageTo100kbRouteImport } from './routes/compress-image-to-100kb'
 import { Route as CompressImageTo10kbRouteImport } from './routes/compress-image-to-10kb'
@@ -67,14 +77,25 @@ import { Route as CompressPdfTo1mbRouteImport } from './routes/compress-pdf-to-1
 import { Route as CompressPdfTo200kbRouteImport } from './routes/compress-pdf-to-200kb'
 import { Route as CompressVideoRouteImport } from './routes/compress-video'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as ContactQrCodeRouteImport } from './routes/contact-qr-code'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as CopyrightRouteImport } from './routes/copyright'
+import { Route as CountdownTimerRouteImport } from './routes/countdown-timer'
+import { Route as CreateZipRouteImport } from './routes/create-zip'
 import { Route as CreatorHubRouteImport } from './routes/creator-hub'
+import { Route as CreditNoteGeneratorRouteImport } from './routes/credit-note-generator'
 import { Route as CronExplainerRouteImport } from './routes/cron-explainer'
 import { Route as CropPdfRouteImport } from './routes/crop-pdf'
 import { Route as CropVideoRouteImport } from './routes/crop-video'
+import { Route as CssBorderRadiusGeneratorRouteImport } from './routes/css-border-radius-generator'
+import { Route as CssButtonGeneratorRouteImport } from './routes/css-button-generator'
 import { Route as CssFormatterRouteImport } from './routes/css-formatter'
+import { Route as CssGlassGeneratorRouteImport } from './routes/css-glass-generator'
+import { Route as CssGradientGeneratorRouteImport } from './routes/css-gradient-generator'
+import { Route as CssGridGeneratorRouteImport } from './routes/css-grid-generator'
 import { Route as CssMinifierRouteImport } from './routes/css-minifier'
+import { Route as CssShadowGeneratorRouteImport } from './routes/css-shadow-generator'
+import { Route as CssTextShadowGeneratorRouteImport } from './routes/css-text-shadow-generator'
 import { Route as CsvColumnsRouteImport } from './routes/csv-columns'
 import { Route as CsvDelimiterConverterRouteImport } from './routes/csv-delimiter-converter'
 import { Route as CsvFilterRouteImport } from './routes/csv-filter'
@@ -88,9 +109,11 @@ import { Route as CsvToMarkdownRouteImport } from './routes/csv-to-markdown'
 import { Route as CsvToSqlRouteImport } from './routes/csv-to-sql'
 import { Route as CsvToTsvRouteImport } from './routes/csv-to-tsv'
 import { Route as CsvTransposeRouteImport } from './routes/csv-transpose'
+import { Route as CurlConverterRouteImport } from './routes/curl-converter'
 import { Route as DataSizeConverterRouteImport } from './routes/data-size-converter'
 import { Route as DateCalculatorRouteImport } from './routes/date-calculator'
 import { Route as DayOfWeekCalculatorRouteImport } from './routes/day-of-week-calculator'
+import { Route as DeleteBlankPdfPagesRouteImport } from './routes/delete-blank-pdf-pages'
 import { Route as DeletePdfPagesRouteImport } from './routes/delete-pdf-pages'
 import { Route as DesignStudioRouteImport } from './routes/design-studio'
 import { Route as DiceRollerRouteImport } from './routes/dice-roller'
@@ -98,9 +121,11 @@ import { Route as DisclaimerRouteImport } from './routes/disclaimer'
 import { Route as DiscountCalculatorRouteImport } from './routes/discount-calculator'
 import { Route as DocumentCheckerRouteImport } from './routes/document-checker'
 import { Route as DuplicatePdfPagesRouteImport } from './routes/duplicate-pdf-pages'
+import { Route as ElectricityCostCalculatorRouteImport } from './routes/electricity-cost-calculator'
 import { Route as EmiCalculatorRouteImport } from './routes/emi-calculator'
 import { Route as EnvToJsonRouteImport } from './routes/env-to-json'
 import { Route as EpubToPdfRouteImport } from './routes/epub-to-pdf'
+import { Route as ExamSeatingPlanRouteImport } from './routes/exam-seating-plan'
 import { Route as ExcelConverterRouteImport } from './routes/excel-converter'
 import { Route as ExcelToCsvRouteImport } from './routes/excel-to-csv'
 import { Route as ExcelToPdfRouteImport } from './routes/excel-to-pdf'
@@ -110,20 +135,27 @@ import { Route as ExtractFromTextRouteImport } from './routes/extract-from-text'
 import { Route as ExtractOddEvenPagesRouteImport } from './routes/extract-odd-even-pages'
 import { Route as ExtractPdfImagesRouteImport } from './routes/extract-pdf-images'
 import { Route as ExtractUrlsRouteImport } from './routes/extract-urls'
+import { Route as ExtractZipRouteImport } from './routes/extract-zip'
 import { Route as FancyTextRouteImport } from './routes/fancy-text'
 import { Route as FaviconGeneratorRouteImport } from './routes/favicon-generator'
+import { Route as FdCalculatorRouteImport } from './routes/fd-calculator'
 import { Route as FileChecksumRouteImport } from './routes/file-checksum'
 import { Route as FileInspectorRouteImport } from './routes/file-inspector'
+import { Route as FileLockerRouteImport } from './routes/file-locker'
 import { Route as FileToPdfRouteImport } from './routes/file-to-pdf'
+import { Route as FillPdfFormRouteImport } from './routes/fill-pdf-form'
 import { Route as FilterLinesRouteImport } from './routes/filter-lines'
 import { Route as FindAndReplaceRouteImport } from './routes/find-and-replace'
 import { Route as FlashcardsRouteImport } from './routes/flashcards'
 import { Route as FlattenPdfRouteImport } from './routes/flatten-pdf'
 import { Route as FractionCalculatorRouteImport } from './routes/fraction-calculator'
+import { Route as FreelanceRateCalculatorRouteImport } from './routes/freelance-rate-calculator'
 import { Route as FuelCostCalculatorRouteImport } from './routes/fuel-cost-calculator'
 import { Route as GcdLcmCalculatorRouteImport } from './routes/gcd-lcm-calculator'
 import { Route as GifToJpgRouteImport } from './routes/gif-to-jpg'
 import { Route as GifToPngRouteImport } from './routes/gif-to-png'
+import { Route as GitignoreGeneratorRouteImport } from './routes/gitignore-generator'
+import { Route as GoldPriceCalculatorRouteImport } from './routes/gold-price-calculator'
 import { Route as GovernmentStandardsRouteImport } from './routes/government-standards'
 import { Route as GpaCalculatorRouteImport } from './routes/gpa-calculator'
 import { Route as GradeCalculatorRouteImport } from './routes/grade-calculator'
@@ -141,6 +173,7 @@ import { Route as HexToTextRouteImport } from './routes/hex-to-text'
 import { Route as HmacGeneratorRouteImport } from './routes/hmac-generator'
 import { Route as HtmlEntitiesRouteImport } from './routes/html-entities'
 import { Route as HtmlTableToCsvRouteImport } from './routes/html-table-to-csv'
+import { Route as HtmlToMarkdownRouteImport } from './routes/html-to-markdown'
 import { Route as HtmlToPdfRouteImport } from './routes/html-to-pdf'
 import { Route as HttpStatusCodesRouteImport } from './routes/http-status-codes'
 import { Route as IbanValidatorRouteImport } from './routes/iban-validator'
@@ -153,20 +186,26 @@ import { Route as ImageCropperRouteImport } from './routes/image-cropper'
 import { Route as ImageDimensionsDpiRouteImport } from './routes/image-dimensions-dpi'
 import { Route as ImageMetadataRouteImport } from './routes/image-metadata'
 import { Route as ImageResizerRouteImport } from './routes/image-resizer'
+import { Route as ImageToAsciiRouteImport } from './routes/image-to-ascii'
 import { Route as ImageToBase64RouteImport } from './routes/image-to-base64'
 import { Route as ImageToTextRouteImport } from './routes/image-to-text'
 import { Route as ImagesToPdfRouteImport } from './routes/images-to-pdf'
+import { Route as InflationCalculatorRouteImport } from './routes/inflation-calculator'
 import { Route as InspectPdfRouteImport } from './routes/inspect-pdf'
 import { Route as InterestCalculatorRouteImport } from './routes/interest-calculator'
 import { Route as InterleavePdfRouteImport } from './routes/interleave-pdf'
 import { Route as InvertImageRouteImport } from './routes/invert-image'
+import { Route as InvitationMakerRouteImport } from './routes/invitation-maker'
 import { Route as InvoiceGeneratorRouteImport } from './routes/invoice-generator'
+import { Route as IpRangeToCidrRouteImport } from './routes/ip-range-to-cidr'
+import { Route as Ipv6CalculatorRouteImport } from './routes/ipv6-calculator'
 import { Route as IsbnValidatorRouteImport } from './routes/isbn-validator'
 import { Route as JoinLinesRouteImport } from './routes/join-lines'
 import { Route as JpgToPdfRouteImport } from './routes/jpg-to-pdf'
 import { Route as JpgToPngRouteImport } from './routes/jpg-to-png'
 import { Route as JpgToTiffRouteImport } from './routes/jpg-to-tiff'
 import { Route as JpgToWebpRouteImport } from './routes/jpg-to-webp'
+import { Route as JsonDiffRouteImport } from './routes/json-diff'
 import { Route as JsonEscapeRouteImport } from './routes/json-escape'
 import { Route as JsonFlattenRouteImport } from './routes/json-flatten'
 import { Route as JsonFormatterRouteImport } from './routes/json-formatter'
@@ -175,20 +214,29 @@ import { Route as JsonMinifierRouteImport } from './routes/json-minifier'
 import { Route as JsonQueryRouteImport } from './routes/json-query'
 import { Route as JsonSchemaGeneratorRouteImport } from './routes/json-schema-generator'
 import { Route as JsonToCsvRouteImport } from './routes/json-to-csv'
+import { Route as JsonToSqlRouteImport } from './routes/json-to-sql'
 import { Route as JsonToTypescriptRouteImport } from './routes/json-to-typescript'
 import { Route as JsonToXmlRouteImport } from './routes/json-to-xml'
 import { Route as JsonToYamlRouteImport } from './routes/json-to-yaml'
 import { Route as JwtDecoderRouteImport } from './routes/jwt-decoder'
+import { Route as JwtGeneratorRouteImport } from './routes/jwt-generator'
+import { Route as KeyPairGeneratorRouteImport } from './routes/key-pair-generator'
+import { Route as LandAreaConverterRouteImport } from './routes/land-area-converter'
 import { Route as LearningResourcesRouteImport } from './routes/learning-resources'
+import { Route as LetterWriterRouteImport } from './routes/letter-writer'
 import { Route as LineNumbersRouteImport } from './routes/line-numbers'
 import { Route as ListCompareRouteImport } from './routes/list-compare'
 import { Route as LoremIpsumGeneratorRouteImport } from './routes/lorem-ipsum-generator'
 import { Route as MarkdownEditorRouteImport } from './routes/markdown-editor'
 import { Route as MarkdownTableToCsvRouteImport } from './routes/markdown-table-to-csv'
 import { Route as MarkdownToPdfRouteImport } from './routes/markdown-to-pdf'
+import { Route as MedicineScheduleRouteImport } from './routes/medicine-schedule'
+import { Route as MemeMakerRouteImport } from './routes/meme-maker'
 import { Route as MergePdfRouteImport } from './routes/merge-pdf'
 import { Route as MergeVideosRouteImport } from './routes/merge-videos'
+import { Route as MetronomeRouteImport } from './routes/metronome'
 import { Route as MimeTypeLookupRouteImport } from './routes/mime-type-lookup'
+import { Route as MockDataGeneratorRouteImport } from './routes/mock-data-generator'
 import { Route as MorseCodeRouteImport } from './routes/morse-code'
 import { Route as MovToMp4RouteImport } from './routes/mov-to-mp4'
 import { Route as Mp3ConverterRouteImport } from './routes/mp3-converter'
@@ -201,6 +249,7 @@ import { Route as NatoAlphabetRouteImport } from './routes/nato-alphabet'
 import { Route as NewcomerAustraliaRouteImport } from './routes/newcomer-australia'
 import { Route as NewcomerCanadaRouteImport } from './routes/newcomer-canada'
 import { Route as NewcomerUkRouteImport } from './routes/newcomer-uk'
+import { Route as NoiseGeneratorRouteImport } from './routes/noise-generator'
 import { Route as NumberBaseConverterRouteImport } from './routes/number-base-converter'
 import { Route as NumberFormatterRouteImport } from './routes/number-formatter'
 import { Route as NumberToWordsRouteImport } from './routes/number-to-words'
@@ -230,6 +279,7 @@ import { Route as PdfVersionCheckerRouteImport } from './routes/pdf-version-chec
 import { Route as PdfViewerRouteImport } from './routes/pdf-viewer'
 import { Route as PdfWordCounterRouteImport } from './routes/pdf-word-counter'
 import { Route as PercentageCalculatorRouteImport } from './routes/percentage-calculator'
+import { Route as PhotoFiltersRouteImport } from './routes/photo-filters'
 import { Route as PhotoStudioRouteImport } from './routes/photo-studio'
 import { Route as PixelateImageRouteImport } from './routes/pixelate-image'
 import { Route as PngToJpgRouteImport } from './routes/png-to-jpg'
@@ -237,18 +287,27 @@ import { Route as PngToPdfRouteImport } from './routes/png-to-pdf'
 import { Route as PngToTiffRouteImport } from './routes/png-to-tiff'
 import { Route as PngToWebpRouteImport } from './routes/png-to-webp'
 import { Route as PomodoroTimerRouteImport } from './routes/pomodoro-timer'
+import { Route as PowerpointToPdfRouteImport } from './routes/powerpoint-to-pdf'
+import { Route as PpfCalculatorRouteImport } from './routes/ppf-calculator'
 import { Route as PrimeFactorizationRouteImport } from './routes/prime-factorization'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ProfitMarginCalculatorRouteImport } from './routes/profit-margin-calculator'
 import { Route as ProtectPdfRouteImport } from './routes/protect-pdf'
 import { Route as PunycodeConverterRouteImport } from './routes/punycode-converter'
+import { Route as PurchaseOrderGeneratorRouteImport } from './routes/purchase-order-generator'
 import { Route as PythonPlaygroundRouteImport } from './routes/python-playground'
 import { Route as QrCodeGeneratorRouteImport } from './routes/qr-code-generator'
+import { Route as QrCodeScannerRouteImport } from './routes/qr-code-scanner'
+import { Route as QuadraticSolverRouteImport } from './routes/quadratic-solver'
 import { Route as QueryStringConverterRouteImport } from './routes/query-string-converter'
+import { Route as QuotationGeneratorRouteImport } from './routes/quotation-generator'
 import { Route as RandomLinePickerRouteImport } from './routes/random-line-picker'
 import { Route as RandomNumberGeneratorRouteImport } from './routes/random-number-generator'
 import { Route as RandomTokenGeneratorRouteImport } from './routes/random-token-generator'
 import { Route as RatioCalculatorRouteImport } from './routes/ratio-calculator'
+import { Route as RdCalculatorRouteImport } from './routes/rd-calculator'
 import { Route as ReadabilityCheckerRouteImport } from './routes/readability-checker'
+import { Route as ReceiptGeneratorRouteImport } from './routes/receipt-generator'
 import { Route as RecentRouteImport } from './routes/recent'
 import { Route as RedactPdfRouteImport } from './routes/redact-pdf'
 import { Route as RedactionStatusRouteImport } from './routes/redaction-status'
@@ -260,6 +319,7 @@ import { Route as RemoveInvisibleCharactersRouteImport } from './routes/remove-i
 import { Route as RemoveLineBreaksRouteImport } from './routes/remove-line-breaks'
 import { Route as RemovePdfMetadataRouteImport } from './routes/remove-pdf-metadata'
 import { Route as RemovePunctuationRouteImport } from './routes/remove-punctuation'
+import { Route as RentalAgreementGeneratorRouteImport } from './routes/rental-agreement-generator'
 import { Route as ResizePdfRouteImport } from './routes/resize-pdf'
 import { Route as ResizeVideoRouteImport } from './routes/resize-video'
 import { Route as ReversePdfRouteImport } from './routes/reverse-pdf'
@@ -282,6 +342,7 @@ import { Route as SettlementPlannerRouteImport } from './routes/settlement-plann
 import { Route as SharpenImageRouteImport } from './routes/sharpen-image'
 import { Route as SignPdfRouteImport } from './routes/sign-pdf'
 import { Route as SignatureResizerRouteImport } from './routes/signature-resizer'
+import { Route as SipCalculatorRouteImport } from './routes/sip-calculator'
 import { Route as SlugGeneratorRouteImport } from './routes/slug-generator'
 import { Route as SmartQuotesRouteImport } from './routes/smart-quotes'
 import { Route as SortLinesRouteImport } from './routes/sort-lines'
@@ -295,14 +356,17 @@ import { Route as SqlFormatterRouteImport } from './routes/sql-formatter'
 import { Route as SqlPlaygroundRouteImport } from './routes/sql-playground'
 import { Route as SquareImageRouteImport } from './routes/square-image'
 import { Route as StatisticsCalculatorRouteImport } from './routes/statistics-calculator'
+import { Route as StopwatchRouteImport } from './routes/stopwatch'
 import { Route as StringEscaperRouteImport } from './routes/string-escaper'
 import { Route as StripHtmlTagsRouteImport } from './routes/strip-html-tags'
 import { Route as StudentResourcesRouteImport } from './routes/student-resources'
 import { Route as SubnetCalculatorRouteImport } from './routes/subnet-calculator'
+import { Route as SvgOptimizerRouteImport } from './routes/svg-optimizer'
 import { Route as SvgToPngRouteImport } from './routes/svg-to-png'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TextCleanerRouteImport } from './routes/text-cleaner'
 import { Route as TextCompareRouteImport } from './routes/text-compare'
+import { Route as TextEncryptorRouteImport } from './routes/text-encryptor'
 import { Route as TextRepeaterRouteImport } from './routes/text-repeater'
 import { Route as TextReverserRouteImport } from './routes/text-reverser'
 import { Route as TextToBinaryRouteImport } from './routes/text-to-binary'
@@ -313,20 +377,26 @@ import { Route as TimeDurationCalculatorRouteImport } from './routes/time-durati
 import { Route as TimeZoneConverterRouteImport } from './routes/time-zone-converter'
 import { Route as TimestampConverterRouteImport } from './routes/timestamp-converter'
 import { Route as TipCalculatorRouteImport } from './routes/tip-calculator'
+import { Route as ToneGeneratorRouteImport } from './routes/tone-generator'
 import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as TrimVideoRouteImport } from './routes/trim-video'
 import { Route as TsvToCsvRouteImport } from './routes/tsv-to-csv'
 import { Route as TxtToPdfRouteImport } from './routes/txt-to-pdf'
+import { Route as TypingSpeedTestRouteImport } from './routes/typing-speed-test'
 import { Route as UlidGeneratorRouteImport } from './routes/ulid-generator'
 import { Route as UnicodeEscapeRouteImport } from './routes/unicode-escape'
 import { Route as UnicodeInspectorRouteImport } from './routes/unicode-inspector'
 import { Route as UnitConverterRouteImport } from './routes/unit-converter'
+import { Route as UnitPriceCalculatorRouteImport } from './routes/unit-price-calculator'
 import { Route as UnlockPdfRouteImport } from './routes/unlock-pdf'
+import { Route as UpiQrCodeRouteImport } from './routes/upi-qr-code'
 import { Route as UpsideDownTextRouteImport } from './routes/upside-down-text'
+import { Route as UrlCleanerRouteImport } from './routes/url-cleaner'
 import { Route as UrlDecodeRouteImport } from './routes/url-decode'
 import { Route as UrlDefangRouteImport } from './routes/url-defang'
 import { Route as UrlEncoderRouteImport } from './routes/url-encoder'
 import { Route as UrlParserRouteImport } from './routes/url-parser'
+import { Route as UtmBuilderRouteImport } from './routes/utm-builder'
 import { Route as UuidGeneratorRouteImport } from './routes/uuid-generator'
 import { Route as VideoStudioRouteImport } from './routes/video-studio'
 import { Route as VideoToFramesRouteImport } from './routes/video-to-frames'
@@ -338,6 +408,7 @@ import { Route as WatermarkPdfRouteImport } from './routes/watermark-pdf'
 import { Route as WebmToMp4RouteImport } from './routes/webm-to-mp4'
 import { Route as WebpToJpgRouteImport } from './routes/webp-to-jpg'
 import { Route as WebpToPngRouteImport } from './routes/webp-to-png'
+import { Route as WifiQrCodeRouteImport } from './routes/wifi-qr-code'
 import { Route as WordCounterRouteImport } from './routes/word-counter'
 import { Route as WordFrequencyRouteImport } from './routes/word-frequency'
 import { Route as WordToPdfRouteImport } from './routes/word-to-pdf'
@@ -362,6 +433,11 @@ const AcceptableUseRoute = AcceptableUseRouteImport.update({
   path: '/acceptable-use',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdMetricsCalculatorRoute = AdMetricsCalculatorRouteImport.update({
+  id: '/ad-metrics-calculator',
+  path: '/ad-metrics-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AddBorderToImageRoute = AddBorderToImageRouteImport.update({
   id: '/add-border-to-image',
   path: '/add-border-to-image',
@@ -370,6 +446,11 @@ const AddBorderToImageRoute = AddBorderToImageRouteImport.update({
 const AddDateToPdfRoute = AddDateToPdfRouteImport.update({
   id: '/add-date-to-pdf',
   path: '/add-date-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AddLogoToImageRoute = AddLogoToImageRouteImport.update({
+  id: '/add-logo-to-image',
+  path: '/add-logo-to-image',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AddPrefixSuffixRoute = AddPrefixSuffixRouteImport.update({
@@ -390,6 +471,16 @@ const AdjustImageRoute = AdjustImageRouteImport.update({
 const AiModelsRoute = AiModelsRouteImport.update({
   id: '/ai-models',
   path: '/ai-models',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnnotatePdfRoute = AnnotatePdfRouteImport.update({
+  id: '/annotate-pdf',
+  path: '/annotate-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AsciiTableRoute = AsciiTableRouteImport.update({
+  id: '/ascii-table',
+  path: '/ascii-table',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AspectRatioCalculatorRoute = AspectRatioCalculatorRouteImport.update({
@@ -467,6 +558,11 @@ const BinaryToTextRoute = BinaryToTextRouteImport.update({
   path: '/binary-to-text',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BiodataMakerRoute = BiodataMakerRouteImport.update({
+  id: '/biodata-maker',
+  path: '/biodata-maker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlurImageRoute = BlurImageRouteImport.update({
   id: '/blur-image',
   path: '/blur-image',
@@ -487,6 +583,11 @@ const BmpToPngRoute = BmpToPngRouteImport.update({
   path: '/bmp-to-png',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BreakEvenCalculatorRoute = BreakEvenCalculatorRouteImport.update({
+  id: '/break-even-calculator',
+  path: '/break-even-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BudgetPlannerRoute = BudgetPlannerRouteImport.update({
   id: '/budget-planner',
   path: '/budget-planner',
@@ -495,6 +596,11 @@ const BudgetPlannerRoute = BudgetPlannerRouteImport.update({
 const CaesarCipherRoute = CaesarCipherRouteImport.update({
   id: '/caesar-cipher',
   path: '/caesar-cipher',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CagrCalculatorRoute = CagrCalculatorRouteImport.update({
+  id: '/cagr-calculator',
+  path: '/cagr-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CalendarEventGeneratorRoute = CalendarEventGeneratorRouteImport.update({
@@ -527,9 +633,19 @@ const CertificateDecoderRoute = CertificateDecoderRouteImport.update({
   path: '/certificate-decoder',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChangePdfPasswordRoute = ChangePdfPasswordRouteImport.update({
+  id: '/change-pdf-password',
+  path: '/change-pdf-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CharCodeConverterRoute = CharCodeConverterRouteImport.update({
   id: '/char-code-converter',
   path: '/char-code-converter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatToPdfRoute = ChatToPdfRouteImport.update({
+  id: '/chat-to-pdf',
+  path: '/chat-to-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChmodCalculatorRoute = ChmodCalculatorRouteImport.update({
@@ -555,6 +671,11 @@ const CollageMakerRoute = CollageMakerRouteImport.update({
 const ColorConverterRoute = ColorConverterRouteImport.update({
   id: '/color-converter',
   path: '/color-converter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ColorPaletteGeneratorRoute = ColorPaletteGeneratorRouteImport.update({
+  id: '/color-palette-generator',
+  path: '/color-palette-generator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ComparePdfRoute = ComparePdfRouteImport.update({
@@ -642,6 +763,11 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContactQrCodeRoute = ContactQrCodeRouteImport.update({
+  id: '/contact-qr-code',
+  path: '/contact-qr-code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CookiesRoute = CookiesRouteImport.update({
   id: '/cookies',
   path: '/cookies',
@@ -652,9 +778,24 @@ const CopyrightRoute = CopyrightRouteImport.update({
   path: '/copyright',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CountdownTimerRoute = CountdownTimerRouteImport.update({
+  id: '/countdown-timer',
+  path: '/countdown-timer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreateZipRoute = CreateZipRouteImport.update({
+  id: '/create-zip',
+  path: '/create-zip',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CreatorHubRoute = CreatorHubRouteImport.update({
   id: '/creator-hub',
   path: '/creator-hub',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreditNoteGeneratorRoute = CreditNoteGeneratorRouteImport.update({
+  id: '/credit-note-generator',
+  path: '/credit-note-generator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CronExplainerRoute = CronExplainerRouteImport.update({
@@ -672,14 +813,50 @@ const CropVideoRoute = CropVideoRouteImport.update({
   path: '/crop-video',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CssBorderRadiusGeneratorRoute =
+  CssBorderRadiusGeneratorRouteImport.update({
+    id: '/css-border-radius-generator',
+    path: '/css-border-radius-generator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const CssButtonGeneratorRoute = CssButtonGeneratorRouteImport.update({
+  id: '/css-button-generator',
+  path: '/css-button-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CssFormatterRoute = CssFormatterRouteImport.update({
   id: '/css-formatter',
   path: '/css-formatter',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CssGlassGeneratorRoute = CssGlassGeneratorRouteImport.update({
+  id: '/css-glass-generator',
+  path: '/css-glass-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CssGradientGeneratorRoute = CssGradientGeneratorRouteImport.update({
+  id: '/css-gradient-generator',
+  path: '/css-gradient-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CssGridGeneratorRoute = CssGridGeneratorRouteImport.update({
+  id: '/css-grid-generator',
+  path: '/css-grid-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CssMinifierRoute = CssMinifierRouteImport.update({
   id: '/css-minifier',
   path: '/css-minifier',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CssShadowGeneratorRoute = CssShadowGeneratorRouteImport.update({
+  id: '/css-shadow-generator',
+  path: '/css-shadow-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CssTextShadowGeneratorRoute = CssTextShadowGeneratorRouteImport.update({
+  id: '/css-text-shadow-generator',
+  path: '/css-text-shadow-generator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CsvColumnsRoute = CsvColumnsRouteImport.update({
@@ -747,6 +924,11 @@ const CsvTransposeRoute = CsvTransposeRouteImport.update({
   path: '/csv-transpose',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CurlConverterRoute = CurlConverterRouteImport.update({
+  id: '/curl-converter',
+  path: '/curl-converter',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DataSizeConverterRoute = DataSizeConverterRouteImport.update({
   id: '/data-size-converter',
   path: '/data-size-converter',
@@ -760,6 +942,11 @@ const DateCalculatorRoute = DateCalculatorRouteImport.update({
 const DayOfWeekCalculatorRoute = DayOfWeekCalculatorRouteImport.update({
   id: '/day-of-week-calculator',
   path: '/day-of-week-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeleteBlankPdfPagesRoute = DeleteBlankPdfPagesRouteImport.update({
+  id: '/delete-blank-pdf-pages',
+  path: '/delete-blank-pdf-pages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeletePdfPagesRoute = DeletePdfPagesRouteImport.update({
@@ -797,6 +984,12 @@ const DuplicatePdfPagesRoute = DuplicatePdfPagesRouteImport.update({
   path: '/duplicate-pdf-pages',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ElectricityCostCalculatorRoute =
+  ElectricityCostCalculatorRouteImport.update({
+    id: '/electricity-cost-calculator',
+    path: '/electricity-cost-calculator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const EmiCalculatorRoute = EmiCalculatorRouteImport.update({
   id: '/emi-calculator',
   path: '/emi-calculator',
@@ -810,6 +1003,11 @@ const EnvToJsonRoute = EnvToJsonRouteImport.update({
 const EpubToPdfRoute = EpubToPdfRouteImport.update({
   id: '/epub-to-pdf',
   path: '/epub-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExamSeatingPlanRoute = ExamSeatingPlanRouteImport.update({
+  id: '/exam-seating-plan',
+  path: '/exam-seating-plan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExcelConverterRoute = ExcelConverterRouteImport.update({
@@ -857,6 +1055,11 @@ const ExtractUrlsRoute = ExtractUrlsRouteImport.update({
   path: '/extract-urls',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExtractZipRoute = ExtractZipRouteImport.update({
+  id: '/extract-zip',
+  path: '/extract-zip',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FancyTextRoute = FancyTextRouteImport.update({
   id: '/fancy-text',
   path: '/fancy-text',
@@ -865,6 +1068,11 @@ const FancyTextRoute = FancyTextRouteImport.update({
 const FaviconGeneratorRoute = FaviconGeneratorRouteImport.update({
   id: '/favicon-generator',
   path: '/favicon-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FdCalculatorRoute = FdCalculatorRouteImport.update({
+  id: '/fd-calculator',
+  path: '/fd-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FileChecksumRoute = FileChecksumRouteImport.update({
@@ -877,9 +1085,19 @@ const FileInspectorRoute = FileInspectorRouteImport.update({
   path: '/file-inspector',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FileLockerRoute = FileLockerRouteImport.update({
+  id: '/file-locker',
+  path: '/file-locker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FileToPdfRoute = FileToPdfRouteImport.update({
   id: '/file-to-pdf',
   path: '/file-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FillPdfFormRoute = FillPdfFormRouteImport.update({
+  id: '/fill-pdf-form',
+  path: '/fill-pdf-form',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FilterLinesRoute = FilterLinesRouteImport.update({
@@ -907,6 +1125,11 @@ const FractionCalculatorRoute = FractionCalculatorRouteImport.update({
   path: '/fraction-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FreelanceRateCalculatorRoute = FreelanceRateCalculatorRouteImport.update({
+  id: '/freelance-rate-calculator',
+  path: '/freelance-rate-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FuelCostCalculatorRoute = FuelCostCalculatorRouteImport.update({
   id: '/fuel-cost-calculator',
   path: '/fuel-cost-calculator',
@@ -925,6 +1148,16 @@ const GifToJpgRoute = GifToJpgRouteImport.update({
 const GifToPngRoute = GifToPngRouteImport.update({
   id: '/gif-to-png',
   path: '/gif-to-png',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GitignoreGeneratorRoute = GitignoreGeneratorRouteImport.update({
+  id: '/gitignore-generator',
+  path: '/gitignore-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoldPriceCalculatorRoute = GoldPriceCalculatorRouteImport.update({
+  id: '/gold-price-calculator',
+  path: '/gold-price-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GovernmentStandardsRoute = GovernmentStandardsRouteImport.update({
@@ -1012,6 +1245,11 @@ const HtmlTableToCsvRoute = HtmlTableToCsvRouteImport.update({
   path: '/html-table-to-csv',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HtmlToMarkdownRoute = HtmlToMarkdownRouteImport.update({
+  id: '/html-to-markdown',
+  path: '/html-to-markdown',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HtmlToPdfRoute = HtmlToPdfRouteImport.update({
   id: '/html-to-pdf',
   path: '/html-to-pdf',
@@ -1072,6 +1310,11 @@ const ImageResizerRoute = ImageResizerRouteImport.update({
   path: '/image-resizer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImageToAsciiRoute = ImageToAsciiRouteImport.update({
+  id: '/image-to-ascii',
+  path: '/image-to-ascii',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ImageToBase64Route = ImageToBase64RouteImport.update({
   id: '/image-to-base64',
   path: '/image-to-base64',
@@ -1085,6 +1328,11 @@ const ImageToTextRoute = ImageToTextRouteImport.update({
 const ImagesToPdfRoute = ImagesToPdfRouteImport.update({
   id: '/images-to-pdf',
   path: '/images-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InflationCalculatorRoute = InflationCalculatorRouteImport.update({
+  id: '/inflation-calculator',
+  path: '/inflation-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InspectPdfRoute = InspectPdfRouteImport.update({
@@ -1107,9 +1355,24 @@ const InvertImageRoute = InvertImageRouteImport.update({
   path: '/invert-image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InvitationMakerRoute = InvitationMakerRouteImport.update({
+  id: '/invitation-maker',
+  path: '/invitation-maker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InvoiceGeneratorRoute = InvoiceGeneratorRouteImport.update({
   id: '/invoice-generator',
   path: '/invoice-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IpRangeToCidrRoute = IpRangeToCidrRouteImport.update({
+  id: '/ip-range-to-cidr',
+  path: '/ip-range-to-cidr',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Ipv6CalculatorRoute = Ipv6CalculatorRouteImport.update({
+  id: '/ipv6-calculator',
+  path: '/ipv6-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IsbnValidatorRoute = IsbnValidatorRouteImport.update({
@@ -1140,6 +1403,11 @@ const JpgToTiffRoute = JpgToTiffRouteImport.update({
 const JpgToWebpRoute = JpgToWebpRouteImport.update({
   id: '/jpg-to-webp',
   path: '/jpg-to-webp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JsonDiffRoute = JsonDiffRouteImport.update({
+  id: '/json-diff',
+  path: '/json-diff',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JsonEscapeRoute = JsonEscapeRouteImport.update({
@@ -1182,6 +1450,11 @@ const JsonToCsvRoute = JsonToCsvRouteImport.update({
   path: '/json-to-csv',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JsonToSqlRoute = JsonToSqlRouteImport.update({
+  id: '/json-to-sql',
+  path: '/json-to-sql',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JsonToTypescriptRoute = JsonToTypescriptRouteImport.update({
   id: '/json-to-typescript',
   path: '/json-to-typescript',
@@ -1202,9 +1475,29 @@ const JwtDecoderRoute = JwtDecoderRouteImport.update({
   path: '/jwt-decoder',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JwtGeneratorRoute = JwtGeneratorRouteImport.update({
+  id: '/jwt-generator',
+  path: '/jwt-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KeyPairGeneratorRoute = KeyPairGeneratorRouteImport.update({
+  id: '/key-pair-generator',
+  path: '/key-pair-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LandAreaConverterRoute = LandAreaConverterRouteImport.update({
+  id: '/land-area-converter',
+  path: '/land-area-converter',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LearningResourcesRoute = LearningResourcesRouteImport.update({
   id: '/learning-resources',
   path: '/learning-resources',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LetterWriterRoute = LetterWriterRouteImport.update({
+  id: '/letter-writer',
+  path: '/letter-writer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LineNumbersRoute = LineNumbersRouteImport.update({
@@ -1237,6 +1530,16 @@ const MarkdownToPdfRoute = MarkdownToPdfRouteImport.update({
   path: '/markdown-to-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MedicineScheduleRoute = MedicineScheduleRouteImport.update({
+  id: '/medicine-schedule',
+  path: '/medicine-schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemeMakerRoute = MemeMakerRouteImport.update({
+  id: '/meme-maker',
+  path: '/meme-maker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MergePdfRoute = MergePdfRouteImport.update({
   id: '/merge-pdf',
   path: '/merge-pdf',
@@ -1247,9 +1550,19 @@ const MergeVideosRoute = MergeVideosRouteImport.update({
   path: '/merge-videos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MetronomeRoute = MetronomeRouteImport.update({
+  id: '/metronome',
+  path: '/metronome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MimeTypeLookupRoute = MimeTypeLookupRouteImport.update({
   id: '/mime-type-lookup',
   path: '/mime-type-lookup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MockDataGeneratorRoute = MockDataGeneratorRouteImport.update({
+  id: '/mock-data-generator',
+  path: '/mock-data-generator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MorseCodeRoute = MorseCodeRouteImport.update({
@@ -1310,6 +1623,11 @@ const NewcomerCanadaRoute = NewcomerCanadaRouteImport.update({
 const NewcomerUkRoute = NewcomerUkRouteImport.update({
   id: '/newcomer-uk',
   path: '/newcomer-uk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NoiseGeneratorRoute = NoiseGeneratorRouteImport.update({
+  id: '/noise-generator',
+  path: '/noise-generator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NumberBaseConverterRoute = NumberBaseConverterRouteImport.update({
@@ -1457,6 +1775,11 @@ const PercentageCalculatorRoute = PercentageCalculatorRouteImport.update({
   path: '/percentage-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PhotoFiltersRoute = PhotoFiltersRouteImport.update({
+  id: '/photo-filters',
+  path: '/photo-filters',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PhotoStudioRoute = PhotoStudioRouteImport.update({
   id: '/photo-studio',
   path: '/photo-studio',
@@ -1492,6 +1815,16 @@ const PomodoroTimerRoute = PomodoroTimerRouteImport.update({
   path: '/pomodoro-timer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PowerpointToPdfRoute = PowerpointToPdfRouteImport.update({
+  id: '/powerpoint-to-pdf',
+  path: '/powerpoint-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PpfCalculatorRoute = PpfCalculatorRouteImport.update({
+  id: '/ppf-calculator',
+  path: '/ppf-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrimeFactorizationRoute = PrimeFactorizationRouteImport.update({
   id: '/prime-factorization',
   path: '/prime-factorization',
@@ -1500,6 +1833,11 @@ const PrimeFactorizationRoute = PrimeFactorizationRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfitMarginCalculatorRoute = ProfitMarginCalculatorRouteImport.update({
+  id: '/profit-margin-calculator',
+  path: '/profit-margin-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProtectPdfRoute = ProtectPdfRouteImport.update({
@@ -1512,6 +1850,11 @@ const PunycodeConverterRoute = PunycodeConverterRouteImport.update({
   path: '/punycode-converter',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PurchaseOrderGeneratorRoute = PurchaseOrderGeneratorRouteImport.update({
+  id: '/purchase-order-generator',
+  path: '/purchase-order-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PythonPlaygroundRoute = PythonPlaygroundRouteImport.update({
   id: '/python-playground',
   path: '/python-playground',
@@ -1522,9 +1865,24 @@ const QrCodeGeneratorRoute = QrCodeGeneratorRouteImport.update({
   path: '/qr-code-generator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QrCodeScannerRoute = QrCodeScannerRouteImport.update({
+  id: '/qr-code-scanner',
+  path: '/qr-code-scanner',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuadraticSolverRoute = QuadraticSolverRouteImport.update({
+  id: '/quadratic-solver',
+  path: '/quadratic-solver',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QueryStringConverterRoute = QueryStringConverterRouteImport.update({
   id: '/query-string-converter',
   path: '/query-string-converter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuotationGeneratorRoute = QuotationGeneratorRouteImport.update({
+  id: '/quotation-generator',
+  path: '/quotation-generator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RandomLinePickerRoute = RandomLinePickerRouteImport.update({
@@ -1547,9 +1905,19 @@ const RatioCalculatorRoute = RatioCalculatorRouteImport.update({
   path: '/ratio-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RdCalculatorRoute = RdCalculatorRouteImport.update({
+  id: '/rd-calculator',
+  path: '/rd-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReadabilityCheckerRoute = ReadabilityCheckerRouteImport.update({
   id: '/readability-checker',
   path: '/readability-checker',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReceiptGeneratorRoute = ReceiptGeneratorRouteImport.update({
+  id: '/receipt-generator',
+  path: '/receipt-generator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecentRoute = RecentRouteImport.update({
@@ -1608,6 +1976,12 @@ const RemovePunctuationRoute = RemovePunctuationRouteImport.update({
   path: '/remove-punctuation',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RentalAgreementGeneratorRoute =
+  RentalAgreementGeneratorRouteImport.update({
+    id: '/rental-agreement-generator',
+    path: '/rental-agreement-generator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ResizePdfRoute = ResizePdfRouteImport.update({
   id: '/resize-pdf',
   path: '/resize-pdf',
@@ -1718,6 +2092,11 @@ const SignatureResizerRoute = SignatureResizerRouteImport.update({
   path: '/signature-resizer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SipCalculatorRoute = SipCalculatorRouteImport.update({
+  id: '/sip-calculator',
+  path: '/sip-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SlugGeneratorRoute = SlugGeneratorRouteImport.update({
   id: '/slug-generator',
   path: '/slug-generator',
@@ -1783,6 +2162,11 @@ const StatisticsCalculatorRoute = StatisticsCalculatorRouteImport.update({
   path: '/statistics-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StopwatchRoute = StopwatchRouteImport.update({
+  id: '/stopwatch',
+  path: '/stopwatch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StringEscaperRoute = StringEscaperRouteImport.update({
   id: '/string-escaper',
   path: '/string-escaper',
@@ -1803,6 +2187,11 @@ const SubnetCalculatorRoute = SubnetCalculatorRouteImport.update({
   path: '/subnet-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SvgOptimizerRoute = SvgOptimizerRouteImport.update({
+  id: '/svg-optimizer',
+  path: '/svg-optimizer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SvgToPngRoute = SvgToPngRouteImport.update({
   id: '/svg-to-png',
   path: '/svg-to-png',
@@ -1821,6 +2210,11 @@ const TextCleanerRoute = TextCleanerRouteImport.update({
 const TextCompareRoute = TextCompareRouteImport.update({
   id: '/text-compare',
   path: '/text-compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TextEncryptorRoute = TextEncryptorRouteImport.update({
+  id: '/text-encryptor',
+  path: '/text-encryptor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TextRepeaterRoute = TextRepeaterRouteImport.update({
@@ -1873,6 +2267,11 @@ const TipCalculatorRoute = TipCalculatorRouteImport.update({
   path: '/tip-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToneGeneratorRoute = ToneGeneratorRouteImport.update({
+  id: '/tone-generator',
+  path: '/tone-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsRoute = ToolsRouteImport.update({
   id: '/tools',
   path: '/tools',
@@ -1891,6 +2290,11 @@ const TsvToCsvRoute = TsvToCsvRouteImport.update({
 const TxtToPdfRoute = TxtToPdfRouteImport.update({
   id: '/txt-to-pdf',
   path: '/txt-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TypingSpeedTestRoute = TypingSpeedTestRouteImport.update({
+  id: '/typing-speed-test',
+  path: '/typing-speed-test',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UlidGeneratorRoute = UlidGeneratorRouteImport.update({
@@ -1913,14 +2317,29 @@ const UnitConverterRoute = UnitConverterRouteImport.update({
   path: '/unit-converter',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UnitPriceCalculatorRoute = UnitPriceCalculatorRouteImport.update({
+  id: '/unit-price-calculator',
+  path: '/unit-price-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UnlockPdfRoute = UnlockPdfRouteImport.update({
   id: '/unlock-pdf',
   path: '/unlock-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UpiQrCodeRoute = UpiQrCodeRouteImport.update({
+  id: '/upi-qr-code',
+  path: '/upi-qr-code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UpsideDownTextRoute = UpsideDownTextRouteImport.update({
   id: '/upside-down-text',
   path: '/upside-down-text',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UrlCleanerRoute = UrlCleanerRouteImport.update({
+  id: '/url-cleaner',
+  path: '/url-cleaner',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UrlDecodeRoute = UrlDecodeRouteImport.update({
@@ -1941,6 +2360,11 @@ const UrlEncoderRoute = UrlEncoderRouteImport.update({
 const UrlParserRoute = UrlParserRouteImport.update({
   id: '/url-parser',
   path: '/url-parser',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UtmBuilderRoute = UtmBuilderRouteImport.update({
+  id: '/utm-builder',
+  path: '/utm-builder',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UuidGeneratorRoute = UuidGeneratorRouteImport.update({
@@ -1996,6 +2420,11 @@ const WebpToJpgRoute = WebpToJpgRouteImport.update({
 const WebpToPngRoute = WebpToPngRouteImport.update({
   id: '/webp-to-png',
   path: '/webp-to-png',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WifiQrCodeRoute = WifiQrCodeRouteImport.update({
+  id: '/wifi-qr-code',
+  path: '/wifi-qr-code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WordCounterRoute = WordCounterRouteImport.update({
@@ -2067,12 +2496,16 @@ const LearnCourseIdLessonIdRoute = LearnCourseIdLessonIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acceptable-use': typeof AcceptableUseRoute
+  '/ad-metrics-calculator': typeof AdMetricsCalculatorRoute
   '/add-border-to-image': typeof AddBorderToImageRoute
   '/add-date-to-pdf': typeof AddDateToPdfRoute
+  '/add-logo-to-image': typeof AddLogoToImageRoute
   '/add-prefix-suffix': typeof AddPrefixSuffixRoute
   '/add-text-to-image': typeof AddTextToImageRoute
   '/adjust-image': typeof AdjustImageRoute
   '/ai-models': typeof AiModelsRoute
+  '/annotate-pdf': typeof AnnotatePdfRoute
+  '/ascii-table': typeof AsciiTableRoute
   '/aspect-ratio-calculator': typeof AspectRatioCalculatorRoute
   '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
@@ -2088,24 +2521,30 @@ export interface FileRoutesByFullPath {
   '/bates-numbering': typeof BatesNumberingRoute
   '/bill-splitter': typeof BillSplitterRoute
   '/binary-to-text': typeof BinaryToTextRoute
+  '/biodata-maker': typeof BiodataMakerRoute
   '/blur-image': typeof BlurImageRoute
   '/bmi-calculator': typeof BmiCalculatorRoute
   '/bmp-to-jpg': typeof BmpToJpgRoute
   '/bmp-to-png': typeof BmpToPngRoute
+  '/break-even-calculator': typeof BreakEvenCalculatorRoute
   '/budget-planner': typeof BudgetPlannerRoute
   '/caesar-cipher': typeof CaesarCipherRoute
+  '/cagr-calculator': typeof CagrCalculatorRoute
   '/calendar-event-generator': typeof CalendarEventGeneratorRoute
   '/calorie-calculator': typeof CalorieCalculatorRoute
   '/careers': typeof CareersRoute
   '/case-converter': typeof CaseConverterRoute
   '/cbz-to-pdf': typeof CbzToPdfRoute
   '/certificate-decoder': typeof CertificateDecoderRoute
+  '/change-pdf-password': typeof ChangePdfPasswordRoute
   '/char-code-converter': typeof CharCodeConverterRoute
+  '/chat-to-pdf': typeof ChatToPdfRoute
   '/chmod-calculator': typeof ChmodCalculatorRoute
   '/citation-generator': typeof CitationGeneratorRoute
   '/code-playground': typeof CodePlaygroundRoute
   '/collage-maker': typeof CollageMakerRoute
   '/color-converter': typeof ColorConverterRoute
+  '/color-palette-generator': typeof ColorPaletteGeneratorRoute
   '/compare-pdf': typeof ComparePdfRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-10kb': typeof CompressImageTo10kbRoute
@@ -2123,14 +2562,25 @@ export interface FileRoutesByFullPath {
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/compress-video': typeof CompressVideoRoute
   '/contact': typeof ContactRoute
+  '/contact-qr-code': typeof ContactQrCodeRoute
   '/cookies': typeof CookiesRoute
   '/copyright': typeof CopyrightRoute
+  '/countdown-timer': typeof CountdownTimerRoute
+  '/create-zip': typeof CreateZipRoute
   '/creator-hub': typeof CreatorHubRoute
+  '/credit-note-generator': typeof CreditNoteGeneratorRoute
   '/cron-explainer': typeof CronExplainerRoute
   '/crop-pdf': typeof CropPdfRoute
   '/crop-video': typeof CropVideoRoute
+  '/css-border-radius-generator': typeof CssBorderRadiusGeneratorRoute
+  '/css-button-generator': typeof CssButtonGeneratorRoute
   '/css-formatter': typeof CssFormatterRoute
+  '/css-glass-generator': typeof CssGlassGeneratorRoute
+  '/css-gradient-generator': typeof CssGradientGeneratorRoute
+  '/css-grid-generator': typeof CssGridGeneratorRoute
   '/css-minifier': typeof CssMinifierRoute
+  '/css-shadow-generator': typeof CssShadowGeneratorRoute
+  '/css-text-shadow-generator': typeof CssTextShadowGeneratorRoute
   '/csv-columns': typeof CsvColumnsRoute
   '/csv-delimiter-converter': typeof CsvDelimiterConverterRoute
   '/csv-filter': typeof CsvFilterRoute
@@ -2144,9 +2594,11 @@ export interface FileRoutesByFullPath {
   '/csv-to-sql': typeof CsvToSqlRoute
   '/csv-to-tsv': typeof CsvToTsvRoute
   '/csv-transpose': typeof CsvTransposeRoute
+  '/curl-converter': typeof CurlConverterRoute
   '/data-size-converter': typeof DataSizeConverterRoute
   '/date-calculator': typeof DateCalculatorRoute
   '/day-of-week-calculator': typeof DayOfWeekCalculatorRoute
+  '/delete-blank-pdf-pages': typeof DeleteBlankPdfPagesRoute
   '/delete-pdf-pages': typeof DeletePdfPagesRoute
   '/design-studio': typeof DesignStudioRoute
   '/dice-roller': typeof DiceRollerRoute
@@ -2154,9 +2606,11 @@ export interface FileRoutesByFullPath {
   '/discount-calculator': typeof DiscountCalculatorRoute
   '/document-checker': typeof DocumentCheckerRoute
   '/duplicate-pdf-pages': typeof DuplicatePdfPagesRoute
+  '/electricity-cost-calculator': typeof ElectricityCostCalculatorRoute
   '/emi-calculator': typeof EmiCalculatorRoute
   '/env-to-json': typeof EnvToJsonRoute
   '/epub-to-pdf': typeof EpubToPdfRoute
+  '/exam-seating-plan': typeof ExamSeatingPlanRoute
   '/excel-converter': typeof ExcelConverterRoute
   '/excel-to-csv': typeof ExcelToCsvRoute
   '/excel-to-pdf': typeof ExcelToPdfRoute
@@ -2166,20 +2620,27 @@ export interface FileRoutesByFullPath {
   '/extract-odd-even-pages': typeof ExtractOddEvenPagesRoute
   '/extract-pdf-images': typeof ExtractPdfImagesRoute
   '/extract-urls': typeof ExtractUrlsRoute
+  '/extract-zip': typeof ExtractZipRoute
   '/fancy-text': typeof FancyTextRoute
   '/favicon-generator': typeof FaviconGeneratorRoute
+  '/fd-calculator': typeof FdCalculatorRoute
   '/file-checksum': typeof FileChecksumRoute
   '/file-inspector': typeof FileInspectorRoute
+  '/file-locker': typeof FileLockerRoute
   '/file-to-pdf': typeof FileToPdfRoute
+  '/fill-pdf-form': typeof FillPdfFormRoute
   '/filter-lines': typeof FilterLinesRoute
   '/find-and-replace': typeof FindAndReplaceRoute
   '/flashcards': typeof FlashcardsRoute
   '/flatten-pdf': typeof FlattenPdfRoute
   '/fraction-calculator': typeof FractionCalculatorRoute
+  '/freelance-rate-calculator': typeof FreelanceRateCalculatorRoute
   '/fuel-cost-calculator': typeof FuelCostCalculatorRoute
   '/gcd-lcm-calculator': typeof GcdLcmCalculatorRoute
   '/gif-to-jpg': typeof GifToJpgRoute
   '/gif-to-png': typeof GifToPngRoute
+  '/gitignore-generator': typeof GitignoreGeneratorRoute
+  '/gold-price-calculator': typeof GoldPriceCalculatorRoute
   '/government-standards': typeof GovernmentStandardsRoute
   '/gpa-calculator': typeof GpaCalculatorRoute
   '/grade-calculator': typeof GradeCalculatorRoute
@@ -2197,6 +2658,7 @@ export interface FileRoutesByFullPath {
   '/hmac-generator': typeof HmacGeneratorRoute
   '/html-entities': typeof HtmlEntitiesRoute
   '/html-table-to-csv': typeof HtmlTableToCsvRoute
+  '/html-to-markdown': typeof HtmlToMarkdownRoute
   '/html-to-pdf': typeof HtmlToPdfRoute
   '/http-status-codes': typeof HttpStatusCodesRoute
   '/iban-validator': typeof IbanValidatorRoute
@@ -2209,20 +2671,26 @@ export interface FileRoutesByFullPath {
   '/image-dimensions-dpi': typeof ImageDimensionsDpiRoute
   '/image-metadata': typeof ImageMetadataRoute
   '/image-resizer': typeof ImageResizerRoute
+  '/image-to-ascii': typeof ImageToAsciiRoute
   '/image-to-base64': typeof ImageToBase64Route
   '/image-to-text': typeof ImageToTextRoute
   '/images-to-pdf': typeof ImagesToPdfRoute
+  '/inflation-calculator': typeof InflationCalculatorRoute
   '/inspect-pdf': typeof InspectPdfRoute
   '/interest-calculator': typeof InterestCalculatorRoute
   '/interleave-pdf': typeof InterleavePdfRoute
   '/invert-image': typeof InvertImageRoute
+  '/invitation-maker': typeof InvitationMakerRoute
   '/invoice-generator': typeof InvoiceGeneratorRoute
+  '/ip-range-to-cidr': typeof IpRangeToCidrRoute
+  '/ipv6-calculator': typeof Ipv6CalculatorRoute
   '/isbn-validator': typeof IsbnValidatorRoute
   '/join-lines': typeof JoinLinesRoute
   '/jpg-to-pdf': typeof JpgToPdfRoute
   '/jpg-to-png': typeof JpgToPngRoute
   '/jpg-to-tiff': typeof JpgToTiffRoute
   '/jpg-to-webp': typeof JpgToWebpRoute
+  '/json-diff': typeof JsonDiffRoute
   '/json-escape': typeof JsonEscapeRoute
   '/json-flatten': typeof JsonFlattenRoute
   '/json-formatter': typeof JsonFormatterRoute
@@ -2231,20 +2699,29 @@ export interface FileRoutesByFullPath {
   '/json-query': typeof JsonQueryRoute
   '/json-schema-generator': typeof JsonSchemaGeneratorRoute
   '/json-to-csv': typeof JsonToCsvRoute
+  '/json-to-sql': typeof JsonToSqlRoute
   '/json-to-typescript': typeof JsonToTypescriptRoute
   '/json-to-xml': typeof JsonToXmlRoute
   '/json-to-yaml': typeof JsonToYamlRoute
   '/jwt-decoder': typeof JwtDecoderRoute
+  '/jwt-generator': typeof JwtGeneratorRoute
+  '/key-pair-generator': typeof KeyPairGeneratorRoute
+  '/land-area-converter': typeof LandAreaConverterRoute
   '/learning-resources': typeof LearningResourcesRoute
+  '/letter-writer': typeof LetterWriterRoute
   '/line-numbers': typeof LineNumbersRoute
   '/list-compare': typeof ListCompareRoute
   '/lorem-ipsum-generator': typeof LoremIpsumGeneratorRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/markdown-table-to-csv': typeof MarkdownTableToCsvRoute
   '/markdown-to-pdf': typeof MarkdownToPdfRoute
+  '/medicine-schedule': typeof MedicineScheduleRoute
+  '/meme-maker': typeof MemeMakerRoute
   '/merge-pdf': typeof MergePdfRoute
   '/merge-videos': typeof MergeVideosRoute
+  '/metronome': typeof MetronomeRoute
   '/mime-type-lookup': typeof MimeTypeLookupRoute
+  '/mock-data-generator': typeof MockDataGeneratorRoute
   '/morse-code': typeof MorseCodeRoute
   '/mov-to-mp4': typeof MovToMp4Route
   '/mp3-converter': typeof Mp3ConverterRoute
@@ -2257,6 +2734,7 @@ export interface FileRoutesByFullPath {
   '/newcomer-australia': typeof NewcomerAustraliaRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
   '/newcomer-uk': typeof NewcomerUkRoute
+  '/noise-generator': typeof NoiseGeneratorRoute
   '/number-base-converter': typeof NumberBaseConverterRoute
   '/number-formatter': typeof NumberFormatterRoute
   '/number-to-words': typeof NumberToWordsRoute
@@ -2286,6 +2764,7 @@ export interface FileRoutesByFullPath {
   '/pdf-viewer': typeof PdfViewerRoute
   '/pdf-word-counter': typeof PdfWordCounterRoute
   '/percentage-calculator': typeof PercentageCalculatorRoute
+  '/photo-filters': typeof PhotoFiltersRoute
   '/photo-studio': typeof PhotoStudioRoute
   '/pixelate-image': typeof PixelateImageRoute
   '/png-to-jpg': typeof PngToJpgRoute
@@ -2293,18 +2772,27 @@ export interface FileRoutesByFullPath {
   '/png-to-tiff': typeof PngToTiffRoute
   '/png-to-webp': typeof PngToWebpRoute
   '/pomodoro-timer': typeof PomodoroTimerRoute
+  '/powerpoint-to-pdf': typeof PowerpointToPdfRoute
+  '/ppf-calculator': typeof PpfCalculatorRoute
   '/prime-factorization': typeof PrimeFactorizationRoute
   '/privacy': typeof PrivacyRoute
+  '/profit-margin-calculator': typeof ProfitMarginCalculatorRoute
   '/protect-pdf': typeof ProtectPdfRoute
   '/punycode-converter': typeof PunycodeConverterRoute
+  '/purchase-order-generator': typeof PurchaseOrderGeneratorRoute
   '/python-playground': typeof PythonPlaygroundRoute
   '/qr-code-generator': typeof QrCodeGeneratorRoute
+  '/qr-code-scanner': typeof QrCodeScannerRoute
+  '/quadratic-solver': typeof QuadraticSolverRoute
   '/query-string-converter': typeof QueryStringConverterRoute
+  '/quotation-generator': typeof QuotationGeneratorRoute
   '/random-line-picker': typeof RandomLinePickerRoute
   '/random-number-generator': typeof RandomNumberGeneratorRoute
   '/random-token-generator': typeof RandomTokenGeneratorRoute
   '/ratio-calculator': typeof RatioCalculatorRoute
+  '/rd-calculator': typeof RdCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
+  '/receipt-generator': typeof ReceiptGeneratorRoute
   '/recent': typeof RecentRoute
   '/redact-pdf': typeof RedactPdfRoute
   '/redaction-status': typeof RedactionStatusRoute
@@ -2316,6 +2804,7 @@ export interface FileRoutesByFullPath {
   '/remove-line-breaks': typeof RemoveLineBreaksRoute
   '/remove-pdf-metadata': typeof RemovePdfMetadataRoute
   '/remove-punctuation': typeof RemovePunctuationRoute
+  '/rental-agreement-generator': typeof RentalAgreementGeneratorRoute
   '/resize-pdf': typeof ResizePdfRoute
   '/resize-video': typeof ResizeVideoRoute
   '/reverse-pdf': typeof ReversePdfRoute
@@ -2338,6 +2827,7 @@ export interface FileRoutesByFullPath {
   '/sharpen-image': typeof SharpenImageRoute
   '/sign-pdf': typeof SignPdfRoute
   '/signature-resizer': typeof SignatureResizerRoute
+  '/sip-calculator': typeof SipCalculatorRoute
   '/slug-generator': typeof SlugGeneratorRoute
   '/smart-quotes': typeof SmartQuotesRoute
   '/sort-lines': typeof SortLinesRoute
@@ -2351,14 +2841,17 @@ export interface FileRoutesByFullPath {
   '/sql-playground': typeof SqlPlaygroundRoute
   '/square-image': typeof SquareImageRoute
   '/statistics-calculator': typeof StatisticsCalculatorRoute
+  '/stopwatch': typeof StopwatchRoute
   '/string-escaper': typeof StringEscaperRoute
   '/strip-html-tags': typeof StripHtmlTagsRoute
   '/student-resources': typeof StudentResourcesRoute
   '/subnet-calculator': typeof SubnetCalculatorRoute
+  '/svg-optimizer': typeof SvgOptimizerRoute
   '/svg-to-png': typeof SvgToPngRoute
   '/terms': typeof TermsRoute
   '/text-cleaner': typeof TextCleanerRoute
   '/text-compare': typeof TextCompareRoute
+  '/text-encryptor': typeof TextEncryptorRoute
   '/text-repeater': typeof TextRepeaterRoute
   '/text-reverser': typeof TextReverserRoute
   '/text-to-binary': typeof TextToBinaryRoute
@@ -2369,20 +2862,26 @@ export interface FileRoutesByFullPath {
   '/time-zone-converter': typeof TimeZoneConverterRoute
   '/timestamp-converter': typeof TimestampConverterRoute
   '/tip-calculator': typeof TipCalculatorRoute
+  '/tone-generator': typeof ToneGeneratorRoute
   '/tools': typeof ToolsRoute
   '/trim-video': typeof TrimVideoRoute
   '/tsv-to-csv': typeof TsvToCsvRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
+  '/typing-speed-test': typeof TypingSpeedTestRoute
   '/ulid-generator': typeof UlidGeneratorRoute
   '/unicode-escape': typeof UnicodeEscapeRoute
   '/unicode-inspector': typeof UnicodeInspectorRoute
   '/unit-converter': typeof UnitConverterRoute
+  '/unit-price-calculator': typeof UnitPriceCalculatorRoute
   '/unlock-pdf': typeof UnlockPdfRoute
+  '/upi-qr-code': typeof UpiQrCodeRoute
   '/upside-down-text': typeof UpsideDownTextRoute
+  '/url-cleaner': typeof UrlCleanerRoute
   '/url-decode': typeof UrlDecodeRoute
   '/url-defang': typeof UrlDefangRoute
   '/url-encoder': typeof UrlEncoderRoute
   '/url-parser': typeof UrlParserRoute
+  '/utm-builder': typeof UtmBuilderRoute
   '/uuid-generator': typeof UuidGeneratorRoute
   '/video-studio': typeof VideoStudioRoute
   '/video-to-frames': typeof VideoToFramesRoute
@@ -2394,6 +2893,7 @@ export interface FileRoutesByFullPath {
   '/webm-to-mp4': typeof WebmToMp4Route
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/webp-to-png': typeof WebpToPngRoute
+  '/wifi-qr-code': typeof WifiQrCodeRoute
   '/word-counter': typeof WordCounterRoute
   '/word-frequency': typeof WordFrequencyRoute
   '/word-to-pdf': typeof WordToPdfRoute
@@ -2411,12 +2911,16 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acceptable-use': typeof AcceptableUseRoute
+  '/ad-metrics-calculator': typeof AdMetricsCalculatorRoute
   '/add-border-to-image': typeof AddBorderToImageRoute
   '/add-date-to-pdf': typeof AddDateToPdfRoute
+  '/add-logo-to-image': typeof AddLogoToImageRoute
   '/add-prefix-suffix': typeof AddPrefixSuffixRoute
   '/add-text-to-image': typeof AddTextToImageRoute
   '/adjust-image': typeof AdjustImageRoute
   '/ai-models': typeof AiModelsRoute
+  '/annotate-pdf': typeof AnnotatePdfRoute
+  '/ascii-table': typeof AsciiTableRoute
   '/aspect-ratio-calculator': typeof AspectRatioCalculatorRoute
   '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
@@ -2432,24 +2936,30 @@ export interface FileRoutesByTo {
   '/bates-numbering': typeof BatesNumberingRoute
   '/bill-splitter': typeof BillSplitterRoute
   '/binary-to-text': typeof BinaryToTextRoute
+  '/biodata-maker': typeof BiodataMakerRoute
   '/blur-image': typeof BlurImageRoute
   '/bmi-calculator': typeof BmiCalculatorRoute
   '/bmp-to-jpg': typeof BmpToJpgRoute
   '/bmp-to-png': typeof BmpToPngRoute
+  '/break-even-calculator': typeof BreakEvenCalculatorRoute
   '/budget-planner': typeof BudgetPlannerRoute
   '/caesar-cipher': typeof CaesarCipherRoute
+  '/cagr-calculator': typeof CagrCalculatorRoute
   '/calendar-event-generator': typeof CalendarEventGeneratorRoute
   '/calorie-calculator': typeof CalorieCalculatorRoute
   '/careers': typeof CareersRoute
   '/case-converter': typeof CaseConverterRoute
   '/cbz-to-pdf': typeof CbzToPdfRoute
   '/certificate-decoder': typeof CertificateDecoderRoute
+  '/change-pdf-password': typeof ChangePdfPasswordRoute
   '/char-code-converter': typeof CharCodeConverterRoute
+  '/chat-to-pdf': typeof ChatToPdfRoute
   '/chmod-calculator': typeof ChmodCalculatorRoute
   '/citation-generator': typeof CitationGeneratorRoute
   '/code-playground': typeof CodePlaygroundRoute
   '/collage-maker': typeof CollageMakerRoute
   '/color-converter': typeof ColorConverterRoute
+  '/color-palette-generator': typeof ColorPaletteGeneratorRoute
   '/compare-pdf': typeof ComparePdfRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-10kb': typeof CompressImageTo10kbRoute
@@ -2467,14 +2977,25 @@ export interface FileRoutesByTo {
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/compress-video': typeof CompressVideoRoute
   '/contact': typeof ContactRoute
+  '/contact-qr-code': typeof ContactQrCodeRoute
   '/cookies': typeof CookiesRoute
   '/copyright': typeof CopyrightRoute
+  '/countdown-timer': typeof CountdownTimerRoute
+  '/create-zip': typeof CreateZipRoute
   '/creator-hub': typeof CreatorHubRoute
+  '/credit-note-generator': typeof CreditNoteGeneratorRoute
   '/cron-explainer': typeof CronExplainerRoute
   '/crop-pdf': typeof CropPdfRoute
   '/crop-video': typeof CropVideoRoute
+  '/css-border-radius-generator': typeof CssBorderRadiusGeneratorRoute
+  '/css-button-generator': typeof CssButtonGeneratorRoute
   '/css-formatter': typeof CssFormatterRoute
+  '/css-glass-generator': typeof CssGlassGeneratorRoute
+  '/css-gradient-generator': typeof CssGradientGeneratorRoute
+  '/css-grid-generator': typeof CssGridGeneratorRoute
   '/css-minifier': typeof CssMinifierRoute
+  '/css-shadow-generator': typeof CssShadowGeneratorRoute
+  '/css-text-shadow-generator': typeof CssTextShadowGeneratorRoute
   '/csv-columns': typeof CsvColumnsRoute
   '/csv-delimiter-converter': typeof CsvDelimiterConverterRoute
   '/csv-filter': typeof CsvFilterRoute
@@ -2488,9 +3009,11 @@ export interface FileRoutesByTo {
   '/csv-to-sql': typeof CsvToSqlRoute
   '/csv-to-tsv': typeof CsvToTsvRoute
   '/csv-transpose': typeof CsvTransposeRoute
+  '/curl-converter': typeof CurlConverterRoute
   '/data-size-converter': typeof DataSizeConverterRoute
   '/date-calculator': typeof DateCalculatorRoute
   '/day-of-week-calculator': typeof DayOfWeekCalculatorRoute
+  '/delete-blank-pdf-pages': typeof DeleteBlankPdfPagesRoute
   '/delete-pdf-pages': typeof DeletePdfPagesRoute
   '/design-studio': typeof DesignStudioRoute
   '/dice-roller': typeof DiceRollerRoute
@@ -2498,9 +3021,11 @@ export interface FileRoutesByTo {
   '/discount-calculator': typeof DiscountCalculatorRoute
   '/document-checker': typeof DocumentCheckerRoute
   '/duplicate-pdf-pages': typeof DuplicatePdfPagesRoute
+  '/electricity-cost-calculator': typeof ElectricityCostCalculatorRoute
   '/emi-calculator': typeof EmiCalculatorRoute
   '/env-to-json': typeof EnvToJsonRoute
   '/epub-to-pdf': typeof EpubToPdfRoute
+  '/exam-seating-plan': typeof ExamSeatingPlanRoute
   '/excel-converter': typeof ExcelConverterRoute
   '/excel-to-csv': typeof ExcelToCsvRoute
   '/excel-to-pdf': typeof ExcelToPdfRoute
@@ -2510,20 +3035,27 @@ export interface FileRoutesByTo {
   '/extract-odd-even-pages': typeof ExtractOddEvenPagesRoute
   '/extract-pdf-images': typeof ExtractPdfImagesRoute
   '/extract-urls': typeof ExtractUrlsRoute
+  '/extract-zip': typeof ExtractZipRoute
   '/fancy-text': typeof FancyTextRoute
   '/favicon-generator': typeof FaviconGeneratorRoute
+  '/fd-calculator': typeof FdCalculatorRoute
   '/file-checksum': typeof FileChecksumRoute
   '/file-inspector': typeof FileInspectorRoute
+  '/file-locker': typeof FileLockerRoute
   '/file-to-pdf': typeof FileToPdfRoute
+  '/fill-pdf-form': typeof FillPdfFormRoute
   '/filter-lines': typeof FilterLinesRoute
   '/find-and-replace': typeof FindAndReplaceRoute
   '/flashcards': typeof FlashcardsRoute
   '/flatten-pdf': typeof FlattenPdfRoute
   '/fraction-calculator': typeof FractionCalculatorRoute
+  '/freelance-rate-calculator': typeof FreelanceRateCalculatorRoute
   '/fuel-cost-calculator': typeof FuelCostCalculatorRoute
   '/gcd-lcm-calculator': typeof GcdLcmCalculatorRoute
   '/gif-to-jpg': typeof GifToJpgRoute
   '/gif-to-png': typeof GifToPngRoute
+  '/gitignore-generator': typeof GitignoreGeneratorRoute
+  '/gold-price-calculator': typeof GoldPriceCalculatorRoute
   '/government-standards': typeof GovernmentStandardsRoute
   '/gpa-calculator': typeof GpaCalculatorRoute
   '/grade-calculator': typeof GradeCalculatorRoute
@@ -2541,6 +3073,7 @@ export interface FileRoutesByTo {
   '/hmac-generator': typeof HmacGeneratorRoute
   '/html-entities': typeof HtmlEntitiesRoute
   '/html-table-to-csv': typeof HtmlTableToCsvRoute
+  '/html-to-markdown': typeof HtmlToMarkdownRoute
   '/html-to-pdf': typeof HtmlToPdfRoute
   '/http-status-codes': typeof HttpStatusCodesRoute
   '/iban-validator': typeof IbanValidatorRoute
@@ -2553,20 +3086,26 @@ export interface FileRoutesByTo {
   '/image-dimensions-dpi': typeof ImageDimensionsDpiRoute
   '/image-metadata': typeof ImageMetadataRoute
   '/image-resizer': typeof ImageResizerRoute
+  '/image-to-ascii': typeof ImageToAsciiRoute
   '/image-to-base64': typeof ImageToBase64Route
   '/image-to-text': typeof ImageToTextRoute
   '/images-to-pdf': typeof ImagesToPdfRoute
+  '/inflation-calculator': typeof InflationCalculatorRoute
   '/inspect-pdf': typeof InspectPdfRoute
   '/interest-calculator': typeof InterestCalculatorRoute
   '/interleave-pdf': typeof InterleavePdfRoute
   '/invert-image': typeof InvertImageRoute
+  '/invitation-maker': typeof InvitationMakerRoute
   '/invoice-generator': typeof InvoiceGeneratorRoute
+  '/ip-range-to-cidr': typeof IpRangeToCidrRoute
+  '/ipv6-calculator': typeof Ipv6CalculatorRoute
   '/isbn-validator': typeof IsbnValidatorRoute
   '/join-lines': typeof JoinLinesRoute
   '/jpg-to-pdf': typeof JpgToPdfRoute
   '/jpg-to-png': typeof JpgToPngRoute
   '/jpg-to-tiff': typeof JpgToTiffRoute
   '/jpg-to-webp': typeof JpgToWebpRoute
+  '/json-diff': typeof JsonDiffRoute
   '/json-escape': typeof JsonEscapeRoute
   '/json-flatten': typeof JsonFlattenRoute
   '/json-formatter': typeof JsonFormatterRoute
@@ -2575,20 +3114,29 @@ export interface FileRoutesByTo {
   '/json-query': typeof JsonQueryRoute
   '/json-schema-generator': typeof JsonSchemaGeneratorRoute
   '/json-to-csv': typeof JsonToCsvRoute
+  '/json-to-sql': typeof JsonToSqlRoute
   '/json-to-typescript': typeof JsonToTypescriptRoute
   '/json-to-xml': typeof JsonToXmlRoute
   '/json-to-yaml': typeof JsonToYamlRoute
   '/jwt-decoder': typeof JwtDecoderRoute
+  '/jwt-generator': typeof JwtGeneratorRoute
+  '/key-pair-generator': typeof KeyPairGeneratorRoute
+  '/land-area-converter': typeof LandAreaConverterRoute
   '/learning-resources': typeof LearningResourcesRoute
+  '/letter-writer': typeof LetterWriterRoute
   '/line-numbers': typeof LineNumbersRoute
   '/list-compare': typeof ListCompareRoute
   '/lorem-ipsum-generator': typeof LoremIpsumGeneratorRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/markdown-table-to-csv': typeof MarkdownTableToCsvRoute
   '/markdown-to-pdf': typeof MarkdownToPdfRoute
+  '/medicine-schedule': typeof MedicineScheduleRoute
+  '/meme-maker': typeof MemeMakerRoute
   '/merge-pdf': typeof MergePdfRoute
   '/merge-videos': typeof MergeVideosRoute
+  '/metronome': typeof MetronomeRoute
   '/mime-type-lookup': typeof MimeTypeLookupRoute
+  '/mock-data-generator': typeof MockDataGeneratorRoute
   '/morse-code': typeof MorseCodeRoute
   '/mov-to-mp4': typeof MovToMp4Route
   '/mp3-converter': typeof Mp3ConverterRoute
@@ -2601,6 +3149,7 @@ export interface FileRoutesByTo {
   '/newcomer-australia': typeof NewcomerAustraliaRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
   '/newcomer-uk': typeof NewcomerUkRoute
+  '/noise-generator': typeof NoiseGeneratorRoute
   '/number-base-converter': typeof NumberBaseConverterRoute
   '/number-formatter': typeof NumberFormatterRoute
   '/number-to-words': typeof NumberToWordsRoute
@@ -2630,6 +3179,7 @@ export interface FileRoutesByTo {
   '/pdf-viewer': typeof PdfViewerRoute
   '/pdf-word-counter': typeof PdfWordCounterRoute
   '/percentage-calculator': typeof PercentageCalculatorRoute
+  '/photo-filters': typeof PhotoFiltersRoute
   '/photo-studio': typeof PhotoStudioRoute
   '/pixelate-image': typeof PixelateImageRoute
   '/png-to-jpg': typeof PngToJpgRoute
@@ -2637,18 +3187,27 @@ export interface FileRoutesByTo {
   '/png-to-tiff': typeof PngToTiffRoute
   '/png-to-webp': typeof PngToWebpRoute
   '/pomodoro-timer': typeof PomodoroTimerRoute
+  '/powerpoint-to-pdf': typeof PowerpointToPdfRoute
+  '/ppf-calculator': typeof PpfCalculatorRoute
   '/prime-factorization': typeof PrimeFactorizationRoute
   '/privacy': typeof PrivacyRoute
+  '/profit-margin-calculator': typeof ProfitMarginCalculatorRoute
   '/protect-pdf': typeof ProtectPdfRoute
   '/punycode-converter': typeof PunycodeConverterRoute
+  '/purchase-order-generator': typeof PurchaseOrderGeneratorRoute
   '/python-playground': typeof PythonPlaygroundRoute
   '/qr-code-generator': typeof QrCodeGeneratorRoute
+  '/qr-code-scanner': typeof QrCodeScannerRoute
+  '/quadratic-solver': typeof QuadraticSolverRoute
   '/query-string-converter': typeof QueryStringConverterRoute
+  '/quotation-generator': typeof QuotationGeneratorRoute
   '/random-line-picker': typeof RandomLinePickerRoute
   '/random-number-generator': typeof RandomNumberGeneratorRoute
   '/random-token-generator': typeof RandomTokenGeneratorRoute
   '/ratio-calculator': typeof RatioCalculatorRoute
+  '/rd-calculator': typeof RdCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
+  '/receipt-generator': typeof ReceiptGeneratorRoute
   '/recent': typeof RecentRoute
   '/redact-pdf': typeof RedactPdfRoute
   '/redaction-status': typeof RedactionStatusRoute
@@ -2660,6 +3219,7 @@ export interface FileRoutesByTo {
   '/remove-line-breaks': typeof RemoveLineBreaksRoute
   '/remove-pdf-metadata': typeof RemovePdfMetadataRoute
   '/remove-punctuation': typeof RemovePunctuationRoute
+  '/rental-agreement-generator': typeof RentalAgreementGeneratorRoute
   '/resize-pdf': typeof ResizePdfRoute
   '/resize-video': typeof ResizeVideoRoute
   '/reverse-pdf': typeof ReversePdfRoute
@@ -2682,6 +3242,7 @@ export interface FileRoutesByTo {
   '/sharpen-image': typeof SharpenImageRoute
   '/sign-pdf': typeof SignPdfRoute
   '/signature-resizer': typeof SignatureResizerRoute
+  '/sip-calculator': typeof SipCalculatorRoute
   '/slug-generator': typeof SlugGeneratorRoute
   '/smart-quotes': typeof SmartQuotesRoute
   '/sort-lines': typeof SortLinesRoute
@@ -2695,14 +3256,17 @@ export interface FileRoutesByTo {
   '/sql-playground': typeof SqlPlaygroundRoute
   '/square-image': typeof SquareImageRoute
   '/statistics-calculator': typeof StatisticsCalculatorRoute
+  '/stopwatch': typeof StopwatchRoute
   '/string-escaper': typeof StringEscaperRoute
   '/strip-html-tags': typeof StripHtmlTagsRoute
   '/student-resources': typeof StudentResourcesRoute
   '/subnet-calculator': typeof SubnetCalculatorRoute
+  '/svg-optimizer': typeof SvgOptimizerRoute
   '/svg-to-png': typeof SvgToPngRoute
   '/terms': typeof TermsRoute
   '/text-cleaner': typeof TextCleanerRoute
   '/text-compare': typeof TextCompareRoute
+  '/text-encryptor': typeof TextEncryptorRoute
   '/text-repeater': typeof TextRepeaterRoute
   '/text-reverser': typeof TextReverserRoute
   '/text-to-binary': typeof TextToBinaryRoute
@@ -2713,20 +3277,26 @@ export interface FileRoutesByTo {
   '/time-zone-converter': typeof TimeZoneConverterRoute
   '/timestamp-converter': typeof TimestampConverterRoute
   '/tip-calculator': typeof TipCalculatorRoute
+  '/tone-generator': typeof ToneGeneratorRoute
   '/tools': typeof ToolsRoute
   '/trim-video': typeof TrimVideoRoute
   '/tsv-to-csv': typeof TsvToCsvRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
+  '/typing-speed-test': typeof TypingSpeedTestRoute
   '/ulid-generator': typeof UlidGeneratorRoute
   '/unicode-escape': typeof UnicodeEscapeRoute
   '/unicode-inspector': typeof UnicodeInspectorRoute
   '/unit-converter': typeof UnitConverterRoute
+  '/unit-price-calculator': typeof UnitPriceCalculatorRoute
   '/unlock-pdf': typeof UnlockPdfRoute
+  '/upi-qr-code': typeof UpiQrCodeRoute
   '/upside-down-text': typeof UpsideDownTextRoute
+  '/url-cleaner': typeof UrlCleanerRoute
   '/url-decode': typeof UrlDecodeRoute
   '/url-defang': typeof UrlDefangRoute
   '/url-encoder': typeof UrlEncoderRoute
   '/url-parser': typeof UrlParserRoute
+  '/utm-builder': typeof UtmBuilderRoute
   '/uuid-generator': typeof UuidGeneratorRoute
   '/video-studio': typeof VideoStudioRoute
   '/video-to-frames': typeof VideoToFramesRoute
@@ -2738,6 +3308,7 @@ export interface FileRoutesByTo {
   '/webm-to-mp4': typeof WebmToMp4Route
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/webp-to-png': typeof WebpToPngRoute
+  '/wifi-qr-code': typeof WifiQrCodeRoute
   '/word-counter': typeof WordCounterRoute
   '/word-frequency': typeof WordFrequencyRoute
   '/word-to-pdf': typeof WordToPdfRoute
@@ -2756,12 +3327,16 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/acceptable-use': typeof AcceptableUseRoute
+  '/ad-metrics-calculator': typeof AdMetricsCalculatorRoute
   '/add-border-to-image': typeof AddBorderToImageRoute
   '/add-date-to-pdf': typeof AddDateToPdfRoute
+  '/add-logo-to-image': typeof AddLogoToImageRoute
   '/add-prefix-suffix': typeof AddPrefixSuffixRoute
   '/add-text-to-image': typeof AddTextToImageRoute
   '/adjust-image': typeof AdjustImageRoute
   '/ai-models': typeof AiModelsRoute
+  '/annotate-pdf': typeof AnnotatePdfRoute
+  '/ascii-table': typeof AsciiTableRoute
   '/aspect-ratio-calculator': typeof AspectRatioCalculatorRoute
   '/asset-library': typeof AssetLibraryRoute
   '/attendance-calculator': typeof AttendanceCalculatorRoute
@@ -2777,24 +3352,30 @@ export interface FileRoutesById {
   '/bates-numbering': typeof BatesNumberingRoute
   '/bill-splitter': typeof BillSplitterRoute
   '/binary-to-text': typeof BinaryToTextRoute
+  '/biodata-maker': typeof BiodataMakerRoute
   '/blur-image': typeof BlurImageRoute
   '/bmi-calculator': typeof BmiCalculatorRoute
   '/bmp-to-jpg': typeof BmpToJpgRoute
   '/bmp-to-png': typeof BmpToPngRoute
+  '/break-even-calculator': typeof BreakEvenCalculatorRoute
   '/budget-planner': typeof BudgetPlannerRoute
   '/caesar-cipher': typeof CaesarCipherRoute
+  '/cagr-calculator': typeof CagrCalculatorRoute
   '/calendar-event-generator': typeof CalendarEventGeneratorRoute
   '/calorie-calculator': typeof CalorieCalculatorRoute
   '/careers': typeof CareersRoute
   '/case-converter': typeof CaseConverterRoute
   '/cbz-to-pdf': typeof CbzToPdfRoute
   '/certificate-decoder': typeof CertificateDecoderRoute
+  '/change-pdf-password': typeof ChangePdfPasswordRoute
   '/char-code-converter': typeof CharCodeConverterRoute
+  '/chat-to-pdf': typeof ChatToPdfRoute
   '/chmod-calculator': typeof ChmodCalculatorRoute
   '/citation-generator': typeof CitationGeneratorRoute
   '/code-playground': typeof CodePlaygroundRoute
   '/collage-maker': typeof CollageMakerRoute
   '/color-converter': typeof ColorConverterRoute
+  '/color-palette-generator': typeof ColorPaletteGeneratorRoute
   '/compare-pdf': typeof ComparePdfRoute
   '/compress-image-to-100kb': typeof CompressImageTo100kbRoute
   '/compress-image-to-10kb': typeof CompressImageTo10kbRoute
@@ -2812,14 +3393,25 @@ export interface FileRoutesById {
   '/compress-pdf-to-200kb': typeof CompressPdfTo200kbRoute
   '/compress-video': typeof CompressVideoRoute
   '/contact': typeof ContactRoute
+  '/contact-qr-code': typeof ContactQrCodeRoute
   '/cookies': typeof CookiesRoute
   '/copyright': typeof CopyrightRoute
+  '/countdown-timer': typeof CountdownTimerRoute
+  '/create-zip': typeof CreateZipRoute
   '/creator-hub': typeof CreatorHubRoute
+  '/credit-note-generator': typeof CreditNoteGeneratorRoute
   '/cron-explainer': typeof CronExplainerRoute
   '/crop-pdf': typeof CropPdfRoute
   '/crop-video': typeof CropVideoRoute
+  '/css-border-radius-generator': typeof CssBorderRadiusGeneratorRoute
+  '/css-button-generator': typeof CssButtonGeneratorRoute
   '/css-formatter': typeof CssFormatterRoute
+  '/css-glass-generator': typeof CssGlassGeneratorRoute
+  '/css-gradient-generator': typeof CssGradientGeneratorRoute
+  '/css-grid-generator': typeof CssGridGeneratorRoute
   '/css-minifier': typeof CssMinifierRoute
+  '/css-shadow-generator': typeof CssShadowGeneratorRoute
+  '/css-text-shadow-generator': typeof CssTextShadowGeneratorRoute
   '/csv-columns': typeof CsvColumnsRoute
   '/csv-delimiter-converter': typeof CsvDelimiterConverterRoute
   '/csv-filter': typeof CsvFilterRoute
@@ -2833,9 +3425,11 @@ export interface FileRoutesById {
   '/csv-to-sql': typeof CsvToSqlRoute
   '/csv-to-tsv': typeof CsvToTsvRoute
   '/csv-transpose': typeof CsvTransposeRoute
+  '/curl-converter': typeof CurlConverterRoute
   '/data-size-converter': typeof DataSizeConverterRoute
   '/date-calculator': typeof DateCalculatorRoute
   '/day-of-week-calculator': typeof DayOfWeekCalculatorRoute
+  '/delete-blank-pdf-pages': typeof DeleteBlankPdfPagesRoute
   '/delete-pdf-pages': typeof DeletePdfPagesRoute
   '/design-studio': typeof DesignStudioRoute
   '/dice-roller': typeof DiceRollerRoute
@@ -2843,9 +3437,11 @@ export interface FileRoutesById {
   '/discount-calculator': typeof DiscountCalculatorRoute
   '/document-checker': typeof DocumentCheckerRoute
   '/duplicate-pdf-pages': typeof DuplicatePdfPagesRoute
+  '/electricity-cost-calculator': typeof ElectricityCostCalculatorRoute
   '/emi-calculator': typeof EmiCalculatorRoute
   '/env-to-json': typeof EnvToJsonRoute
   '/epub-to-pdf': typeof EpubToPdfRoute
+  '/exam-seating-plan': typeof ExamSeatingPlanRoute
   '/excel-converter': typeof ExcelConverterRoute
   '/excel-to-csv': typeof ExcelToCsvRoute
   '/excel-to-pdf': typeof ExcelToPdfRoute
@@ -2855,20 +3451,27 @@ export interface FileRoutesById {
   '/extract-odd-even-pages': typeof ExtractOddEvenPagesRoute
   '/extract-pdf-images': typeof ExtractPdfImagesRoute
   '/extract-urls': typeof ExtractUrlsRoute
+  '/extract-zip': typeof ExtractZipRoute
   '/fancy-text': typeof FancyTextRoute
   '/favicon-generator': typeof FaviconGeneratorRoute
+  '/fd-calculator': typeof FdCalculatorRoute
   '/file-checksum': typeof FileChecksumRoute
   '/file-inspector': typeof FileInspectorRoute
+  '/file-locker': typeof FileLockerRoute
   '/file-to-pdf': typeof FileToPdfRoute
+  '/fill-pdf-form': typeof FillPdfFormRoute
   '/filter-lines': typeof FilterLinesRoute
   '/find-and-replace': typeof FindAndReplaceRoute
   '/flashcards': typeof FlashcardsRoute
   '/flatten-pdf': typeof FlattenPdfRoute
   '/fraction-calculator': typeof FractionCalculatorRoute
+  '/freelance-rate-calculator': typeof FreelanceRateCalculatorRoute
   '/fuel-cost-calculator': typeof FuelCostCalculatorRoute
   '/gcd-lcm-calculator': typeof GcdLcmCalculatorRoute
   '/gif-to-jpg': typeof GifToJpgRoute
   '/gif-to-png': typeof GifToPngRoute
+  '/gitignore-generator': typeof GitignoreGeneratorRoute
+  '/gold-price-calculator': typeof GoldPriceCalculatorRoute
   '/government-standards': typeof GovernmentStandardsRoute
   '/gpa-calculator': typeof GpaCalculatorRoute
   '/grade-calculator': typeof GradeCalculatorRoute
@@ -2886,6 +3489,7 @@ export interface FileRoutesById {
   '/hmac-generator': typeof HmacGeneratorRoute
   '/html-entities': typeof HtmlEntitiesRoute
   '/html-table-to-csv': typeof HtmlTableToCsvRoute
+  '/html-to-markdown': typeof HtmlToMarkdownRoute
   '/html-to-pdf': typeof HtmlToPdfRoute
   '/http-status-codes': typeof HttpStatusCodesRoute
   '/iban-validator': typeof IbanValidatorRoute
@@ -2898,20 +3502,26 @@ export interface FileRoutesById {
   '/image-dimensions-dpi': typeof ImageDimensionsDpiRoute
   '/image-metadata': typeof ImageMetadataRoute
   '/image-resizer': typeof ImageResizerRoute
+  '/image-to-ascii': typeof ImageToAsciiRoute
   '/image-to-base64': typeof ImageToBase64Route
   '/image-to-text': typeof ImageToTextRoute
   '/images-to-pdf': typeof ImagesToPdfRoute
+  '/inflation-calculator': typeof InflationCalculatorRoute
   '/inspect-pdf': typeof InspectPdfRoute
   '/interest-calculator': typeof InterestCalculatorRoute
   '/interleave-pdf': typeof InterleavePdfRoute
   '/invert-image': typeof InvertImageRoute
+  '/invitation-maker': typeof InvitationMakerRoute
   '/invoice-generator': typeof InvoiceGeneratorRoute
+  '/ip-range-to-cidr': typeof IpRangeToCidrRoute
+  '/ipv6-calculator': typeof Ipv6CalculatorRoute
   '/isbn-validator': typeof IsbnValidatorRoute
   '/join-lines': typeof JoinLinesRoute
   '/jpg-to-pdf': typeof JpgToPdfRoute
   '/jpg-to-png': typeof JpgToPngRoute
   '/jpg-to-tiff': typeof JpgToTiffRoute
   '/jpg-to-webp': typeof JpgToWebpRoute
+  '/json-diff': typeof JsonDiffRoute
   '/json-escape': typeof JsonEscapeRoute
   '/json-flatten': typeof JsonFlattenRoute
   '/json-formatter': typeof JsonFormatterRoute
@@ -2920,20 +3530,29 @@ export interface FileRoutesById {
   '/json-query': typeof JsonQueryRoute
   '/json-schema-generator': typeof JsonSchemaGeneratorRoute
   '/json-to-csv': typeof JsonToCsvRoute
+  '/json-to-sql': typeof JsonToSqlRoute
   '/json-to-typescript': typeof JsonToTypescriptRoute
   '/json-to-xml': typeof JsonToXmlRoute
   '/json-to-yaml': typeof JsonToYamlRoute
   '/jwt-decoder': typeof JwtDecoderRoute
+  '/jwt-generator': typeof JwtGeneratorRoute
+  '/key-pair-generator': typeof KeyPairGeneratorRoute
+  '/land-area-converter': typeof LandAreaConverterRoute
   '/learning-resources': typeof LearningResourcesRoute
+  '/letter-writer': typeof LetterWriterRoute
   '/line-numbers': typeof LineNumbersRoute
   '/list-compare': typeof ListCompareRoute
   '/lorem-ipsum-generator': typeof LoremIpsumGeneratorRoute
   '/markdown-editor': typeof MarkdownEditorRoute
   '/markdown-table-to-csv': typeof MarkdownTableToCsvRoute
   '/markdown-to-pdf': typeof MarkdownToPdfRoute
+  '/medicine-schedule': typeof MedicineScheduleRoute
+  '/meme-maker': typeof MemeMakerRoute
   '/merge-pdf': typeof MergePdfRoute
   '/merge-videos': typeof MergeVideosRoute
+  '/metronome': typeof MetronomeRoute
   '/mime-type-lookup': typeof MimeTypeLookupRoute
+  '/mock-data-generator': typeof MockDataGeneratorRoute
   '/morse-code': typeof MorseCodeRoute
   '/mov-to-mp4': typeof MovToMp4Route
   '/mp3-converter': typeof Mp3ConverterRoute
@@ -2946,6 +3565,7 @@ export interface FileRoutesById {
   '/newcomer-australia': typeof NewcomerAustraliaRoute
   '/newcomer-canada': typeof NewcomerCanadaRoute
   '/newcomer-uk': typeof NewcomerUkRoute
+  '/noise-generator': typeof NoiseGeneratorRoute
   '/number-base-converter': typeof NumberBaseConverterRoute
   '/number-formatter': typeof NumberFormatterRoute
   '/number-to-words': typeof NumberToWordsRoute
@@ -2975,6 +3595,7 @@ export interface FileRoutesById {
   '/pdf-viewer': typeof PdfViewerRoute
   '/pdf-word-counter': typeof PdfWordCounterRoute
   '/percentage-calculator': typeof PercentageCalculatorRoute
+  '/photo-filters': typeof PhotoFiltersRoute
   '/photo-studio': typeof PhotoStudioRoute
   '/pixelate-image': typeof PixelateImageRoute
   '/png-to-jpg': typeof PngToJpgRoute
@@ -2982,18 +3603,27 @@ export interface FileRoutesById {
   '/png-to-tiff': typeof PngToTiffRoute
   '/png-to-webp': typeof PngToWebpRoute
   '/pomodoro-timer': typeof PomodoroTimerRoute
+  '/powerpoint-to-pdf': typeof PowerpointToPdfRoute
+  '/ppf-calculator': typeof PpfCalculatorRoute
   '/prime-factorization': typeof PrimeFactorizationRoute
   '/privacy': typeof PrivacyRoute
+  '/profit-margin-calculator': typeof ProfitMarginCalculatorRoute
   '/protect-pdf': typeof ProtectPdfRoute
   '/punycode-converter': typeof PunycodeConverterRoute
+  '/purchase-order-generator': typeof PurchaseOrderGeneratorRoute
   '/python-playground': typeof PythonPlaygroundRoute
   '/qr-code-generator': typeof QrCodeGeneratorRoute
+  '/qr-code-scanner': typeof QrCodeScannerRoute
+  '/quadratic-solver': typeof QuadraticSolverRoute
   '/query-string-converter': typeof QueryStringConverterRoute
+  '/quotation-generator': typeof QuotationGeneratorRoute
   '/random-line-picker': typeof RandomLinePickerRoute
   '/random-number-generator': typeof RandomNumberGeneratorRoute
   '/random-token-generator': typeof RandomTokenGeneratorRoute
   '/ratio-calculator': typeof RatioCalculatorRoute
+  '/rd-calculator': typeof RdCalculatorRoute
   '/readability-checker': typeof ReadabilityCheckerRoute
+  '/receipt-generator': typeof ReceiptGeneratorRoute
   '/recent': typeof RecentRoute
   '/redact-pdf': typeof RedactPdfRoute
   '/redaction-status': typeof RedactionStatusRoute
@@ -3005,6 +3635,7 @@ export interface FileRoutesById {
   '/remove-line-breaks': typeof RemoveLineBreaksRoute
   '/remove-pdf-metadata': typeof RemovePdfMetadataRoute
   '/remove-punctuation': typeof RemovePunctuationRoute
+  '/rental-agreement-generator': typeof RentalAgreementGeneratorRoute
   '/resize-pdf': typeof ResizePdfRoute
   '/resize-video': typeof ResizeVideoRoute
   '/reverse-pdf': typeof ReversePdfRoute
@@ -3027,6 +3658,7 @@ export interface FileRoutesById {
   '/sharpen-image': typeof SharpenImageRoute
   '/sign-pdf': typeof SignPdfRoute
   '/signature-resizer': typeof SignatureResizerRoute
+  '/sip-calculator': typeof SipCalculatorRoute
   '/slug-generator': typeof SlugGeneratorRoute
   '/smart-quotes': typeof SmartQuotesRoute
   '/sort-lines': typeof SortLinesRoute
@@ -3040,14 +3672,17 @@ export interface FileRoutesById {
   '/sql-playground': typeof SqlPlaygroundRoute
   '/square-image': typeof SquareImageRoute
   '/statistics-calculator': typeof StatisticsCalculatorRoute
+  '/stopwatch': typeof StopwatchRoute
   '/string-escaper': typeof StringEscaperRoute
   '/strip-html-tags': typeof StripHtmlTagsRoute
   '/student-resources': typeof StudentResourcesRoute
   '/subnet-calculator': typeof SubnetCalculatorRoute
+  '/svg-optimizer': typeof SvgOptimizerRoute
   '/svg-to-png': typeof SvgToPngRoute
   '/terms': typeof TermsRoute
   '/text-cleaner': typeof TextCleanerRoute
   '/text-compare': typeof TextCompareRoute
+  '/text-encryptor': typeof TextEncryptorRoute
   '/text-repeater': typeof TextRepeaterRoute
   '/text-reverser': typeof TextReverserRoute
   '/text-to-binary': typeof TextToBinaryRoute
@@ -3058,20 +3693,26 @@ export interface FileRoutesById {
   '/time-zone-converter': typeof TimeZoneConverterRoute
   '/timestamp-converter': typeof TimestampConverterRoute
   '/tip-calculator': typeof TipCalculatorRoute
+  '/tone-generator': typeof ToneGeneratorRoute
   '/tools': typeof ToolsRoute
   '/trim-video': typeof TrimVideoRoute
   '/tsv-to-csv': typeof TsvToCsvRoute
   '/txt-to-pdf': typeof TxtToPdfRoute
+  '/typing-speed-test': typeof TypingSpeedTestRoute
   '/ulid-generator': typeof UlidGeneratorRoute
   '/unicode-escape': typeof UnicodeEscapeRoute
   '/unicode-inspector': typeof UnicodeInspectorRoute
   '/unit-converter': typeof UnitConverterRoute
+  '/unit-price-calculator': typeof UnitPriceCalculatorRoute
   '/unlock-pdf': typeof UnlockPdfRoute
+  '/upi-qr-code': typeof UpiQrCodeRoute
   '/upside-down-text': typeof UpsideDownTextRoute
+  '/url-cleaner': typeof UrlCleanerRoute
   '/url-decode': typeof UrlDecodeRoute
   '/url-defang': typeof UrlDefangRoute
   '/url-encoder': typeof UrlEncoderRoute
   '/url-parser': typeof UrlParserRoute
+  '/utm-builder': typeof UtmBuilderRoute
   '/uuid-generator': typeof UuidGeneratorRoute
   '/video-studio': typeof VideoStudioRoute
   '/video-to-frames': typeof VideoToFramesRoute
@@ -3083,6 +3724,7 @@ export interface FileRoutesById {
   '/webm-to-mp4': typeof WebmToMp4Route
   '/webp-to-jpg': typeof WebpToJpgRoute
   '/webp-to-png': typeof WebpToPngRoute
+  '/wifi-qr-code': typeof WifiQrCodeRoute
   '/word-counter': typeof WordCounterRoute
   '/word-frequency': typeof WordFrequencyRoute
   '/word-to-pdf': typeof WordToPdfRoute
@@ -3102,12 +3744,16 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/acceptable-use'
+    | '/ad-metrics-calculator'
     | '/add-border-to-image'
     | '/add-date-to-pdf'
+    | '/add-logo-to-image'
     | '/add-prefix-suffix'
     | '/add-text-to-image'
     | '/adjust-image'
     | '/ai-models'
+    | '/annotate-pdf'
+    | '/ascii-table'
     | '/aspect-ratio-calculator'
     | '/asset-library'
     | '/attendance-calculator'
@@ -3123,24 +3769,30 @@ export interface FileRouteTypes {
     | '/bates-numbering'
     | '/bill-splitter'
     | '/binary-to-text'
+    | '/biodata-maker'
     | '/blur-image'
     | '/bmi-calculator'
     | '/bmp-to-jpg'
     | '/bmp-to-png'
+    | '/break-even-calculator'
     | '/budget-planner'
     | '/caesar-cipher'
+    | '/cagr-calculator'
     | '/calendar-event-generator'
     | '/calorie-calculator'
     | '/careers'
     | '/case-converter'
     | '/cbz-to-pdf'
     | '/certificate-decoder'
+    | '/change-pdf-password'
     | '/char-code-converter'
+    | '/chat-to-pdf'
     | '/chmod-calculator'
     | '/citation-generator'
     | '/code-playground'
     | '/collage-maker'
     | '/color-converter'
+    | '/color-palette-generator'
     | '/compare-pdf'
     | '/compress-image-to-100kb'
     | '/compress-image-to-10kb'
@@ -3158,14 +3810,25 @@ export interface FileRouteTypes {
     | '/compress-pdf-to-200kb'
     | '/compress-video'
     | '/contact'
+    | '/contact-qr-code'
     | '/cookies'
     | '/copyright'
+    | '/countdown-timer'
+    | '/create-zip'
     | '/creator-hub'
+    | '/credit-note-generator'
     | '/cron-explainer'
     | '/crop-pdf'
     | '/crop-video'
+    | '/css-border-radius-generator'
+    | '/css-button-generator'
     | '/css-formatter'
+    | '/css-glass-generator'
+    | '/css-gradient-generator'
+    | '/css-grid-generator'
     | '/css-minifier'
+    | '/css-shadow-generator'
+    | '/css-text-shadow-generator'
     | '/csv-columns'
     | '/csv-delimiter-converter'
     | '/csv-filter'
@@ -3179,9 +3842,11 @@ export interface FileRouteTypes {
     | '/csv-to-sql'
     | '/csv-to-tsv'
     | '/csv-transpose'
+    | '/curl-converter'
     | '/data-size-converter'
     | '/date-calculator'
     | '/day-of-week-calculator'
+    | '/delete-blank-pdf-pages'
     | '/delete-pdf-pages'
     | '/design-studio'
     | '/dice-roller'
@@ -3189,9 +3854,11 @@ export interface FileRouteTypes {
     | '/discount-calculator'
     | '/document-checker'
     | '/duplicate-pdf-pages'
+    | '/electricity-cost-calculator'
     | '/emi-calculator'
     | '/env-to-json'
     | '/epub-to-pdf'
+    | '/exam-seating-plan'
     | '/excel-converter'
     | '/excel-to-csv'
     | '/excel-to-pdf'
@@ -3201,20 +3868,27 @@ export interface FileRouteTypes {
     | '/extract-odd-even-pages'
     | '/extract-pdf-images'
     | '/extract-urls'
+    | '/extract-zip'
     | '/fancy-text'
     | '/favicon-generator'
+    | '/fd-calculator'
     | '/file-checksum'
     | '/file-inspector'
+    | '/file-locker'
     | '/file-to-pdf'
+    | '/fill-pdf-form'
     | '/filter-lines'
     | '/find-and-replace'
     | '/flashcards'
     | '/flatten-pdf'
     | '/fraction-calculator'
+    | '/freelance-rate-calculator'
     | '/fuel-cost-calculator'
     | '/gcd-lcm-calculator'
     | '/gif-to-jpg'
     | '/gif-to-png'
+    | '/gitignore-generator'
+    | '/gold-price-calculator'
     | '/government-standards'
     | '/gpa-calculator'
     | '/grade-calculator'
@@ -3232,6 +3906,7 @@ export interface FileRouteTypes {
     | '/hmac-generator'
     | '/html-entities'
     | '/html-table-to-csv'
+    | '/html-to-markdown'
     | '/html-to-pdf'
     | '/http-status-codes'
     | '/iban-validator'
@@ -3244,20 +3919,26 @@ export interface FileRouteTypes {
     | '/image-dimensions-dpi'
     | '/image-metadata'
     | '/image-resizer'
+    | '/image-to-ascii'
     | '/image-to-base64'
     | '/image-to-text'
     | '/images-to-pdf'
+    | '/inflation-calculator'
     | '/inspect-pdf'
     | '/interest-calculator'
     | '/interleave-pdf'
     | '/invert-image'
+    | '/invitation-maker'
     | '/invoice-generator'
+    | '/ip-range-to-cidr'
+    | '/ipv6-calculator'
     | '/isbn-validator'
     | '/join-lines'
     | '/jpg-to-pdf'
     | '/jpg-to-png'
     | '/jpg-to-tiff'
     | '/jpg-to-webp'
+    | '/json-diff'
     | '/json-escape'
     | '/json-flatten'
     | '/json-formatter'
@@ -3266,20 +3947,29 @@ export interface FileRouteTypes {
     | '/json-query'
     | '/json-schema-generator'
     | '/json-to-csv'
+    | '/json-to-sql'
     | '/json-to-typescript'
     | '/json-to-xml'
     | '/json-to-yaml'
     | '/jwt-decoder'
+    | '/jwt-generator'
+    | '/key-pair-generator'
+    | '/land-area-converter'
     | '/learning-resources'
+    | '/letter-writer'
     | '/line-numbers'
     | '/list-compare'
     | '/lorem-ipsum-generator'
     | '/markdown-editor'
     | '/markdown-table-to-csv'
     | '/markdown-to-pdf'
+    | '/medicine-schedule'
+    | '/meme-maker'
     | '/merge-pdf'
     | '/merge-videos'
+    | '/metronome'
     | '/mime-type-lookup'
+    | '/mock-data-generator'
     | '/morse-code'
     | '/mov-to-mp4'
     | '/mp3-converter'
@@ -3292,6 +3982,7 @@ export interface FileRouteTypes {
     | '/newcomer-australia'
     | '/newcomer-canada'
     | '/newcomer-uk'
+    | '/noise-generator'
     | '/number-base-converter'
     | '/number-formatter'
     | '/number-to-words'
@@ -3321,6 +4012,7 @@ export interface FileRouteTypes {
     | '/pdf-viewer'
     | '/pdf-word-counter'
     | '/percentage-calculator'
+    | '/photo-filters'
     | '/photo-studio'
     | '/pixelate-image'
     | '/png-to-jpg'
@@ -3328,18 +4020,27 @@ export interface FileRouteTypes {
     | '/png-to-tiff'
     | '/png-to-webp'
     | '/pomodoro-timer'
+    | '/powerpoint-to-pdf'
+    | '/ppf-calculator'
     | '/prime-factorization'
     | '/privacy'
+    | '/profit-margin-calculator'
     | '/protect-pdf'
     | '/punycode-converter'
+    | '/purchase-order-generator'
     | '/python-playground'
     | '/qr-code-generator'
+    | '/qr-code-scanner'
+    | '/quadratic-solver'
     | '/query-string-converter'
+    | '/quotation-generator'
     | '/random-line-picker'
     | '/random-number-generator'
     | '/random-token-generator'
     | '/ratio-calculator'
+    | '/rd-calculator'
     | '/readability-checker'
+    | '/receipt-generator'
     | '/recent'
     | '/redact-pdf'
     | '/redaction-status'
@@ -3351,6 +4052,7 @@ export interface FileRouteTypes {
     | '/remove-line-breaks'
     | '/remove-pdf-metadata'
     | '/remove-punctuation'
+    | '/rental-agreement-generator'
     | '/resize-pdf'
     | '/resize-video'
     | '/reverse-pdf'
@@ -3373,6 +4075,7 @@ export interface FileRouteTypes {
     | '/sharpen-image'
     | '/sign-pdf'
     | '/signature-resizer'
+    | '/sip-calculator'
     | '/slug-generator'
     | '/smart-quotes'
     | '/sort-lines'
@@ -3386,14 +4089,17 @@ export interface FileRouteTypes {
     | '/sql-playground'
     | '/square-image'
     | '/statistics-calculator'
+    | '/stopwatch'
     | '/string-escaper'
     | '/strip-html-tags'
     | '/student-resources'
     | '/subnet-calculator'
+    | '/svg-optimizer'
     | '/svg-to-png'
     | '/terms'
     | '/text-cleaner'
     | '/text-compare'
+    | '/text-encryptor'
     | '/text-repeater'
     | '/text-reverser'
     | '/text-to-binary'
@@ -3404,20 +4110,26 @@ export interface FileRouteTypes {
     | '/time-zone-converter'
     | '/timestamp-converter'
     | '/tip-calculator'
+    | '/tone-generator'
     | '/tools'
     | '/trim-video'
     | '/tsv-to-csv'
     | '/txt-to-pdf'
+    | '/typing-speed-test'
     | '/ulid-generator'
     | '/unicode-escape'
     | '/unicode-inspector'
     | '/unit-converter'
+    | '/unit-price-calculator'
     | '/unlock-pdf'
+    | '/upi-qr-code'
     | '/upside-down-text'
+    | '/url-cleaner'
     | '/url-decode'
     | '/url-defang'
     | '/url-encoder'
     | '/url-parser'
+    | '/utm-builder'
     | '/uuid-generator'
     | '/video-studio'
     | '/video-to-frames'
@@ -3429,6 +4141,7 @@ export interface FileRouteTypes {
     | '/webm-to-mp4'
     | '/webp-to-jpg'
     | '/webp-to-png'
+    | '/wifi-qr-code'
     | '/word-counter'
     | '/word-frequency'
     | '/word-to-pdf'
@@ -3446,12 +4159,16 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/acceptable-use'
+    | '/ad-metrics-calculator'
     | '/add-border-to-image'
     | '/add-date-to-pdf'
+    | '/add-logo-to-image'
     | '/add-prefix-suffix'
     | '/add-text-to-image'
     | '/adjust-image'
     | '/ai-models'
+    | '/annotate-pdf'
+    | '/ascii-table'
     | '/aspect-ratio-calculator'
     | '/asset-library'
     | '/attendance-calculator'
@@ -3467,24 +4184,30 @@ export interface FileRouteTypes {
     | '/bates-numbering'
     | '/bill-splitter'
     | '/binary-to-text'
+    | '/biodata-maker'
     | '/blur-image'
     | '/bmi-calculator'
     | '/bmp-to-jpg'
     | '/bmp-to-png'
+    | '/break-even-calculator'
     | '/budget-planner'
     | '/caesar-cipher'
+    | '/cagr-calculator'
     | '/calendar-event-generator'
     | '/calorie-calculator'
     | '/careers'
     | '/case-converter'
     | '/cbz-to-pdf'
     | '/certificate-decoder'
+    | '/change-pdf-password'
     | '/char-code-converter'
+    | '/chat-to-pdf'
     | '/chmod-calculator'
     | '/citation-generator'
     | '/code-playground'
     | '/collage-maker'
     | '/color-converter'
+    | '/color-palette-generator'
     | '/compare-pdf'
     | '/compress-image-to-100kb'
     | '/compress-image-to-10kb'
@@ -3502,14 +4225,25 @@ export interface FileRouteTypes {
     | '/compress-pdf-to-200kb'
     | '/compress-video'
     | '/contact'
+    | '/contact-qr-code'
     | '/cookies'
     | '/copyright'
+    | '/countdown-timer'
+    | '/create-zip'
     | '/creator-hub'
+    | '/credit-note-generator'
     | '/cron-explainer'
     | '/crop-pdf'
     | '/crop-video'
+    | '/css-border-radius-generator'
+    | '/css-button-generator'
     | '/css-formatter'
+    | '/css-glass-generator'
+    | '/css-gradient-generator'
+    | '/css-grid-generator'
     | '/css-minifier'
+    | '/css-shadow-generator'
+    | '/css-text-shadow-generator'
     | '/csv-columns'
     | '/csv-delimiter-converter'
     | '/csv-filter'
@@ -3523,9 +4257,11 @@ export interface FileRouteTypes {
     | '/csv-to-sql'
     | '/csv-to-tsv'
     | '/csv-transpose'
+    | '/curl-converter'
     | '/data-size-converter'
     | '/date-calculator'
     | '/day-of-week-calculator'
+    | '/delete-blank-pdf-pages'
     | '/delete-pdf-pages'
     | '/design-studio'
     | '/dice-roller'
@@ -3533,9 +4269,11 @@ export interface FileRouteTypes {
     | '/discount-calculator'
     | '/document-checker'
     | '/duplicate-pdf-pages'
+    | '/electricity-cost-calculator'
     | '/emi-calculator'
     | '/env-to-json'
     | '/epub-to-pdf'
+    | '/exam-seating-plan'
     | '/excel-converter'
     | '/excel-to-csv'
     | '/excel-to-pdf'
@@ -3545,20 +4283,27 @@ export interface FileRouteTypes {
     | '/extract-odd-even-pages'
     | '/extract-pdf-images'
     | '/extract-urls'
+    | '/extract-zip'
     | '/fancy-text'
     | '/favicon-generator'
+    | '/fd-calculator'
     | '/file-checksum'
     | '/file-inspector'
+    | '/file-locker'
     | '/file-to-pdf'
+    | '/fill-pdf-form'
     | '/filter-lines'
     | '/find-and-replace'
     | '/flashcards'
     | '/flatten-pdf'
     | '/fraction-calculator'
+    | '/freelance-rate-calculator'
     | '/fuel-cost-calculator'
     | '/gcd-lcm-calculator'
     | '/gif-to-jpg'
     | '/gif-to-png'
+    | '/gitignore-generator'
+    | '/gold-price-calculator'
     | '/government-standards'
     | '/gpa-calculator'
     | '/grade-calculator'
@@ -3576,6 +4321,7 @@ export interface FileRouteTypes {
     | '/hmac-generator'
     | '/html-entities'
     | '/html-table-to-csv'
+    | '/html-to-markdown'
     | '/html-to-pdf'
     | '/http-status-codes'
     | '/iban-validator'
@@ -3588,20 +4334,26 @@ export interface FileRouteTypes {
     | '/image-dimensions-dpi'
     | '/image-metadata'
     | '/image-resizer'
+    | '/image-to-ascii'
     | '/image-to-base64'
     | '/image-to-text'
     | '/images-to-pdf'
+    | '/inflation-calculator'
     | '/inspect-pdf'
     | '/interest-calculator'
     | '/interleave-pdf'
     | '/invert-image'
+    | '/invitation-maker'
     | '/invoice-generator'
+    | '/ip-range-to-cidr'
+    | '/ipv6-calculator'
     | '/isbn-validator'
     | '/join-lines'
     | '/jpg-to-pdf'
     | '/jpg-to-png'
     | '/jpg-to-tiff'
     | '/jpg-to-webp'
+    | '/json-diff'
     | '/json-escape'
     | '/json-flatten'
     | '/json-formatter'
@@ -3610,20 +4362,29 @@ export interface FileRouteTypes {
     | '/json-query'
     | '/json-schema-generator'
     | '/json-to-csv'
+    | '/json-to-sql'
     | '/json-to-typescript'
     | '/json-to-xml'
     | '/json-to-yaml'
     | '/jwt-decoder'
+    | '/jwt-generator'
+    | '/key-pair-generator'
+    | '/land-area-converter'
     | '/learning-resources'
+    | '/letter-writer'
     | '/line-numbers'
     | '/list-compare'
     | '/lorem-ipsum-generator'
     | '/markdown-editor'
     | '/markdown-table-to-csv'
     | '/markdown-to-pdf'
+    | '/medicine-schedule'
+    | '/meme-maker'
     | '/merge-pdf'
     | '/merge-videos'
+    | '/metronome'
     | '/mime-type-lookup'
+    | '/mock-data-generator'
     | '/morse-code'
     | '/mov-to-mp4'
     | '/mp3-converter'
@@ -3636,6 +4397,7 @@ export interface FileRouteTypes {
     | '/newcomer-australia'
     | '/newcomer-canada'
     | '/newcomer-uk'
+    | '/noise-generator'
     | '/number-base-converter'
     | '/number-formatter'
     | '/number-to-words'
@@ -3665,6 +4427,7 @@ export interface FileRouteTypes {
     | '/pdf-viewer'
     | '/pdf-word-counter'
     | '/percentage-calculator'
+    | '/photo-filters'
     | '/photo-studio'
     | '/pixelate-image'
     | '/png-to-jpg'
@@ -3672,18 +4435,27 @@ export interface FileRouteTypes {
     | '/png-to-tiff'
     | '/png-to-webp'
     | '/pomodoro-timer'
+    | '/powerpoint-to-pdf'
+    | '/ppf-calculator'
     | '/prime-factorization'
     | '/privacy'
+    | '/profit-margin-calculator'
     | '/protect-pdf'
     | '/punycode-converter'
+    | '/purchase-order-generator'
     | '/python-playground'
     | '/qr-code-generator'
+    | '/qr-code-scanner'
+    | '/quadratic-solver'
     | '/query-string-converter'
+    | '/quotation-generator'
     | '/random-line-picker'
     | '/random-number-generator'
     | '/random-token-generator'
     | '/ratio-calculator'
+    | '/rd-calculator'
     | '/readability-checker'
+    | '/receipt-generator'
     | '/recent'
     | '/redact-pdf'
     | '/redaction-status'
@@ -3695,6 +4467,7 @@ export interface FileRouteTypes {
     | '/remove-line-breaks'
     | '/remove-pdf-metadata'
     | '/remove-punctuation'
+    | '/rental-agreement-generator'
     | '/resize-pdf'
     | '/resize-video'
     | '/reverse-pdf'
@@ -3717,6 +4490,7 @@ export interface FileRouteTypes {
     | '/sharpen-image'
     | '/sign-pdf'
     | '/signature-resizer'
+    | '/sip-calculator'
     | '/slug-generator'
     | '/smart-quotes'
     | '/sort-lines'
@@ -3730,14 +4504,17 @@ export interface FileRouteTypes {
     | '/sql-playground'
     | '/square-image'
     | '/statistics-calculator'
+    | '/stopwatch'
     | '/string-escaper'
     | '/strip-html-tags'
     | '/student-resources'
     | '/subnet-calculator'
+    | '/svg-optimizer'
     | '/svg-to-png'
     | '/terms'
     | '/text-cleaner'
     | '/text-compare'
+    | '/text-encryptor'
     | '/text-repeater'
     | '/text-reverser'
     | '/text-to-binary'
@@ -3748,20 +4525,26 @@ export interface FileRouteTypes {
     | '/time-zone-converter'
     | '/timestamp-converter'
     | '/tip-calculator'
+    | '/tone-generator'
     | '/tools'
     | '/trim-video'
     | '/tsv-to-csv'
     | '/txt-to-pdf'
+    | '/typing-speed-test'
     | '/ulid-generator'
     | '/unicode-escape'
     | '/unicode-inspector'
     | '/unit-converter'
+    | '/unit-price-calculator'
     | '/unlock-pdf'
+    | '/upi-qr-code'
     | '/upside-down-text'
+    | '/url-cleaner'
     | '/url-decode'
     | '/url-defang'
     | '/url-encoder'
     | '/url-parser'
+    | '/utm-builder'
     | '/uuid-generator'
     | '/video-studio'
     | '/video-to-frames'
@@ -3773,6 +4556,7 @@ export interface FileRouteTypes {
     | '/webm-to-mp4'
     | '/webp-to-jpg'
     | '/webp-to-png'
+    | '/wifi-qr-code'
     | '/word-counter'
     | '/word-frequency'
     | '/word-to-pdf'
@@ -3790,12 +4574,16 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/acceptable-use'
+    | '/ad-metrics-calculator'
     | '/add-border-to-image'
     | '/add-date-to-pdf'
+    | '/add-logo-to-image'
     | '/add-prefix-suffix'
     | '/add-text-to-image'
     | '/adjust-image'
     | '/ai-models'
+    | '/annotate-pdf'
+    | '/ascii-table'
     | '/aspect-ratio-calculator'
     | '/asset-library'
     | '/attendance-calculator'
@@ -3811,24 +4599,30 @@ export interface FileRouteTypes {
     | '/bates-numbering'
     | '/bill-splitter'
     | '/binary-to-text'
+    | '/biodata-maker'
     | '/blur-image'
     | '/bmi-calculator'
     | '/bmp-to-jpg'
     | '/bmp-to-png'
+    | '/break-even-calculator'
     | '/budget-planner'
     | '/caesar-cipher'
+    | '/cagr-calculator'
     | '/calendar-event-generator'
     | '/calorie-calculator'
     | '/careers'
     | '/case-converter'
     | '/cbz-to-pdf'
     | '/certificate-decoder'
+    | '/change-pdf-password'
     | '/char-code-converter'
+    | '/chat-to-pdf'
     | '/chmod-calculator'
     | '/citation-generator'
     | '/code-playground'
     | '/collage-maker'
     | '/color-converter'
+    | '/color-palette-generator'
     | '/compare-pdf'
     | '/compress-image-to-100kb'
     | '/compress-image-to-10kb'
@@ -3846,14 +4640,25 @@ export interface FileRouteTypes {
     | '/compress-pdf-to-200kb'
     | '/compress-video'
     | '/contact'
+    | '/contact-qr-code'
     | '/cookies'
     | '/copyright'
+    | '/countdown-timer'
+    | '/create-zip'
     | '/creator-hub'
+    | '/credit-note-generator'
     | '/cron-explainer'
     | '/crop-pdf'
     | '/crop-video'
+    | '/css-border-radius-generator'
+    | '/css-button-generator'
     | '/css-formatter'
+    | '/css-glass-generator'
+    | '/css-gradient-generator'
+    | '/css-grid-generator'
     | '/css-minifier'
+    | '/css-shadow-generator'
+    | '/css-text-shadow-generator'
     | '/csv-columns'
     | '/csv-delimiter-converter'
     | '/csv-filter'
@@ -3867,9 +4672,11 @@ export interface FileRouteTypes {
     | '/csv-to-sql'
     | '/csv-to-tsv'
     | '/csv-transpose'
+    | '/curl-converter'
     | '/data-size-converter'
     | '/date-calculator'
     | '/day-of-week-calculator'
+    | '/delete-blank-pdf-pages'
     | '/delete-pdf-pages'
     | '/design-studio'
     | '/dice-roller'
@@ -3877,9 +4684,11 @@ export interface FileRouteTypes {
     | '/discount-calculator'
     | '/document-checker'
     | '/duplicate-pdf-pages'
+    | '/electricity-cost-calculator'
     | '/emi-calculator'
     | '/env-to-json'
     | '/epub-to-pdf'
+    | '/exam-seating-plan'
     | '/excel-converter'
     | '/excel-to-csv'
     | '/excel-to-pdf'
@@ -3889,20 +4698,27 @@ export interface FileRouteTypes {
     | '/extract-odd-even-pages'
     | '/extract-pdf-images'
     | '/extract-urls'
+    | '/extract-zip'
     | '/fancy-text'
     | '/favicon-generator'
+    | '/fd-calculator'
     | '/file-checksum'
     | '/file-inspector'
+    | '/file-locker'
     | '/file-to-pdf'
+    | '/fill-pdf-form'
     | '/filter-lines'
     | '/find-and-replace'
     | '/flashcards'
     | '/flatten-pdf'
     | '/fraction-calculator'
+    | '/freelance-rate-calculator'
     | '/fuel-cost-calculator'
     | '/gcd-lcm-calculator'
     | '/gif-to-jpg'
     | '/gif-to-png'
+    | '/gitignore-generator'
+    | '/gold-price-calculator'
     | '/government-standards'
     | '/gpa-calculator'
     | '/grade-calculator'
@@ -3920,6 +4736,7 @@ export interface FileRouteTypes {
     | '/hmac-generator'
     | '/html-entities'
     | '/html-table-to-csv'
+    | '/html-to-markdown'
     | '/html-to-pdf'
     | '/http-status-codes'
     | '/iban-validator'
@@ -3932,20 +4749,26 @@ export interface FileRouteTypes {
     | '/image-dimensions-dpi'
     | '/image-metadata'
     | '/image-resizer'
+    | '/image-to-ascii'
     | '/image-to-base64'
     | '/image-to-text'
     | '/images-to-pdf'
+    | '/inflation-calculator'
     | '/inspect-pdf'
     | '/interest-calculator'
     | '/interleave-pdf'
     | '/invert-image'
+    | '/invitation-maker'
     | '/invoice-generator'
+    | '/ip-range-to-cidr'
+    | '/ipv6-calculator'
     | '/isbn-validator'
     | '/join-lines'
     | '/jpg-to-pdf'
     | '/jpg-to-png'
     | '/jpg-to-tiff'
     | '/jpg-to-webp'
+    | '/json-diff'
     | '/json-escape'
     | '/json-flatten'
     | '/json-formatter'
@@ -3954,20 +4777,29 @@ export interface FileRouteTypes {
     | '/json-query'
     | '/json-schema-generator'
     | '/json-to-csv'
+    | '/json-to-sql'
     | '/json-to-typescript'
     | '/json-to-xml'
     | '/json-to-yaml'
     | '/jwt-decoder'
+    | '/jwt-generator'
+    | '/key-pair-generator'
+    | '/land-area-converter'
     | '/learning-resources'
+    | '/letter-writer'
     | '/line-numbers'
     | '/list-compare'
     | '/lorem-ipsum-generator'
     | '/markdown-editor'
     | '/markdown-table-to-csv'
     | '/markdown-to-pdf'
+    | '/medicine-schedule'
+    | '/meme-maker'
     | '/merge-pdf'
     | '/merge-videos'
+    | '/metronome'
     | '/mime-type-lookup'
+    | '/mock-data-generator'
     | '/morse-code'
     | '/mov-to-mp4'
     | '/mp3-converter'
@@ -3980,6 +4812,7 @@ export interface FileRouteTypes {
     | '/newcomer-australia'
     | '/newcomer-canada'
     | '/newcomer-uk'
+    | '/noise-generator'
     | '/number-base-converter'
     | '/number-formatter'
     | '/number-to-words'
@@ -4009,6 +4842,7 @@ export interface FileRouteTypes {
     | '/pdf-viewer'
     | '/pdf-word-counter'
     | '/percentage-calculator'
+    | '/photo-filters'
     | '/photo-studio'
     | '/pixelate-image'
     | '/png-to-jpg'
@@ -4016,18 +4850,27 @@ export interface FileRouteTypes {
     | '/png-to-tiff'
     | '/png-to-webp'
     | '/pomodoro-timer'
+    | '/powerpoint-to-pdf'
+    | '/ppf-calculator'
     | '/prime-factorization'
     | '/privacy'
+    | '/profit-margin-calculator'
     | '/protect-pdf'
     | '/punycode-converter'
+    | '/purchase-order-generator'
     | '/python-playground'
     | '/qr-code-generator'
+    | '/qr-code-scanner'
+    | '/quadratic-solver'
     | '/query-string-converter'
+    | '/quotation-generator'
     | '/random-line-picker'
     | '/random-number-generator'
     | '/random-token-generator'
     | '/ratio-calculator'
+    | '/rd-calculator'
     | '/readability-checker'
+    | '/receipt-generator'
     | '/recent'
     | '/redact-pdf'
     | '/redaction-status'
@@ -4039,6 +4882,7 @@ export interface FileRouteTypes {
     | '/remove-line-breaks'
     | '/remove-pdf-metadata'
     | '/remove-punctuation'
+    | '/rental-agreement-generator'
     | '/resize-pdf'
     | '/resize-video'
     | '/reverse-pdf'
@@ -4061,6 +4905,7 @@ export interface FileRouteTypes {
     | '/sharpen-image'
     | '/sign-pdf'
     | '/signature-resizer'
+    | '/sip-calculator'
     | '/slug-generator'
     | '/smart-quotes'
     | '/sort-lines'
@@ -4074,14 +4919,17 @@ export interface FileRouteTypes {
     | '/sql-playground'
     | '/square-image'
     | '/statistics-calculator'
+    | '/stopwatch'
     | '/string-escaper'
     | '/strip-html-tags'
     | '/student-resources'
     | '/subnet-calculator'
+    | '/svg-optimizer'
     | '/svg-to-png'
     | '/terms'
     | '/text-cleaner'
     | '/text-compare'
+    | '/text-encryptor'
     | '/text-repeater'
     | '/text-reverser'
     | '/text-to-binary'
@@ -4092,20 +4940,26 @@ export interface FileRouteTypes {
     | '/time-zone-converter'
     | '/timestamp-converter'
     | '/tip-calculator'
+    | '/tone-generator'
     | '/tools'
     | '/trim-video'
     | '/tsv-to-csv'
     | '/txt-to-pdf'
+    | '/typing-speed-test'
     | '/ulid-generator'
     | '/unicode-escape'
     | '/unicode-inspector'
     | '/unit-converter'
+    | '/unit-price-calculator'
     | '/unlock-pdf'
+    | '/upi-qr-code'
     | '/upside-down-text'
+    | '/url-cleaner'
     | '/url-decode'
     | '/url-defang'
     | '/url-encoder'
     | '/url-parser'
+    | '/utm-builder'
     | '/uuid-generator'
     | '/video-studio'
     | '/video-to-frames'
@@ -4117,6 +4971,7 @@ export interface FileRouteTypes {
     | '/webm-to-mp4'
     | '/webp-to-jpg'
     | '/webp-to-png'
+    | '/wifi-qr-code'
     | '/word-counter'
     | '/word-frequency'
     | '/word-to-pdf'
@@ -4135,12 +4990,16 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AcceptableUseRoute: typeof AcceptableUseRoute
+  AdMetricsCalculatorRoute: typeof AdMetricsCalculatorRoute
   AddBorderToImageRoute: typeof AddBorderToImageRoute
   AddDateToPdfRoute: typeof AddDateToPdfRoute
+  AddLogoToImageRoute: typeof AddLogoToImageRoute
   AddPrefixSuffixRoute: typeof AddPrefixSuffixRoute
   AddTextToImageRoute: typeof AddTextToImageRoute
   AdjustImageRoute: typeof AdjustImageRoute
   AiModelsRoute: typeof AiModelsRoute
+  AnnotatePdfRoute: typeof AnnotatePdfRoute
+  AsciiTableRoute: typeof AsciiTableRoute
   AspectRatioCalculatorRoute: typeof AspectRatioCalculatorRoute
   AssetLibraryRoute: typeof AssetLibraryRoute
   AttendanceCalculatorRoute: typeof AttendanceCalculatorRoute
@@ -4156,24 +5015,30 @@ export interface RootRouteChildren {
   BatesNumberingRoute: typeof BatesNumberingRoute
   BillSplitterRoute: typeof BillSplitterRoute
   BinaryToTextRoute: typeof BinaryToTextRoute
+  BiodataMakerRoute: typeof BiodataMakerRoute
   BlurImageRoute: typeof BlurImageRoute
   BmiCalculatorRoute: typeof BmiCalculatorRoute
   BmpToJpgRoute: typeof BmpToJpgRoute
   BmpToPngRoute: typeof BmpToPngRoute
+  BreakEvenCalculatorRoute: typeof BreakEvenCalculatorRoute
   BudgetPlannerRoute: typeof BudgetPlannerRoute
   CaesarCipherRoute: typeof CaesarCipherRoute
+  CagrCalculatorRoute: typeof CagrCalculatorRoute
   CalendarEventGeneratorRoute: typeof CalendarEventGeneratorRoute
   CalorieCalculatorRoute: typeof CalorieCalculatorRoute
   CareersRoute: typeof CareersRoute
   CaseConverterRoute: typeof CaseConverterRoute
   CbzToPdfRoute: typeof CbzToPdfRoute
   CertificateDecoderRoute: typeof CertificateDecoderRoute
+  ChangePdfPasswordRoute: typeof ChangePdfPasswordRoute
   CharCodeConverterRoute: typeof CharCodeConverterRoute
+  ChatToPdfRoute: typeof ChatToPdfRoute
   ChmodCalculatorRoute: typeof ChmodCalculatorRoute
   CitationGeneratorRoute: typeof CitationGeneratorRoute
   CodePlaygroundRoute: typeof CodePlaygroundRoute
   CollageMakerRoute: typeof CollageMakerRoute
   ColorConverterRoute: typeof ColorConverterRoute
+  ColorPaletteGeneratorRoute: typeof ColorPaletteGeneratorRoute
   ComparePdfRoute: typeof ComparePdfRoute
   CompressImageTo100kbRoute: typeof CompressImageTo100kbRoute
   CompressImageTo10kbRoute: typeof CompressImageTo10kbRoute
@@ -4191,14 +5056,25 @@ export interface RootRouteChildren {
   CompressPdfTo200kbRoute: typeof CompressPdfTo200kbRoute
   CompressVideoRoute: typeof CompressVideoRoute
   ContactRoute: typeof ContactRoute
+  ContactQrCodeRoute: typeof ContactQrCodeRoute
   CookiesRoute: typeof CookiesRoute
   CopyrightRoute: typeof CopyrightRoute
+  CountdownTimerRoute: typeof CountdownTimerRoute
+  CreateZipRoute: typeof CreateZipRoute
   CreatorHubRoute: typeof CreatorHubRoute
+  CreditNoteGeneratorRoute: typeof CreditNoteGeneratorRoute
   CronExplainerRoute: typeof CronExplainerRoute
   CropPdfRoute: typeof CropPdfRoute
   CropVideoRoute: typeof CropVideoRoute
+  CssBorderRadiusGeneratorRoute: typeof CssBorderRadiusGeneratorRoute
+  CssButtonGeneratorRoute: typeof CssButtonGeneratorRoute
   CssFormatterRoute: typeof CssFormatterRoute
+  CssGlassGeneratorRoute: typeof CssGlassGeneratorRoute
+  CssGradientGeneratorRoute: typeof CssGradientGeneratorRoute
+  CssGridGeneratorRoute: typeof CssGridGeneratorRoute
   CssMinifierRoute: typeof CssMinifierRoute
+  CssShadowGeneratorRoute: typeof CssShadowGeneratorRoute
+  CssTextShadowGeneratorRoute: typeof CssTextShadowGeneratorRoute
   CsvColumnsRoute: typeof CsvColumnsRoute
   CsvDelimiterConverterRoute: typeof CsvDelimiterConverterRoute
   CsvFilterRoute: typeof CsvFilterRoute
@@ -4212,9 +5088,11 @@ export interface RootRouteChildren {
   CsvToSqlRoute: typeof CsvToSqlRoute
   CsvToTsvRoute: typeof CsvToTsvRoute
   CsvTransposeRoute: typeof CsvTransposeRoute
+  CurlConverterRoute: typeof CurlConverterRoute
   DataSizeConverterRoute: typeof DataSizeConverterRoute
   DateCalculatorRoute: typeof DateCalculatorRoute
   DayOfWeekCalculatorRoute: typeof DayOfWeekCalculatorRoute
+  DeleteBlankPdfPagesRoute: typeof DeleteBlankPdfPagesRoute
   DeletePdfPagesRoute: typeof DeletePdfPagesRoute
   DesignStudioRoute: typeof DesignStudioRoute
   DiceRollerRoute: typeof DiceRollerRoute
@@ -4222,9 +5100,11 @@ export interface RootRouteChildren {
   DiscountCalculatorRoute: typeof DiscountCalculatorRoute
   DocumentCheckerRoute: typeof DocumentCheckerRoute
   DuplicatePdfPagesRoute: typeof DuplicatePdfPagesRoute
+  ElectricityCostCalculatorRoute: typeof ElectricityCostCalculatorRoute
   EmiCalculatorRoute: typeof EmiCalculatorRoute
   EnvToJsonRoute: typeof EnvToJsonRoute
   EpubToPdfRoute: typeof EpubToPdfRoute
+  ExamSeatingPlanRoute: typeof ExamSeatingPlanRoute
   ExcelConverterRoute: typeof ExcelConverterRoute
   ExcelToCsvRoute: typeof ExcelToCsvRoute
   ExcelToPdfRoute: typeof ExcelToPdfRoute
@@ -4234,20 +5114,27 @@ export interface RootRouteChildren {
   ExtractOddEvenPagesRoute: typeof ExtractOddEvenPagesRoute
   ExtractPdfImagesRoute: typeof ExtractPdfImagesRoute
   ExtractUrlsRoute: typeof ExtractUrlsRoute
+  ExtractZipRoute: typeof ExtractZipRoute
   FancyTextRoute: typeof FancyTextRoute
   FaviconGeneratorRoute: typeof FaviconGeneratorRoute
+  FdCalculatorRoute: typeof FdCalculatorRoute
   FileChecksumRoute: typeof FileChecksumRoute
   FileInspectorRoute: typeof FileInspectorRoute
+  FileLockerRoute: typeof FileLockerRoute
   FileToPdfRoute: typeof FileToPdfRoute
+  FillPdfFormRoute: typeof FillPdfFormRoute
   FilterLinesRoute: typeof FilterLinesRoute
   FindAndReplaceRoute: typeof FindAndReplaceRoute
   FlashcardsRoute: typeof FlashcardsRoute
   FlattenPdfRoute: typeof FlattenPdfRoute
   FractionCalculatorRoute: typeof FractionCalculatorRoute
+  FreelanceRateCalculatorRoute: typeof FreelanceRateCalculatorRoute
   FuelCostCalculatorRoute: typeof FuelCostCalculatorRoute
   GcdLcmCalculatorRoute: typeof GcdLcmCalculatorRoute
   GifToJpgRoute: typeof GifToJpgRoute
   GifToPngRoute: typeof GifToPngRoute
+  GitignoreGeneratorRoute: typeof GitignoreGeneratorRoute
+  GoldPriceCalculatorRoute: typeof GoldPriceCalculatorRoute
   GovernmentStandardsRoute: typeof GovernmentStandardsRoute
   GpaCalculatorRoute: typeof GpaCalculatorRoute
   GradeCalculatorRoute: typeof GradeCalculatorRoute
@@ -4265,6 +5152,7 @@ export interface RootRouteChildren {
   HmacGeneratorRoute: typeof HmacGeneratorRoute
   HtmlEntitiesRoute: typeof HtmlEntitiesRoute
   HtmlTableToCsvRoute: typeof HtmlTableToCsvRoute
+  HtmlToMarkdownRoute: typeof HtmlToMarkdownRoute
   HtmlToPdfRoute: typeof HtmlToPdfRoute
   HttpStatusCodesRoute: typeof HttpStatusCodesRoute
   IbanValidatorRoute: typeof IbanValidatorRoute
@@ -4277,20 +5165,26 @@ export interface RootRouteChildren {
   ImageDimensionsDpiRoute: typeof ImageDimensionsDpiRoute
   ImageMetadataRoute: typeof ImageMetadataRoute
   ImageResizerRoute: typeof ImageResizerRoute
+  ImageToAsciiRoute: typeof ImageToAsciiRoute
   ImageToBase64Route: typeof ImageToBase64Route
   ImageToTextRoute: typeof ImageToTextRoute
   ImagesToPdfRoute: typeof ImagesToPdfRoute
+  InflationCalculatorRoute: typeof InflationCalculatorRoute
   InspectPdfRoute: typeof InspectPdfRoute
   InterestCalculatorRoute: typeof InterestCalculatorRoute
   InterleavePdfRoute: typeof InterleavePdfRoute
   InvertImageRoute: typeof InvertImageRoute
+  InvitationMakerRoute: typeof InvitationMakerRoute
   InvoiceGeneratorRoute: typeof InvoiceGeneratorRoute
+  IpRangeToCidrRoute: typeof IpRangeToCidrRoute
+  Ipv6CalculatorRoute: typeof Ipv6CalculatorRoute
   IsbnValidatorRoute: typeof IsbnValidatorRoute
   JoinLinesRoute: typeof JoinLinesRoute
   JpgToPdfRoute: typeof JpgToPdfRoute
   JpgToPngRoute: typeof JpgToPngRoute
   JpgToTiffRoute: typeof JpgToTiffRoute
   JpgToWebpRoute: typeof JpgToWebpRoute
+  JsonDiffRoute: typeof JsonDiffRoute
   JsonEscapeRoute: typeof JsonEscapeRoute
   JsonFlattenRoute: typeof JsonFlattenRoute
   JsonFormatterRoute: typeof JsonFormatterRoute
@@ -4299,20 +5193,29 @@ export interface RootRouteChildren {
   JsonQueryRoute: typeof JsonQueryRoute
   JsonSchemaGeneratorRoute: typeof JsonSchemaGeneratorRoute
   JsonToCsvRoute: typeof JsonToCsvRoute
+  JsonToSqlRoute: typeof JsonToSqlRoute
   JsonToTypescriptRoute: typeof JsonToTypescriptRoute
   JsonToXmlRoute: typeof JsonToXmlRoute
   JsonToYamlRoute: typeof JsonToYamlRoute
   JwtDecoderRoute: typeof JwtDecoderRoute
+  JwtGeneratorRoute: typeof JwtGeneratorRoute
+  KeyPairGeneratorRoute: typeof KeyPairGeneratorRoute
+  LandAreaConverterRoute: typeof LandAreaConverterRoute
   LearningResourcesRoute: typeof LearningResourcesRoute
+  LetterWriterRoute: typeof LetterWriterRoute
   LineNumbersRoute: typeof LineNumbersRoute
   ListCompareRoute: typeof ListCompareRoute
   LoremIpsumGeneratorRoute: typeof LoremIpsumGeneratorRoute
   MarkdownEditorRoute: typeof MarkdownEditorRoute
   MarkdownTableToCsvRoute: typeof MarkdownTableToCsvRoute
   MarkdownToPdfRoute: typeof MarkdownToPdfRoute
+  MedicineScheduleRoute: typeof MedicineScheduleRoute
+  MemeMakerRoute: typeof MemeMakerRoute
   MergePdfRoute: typeof MergePdfRoute
   MergeVideosRoute: typeof MergeVideosRoute
+  MetronomeRoute: typeof MetronomeRoute
   MimeTypeLookupRoute: typeof MimeTypeLookupRoute
+  MockDataGeneratorRoute: typeof MockDataGeneratorRoute
   MorseCodeRoute: typeof MorseCodeRoute
   MovToMp4Route: typeof MovToMp4Route
   Mp3ConverterRoute: typeof Mp3ConverterRoute
@@ -4325,6 +5228,7 @@ export interface RootRouteChildren {
   NewcomerAustraliaRoute: typeof NewcomerAustraliaRoute
   NewcomerCanadaRoute: typeof NewcomerCanadaRoute
   NewcomerUkRoute: typeof NewcomerUkRoute
+  NoiseGeneratorRoute: typeof NoiseGeneratorRoute
   NumberBaseConverterRoute: typeof NumberBaseConverterRoute
   NumberFormatterRoute: typeof NumberFormatterRoute
   NumberToWordsRoute: typeof NumberToWordsRoute
@@ -4354,6 +5258,7 @@ export interface RootRouteChildren {
   PdfViewerRoute: typeof PdfViewerRoute
   PdfWordCounterRoute: typeof PdfWordCounterRoute
   PercentageCalculatorRoute: typeof PercentageCalculatorRoute
+  PhotoFiltersRoute: typeof PhotoFiltersRoute
   PhotoStudioRoute: typeof PhotoStudioRoute
   PixelateImageRoute: typeof PixelateImageRoute
   PngToJpgRoute: typeof PngToJpgRoute
@@ -4361,18 +5266,27 @@ export interface RootRouteChildren {
   PngToTiffRoute: typeof PngToTiffRoute
   PngToWebpRoute: typeof PngToWebpRoute
   PomodoroTimerRoute: typeof PomodoroTimerRoute
+  PowerpointToPdfRoute: typeof PowerpointToPdfRoute
+  PpfCalculatorRoute: typeof PpfCalculatorRoute
   PrimeFactorizationRoute: typeof PrimeFactorizationRoute
   PrivacyRoute: typeof PrivacyRoute
+  ProfitMarginCalculatorRoute: typeof ProfitMarginCalculatorRoute
   ProtectPdfRoute: typeof ProtectPdfRoute
   PunycodeConverterRoute: typeof PunycodeConverterRoute
+  PurchaseOrderGeneratorRoute: typeof PurchaseOrderGeneratorRoute
   PythonPlaygroundRoute: typeof PythonPlaygroundRoute
   QrCodeGeneratorRoute: typeof QrCodeGeneratorRoute
+  QrCodeScannerRoute: typeof QrCodeScannerRoute
+  QuadraticSolverRoute: typeof QuadraticSolverRoute
   QueryStringConverterRoute: typeof QueryStringConverterRoute
+  QuotationGeneratorRoute: typeof QuotationGeneratorRoute
   RandomLinePickerRoute: typeof RandomLinePickerRoute
   RandomNumberGeneratorRoute: typeof RandomNumberGeneratorRoute
   RandomTokenGeneratorRoute: typeof RandomTokenGeneratorRoute
   RatioCalculatorRoute: typeof RatioCalculatorRoute
+  RdCalculatorRoute: typeof RdCalculatorRoute
   ReadabilityCheckerRoute: typeof ReadabilityCheckerRoute
+  ReceiptGeneratorRoute: typeof ReceiptGeneratorRoute
   RecentRoute: typeof RecentRoute
   RedactPdfRoute: typeof RedactPdfRoute
   RedactionStatusRoute: typeof RedactionStatusRoute
@@ -4384,6 +5298,7 @@ export interface RootRouteChildren {
   RemoveLineBreaksRoute: typeof RemoveLineBreaksRoute
   RemovePdfMetadataRoute: typeof RemovePdfMetadataRoute
   RemovePunctuationRoute: typeof RemovePunctuationRoute
+  RentalAgreementGeneratorRoute: typeof RentalAgreementGeneratorRoute
   ResizePdfRoute: typeof ResizePdfRoute
   ResizeVideoRoute: typeof ResizeVideoRoute
   ReversePdfRoute: typeof ReversePdfRoute
@@ -4406,6 +5321,7 @@ export interface RootRouteChildren {
   SharpenImageRoute: typeof SharpenImageRoute
   SignPdfRoute: typeof SignPdfRoute
   SignatureResizerRoute: typeof SignatureResizerRoute
+  SipCalculatorRoute: typeof SipCalculatorRoute
   SlugGeneratorRoute: typeof SlugGeneratorRoute
   SmartQuotesRoute: typeof SmartQuotesRoute
   SortLinesRoute: typeof SortLinesRoute
@@ -4419,14 +5335,17 @@ export interface RootRouteChildren {
   SqlPlaygroundRoute: typeof SqlPlaygroundRoute
   SquareImageRoute: typeof SquareImageRoute
   StatisticsCalculatorRoute: typeof StatisticsCalculatorRoute
+  StopwatchRoute: typeof StopwatchRoute
   StringEscaperRoute: typeof StringEscaperRoute
   StripHtmlTagsRoute: typeof StripHtmlTagsRoute
   StudentResourcesRoute: typeof StudentResourcesRoute
   SubnetCalculatorRoute: typeof SubnetCalculatorRoute
+  SvgOptimizerRoute: typeof SvgOptimizerRoute
   SvgToPngRoute: typeof SvgToPngRoute
   TermsRoute: typeof TermsRoute
   TextCleanerRoute: typeof TextCleanerRoute
   TextCompareRoute: typeof TextCompareRoute
+  TextEncryptorRoute: typeof TextEncryptorRoute
   TextRepeaterRoute: typeof TextRepeaterRoute
   TextReverserRoute: typeof TextReverserRoute
   TextToBinaryRoute: typeof TextToBinaryRoute
@@ -4437,20 +5356,26 @@ export interface RootRouteChildren {
   TimeZoneConverterRoute: typeof TimeZoneConverterRoute
   TimestampConverterRoute: typeof TimestampConverterRoute
   TipCalculatorRoute: typeof TipCalculatorRoute
+  ToneGeneratorRoute: typeof ToneGeneratorRoute
   ToolsRoute: typeof ToolsRoute
   TrimVideoRoute: typeof TrimVideoRoute
   TsvToCsvRoute: typeof TsvToCsvRoute
   TxtToPdfRoute: typeof TxtToPdfRoute
+  TypingSpeedTestRoute: typeof TypingSpeedTestRoute
   UlidGeneratorRoute: typeof UlidGeneratorRoute
   UnicodeEscapeRoute: typeof UnicodeEscapeRoute
   UnicodeInspectorRoute: typeof UnicodeInspectorRoute
   UnitConverterRoute: typeof UnitConverterRoute
+  UnitPriceCalculatorRoute: typeof UnitPriceCalculatorRoute
   UnlockPdfRoute: typeof UnlockPdfRoute
+  UpiQrCodeRoute: typeof UpiQrCodeRoute
   UpsideDownTextRoute: typeof UpsideDownTextRoute
+  UrlCleanerRoute: typeof UrlCleanerRoute
   UrlDecodeRoute: typeof UrlDecodeRoute
   UrlDefangRoute: typeof UrlDefangRoute
   UrlEncoderRoute: typeof UrlEncoderRoute
   UrlParserRoute: typeof UrlParserRoute
+  UtmBuilderRoute: typeof UtmBuilderRoute
   UuidGeneratorRoute: typeof UuidGeneratorRoute
   VideoStudioRoute: typeof VideoStudioRoute
   VideoToFramesRoute: typeof VideoToFramesRoute
@@ -4462,6 +5387,7 @@ export interface RootRouteChildren {
   WebmToMp4Route: typeof WebmToMp4Route
   WebpToJpgRoute: typeof WebpToJpgRoute
   WebpToPngRoute: typeof WebpToPngRoute
+  WifiQrCodeRoute: typeof WifiQrCodeRoute
   WordCounterRoute: typeof WordCounterRoute
   WordFrequencyRoute: typeof WordFrequencyRoute
   WordToPdfRoute: typeof WordToPdfRoute
@@ -4493,6 +5419,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AcceptableUseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ad-metrics-calculator': {
+      id: '/ad-metrics-calculator'
+      path: '/ad-metrics-calculator'
+      fullPath: '/ad-metrics-calculator'
+      preLoaderRoute: typeof AdMetricsCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/add-border-to-image': {
       id: '/add-border-to-image'
       path: '/add-border-to-image'
@@ -4505,6 +5438,13 @@ declare module '@tanstack/react-router' {
       path: '/add-date-to-pdf'
       fullPath: '/add-date-to-pdf'
       preLoaderRoute: typeof AddDateToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/add-logo-to-image': {
+      id: '/add-logo-to-image'
+      path: '/add-logo-to-image'
+      fullPath: '/add-logo-to-image'
+      preLoaderRoute: typeof AddLogoToImageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/add-prefix-suffix': {
@@ -4533,6 +5473,20 @@ declare module '@tanstack/react-router' {
       path: '/ai-models'
       fullPath: '/ai-models'
       preLoaderRoute: typeof AiModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/annotate-pdf': {
+      id: '/annotate-pdf'
+      path: '/annotate-pdf'
+      fullPath: '/annotate-pdf'
+      preLoaderRoute: typeof AnnotatePdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ascii-table': {
+      id: '/ascii-table'
+      path: '/ascii-table'
+      fullPath: '/ascii-table'
+      preLoaderRoute: typeof AsciiTableRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/aspect-ratio-calculator': {
@@ -4640,6 +5594,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BinaryToTextRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/biodata-maker': {
+      id: '/biodata-maker'
+      path: '/biodata-maker'
+      fullPath: '/biodata-maker'
+      preLoaderRoute: typeof BiodataMakerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blur-image': {
       id: '/blur-image'
       path: '/blur-image'
@@ -4668,6 +5629,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BmpToPngRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/break-even-calculator': {
+      id: '/break-even-calculator'
+      path: '/break-even-calculator'
+      fullPath: '/break-even-calculator'
+      preLoaderRoute: typeof BreakEvenCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/budget-planner': {
       id: '/budget-planner'
       path: '/budget-planner'
@@ -4680,6 +5648,13 @@ declare module '@tanstack/react-router' {
       path: '/caesar-cipher'
       fullPath: '/caesar-cipher'
       preLoaderRoute: typeof CaesarCipherRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cagr-calculator': {
+      id: '/cagr-calculator'
+      path: '/cagr-calculator'
+      fullPath: '/cagr-calculator'
+      preLoaderRoute: typeof CagrCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/calendar-event-generator': {
@@ -4724,11 +5699,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CertificateDecoderRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/change-pdf-password': {
+      id: '/change-pdf-password'
+      path: '/change-pdf-password'
+      fullPath: '/change-pdf-password'
+      preLoaderRoute: typeof ChangePdfPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/char-code-converter': {
       id: '/char-code-converter'
       path: '/char-code-converter'
       fullPath: '/char-code-converter'
       preLoaderRoute: typeof CharCodeConverterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat-to-pdf': {
+      id: '/chat-to-pdf'
+      path: '/chat-to-pdf'
+      fullPath: '/chat-to-pdf'
+      preLoaderRoute: typeof ChatToPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chmod-calculator': {
@@ -4764,6 +5753,13 @@ declare module '@tanstack/react-router' {
       path: '/color-converter'
       fullPath: '/color-converter'
       preLoaderRoute: typeof ColorConverterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/color-palette-generator': {
+      id: '/color-palette-generator'
+      path: '/color-palette-generator'
+      fullPath: '/color-palette-generator'
+      preLoaderRoute: typeof ColorPaletteGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compare-pdf': {
@@ -4885,6 +5881,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/contact-qr-code': {
+      id: '/contact-qr-code'
+      path: '/contact-qr-code'
+      fullPath: '/contact-qr-code'
+      preLoaderRoute: typeof ContactQrCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cookies': {
       id: '/cookies'
       path: '/cookies'
@@ -4899,11 +5902,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CopyrightRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/countdown-timer': {
+      id: '/countdown-timer'
+      path: '/countdown-timer'
+      fullPath: '/countdown-timer'
+      preLoaderRoute: typeof CountdownTimerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/create-zip': {
+      id: '/create-zip'
+      path: '/create-zip'
+      fullPath: '/create-zip'
+      preLoaderRoute: typeof CreateZipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/creator-hub': {
       id: '/creator-hub'
       path: '/creator-hub'
       fullPath: '/creator-hub'
       preLoaderRoute: typeof CreatorHubRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/credit-note-generator': {
+      id: '/credit-note-generator'
+      path: '/credit-note-generator'
+      fullPath: '/credit-note-generator'
+      preLoaderRoute: typeof CreditNoteGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cron-explainer': {
@@ -4927,6 +5951,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CropVideoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/css-border-radius-generator': {
+      id: '/css-border-radius-generator'
+      path: '/css-border-radius-generator'
+      fullPath: '/css-border-radius-generator'
+      preLoaderRoute: typeof CssBorderRadiusGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/css-button-generator': {
+      id: '/css-button-generator'
+      path: '/css-button-generator'
+      fullPath: '/css-button-generator'
+      preLoaderRoute: typeof CssButtonGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/css-formatter': {
       id: '/css-formatter'
       path: '/css-formatter'
@@ -4934,11 +5972,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CssFormatterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/css-glass-generator': {
+      id: '/css-glass-generator'
+      path: '/css-glass-generator'
+      fullPath: '/css-glass-generator'
+      preLoaderRoute: typeof CssGlassGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/css-gradient-generator': {
+      id: '/css-gradient-generator'
+      path: '/css-gradient-generator'
+      fullPath: '/css-gradient-generator'
+      preLoaderRoute: typeof CssGradientGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/css-grid-generator': {
+      id: '/css-grid-generator'
+      path: '/css-grid-generator'
+      fullPath: '/css-grid-generator'
+      preLoaderRoute: typeof CssGridGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/css-minifier': {
       id: '/css-minifier'
       path: '/css-minifier'
       fullPath: '/css-minifier'
       preLoaderRoute: typeof CssMinifierRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/css-shadow-generator': {
+      id: '/css-shadow-generator'
+      path: '/css-shadow-generator'
+      fullPath: '/css-shadow-generator'
+      preLoaderRoute: typeof CssShadowGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/css-text-shadow-generator': {
+      id: '/css-text-shadow-generator'
+      path: '/css-text-shadow-generator'
+      fullPath: '/css-text-shadow-generator'
+      preLoaderRoute: typeof CssTextShadowGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/csv-columns': {
@@ -5032,6 +6105,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CsvTransposeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/curl-converter': {
+      id: '/curl-converter'
+      path: '/curl-converter'
+      fullPath: '/curl-converter'
+      preLoaderRoute: typeof CurlConverterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/data-size-converter': {
       id: '/data-size-converter'
       path: '/data-size-converter'
@@ -5051,6 +6131,13 @@ declare module '@tanstack/react-router' {
       path: '/day-of-week-calculator'
       fullPath: '/day-of-week-calculator'
       preLoaderRoute: typeof DayOfWeekCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delete-blank-pdf-pages': {
+      id: '/delete-blank-pdf-pages'
+      path: '/delete-blank-pdf-pages'
+      fullPath: '/delete-blank-pdf-pages'
+      preLoaderRoute: typeof DeleteBlankPdfPagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/delete-pdf-pages': {
@@ -5102,6 +6189,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DuplicatePdfPagesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/electricity-cost-calculator': {
+      id: '/electricity-cost-calculator'
+      path: '/electricity-cost-calculator'
+      fullPath: '/electricity-cost-calculator'
+      preLoaderRoute: typeof ElectricityCostCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/emi-calculator': {
       id: '/emi-calculator'
       path: '/emi-calculator'
@@ -5121,6 +6215,13 @@ declare module '@tanstack/react-router' {
       path: '/epub-to-pdf'
       fullPath: '/epub-to-pdf'
       preLoaderRoute: typeof EpubToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exam-seating-plan': {
+      id: '/exam-seating-plan'
+      path: '/exam-seating-plan'
+      fullPath: '/exam-seating-plan'
+      preLoaderRoute: typeof ExamSeatingPlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/excel-converter': {
@@ -5186,6 +6287,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExtractUrlsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/extract-zip': {
+      id: '/extract-zip'
+      path: '/extract-zip'
+      fullPath: '/extract-zip'
+      preLoaderRoute: typeof ExtractZipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/fancy-text': {
       id: '/fancy-text'
       path: '/fancy-text'
@@ -5198,6 +6306,13 @@ declare module '@tanstack/react-router' {
       path: '/favicon-generator'
       fullPath: '/favicon-generator'
       preLoaderRoute: typeof FaviconGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fd-calculator': {
+      id: '/fd-calculator'
+      path: '/fd-calculator'
+      fullPath: '/fd-calculator'
+      preLoaderRoute: typeof FdCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/file-checksum': {
@@ -5214,11 +6329,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FileInspectorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/file-locker': {
+      id: '/file-locker'
+      path: '/file-locker'
+      fullPath: '/file-locker'
+      preLoaderRoute: typeof FileLockerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/file-to-pdf': {
       id: '/file-to-pdf'
       path: '/file-to-pdf'
       fullPath: '/file-to-pdf'
       preLoaderRoute: typeof FileToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fill-pdf-form': {
+      id: '/fill-pdf-form'
+      path: '/fill-pdf-form'
+      fullPath: '/fill-pdf-form'
+      preLoaderRoute: typeof FillPdfFormRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/filter-lines': {
@@ -5256,6 +6385,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FractionCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/freelance-rate-calculator': {
+      id: '/freelance-rate-calculator'
+      path: '/freelance-rate-calculator'
+      fullPath: '/freelance-rate-calculator'
+      preLoaderRoute: typeof FreelanceRateCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/fuel-cost-calculator': {
       id: '/fuel-cost-calculator'
       path: '/fuel-cost-calculator'
@@ -5282,6 +6418,20 @@ declare module '@tanstack/react-router' {
       path: '/gif-to-png'
       fullPath: '/gif-to-png'
       preLoaderRoute: typeof GifToPngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gitignore-generator': {
+      id: '/gitignore-generator'
+      path: '/gitignore-generator'
+      fullPath: '/gitignore-generator'
+      preLoaderRoute: typeof GitignoreGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gold-price-calculator': {
+      id: '/gold-price-calculator'
+      path: '/gold-price-calculator'
+      fullPath: '/gold-price-calculator'
+      preLoaderRoute: typeof GoldPriceCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/government-standards': {
@@ -5403,6 +6553,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HtmlTableToCsvRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/html-to-markdown': {
+      id: '/html-to-markdown'
+      path: '/html-to-markdown'
+      fullPath: '/html-to-markdown'
+      preLoaderRoute: typeof HtmlToMarkdownRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/html-to-pdf': {
       id: '/html-to-pdf'
       path: '/html-to-pdf'
@@ -5487,6 +6644,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ImageResizerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/image-to-ascii': {
+      id: '/image-to-ascii'
+      path: '/image-to-ascii'
+      fullPath: '/image-to-ascii'
+      preLoaderRoute: typeof ImageToAsciiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/image-to-base64': {
       id: '/image-to-base64'
       path: '/image-to-base64'
@@ -5506,6 +6670,13 @@ declare module '@tanstack/react-router' {
       path: '/images-to-pdf'
       fullPath: '/images-to-pdf'
       preLoaderRoute: typeof ImagesToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inflation-calculator': {
+      id: '/inflation-calculator'
+      path: '/inflation-calculator'
+      fullPath: '/inflation-calculator'
+      preLoaderRoute: typeof InflationCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inspect-pdf': {
@@ -5536,11 +6707,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InvertImageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invitation-maker': {
+      id: '/invitation-maker'
+      path: '/invitation-maker'
+      fullPath: '/invitation-maker'
+      preLoaderRoute: typeof InvitationMakerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invoice-generator': {
       id: '/invoice-generator'
       path: '/invoice-generator'
       fullPath: '/invoice-generator'
       preLoaderRoute: typeof InvoiceGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ip-range-to-cidr': {
+      id: '/ip-range-to-cidr'
+      path: '/ip-range-to-cidr'
+      fullPath: '/ip-range-to-cidr'
+      preLoaderRoute: typeof IpRangeToCidrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ipv6-calculator': {
+      id: '/ipv6-calculator'
+      path: '/ipv6-calculator'
+      fullPath: '/ipv6-calculator'
+      preLoaderRoute: typeof Ipv6CalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/isbn-validator': {
@@ -5583,6 +6775,13 @@ declare module '@tanstack/react-router' {
       path: '/jpg-to-webp'
       fullPath: '/jpg-to-webp'
       preLoaderRoute: typeof JpgToWebpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/json-diff': {
+      id: '/json-diff'
+      path: '/json-diff'
+      fullPath: '/json-diff'
+      preLoaderRoute: typeof JsonDiffRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/json-escape': {
@@ -5641,6 +6840,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JsonToCsvRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/json-to-sql': {
+      id: '/json-to-sql'
+      path: '/json-to-sql'
+      fullPath: '/json-to-sql'
+      preLoaderRoute: typeof JsonToSqlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/json-to-typescript': {
       id: '/json-to-typescript'
       path: '/json-to-typescript'
@@ -5669,11 +6875,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JwtDecoderRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/jwt-generator': {
+      id: '/jwt-generator'
+      path: '/jwt-generator'
+      fullPath: '/jwt-generator'
+      preLoaderRoute: typeof JwtGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/key-pair-generator': {
+      id: '/key-pair-generator'
+      path: '/key-pair-generator'
+      fullPath: '/key-pair-generator'
+      preLoaderRoute: typeof KeyPairGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/land-area-converter': {
+      id: '/land-area-converter'
+      path: '/land-area-converter'
+      fullPath: '/land-area-converter'
+      preLoaderRoute: typeof LandAreaConverterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/learning-resources': {
       id: '/learning-resources'
       path: '/learning-resources'
       fullPath: '/learning-resources'
       preLoaderRoute: typeof LearningResourcesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/letter-writer': {
+      id: '/letter-writer'
+      path: '/letter-writer'
+      fullPath: '/letter-writer'
+      preLoaderRoute: typeof LetterWriterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/line-numbers': {
@@ -5718,6 +6952,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarkdownToPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/medicine-schedule': {
+      id: '/medicine-schedule'
+      path: '/medicine-schedule'
+      fullPath: '/medicine-schedule'
+      preLoaderRoute: typeof MedicineScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meme-maker': {
+      id: '/meme-maker'
+      path: '/meme-maker'
+      fullPath: '/meme-maker'
+      preLoaderRoute: typeof MemeMakerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/merge-pdf': {
       id: '/merge-pdf'
       path: '/merge-pdf'
@@ -5732,11 +6980,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MergeVideosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/metronome': {
+      id: '/metronome'
+      path: '/metronome'
+      fullPath: '/metronome'
+      preLoaderRoute: typeof MetronomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mime-type-lookup': {
       id: '/mime-type-lookup'
       path: '/mime-type-lookup'
       fullPath: '/mime-type-lookup'
       preLoaderRoute: typeof MimeTypeLookupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mock-data-generator': {
+      id: '/mock-data-generator'
+      path: '/mock-data-generator'
+      fullPath: '/mock-data-generator'
+      preLoaderRoute: typeof MockDataGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/morse-code': {
@@ -5821,6 +7083,13 @@ declare module '@tanstack/react-router' {
       path: '/newcomer-uk'
       fullPath: '/newcomer-uk'
       preLoaderRoute: typeof NewcomerUkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/noise-generator': {
+      id: '/noise-generator'
+      path: '/noise-generator'
+      fullPath: '/noise-generator'
+      preLoaderRoute: typeof NoiseGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/number-base-converter': {
@@ -6026,6 +7295,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PercentageCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/photo-filters': {
+      id: '/photo-filters'
+      path: '/photo-filters'
+      fullPath: '/photo-filters'
+      preLoaderRoute: typeof PhotoFiltersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/photo-studio': {
       id: '/photo-studio'
       path: '/photo-studio'
@@ -6075,6 +7351,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PomodoroTimerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/powerpoint-to-pdf': {
+      id: '/powerpoint-to-pdf'
+      path: '/powerpoint-to-pdf'
+      fullPath: '/powerpoint-to-pdf'
+      preLoaderRoute: typeof PowerpointToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ppf-calculator': {
+      id: '/ppf-calculator'
+      path: '/ppf-calculator'
+      fullPath: '/ppf-calculator'
+      preLoaderRoute: typeof PpfCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prime-factorization': {
       id: '/prime-factorization'
       path: '/prime-factorization'
@@ -6087,6 +7377,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profit-margin-calculator': {
+      id: '/profit-margin-calculator'
+      path: '/profit-margin-calculator'
+      fullPath: '/profit-margin-calculator'
+      preLoaderRoute: typeof ProfitMarginCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/protect-pdf': {
@@ -6103,6 +7400,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PunycodeConverterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/purchase-order-generator': {
+      id: '/purchase-order-generator'
+      path: '/purchase-order-generator'
+      fullPath: '/purchase-order-generator'
+      preLoaderRoute: typeof PurchaseOrderGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/python-playground': {
       id: '/python-playground'
       path: '/python-playground'
@@ -6117,11 +7421,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QrCodeGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/qr-code-scanner': {
+      id: '/qr-code-scanner'
+      path: '/qr-code-scanner'
+      fullPath: '/qr-code-scanner'
+      preLoaderRoute: typeof QrCodeScannerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quadratic-solver': {
+      id: '/quadratic-solver'
+      path: '/quadratic-solver'
+      fullPath: '/quadratic-solver'
+      preLoaderRoute: typeof QuadraticSolverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/query-string-converter': {
       id: '/query-string-converter'
       path: '/query-string-converter'
       fullPath: '/query-string-converter'
       preLoaderRoute: typeof QueryStringConverterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quotation-generator': {
+      id: '/quotation-generator'
+      path: '/quotation-generator'
+      fullPath: '/quotation-generator'
+      preLoaderRoute: typeof QuotationGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/random-line-picker': {
@@ -6152,11 +7477,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RatioCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rd-calculator': {
+      id: '/rd-calculator'
+      path: '/rd-calculator'
+      fullPath: '/rd-calculator'
+      preLoaderRoute: typeof RdCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/readability-checker': {
       id: '/readability-checker'
       path: '/readability-checker'
       fullPath: '/readability-checker'
       preLoaderRoute: typeof ReadabilityCheckerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/receipt-generator': {
+      id: '/receipt-generator'
+      path: '/receipt-generator'
+      fullPath: '/receipt-generator'
+      preLoaderRoute: typeof ReceiptGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recent': {
@@ -6234,6 +7573,13 @@ declare module '@tanstack/react-router' {
       path: '/remove-punctuation'
       fullPath: '/remove-punctuation'
       preLoaderRoute: typeof RemovePunctuationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rental-agreement-generator': {
+      id: '/rental-agreement-generator'
+      path: '/rental-agreement-generator'
+      fullPath: '/rental-agreement-generator'
+      preLoaderRoute: typeof RentalAgreementGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/resize-pdf': {
@@ -6390,6 +7736,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignatureResizerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sip-calculator': {
+      id: '/sip-calculator'
+      path: '/sip-calculator'
+      fullPath: '/sip-calculator'
+      preLoaderRoute: typeof SipCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/slug-generator': {
       id: '/slug-generator'
       path: '/slug-generator'
@@ -6481,6 +7834,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StatisticsCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stopwatch': {
+      id: '/stopwatch'
+      path: '/stopwatch'
+      fullPath: '/stopwatch'
+      preLoaderRoute: typeof StopwatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/string-escaper': {
       id: '/string-escaper'
       path: '/string-escaper'
@@ -6509,6 +7869,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SubnetCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/svg-optimizer': {
+      id: '/svg-optimizer'
+      path: '/svg-optimizer'
+      fullPath: '/svg-optimizer'
+      preLoaderRoute: typeof SvgOptimizerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/svg-to-png': {
       id: '/svg-to-png'
       path: '/svg-to-png'
@@ -6535,6 +7902,13 @@ declare module '@tanstack/react-router' {
       path: '/text-compare'
       fullPath: '/text-compare'
       preLoaderRoute: typeof TextCompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/text-encryptor': {
+      id: '/text-encryptor'
+      path: '/text-encryptor'
+      fullPath: '/text-encryptor'
+      preLoaderRoute: typeof TextEncryptorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/text-repeater': {
@@ -6607,6 +7981,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TipCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tone-generator': {
+      id: '/tone-generator'
+      path: '/tone-generator'
+      fullPath: '/tone-generator'
+      preLoaderRoute: typeof ToneGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools': {
       id: '/tools'
       path: '/tools'
@@ -6633,6 +8014,13 @@ declare module '@tanstack/react-router' {
       path: '/txt-to-pdf'
       fullPath: '/txt-to-pdf'
       preLoaderRoute: typeof TxtToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/typing-speed-test': {
+      id: '/typing-speed-test'
+      path: '/typing-speed-test'
+      fullPath: '/typing-speed-test'
+      preLoaderRoute: typeof TypingSpeedTestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ulid-generator': {
@@ -6663,6 +8051,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnitConverterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/unit-price-calculator': {
+      id: '/unit-price-calculator'
+      path: '/unit-price-calculator'
+      fullPath: '/unit-price-calculator'
+      preLoaderRoute: typeof UnitPriceCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/unlock-pdf': {
       id: '/unlock-pdf'
       path: '/unlock-pdf'
@@ -6670,11 +8065,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnlockPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/upi-qr-code': {
+      id: '/upi-qr-code'
+      path: '/upi-qr-code'
+      fullPath: '/upi-qr-code'
+      preLoaderRoute: typeof UpiQrCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/upside-down-text': {
       id: '/upside-down-text'
       path: '/upside-down-text'
       fullPath: '/upside-down-text'
       preLoaderRoute: typeof UpsideDownTextRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/url-cleaner': {
+      id: '/url-cleaner'
+      path: '/url-cleaner'
+      fullPath: '/url-cleaner'
+      preLoaderRoute: typeof UrlCleanerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/url-decode': {
@@ -6703,6 +8112,13 @@ declare module '@tanstack/react-router' {
       path: '/url-parser'
       fullPath: '/url-parser'
       preLoaderRoute: typeof UrlParserRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/utm-builder': {
+      id: '/utm-builder'
+      path: '/utm-builder'
+      fullPath: '/utm-builder'
+      preLoaderRoute: typeof UtmBuilderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/uuid-generator': {
@@ -6780,6 +8196,13 @@ declare module '@tanstack/react-router' {
       path: '/webp-to-png'
       fullPath: '/webp-to-png'
       preLoaderRoute: typeof WebpToPngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wifi-qr-code': {
+      id: '/wifi-qr-code'
+      path: '/wifi-qr-code'
+      fullPath: '/wifi-qr-code'
+      preLoaderRoute: typeof WifiQrCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/word-counter': {
@@ -6879,12 +8302,16 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AcceptableUseRoute: AcceptableUseRoute,
+  AdMetricsCalculatorRoute: AdMetricsCalculatorRoute,
   AddBorderToImageRoute: AddBorderToImageRoute,
   AddDateToPdfRoute: AddDateToPdfRoute,
+  AddLogoToImageRoute: AddLogoToImageRoute,
   AddPrefixSuffixRoute: AddPrefixSuffixRoute,
   AddTextToImageRoute: AddTextToImageRoute,
   AdjustImageRoute: AdjustImageRoute,
   AiModelsRoute: AiModelsRoute,
+  AnnotatePdfRoute: AnnotatePdfRoute,
+  AsciiTableRoute: AsciiTableRoute,
   AspectRatioCalculatorRoute: AspectRatioCalculatorRoute,
   AssetLibraryRoute: AssetLibraryRoute,
   AttendanceCalculatorRoute: AttendanceCalculatorRoute,
@@ -6900,24 +8327,30 @@ const rootRouteChildren: RootRouteChildren = {
   BatesNumberingRoute: BatesNumberingRoute,
   BillSplitterRoute: BillSplitterRoute,
   BinaryToTextRoute: BinaryToTextRoute,
+  BiodataMakerRoute: BiodataMakerRoute,
   BlurImageRoute: BlurImageRoute,
   BmiCalculatorRoute: BmiCalculatorRoute,
   BmpToJpgRoute: BmpToJpgRoute,
   BmpToPngRoute: BmpToPngRoute,
+  BreakEvenCalculatorRoute: BreakEvenCalculatorRoute,
   BudgetPlannerRoute: BudgetPlannerRoute,
   CaesarCipherRoute: CaesarCipherRoute,
+  CagrCalculatorRoute: CagrCalculatorRoute,
   CalendarEventGeneratorRoute: CalendarEventGeneratorRoute,
   CalorieCalculatorRoute: CalorieCalculatorRoute,
   CareersRoute: CareersRoute,
   CaseConverterRoute: CaseConverterRoute,
   CbzToPdfRoute: CbzToPdfRoute,
   CertificateDecoderRoute: CertificateDecoderRoute,
+  ChangePdfPasswordRoute: ChangePdfPasswordRoute,
   CharCodeConverterRoute: CharCodeConverterRoute,
+  ChatToPdfRoute: ChatToPdfRoute,
   ChmodCalculatorRoute: ChmodCalculatorRoute,
   CitationGeneratorRoute: CitationGeneratorRoute,
   CodePlaygroundRoute: CodePlaygroundRoute,
   CollageMakerRoute: CollageMakerRoute,
   ColorConverterRoute: ColorConverterRoute,
+  ColorPaletteGeneratorRoute: ColorPaletteGeneratorRoute,
   ComparePdfRoute: ComparePdfRoute,
   CompressImageTo100kbRoute: CompressImageTo100kbRoute,
   CompressImageTo10kbRoute: CompressImageTo10kbRoute,
@@ -6935,14 +8368,25 @@ const rootRouteChildren: RootRouteChildren = {
   CompressPdfTo200kbRoute: CompressPdfTo200kbRoute,
   CompressVideoRoute: CompressVideoRoute,
   ContactRoute: ContactRoute,
+  ContactQrCodeRoute: ContactQrCodeRoute,
   CookiesRoute: CookiesRoute,
   CopyrightRoute: CopyrightRoute,
+  CountdownTimerRoute: CountdownTimerRoute,
+  CreateZipRoute: CreateZipRoute,
   CreatorHubRoute: CreatorHubRoute,
+  CreditNoteGeneratorRoute: CreditNoteGeneratorRoute,
   CronExplainerRoute: CronExplainerRoute,
   CropPdfRoute: CropPdfRoute,
   CropVideoRoute: CropVideoRoute,
+  CssBorderRadiusGeneratorRoute: CssBorderRadiusGeneratorRoute,
+  CssButtonGeneratorRoute: CssButtonGeneratorRoute,
   CssFormatterRoute: CssFormatterRoute,
+  CssGlassGeneratorRoute: CssGlassGeneratorRoute,
+  CssGradientGeneratorRoute: CssGradientGeneratorRoute,
+  CssGridGeneratorRoute: CssGridGeneratorRoute,
   CssMinifierRoute: CssMinifierRoute,
+  CssShadowGeneratorRoute: CssShadowGeneratorRoute,
+  CssTextShadowGeneratorRoute: CssTextShadowGeneratorRoute,
   CsvColumnsRoute: CsvColumnsRoute,
   CsvDelimiterConverterRoute: CsvDelimiterConverterRoute,
   CsvFilterRoute: CsvFilterRoute,
@@ -6956,9 +8400,11 @@ const rootRouteChildren: RootRouteChildren = {
   CsvToSqlRoute: CsvToSqlRoute,
   CsvToTsvRoute: CsvToTsvRoute,
   CsvTransposeRoute: CsvTransposeRoute,
+  CurlConverterRoute: CurlConverterRoute,
   DataSizeConverterRoute: DataSizeConverterRoute,
   DateCalculatorRoute: DateCalculatorRoute,
   DayOfWeekCalculatorRoute: DayOfWeekCalculatorRoute,
+  DeleteBlankPdfPagesRoute: DeleteBlankPdfPagesRoute,
   DeletePdfPagesRoute: DeletePdfPagesRoute,
   DesignStudioRoute: DesignStudioRoute,
   DiceRollerRoute: DiceRollerRoute,
@@ -6966,9 +8412,11 @@ const rootRouteChildren: RootRouteChildren = {
   DiscountCalculatorRoute: DiscountCalculatorRoute,
   DocumentCheckerRoute: DocumentCheckerRoute,
   DuplicatePdfPagesRoute: DuplicatePdfPagesRoute,
+  ElectricityCostCalculatorRoute: ElectricityCostCalculatorRoute,
   EmiCalculatorRoute: EmiCalculatorRoute,
   EnvToJsonRoute: EnvToJsonRoute,
   EpubToPdfRoute: EpubToPdfRoute,
+  ExamSeatingPlanRoute: ExamSeatingPlanRoute,
   ExcelConverterRoute: ExcelConverterRoute,
   ExcelToCsvRoute: ExcelToCsvRoute,
   ExcelToPdfRoute: ExcelToPdfRoute,
@@ -6978,20 +8426,27 @@ const rootRouteChildren: RootRouteChildren = {
   ExtractOddEvenPagesRoute: ExtractOddEvenPagesRoute,
   ExtractPdfImagesRoute: ExtractPdfImagesRoute,
   ExtractUrlsRoute: ExtractUrlsRoute,
+  ExtractZipRoute: ExtractZipRoute,
   FancyTextRoute: FancyTextRoute,
   FaviconGeneratorRoute: FaviconGeneratorRoute,
+  FdCalculatorRoute: FdCalculatorRoute,
   FileChecksumRoute: FileChecksumRoute,
   FileInspectorRoute: FileInspectorRoute,
+  FileLockerRoute: FileLockerRoute,
   FileToPdfRoute: FileToPdfRoute,
+  FillPdfFormRoute: FillPdfFormRoute,
   FilterLinesRoute: FilterLinesRoute,
   FindAndReplaceRoute: FindAndReplaceRoute,
   FlashcardsRoute: FlashcardsRoute,
   FlattenPdfRoute: FlattenPdfRoute,
   FractionCalculatorRoute: FractionCalculatorRoute,
+  FreelanceRateCalculatorRoute: FreelanceRateCalculatorRoute,
   FuelCostCalculatorRoute: FuelCostCalculatorRoute,
   GcdLcmCalculatorRoute: GcdLcmCalculatorRoute,
   GifToJpgRoute: GifToJpgRoute,
   GifToPngRoute: GifToPngRoute,
+  GitignoreGeneratorRoute: GitignoreGeneratorRoute,
+  GoldPriceCalculatorRoute: GoldPriceCalculatorRoute,
   GovernmentStandardsRoute: GovernmentStandardsRoute,
   GpaCalculatorRoute: GpaCalculatorRoute,
   GradeCalculatorRoute: GradeCalculatorRoute,
@@ -7009,6 +8464,7 @@ const rootRouteChildren: RootRouteChildren = {
   HmacGeneratorRoute: HmacGeneratorRoute,
   HtmlEntitiesRoute: HtmlEntitiesRoute,
   HtmlTableToCsvRoute: HtmlTableToCsvRoute,
+  HtmlToMarkdownRoute: HtmlToMarkdownRoute,
   HtmlToPdfRoute: HtmlToPdfRoute,
   HttpStatusCodesRoute: HttpStatusCodesRoute,
   IbanValidatorRoute: IbanValidatorRoute,
@@ -7021,20 +8477,26 @@ const rootRouteChildren: RootRouteChildren = {
   ImageDimensionsDpiRoute: ImageDimensionsDpiRoute,
   ImageMetadataRoute: ImageMetadataRoute,
   ImageResizerRoute: ImageResizerRoute,
+  ImageToAsciiRoute: ImageToAsciiRoute,
   ImageToBase64Route: ImageToBase64Route,
   ImageToTextRoute: ImageToTextRoute,
   ImagesToPdfRoute: ImagesToPdfRoute,
+  InflationCalculatorRoute: InflationCalculatorRoute,
   InspectPdfRoute: InspectPdfRoute,
   InterestCalculatorRoute: InterestCalculatorRoute,
   InterleavePdfRoute: InterleavePdfRoute,
   InvertImageRoute: InvertImageRoute,
+  InvitationMakerRoute: InvitationMakerRoute,
   InvoiceGeneratorRoute: InvoiceGeneratorRoute,
+  IpRangeToCidrRoute: IpRangeToCidrRoute,
+  Ipv6CalculatorRoute: Ipv6CalculatorRoute,
   IsbnValidatorRoute: IsbnValidatorRoute,
   JoinLinesRoute: JoinLinesRoute,
   JpgToPdfRoute: JpgToPdfRoute,
   JpgToPngRoute: JpgToPngRoute,
   JpgToTiffRoute: JpgToTiffRoute,
   JpgToWebpRoute: JpgToWebpRoute,
+  JsonDiffRoute: JsonDiffRoute,
   JsonEscapeRoute: JsonEscapeRoute,
   JsonFlattenRoute: JsonFlattenRoute,
   JsonFormatterRoute: JsonFormatterRoute,
@@ -7043,20 +8505,29 @@ const rootRouteChildren: RootRouteChildren = {
   JsonQueryRoute: JsonQueryRoute,
   JsonSchemaGeneratorRoute: JsonSchemaGeneratorRoute,
   JsonToCsvRoute: JsonToCsvRoute,
+  JsonToSqlRoute: JsonToSqlRoute,
   JsonToTypescriptRoute: JsonToTypescriptRoute,
   JsonToXmlRoute: JsonToXmlRoute,
   JsonToYamlRoute: JsonToYamlRoute,
   JwtDecoderRoute: JwtDecoderRoute,
+  JwtGeneratorRoute: JwtGeneratorRoute,
+  KeyPairGeneratorRoute: KeyPairGeneratorRoute,
+  LandAreaConverterRoute: LandAreaConverterRoute,
   LearningResourcesRoute: LearningResourcesRoute,
+  LetterWriterRoute: LetterWriterRoute,
   LineNumbersRoute: LineNumbersRoute,
   ListCompareRoute: ListCompareRoute,
   LoremIpsumGeneratorRoute: LoremIpsumGeneratorRoute,
   MarkdownEditorRoute: MarkdownEditorRoute,
   MarkdownTableToCsvRoute: MarkdownTableToCsvRoute,
   MarkdownToPdfRoute: MarkdownToPdfRoute,
+  MedicineScheduleRoute: MedicineScheduleRoute,
+  MemeMakerRoute: MemeMakerRoute,
   MergePdfRoute: MergePdfRoute,
   MergeVideosRoute: MergeVideosRoute,
+  MetronomeRoute: MetronomeRoute,
   MimeTypeLookupRoute: MimeTypeLookupRoute,
+  MockDataGeneratorRoute: MockDataGeneratorRoute,
   MorseCodeRoute: MorseCodeRoute,
   MovToMp4Route: MovToMp4Route,
   Mp3ConverterRoute: Mp3ConverterRoute,
@@ -7069,6 +8540,7 @@ const rootRouteChildren: RootRouteChildren = {
   NewcomerAustraliaRoute: NewcomerAustraliaRoute,
   NewcomerCanadaRoute: NewcomerCanadaRoute,
   NewcomerUkRoute: NewcomerUkRoute,
+  NoiseGeneratorRoute: NoiseGeneratorRoute,
   NumberBaseConverterRoute: NumberBaseConverterRoute,
   NumberFormatterRoute: NumberFormatterRoute,
   NumberToWordsRoute: NumberToWordsRoute,
@@ -7098,6 +8570,7 @@ const rootRouteChildren: RootRouteChildren = {
   PdfViewerRoute: PdfViewerRoute,
   PdfWordCounterRoute: PdfWordCounterRoute,
   PercentageCalculatorRoute: PercentageCalculatorRoute,
+  PhotoFiltersRoute: PhotoFiltersRoute,
   PhotoStudioRoute: PhotoStudioRoute,
   PixelateImageRoute: PixelateImageRoute,
   PngToJpgRoute: PngToJpgRoute,
@@ -7105,18 +8578,27 @@ const rootRouteChildren: RootRouteChildren = {
   PngToTiffRoute: PngToTiffRoute,
   PngToWebpRoute: PngToWebpRoute,
   PomodoroTimerRoute: PomodoroTimerRoute,
+  PowerpointToPdfRoute: PowerpointToPdfRoute,
+  PpfCalculatorRoute: PpfCalculatorRoute,
   PrimeFactorizationRoute: PrimeFactorizationRoute,
   PrivacyRoute: PrivacyRoute,
+  ProfitMarginCalculatorRoute: ProfitMarginCalculatorRoute,
   ProtectPdfRoute: ProtectPdfRoute,
   PunycodeConverterRoute: PunycodeConverterRoute,
+  PurchaseOrderGeneratorRoute: PurchaseOrderGeneratorRoute,
   PythonPlaygroundRoute: PythonPlaygroundRoute,
   QrCodeGeneratorRoute: QrCodeGeneratorRoute,
+  QrCodeScannerRoute: QrCodeScannerRoute,
+  QuadraticSolverRoute: QuadraticSolverRoute,
   QueryStringConverterRoute: QueryStringConverterRoute,
+  QuotationGeneratorRoute: QuotationGeneratorRoute,
   RandomLinePickerRoute: RandomLinePickerRoute,
   RandomNumberGeneratorRoute: RandomNumberGeneratorRoute,
   RandomTokenGeneratorRoute: RandomTokenGeneratorRoute,
   RatioCalculatorRoute: RatioCalculatorRoute,
+  RdCalculatorRoute: RdCalculatorRoute,
   ReadabilityCheckerRoute: ReadabilityCheckerRoute,
+  ReceiptGeneratorRoute: ReceiptGeneratorRoute,
   RecentRoute: RecentRoute,
   RedactPdfRoute: RedactPdfRoute,
   RedactionStatusRoute: RedactionStatusRoute,
@@ -7128,6 +8610,7 @@ const rootRouteChildren: RootRouteChildren = {
   RemoveLineBreaksRoute: RemoveLineBreaksRoute,
   RemovePdfMetadataRoute: RemovePdfMetadataRoute,
   RemovePunctuationRoute: RemovePunctuationRoute,
+  RentalAgreementGeneratorRoute: RentalAgreementGeneratorRoute,
   ResizePdfRoute: ResizePdfRoute,
   ResizeVideoRoute: ResizeVideoRoute,
   ReversePdfRoute: ReversePdfRoute,
@@ -7150,6 +8633,7 @@ const rootRouteChildren: RootRouteChildren = {
   SharpenImageRoute: SharpenImageRoute,
   SignPdfRoute: SignPdfRoute,
   SignatureResizerRoute: SignatureResizerRoute,
+  SipCalculatorRoute: SipCalculatorRoute,
   SlugGeneratorRoute: SlugGeneratorRoute,
   SmartQuotesRoute: SmartQuotesRoute,
   SortLinesRoute: SortLinesRoute,
@@ -7163,14 +8647,17 @@ const rootRouteChildren: RootRouteChildren = {
   SqlPlaygroundRoute: SqlPlaygroundRoute,
   SquareImageRoute: SquareImageRoute,
   StatisticsCalculatorRoute: StatisticsCalculatorRoute,
+  StopwatchRoute: StopwatchRoute,
   StringEscaperRoute: StringEscaperRoute,
   StripHtmlTagsRoute: StripHtmlTagsRoute,
   StudentResourcesRoute: StudentResourcesRoute,
   SubnetCalculatorRoute: SubnetCalculatorRoute,
+  SvgOptimizerRoute: SvgOptimizerRoute,
   SvgToPngRoute: SvgToPngRoute,
   TermsRoute: TermsRoute,
   TextCleanerRoute: TextCleanerRoute,
   TextCompareRoute: TextCompareRoute,
+  TextEncryptorRoute: TextEncryptorRoute,
   TextRepeaterRoute: TextRepeaterRoute,
   TextReverserRoute: TextReverserRoute,
   TextToBinaryRoute: TextToBinaryRoute,
@@ -7181,20 +8668,26 @@ const rootRouteChildren: RootRouteChildren = {
   TimeZoneConverterRoute: TimeZoneConverterRoute,
   TimestampConverterRoute: TimestampConverterRoute,
   TipCalculatorRoute: TipCalculatorRoute,
+  ToneGeneratorRoute: ToneGeneratorRoute,
   ToolsRoute: ToolsRoute,
   TrimVideoRoute: TrimVideoRoute,
   TsvToCsvRoute: TsvToCsvRoute,
   TxtToPdfRoute: TxtToPdfRoute,
+  TypingSpeedTestRoute: TypingSpeedTestRoute,
   UlidGeneratorRoute: UlidGeneratorRoute,
   UnicodeEscapeRoute: UnicodeEscapeRoute,
   UnicodeInspectorRoute: UnicodeInspectorRoute,
   UnitConverterRoute: UnitConverterRoute,
+  UnitPriceCalculatorRoute: UnitPriceCalculatorRoute,
   UnlockPdfRoute: UnlockPdfRoute,
+  UpiQrCodeRoute: UpiQrCodeRoute,
   UpsideDownTextRoute: UpsideDownTextRoute,
+  UrlCleanerRoute: UrlCleanerRoute,
   UrlDecodeRoute: UrlDecodeRoute,
   UrlDefangRoute: UrlDefangRoute,
   UrlEncoderRoute: UrlEncoderRoute,
   UrlParserRoute: UrlParserRoute,
+  UtmBuilderRoute: UtmBuilderRoute,
   UuidGeneratorRoute: UuidGeneratorRoute,
   VideoStudioRoute: VideoStudioRoute,
   VideoToFramesRoute: VideoToFramesRoute,
@@ -7206,6 +8699,7 @@ const rootRouteChildren: RootRouteChildren = {
   WebmToMp4Route: WebmToMp4Route,
   WebpToJpgRoute: WebpToJpgRoute,
   WebpToPngRoute: WebpToPngRoute,
+  WifiQrCodeRoute: WifiQrCodeRoute,
   WordCounterRoute: WordCounterRoute,
   WordFrequencyRoute: WordFrequencyRoute,
   WordToPdfRoute: WordToPdfRoute,

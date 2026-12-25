@@ -314,6 +314,9 @@ importers:
       jsbarcode:
         specifier: 3.12.3
         version: 3.12.3
+      jsqr:
+        specifier: 1.4.0
+        version: 1.4.0
       micromark:
         specifier: 4.0.3
         version: 4.0.3
@@ -339,18 +342,33 @@ importers:
 
   modules/file-center:
     dependencies:
+      '@cantoo/pdf-lib':
+        specifier: 2.11.1
+        version: 2.11.1(html-entities@2.6.0)
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@platform/data-lab':
+        specifier: workspace:*
+        version: link:../data-lab
+      '@platform/dev-tools':
+        specifier: workspace:*
+        version: link:../dev-tools
       '@platform/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@platform/image-tools':
+        specifier: workspace:*
+        version: link:../image-tools
       '@platform/pdf-tools':
         specifier: workspace:*
         version: link:../pdf-tools
       '@platform/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
     devDependencies:
       '@types/react':
         specifier: ^19.1.10

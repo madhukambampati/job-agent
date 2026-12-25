@@ -5,7 +5,10 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./invoice": "./src/invoice/InvoiceGenerator.tsx"
+    "./invoice": "./src/invoice/InvoiceGenerator.tsx",
+    "./archive": "./src/archive/Archive.tsx",
+    "./invitation": "./src/cards/Invitation.tsx",
+    "./papers": "./src/papers/PaperMaker.tsx"
   },
   "scripts": {
     "test": "vitest run",
@@ -14,8 +17,13 @@
   "dependencies": {
     "@platform/i18n": "workspace:*",
     "@platform/core": "workspace:*",
+    "@cantoo/pdf-lib": "2.11.1",
+    "@platform/data-lab": "workspace:*",
+    "@platform/dev-tools": "workspace:*",
+    "@platform/image-tools": "workspace:*",
     "@platform/pdf-tools": "workspace:*",
-    "@platform/ui": "workspace:*"
+    "@platform/ui": "workspace:*",
+    "fflate": "0.8.3"
   },
   "peerDependencies": {
     "react": "^19.0.0"

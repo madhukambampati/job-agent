@@ -89,10 +89,10 @@ export async function browserText(model: DocxModel, progress?: (page: number) =>
   const visit = (blocks: DocxModel["notes"] | undefined): void => {
     for (const b of blocks ?? []) {
       if (b.t === "table") for (const r of b.rows) for (const c of r.cells) visit(c.blocks);
-      else for (const i of b.items) if (i.t === "text") for (const c of i.text) if (c > "\u024F") letters.add(c);
+      else for (const i of b.label ? [...b.items, { t: "text" as const, text: b.label.text }] : b.items) if (i.t === "text") for (const c of i.text) if (c > "\u024F") letters.add(c);
     }
   };
-  for (const s of model.sections) { visit(s.blocks); visit(s.header); visit(s.footer); visit(s.first?.header); visit(s.first?.footer); }
+  for (const s of model.sections) { visit(s.blocks); visit(s.header); visit(s.footer); visit(s.first?.header); visit(s.first?.footer); for (const x of s.shapes ?? []) visit(x.blocks); }
   visit(model.notes);
   if (letters.size) {
     const sample = [...letters].slice(0, 5000).join("");

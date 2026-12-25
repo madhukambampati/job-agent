@@ -403,6 +403,11 @@ export function numberFooter(size: number, font: string): Block[] {
   const run: RunProps = { ...BASE_RUN, size: Math.max(8, size * 0.8), font, color: "555555" };
   return [{ t: "para", style: "", props: { ...BASE_PARA, align: "center" }, items: [{ t: "field", field: "PAGE", props: run }], mark: run }];
 }
+/** A small centred line, such as a notice that must stay with the paper. */
+export function textFooter(text: string, font: string): Block[] {
+  const run: RunProps = { ...BASE_RUN, size: 7.5, font, color: "555555" };
+  return [{ t: "para", style: "", props: { ...BASE_PARA, align: "center" }, items: [{ t: "text", text, props: run }], mark: run }];
+}
 export function docOf(sections: Section[], extra: Partial<DocxModel> = {}): DocxModel {
   return { sections, notes: [], warnings: [], title: "", author: "", addSpacing: false, ...extra };
 }

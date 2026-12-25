@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { tools, DEV_GROUPS, devHowTo } from "../src";
-import { META } from "../src/meta";
+import { META, PREVIEW_PAGES } from "../src/meta";
 import { SPECS, type Values } from "../src/specs";
 
 const defaults = (id: string): Values => {
@@ -17,7 +17,7 @@ describe("registry", () => {
       expect(SPECS[m.of ?? m.id], m.id).toBeDefined();
       expect(devHowTo(m.id)!.length, m.id).toBe(3);
     }
-    expect(Object.values(DEV_GROUPS).flat()).toHaveLength(META.filter((m) => !m.of).length);
+    expect(Object.values(DEV_GROUPS).flat()).toHaveLength(META.filter((m) => !m.of).length + PREVIEW_PAGES.length);
     // Preset defaults name real options.
     for (const m of META.filter((x) => x.defaults)) for (const k of Object.keys(m.defaults!)) expect(SPECS[m.of!]!.options!.some((o) => o.key === k), `${m.id}.${k}`).toBe(true);
   });
@@ -28,7 +28,7 @@ describe("every tool runs on its example", () => {
     const spec = SPECS[m.of ?? m.id]!;
     if (spec.input === "file") continue;
     test(m.id, async () => {
-      const options = { ...defaults(m.id), key: "k" };
+      const options = { ...defaults(m.id), key: "k", pass: "correct horse" };
       const sample = typeof spec.sample === "function" ? spec.sample(options) : spec.sample;
       const out = await spec.run({ text: m.sample ?? sample ?? "Secret pass 2026!", text2: spec.second?.sample }, options);
       expect(out.error).toBeUndefined();

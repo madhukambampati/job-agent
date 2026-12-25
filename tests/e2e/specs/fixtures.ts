@@ -16,7 +16,7 @@ export const test = base.extend<{ guard: { requests: string[]; expectedNotFound:
     const expectedNotFound = new Set<string>();
     const expectedOcrParameters: string[] = [];
     const visitorChecks: Promise<void>[] = [];
-    const pdfSuite = /^(?:pdf-.*|qa-pdf-fixes|document-workflows|sign-drag|qa-new-tools|private-ai)\.spec\.ts$/.test(testInfo.file.split(/[\\/]/).pop()!);
+    const pdfSuite = /^(?:pdf-.*|qa-pdf-fixes|document-workflows|file-to-pdf|sign-drag|qa-new-tools|private-ai)\.spec\.ts$/.test(testInfo.file.split(/[\\/]/).pop()!);
     const origin = new URL(baseURL!).origin;
     const routes = new Set<string>();
     if (pdfSuite) {

@@ -1,6 +1,7 @@
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { PdfError, type RasterPage } from "../engine";
+import { inkOf, type PageSigns } from "../engine/forms";
 
 type PdfJs = typeof import("pdfjs-dist");
 let lib: Promise<PdfJs> | null = null;
@@ -99,6 +100,22 @@ export async function pageText(doc: PDFDocumentProxy, index: number): Promise<st
   const page = await doc.getPage(index + 1);
   const tc = await page.getTextContent();
   return tc.items.map((i) => ("str" in i ? i.str : "")).join(" ").trim();
+}
+
+/** Everything on a page that could matter to its reader, for finding blank pages. */
+export async function pageSigns(doc: PDFDocumentProxy, index: number): Promise<PageSigns> {
+  const { OPS } = await pdfjs(), page = await doc.getPage(index + 1);
+  const words = (await page.getTextContent()).items.map(i => "str" in i ? i.str : "").join(""), extras = (await page.getAnnotations()).length > 0;
+  const drawn = new Set((await page.getOperatorList()).fnArray), has = (...ops: number[]) => ops.some(o => drawn.has(o));
+  const { canvas } = await renderPage(doc, index, 72, "display");
+  try {
+    const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+    return {
+      text: !words && has(OPS.showText, OPS.showSpacedText, OPS.nextLineShowText, OPS.nextLineSetSpacingShowText) ? null : words, extras,
+      pictures: has(OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintInlineImageXObjectGroup, OPS.paintImageXObjectRepeat, OPS.paintImageMaskXObject, OPS.paintImageMaskXObjectGroup, OPS.paintImageMaskXObjectRepeat, OPS.paintSolidColorImageMask),
+      ink: inkOf(data), faint: inkOf(data, 8),
+    };
+  } finally { canvas.width = canvas.height = 0; }
 }
 
 export function canvasToBlob(c: HTMLCanvasElement, type: "image/jpeg" | "image/png", quality = 0.9): Promise<Blob> {

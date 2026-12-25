@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Button, Field, inputClass } from "@platform/ui";
-import { palette, toHex } from "../engine/effects";
+import { Button, downloadFile, Field, inputClass } from "@platform/ui";
+import { asciiArt, palette, toHex } from "../engine/effects";
 import { decodeImage, loadFile, checkDecodable, ImageError } from "../browser/decode";
 import { render } from "../browser/render";
 import { FilePicker } from "../components/FilePicker";
 
 /** Pages that read one image and show text or colours: Image to Base64, Colour palette, Colour picker. */
-export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "picker" }) {
+export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "picker" | "ascii" }) {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dataUrl, setDataUrl] = useState("");
@@ -16,6 +16,7 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
   const [picked, setPicked] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
   const [wrap, setWrap] = useState<"url" | "css" | "html" | "raw">("url");
+  const [art, setArt] = useState(""), [cols, setCols] = useState(80), [dark, setDark] = useState(false);
   const [pos, setPos] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
@@ -34,6 +35,15 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
           return;
         }
         const d = await decodeImage(f);
+        if (mode === "ascii") {
+          // Letters are about twice as tall as they are wide.
+          const whole = render(d, { resize: { mode: "fit", width: 1200, height: 1200 } }).canvas; d.close();
+          const small = document.createElement("canvas"); small.width = cols; small.height = Math.max(1, Math.min(600, Math.round((cols * whole.height) / whole.width * 0.5)));
+          const x = small.getContext("2d")!; x.imageSmoothingQuality = "high"; x.drawImage(whole, 0, 0, small.width, small.height);
+          const id = x.getImageData(0, 0, small.width, small.height);
+          if (live) setArt(asciiArt({ data: id.data, width: id.width, height: id.height }, dark));
+          return;
+        }
         const r = render(d, { resize: { mode: "fit", width: mode === "picker" ? 800 : 400, height: mode === "picker" ? 800 : 400 }, nearestNeighbour: mode === "palette" });
         d.close();
         if (!live) return;
@@ -42,7 +52,7 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
       } catch (e) { if (live) setError(e instanceof Error ? e.message : String(e)); }
     })();
     return () => { live = false; };
-  }, [file, mode, count]);
+  }, [file, mode, count, cols, dark]);
 
   const pick = (x: number, y: number) => {
     if (!canvas) return;
@@ -58,7 +68,7 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
 
   return (
     <div className="space-y-4">
-      <FilePicker multiple={false} label="Choose an image" onFiles={(f) => { setFile(f[0] ?? null); setPicked([]); setColors([]); setDataUrl(""); setCanvas(null); }} />
+      <FilePicker multiple={false} label="Choose an image" onFiles={(f) => { setFile(f[0] ?? null); setPicked([]); setColors([]); setDataUrl(""); setCanvas(null); setArt(""); }} />
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       {mode === "base64" && dataUrl && (
         <section aria-label="Result" className="space-y-2 rounded-2xl border bg-card p-4">
@@ -66,6 +76,14 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
           <Field label="Base64 result">{(p) => <textarea {...p} readOnly rows={6} className={`${inputClass} font-mono text-xs`} value={wrapped} />}</Field>
           <p className="text-sm text-muted-foreground">{wrapped.length.toLocaleString("en")} characters, about a third larger than the file. Best for small icons; large images slow pages down.</p>
           <Button onClick={() => void copy(wrapped)}>Copy</Button>
+        </section>
+      )}
+      {mode === "ascii" && art && (
+        <section aria-label="Result" className="space-y-3 rounded-2xl border bg-card p-4">
+          <Field label={`Width: ${cols} letters`}>{(p) => <input {...p} type="range" min={20} max={200} value={cols} onChange={(e) => setCols(Number(e.target.value))} className="w-full accent-[var(--primary)]" />}</Field>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[var(--primary)]" checked={dark} onChange={(e) => setDark(e.target.checked)} />For a dark background</label>
+          <pre role="img" aria-label="Your picture drawn with letters" tabIndex={0} dir="ltr" className="max-h-[32rem] overflow-auto rounded-lg border p-3 font-mono leading-none" style={{ fontSize: "7px", ...(dark ? { background: "#111", color: "#eee" } : { background: "#fff", color: "#111" }) }}>{art}</pre>
+          <div className="flex flex-wrap gap-2"><Button variant="primary" onClick={() => void copy(art)}>Copy</Button><Button onClick={() => downloadFile("ascii-art.txt", new Blob([art], { type: "text/plain" }))}>Download</Button></div>
         </section>
       )}
       {mode === "palette" && colors.length > 0 && (

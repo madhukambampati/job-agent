@@ -36,6 +36,9 @@ export function registerOffline() {
   });
 }
 
+/** Keeps files that arrived after the first load, which the worker may not have seen, for offline use. */
+export const keepForOffline = () => { if (current.supported && !saveData()) void post("warm"); };
+
 /** Asks the worker to download every remaining file now (Settings button). */
 export const downloadForOffline = () => { emit({ downloading: true }); void post("fill"); };
 export const stopOfflineDownload = () => void post("cancel");

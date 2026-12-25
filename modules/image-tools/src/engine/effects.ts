@@ -197,3 +197,36 @@ export function encodeIco(pngs: { size: number; bytes: Uint8Array }[]): Uint8Arr
   });
   return out;
 }
+
+export const FILTERS = ["warm", "cool", "faded", "noir", "duotone", "poster", "sketch", "emboss", "vignette", "grain"] as const;
+export type Filter = (typeof FILTERS)[number];
+/** Photo looks. `amount` from 0 (unchanged) to 1. `from` and `to` are the dark and light colours of a duotone. */
+export function filter(i: Img, look: Filter, amount = 1, from = "#1b1464", to = "#ffd166"): Img {
+  const { width: w, height: h } = i, at = (x: number, y: number) => { const p = (Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))) * 4; return lum(i.data[p]!, i.data[p + 1]!, i.data[p + 2]!); };
+  const a = parseHex(from), b = parseHex(to), o = copy(i), d = o.data;
+  // A fixed sequence, so the preview and the saved file get the same grain.
+  let seed = 1; const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+  for (let y = 0, p = 0; y < h; y++) for (let x = 0; x < w; x++, p += 4) {
+    const r = d[p]!, g = d[p + 1]!, c = d[p + 2]!, l = lum(r, g, c);
+    let v: number[];
+    if (look === "warm") v = [r * 1.12 + 8, g * 1.02 + 2, c * 0.82];
+    else if (look === "cool") v = [r * 0.86, g * 1.01, c * 1.14 + 8];
+    else if (look === "faded") v = [r * 0.72 + 58, g * 0.7 + 52, c * 0.62 + 58];
+    else if (look === "noir") { const k = (l - 128) * 1.55 + 118; v = [k, k, k]; }
+    else if (look === "duotone") { const t = l / 255; v = [0, 1, 2].map(n => a[n]! + (b[n]! - a[n]!) * t); }
+    else if (look === "poster") v = [r, g, c].map(n => Math.round(n / 63.75) * 63.75);
+    else if (look === "sketch") { const gx = at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1), gy = at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1), k = 255 - Math.min(255, Math.hypot(gx, gy)); v = [k, k, k]; }
+    else if (look === "emboss") { const k = 128 + (at(x + 1, y + 1) - at(x - 1, y - 1)); v = [k, k, k]; }
+    else if (look === "vignette") { const e = Math.max(0, Math.hypot((x + 0.5) / w - 0.5, (y + 0.5) / h - 0.5) / 0.7071 - 0.35) / 0.65, k = 1 - e * e * 0.85; v = [r * k, g * k, c * k]; }
+    else { const k = (random() - 0.5) * 70; v = [r + k, g + k, c + k]; }
+    d[p] = r + (v[0]! - r) * amount; d[p + 1] = g + (v[1]! - g) * amount; d[p + 2] = c + (v[2]! - c) * amount;
+  }
+  return o;
+}
+
+/** Letters for brightness, dark to light. Feed it a picture already reduced to one pixel per letter. */
+export function asciiArt(i: Img, darkPage = false): string {
+  const marks = darkPage ? " .:-=+*#%@" : "@%#*+=-:. ", out: string[] = [];
+  for (let y = 0; y < i.height; y++) { let line = ""; for (let x = 0; x < i.width; x++) { const p = (y * i.width + x) * 4, a = i.data[p + 3]! / 255, base = darkPage ? 0 : 255; const l = lum(i.data[p]!, i.data[p + 1]!, i.data[p + 2]!) * a + base * (1 - a); line += marks[Math.min(9, Math.floor(l / 25.6))]; } out.push(line.trimEnd()); }
+  return out.join("\n");
+}

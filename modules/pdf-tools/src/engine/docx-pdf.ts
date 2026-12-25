@@ -3,9 +3,10 @@
  * to match the document's (sans, serif or monospaced). Text those fonts can't write, such as Telugu,
  * Hindi or Arabic, is drawn by the browser and placed as a sharp picture of the words.
  */
-import { concatTransformationMatrix, drawObject, PDFDocument, PDFHexString, PDFName, PDFString, popGraphicsState, pushGraphicsState, rgb, setCharacterSqueeze, setWordSpacing, StandardFonts, type PDFFont, type PDFImage, type PDFPage, type PDFRef } from "@cantoo/pdf-lib";
+import { appendBezierCurve, clip, closePath, lineTo, moveTo, concatTransformationMatrix, drawObject, endPath, PDFDocument, PDFHexString, PDFName, PDFString, popGraphicsState, pushGraphicsState, rgb, setCharacterSqueeze, setWordSpacing, StandardFonts, PDFDict, PDFOperator, PDFOperatorNames, type PDFFont, type PDFImage, type PDFPage, type PDFRef } from "@cantoo/pdf-lib";
 import { newPdf } from "./pdf";
-import { DocxError, type Block, type Bookmark, type DocxModel, type Inline, type Line, type PageSetup, type Para, type Picture, type RunProps, type Table } from "./docx";
+import { pathSteps } from "./shapes";
+import { DocxError, type Block, type Bookmark, type DocxModel, type Inline, type Line, type PageSetup, type Para, type Picture, type RunProps, type Shape, type Table } from "./docx";
 
 export type Family = "sans" | "serif" | "mono";
 export interface DrawnStyle { size: number; bold: boolean; italic: boolean; family: Family; color: string; rtl: boolean }
@@ -433,6 +434,59 @@ export async function typeset(model: DocxModel, o: DocxPdfOptions, env: DrawEnv)
     return out;
   }
 
+  // -- Shapes placed on the page (slides)
+  const outline = (d: string) => pathSteps(d).map(({ op, p }) => op === "Z" ? closePath() : op === "M" ? moveTo(p[0]!, p[1]!) : op === "L" ? lineTo(p[0]!, p[1]!) : appendBezierCurve(p[0]!, p[1]!, p[2]!, p[3]!, p[4]!, p[5]!));
+  async function drawShape(page: PDFPage, s: Shape, pageH: number): Promise<void> {
+    const top = pageH - s.y, turn = (deg: number, fh = false, fv = false) => {
+      const a = -deg * Math.PI / 180, cx = s.x + s.w / 2, cy = top - s.h / 2, sx = fh ? -1 : 1, sy = fv ? -1 : 1, [p, q, r, t] = [Math.cos(a) * sx, Math.sin(a) * sx, -Math.sin(a) * sy, Math.cos(a) * sy];
+      page.pushOperators(pushGraphicsState(), concatTransformationMatrix(p, q, r, t, cx - p * cx - r * cy, cy - q * cx - t * cy));
+    };
+    const f = s.fill, border = s.line ? { borderColor: color(s.line.color), borderWidth: s.line.width } : {};
+    if (s.path) {
+      turn(s.rot ?? 0, s.flipH, s.flipV);
+      const image = f?.picture && images.get(f.picture), even = f && f.stops.length > 1;
+      if (image || even) {
+        page.pushOperators(pushGraphicsState(), concatTransformationMatrix(1, 0, 0, -1, s.x, top), ...outline(s.path), clip(), endPath());
+        if (image) page.pushOperators(concatTransformationMatrix(1, 0, 0, -1, -s.x, top));
+        if (image) page.drawImage(image, { x: s.x, y: top - s.h, width: s.w, height: s.h });
+        else if (even) {
+          const rgbOf = (h: string) => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255), st = f.stops, a = (f.angle ?? 90) * Math.PI / 180;
+          const reach = (Math.abs(s.w * Math.cos(a)) + Math.abs(s.h * Math.sin(a))) / 2, dx = Math.cos(a) * reach, dy = Math.sin(a) * reach;
+          const parts = st.slice(1).map((n, i) => ({ FunctionType: 2, Domain: [0, 1], C0: rgbOf(st[i]!.hex), C1: rgbOf(n.hex), N: 1 }));
+          const steps = st.slice(1, -1).map(x => x.at), from = st[0]!.at, to = Math.max(from + 0.001, st.at(-1)!.at);
+          const fn = { FunctionType: 3, Domain: [0, 1], Functions: parts, Bounds: steps.map(x => (x - from) / (to - from)), Encode: parts.flatMap(() => [0, 1]) };
+          const at = (k: number) => [s.w / 2 + dx * (2 * k - 1), s.h / 2 + dy * (2 * k - 1)];
+          const shade = doc.context.register(doc.context.obj({ ShadingType: 2, ColorSpace: "DeviceRGB", Coords: [...at(from), ...at(to)], Function: fn, Extend: [true, true] }));
+          const resources = page.node.Resources()!, key = PDFName.of("Shading");
+          let dict = resources.lookupMaybe(key, PDFDict);
+          if (!dict) resources.set(key, dict = doc.context.obj({}) as PDFDict);
+          const name = `Sh${shade.objectNumber}`;
+          dict.set(PDFName.of(name), shade);
+          page.pushOperators(PDFOperator.of(PDFOperatorNames.ShadingFill, [PDFName.of(name)]));
+        }
+        page.pushOperators(popGraphicsState());
+      }
+      const solid = f && f.stops.length === 1 ? { color: color(f.stops[0]!.hex), opacity: f.stops[0]!.alpha } : {};
+      if (s.line || "color" in solid) page.drawSvgPath(s.path, { x: s.x, y: top, ...solid, ...border });
+      page.pushOperators(popGraphicsState());
+    }
+    if (!s.blocks) return;
+    const extra = s.turn ?? 0, swap = extra !== 0, w = swap ? s.h : s.w, h = swap ? s.w : s.h, x = s.x + (s.w - w) / 2, y = top - (s.h - h) / 2;
+    const [pt, pr, pb, pl] = s.pad ?? [0, 0, 0, 0], room = Math.max(12, w - pl - pr), columns = s.columns ?? 1, gap = 12, each = (room - gap * (columns - 1)) / columns;
+    const wide = s.noWrap ? 5000 : each, boxes = flow(s.blocks, wide, Math.max(72, pageH)).filter(b => !b.pageBreak), full = height(boxes);
+    const align = s.blocks[0]?.t === "para" ? s.blocks[0].props.align : "left", shift = !s.noWrap ? 0 : align === "center" ? (room - wide) / 2 : align === "right" ? room - wide : 0;
+    const perColumn = columns > 1 ? Math.max(h - pt - pb, full / columns) : Infinity, free = h - pt - pb - Math.min(full, perColumn);
+    turn((s.rot ?? 0) + extra);
+    const start = y - pt - (s.valign === "center" ? free / 2 : s.valign === "bottom" ? free : 0);
+    let at = start, column = 0;
+    for (const b of boxes) {
+      if (start - at + b.h > perColumn + 0.5 && column < columns - 1) { column++; at = start; }
+      await b.draw?.({ page, x: x + pl + shift + column * (each + gap), y: at });
+      at -= b.h;
+    }
+    page.pushOperators(popGraphicsState());
+  }
+
   // -- Pages
   const pages: { page: PDFPage; setup: PageSetup; header?: Box[]; footer?: Box[] }[] = [];
   let y = 0, current: (typeof pages)[number] | undefined, top = 0, bottom = 0;
@@ -464,6 +518,8 @@ export async function typeset(model: DocxModel, o: DocxPdfOptions, env: DrawEnv)
       rule(current!.page, setup.left, y - 12, setup.left + 144, y - 12, { width: 0.5 });
       y -= 20;
     }
+    if (s.bookmark) headings.push({ title: s.bookmark, level: 0, at: { page: current!.page, y: setup.h } });
+    for (const x of s.shapes ?? []) await drawShape(current!.page, x, setup.h);
     const maxH = Math.max(72, top - bottom);
     const queue = flow(s.blocks, avail, maxH);
     for (let i = 0; i < queue.length; i++) {

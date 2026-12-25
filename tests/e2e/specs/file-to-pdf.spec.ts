@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { unzipSync, zipSync } from "fflate";
-import { expect, expectAccessible, test } from "./fixtures";
+import { expect, expectAccessible, test, unexpectedTransfer } from "./fixtures";
 
 const fixture = (name: string) => new URL(`../fixtures/${name}`, import.meta.url).pathname;
 const picker = (page: Page) => page.locator('main input[type="file"]').first();
@@ -42,7 +42,7 @@ test("the pages open, are accessible and fit a 320 px screen", async ({ page }) 
 test("an EPUB keeps its chapters, cover, bookmarks and inner links, and nothing leaves the device", async ({ page }) => {
   const away: string[] = [];
   await page.goto("/epub-to-pdf");
-  page.on("request", r => { if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== new URL(page.url()).origin) away.push(r.url()); if (r.method() !== "GET") away.push(r.url()); });
+  page.on("request", r => { if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== new URL(page.url()).origin) away.push(r.url()); if (unexpectedTransfer(r)) away.push(r.url()); });
   await picker(page).setInputFiles(fixture("novel.epub"));
   await page.getByLabel("Page size").selectOption("a4");
   await convert(page);
@@ -83,7 +83,7 @@ test("protected books and unsupported files are refused with a reason; good file
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("Kindle books aren't supported");
   await expect(alert).toContainText("locked.epub: This book is copy-protected (DRM)");
-  await expect(alert).toContainText("save it as .docx or .xlsx first");
+  await expect(alert).toContainText("save it as .docx, .xlsx or .pptx first");
   await expect(alert).toContainText("broken.epub: This file is damaged");
   const { name, bytes } = await saved(page);
   expect(name).toBe("notes.pdf");

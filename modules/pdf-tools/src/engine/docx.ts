@@ -62,7 +62,13 @@ export interface Table { t: "table"; widths: number[]; rows: Row[]; align: "left
 export type Block = Para | Table;
 
 export interface PageSetup { w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number }
-export interface Section { page: PageSetup; newPage: boolean; blocks: Block[]; header?: Block[]; footer?: Block[]; /** Different first page. */ first?: { header?: Block[]; footer?: Block[] } }
+/** Something placed freely on a page (slides). Its path starts at its own top left corner, with y going down. */
+export interface Shape {
+  x: number; y: number; w: number; h: number; /** Degrees clockwise, about the centre. */ rot?: number; flipH?: boolean; flipV?: boolean;
+  path?: string; fill?: { stops: { at: number; hex: string; alpha: number }[]; angle?: number; picture?: Picture }; line?: Line;
+  blocks?: Block[]; pad?: Cell["pad"]; valign?: Cell["valign"]; noWrap?: boolean; /** Text turned inside the shape. */ turn?: 90 | 270; columns?: number;
+}
+export interface Section { shapes?: Shape[]; /** An entry for this page in the PDF's outline. */ bookmark?: string; page: PageSetup; newPage: boolean; blocks: Block[]; header?: Block[]; footer?: Block[]; /** Different first page. */ first?: { header?: Block[]; footer?: Block[] } }
 export interface DocxModel { sections: Section[]; notes: Block[]; warnings: string[]; title: string; author: string; /** Bookmarks. Without them, paragraphs marked `outline` are used. */ outline?: (Bookmark & { anchor: string })[]; /** Add the space after one paragraph to the space before the next, instead of using the larger. */ addSpacing: boolean }
 
 export class DocxError extends Error {}
@@ -663,7 +669,7 @@ export function picturesIn(model: DocxModel): Picture[] {
       else for (const i of b.items) if (i.t === "image") out.push(i.image);
     }
   };
-  for (const s of model.sections) { visit(s.blocks); visit(s.header); visit(s.footer); visit(s.first?.header); visit(s.first?.footer); }
+  for (const s of model.sections) { visit(s.blocks); visit(s.header); visit(s.footer); visit(s.first?.header); visit(s.first?.footer); for (const x of s.shapes ?? []) { visit(x.blocks); if (x.fill?.picture) out.push(x.fill.picture); } }
   visit(model.notes);
   return out;
 }

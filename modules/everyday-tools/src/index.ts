@@ -8,6 +8,20 @@ const common = { privacy: "local-only", offline: true, status: "available" } as 
 
 export const tools: ToolEntry[] = [
   {
+    ...common, id: "stopwatch", name: "Stopwatch", route: "/stopwatch", category: "everyday",
+    description: "Time anything to a hundredth of a second, with laps you can copy.",
+    keywords: ["stopwatch", "lap timer", "chronometer", "time", "race"],
+    formats: { input: [], output: ["text"] }, processing: "On this device", browserRequirements: [], dependencies: [],
+    knownLimitations: ["Closing or reloading the page clears the time and the laps."],
+  },
+  {
+    ...common, id: "countdown-timer", name: "Countdown Timer", route: "/countdown-timer", category: "everyday",
+    description: "Count down minutes and seconds with an alarm sound, or count the days to an exam, wedding or trip.",
+    keywords: ["countdown", "timer", "alarm", "kitchen timer", "days until", "exam date", "event"],
+    formats: { input: [], output: [] }, processing: "On this device", browserRequirements: [], dependencies: [],
+    knownLimitations: ["Keep the page open: a closed page can't ring.", "Phones may delay the sound when the screen is locked. The time itself stays correct."],
+  },
+  {
     ...common, id: "calendar-event-generator", name: "Calendar Event Generator", route: "/calendar-event-generator", category: "everyday",
     description: "Create an .ics calendar file for a timed or all-day event with a location, notes and an optional reminder.",
     keywords: ["icalendar", "calendar invite", "ical", "ics", "meeting", "appointment", "reminder", "outlook", "apple calendar", "google calendar"],
@@ -22,6 +36,36 @@ export const tools: ToolEntry[] = [
     formats: { input: ["text"], output: ["png", "svg", "zip"] }, processing: "On this device",
     browserRequirements: ["Canvas"], dependencies: ["jsbarcode (MIT)"],
     knownLimitations: ["Makes the picture only. Numbers for products sold in shops (EAN and UPC) must be bought from GS1, and ISBNs come from your country's ISBN agency.", "Test a printed sample with your own scanner before printing many. Keep the white margin on both sides.", "Up to 200 barcodes at a time. For QR codes, use the QR Code Generator."],
+  },
+  {
+    ...common, id: "wifi-qr-code", name: "Wi-Fi QR Code", route: "/wifi-qr-code", category: "everyday",
+    description: "Make a code that lets guests join your Wi-Fi without typing the password.", keywords: ["wifi", "guest", "password", "qr"],
+    formats: { input: ["text"], output: ["png", "svg"] }, processing: "On this device", browserRequirements: [], dependencies: ["uqr (MIT)"],
+    knownLimitations: ["Anyone who scans the code can read its contents. Test it with your own phone before you print it.", "The password is inside the code. Use a guest network where you can."],
+  },
+  {
+    ...common, id: "contact-qr-code", name: "Contact QR Code", route: "/contact-qr-code", category: "everyday",
+    description: "Make a code that saves your name, phone and email to a phone's contacts.", keywords: ["vcard", "business card", "visiting card", "contact"],
+    formats: { input: ["text"], output: ["png", "svg"] }, processing: "On this device", browserRequirements: [], dependencies: ["uqr (MIT)"],
+    knownLimitations: ["Anyone who scans the code can read its contents. Test it with your own phone before you print it.", "Leave out details you don't want strangers to have."],
+  },
+  {
+    ...common, id: "upi-qr-code", name: "UPI Payment QR Code", route: "/upi-qr-code", category: "everyday",
+    description: "Make a payment code for your own UPI ID, with an amount if you like.", keywords: ["upi", "payment", "shop", "qr", "యూపీఐ", "यूपीआई"],
+    formats: { input: ["text"], output: ["png", "svg"] }, processing: "On this device", browserRequirements: [], dependencies: ["uqr (MIT)"],
+    knownLimitations: ["Anyone who scans the code can read its contents. Test it with your own phone before you print it.", "Only for your own UPI ID. Check the name shown in the payment app with a small payment first.", "Toolkit doesn't handle money, can't confirm payments and isn't connected to any bank or to UPI's operator."],
+  },
+  {
+    ...common, id: "qr-code-scanner", name: "QR Code Scanner", route: "/qr-code-scanner", category: "everyday",
+    description: "Read a QR code from a picture, a screenshot or your camera.", keywords: ["scan qr", "qr reader", "read qr", "decode"],
+    formats: { input: ["png", "jpg", "webp"], output: ["text"] }, processing: "On this device", browserRequirements: ["Camera (optional)"], dependencies: ["jsQR (Apache-2.0)"],
+    knownLimitations: ["Shows what is in the code and never opens it by itself. A code can lead to a false site: check the address.", "Reads QR codes, not product barcodes. One code at a time."],
+  },
+  {
+    ...common, id: "typing-speed-test", name: "Typing Speed Test", route: "/typing-speed-test", category: "students",
+    description: "Test your typing speed and accuracy in English, Telugu or Hindi.", keywords: ["typing", "wpm", "words per minute", "keyboard", "practice"],
+    formats: { input: [], output: [] }, processing: "On this device", browserRequirements: [], dependencies: [],
+    knownLimitations: ["Counts five characters as one word. A phone keyboard gives a lower speed than a computer."],
   },
   {
     ...common, id: "qr-code-generator", name: "QR Code Generator", route: "/qr-code-generator", category: "everyday",
