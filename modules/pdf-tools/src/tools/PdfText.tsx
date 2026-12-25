@@ -11,7 +11,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 /** Reads the text layer of a PDF: as plain text, as simple HTML, or as word and character counts. */
 export default function PdfText({ mode }: { mode: TextMode }) {
-  const list = usePdfList(false);
+  const list = usePdfList(false, "extract");
   const it = list.ready[0];
   const [pages, setPages] = usePdfOutput<string[] | null>([list.items, mode], null);
   const [busy, setBusy] = useState("");

@@ -26,6 +26,22 @@ export function Button({ variant = "secondary", className = "", type = "button",
   );
 }
 
+/** Coalesce double clicks, rapid taps and repeated keys per output. Keep
+ * focus and the original user gesture so mobile browsers can save the file. */
+export function DownloadButton({ result, onClick, ...props }: Parameters<typeof Button>[0] & { result: object }) {
+  const retryAt = useRef(0);
+  // Switching languages changes the accessible action. Allow an immediate
+  // download in the new language even when the file bytes are unchanged.
+  const label = props["aria-label"];
+  useLayoutEffect(() => { retryAt.current = 0; }, [result, label]);
+  return <Button {...props} onClick={event => {
+    const now = performance.now();
+    if (now < retryAt.current) return;
+    retryAt.current = now + 1000;
+    onClick?.(event);
+  }} />;
+}
+
 /** A labelled form control. Passes id, aria-invalid and aria-describedby to its child via render prop. */
 export function Field({ label, error, hint, className = "", children }: {
   label: ReactNode;
@@ -104,7 +120,7 @@ export function OutputFile({ name, blob, note, children, actionLabel = "Download
     <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-muted/50 p-3 tabular-nums"><div><dt className="text-xs text-muted-foreground">{tx("Format")}</dt><dd className="font-medium">{format}</dd></div><div><dt className="text-xs text-muted-foreground">{tx("File size")}</dt><dd className="font-medium">{tx("{count} bytes", { count: blob.size })}</dd></div></dl>
     {note && <p className="text-sm text-muted-foreground">{note}</p>}
     {children}
-    {!blob.size ? <p role="alert" className="font-medium text-destructive">{tx("The output file is empty. Keep the original and retry with different settings.")}</p> : <Button variant="primary" aria-label={`${tx(actionLabel)} ${name}`} onClick={() => downloadFile(name, blob)}>{tx(actionLabel)}</Button>}
+    {!blob.size ? <p role="alert" className="font-medium text-destructive">{tx("The output file is empty. Keep the original and retry with different settings.")}</p> : <DownloadButton result={blob} variant="primary" aria-label={`${tx(actionLabel)} ${name}`} onClick={() => downloadFile(name, blob)}>{tx(actionLabel)}</DownloadButton>}
   </div>;
 }
 
@@ -116,7 +132,7 @@ export function CompressionResult({ original, processed, targetBytes, minimumByt
   const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
   useEffect(() => focusResult(heading.current), [processed]);
-  if (!processed.size) return <section aria-label={tx("Result")} className="space-y-3 rounded-xl border p-4"><p role="alert">{tx("Processing returned an empty file. Keep the original and try another method.")}</p><Button variant="primary" onClick={() => downloadFile(original.name, original)}>{tx("Download original")}</Button></section>;
+  if (!processed.size) return <section aria-label={tx("Result")} className="space-y-3 rounded-xl border p-4"><p role="alert">{tx("Processing returned an empty file. Keep the original and try another method.")}</p><DownloadButton result={original} variant="primary" onClick={() => downloadFile(original.name, original)}>{tx("Download original")}</DownloadButton></section>;
   const stats = compressionStats(original.size, processed.size, targetBytes, minimumBytes);
   const preferred = stats.smaller && stats.targetReached !== false;
   const status = stats.grew ? "This made the file bigger" : !stats.smaller ? "No size reduction" : stats.targetReached === false ? "Size target not reached" : "File reduced";
@@ -134,8 +150,8 @@ export function CompressionResult({ original, processed, targetBytes, minimumByt
     {stats.targetReached === false && <p className="text-sm text-muted-foreground">{tx("The processed copy remains available below; it may have quality changes even though it did not meet the compression goal.")}</p>}
     {children}
     <div className="flex flex-wrap gap-2">
-      {!preferred && <Button variant="primary" onClick={() => downloadFile(original.name, original)} aria-label={`${tx("Download original")} ${original.name}`}>{tx("Download original")}</Button>}
-      <Button variant={preferred ? "primary" : "secondary"} aria-describedby={quality ? id : undefined} aria-label={`${tx(preferred ? "Download" : "Download processed copy")} ${processed.name}`} onClick={() => downloadFile(processed.name, processed)}>{preferred ? tx("Download") : tx("Download processed copy")}</Button>
+      {!preferred && <DownloadButton result={original} variant="primary" onClick={() => downloadFile(original.name, original)} aria-label={`${tx("Download original")} ${original.name}`}>{tx("Download original")}</DownloadButton>}
+      <DownloadButton result={processed} variant={preferred ? "primary" : "secondary"} aria-describedby={quality ? id : undefined} aria-label={`${tx(preferred ? "Download" : "Download processed copy")} ${processed.name}`} onClick={() => downloadFile(processed.name, processed)}>{preferred ? tx("Download") : tx("Download processed copy")}</DownloadButton>
       {onRetry && <Button onClick={onRetry}>{tx("Try another setting")}</Button>}
     </div>
   </section>;

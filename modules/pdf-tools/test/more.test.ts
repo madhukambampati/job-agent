@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { PDFDocument, PDFName, StandardFonts } from "@cantoo/pdf-lib";
+import { degrees, PDFDocument, PDFName, StandardFonts } from "@cantoo/pdf-lib";
 import {
   attachmentsOf, batesLabel, bookletOrder, bookletSheets, cropPages, deleteOrder, duplicateOrder, extractImages, fillTemplate, flattenForms, inspectPdf,
   interleaveOrder, layoutPages, nUpSheets, oddEvenOrder, openPdf, paperName, pickPages, resizeSheets, reverseOrder, rotatePages, savePdf, shownSize, stampPdf,
@@ -47,6 +47,59 @@ describe("stamps", () => {
     expect(text[0]).toContain("Page 1 of 3");
     expect(text[1]).toContain("DRAFT");
     expect(text[2]).not.toContain("DRAFT");
+  });
+
+  test.each([false, true])("long file names leave room for adjacent fields on cropped, rotated sheets, bold=%s", async bold => {
+    const doc = await PDFDocument.create();
+    for (const angle of [0, 90, 180, 270]) {
+      const page = doc.addPage([612, 792]);
+      page.setCropBox(11, 17, 300, 400);
+      page.setRotation(degrees(angle));
+    }
+    await stampPdf(doc, {
+      ...STAMP, bold, file: "AV".repeat(90) + "-2026.pdf", footerMargin: 44,
+      stamps: [
+        { position: "top-left", text: "{file}" }, { position: "top-right", text: "{date}" },
+        { position: "bottom-left", text: "Draft" }, { position: "bottom-center", text: "{file}" },
+        { position: "bottom-right", text: "Page {n} of {total}" },
+      ],
+    });
+    // Read back actual text bounds with a second PDF engine after saving.
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const pdf = await pdfjs.getDocument({ data: await savePdf(doc), verbosity: 0, useSystemFonts: false }).promise;
+    try {
+      for (let n = 1; n <= 4; n++) {
+        const page = await pdf.getPage(n);
+        const view = page.getViewport({ scale: 1 });
+        const fields = (await page.getTextContent()).items.flatMap(item => {
+          if (!("str" in item) || !item.str.trim()) return [];
+          const [x, y] = view.convertToViewportPoint(item.transform[4], item.transform[5]);
+          return [{ text: item.str, x, y, end: x + item.width }];
+        });
+        const top = fields.filter(f => f.y < view.height / 2);
+        const bottom = fields.filter(f => f.y >= view.height / 2);
+        expect(top.map(f => f.text)).toEqual([expect.stringMatching(/^AV.*….*\.pdf$/), STAMP.date]);
+        expect(bottom.map(f => f.text)).toEqual(["Draft", expect.stringMatching(/^AV.*….*\.pdf$/), `Page ${n} of 4`]);
+        for (const row of [top, bottom]) {
+          expect(row[0]!.x).toBeCloseTo(STAMP.margin);
+          expect(row.at(-1)!.end).toBeCloseTo(view.width - STAMP.margin, 1);
+          for (let i = 1; i < row.length; i++) expect(row[i]!.x - row[i - 1]!.end).toBeGreaterThan(7);
+        }
+        expect((bottom[1]!.x + bottom[1]!.end) / 2).toBeCloseTo(view.width / 2, 1);
+      }
+    } finally { await pdf.loadingTask.destroy(); }
+  });
+
+  test("a short filename keeps the whole row when adjacent fields are empty", async () => {
+    const doc = await openPdf(await samplePdf(1));
+    const file = "report-annual-summary-final.pdf";
+    await stampPdf(doc, { ...STAMP, file, stamps: [{ position: "bottom-right", text: "{file}" }, { position: "bottom-center", text: "  " }] });
+    expect((await pdfText(await savePdf(doc)))[0]).toContain(file);
+  });
+
+  test("refuses to print across the margins of an impossibly narrow page", async () => {
+    const doc = await openPdf(await samplePdf(1, { size: [42, 200] }));
+    await expect(stampPdf(doc, { ...STAMP, stamps: [{ position: "top-left", text: "{file}" }] })).rejects.toThrow(/too narrow/);
   });
 
   test("a large diagonal watermark is shrunk to fit a small page", async () => {

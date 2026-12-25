@@ -1,7 +1,7 @@
 import { useBlobUrl } from "./useBlobUrl";
 import { useToolText } from "@platform/ui";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Button, CompressionResult, downloadFile, focusResult, OutputFile, SendTo } from "@platform/ui";
+import { Button, CompressionResult, DownloadButton, downloadFile, focusResult, OutputFile, SendTo } from "@platform/ui";
 import { compressionStats } from "@platform/core";
 import { formatBytes, sizeChange } from "../engine";
 import { makeZip } from "../browser/zip";
@@ -102,7 +102,8 @@ export function DownloadAll({ results, zipName }: { results: BatchResult[]; zipN
   return (
     <div className="flex flex-wrap items-end gap-3">
       {preferred.length > 1 && (
-        <Button
+        <DownloadButton
+          result={results}
           variant="primary"
           disabled={busy}
           onClick={async () => {
@@ -117,7 +118,7 @@ export function DownloadAll({ results, zipName }: { results: BatchResult[]; zipN
           }}
         >
           {busy ? tx("Making ZIP…") : tx("Download all as ZIP ({count} files, {size})", { count: preferred.length, size: formatBytes(total) })}
-        </Button>
+        </DownloadButton>
       )}
       {results.some(r => r.compression && preferredResult(r).blob === r.compression.original) && <p className="text-xs text-muted-foreground">{tx("Batch downloads and next actions use originals when processing did not reduce the file or meet its size limit.")}</p>}
       <SendTo files={files} />

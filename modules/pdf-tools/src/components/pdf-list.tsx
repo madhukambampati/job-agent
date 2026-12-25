@@ -21,7 +21,8 @@ export interface PdfItem {
   file: File;
   bytes?: Uint8Array;
   scan?: PdfScan;
-  status: "loading" | "needs-password" | "ready" | "error";
+  status: "loading" | "needs-password" | "needs-consent" | "ready" | "error";
+  copyWarning?: string;
   error?: string;
   password?: string;
   view?: PDFDocumentProxy;
@@ -30,8 +31,23 @@ export interface PdfItem {
 
 let ids = 0;
 
-/** The chosen PDFs: reads each, counts its pages, and asks for a password when one is needed. */
-export function usePdfList(multiple = true) {
+// The default protects every PDF rewrite. Readers and non-PDF exports do not
+// rewrite a PDF. Protect and Unlock handle passwords in their own workflows.
+type OutputPolicy = "copy" | "sign" | "read" | "extract" | "manage";
+
+async function unprotectedCopyWarning(view: PDFDocumentProxy, password: string | undefined, policy: OutputPolicy) {
+  if (policy !== "copy" && policy !== "sign") return;
+  if (password) return policy === "sign"
+    ? "This PDF is password-protected. The signed copy will not be password-protected."
+    : "This PDF is password-protected. The new copy will not be password-protected.";
+  // Restrictions-only files open without a password. Ask the parser about
+  // the actual trailer rather than trusting a raw /Encrypt substring.
+  const permissions = await view.getPermissions().catch(() => undefined);
+  if (permissions !== null) return "This PDF has restrictions. The new copy will not keep them.";
+}
+
+/** A protected source is not available to rewriting tools until the user explicitly agrees. */
+export function usePdfList(multiple = true, policy: OutputPolicy = "copy") {
   useEffect(prepareOfflineReader, []);
   const tx = useToolText();
   const [items, setItemsState] = useState<PdfItem[]>([]);
@@ -50,16 +66,17 @@ export function usePdfList(multiple = true) {
   const open = useCallback(async (id: number, bytes: Uint8Array, password?: string) => {
     try {
       const view = await openForView(bytes, password);
+      const copyWarning = await unprotectedCopyWarning(view, password, policy);
       if (!list.current.some(it => it.id === id)) {
         void view.loadingTask.destroy();
         return;
       }
-      update(id, { status: "ready", view, pages: view.numPages, password, error: undefined });
+      update(id, { status: copyWarning ? "needs-consent" : "ready", view, pages: view.numPages, password, copyWarning, error: undefined });
     } catch (e) {
       if (e instanceof PdfError && (e.code === "needs-password" || e.code === "wrong-password")) update(id, { status: "needs-password", error: password ? errorText(e, tx) : undefined });
       else update(id, { status: "error", error: errorText(e, tx) });
     }
-  }, [update, tx]);
+  }, [update, tx, policy]);
 
   const add = useCallback((files: File[]) => {
     const base = multiple ? list.current : [];
@@ -88,7 +105,12 @@ export function usePdfList(multiple = true) {
 
   const unlock = (id: number, password: string) => {
     const it = list.current.find((i) => i.id === id);
-    if (it?.bytes) void open(id, it.bytes, password);
+    if (!it?.bytes || it.status !== "needs-password" || !password) return;
+    update(id, { status: "loading", error: undefined });
+    void open(id, it.bytes, password);
+  };
+  const approveCopy = (id: number) => {
+    if (list.current.some(i => i.id === id && i.status === "needs-consent")) update(id, { status: "ready" });
   };
   const remove = (id: number) => {
     list.current.find((i) => i.id === id)?.view?.loadingTask.destroy();
@@ -116,8 +138,11 @@ export function usePdfList(multiple = true) {
     for (const it of list.current) void it.view?.loadingTask.destroy();
     list.current = [];
   }, []);
-  const ready = items.filter((i) => i.status === "ready");
-  return { items, ready, add, unlock, remove, move, moveTo, clear, notice };
+  // Never silently skip a protected file when the other members of a batch
+  // would already be sufficient for merge or interleave.
+  const pending = items.some(i => i.status === "needs-consent");
+  const ready = pending ? [] : items.filter((i) => i.status === "ready");
+  return { items, ready, add, unlock, approveCopy, remove, move, moveTo, clear, notice, policy };
 }
 
 export function PdfPicker({ multiple = true, label, onFiles, disabled, hint }: { multiple?: boolean; label: string; onFiles: (f: File[]) => void; disabled?: boolean; hint?: string }) {
@@ -153,10 +178,10 @@ function PasswordForm({ item, onUnlock }: { item: PdfItem; onUnlock: (pw: string
 }
 
 /** Warnings that apply to any change made to this PDF. */
-export function pdfWarnings(it: PdfItem): string[] {
+function pdfWarnings(it: PdfItem, policy: OutputPolicy): string[] {
   const w: string[] = [];
-  if (it.scan?.signed) w.push("This PDF has a digital signature. Any change made here invalidates it; keep the original if the signature matters.");
-  if (it.password) w.push("This PDF is password-protected. The result is saved without the password unless you add one with Protect PDF.");
+  if (it.scan?.signed && policy !== "read" && policy !== "extract") w.push("This PDF has a digital signature. Any change made here invalidates it; keep the original if the signature matters.");
+  if (it.password && policy === "extract") w.push("This PDF is password-protected. The result is saved without the password unless you add one with Protect PDF.");
   return w;
 }
 
@@ -169,7 +194,7 @@ export function PdfFileList({ list, reorder, thumbnails = false, disabled = fals
         <li key={it.id} className="rounded-xl border bg-card p-3 text-sm" onDragOver={e => { if (reorder && !disabled && e.dataTransfer.types.includes("application/x-toolkit-pdf")) e.preventDefault(); }} onDrop={e => { if (!reorder || disabled) return; const id = Number(e.dataTransfer.getData("application/x-toolkit-pdf")); if (id) { e.preventDefault(); list.moveTo(id, it.id); } }}>
           <div className="flex flex-wrap items-center gap-3">
             {thumbnails && it.view && <PageThumb doc={it.view} index={0} width={52} alt={tx("First page of {name}", { name: it.file.name })} />}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-32">
               <p className="truncate font-medium">{it.file.name}</p>
               <p className="text-muted-foreground">
                 {formatBytes(it.file.size)}
@@ -178,18 +203,30 @@ export function PdfFileList({ list, reorder, thumbnails = false, disabled = fals
                 {it.status === "needs-password" ? tx(" · Password needed") : ""}
               </p>
             </div>
-            {reorder && list.items.length > 1 && (
-              <>
-                <Button variant="ghost" draggable={!disabled} disabled={disabled} onDragStart={e => { e.dataTransfer.setData("application/x-toolkit-pdf", String(it.id)); e.dataTransfer.effectAllowed = "move"; }} title={tx("Drag to another document, or use the up/down buttons")} aria-label={tx("Drag {name} to reorder", { name: it.file.name })}>⠿</Button>
-                <Button variant="ghost" onClick={() => list.move(it.id, -1)} disabled={disabled || i === 0} aria-label={tx("Move {name} up", { name: it.file.name })}>↑</Button>
-                <Button variant="ghost" onClick={() => list.move(it.id, 1)} disabled={disabled || i === list.items.length - 1} aria-label={tx("Move {name} down", { name: it.file.name })}>↓</Button>
-              </>
-            )}
-            <Button variant="ghost" disabled={disabled} onClick={() => list.remove(it.id)} aria-label={tx("Remove {name}", { name: it.file.name })}>✕</Button>
+            <div className="ms-auto flex flex-wrap items-center gap-2">
+              {reorder && list.items.length > 1 && (
+                <>
+                  <Button variant="ghost" draggable={!disabled} disabled={disabled} onDragStart={e => { e.dataTransfer.setData("application/x-toolkit-pdf", String(it.id)); e.dataTransfer.effectAllowed = "move"; }} title={tx("Drag to another document, or use the up/down buttons")} aria-label={tx("Drag {name} to reorder", { name: it.file.name })}>⠿</Button>
+                  <Button variant="ghost" onClick={() => list.move(it.id, -1)} disabled={disabled || i === 0} aria-label={tx("Move {name} up", { name: it.file.name })}>↑</Button>
+                  <Button variant="ghost" onClick={() => list.move(it.id, 1)} disabled={disabled || i === list.items.length - 1} aria-label={tx("Move {name} down", { name: it.file.name })}>↓</Button>
+                </>
+              )}
+              <Button variant="ghost" disabled={disabled} onClick={() => list.remove(it.id)} aria-label={tx("Remove {name}", { name: it.file.name })}>✕</Button>
+            </div>
           </div>
           {it.status === "error" && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{it.error}</p>}
           {it.status === "needs-password" && <PasswordForm item={it} onUnlock={(pw) => list.unlock(it.id, pw)} />}
-          {!readOnly && it.status === "ready" && pdfWarnings(it).map((w) => <p key={w} className="mt-1 text-xs text-amber-700 dark:text-amber-400">{tx(w)}</p>)}
+          {it.copyWarning && (
+            <div className="mt-3 space-y-2 rounded-lg border border-amber-500 p-3">
+              <p id={`copy-warning-${it.id}`} role="alert" className="font-medium">{tx(it.copyWarning)}</p>
+              {it.status === "needs-consent" && (
+                <Button disabled={disabled} aria-describedby={`copy-warning-${it.id}`} onClick={() => list.approveCopy(it.id)}>
+                  {tx("I have permission to make an unprotected copy")}
+                </Button>
+              )}
+            </div>
+          )}
+          {!readOnly && it.status === "ready" && pdfWarnings(it, list.policy).map((w) => <p key={w} className="mt-1 text-xs text-amber-700 dark:text-amber-400">{tx(w)}</p>)}
         </li>
       ))}
     </ul>

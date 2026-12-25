@@ -141,7 +141,7 @@ function Comparison({ pair }: { pair: Pair }) {
 }
 
 export default function ComparePdf() {
-  const list = usePdfList();
+  const list = usePdfList(true, "read");
   const [notice, setNotice] = useState("");
   return <div lang="en" className="space-y-4 text-sm">
     <PdfPicker label="Choose PDFs" hint="Original first, revision second. Up to 100 pages per file." onFiles={files => {

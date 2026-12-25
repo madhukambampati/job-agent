@@ -7,7 +7,7 @@ import { usePdfResults } from "../components/usePdfOutput";
 
 /** Saves PDF pages as JPG or PNG images, rendered in the browser. */
 export default function PdfToImages({ defaultFormat = "image/jpeg" }: { defaultFormat?: "image/jpeg" | "image/png" }) {
-  const list = usePdfList(false);
+  const list = usePdfList(false, "extract");
   const it = list.ready[0];
   const [format, setFormat] = useState(defaultFormat);
   const [dpi, setDpi] = useState(150);

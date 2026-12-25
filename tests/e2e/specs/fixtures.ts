@@ -10,12 +10,29 @@ const visitorURL = productionOrigin + "/api/visitors";
  * uncaught error.
  */
 export const test = base.extend<{ guard: { requests: string[]; expectedNotFound: Set<string>; expectedOcrParameters: string[] } }>({
-  guard: [async ({ page, baseURL }, use) => {
+  guard: [async ({ page, baseURL, context }, use, testInfo) => {
     const requests: string[] = [];
     const problems: string[] = [];
     const expectedNotFound = new Set<string>();
     const expectedOcrParameters: string[] = [];
     const visitorChecks: Promise<void>[] = [];
+    const pdfSuite = /^(?:pdf-.*|qa-pdf-fixes|document-workflows|sign-drag|qa-new-tools|private-ai)\.spec\.ts$/.test(testInfo.file.split(/[\\/]/).pop()!);
+    const origin = new URL(baseURL!).origin;
+    const routes = new Set<string>();
+    if (pdfSuite) {
+      // Include subresources and worker activity. Never record document bytes, cookies
+      // or query strings in the report. The production counter's empty read is allowed.
+      context.on("request", r => {
+        const url = new URL(r.url());
+        if (!/^https?:$/.test(url.protocol)) return;
+        if (url.origin !== origin) problems.push("off-origin PDF request");
+        if (unexpectedTransfer(r)) problems.push("unexpected PDF transfer");
+        if (r.isNavigationRequest() && /^\/[a-z0-9-]+$/.test(url.pathname)) routes.add(url.pathname);
+      });
+      context.on("response", r => {
+        if (r.headers()["set-cookie"]) problems.push("PDF response set a cookie");
+      });
+    }
     page.on("request", (r) => {
       requests.push(r.url());
       if (r.url() === visitorURL && (r.method() !== "POST" || unexpectedTransfer(r))) {
@@ -40,7 +57,10 @@ export const test = base.extend<{ guard: { requests: string[]; expectedNotFound:
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
     await use({ requests, expectedNotFound, expectedOcrParameters });
     await Promise.all(visitorChecks);
-    const origin = new URL(baseURL!).origin;
+    if (pdfSuite) {
+      expect((await context.cookies()).length, "browser cookies after PDF flow").toBe(0);
+      testInfo.annotations.push({ type: "routes", description: [...routes].join(" ") });
+    }
     // Sandboxed lessons create opaque-origin blob workers locally. Network origins must match exactly.
     const foreign = requests.filter((u) => !u.startsWith("data:") && !u.startsWith("blob:null/") && new URL(u).origin !== origin);
     expect(foreign, "requests to other origins").toEqual([]);

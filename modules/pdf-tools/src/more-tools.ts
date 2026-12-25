@@ -5,6 +5,7 @@ const PDF_LIB = "@cantoo/pdf-lib (MIT)";
 const PDFJS = "pdfjs-dist (Apache-2.0)";
 const SIGNED = "Any change invalidates a digital signature on the PDF.";
 const LIMITS = "Up to 200 MB and 2,000 pages per PDF.";
+export const COPY_PASSWORD = "Password-protected PDFs can be used after entering their password; the result is saved without it.";
 const PASSWORD = "Password-protected PDFs can be used after entering their password.";
 
 /** The second batch of PDF tools: page edits, stamps, layout, inspection, text and viewing. */
@@ -19,7 +20,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: ["Canvas"],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Bookmarks and form fields are not carried over.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Bookmarks and form fields are not carried over.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -31,7 +32,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: ["Canvas"],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Bookmarks and form fields are not carried over.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Bookmarks and form fields are not carried over.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -43,7 +44,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: ["Canvas"],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Bookmarks and form fields are not carried over.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Bookmarks and form fields are not carried over.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -55,7 +56,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: ["Canvas"],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Bookmarks and form fields are not carried over.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Bookmarks and form fields are not carried over.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -67,7 +68,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: ["Canvas"],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Bookmarks and form fields are not carried over.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Bookmarks and form fields are not carried over.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -79,7 +80,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: ["Canvas"],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Bookmarks and form fields are not carried over.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Bookmarks and form fields are not carried over.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -91,7 +92,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: [],
     dependencies: [PDF_LIB],
-    knownLimitations: ["Text is drawn with the built-in Helvetica font, which covers English and Western European languages; other scripts are refused with a list of the characters.", "The text is added on top of the page; it can be selected and could be removed with a PDF editor, so it is not a security measure.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Text is drawn with the built-in Helvetica font, which covers English and Western European languages; other scripts are refused with a list of the characters.", "The text is added on top of the page; it can be selected and could be removed with a PDF editor, so it is not a security measure.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -103,7 +104,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: [],
     dependencies: [PDF_LIB],
-    knownLimitations: ["Text is drawn with the built-in Helvetica font, which covers English and Western European languages; other scripts are refused with a list of the characters.", "The text is added on top of the page; it can be selected and could be removed with a PDF editor, so it is not a security measure.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Text is drawn with the built-in Helvetica font, which covers English and Western European languages; other scripts are refused with a list of the characters.", "The text is added on top of the page; it can be selected and could be removed with a PDF editor, so it is not a security measure.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -115,7 +116,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: [],
     dependencies: [PDF_LIB],
-    knownLimitations: ["Text is drawn with the built-in Helvetica font, which covers English and Western European languages; other scripts are refused with a list of the characters.", "The text is added on top of the page; it can be selected and could be removed with a PDF editor, so it is not a security measure.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Text is drawn with the built-in Helvetica font, which covers English and Western European languages; other scripts are refused with a list of the characters.", "The text is added on top of the page; it can be selected and could be removed with a PDF editor, so it is not a security measure.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -127,7 +128,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: [],
     dependencies: [PDF_LIB],
-    knownLimitations: ["Text is drawn with the built-in Helvetica font, which covers English and Western European languages; other scripts are refused with a list of the characters.", "The text is added on top of the page; it can be selected and could be removed with a PDF editor, so it is not a security measure.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Text is drawn with the built-in Helvetica font, which covers English and Western European languages; other scripts are refused with a list of the characters.", "The text is added on top of the page; it can be selected and could be removed with a PDF editor, so it is not a security measure.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -139,7 +140,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: ["Canvas"],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Pages are placed as they are, so links, bookmarks and form fields are not carried over.", "Text stays real text (not pictures).", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Pages are placed as they are, so links, bookmarks and form fields are not carried over.", "Text stays real text (not pictures).", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -151,7 +152,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: ["Canvas"],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Pages are placed as they are, so links, bookmarks and form fields are not carried over.", "Text stays real text (not pictures).", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Pages are placed as they are, so links, bookmarks and form fields are not carried over.", "Text stays real text (not pictures).", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -163,7 +164,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: ["Canvas"],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Pages are placed as they are, so links, bookmarks and form fields are not carried over.", "Text stays real text (not pictures).", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Pages are placed as they are, so links, bookmarks and form fields are not carried over.", "Text stays real text (not pictures).", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -175,7 +176,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: ["Canvas"],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Pages are placed as they are, so links, bookmarks and form fields are not carried over.", "Text stays real text (not pictures).", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Pages are placed as they are, so links, bookmarks and form fields are not carried over.", "Text stays real text (not pictures).", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -187,7 +188,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: ["Canvas"],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Cropping hides the edges (the crop box); the trimmed content is still inside the file and reappears if the crop box is removed. Use Redact PDF to delete content.", "Detecting white margins looks for near-white pixels; light-coloured backgrounds may not be trimmed.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Cropping hides the edges (the crop box); the trimmed content is still inside the file and reappears if the crop box is removed. Use Redact PDF to delete content.", "Detecting white margins looks for near-white pixels; light-coloured backgrounds may not be trimmed.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -338,7 +339,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: [],
     dependencies: [PDF_LIB],
-    knownLimitations: ["Flattening can't be undone in the result: keep the original if answers may change.", "Missing field appearances are regenerated when supported. If a value's appearance cannot be generated, no result is produced; save the original with appearances in a PDF editor first.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Flattening can't be undone in the result: keep the original if answers may change.", "Missing field appearances are regenerated when supported. If a value's appearance cannot be generated, no result is produced; save the original with appearances in a PDF editor first.", COPY_PASSWORD, SIGNED, LIMITS],
   },
   {
     ...common,
@@ -374,7 +375,7 @@ export const moreTools: ToolEntry[] = [
     formats: { input: ["pdf"], output: ["pdf"] },
     browserRequirements: [],
     dependencies: [PDF_LIB, PDFJS],
-    knownLimitations: ["Text on the pages themselves is not changed: use Redact PDF to remove it.", "Attachments and form-field values are kept; you are told when there are any.", PASSWORD, SIGNED, LIMITS],
+    knownLimitations: ["Text on the pages themselves is not changed: use Redact PDF to remove it.", "Attachments and form-field values are kept; you are told when there are any.", COPY_PASSWORD, SIGNED, LIMITS],
     variantOf: "pdf-metadata",
   },
 ];

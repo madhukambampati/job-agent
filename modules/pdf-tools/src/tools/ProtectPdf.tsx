@@ -6,7 +6,7 @@ import { usePdfResults } from "../components/usePdfOutput";
 
 /** Adds a password (AES-256) to a PDF. */
 export default function ProtectPdf() {
-  const list = usePdfList(false);
+  const list = usePdfList(false, "manage");
   const it = list.ready[0];
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");

@@ -284,6 +284,43 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
   html { scroll-padding-block-end: calc(6rem + env(safe-area-inset-bottom)); }
 }
 
+/* Keep PDF controls and navigation reachable on small and touch screens. */
+@media (width < 64rem), (any-pointer: coarse) {
+  [data-pdf-tool] :is(a[href], summary, button, select, textarea, input:not([type="file"], [type="hidden"])),
+  body:has([data-pdf-tool]) :is(.mast-controls select, footer a[href], footer button) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+  [data-pdf-tool] a[href], body:has([data-pdf-tool]) footer a[href] { display: inline-flex; align-items: center; }
+  /* Keep the native form element and its full label tappable. Draw the
+     indicator inside the target instead of stretching it to 44px. */
+  [data-pdf-tool] input:is([type="checkbox"], [type="radio"]) {
+    appearance: none;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    margin: 0;
+  }
+  [data-pdf-tool] input:is([type="checkbox"], [type="radio"])::before {
+    content: "";
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--input);
+    border-radius: 4px;
+  }
+  [data-pdf-tool] input[type="radio"]::before { border-radius: 50%; }
+  [data-pdf-tool] input:is([type="checkbox"], [type="radio"]):checked::before {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  [data-pdf-tool] input[type="radio"]:checked::before { box-shadow: inset 0 0 0 3px var(--card); }
+  [data-pdf-tool] input[type="checkbox"]:checked::before { content: "✓"; font: bold 15px/16px system-ui; text-align: center; }
+  @media (forced-colors: active) {
+    [data-pdf-tool] input:is([type="checkbox"], [type="radio"]) { appearance: auto; }
+  }
+}
+
 /* The current destination is indicated without giving Search extra visual weight. */
 .toolkit-dock a[aria-current="page"]::after {
   content: "";

@@ -92,6 +92,8 @@ test("position a signature on a rotated page, keep source text and remove stale 
   const pdf = await PDFDocument.load(saved);
   expect(pdf.getPage(1).getRotation().angle).toBe(90);
   await expectAccessible(page);
+  await expect(page.getByLabel("Your name")).toBeDisabled();
+  await page.getByRole("button", {name:"Edit signature", exact:true}).click();
   await page.getByLabel("Your name").fill("Updated");
   await expect(page.getByRole("button",{name:/Download .*\.pdf/})).toHaveCount(0);
   await page.goto("/pdf-viewer");

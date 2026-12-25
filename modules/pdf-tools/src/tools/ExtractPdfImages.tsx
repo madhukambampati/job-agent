@@ -20,7 +20,7 @@ async function pixelsToPng(px: Uint8Array, channels: 1 | 3, w: number, h: number
 
 /** Saves the pictures stored inside a PDF, as stored (JPEGs are copied byte for byte). */
 export default function ExtractPdfImages() {
-  const list = usePdfList(false);
+  const list = usePdfList(false, "extract");
   const it = list.ready[0];
   const [busy, setBusy] = useState(false);
   const { results, setResults, error, setError } = usePdfResults([list.items]);

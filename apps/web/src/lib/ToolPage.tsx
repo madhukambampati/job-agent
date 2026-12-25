@@ -69,7 +69,7 @@ export function ToolPage({ id, children }: { id: string; children: ReactNode }) 
   useLayoutEffect(() => recordToolUse(id), [id]);
   const chip = "inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground";
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div data-pdf-tool={group?.id === "pdf" || id === "pdf-ocr" ? "" : undefined} className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       {id === "creator-hub" ? <header className="mb-3 flex items-center gap-3">
         <h1 className="flex-1 font-display text-2xl font-semibold tracking-tight"><ToolText text={tool.name}/></h1>
         <span className="hidden text-sm font-medium text-muted-foreground sm:inline">{t("home.localOnly")} · {t("badge.noSignup")}</span>

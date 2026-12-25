@@ -143,6 +143,61 @@ const hexColor = (h: string) => {
   return rgb(((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255);
 };
 
+// The standard-font PDF text operator advances one glyph at a time. Measuring
+// pairs with kerning can understate the printed width (for example, "AVAV").
+function stampMeasure(font: PDFFont) {
+  const widths = new Map<string, number>();
+  return (line: string) => {
+    let width = 0;
+    for (const ch of line) {
+      if (!widths.has(ch)) widths.set(ch, font.widthOfTextAtSize(ch, 1));
+      width += widths.get(ch)!;
+    }
+    return width;
+  };
+}
+
+// Reserve a gap only between populated fields. Short fields give their spare
+// space to neighbours, and the centre always stays on the page's midpoint.
+function runningWidths(stamps: Stamp[], width: number, measure: (text: string) => number, size: number) {
+  const limits = new Map<StampPosition, number>();
+  const gap = Math.min(8, width / 10);
+  for (const edge of ["top", "bottom"] as const) {
+    const need = (side: string) => {
+      const stamp = stamps.find(s => s.position === edge + "-" + side);
+      return stamp ? measure(stamp.text) * size : 0;
+    };
+    const left = need("left"), centre = need("center"), right = need("right");
+    if (centre && (left || right)) {
+      const third = (width - 2 * gap) / 3;
+      const side = Math.min(third, Math.max(left, right));
+      const mid = Math.min(centre, width - 2 * (gap + side));
+      limits.set(`${edge}-center`, mid);
+      limits.set(`${edge}-left`, (width - mid) / 2 - gap);
+      limits.set(`${edge}-right`, (width - mid) / 2 - gap);
+    } else if (left && right) {
+      const room = width - gap;
+      limits.set(`${edge}-left`, room - Math.min(right, room / 2));
+      limits.set(`${edge}-right`, room - Math.min(left, room / 2));
+    }
+  }
+  return limits;
+}
+
+// Keep both ends of a long name so that its extension and version remain visible.
+function shortenStamp(text: string, measure: (text: string) => number, limit: number) {
+  if (measure(text) <= limit) return text;
+  if (measure("…") > limit) throw new PdfError("damaged", "This page is too narrow for the selected header or footer fields.");
+  const cut = (n: number) => text.slice(0, Math.floor(n / 2)) + "…" + text.slice(text.length - Math.ceil(n / 2));
+  let lo = 0, hi = text.length;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (measure(cut(mid)) <= limit) lo = mid;
+    else hi = mid;
+  }
+  return cut(lo);
+}
+
 export async function stampPdf(doc: PDFDocument, o: StampOptions): Promise<number> {
   const font = await doc.embedFont(o.bold ? StandardFonts.HelveticaBold : StandardFonts.Helvetica);
   const sample = o.stamps.map((s) => fillTemplate(s.text, { n: 1, total: 1, date: o.date, file: o.file, bates: o.bates ? batesLabel(o.bates, 0) : "" })).join("");
@@ -150,32 +205,45 @@ export async function stampPdf(doc: PDFDocument, o: StampOptions): Promise<numbe
   if (bad.length) throw new PdfError("damaged", "These characters can't be drawn with the built-in PDF font: {characters}. Use Latin letters, digits and common punctuation.", { characters: bad.slice(0, 10).join(" ") });
   const pages = doc.getPages();
   const total = pages.length;
+  const measure = stampMeasure(font);
+  const running = o.angle === 0 && (o.footerMargin !== undefined || o.stamps.length > 1 || o.stamps.some(s => s.text.includes("{file}")));
   let k = 0;
   pages.forEach((page, i) => {
     if (o.pages?.size && !o.pages.has(i)) return;
     const vars = { n: i + 1, total, date: o.date, file: o.file, bates: o.bates ? batesLabel(o.bates, k) : "" };
     k++;
-    for (const s of o.stamps) {
+    const stamps = o.stamps.map(s => {
       const text = fillTemplate(s.text, vars);
-      if (text.trim()) drawStamp(page, font, text, s.position, o);
+      const inRow = running && (s.position.startsWith("top-") || s.position.startsWith("bottom-"));
+      return { position: s.position, text: inRow ? text.replace(/[\r\n\t]/g, " ") : text, inRow, file: s.text.includes("{file}") };
+    }).filter(s => s.text.trim());
+    const width = shownSize(page)[0] - 2 * o.margin;
+    const limits = running ? runningWidths(stamps, width, measure, o.fontSize) : null;
+    for (const s of stamps) {
+      const room = limits?.get(s.position) ?? width;
+      // Prefer the chosen size for filenames. Allow up to six em of text
+      // even at large settings. Preserve labels down to the 4 pt minimum.
+      const limit = s.file ? Math.min(room / 4, Math.max(6, room / o.fontSize)) : room / 4;
+      const text = s.inRow ? shortenStamp(s.text, measure, limit) : s.text;
+      drawStamp(page, font, text, s.position, o, measure, room);
     }
   });
   return k;
 }
 
-function drawStamp(page: PDFPage, font: PDFFont, text: string, pos: StampPosition, o: StampOptions) {
+function drawStamp(page: PDFPage, font: PDFFont, text: string, pos: StampPosition, o: StampOptions, measure: (text: string) => number, room: number) {
   const [vw, vh] = shownSize(page);
   const lines = text.split("\n");
   const a = (o.angle * Math.PI) / 180;
   // Shrink the text when its (rotated) block would not fit inside the margins, so nothing is cut off.
-  const w1 = Math.max(...lines.map((l) => font.widthOfTextAtSize(l, 1)));
+  const w1 = Math.max(...lines.map(measure));
   const h1 = 1.2 * (lines.length - 1) + 1;
   const c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
   const bottom = pos.startsWith("bottom-") ? o.footerMargin ?? o.margin : o.margin;
   if (o.footerMargin !== undefined && pos.startsWith("bottom-") && bottom + o.fontSize >= vh) {
     throw new PdfError("damaged", "The footer would be outside this page. Select a smaller footer distance or text size.");
   }
-  const fit = Math.min((vw - 2 * o.margin) / (w1 * c + h1 * sn), (vh - o.margin - bottom) / (w1 * sn + h1 * c));
+  const fit = Math.min(room / (w1 * c + h1 * sn), (vh - o.margin - bottom) / (w1 * sn + h1 * c));
   const size = Math.max(4, Math.min(o.fontSize, fit * 0.98));
   const lh = size * 1.2;
   const blockW = w1 * size;
@@ -186,7 +254,7 @@ function drawStamp(page: PDFPage, font: PDFFont, text: string, pos: StampPositio
   const cy = v === "bottom" ? bottom + blockH / 2 : v === "top" ? vh - o.margin - blockH / 2 : vh / 2;
   const rot = rotationOf(page);
   lines.forEach((line, li) => {
-    const w = font.widthOfTextAtSize(line, size);
+    const w = measure(line) * size;
     const lx = h === "left" ? -blockW / 2 : h === "right" ? blockW / 2 - w : -w / 2;
     const ly = blockH / 2 - size - li * lh;
     // Rotate the line's start around the block centre, then map into page space.
