@@ -54,7 +54,23 @@ export function portalFor(url) {
 export function receiptProbe(mode, url, id, portal) {
   if (window !== window.top || location.href !== url || !portal?.job || !id) return false;
   const { marker } = portal;
-  const blocked = () => location.href !== url ||
+  // A passive anti-abuse badge is present on ordinary ATS pages before any
+  // challenge appears. Leave it alone. Stop for a rendered challenge, and for
+  // a widget whose state cannot be established.
+  const challenged = () => {
+    const shown = el => {
+      const box=el.getBoundingClientRect();
+      return box.width>1 && box.height>1 && el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+    };
+    return [...document.querySelectorAll('input[name*="captcha" i]')].some(el => {
+      if (el.closest('.grecaptcha-badge')) return false;
+      if (el instanceof HTMLInputElement) return el.type!=='hidden';
+      if (el instanceof HTMLIFrameElement) return shown(el);
+      const frames=[...el.querySelectorAll('iframe')];
+      return frames.length ? frames.some(shown) : el.dataset.size!=='invisible';
+    });
+  };
+  const blocked = () => location.href !== url || challenged() ||
     document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="signin" i],form[action*="sign-in" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile,[role=alert]:not([hidden]),[aria-invalid=true]');
   const sameJob = value => {
     try {

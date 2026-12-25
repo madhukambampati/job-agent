@@ -2,7 +2,19 @@
 
 ## Current phase
 
-December 25, 2026 · 0.6.8 local candidate on `careerkit/migration`. Not deployed. The owner asked to rename the product to AspirantsForYou, keep customer data off our systems and continue development toward an assisted apply flow at no server cost.
+December 25, 2026 · 0.6.9 local candidate on `careerkit/migration`. Not deployed. 0.6.8 was published at `eb5e59d` with owner approval. The Worker build succeeded and the live home page shows the new name.
+
+- The 0.6.8 GitHub check failed after release. The sidebar name was clipped with the runner's wider font. Fixed, and the check now also measures a wide fallback font.
+- Offline replay of six public form pages, two each from Greenhouse, Lever and Ashby. With 0.6.8, both Lever and both Ashby pages filled nothing, and Greenhouse missed both documents. With 0.6.9 every approved field and file was filled on all six. Scripts were removed, values were synthetic, and no employer site was contacted from the test browser.
+- Added `real-layouts-smoke.mjs` with synthetic markup in those structures, visible challenge stops and a check that no button is clicked.
+- The queue opens the next ready draft after a handoff. Workday, SmartRecruiters and iCIMS pages offer copy buttons for saved details.
+- A local run with a real applicant resume imported the PDF and prepared drafts with no outside request. The document is not in the repository. With a 40% minimum, Canada QA results had no ready drafts because all 135 direct Canadian listings lack descriptions.
+- Known gaps. Descriptions for direct listings are the main limit on the automatic queue. A listing with one matched term can still score 79%. No real application was submitted or tested end to end.
+- Next. Owner approval to publish 0.6.9.
+
+## Prior release · 0.6.8
+
+December 25, 2026 · 0.6.8 on `careerkit/migration`, published at `eb5e59d`. The owner asked to rename the product to AspirantsForYou, keep customer data off our systems and continue development toward an assisted apply flow at no server cost.
 
 - Renamed visible text, extension, share image, downloads and living documents. Internal `careerkit` storage keys and import kinds are unchanged on purpose. Renaming them would hide saved records.
 - Direct listings. Replaying the December 24 StoreSignal file through the collector raised output from 650 to 1,200 listings, Canada from 94 to 129 and QA from 23 to 31. The live snapshot held 4,296 listings against the 6,000 build limit. Listings available on another day will differ.

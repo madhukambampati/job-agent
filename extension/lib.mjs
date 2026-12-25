@@ -42,11 +42,36 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
   // report the kind of interruption. Never inspect a code or credential.
   const progress='[data-automation-id="progressBarActiveStep"],[data-automation-id="progressBar"] [aria-current="step"]';
   let reviewedStep;
+  // A passive anti-abuse badge is present on ordinary ATS pages before any
+  // challenge appears. Leave it alone. Stop for a rendered challenge, and for
+  // a widget whose state cannot be established.
+  const challenged = () => {
+    const shown = el => {
+      const box=el.getBoundingClientRect();
+      return box.width>1 && box.height>1 && el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+    };
+    return [...document.querySelectorAll('input[name*="captcha" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')].some(el => {
+      if (el.closest('.grecaptcha-badge')) return false;
+      if (el instanceof HTMLInputElement) return el.type!=='hidden';
+      if (el instanceof HTMLIFrameElement) return shown(el);
+      const frames=[...el.querySelectorAll('iframe')];
+      return frames.length ? frames.some(shown) : el.dataset.size!=='invisible';
+    });
+  };
+  // Ashby renders its public application without a <form>. Recognize only the
+  // one panel that holds its system fields.
+  function formless() {
+    if (document.forms.length) return null;
+    const panels=new Set([...document.querySelectorAll('[name="_systemfield_name"],[name="_systemfield_email"]')]
+      .map(el=>el.closest('[role=tabpanel],.ashby-application-form-container')));
+    return panels.size===1 ? panels.values().next().value : null;
+  }
+  const controlList = () => (formless() ?? document).querySelectorAll(formless() ? 'input,textarea,select' : 'form input, form textarea, form select');
   const codeLabel = /\b(?:otp|totp|(?:verification|authentication|security|login|one[ -]time|mfa|2fa) (?:code|passcode|token))\b/i;
   // Check the accessible label before reading *any* field, including when
   // verification appears between writes. Skip controls and editable text.
   function labelCheck() {
-    const controls = document.querySelectorAll('form input, form textarea, form select');
+    const controls = controlList();
     if (controls.length>250) return 'changed';
     let remaining = 8000;
     function caption(el) {
@@ -71,7 +96,7 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
   }
   function blocked() {
     if (window !== window.top || location.href !== expectedUrl || document.designMode === 'on') return 'changed';
-    if (document.querySelector('input[name*="captcha" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')) return 'captcha';
+    if (challenged()) return 'captcha';
     if (document.querySelector('input[autocomplete~="one-time-code" i],input[data-automation-id*="verificationCode" i],input[data-automation-id*="oneTimeCode" i],input[name="verificationCode" i],input[id="verificationCode" i],input[name="otp" i],input[name="totp" i],input[name="mfa_code" i],input[name="2fa_code" i],input[name="verification_code" i],input[aria-label*="verification code" i],form[action*="/mfa" i],form[action*="/two-factor" i]')) return 'mfa';
     if (document.querySelector('input[type=password],input[autocomplete~="username" i],form[data-automation-id="signInForm"],form[data-automation-id="createAccountForm"],form[action*="login" i],form[action*="log-in" i],form[action*="signin" i],form[action*="sign-in" i]')) return 'login';
     if (reviewedStep!==undefined) {
@@ -129,6 +154,9 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
   // label is never overridden by a name, ID or input autocomplete hint.
   const aliases = portal?.aliases;
   if (aliases) {
+    labels.givenName = /^(?:first|given) name(?: ?\/ ?(?:first|given) name)?$/;
+    labels.familyName = /^(?:(?:last|family) name|surname)(?: ?\/ ?(?:(?:last|family) name|surname))?$/;
+    labels.portfolio = /^(?:portfolio(?: website)?|(?:personal |other )?website)(?: url| link)?$/;
     labels.name = /^(?:full name|name|first and last name|your full name)$/;
     labels.city = /^(?:(?:current )?city|(?:current )?location(?: \(city\))?)$/;
     labels.tel = /^(?:phone|telephone|mobile|cell)(?: number)?(?: \(optional\))?$/;
@@ -140,29 +168,40 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
   const matches = [], manual = [], filled = [], written = [], failures = [];
   let attempted=false;
   const normalize = value => value.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
-  const clean = value => value.replace(/\s*\*\s*$/, '').trim();
+  const clean = value => value.replace(/\s*[*\u2731]\s*$/, '').trim();
   const uncertain = (input, label, why='Check this field manually.') => {
     const name=(label || 'Unidentified field').slice(0,240);
     manual.push(name);
     failures.push({label:name,reason:why});
     if (values) input.style.outline = '2px dashed #a36000';
   };
-  const labelFor = input => clean([...(input.labels ?? [])].map(item => {
+  // Some portals keep the question outside the control's own label, or put
+  // upload progress messages inside it. Read their dedicated question text.
+  const questionFor = input => {
+    const holder = portal?.name==='lever' ? input.closest('.application-question')?.querySelector('.application-label')
+      : portal?.name==='ashby' ? input.closest('.ashby-application-form-field-entry,fieldset')?.querySelector(':scope > label')
+      : portal?.name==='greenhouse' && input.type==='file' ? document.getElementById(input.closest('[role=group][aria-labelledby]')?.getAttribute('aria-labelledby') ?? '')
+      : null;
+    return clean(holder?.textContent ?? '');
+  };
+  const labelFor = input => (!['radio','checkbox'].includes(input.type) && questionFor(input)) || clean([...(input.labels ?? [])].map(item => {
     const copy = item.cloneNode(true);
     for (const control of copy.querySelectorAll('input, select, textarea, button')) control.remove();
     return copy.textContent;
   }).join(' ').trim() || input.getAttribute('aria-label') || (input.getAttribute('aria-labelledby') || '')
-    .split(/\s+/).map(id => document.getElementById(id)?.textContent || '').join(' '));
+    .split(/\s+/).map(id => document.getElementById(id)?.textContent || '').join(' ')) || questionFor(input);
   const formLabels = input => {
     const direct = labelFor(input);
     const legend = input.closest('fieldset')?.querySelector(':scope > legend')?.textContent;
-    return input.type === 'radio' ? {label:clean(legend || ''), option:direct} : {label:direct};
+    return input.type === 'radio' ? {label:clean(legend || '') || questionFor(input), option:direct} : {label:direct};
   };
   const assigned = new Set();
-  const controls = document.querySelectorAll('form input, form textarea, form select');
+  const controls = controlList();
   if (controls.length > 250) return stop('Large form. Fill it manually.',false,step);
   const inputs = [...controls];
-  const forms = new Set(inputs.map(input => input.form).filter(Boolean));
+  const panel = portal?.name==='ashby' ? formless() : null;
+  const owner = input => panel ?? input.form;
+  const forms = new Set(inputs.map(owner).filter(Boolean));
   const candidates = [...forms].filter(form =>
     /apply|application/i.test([form.id, form.className, form.getAttribute('aria-label')].join(' ')) ||
     form.querySelector('input[type=file]'));
@@ -171,6 +210,7 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
   const action = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, 'action').get;
   // Tenants frequently share one origin. A same-host action pointing at a
   // different employer or requisition must not receive this approved packet.
+  const formAction = () => panel ? location.href : action.call(target);
   const safeAction = value => {
     const url=new URL(value,location.href);
     return !url.username && !url.password && url.origin===location.origin &&
@@ -179,6 +219,8 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
   };
   const safeForm = owner => {
     try {
+      // With no form there is no declared target. The page address was checked.
+      if (panel) return owner === target && !document.querySelector('form,[formaction]');
       return owner === target && safeAction(action.call(owner)) &&
         ![...document.querySelectorAll('[formaction]')].some(button =>
           button.form === owner && !safeAction(button.formAction));
@@ -198,19 +240,23 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
   const identity = control => JSON.stringify([control.name,control.id,control.type,control.getAttribute('autocomplete'),control.dataset.automationId]);
   if (!values) {
     globalThis[keyForPlan] = {
-      form:target,action:action.call(target),step,expires:Date.now()+10*60_000,
+      form:target,action:formAction(),step,expires:Date.now()+10*60_000,
       controls:new WeakMap(inputs.map(input => [input,identity(input)])),
     };
   }
   const plan = globalThis[keyForPlan];
-  if (values && (!plan || plan.form !== target || plan.step !== step || plan.expires <= Date.now() || plan.action !== action.call(target))) {
+  if (values && (!plan || plan.form !== target || plan.step !== step || plan.expires <= Date.now() || plan.action !== formAction())) {
     return stop('Form changed. Scan again.',true,step);
   }
   for (const [index, input] of inputs.entries()) {
     const interruption = values && blocked();
     if (interruption) return { blocked:true, reason:interruption, matches:[], manual:[] };
-    if (input.form !== target || !input.isConnected || input.matches(':disabled') || input.readOnly || !input.getClientRects().length ||
-        input.closest('[inert], [aria-hidden="true"]') || !input.checkVisibility({ checkOpacity:true, checkVisibilityCSS:true })) continue;
+    // Portals hide the native file input behind their own upload button.
+    const surface = (aliases && input.type==='file' &&
+      input.closest('[role=group],.application-question,.ashby-application-form-field-entry')) || input;
+    if (owner(input) !== target || !input.isConnected || input.matches(':disabled') || input.readOnly || !surface.getClientRects().length ||
+        input.closest('[inert], [aria-hidden="true"]') || !surface.checkVisibility({ checkOpacity:true, checkVisibilityCSS:true })) continue;
+    if (input.type==='search') continue;
     const choice = input instanceof HTMLInputElement && ['radio','checkbox'].includes(input.type);
     if (choice ? input.checked : input.value) continue;
     const { label:original, option } = formLabels(input);
@@ -223,13 +269,16 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
     const ac = input.getAttribute('autocomplete')?.trim().split(/\s+/).at(-1);
     const key = Object.keys(labels).find(key => labels[key].test(normalize(label))) ||
       (aliases && original && original.length <= 240 && /[\p{L}]/u.test(original) ? 'answer' : '');
-    const names = [label, option, input.name, input.id, input.getAttribute('aria-label'),input.placeholder,
+    const names = [label, option, questionFor(input), input.name, input.id, input.getAttribute('aria-label'),input.placeholder,
       !aliases || !Object.hasOwn(aliases,hints[2]) ? input.dataset.automationId : '',
       input.closest('fieldset')?.querySelector(':scope > legend')?.textContent];
     const sensitiveLabel=names.some(value => value && (risky(value) || (key !== 'salary' && /salary/i.test(value))));
-    const changed=plan.controls.get(input) !== identity(input) || plan.action !== action.call(target);
+    const changed=plan.controls.get(input) !== identity(input) || plan.action !== formAction();
     const invalid = changed || sensitiveLabel ||
       aliasKeys.some(hint => hint !== key) || (original && input.hasAttribute('aria-label') && normalize(clean(input.getAttribute('aria-label'))) !== normalize(option ?? label));
+    // Typing into a searchable list does not select an entry.
+    const list = input instanceof HTMLInputElement && (input.getAttribute('role')==='combobox' ||
+      ['list','both'].includes(input.getAttribute('aria-autocomplete')) || (portal?.name==='lever' && input.matches('.location-input')));
     const text = input instanceof HTMLInputElement && (input.type === 'text' || ['email','tel'].includes(key) && input.type === key ||
       input.type === 'url' && ['linkedin','portfolio','github'].includes(key) ||
       input.type === 'number' && ['answer','salary'].includes(key));
@@ -240,13 +289,14 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
       : input.type === 'radio' && input.name && option && key === 'answer' ? 'radio'
       : text && !['resume','letter'].includes(key) ? 'text' : '';
     const slot = key === 'answer' ? 'answer:' + normalize(label) : kind === 'letterText' ? kind : key;
-    const group = kind === 'radio' ? inputs.filter(el => el.form === target && el.type === 'radio' && el.name === input.name) : [];
+    const group = kind === 'radio' ? inputs.filter(el => owner(el) === target && el.type === 'radio' && el.name === input.name) : [];
     if (kind === 'radio' && (group.some(el => el.checked) || (assigned.has(slot) && group[0] !== input))) continue;
-    if (!kind || !key || invalid || (autocomplete[ac] && autocomplete[ac] !== key) || assigned.has(slot) || !safeForm(input.form)) {
+    if (!kind || !key || invalid || list || (autocomplete[ac] && autocomplete[ac] !== key) || assigned.has(slot) || !safeForm(owner(input))) {
       if (required || aliases) uncertain(input,label,
         changed ? 'Field changed since review. Scan the form again.'
         : sensitiveLabel ? 'Sensitive information or a declaration needs your decision.'
-        : !safeForm(input.form) ? 'This form targets a different job or website.'
+        : list ? 'Choose this from the employer’s list.'
+        : !safeForm(owner(input)) ? 'This form targets a different job or website.'
         : assigned.has(slot) ? 'Another field already uses this answer.'
         : !key || !kind ? 'Unsupported field or control type.'
         : 'Field name and label disagree.');
@@ -290,7 +340,9 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
         if (!control.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) || control.matches(':disabled') ||
             !control.getClientRects().length || control.closest('[inert], [aria-hidden="true"]')) throw new Error();
         attempted=true;
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'checked').set.call(control,true);
+        // Page frameworks observe a radio through its click event.
+        control.click();
+        if (!control.checked) throw new Error();
       } else {
         if (typeof value !== 'string' || !value || value.length > (kind === 'letterText' ? 12_000 : key === 'answer' ? 2000 : 240) ||
             (input.maxLength >= 0 && value.length > input.maxLength)) throw new Error();
@@ -313,7 +365,7 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
       const read = () => kind === 'file' ? control.files[0] : kind === 'radio' ? control.checked : control.value;
       const expected = read();
       const unchanged = () => read() === expected;
-      failure='The employer changed or removed this field during fill.';
+      failure=kind==='file' ? 'The page replaced this file field. Check that your file name appears before continuing.' : 'The employer changed or removed this field during fill.';
       control.dispatchEvent(new Event('input', { bubbles: true }));
       control.dispatchEvent(new Event('change', { bubbles: true }));
       if (!control.isConnected || !unchanged()) throw new Error();
@@ -324,7 +376,7 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
   }
   const interrupted = values && blocked();
   if (interrupted) return { blocked:true, reason:interrupted, matches:[], manual:[] };
-  if (values && aliases && filled.length) {
+  if (values && aliases && filled.length && !panel) {
     globalThis[Symbol.for('careerkit.filledForm')] = target;
     // An immutable, all-fields-mapped check used only by offline .test fixtures.
     if (portal.fixture) {
@@ -344,8 +396,24 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
 
 // Isolated, user-initiated selection read. Never collect page text as a fallback.
 export function selectedJobText(expectedUrl) {
+  // A passive anti-abuse badge is present on ordinary ATS pages before any
+  // challenge appears. Leave it alone. Stop for a rendered challenge, and for
+  // a widget whose state cannot be established.
+  const challenged = () => {
+    const shown = el => {
+      const box=el.getBoundingClientRect();
+      return box.width>1 && box.height>1 && el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+    };
+    return [...document.querySelectorAll('input[name*="captcha" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')].some(el => {
+      if (el.closest('.grecaptcha-badge')) return false;
+      if (el instanceof HTMLInputElement) return el.type!=='hidden';
+      if (el instanceof HTMLIFrameElement) return shown(el);
+      const frames=[...el.querySelectorAll('iframe')];
+      return frames.length ? frames.some(shown) : el.dataset.size!=='invisible';
+    });
+  };
   if (window !== window.top || location.href !== expectedUrl || document.designMode === 'on' ||
-      document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="signin" i],form[action*="sign-in" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')) {
+      document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="signin" i],form[action*="sign-in" i]') || challenged()) {
     return { blocked:true };
   }
   const selection = window.getSelection();

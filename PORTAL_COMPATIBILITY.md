@@ -1,6 +1,6 @@
 # Desktop extension compatibility
 
-**0.6.7 local build** · On exact, permitted Greenhouse, Lever and Ashby routes, toolbar **Apply** can start a local application from the employer page itself. A matching reviewed pack opens a field preview. Approving the selected fields and files is a separate disclosure. Check the form and submit on the employer’s site. Controlled Chromium tests cover these flows. No live tenant or arbitrary job board is certified. Workday, SmartRecruiters, iCIMS, LinkedIn Easy Apply and other unsupported sites require manual completion.
+**0.6.9 local build** · On exact, permitted Greenhouse, Lever and Ashby routes, toolbar **Apply** can start a local application from the employer page itself. A matching reviewed pack opens a field preview. Approving the selected fields and files is a separate disclosure. Check the form and submit on the employer’s site. Controlled Chromium tests cover these flows. No live tenant or arbitrary job board is certified. Workday, SmartRecruiters, iCIMS, LinkedIn Easy Apply and other unsupported sites require manual completion.
 
 The independent [website form integration](EMPLOYER_FORM.md) needs a cooperating employer and its own separate approval. No live origins are enabled. Merely linking to a recognized ATS cannot activate it.
 
@@ -10,7 +10,7 @@ The independent [website form integration](EMPLOYER_FORM.md) needs a cooperating
 
 | Portal | Discovery and public posting capture | Form, attachments and screening | Submission and confirmation |
 | --- | --- | --- | --- |
-| Greenhouse | Eligible feed metadata or a known board and numeric job path | Reviewed fields, two DOCX files and exact answers on a controlled job form | Applicant submits on the portal. Same-document receipt fixture |
+| Greenhouse | Eligible feed metadata or a known board and numeric job path | Reviewed fields, two DOCX files and exact answers on a controlled job form | Applicant submits on the portal. Same-document receipt fixture. Current public pages have no form element, so record the outcome manually |
 | Lever | Eligible feed metadata or a supported tenant and UUID path | Controlled `/apply` form, reviewed fields, two DOCX files and exact answers | Applicant submits on the portal. Same-document receipt fixture |
 | Ashby | Eligible feed metadata or a tenant and UUID path, including dotted tenants | Controlled `/application` form, reviewed fields, two DOCX files and exact answers | Applicant submits on the portal. Same-document receipt fixture |
 | Workday | Selected public `*.wdN.myworkdayjobs.com` paths with a site, job and requisition. No tenant crawler | Manual on real sites. Offline fixtures cover individual information, experience, upload and screening steps | Applicant handles the account, code, final review and submission. Record the observed result manually |
@@ -27,7 +27,7 @@ The independent [website form integration](EMPLOYER_FORM.md) needs a cooperating
 
 ## Human verification
 
-1. Start a reviewed application from the toolbar. When a recognized CAPTCHA, login or MFA control appears, the extension stops processing this job. The toolbar shows a count of pending checks. Open **Verification needed** to see the employer, role and action.
+1. Start a reviewed application from the toolbar. When a visible CAPTCHA, or a login or MFA control, appears, the extension stops processing this job. The toolbar shows a count of pending checks. Open **Verification needed** to see the employer, role and action.
 2. Choose **Complete verification** from another tab to focus the original tab while it remains available. Verify the destination yourself, then complete the challenge on the employer site. The extension cannot solve challenges, handle credentials, or continue inside external authentication pages.
 3. Return to the original form and reopen the extension. If the original tab closed, reopen the job yourself. Restore the matching approved application if you changed packs or restarted Chrome. Choose **I completed verification · recheck**. Permission, job binding, duplicate protection, daily and session caps, pauses and field review still apply. A continuing challenge leaves the reminder in place.
 4. If filling was interrupted, review any existing fields manually. The extension will not retry writes or submit. Use the employer’s confirmation before recording a result. A missing receipt is never evidence of success. Cancelling a reminder for a started review preserves an unverified record and does not refund attempts.

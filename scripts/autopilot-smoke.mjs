@@ -193,15 +193,18 @@ try {
   if (await dialog.isVisible()) await button('Close application').click();
   page.off('dialog', discard);
 
-  await review.first().waitFor();
-  assert.equal(await review.count(),1);
-  await review.first().click();
+  // Finishing a handoff opens the next draft. It starts unapproved, and
+  // closing it without a handoff returns to the list.
+  await page.waitForFunction(title=>[...document.querySelectorAll('dialog textarea')].some(el=>el.value.includes(title)),second.title);
   await tailored.waitFor();
+  assert.equal(opened.length,1);
   assert.ok((await letter.inputValue()).includes(second.title));
   assert.ok((await letter.inputValue()).includes(second.company));
   assert.equal(await consent.isChecked(),false);
   assert.ok(await open.isDisabled());
   await button('Close application').click();
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(await review.count(),1);
   await review.first().click();
   await consent.check();
   await page.evaluate(row => {

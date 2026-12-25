@@ -68,13 +68,29 @@ export function postingAllowsForm(url, application, posting) {
 // Only export rendered text from specific posting elements. JobPosting metadata
 // can disqualify a posting. It can never supply hidden draft text or a destination.
 export function readPosting({url:expected,provider,allowIncomplete=false}) {
+  // A passive anti-abuse badge is present on ordinary ATS pages before any
+  // challenge appears. Leave it alone. Stop for a rendered challenge, and for
+  // a widget whose state cannot be established.
+  const challenged = () => {
+    const shown = el => {
+      const box=el.getBoundingClientRect();
+      return box.width>1 && box.height>1 && el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+    };
+    return [...document.querySelectorAll('input[name*="captcha" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')].some(el => {
+      if (el.closest('.grecaptcha-badge')) return false;
+      if (el instanceof HTMLInputElement) return el.type!=='hidden';
+      if (el instanceof HTMLIFrameElement) return shown(el);
+      const frames=[...el.querySelectorAll('iframe')];
+      return frames.length ? frames.some(shown) : el.dataset.size!=='invisible';
+    });
+  };
   if (window !== window.top || location.href!==expected || document.designMode==='on' ||
-      document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="sign-in" i],form[action*="signin" i],iframe[src*="captcha" i],iframe[src*="challenges.cloudflare.com" i],[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')) return null;
+      document.querySelector('input[type=password],input[autocomplete~="one-time-code" i],input[autocomplete~="username" i],form[action*="login" i],form[action*="log-in" i],form[action*="sign-in" i],form[action*="signin" i]') || challenged()) return null;
   const sharedDescription='[data-testid="job-description"],[itemprop=description],.job-description';
   const selectors = {
     Greenhouse:['.job__title h1,h1.app-title,.job__title-header h1', '.job__description,#content', '.company-name,.job__company-name'],
-    Lever:['.posting-headline h2,.posting-headline h1', '[data-qa="job-description"],'+sharedDescription, '.posting-headline .company-name'],
-    Ashby:['.ashby-job-posting-heading,[class*="_jobPostingHeader_"] h1', '.ashby-job-posting-job-description,[class*="_jobPostingDescription_"]', '.ashby-job-posting-company-name'],
+    Lever:['.posting-headline h2,.posting-headline h1,.posting-header h2', '[data-qa="job-description"],'+sharedDescription, '.posting-headline .company-name'],
+    Ashby:['.ashby-job-posting-heading,[class*="_jobPostingHeader_"] h1', '.ashby-job-posting-description,.ashby-job-posting-job-description,[class*="_jobPostingDescription_"]', '.ashby-job-posting-company-name'],
     Workday:['[data-automation-id="jobPostingHeader"]', '[data-automation-id="jobPostingDescription"]', '[data-automation-id="companyName"]'],
     SmartRecruiters:['.job-title, h1[itemprop="title"]', '#st-jobDescription, .job-description', '.company-name'],
     iCIMS:['.iCIMS_Header h1, .iCIMS_JobTitle', '.iCIMS_JobContent, .iCIMS_JobDescription', '.iCIMS_CompanyName'],

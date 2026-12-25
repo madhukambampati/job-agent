@@ -52,7 +52,16 @@ try{
   await page.goto(base+'/dashboard/');
   const brand=page.locator('.desktop-rail .logo span');
   await brand.waitFor();
-  assert.ok(await brand.evaluate(node=>node.getBoundingClientRect().right<=node.closest('.rail').getBoundingClientRect().right-8),'The sidebar name is clipped');
+  // Check the bundled font and the wider fallback seen on other systems.
+  await page.evaluate(()=>document.fonts.ready.then(()=>{}));
+  for (const font of ['','DejaVu Sans, Verdana, sans-serif']) {
+    assert.ok(await brand.evaluate((node,font)=>{
+      node.style.fontFamily=font;
+      const fits=node.getBoundingClientRect().right<=node.closest('.rail').getBoundingClientRect().right-8;
+      node.style.fontFamily='';
+      return fits;
+    },font),'The sidebar name is clipped');
+  }
   await button('Collapse sidebar').click();
   await button('Expand sidebar').click();
   const paths=['Dashboard','Find Jobs','Autopilot','Applications','Resume Studio','Cover Letters','Interview Preparation','Profile','Settings'];

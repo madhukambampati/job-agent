@@ -558,10 +558,23 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
   const limits=quota();
   const elsewhere=!ownsQueue.current && !batch && (session?.activeUntil??0)>Date.now();
   const state=working?'Checking':complete?'Complete':!session?.checkedAt?'Off':elsewhere?'Active in another tab':paused?'Paused':'Active';
+  function reviewCard(card:Card) {
+    if (!batch) return;
+    if (conflict()) return setProblem(otherTab);
+    if (!currentAts(card.job) || Date.now()-batch.scannedAt>=interval || isBlocked(card.job,readLocal('tracker',[])))
+      return setProblem('This listing needs rechecking or is already in Tracker. Refresh the queue.');
+    const {reason}=quota(card.job.company);
+    if (reason) return setProblem(reason);
+    setReview(card);
+  }
   function closeReview() {
+    const handedOff=!!review && !!session?.opened.includes(review.job.id);
     setReview(null);setManual(null);
     const {reason}=quota();
-    if(reason){pause();setProblem(reason);}
+    if(reason){pause();setProblem(reason);return;}
+    // Continue with the next draft only after a completed handoff. Closing a
+    // draft without using it returns to the list.
+    if (handedOff && ready.length && !paused && !complete && !working && !previewOnly) reviewCard(ready[0]);
   }
   if (compact) return batch && !complete && !paused ? <div className="pilot-summary">
     <span>Queue open · {ready.length} ready. Starting another application or changing your resume pauses the queue.</span>
@@ -687,15 +700,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
           <p className="auto-skills">{card.matched.length ? 'In your resume · '+card.matched.slice(0,6).join(', ') : 'Check the role requirements manually.'}</p>
           {!!card.gaps.length && <p className="muted">Check before applying · {card.gaps.slice(0,5).join(', ')}</p>}
           <Evidence card={card}/>
-          <div className="actions"><button className="primary" disabled={paused||working} onClick={()=>{
-            if (conflict()) {setProblem(otherTab);return;}
-            if (!currentAts(card.job) || Date.now()-batch.scannedAt>=interval || isBlocked(card.job,readLocal('tracker',[]))) {
-              setProblem('This listing needs rechecking or is already in Tracker. Refresh the queue.');return;
-            }
-            const reason=quota(card.job.company).reason;
-            if (reason) {setProblem(reason);return;}
-            setReview(card);
-          }}>{!previewOnly && formTarget(card.job,session) ? 'Apply' : 'Review'} <ArrowRight size={15}/></button>
+          <div className="actions"><button className="primary" disabled={paused||working} onClick={()=>reviewCard(card)}>{!previewOnly && formTarget(card.job,session) ? 'Apply' : 'Review'} <ArrowRight size={15}/></button>
           {paused && !working && <button onClick={()=>setReview(card)}>View prepared documents</button>}
           {!oneTime && <>
             <button disabled={paused||working} onClick={()=>setProblem(finish(card,'skipped'))}>Skip</button>
@@ -714,7 +719,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
       </li>)}</ol>
     </details>}
     <React.Suspense fallback={<p className="notice" role="status">Opening application…</p>}>
-      {review && <Apply job={review.job} versions={versions} base={resume} setBase={setBase} close={closeReview}
+      {review && <Apply key={review.job.id} job={review.job} versions={versions} base={resume} setBase={setBase} close={closeReview}
         tracked={false} prepared={{paused:paused||previewOnly,dryRun:previewOnly,draft:review.draft,score:review.score,onOpen:(score,pack)=>finish(review,'opened',score,pack)}}/>}
       {manual && <Apply job={manual.job} versions={versions} base={manual.base} setBase={value=>setManual(current=>current&&{...current,base:value})} close={closeReview}
         tracked={false} prepared={{picked:true,

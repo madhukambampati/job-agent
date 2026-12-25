@@ -320,6 +320,34 @@ try {
   assert.equal(await tracker.evaluate(() => window.receipts.length),1);
   await tracker.close();
 
+  // Real Workday routes stay manual. Offer one-value copy buttons without
+  // reading the page. Other portals and an empty profile offer none.
+  const workdayUrl='https://fixture.wd5.myworkdayjobs.com/en-US/careers/job/Toronto/QA_1/apply';
+  routes.set(workdayUrl,'<title>Manual</title><form><input name="email"></form>');
+  const manual = await context.newPage();
+  await manual.goto(workdayUrl);
+  await manual.bringToFront();
+  const openManual = async () => {
+    await settings.evaluate(() => chrome.extension.getViews({type:'popup'}).forEach(view => view.close()));
+    await settings.waitForFunction(() => !chrome.extension.getViews({type:'popup'}).length);
+    const {targetInfos:tabs} = await cdp.send('Target.getTargets',{filter:[{type:'tab'}]});
+    await cdp.send('Extensions.triggerAction',{id,targetId:tabs.find(target => target.url === workdayUrl).targetId});
+    await settings.waitForFunction(() => chrome.extension.getViews({type:'popup'})[0]?.document.querySelector('#unsupported')?.textContent.includes('Workday'));
+    return settings.evaluateHandle(() => chrome.extension.getViews({type:'popup'})[0].document);
+  };
+  const savedProfile = await settings.evaluate(async () => (await chrome.storage.local.get('profile')).profile ?? null);
+  await settings.evaluate(() => chrome.storage.local.set({profile:{givenName:'Synthetic',email:'fixture@example.invalid'}}));
+  let copyPopup = await openManual();
+  assert.deepEqual(await copyPopup.evaluate(doc => [doc.querySelector('#copy-details').hidden,...[...doc.querySelectorAll('#copy-list button')].map(el => el.textContent)]),
+    [false,'Copy First name','Copy Email']);
+  assert.doesNotMatch(await copyPopup.evaluate(doc => doc.querySelector('#copy-details').textContent),/fixture@example/);
+  assert.equal(await manual.locator('input').inputValue(),'');
+  await settings.evaluate(() => chrome.storage.local.remove('profile'));
+  copyPopup = await openManual();
+  assert.equal(await copyPopup.evaluate(doc => doc.querySelector('#copy-details').hidden),true);
+  if (savedProfile) await settings.evaluate(profile => chrome.storage.local.set({profile}),savedProfile);
+  await manual.close();
+
   const row = {...variants[0],company:'Offline synthetic',job:'905',path:'jobs/905'};
   const url = fixtureUrl(row);
   routes.set(url,`<form id="application" data-fixture="905">

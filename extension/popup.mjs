@@ -410,6 +410,27 @@ async function interrupted(cause, context, message) {
   const step = portalGuidance(context.url,cause);
   status(message + (step ? ' '+step : '') + (saved ? ' This job is paused. Recheck from Verification needed when ready.' : ' Review the employer page manually.'));
 }
+const copyLabels = {givenName:'First name',familyName:'Last name',name:'Full name',email:'Email',tel:'Phone',city:'City',
+  country:'Country',linkedin:'LinkedIn',github:'GitHub',portfolio:'Portfolio'};
+// Workday, SmartRecruiters and iCIMS are completed by the applicant. Nothing
+// is read from the page, and one click copies one saved value.
+async function showCopyDetails(url) {
+  const portal = url && portalFor(url);
+  const { profile = {} } = portal?.unsupported ? await chrome.storage.local.get('profile') : {};
+  const rows = Object.entries(copyLabels).filter(([key]) => typeof profile[key]==='string' && profile[key]);
+  find('copy-details').hidden = !rows.length;
+  find('copy-list').replaceChildren(...rows.map(([key,label]) => {
+    const item = document.createElement('li'), button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Copy ' + label;
+    button.onclick = async () => {
+      try { await navigator.clipboard.writeText(profile[key]); status(label + ' copied.'); }
+      catch { status('Clipboard unavailable. Open your profile in settings to copy this detail.'); }
+    };
+    item.append(button);
+    return item;
+  }));
+}
 async function showAssistance() {
   const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
   const { application, posting, simulate, receipt } = await chrome.storage.session.get(['application','posting','simulate','receipt']);
@@ -449,6 +470,7 @@ async function showAssistance() {
     : null;
   find('assist-title').textContent = !find('assist').hidden ? application.title + ' · ' + application.company : '';
   find('assist-destination').textContent = origin;
+  await showCopyDetails(url);
   const guidance = portalGuidance(url,'review');
   find('unsupported').textContent = guidance || (matches ? unsupportedText : wrongJob);
   find('unsupported').hidden = !url || (!application && !guidance) || onCareerKit(url) || (matches && employerPermitted(url, [origin]));

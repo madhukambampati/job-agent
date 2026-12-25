@@ -61,7 +61,7 @@ Follow the job to the employer’s actual application page. LinkedIn Easy Apply 
 1. In desktop Chrome on a trusted device, open [Installation and checksum](https://job-agent.madhukambampatiqat.workers.dev/help/#extension). Select **Download extension ZIP** and then **Verify extension ZIP**. Choose the downloaded file. If the checksum differs, discard the file and download again.
 2. Extract the ZIP into a permanent folder. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the extracted folder containing `manifest.json`. Keep the extension enabled. Pin AspirantsForYou from Chrome’s Extensions menu for quick access.
 3. Reload Find Jobs on this same site and look for **Extension connected**. If you see **Update desktop extension**, back up the extension profile and review outcomes first. Replace the unpacked files with the verified download in the same folder, select **Reload** in Chrome and reopen Jobs.
-4. The paired 0.6.8 extension connects to this site’s home, Jobs, Apply and Autopilot pages. From the desktop bar choose **Test autofill** to run a local practice form with sample values. It never uses your profile or contacts an employer. Employer access requires a separate action. On a phone, an unsupported portal or a browser without the extension, use the manual workflow.
+4. The paired 0.6.9 extension connects to this site’s home, Jobs, Apply and Autopilot pages. From the desktop bar choose **Test autofill** to run a local practice form with sample values. It never uses your profile or contacts an employer. Employer access requires a separate action. On a phone, an unsupported portal or a browser without the extension, use the manual workflow.
 
 Manual is the default. Choose **With extension** before confirming to transfer a reviewed pack to the paired desktop extension. Under **Profile, origins and queue → Authorized form origins**, you can manage approved employer sites. Only approve an exact HTTPS origin if that employer permits autofill. A saved origin still requires a toolbar action in the active tab. Disable the extension at `chrome://extensions` and reload AspirantsForYou to disconnect it. Back up anything you need before removing it.
 
@@ -108,6 +108,8 @@ The extension has separate limits under **Profile, origins and queue**. **Start 
 
 ## 6. Handle verification and record the outcome
 
+- On Workday, SmartRecruiters and iCIMS pages the toolbar can show **Copy my details into this form**. Each button copies one detail from your saved extension profile. Paste it yourself.
+- Search lists such as country and location on Greenhouse, Lever and Ashby are left for you. The extension names each one under fields to check.
 - If Chrome shows **Verification needed**, use **Complete verification** to return to the relevant tab when available. Handle login, CAPTCHA or multi-factor verification yourself. Reopen the extension on the original form, reauthorize if prompted and choose **I completed verification · recheck**. If filling was interrupted, inspect fields manually. The extension will not repeat a potentially completed write.
 - **Cancel reminder** dismisses the check. A started review stays unverified to guard against duplicates. If the extension lost the tab after a restart, reopen the correct posting and check the result with the employer.
 - If you are still working on the application, choose **Still reviewing** and **Save outcome**. Tracker keeps it **Ready for review** without a submission date. You can save a later outcome on the same sheet or update Tracker.
@@ -127,7 +129,7 @@ There is no account recovery or cloud sync. Keep backups and downloaded document
 
 ## 8. Check automatic submission availability
 
-**No employer is approved in the public 0.6.8 extension.** On Autopilot, expand **Automatic submission**. In Chrome, open AspirantsForYou → **Profile, origins and queue** → **Check employers and manage submissions**. The extension displays current access and instructions. You cannot enable a company by entering its URL. Use supervised application steps for all current jobs.
+**No employer is approved in the public 0.6.9 extension.** On Autopilot, expand **Automatic submission**. In Chrome, open AspirantsForYou → **Profile, origins and queue** → **Check employers and manage submissions**. The extension displays current access and instructions. You cannot enable a company by entering its URL. Use supervised application steps for all current jobs.
 
 For a future eligible job, check the full description and drafts, include your reviewed contact details and confirm accuracy. **Open review in extension** saves a Tracker record and opens an unchecked draft in paired desktop Chrome. No upload has occurred. If the extension does not open or you want to combine applications, choose the private file option. Import up to ten reviewed files on the extension’s Automatic submission page. Select the intended jobs, check each recipient, set your company limit and explicitly authorize one batch. This does not grant standing permission. No screening or legal questions can be answered through this channel.
 

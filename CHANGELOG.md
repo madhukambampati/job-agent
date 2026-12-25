@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.6.8 · Local release candidate · December 25, 2026
+## 0.6.9 · Local release candidate · December 25, 2026
+
+- Fixed autofill on current public form layouts. Lever forms were always stopped by an inactive hCaptcha widget, Ashby forms were not recognized because they have no form element, and Greenhouse documents were not attached because the file controls are labelled "Attach".
+- An inactive anti-abuse badge no longer stops a review. A visible challenge still does. The extension never interacts with either.
+- Searchable lists, such as country and location, are reported for manual selection. Earlier versions could type text there and count it as filled.
+- Job import reads current Ashby descriptions and the title on Lever application pages.
+- After a completed handoff, closing the review opens the next ready draft. It starts unapproved.
+- Workday, SmartRecruiters and iCIMS pages offer one-click copy buttons for saved profile details.
+- The sidebar name fits with wider system fonts. This failed the 0.6.8 GitHub check after release.
+
+## 0.6.8 · Released · December 25, 2026
 
 - Renamed the product from CareerKit to AspirantsForYou in the website, extension, downloads and current documentation. Browser storage keys, import formats, the repository, the Worker and the public URL keep their earlier names so saved records and backups still work.
 - The extension download is now `aspirantsforyou-extension.zip`. The old `careerkit-extension.zip` address is no longer built.
