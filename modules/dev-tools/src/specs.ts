@@ -3,6 +3,7 @@ import { csvResult, checksumResult } from "./local-operations";
 import * as E from "./engine";
 import { MORE_SPECS } from "./specs-more";
 import { MORE_SPECS_2 } from "./specs-more2";
+import { MORE_SPECS_3 } from "./specs-more3";
 
 export type Opt =
   | { key: string; label: string; type: "select"; choices: [string, string][]; default: string }
@@ -374,4 +375,4 @@ export const SPECS: Record<string, Spec> = {
 };
 
 
-Object.assign(SPECS, MORE_SPECS, MORE_SPECS_2);
+Object.assign(SPECS, MORE_SPECS, MORE_SPECS_2, MORE_SPECS_3);

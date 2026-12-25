@@ -8,6 +8,20 @@ const common = { privacy: "local-only", offline: true, status: "available" } as 
 
 export const tools: ToolEntry[] = [
   {
+    ...common, id: "stopwatch", name: "Stopwatch", route: "/stopwatch", category: "everyday",
+    description: "Time anything to a hundredth of a second, with laps you can copy.",
+    keywords: ["stopwatch", "lap timer", "chronometer", "time", "race"],
+    formats: { input: [], output: ["text"] }, processing: "On this device", browserRequirements: [], dependencies: [],
+    knownLimitations: ["Closing or reloading the page clears the time and the laps."],
+  },
+  {
+    ...common, id: "countdown-timer", name: "Countdown Timer", route: "/countdown-timer", category: "everyday",
+    description: "Count down minutes and seconds with an alarm sound, or count the days to an exam, wedding or trip.",
+    keywords: ["countdown", "timer", "alarm", "kitchen timer", "days until", "exam date", "event"],
+    formats: { input: [], output: [] }, processing: "On this device", browserRequirements: [], dependencies: [],
+    knownLimitations: ["Keep the page open: a closed page can't ring.", "Phones may delay the sound when the screen is locked. The time itself stays correct."],
+  },
+  {
     ...common, id: "calendar-event-generator", name: "Calendar Event Generator", route: "/calendar-event-generator", category: "everyday",
     description: "Create an .ics calendar file for a timed or all-day event with a location, notes and an optional reminder.",
     keywords: ["icalendar", "calendar invite", "ical", "ics", "meeting", "appointment", "reminder", "outlook", "apple calendar", "google calendar"],

@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./stopwatch": "./src/time/Stopwatch.tsx",
+    "./countdown-timer": "./src/time/CountdownTimer.tsx",
     "./barcode-generator": "./src/barcode/BarcodeGenerator.tsx",
     "./qr-code-generator": "./src/qr/QrGenerator.tsx",
     ".": "./src/index.ts",

@@ -1,9 +1,9 @@
 # MCP tools
 
-Generated from `apps/mcp-server/src/catalog.ts` by `bun scripts/tools-md.ts`; do not edit by hand. 177 tools.
+Generated from `apps/mcp-server/src/catalog.ts` by `bun scripts/tools-md.ts`; do not edit by hand. 206 tools.
 Tools marked **writes** can create new files (never replacing one unless `overwrite` is true); the rest only read.
 
-## Developer (37)
+## Developer (45)
 
 | Tool | Name | Arguments |
 | --- | --- | --- |
@@ -43,9 +43,17 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | `nanoid-generator` (writes) | Nano ID Generator | size, count, alphabet, output_file, overwrite |
 | `string-escaper` | String Escaper | input, input_file, lang |
 | `char-code-converter` | Character Code Converter | input, input_file, mode, base |
+| `html-to-markdown` (writes) | HTML to Markdown | input, input_file, output_file, overwrite |
+| `curl-converter` | cURL Converter | input, input_file, to |
+| `gitignore-generator` (writes) | .gitignore Generator | k, env, os, ed, output_file, overwrite |
+| `ascii-table` | ASCII Table | none |
+| `ip-range-to-cidr` | IP Range to CIDR | a, b |
+| `ipv6-calculator` | IPv6 Calculator | input, input_file |
+| `utm-builder` | UTM Link Builder | input, input_file, source, medium, campaign, term, content |
+| `mock-data-generator` (writes) | Test Data Generator | c, f, output_file, overwrite |
 | `markdown-to-html` | Markdown to HTML | input, input_file, standalone, title, output_file, overwrite |
 
-## Data (19)
+## Data (21)
 
 | Tool | Name | Arguments |
 | --- | --- | --- |
@@ -68,6 +76,8 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | `json-lines` (writes) | JSON Lines Converter | input, input_file, mode, output_file, overwrite |
 | `yaml-to-json` (writes) | YAML to JSON | input, input_file, mode, output_file, overwrite |
 | `xml-to-json` (writes) | XML to JSON | input, input_file, types, prefix, output_file, overwrite |
+| `json-diff` | JSON Compare | input, input_file, input2, input2_file |
+| `json-to-sql` (writes) | JSON to SQL | input, input_file, table, d, output_file, overwrite |
 
 ## Text (32)
 
@@ -106,7 +116,7 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | `text-compare` | Compare two texts | a, b, a_file, b_file, ignore_case, ignore_space |
 | `text-cleaner` | Text cleaner | input, input_file, trim_lines, collapse_spaces, remove_blank_lines, remove_duplicates, duplicates_ignore_case, sort, remove_line_breaks |
 
-## Security (11)
+## Security (15)
 
 | Tool | Name | Arguments |
 | --- | --- | --- |
@@ -120,9 +130,13 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | `url-defang` | URL Defanger | input, input_file, mode |
 | `hash-identifier` | Hash Identifier | input, input_file |
 | `certificate-decoder` | SSL Certificate Decoder | input, input_file |
+| `url-cleaner` | Link Cleaner | input, input_file |
+| `key-pair-generator` (writes) | Key Pair Generator | k, output_file, overwrite |
+| `jwt-generator` | JWT Generator | input, input_file, key, b, m |
+| `text-encryptor` (writes) | Text Locker | input, input_file, mode, pass, output_file, overwrite |
 | `password-generator` (writes) | Password generator | length, count, lower, upper, digits, symbols, avoid_ambiguous |
 
-## Everyday (28)
+## Everyday (31)
 
 | Tool | Name | Arguments |
 | --- | --- | --- |
@@ -149,6 +163,9 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | `time-duration-calculator` | Time Duration Calculator | input, input_file |
 | `dice-roller` | Dice Roller and Coin Flip | kind, count |
 | `number-formatter` | Number Formatter | input, input_file, sig |
+| `electricity-cost-calculator` | Electricity Cost Calculator | w, q, h, d, p |
+| `unit-price-calculator` | Unit Price Calculator | input, input_file |
+| `quadratic-solver` | Quadratic Equation Solver | a, b, c |
 | `calculator` | Scientific calculator | **expression**, angle |
 | `date-calculator` | Date calculator | from, to, add_days, add_months |
 | `age-calculator` | Age calculator | **birth**, on |
@@ -161,10 +178,22 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | --- | --- | --- |
 | `gstin-validator` | GSTIN Checker | input, input_file |
 
-## Finance (7)
+## Finance (19)
 
 | Tool | Name | Arguments |
 | --- | --- | --- |
+| `fd-calculator` | FD Calculator | p, r, y, m, d, by |
+| `rd-calculator` | RD Calculator | p, r, m |
+| `ppf-calculator` | PPF Calculator | p, r, y, by |
+| `sip-calculator` | SIP Calculator | p, r, y, up, l |
+| `gold-price-calculator` | Gold Price Calculator | w, u, p, m, by, t |
+| `land-area-converter` | Land Area Converter | v, u |
+| `inflation-calculator` | Inflation Calculator | p, r, y |
+| `cagr-calculator` | CAGR and ROI Calculator | a, b, y |
+| `profit-margin-calculator` | Profit Margin Calculator | c, by, x |
+| `break-even-calculator` | Break-Even Calculator | f, p, c, g |
+| `ad-metrics-calculator` | Ad Metrics Calculator | s, i, c, v, r |
+| `freelance-rate-calculator` | Freelance Rate Calculator | i, c, t, w, h |
 | `loan-emi-calculator` | Loan EMI calculator | **principal**, **annual_rate**, **months**, extra, schedule |
 | `compound-interest-calculator` | Compound interest calculator | **principal**, **annual_rate**, **years**, compounding_per_year, monthly_deposit |
 | `simple-interest-calculator` | Simple interest calculator | **principal**, **annual_rate**, **years** |

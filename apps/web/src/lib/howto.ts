@@ -120,6 +120,8 @@ const STEPS: Record<string, string[]> = {
   "gpa-calculator": ["Start from a 4-point or 10-point example scale and edit it to match your institution.", "Add each course with its grade and credits.", "Read your GPA, and your CGPA across terms."],
   "grade-calculator": ["Add each assessment with its weight and your mark.", "Type the grade you are aiming for.", "See your current grade and what you need on the rest."],
   "attendance-calculator": ["Type classes held and classes attended.", "Type the required percentage, for example 75%.", "See your percentage and how many classes you can miss or must attend."],
+  "stopwatch": ["Press Start.", "Press Lap to note a time without stopping.", "Press Stop, then copy the laps if you need them."],
+  "countdown-timer": ["Set the hours, minutes and seconds, or choose Date for an event.", "Press Start and keep the page open.", "The alarm sounds when the time is up."],
   "pomodoro-timer": ["Pick the focus and break lengths, or keep 25 and 5 minutes.", "Press Start and work until the timer rings.", "Take the break, then start the next round."],
   flashcards: ["Make cards with a question and an answer, or import them from a list or CSV.", "Study: flip each card and mark whether you knew it.", "Cards you miss come back sooner (Leitner boxes). Export as TSV if you like."],
   "citation-generator": ["Pick the source type (book, journal article or web page) and the style (APA 7 or MLA 9).", "Fill in the details you have.", "Copy the citation, or add it to your sorted reference list."],

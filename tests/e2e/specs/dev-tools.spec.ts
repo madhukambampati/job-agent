@@ -28,6 +28,7 @@ test.describe("Developer, data, text and security tools", () => {
       const example = page.getByRole("button", { name: "Try an example" });
       if (await example.count()) await example.click();
       if (m.id === "hmac-generator") await expect(result(page).getByTestId("note")).toHaveText(/Type a secret key/);
+      else if (m.id === "text-encryptor") await expect(result(page).getByTestId("note")).toHaveText(/Enter a passphrase/);
       else if (m.id !== "file-checksum" && m.id !== "password-strength-checker") {
         await expect(result(page).locator("textarea, dd, td").first(), m.id).toBeVisible();
         await expect(result(page).getByRole("alert"), m.id).toHaveCount(0);

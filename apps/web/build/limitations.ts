@@ -4,7 +4,7 @@ import { runnerImport, type Plugin } from "vite";
 
 const ID = "virtual:tool-limitations", RESOLVED = "\0" + ID;
 /** Registry fields that no page shows, or that only the tool page shows. */
-const LATER = new Set(["knownLimitations", "dependencies", "browserRequirements"]);
+const LATER = new Set(["processing", "limits", "knownLimitations", "dependencies", "browserRequirements"]);
 
 /** Empties those fields in a tool list's source. */
 export function withoutDetails(code: string, file = "index.ts"): string {
@@ -33,7 +33,7 @@ export function toolLimitations(root: string): Plugin {
       return `export default ${JSON.stringify(Object.fromEntries(module.registry.map(t => [t.id, t.knownLimitations])))}`;
     },
     transform(code, id) {
-      if (!/[\\/](modules[\\/][^\\/]+[\\/]src[\\/](index|more-tools)|src[\\/]lib[\\/]registry)\.ts$/.test(id)) return null;
+      if (!/[\\/](modules[\\/][^\\/]+[\\/]src[\\/](index|more-tools|meta)|src[\\/]lib[\\/]registry)\.ts$/.test(id)) return null;
       return { code: withoutDetails(code, id), map: null };
     },
   };
