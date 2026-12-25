@@ -9,6 +9,7 @@ const sheet = (page: Page, n: number) => page.locator(`[data-sign-page="${n}"]`)
 const scroll = (page: Page) => page.locator("[data-sign-scroll]");
 const selection = (page: Page) => page.getByLabel("Page", { exact: true });
 const save = (page: Page) => page.getByRole("button", { name: "Save signed PDF" });
+const edit = (page: Page) => page.getByRole("button", { name: "Edit signature", exact: true });
 const download = (page: Page) => page.getByRole("button", { name: "Download sample-signed.pdf", exact: true });
 const center = (locator: Locator) => locator.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
 
@@ -50,6 +51,8 @@ async function drag(page: Page, touch: boolean, from: Point, to: Point, held?: (
 test("dragging the signature keeps the grab offset and invalidates a previous download", async ({ page, isMobile }) => {
   await save(page).click();
   await expect(download(page)).toBeVisible();
+  await edit(page).click();
+  await expect(download(page)).toBeVisible();
   await center(mark(page));
   await center(scroll(page));
   await expect(mark(page)).toBeInViewport();
@@ -80,12 +83,61 @@ test("holding at the lower edge scrolls to page two and exports the mark only th
   await expect(selection(page)).toHaveValue("1");
   await expect(mark(page)).toHaveCount(1);
   await save(page).click();
+  await expectSignedPages(page, [0, 1]);
+});
+
+async function expectSignedPages(page: Page, images: number[]) {
   const [file] = await Promise.all([page.waitForEvent("download"), download(page).click()]);
   const bytes = new Uint8Array(await readFile((await file.path())!));
   expect(await pdfText(bytes)).toEqual(["PAGE-1", "PAGE-2"]);
   const pdf = await PDFDocument.load(bytes);
   // The text-only fixture has no XObjects. Only the target page should acquire one signature image.
-  expect(pdf.getPages().map(p => p.node.Resources()?.lookupMaybe(PDFName.of("XObject"), PDFDict)?.keys().length ?? 0)).toEqual([0, 1]);
+  expect(pdf.getPages().map(p => p.node.Resources()?.lookupMaybe(PDFName.of("XObject"), PDFDict)?.keys().length ?? 0)).toEqual(images);
+}
+
+test("after saving, taps on the PDF leave a drawn signature and its download intact until an explicit edit", async ({ page, isMobile }) => {
+  await page.getByRole("button", { name: "Draw signature", exact: true }).click();
+  const pad = page.getByRole("img", { name: "Signature", exact: true });
+  await center(pad);
+  const r = (await pad.boundingBox())!;
+  await drag(page, isMobile, { x: r.x + 20, y: r.y + 10 }, { x: r.x + r.width * 0.75, y: r.y + r.height * 0.7 });
+  await selection(page).selectOption("1");
+  await save(page).click();
+  await expect(download(page)).toBeVisible();
+  await expect(edit(page)).toBeVisible();
+  await expect(save(page)).toHaveCount(0);
+  await expect(selection(page)).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
+
+  // Hit blank paper with real pointer input, including where the placement button used to be.
+  const tapPaper = async (n: number) => {
+    await center(sheet(page, n));
+    const box = (await sheet(page, n).boundingBox())!;
+    const x = box.x + box.width * 0.3, y = box.y + box.height * 0.5;
+    if (isMobile) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  };
+  const position = () => mark(page).evaluate(el => {
+    const paper = el.closest("[data-sign-page]")!.getBoundingClientRect();
+    const ink = el.getBoundingClientRect();
+    return [Math.round(ink.x - paper.x), Math.round(ink.y - paper.y)];
+  });
+  const before = await position();
+  await tapPaper(2);
+  expect(await position()).toEqual(before);
+  await tapPaper(1);
+  await expect(sheet(page, 2).locator("[data-sign-mark]")).toHaveCount(1);
+  await expect(selection(page)).toHaveValue("1");
+  await expect(download(page)).toBeVisible();
+  await expectSignedPages(page, [0, 1]);
+
+  await edit(page).click();
+  await expect(download(page)).toBeVisible();
+  await tapPaper(1);
+  await expect(selection(page)).toHaveValue("0");
+  await expect(download(page)).toHaveCount(0);
+  await save(page).click();
+  await expectSignedPages(page, [1, 0]);
 });
 
 test("scrolling the paper leaves the mark in place, while tap and keyboard can move it", async ({ page, isMobile }) => {
@@ -124,6 +176,8 @@ test("four typed styles render distinct ink and changing style clears the old re
   const ink = () => mark(page).evaluate((c: HTMLCanvasElement) => c.toDataURL());
   const samples = new Set([await ink()]);
   await save(page).click();
+  await expect(download(page)).toBeVisible();
+  await edit(page).click();
   await expect(download(page)).toBeVisible();
   for (let index = 1; index < 4; index++) {
     await expect(styles.nth(index)).toBeEnabled();

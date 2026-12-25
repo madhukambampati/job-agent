@@ -2,6 +2,8 @@
 
 ## Current phase
 
+**25 December 2026 · Sign PDF follow-up.** Reproduced a tap moving a saved signature and clearing the download on the first live preview. Saving now locks the signature, drawing pad, page selector and styling controls while the document stays scrollable. Edit signature unlocks placement without losing the result. Changing the signature then invalidates the previous export. The first preview passed 24 browser checks but lacked this scenario. The updated local build passed 26 desktop and emulated mobile browser cases, including taps on both pages after saving. Separately reopened both the locked and re-edited downloads from an iPhone-sized Chrome session and checked placement on page 2 and unchanged text. Local lint, type checks, four translated catalogues, 113 web and PDF tests, build and size budgets passed.
+
 **25 December 2026 · Sign PDF.** A continuous preview supports scrolling, tapping and dragging one visible signature between pages with a pointer or touch. Hold at the top or bottom to scroll while dragging. Keyboard nudges and the page selector are also available. Classic, Flourish, Handwritten and Bold script preview the same ink used for export. New fonts are served locally. Device fallback applies to unsupported letters. The editor renders nearby pages on demand and blocks saving during a gesture.
 
 Local checks passed for lint, types, translated catalogues, build, size budgets, 56 PDF tests, 57 web tests and 24 desktop and emulated mobile browser cases. A separate check reopened 12 synthetic exports across both viewports, covering four styles, a middle landscape page and the final page of a 105-page file. No physical phone was used.

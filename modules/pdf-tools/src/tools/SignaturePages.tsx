@@ -18,6 +18,7 @@ function renderQueue(): Queue {
 type SheetProps = {
   doc: PDFDocumentProxy;
   index: number;
+  locked: boolean;
   near: boolean;
   queue: Queue;
   active?: boolean;
@@ -25,7 +26,7 @@ type SheetProps = {
   children?: ReactNode;
 };
 
-function Sheet({ doc, index, near, queue, active, report, children }: SheetProps) {
+function Sheet({ doc, index, near, locked, queue, active, report, children }: SheetProps) {
   const tx = useToolText();
   const image = useRef<HTMLDivElement>(null);
   const [ratio, setRatio] = useState(0);
@@ -73,8 +74,8 @@ function Sheet({ doc, index, near, queue, active, report, children }: SheetProps
       {status !== "painted" && <span className="absolute inset-0 grid place-items-center p-2 text-sm text-slate-700" dir="auto">
         {tx(status === "failed" ? "Could not preview this page. Try another page." : "Opening preview…")}
       </span>}
-      <button type="button" data-sign-place="" disabled={status !== "painted"} className="absolute inset-0 cursor-crosshair focus-visible:outline-2 focus-visible:outline-primary"
-        aria-label={active ? tx("Place signature") : tx("Move signature to page {page}", { page:index + 1 })} />
+      {!locked && <button type="button" data-sign-place="" disabled={status !== "painted"} className="absolute inset-0 cursor-crosshair focus-visible:outline-2 focus-visible:outline-primary"
+        aria-label={active ? tx("Place signature") : tx("Move signature to page {page}", { page:index + 1 })} />}
       {children}
     </div>
   </div>;
@@ -111,6 +112,7 @@ interface Props {
   width: number;
   aspect: number;
   busy: boolean;
+  locked: boolean;
   move: (p: Position) => void;
   setDragging: (active: boolean) => void;
   report: (p: Preview) => void;
@@ -119,7 +121,7 @@ interface Props {
   children: ReactNode;
 }
 
-export default function SignaturePages({ doc, position, width, aspect, busy, move, setDragging, report, reveal, preview, children }: Props) {
+export default function SignaturePages({ doc, position, width, aspect, busy, locked, move, setDragging, report, reveal, preview, children }: Props) {
   const tx = useToolText();
   const { index, x, y } = position;
   const ratio = preview?.index === index ? preview.ratio : 0;
@@ -214,14 +216,17 @@ export default function SignaturePages({ doc, position, width, aspect, busy, mov
 
   // Reuse every inactive sheet during pointer movement, even in long files.
   const sheets = useMemo(() => Array.from({ length: doc.numPages }, (_, i) =>
-    <Sheet key={i} index={i} doc={doc} near={near.has(i)} queue={queue} report={report} />
-  ), [doc, near, queue, report]);
+    <Sheet key={i} index={i} doc={doc} locked={locked} near={near.has(i)} queue={queue} report={report} />
+  ), [doc, locked, near, queue, report]);
   const pages = sheets.slice();
   const box = fitMark(ratio || 1, aspect, x / 100, y / 100, width / 100);
-  pages[index] = <Sheet key={index} index={index} doc={doc} near={near.has(index)} active queue={queue} report={report}>
-    {ratio > 0 && children && <button type="button" aria-label={tx("Move signature")} title={tx("Use the arrow keys to move the signature.")}
+  const markStyle = { left: box.x * 100 + "%", top: box.y * 100 + "%", width: box.width * 100 + "%", height: box.height * 100 + "%" };
+  pages[index] = <Sheet key={index} index={index} doc={doc} locked={locked} near={near.has(index)} active queue={queue} report={report}>
+    {ratio > 0 && children && (locked
+      ? <div className="absolute" style={markStyle} role="img" aria-label={tx("Saved signature")}>{children}</div>
+      : <button type="button" aria-label={tx("Move signature")} title={tx("Use the arrow keys to move the signature.")}
       className="absolute touch-none cursor-grab select-none rounded-sm outline-1 outline-dashed outline-teal-700 ring-2 ring-white active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-primary after:absolute after:inset-0 after:m-auto after:min-h-7 after:min-w-7"
-      style={{ left: box.x * 100 + "%", top: box.y * 100 + "%", width: box.width * 100 + "%", height: box.height * 100 + "%" }}
+      style={markStyle}
       onPointerDown={start} onKeyDown={e => {
         if (busy || !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) return;
         e.preventDefault();
@@ -232,13 +237,13 @@ export default function SignaturePages({ doc, position, width, aspect, busy, mov
         move({ index, x: bound(100 * (box.x + box.width / 2) + dx, 100), y: bound(100 * (box.y + box.height / 2) + dy, 100) });
       }}>
       {children}
-    </button>}
+    </button>)}
   </Sheet>;
 
   return <div ref={scroll} data-sign-scroll="" role="region" aria-label={tx("PDF pages")} tabIndex={0}
     className="max-h-[60svh] overflow-y-auto rounded-xl border bg-muted/50 px-2 focus-visible:outline-2 focus-visible:outline-primary lg:max-h-[70vh] lg:px-3"
     onClick={e => {
-      if (busy || !(e.target instanceof HTMLButtonElement)) return;
+      if (locked || busy || !(e.target instanceof HTMLButtonElement)) return;
       const target = e.target.parentElement!;
       if (!target.dataset.signPage || !e.target.hasAttribute("data-sign-place")) return;
       const r = target.getBoundingClientRect();

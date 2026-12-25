@@ -90,6 +90,9 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
   const [size, setSize] = useState(32);
   const [error, setError] = useState(false);
   const [results, setResults] = useState<PdfResult[]>([]);
+  // A completed document is read-only. Entering edit mode alone leaves the
+  // download valid until a real change invalidates it.
+  const [locked, setLocked] = useState(false);
   const ready = mode === "type" ? !!name.trim() : drawing.length > 0;
   const box = fitMark(ratio || 1, markWidth / markHeight, x / 100, y / 100, size / 100);
   const invalidate = useCallback(() => { setResults(old => old.length ? [] : old); setError(false); }, []);
@@ -109,7 +112,7 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
     const r = e.currentTarget.getBoundingClientRect();
     return [bound((e.clientX-r.left)/r.width,1)*markWidth, bound((e.clientY-r.top)/r.height,1)*markHeight];
   };
-  const canSave = ready && ratio > 0 && !busy && !dragging && !drawingStroke;
+  const canSave = !locked && ready && ratio > 0 && !busy && !dragging && !drawingStroke;
   async function save() {
     if (!canSave) return;
     setBusy(true); invalidate();
@@ -122,6 +125,7 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
       await addMark(doc, index, png, box);
       const bytes = await savePdf(doc);
       if ((await openPdf(bytes)).getPageCount() !== item.pages) throw new Error();
+      setLocked(true);
       setResults([{ name: outName(item.file.name, "-signed"), blob: pdfBlob(bytes), note: tx("Signature added to page {page} of {pages}.", {page: index + 1, pages: item.pages!}) }]);
     } catch { setError(true); }
     finally { setBusy(false); }
@@ -130,14 +134,16 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
   return <>
     <fieldset disabled={busy} className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(18rem,2fr)_minmax(0,3fr)]">
       <legend className="sr-only">{tx("Signature")}</legend>
-      <div className="min-w-0 space-y-4 rounded-2xl border bg-card p-4">
+      <fieldset disabled={locked} className="min-w-0 space-y-4 rounded-2xl border bg-card p-4">
+        <legend className="sr-only">{tx("Signature")}</legend>
         <div className="flex flex-wrap gap-2">
           {(["type","draw"] as const).map(m => <Button key={m} variant={m === mode ? "primary" : "secondary"} aria-pressed={m === mode} onClick={() => { setMode(m); invalidate(); }}>{tx(m === "type" ? "Type name" : "Draw signature")}</Button>)}
         </div>
         {mode === "type" && <Field label={tx("Your name")}>{props => <input {...props} className={inputClass} dir="auto" maxLength={64} autoComplete="off" spellCheck={false} value={name} onChange={e => { setName(e.target.value); invalidate(); }} />}</Field>}
         {mode === "type" && <StylePicker name={name} style={style} loaded={fonts} choose={chooseStyle} />}
-        <canvas hidden={mode !== "draw"} ref={pad} aria-label={tx("Signature")} role="img" width={markWidth} height={markHeight} className={"w-full rounded-xl border bg-white " + (mode === "draw" ? "touch-none cursor-crosshair" : "")}
+        <canvas hidden={mode !== "draw"} ref={pad} aria-label={tx("Signature")} role="img" width={markWidth} height={markHeight} className={"w-full rounded-xl border bg-white " + (mode === "draw" && !locked ? "touch-none cursor-crosshair" : "")}
           onPointerDown={e => {
+            if (locked) return;
             if (mode !== "draw" || busy || !e.isPrimary || e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             setDrawingStroke(true);
@@ -175,26 +181,28 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
               }} />}
           </Field>;
         })}
-      </div>
+      </fieldset>
       <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-medium">
             <label htmlFor={pageId}>{tx("Page")}</label>
-            <select id={pageId} className={inputClass + " !w-auto"} value={index} onChange={e => {
+            <select id={pageId} disabled={locked} className={inputClass + " !w-auto"} value={index} onChange={e => {
               move({ ...position, index: Number(e.target.value) });
               setReveal(n => n + 1);
             }}>{options}</select>
           </div>
           {ready && <Button variant="secondary" onClick={() => setReveal(n => n + 1)}>{tx("Show signature")}</Button>}
         </div>
-        <p className="text-sm">{tx("Scroll through the pages. Tap to place your signature or drag it to the edge to scroll.")}</p>
+        <p className="text-sm">{locked ? tx("Signature locked. Download your signed PDF below.") : tx("Scroll through the pages. Tap to place your signature or drag it to the edge to scroll.")}</p>
         <SignaturePages doc={item.view!} position={position} width={size} aspect={markWidth / markHeight}
-          move={move} busy={busy} setDragging={setDragging} preview={preview} report={setPreview} reveal={reveal}>
+          move={move} busy={busy} locked={locked} setDragging={setDragging} preview={preview} report={setPreview} reveal={reveal}>
           {ready && <canvas data-sign-mark="" ref={paint} width={markWidth} height={markHeight}
             className="block h-full w-full" aria-hidden="true" />}
         </SignaturePages>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button variant="primary" disabled={!canSave} onClick={save}>{tx(busy ? "Saving PDF…" : "Save signed PDF")}</Button>
+          {locked
+            ? <Button variant="secondary" onClick={() => { setLocked(false); setReveal(n => n + 1); }}>{tx("Edit signature")}</Button>
+            : <Button variant="primary" disabled={!canSave} onClick={save}>{tx(busy ? "Saving PDF…" : "Save signed PDF")}</Button>}
           <span className="text-sm" role="status">{tx("Page {page} of {pages}", { page:index + 1, pages:item.pages! })}</span>
         </div>
       </div>
