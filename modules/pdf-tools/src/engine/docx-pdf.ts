@@ -3,13 +3,14 @@
  * to match the document's (sans, serif or monospaced). Text those fonts can't write, such as Telugu,
  * Hindi or Arabic, is drawn by the browser and placed as a sharp picture of the words.
  */
-import { PDFDocument, PDFName, PDFString, popGraphicsState, pushGraphicsState, rgb, setCharacterSqueeze, setWordSpacing, StandardFonts, type PDFFont, type PDFImage, type PDFPage } from "@cantoo/pdf-lib";
+import { concatTransformationMatrix, drawObject, PDFDocument, PDFHexString, PDFName, PDFString, popGraphicsState, pushGraphicsState, rgb, setCharacterSqueeze, setWordSpacing, StandardFonts, type PDFFont, type PDFImage, type PDFPage, type PDFRef } from "@cantoo/pdf-lib";
 import { newPdf } from "./pdf";
-import { DocxError, type Block, type DocxModel, type Inline, type Line, type PageSetup, type Para, type Picture, type RunProps, type Table } from "./docx";
+import { DocxError, type Block, type Bookmark, type DocxModel, type Inline, type Line, type PageSetup, type Para, type Picture, type RunProps, type Table } from "./docx";
 
 export type Family = "sans" | "serif" | "mono";
 export interface DrawnStyle { size: number; bold: boolean; italic: boolean; family: Family; color: string; rtl: boolean }
-export interface DrawnText { png: Uint8Array; /** Points. */ w: number; h: number; /** Distance from the top of the picture to the baseline. */ ascent: number }
+/** A drawn phrase: its coverage, one byte per pixel, or a PNG when it has colours of its own (emoji). */
+export interface DrawnText { png?: Uint8Array; mask?: { data: Uint8Array | Uint8ClampedArray; width: number; height: number }; /** Points. */ w: number; h: number; /** Distance from the top of the picture to the baseline. */ ascent: number }
 
 /** What the page needs from the browser; tests pass a stand-in. */
 export interface DrawEnv {
@@ -19,10 +20,10 @@ export interface DrawEnv {
 }
 
 export interface PreparedPicture { bytes: Uint8Array; kind: "jpeg" | "png" }
-export interface DocxPdfOptions { family: "auto" | Family; pageSize: "document" | "a4" | "letter"; pictures: Map<Picture, PreparedPicture> }
+export interface DocxPdfOptions { family: "auto" | Family; pageSize: "document" | "a4" | "letter" | "a5"; pictures: Map<Picture, PreparedPicture> }
 export interface DocxPdfResult { doc: PDFDocument; pages: number; /** Some words were drawn as pictures. */ drawn: boolean }
 
-export const MAX_DOCX_PAGES = 1000;
+export const MAX_DOCX_PAGES = 2000;
 const SERIF = /times|serif|cambria|georgia|garamond|palatino|book antiqua|bookman|century|constantia|minion|baskerville|didot|liberation serif|song|ming|mincho/i;
 const MONO = /courier|consolas|mono|menlo|lucida console|cascadia/i;
 /** Fonts noticeably narrower than Helvetica; text is condensed to match so that lines break in similar places. */
@@ -75,6 +76,8 @@ export async function typeset(model: DocxModel, o: DocxPdfOptions, env: DrawEnv)
     embedded.set(b.bytes, image);
     images.set(p, image);
   }
+  const places = new Map<string, { page: PDFPage; y: number }>(), jumps: { page: PDFPage; rect: number[]; to: string }[] = [];
+  const headings: (Bookmark & { at: { page: PDFPage; y: number } })[] = [];
   let drawn = false, pageNumber = 0, pageTotal = 0;
 
   const canWrite = (s: string) => { for (const c of s) if (!chars.has(c.codePointAt(0)!)) return false; return true; };
@@ -87,7 +90,23 @@ export async function typeset(model: DocxModel, o: DocxPdfOptions, env: DrawEnv)
   }
   const fieldText = (f: Field["field"]) => String(f === "PAGE" ? pageNumber : pageTotal);
   const drawnStyle = (l: Look, rtl: boolean): DrawnStyle => ({ size: l.size, bold: l.props.bold, italic: l.props.italic, family: l.family, color: l.props.color ?? "000000", rtl });
-  const width = (s: string, l: Look, asPicture: boolean) => asPicture ? env.measure(s, drawnStyle(l, false)) : l.font.widthOfTextAtSize(s, l.size) * l.squeeze;
+  /** One dot of the text's colour behind a 16-level mask: far smaller and quicker than a full picture. */
+  function words(m: NonNullable<DrawnText["mask"]>, rgb: string): PDFRef {
+    const row = Math.ceil(m.width / 2), packed = new Uint8Array(row * m.height);
+    for (let y = 0, i = 0; y < m.height; y++) for (let x = 0; x < m.width; x++, i++) packed[y * row + (x >> 1)]! |= Math.round(m.data[i]! / 17) << (x & 1 ? 0 : 4);
+    const image = { Type: "XObject", Subtype: "Image" };
+    const mask = doc.context.register(doc.context.flateStream(packed, { ...image, Width: m.width, Height: m.height, ColorSpace: "DeviceGray", BitsPerComponent: 4 }));
+    return doc.context.register(doc.context.stream(Uint8Array.from([0, 2, 4], i => parseInt(rgb.slice(i, i + 2), 16)), { ...image, Width: 1, Height: 1, ColorSpace: "DeviceRGB", BitsPerComponent: 8, SMask: mask }));
+  }
+  // Letter by letter: pdf-lib's own measure counts kerning, which it doesn't draw.
+  const letters = new Map<PDFFont, Map<string, number>>();
+  const plain = (s: string, font: PDFFont) => {
+    let known = letters.get(font), n = 0;
+    if (!known) letters.set(font, known = new Map());
+    for (const c of s) { let w = known.get(c); if (w === undefined) known.set(c, w = font.widthOfTextAtSize(c, 1)); n += w; }
+    return n;
+  };
+  const width = (s: string, l: Look, asPicture: boolean) => asPicture ? env.measure(s, drawnStyle(l, false)) : plain(s, l.font) * l.size * l.squeeze;
 
   function atoms(items: Inline[], maxW: number, maxH: number): (Atom | "br" | "page")[] {
     const out: (Atom | "br" | "page")[] = [];
@@ -110,7 +129,7 @@ export async function typeset(model: DocxModel, o: DocxPdfOptions, env: DrawEnv)
       else if (i.t === "image") {
         const image = images.get(i.image);
         if (!image) continue;
-        let w = i.image.w || image.width * 0.75, h = i.image.h || image.height * 0.75;
+        let w = i.image.w || (i.image.h ? i.image.h * image.width / image.height : image.width * 0.75), h = i.image.h || w * image.height / image.width;
         const f = Math.min(1, maxW / w, maxH / h);
         w *= f; h *= f;
         out.push({ k: "pic", image, w, h, alt: i.image.alt });
@@ -237,6 +256,10 @@ export async function typeset(model: DocxModel, o: DocxPdfOptions, env: DrawEnv)
         // Never leave a single first or last line alone on a page.
         keep: (pr.keepNext && !ln.page) || (lines.length > 1 && !ln.page && (isFirst || n === lines.length - 2)),
         draw: async ({ page, x, y }) => {
+          if (isFirst) {
+            for (const a of p.anchors ?? []) if (!places.has(a)) places.set(a, { page, y });
+            if (p.outline) headings.push({ ...p.outline, at: { page, y } });
+          }
           if (pr.shade) page.drawRectangle({ x: x + left, y: y - h, width: w, height: h + 0.3, color: color(pr.shade) });
           if (isFirst && pr.top) rule(page, x + left, y + 1, x + left + w, y + 1, pr.top);
           if (isLast && pr.bottom) rule(page, x + left, y - h - 1, x + left + w, y - h - 1, pr.bottom);
@@ -291,12 +314,15 @@ export async function typeset(model: DocxModel, o: DocxPdfOptions, env: DrawEnv)
           drawn = true;
           const style = drawnStyle(l, rtl), lead = /^ */.exec(text)![0].length;
           const t = await env.draw(text.trim(), style), natural = env.measure(text.trim(), style);
-          const image = await doc.embedPng(t.png);
           // Spaces around the words keep their own width; the picture takes the rest.
           const space = l.font.widthOfTextAtSize(" ", l.size) * l.squeeze + stretch, tail = /( *)$/.exec(text)![1]!.length;
           // The browser's own spaces differ from the PDF font's, so fit the phrase to the room it was given.
           const fit = natural > 0 ? Math.max(0.7, Math.min(1.6, (piece.w - (lead + tail) * space) / natural)) : 1;
-          page.drawImage(image, { x: x + (rtl ? tail : lead) * space, y: y + t.ascent - t.h, width: t.w * fit, height: t.h });
+          const px = x + (rtl ? tail : lead) * space, py = y + t.ascent - t.h;
+          if (t.mask) {
+            const name = page.node.newXObject("Words", words(t.mask, l.props.color ?? "000000"));
+            page.pushOperators(pushGraphicsState(), concatTransformationMatrix(t.w * fit, 0, 0, t.h, px, py), drawObject(name), popGraphicsState());
+          } else if (t.png) page.drawImage(await doc.embedPng(t.png), { x: px, y: py, width: t.w * fit, height: t.h });
         } else if (text.trim()) {
           page.pushOperators(pushGraphicsState(), setCharacterSqueeze(l.squeeze * 100), setWordSpacing(stretch / l.squeeze));
           page.drawText(text, { x, y, size: l.size, font: l.font, color: color(l.props.color) });
@@ -305,8 +331,10 @@ export async function typeset(model: DocxModel, o: DocxPdfOptions, env: DrawEnv)
         const lineAt = (dy: number) => page.drawLine({ start: { x, y: y + dy }, end: { x: x + piece.w, y: y + dy }, thickness: Math.max(0.4, l.size * 0.05), color: color(l.props.color) });
         if (l.props.underline && text) lineAt(-l.size * 0.12);
         if (l.props.strike && text) lineAt(l.size * 0.28);
-        if (l.href) {
-          const ref = doc.context.register(doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [x, y - l.size * 0.2, x + piece.w, y + l.size * 0.85], Border: [0, 0, 0], A: { Type: "Action", S: "URI", URI: PDFString.of(encodeURI(decodeSafe(l.href))) } }));
+        const rect = [x, y - l.size * 0.2, x + piece.w, y + l.size * 0.85];
+        if (l.href?.startsWith("#")) jumps.push({ page, rect, to: l.href.slice(1) });
+        else if (l.href) {
+          const ref = doc.context.register(doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: rect, Border: [0, 0, 0], A: { Type: "Action", S: "URI", URI: PDFString.of(encodeURI(decodeSafe(l.href))) } }));
           page.node.addAnnot(ref);
         }
       }
@@ -409,7 +437,7 @@ export async function typeset(model: DocxModel, o: DocxPdfOptions, env: DrawEnv)
   const pages: { page: PDFPage; setup: PageSetup; header?: Box[]; footer?: Box[] }[] = [];
   let y = 0, current: (typeof pages)[number] | undefined, top = 0, bottom = 0;
   for (const s of [...model.sections, ...(model.notes.length ? [{ ...model.sections.at(-1)!, blocks: model.notes, newPage: false, first: undefined }] : [])]) {
-    const size = o.pageSize === "a4" ? [595.28, 841.89] : o.pageSize === "letter" ? [612, 792] : [s.page.w, s.page.h];
+    const size = o.pageSize === "a4" ? [595.28, 841.89] : o.pageSize === "letter" ? [612, 792] : o.pageSize === "a5" ? [419.53, 595.28] : [s.page.w, s.page.h];
     const landscape = s.page.w > s.page.h;
     const setup: PageSetup = { ...s.page, w: landscape ? Math.max(...size) : size[0]!, h: landscape ? Math.min(...size) : size[1]! };
     const avail = Math.max(72, setup.w - setup.left - setup.right);
@@ -468,6 +496,38 @@ export async function typeset(model: DocxModel, o: DocxPdfOptions, env: DrawEnv)
     for (const b of p.header ?? []) { await b.draw?.({ page: p.page, x: p.setup.left, y: hy }); hy -= b.h; }
     let fy = p.setup.footer + height(p.footer ?? []);
     for (const b of p.footer ?? []) { await b.draw?.({ page: p.page, x: p.setup.left, y: fy }); fy -= b.h; }
+  }
+  const dest = (at: { page: PDFPage; y: number }) => doc.context.obj([at.page.ref, PDFName.of("XYZ"), null, at.y + 4, null]);
+  for (const j of jumps) {
+    const at = places.get(j.to);
+    if (at) j.page.node.addAnnot(doc.context.register(doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: j.rect, Border: [0, 0, 0], Dest: dest(at) })));
+  }
+  bookmarks(model.outline ? model.outline.flatMap(b => { const at = places.get(b.anchor); return at ? [{ ...b, at }] : []; }) : headings);
+
+  function bookmarks(list: (Bookmark & { at: { page: PDFPage; y: number } })[]) {
+    if (!list.length) return;
+    interface Node { ref: PDFRef; level: number; title: string; at: { page: PDFPage; y: number }; kids: Node[] }
+    const root: Node = { ref: doc.context.nextRef(), level: -Infinity, title: "", at: list[0]!.at, kids: [] }, open = [root];
+    for (const b of list) {
+      const n: Node = { ...b, ref: doc.context.nextRef(), kids: [] };
+      while (open.at(-1)!.level >= b.level) open.pop();
+      open.at(-1)!.kids.push(n);
+      open.push(n);
+    }
+    const ends = (n: Node) => n.kids.length ? { First: n.kids[0]!.ref, Last: n.kids.at(-1)!.ref } : {};
+    const write = (n: Node) => n.kids.forEach((k, i) => {
+      doc.context.assign(k.ref, doc.context.obj({
+        Title: PDFHexString.fromText(k.title), Parent: n.ref, Dest: dest(k.at), ...ends(k),
+        // Negative: the entry starts closed.
+        ...(k.kids.length ? { Count: -k.kids.length } : {}),
+        ...(n.kids[i - 1] ? { Prev: n.kids[i - 1]!.ref } : {}), ...(n.kids[i + 1] ? { Next: n.kids[i + 1]!.ref } : {}),
+      }));
+      write(k);
+    });
+    write(root);
+    doc.context.assign(root.ref, doc.context.obj({ Type: "Outlines", Count: root.kids.length, ...ends(root) }));
+    doc.catalog.set(PDFName.of("Outlines"), root.ref);
+    doc.catalog.set(PDFName.of("PageMode"), PDFName.of("UseOutlines"));
   }
   doc.catalog.set(PDFName.of("ViewerPreferences"), doc.context.obj({ DisplayDocTitle: Boolean(model.title) }));
   return { doc, pages: pages.length, drawn };

@@ -12,7 +12,9 @@
 
 All three use the site's registry, responsive tool frame, theme, search, instructions, local file handling and shared translation catalogues. The inventory is now 242 base tools and 71 shortcut entries. The [earlier validation record](PREVIEW_VALIDATION.md) and [audit dispositions](QA_FOLLOWUP_COYNG55F.md) give the earlier journeys and defect details.
 
-/word-to-pdf (2026-12-25) turns .docx files into PDFs on the device: 50 MB per file, 20 at a time, 1,000 pages. Output can go straight to signing, merging or compression. Layout can differ from Word; see D-151 for scripts drawn as pictures.
+/word-to-pdf (2026-12-25) turns .docx files into PDFs on the device: 50 MB per file, 20 at a time, 2,000 pages. Output can go straight to signing, merging or compression. Layout can differ from Word; see D-151 for scripts drawn as pictures.
+
+/file-to-pdf (2026-12-25) and its pages for EPUB, HTML, Markdown, ODT, RTF, Excel/CSV and CBZ use the same typesetter: 100 MB per file, 20 at a time, 2,000 pages. ODT and RTF keep their own page; the others use the chosen page and text size. Copy-protected books are refused. See D-152.
 
 ## Trust and implementation
 

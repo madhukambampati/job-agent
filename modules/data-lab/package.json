@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./excel-files": "./src/excel/files.ts",
+    "./excel-engine": "./src/excel/engine.ts",
     "./excel": "./src/excel/ExcelConverter.tsx",
     "./python": "./src/python/PythonPlayground.tsx",
     "./sql": "./src/sql/SqlPlayground.tsx",

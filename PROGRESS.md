@@ -2,6 +2,8 @@
 
 ## Current phase
 
+**25 December 2026 · File to PDF.** EPUB, HTML, Markdown, ODT, RTF, Excel/CSV and CBZ now convert to PDF in the browser, from one page or a page per format (D-152). Copy-protected books are refused. Checked with 21 EPUB and ODT files made by other software, including a 197-page novel, and by reading text, links and bookmarks back with a second PDF reader. Telugu and Hindi documents convert about five times faster into smaller files, and spaces before bold words are fixed in Word to PDF too (D-153). Tool limitations left the first download, now 226.6 KB of 235 KB (D-154).
+
 **25 December 2026 · Five new tools.** Word to PDF, Barcode Generator, MP3 output (converter, Audio Studio and video sound), Excel Converter, and Python and SQL playgrounds, all running in the browser (D-148 to D-151). New browser tests read every result back with separate software: barcodes with ZXing, MP3s with Mediabunny and the browser's decoder, PDFs with pdf-lib and the text extractor. Python code has no network access and can't see saved data; its 14 MB runtime downloads only on the first Run.
 
 **25 December 2026 · Language-switch download regression.** The first full CI run found the one-second duplicate guard also suppressed a deliberate new Passport Photo download immediately after changing the language. Changing the accessible download label now resets that guard. Local build, size checks, scoped lint and all six desktop and emulated mobile language-switch, duplicate-download and target-size checks passed.

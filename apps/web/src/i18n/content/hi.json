@@ -2285,5 +2285,13 @@
   "Excel to CSV": "Excel से CSV",
   "CSV to Excel": "CSV से Excel",
   "Python Playground": "पायथन प्लेग्राउंड",
-  "SQL Playground": "SQL प्लेग्राउंड"
+  "SQL Playground": "SQL प्लेग्राउंड",
+  "File to PDF": "फ़ाइल से PDF",
+  "EPUB to PDF": "EPUB से PDF",
+  "HTML to PDF": "HTML से PDF",
+  "Markdown to PDF": "Markdown से PDF",
+  "ODT to PDF": "ODT से PDF",
+  "RTF to PDF": "RTF से PDF",
+  "Excel to PDF": "Excel से PDF",
+  "CBZ to PDF": "CBZ से PDF"
 }

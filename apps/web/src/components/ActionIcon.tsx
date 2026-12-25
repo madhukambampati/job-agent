@@ -4,7 +4,7 @@ export const actionIcons: Partial<Record<string, LucideIcon>> = {
   "merge-pdf": Files, "compress-pdf": Minimize2, "image-converter": Images,
   "photo-studio": Camera, "design-studio": Palette, "invoice-generator": Receipt,
   "bill-splitter": Receipt, "emi-calculator": Calculator, "audio-studio": AudioLines,
-  "image-resizer": Crop, "image-compressor": Minimize2, "compress-image-to-size": Minimize2,
+  "file-to-pdf": FileText, "epub-to-pdf": FileText, "excel-to-pdf": Table2, "image-resizer": Crop, "image-compressor": Minimize2, "compress-image-to-size": Minimize2,
   "sign-pdf": PenLine, "split-pdf": Scissors, "compress-video": Minimize2, "scan-document": ScanLine,
   "screen-recorder": MonitorPlay, "voice-recorder": Mic, "creator-hub": Clapperboard,
   "video-studio": Film, "password-generator": KeyRound, "qr-code-generator": QrCode, "barcode-generator": Barcode, "mp3-converter": AudioLines,

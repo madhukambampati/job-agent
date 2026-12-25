@@ -371,7 +371,7 @@ export const en = {
   "drop.kind.video": "Video",
   "drop.kind.audio": "Audio",
   "drop.kind.text": "Text and data",
-  "drop.kind.office": "Word and Excel files",
+  "drop.kind.office": "Documents and books",
   "drop.kind.archive": "Archives",
   "drop.kind.unknown": "Other or unrecognized files",
   "home.recommended": "Recommended quick actions",

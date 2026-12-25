@@ -2285,5 +2285,13 @@
   ["Excel to CSV", "Excel నుండి CSV", "Excel से CSV", "Excel a CSV", "تحويل Excel إلى CSV"],
   ["CSV to Excel", "CSV నుండి Excel", "CSV से Excel", "CSV a Excel", "تحويل CSV إلى Excel"],
   ["Python Playground", "పైథాన్ ప్లేగ్రౌండ్", "पायथन प्लेग्राउंड", "Zona de práctica de Python", "ساحة تجربة Python"],
-  ["SQL Playground", "SQL ప్లేగ్రౌండ్", "SQL प्लेग्राउंड", "Zona de práctica de SQL", "ساحة تجربة SQL"]
+  ["SQL Playground", "SQL ప్లేగ్రౌండ్", "SQL प्लेग्राउंड", "Zona de práctica de SQL", "ساحة تجربة SQL"],
+  ["File to PDF", "ఫైల్ నుండి PDF", "फ़ाइल से PDF", "Archivo a PDF", "تحويل الملفات إلى PDF"],
+  ["EPUB to PDF", "EPUB నుండి PDF", "EPUB से PDF", "EPUB a PDF", "تحويل EPUB إلى PDF"],
+  ["HTML to PDF", "HTML నుండి PDF", "HTML से PDF", "HTML a PDF", "تحويل HTML إلى PDF"],
+  ["Markdown to PDF", "Markdown నుండి PDF", "Markdown से PDF", "Markdown a PDF", "تحويل Markdown إلى PDF"],
+  ["ODT to PDF", "ODT నుండి PDF", "ODT से PDF", "ODT a PDF", "تحويل ODT إلى PDF"],
+  ["RTF to PDF", "RTF నుండి PDF", "RTF से PDF", "RTF a PDF", "تحويل RTF إلى PDF"],
+  ["Excel to PDF", "Excel నుండి PDF", "Excel से PDF", "Excel a PDF", "تحويل Excel إلى PDF"],
+  ["CBZ to PDF", "CBZ నుండి PDF", "CBZ से PDF", "CBZ a PDF", "تحويل CBZ إلى PDF"]
 ]

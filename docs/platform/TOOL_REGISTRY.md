@@ -330,6 +330,14 @@ Other behaviour worth knowing that is not in the limitation lists:
 - Re-encoded files may carry the standard sRGB colour profile the browser writes; it describes colours only.
 
 | `word-to-pdf` | Word to PDF | `/word-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | Reader and typesetter unit tests; 3 e2e × 2 (page count, text read back, refused files, home page hand-off); pages compared by eye with LibreOffice |
+| `file-to-pdf` | File to PDF | `/file-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `file-to-pdf.test.ts` and `file-to-pdf.spec.ts` × 2 (text, links and bookmarks read back, refused files) |
+| `epub-to-pdf` | EPUB to PDF | `/epub-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `file-to-pdf.test.ts` and `file-to-pdf.spec.ts` × 2 (text, links and bookmarks read back, refused files) |
+| `html-to-pdf` | HTML to PDF | `/html-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `file-to-pdf.test.ts` and `file-to-pdf.spec.ts` × 2 (text, links and bookmarks read back, refused files) |
+| `markdown-to-pdf` | Markdown to PDF | `/markdown-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `file-to-pdf.test.ts` and `file-to-pdf.spec.ts` × 2 (text, links and bookmarks read back, refused files) |
+| `odt-to-pdf` | ODT to PDF | `/odt-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `file-to-pdf.test.ts` and `file-to-pdf.spec.ts` × 2 (text, links and bookmarks read back, refused files) |
+| `rtf-to-pdf` | RTF to PDF | `/rtf-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `file-to-pdf.test.ts` and `file-to-pdf.spec.ts` × 2 (text, links and bookmarks read back, refused files) |
+| `excel-to-pdf` | Excel to PDF | `/excel-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `file-to-pdf.test.ts` and `file-to-pdf.spec.ts` × 2 (text, links and bookmarks read back, refused files) |
+| `cbz-to-pdf` | CBZ to PDF | `/cbz-to-pdf` | `modules/pdf-tools` | Local only | Yes | Available | `file-to-pdf.test.ts` and `file-to-pdf.spec.ts` × 2 (text, links and bookmarks read back, refused files) |
 | `barcode-generator` | Barcode Generator | `/barcode-generator` | `modules/everyday-tools` | Local only | Yes | Available | Check-digit and bar-pattern unit tests; 2 e2e × 2 (saved PNGs read by ZXing) |
 | `mp3-converter` | MP3 Converter (shortcut to Audio Converter) | `/mp3-converter` | `modules/media` | Local only | Yes | Available | 2 e2e × 2 (codec, length, pitch and level of the saved MP3; studio and video sound) |
 | `excel-converter` | Excel Converter (+ Excel to CSV, CSV to Excel) | `/excel-converter`, `/excel-to-csv`, `/csv-to-excel` | `modules/data-lab` | Local only | Yes | Available | Unit tests with a real workbook round trip; 3 e2e × 2 |

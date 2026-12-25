@@ -53,7 +53,8 @@ export type Inline =
   | { t: "image"; image: Picture }
   | { t: "field"; field: "PAGE" | "NUMPAGES"; props: RunProps };
 
-export interface Para { t: "para"; style: string; props: ParaProps; label?: { text: string; props: RunProps }; items: Inline[]; mark: RunProps }
+export interface Para { t: "para"; style: string; props: ParaProps; label?: { text: string; props: RunProps }; items: Inline[]; mark: RunProps; /** Names that links (href "#name") and the outline can point to. */ anchors?: string[]; outline?: Bookmark }
+export interface Bookmark { title: string; level: number }
 export interface Edges { top?: Line; right?: Line; bottom?: Line; left?: Line }
 export interface Cell { blocks: Block[]; span: number; /** Rows covered, 0 when covered by the cell above. */ rows: number; col: number; shade?: string; edges: Edges; valign: "top" | "center" | "bottom"; pad: [top: number, right: number, bottom: number, left: number] }
 export interface Row { cells: Cell[]; header: boolean; minHeight: number; exact: boolean }
@@ -62,7 +63,7 @@ export type Block = Para | Table;
 
 export interface PageSetup { w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number }
 export interface Section { page: PageSetup; newPage: boolean; blocks: Block[]; header?: Block[]; footer?: Block[]; /** Different first page. */ first?: { header?: Block[]; footer?: Block[] } }
-export interface DocxModel { sections: Section[]; notes: Block[]; warnings: string[]; title: string; author: string; /** Add the space after one paragraph to the space before the next, instead of using the larger. */ addSpacing: boolean }
+export interface DocxModel { sections: Section[]; notes: Block[]; warnings: string[]; title: string; author: string; /** Bookmarks. Without them, paragraphs marked `outline` are used. */ outline?: (Bookmark & { anchor: string })[]; /** Add the space after one paragraph to the space before the next, instead of using the larger. */ addSpacing: boolean }
 
 export class DocxError extends Error {}
 
@@ -92,7 +93,7 @@ const on = (e: Element | undefined) => e ? !["0", "false", "off", "none"].includ
 const hex = (s: string | undefined) => s && /^[0-9a-f]{6}$/i.test(s) ? s.toUpperCase() : undefined;
 const emu = (s: string | undefined) => Number(s ?? 0) / 12700;
 
-const HIGHLIGHT: Record<string, string> = { yellow: "FFFF00", green: "00FF00", cyan: "00FFFF", magenta: "FF00FF", blue: "0000FF", red: "FF0000", darkBlue: "000080", darkCyan: "008080", darkGreen: "008000", darkMagenta: "800080", darkRed: "800000", darkYellow: "808000", darkGray: "808080", lightGray: "C0C0C0", black: "000000", white: "FFFFFF" };
+export const HIGHLIGHT: Record<string, string> = { yellow: "FFFF00", green: "00FF00", cyan: "00FFFF", magenta: "FF00FF", blue: "0000FF", red: "FF0000", darkBlue: "000080", darkCyan: "008080", darkGreen: "008000", darkMagenta: "800080", darkRed: "800000", darkYellow: "808000", darkGray: "808080", lightGray: "C0C0C0", black: "000000", white: "FFFFFF" };
 
 function border(e: Element | undefined): Line | undefined | null {
   if (!e) return undefined;
@@ -128,8 +129,8 @@ function bulletText(text: string): string {
 
 interface Level { start: number; format: string; text: string; ppr?: Element; rpr?: Element; style?: string }
 
-const BASE_RUN: RunProps = { size: 10, bold: false, italic: false, underline: false, strike: false, caps: false, smallCaps: false, hidden: false, font: "Times New Roman" };
-const BASE_PARA: ParaProps = { align: "left", before: 0, after: 0, line: { kind: "auto", value: 1 }, left: 0, right: 0, first: 0, pageBreakBefore: false, keepNext: false, contextual: false, rtl: false, tabs: [] };
+export const BASE_RUN: RunProps = { size: 10, bold: false, italic: false, underline: false, strike: false, caps: false, smallCaps: false, hidden: false, font: "Times New Roman" };
+export const BASE_PARA: ParaProps = { align: "left", before: 0, after: 0, line: { kind: "auto", value: 1 }, left: 0, right: 0, first: 0, pageBreakBefore: false, keepNext: false, contextual: false, rtl: false, tabs: [] };
 const MAX_BLOCKS = 100_000;
 
 export function readDocx(parts: Parts, parse: (xml: string) => Document): DocxModel {

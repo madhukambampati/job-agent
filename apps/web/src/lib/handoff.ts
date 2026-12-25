@@ -41,6 +41,8 @@ const LIST: [id: string, accepts: string[], multiple: boolean][] = [
   ["video-studio", ["video/*", "audio/*", "image/*"], true],
   ["audio-converter", ["audio/*"], true],
   ["mp3-converter", ["audio/*"], true],
+  ["epub-to-pdf", ["application/epub+zip"], true],
+  ["excel-to-pdf", ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], true],
   ["word-to-pdf", ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"], true],
   ["excel-converter", ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], false],
   ["audio-studio", ["audio/*"], true],

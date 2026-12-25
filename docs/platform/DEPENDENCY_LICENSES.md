@@ -102,5 +102,6 @@ Licences were read in each installed package. All versions are pinned.
 | @mediabunny/mp3-encoder | 1.66.5 | MPL-2.0; contains LAME 3.100 (LGPL-2.0-or-later) | `modules/media` | One 387 KB worker file, unmodified (checked at build), only for MP3 output | The build publishes the bridge source; `lame-3.100-source.tar.gz` is checked against its SHA-256 |
 | sql.js | 1.17.0 | MIT; contains SQLite (public domain) | `modules/data-lab` | 59 KB worker and 688 KB wasm, on the SQL page and for offline use | |
 | read-excel-file, write-excel-file | 9.3.32, 4.1.23 | MIT | `modules/data-lab` | Yes, only when converting | |
+| marked | 18.4.4 | MIT | `modules/pdf-tools` | Yes, only when converting Markdown | |
 | jsbarcode | 3.12.3 | MIT | `modules/everyday-tools` | Yes, on the barcode page | |
 | @zxing/library | 0.23.0 | Apache-2.0 | `tests/e2e` | No (tests only) | Reads the saved barcodes independently |
