@@ -1,6 +1,7 @@
 import { useToolText } from "@platform/ui";
 import { availableTools } from "@platform/core";
 import { registry } from "./registry";
+import { keepForOffline } from "./offline";
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -20,7 +21,7 @@ const waiting = new Set<() => void>();
 function loadWords() {
   if (words || loading) return;
   loading = true;
-  void import("virtual:tool-keywords").then(m => { words = m.default; for (const update of waiting) update(); }, () => { loading = false; });
+  void import("virtual:tool-keywords").then(m => { words = m.default; for (const update of waiting) update(); keepForOffline(); }, () => { loading = false; });
 }
 const onWords = (fn: () => void) => { waiting.add(fn); return () => { waiting.delete(fn); }; };
 
