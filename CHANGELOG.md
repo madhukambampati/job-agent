@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.6.12 · Release candidate · December 25, 2026
+## 0.6.13 · Release candidate · December 25, 2026
+
+- The desktop extension recognizes “Link to LinkedIn Profile” and similar labels as the LinkedIn field.
+
+## 0.6.12 · Released · December 25, 2026
 
 - Job board listings accept an employer application link. If the board leads to a supported posting, paste its address to open that form with your reviewed documents or send them to the desktop extension. Tracking parameters are removed and other sites are refused.
 

@@ -2,12 +2,23 @@
 
 ## Current phase
 
-December 25, 2026 · 0.6.12 candidate on `careerkit/migration`. Board jobs previously ended at a saved document pack with no route to autofill.
+December 25, 2026 · 0.6.13 candidate on `careerkit/migration`. The owner allowed this environment to reach public Greenhouse, Lever and Ashby pages, so the field scanner was run on live forms for the first time.
+
+- Twelve live public forms, four per provider, with their own page scripts running. Every approved contact field and document was filled and still present 2.5 seconds later. Values were synthetic. All requests other than page loads were blocked after filling and Submit was never clicked.
+- The scanner and filler ran in an isolated world as in the extension. The toolbar, its permission prompt and the approval steps were not exercised on live sites. The hCaptcha script was blocked, so an inactive frame was simulated on the Lever pages.
+- Lever and Ashby pages try to upload the resume as soon as it is attached. The approval notice already says this.
+- One of twelve forms used an unrecognized LinkedIn label. It is now matched. One Greenhouse employer publishes no title or description on its form page, so that page cannot be read.
+- **Check 10 Greenhouse descriptions** on the live 0.6.12 website read 10 of 10 postings. The requests carried no referrer, cookie or resume text.
+- Tests on Node 24. TypeScript, 420 Node checks, the build and all 29 Chromium workflows passed.
+- Next. Owner approval to publish 0.6.13.
+- Not tested. The complete toolbar flow on a live employer site, an accepted resume upload and a real submission.
+
+## Prior release · 0.6.12
+
+December 25, 2026 · 0.6.12 on `careerkit/migration`, published at `5ea2eaf` with owner approval. The Worker build and GitHub check succeeded and the live ZIP matched its checksum. Board jobs previously ended at a saved document pack with no route to autofill.
 
 - The review sheet for a board job accepts a pasted Greenhouse, Lever, Ashby, Workday, SmartRecruiters or iCIMS posting. The applicant confirms that it is the same job.
 - Tests on Node 24. TypeScript, 420 Node checks, the build and all 29 Chromium workflows passed. The board path was checked with a controlled Lever page: paste, approval, one form opening, a clean posting link in Tracker and removal from the list.
-- Next. Owner approval to publish 0.6.12.
-- Not tested. Autofill on a live employer site and a live Greenhouse description request.
 
 ## Prior release · 0.6.11
 

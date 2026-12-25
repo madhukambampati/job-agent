@@ -156,6 +156,7 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
   if (aliases) {
     labels.givenName = /^(?:first|given) name(?: ?\/ ?(?:first|given) name)?$/;
     labels.familyName = /^(?:(?:last|family) name|surname)(?: ?\/ ?(?:(?:last|family) name|surname))?$/;
+    labels.linkedin = /^(?:(?:link|url) to (?:your )?)?linkedin(?: profile)?(?: url| link)?$/;
     labels.portfolio = /^(?:portfolio(?: website)?|(?:personal |other )?website)(?: url| link)?$/;
     labels.name = /^(?:full name|name|first and last name|your full name)$/;
     labels.city = /^(?:(?:current )?city|(?:current )?location(?: \(city\))?)$/;

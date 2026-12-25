@@ -24,7 +24,7 @@ const layouts=[
       ${select('country','Country')}<input type="search" role="combobox" aria-label="Search" aria-autocomplete="list">
       <label for="phone">Phone*</label><input id="phone" type="tel">${select('candidate-location','Location (City)')}
       ${upload('resume','Resume/CV')}${upload('cover_letter','Cover Letter')}
-      <label for="q1">LinkedIn Profile*</label><input id="q1">${select('q2','Will you require visa sponsorship?')}
+      <label for="q1">Link to LinkedIn Profile*</label><input id="q1">${select('q2','Will you require visa sponsorship?')}
       <div class="grecaptcha-badge" style="width:256px;height:60px">
         <iframe src="https://fixture.invalid/recaptcha/anchor" width="256" height="60"></iframe>
         <textarea name="g-recaptcha-response" style="display:none"></textarea></div></form>`,
