@@ -314,6 +314,9 @@ importers:
       jsbarcode:
         specifier: 3.12.3
         version: 3.12.3
+      jsqr:
+        specifier: 1.4.0
+        version: 1.4.0
       micromark:
         specifier: 4.0.3
         version: 4.0.3
@@ -354,6 +357,9 @@ importers:
       '@platform/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@platform/image-tools':
+        specifier: workspace:*
+        version: link:../image-tools
       '@platform/pdf-tools':
         specifier: workspace:*
         version: link:../pdf-tools

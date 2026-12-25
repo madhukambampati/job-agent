@@ -55,7 +55,7 @@ export function certificate(c: Ctx, w: number, h: number, v: Certificate) {
   y = write(c, v.org, x, y, w * 0.72, { size: 34 * u, bold: true, colour: "#444444" }) + 22 * u;
   y = write(c, v.title, x, y, w * 0.78, { size: 76 * u, font: SERIF, bold: true, colour: col }) + 34 * u;
   y = write(c, v.intro, x, y, w * 0.7, { size: 28 * u, colour: "#555555", lines: 2 }) + 22 * u;
-  y = write(c, v.name, x, y, w * 0.74, { size: 74 * u, font: SERIF, italic: !/[^\u0000-\u024F]/.test(v.name), colour: "#1d1d1d" });
+  y = write(c, v.name, x, y, w * 0.74, { size: 74 * u, font: SERIF, italic: /^[ -\u024F]*$/.test(v.name), colour: "#1d1d1d" });
   line(c, x - w * 0.25, y + 4 * u, x + w * 0.25, y + 4 * u, col, 2 * u);
   write(c, v.body, x, y + 34 * u, w * 0.72, { size: 31 * u, min: 17 * u, lines: Math.max(1, Math.floor((790 * u - y) / (42 * u))), colour: "#333333" });
   const at = 868 * u;

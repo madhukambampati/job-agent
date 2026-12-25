@@ -1,5 +1,5 @@
 import type { ToolEntry } from "@platform/core";
-import { META, type DevGroup } from "./meta";
+import { META, PREVIEW_PAGES, type DevGroup } from "./meta";
 
 export { META, devHowTo, type DevGroup } from "./meta";
 
@@ -7,9 +7,9 @@ const CATEGORY: Record<DevGroup, ToolEntry["category"]> = { developer: "files", 
 
 /** Tool ids by the home-page group they belong to. */
 export const DEV_GROUPS: Record<DevGroup, string[]> = { developer: [], data: [], text: [], security: [], everyday: [], government: [], finance: [] };
-for (const m of META) if (!m.of) DEV_GROUPS[m.group].push(m.id);
+for (const m of [...META, ...PREVIEW_PAGES]) if (!m.of) DEV_GROUPS[m.group].push(m.id);
 
-export const tools: ToolEntry[] = META.map((m) => {
+export const tools: ToolEntry[] = [...META, ...PREVIEW_PAGES].map((m) => {
   const base = m.of ? META.find((x) => x.id === m.of)! : m;
   return {
     id: m.id,

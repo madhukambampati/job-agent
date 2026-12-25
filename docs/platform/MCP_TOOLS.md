@@ -1,9 +1,9 @@
 # MCP tools
 
-Generated from `apps/mcp-server/src/catalog.ts` by `bun scripts/tools-md.ts`; do not edit by hand. 206 tools.
+Generated from `apps/mcp-server/src/catalog.ts` by `bun scripts/tools-md.ts`; do not edit by hand. 207 tools.
 Tools marked **writes** can create new files (never replacing one unless `overwrite` is true); the rest only read.
 
-## Developer (45)
+## Developer (46)
 
 | Tool | Name | Arguments |
 | --- | --- | --- |
@@ -51,6 +51,7 @@ Tools marked **writes** can create new files (never replacing one unless `overwr
 | `ipv6-calculator` | IPv6 Calculator | input, input_file |
 | `utm-builder` | UTM Link Builder | input, input_file, source, medium, campaign, term, content |
 | `mock-data-generator` (writes) | Test Data Generator | c, f, output_file, overwrite |
+| `svg-optimizer` (writes) | SVG Optimizer | input, input_file, p, output_file, overwrite |
 | `markdown-to-html` | Markdown to HTML | input, input_file, standalone, title, output_file, overwrite |
 
 ## Data (21)

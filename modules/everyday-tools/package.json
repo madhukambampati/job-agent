@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./form-qr": "./src/qr/FormQr.tsx",
+    "./qr-scanner": "./src/qr/QrScanner.tsx",
+    "./typing-test": "./src/typing/TypingTest.tsx",
     "./stopwatch": "./src/time/Stopwatch.tsx",
     "./countdown-timer": "./src/time/CountdownTimer.tsx",
     "./barcode-generator": "./src/barcode/BarcodeGenerator.tsx",
@@ -32,6 +35,7 @@
     "@platform/image-tools": "workspace:*",
     "@platform/ui": "workspace:*",
     "jsbarcode": "3.12.3",
+    "jsqr": "1.4.0",
     "micromark": "4.0.3",
     "micromark-extension-gfm": "3.0.0",
     "uqr": "0.1.2"

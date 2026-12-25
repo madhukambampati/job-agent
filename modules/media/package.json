@@ -8,6 +8,8 @@
     "./audio-engine": "./src/audio/engine.ts",
     "./audio-studio": "./src/audio/AudioStudio.tsx",
     "./audio-converter": "./src/audio/AudioConverter.tsx",
+    "./tone-generator": "./src/audio/ToneGenerator.tsx",
+    "./metronome": "./src/audio/Metronome.tsx",
     "./voice-recorder": "./src/record/VoiceRecorder.tsx",
     "./screen-recorder": "./src/record/ScreenRecorder.tsx",
     "./audio-browser": "./src/audio/browser.ts",

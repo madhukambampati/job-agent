@@ -280,3 +280,24 @@ export async function unlockText(text: string, pass: string) {
     return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(16, 28) }, await aes(pass, all.slice(0, 16), ROUNDS, "decrypt"), all.slice(28)));
   } catch { throw new Error("Wrong passphrase, or the text was changed."); }
 }
+
+/** Smaller SVG with the same picture. Works on the text; anything with <text>, <style> or <script> keeps its spaces. */
+export function optimizeSvg(svg: string, places: number): string {
+  if (!/<svg[\s>]/i.test(svg)) throw new Error("This isn't an SVG file: no <svg> tag was found.");
+  let t = svg.replace(/<\?xml[\s\S]*?\?>/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<!DOCTYPE[^>[]*>/gi, "").trim();
+  if (/<!(?:DOCTYPE|ENTITY)/i.test(t)) throw new Error("This SVG defines its own entities. Export it again as plain SVG.");
+  t = t.replace(/<metadata\b[\s\S]*?<\/metadata>|<metadata\b[^>]*\/>/gi, "").replace(/<(sodipodi|inkscape):[\w-]+\b[^>]*\/>/g, "").replace(/<(sodipodi|inkscape):([\w-]+)\b[\s\S]*?<\/\1:\2>/g, "");
+  t = t.replace(/<[a-zA-Z][^\s>/]*(?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)*\s*\/?>/g, tag => tag
+    .replace(/\s+(?:(?:inkscape|sodipodi|sketch):[\w-]+|xmlns:(?:inkscape|sodipodi|sketch|cc|dc|rdf|svg)|enable-background)\s*=\s*(?:"[^"]*"|'[^']*')/g, "")
+    .replace(/(\s(?:d|points|transform|gradientTransform|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|width|height|stroke-width|viewBox)\s*=\s*)("[^"]*"|'[^']*')/g, (_, k: string, v: string) => k + short(v, places))
+    .replace(/(\s(?:d|points)\s*=\s*)("[^"]*"|'[^']*')/g, (_, k: string, v: string) => k + v.replace(/\s+/g, " ").replace(/\s*([a-zA-Z,])\s*/g, "$1").replace(/^(["'])\s+|\s+(["'])$/g, "$1$2"))
+    .replace(/\s+(?=(?:[^"']|"[^"]*"|'[^']*')*$)/g, " ").replace(/ (\/?>)$/, "$1"));
+  if (!/<(?:text|style|script|foreignObject)\b/i.test(t) && !/xml:space/.test(t)) t = t.replace(/>\s+</g, "><");
+  return t;
+}
+/** Rounds only the digits after the point: "a1 1 0 01.5.5" packs two flags in front of a number, so the front must stay. */
+const short = (v: string, places: number) => v.replace(/\.(\d+)(e[-+]?\d+)?/gi, (all, f: string, e?: string) => {
+  if (e || f.length <= places) return e ? all : f.replace(/0+$/, "") ? `.${f}` : all;
+  const r = Math.min(10 ** places - 1, Math.round(Number(`0.${f}`) * 10 ** places)), out = String(r).padStart(places, "0");
+  return `.${out.replace(/0+$/, "") || "0"}`;
+});

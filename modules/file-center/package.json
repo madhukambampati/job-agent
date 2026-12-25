@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./invoice": "./src/invoice/InvoiceGenerator.tsx",
+    "./archive": "./src/archive/Archive.tsx",
     "./invitation": "./src/cards/Invitation.tsx",
     "./bulk-cards": "./src/cards/BulkCards.tsx",
     "./papers": "./src/papers/PaperMaker.tsx"
@@ -20,6 +21,7 @@
     "@cantoo/pdf-lib": "2.11.1",
     "@platform/data-lab": "workspace:*",
     "@platform/dev-tools": "workspace:*",
+    "@platform/image-tools": "workspace:*",
     "@platform/pdf-tools": "workspace:*",
     "@platform/ui": "workspace:*",
     "fflate": "0.8.3"

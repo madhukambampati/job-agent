@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import * as X from "../engine/effects";
 import { OUTPUT_EXT, baseName, outputName } from "../engine";
-import { decodeImage, type LoadedFile } from "../browser/decode";
+import { decodeImage, loadFile, type LoadedFile } from "../browser/decode";
 import { encode, render, type OutputFormat } from "../browser/render";
 import { makeZip } from "../browser/zip";
 import { FilePicker } from "../components/FilePicker";
@@ -11,13 +11,15 @@ import { useBatch, type BatchResult } from "../components/batch";
 import { defaultOutput, OutputOptions, sameFormat, useSupportedOutputs } from "../components/OutputOptions";
 import { describeImage } from "./ImageConverter";
 
-type V = Record<string, string | number | boolean>;
+interface Pic { name: string; bitmap: ImageBitmap }
+type V = Record<string, string | number | boolean | Pic | null>;
 type Opt =
   | { key: string; label: string; type: "range"; min: number; max: number; step?: number; default: number; unit?: string }
   | { key: string; label: string; type: "color"; default: string }
   | { key: string; label: string; type: "select"; choices: [string, string][]; default: string }
   | { key: string; label: string; type: "check"; default: boolean }
-  | { key: string; label: string; type: "text"; default: string };
+  | { key: string; label: string; type: "text"; default: string }
+  | { key: string; label: string; type: "image"; default: null };
 
 interface Effect {
   options: Opt[];
@@ -98,6 +100,38 @@ export const EFFECTS: Record<string, Effect> = {
       ctx.fillText(text, x, y);
     },
   },
+  "photo-filters": {
+    suffix: "-filter",
+    options: [{ key: "look", label: "Filter", type: "select", choices: [["warm", "Warm"], ["cool", "Cool"], ["faded", "Faded film"], ["noir", "Strong black and white"], ["duotone", "Two colours"], ["poster", "Poster"], ["sketch", "Pencil sketch"], ["emboss", "Embossed"], ["vignette", "Dark edges"], ["grain", "Film grain"]], default: "warm" }, { key: "amount", label: "Strength", type: "range", min: 5, max: 100, default: 100, unit: "%" }, { key: "from", label: "Dark colour (Two colours)", type: "color", default: "#1b1464" }, { key: "to", label: "Light colour (Two colours)", type: "color", default: "#ffd166" }],
+    pixels: (i, v) => X.filter(i, v.look as X.Filter, Number(v.amount) / 100, String(v.from), String(v.to)),
+  },
+  "meme-maker": {
+    suffix: "-meme",
+    options: [{ key: "top", label: "Top text", type: "text", default: "When the tests pass" }, { key: "bottom", label: "Bottom text", type: "text", default: "on the first try" }, { key: "size", label: "Text size", type: "range", min: 4, max: 20, default: 10, unit: "%" }, { key: "caps", label: "Capital letters", type: "check", default: true }, { key: "color", label: "Colour", type: "color", default: "#ffffff" }, { key: "edge", label: "Outline colour", type: "color", default: "#000000" }],
+    canvas: (c, v) => {
+      const x = c.getContext("2d")!, size = Math.max(8, (Math.min(c.width, c.height * 1.5) * Number(v.size)) / 100);
+      x.textAlign = "center"; x.lineJoin = "round"; x.fillStyle = String(v.color); x.strokeStyle = String(v.edge); x.lineWidth = size / 6;
+      x.font = `900 ${size}px Impact, "Arial Black", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif`;
+      const lines = (t: string) => { const out: string[] = []; let line = ""; for (const w of (v.caps ? t.toUpperCase() : t).trim().split(/\s+/)) { const next = line ? `${line} ${w}` : w; if (line && x.measureText(next).width > c.width * 0.94) { out.push(line); line = w; } else line = next; } return line ? [...out, line] : out; };
+      const put = (all: string[], y: number) => all.forEach((l, i) => { x.strokeText(l, c.width / 2, y + i * size * 1.12, c.width * 0.96); x.fillText(l, c.width / 2, y + i * size * 1.12, c.width * 0.96); });
+      const bottom = lines(String(v.bottom));
+      put(lines(String(v.top)), size * 1.1); put(bottom, c.height - size * 0.35 - (bottom.length - 1) * size * 1.12);
+    },
+    note: "Use your own photos or pictures you may use, and don't make fun of a private person.",
+  },
+  "add-logo-to-image": {
+    suffix: "-logo",
+    options: [{ key: "logo", label: "Your logo", type: "image", default: null }, { key: "position", label: "Position", type: "select", choices: [["bottom-right", "Bottom right"], ["bottom-left", "Bottom left"], ["top-right", "Top right"], ["top-left", "Top left"], ["center", "Centre"], ["tile", "Tiled"]], default: "bottom-right" }, { key: "size", label: "Logo width", type: "range", min: 3, max: 100, default: 20, unit: "%" }, { key: "margin", label: "Space from the edge", type: "range", min: 0, max: 20, default: 3, unit: "%" }, { key: "opacity", label: "Opacity", type: "range", min: 5, max: 100, default: 90, unit: "%" }],
+    canvas: (c, v) => {
+      const logo = (v.logo as Pic | null)?.bitmap;
+      if (!logo) throw new Error("Choose your logo.");
+      const x = c.getContext("2d")!, w = (c.width * Number(v.size)) / 100, h = (w * logo.height) / logo.width, m = (c.width * Number(v.margin)) / 100, at = String(v.position);
+      x.globalAlpha = Number(v.opacity) / 100; x.imageSmoothingQuality = "high";
+      if (at === "tile") { for (let b = m; b < c.height; b += h * 1.6 + m) for (let a = m; a < c.width; a += w * 1.4 + m) x.drawImage(logo, a, b, w, h); return; }
+      x.drawImage(logo, at === "center" ? (c.width - w) / 2 : at.endsWith("left") ? m : c.width - w - m, at === "center" ? (c.height - h) / 2 : at.startsWith("top") ? m : c.height - h - m, w, h);
+    },
+    note: "A PNG logo with a transparent background works best.",
+  },
   "split-image-grid": {
     suffix: "-grid",
     options: [{ key: "cols", label: "Columns", type: "range", min: 1, max: 10, default: 3 }, { key: "rows", label: "Rows", type: "range", min: 1, max: 10, default: 3 }],
@@ -171,7 +205,7 @@ export default function ImageEffect({ effect: id }: { effect: string }) {
   const preview = useRef<HTMLDivElement>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const first = batch.readable[0]?.loaded;
-  const set = (k: string, x: string | number | boolean) => setV((p) => ({ ...p, [k]: x }));
+  const set = (k: string, x: V[string]) => setV((p) => ({ ...p, [k]: x }));
   const vKey = useMemo(() => JSON.stringify(v), [v]);
 
   useEffect(() => {
@@ -245,6 +279,7 @@ export default function ImageEffect({ effect: id }: { effect: string }) {
                 {(p) => o.type === "range" ? <input {...p} type="range" min={o.min} max={o.max} step={o.step ?? 1} value={Number(v[o.key])} onChange={(ev) => set(o.key, Number(ev.target.value))} className="w-full accent-[var(--primary)]" />
                   : o.type === "color" ? <input {...p} type="color" value={String(v[o.key])} onChange={(ev) => set(o.key, ev.target.value)} className="h-10 w-full cursor-pointer rounded-lg border bg-background p-1" />
                   : o.type === "select" ? <select {...p} className={inputClass} value={String(v[o.key])} onChange={(ev) => set(o.key, ev.target.value)}>{o.choices.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  : o.type === "image" ? <input {...p} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className={inputClass} onChange={(ev) => { const f = ev.target.files?.[0]; if (!f) return set(o.key, null); void loadFile(f).then(decodeImage).then(async (d) => { const r = render(d, { resize: { mode: "fit", width: 2000, height: 2000 } }); d.close(); set(o.key, { name: `${f.name} ${f.lastModified}`, bitmap: await createImageBitmap(r.canvas) }); }).catch((err: Error) => { set(o.key, null); setPreviewError(err.message); }); }} />
                   : <input {...p} type="text" className={inputClass} value={String(v[o.key])} onChange={(ev) => set(o.key, ev.target.value)} />}
               </Field>
             ))}

@@ -184,6 +184,7 @@ const catalog: Meta[] = [
   { id: "ipv6-calculator", name: "IPv6 Calculator", group: "developer", description: "Shorten or expand an IPv6 address and see the range of its prefix.", keywords: ["ipv6", "prefix", "expand", "compress", "network"] },
   { id: "utm-builder", name: "UTM Link Builder", group: "developer", description: "Add campaign tags to a link so you can see where visitors come from.", keywords: ["utm", "campaign", "link", "analytics", "marketing"] },
   { id: "mock-data-generator", name: "Test Data Generator", group: "developer", description: "Make a list of invented people as CSV, JSON or SQL to test an app.", keywords: ["mock data", "fake data", "test data", "sample"] },
+  { id: "svg-optimizer", name: "SVG Optimizer", group: "developer", description: "Make SVG code smaller by removing comments, editor data and extra decimals.", keywords: ["svg", "minify", "compress", "icon", "vector"], input: ["svg"], output: ["svg"] },
   { id: "url-cleaner", name: "Link Cleaner", group: "security", description: "Remove tracking tags such as utm_source and fbclid from links.", keywords: ["clean url", "tracking", "utm", "fbclid", "privacy"] },
   { id: "key-pair-generator", name: "Key Pair Generator", group: "security", description: "Make an Ed25519, ECDSA or RSA key pair in PEM format on this device.", keywords: ["rsa", "ed25519", "ecdsa", "public key", "private key", "pem"] },
   { id: "jwt-generator", name: "JWT Generator", group: "security", description: "Make a signed HS256, HS384 or HS512 token to test an app.", keywords: ["jwt", "token", "sign", "hs256"] },
@@ -193,16 +194,29 @@ const catalog: Meta[] = [
 export const META = catalog.filter(m => enabled(m.of ?? m.id));
 
 const SPECS_NONE = new Set(["fd-calculator", "rd-calculator", "ppf-calculator", "sip-calculator", "gold-price-calculator", "land-area-converter", "inflation-calculator", "cagr-calculator", "profit-margin-calculator", "break-even-calculator", "ad-metrics-calculator", "freelance-rate-calculator", "electricity-cost-calculator", "quadratic-solver", "ip-range-to-cidr", "bmi-calculator", "tip-calculator", "discount-calculator", "gst-calculator", "aspect-ratio-calculator", "data-size-converter", "ratio-calculator", "speed-distance-time", "fuel-cost-calculator", "calorie-calculator"]);
+/** Pages with a live preview (CssGenerator.tsx) in place of a text spec. */
+export const PREVIEW_PAGES: Meta[] = [
+  { id: "css-gradient-generator", name: "CSS Gradient Generator", group: "developer", description: "Make a linear, radial or conic gradient and copy the CSS.", keywords: ["gradient", "background", "linear-gradient"], output: ["css"] },
+  { id: "css-shadow-generator", name: "CSS Box Shadow Generator", group: "developer", description: "Design a box shadow with sliders and copy the CSS.", keywords: ["box-shadow", "shadow", "card"], output: ["css"] },
+  { id: "css-text-shadow-generator", name: "CSS Text Shadow Generator", group: "developer", description: "Design a text shadow and copy the CSS.", keywords: ["text-shadow", "glow"], output: ["css"] },
+  { id: "css-border-radius-generator", name: "CSS Border Radius Generator", group: "developer", description: "Round each corner on its own and copy the CSS.", keywords: ["border-radius", "rounded", "corners", "blob"], output: ["css"] },
+  { id: "css-glass-generator", name: "CSS Glass Effect Generator", group: "developer", description: "Make a frosted glass card and copy the CSS.", keywords: ["glassmorphism", "backdrop-filter", "blur", "frosted"], output: ["css"] },
+  { id: "css-button-generator", name: "CSS Button Generator", group: "developer", description: "Design a button with hover and focus styles and copy the HTML and CSS.", keywords: ["button", "hover", "call to action"], output: ["css"] },
+  { id: "css-grid-generator", name: "CSS Grid Generator", group: "developer", description: "Set rows, columns and gaps and copy the CSS grid.", keywords: ["grid", "layout", "columns", "rows"], output: ["css"] },
+  { id: "color-palette-generator", name: "Colour Palette Generator", group: "developer", description: "Make matching colours from one colour: shades, opposites and neighbours.", keywords: ["palette", "colour scheme", "shades", "complementary", "tint"], output: ["css"] },
+];
+
 const GENERATORS = new Set(["mock-data-generator", "key-pair-generator", "gitignore-generator", "uuid-generator", "lorem-ipsum-generator", "random-token-generator", "random-number-generator", "random-line-picker", "ulid-generator", "nanoid-generator", "dice-roller"]);
 
 /** "How to use" steps for a tool page in this module, or undefined if the id isn't one of ours. */
 export function devHowTo(id: string): string[] | undefined {
-  const m = META.find((x) => x.id === id);
+  const m = [...META, ...PREVIEW_PAGES].find((x) => x.id === id);
   if (!m) return undefined;
   const base = m.of ?? m.id;
   if (GENERATORS.has(base)) return ["Choose the options.", "The result appears straight away; press the generate button for a new one.", "Copy the result or download it as a text file."];
   if (base === "file-checksum") return ["Choose the file you downloaded.", "Paste the checksum published by the site you downloaded it from.", "See whether it matches. The file is read on this device and never uploaded."];
   if (base === "password-strength-checker") return ["Type the password (it stays hidden unless you press Show).", "Read the estimated strength and what weakens it.", "Nothing you type is sent or saved; close the page when done."];
+  if (PREVIEW_PAGES.includes(m)) return ["Move the sliders and pick the colours.", "Watch the preview change.", "Copy the code into your page."];
   if (base === "ascii-table") return ["Find the character or its number.", "Read its decimal, hex, octal and binary codes.", "Copy or download the table."];
   if (SPECS_NONE.has(base)) return ["Type the numbers.", "The result updates straight away.", "Change any number to see the new result."];
   return ["Type or paste your input, open a text file, or press Try an example.", "Choose the options, if any.", "The result updates as you type: copy it, download it, or use it as the next input."];

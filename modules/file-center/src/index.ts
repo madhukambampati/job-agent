@@ -88,4 +88,22 @@ export const tools: ToolEntry[] = [
     formats: { input: [], output: ["pdf"] }, processing: "On this device",
     knownLimitations: ["Prints only what you type. It does not check medicines or doses and does not send reminders. Follow your doctor's prescription.", "Text uses standard PDF fonts. Telugu, Hindi and similar scripts look right but are saved as pictures, so they can't be searched or copied."],
   },
+  {
+    ...common, id: "create-zip", name: "Create ZIP", route: "/create-zip", category: "files",
+    description: "Pack files into one ZIP to send or store.", keywords: ["zip", "compress files", "archive"],
+    formats: { input: ["any"], output: ["zip"] }, processing: "On this device", browserRequirements: [], dependencies: ["fflate (MIT)"],
+    knownLimitations: ["Up to 1 GB in all. The ZIP has no password; use the File Locker for private files.", "Photos, videos and PDFs hardly get smaller: they are compressed already."],
+  },
+  {
+    ...common, id: "extract-zip", name: "Extract ZIP", route: "/extract-zip", category: "files",
+    description: "See what is inside a ZIP and save the files you need.", keywords: ["unzip", "open zip", "extract"],
+    formats: { input: ["zip"], output: ["any"] }, processing: "On this device", browserRequirements: [], dependencies: ["fflate (MIT)"],
+    knownLimitations: ["RAR, 7z and password-protected ZIP files can't be opened.", "Up to 1 GB and the first 2,000 files. Files are not checked for viruses."],
+  },
+  {
+    ...common, id: "file-locker", name: "File Locker", route: "/file-locker", category: "files",
+    description: "Lock any file with a passphrase, and unlock it again.", keywords: ["encrypt file", "password protect", "decrypt", "aes"],
+    formats: { input: ["any"], output: ["locked"] }, processing: "On this device", browserRequirements: ["Web Crypto"], dependencies: [],
+    knownLimitations: ["Uses AES-256. If you forget the passphrase, nobody can open the file.", "Locked files open only with this tool. The original stays on your device: delete it yourself if you need to.", "Up to 500 MB."],
+  },
 ];
