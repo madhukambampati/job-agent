@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { attachAtsUrl, directAtsUrl, resolveAtsUrl } from './ats-url.mjs';
+import { attachAtsUrl, directAtsUrl, pastedAtsLink, resolveAtsUrl } from './ats-url.mjs';
 import { restoreDeployed } from './deployed-feed.mjs';
 import { deduplicate, normalizeRemoteOk, reindexLegacy, releaseId, writeSegments } from './refresh.mjs';
 import { sources } from './sources.mjs';
@@ -109,4 +109,15 @@ test('reindex writes trusted URLs into pages and regional indexes, restore rejec
   await assert.rejects(restoreDeployed({folder,now,fetcher:async url=>Response.json(
     url.endsWith('index.json') ? payload : altered,
   )}),/Invalid public listings/);
+});
+
+test('a pasted employer link keeps only a recognized posting identity', () => {
+  const lever='https://jobs.lever.co/sample/10000000-0000-4000-8000-000000000000';
+  assert.equal(pastedAtsLink(' '+lever+'/apply?utm_source=board#form '),lever);
+  assert.equal(pastedAtsLink(lever+'/'),lever);
+  assert.equal(pastedAtsLink('https://job-boards.greenhouse.io/sample/jobs/987654321?gh_src=abc'),'https://job-boards.greenhouse.io/sample/jobs/987654321');
+  assert.equal(pastedAtsLink('https://jobs.ashbyhq.com/sample/20000000-0000-4000-8000-000000000000/application?x=1'),'https://jobs.ashbyhq.com/sample/20000000-0000-4000-8000-000000000000');
+  for (const text of ['',null,'javascript:alert(1)',lever.replace('https','http'),lever.replace('jobs.','user:pass@jobs.'),
+    'https://jobs.lever.co/sample','https://jobs.lever.co.example.com/sample/10000000-0000-4000-8000-000000000000','https://jobicy.com/jobs/1-a'])
+    assert.equal(pastedAtsLink(text),'');
 });

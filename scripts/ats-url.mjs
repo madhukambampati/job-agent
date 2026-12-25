@@ -9,6 +9,15 @@ export function directAtsUrl(url) {
   return directDestination(url)?.destination ?? '';
 }
 
+// An application page reached through a job board often carries tracking
+// parameters. Keep the public posting identity alone, or nothing.
+export function pastedAtsLink(text) {
+  if (typeof text!=='string' || text.length>2048 || !URL.canParse(text.trim())) return '';
+  const url=new URL(text.trim());
+  if (url.protocol!=='https:' || url.username || url.password || url.port) return '';
+  return directDestination(url.origin+url.pathname.replace(/\/+$/,''))?.link ?? '';
+}
+
 // Preserve applyUrl for source attribution. The validated identity here
 // consists of publisher + tenant + requisition, not a matching job title.
 // Callers also check the publication window and any employer deadline.

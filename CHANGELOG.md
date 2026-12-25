@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.6.11 · Release candidate · December 25, 2026
+## 0.6.12 · Release candidate · December 25, 2026
+
+- Job board listings accept an employer application link. If the board leads to a supported posting, paste its address to open that form with your reviewed documents or send them to the desktop extension. Tracking parameters are removed and other sites are refused.
+
+## 0.6.11 · Released · December 25, 2026
 
 - The review queue page now scores job board listings with public descriptions and shows up to ten matches in their own section. Prepare documents there and follow the original board link to apply. These listings never join the direct queue or an employer handoff.
 - When few jobs reach the minimum match, the page shows how many scored within ten points of it.

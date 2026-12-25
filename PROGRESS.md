@@ -2,7 +2,16 @@
 
 ## Current phase
 
-December 25, 2026 · 0.6.11 on `careerkit/migration`. The owner asked for development to continue without a prompt at each step.
+December 25, 2026 · 0.6.12 candidate on `careerkit/migration`. Board jobs previously ended at a saved document pack with no route to autofill.
+
+- The review sheet for a board job accepts a pasted Greenhouse, Lever, Ashby, Workday, SmartRecruiters or iCIMS posting. The applicant confirms that it is the same job.
+- Tests on Node 24. TypeScript, 420 Node checks, the build and all 29 Chromium workflows passed. The board path was checked with a controlled Lever page: paste, approval, one form opening, a clean posting link in Tracker and removal from the list.
+- Next. Owner approval to publish 0.6.12.
+- Not tested. Autofill on a live employer site and a live Greenhouse description request.
+
+## Prior release · 0.6.11
+
+December 25, 2026 · 0.6.11 on `careerkit/migration`, published at `85636bc` with owner approval. The Worker build and GitHub check succeeded and the live ZIP matched its checksum. The owner asked for development to continue without a prompt at each step.
 
 - The queue page skipped every job board listing, including about 40 Canadian QA roles with public text. It now ranks them in a separate Job board matches section.
 - Measured locally with a real applicant resume on the live December 25 Canada feed, QA role. 38 board candidates, 37 loaded within the five page budget. 3 reached 70%, 14 reached 60% and 27 reached 50%. The resume is not in the repository.
@@ -15,7 +24,7 @@ December 25, 2026 · 0.6.10 on `careerkit/migration`, published at `a0fd3f0` wit
 
 - Added a one-click check of up to ten Greenhouse descriptions in the queue, title ordering for jobs without text and lower ceilings for thin evidence. See the changelog.
 - Measured on the live December 25 Canada feed. 169 of 439 listings are direct and none has a description. By portal: 50 SmartRecruiters, 33 Lever, 29 Greenhouse, 23 Ashby and 34 City of Edmonton. For the QA role, 9 direct listings await text. Six are Veeva test or quality roles on Lever and only two are on Greenhouse, both biotech quality operations. This release therefore does not fill a Canada software QA queue. Lever text needs the desktop extension or a paste.
-- Tests on Node 24. TypeScript, 418 Node checks and the build passed. 28 of 29 Chromium workflows passed in the final parallel run, including the new `batch-lookup-smoke.mjs`. `browser-smoke.mjs` timed out once waiting for the Tracker page during that run, passed in the previous full run and then passed three of three runs alone. Checks that pinned the old 79% ceiling for one to three criteria were updated on purpose.
+- Tests on Node 24. TypeScript, 418 Node checks and the build passed. 28 of 29 Chromium workflows passed in the final parallel run, including the new `batch-lookup-smoke.mjs`. `browser-smoke.mjs` timed out once waiting for the Tracker page during that run, passed in the previous full run and then passed three of three runs alone. The later 0.6.12 review found the cause: six workflows share port 4173 and the ad hoc parallel groups let one stop another's preview server. Run those six in sequence. Checks that pinned the old 79% ceiling for one to three criteria were updated on purpose.
 - Not tested. A live Greenhouse request from a browser. The checks intercept every request.
 - Next. Owner approval to publish 0.6.10. Then shorten the extension read for Lever and Ashby jobs in the queue, and look for more licensed Canadian QA sources.
 

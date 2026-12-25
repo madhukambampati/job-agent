@@ -31,7 +31,8 @@ try {
     args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
   const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
   const errors=[],reads=[];
-  let active=0,limited=false;
+  let active=0,limited=false,opened=0;
+  const leverForm='https://jobs.lever.co/board71/10000000-0000-4000-8000-000000000071/apply';
   const text={1:'Required: Forklift operation in a warehouse',2:strong,3:'Required: Python for a small team in Toronto',4:strong};
   context.on('weberror',()=>errors.push('Page error'));
   await context.route('**/*',async route=>{
@@ -45,6 +46,7 @@ try {
       if(url.pathname==='/feed/'+detailPath) return route.fulfill({json:rows});
       return route.continue();
     }
+    if(url.href===leverForm && !headers.referer) {opened++;return route.fulfill({contentType:'text/html',body:'<h1>Controlled form</h1>'});}
     const id=url.href.match(/^https:\/\/boards-api\.greenhouse\.io\/v1\/boards\/fixture(\d)\/jobs\/\1$/)?.[1];
     if(!id || headers.referer) {errors.push('Unexpected external request');return route.abort();}
     if(++active>1) errors.push('Parallel lookups');
@@ -110,10 +112,40 @@ try {
   await boards.getByRole('button',{name:'Prepare documents'}).click();
   await dialog.waitFor();
   assert.match(await dialog.innerText(),/Board 71/);
+  // A pasted employer page keeps only its posting identity. No page opens.
+  const employerLink=dialog.getByLabel('Employer application link (optional)');
+  const approve=dialog.getByRole('checkbox',{name:/reviewed both documents/});
+  await employerLink.fill('https://jobicy.com/jobs/71-fixture');
+  await dialog.getByText(/not a supported employer posting/).waitFor();
+  assert.ok(await approve.isDisabled());
+  await employerLink.fill('https://jobs.lever.co/board71/10000000-0000-4000-8000-000000000071/apply?utm_source=board&ref='+marker);
+  await dialog.getByText('Apply on Lever').first().waitFor();
+  assert.equal(await dialog.getByText(/External listing/).count(),0);
+  assert.equal(await dialog.getByText(/not a supported employer posting/).count(),0);
+  assert.equal(await approve.isChecked(),false);
+  await employerLink.fill('');
+  await dialog.getByText(/External listing/).waitFor();
   await button('Close application').click();
   assert.equal(await boards.locator('article').count(),1);
   assert.ok(!(await state()).waiting.concat((await state()).picks.map(pick=>pick.id)).some(id=>id.startsWith('board')));
   assert.equal(reads.length,total);
+  // After approval the employer form opens once, Tracker keeps the clean
+  // posting link and the handled job leaves the list.
+  await boards.getByRole('button',{name:'Prepare documents'}).click();
+  await employerLink.fill(leverForm+'?utm_source=board');
+  await approve.check();
+  assert.equal(opened,0);
+  const [form]=await Promise.all([context.waitForEvent('page'),dialog.locator('.apply-dock').getByRole('button',{name:/Apply on Lever/}).click()]);
+  await form.waitForURL(leverForm);
+  await form.close();
+  assert.equal(opened,1);
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')));
+  assert.equal(saved.length,1);
+  assert.equal(saved[0].company,'Board 71');
+  assert.equal(saved[0].url,leverForm.replace('/apply',''));
+  assert.equal(saved[0].status,'Ready for review');
+  await dialog.getByRole('button',{name:'Done'}).click();
+  await page.waitForFunction(()=>!document.querySelector('.board-matches article'));
   // A rate limit stops the list after one request.
   await button('Refresh queue').click();
   limited=true;

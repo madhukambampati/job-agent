@@ -9,7 +9,7 @@ import {useEmployer} from './use-employer';
 import {resumeWarning} from './lib/resume-warning.mjs';
 import {contactSuggestions} from './lib/contact-suggestions.mjs';
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
-import {directAtsUrl,resolveAtsUrl} from '../scripts/ats-url.mjs';
+import {directAtsUrl,pastedAtsLink,resolveAtsUrl} from '../scripts/ats-url.mjs';
 import {directDestination} from '../extension/direct.mjs';
 import {withinPublicationWindow} from './lib/publication-window.mjs';
 import React, { useEffect, useRef, useState } from 'react';
@@ -79,8 +79,12 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     target.scrollIntoView({block:step==='finish'?'center':'start'});
   }
   const [manualLink,setManualLink] = useState('');
-  const canAddLink = !originalJob.applyUrl && !prepared;
-  const publicLink = safeHttps(manualLink.trim());
+  // A board listing never names its employer form. The applicant may supply
+  // the page they reached. Only a recognized employer portal is accepted.
+  const fromBoard = !prepared && !manualEntry && !!safeHttps(originalJob.applyUrl) && !originalJob.metadataOnly &&
+    !resolveAtsUrl(originalJob) && !submissionPartner(registry,originalJob,prepared);
+  const canAddLink = !originalJob.applyUrl && !prepared || fromBoard;
+  const publicLink = fromBoard ? pastedAtsLink(manualLink) : safeHttps(manualLink.trim());
   const invalidLink = !!manualLink.trim() && (!/^https:\/\//i.test(manualLink.trim()) || !publicLink || publicLink.length>applicationUrlLimit);
   const job = canAddLink && publicLink && !invalidLink
     ? {...originalJob,applyUrl:publicLink,source:new URL(publicLink).hostname} : originalJob;
@@ -444,6 +448,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       approved={approved} opened={opened || reported || !!trackerUpdate} direct={!!destination||!!partner} paused={paused} go={go}/>
     {!paused && sourceUrl && !destination && !partner && <p className="board-notice"><strong>External listing — no direct apply</strong>
       Prepare your documents and save a copy in Tracker. AspirantsForYou could not verify a direct employer form for this listing.
+      {fromBoard && draft && !locked && ' If the board leads to a Greenhouse, Lever or Ashby page, paste its link under Employer application link to use autofill.'}
       {showDirect && !opened && <button type="button" disabled={busy||generating} onClick={()=>{
         if (confirmDiscard()) showDirect();
       }}>Show direct jobs instead <ArrowRight size={15}/></button>}</p>}
@@ -600,11 +605,13 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         </details>
         <div className="review-consent">
           {canAddLink && !opened && <>
-            <label>Public job link (optional)
+            <label>{fromBoard?'Employer application link (optional)':'Public job link (optional)'}
               <input type="url" autoComplete="off" placeholder="https://" value={manualLink} disabled={busy||locked}
                 aria-invalid={invalidLink} onChange={e=>{setManualLink(e.target.value);revokeApproval();}}/>
             </label>
-            {invalidLink && <p role="alert">Use a public HTTPS job link up to 2,048 characters without credentials or a custom port.</p>}
+            {invalidLink && <p role="alert">{fromBoard ? 'This is not a supported employer posting. Use the job page on Greenhouse, Lever, Ashby, Workday, SmartRecruiters or iCIMS, or clear this field.'
+              : 'Use a public HTTPS job link up to 2,048 characters without credentials or a custom port.'}</p>}
+            {fromBoard && publicLink && <p role="status">Check that this page is for {job.title} at {job.company} before you approve.</p>}
             {!sourceUrl && <p>Paste a supported employer posting URL to open its form after review, or save the documents here.</p>}
           </>}
           {!locked && employer.target?.form && <div className="apply-method">
