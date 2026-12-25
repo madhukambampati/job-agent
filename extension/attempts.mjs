@@ -48,7 +48,7 @@ export function progressText(progress) {
 }
 
 // The portal, tenant and vacancy identify the same application across board
-// aliases, tracking links and fresh CareerKit packet IDs. No query or fragment.
+// aliases, tracking links and fresh AspirantsForYou packet IDs. No query or fragment.
 export function vacancy(url) {
   if (!url || !URL.canParse(url)) return '';
   const current = portalFor(url);
@@ -100,19 +100,19 @@ export function reviewOverlay(expected,filled,total,remaining) {
   globalThis[key]?.();
   const host = document.createElement('aside');
   host.id = 'careerkit-review-summary';
-  host.setAttribute('aria-label','CareerKit application review');
+  host.setAttribute('aria-label','AspirantsForYou application review');
   host.style.cssText = 'all:initial;position:fixed;right:12px;bottom:12px;z-index:2147483646;width:min(300px,calc(100vw - 24px));pointer-events:auto';
   const shadow = host.attachShadow({mode:'closed'});
   const card = document.createElement('div');
   card.style.cssText = 'background:#103d33;color:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 24px #1234;font:15px/1.45 system-ui,sans-serif';
   const title = document.createElement('strong');
-  title.textContent = 'CareerKit · Review before submitting';
+  title.textContent = 'AspirantsForYou · Review before submitting';
   const text = document.createElement('p');
   text.setAttribute('role','status');
   text.style.cssText = 'margin:8px 0 12px';
   text.textContent = filled + ' of ' + total + ' selected fields filled. ' +
     (remaining ? remaining + ' to check manually. ' : '') +
-    'Review your answers and files. Submit here only if you approve. Reopen CareerKit to record the result.';
+    'Review your answers and files. Submit here only if you approve. Reopen AspirantsForYou to record the result.';
   const close = document.createElement('button');
   close.type = 'button';
   close.textContent = 'Dismiss';

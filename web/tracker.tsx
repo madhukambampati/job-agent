@@ -91,7 +91,7 @@ function ReviewedApplication({item}:{item:Application}) {
         const current=readApplications().filter(row=>row.id===item.id);
         if (current.length!==1 || recoverReview(registry,current[0])!==recovery)
           return alert('This review changed or is no longer eligible. Reopen Tracker.');
-        download('careerkit-reviewed-application.json',recovery,'application/json');
+        download('aspirantsforyou-reviewed-application.json',recovery,'application/json');
       }}>Download review file</button>
     </>}
     <p className="muted">This copy records what you reviewed. Edits on the employer site may differ. The job title, company and link stay tied to this copy.</p>
@@ -333,8 +333,8 @@ export default function Tracker() {
       <small>Reminders appear while the tracker is open.</small>
     </div>}
     <details className="tr-files"><summary>Backup and import</summary><div className="tr-actions">
-        <button onClick={() => download('careerkit-applications.csv', [trackerFields.join(','), ...records.map(item => trackerFields.map(field => csvCell(field === 'resume' && item.resume ? resumeLabel(item.resume) : item[field])).join(','))].join('\r\n'), 'text/csv')}>Export CSV</button>
-        <button onClick={() => download('careerkit-applications.json', JSON.stringify({ version:1, records }, null, 2), 'application/json')}>Backup JSON</button>
+        <button onClick={() => download('aspirantsforyou-applications.csv', [trackerFields.join(','), ...records.map(item => trackerFields.map(field => csvCell(field === 'resume' && item.resume ? resumeLabel(item.resume) : item[field])).join(','))].join('\r\n'), 'text/csv')}>Export CSV</button>
+        <button onClick={() => download('aspirantsforyou-applications.json', JSON.stringify({ version:1, records }, null, 2), 'application/json')}>Backup JSON</button>
         <label>Restore JSON<input type="file" accept=".json" onChange={async event => {
           const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
           try {

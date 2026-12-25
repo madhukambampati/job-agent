@@ -74,7 +74,7 @@ export async function pauseForCheck({url, tabId, application, posting, reason, a
 export function finishCheck(check, cancel = false) {
   return lock(async () => {
     const {checks=[],queue=[],paused,interview} = await chrome.storage.local.get(['checks','queue','paused','interview']);
-    if (!checks.some(row => row.id === check.id)) return 'This reminder changed. Open CareerKit again.';
+    if (!checks.some(row => row.id === check.id)) return 'This reminder changed. Open AspirantsForYou again.';
     if (!cancel && (paused || interview)) return 'The queue is paused. Resume it in settings before continuing.';
     const review = queue.find(row => row.status === 'verification' && row.checkId === check.id);
     if (!cancel && queue.some(row => row.status === 'review')) return 'Finish the current application review first.';
@@ -134,11 +134,11 @@ export async function showChecks({tab,application,origins,resume,reset}) {
         await chrome.tabs.update(original,{active:true});
       });
     } else if (path !== check.path) {
-      item.append(element('p','Return to the original application form and reopen CareerKit to recheck.'));
+      item.append(element('p','Return to the original application form and reopen AspirantsForYou to recheck.'));
     } else if (!samePack(check,application)) {
-      item.append(element('p',check.pack ? 'Reopen this job’s reviewed application in CareerKit before continuing.' : 'Clear the unrelated application from this session before continuing.'));
+      item.append(element('p',check.pack ? 'Reopen this job’s reviewed application in AspirantsForYou before continuing.' : 'Clear the unrelated application from this session before continuing.'));
     } else {
-      if (check.manualOnly) item.append(element('p','Filling was interrupted. Check the fields manually. CareerKit won’t repeat the fill.'));
+      if (check.manualOnly) item.append(element('p','Filling was interrupted. Check the fields manually. AspirantsForYou won’t repeat the fill.'));
       const needed = !origins.includes(check.origin);
       const permission = document.createElement('input');
       if (needed) {

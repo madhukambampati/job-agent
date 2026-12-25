@@ -1,10 +1,10 @@
-# CareerKit user guide
+# AspirantsForYou user guide
 
 Start at [Find Jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/). You can search, prepare documents and track applications without an account. On a small screen, open the workspace menu to find the other tools.
 
 **For a first application**, search for a role under **Direct to employer**, choose **Apply** and add your resume. In **Autopilot**, use **One job** for an outside posting or **Review queue** to check several jobs. Check the drafts, then continue to the employer. **Only you can submit a real application.** A saved review or filled form is still awaiting submission.
 
-| Choose | What CareerKit does | What you do |
+| Choose | What AspirantsForYou does | What you do |
 | --- | --- | --- |
 | **Manual** | Prepares editable documents and downloads | Open the listing, complete the form and submit |
 | **Copilot** on desktop Chrome | Opens a supported form and proposes fields and files | Authorize the tab, review the proposed values, fill and submit yourself |
@@ -34,8 +34,8 @@ The feed contains supported sources only. **Check for updates** checks the lates
 
 ## 3. Prepare one application
 
-1. Choose **Apply** on a direct listing. With a resume selected, CareerKit drafts both documents automatically. Open **Application details** to correct inferred contact data. Without a description the drafts are preliminary and no score is shown. Choose **Change resume or job description** to supply the full posting. Job board listings with no verified route offer **Prepare application** only. For a role you found elsewhere, [Apply](https://job-agent.madhukambampatiqat.workers.dev/apply/) lets you enter a title, company, description and optional public link. Choose **Start application**.
-2. If you see **Load from Greenhouse & prepare**, choose it to load the selected public description and prepare both drafts with your resume. To see the employer’s questions too, select **Include public application questions** before loading. CareerKit fills matching answers locally and shows questions that need personal attention. This gives Greenhouse the job ID, board, site origin, IP address and browser information. Your resume and answers stay here. If the listing lacks this option or the lookup fails, use the desktop shortcut below or paste the employer’s requirements. Select a resume and choose **Prepare both documents** if drafts do not appear automatically.
+1. Choose **Apply** on a direct listing. With a resume selected, AspirantsForYou drafts both documents automatically. Open **Application details** to correct inferred contact data. Without a description the drafts are preliminary and no score is shown. Choose **Change resume or job description** to supply the full posting. Job board listings with no verified route offer **Prepare application** only. For a role you found elsewhere, [Apply](https://job-agent.madhukambampatiqat.workers.dev/apply/) lets you enter a title, company, description and optional public link. Choose **Start application**.
+2. If you see **Load from Greenhouse & prepare**, choose it to load the selected public description and prepare both drafts with your resume. To see the employer’s questions too, select **Include public application questions** before loading. AspirantsForYou fills matching answers locally and shows questions that need personal attention. This gives Greenhouse the job ID, board, site origin, IP address and browser information. Your resume and answers stay here. If the listing lacks this option or the lookup fails, use the desktop shortcut below or paste the employer’s requirements. Select a resume and choose **Prepare both documents** if drafts do not appear automatically.
 3. Open **Why this match?** and compare the job's requirements with your own evidence. A missing term means the tool could not verify it in the text. The estimate cannot predict the employer's decision. Inspect the changes, review the resume and letter, correct the wording and **Recalculate match** after resume edits.
 4. Choose **Preview** in the four-step bar. Open the document previews and check **Review answers**. Remove any field you want to withhold. Suggested contacts and reusable answers stay out of the transfer unless you choose **Include reviewed answers**. The documents themselves may contain personal information.
 5. Confirm both documents are accurate. The last step shows the available handoff or local save option. A handoff is recorded as a review until you have evidence of submission. If you change the layout, check the new preview and confirm again. For manual applications, download PDF or DOCX copies and use the button naming the destination. Upload the reviewed files, finish questions and submit there. With no link, **Save reviewed pack** stores a local Tracker copy.
@@ -44,7 +44,7 @@ The feed contains supported sources only. **Check for updates** checks the lates
 
 Start a review queue with your chosen resume and preferences. For employers who have separately enabled browser filling, **Apply** opens an eligible draft. Check the documents and contact information and choose **Include reviewed answers**. Confirm accuracy. **Fill employer form** shares only the reviewed contact details and the two documents with that employer. Check the completed form and submit there yourself. Check for a receipt before updating Tracker.
 
-**No live employer has enabled this browser connection.** For the listed ATS portals today, choose **Review**, check the files and use the employer’s page. Permission to display a listing gives CareerKit no control over that site.
+**No live employer has enabled this browser connection.** For the listed ATS portals today, choose **Review**, check the files and use the employer’s page. Permission to display a listing gives AspirantsForYou no control over that site.
 
 ### Start from another job site
 
@@ -59,26 +59,26 @@ Follow the job to the employer’s actual application page. LinkedIn Easy Apply 
 ## 4. Install and activate desktop Copilot
 
 1. In desktop Chrome on a trusted device, open [Installation and checksum](https://job-agent.madhukambampatiqat.workers.dev/help/#extension). Select **Download extension ZIP** and then **Verify extension ZIP**. Choose the downloaded file. If the checksum differs, discard the file and download again.
-2. Extract the ZIP into a permanent folder. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the extracted folder containing `manifest.json`. Keep the extension enabled. Pin CareerKit from Chrome’s Extensions menu for quick access.
+2. Extract the ZIP into a permanent folder. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the extracted folder containing `manifest.json`. Keep the extension enabled. Pin AspirantsForYou from Chrome’s Extensions menu for quick access.
 3. Reload Find Jobs on this same site and look for **Extension connected**. If you see **Update desktop extension**, back up the extension profile and review outcomes first. Replace the unpacked files with the verified download in the same folder, select **Reload** in Chrome and reopen Jobs.
-4. The paired 0.6.7 extension connects to this site’s home, Jobs, Apply and Autopilot pages. From the desktop bar choose **Test autofill** to run a local practice form with sample values. It never uses your profile or contacts an employer. Employer access requires a separate action. On a phone, an unsupported portal or a browser without the extension, use the manual workflow.
+4. The paired 0.6.8 extension connects to this site’s home, Jobs, Apply and Autopilot pages. From the desktop bar choose **Test autofill** to run a local practice form with sample values. It never uses your profile or contacts an employer. Employer access requires a separate action. On a phone, an unsupported portal or a browser without the extension, use the manual workflow.
 
-Manual is the default. Choose **With extension** before confirming to transfer a reviewed pack to the paired desktop extension. Under **Profile, origins and queue → Authorized form origins**, you can manage approved employer sites. Only approve an exact HTTPS origin if that employer permits autofill. A saved origin still requires a toolbar action in the active tab. Disable the extension at `chrome://extensions` and reload CareerKit to disconnect it. Back up anything you need before removing it.
+Manual is the default. Choose **With extension** before confirming to transfer a reviewed pack to the paired desktop extension. Under **Profile, origins and queue → Authorized form origins**, you can manage approved employer sites. Only approve an exact HTTPS origin if that employer permits autofill. A saved origin still requires a toolbar action in the active tab. Disable the extension at `chrome://extensions` and reload AspirantsForYou to disconnect it. Back up anything you need before removing it.
 
-### Continue from a CareerKit job
+### Continue from a AspirantsForYou job
 
-- For a missing description, choose **Get job from** the displayed portal. On the public posting, open the toolbar extension and choose **Read job & return to CareerKit** only where permitted. Keep the original sheet open. The one-time request expires in ten minutes. Start again from that job or paste the description if the listing changed.
-- Review the drafts, select **With extension**, confirm accuracy and choose **Continue with CareerKit**. This saves a website review, replaces the extension's session drafts, keeps the public link and opens the matching form. The extension checks the employer and job. A failed handoff may still leave a review in Tracker.
-- On the permitted form, open CareerKit in the toolbar. Approve this tab, choose **Review fields to fill**, deselect anything you want to withhold and verify the destination and attachments. A separately saved extension profile can also supply suggestions. Choose **Fill selected fields** only when ready to disclose those values. **The employer can read them immediately**, including before submission.
+- For a missing description, choose **Get job from** the displayed portal. On the public posting, open the toolbar extension and choose **Read job & return to AspirantsForYou** only where permitted. Keep the original sheet open. The one-time request expires in ten minutes. Start again from that job or paste the description if the listing changed.
+- Review the drafts, select **With extension**, confirm accuracy and choose **Continue with AspirantsForYou**. This saves a website review, replaces the extension's session drafts, keeps the public link and opens the matching form. The extension checks the employer and job. A failed handoff may still leave a review in Tracker.
+- On the permitted form, open AspirantsForYou in the toolbar. Approve this tab, choose **Review fields to fill**, deselect anything you want to withhold and verify the destination and attachments. A separately saved extension profile can also supply suggestions. Choose **Fill selected fields** only when ready to disclose those values. **The employer can read them immediately**, including before submission.
 - Check the completed form, verify that uploads succeeded, complete manual questions and press the employer's Submit button yourself.
 
-Recognized Greenhouse, Lever and Ashby forms have controlled test coverage. Individual employers can change layouts or prohibit assistance. Workday, SmartRecruiters and iCIMS are **Prepare only**. Sign in with your browser’s password manager and enter codes directly on the employer site. CareerKit cannot create employer accounts, bypass sign-in or guarantee that a portal will accept a file.
+Recognized Greenhouse, Lever and Ashby forms have controlled test coverage. Individual employers can change layouts or prohibit assistance. Workday, SmartRecruiters and iCIMS are **Prepare only**. Sign in with your browser’s password manager and enter codes directly on the employer site. AspirantsForYou cannot create employer accounts, bypass sign-in or guarantee that a portal will accept a file.
 
 ### Start from an employer or recover a handoff
 
 On a supported public posting, open the toolbar, choose **Other extension tools** if needed, authorize reading once and select **Import this job**. Keeping the link and preparing drafts with a sole saved extension resume are separate choices. Review the drafts before returning to the employer.
 
-For a reviewed website application, the optional **Share with extension** route gives you one minute to open CareerKit on that same tab, select **Import from CareerKit**, inspect the packet and choose **Confirm application**. Keep the posting link for matching outcomes. **Export for extension** and **Import CareerKit application** provide a private JSON alternative. Keep this file secure. Both sharing and exporting for the extension lock the reviewed copy in Tracker and reserve one daily slot. Reusing the same unchanged handoff in the open sheet consumes no extra slot. Ordinary PDF and DOCX downloads do not reserve a slot.
+For a reviewed website application, the optional **Share with extension** route gives you one minute to open AspirantsForYou on that same tab, select **Import from AspirantsForYou**, inspect the packet and choose **Confirm application**. Keep the posting link for matching outcomes. **Export for extension** and **Import AspirantsForYou application** provide a private JSON alternative. Keep this file secure. Both sharing and exporting for the extension lock the reviewed copy in Tracker and reserve one daily slot. Reusing the same unchanged handoff in the open sheet consumes no extra slot. Ordinary PDF and DOCX downloads do not reserve a slot.
 
 ## 5. Start, pause and stop Autopilot
 
@@ -104,7 +104,7 @@ Open [Autopilot](https://job-agent.madhukambampatiqat.workers.dev/autopilot/) or
 | **Pause** and **Continue queue** | Pause preserves waiting work. Continue rechecks availability and rebuilds drafts. Add an unsaved resume again after reloading. An interview scheduled in Tracker pauses new reviews by default. |
 | **Stop** and **Clear queue** | Stop ends the run and removes stored queue state. Clear queue also resets the current settings. Saved resumes and Tracker entries remain. |
 
-The extension has separate limits under **Profile, origins and queue**. **Start new session** applies its session and rolling 24-hour limits. Starting a new session does not reset the rolling count. The extension has its own pause and interview controls. Keep an eye on [Dashboard](https://job-agent.madhukambampatiqat.workers.dev/dashboard/) for local activity. CareerKit cannot run the queue while your computer is off.
+The extension has separate limits under **Profile, origins and queue**. **Start new session** applies its session and rolling 24-hour limits. Starting a new session does not reset the rolling count. The extension has its own pause and interview controls. Keep an eye on [Dashboard](https://job-agent.madhukambampatiqat.workers.dev/dashboard/) for local activity. AspirantsForYou cannot run the queue while your computer is off.
 
 ## 6. Handle verification and record the outcome
 
@@ -120,14 +120,14 @@ Use **List**, **Board** or **Calendar** to manage status, interviews and follow-
 
 - **Profile → Backup and privacy → Export profiles** saves profiles, answers and saved resume text. Use **Import profiles**, inspect the preview, then **Restore profiles**. This replaces all current website profiles, resumes and answers.
 - **Applications → Backup and import → Backup JSON** saves Tracker records. **Restore JSON** replaces current records after confirmation. **Export CSV** is for spreadsheets. Keep separate backups before either restore.
-- **Settings → Enable desktop reminders** controls website Tracker counts while CareerKit is visible. Autopilot has its own optional check notifications. In extension settings, **Enable local desktop notifications** requests separate Chrome permission for verification, review and confirmation counts. Counts may appear on a locked screen.
+- **Settings → Enable desktop reminders** controls website Tracker counts while AspirantsForYou is visible. Autopilot has its own optional check notifications. In extension settings, **Enable local desktop notifications** requests separate Chrome permission for verification, review and confirmation counts. Counts may appear on a locked screen.
 - **Settings → Export or clear local data** opens website controls. **Download my data** provides a readable export. Use the dedicated backups above for restoration. **Clear all site data** removes website storage. The extension's **Clear application** removes its current packet. **Clear all extension data** also removes saved extension profiles, originals, review records and duplicate protection.
 
 There is no account recovery or cloud sync. Keep backups and downloaded documents in a private location. Remove unwanted files separately. Clearing local data cannot retract anything already shared with an employer.
 
 ## 8. Check automatic submission availability
 
-**No employer is approved in the public 0.6.7 extension.** On Autopilot, expand **Automatic submission**. In Chrome, open CareerKit → **Profile, origins and queue** → **Check employers and manage submissions**. The extension displays current access and instructions. You cannot enable a company by entering its URL. Use supervised application steps for all current jobs.
+**No employer is approved in the public 0.6.8 extension.** On Autopilot, expand **Automatic submission**. In Chrome, open AspirantsForYou → **Profile, origins and queue** → **Check employers and manage submissions**. The extension displays current access and instructions. You cannot enable a company by entering its URL. Use supervised application steps for all current jobs.
 
 For a future eligible job, check the full description and drafts, include your reviewed contact details and confirm accuracy. **Open review in extension** saves a Tracker record and opens an unchecked draft in paired desktop Chrome. No upload has occurred. If the extension does not open or you want to combine applications, choose the private file option. Import up to ten reviewed files on the extension’s Automatic submission page. Select the intended jobs, check each recipient, set your company limit and explicitly authorize one batch. This does not grant standing permission. No screening or legal questions can be answered through this channel.
 

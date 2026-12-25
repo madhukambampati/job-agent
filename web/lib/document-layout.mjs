@@ -109,7 +109,7 @@ export async function renderApplicationDocx(text, kind = 'resume', template = 'c
   const run = { font:'Arial', color, size:size * 2 };
   const edge = Math.round(margin * 20);
   return Packer.toBlob(new Document({
-    creator:'CareerKit',
+    creator:'AspirantsForYou',
     styles:{ default:{ document:{run}, heading1:{run}, heading2:{run} } },
     sections:[{
       properties:{ page:{

@@ -1,6 +1,6 @@
-# Release the CareerKit static assets
+# Release the AspirantsForYou static assets
 
-CareerKit uses the existing public `madhukambampati/job-agent` repository. The production branch is `careerkit/migration`. The existing Cloudflare Worker `job-agent` serves static assets at [CareerKit](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/). Toolkit and TechVisual are separate. No additional deployment project or domain is required.
+AspirantsForYou uses the existing public `madhukambampati/job-agent` repository. The production branch is `careerkit/migration`. The existing Cloudflare Worker `job-agent` serves static assets at [AspirantsForYou](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/). Toolkit and TechVisual are separate. No additional deployment project or domain is required.
 
 ## Build and verify locally
 
@@ -32,10 +32,10 @@ A deployment republishes public files only. Never include local profile backups,
 
 The December 13 deployment from the dashboard used Workers Builds. Use the existing dedicated `job-agent` project for this path. The checked-in `wrangler.jsonc` serves static assets from `dist` including the custom 404 page. It has no Worker script, bindings, domain changes or scheduled runtime. No second project is required.
 
-1. Keep `careerkit/migration` as the production branch. The project also builds previews with `npx wrangler preview`. Keep the empty `previews` block in `wrangler.jsonc` for this command. CareerKit still checks the release branch before collecting data. The paired extension uses only the approved production host.
+1. Keep `careerkit/migration` as the production branch. The project also builds previews with `npx wrangler preview`. Keep the empty `previews` block in `wrangler.jsonc` for this command. AspirantsForYou still checks the release branch before collecting data. The paired extension uses only the approved production host.
 2. In Build configuration use the repository root, Node 24, build command `npm run pages:build` and deploy command `npx wrangler deploy`. Keep the Worker name `job-agent`. Check that the deployment identifies the new commit from the production branch. Retrying an old build can reuse an old commit. A missing pages:build script indicates a checkout or root directory mismatch.
 3. The release branch uses [https://job-agent.madhukambampatiqat.workers.dev](https://job-agent.madhukambampatiqat.workers.dev/) for canonical URLs, the sitemap and exact-origin extension pairing. To move to another approved hostname, set `CAREERKIT_ORIGIN` in **build variables** to its exact HTTPS origin, rebuild, then reinstall the extension ZIP from that release. Only the paired origin allows a direct transfer. Reviewed JSON import remains available elsewhere.
-4. Verify the homepage, /jobs/canada/, /feed/index.json, /apply/, /application-tracker/, /careerkit-extension.zip, a missing route (HTTP 404), the CSP and feed freshness. Keep other projects and account settings unchanged. Use `npx wrangler deploy --dry-run` after building to check packaging locally without uploading.
+4. Verify the homepage, /jobs/canada/, /feed/index.json, /apply/, /application-tracker/, /aspirantsforyou-extension.zip, a missing route (HTTP 404), the CSP and feed freshness. Keep other projects and account settings unchanged. Use `npx wrangler deploy --dry-run` after building to check packaging locally without uploading.
 
 Workers Builds updates on pushes to the production branch, including bounded public feed requests from the scheduled job below.
 
@@ -44,14 +44,14 @@ Workers Builds updates on pushes to the production branch, including bounded pub
 ## Alternative Pages Git integration
 
 1. In Workers & Pages choose Create application, Pages, Connect to Git. Choose the existing `madhukambampati/job-agent` repository. Do not grant access to additional repositories.
-2. Choose a unique project name such as `careerkit-preview`, production branch `careerkit/migration`, preset None, repository root, build command `npm run pages:build`, output `dist`, and environment variable `NODE_VERSION=24`. Do not use the repository's main branch as the CareerKit release.
+2. Choose a unique project name such as `careerkit-preview`, production branch `careerkit/migration`, preset None, repository root, build command `npm run pages:build`, output `dist`, and environment variable `NODE_VERSION=24`. Do not use the repository's main branch as the AspirantsForYou release.
 3. Disable builds from other branches on this project. Leave analytics, Functions, custom domains and paid services off. After Cloudflare assigns a stable hostname, set `CAREERKIT_ORIGIN` to that HTTPS origin to include canonical URLs and the sitemap. Keep the branch unchanged when retrying the build.
 4. Confirm the deployed commit, free limits, and successful status. Verify the home page, a country, /apply/, /application-tracker/, /feed/index.json, a random missing route (HTTP 404), static headers and synthetic application checks. Roll back in this project's Deployments if checks fail. Never deploy the repository root, local browser profiles, or source credentials.
 5. For a one-time dashboard direct upload only, use a ZIP of the contents of `dist` with index.html at its root. A direct upload project does not automatically rebuild from Git and cannot be converted in place to Git integration. Prefer the Git integration for ongoing updates.
 
 ## Feed refresh
 
-GitHub runs schedules on the default branch. Keep only the CareerKit workflow file in sync there. The application and `feed-request.json` stay on `careerkit/migration`. The workflow runs at minute 37 of even UTC hours, subject to GitHub scheduling delays. It runs only for this public repository on its default branch and uses the ephemeral GitHub token with contents write access. It never executes checkout code, installs packages, uses Cloudflare credentials or downloads private data.
+GitHub runs schedules on the default branch. Keep only the AspirantsForYou workflow file in sync there. The application and `feed-request.json` stay on `careerkit/migration`. The workflow runs at minute 37 of even UTC hours, subject to GitHub scheduling delays. It runs only for this public repository on its default branch and uses the ephemeral GitHub token with contents write access. It never executes checkout code, installs packages, uses Cloudflare credentials or downloads private data.
 
 The workflow checks the public manifest, skips recent requests, and updates only the small timestamp and failure counter via a SHA-checked GitHub file update. The connected Worker builds that commit. The marker does not attest to a successful deployment. Verify the Cloudflare build, `/feed/index.json`, `sourceChecks`, `failedSources`, and a versioned search index in production. If changing code, integrate any intervening marker commit normally. Never force push.
 

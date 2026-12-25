@@ -7,7 +7,7 @@ export const manualQuestion = /(?:\b(?:legal|authorized|authorised|authorization
 export const questionKey = text => text.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
 
 export function validateApplication(data, offlineRecord = false) {
-  const invalid = new Error('Use a reviewed application exported from CareerKit.');
+  const invalid = new Error('Use a reviewed application exported from AspirantsForYou.');
   const shape = { title: 240, company: 240, sourceUrl: 2048, resumeText: 100_000, letterText: 12_000 };
   if (![1,2].includes(data?.version) || data.kind !== 'careerkit-application') throw invalid;
   const withoutURL = offlineRecord===true && data.version===2 && data.sourceUrl==='';

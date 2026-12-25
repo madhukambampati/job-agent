@@ -82,7 +82,7 @@ function Privacy() {
     if (location.hash === '#privacy') modal.current?.showModal();
   }, []);
   function clear() {
-    if (!confirm('Delete all CareerKit data in this browser, including saved resumes, jobs, applications, reviewed documents and answers?')) return;
+    if (!confirm('Delete all AspirantsForYou data in this browser, including saved resumes, jobs, applications, reviewed documents and answers?')) return;
     try {
       clearCareerKit();
       localStorage.setItem('careerkit:reset',crypto.randomUUID());
@@ -100,10 +100,10 @@ function Privacy() {
       <div className="sheet-head"><h2 id="privacy-heading">Privacy &amp; data</h2>
         <button aria-label="Close privacy" className="icon" onClick={() => modal.current?.close()}><X size={18}/></button></div>
       <p>Searches, resume matching and document preparation run on this device. Optional AI ranks work examples only when you request it and Chrome has a local model available. Your saved jobs, recent views, saved resumes, answers, queue preferences and tracked application packs stay in this browser. People using the same browser profile can access them.</p>
-      <p>The host receives ordinary connection details and requests for public pages and job files. Search text, documents and tracker records are never sent to CareerKit. There are no analytics or advertising scripts.</p>
+      <p>The host receives ordinary connection details and requests for public pages and job files. Search text, documents and tracker records are never sent to AspirantsForYou. There are no analytics or advertising scripts.</p>
       <p>Job sites have their own privacy policies. You choose what to share with the desktop extension or an employer. Clearing site data leaves downloads, extension data and other browser profiles untouched.</p>
       <div className="actions">
-        <button onClick={() => download('careerkit-local-data.json', JSON.stringify(Object.fromEntries(
+        <button onClick={() => download('aspirantsforyou-local-data.json', JSON.stringify(Object.fromEntries(
           ['profiles','profile','searchPresets','skipped','focusCountry','strongThreshold','reminders','resumes','defaultResumeId','saved','recent','tracker','autopilot'].map(key => [key,readLocal(key,key === 'profile' ? {} : key==='defaultResumeId'?'':[])]))),'application/json')}>Download my data</button>
         <button className="delete-local" onClick={clear}>Clear all site data</button>
       </div>
@@ -203,7 +203,7 @@ function EmployerBoards() {
   return <details className="employer-sites">
     <summary aria-label="More employers">More<span>employers</span> <ChevronDown size={16}/></summary>
     <div className="panel">
-      <p>CareerKit includes selected openings. Search each employer’s careers page for more roles.</p>
+      <p>AspirantsForYou includes selected openings. Search each employer’s careers page for more roles.</p>
       <div className="directory">{employerBoards.map(([company,href])=>
         <a key={href} href={href} target="_blank" rel="noopener noreferrer">
           <strong>{portalName(href)}</strong><ArrowUpRight size={15}/><span>{company}</span>

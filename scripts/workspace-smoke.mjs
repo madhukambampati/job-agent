@@ -50,6 +50,9 @@ try{
   const button=name=>page.getByRole('button',{name,exact:true});
   const nav=page.getByRole('navigation',{name:'Main navigation'});
   await page.goto(base+'/dashboard/');
+  const brand=page.locator('.desktop-rail .logo span');
+  await brand.waitFor();
+  assert.ok(await brand.evaluate(node=>node.getBoundingClientRect().right<=node.closest('.rail').getBoundingClientRect().right-8),'The sidebar name is clipped');
   await button('Collapse sidebar').click();
   await button('Expand sidebar').click();
   const paths=['Dashboard','Find Jobs','Autopilot','Applications','Resume Studio','Cover Letters','Interview Preparation','Profile','Settings'];
@@ -164,7 +167,7 @@ try{
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Match layout '+width);
   }
   await button('Open workspace').press('Enter');
-  const menu=page.getByRole('dialog',{name:'CareerKit workspace'});
+  const menu=page.getByRole('dialog',{name:'AspirantsForYou workspace'});
   assert.equal(await menu.getByRole('link').count(),paths.length);
   await page.keyboard.press('Escape');assert.equal(await menu.isVisible(),false);
   await page.locator('.job-title').first().click();

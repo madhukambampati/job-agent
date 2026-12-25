@@ -65,7 +65,7 @@ async function loadDocuments() {
 
 const onCareerKit = url => Boolean(siteOrigin && applicationUrl(url) && new URL(url).origin === siteOrigin);
 const employerPermitted = (url, origins) => !onCareerKit(url) && permitsScan(url, origins);
-const expired = 'No current share found. Choose Share with extension on CareerKit, then import within one minute.';
+const expired = 'No current share found. Choose Share with extension on AspirantsForYou, then import within one minute.';
 
 async function readCareerKitTab(previous) {
   const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
@@ -461,7 +461,7 @@ async function showAssistance() {
   }
   find('outcome-title').textContent = outcome.title + ' · ' + outcome.company;
   find('outcome-state').textContent = {
-    review:progressText(outcome.progress) || 'Review pending. Check the employer page and submit there only if you approve. Reopen CareerKit to record the result.',
+    review:progressText(outcome.progress) || 'Review pending. Check the employer page and submit there only if you approve. Reopen AspirantsForYou to record the result.',
     unverified:'Submission unverified. Do not repeat it. Check with the employer before updating this result.',
     confirmed:outcome.confirmation?.kind === 'observed' ? 'Matching portal receipt observed. Repeat filling is blocked.' :
       'Employer confirmation recorded by you. Repeat filling is blocked.',
@@ -490,7 +490,7 @@ find('export-outcome').onclick = () => {
   const data = { version:1, kind:'careerkit-extension-outcomes', outcomes:[exportOutcome(outcome)] };
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:'application/json'}));
-  link.download = 'careerkit-application-outcome.json';
+  link.download = 'aspirantsforyou-application-outcome.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
   status('Import this file in Tracker. The job link must match.');
@@ -538,7 +538,7 @@ async function scanTab(auto, resumeCheck = null, shortcut = null) {
     if (resumeCheck) find('once').checked = resumeCheck.once;
     const once = Boolean(shortcut) || ((auto || resumeCheck) && find('once').checked && !find('once-label').hidden && url && new URL(url).origin === find('assist-destination').textContent);
     if ((auto && !application) || !tab?.id || !employerPermitted(url, once ? [new URL(url).origin] : origins)) {
-      status('Approve a permitted form origin in CareerKit before scanning.'); return;
+      status('Approve a permitted form origin in AspirantsForYou before scanning.'); return;
     }
     const { queue = [] } = await chrome.storage.local.get('queue');
     const previous = priorReview(queue, url, application, posting);
@@ -755,7 +755,7 @@ function offerReturn(tab, request) {
   button.disabled = false;
   const timeout=setTimeout(()=>{
     button.disabled=true;
-    message.textContent='This request expired. Open the job again in CareerKit.';
+    message.textContent='This request expired. Open the job again in AspirantsForYou.';
   },request.expires-Date.now());
   other.onclick=()=>{
     clearTimeout(timeout);
@@ -770,9 +770,9 @@ function offerReturn(tab, request) {
     message.textContent='Checking this posting…';
     try {
       const focused=await returnJob(tab,request);
-      message.textContent=focused ? 'Job returned to CareerKit.' : 'Job returned. Switch to the original CareerKit tab to continue.';
+      message.textContent=focused ? 'Job returned to AspirantsForYou.' : 'Job returned. Switch to the original AspirantsForYou tab to continue.';
     } catch {
-      message.textContent='Couldn’t verify this posting or the original request. Reopen the job from CareerKit or paste its description manually.';
+      message.textContent='Couldn’t verify this posting or the original request. Reopen the job from AspirantsForYou or paste its description manually.';
     } finally { other.disabled=false; }
   };
 }

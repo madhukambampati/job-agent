@@ -59,7 +59,7 @@ test('desktop notifications accept only fixed categories and bounded counts and 
     await notifyCount(kind,count,api);
   }
   assert.deepEqual(api.calls,['Verification checks waiting · 2','Items needing your review · 3','New confirmations recorded · 1'].map(message=>({
-    id:'careerkit-activity',details:{type:'basic',title:'CareerKit',iconUrl:'chrome-extension://mock/notification.png',message},
+    id:'careerkit-activity',details:{type:'basic',title:'AspirantsForYou',iconUrl:'chrome-extension://mock/notification.png',message},
   })));
   api.allowed=false;
   await notifyCount('confirmed',1,api);

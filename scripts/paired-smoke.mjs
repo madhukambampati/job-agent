@@ -16,7 +16,7 @@ const marker = 'CAREERKIT_CHECK_19384';
 const preview = spawn('python3',['scripts/local-preview.py','--port','4173'],{stdio:'ignore'});
 let context;
 try {
-  const zip = unzipSync(await readFile('dist/careerkit-extension.zip'));
+  const zip = unzipSync(await readFile('dist/aspirantsforyou-extension.zip'));
   assert.match(new TextDecoder().decode(zip['generated/site.js']), /127\.0\.0\.1:4173/, 'Run the paired check after a local build without CAREERKIT_ORIGIN.');
   for (const [name,bytes] of Object.entries(zip)) {
     assert.ok(!name.includes('..') && !name.startsWith('/'));

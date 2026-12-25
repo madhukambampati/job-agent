@@ -1,4 +1,4 @@
-"""Serve a CareerKit build on loopback for local QA."""
+"""Serve a AspirantsForYou build on loopback for local QA."""
 from argparse import ArgumentParser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -87,7 +87,7 @@ if __name__ == "__main__":
     if not (directory / "index.html").is_file():
         parser.error("Open a terminal next to the extracted dist folder.")
     with ThreadingHTTPServer(("127.0.0.1", options.port), partial(PreviewHandler, directory=directory, headers=preview_headers(directory))) as server:
-        print(f"CareerKit preview: http://127.0.0.1:{server.server_port}/", flush=True)
+        print(f"AspirantsForYou preview: http://127.0.0.1:{server.server_port}/", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

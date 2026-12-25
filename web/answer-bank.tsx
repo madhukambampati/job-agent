@@ -26,7 +26,7 @@ export function AnswerBank() {
       if (!values || Object.getPrototypeOf(values)!==Object.prototype ||
         Object.entries(values).some(([key,value])=>!(Object.hasOwn(bankFields,key)||['years','screening'].includes(key))||typeof value!=='string')) throw new Error();
       reviewAnswers(values);setData(values);setError('');setNotice('Check the imported answers, then save.');
-    } catch { setError('Choose a valid CareerKit answer bank JSON file under 100 KB.'); }
+    } catch { setError('Choose a valid AspirantsForYou answer bank JSON file under 100 KB.'); }
   }
   return <details className="panel apply-option answer-bank">
     <summary><ContactRound size={18}/>Answer bank<small>Optional</small><ChevronDown size={17}/></summary>
@@ -42,7 +42,7 @@ export function AnswerBank() {
     <p className="muted">Up to 25 skills and questions in total. Review individual answers before sharing. Keep legal declarations for the employer form.</p>
     <div className="actions">
       <button className="primary" onClick={save}>Save answers</button>
-      <button onClick={()=>download('careerkit-answers.json',JSON.stringify(data),'application/json')}>Export answers</button>
+      <button onClick={()=>download('aspirantsforyou-answers.json',JSON.stringify(data),'application/json')}>Export answers</button>
       <button onClick={()=>{if(confirm('Delete your answer bank in this browser? Existing application records stay in Tracker.')){
         localStorage.removeItem('careerkit:profile');setData({});setError('');setNotice('Answer bank removed.');
       }}}>Delete answers</button>

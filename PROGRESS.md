@@ -2,6 +2,16 @@
 
 ## Current phase
 
+December 25, 2026 · 0.6.8 local candidate on `careerkit/migration`. Not deployed. The owner asked to rename the product to AspirantsForYou, keep customer data off our systems and continue development toward an assisted apply flow at no server cost.
+
+- Renamed visible text, extension, share image, downloads and living documents. Internal `careerkit` storage keys and import kinds are unchanged on purpose. Renaming them would hide saved records.
+- Direct listings. Replaying the December 24 StoreSignal file through the collector raised output from 650 to 1,200 listings, Canada from 94 to 129 and QA from 23 to 31. The live snapshot held 4,296 listings against the 6,000 build limit. Listings available on another day will differ.
+- Post-release check of 0.6.7. Home, Canada jobs, Apply, Autopilot, Tracker, Help and the feed returned 200, a missing route returned 404, the published ZIP matched its checksum, and the feed reported no failed sources.
+- Verification on Node 24. TypeScript, 417 Node checks, the build and 27 Chromium workflows passed. A screenshot review found the longer name clipped in the sidebar. Fixed, with a check added to the workspace workflow.
+- Next. Owner approval to publish. Then check autofill on real public forms without submitting, open the next approved job from the queue, and extend Workday help.
+
+## Prior release · 0.6.7
+
 December 16, 2026 · Phase 11 · The owner approved release of 0.6.7 from `careerkit/migration` to the existing job-agent Worker. Backup `backup/direct-listings-96ff78c` preserves the previous 0.6.6 revision `96ff78c`. The production URL and infrastructure are unchanged.
 
 - Discovery now builds optional employer-only country pages in groups of 40, without changing canonical feed identity or freshness. New and old manifests remain readable. Existing authorization, attribution, expiry and search checks apply.

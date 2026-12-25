@@ -56,7 +56,7 @@ export default function EmployerForm({review,job}:{review:FormReview, job:Applic
       : status==='sending'?'Filling contact details and attaching both files…'
       : status==='filled'?'Form filled. Check both files and all details. Only you can submit on the employer’s form.'
       : status==='blocked'?'Form unavailable. No details shared. Check the saved application before continuing manually.'
-      : 'Check the employer’s form or receipt. CareerKit will not repeat the transfer or assume submission.'}</p>
+      : 'Check the employer’s form or receipt. AspirantsForYou will not repeat the transfer or assume submission.'}</p>
     {!ended && status!=='blocked' && <>
       <iframe title={'Application on '+target.origin} sandbox="allow-scripts allow-forms allow-same-origin"
         referrerPolicy="no-referrer" src={target.url} onLoad={event=>load(event.currentTarget)}/>

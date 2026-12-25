@@ -61,7 +61,7 @@ test('board aliases, mismatched employers and unapproved intakes cannot create d
     {...row,source:'Himalayas',applyUrl:'https://himalayas.app/companies/sample/jobs/fixture'},
     {...row,source:'Remote OK'}, {...row,company:'Different'}, {...row,availability:'closed'},
     {...row,atsUrl:posting(12,'lever').atsUrl}, {...row,sourceId:'greenhouse:sample:12'},
-    {...row,atsUrl:undefined,source:'Sample via CareerKit (sample)',applyUrl:'https://sample.example/jobs/11'},
+    {...row,atsUrl:undefined,source:'Sample via AspirantsForYou (sample)',applyUrl:'https://sample.example/jobs/11'},
   ];
   const files = await writeSegments(folder,releaseId(stamp,rows),rows);
   assert.deepEqual(files.employerPages,{});

@@ -189,7 +189,7 @@ try {
     await page.waitForFunction(selector=>chrome.extension.getViews({type:'popup'})[0]?.document.querySelector(selector)?.checkVisibility(),selector);
     return page.evaluateHandle(()=>chrome.extension.getViews({type:'popup'})[0].document);
   }
-  // Start on the application URL with no CareerKit website or packet.
+  // Start on the application URL with no AspirantsForYou website or packet.
   // Every URL below is served by Playwright with external DNS disabled.
   const ref='20000000-0000-4000-8000-000000000000';
   const formHtml='<form><label>First name<input name="first_name"></label>'+

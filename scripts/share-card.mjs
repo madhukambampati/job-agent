@@ -14,8 +14,8 @@ try {
     span {color:#076047}
     p {font:400 32px Arial,sans-serif;letter-spacing:-1px}
     aside {position:absolute;bottom:0;right:0;z-index:-1;width:795px;height:300px;mask-image:linear-gradient(to right,transparent,black 37%);background:url("${await image('flight')}") no-repeat right bottom/auto 100%}
-  </style><aside></aside><header><img width="76" src="${await image('favicon')}">CareerKit</header>
+  </style><aside></aside><header><img width="76" src="${await image('favicon')}">AspirantsForYou</header>
   <h1>Your Career.<br><span>Zero Cost.</span></h1>
   <p>Find jobs. Prepare applications. Track progress.</p>`);
-  await page.screenshot({path:'public/careerkit-share.png'});
+  await page.screenshot({path:'public/aspirantsforyou-share.png'});
 } finally { await browser.close(); }

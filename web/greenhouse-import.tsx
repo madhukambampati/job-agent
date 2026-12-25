@@ -77,7 +77,7 @@ export default function GreenhouseImport({job,ready,disabled,reading,setReading,
   return <div className={quick?'quick-import':'connected-import gh-import'}>
     {quick ? <small id={disclosure}>Greenhouse sees this job request, site origin, IP and browser details. Your resume stays here. Keep the public text in this tab for up to 24 hours.</small> : <>
     <strong>{ready?'Your resume is ready':'Get the job description'}</strong>
-    <p id={disclosure}>Greenhouse will see this job request, CareerKit’s origin, your IP address and browser information. Your resume and answers stay on this device.</p>
+    <p id={disclosure}>Greenhouse will see this job request, AspirantsForYou’s origin, your IP address and browser information. Your resume and answers stay on this device.</p>
     <label className="check"><input type="checkbox" checked={withQuestions} disabled={reading || disabled}
       onChange={e=>setWithQuestions(e.target.checked)}/> Include public application questions and fill matching answers locally</label></>}
     {reading ? <>

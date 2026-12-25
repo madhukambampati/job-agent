@@ -14,7 +14,7 @@ test('Worker config only serves built assets and preserves HTTP 404', () => {
   assert.equal(config.routes, undefined);
 });
 
-test('only the production Worker defaults to the exact public CareerKit origin', () => {
+test('only the production Worker defaults to the exact public AspirantsForYou origin', () => {
   const release = { WORKERS_CI:'1', WORKERS_CI_BRANCH:'careerkit/migration' };
   const url = 'https://job-agent.madhukambampatiqat.workers.dev';
   assert.deepEqual(buildOrigins(release), { origin:url, siteOrigin:url });

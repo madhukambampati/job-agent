@@ -17,7 +17,7 @@ const identifier = value => typeof value==='string' && /^[A-Za-z0-9_-]{1,128}$/.
 const invalid = /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069\ufffd-\uffff\p{Cs}]/u;
 const plain = (value,max) => typeof value==='string' && value.length<=max && !invalid.test(value) && !/[\r\n]/.test(value);
 
-function check(condition,message='Invalid profile data. Choose a CareerKit profile backup.') {
+function check(condition,message='Invalid profile data. Choose a AspirantsForYou profile backup.') {
   if (!condition) throw new Error(message);
 }
 function fields(value,allowed) {
@@ -120,7 +120,7 @@ export function importProfiles(text) {
     'Choose a profile backup of up to 8 MB.');
   let backup;
   try { backup=JSON.parse(text); }
-  catch { throw new Error('Choose a valid CareerKit profile backup.'); }
+  catch { throw new Error('Choose a valid AspirantsForYou profile backup.'); }
   check(backup?.kind==='careerkit-profiles');
   const {kind,...directory}=backup;
   return validateProfiles(directory);

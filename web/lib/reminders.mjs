@@ -35,7 +35,7 @@ export function checkReminders() {
   const body=reminderSummary(counts,previous??{});
   if (!saveLocal('reminderCounts',{date,counts})||!body) return;
   try {
-    const note=new Notification('CareerKit · Tracker',{body,tag:'careerkit-tracker'});
+    const note=new Notification('AspirantsForYou · Tracker',{body,tag:'careerkit-tracker'});
     note.onclick=()=>{window.focus();note.close();};
   } catch { /* The in-page Tracker remains available on mobile. */ }
 }

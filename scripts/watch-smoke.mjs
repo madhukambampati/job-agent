@@ -82,7 +82,7 @@ try {
     name:'broken.json',mimeType:'application/json',buffer:Buffer.from('{"profile":false}'),
   });
   await bank.getByRole('alert').waitFor();
-  assert.match(await bank.getByRole('alert').innerText(),/valid CareerKit answer bank/);
+  assert.match(await bank.getByRole('alert').innerText(),/valid AspirantsForYou answer bank/);
   for (const [name,value] of [
     ['Full name','Morgan Fields'],['Email',email],['Phone','555-0100'],['Canada work authorization',manual],
     ['Sponsorship needs',sponsorship],['Years per skill','Playwright | 4'],
@@ -206,7 +206,7 @@ try {
     assert.equal(bytes.toString('ascii',0,5),'%PDF-');
     const pdf = await PDFDocument.load(bytes);
     assert.ok(pdf.getPageCount()>=1);
-    assert.equal(pdf.getCreator(),'CareerKit');
+    assert.equal(pdf.getCreator(),'AspirantsForYou');
   }
   assert.deepEqual(await records(),[],'Ordinary document downloads must not create an application');
   const packet = JSON.parse(await download('Export for extension','.json'));

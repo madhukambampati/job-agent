@@ -360,7 +360,7 @@ export function selectedJobText(expectedUrl) {
   return description && description.length <= 100_000 ? { description } : {};
 }
 
-// One-way read from the explicitly paired CareerKit tab. No extension data,
+// One-way read from the explicitly paired AspirantsForYou tab. No extension data,
 // profile details, commands or callbacks pass into the website.
 export function readSharedApplication(expectedUrl, siteOrigin) {
   if (!siteOrigin || window !== window.top || location.origin !== siteOrigin || location.href !== expectedUrl) return null;

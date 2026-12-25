@@ -44,7 +44,7 @@ try {
   await context.route(previous, route => route.fulfill({ contentType:'text/html', body:'<h1>Controlled application form</h1>' }));
   await context.route(autoFixture, route => route.fulfill({contentType:'text/html', body:'<form><label>First name<input id="first"></label><label>Resume<input type="file"></label><button>Submit</button></form><script>window.submitted=false; document.onsubmit=e=>{e.preventDefault();window.submitted=true}</script>'}));
   await context.route(fixture, route => route.fulfill({ contentType:'text/html', body:'<title>Mock employer</title><h1>Controlled application form</h1>' }));
-  await context.route(pairedFixture, route => route.fulfill({ contentType:'text/html', body:'<title>Controlled CareerKit page</title><body></body>' }));
+  await context.route(pairedFixture, route => route.fulfill({ contentType:'text/html', body:'<title>Controlled AspirantsForYou page</title><body></body>' }));
   context.on('request', request => {
     if ((request.url().startsWith('http') && ![fixture,pairedFixture,previous,autoFixture].includes(request.url())) || request.url().includes(marker) || (request.postData() ?? '').includes(marker)) unauthorized.push(request.url());
   });
@@ -95,12 +95,12 @@ try {
   assert.equal(await page.getByRole('button',{ name:'Open for review' }).count(), 0);
   const resultExport = page.waitForEvent('download');
   await page.getByRole('button',{ name:'Export application outcomes' }).click();
-  assert.equal((await resultExport).suggestedFilename(), 'careerkit-application-outcomes.json');
+  assert.equal((await resultExport).suggestedFilename(), 'aspirantsforyou-application-outcomes.json');
   await page.getByRole('button',{ name:'Start new session' }).click();
   await page.getByText('New local review session started.').waitFor();
   await page.goto('chrome-extension://' + id + '/popup.html');
   await page.getByRole('button',{ name:'Scan this tab' }).click();
-  await page.getByText('Approve a permitted form origin in CareerKit before scanning.').waitFor();
+  await page.getByText('Approve a permitted form origin in AspirantsForYou before scanning.').waitFor();
   await page.getByRole('button',{ name:'Use selected job description' }).click();
   await page.getByText('Use a permitted employer HTTPS page and approve its exact origin first.').waitFor();
   assert.equal(await page.getByRole('link', {name:'Prepare from a job description'}).getAttribute('href'), 'prepare.html');
@@ -110,11 +110,11 @@ try {
     resumeText:marker + ' · <QA> & Automation\nSkills\nPlaywright',
     letterText:'Dear hiring team,\n\n' + marker + ' · QA engineer',
   };
-  const loadPacket = data => page.getByLabel('Import CareerKit application').setInputFiles({
+  const loadPacket = data => page.getByLabel('Import AspirantsForYou application').setInputFiles({
     name:'careerkit-application.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(data)),
   });
   await loadPacket({ ...packet, origins:['https://evil.example'] });
-  await page.getByText('Use a reviewed application exported from CareerKit.').waitFor();
+  await page.getByText('Use a reviewed application exported from AspirantsForYou.').waitFor();
   await loadPacket(packet);
   await page.getByText(/QA engineer · Fixture company/).waitFor();
   const employer = await context.newPage();
@@ -309,7 +309,7 @@ try {
   await page.locator('#packet').waitFor({ state:'hidden' });
   assert.equal(await page.evaluate(async () => (await chrome.storage.session.get('application')).application), undefined);
   await employer.close();
-  // A synthetic paired page. No hosted CareerKit instance is contacted.
+  // A synthetic paired page. No hosted AspirantsForYou instance is contacted.
   const site = await context.newPage();
   await site.goto(pairedFixture);
   const tabs = await cdp.send('Target.getTargets', { filter:[{ type:'tab' }] });

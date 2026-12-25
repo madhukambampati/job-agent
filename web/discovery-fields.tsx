@@ -48,7 +48,7 @@ export function SupportCoverage({jobs,canada}:{jobs:unknown[]|null,canada:boolea
         ? <> Work permit support · {coverage.permit.available} offered, {coverage.permit.conditional} conditional. LMIA support · {coverage.lmia.available} offered, {coverage.lmia.conditional} conditional.</>
         : ' No work permit or LMIA offers found in the available text.')}
       <br/></>}
-    CareerKit checks the wording in each listing. Unknown or unspecified means the available text leaves support unclear. Check the original posting.
+    AspirantsForYou checks the wording in each listing. Unknown or unspecified means the available text leaves support unclear. Check the original posting.
   </small>;
 }
 

@@ -24,7 +24,7 @@
 ## Direct ATS release · 0.6.4
 
 - **Prepare only** remains the public status for all six ATS families. Greenhouse, Lever and Ashby have controlled form tests and optional user-approved assistance. Forms can differ per employer. No customer tenant was exercised. A successful fixture cannot prove live compatibility.
-- Workday, SmartRecruiters and iCIMS require manual form completion. Use the employer’s own sign-in, account creation and code entry. CareerKit has no mailbox or credential vault access.
+- Workday, SmartRecruiters and iCIMS require manual form completion. Use the employer’s own sign-in, account creation and code entry. AspirantsForYou has no mailbox or credential vault access.
 - Source licenses limit job text and direct routes. A board URL alone cannot authorize a handoff. Without text, automatic scanning cannot assess evidence. A reviewed description for a picked job is restricted to its tab and posting.
 - No live employer intake is enabled. Submission requires the applicant’s final action. Confirm updates from the extension to the website manually. Partial writes, browser interruptions and uncertain submissions require inspection.
 - Date windows and text evidence reduce stale results and false positives. A recent feed check cannot prove an employer is hiring or offers a work permit. No private Round 5 resume was available for an exact replay.

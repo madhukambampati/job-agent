@@ -49,7 +49,7 @@ function FollowUp({job}:{job:Job}) {
       <CopyButton label="Copy message" text={edited??original}/>
       {edited!==null && <button onClick={()=>setEdited(null)}>Reset message</button>}
     </div>
-    <p className="muted">The first line is the subject. Replace bracketed details. CareerKit does not send email.</p>
+    <p className="muted">The first line is the subject. Replace bracketed details. AspirantsForYou does not send email.</p>
   </section>;
 }
 

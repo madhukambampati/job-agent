@@ -1,14 +1,14 @@
-# CareerKit employer pilot
+# AspirantsForYou employer pilot
 
-**Status · No live employer is connected for automatic submission.** This is an invitation draft and an acceptance checklist. No request has been sent. An employer or authorized platform must approve participation before any live integration. There is no fee or new CareerKit service to provision.
+**Status · No live employer is connected for automatic submission.** This is an invitation draft and an acceptance checklist. No request has been sent. An employer or authorized platform must approve participation before any live integration. There is no fee or new AspirantsForYou service to provision.
 
 ## Invitation draft
 
-**Subject — Request for a supervised CareerKit application integration pilot**
+**Subject — Request for a supervised AspirantsForYou application integration pilot**
 
 Hello recruiting and integration teams,
 
-We’d like to explore a small pilot with your recruiting team. CareerKit helps applicants prepare a resume and cover letter on their own device. For an approved pilot, each applicant would select the exact jobs and documents and authorize a limited batch in desktop Chrome. Your hiring system would receive each application directly.
+We’d like to explore a small pilot with your recruiting team. AspirantsForYou helps applicants prepare a resume and cover letter on their own device. For an approved pilot, each applicant would select the exact jobs and documents and authorize a limited batch in desktop Chrome. Your hiring system would receive each application directly.
 
 Separately, could your team permit public display of a complete job description, including scheduled refreshes and temporary static copies? Please specify required attribution and how to remove withdrawn jobs.
 
@@ -17,7 +17,7 @@ Could you confirm whether your organization and hiring platform allow this workf
 We will keep jobs requiring account access, identity verification, individual screening or legal declarations in the applicant’s hands. We won’t use real applications for testing. Please use an agreed private channel for any confidential documentation. No production credentials are needed.
 
 Thank you,
-The CareerKit team
+The AspirantsForYou team
 
 ## Evidence to keep privately
 

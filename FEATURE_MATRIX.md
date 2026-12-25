@@ -1,4 +1,4 @@
-# CareerKit feature matrix
+# AspirantsForYou feature matrix
 
 ## 0.6.7 · Distinct Apply entry points
 
@@ -7,7 +7,7 @@
 | Direct employer pages, four portal filters, All sources fallback | Implemented and verified locally | Country and worldwide pagination, strict filters and recovery tested |
 | Website Apply, editable contact fields, role drafts, DOCX and job-based scoring | Implemented and verified locally | No score until a description is supplied. Greenhouse questions are optional |
 | Employer form without the extension | Implemented and verified in a controlled browser | Active queue, separate publication, intake and form grants, user-approved transfer, native final review |
-| Extension Apply from outside CareerKit | Implemented and verified in controlled Chromium | Recognized Greenhouse, Lever and Ashby routes. Existing documents or local draft creation, supported inputs, files and review |
+| Extension Apply from outside AspirantsForYou | Implemented and verified in controlled Chromium | Recognized Greenhouse, Lever and Ashby routes. Existing documents or local draft creation, supported inputs, files and review |
 | Live employer compatibility | Awaiting external authorization and validation | No employer has enabled the new website protocol |
 | Workday, iCIMS, SmartRecruiters | Partial | Direct links where available. Controlled tests only for filling. Real forms require manual completion |
 | Arbitrary site autofill, LinkedIn Easy Apply, silent submission | Not implemented | No unrestricted permissions, credentials or third-party submission agent |

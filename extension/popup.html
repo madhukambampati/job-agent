@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>CareerKit review</title>
+  <title>AspirantsForYou review</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="popup">
 <main>
-  <div class="popup-heading"><h1>CareerKit</h1><button id="options">Profile, origins and queue</button></div>
+  <div class="popup-heading"><h1>AspirantsForYou</h1><button id="options">Profile, origins and queue</button></div>
   <section id="return-job-prompt" hidden>
     <small id="return-source"></small>
     <h2><bdi id="return-title"></bdi></h2>
     <p><bdi id="return-company"></bdi></p>
-    <p id="return-permission">Continue only if permitted. This lets the extension read the visible job details once and return them to your original CareerKit tab for local drafting.</p>
-    <button id="return-job" class="primary" aria-describedby="return-permission return-privacy" disabled>Read job &amp; return to CareerKit</button>
+    <p id="return-permission">Continue only if permitted. This lets the extension read the visible job details once and return them to your original AspirantsForYou tab for local drafting.</p>
+    <button id="return-job" class="primary" aria-describedby="return-permission return-privacy" disabled>Read job &amp; return to AspirantsForYou</button>
     <small id="return-privacy">This step doesn’t read your resume, fill fields or submit an application.</small>
     <p id="return-status" role="status"></p>
     <button id="other-tools">Other extension tools</button>
@@ -22,7 +22,7 @@
   <div id="extension-tools" hidden>
   <section id="verification" aria-label="Verification needed" hidden>
     <h2>Verification needed</h2>
-    <small>Only these jobs are paused. Finish the check on the employer site, return to the form and reopen CareerKit. No codes or passwords are saved.</small>
+    <small>Only these jobs are paused. Finish the check on the employer site, return to the form and reopen AspirantsForYou. No codes or passwords are saved.</small>
     <ul id="verification-list"></ul>
   </section>
   <section id="tracker" hidden>
@@ -33,7 +33,7 @@
     <button class="primary" id="send-receipt" disabled>Send update to Tracker</button>
   </section>
   <section id="site" hidden>
-    <button class="primary" id="import-site">Import from CareerKit</button>
+    <button class="primary" id="import-site">Import from AspirantsForYou</button>
     <div id="confirm-site" hidden>
       <h2 id="import-job"></h2><p id="import-origin"></p>
       <p>Confirm by <time id="import-expiry"></time> to keep these drafts in this browser session.</p>
@@ -49,7 +49,7 @@
     <h2 id="assist-title"></h2>
     <p id="assist-destination"></p>
     <div id="apply-shortcut" hidden>
-      <p id="site-permission">Choose Apply only if this employer permits autofill. This lets CareerKit check this tab once and suggest fields. Nothing is filled until you approve.</p>
+      <p id="site-permission">Choose Apply only if this employer permits autofill. This lets AspirantsForYou check this tab once and suggest fields. Nothing is filled until you approve.</p>
       <button class="primary" id="apply" aria-describedby="site-permission">Apply</button>
       <small>You decide what to share and submit on the employer’s form.</small>
     </div>
@@ -102,7 +102,7 @@
   <section>
     <label><input type="checkbox" id="remember-file-link"> Keep the posting link from the next application file for Tracker</label>
     <small>Tracker requires the original job URL. Choose this before file import to fill a supported employer form.</small>
-    <label>Import CareerKit application <input type="file" id="application" accept=".json"></label>
+    <label>Import AspirantsForYou application <input type="file" id="application" accept=".json"></label>
     <small>Drafts stay in this browser session. An approved fill keeps the selected drafts and answers locally until you clear extension data.</small>
     <div id="packet" hidden>
       <h2 id="job"></h2><p id="source"></p>

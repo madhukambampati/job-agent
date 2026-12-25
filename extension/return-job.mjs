@@ -4,7 +4,7 @@ const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 const label = text => typeof text==='string' && text.trim() && text.length<=240 && !/[\p{Cc}\p{Cf}]/u.test(text);
 const keys = ['id','tabId','documentId','employerTabId','link','title','company','expires'];
 
-// Only the paired CareerKit bridge creates requests. A URL in the employer
+// Only the paired AspirantsForYou bridge creates requests. A URL in the employer
 // document cannot specify the receiving tab, document or message contents.
 export async function requestedJob(tab) {
   const source=publicPosting(tab?.url);

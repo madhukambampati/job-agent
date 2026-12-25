@@ -21,7 +21,7 @@ const collect = (data,options={}) => collectEmployer({source,now,normalize:norma
 
 test('dedicated feeds require explicit publication rights and a canonical employer origin',()=>{
   assert.ok(Object.isFrozen(source) && source.siteOnly && approvedSource(source));
-  assert.equal(source.name,company+' via CareerKit (sample)');
+  assert.equal(source.name,company+' via AspirantsForYou (sample)');
   assert.equal(source.id,'careerkit-sample');
   for (const changes of [
     {enabled:false},{commercialReuse:false},{staticSnapshots:false},{minMinutes:119},{board:'../bad'},

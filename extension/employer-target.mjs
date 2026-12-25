@@ -71,7 +71,7 @@ export function isResolvedEmployer(target) {
 
 export function resolveEmployer(partners, packet, now = Date.now()) {
   if (!registries.has(partners) || !partners.length) throw new Error('No approved employer connection. Apply manually.');
-  if (!isRecord(packet) || packet.version !== 2) throw new Error('Select a reviewed CareerKit application.');
+  if (!isRecord(packet) || packet.version !== 2) throw new Error('Select a reviewed AspirantsForYou application.');
   const reviewed = validateApplication(packet);
   const partner = partnerFor(partners,packet.sourceUrl,reviewed.company,now);
   if (!partner || !label(reviewed.title))

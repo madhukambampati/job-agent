@@ -9,7 +9,7 @@ let browser;
 try {
   const lines = createInterface({input:server.stdout});
   const {value} = await lines[Symbol.asyncIterator]().next();
-  const base = value?.match(/^CareerKit preview: (http:\/\/127\.0\.0\.1:\d+)\/$/)?.[1];
+  const base = value?.match(/^AspirantsForYou preview: (http:\/\/127\.0\.0\.1:\d+)\/$/)?.[1];
   assert.ok(base,'Failed to start the loopback preview');
   browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
 

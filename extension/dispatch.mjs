@@ -173,7 +173,7 @@ async function init() {
   }
   const active=registry.filter(row=>Date.parse(row.expires)>Date.now());
   byId('availability').textContent=active.length?
-    'Only jobs at the following destinations can qualify. CareerKit checks current permission before each send.':
+    'Only jobs at the following destinations can qualify. AspirantsForYou checks current permission before each send.':
     'No approved employers in this version. Automatic submission is unavailable. You can still prepare documents and use supported autofill.';
   byId('employers').replaceChildren(...active.map(row=>element('li',row.company+' · '+row.origin+' · through '+new Date(row.expires).toLocaleString())));
   byId('fallback').hidden=!!active.length;
@@ -201,7 +201,7 @@ async function init() {
         } else if (duplicate(queue,target)) status('Already tracked. Check the original outcome.');
         else {
           byId('candidates').replaceChildren(preview(target));
-          status('Draft received from CareerKit. Check the documents, then select and approve to send. Choosing files replaces this draft.');
+          status('Draft received from AspirantsForYou. Check the documents, then select and approve to send. Choosing files replaces this draft.');
         }
       } catch {status('This draft is no longer eligible. Check the original posting.');}
     }

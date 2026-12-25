@@ -392,7 +392,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         const file = JSON.stringify(packetFor(snapshot));
         setSubmissionFile(file); setTransfer(null); setStatus('');
         if (button && button!=='export') employer.start(button,'review',packetFor(snapshot));
-        else download('careerkit-review-'+reviewId+'.json',file,'application/json');
+        else download('aspirantsforyou-review-'+reviewId+'.json',file,'application/json');
         return;
       }
       if (!destination || !route || directAtsUrl(route.destination)!==destination) return;
@@ -415,15 +415,15 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       if (kind === 'application' || kind === 'transfer') {
         setTransfer(null);
         if (!route?.form || !canLaunch || postingExpired()) throw new Error('Only a current direct employer form can receive an application.');
-        if (kind==='transfer' && location.origin!==import.meta.env.CAREERKIT_SITE) throw new Error('Use the paired CareerKit site.');
+        if (kind==='transfer' && location.origin!==import.meta.env.CAREERKIT_SITE) throw new Error('Use the paired AspirantsForYou site.');
         const packet=packetFor(reserveReview('extension'));
         validateApplication(packet);
         if (kind === 'transfer') {
           setTransfer({ packet:JSON.stringify(packet), expires:Date.now()+60_000 });
           return;
         }
-        download(filename + '-careerkit.json',JSON.stringify(packet),'application/json');
-        setStatus('On the permitted employer form, open CareerKit and import this JSON. Review each field before filling. Keep the file private.');
+        download(filename + '-aspirantsforyou.json',JSON.stringify(packet),'application/json');
+        setStatus('On the permitted employer form, open AspirantsForYou and import this JSON. Review each field before filling. Keep the file private.');
       } else {
         const render = format==='pdf' ? renderApplicationPdf : renderApplicationDocx;
         const blob = format==='docx' && attachments.files ? attachments.files[kind]
@@ -443,12 +443,12 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       active={!draft?'match':step} ready={!!draft&&!generating}
       approved={approved} opened={opened || reported || !!trackerUpdate} direct={!!destination||!!partner} paused={paused} go={go}/>
     {!paused && sourceUrl && !destination && !partner && <p className="board-notice"><strong>External listing — no direct apply</strong>
-      Prepare your documents and save a copy in Tracker. CareerKit could not verify a direct employer form for this listing.
+      Prepare your documents and save a copy in Tracker. AspirantsForYou could not verify a direct employer form for this listing.
       {showDirect && !opened && <button type="button" disabled={busy||generating} onClick={()=>{
         if (confirmDiscard()) showDirect();
       }}>Show direct jobs instead <ArrowRight size={15}/></button>}</p>}
     {!paused && portal && !lookup && <p className="board-notice"><strong>{portal} · Prepare only</strong>{host} · Review the form and submit there.
-      {portal==='Workday' && <> Use your browser’s password manager to create an account or sign in. Enter any code on Workday yourself, then continue on that tab. CareerKit cannot access your email or credentials.</>}</p>}
+      {portal==='Workday' && <> Use your browser’s password manager to create an account or sign in. Enter any code on Workday yourself, then continue on that tab. AspirantsForYou cannot access your email or credentials.</>}</p>}
     {prepared?.dryRun && <p role="status" className="notice">Dry run · Review your drafts locally. Employer links, extension transfer and Tracker handoff are disabled.</p>}
     {employer.notice && <p role="alert" className="notice">{employer.notice}</p>}
     {(employer.phase==='received' || importedJob && importedJob.text===description) && <p className="job-imported"><Check size={16}/> Job description imported from {portal} · Check the requirements before continuing.</p>}
@@ -462,10 +462,10 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           {employer.target && !isExpired(job) && !employer.expired() && !description.trim() && <div className="connected-import">
             <strong>{input.trim() ? 'Resume ready · '+displayedName : 'Get the job description'}</strong>
             {waiting ? <>
-              <p role="status">In the {portal} tab, open CareerKit from the Chrome toolbar and choose <strong>Read job &amp; return to CareerKit</strong>. This request lasts ten minutes.</p>
+              <p role="status">In the {portal} tab, open AspirantsForYou from the Chrome toolbar and choose <strong>Read job &amp; return to AspirantsForYou</strong>. This request lasts ten minutes.</p>
               <button onClick={employer.cancel}>Cancel import</button>
             </> : <>
-              <p>Open the public posting and approve a one-time read in the extension. {input.trim() ? 'CareerKit will return here with your match estimate and both drafts.' : 'Then choose your resume to prepare both drafts.'} Your resume stays here.</p>
+              <p>Open the public posting and approve a one-time read in the extension. {input.trim() ? 'AspirantsForYou will return here with your match estimate and both drafts.' : 'Then choose your resume to prepare both drafts.'} Your resume stays here.</p>
               <button className="primary" id="careerkit-read-job" onClick={event=>employer.start(event.currentTarget,'read')}>Get job from {portal} <ArrowUpRight size={16}/></button>
             </>}
           </div>}
@@ -616,7 +616,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
             answers={partner ? Object.entries(contact ?? {}).map(([key,value])=>({question:bankFields[key],value:String(value)}))
               : include ? reviewRows.filter(({id})=>!omitted.has(id)) : []}/>
           {!opened && !paused && destination && (connected ? <p id="apply-instructions">
-            <strong>Continue with CareerKit</strong> saves this review in Tracker, replaces the extension’s session drafts with these documents{include?' and included answers':''}, keeps the posting link and opens {portal}. In the toolbar, review the fields and approve autofill. The employer may receive data as soon as the form is filled. You decide whether to submit.
+            <strong>Continue with AspirantsForYou</strong> saves this review in Tracker, replaces the extension’s session drafts with these documents{include?' and included answers':''}, keeps the posting link and opens {portal}. In the toolbar, review the fields and approve autofill. The employer may receive data as soon as the form is filled. You decide whether to submit.
           </p> : <p id="apply-instructions">
             Download your files below. <strong>{applyLabel}</strong> saves your drafts in Tracker and opens {host}.
             Upload only the reviewed files and submit there.
@@ -669,7 +669,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           <span>Sharing ends at <time dateTime={new Date(transfer.expires).toISOString()}>{new Date(transfer.expires).toLocaleTimeString()}</time></span>
         </div>
         <div hidden inert aria-hidden="true"><textarea hidden readOnly autoComplete="off" aria-hidden="true" id="careerkit-approved-application" data-expires={transfer.expires} value={transfer.packet}/></div>
-        <p role="status">For the next minute, open the extension on this tab and choose <strong>Import from CareerKit</strong>. Check the job details and confirm to keep a copy in the extension session.</p>
+        <p role="status">For the next minute, open the extension on this tab and choose <strong>Import from AspirantsForYou</strong>. Check the job details and confirm to keep a copy in the extension session.</p>
         <button onClick={() => setTransfer(null)}>End sharing</button>
       </div>}
       {!destination && !partner && sourceUrl && !reported && !paused && <details className="form-help">
@@ -688,10 +688,10 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         {webReview ? !reported && <EmployerForm review={webReview} job={job}/> : submissionFile ? trackerUpdate?.closed ? null : <>
           {employer.phase==='sending' ? <p role="status">Opening the private extension review…</p>
             : employer.phase==='sent' ? <p role="status">Draft shared locally. Check the outcome in the extension before taking any further action.</p>
-            : <p role="status">Nothing has been sent by this page. In the CareerKit extension, open <strong>Options → Automatic submission</strong>. Select the private JSON file, check the documents and destination, then authorize the batch.</p>}
+            : <p role="status">Nothing has been sent by this page. In the AspirantsForYou extension, open <strong>Options → Automatic submission</strong>. Select the private JSON file, check the documents and destination, then authorize the batch.</p>}
           <p>After the run, open Applications and choose <strong>Send update to Tracker</strong> in the paired extension. You can also export and import the outcome file. Check any unverified result before applying again.</p>
-          <button onClick={()=>download('careerkit-review-'+reviewId+'.json',submissionFile,'application/json')}>{employer.phase==='idle'?'Download the same review again':'Download review file'}</button>
-        </> : !destination ? <p role="status">Documents saved for review. No website was opened or application sent.</p> : !reported && (employer.phase==='sent' ? <p role="status">Your documents are in the extension. On the {portal} form, open CareerKit, allow this tab on a permitted form, then review fields and attachments. Check the completed application before submitting.</p>
+          <button onClick={()=>download('aspirantsforyou-review-'+reviewId+'.json',submissionFile,'application/json')}>{employer.phase==='idle'?'Download the same review again':'Download review file'}</button>
+        </> : !destination ? <p role="status">Documents saved for review. No website was opened or application sent.</p> : !reported && (employer.phase==='sent' ? <p role="status">Your documents are in the extension. On the {portal} form, open AspirantsForYou, allow this tab on a permitted form, then review fields and attachments. Check the completed application before submitting.</p>
           : employer.phase==='sending'? <p role="status">Opening your form…</p>
           : <p>{opened || trackerUpdate ? 'Finish the application on the employer’s site. Return here to record the result.' :
             'Extension copy prepared. Nothing has been submitted. Open this job below when you are ready.'}</p>)}
@@ -743,7 +743,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       </button> : <button id={connected?'careerkit-send-job':undefined} className="primary" disabled={!approved || busy || !canLaunch}
         onClick={event=>launch(connected ? event.currentTarget : undefined)}
         aria-describedby={destination?'apply-instructions':undefined}>
-        {destination ? <>{connected?'Continue with CareerKit':applyLabel} <ArrowUpRight size={17}/></> : 'Save reviewed pack'}
+        {destination ? <>{connected?'Continue with AspirantsForYou':applyLabel} <ArrowUpRight size={17}/></> : 'Save reviewed pack'}
       </button>}
     </div>}
   </dialog>;

@@ -9,7 +9,7 @@ export const resumeTypes = {
 // Packets contain only plain text. Never interpret job data as markup, links,
 // file paths, form instructions, approved origins or persistent profile overrides.
 export async function readApplication(file, rememberLink = false) {
-  if (!file.size || file.size > 700_000) throw new Error('Choose a CareerKit application JSON file up to 700 KB.');
+  if (!file.size || file.size > 700_000) throw new Error('Choose a AspirantsForYou application JSON file up to 700 KB.');
   let data;
   try { data = JSON.parse(await file.text()); } catch {}
   const application = validateApplication(data);

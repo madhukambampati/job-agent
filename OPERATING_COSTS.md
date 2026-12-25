@@ -1,4 +1,4 @@
-# CareerKit operating costs
+# AspirantsForYou operating costs
 
 **Target monthly infrastructure spend — US$0.** The existing `job-agent` project serves static files on Cloudflare Workers Static Assets. The recurring constraint is shared build time. More visitors increase static transfers, while the public feed schedule stays fixed. The site has no request handler, account database, cloud inference or remote application runner.
 
@@ -6,7 +6,7 @@ These are planning scenarios as of December 15, 2026. The [repository’s quota 
 
 ## Monthly traffic scenarios
 
-Each row models distinct active users in a month. Figures are **GiB transferred from the static site**, with 1 GiB equal to 1,024 MiB. They are estimates based on local files. CareerKit does not count visitors for this forecast.
+Each row models distinct active users in a month. Figures are **GiB transferred from the static site**, with 1 GiB equal to 1,024 MiB. They are estimates based on local files. AspirantsForYou does not count visitors for this forecast.
 
 | Monthly users | Light search | Active applicant | Heavy worldwide use | Target recurring spend on free tiers |
 | ---: | ---: | ---: | ---: | ---: |
@@ -53,7 +53,7 @@ There is no per-user cloud storage allocation. Profiles, tracker events, saved d
 | [GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) | Standard hosted Linux runners are free for public repositories. The [schedule](.github/workflows/job-refresh.yml) requires the existing public repository and default branch. Each check has a two-minute timeout and uploads no artifacts. Separate [CI](.github/workflows/ci.yml) runs on pushes and pull requests with an eight-minute timeout. Monitor repository and cache usage separately. Never change visibility to obtain free minutes. |
 | [Public job feeds](JOB_SOURCES.md) | Ten sources, up to 54 upstream requests per eligible collection, 20 seconds per request within a three-minute collection budget. Source cooldowns and page limits reduce actual calls. No paid scraping or API keys. |
 | Background work | Local matching, preparation and extension assistance require the applicant’s device and browser. A user action cannot launch an upstream collection. No always-on execution, email delivery service or paid notification service is included. |
-| [Optional on-device AI](LOCAL_AI_STRATEGY.md) | CareerKit distributes **0 bytes of model weights**. The optional ranking feature checks for an already available [browser model](https://developer.chrome.com/docs/ai/understand-built-in-model-management). The browser manages its own storage and updates. Standard tools need no model. Recalculate license, hosting and bandwidth costs before distributing any weights. |
+| [Optional on-device AI](LOCAL_AI_STRATEGY.md) | AspirantsForYou distributes **0 bytes of model weights**. The optional ranking feature checks for an already available [browser model](https://developer.chrome.com/docs/ai/understand-built-in-model-management). The browser manages its own storage and updates. Standard tools need no model. Recalculate license, hosting and bandwidth costs before distributing any weights. |
 
 The two-hour schedule allows 372 checks in a 31-day month. With one build per check, averages of 1, 3 and 8 minutes use 372, 1,116 and 2,976 build minutes respectively. The eight-minute case leaves only 24 minutes for everything else. Duplicate builds would consume additional minutes. Actual checks may be skipped or delayed. The scheduler cannot read remaining account minutes.
 

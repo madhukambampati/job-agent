@@ -35,10 +35,10 @@ const out = await build({
 const release='b'.repeat(24),refreshed=new Date(Date.now()-60_000).toISOString();
 const detailPath=release+'/worldwide-1.json',index=release+'/worldwide-search.json';
 const opening={...job,description:'Required skills include SQL and Python.',id:'a'.repeat(24),sourceId:'qa-123',
-  availability:'active',verified:refreshed,source:'Test Workshop via CareerKit (workshop)',directEmployer:true,
+  availability:'active',verified:refreshed,source:'Test Workshop via AspirantsForYou (workshop)',directEmployer:true,
   location:'Canada',countries:['canada'],skills:['SQL','Python'],sponsorship:{status:'unknown'}};
 const jobs=[
-  {...opening,id:'1'.repeat(24),company:publicationOnly.company,source:'Read Only via CareerKit (read)',applyUrl:publicationOnly.origin+'/jobs/qa-123'},
+  {...opening,id:'1'.repeat(24),company:publicationOnly.company,source:'Read Only via AspirantsForYou (read)',applyUrl:publicationOnly.origin+'/jobs/qa-123'},
   {...opening,id:'2'.repeat(24),sourceId:'different'},
   {...opening,id:'3'.repeat(24),source:'Himalayas'},
   {...opening,id:'4'.repeat(24),descriptionTruncated:true},
@@ -95,8 +95,8 @@ async function respondToEmployer(route) {
 }
 try {
   await checkBrowserForm({assets,base,contact,marker,release,refreshed,detailPath,index,webForm,
-    opening:{...opening,company:webPartner.company,source:webPartner.company+' via CareerKit (workshop2)',applyUrl:webPartner.origin+'/jobs/qa-123'}});
-  const zip=unzipSync(await readFile('dist/careerkit-extension.zip'));
+    opening:{...opening,company:webPartner.company,source:webPartner.company+' via AspirantsForYou (workshop2)',applyUrl:webPartner.origin+'/jobs/qa-123'}});
+  const zip=unzipSync(await readFile('dist/aspirantsforyou-extension.zip'));
   const manifest=JSON.parse(new TextDecoder().decode(zip['manifest.json']));
   const policy=manifest.content_security_policy;
   assert.match(policy.extension_pages,/connect-src 'none';/);
@@ -166,7 +166,7 @@ try {
   assert.equal(await submit.count(),0);
   await accurate.check();
   assert.ok(await button('Save reviewed pack').isEnabled());
-  assert.equal(await dialog.getByRole('button',{name:/^(Apply (on|via)|Continue with CareerKit|Share with extension|Export for extension)/,includeHidden:true}).count(),0);
+  assert.equal(await dialog.getByRole('button',{name:/^(Apply (on|via)|Continue with AspirantsForYou|Share with extension|Export for extension)/,includeHidden:true}).count(),0);
   assert.equal(await dialog.locator('a[href^="'+partner.origin+'"]').count(),0);
   assert.deepEqual(await tracker(),[]);
   await button('Close application').click();

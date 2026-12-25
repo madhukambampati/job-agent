@@ -202,9 +202,9 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
         <details className="panel apply-option auto-install">
           <summary><Puzzle size={19}/> Desktop autofill <small>Optional</small><ChevronDown size={17}/></summary>
           <p className="muted">On desktop Chrome, unzip the file. Open <code>chrome://extensions</code>, enable Developer mode and choose Load unpacked. Select the extracted folder.</p>
-          <p className="muted">For direct jobs, reload this page after installation. Where available, choose Continue with CareerKit after review. For manual transfers, expand Desktop extension and choose Share with extension. In the popup, choose Import from CareerKit, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
+          <p className="muted">For direct jobs, reload this page after installation. Where available, choose Continue with AspirantsForYou after review. For manual transfers, expand Desktop extension and choose Share with extension. In the popup, choose Import from AspirantsForYou, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
           <p className="muted">On a permitted employer form, open the extension and review the proposed fields. Verify the selected fields and attachments before filling. Submit on the employer’s site, then reopen the popup to record the result.</p>
-          <a href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
+          <a href="/aspirantsforyou-extension.zip" download><Download size={16}/> Download extension ZIP</a>
           <ExtensionIntegrity/>
         </details>
     {job && <Apply job={job} manualEntry={manualEntry} versions={versions} setVersions={setVersions} base={base} setBase={setBase} close={() => setJob(null)} tracked={isTracked(job)}/>}

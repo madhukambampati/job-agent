@@ -43,7 +43,7 @@ const folder=await mkdtemp(join(tmpdir(),'ck-connected-'));
 const directory=join(folder,'extension');
 const preview=spawn('python3',['scripts/local-preview.py','--port','4173'],{stdio:'ignore'});
 try {
-  const zip=unzipSync(await readFile('dist/careerkit-extension.zip'));
+  const zip=unzipSync(await readFile('dist/aspirantsforyou-extension.zip'));
   assert.ok(new TextDecoder().decode(zip['generated/site.js']).includes(base),'Use the locally paired ZIP');
   assert.ok(zip['generated/bridge.js'] && zip['bridge-worker.mjs'],'Rebuild the paired ZIP before testing');
   const manifest=JSON.parse(new TextDecoder().decode(zip['manifest.json']));

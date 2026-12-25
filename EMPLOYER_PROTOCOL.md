@@ -1,6 +1,6 @@
 # Employer application protocol v1
 
-**Current availability** — The release registry is empty. No real employer has authorized or validated this protocol. Existing Greenhouse, Lever, Ashby and other portal support remains supervised. CareerKit does not operate a submission server.
+**Current availability** — The release registry is empty. No real employer has authorized or validated this protocol. Existing Greenhouse, Lever, Ashby and other portal support remains supervised. AspirantsForYou does not operate a submission server.
 
 This interface is for employers that explicitly accept application packages through a dedicated, employer-controlled HTTPS intake. It needs no private API key, employer account, browser cookies or applicant password. An employer that requires any of those, an individual declaration, a signature, a login, a code, screening questions or a human challenge must keep the application on its manual workflow.
 
@@ -109,7 +109,7 @@ Return HTTP 201 only after accepting the application durably. Echo the exact att
 - Both methods use HTTPS with credentials omitted, no referrer, no caching, no redirects and a 15-second timeout per request. The employer should return `Cache-Control: no-store` and `Content-Type: application/json`. Only responses of at most 4,096 decoded bytes are read. No responses can supply executable instructions, callbacks or new destinations.
 - The extension never retries a submission. If a request might have reached the employer, the record remains **Submission unverified** unless a valid matching receipt is saved. Check the employer’s records before any further action. Closing a tab cannot recall a sent request.
 - HTTP failures and uncertain delivery halt that origin for the batch. An HTTP 429 also triggers a local cooldown. The employer enforces its own limits regardless of client state. Do not enable an integration with stricter rate limits than the client can honor.
-- Eligibility checks and application materials go directly to the approved employer. No CareerKit backend receives or forwards them.
+- Eligibility checks and application materials go directly to the approved employer. No AspirantsForYou backend receives or forwards them.
 
 ## Reproduce the isolated tests
 

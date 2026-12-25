@@ -88,12 +88,12 @@ async function jobRoutes(folder, now) {
 // syndication, and these collections are not individual JobPosting pages.
 function metadata(page, host, canonical, checksum, collections) {
   const {path,title,description,indexed,collection} = page;
-  const name = title + ' | CareerKit';
+  const name = title + ' | AspirantsForYou';
   const schema = {
     '@context':'https://schema.org',
     '@type':path === '/faq' ? 'FAQPage' : path === '/contact' ? 'ContactPage' : collection ? 'CollectionPage' : 'WebPage',
     name,description,url:canonical,
-    isPartOf:{'@type':'WebSite',name:'CareerKit',url:host+'/'},
+    isPartOf:{'@type':'WebSite',name:'AspirantsForYou',url:host+'/'},
   };
   if (path === '/faq') schema.mainEntity = supportPages['/faq'].sections.map(([question,answer]) =>
     ({'@type':'Question',name:question,acceptedAnswer:{'@type':'Answer',text:answer}}));
@@ -102,15 +102,15 @@ function metadata(page, host, canonical, checksum, collections) {
     '<link rel="canonical" href="'+escape(canonical)+'">',
     '<meta name="description" content="'+escape(description)+'">',
     '<meta property="og:type" content="website">',
-    '<meta property="og:site_name" content="CareerKit">',
+    '<meta property="og:site_name" content="AspirantsForYou">',
     '<meta property="og:title" content="'+escape(name)+'">',
     '<meta property="og:description" content="'+escape(description)+'">',
     '<meta property="og:url" content="'+escape(canonical)+'">',
-    '<meta property="og:image" content="'+escape(host)+'/careerkit-share.png">',
+    '<meta property="og:image" content="'+escape(host)+'/aspirantsforyou-share.png">',
     '<meta property="og:image:type" content="image/png">',
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    '<meta property="og:image:alt" content="CareerKit — Your Career. Zero Cost.">',
+    '<meta property="og:image:alt" content="AspirantsForYou — Your Career. Zero Cost.">',
     '<meta name="twitter:card" content="summary_large_image">',
     '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>',
   ];
@@ -132,7 +132,7 @@ export async function generateSite(folder = 'dist', host = origin || workerOrigi
     }
   }
   const index = await readFile(folder + '/index.html','utf8');
-  const checksum = await verifyExtension(folder + '/careerkit-extension.zip');
+  const checksum = await verifyExtension(folder + '/aspirantsforyou-extension.zip');
   const routes = await jobRoutes(folder,now);
   const collections = routes.filter(page => page.optional);
   routes.push(
@@ -154,7 +154,7 @@ export async function generateSite(folder = 'dist', host = origin || workerOrigi
     if (path === '/contact') body += '<a href="' + issues + '" rel="noopener noreferrer">Open public issues on GitHub</a>';
     if (path === '/help') {
       body += '<h2>Desktop extension</h2><p>Verify the ZIP before extracting it. Open chrome://extensions in desktop Chrome, enable Developer mode and choose Load unpacked.</p>'
-        + '<a href="/careerkit-extension.zip" download>Download extension ZIP</a><p>SHA-256 <code>' + checksum + '</code></p>'
+        + '<a href="/aspirantsforyou-extension.zip" download>Download extension ZIP</a><p>SHA-256 <code>' + checksum + '</code></p>'
         + collections.map(page => '<p><a href="' + page.path + '/">' + escape(page.title) + '</a></p>').join('');
     }
     routes.push({path,title:page.title,description:page.intro,body,indexed:true});
@@ -186,8 +186,8 @@ export async function generateSite(folder = 'dist', host = origin || workerOrigi
   const styles = index.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g)?.join('') ?? '';
   await writeFile(folder+'/404.html', `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Page unavailable | CareerKit</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">${styles}</head>
-<body><header><div class="wrap header"><a class="logo" href="/">CareerKit</a></div></header>
+<title>Page unavailable | AspirantsForYou</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">${styles}</head>
+<body><header><div class="wrap header"><a class="logo" href="/">AspirantsForYou</a></div></header>
 <main class="wrap tool-page"><section class="panel page-head"><h1>Page unavailable</h1><p>This page may have moved.</p>
 <div class="actions"><a class="primary" href="/jobs/">Jobs</a><a href="/apply/">Apply</a><a href="/application-tracker/">Tracker</a></div></section></main></body></html>`);
 }

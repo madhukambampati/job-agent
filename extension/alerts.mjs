@@ -52,7 +52,7 @@ export async function notifyCount(kind, count, api = chrome) {
     await exclusive(async()=>{
       if (!await alertsEnabled(api)) return;
       await api.notifications.create(notification,{
-        type:'basic',title:'CareerKit',iconUrl:api.runtime.getURL('notification.png'),
+        type:'basic',title:'AspirantsForYou',iconUrl:api.runtime.getURL('notification.png'),
         message:labels[kind] + ' · ' + count,
       });
     });

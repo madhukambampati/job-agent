@@ -6,7 +6,7 @@ export const workerOrigin = 'https://job-agent.madhukambampatiqat.workers.dev';
 export function checkReleaseBranch(env) {
   if ((env.CF_PAGES && env.CF_PAGES_BRANCH !== releaseBranch) ||
       (env.WORKERS_CI && env.WORKERS_CI_BRANCH !== releaseBranch)) {
-    throw new Error('CareerKit builds must run on the careerkit/migration branch.');
+    throw new Error('AspirantsForYou builds must run on the careerkit/migration branch.');
   }
 }
 

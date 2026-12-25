@@ -38,30 +38,30 @@ export function ExtensionIntegrity() {
     <p>Check your downloaded ZIP here before extracting it. The file stays on your device.</p>
     <label>Verify extension ZIP<input type="file" accept=".zip,application/zip" onChange={event => void compare(event.target.files?.[0])}/></label>
     <div role="status">{result}</div>
-    <a href="/careerkit-extension.zip.sha256" download>Download checksum</a>
+    <a href="/aspirantsforyou-extension.zip.sha256" download>Download checksum</a>
   </div>;
 }
 
 function ExtensionGuide() {
   return <section id="extension" className="support-extension">
     <h2>Install the optional desktop extension</h2>
-    <p>Use desktop Chrome on your own device. The {extensionVersion} ZIP connects only to this CareerKit home, Jobs, Apply and Autopilot. It uses active-tab access, scripting and local storage. It has no permanent employer access.</p>
-    <a className="primary" href="/careerkit-extension.zip" download><Download size={16}/> Download extension ZIP</a>
+    <p>Use desktop Chrome on your own device. The {extensionVersion} ZIP connects only to this AspirantsForYou home, Jobs, Apply and Autopilot. It uses active-tab access, scripting and local storage. It has no permanent employer access.</p>
+    <a className="primary" href="/aspirantsforyou-extension.zip" download><Download size={16}/> Download extension ZIP</a>
     <ExtensionIntegrity/>
     <SubmissionAccess guide/>
     <details><summary>Check the file from a terminal</summary>
       <p>Open your Downloads folder in a terminal and use the command for your device. Compare all 64 characters with the SHA-256 above. Letter case does not matter.</p>
-      <p>Windows PowerShell</p><code>Get-FileHash -Algorithm SHA256 careerkit-extension.zip</code>
-      <p>macOS</p><code>shasum -a 256 careerkit-extension.zip</code>
-      <p>Linux</p><code>sha256sum careerkit-extension.zip</code>
+      <p>Windows PowerShell</p><code>Get-FileHash -Algorithm SHA256 aspirantsforyou-extension.zip</code>
+      <p>macOS</p><code>shasum -a 256 aspirantsforyou-extension.zip</code>
+      <p>Linux</p><code>sha256sum aspirantsforyou-extension.zip</code>
       <p>A match checks file integrity against this build. It cannot independently authenticate the website.</p>
     </details>
     <ol>
       <li>When the checksum matches, extract the ZIP into a folder you can keep.</li>
       <li>Open <code>chrome://extensions</code> and enable Developer mode. Choose Load unpacked and select the folder containing <code>manifest.json</code>.</li>
       <li>Upgrading an unpacked copy? Back up your extension profile and review records first. Replace the files in the same folder and select Reload in Chrome. Reopen Jobs and look for “Extension connected”. Choose Test autofill for a local practice form. It uses example data and sends nothing.</li>
-      <li>In Jobs, choose Apply on a direct listing. With a resume, CareerKit drafts both documents and fills your local details. A title-only draft has no score. Select Change resume or job description to add text or request a permitted import.</li>
-      <li>To take those drafts to the extension, check the evidence and choose which answers to include. Choose With extension, confirm accuracy and select Continue with CareerKit. Employers can read values as soon as they are filled.</li>
+      <li>In Jobs, choose Apply on a direct listing. With a resume, AspirantsForYou drafts both documents and fills your local details. A title-only draft has no score. Select Change resume or job description to add text or request a permitted import.</li>
+      <li>To take those drafts to the extension, check the evidence and choose which answers to include. Choose With extension, confirm accuracy and select Continue with AspirantsForYou. Employers can read values as soon as they are filled.</li>
       <li>If you started on a compatible employer page, choose <strong>Apply</strong> in the toolbar. Select a saved resume or provide one when prompted. Check the job text, both documents and the destination. On the matching form, choose Apply to check the fields, then <strong>Approve and fill</strong>. You submit the application yourself.</li>
       <li>For a public posting on Greenhouse, Lever, Ashby, Workday, SmartRecruiters or iCIMS, open the extension on the posting. Where allowed, approve reading its visible job details once. Keep the public link to return to that tab. Select Import this job. Review the imported text, estimated match and drafts. If the layout is unsupported, paste the description manually.</li>
       <li>On a permitted Greenhouse, Lever or Ashby form, open the extension. Check the destination, fields and attachments. Choose <strong>Fill selected fields</strong>. Review the result and submit on the employer’s site. Workday, SmartRecruiters and iCIMS require manual completion. Use your browser password manager for sign-in and enter any codes directly on the employer page.</li>

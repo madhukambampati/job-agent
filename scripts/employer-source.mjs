@@ -32,7 +32,7 @@ export function employerSource(grant) {
     || new Date(expires).toISOString() !== expires))
     throw new Error('Missing or invalid employer publication approval');
   const [label,host,endpoint] = dedicatedFeed
-    ? ['CareerKit',new URL(origin).hostname,()=>origin+'/jobs/careerkit.json']
+    ? ['AspirantsForYou',new URL(origin).hostname,()=>origin+'/jobs/careerkit.json']
     : platforms[platform];
   const row = Object.freeze({
     id:platform+'-'+board, platform, board, company, rights, reviewed, minMinutes,

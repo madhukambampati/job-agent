@@ -192,7 +192,7 @@ find('sources').onsubmit = event => {
       ? 'You can review eligible fields on this employer form if it permits filling.'
       : 'Prepare only. Copy the text or download the files to complete this application manually.')+
       ' Approving replaces any previous drafts for this browser session.';
-    find('transfer').textContent = !posting ? 'Use drafts in CareerKit' :
+    find('transfer').textContent = !posting ? 'Use drafts in AspirantsForYou' :
       captured.start==='posting' ? 'Use drafts and open application form' : 'Use drafts and return to employer';
     find('resume-draft').value = drafts.resumeText;
     find('letter-draft').value = drafts.letterText;
@@ -239,8 +239,8 @@ find('transfer').onclick = async () => {
     await chrome.storage.session.remove('posting');
     await chrome.storage.session.set({ application,...(posting ? {posting} : {}) });
     if (target === job) result(directDestination(posting)?.form
-      ? 'Drafts ready in CareerKit. Return to the employer’s form and open the extension. Review the fields before filling, then submit on the employer’s page.'
-      : 'Drafts ready in CareerKit. Prepare only. Attach your reviewed files manually on the employer page.');
+      ? 'Drafts ready in AspirantsForYou. Return to the employer’s form and open the extension. Review the fields before filling, then submit on the employer’s page.'
+      : 'Drafts ready in AspirantsForYou. Prepare only. Attach your reviewed files manually on the employer page.');
   } catch { result('Could not store the drafts for this session. Copy the text or download the files to apply manually.'); return; }
   if (posting && target===job) {
     try {

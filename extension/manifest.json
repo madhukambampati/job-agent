@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "CareerKit Autofill",
+  "name": "AspirantsForYou Autofill",
   "description": "Prepare documents locally. Review and fill selected contact fields, resumes and cover letters on permitted forms.",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "content_security_policy": {
     "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; form-action 'none'; connect-src 'none'; base-uri 'none'"
   },

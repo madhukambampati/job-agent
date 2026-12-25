@@ -51,8 +51,8 @@ export function portalGuidance(url,phase) {
   const provider=mock ? {workday:'Workday',smartrecruiters:'SmartRecruiters',icims:'iCIMS'}[mock]
     : tenant ? 'Workday' : directDestination(url)?.provider;
   if (!provider) return '';
-  if (phase==='login') return 'Sign in or create your account on '+provider+' using your browser password manager. CareerKit never handles passwords.';
-  if (phase==='mfa') return 'Enter the verification code directly on '+provider+'. Return to the same application and recheck. CareerKit has no inbox access.';
+  if (phase==='login') return 'Sign in or create your account on '+provider+' using your browser password manager. AspirantsForYou never handles passwords.';
+  if (phase==='mfa') return 'Enter the verification code directly on '+provider+'. Return to the same application and recheck. AspirantsForYou has no inbox access.';
   if (phase==='captcha') return 'Complete the human check on '+provider+' and return to the same application.';
   if (phase==='filled') return 'Review this step on '+provider+'. Complete missing information and continue on the employer site. Check the final review before submitting.';
   if (provider==='Workday') return 'Workday · Prepare only. Sign in or create an account using your browser password manager. Enter any code on Workday. Complete contact details, work history, documents and screening there. Review before submitting.';

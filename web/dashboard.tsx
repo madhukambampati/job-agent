@@ -121,7 +121,7 @@ export function Settings(){
         setAlertMessage('Desktop notifications are unavailable. Check Tracker for reminders.');return;
       }
       if(!saveLocal('reminders',enabled)) throw new Error();
-      setAlerts(enabled); setAlertMessage(enabled?'Reminders enabled while CareerKit is visible.':'Tracker reminders disabled.');
+      setAlerts(enabled); setAlertMessage(enabled?'Reminders enabled while AspirantsForYou is visible.':'Tracker reminders disabled.');
       if(enabled) checkReminders();
       else localStorage.removeItem('careerkit:reminderCounts');
     } catch {setAlertMessage('Could not change notifications. Check browser permissions and storage.');}

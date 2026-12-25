@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.8 · Local release candidate · December 25, 2026
+
+- Renamed the product from CareerKit to AspirantsForYou in the website, extension, downloads and current documentation. Browser storage keys, import formats, the repository, the Worker and the public URL keep their earlier names so saved records and backups still work.
+- The extension download is now `aspirantsforyou-extension.zip`. The old `careerkit-extension.zip` address is no longer built.
+- StoreSignal listings now accept a tenant with a one or two digit suffix, such as `Nagarro1`, or an omitted legal suffix. The rest of the employer name must still match. The sample limit rose from 650 to 1,200.
+- Earlier entries, test reports and decision records keep the original name.
+
 ## 0.6.7 · Local release candidate · December 16, 2026
 
 - Added paginated direct employer listings with portal filtering, recovery and an All sources option.

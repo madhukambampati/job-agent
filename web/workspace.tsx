@@ -41,7 +41,7 @@ export function Workspace({path,theme,setTheme}:{path:string,theme:string,setThe
     media.addEventListener('change',sync);return ()=>media.removeEventListener('change',sync);
   },[]);
   const current=path==='/apply'?'/autopilot':tools.some(([url])=>url===path)?path:!path||path==='/'||path.startsWith('/jobs/')?'/jobs':path;
-  const brand=<a className="logo" href="/" aria-label="CareerKit home"><img src="/favicon.svg" alt="" width="33" height="33"/><span>CareerKit</span></a>;
+  const brand=<a className="logo" href="/" aria-label="AspirantsForYou home"><img src="/favicon.svg" alt="" width="33" height="33"/><span>AspirantsForYou</span></a>;
   const themeToggle=<button className="icon theme-toggle" aria-label={theme==='light'?'Use dark mode':'Use light mode'} onClick={()=>setTheme(theme==='light'?'dark':'light')}>
     {theme==='light'?<Moon size={18}/>:<Sun size={18}/>}</button>;
   const links=<nav aria-label={small?'Workspace':'Main navigation'}>
@@ -56,13 +56,13 @@ export function Workspace({path,theme,setTheme}:{path:string,theme:string,setThe
     <nav aria-label="Main navigation">{[['Jobs','/jobs'],['Apply','/apply'],['Tracker','/application-tracker']].map(([text,href])=>
       <a key={href} href={href+'/'} aria-current={(href==='/apply'?current==='/autopilot':current===href)?'page':undefined}>{text}</a>)}</nav>
     {themeToggle}
-    <dialog className="rail mobile-rail" aria-label="CareerKit workspace" ref={mobile}>
-      <div className="rail-head"><strong>CareerKit</strong><button className="icon" aria-label="Close workspace" onClick={()=>mobile.current?.close()}><X size={20}/></button></div>
+    <dialog className="rail mobile-rail" aria-label="AspirantsForYou workspace" ref={mobile}>
+      <div className="rail-head"><strong>AspirantsForYou</strong><button className="icon" aria-label="Close workspace" onClick={()=>mobile.current?.close()}><X size={20}/></button></div>
       {links}
     </dialog>
   </div></header>;
   return <>
-    <aside className={'rail desktop-rail'+(slim?' slim':'')} aria-label="CareerKit workspace">
+    <aside className={'rail desktop-rail'+(slim?' slim':'')} aria-label="AspirantsForYou workspace">
       {brand}
       {links}
       <div className="rail-bottom">

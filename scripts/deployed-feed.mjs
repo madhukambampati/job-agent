@@ -10,7 +10,7 @@ import { buildSourceHealth } from './source-health.mjs';
 import { workerOrigin } from './origin.mjs';
 
 const releasePattern = /^[a-f0-9]{24}$/;
-const publication = /^([^<>\p{Cc}\p{Cf}\p{Cs}]{1,120}) via CareerKit \(([a-zA-Z0-9][a-zA-Z0-9_-]{0,62})\)$/u;
+const publication = /^([^<>\p{Cc}\p{Cf}\p{Cs}]{1,120}) via AspirantsForYou \(([a-zA-Z0-9][a-zA-Z0-9_-]{0,62})\)$/u;
 const activeSources = now => sources.filter(row=>row.platform!=='careerkit' ||
   (approvedSource(row,now) && approvedSource(row)));
 

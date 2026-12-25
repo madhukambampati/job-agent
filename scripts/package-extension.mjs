@@ -61,5 +61,5 @@ for (const required of ['practice.html','practice.mjs','practice.css','dispatch.
 }
 await mkdir('dist',{recursive:true});
 const archive = zipSync(files,{level:6});
-await writeFile('dist/careerkit-extension.zip',archive);
-await writeFile('dist/careerkit-extension.zip.sha256',extensionChecksum(archive) + '  careerkit-extension.zip\n');
+await writeFile('dist/aspirantsforyou-extension.zip',archive);
+await writeFile('dist/aspirantsforyou-extension.zip.sha256',extensionChecksum(archive) + '  aspirantsforyou-extension.zip\n');

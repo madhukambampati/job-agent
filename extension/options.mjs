@@ -29,7 +29,7 @@ function action(label, handler, disabled = false) {
   button.textContent = label;
   button.disabled = disabled;
   button.onclick = async () => {
-    try { await handler(); } catch { status('CareerKit could not update local data.'); }
+    try { await handler(); } catch { status('AspirantsForYou could not update local data.'); }
   };
   return button;
 }
@@ -145,7 +145,7 @@ function showQueue() {
       row.append(item.receipt ? 'Employer reference ' + item.receipt + ' ' :
         item.status === 'unverified' ? 'Automatic attempt. Verify with the employer and do not send again. ' : '');
     }
-    if (item.status === 'verification') row.append('Open CareerKit from the toolbar to recheck or cancel this reminder.');
+    if (item.status === 'verification') row.append('Open AspirantsForYou from the toolbar to recheck or cancel this reminder.');
     if (!item.assisted && (item.status === 'queued' || item.status === 'review')) {
       const label = document.createElement('label');
       const selection = document.createElement('select');
@@ -221,7 +221,7 @@ find('profile').onsubmit = async event => {
 find('export').onclick = () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, profile }, null, 2)], { type:'application/json' }));
   const link = document.createElement('a');
-  link.href = url; link.download = 'careerkit-profile.json'; link.click();
+  link.href = url; link.download = 'aspirantsforyou-profile.json'; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 };
 find('import').onchange = async event => {
@@ -297,7 +297,7 @@ find('export-results').onclick = () => {
   if (blob.size > 8_000_000) { status('Export individual outcomes from the extension popup. Combined private drafts exceed 8 MB.'); return; }
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.href = url; link.download = 'careerkit-application-outcomes.json'; link.click();
+  link.href = url; link.download = 'aspirantsforyou-application-outcomes.json'; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 };
 find('day-limit').value = String(dailyBudget(daily).limit);

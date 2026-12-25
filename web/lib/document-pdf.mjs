@@ -133,8 +133,8 @@ function fitPages(layout, regular, bold) {
 
 async function writePdf(layout) {
   const doc = await PDFDocument.create();
-  doc.setCreator('CareerKit');
-  doc.setProducer('CareerKit');
+  doc.setCreator('AspirantsForYou');
+  doc.setProducer('AspirantsForYou');
   doc.registerFontkit(fontkit);
   const [regular, bold] = await Promise.all((await fontFiles()).map(bytes => embed(doc, bytes)));
   for (const { lines, rules } of fitPages(layout, regular, bold)) {

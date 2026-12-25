@@ -75,7 +75,7 @@ try {
   assert.match(await access.innerText(),/No approved employers yet/);
   assert.equal(await access.getByRole('link').getAttribute('rel'),'noopener noreferrer');
   const before = requests.length;
-  await input.setInputFiles('dist/careerkit-extension.zip');
+  await input.setInputFiles('dist/aspirantsforyou-extension.zip');
   await page.getByText('Checksum matches this build.').waitFor();
   await input.setInputFiles({name:'marker.zip',mimeType:'application/zip',buffer:Buffer.from('CAREERKIT_TEST_ZIP')});
   await page.getByText(/Checksum mismatch/).waitFor();

@@ -114,7 +114,7 @@ async function openDispatch(profile) {
     authorize:page.locator('#authorize'),start:page.locator('#start')};
 }
 try {
-  const zip = unzipSync(await readFile('dist/careerkit-extension.zip'));
+  const zip = unzipSync(await readFile('dist/aspirantsforyou-extension.zip'));
   const manifest = JSON.parse(decode(zip['manifest.json']));
   assert.ok(zip['dispatch.html'] && zip['dispatch.mjs'] && zip['partners.mjs']);
   assert.match(decode(zip['partners.mjs']),/export const partners\s*=\s*\[\s*\];/);

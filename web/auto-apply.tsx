@@ -278,7 +278,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
       setFilters(config); setBatch(result); setPaused(false);
       setBase(resume);
       if(!previewClosest && config.hourly && config.notifications && 'Notification' in window && Notification.permission==='granted') {
-        try {new Notification('CareerKit review queue',{body:result.cards.length+' ready for review · '+result.checked+' listings checked in detail',tag:'careerkit-summary'});}
+        try {new Notification('AspirantsForYou review queue',{body:result.cards.length+' ready for review · '+result.checked+' listings checked in detail',tag:'careerkit-summary'});}
         catch {setWarning('This device could not show a notification. Check the queue here.');}
       }
       if (!batch || previewClosest) requestAnimationFrame(()=>document.querySelector<HTMLElement>('.auto-banner')?.focus());
@@ -573,7 +573,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
         <span>{oneTime?'One-time preview':filters.dryRun?'Dry run':'Review first · On'}</span></div>
       <span>{limits.used} of {limits.cap} today · {picks.length+(session?.waiting.length??0)} queued</span>
     </div>
-    <p className="intro">CareerKit ranks direct employer postings with descriptions and prepares drafts on this device. Review each draft before sharing. Leaving this page stops checks.</p>
+    <p className="intro">AspirantsForYou ranks direct employer postings with descriptions and prepares drafts on this device. Review each draft before sharing. Leaving this page stops checks.</p>
     <SubmissionAccess/>
     {!!picks.length && <section className="panel picked-jobs">
       <h2>Hand-picked jobs ({picks.length})</h2>

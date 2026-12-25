@@ -24,11 +24,11 @@ async function fixture(t) {
   const folder = await mkdtemp(join(tmpdir(),'careerkit-pages-'));
   t.after(() => rm(folder,{recursive:true,force:true}));
   await copyFile('index.html',folder+'/index.html');
-  const archive = folder+'/careerkit-extension.zip';
+  const archive = folder+'/aspirantsforyou-extension.zip';
   const sample = Buffer.from('Synthetic extension integrity check');
   const hash = extensionChecksum(sample);
   await writeFile(archive,sample);
-  await writeFile(archive+'.sha256',hash+'  careerkit-extension.zip\n');
+  await writeFile(archive+'.sha256',hash+'  aspirantsforyou-extension.zip\n');
   const canada = [
     listing(1,'QA Engineer <script> $&','Toronto'),listing(2,'SDET','Toronto'),listing(3,'SDET','Toronto'),
     listing(4,'SDET','Ottawa'),listing(5,'Accounting Associate','Ottawa'),listing(6,'Financial Analyst','Vancouver'),
@@ -76,7 +76,7 @@ test('static role and city pages require fresh, safe, distinct listings and matc
   assert.ok(map.includes('<loc>'+host+'/jobs/</loc>'));
   assert.ok(jobs.includes('<link rel="canonical" href="'+host+'/jobs/">'));
   assert.doesNotMatch(jobs,/noindex/);
-  assert.ok(jobs.includes('<meta property="og:image" content="'+host+'/careerkit-share.png">'));
+  assert.ok(jobs.includes('<meta property="og:image" content="'+host+'/aspirantsforyou-share.png">'));
   assert.ok((await read('/index.html')).includes('<link rel="canonical" href="'+host+'/">'));
   assert.ok((await read('/robots.txt')).includes('Sitemap: '+host+'/sitemap.xml'));
 });
@@ -118,7 +118,7 @@ test('empty worldwide search stays unindexed and share image has the declared di
   await generateSite(folder,host,now);
   assert.match(await read('/jobs/index.html'),/noindex,follow/);
   assert.ok(!(await read('/sitemap.xml')).includes('<loc>'+host+'/jobs/</loc>'));
-  const png=await readFile('public/careerkit-share.png');
+  const png=await readFile('public/aspirantsforyou-share.png');
   assert.equal(png.toString('ascii',1,4),'PNG');
   assert.equal(png.readUInt32BE(16),1200);
   assert.equal(png.readUInt32BE(20),630);

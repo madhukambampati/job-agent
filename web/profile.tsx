@@ -129,7 +129,7 @@ function Editor({initial}:{initial:Directory}) {
   }
   function exportAll() {
     try {
-      download('careerkit-profiles.json',exportProfiles(directory),'application/json');
+      download('aspirantsforyou-profiles.json',exportProfiles(directory),'application/json');
       announce('Exported saved profiles. Unsaved edits and temporary resumes are excluded.');
     } catch (cause) { fail(cause); }
   }
@@ -237,7 +237,7 @@ function Editor({initial}:{initial:Directory}) {
         {!!suggestions.length && <details className="pf-hints">
           <summary>Review details found in your resume · {suggestions.length}</summary>
           {suggestions.some(([field])=>field==='linkedin' || field==='github') &&
-            <p>CareerKit adds HTTPS to visible profile addresses that omit it.</p>}
+            <p>AspirantsForYou adds HTTPS to visible profile addresses that omit it.</p>}
           {suggestions.map(([key,value])=><div key={key}><span><b>{labels[key]}</b>{value}</span>
             <button onClick={()=>{
               if (!draft.bank[key] || confirm('Replace the current '+labels[key].toLowerCase()+' with the suggested value?')) update(key,value!);

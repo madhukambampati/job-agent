@@ -6,11 +6,11 @@ With a resume selected, Find Jobs evaluates compact public criteria locally acro
 
 The matcher reads “manual and automated test cases” as evidence of both manual testing and test automation. An employer describing its customer service platform does not establish a customer service requirement. Raw requirements needing human review count toward caps and appear in detail. The queue summarizes them as a count. Test cases and test plans alone no longer create a redundant skills line. Check the original evidence in context before applying.
 
-**Estimated resume-to-job match score.** This browser-side estimate measures how much of the available job description can be supported by text in a resume. The employer may use different criteria. A gap means CareerKit could not establish a match from the document. Applicants should verify the underlying requirement before revising their resume.
+**Estimated resume-to-job match score.** This browser-side estimate measures how much of the available job description can be supported by text in a resume. The employer may use different criteria. A gap means AspirantsForYou could not establish a match from the document. Applicants should verify the underlying requirement before revising their resume.
 
 ## What earns credit
 
-CareerKit looks for distinct skills, credentials, education and stated years of experience. It retains excerpts from the description and the resume for review. The same criterion counts once, at its strongest detected priority. A list such as “Java, Ruby or Python” or “Go/Rust” counts once and accepts any listed choice. Adjacent skills such as Selenium for Playwright and exact title matches can provide context but earn no bonus.
+AspirantsForYou looks for distinct skills, credentials, education and stated years of experience. It retains excerpts from the description and the resume for review. The same criterion counts once, at its strongest detected priority. A list such as “Java, Ruby or Python” or “Go/Rust” counts once and accepts any listed choice. Adjacent skills such as Selenium for Playwright and exact title matches can provide context but earn no bonus.
 
 When the introduction mentions ELT and data pipelines, then a required section asks for “data pipelines, ETL, or ELT,” the three alternatives share one four-point requirement. The same rule applies to a lower-priority subset of any recognized skill group. At equal priority a stricter subset takes precedence. A standalone ETL requirement still needs ETL evidence, even if the applicant has used ELT. Partially overlapping groups with different choices are checked separately. The requirement list is independent of the applicant’s evidence.
 
@@ -29,14 +29,14 @@ An SDET who states “SDET with over eight years of experience building test fra
 | Other detected skill | 3 |
 | Preferred or optional criterion | 1 |
 
-CareerKit divides the points with supporting text by the total available points and rounds to the nearest percent. An unsupported mandatory criterion earns no points and stays visible in the review. It has already reduced the weighted fraction. There is no second penalty based on the number of gaps.
+AspirantsForYou divides the points with supporting text by the total available points and rounds to the nearest percent. An unsupported mandatory criterion earns no points and stays visible in the review. It has already reduced the weighted fraction. There is no second penalty based on the number of gaps.
 
 For example, ten ordinary matches earn 30 points. With a mandatory certification and a ten-year requirement both unverified, the result is 30/38, rounded to 79%. Fewer than five distinct criteria impose a separate 79% ceiling because the sample is small. A description without comparable criteria receives no score.
 
 ## Evidence limits
 
 - The matcher removes email and link tokens before examining the surrounding text. It separates clear statements of contrast and local qualifiers. In “Used Python but never used SQL,” Python earns credit and SQL remains unverified. A negative or ambiguous mention, a shorter duration or a different certification level may appear as a quote for manual review. These quotes earn zero points.
-- A single positive statement must meet the stated experience minimum and any recognized technology or domain in that requirement. The lower bound of a range is used. Separate roles, overlapping dates and repeated claims are never added together. CareerKit does not infer experience from dates.
+- A single positive statement must meet the stated experience minimum and any recognized technology or domain in that requirement. The lower bound of a range is used. Separate roles, overlapping dates and repeated claims are never added together. AspirantsForYou does not infer experience from dates.
 - ISTQB Foundation and Advanced are distinct. A course, an exam in preparation, a negative statement or a goal is insufficient evidence for a completed credential. Named degree fields and levels are checked where recognized. Some unrecognized explicit requirements remain open for manual review.
 - A positive mention cannot establish proficiency, the authenticity or validity of a credential, or the employer's acceptance of an equivalent degree. Section headings, lists, qualifiers, profession-specific vocabulary and abbreviations are interpreted with English-language rules. Unusual layouts, incomplete source excerpts and ambiguous phrasing can affect matches and gaps. Up to 200 distinct criteria are evaluated.
 - Repeating a recognized term in the resume adds no points. A missing qualification is never supplied by the scorer. Review any suggested edits against the original document before sharing them.
