@@ -18,6 +18,8 @@ it("has an indexable-route allowlist and a real noindex not-found document", () 
   expect(() => dynamicRouteFiles("/learn/../index")).toThrow();
   const html = notFoundHtml(template.replace("</head>", '<link rel="canonical" href="https://example.org/" /></head>'), "Toolkit");
   expect(html).toContain("Page not found · Toolkit");
+  expect(html).toContain('<main class="prerender"><h1>Page not found</h1>');
+  expect(html).toContain('</main><div id="root"></div>');
   expect(html).toContain('name="robots" content="noindex"');
   expect(html).not.toContain('rel="canonical"');
 });

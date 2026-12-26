@@ -72,7 +72,12 @@ export function renderPage(template: string, page: PageMeta, opts: SiteOptions):
     [/<meta name="description" content="([^"]*)" \/>/, (_m, site) => `<meta name="description" content="${esc(page.description)}" data-default="${site}" />`],
     [/<meta property="og:title" content="[^"]*" \/>/, () => `<meta property="og:title" content="${esc(title)}" />`],
     [/<meta property="og:description" content="[^"]*" \/>/, () => `<meta property="og:description" content="${esc(page.description)}" />`],
-    [/<div id="root"><\/div>/, () => `<div id="root"><main class="prerender"><h1>${esc(page.title)}</h1><p>${esc(page.description)}</p><p><a href="/tools">All tools</a></p></main></div>`],
+    [/<div id="root"><\/div>/, () => {
+      const summary = `<main class="prerender"><h1>${esc(page.title)}</h1><p>${esc(page.description)}</p><p><a href="/tools">All tools</a></p></main>`;
+      // Keep the 404 readable across React's first, empty render. main.tsx
+      // removes this sibling once the router has rendered the interactive page.
+      return page.route === "/404" ? `${summary}<div id="root"></div>` : `<div id="root">${summary}</div>`;
+    }],
   ];
   let out = template;
   for (const [re, to] of swaps) {
