@@ -79,6 +79,73 @@ export async function wordXml(bytes) {
   }
 }
 
+// Collect each printed line with its position. Positions decide only whether two
+// printed lines belong together. They never reorder or remove any text.
+function addItem(line, item) {
+  line.text += item.str + (item.hasEOL ? '' : ' ');
+  if (!item.str.trim()) return;
+  const [a, b, , , x, y] = item.transform ?? [];
+  if (!(a > 0) || b || ![x, y, item.width, item.height].every(Number.isFinite)) { line.unknown = true; return; }
+  if (line.x === undefined) Object.assign(line, { x, y, size:item.height, font:item.fontName, first:item });
+  else if (onlyBullets.test(line.first.str) && line.textX === undefined) line.textX = x;
+  line.right = x + item.width;
+  line.lastFont = item.fontName;
+}
+
+function continues(previous, line, right) {
+  if (previous.unknown || line.unknown || previous.x === undefined || line.x === undefined) return false;
+  const gap = previous.y - line.y, text = line.text.trim(), before = previous.text.trim();
+  if (!(gap > 0 && gap <= line.size * 1.5) || Math.abs(previous.size - line.size) > 0.6 ||
+      startsBullet.test(text) || section.test(text) || previous.length + text.length > 1_200) return false;
+  // A wrapped list item hangs below its own text, to the right of its marker.
+  if (previous.list) return line.x - previous.list.marker >= 4 && Math.abs(line.x - previous.list.text) <= 6;
+  // Elsewhere, require a full line that had no room for the next word.
+  if (Math.abs(previous.x - line.x) > 1 || previous.lastFont !== line.font || section.test(before) ||
+      /[.!?:]$|@|https?:\/\//.test(before) || /@|https?:\/\//.test(text)) return false;
+  const word = line.first.str.trimStart().split(/\s/, 1)[0];
+  return previous.right + line.size * 0.28 + line.first.width * word.length / line.first.str.length > right;
+}
+
+function joinWrapped(lines) {
+  const right = Math.max(...lines.map(line => line.right ?? 0));
+  const result = [];
+  for (const line of lines) {
+    const previous = result.at(-1);
+    line.length = line.text.length;
+    if (previous && continues(previous, line, right)) {
+      const before = previous.text.trimEnd(), text = line.text.trim();
+      const hyphen = /\p{L}[-\u00ad]$/u.test(before) && /^\p{Ll}/u.test(text);
+      previous.text = (hyphen ? before.replace(/\u00ad$/, '') : before + ' ') + text;
+      Object.assign(previous, { y:line.y, right:line.right, lastFont:line.lastFont, length:previous.text.length });
+      continue;
+    }
+    const marked = line.first?.str.match(startsBullet) && line.first.str.match(/^\S\s+(?=\S)/u)?.[0];
+    if (line.textX !== undefined) line.list = { marker:line.x, text:line.textX };
+    else if (marked && !line.unknown) line.list = { marker:line.x, text:line.x + line.first.width * marked.length / line.first.str.length };
+    result.push(line);
+  }
+  return result.map(line => line.text.trimEnd()).join('\n').trim();
+}
+
+// "LinkedIn" is useless in an exported resume without its address. Replace a
+// bare label only with the web address already attached to it in the document.
+const linkHosts = { linkedin:/(?:^|\.)linkedin\.com$/, github:/(?:^|\.)github\.com$/, portfolio:/./, website:/./ };
+function linkedAddress(item, links) {
+  const label = item.str.trim().toLowerCase();
+  const [, , , , x, y] = item.transform ?? [];
+  if (!Object.hasOwn(linkHosts, label) || !Number.isFinite(x) || !Number.isFinite(y)) return item;
+  const middle = x + item.width / 2, matches = links.filter(({ rect }) =>
+    middle >= rect[0] && middle <= rect[2] && y + item.height / 2 >= rect[1] && y <= rect[3]);
+  if (matches.length !== 1) return item;
+  try {
+    const url = new URL(matches[0].url);
+    const address = (url.hostname.replace(/^www\./, '') + url.pathname).replace(/\/$/, '');
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.port ||
+        !linkHosts[label].test(url.hostname) || !/^[\w./~%-]{4,120}$/.test(address)) return item;
+    return { ...item, str:address };
+  } catch { return item; }
+}
+
 async function pages(task) {
   const pdf = await task.promise;
   if (pdf.numPages > 40) throw new ImportError('Choose a PDF of up to 40 pages.');
@@ -86,22 +153,25 @@ async function pages(task) {
   let length = 0;
   for (let index = 1; index <= pdf.numPages; index++) {
     const page = await pdf.getPage(index);
+    const links = index === 1 ? (await page.getAnnotations?.().catch(() => []) ?? [])
+      .filter(row => row.subtype === 'Link' && typeof row.url === 'string' && row.rect?.length === 4) : [];
     const reader = page.streamTextContent().getReader();
-    const parts = [];
+    const lines = [{ text:'' }];
     try {
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
         for (const item of value.items) {
           if (typeof item.str !== 'string') continue;
-          const part = item.str + (item.hasEOL ? '\n' : ' ');
-          length += part.length;
+          const linked = linkedAddress(item, links);
+          length += linked.str.length + 1;
           if (length > 100_000) throw new ImportError(tooLong);
-          parts.push(part);
+          addItem(lines.at(-1), linked);
+          if (item.hasEOL) lines.push({ text:'' });
         }
       }
     } finally { reader.releaseLock(); page.cleanup(); }
-    const text = parts.join('').split('\n').map(line => line.trimEnd()).join('\n').trim();
+    const text = joinWrapped(lines);
     if (!/[\p{L}\p{N}]/u.test(text)) {
       throw new ImportError(pdf.numPages === 1 ? unreadable :
         'A PDF page has no readable text. Remove blank pages or add a text layer to scans, then retry. You can also paste the complete resume.');

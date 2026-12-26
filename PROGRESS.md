@@ -2,12 +2,20 @@
 
 ## Current phase
 
-December 25, 2026 · 0.6.16 candidate on `careerkit/migration`. Drafts for six live Canadian QA postings on Lever were reviewed locally with an applicant's resume, which was not stored in the repository or sent anywhere.
+December 26, 2026 · 0.6.17 candidate on `careerkit/migration`. An exported resume and letter were checked visually from an applicant's PDF, which was not stored in the repository or sent anywhere.
+
+- Six bullets and two education lines had been split across paragraphs, and three profile links had lost their addresses. All now export complete. The two-page original still exports as three pages in the classic and compact templates.
+- The intermittent `connected-smoke` timeout was reproduced. When the toolbar opens during a page load, Chrome sometimes gives the popup no page address, and the popup showed unrelated tools. It now says so. Reopening it restored access every time this was observed.
+- Tests on Node 24. TypeScript, 424 Node checks and the build passed. 28 of 29 Chromium workflows passed in the full run. `connected-smoke` failed on a missing null check in its new wait, which was corrected. It then passed 9 of 9 runs and used the reopen step once.
+- Next. Owner approval to publish 0.6.17.
+
+## Prior release · 0.6.16
+
+December 25, 2026 · 0.6.16 on `careerkit/migration`, published at `326a893` with owner approval. The Worker build and GitHub check succeeded and the live ZIP matched its checksum. Drafts for six live Canadian QA postings on Lever were reviewed locally with an applicant's resume, which was not stored in the repository or sent anywhere.
 
 - The reader had kept only the introduction of each posting (1,145 to 1,943 characters). It now reads 4,174 to 6,146 characters, including requirements. Match estimates changed from 50% or unavailable to between 36% and 68%.
 - The cover letters had contained no work history because every resume bullet opened with a topic label. All six now use three examples from the resume.
 - Tests on Node 24. TypeScript, 423 Node checks and the build passed. 28 of 29 Chromium workflows passed in the full run. `connected-smoke` timed out waiting for the Tracker popup. It then passed 10 of 12 repeat runs, and the unchanged 0.6.15 code failed the same step in 1 of 5. The cause is not known.
-- Next. Owner approval to publish 0.6.16. Find the cause of the intermittent `connected-smoke` timeout.
 
 ## Prior release · 0.6.15
 

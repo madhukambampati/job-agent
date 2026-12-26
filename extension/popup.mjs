@@ -761,6 +761,9 @@ async function openTools() {
   await showAssistance();
   await showVerification();
   if (paired) await offerReceipts(active).catch(() => status('Open Tracker again or import the exported outcome.'));
+  // Chrome can withhold the page when the toolbar is opened during a load.
+  // Only another click on the toolbar grants access. Never ask for more permissions.
+  else if (!active?.url) status('Chrome did not share this page. If it was still loading, close this window and open the extension again.');
   // Reopening the toolbar is the only post-fill read without a separate check
   // action. There is no background browsing or persistent access to the page.
   if (!find('receipt').hidden) await checkReceipt().catch(() => false);

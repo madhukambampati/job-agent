@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.6.16 · Release candidate · December 25, 2026
+## 0.6.17 · Release candidate · December 26, 2026
+
+- PDF resumes keep each wrapped bullet and full paragraph line together. Earlier versions could leave the end of a bullet as a separate paragraph in the exported resume.
+- A bare LinkedIn, GitHub, Portfolio or Website label at the top of a PDF resume is replaced by the web address already linked to it, so the address survives export. Tracking parameters are removed.
+- The extension explains when Chrome has not shared a page that was still loading, and asks the applicant to reopen it.
+
+## 0.6.16 · Released · December 25, 2026
 
 - Reading a Lever job now includes the duties, requirements and other listed sections. Earlier versions read only the introduction, so matches and documents were based on an incomplete posting.
 - Resume bullets that open with a topic, such as "API testing: Tested ...", now count as work examples in the cover letter. Topics that describe a team, goal or plan are still left out.

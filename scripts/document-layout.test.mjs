@@ -215,11 +215,15 @@ test('23 detached PDF markers rejoin their achievements in preview, DOCX and sel
   while (lines.length) source.addPage([612,792]).drawText(lines.splice(0,56).join('\n'), { x:42, y:746, size:10, lineHeight:12 });
   const expected = detached.replaceAll('•\n','• ');
   const imported = await pdfText(await source.save(), pdfjs);
-  assert.equal(imported, expected);
+  assert.equal(plain(imported), plain(expected));
+  // Full printed lines rejoin. Sections, dates and short lines stay separate.
+  assert.match(imported, /payment systems, data services and accessibility\..* into test plans, designing test fixtures/);
+  assert.match(imported, /\nExperience\nSenior quality engineer \| Example Studio \| 2021–2025\n• Designed/);
+  assert.match(imported, /\nCertifications\nFoundation Level Software Testing \| 2019\nLanguages\nEnglish and French$/);
   for (const text of [detached, imported]) {
     const rows = documentLayout(text);
     assert.equal(rows.filter(row => row.type === 'bullet').length, 23);
-    assert.equal(rows.map(row => row.text).join('\n'), expected);
+    assert.equal(plain(rows.map(row => row.text).join('\n')), plain(expected));
   }
   for (const template of templates) {
     const docx = await renderApplicationDocx(detached, 'resume', template);
@@ -246,6 +250,31 @@ test('23 detached PDF markers rejoin their achievements in preview, DOCX and sel
     } finally { await task.destroy(); }
     assert.equal(plain(await pdfText(new Uint8Array(await file.arrayBuffer()), pdfjs)), plain(expected));
   }
+});
+
+test('PDF import rejoins hanging list lines and shows the address behind a bare profile label', async () => {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const { PDFDocument, PDFString } = await import('pdf-lib');
+  const pdf = await PDFDocument.create(), page = pdf.addPage([612,792]);
+  const at = (text, x, y, size=10) => page.drawText(text, {x,y,size});
+  const link = (rect, url) => pdf.context.register(pdf.context.obj({ Type:'Annot', Subtype:'Link', Rect:rect, Border:[0,0,0],
+    A:{ Type:'Action', S:'URI', URI:PDFString.of(url) } }));
+  at('Alex Example',42,750,16); at('LinkedIn',42,730); at('GitHub',142,730); at('Portfolio',242,730);
+  const { PDFName } = await import('pdf-lib');
+  page.node.set(PDFName.of('Annots'), pdf.context.obj([
+    link([40,727,90,742],'https://www.linkedin.com/in/alex-example/?trk=private'),
+    link([140,727,190,742],'https://tracker.example.test/github'),
+    link([240,727,290,742],'https://alex.example.test/work'),
+  ]));
+  at('Experience',42,700,12);
+  at('•',46,680); at('Traced a defect to unordered SQL results that broke',54,680); at('JSON checks, and fixed it.',56,668);
+  at('•',46,654); at('Tested reports;',54,654); at('Mentored two analysts.',56,642);
+  at('Toronto office',42,628); at('Montréal office',42,616);
+  const text = await pdfText(await pdf.save(), pdfjs);
+  assert.match(text, /linkedin\.com\/in\/alex-example\s+GitHub\s+alex\.example\.test\/work/);
+  assert.doesNotMatch(text, /trk|tracker/);
+  assert.match(text, /•\s+Traced a defect to unordered SQL results that broke JSON checks, and fixed it\.\n/);
+  assert.match(text, /•\s+Tested reports; Mentored two analysts\.\nToronto office\nMontréal office$/);
 });
 
 test('long resumes keep all selectable content instead of truncating to two pages', async () => {

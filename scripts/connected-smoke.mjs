@@ -163,16 +163,23 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
     await controls.evaluate(()=>chrome.extension.getViews({type:'popup'}).forEach(view=>view.close()));
     await controls.waitForFunction(()=>!chrome.extension.getViews({type:'popup'}).length);
   }
-  async function toolbar(page,selector) {
+  async function toolbar(page,selector,reopened=false) {
     await dismiss();
     await page.bringToFront();
     const {targetInfos}=await cdp.send('Target.getTargets',{filter:[{type:'tab'}]});
     const {targetId}=targetInfos.find(target=>target.url===page.url());
     await cdp.send('Extensions.triggerAction',{id,targetId});
-    await controls.waitForFunction(key=>{
-      const el=chrome.extension.getViews({type:'popup'})[0]?.document.querySelector(key);
-      return el?.checkVisibility() && !el.disabled;
+    const shown=await controls.waitForFunction(key=>{
+      const doc=chrome.extension.getViews({type:'popup'})[0]?.document, el=doc?.querySelector(key);
+      if (el?.checkVisibility() && !el.disabled) return 'ready';
+      return doc?.querySelector('#status')?.textContent.startsWith('Chrome did not share this page.') && 'withheld';
     },selector);
+    // Follow the popup's own instruction once when it was opened mid-load.
+    if (await shown.jsonValue()==='withheld') {
+      assert.ok(!reopened,'Chrome withheld the page twice');
+      console.log('Reopened the toolbar after a page load');
+      return toolbar(page,selector,true);
+    }
     const popup=await controls.evaluateHandle(()=>chrome.extension.getViews({type:'popup'})[0].document);
     return {
       popup,
