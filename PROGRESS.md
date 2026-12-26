@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 26, 2026 · AspirantsForYou website presentation on `careerkit/migration`, based on b2dd25d.
+
+- Replaced the desktop sidebar with top navigation, Documents and Profile menus. Job search now uses a lightweight paper plane illustration, a highlighted first result, compact rows and a full-width detail view. Mobile keeps its bottom navigation.
+- The first result follows the existing sort order. Its estimate and evidence use the existing match engine. The four illustrated steps describe the review path. They do not initiate an application. No changes to job feeds, scoring, submission rules, the extension or personal data storage.
+- TypeScript, the production build and 452 Node tests passed. Eight local Chromium suites passed, covering navigation, job details, resume matches, direct links, feed updates, touch targets, browser workflows and Autopilot loading recovery. The touch audit found zero issues across 2,277 targets. A synthetic resume check at ten widths from 320 to 1500 CSS pixels found no horizontal overflow.
+- Next checks are deployment verification and real low-memory phones including iOS Safari. No applications were sent during these tests.
+
+## Previous interface · 7282e95
+
 December 26, 2026 · AspirantsForYou interface refresh on `careerkit/migration`, based on 9c7e704. The extension stays at 0.6.23.
 
 - Completed the responsive navigation, new themes, job list and detail views, dashboard, tracker, Autopilot queue, application review and document tools. Local career records keep their original keys. The website uses a bundled font, compressed artwork and SVG icons. At 820 CSS pixels and below the initial view renders up to ten jobs and uses a gradient in place of the landscape.

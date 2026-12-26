@@ -12,7 +12,7 @@ import DiscoveryFields,{SupportCoverage,SupportDetails} from './discovery-fields
 import {suggestQuery} from './lib/suggest.mjs';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Zap, ArrowUpDown, Coins, ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Columns3, MapPin, ChevronDown, RefreshCw, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, Globe2, LockKeyhole, Moon, Plus, Search, Send, Sun, X } from 'lucide-react';
+import { FileText, Flag, Mail, Sparkles, UserRound, Zap, ArrowUpDown, Coins, ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Columns3, MapPin, ChevronDown, RefreshCw, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, Globe2, LockKeyhole, Moon, Plus, Search, Send, Sun, X } from 'lucide-react';
 import { countries, matchesJob, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions, relatedTestingQuery } from './lib/jobs.mjs';
 import { localDateKey } from './lib/calendar.mjs';
 import { jobLanding } from './lib/landing.mjs';
@@ -26,6 +26,7 @@ import { clearCareerKit, download, readLocal, saveLocal } from './lib/local.mjs'
 import { feedSignal, validFeed, getFeedFile, getRegion, employerFiles, type Feed, type Region } from './lib/public-feed';
 import './style.css';
 import './discovery.css';
+import './flight.css';
 import {Workspace,tools} from './workspace';
 import {JobTools,PreferenceCheck,Comparison,SearchPresets,useConnection,Connection,getHidden} from './job-actions';
 import {readSession} from './lib/auto-session';
@@ -126,6 +127,40 @@ function JobMeta({job}) {
     {location && <span className={location!==job.location?'multi-place':undefined} title={job.location}><MapPin size={14}/>{location}</span>}
     {job.workplace && <span><Globe2 size={14}/>{job.workplace==='hybrid'?'Hybrid':job.workplace==='onsite'?'Onsite':job.remoteEligibility === 'worldwide' ? 'Worldwide remote' : 'Remote'}</span>}
     {type && <span><BriefcaseBusiness size={14}/>{employmentLabel(type)}{hourlySchedule && ' schedule'}</span>}
+  </div>;
+}
+
+// This is a map of the review flow. Only an actual score can tick the
+// match step, and no preparation or submission is implied by a card view.
+function ReviewPath({scored}:{scored:boolean}) {
+  return <ol className="review-path" aria-label="Application steps">
+    <li className={scored?'scored':''}><span>{scored?<Check/>:<Search/>}</span>Match</li>
+    <li><span><FileText/></span>Resume</li>
+    <li><span><Mail/></span>Cover letter</li>
+    <li><span><UserRound/></span>Your approval</li>
+  </ol>;
+}
+
+function MatchHighlights({job,score,fit,hasResume,open}:{job:any,score:number|null,fit:ReturnType<typeof skillFit>,hasResume:boolean,open:()=>void}) {
+  const hits=fit?.hits.slice(0,3) ?? [];
+  const gap=fit?.gaps[0];
+  return <div className="flight-evidence">
+    {hits.map(term=><span key={term}><Check size={17}/>{term}</span>)}
+    {gap && <span className="to-review"><Flag size={15}/>Check · {gap}</span>}
+    {!hits.length && !gap && <span>
+      {job.metadataOnly ? 'The job description is needed to estimate a match.'
+       : !hasResume ? 'Add a resume to check your match on this device.'
+       : score==null ? 'No comparable requirements in this listing.'
+       : 'Match estimated from the available job requirements.'}
+    </span>}
+    {score!=null && <details className="match-why">
+      <summary>Why this match?</summary>
+      <p>This estimate compares your resume with the available requirements. It is not an employer ATS score.</p>
+      {!!fit?.hits.length && <p>Found in your resume · {fit.hits.join(', ')}</p>}
+      {!!fit?.gaps.length && <p>Unverified in your resume · {fit.gaps.join(', ')}</p>}
+      {job.descriptionTruncated && <p>This listing provides an excerpt only.</p>}
+    </details>}
+    <button type="button" className="inspect-role" onClick={open}>View role <ArrowUpRight size={15}/></button>
   </div>;
 }
 
@@ -709,7 +744,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
       const panel = detail.current;
       if (!panel) return;
       panel.scrollTop = 0;
-      if (matchMedia('(max-width: 820px)').matches) {panel.focus(); panel.scrollIntoView({block:'start'});}
+      panel.focus({preventScroll:true}); panel.scrollIntoView({block:'start'});
     });
     const next = [job, ...recent.filter(item => item.id !== job.id)].slice(0, 30);
     setRecent(next); saveLocal('recent', next);
@@ -794,95 +829,10 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           setMinMatch(selectedResume?preset.minMatch:'');setList('feed');
         }}/>;
   const workplaces=['','remote','hybrid','onsite'].filter(item=>!item||styles.includes(item)||filter.workplace===item);
-  if (inlineQueue) return <div className="wrap apply-page">
-    <button type="button" onClick={()=>{
-      setInlineQueue(null);setTracking(n=>n+1);
-      requestAnimationFrame(()=>queueTrigger.current?.focus());
-    }}><ArrowLeft size={16}/> Back to jobs</button>
-    <h1 ref={queueHeading} tabIndex={-1}>Review queue</h1>
-    <Suspense fallback={<p role="status">Opening your review queue…</p>}>
-      <Queue base={selectedResume ?? null} startFilters={inlineQueue} versions={versions} setVersions={setVersions}
-        setBase={next=>{setBase(next);setVersion(next?.id || '');setMinMatch('');}}/>
-    </Suspense>
-  </div>;
-  return <>
-    <section className="wrap sky-banner search-banner">
-      <h1>{heading==='Find jobs'?<>Your next <em>move.</em></>:heading}</h1>
-      <p>Find roles that fit your skills and goals.</p>
-        <form className="search" onSubmit={event => { event.preventDefault(); void completeSearch(); }}>
-          <label className="query"><Search size={19}/><input aria-label="Job title, skill, or company" placeholder="Job title, skill, or company" value={filter.query} onChange={event => set('query', event.target.value)}/></label>
-          <label className="country"><MapPin size={18}/><select aria-label="Country" value={country} onChange={event => {countrySelected.current=true;setCountry(event.target.value);}}>{[...countries].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
-          <label className="when"><Clock3 size={17}/><select aria-label="Date posted" value={filter.since ? 'custom' : filter.days} onChange={e => datePosted(e.target.value)}>{dateOptions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
-          <button className="primary" aria-label="Search jobs">Search jobs <ArrowRight size={17}/></button>
-        </form>
-    </section>
-    <section className="wrap results" id="results">
-      <div className="search-controls">
-        <div className="filter-bar">
-          <label><select aria-label="Job role" value={filter.role} onChange={e => set('role',e.target.value)}><option value="">All roles</option>{roleOptions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={15}/></label>
-          <button aria-expanded={showFilters} aria-controls="job-filters" aria-label="More filters" onClick={() => setShowFilters(!showFilters)}>
+  const filtersButton=<button type="button" className="flight-filters" aria-expanded={showFilters} aria-controls="job-filters" aria-label="More filters" onClick={() => setShowFilters(!showFilters)}>
             <SlidersHorizontal size={15}/>Filters{advancedCount ? ' (' + advancedCount + ')' : ''}
-          </button>
-          <label className="quick"><select aria-label="Quick filter by workplace" value={filter.workplace} onChange={e=>set('workplace',e.target.value)}>
-            {workplaces.map(item=><option key={item} value={item}>{employmentLabel(item)||'Workplace'}</option>)}
-          </select><ChevronDown size={15}/></label>
-          <label className="quick"><select aria-label="Quick filter by job type" value={filter.type} onChange={e=>set('type',e.target.value)}>
-            {['',...employmentOptions].map(item=><option key={item} value={item}>{employmentLabel(item)||'Job type'}</option>)}
-          </select><ChevronDown size={15}/></label>
-          <button aria-label="Listing sources" className="sources-button" title={"Filter by listing source · "+sourceLabel} aria-expanded={sourcesOpen} aria-controls="source-options" onClick={()=>setSourcesOpen(!sourcesOpen)}><span>{sourceLabel}</span><ChevronDown size={15}/></button>
-        </div>
-        {!compact && presets}
-      </div>
-      <div id="source-options" hidden={!sourcesOpen}>
-        <div className="employer-routes">
-          <div className="site-switch" role="group" aria-label="Listing sources">
-            <button type="button" className="direct-toggle" aria-pressed={!!filter.destination && filter.destination!=='board'}
-              onClick={()=>set('destination',filter.destination==='direct' ? '' : 'direct')}>
-              {filter.destination && filter.destination!=='board' ? <Check size={16}/> : <ArrowUpRight size={16}/>}
-              Direct to employer
-            </button>
-            <button type="button" aria-pressed={!filter.destination} onClick={()=>set('destination','')}>All sources</button>
-          </div>
-          <div className="portal-switch" role="group" aria-label="Filter by employer portal">
-            {['Greenhouse','Ashby','Lever','Workday'].map(portal=>
-              <button type="button" key={portal} aria-pressed={filter.destination===portal}
-                onClick={()=>set('destination',filter.destination===portal?'direct':portal)}>{portal}</button>)}
-          </div>
-          <EmployerBoards/>
-        </div>
-      </div>
-      <div className="job-utilities">
-        <ResumeStart base={selectedResume ?? null} versions={versions} onChange={(next,items)=>{
-        setBase(next);setVersions(items);setVersion(next?.id || '');setMinMatch(null);
-      }}/>
-          <div className="feed-title">
-            {manifest && <details className="refresh">
-              <summary>
-                <span>Updated <FeedTime value={manifest.refreshed}/></span>
-                {(stale || !!failedSources.length) && <span className="feed-stale" role="status">
-                  {stale ? 'May be stale' : failedSources.length===1?'1 source delayed':failedSources.length+' sources delayed'}
-                </span>}
-                <ChevronDown size={13}/>
-              </summary>
-              <div className="feed-sources" tabIndex={0} role="region" aria-label="Job feed details">
-                {stale && <p>Listings may be stale. The last successful refresh was over four hours ago.</p>}
-                {!!allFailures.length && <p>Could not refresh {allFailures.join(', ')}. Only earlier listings may be available from those sources.</p>}
-                {Number.isFinite(postedTime(newest)) && <strong>Newest worldwide post <FeedTime value={newest}/></strong>}
-                <p>Any time includes all current listings in our feeds, regardless of posting date. Coverage includes selected employer postings and job boards. Some daily feeds list only the title, location and employer link.</p>
-                <p>Refreshes are scheduled every two hours, with longer intervals for some sources. Runs can be delayed or missed. Jobicy delays listings by 3 hours, Remotive and Remote First Jobs by 24 hours.</p>
-                <SourceHealth manifest={manifest}/>
-              </div>
-            </details>}
-            <button title="Check for updates" aria-label="Check for updates" disabled={checking || loading} onClick={() => void check(true)}>
-              <RefreshCw size={15}/>
-            </button>
-          </div>
-        {compact && presets}
-      </div>
-      {matching && <p className="muted">{selectedResume
-        ? minMatch ? 'Showing estimated matches of '+minMatch+'% or more. Jobs without a score are hidden.' : 'Showing all results, including jobs without a score.'
-        : 'Add a resume to rank these jobs on your device. Until then you’re browsing all jobs.'}</p>}
-      <div className="results-heading">
+          </button>;
+  const resultTools=<div className="results-heading">
         <div className="switches">
           <h2><button aria-pressed={list==='feed' && !personal} onClick={()=>switchView(false)}>
             {estimate ? 'Jobs' : 'Latest jobs'}
@@ -915,7 +865,99 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           : preferEmployers && manifest?.employerPages && region ? 'No direct employer feed here. Showing all sources.'
           : 'Recent jobs with descriptions first.'}</span>
       </div>}
+      </div>;
+  if (inlineQueue) return <div className="wrap apply-page">
+    <button type="button" onClick={()=>{
+      setInlineQueue(null);setTracking(n=>n+1);
+      requestAnimationFrame(()=>queueTrigger.current?.focus());
+    }}><ArrowLeft size={16}/> Back to jobs</button>
+    <h1 ref={queueHeading} tabIndex={-1}>Review queue</h1>
+    <Suspense fallback={<p role="status">Opening your review queue…</p>}>
+      <Queue base={selectedResume ?? null} startFilters={inlineQueue} versions={versions} setVersions={setVersions}
+        setBase={next=>{setBase(next);setVersion(next?.id || '');setMinMatch('');}}/>
+    </Suspense>
+  </div>;
+  return <>
+    <section className="wrap search-banner">
+      <div className="flight-title">
+      <span><Sparkles size={17} aria-hidden="true"/> Your job search</span>
+      <h1>{heading==='Find jobs'?<>Your next <em>move.</em></>:heading}</h1>
       </div>
+        <form className="search" onSubmit={event => { event.preventDefault(); void completeSearch(); }}>
+          <label className="query"><Search size={19}/><input aria-label="Job title, skill, or company" placeholder="Job title, skill, or company" value={filter.query} onChange={event => set('query', event.target.value)}/></label>
+          <label className="country"><MapPin size={18}/><select aria-label="Country" value={country} onChange={event => {countrySelected.current=true;setCountry(event.target.value);}}>{[...countries].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
+          <label className="when"><Clock3 size={17}/><select aria-label="Date posted" value={filter.since ? 'custom' : filter.days} onChange={e => datePosted(e.target.value)}>{dateOptions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
+          {!compact && filtersButton}
+          <button className="primary" aria-label="Search jobs">Search jobs <ArrowRight size={17}/></button>
+        </form>
+    </section>
+    <section className="wrap results" id="results">
+      <div className="flight-tools">
+      <div className="search-controls">
+        <div className="filter-bar">
+          <label><select aria-label="Job role" value={filter.role} onChange={e => set('role',e.target.value)}><option value="">All roles</option>{roleOptions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={15}/></label>
+          {compact && filtersButton}
+          <label className="quick"><select aria-label="Quick filter by workplace" value={filter.workplace} onChange={e=>set('workplace',e.target.value)}>
+            {workplaces.map(item=><option key={item} value={item}>{employmentLabel(item)||'Workplace'}</option>)}
+          </select><ChevronDown size={15}/></label>
+          <label className="quick"><select aria-label="Quick filter by job type" value={filter.type} onChange={e=>set('type',e.target.value)}>
+            {['',...employmentOptions].map(item=><option key={item} value={item}>{employmentLabel(item)||'Job type'}</option>)}
+          </select><ChevronDown size={15}/></label>
+          <button aria-label="Listing sources" className="sources-button" title={"Filter by listing source · "+sourceLabel} aria-expanded={sourcesOpen} aria-controls="source-options" onClick={()=>setSourcesOpen(!sourcesOpen)}><span>{sourceLabel}</span><ChevronDown size={15}/></button>
+        </div>
+        {!compact && presets}
+      </div>
+      <div className="job-utilities">
+        <ResumeStart base={selectedResume ?? null} versions={versions} onChange={(next,items)=>{
+        setBase(next);setVersions(items);setVersion(next?.id || '');setMinMatch(null);
+      }}/>
+          <div className="feed-title">
+            {manifest && <details className="refresh">
+              <summary>
+                <span>Updated <FeedTime value={manifest.refreshed}/></span>
+                {(stale || !!failedSources.length) && <span className="feed-stale" role="status">
+                  {stale ? 'May be stale' : failedSources.length===1?'1 source delayed':failedSources.length+' sources delayed'}
+                </span>}
+                <ChevronDown size={13}/>
+              </summary>
+              <div className="feed-sources" tabIndex={0} role="region" aria-label="Job feed details">
+                {stale && <p>Listings may be stale. The last successful refresh was over four hours ago.</p>}
+                {!!allFailures.length && <p>Could not refresh {allFailures.join(', ')}. Only earlier listings may be available from those sources.</p>}
+                {Number.isFinite(postedTime(newest)) && <strong>Newest worldwide post <FeedTime value={newest}/></strong>}
+                <p>Any time includes all current listings in our feeds, regardless of posting date. Coverage includes selected employer postings and job boards. Some daily feeds list only the title, location and employer link.</p>
+                <p>Refreshes are scheduled every two hours, with longer intervals for some sources. Runs can be delayed or missed. Jobicy delays listings by 3 hours, Remotive and Remote First Jobs by 24 hours.</p>
+                <SourceHealth manifest={manifest}/>
+              </div>
+            </details>}
+            <button title="Check for updates" aria-label="Check for updates" disabled={checking || loading} onClick={() => void check(true)}>
+              <RefreshCw size={15}/>
+            </button>
+          </div>
+        {compact && presets}
+      </div>
+      </div>
+      <div id="source-options" hidden={!sourcesOpen}>
+        <div className="employer-routes">
+          <div className="site-switch" role="group" aria-label="Listing sources">
+            <button type="button" className="direct-toggle" aria-pressed={!!filter.destination && filter.destination!=='board'}
+              onClick={()=>set('destination',filter.destination==='direct' ? '' : 'direct')}>
+              {filter.destination && filter.destination!=='board' ? <Check size={16}/> : <ArrowUpRight size={16}/>}
+              Direct to employer
+            </button>
+            <button type="button" aria-pressed={!filter.destination} onClick={()=>set('destination','')}>All sources</button>
+          </div>
+          <div className="portal-switch" role="group" aria-label="Filter by employer portal">
+            {['Greenhouse','Ashby','Lever','Workday'].map(portal=>
+              <button type="button" key={portal} aria-pressed={filter.destination===portal}
+                onClick={()=>set('destination',filter.destination===portal?'direct':portal)}>{portal}</button>)}
+          </div>
+          <EmployerBoards/>
+        </div>
+      </div>
+      {matching && <p className="muted">{selectedResume
+        ? minMatch ? 'Showing estimated matches of '+minMatch+'% or more. Jobs without a score are hidden.' : 'Showing all results, including jobs without a score.'
+        : 'Add a resume to rank these jobs on your device. Until then you’re browsing all jobs.'}</p>}
+      {(compact || !rows.length || active) && resultTools}
       <div className="ck-tools">
         {!!recent.length&&<button aria-pressed={list==='recent'} onClick={()=>{setList(list==='recent'?'feed':'recent');setSelection(null);}}>{list==='recent'?'Back to latest':'Recently viewed'}</button>}
         {!!hidden.length&&<button onClick={()=>skip('')}>Restore skipped ({hidden.length})</button>}
@@ -989,30 +1031,50 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
       </div>}
       <div className={'job-layout' + (!rows.length ? ' no-listings' : '')}>
         <div className="job-list">
-          {rows.map(job => {
+          {rows.map((job, index) => {
             const score=highlighted?.id===job.id && !highlighted.detailPath ? selectedScore : matchFor(job);
-            return <article className={'job' + (highlighted?.id === job.id ? ' current' : '')} key={job.id}>
+            const featured=index===0 && !active;
+            const single=oneTapJob(job);
+            const closed=isExpired(job,now);
+            const open=()=>void choose(job);
+            return <React.Fragment key={job.id}>
+            <article className={'job '+(featured?'spotlight':'listing-row')+(highlighted?.id===job.id?' current':'')}>
             <Brand company={job.company}/>
             <div className="job-body">
-              <h3><button className="job-title" data-job-id={job.id} onClick={() => void choose(job)}>{job.title}</button></h3>
-              <p className="company">{job.company}
-                {score!=null && <strong className="job-estimate" title="Estimated resume-to-job match">{score}%<span className="rs-accessible"> estimated resume-to-job</span> match</strong>}
-              </p>
+              <h3><button className="job-title" data-job-id={job.id} onClick={open}>{job.title}</button></h3>
+              <p className="company">{job.company}</p>
+            </div>
+            <div className="job-facts">
               <JobMeta job={job}/>
               {!!filter.includeUnknown && (filter.type && !employmentType(job) || filter.workplace && !job.workplace) &&
                 <p className="muted">Unconfirmed · {[filter.type && !employmentType(job) && 'employment type',filter.workplace && !job.workplace && 'workplace'].filter(Boolean).join(', ')}</p>}
               {job.salaryText && <p className="salary">{job.salaryText}</p>}
               {['available', 'conditional'].includes(job.sponsorship.status) && <p className="sponsored-role">Visa sponsorship · {sponsorshipLabels[job.sponsorship.status]}</p>}
             </div>
+            {score!=null && <strong className="job-estimate" title="Estimated resume-to-job match">
+              {score}%<span className="rs-accessible"> estimated resume-to-job match</span><span aria-hidden="true">{featured?'Estimated match':' match'}</span>
+            </strong>}
             <button className="save" aria-label={saved.some(item => item.id === job.id) ? 'Unsave' : 'Save'} aria-pressed={saved.some(item => item.id === job.id)} onClick={() => void toggleSave(job)}><Bookmark size={19}/></button>
+            <div className="job-date">
+              <span>{closed ? 'Expired' : postedLabel(postedTime(job.posted),now) || job.postedDay || 'Date unconfirmed'}</span>
+              <SourceLink job={job}/>
+            </div>
+            {featured && <MatchHighlights job={job} score={score} fit={highlighted?.id===job.id ? fit : skillFit(job,indexScore)} hasResume={!!selectedResume} open={open}/>}
             <div className="job-foot">
-              <span>{isExpired(job,now) ? 'Expired' : postedLabel(postedTime(job.posted),now) || job.postedDay || 'Date unconfirmed'} · <SourceLink job={job}/></span>
-              {!isExpired(job,now) && <OneTapButton job={job} notice={setNotice} changed={()=>setTracking(n=>n+1)}/>}
-              {!isExpired(job,now) && <button className={oneTapJob(job)?'review-card':'apply-card'} disabled={opening === job.id} onClick={() => void choose(job,true)}>{oneTapJob(job) ? 'Review first' : reviewDestination(job,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={14}/></button>}
+              {featured && !single && !closed && <ReviewPath scored={score!=null}/>}
+              {!closed && <div className="job-apply">
+                <OneTapButton job={job} notice={setNotice} changed={()=>setTracking(n=>n+1)}/>
+                <button className={single?'review-card':reviewDestination(job,now)?'apply-card short-apply':'apply-card'} disabled={opening === job.id} onClick={() => void choose(job,true)}>
+                  {single ? 'Review first' : reviewDestination(job,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={featured?19:16}/>
+                </button>
+                {featured && !single && <small><LockKeyhole size={13}/> You review before sending</small>}
+              </div>}
             </div>
             <JobTools job={job} estimate={score} match={indexScore} status={status} records={records} skip={skip} compare={compare}
               selected={comparisons.some(item=>item.id===job.id)} country={country} queued={queued.has(job.id)} notice={setNotice}/>
-          </article>})}
+            </article>
+            {featured && !compact && resultTools}
+            </React.Fragment>})}
           {(busy || searching) && list === 'feed' && <p role="status">Loading listings…</p>}
           {noMatches && !showingRelated && <div className="empty search-empty">
             <Search size={22} aria-hidden="true"/>

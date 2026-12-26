@@ -59,7 +59,7 @@ try {
       await reload.waitFor();
       assert.ok(intercepted>0);
       assert.ok(await reload.isEnabled());
-      assert.ok(await nav.getByRole('link',{name:'Find Jobs'}).isVisible());
+      assert.ok(await nav.getByRole('link',{name:'Jobs',exact:true}).isVisible());
       assert.equal(await nav.getByRole('link',{name:'Autopilot'}).getAttribute('aria-current'),'page');
       assert.equal(await setup.isVisible(),false);
       assert.equal(documents,1,'Unexpected automatic reload');

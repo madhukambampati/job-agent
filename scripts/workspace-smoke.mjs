@@ -50,28 +50,48 @@ try{
   const button=name=>page.getByRole('button',{name,exact:true});
   const nav=page.getByRole('navigation',{name:'Main navigation'});
   await page.goto(base+'/dashboard/');
-  const brand=page.locator('.desktop-rail .logo span');
+  const bar=page.locator('.workspace-bar');
+  const brand=bar.locator('.logo span');
   await brand.waitFor();
   // Check the bundled font and the wider fallback seen on other systems.
   await page.evaluate(()=>document.fonts.ready.then(()=>{}));
   for (const font of ['','DejaVu Sans, Verdana, sans-serif']) {
     assert.ok(await brand.evaluate((node,font)=>{
       node.style.fontFamily=font;
-      const fits=node.getBoundingClientRect().right<=node.closest('.rail').getBoundingClientRect().right-8;
+      const fits=node.getBoundingClientRect().right<=node.closest('.workspace-bar').querySelector('nav').getBoundingClientRect().left-8;
       node.style.fontFamily='';
       return fits;
-    },font),'The sidebar name is clipped');
+    },font),'The wordmark overlaps the navigation');
   }
-  await button('Collapse sidebar').click();
-  await button('Expand sidebar').click();
+  const docs=button('Documents');
+  await docs.press('Enter');
+  const studio=bar.getByRole('link',{name:'Resume Studio'});
+  await studio.waitFor();
+  await page.keyboard.press('Tab');
+  assert.equal(await studio.evaluate(node=>document.activeElement===node),true);
+  await page.keyboard.press('Escape');
+  assert.equal(await docs.getAttribute('aria-expanded'),'false');
+  assert.equal(await docs.evaluate(node=>document.activeElement===node),true);
+  await docs.click();
+  await button('Profile menu').click();
+  assert.equal(await docs.getAttribute('aria-expanded'),'false');
+  await bar.getByRole('link',{name:'Check extension'}).waitFor();
+  await page.keyboard.press('Escape');
   const paths=['Dashboard','Find Jobs','Autopilot','Applications','Resume Studio','Cover Letters','Interview Preparation','Profile','Settings'];
-  for(const name of paths){
-    const link=nav.getByRole('link',{name,exact:true});
+  for(const [name,group] of [
+    ['Dashboard','Profile menu'],['Jobs'],['Autopilot'],['Tracker'],
+    ['Resume Studio','Documents'],['Cover Letters','Documents'],['Interview Preparation','Documents'],
+    ['Profile','Profile menu'],['Settings','Profile menu'],
+  ]){
+    if(group) await button(group).click();
+    const link=bar.getByRole('link',{name,exact:true});
     const href=await link.getAttribute('href');
     await link.click();
     await page.waitForURL(base+href);
     await page.locator('#main h1').first().waitFor();
+    if(group) await button(group).click();
     assert.equal(await link.getAttribute('aria-current'),'page',name);
+    if(group) await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,name);
     assert.ok(!(await page.locator('h1').first().innerText()).includes('Page unavailable'));
   }
@@ -122,13 +142,14 @@ try{
   await review.click();
   await page.getByRole('dialog').getByLabel('Job title').waitFor();
   await page.keyboard.press('Escape');
-  await nav.getByRole('link',{name:'Dashboard'}).click();
+  await button('Profile menu').click();
+  await bar.getByRole('link',{name:'Dashboard'}).click();
   await page.locator('.ck-next time').waitFor();
   assert.equal(await page.locator('.ck-next time').getAttribute('datetime'),nextMonth);
   await page.getByRole('link',{name:'Open calendar'}).click();
   await page.locator('.tr-event',{hasText:nextMonth}).waitFor();
   await page.evaluate(()=>localStorage.removeItem('careerkit:tracker'));
-  await nav.getByRole('link',{name:'Find Jobs'}).click();
+  await nav.getByRole('link',{name:'Jobs',exact:true}).click();
   await page.getByRole('link',{name:'Matches',exact:true}).click();
   await page.getByText('4 results',{exact:true}).waitFor();
   await button('More filters').click();

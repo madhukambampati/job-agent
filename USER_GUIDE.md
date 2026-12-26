@@ -1,6 +1,6 @@
 # AspirantsForYou user guide
 
-Start at [Find Jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/). You can search, prepare documents and track applications without an account. On desktop, use the menu above the results to collapse or expand the sidebar. On a phone, the bottom bar takes you to Jobs, Saved, Apply, Tracker and Profile. On paired devices, 1-tap replaces Apply in the bar. Open the top menu for Autopilot and the other tools.
+Start at [Find Jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/). You can search, prepare documents and track applications without an account. On desktop, use **Jobs**, **Autopilot** and **Tracker** in the top bar. Open **Documents** for Resume Studio, Cover Letters and Interview Preparation. Select the profile icon to reach Dashboard, Profile, Settings and extension information. On a phone, the bottom bar takes you to Jobs, Saved, Apply, Tracker and Profile. On paired devices, 1-tap replaces Apply in the bar. Open the top menu for Autopilot and the other tools.
 
 **For a first application**, search for a role under **Direct to employer**, choose **Apply** and add your resume. In **Autopilot**, use **One job** for an outside posting or **Review queue** to check several jobs. Check the drafts, then continue to the employer. **Only you can submit a real application.** A saved review or filled form is still awaiting submission.
 
@@ -19,6 +19,8 @@ Start at [Find Jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/). Yo
 5. Choose **Save profile**. Save the resume separately if you want it to persist. Profiles share the browser's storage and provide no access protection from other people using the same browser profile.
 
 ## 2. Find a role and understand the results
+
+The navy card shows the first job in the current search order. Choose **View role** or a job title for the full details. The icons outline the application steps. A check on Match means an estimate is available. It does not mean you have applied. With a resume selected, expand **Why this match?** to see the available skill evidence.
 
 For example, search for `SDET`, choose **Canada**, pick **Last 7 days** and select **Search jobs**. Open **Filters** to choose **Full-time** and other requirements. Use **Any time** to include undated listings. The other date options include 24 hours, 3 days, 30 days and a custom date.
 

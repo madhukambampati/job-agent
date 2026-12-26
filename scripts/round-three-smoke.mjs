@@ -67,9 +67,12 @@ try {
   });
   const button=name=>page.getByRole('button',{name,exact:true});
   await page.goto(base+'/jobs/canada/');
-  await page.locator('.detail h3').getByText('QA Analyst').waitFor();
+  await page.locator('.spotlight .job-title').filter({hasText:'QA Analyst'}).waitFor();
+  assert.equal(await page.locator('.spotlight .job-estimate').count(),0);
   await page.getByLabel('Job title, skill, or company').fill('SDET');
-  await page.locator('.detail .excerpt').getByText(/agentic QA/).waitFor();
+  // The desktop preview still resolves details in the background. Open the
+  // full-width reading view explicitly, just as a visitor would.
+  await page.locator('.detail .excerpt').getByText(/agentic QA/).waitFor({state:'attached'});
   assert.ok(requested);
   await button('Listing sources').click();
   const sources = page.locator('.employer-sites');
@@ -89,10 +92,13 @@ try {
   await sources.locator('summary').click();
   await page.setViewportSize({width:1366,height:900});
   assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:recent')),null);
+  await button('View role').click();
+  await page.locator('.detail.visible .excerpt').getByText(/agentic QA/).waitFor();
   assert.match(await page.locator('.detail .job-meta').innerText(),/Canada, Anguilla, Argentina \+5 more/);
   assert.match(await page.locator('.detail').innerText(),/full-time schedule with hourly pay/);
   await page.getByText('View all locations',{exact:true}).click();
   assert.match(await page.locator('.detail').innerText(),/Barbados, Belgium/);
+  await button('Back to results').click();
   for (const width of [600,390,320]) {
     await page.setViewportSize({width,height:840});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

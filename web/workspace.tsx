@@ -1,29 +1,9 @@
-import React,{useEffect,useRef,useState} from 'react';
-import { LayoutDashboard, Search, Zap, Columns3, FileText, Mail, MessagesSquare, UserRound, Settings2, Menu, PanelLeftOpen, X, ShieldCheck, Bookmark, Puzzle, Moon, Sun } from 'lucide-react';
-import {readLocal,saveLocal} from './lib/local.mjs';
+import React,{useEffect,useId,useRef,useState} from 'react';
+import { LayoutDashboard, Search, Zap, Columns3, FileText, Mail, MessagesSquare, UserRound, Settings2, Menu, ChevronDown, X, ShieldCheck, Bookmark, Puzzle, Moon, Sun } from 'lucide-react';
+import {readLocal} from './lib/local.mjs';
 import {useConnection} from './job-actions';
 import {oneTapKey} from './lib/one-tap.mjs';
 import './workspace.css';
-
-function ExtensionTools({path}:{path:string}) {
-  const status=useConnection();
-  const [failed,setFailed]=useState(false);
-  useEffect(()=>{
-    const fail=()=>setFailed(true);
-    document.addEventListener('careerkit:test-unavailable',fail);
-    return ()=>document.removeEventListener('careerkit:test-unavailable',fail);
-  },[]);
-  const onBridge=path==='/'||path==='/jobs'||path.startsWith('/jobs/')||path==='/apply'||path==='/autopilot';
-  if(!onBridge) return <a className="ext-pill" href="/autopilot/"><Puzzle size={15}/>Check extension</a>;
-  const demo=/^0\.6\.(?:[5-9]|[1-9]\d+)$/.test(document.documentElement.dataset.careerkitVersion??'');
-  return <>
-    {failed && <span role="alert">Reload the extension and this tab to reconnect.</span>}
-    <a className="ext-pill" target="_blank" rel="noopener noreferrer" href="/help/#extension"><Puzzle size={15}/>
-      {status==='ready' && demo?'Extension connected':status==='absent'?'Install extension':'Update extension'}</a>
-    {status==='ready' && demo && <button id="careerkit-test-bridge" type="button" onClick={()=>setFailed(false)} title="Run a private test using example data">Test autofill</button>}
-  </>;
-}
-
 
 export const tools = [
   ['/dashboard','Dashboard',LayoutDashboard],['/jobs','Find Jobs',Search],
@@ -41,11 +21,79 @@ function ProfileIcon() {
   const profile=readLocal('profile',{});
   const name=profile.name || [profile.givenName,profile.familyName].filter(Boolean).join(' ');
   const initials=typeof name==='string' && name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
-  return <a className="profile-link" aria-label="Open profile" href="/profile/">{initials||<UserRound size={18}/>}</a>;
+  return <>{initials||<UserRound size={18}/>}</>;
+}
+
+// These are disclosure buttons with regular links, so keyboard users can
+// tab through the destinations without a separate menu navigation mode.
+function NavDisclosure({label,trigger,active,children}:{
+  label:string,trigger:React.ReactNode,active:boolean,children:React.ReactNode
+}) {
+  const [open,setOpen]=useState(false);
+  const id=useId();
+  const root=useRef<HTMLDivElement>(null);
+  const button=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!open)return;
+    function dismiss(event:Event) {
+      if(!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener('pointerdown',dismiss);
+    document.addEventListener('focusin',dismiss);
+    return ()=>{
+      document.removeEventListener('pointerdown',dismiss);
+      document.removeEventListener('focusin',dismiss);
+    };
+  },[open]);
+  return <div ref={root} className="nav-disclosure" onKeyDown={event=>{
+    if(event.key==='Escape' && open) {
+      setOpen(false);
+      button.current?.focus();
+    }
+  }}>
+    <button ref={button} type="button" className={active?'section-active':undefined}
+      aria-label={label} aria-controls={id} aria-expanded={open} onClick={()=>setOpen(!open)}>{trigger}</button>
+    <div id={id} hidden={!open} className="nav-destinations">{children}</div>
+  </div>;
+}
+
+type Tool=typeof tools[number];
+function GroupLinks({items,current}:{items:readonly Tool[],current:string}) {
+  return <>{items.map(([href,label,Icon])=>
+    <a key={href} href={href+'/'} aria-current={current===href?'page':undefined}><Icon size={18}/>{label}</a>)}</>;
+}
+
+const documents=tools.slice(4,7);
+const personal=[tools[0],tools[7],tools[8]];
+
+function DesktopActions({path,current,themeToggle}:{path:string,current:string,themeToggle:React.ReactNode}) {
+  const status=useConnection();
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    const fail=()=>setFailed(true);
+    document.addEventListener('careerkit:test-unavailable',fail);
+    return ()=>document.removeEventListener('careerkit:test-unavailable',fail);
+  },[]);
+  const onBridge=path==='/'||path==='/jobs'||path.startsWith('/jobs/')||path==='/apply'||path==='/autopilot';
+  const demo=/^0\.6\.(?:[5-9]|[1-9]\d+)$/.test(document.documentElement.dataset.careerkitVersion??'');
+  const ready=onBridge && status==='ready' && demo;
+  return <div className="nav-actions">
+    {ready && <button id="careerkit-test-bridge" type="button" onClick={()=>setFailed(false)} title="Run a private test using example data">
+      <Puzzle size={16}/> Test autofill
+    </button>}
+    {failed && <span className="bridge-error" role="alert">Reload the extension and this tab to reconnect.</span>}
+    {themeToggle}
+    <NavDisclosure label="Profile menu" trigger={<ProfileIcon/>} active={personal.some(([url])=>current===url)}>
+      <GroupLinks items={personal} current={current}/>
+      {onBridge ? <a className="ext-pill" target="_blank" rel="noopener noreferrer" href="/help/#extension"><Puzzle size={18}/>
+        {ready?'Extension connected':status==='absent'?'Install extension':'Update extension'}</a> :
+        <a className="ext-pill" href="/autopilot/"><Puzzle size={18}/>Check extension</a>}
+      <a href="/privacy/"><ShieldCheck size={18}/>Private by default</a>
+    </NavDisclosure>
+  </div>;
 }
 
 export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
-  const [slim,setSlim]=useState(()=>readLocal('compactNav',false)===true);
   const mobile=useRef<HTMLDialogElement>(null);
   const [small,setSmall]=useState(()=>matchMedia('(max-width:1080px)').matches);
   useEffect(()=>{
@@ -54,12 +102,11 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
     media.addEventListener('change',sync);return ()=>media.removeEventListener('change',sync);
   },[]);
   const current=path==='/apply'?'/autopilot':tools.some(([url])=>url===path)?path:!path||path==='/'||path.startsWith('/jobs/')?'/jobs':path;
-  const title=path==='/apply'?'Apply':tools.find(([href])=>href===current)?.[1] ?? (path==='/one-tap'?'1-tap Apply':'Help & information');
   const brand=<a className="logo" href="/" aria-label="AspirantsForYou home"><img src="/favicon.svg" alt="" width="40" height="38"/><span>AspirantsFor<b>You</b></span></a>;
   const themeToggle=<button className="icon theme-toggle" aria-label={theme==='light'?'Use dark mode':'Use light mode'} onClick={()=>setTheme(theme==='light'?'dark':'light')}>
     {theme==='light'?<Moon size={21}/>:<Sun size={21}/>}</button>;
   const paired=oneTapKey();
-  const links=<nav aria-label={small?'Workspace':'Main navigation'}>
+  const links=<nav aria-label="Workspace">
     {paired && <a href="/one-tap/" title="1-tap Apply" aria-label="1-tap Apply" aria-current={current==='/one-tap'?'page':undefined}><Zap size={21}/><span>1-tap Apply</span></a>}
     {tools.map(([href,label,Icon],i)=><React.Fragment key={href}>
       {i===4 && <span aria-hidden="true" className="rail-title">Career tools</span>}
@@ -86,18 +133,17 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
       {links}
     </dialog>
   </div></header>;
-  return <>
-    <aside className={'rail desktop-rail'+(slim?' slim':'')} aria-label="AspirantsForYou workspace">
-      {brand}
-      {links}
-      <a className="rail-bottom" href="/privacy/" title="Private by default"><ShieldCheck size={18}/><span>Private by default</span></a>
-    </aside>
-    <header className="workspace-bar"><div className="wrap">
-      <div className="bar-title">
-        <button className="icon" onClick={()=>{saveLocal('compactNav',!slim);setSlim(!slim);}} aria-label={slim?'Expand sidebar':'Collapse sidebar'}>
-          {slim?<PanelLeftOpen size={20}/>:<Menu size={20}/>}</button>{title}
-      </div>
-      <div><ExtensionTools path={path}/>{themeToggle}<ProfileIcon/></div>
-    </div></header>
-  </>;
+  return <header className="workspace-bar"><div className="wrap">
+    {brand}
+    <nav className="nav-primary" aria-label="Main navigation">
+      <a href="/jobs/" aria-current={current==='/jobs'?'page':undefined}>Jobs</a>
+      <a href="/autopilot/" aria-current={current==='/autopilot'?'page':undefined}>Autopilot</a>
+      <a href="/application-tracker/#board" aria-current={current==='/application-tracker'?'page':undefined}>Tracker</a>
+      <NavDisclosure label="Documents" trigger={<>Documents <ChevronDown size={16}/></>} active={documents.some(([href])=>current===href)}>
+        <GroupLinks items={documents} current={current}/>
+      </NavDisclosure>
+      {paired && <a href="/one-tap/" aria-current={current==='/one-tap'?'page':undefined}>1-tap Apply</a>}
+    </nav>
+    <DesktopActions path={path} current={current} themeToggle={themeToggle}/>
+  </div></header>;
 }

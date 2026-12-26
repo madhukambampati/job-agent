@@ -116,6 +116,12 @@ try {
   const score=scoreResume(resume,terms).score;
   assert.ok(score>scoreResume(resume,specialist.description).score);
   await cards.first().filter({hasText:testing.title}).locator('.job-estimate').filter({hasText:score+'%'}).waitFor();
+  const highlighted=page.locator('.spotlight');
+  assert.equal(await highlighted.locator('.job-title').innerText(),testing.title);
+  assert.equal(await highlighted.locator('.review-path .scored').count(),1);
+  await highlighted.getByText('Why this match?',{exact:true}).click();
+  await highlighted.getByText(/not an employer ATS score/).waitFor();
+  await highlighted.getByText('Why this match?',{exact:true}).click();
   // Changing the saved default elsewhere must not silently replace an
   // unsaved resume being reviewed in this tab.
   const secondTab=await context.newPage();
