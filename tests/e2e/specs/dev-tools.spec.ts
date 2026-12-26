@@ -50,6 +50,15 @@ test.describe("Developer, data, text and security tools", () => {
     await expect(output(page)).toHaveValue('{"a":[1,2]}');
   });
 
+  test("SQL imports and downloads preserve literal spaces, concatenation and exponents", async ({ page }) => {
+    await page.goto("/sql-formatter");
+    const source = "select 'Code ( A)' as label,'East'||' Coast' as region,1e3 as amount,count(x) from t where x in(1,2);";
+    await input(page, "Open a text file").setInputFiles({ name: "source.sql", mimeType: "text/plain", buffer: Buffer.from(source) });
+    const expected = "SELECT 'Code ( A)' AS label, 'East' || ' Coast' AS region, 1e3 AS amount, COUNT(x)\nFROM t\nWHERE x IN (1, 2);\n";
+    await expect(output(page, "Formatted SQL")).toHaveValue(expected);
+    expect(await download(page, "query.sql")).toBe(expected);
+  });
+
   test("CSV to JSON and JSON to CSV round trip with quotes and formulas", async ({ page }) => {
     await page.goto("/csv-to-json");
     await page.getByLabel(/Convert exact numbers/).check();

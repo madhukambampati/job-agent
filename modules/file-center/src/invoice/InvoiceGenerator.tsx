@@ -308,7 +308,8 @@ function InvoiceSheet({ inv, totals, locale, notice, ref, tx }: { tx: ReturnType
   const ok = Object.keys(totals.errors).length === 0;
   const label = inv.taxLabel || tx("Tax");
   return (
-    <div ref={ref} className="invoice-sheet min-w-[560px] bg-white p-8 text-neutral-900 print:min-w-0">
+    <div ref={ref} className="invoice-sheet min-w-[560px] bg-white p-8 text-neutral-900 print:min-w-0"
+      data-print-error={ok ? undefined : tx("Fix the highlighted fields first.")}>
       <div className="flex items-start justify-between gap-6">
         <div className="min-w-0">
           {inv.logo && <img src={inv.logo} alt="" className="mb-3 max-h-16 max-w-48 object-contain" />}

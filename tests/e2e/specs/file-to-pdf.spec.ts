@@ -24,6 +24,21 @@ async function pageTexts(bytes: Buffer): Promise<string[]> {
   return out;
 }
 
+test("an immediate reload opens the converter once and still produces a PDF", async ({ page }) => {
+  let navigations = 0;
+  page.on("request", r => {
+    if (r.isNavigationRequest() && new URL(r.url()).pathname === "/file-to-pdf") navigations++;
+  });
+  // Reload before the file controls have mounted. A cancelled import on the old
+  // page must not compete with this navigation by triggering a second reload.
+  await page.goto("/file-to-pdf");
+  await page.reload();
+  await choose(page, "after-reload.txt", "Ready after reload");
+  await convert(page);
+  expect((await pageTexts((await saved(page)).bytes))[0]).toContain("Ready after reload");
+  expect(navigations).toBe(2);
+});
+
 const ROUTES = ["file-to-pdf", "epub-to-pdf", "html-to-pdf", "markdown-to-pdf", "odt-to-pdf", "rtf-to-pdf", "excel-to-pdf", "cbz-to-pdf"];
 test("the pages open, are accessible and fit a 320 px screen", async ({ page }) => {
   test.slow();

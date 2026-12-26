@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
+import { flushSync } from "react-dom";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import "./index.css";
 // Self-hosted Indic fonts. Each face has a unicode-range, so a browser downloads one only when the page shows that script.
@@ -22,7 +23,6 @@ listenForInstall();
 // A part of the site that was never opened can't load offline. Say so instead of showing the browser's own message.
 // Online the message stays as it is: the router recognises it and reloads once, which picks up a new release.
 window.addEventListener("vite:preloadError", e => { if (!navigator.onLine && e.payload instanceof Error) e.payload.message = tNow("error.notSaved"); });
-registerOffline();
 
 const router = createRouter({
   routeTree,
@@ -45,9 +45,9 @@ const rootElement = document.getElementById("root")!;
 // A page built for one tool (build/pages.ts) has a plain summary in #root, which the app replaces.
 // Any other content means the app is already mounted (a repeated module run in development).
 const mountable = !rootElement.firstElementChild || rootElement.firstElementChild.matches("main.prerender");
-// Load the reader's language before the first paint, so it doesn't flash English first.
-if (mountable) void storageReady.then(() => loadLocale(initialLocale())).finally(() => {
-  ReactDOM.createRoot(rootElement).render(
+if (mountable) {
+  const root = ReactDOM.createRoot(rootElement);
+  const render = () => root.render(
     <StrictMode>
       <AppErrorBoundary>
       {storageIssue && <p role="alert" className="m-4 rounded-xl border border-destructive p-4 text-destructive">{tNow("restore.recoveryBlocked")}</p>}
@@ -59,4 +59,29 @@ if (mountable) void storageReady.then(() => loadLocale(initialLocale())).finally
       </AppErrorBoundary>
     </StrictMode>,
   );
-});
+
+  // During startup WebKit can finish storage recovery *after* a reload has begun.
+  // Do not mount the outgoing page or let its cancelled imports trigger the router's
+  // stale-release reload. Detach as soon as the first route is ready, before editing.
+  let leaving = false;
+  const leave = (event: BeforeUnloadEvent) => {
+    if (event.defaultPrevented) return;
+    leaving = true;
+    flushSync(() => root.render(null));
+    window.addEventListener("pageshow", () => {
+      leaving = false;
+      render();
+    }, { once: true });
+  };
+  window.addEventListener("beforeunload", leave);
+  const finish = router.subscribe("onResolved", () => {
+    window.removeEventListener("beforeunload", leave);
+    finish();
+    registerOffline();
+  });
+
+  // Load the reader's language before the first paint, so it doesn't flash English first.
+  void storageReady.then(() => loadLocale(initialLocale())).finally(() => {
+    if (!leaving) render();
+  });
+}

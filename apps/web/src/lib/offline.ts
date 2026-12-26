@@ -31,9 +31,11 @@ export function registerOffline() {
   navigator.serviceWorker.addEventListener("message", (e: MessageEvent) => {
     if (e.data?.type === "status") emit({ cached: e.data.cached, total: e.data.total, bytes: e.data.bytes || 0, downloading: !!e.data.downloading });
   });
-  window.addEventListener("load", () => {
+  const register = () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).then(() => post(saveData() ? "status" : "warm")).catch(() => emit({ supported: false }));
-  });
+  };
+  if (document.readyState === "complete") register();
+  else window.addEventListener("load", register, { once: true });
 }
 
 /** Keeps files that arrived after the first load, which the worker may not have seen, for offline use. */

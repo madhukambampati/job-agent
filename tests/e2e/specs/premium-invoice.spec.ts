@@ -4,6 +4,34 @@ import { emptyInvoice } from "../../../modules/file-center/src/invoice/engine";
 import { pdfText } from "../../../modules/pdf-tools/test/samples";
 import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
+test("browser print alone produces only the invoice on A4 and Letter, including from a collapsed preview", async ({ page }) => {
+  await page.goto("/invoice-generator");
+  await page.getByLabel("Business or your name", { exact: true }).fill("Sample Willow Studio");
+  await page.getByLabel("Client name", { exact: true }).fill("Example Cafe");
+  await page.getByRole("combobox", { name: "Currency", exact: true }).selectOption("USD");
+  const item = page.getByRole("group", { name: "Item 1", exact: true });
+  await item.getByLabel("Description", { exact: true }).fill("Sample design service");
+  await item.getByLabel("Qty", { exact: true }).fill("3");
+  await item.getByLabel("Unit price", { exact: true }).fill("234.56");
+  await item.getByLabel(/Tax %/).fill("12.5");
+
+  // No preview or print button click. This exercises the browser's own print command.
+  for (const format of ["A4", "Letter"] as const) {
+    const pages = await pdfText(new Uint8Array(await page.pdf({ format })));
+    expect(pages).toHaveLength(1);
+    const text = pages.join("").normalize("NFKC").replace(/\s+/g, "");
+    for (const value of ["SampleWillowStudio", "ExampleCafe", "Sampledesignservice", "703.68", "87.96", "791.64"]) {
+      expect(text).toContain(value);
+    }
+    expect(text).not.toMatch(/Toolkit|QuickInvoice|InvoiceGenerator|Knownlimitations|Print\/SaveasPDF/i);
+  }
+
+  await item.getByLabel("Qty", { exact: true }).fill("-1");
+  const invalid = await pdfText(new Uint8Array(await page.pdf({ format: "A4" })));
+  expect(invalid.join("").normalize("NFKC").replace(/\s+/g, "")).toBe("Fixthehighlightedfieldsfirst.");
+  await expect(item.getByLabel("Qty", { exact: true })).toHaveValue("-1");
+});
+
 test("invoice direct PDF retains independently checked amounts and the print workflow", async ({ page, isMobile }, info) => {
   const transmissions: string[] = [];
   page.on("request", r => { if (unexpectedTransfer(r)) transmissions.push(r.url()); });

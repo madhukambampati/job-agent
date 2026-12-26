@@ -2,6 +2,12 @@
 
 ## Current phase
 
+**26 December 2026 · Follow-up to #22.** SQL Formatter preserves spaces within literals, concatenation operators and exponent notation, with import, formatting and download coverage. Browser printing now isolates the invoice even when its preview is collapsed. Invalid amounts show a correction prompt in print. Plain invoices still have no printed notice.
+
+WebKit reloads during startup no longer compete with the outgoing router. Python sockets fail locally before browser network access. The MP3 checks verify playback and compare macOS WebKit 3× system icon diagnostics to the same controls on a fresh blank page. The live WebKit profile is in `tests/e2e/playwright.webkit.config.ts`. It simulates an iPhone and does not establish behavior on physical hardware.
+
+Local verification passed lint, type checks, 1,139 package and web tests, 7 visitor tests, the production build and size budgets. Focused checks on the combined build passed 23 Chrome cases and 8 WebKit cases. The existing desktop-only offline check passed on desktop and was skipped on mobile.
+
 **26 December 2026 · Production QA follow-up.** The owner requested fixes and a preview-first release for Q01–Q13 and L01–L02. Excel exports now omit hidden sheets, rows and columns by default and keep elapsed hours. CSV and JSON can include hidden data with a separate choice for each workbook. SQLite preserves large integer IDs. YAML and JSON to SQL flag unsafe numbers, and SQL generation checks for duplicate keys and conflicting column names.
 
 Schedule PDFs retain before/after food instructions and reject invalid times. Rental terms handle short months, business forms use their own labels in preview, print and HTML, and the ordinary invoice remains notice-free. Printed invoices with missing font metrics can be marked for redaction. Also corrected free unit-price comparisons, link punctuation, near-zero discriminants, seating labels and exported WAV lengths.

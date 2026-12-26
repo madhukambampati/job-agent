@@ -254,6 +254,15 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
   body.print-scoped .print-root * { visibility: visible; }
   body.print-scoped .print-root { position: absolute; left: 0; top: 0; width: 100%; margin: 0; box-shadow: none; border: 0; }
   body.print-scoped .no-print { display: none !important; }
+
+  /* Browser print bypasses printElement(). Keep only the path to the sheet and
+     remove ancestor layout boxes so even a collapsed mobile preview can paginate. */
+  :has(.invoice-sheet) > :not(.invoice-sheet, :has(.invoice-sheet)) { display: none !important; }
+  body :has(.invoice-sheet) { display: contents; }
+  body.print-scoped .invoice-sheet.print-root { position: static; }
+  .invoice-sheet tr { break-inside: avoid; }
+  .invoice-sheet[data-print-error] > * { display: none; }
+  .invoice-sheet[data-print-error]::before { content: attr(data-print-error); }
 }
 
 /* Plain summary written into #root by the build for each page (build/pages.ts); React replaces it. */

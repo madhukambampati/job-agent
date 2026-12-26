@@ -85,6 +85,18 @@ describe("developer", () => {
     expect(E.formatSql("select count(*), lower(u.name), max (x) from t where a in(1,2) and b = (select min(c) from s)")).toMatch(/^SELECT COUNT\(\*\), lower\(u\.name\), MAX\(x\)\nFROM t\nWHERE a IN \(1, 2\)\n {2}AND b = \(\s*SELECT MIN\(c\)/);
     expect(E.formatSql("insert into t (a, b) values (1, now())")).toContain("t (a, b)\nVALUES (1, now())");
   });
+  test("SQL formatting only changes spacing outside quoted tokens and comments", () => {
+    const values = "'Code ( A)' AS label, 'it''s ( red)  \n\n\nblue' AS \"name ( A)\" /* ( keep) */";
+    expect(E.formatSql("select " + values + ";")).toBe("SELECT " + values + ";\n");
+  });
+  test("SQL compound operators stay together without joining separate operators", () => {
+    expect(E.formatSql("select 'East'||' Coast' as region, data->>'text', 1<<3, 1 - -2;"))
+      .toBe("SELECT 'East' || ' Coast' AS region, data ->> 'text', 1 << 3, 1 - - 2;\n");
+  });
+  test("SQL scientific notation keeps the mantissa and signed exponent intact", () => {
+    const sql = "select 1e3 as amount, 2.5E-4, .75e+2, 1.e-1, sum(5e0) from t;";
+    expect(E.formatSql(sql, false)).toBe(sql.replace(" from", "\nfrom") + "\n");
+  });
   test("Base32 (RFC 4648 vectors)", () => {
     for (const [i, o] of [["", ""], ["f", "MY======"], ["fo", "MZXQ===="], ["foobar", "MZXW6YTBOI======"]]) {
       expect(E.base32Encode(new TextEncoder().encode(i!))).toBe(o);
