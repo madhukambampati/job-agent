@@ -262,7 +262,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
         <div className={`min-w-0 lg:sticky lg:top-20 print:static print:block ${showPreview ? "" : "hidden lg:block"}`}>
           <p className="no-print mb-2 text-xs text-muted-foreground">{tx("Preview. This is exactly what prints.")}</p>
           <div tabIndex={0} role="region" aria-label={tx("Invoice preview")} className="overflow-x-auto rounded-2xl border shadow-sm focus-visible:outline-2 focus-visible:outline-primary print:overflow-visible print:border-0 print:shadow-none">
-            <InvoiceSheet notice={tx(NOTICE)} ref={sheet} inv={inv} totals={totals} locale={locale} />
+            <InvoiceSheet notice={kind && tx(NOTICE)} ref={sheet} inv={inv} totals={totals} locale={locale} />
           </div>
         </div>
       </div>
