@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronLeft, ChevronRight, ClipboardList, Pencil, Plus, Search, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Columns3, List, MapPin, Pencil, Plus, Search, X } from 'lucide-react';
 import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
+import { Brand } from './brand';
+import { upcomingEvents } from './lib/insights.mjs';
 import { safeHttps } from './lib/jobs.mjs';
 import { getCalendarMonth, localDateKey } from './lib/calendar.mjs';
 import { bankFields, progressDetails, validatePack } from './lib/records.mjs';
@@ -75,7 +77,7 @@ function ReviewedApplication({item}:{item:Application}) {
   const recovery = recoverReview(registry,item);
   const posting = directDestination(pack.sourceUrl)?.destination;
   const source = safeHttps(pack.sourceUrl);
-  return <details>
+  return <details className="tr-pack">
     <summary>Reviewed application</summary>
     <p>{pack.title} · {pack.company}<br/>{new Date(pack.at).toLocaleString()} · {resumeLabel(pack.resumeVersion)} · {pack.template}</p>
     {!posting && source && <p className="muted">Listing source · {new URL(source).hostname}</p>}
@@ -150,6 +152,28 @@ function outcomeUpdates(records:Application[], backup:any) {
   return {next,matches:seen.size,confirmations};
 }
 
+const trackerViews = [['Board',Columns3],['List',List],['Calendar',CalendarDays]] as const;
+
+function shortDate(date:string) {
+  return new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+}
+
+function BoardCard({item,edit}:{item:Application,edit:()=>void}) {
+  const review=item.status==='Ready for review';
+  const interview=item.status==='Interview scheduled' && item.interview && validTrackerDate(item.interview);
+  return <button className="tr-card" onClick={edit}>
+    <span className="tr-company"><Brand company={item.company}/>{item.company}<Pencil size={15}/></span>
+    <strong>{item.title}</strong>
+    {item.country && <span className="tr-place"><MapPin size={16}/>{item.country}</span>}
+    {interview ? <span className="tr-date"><CalendarDays size={16}/>{shortDate(item.interview)}</span>
+      : item.status==='Applied' && item.date && validTrackerDate(item.date)
+        ? <span className="tr-score"><Check size={16}/>Applied {shortDate(item.date)}</span>
+        : item.score && <span className="tr-score" title="Estimated resume match"><Check size={16}/>{item.score}% match</span>}
+    {item.nextAction && <span className="tr-meta">Next · {item.nextAction}</span>}
+    {review && <span className="primary">Review <ArrowRight size={17}/></span>}
+  </button>;
+}
+
 export default function Tracker() {
   const [records,setRecords] = useState(readApplications);
   const [draft,setDraft] = useState<Application>({...blank,id:''});
@@ -158,12 +182,30 @@ export default function Tracker() {
   const [problem,setProblem] = useState('');
   const [message,setMessage] = useState('');
   const [query,setQuery] = useState('');
+  const [today,setToday] = useState(() => new Date());
+  const next = React.useMemo(()=>upcomingEvents(records,today)[0],[records,today]);
   const [view,setView] = useState('List');
   const [status,setStatus] = useState('');
   const [monthOffset,setMonthOffset] = useState(0);
-  const [today,setToday] = useState(() => new Date());
   const month = getCalendarMonth(today.getFullYear(),today.getMonth()+monthOffset);
   const todayKey = localDateKey(today);
+
+  // Only route to a view, never put a company, job ID or private date in the URL.
+  useEffect(()=>{
+    function openView() {
+      const hash=location.hash;
+      setView(hash==='#calendar'?'Calendar':['#board','#review'].includes(hash)?'Board':'List');
+      setQuery('');
+      setStatus(hash==='#review'?'Ready for review':'');
+      if(hash==='#calendar'){
+        const now=new Date(), day=upcomingEvents(readApplications(),now)[0]?.day ?? now;
+        setMonthOffset((day.getFullYear()-now.getFullYear())*12 + day.getMonth()-now.getMonth());
+      }
+    }
+    openView();
+    window.addEventListener('hashchange',openView);
+    return ()=>window.removeEventListener('hashchange',openView);
+  },[]);
 
   useEffect(() => {
     const sync = (event:StorageEvent) => {
@@ -240,6 +282,14 @@ export default function Tracker() {
     panel.showModal();
     panel.scrollTop = 0;
     panel.querySelector('input')?.focus();
+    if (view==='Board' && item?.status==='Ready for review' && item.pack) {
+      requestAnimationFrame(()=>{
+        const review=panel.querySelector<HTMLDetailsElement>('.tr-pack');
+        if (!panel.open || !review || opened.current!==item) return;
+        review.open=true;
+        review.querySelector('summary')?.focus();
+      });
+    }
   }
   function save(event:React.FormEvent) {
     event.preventDefault();
@@ -263,7 +313,7 @@ export default function Tracker() {
     }
     const item = withTrackerEvent(changes,draft.id ? 'edited' : 'created');
     if (replace(draft.id ? records.map(record => record.id === item.id ? item : record) : [item,...records])) {
-      if (!draft.id) { resetFilters(); setView('List'); }
+      if (!draft.id) { resetFilters(); if (view!=='Board') setView('List'); }
       dialog.current?.close(); setMessage('Application saved.');
     }
   }
@@ -293,19 +343,24 @@ export default function Tracker() {
   const agenda = calendar.filter(event => month.days.some(day => day?.date === event.date));
 
   return <section className="wrap tracker">
-    <div className="tr-head">
-      <div><h1>Tracker</h1><p className="muted">{records.length} {records.length === 1 ? 'application' : 'applications'} · Saved in this browser</p></div>
-      <button className="primary" onClick={() => editor()}><Plus size={17}/> Add application</button>
+    <div className="sky-banner compact tr-banner">
+      <h1><span aria-hidden="true">Application </span><em>Tracker</em></h1>
+      <p>{next ? <><CalendarDays size={21}/> Next {next.kind.toLowerCase()} · {next.item.company} · {shortDate(next.date)}</>
+        : <>{records.length} {records.length === 1 ? 'application' : 'applications'} · Saved in this browser</>}</p>
     </div>
     <div className="tr-filters">
-      <label><Search size={18}/><input aria-label="Search records" type="search" placeholder="Search jobs or companies" value={query} onChange={e => setQuery(e.target.value)}/></label>
+      <div className="tr-views">{trackerViews.map(([value,Icon]) => <button key={value} aria-pressed={view === value} onClick={() => setView(value)}>
+        <Icon size={17}/>{value}
+      </button>)}</div>
+      <label><Search size={18}/><input aria-label="Search records" type="search" placeholder="Search roles or companies" value={query} onChange={e => setQuery(e.target.value)}/></label>
       <select aria-label="Filter status" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</select>
-      <div className="tr-views">{['List','Board','Calendar'].map(value => <button key={value} aria-pressed={view === value} onClick={() => setView(value)}>{value}</button>)}</div>
+      <button className="primary" onClick={() => editor()}><Plus size={18}/> Add application</button>
     </div>
     {!!due.length && <aside className="tr-due"><strong>Due today</strong>{due.map(({kind,item}) => <button key={kind+item.id} onClick={() => editor(item)}>{kind} · {item.title}</button>)}</aside>}
     {!visible.length && view !== 'Calendar' && <div className="tr-empty"><ClipboardList size={30}/>
       {records.length ? <><h2>No matching applications</h2><button onClick={resetFilters}>Clear filters</button></>
-       : <><h2>No applications yet</h2><p>Add an application here or track a role from Jobs.</p></>}</div>}
+       : <><h2>No applications yet</h2><p>Add an application here or track a role from Jobs.</p>
+         <a href="/jobs/">Find jobs <ArrowRight size={16}/></a></>}</div>}
     {!!visible.length && view === 'List' && <div className="tracker-table"><table aria-label="Applications">
       <thead><tr><th>Job title</th><th>Company</th><th>Status</th><th title="Estimated resume-to-job match">Match</th><th>Follow-up</th><th>Actions</th></tr></thead>
       <tbody>{visible.map(item => <tr key={item.id}>
@@ -317,9 +372,10 @@ export default function Tracker() {
       </tr>)}</tbody></table></div>}
     {view === 'Board' && <div className="tr-board">{statuses.map(value => {
       const group = visible.filter(item => item.status === value);
-      return group.length ? <section key={value}><h2>{value} · {group.length}</h2>{group.map(item =>
-        <button key={item.id} onClick={() => editor(item)}>{item.title}<span>{item.company}</span>
-          {item.nextAction && <span>Next · {item.nextAction}</span>}</button>)}</section> : null;
+      return group.length ? <section key={value} data-stage={value}>
+        <h2>{value}<small>{group.length}</small></h2>
+        {group.map(item=><BoardCard key={item.id} item={item} edit={()=>editor(item)}/>)}
+      </section> : null;
     })}</div>}
     {view === 'Calendar' && <div className="tr-month">
       <div className="tr-nav"><button aria-label="Previous month" onClick={() => setMonthOffset(m => m-1)}><ChevronLeft size={16}/></button>

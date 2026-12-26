@@ -98,7 +98,9 @@ try {
   await page.goto(base+'/jobs/canada/');
   const cards=page.locator('.job');
   const titles=()=>cards.locator('.job-title').allTextContents();
+  const sources=button('Listing sources');
   const directOnly=async()=>{
+    if(await sources.getAttribute('aria-expanded')==='false')await sources.click();
     await cards.getByText(employer.title,{exact:true}).waitFor();
     assert.equal(await button('Direct to employer').getAttribute('aria-pressed'),'true');
     assert.deepEqual(await titles(),['Cloud Engineer',employer.title,'Developer','Test Engineer']);
@@ -170,6 +172,7 @@ try {
   await directOnly();
   await page.goto(base+'/jobs/canada/#direct');
   await page.reload();
+  await sources.click();
   await button('Direct to employer').waitFor();
   assert.equal(await button('Direct to employer').getAttribute('aria-pressed'),'true');
   await cards.getByText(employer.title,{exact:true}).waitFor();

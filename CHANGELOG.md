@@ -1,5 +1,13 @@
 # Changelog
 
+## AspirantsForYou interface update · December 26, 2026
+
+- Added a collapsible sidebar, a five-item phone navigation bar, new light and dark themes and locally hosted typography.
+- Find Jobs now has a split preview on desktop, a focused detail view on phones, and quick access to filters, saved searches, source information and matching. Phones and small tablets start with ten visible jobs and skip the desktop background images.
+- The Dashboard surfaces local matches and upcoming dates. Tracker brings together board, list and calendar views.
+- Autopilot and the document tools now show draft progress, evidence, zoomable previews and reversible resume selection. Changing the resume requires a fresh review.
+- The website keeps the existing storage format, extension protocol, employer handoffs and private 1-tap permissions.
+
 ## 0.6.23 · Release candidate · December 26, 2026
 
 - Private 1-tap asks fewer questions. A new **I live in Canada** box answers questions about living in Canada, and the saved city answers typed "where are you located" questions. Sponsorship questions that name no country use the saved answer only on jobs in Canada alone.

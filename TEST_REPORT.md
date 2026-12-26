@@ -1,3 +1,21 @@
+# AspirantsForYou · Responsive interface regression
+
+December 26, 2026 · Tested on Node 24 and local Chromium. This UI change keeps the 0.6.23 extension protocol. The browser checks use controlled listings, synthetic personal information and local employer fixtures. No live applications were submitted. Public-feed visual checks replayed the existing website's job data.
+
+| ID | Setup and action | Expected and observed | Result |
+| --- | --- | --- | --- |
+| AFY-UI-01 | Run `npm run typecheck`, `npm test` and `npm run build` | TypeScript passed. All 452 Node tests passed. The static budget and extension ZIP checksum passed. | Pass |
+| AFY-UI-02 | Run `browser-smoke` at phone widths and open more results | Ten initial cards and twenty after one expansion. No Alpine landscape request. Search, bookmarks, PDF, DOCX and private data checks passed. | Pass |
+| AFY-UI-03 | Run `updates-smoke` and `direct-smoke` | All 45 fixture matches remained reachable across batches. Source failures, recovery, portal shortcuts, document import, expired jobs and employer destinations passed. | Pass |
+| AFY-UI-04 | Run `workspace-smoke` with saved local records and job fixtures | Navigation, local metrics, filtered results, job comparison, saved filters, queue and deletion passed. | Pass |
+| AFY-UI-05 | Run `touch-smoke` at 320, 390 and 768 CSS pixels with reduced motion | 2,202 visible controls checked. No targets under 44 by 44 CSS pixels or reported horizontal overflow. The check counts controls per route and viewport. | Pass |
+| AFY-UI-06 | Run `review-smoke` and `round-three-smoke` | Resume import, source evidence, estimated match, previews, template changes, renewed approval and tracker records passed. | Pass |
+| AFY-UI-07 | Run `autopilot-smoke` with controlled postings | Queue limits, skipped and duplicate jobs, pause, refresh, approval, one-time preview, tracker and privacy checks passed. | Pass |
+
+The desktop light and dark landscapes are 107,748 and 79,108 bytes. Each theme requests its own image above 820 CSS pixels. The locally served Latin variable font is 46,628 bytes. The phone limit controls the number of cards rendered. It does not reduce the size of each public search index. Chromium viewport tests do not establish physical phone memory usage or Safari compatibility.
+
+Run individual checks with `node scripts/<name>.mjs` after the production build. Use `CAREERKIT_CHROMIUM` for a locally installed browser or install Chromium through Playwright. GitHub CI runs the complete website, extension and paired checks.
+
 # CareerKit 0.6.7 · Apply on the website or from an employer tab
 
 December 16, 2026 · Local test candidate on `careerkit/migration`, development commits `787a68c` and `ad79749`. The deployed site was left unchanged. All candidate data was synthetic. Public listing replay used static job information only.

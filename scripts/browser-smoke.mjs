@@ -52,7 +52,7 @@ try {
   }
   await page.goto(base);
   const nav = page.getByRole('navigation',{name:'Main navigation'});
-  assert.deepEqual((await nav.locator('a').allTextContents()).map(text => text.trim()),['Jobs','Apply','Tracker']);
+  assert.deepEqual((await nav.locator('a').allTextContents()).map(text => text.trim()),['Jobs','Saved','Apply','Tracker','Profile']);
   for (const item of await nav.getByRole('link').all()) assert.ok((await item.boundingBox()).height >= 24);
   await page.getByRole('heading', { name:'Latest jobs' }).waitFor();
   await page.keyboard.press('Tab');
@@ -66,11 +66,15 @@ try {
     await page.setViewportSize({width,height:844});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
     assert.ok((await page.locator('.apply-card').first().boundingBox()).height <= 44);
-    assert.ok(await page.locator('.filter-bar label').evaluate(label => {
+    assert.ok(await page.locator('.filter-bar label').first().evaluate(label => {
       const arrow = label.querySelector('svg').getBoundingClientRect(), bounds = label.getBoundingClientRect();
       return arrow.top >= bounds.top && arrow.bottom <= bounds.bottom;
     }));
   }
+  assert.equal(await page.locator('.job').count(),10);
+  assert.ok(!(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('alpine-')))), 'No desktop artwork downloaded on mobile');
+  await page.getByRole('button',{name:'Show more matches'}).click();
+  assert.equal(await page.locator('.job').count(),20);
   const index = await fetch(base + '/feed/' + lookup.indexes.worldwide).then(response => response.json());
   const later = index.slice(40).find(row => !isExpired(row,clock) && !index.slice(0,40).some(first => first.title === row.title));
   assert.ok(later);
@@ -78,6 +82,13 @@ try {
   await page.getByRole('button',{ name:'Search jobs' }).click();
   await page.getByRole('button',{ name:later.title, exact:true }).first().click();
   await page.locator('.detail h3').getByText(later.title,{ exact:true }).waitFor();
+  const topics=page.getByRole('group',{name:'Job information'});
+  for (const name of ['Requirements','Source','Overview']) {
+    const tab=topics.getByRole('button',{name,exact:true});
+    await tab.click();
+    assert.equal(await tab.getAttribute('aria-pressed'),'true');
+    assert.equal(await page.getByRole('heading',{name:'Skills and eligibility'}).isVisible(),name==='Requirements');
+  }
   await page.locator('.detail').getByRole('button', { name:'Track application' }).click();
   await page.getByRole('link', { name:'In tracker' }).waitFor();
   await page.getByRole('button', { name:'Save', exact:true }).first().click();
@@ -85,6 +96,18 @@ try {
   assert.equal(await page.locator('.job').count(), 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.getByRole('button', { name:'Latest jobs', exact:true }).click();
+  await nav.getByRole('link',{name:'Saved',exact:true}).click();
+  assert.equal(await page.locator('.job').count(),1);
+  await nav.getByRole('link',{name:'Jobs',exact:true}).click();
+  assert.equal(await page.getByRole('textbox',{name:'Job title, skill, or company'}).inputValue(),later.title);
+  await nav.getByRole('link',{name:'Saved',exact:true}).click();
+  await page.getByRole('textbox',{name:'Job title, skill, or company'}).fill('not-a-saved-job-000009');
+  await page.getByRole('button',{name:'Show all saved jobs'}).click();
+  assert.equal(await page.locator('.job').count(),1);
+  await nav.getByRole('link',{name:'Jobs',exact:true}).click();
+  await page.getByRole('link',{name:'Matches',exact:true}).click();
+  await nav.getByRole('link',{name:'Jobs',exact:true}).click();
+  await page.waitForURL(base+'/');
   const excerpt = index.find(job => job.descriptionTruncated && !isExpired(job,clock) && index.filter(row => row.title === job.title).length === 1);
   assert.ok(excerpt);
   await page.getByRole('textbox',{ name:'Job title, skill, or company' }).fill(excerpt.title);
@@ -95,7 +118,7 @@ try {
   await page.getByRole('textbox',{ name:'Job title, skill, or company' }).fill('');
   await page.getByRole('button', { name:'More filters' }).click();
   await page.getByLabel('Employment type').selectOption('freelance');
-  assert.equal(await page.locator('.job').count(), Math.min(40,index.filter(job => matchesJob(job,{type:'freelance'}) && !isExpired(job,clock)).length));
+  assert.equal(await page.locator('.job').count(), Math.min(10,index.filter(job => matchesJob(job,{type:'freelance'}) && !isExpired(job,clock)).length));
   await page.goto(base + '/jobs/canada/');
   await page.getByRole('heading', { name:'Jobs in Canada' }).waitFor();
   await page.goto(base + '/jobs/germany/');
@@ -136,7 +159,7 @@ try {
   }
   for (const preset of ['qa','devops','network','cybersecurity','cloud','inference','business-analyst','forward-deployed','rpa']) {
     await role.selectOption(preset);
-    assert.equal(await search.locator('.job').count(),Math.min(40,active.filter(row => matchesJob(row,{role:preset},clock)).length));
+    assert.equal(await search.locator('.job').count(),Math.min(10,active.filter(row => matchesJob(row,{role:preset},clock)).length));
   }
   const selected = active.find(row => matchesJob(row,{role:'qa'},clock)) ?? active[0];
   await role.selectOption(matchesJob(selected,{role:'qa'},clock) ? 'qa' : '');
@@ -309,7 +332,7 @@ try {
     localStorage.setItem('careerkit:resumes', '[1,null,{"name":5}]');
     localStorage.setItem('careerkit:saved', '{"a":1}');
   });
-  for (const [route, heading] of [['application-tracker','Tracker'], ['apply','Apply'], ['jobs','Find jobs']]) {
+  for (const [route, heading] of [['application-tracker','Tracker'], ['apply','Apply'], ['jobs','Your next move.']]) {
     await page.goto(base + '/' + route + '/');
     await page.getByRole('heading', { name:heading, exact:true }).first().waitFor();
     await page.getByRole('navigation', { name:'Main navigation' }).waitFor();

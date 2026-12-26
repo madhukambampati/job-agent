@@ -324,9 +324,11 @@ try {
   await page.goto(base+'/jobs/canada/');
   await role.selectOption('qa');
   await page.getByText('45 results',{exact:true}).waitFor();
-  await page.getByText('Showing 40 of 45',{exact:true}).waitFor();
-  assert.equal(await page.locator('.job').count(),40);
-  await page.getByRole('button',{name:'Show more matches'}).click();
+  for(const shown of [10,20,30,40]){
+    await page.getByText('Showing '+shown+' of 45',{exact:true}).waitFor();
+    assert.equal(await page.locator('.job').count(),shown);
+    await page.getByRole('button',{name:'Show more matches'}).click();
+  }
   assert.equal(await page.locator('.job').count(),45);
   assert.equal(await page.locator('.page-count').count(),0);
   await query.fill('Engineer 40');

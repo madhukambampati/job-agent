@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {Check,ChevronDown,Scale,SkipForward,Zap,BookmarkPlus,Link2} from 'lucide-react';
+import {Ellipsis,Check,ChevronDown,Scale,SkipForward,Zap,BookmarkPlus,Link2} from 'lucide-react';
 import {readLocal,saveLocal} from './lib/local.mjs';
 import {countries,isExpired,sponsorshipLabels} from './lib/jobs.mjs';
 import {greenhouseRequest} from './lib/greenhouse.mjs';
@@ -22,7 +22,7 @@ export function SearchPresets({value,defaults,restore}) {
     if(!saveLocal('searchPresets',next)) {setMessage('Storage is full or unavailable.');return false;}
     setItems(next);setMessage('');return true;
   }
-  return <details className="ck-presets"><summary><BookmarkPlus size={15}/>Saved searches{items.length?' ('+items.length+')':''} <ChevronDown size={14}/></summary>
+  return <details className="ck-presets"><summary aria-label="Saved searches" title="Saved searches"><BookmarkPlus size={15}/>Saved searches{items.length?' ('+items.length+')':''} <ChevronDown size={14}/></summary>
     <div className="panel">
       <p className="muted">Save your search and filters in this browser. Each search uses your current resume.</p>
       {items.map((p,i)=><div className="ck-line" key={i}><button onClick={()=>{restore(p);setMessage('Search restored.');}}>{p.name} · {countries.get(p.country)}</button>
@@ -66,22 +66,25 @@ export function JobTools({job,match,estimate,status,records,skip,compare,selecte
   const expired=isExpired(job);
   return <div className="ck-job-tools">
     <div className="ck-signal">
-      {estimate!=null ? <strong className="job-estimate">{estimate}% estimated resume-to-job match</strong>
-        : fit ? <strong>{skillCount(fit)}</strong> : match && !job.metadataOnly ? <span>No comparable skills listed</span> : null}
       {job.metadataOnly && <span>{greenhouseRequest(job)?'Load description on Apply':'Add description for a score'}</span>}
       <span>{approvedIntakeUrl(job) ? 'Approved employer · Review required' : destination
         ? 'Prepare only · '+(canFill?'Review form in extension':portal)
         : 'External listing — no direct apply'}</span>
       {record&&<a href="/application-tracker/">{record.status}</a>}
     </div>
-    {fit && <p className="ck-evidence">{!!fit.hits.length&&<>Found · {fit.hits.slice(0,4).join(', ')} </>}
-      {!!fit.gaps.length&&<>{fit.hits.length?' · ':''}Unverified · {fit.gaps.slice(0,3).join(', ')}</>}</p>}
-    <div className="ck-choices">
+    <details className="job-menu">
+      <summary title="More job actions" aria-label="More job actions"><Ellipsis size={19}/></summary>
+      <div className="ck-choices">
       {destination && <button disabled={expired||queued} onClick={()=>notice(addToQueue(job,country).message)}>{queued?<Check size={14}/>:<Zap size={14}/>}{queued?'Queued':'Add to Autopilot'}</button>}
       <button onClick={()=>compare(job)} aria-pressed={selected}><Scale size={14}/> Compare</button>
       <button onClick={()=>skip(job.id)}><SkipForward size={14}/> Skip</button>
     </div>
-    <details><summary>Source &amp; eligibility</summary><span>{job.source}{portal?' · '+portal:''} · {job.directEmployer?'Snapshot':'Verified'} {Number.isFinite(Date.parse(job.verified))?new Date(job.verified).toLocaleString():'unknown'}</span>
+      <strong>Source &amp; eligibility</strong>
+      {estimate==null && fit && <p>{skillCount(fit)}</p>}
+      {estimate==null && !fit && match && !job.metadataOnly && <p>No comparable skills listed</p>}
+    {fit && <p className="ck-evidence">{!!fit.hits.length&&<>Found · {fit.hits.slice(0,4).join(', ')} </>}
+      {!!fit.gaps.length&&<>{fit.hits.length?' · ':''}Unverified · {fit.gaps.slice(0,3).join(', ')}</>}</p>}
+      <div>{job.source}{portal?' · '+portal:''} · {job.directEmployer?'Snapshot':'Verified'} {Number.isFinite(Date.parse(job.verified))?new Date(job.verified).toLocaleString():'unknown'}</div>
       <div>Sponsorship · {sponsorshipLabels[job.sponsorship.status]}</div>
       {job.metadataOnly ? <div>Only listing details are available. Confirm requirements with the employer.</div>
         : job.sponsorship.status==='unknown' && <div>Support is unclear from the listing. Check with the employer.</div>}

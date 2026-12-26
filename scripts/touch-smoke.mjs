@@ -76,7 +76,9 @@ try{
     const routes=['dashboard','jobs/matches','autopilot','application-tracker','apply','resume-studio','cover-letters','interview-preparation','profile','settings','faq','contact','privacy','terms','help','jobs/canada'];
     for(const route of routes){
       await page.goto(base+'/'+route+'/');
-      await page.locator('main h1').first().waitFor();
+      await page.locator('main h1').first().waitFor().catch(error=>{
+        throw new Error(`Missing heading on /${route}/ at ${width}px`,{cause:error});
+      });
       if(route==='jobs/canada')await page.locator('.job-title').first().waitFor();
       await audit(route);
       if(route==='application-tracker'){

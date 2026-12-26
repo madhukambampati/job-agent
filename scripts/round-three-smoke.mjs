@@ -71,6 +71,7 @@ try {
   await page.getByLabel('Job title, skill, or company').fill('SDET');
   await page.locator('.detail .excerpt').getByText(/agentic QA/).waitFor();
   assert.ok(requested);
+  await button('Listing sources').click();
   const sources = page.locator('.employer-sites');
   await sources.locator('summary').click();
   const links = sources.locator('.directory a');

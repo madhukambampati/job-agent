@@ -95,8 +95,23 @@ try {
   await dialog.getByText('What changed in these drafts?',{exact:true}).click();
   assert.equal(await paper.locator('.doc-heading').count(),3);
   assert.match(await paper.innerText(),/Taylor Rivers/);
+  assert.ok(await paper.locator('.revision-ink').count()>0);
+  await button('Zoom in').click();
+  assert.equal(await paper.getAttribute('data-scale'),'120');
+  await button('Reset preview zoom').click();
+  assert.equal(await paper.getAttribute('data-scale'),'100');
+  await button('Next · Cover letter').click();
+  assert.equal(await paper.locator('.doc-signoff').innerText(),'Sincerely,');
+  await button('Review details').click();
+  assert.ok(await dialog.locator('[data-review-step="preview"]').evaluate(el=>el===document.activeElement));
+  assert.ok(!await consent.isChecked());
+  await button('Resume preview').click();
   await button('Letter preview').click();
   assert.equal(await paper.locator('.doc-signoff').innerText(),'Sincerely,');
+  await dialog.getByText('Compare with the original resume',{exact:true}).click();
+  assert.equal(await dialog.locator('.document-review .columns pre').last().textContent(),await letter.inputValue());
+  assert.equal(await dialog.locator('.document-review .diff').count(),0);
+  await dialog.getByText('Compare with the original resume',{exact:true}).click();
   await button('Resume preview').click();
   for (const width of [1366,600,390,320]) {
     await page.setViewportSize({width,height:900});
@@ -137,6 +152,23 @@ try {
   assert.equal(await consent.isChecked(),false);
   await button('Restore standard drafts').click();
   assert.match(await letter.inputValue(),/I built 42 Playwright tests/);
+  // Switching the entire source invalidates approval, never sends anything
+  // and preserves the generated cover letter. Zoom is preview-only.
+  const tailored = await draft.inputValue(), cover = await letter.inputValue();
+  await consent.check();
+  await button('Zoom out').click();
+  assert.ok(await consent.isChecked());
+  await button('Use original resume').click();
+  assert.equal(await draft.inputValue(),resume);
+  await paper.locator('.revision-ink').first().waitFor({state:'detached'});
+  assert.equal(await score.count(),0);
+  assert.ok(!await consent.isChecked());
+  assert.ok(await button('Resume PDF').isDisabled());
+  await button('Restore tailored resume').click();
+  assert.equal(await draft.inputValue(),tailored);
+  assert.equal(await letter.inputValue(),cover);
+  assert.ok(!await consent.isChecked());
+  assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:tracker')),null);
   await draft.fill('Taylor Rivers\nSkills\nExcel');
   assert.equal(await score.count(),0);
   await button('Recalculate match').click();

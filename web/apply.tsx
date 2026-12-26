@@ -1,3 +1,4 @@
+import {Brand} from './brand';
 import {ApplicationSteps, HandoffPreview, useHandoffStatus, type Step} from './apply-steps';
 import {ResumeDrop, ResumeSave} from './resume-start';
 import GreenhouseImport from './greenhouse-import';
@@ -132,6 +133,9 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     return ()=>{active=false;};
   },[input]);
   const [draft, setDraft] = useState<Draft | null>(prepared?.draft ?? null);
+  // Keep the generated version in this sheet only. Switching versions goes
+  // through revise() just like typing, invalidating the estimate and approval.
+  const [generatedResume,setGeneratedResume]=useState(prepared?.draft?.resumeText ?? '');
   const ranking = useRef<AbortController | null>(null);
   const [rankingStatus,setRankingStatus] = useState('');
   const [ranked,setRanked] = useState(false);
@@ -254,7 +258,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       if (!posting.trim() && !roleOnly) throw new Error('Paste the job description so the draft can reflect the role.');
       const source={resume:text,title:job.title,company:employerName||job.company,name};
       const result = posting.trim() ? prepareApplication({...source,description:posting}) : prepareRoleDraft(source);
-      setDraft(result); setDirty(false); setStep('match');
+      setDraft(result); setGeneratedResume(result.resumeText); setDirty(false); setStep('match');
       setReport(posting.trim() ? scoreResume(text,posting,job.title) : null);
       setBase({id, name:versions.find(v => v.id === id)?.name ?? fileName, text});
       if (dialog.current) dialog.current.scrollTop = 0;
@@ -280,7 +284,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       if (controller.signal.aborted) return;
       const next = prepareApplication({resume:input,description,title:job.title,company:pageCompany||job.company,name},order);
       const unchanged = next.letterText === draft.letterText && next.resumeText === draft.resumeText;
-      setDraft(next); setRanked(!ranked);
+      setDraft(next); setGeneratedResume(next.resumeText); setRanked(!ranked);
       setReport(scoreResume(input,description,job.title));
       setRankingStatus(ranked ? 'Standard drafts restored.' : unchanged
         ? 'The on-device model chose the same examples. Your drafts are unchanged.'
@@ -442,8 +446,10 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
   }
   return <dialog ref={dialog} className="apply-sheet" spellCheck={false} aria-labelledby="apply-title" onCancel={event => {event.preventDefault(); exit();}}>
     <div className="sheet-head">
+      <Brand company={job.company}/>
       <div><span className="eyebrow"><LockKeyhole size={14}/> {draft ? 'Review application' : 'Prepare application'}</span>
         <h2 id="apply-title">{job.title}</h2><strong>{job.company}</strong></div>
+      {!!draft && report?.score!=null && <span className="sheet-score">{report.score}% estimated match</span>}
       <button className="icon" aria-label="Close application" onClick={exit}><X size={19}/></button>
     </div>
     <ApplicationSteps
@@ -553,11 +559,13 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           {rankingStatus && <p role="status">{rankingStatus}</p>}
         </details>}
         <DocumentReview original={input} name={displayedName} draft={draft} edited={dirty} template={template}
-          reconfirm={accuracy.reconfirm} onTemplate={t=>{
+          generatedResume={generatedResume} onUseResume={busy||locked||readingJob ? undefined : resumeText=>revise({resumeText})}
+          onReviewDetails={()=>go('preview')} reconfirm={accuracy.reconfirm} onTemplate={t=>{
             if (t===template || locked || busy) return;
             setTemplate(t);
             revokeApproval('template');
           }}/>
+        <h3 className="edit-title">Edit drafts</h3>
         <div className="columns">
           <label>{roleOnly?'Resume draft':'Tailored resume'}<textarea readOnly={busy || locked || readingJob} rows={14} maxLength={100000} value={draft.resumeText} onChange={e => revise({ resumeText:e.target.value })}/></label>
           <label>Cover letter<textarea readOnly={busy || locked || readingJob} rows={14} maxLength={12000} value={draft.letterText} onChange={e => revise({ letterText:e.target.value })}/></label>

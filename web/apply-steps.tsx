@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {Check, FileText} from 'lucide-react';
+import {ChartNoAxesColumn, CheckCircle, ChevronDown, FileText, Mail, MessageSquare, ShieldCheck} from 'lucide-react';
 import {readLocal} from './lib/local.mjs';
 import {progressDetails, validatePack} from './lib/records.mjs';
 import {outstandingReview, readTimeline} from './lib/track-job.mjs';
@@ -13,19 +13,19 @@ export function ApplicationSteps({active,ready,approved,opened,direct,paused,go}
   active:Step, ready:boolean, approved:boolean, opened:boolean, direct:boolean, paused:boolean,
   go:(step:Step)=>void
 }) {
-  const steps:[Step,string,boolean][]=[
-    ['match','Match',ready],
-    ['drafts','Drafts',ready],
-    ['preview','Preview',approved],
-    ['finish',opened ? (direct ? 'Outcome' : 'Saved') : paused ? 'Files' : direct ? 'Apply' : 'Save',opened],
+  const steps:[Step,string,typeof FileText][]=[
+    ['match','Match',ChartNoAxesColumn],
+    ['drafts','Drafts',FileText],
+    ['preview','Preview',MessageSquare],
+    ['finish',opened ? (direct ? 'Outcome' : 'Saved') : paused ? 'Files' : direct ? 'Apply' : 'Save',CheckCircle],
   ];
   return <ol className="application-steps" aria-label="Application progress">
-    {steps.map(([step,label,done],i)=><li key={step}>
+    {steps.map(([step,label,Icon],i)=><li key={step}>
       <button type="button" aria-current={active===step?'step':undefined}
         aria-label={'Step '+(i+1)+' · '+label}
         disabled={!ready || (step==='finish' && !approved)}
         onClick={()=>go(step)}>
-        <span>{done && active!==step?<Check size={14} aria-hidden="true"/>:i+1}</span>{label}
+        <Icon size={18} aria-hidden="true"/>{label}
       </button>
     </li>)}
   </ol>;
@@ -38,6 +38,7 @@ export function HandoffPreview({intake,connected,portal,host,template,resume,let
 }) {
   const method=paused ? 'Private preview' : intake ? 'Review for the employer' : connected ? 'Preview for the extension' : portal ? 'Manual handoff' : 'Local copy';
   return <section aria-label="Application preview" className="delivery-preview">
+    <div className="delivery-title"><ShieldCheck size={19} aria-hidden="true"/> Final review</div>
     <h3>{method}</h3>
     <p>{paused ? 'Review your files here. No transfer is available.' : webForm
       ? <>Filling the form shares the contact details below and both files with <strong>{host}</strong> immediately. You review and submit there. Screening answers stay here.</> : intake
@@ -49,12 +50,19 @@ export function HandoffPreview({intake,connected,portal,host,template,resume,let
     <div className="delivery-files">
       {([['Resume',resume],['Cover-Letter',letter]] as const).map(([label,text])=>
         <details key={label}>
-          <summary><FileText size={15} aria-hidden="true"/> {connected||intake?label+'.docx':label.replace('-',' ').toLowerCase()+' text'} · {template}</summary>
+          <summary>
+            {label==='Resume'?<FileText size={20} aria-hidden="true"/>:<Mail size={20} aria-hidden="true"/>}
+            <span>{connected||intake?label+'.docx':label.replace('-',' ').toLowerCase()+' text'} · {template}</span>
+            <ChevronDown size={17} aria-hidden="true"/>
+          </summary>
           <pre tabIndex={0}>{text.trim()}</pre>
         </details>)}
     </div>
-    {answers.length ? <dl>{answers.map(({question,value},i)=>
-      <div key={i}><dt>{question}</dt><dd>{value}</dd></div>)}</dl>
+    {answers.length ? <>
+      <h4><MessageSquare size={17} aria-hidden="true"/> Included details · {answers.length}</h4>
+      <dl>{answers.map(({question,value},i)=>
+        <div key={i}><dt>{question}</dt><dd>{value}</dd></div>)}</dl>
+    </>
       : <p>No extra profile fields or screening answers included. Your documents may contain contact details.</p>}
     {connected && <p>The extension may also suggest its saved contact details. Check each field before filling. The employer can read filled values immediately.</p>}
   </section>;

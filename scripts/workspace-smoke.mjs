@@ -99,6 +99,35 @@ try{
   await page.goto(base+'/dashboard/');
   await page.getByText(/4 of 4 active jobs/).waitFor();
   assert.deepEqual(await page.locator('.ck-metrics strong').allTextContents(),['4','4','0','0']);
+  assert.deepEqual(await page.locator('.ck-match b').allTextContents(),['SDET A','SDET B','SDET C']);
+  const top=page.locator('.ck-match').first();
+  assert.equal(await top.getAttribute('href'),jobs[0].applyUrl);
+  assert.equal(await top.getAttribute('rel'),'noopener noreferrer');
+  assert.match(await top.innerText(),/Jobicy/);
+  const nextMonth=await page.evaluate(()=>{
+    const now=new Date(), month=new Date(now.getFullYear(),now.getMonth()+1,10);
+    const interview=month.getFullYear()+'-'+String(month.getMonth()+1).padStart(2,'0')+'-10';
+    localStorage.setItem('careerkit:tracker',JSON.stringify([
+      {id:'t',title:'Job',company:'Example',status:'Submission unverified'},
+      {id:'r',title:'Testing role',company:'Synthetic',status:'Ready for review'},
+      {id:'i',title:'Developer role',company:'Local',status:'Interview scheduled',interview},
+    ]));
+    return interview;
+  });
+  await page.reload();
+  await page.getByRole('link',{name:'Review application',exact:true}).click();
+  const review=page.locator('.tr-board .tr-card');
+  await review.first().waitFor();
+  assert.deepEqual(await review.locator('strong').allTextContents(),['Testing role']);
+  await review.click();
+  await page.getByRole('dialog').getByLabel('Job title').waitFor();
+  await page.keyboard.press('Escape');
+  await nav.getByRole('link',{name:'Dashboard'}).click();
+  await page.locator('.ck-next time').waitFor();
+  assert.equal(await page.locator('.ck-next time').getAttribute('datetime'),nextMonth);
+  await page.getByRole('link',{name:'Open calendar'}).click();
+  await page.locator('.tr-event',{hasText:nextMonth}).waitFor();
+  await page.evaluate(()=>localStorage.removeItem('careerkit:tracker'));
   await nav.getByRole('link',{name:'Find Jobs'}).click();
   await page.getByRole('link',{name:'Matches',exact:true}).click();
   await page.getByText('4 results',{exact:true}).waitFor();
@@ -115,6 +144,8 @@ try{
   await button('Reset').click();
   await button(marker+' · Canada').click();
   await page.getByText('2 results',{exact:true}).waitFor();
+  await page.locator('.job-menu summary').first().click();
+  await page.locator('.job-menu summary').last().click();
   await button('Compare').first().click();await button('Compare').last().click();
   await page.getByText('Compare jobs',{exact:true}).waitFor();
   await button('Clear comparison').click();
@@ -123,6 +154,7 @@ try{
   await button('Restore skipped (1)').click();
   assert.equal(await button('Add to Autopilot').count(),0,'Board links cannot be queued');
   await page.goto(base+'/jobs/united-states/');
+  await page.locator('.job-menu summary').first().click();
   await button('Add to Autopilot').first().click();
   await button('Queued').waitFor();
   const dialog=page.getByRole('dialog');
@@ -177,7 +209,10 @@ try{
   }
   await button('Open workspace').press('Enter');
   const menu=page.getByRole('dialog',{name:'AspirantsForYou workspace'});
-  assert.equal(await menu.getByRole('link').count(),paths.length);
+  await menu.getByRole('link',{name:'AspirantsForYou home'}).waitFor();
+  const mobileLinks=menu.getByRole('navigation',{name:'Workspace'});
+  assert.equal(await mobileLinks.getByRole('link').count(),paths.length);
+  for (const name of paths) await mobileLinks.getByRole('link',{name,exact:true}).waitFor();
   await page.keyboard.press('Escape');assert.equal(await menu.isVisible(),false);
   await page.locator('.job-title').first().click();
   await page.locator('.detail.visible').waitFor();

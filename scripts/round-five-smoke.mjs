@@ -125,6 +125,11 @@ try {
     localStorage.setItem('careerkit:defaultResumeId',JSON.stringify('another'));
   });
   await secondTab.close();
+  const mobileNav=page.getByRole('navigation',{name:'Main navigation'});
+  await mobileNav.getByRole('link',{name:'Saved',exact:true}).click();
+  await mobileNav.getByRole('link',{name:'Jobs',exact:true}).click();
+  assert.equal(await role.inputValue(),'qa');
+  await cards.first().filter({hasText:testing.title}).locator('.job-estimate').filter({hasText:score+'%'}).waitFor();
   await page.getByRole('link',{name:'Matches',exact:true}).click();
   assert.equal(new URL(page.url()).pathname,'/jobs/matches/');
   await page.getByRole('button',{name:'More filters'}).click();
@@ -139,6 +144,7 @@ try {
   assert.equal(await role.inputValue(),'qa');
   assert.equal(await cards.count(),1);
   assert.equal(await cards.locator('.job-title').innerText(),job.title);
+  await page.getByRole('button',{name:'Listing sources',exact:true}).click();
   await page.getByRole('button',{name:'Direct to employer',exact:true}).click();
   await page.goBack();
   await page.getByText('2 results',{exact:true}).waitFor();

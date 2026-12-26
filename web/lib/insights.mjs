@@ -1,3 +1,4 @@
+import {rankListings} from './discovery.mjs';
 import {localDateKey} from './calendar.mjs';
 import {canonicalSkill, isExpired, postedTime} from './jobs.mjs';
 import {indexMatcher,listingMatcher} from './scoring.mjs';
@@ -23,13 +24,31 @@ export function activity(records,now=new Date()) {
     contacted:count('Recruiter contacted'),interviewRate:ratio(interviews),responseRate:ratio(response),days};
 }
 
+// Date-only entries use local calendar days, including across DST changes.
+export function upcomingEvents(records, now = new Date()) {
+  const today=localDateKey(now);
+  const events=[];
+  for(const item of records) {
+    if (['Closed','Withdrawn','Rejected'].includes(item.status)) continue;
+    for (const [kind,key] of [['Interview','interview'],['Follow-up','followup']]) {
+      if (kind==='Interview' && item.status!=='Interview scheduled') continue;
+      const date=item[key];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date<today) continue;
+      const day=new Date(date+'T12:00:00');
+      if (localDateKey(day)===date) events.push({kind,date,day,item});
+    }
+  }
+  return events.sort((a,b)=>a.date.localeCompare(b.date));
+}
+
 export function skillFit(job,match) {
   if (!match || job.metadataOnly || !Array.isArray(job.skills)) return null;
   const skills=[...new Set(job.skills.filter(term=>typeof term==='string' && term.trim()).map(canonicalSkill))];
   if (!skills.length) return null;
   return {score:match(skills),hits:skills.filter(key=>match([key])===100),gaps:skills.filter(key=>match([key])===0)};
 }
-export function opportunities(jobs,resume,threshold,now=new Date()) {
+export function opportunities(jobs,resume,threshold,now=new Date(),includeTop=false) {
+  const qualified=[];
   const match=indexMatcher(resume), estimate=listingMatcher(resume);
   const today=localDateKey(now), gaps=new Map();
   let total=0, rated=0, strong=0, fresh=0;
@@ -43,12 +62,17 @@ export function opportunities(jobs,resume,threshold,now=new Date()) {
     rated++;
     if(score>=threshold) {
       strong++;
+      if (includeTop) qualified.push(job);
       const date=postedTime(job.posted);
       if(date<=now.getTime() && localDateKey(new Date(date))===today) fresh++;
     }
     if(score>0) for(const term of skillFit(job,match)?.gaps ?? []) gaps.set(term,(gaps.get(term)??0)+1);
   }
-  return {total,rated,strong,fresh,gaps:[...gaps].sort((a,b)=>b[1]-a[1]).slice(0,5)};
+  // Reuse cached estimates and the job page's tie-breakers. Keep only
+  // the small preview in state once the regional index is released.
+  const top=includeTop ? rankListings(qualified,now.getTime(),estimate,'match')
+    .slice(0,3).map(job=>({job,score:estimate(job)})) : null;
+  return {total,rated,strong,fresh,...(top && {top}),gaps:[...gaps].sort((a,b)=>b[1]-a[1]).slice(0,5)};
 }
 export const strongThreshold=value=>Number.isInteger(value) && value>=1 && value<=100 ? value : 80;
 export function readPresets(list,defaults,countries) {

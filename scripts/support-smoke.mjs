@@ -91,7 +91,7 @@ try {
     assert.ok(requests.some(url=>url.endsWith('/worldwide-search.json')));
     await page.getByRole('button',{name:'Reset',exact:true}).click();
     assert.equal(await page.getByLabel('Job role',{exact:true}).inputValue(),'');
-    assert.equal(await page.locator('h1').textContent(),'Find jobs');
+    assert.equal(await page.locator('h1').textContent(),'Your next move.');
   }
   assert.deepEqual(errors,[]);
   console.log('Support pages, local ZIP verification and job collection checks passed.',route || 'No published role collection.');

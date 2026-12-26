@@ -180,16 +180,19 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
   function openJob(next:ApplicationJob,manual:boolean) {
     setKeepQueue(false);setManualEntry(manual);setJob(next);
   }
+  const modes=<div className="mode-switch" role="group" aria-label="Application mode">
+    <button aria-pressed={!auto} onClick={() => setAuto(false)}>One job</button>
+    <button aria-pressed={auto} onClick={() => {setKeepQueue(true);setAuto(true);}}><Zap size={15}/> Review queue</button>
+  </div>;
   return <div className="wrap apply-page" spellCheck={false}>
-    <div className="apply-heading"><h1>{pilot && auto ? 'Autopilot' : 'Apply'}</h1>
-      <div className="mode-switch" role="group" aria-label="Application mode">
-        <button aria-pressed={!auto} onClick={() => setAuto(false)}>One job</button>
-        <button aria-pressed={auto} onClick={() => {setKeepQueue(true);setAuto(true);}}><Zap size={15}/> Review queue</button>
-      </div>
-    </div>
-    {keepQueue && <AutoApply compact={!auto} base={base} setBase={setBase} versions={versions} setVersions={setVersions}/>}
+    {keepQueue && <AutoApply compact={!auto} heading={pilot?'Autopilot':'Apply'} modes={modes}
+      base={base} setBase={setBase} versions={versions} setVersions={setVersions}/>}
     {!auto && <>
-    <p>Prepare a tailored resume and cover letter, then review and submit on the employer’s site.</p>
+    <div className="sky-banner compact apply-banner">
+      <h1>Apply</h1>
+      <p>Prepare your documents here, then submit on the employer’s site.</p>
+    </div>
+    <div className="pilot-summary">{modes}</div>
     <div className="apply-grid">
       <AddJob start={next=>openJob(next,true)}/>
       <div>

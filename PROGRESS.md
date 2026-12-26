@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 26, 2026 · AspirantsForYou interface refresh on `careerkit/migration`, based on 9c7e704. The extension stays at 0.6.23.
+
+- Completed the responsive navigation, new themes, job list and detail views, dashboard, tracker, Autopilot queue, application review and document tools. Local career records keep their original keys. The website uses a bundled font, compressed artwork and SVG icons. At 820 CSS pixels and below the initial view renders up to ten jobs and uses a gradient in place of the landscape.
+- The build, TypeScript, 452 Node tests and the first Chromium workflows passed. The touch audit checked 2,202 targets across 320, 390 and 768 CSS pixels. See TEST_REPORT.md for the complete run.
+- Resolved overlapping source controls, a stale score after import, a preview comparison showing the wrong document, and misleading empty saved results. No job source or employer authorization changes.
+- Remaining checks include real low-memory phones and iOS Safari. The existing paired-device checks for private 1-tap remain separate. No employer submission is part of UI testing.
+
+## Prior release · 0.6.23
+
 December 26, 2026 · 0.6.23 candidate on `careerkit/migration`. It reduces repeated one-tap questions and keeps link addresses from Word resumes. The public feed refreshed at 16:36 UTC and StoreSignal recovered on schedule.
 
 - Tests on Node 24. TypeScript, 450 Node checks, the build and all 31 Chromium workflows passed.

@@ -1,5 +1,5 @@
 import React, { useDeferredValue, useMemo, useRef, useState } from 'react';
-import { FileText } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, FileText, Mail, Minus, Plus, Sparkles } from 'lucide-react';
 import { learningLinks } from './lib/learning.mjs';
 import { documentLayout } from './lib/document-layout.mjs';
 import { criterionLabel, type scoreResume } from './lib/scoring.mjs';
@@ -17,15 +17,23 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
   const required = missing.filter(item => item.mandatory);
   return <section className="match-panel" aria-label="Match report">
     <div className="proof-header"><b>Estimated resume-to-job match score.</b>
-      <strong role="status">{report.score === null ? 'Unscored' : report.score + '%'}</strong></div>
+      <strong role="status" className={report.score===null ? undefined : 'estimate-ring'}>
+        {report.score!==null && <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="4">
+          <circle cx="24" cy="24" r="21" opacity=".15"/>
+          <circle cx="24" cy="24" r="21" pathLength="100" strokeDasharray={report.score+' 100'} transform="rotate(-90 24 24)"/>
+        </svg>}
+        {report.score === null ? 'Unscored' : report.score + '%'}
+      </strong></div>
     {excerpt && <p>Based on a posting excerpt. Use the full description to check all requirements.</p>}
     {report.score === null && <p>No scorable criteria detected. Check the full posting manually.</p>}
     {!!required.length && <p><b>Required but unverified</b> · {required.map(item=>criterionLabel(item)).join(', ')}</p>}
     {report.total>0 && <p className="match-points">{report.earned} of {report.total} weighted points · {shared.length} of {report.breakdown.length} criteria supported</p>}
     {report.reasons.map(reason=><p key={reason}>{reason}</p>)}
     <div className="match-terms">
-      <p><b>Shared terms</b>{shared.map(item=>criterionLabel(item)).join(', ') || 'None detected'}</p>
-      <p><b>Missing from your resume or unverified</b>{missing.map(item=>criterionLabel(item)).join(', ') || 'None detected'}</p>
+      <p><b>Shared terms</b>{shared.length ? shared.map(item=>
+        <span key={item.skill}><Check size={15} aria-hidden="true"/>{criterionLabel(item)}</span>) : 'None detected'}</p>
+      <p><b>Missing from your resume or unverified</b>{missing.length ? missing.map(item=>
+        <span key={item.skill}>{criterionLabel(item)}</span>) : 'None detected'}</p>
     </div>
     <details>
       <summary>Why this match?</summary>
@@ -105,7 +113,14 @@ export function useAccuracyCheck(template:Template) {
   };
 }
 
-export function DocumentReview({original,name,draft,edited,template,onTemplate,focus,reconfirm}:{reconfirm?:()=>void,template:Template,onTemplate:(value:Template)=>void,original:string,name:string,draft:Draft,edited:boolean,focus?:'resume'|'letter'}) {
+type ReviewProps = {
+  original:string, name:string, draft:Draft, edited:boolean, template:Template,
+  onTemplate:(value:Template)=>void, focus?:'resume'|'letter', reconfirm?:()=>void,
+  onUseResume?:(text:string)=>void, generatedResume:string, onReviewDetails?:()=>void,
+};
+export function DocumentReview({original,name,draft,edited,template,onTemplate,focus,reconfirm,onUseResume,generatedResume,onReviewDetails}:ReviewProps) {
+  const [zoom,setZoom]=useState(100);
+  const paper=useRef<HTMLDivElement>(null);
   const [kind,setKind] = useState<'resume'|'letter'>('resume');
   const comparison=useRef<HTMLDetailsElement>(null);
   const [selectedLine,setSelectedLine]=useState(0);
@@ -120,19 +135,104 @@ export function DocumentReview({original,name,draft,edited,template,onTemplate,f
   }
   const resume = useDeferredValue(draft.resumeText);
   const letter = useDeferredValue(draft.letterText);
+  const originalCounts=useMemo(()=>{
+    const counts=new Map<string,number>();
+    for(const {text} of documentLayout(original,'resume')){
+      const key=text.trim();
+      counts.set(key,(counts.get(key)??0)+1);
+    }
+    return counts;
+  },[original]);
   const shown = focus ?? kind;
   const current = shown === 'resume' ? resume : letter;
-  const rows = useMemo(()=>current.split(/\r\n?|\n/,2001).length>2000 ? null : documentLayout(current,shown),[current,shown]);
+  const rows = useMemo(()=>{
+    if (current.split(/\r\n?|\n/,2001).length>2000) return null;
+    // Match by occurrence, so highlighting an additional line never turns
+    // all existing copies of that line green. This affects the preview only.
+    const source=new Map(shown==='resume'?originalCounts:undefined);
+    return documentLayout(current,shown).map(row=>{
+      const key=row.text.trim();
+      const count=source.get(key) ?? 0;
+      if (count) source.set(key,count-1);
+      return {...row,changed:shown==='resume' && !count};
+    });
+  },[current,shown,originalCounts]);
   const added = useMemo(()=>difference(original,resume),[original,resume]);
   const removed = useMemo(()=>difference(resume,original),[original,resume]);
+  const isResume=shown==='resume';
+  const otherVersion=draft.resumeText===original ? generatedResume : original;
+  const isCustom=draft.resumeText!==original && draft.resumeText!==generatedResume;
+  const reference=draft.changeEvidence.find(item=>!!item.term) ?? draft.changeEvidence[0];
+  function chooseVersion() {
+    if (!onUseResume || (isCustom && !confirm('Replace your edited resume with the original? Your current resume edits will be lost.'))) return;
+    onUseResume(otherVersion);
+  }
+  function nextDocument() {
+    setKind('letter');
+    requestAnimationFrame(()=>{
+      paper.current?.focus({preventScroll:true});
+      paper.current?.scrollIntoView({block:'nearest'});
+    });
+  }
   return <section className="document-review" aria-label="Review documents">
-    <p><b>Source resume</b> · {name || 'Pasted text'}</p>
-    {edited && <p>Showing your edits. The evidence below describes the generated draft. Verify your changes against the original.</p>}
-    {draft.changes.length>0 && <ChangeList draft={draft} reveal={reveal}/>}
-    {focus!=='letter' && original.trim() === resume.trim() && <p>The resume text is unchanged. Review the job requirements for other experience you could document.</p>}
+    <div className="review-switch">
+      <h3><FileText size={18} aria-hidden="true"/> Document preview</h3>
+      {!focus && <div role="group" aria-label="Choose document preview">
+        <button type="button" aria-pressed={isResume} onClick={()=>setKind('resume')}>Resume preview</button>
+        <button type="button" aria-pressed={!isResume} onClick={()=>setKind('letter')}><Mail size={15} aria-hidden="true"/> Letter preview</button>
+      </div>}
+    </div>
+    <div className="draft-spread">
+      <div className="draft-canvas">
+        <div className="review-switch">
+          <div role="group" aria-label="Choose document template">
+            {(['classic','modern','compact'] as const).map(t=><button type="button" key={t} aria-pressed={template===t} onClick={()=>onTemplate(t)}>{t[0].toUpperCase()+t.slice(1)}</button>)}
+          </div>
+          <div className="zoom-controls" role="group" aria-label="Preview zoom">
+            <button type="button" aria-label="Zoom out" disabled={zoom<=80} onClick={()=>setZoom(zoom-20)}><Minus size={16}/></button>
+            <button type="button" aria-label="Reset preview zoom" onClick={()=>setZoom(100)}>{zoom}%</button>
+            <button type="button" aria-label="Zoom in" disabled={zoom>=160} onClick={()=>setZoom(zoom+20)}><Plus size={16}/></button>
+          </div>
+        </div>
+        <div className={reconfirm?'notice':undefined}>
+          <div role="status" aria-atomic="true">{reconfirm && <p>Template changed. Check the new layout and confirm accuracy again before {focus?'downloading':'downloading or applying'}.</p>}</div>
+          {reconfirm && <button type="button" onClick={reconfirm}>Go to accuracy check</button>}
+        </div>
+        <div key={shown} ref={paper} className="paper-frame" tabIndex={0} role="region" aria-label={isResume?'Resume layout':'Letter layout'}>
+          <div className={'doc-paper '+shown+' '+template} data-scale={zoom}>{rows?.map(({text,type,gap,changed},i)=>
+            <div key={i} className={'doc-'+type+(gap?' gap':'')}>{changed?<span className="revision-ink">{text}</span>:text}</div>)}
+            {!rows ? 'Reduce the document to 2,000 lines to preview and export.' : !rows.length && 'Enter text below to preview the document.'}
+          </div>
+        </div>
+        <p className="muted">Single-column template · Page breaks and line wraps may vary in Word.{isResume && added.length>0 && ' Green highlights show new or revised lines in this preview only.'}</p>
+      </div>
+      <div className="draft-rationale">
+        <h3><Sparkles size={19} aria-hidden="true"/> {reference ? edited?'Draft evidence':'Why this changed':'Review your draft'}</h3>
+        <p className="muted"><b>Source resume</b> · {name || 'Pasted text'}</p>
+        {edited && <p>These sources explain the generated draft. Check your edits against the original.</p>}
+        {reference && <>
+          <b>Original</b>
+          <blockquote>{reference.evidence}</blockquote>
+          <b>In the generated drafts</b>
+          <p className="revision-note">{reference.change}</p>
+          <button type="button" className="open-evidence" onClick={()=>reveal(reference.line)}>
+            <FileText size={16}/> Original resume, line {reference.line} <ArrowUpRight size={15}/>
+          </button>
+        </>}
+        {isResume && original.trim() === resume.trim() && <p>Your resume text is unchanged.</p>}
+        {draft.changes.length>0 && <ChangeList draft={draft} reveal={reveal}/>}
+        {isResume && onUseResume && generatedResume.trim()!==original.trim() &&
+          <button type="button" className="version-choice" onClick={chooseVersion}>
+            {otherVersion===original?'Use original resume':'Restore tailored resume'}
+          </button>}
+        {!focus && <button type="button" className="primary document-next" onClick={isResume ? nextDocument : onReviewDetails}>
+          {isResume?'Next · Cover letter':'Review details'} <ArrowRight size={17}/>
+        </button>}
+      </div>
+    </div>
     <details ref={comparison}>
       <summary>Compare with the original resume</summary>
-      {focus!=='letter' && !!(added.length || removed.length) && <div className="columns diff">
+      {isResume && !!(added.length || removed.length) && <div className="columns diff">
         <div><b>Original lines</b><pre>{removed.join('\n') || 'No removals'}</pre></div>
         <div><b>Revised lines</b><pre>{added.join('\n') || 'No additions'}</pre></div>
       </div>}
@@ -140,31 +240,8 @@ export function DocumentReview({original,name,draft,edited,template,onTemplate,f
         <div><b>Full original</b><pre>{selectedLine?<>
           {lines.slice(0,selectedLine-1).join('\n')}{selectedLine>1 && '\n'}<mark tabIndex={-1}>{lines[selectedLine-1]}</mark>{selectedLine<lines.length && '\n'}{lines.slice(selectedLine).join('\n')}
         </>:original}</pre></div>
-        <div><b>{focus==='letter'?'Cover letter':'Full revision'}</b><pre>{focus==='letter'?letter:resume}</pre></div>
+        <div><b>{isResume?'Full revision':'Cover letter'}</b><pre>{current}</pre></div>
       </div>
     </details>
-    <div className="review-switch">
-      <strong><FileText size={16}/> Document preview</strong>
-      {!focus && <div role="group" aria-label="Choose document preview">
-        <button aria-pressed={kind==='resume'} onClick={()=>setKind('resume')}>Resume preview</button>
-        <button aria-pressed={kind==='letter'} onClick={()=>setKind('letter')}>Letter preview</button>
-      </div>}
-    </div>
-    <div className="review-switch"><strong>Single-column template</strong>
-      <div role="group" aria-label="Choose document template">
-        {(['classic','modern','compact'] as const).map(t=><button key={t} aria-pressed={template===t} onClick={()=>onTemplate(t)}>{t[0].toUpperCase()+t.slice(1)}</button>)}
-      </div>
-    </div>
-    <div className={reconfirm?'notice':undefined}>
-      <div role="status" aria-atomic="true">{reconfirm && <p>Template changed. Check the new layout and confirm accuracy again before {focus?'downloading':'downloading or applying'}.</p>}</div>
-      {reconfirm && <button type="button" onClick={reconfirm}>Go to accuracy check</button>}
-    </div>
-    <div key={shown} className="paper-frame" tabIndex={0} role="region" aria-label={shown==='resume'?'Resume layout':'Letter layout'}>
-      <div className={'doc-paper '+shown+' '+template}>{rows?.map(({text,type,gap},i)=>
-        <div key={i} className={'doc-'+type+(gap?' gap':'')}>{text}</div>)}
-        {!rows ? 'Reduce the document to 2,000 lines to preview and export.' : !rows.length && 'Enter text below to preview the document.'}
-      </div>
-    </div>
-    <p className="muted">Single-column template · Page breaks and line wraps may vary in Word. {focus ? 'Check the final file before sharing.' : 'Edit the drafts below and check all facts.'}</p>
   </section>;
 }

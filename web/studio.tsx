@@ -52,7 +52,7 @@ export default function Studio({letters}:{letters:boolean}) {
   return <div className="studio wrap" spellCheck={false}>
     <header className="studio-head">
       <div>
-        <h1 tabIndex={-1} ref={heading}>{letters?'Cover Letters':'Resume Studio'}</h1>
+        <h1 tabIndex={-1} ref={heading}>{letters?<>Cover <em>Letters</em></>:<>Resume <em>Studio</em></>}</h1>
         <p>{result ? [result.title,result.company].filter(Boolean).join(' · ') || 'Review your document'
           : letters ? 'Write a letter using examples from your resume and the employer’s requirements.'
             : 'Format your resume or tailor it to a job. Check each change against your original.'}</p>
@@ -166,6 +166,13 @@ function Review({letters,result,resumeName,edit}:{letters:boolean,result:Result,
     </div>
     <div className="studio-review">
       <section className="studio-card">
+        <DocumentReview original={original} name={resumeName} draft={revision} edited={edited}
+          generatedResume={draft.resumeText} onUseResume={busy || letters ? undefined : change}
+          focus={kind} template={template} reconfirm={accuracy.reconfirm} onTemplate={value=>{
+            if (!busy && value!==template) {setTemplate(value);accuracy.revoke('template');setStatus('');setError('');}
+          }}/>
+      </section>
+      <section className="studio-card">
         <div className="studio-row"><h2>{letters?<Mail size={19}/>:<FileText size={19}/>} Edit draft</h2>
           <small>{wordCount(text)} words</small></div>
         <label htmlFor="studio-editor">{letters?'Cover letter':'Resume draft'}</label>
@@ -191,12 +198,6 @@ function Review({letters,result,resumeName,edit}:{letters:boolean,result:Result,
           <button disabled={!canSave} onClick={copy}><Copy size={16}/> Copy</button>
         </div>
         {status && <p role="status">{status}</p>}{error && <p role="alert">{error}</p>}
-      </section>
-      <section className="studio-card">
-        <DocumentReview original={original} name={resumeName} draft={revision} edited={edited}
-          focus={kind} template={template} reconfirm={accuracy.reconfirm} onTemplate={value=>{
-            if (!busy && value!==template) {setTemplate(value);accuracy.revoke('template');setStatus('');setError('');}
-          }}/>
       </section>
     </div>
     {result.report && <section className="studio-card studio-match" id="studio-match" tabIndex={-1}>

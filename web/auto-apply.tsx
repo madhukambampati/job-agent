@@ -2,6 +2,7 @@ import { QuickLookup, batchLimit, readPostings } from './greenhouse-import';
 import { greenhouseRequest } from './lib/greenhouse.mjs';
 import { scoreResume } from './lib/scoring.mjs';
 import SubmissionAccess from './submission-access';
+import {Brand} from './brand';
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
 import {approvedIntakeUrl} from './lib/partner-route.mjs';
 import {formTarget} from './lib/employer-prefill.mjs';
@@ -24,7 +25,7 @@ import { addToQueue, type Pending, activityLabels, buildBatch, currentAts, remov
 import './apply-page.css';
 import './auto-apply.css';
 
-type Props = {compact?:boolean, startFilters?:Record<string,unknown>, base:Version|null, setBase:(value:Version|null)=>void, versions:Version[], setVersions:(values:Version[])=>void};
+type Props = {compact?:boolean, heading?:string, modes?:React.ReactNode, startFilters?:Record<string,unknown>, base:Version|null, setBase:(value:Version|null)=>void, versions:Version[], setVersions:(values:Version[])=>void};
 import {guard, type validatePack} from './lib/records.mjs';
 import {due, interval, refreshWithRetry} from './lib/watch.mjs';
 import DiscoveryFields from './discovery-fields';
@@ -74,7 +75,7 @@ function Targets({filters:f, update}:{filters:Filters, update:(next:Filters)=>vo
       <label>Minimum match (%)<input type="number" min="0" max="100" required {...field('minMatch')}/></label>
       <label>Queue size<input type="number" min="1" max="10" required {...field('limit')}/></label>
     </div>
-    <p className="muted">Up to 10 jobs. Choose 0% to include jobs with no scorable skills.</p>
+    <p className="muted">Up to 10 direct listings with descriptions. Choose 0% to include unscored jobs.</p>
     <div className="guardrails">
       <h3>Application limits</h3>
       <p>Counts tracked openings and applications, including unverified ones. Both limits reset at midnight on this device.</p>
@@ -211,7 +212,62 @@ function PendingDescriptions({rows,active,previewOnly,prepare,remove,checkable,c
   </section>;
 }
 
-export default function AutoApply({base,setBase,versions,setVersions,startFilters,compact=false}:Props) {
+// Previews expose exactly the in-memory draft, never a newly generated version.
+// The full review sheet still owns validation, edits and any employer handoff.
+function DraftPreview({label,text}:{label:string,text:string}) {
+  return <li>
+    <details>
+      <summary><CheckCircle2 aria-hidden size={24}/>{label}<span>Preview</span><span>Close</span></summary>
+      <pre tabIndex={0}>{text}</pre>
+    </details>
+  </li>;
+}
+
+function QueueDetail({card,changed,paused,working,previewOnly,oneTime,review,view,finish}:{
+  card:Card, changed:boolean, paused:boolean, working:boolean, previewOnly:boolean, oneTime:boolean,
+  review:()=>void, view:()=>void, finish:(action:'skipped'|'removed')=>void
+}) {
+  const {job,draft}=card;
+  const approved=!!approvedIntakeUrl(job);
+  return <article id="queue-detail" className="panel auto-card queue-detail" aria-labelledby="queue-job">
+    <div className="auto-line">
+      <Brand company={job.company}/>
+      <div>
+        <h3 id="queue-job" tabIndex={-1}>{job.title}</h3>
+        <p>{job.company} · {locationSummary(job) || 'Check location'}</p>
+      </div>
+      <strong className="auto-score" aria-label={card.score===null?'Unscored':'Estimated resume match '+card.score+'%'}>
+        {card.score===null?'Unscored':card.score+'% match'}
+      </strong>
+    </div>
+    <p className="muted">{job.source} · {approved?'Approved employer · Review required':portalName(job.applyUrl)+' · Prepare only'}</p>
+    <ol className="queue-checklist">
+      <li><CheckCircle2 aria-hidden size={24}/>Job fit checked</li>
+      <DraftPreview label={changed?'Resume tailored':'Resume prepared'} text={draft.resumeText}/>
+      <DraftPreview label="Cover letter drafted" text={draft.letterText}/>
+      <li className="queue-current" aria-current="step">{paused?'Queue paused':previewOnly?'Your preview':'Review documents and answers'}</li>
+      {!previewOnly && <li className="queue-next"><LockKeyhole aria-hidden size={19}/>{approved?'Authorize the handoff':'Submit on the employer’s site'}</li>}
+    </ol>
+    <p className="auto-skills">{card.matched.length ? 'In your resume · '+card.matched.slice(0,6).join(', ') : 'Check the role requirements manually.'}</p>
+    {!!card.gaps.length && <p className="muted">Check before applying · {card.gaps.slice(0,5).join(', ')}</p>}
+    <Evidence card={card}/>
+    <div className="queue-review">
+      {paused && !working ? <button className="primary" onClick={view}>View prepared documents</button>
+        : <button className="primary" disabled={paused||working} onClick={review}>
+          {previewOnly?'Preview drafts':'Review application'} <ArrowRight size={19}/>
+        </button>}
+      <div className="actions">
+        <small><LockKeyhole size={15}/> {previewOnly?'Preview only':'Nothing sent from this draft'}</small>
+        {!oneTime && <>
+          <button disabled={paused||working} onClick={()=>finish('skipped')}>Skip</button>
+          <button disabled={paused||working} onClick={()=>finish('removed')}>Remove</button>
+        </>}
+      </div>
+    </div>
+  </article>;
+}
+
+export default function AutoApply({heading,modes,base,setBase,versions,setVersions,startFilters,compact=false}:Props) {
   const [incoming,setIncoming] = useState(()=>startFilters?preferences(startFilters):incomingFilters());
   const [session,setSession] = useState<Session|null>(readSession);
   const [suggestions]=useState(profileSuggestions);
@@ -227,6 +283,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
   const [manual,setManual]=useState<{job:any,at:number,country:string,base:Version|null,pickedDescription?:string,pickedUntil?:number}|null>(null);
   const [paused,setPaused] = useState(!!session?.checkedAt);
   const [reading,setReading] = useState(false);
+  const [selectedId,setSelectedId]=useState('');
   const [working,setWorking] = useState(false);
   const [warning,setWarning] = useState('');
   const [problem,setProblem] = useState('');
@@ -239,7 +296,8 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
   const quota=(company='')=>guard(readLocal('tracker',[]),filters,new Date(),company);
   const complete = !!session && completeSession(session);
   const setup = !batch && !complete;
-  const ready = batch?.cards ?? [];
+  const ready = complete ? [] : batch?.cards ?? [];
+  const selected=ready.find(card=>card.job.id===selectedId) ?? ready[0];
   const bestBelow = batch?.bestBelow;
   const oneTime = !!batch && batch.minimum < Number(filters.minMatch);
   const previewOnly = filters.dryRun || oneTime;
@@ -472,7 +530,7 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
     removeCaptured();
     revision.current=undefined;
     window.dispatchEvent(new Event('careerkit:queue'));
-    setSession(null); setBatch(null); setReview(null);setManual(null); setProblem(''); setWarning(''); setPaused(false);
+    setSelectedId('');setSession(null); setBatch(null); setReview(null);setManual(null); setProblem(''); setWarning(''); setPaused(false);
     if (clear) setFilters(incoming ?? initial);
     setIncoming(null);
     window.scrollTo(0,0);
@@ -672,13 +730,24 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
     <button onClick={pause}>Pause queue</button>
   </div> : null;
   return <section className="autopilot">
+    {heading && <div className="sky-banner compact apply-banner">
+      <h1>{setup?heading:complete?<>Queue <em>complete.</em></>:paused?<>Queue <em>paused.</em></>:
+        selected?<>Ready for <em>{previewOnly?'preview.':'review.'}</em></>:<>No drafts <em>yet.</em></>}</h1>
+      <p>{previewOnly?'Preview drafts on this device without sharing them.':
+        complete?'Keep your application outcomes up to date in Tracker.':
+        selected?'You decide what to share with each employer.':
+        setup?'Find matches and prepare drafts on this device.':
+        batch?.pending.length?'Review the direct listings that still need job descriptions.':
+        batch?.boards.matches.length?'See job board matches below or try different filters.':
+        'Adjust the filters or check again later.'}</p>
+    </div>}
     <div className="pilot-summary">
+      {modes}
       <div><strong className={'pilot-state'+(state==='Active'?' running':'')}><Zap size={15}/> {state}</strong>
-        <span>{oneTime?'One-time preview':filters.dryRun?'Dry run':'Review first · On'}</span></div>
+        <span>{oneTime?'One-time preview':filters.dryRun?'Dry run':'Review first'}</span></div>
       <span>{limits.used} of {limits.cap} today · {picks.length+(session?.waiting.length??0)} queued</span>
     </div>
-    <p className="intro">AspirantsForYou ranks direct employer postings with descriptions and prepares drafts on this device. Review each draft before sharing. Leaving this page stops checks.</p>
-    <SubmissionAccess/>
+
     {!!picks.length && <section className="panel picked-jobs">
       <h2>Hand-picked jobs ({picks.length})</h2>
       <p className="muted">Prepare these individually regardless of the automatic match threshold. Your daily limits still apply.</p>
@@ -726,14 +795,14 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
           <ResumeDrop label="Import PDF, DOCX or TXT" disabled={reading||working} onFile={file=>void importFile(file)}/>
           {fileError && <p role="alert">{fileError}</p>}
           {documentWarning && <p role="status" className="notice">{documentWarning}</p>}
-          <label>Resume for review queue<textarea rows={6} maxLength={100000} value={resume.text} disabled={reading||working}
+          <label>Resume for review queue<textarea rows={4} maxLength={100000} value={resume.text} disabled={reading||working}
             onChange={e=>chooseResume({id:'',name:'',text:e.target.value})} placeholder="Paste your standard resume here"/></label>
           <ResumeSave base={resume} versions={versions} disabled={reading||working} onSaved={chooseDefault}/>
           <label>Run mode<select value={filters.dryRun?'dry':'review'} onChange={e=>setFilters({...filters,dryRun:e.target.value==='dry'})}>
             <option value="review">Review first</option><option value="dry">Dry run · Preview only</option>
           </select></label>
           <p className="muted">{filters.dryRun?'Try matching and drafting without opening a form, sharing or updating Tracker.':'You approve the documents before handoff. Starting this queue never sends an application.'}</p>
-          <p className="muted"><LockKeyhole size={14}/> Preferences, queue and activity stay in this browser. Drafts stay in memory until you save a reviewed pack in Tracker.</p>
+          <p className="muted"><LockKeyhole size={14}/> Your queue stays in this browser. Leaving this page stops checks. Save reviewed drafts in Tracker to keep them.</p>
           <div className="actions">
             <button className="primary" disabled={reading||working}><Zap size={16}/>{session?.checkedAt?'Continue queue':'Start review queue'}</button>
             <button type="button" onClick={e=>{if(e.currentTarget.form?.reportValidity())saveSettings();}}>Save preferences</button>
@@ -747,20 +816,62 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
     {checking && <p role="status" className="notice">Reading descriptions from Greenhouse… {checking.done} of {checking.total}. <button onClick={()=>request.current?.abort()}>Cancel check</button></p>}
     {problem && <p role="alert">{problem}</p>}
     {session && !setup && <div className="auto-results">
-      <div className="auto-banner panel" tabIndex={-1}>
-        <div><h2>{complete?'Queue complete':paused?'Queue paused':'Review queue'}</h2>
-          <p>{ready.length} {oneTime?'to preview':'ready'} · {session.opened.length+session.manualOpened} saved for handoff · {session.skipped.length} skipped</p>
-          <p>Today · {quota().used} of {quota().cap} tracked openings or applications</p>
-          <p className="muted">{countries.get(filters.country)} · {roleOptions.find(([key])=>key===filters.role)?.[1] || 'All roles'} · Minimum match {batch?.minimum ?? filters.minMatch}%</p>
+      <div className={'queue-layout'+(selected?'':' empty-queue')}>
+        <section className="auto-banner" tabIndex={-1} aria-label="Review queue">
+          <div className="queue-heading">
+            <h2>{complete?'Queue complete':paused?'Queue paused':'Queue'} {!complete && <span>{ready.length}</span>}</h2>
+            {!complete && <button disabled={working} onClick={()=>paused?void scan():pause()}>
+              {paused?<><Play size={16}/> Continue queue</>:<><Pause size={16}/> Pause</>}
+            </button>}
+          </div>
+          {!!ready.length && <ul className="queue-list">
+            {ready.map(card=>{
+              const isSelected=card===selected;
+              const label=!previewOnly && formTarget(card.job,session) ? 'Apply' : 'Review';
+              return <li key={card.job.id} className={isSelected?'selected':''}>
+                <button className="queue-select" aria-controls="queue-detail" aria-pressed={isSelected}
+                  onClick={()=>{
+                    setSelectedId(card.job.id);
+                    if (window.matchMedia('(max-width: 850px)').matches)
+                      requestAnimationFrame(()=>document.getElementById('queue-job')?.focus());
+                  }}>
+                  <Brand company={card.job.company}/>
+                  <span>
+                    <strong>{card.job.title}</strong>
+                    {card.job.company}
+                    <small>{paused?'Paused':previewOnly?'Preview only':isSelected?'Ready for review':'Queued'}</small>
+                  </span>
+                </button>
+                <button className="queue-open" disabled={paused||working} aria-label={label}
+                  title={label+' · '+card.job.title+' · '+card.job.company}
+                  onClick={()=>{setSelectedId(card.job.id);reviewCard(card);}}>
+                  <ArrowRight size={19}/>
+                </button>
+              </li>;
+            })}
+          </ul>}
+        </section>
+        {selected && <QueueDetail key={selected.job.id} card={selected} paused={paused} working={working}
+          previewOnly={previewOnly} oneTime={oneTime} changed={resume.text.trim()!==selected.draft.resumeText.trim()}
+          review={()=>reviewCard(selected)} view={()=>setReview(selected)} finish={action=>setProblem(finish(selected,action))}/>}
+        <div className="queue-controls">
+          <button className="queue-edit" disabled={working} onClick={edit}>
+            <SlidersHorizontal size={20}/>
+            <span>{complete?'New queue':'Edit preferences'}
+              <small aria-hidden>{batch?.minimum ?? filters.minMatch}% minimum match · {filters.dailyCap} per day</small>
+            </span><ArrowRight size={17}/>
+          </button>
           {oneTime && <p role="status">Preview only. Your next check uses {filters.minMatch}%. To apply at a different minimum, edit preferences and start a regular check.</p>}
+          <div className="actions">
+            {!complete && !paused && <button disabled={working} onClick={()=>void scan()}><RefreshCw size={14}/> Refresh queue</button>}
+            {!complete && <button onClick={()=>reset(false)}>Stop</button>}
+            <button onClick={()=>reset(true)}>Clear queue</button>
+          </div>
         </div>
-        <div className="actions">
-          {!complete && <button disabled={working} onClick={()=>paused?void scan():pause()}>{paused?<><Play size={14}/> Continue queue</>:<><Pause size={14}/> Pause</>}</button>}
-          {!complete && !paused && <button disabled={working} onClick={()=>void scan()}><RefreshCw size={14}/> Refresh queue</button>}
-          <button disabled={working} onClick={edit}>{complete?'New queue':'Edit preferences'}</button>
-          {!complete && <button onClick={()=>reset(false)}>Stop</button>}
-          <button onClick={()=>reset(true)}>Clear queue</button>
-        </div>
+      </div>
+      <div className="queue-summary">
+        <strong>{countries.get(filters.country)} · {roleOptions.find(([key])=>key===filters.role)?.[1] || 'All roles'}</strong>
+        <span>{ready.length} {oneTime?'to preview':'ready'} · {session.opened.length+session.manualOpened} saved for handoff · {session.skipped.length} skipped</span>
       </div>
       {!resume.id && <ResumeSave base={resume} versions={versions} disabled={working} onSaved={chooseDefault}/>}
       {complete && <div className="panel"><CheckCircle2 size={18}/> Review finished. Record employer confirmations or uncertain submissions in <a href="/application-tracker/">Tracker <ArrowRight size={14}/></a>.</div>}
@@ -786,24 +897,12 @@ export default function AutoApply({base,setBase,versions,setVersions,startFilter
             <button className="primary" disabled={paused||working} onClick={()=>void scan(true)}>Preview from {bestBelow.score}% once <ArrowRight size={15}/></button>
           </> : <p>Try a different role or check that your resume includes relevant experience.</p>}
         </section>}
-        {ready.map(card=><article key={card.job.id} className="panel auto-card">
-          <div className="auto-line"><div><h3>{card.job.title}</h3><p>{card.job.company} · {locationSummary(card.job) || 'Check location'} · {card.job.source} · {approvedIntakeUrl(card.job) ? 'Approved employer · Review required' : portalName(card.job.applyUrl)+' · Prepare only'}</p></div>
-            <strong className="auto-score">{card.score===null?'Unscored':card.score+'% match'}</strong></div>
-          <p className="auto-skills">{card.matched.length ? 'In your resume · '+card.matched.slice(0,6).join(', ') : 'Check the role requirements manually.'}</p>
-          {!!card.gaps.length && <p className="muted">Check before applying · {card.gaps.slice(0,5).join(', ')}</p>}
-          <Evidence card={card}/>
-          <div className="actions"><button className="primary" disabled={paused||working} onClick={()=>reviewCard(card)}>{!previewOnly && formTarget(card.job,session) ? 'Apply' : 'Review'} <ArrowRight size={15}/></button>
-          {paused && !working && <button onClick={()=>setReview(card)}>View prepared documents</button>}
-          {!oneTime && <>
-            <button disabled={paused||working} onClick={()=>setProblem(finish(card,'skipped'))}>Skip</button>
-            <button disabled={paused||working} onClick={()=>setProblem(finish(card,'removed'))}>Remove</button>
-          </>}</div>
-        </article>)}
         <BoardMatches boards={batch.boards} minimum={batch.minimum} active={!paused&&!working&&!review&&!manual&&!checking&&!previewOnly} draft={draftBoard}/>
         {!!batch.pending.length && <PendingDescriptions key={batch.scannedAt} rows={batch.pending}
           active={!paused&&!working&&!review&&!manual&&!checking} checkable={checkable.length} check={()=>void checkDescriptions()} previewOnly={previewOnly} prepare={openPending} remove={hidePending}/>}
       </>}
     </div>}
+    <SubmissionAccess/>
     {!!session?.history.length && <details className="panel pilot-log"><summary>Activity · {session.history.length} recent events</summary>
       <p className="muted">The last 40 events stay on this device until you stop or clear the queue. A handoff does not confirm submission.</p>
       <ol>{session.history.map((event,i)=><li key={i}>

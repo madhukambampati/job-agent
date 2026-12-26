@@ -1,67 +1,56 @@
-:root{--ink:#142c2a;--muted:#536866;--base:#f5f8f8;--accent:#07644e;--soft:#e0f4ed;--line:#d9e4e2;--hero:#e5f5ee}
 body{font-variant-numeric:tabular-nums}
 :is(button,a,summary,input,textarea,select):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.rail{background:#103932;color:#f6fffc;padding:20px 14px;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
-.rail .logo{color:inherit;font-size:1.05rem;margin:2px 9px 16px;min-height:38px}
-.rail .logo img{border-radius:10px;box-shadow:0 0 0 1px #69c7ab}
-.rail nav,.rail-bottom{display:grid;gap:3px}
-.rail .rail-title{margin:19px 12px 6px;text-transform:uppercase;font-size:.67rem;font-weight:660;letter-spacing:.11em;color:#a3c8bc}
-.rail nav a,.rail-bottom a,.rail-bottom button{font-size:.89rem;letter-spacing:-.012em;display:flex;align-items:center;gap:11px;min-height:41px;color:#e3f1ec;font-weight:510;padding:8px 11px;border:0;border-radius:8px;background:transparent;text-align:left}
-.rail nav a:hover,.rail-bottom :is(button,a):hover{background:#225448;text-decoration:none}
-.rail nav a[aria-current]{color:#0c4036;background:#b8f3d8;font-weight:700}
-.rail :focus-visible{outline-color:#b8f3d8}
-.rail-bottom{margin-top:auto;padding-top:22px}
+.rail{color:var(--ink);background:var(--paper);padding:19px 10px;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;border-right:1px solid var(--line)}
+.logo b{color:var(--accent);font-weight:inherit}
+.rail .logo{font-size:clamp(1rem,1.35vw,1.35rem);gap:6px;margin:0 6px 28px;min-height:38px}
+.rail .logo img{width:clamp(33px,2.9vw,46px);height:auto}
+.rail nav{display:flex;flex-direction:column;gap:5px;flex:1}
+.rail .rail-title{border-top:1px solid var(--line);margin:20px 7px 5px;padding:25px 5px 0;text-transform:uppercase;font-size:.74rem;font-weight:600;letter-spacing:.15em;color:var(--muted)}
+.rail nav a,.rail-bottom{display:flex;align-items:center;gap:14px;min-height:45px;color:var(--ink);font-size:clamp(.96rem,1.17vw,1.14rem);letter-spacing:-.02em;font-weight:510;padding:9px 14px;border-radius:9px}
+.rail nav a[href='/profile/']{margin-top:auto}
+.rail nav a:hover,.rail-bottom:hover{background:var(--soft);text-decoration:none}
+.rail nav a[aria-current]{color:var(--accent);background:linear-gradient(100deg,var(--soft),var(--tint));font-weight:690}
+.rail-bottom{margin-top:22px;color:var(--muted);font-size:.87rem;gap:10px}
 .rail-head,.workspace-bar .wrap,.workspace-bar .wrap>div{display:flex;align-items:center;justify-content:space-between}
-.workspace-bar{background:var(--paper);border-bottom:1px solid var(--line)}
-.workspace-bar .wrap{height:51px;color:var(--muted);font-weight:530;font-size:.8rem}
-.workspace-bar .wrap>div{gap:8px}
+.workspace-bar .wrap{height:clamp(66px,5vw,80px)}
+.workspace-bar .wrap>div{gap:14px}
+.bar-title{font-size:clamp(1.16rem,1.55vw,1.5rem);font-weight:760;letter-spacing:-.035em}
+.bar-title button{margin-left:-5px}
+:is(.workspace-bar,.small-top) .icon{border:0;background:none;border-radius:9px}
+:is(.workspace-bar,.small-top) .icon:hover{background:var(--soft)}
+.profile-link{display:grid;place-items:center;color:var(--accent);background:var(--tint);width:40px;height:40px;border-radius:50%;font-weight:650}
 .desktop-rail{position:fixed;inset:0 auto 0 0;width:var(--rail);z-index:4}
-.rail.slim :is(nav a,.logo,button,.rail-bottom a)>span{display:none}
-.rail.slim .rail-title{font-size:0;border-bottom:1px solid #336458;margin:12px 1px}
-.rail.slim :is(nav a,.logo,button,.rail-bottom a){justify-content:center}
+.rail.slim :is(nav a,.logo,.rail-bottom)>span{display:none}
+.rail.slim .rail-title{font-size:0;margin:12px 1px;padding:0}
+.rail.slim :is(nav a,.logo,.rail-bottom){justify-content:center}
 .rail.slim .logo{margin-inline:auto}
 .rail.mobile-rail:not([open]){display:none}
-.rail.mobile-rail{margin:0;height:100dvh;max-height:100dvh;max-width:min(88vw,322px);width:100%;border:0;border-radius:0;padding:12px 18px}
-.mobile-rail .rail-head{font-size:1.4rem;padding-left:9px}
-.mobile-rail .icon{color:white}
-.header .rail nav{display:grid;justify-self:stretch;align-self:stretch;gap:4px}
+.rail.mobile-rail{margin:0;height:100dvh;max-height:100dvh;max-width:min(90vw,322px);width:100%;border:0;border-radius:0;padding:12px}
+.mobile-rail .rail-head .logo{margin:0}
+.header .rail nav{align-self:stretch;gap:4px;margin-top:12px}
 .header .rail nav svg{display:block}
-.header .rail nav a{padding-inline:12px;border:none}
-.small-top.header{grid-template-columns:auto auto 1fr auto;gap:10px}
-.small-top.header>nav{justify-self:end}
-.small-top.header>.icon{width:34px;min-width:34px}
-@media(max-width:485px){.small-top.header{gap:6px}.small-top.header>.logo span{display:none}.small-top.header>nav{justify-self:center;gap:16px}}
-@media(max-width:360px){.small-top.header>nav{gap:10px}.small-top.header{width:calc(100% - 20px)}}
-@media(min-width:1081px){
- #root{--rail:230px;padding-left:var(--rail)}
- #root:has(.slim){--rail:72px}
- #root .wrap{width:min(1240px,calc(100% - 56px))}
- #root .hero{padding-block:22px 18px}
- #root .hero .headline{margin-bottom:15px}
- #root .hero h1{font-size:1.92rem}
- #root .hero::before{opacity:.55}
- #root .results{padding-top:18px}
- #root .job-layout{grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);gap:16px}
- #root .job-layout.no-listings{display:block}
- #root .detail{padding:24px}
- #root .job{padding:17px}
- #root .feed-sources{width:min(400px,40vw)}
- .skip{left:calc(var(--rail) + 12px);z-index:5}
+.header .rail nav a{padding-inline:12px;border:none;justify-content:start}
+.small-top.header{grid-template-columns:1fr auto auto;gap:5px}
+.small-top.header>.icon{padding:5px;width:44px}
+.small-top.header>nav{width:100%;justify-self:stretch;position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:4px max(4px,(100vw - 680px)/2) calc(4px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -3px 12px #12244808}
+.small-top.header>nav a{display:flex;flex-direction:column;justify-content:center;gap:5px;font-size:.73rem;font-weight:580;letter-spacing:-.01em;padding:6px 0;border:0;color:var(--ink)}
+.small-top.header>nav a[aria-current]{color:var(--accent);font-weight:740}
+.small-top.header>nav svg{display:block}
+body:has(.mobile-rail[open]){overflow:hidden}
+@media(max-width:1080px){
+  .desktop-rail,.workspace-bar{display:none}
+  #root{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 }
-@media(min-width:1081px) and (max-width:1230px){
- #root .wrap{width:calc(100% - 36px)}
- #root .job-foot{grid-column:1/-1}
- #root .job .brand{width:36px;height:36px}
- #root .detail{padding:18px}
+@media(min-width:1081px){
+ #root{--rail:clamp(224px,17.8vw,288px);padding-left:var(--rail)}
+ #root:has(.slim){--rail:72px}
+ #root .wrap{width:min(1450px,calc(100% - clamp(32px,3.2vw,64px)))}
+ .skip{left:calc(var(--rail) + 12px);z-index:5}
+ .site-header{display:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 .ck-loading{margin-block:25px;padding:20px 0;color:var(--muted)}
 .ck-loading::after{content:'';display:block;margin-top:18px;height:135px;background:linear-gradient(var(--line),var(--line)) left top/38% 21px,linear-gradient(var(--line),var(--line)) left 46px/80% 12px,linear-gradient(var(--line),var(--line)) left 74px/66% 12px;background-repeat:no-repeat;border-radius:4px}
-.rail .apply-hint{display:block;margin:2px 0 1px;font-size:.71rem;font-weight:500;color:#b8d7d1}
-.rail [aria-current] .apply-hint{color:#26574e}
-.workspace-bar .ext-pill,#careerkit-test-bridge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;min-height:32px;font-weight:600;font-size:.8rem;border-radius:20px}
-.workspace-bar .ext-pill{background:var(--soft);color:var(--accent)}
-#careerkit-test-bridge{color:var(--accent);border-color:var(--line)}
-/* During a resize, media queries apply before React swaps the navigation.
-   Keep the desktop controls out of narrow layouts for that frame too. */
-@media(max-width:1080px){.desktop-rail,.workspace-bar{display:none}}
+.workspace-bar .ext-pill,#careerkit-test-bridge{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;min-height:34px;font-size:.86rem;font-weight:540;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+.workspace-bar .ext-pill:hover,#careerkit-test-bridge:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
