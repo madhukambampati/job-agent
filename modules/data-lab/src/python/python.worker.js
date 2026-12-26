@@ -32,6 +32,9 @@ function clean(message) {
 }
 
 async function start({ base, files }) {
+  // Emscripten can translate Python sockets into WebSockets. Fail locally before
+  // it asks the browser to open one. The worker still enforces connect-src 'none'.
+  Object.defineProperty(self, "WebSocket", { value: undefined, writable: false, configurable: false });
   self.fetch = async url => {
     const name = String(url?.url ?? url).split("/").pop();
     const body = Object.hasOwn(files, name) ? files[name] : undefined;

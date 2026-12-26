@@ -318,7 +318,8 @@ const SQL_FN = new Set(["count", "sum", "avg", "min", "max", "coalesce"]);
 
 /** A readable layout for SQL: keywords upper case, main clauses on new lines, AND/OR indented. Strings and comments are kept. */
 export function formatSql(sql: string, upper = true): string {
-  const toks = sql.match(/'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|--[^\n]*|\/\*[\s\S]*?\*\/|\d+(?:\.\d+)?|[A-Za-z_][\w$]*|<=|>=|<>|!=|::|[(),;.*=<>+\-/%]|\s+|\S/g) ?? [];
+  // Match full literals and compound operators before falling back to one punctuation character.
+  const toks = sql.match(/[nex]?'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|--[^\r\n]*|\/\*[\s\S]*?\*\/|0x[\da-f]+|(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[a-z_][\w$]*|<=>|->>|#>>|->|#>|<=|>=|<>|!=|==|::|:=|=>|\|\||&&|<<|>>|\s+|\S/gi) ?? [];
   const words: string[] = [], glued = new Set<number>();
   toks.forEach((t, k) => {
     if (/^\s+$/.test(t)) return;
@@ -350,7 +351,8 @@ export function formatSql(sql: string, upper = true): string {
     if (w.startsWith("--")) { out += w; nl(); continue; }
     out += w + " ";
   }
-  return out.replace(/[ \t]+$/gm, "").replace(/\( /g, "(").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  // Internal whitespace may belong to a string, quoted identifier or comment.
+  return out.trim() + "\n";
 }
 
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";

@@ -128,12 +128,19 @@ test.describe("scientific calculator", () => {
 
 test.describe("regex tester", () => {
   test("highlights matches, shows groups, and previews replacements", async ({ page }) => {
+    const workers: string[] = [];
+    page.on("worker", worker => { if (worker.url().includes("regex.worker")) workers.push(worker.url()); });
     await page.goto("/regex-tester");
     await expect(page.getByRole("status").filter({ hasText: "match" })).toHaveText("2 matches");
     await expect(page.locator("mark")).toHaveText(["2026-12-05", "2027-01-15"]);
     await expect(page.getByRole("cell", { name: /1 year:\s*"2026"/ })).toBeVisible();
+    expect(workers).toHaveLength(0);
     await page.getByRole("checkbox", { name: "Replace" }).check();
     await expect(page.locator("output")).toHaveText("Released 05/12/2026, patched 15/01/2027.");
+    expect(workers).toHaveLength(1);
+    await page.getByRole("checkbox", { name: "Replace" }).uncheck();
+    await expect(page.locator("output")).toHaveCount(0);
+    await expect(page.locator("#rx-status")).toHaveText("2 matches");
   });
 
   test("reports syntax errors", async ({ page }) => {
@@ -142,10 +149,23 @@ test.describe("regex tester", () => {
     await expect(page.locator("#rx-status")).toContainText(/Invalid regular expression/i);
   });
 
-  test("stops catastrophic backtracking without freezing the page", async ({ page }) => {
+  test("stops catastrophic backtracking without freezing the page", async ({ page, browserName }) => {
     await page.goto("/regex-tester");
     await page.getByLabel("Test text", { exact: true }).fill("a".repeat(40) + "!");
     await page.getByLabel("Regular expression").fill("(a+)+$");
+    if (browserName === "webkit") {
+      // WebKit can finish this non-match before the timeout. In that case
+      // withhold one subsequent request to exercise the same watchdog and restart.
+      const status = page.locator("#rx-status");
+      await expect(status).toHaveText(/^(0 matches$|Stopped after )/, { timeout: 6000 });
+      if (await status.textContent() === "0 matches") {
+        await page.evaluate(() => {
+          const send = Worker.prototype.postMessage;
+          Worker.prototype.postMessage = function () { Worker.prototype.postMessage = send; };
+        });
+        await page.getByLabel("Regular expression").fill("a{39}");
+      }
+    }
     await expect(page.locator("#rx-status")).toContainText("catastrophic backtracking", { timeout: 6000 });
     // The page still responds, and a new pattern works in the restarted worker.
     await page.getByLabel("Regular expression").fill("a{40}");

@@ -1,16 +1,25 @@
-import { test as base, expect, type Page, type Request } from "@playwright/test";
+import { test as base, expect, type ConsoleMessage, type Page, type Request } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 export const productionOrigin = "https://toolkit-ondevice.pages.dev";
 const visitorURL = productionOrigin + "/api/visitors";
+
+// macOS WebKit at 3x can report missing system images even on a blank
+// page with a native media element. Verify the exact diagnostics in that
+// browser session, including the count. Never accept errors from app scripts.
+function nativeIcon(message: ConsoleMessage, origin: string) {
+  if (message.type() !== "error" || message.location().url) return;
+  const match = /^Button failed to load, iconName = (invalid|pip|airplay)-placard, layoutTraits = \[MacOSLayoutTraits Inline\], src = blob:(.+)\/[a-f0-9-]{36}$/.exec(message.text());
+  if (match?.[2] === origin) return match[1];
+}
 
 /**
  * Every test records network requests and console errors. After the test it fails if any
  * request went to a different origin (privacy) or the page logged a CSP violation or an
  * uncaught error.
  */
-export const test = base.extend<{ guard: { requests: string[]; expectedNotFound: Set<string>; expectedOcrParameters: string[] } }>({
-  guard: [async ({ page, baseURL, context }, use, testInfo) => {
+export const test = base.extend<{ guard: { requests: string[]; expectedNotFound: Set<string>; expectedOcrParameters: string[]; checkMediaControls: (tags: ("audio" | "video")[]) => Promise<void> } }>({
+  guard: [async ({ page, baseURL, context, browserName }, use, testInfo) => {
     const requests: string[] = [];
     const problems: string[] = [];
     const expectedNotFound = new Set<string>();
@@ -19,6 +28,21 @@ export const test = base.extend<{ guard: { requests: string[]; expectedNotFound:
     const pdfSuite = /^(?:pdf-.*|qa-pdf-fixes|document-workflows|file-to-pdf|sign-drag|qa-new-tools|private-ai)\.spec\.ts$/.test(testInfo.file.split(/[\\/]/).pop()!);
     const origin = new URL(baseURL!).origin;
     const routes = new Set<string>();
+    const mediaIcons: string[] = [], referenceIcons: string[] = [];
+    const checkMediaControls = async (tags: ("audio" | "video")[]) => {
+      if (browserName !== "webkit" || process.platform !== "darwin" || testInfo.project.use.deviceScaleFactor !== 3) return;
+      const blank = await context.newPage();
+      try {
+        blank.on("console", m => {
+          const name = nativeIcon(m, "null");
+          if (name) referenceIcons.push(name);
+        });
+        await blank.setContent(tags.map(tag => '<' + tag + ' controls></' + tag + '>').join(""));
+        // Allow the native controls to paint before reading their errors.
+        await blank.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      } finally { await blank.close(); }
+      if (referenceIcons.length) testInfo.annotations.push({ type: "WebKit native control reference", description: referenceIcons.join(", ") });
+    };
     if (pdfSuite) {
       // Include subresources and worker activity. Never record document bytes, cookies
       // or query strings in the report. The production counter's empty read is allowed.
@@ -52,10 +76,13 @@ export const test = base.extend<{ guard: { requests: string[]; expectedNotFound:
       }).catch(() => { problems.push("could not inspect visitor headers"); }));
     });
     page.on("console", (m) => {
+      const icon = referenceIcons.length && nativeIcon(m, origin);
+      if (icon) { mediaIcons.push(icon); return; }
       if (m.type() === "error" && !(expectedNotFound.has(m.location().url) && /Failed to load resource: the server responded with a status of 404/.test(m.text()))) problems.push(`console: ${m.text()}`);
     });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
-    await use({ requests, expectedNotFound, expectedOcrParameters });
+    await use({ requests, expectedNotFound, expectedOcrParameters, checkMediaControls });
+    expect(mediaIcons.sort(), "media diagnostics must match bare WebKit controls").toEqual(referenceIcons.sort());
     await Promise.all(visitorChecks);
     if (pdfSuite) {
       expect((await context.cookies()).length, "browser cookies after PDF flow").toBe(0);

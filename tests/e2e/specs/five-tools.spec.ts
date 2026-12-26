@@ -129,7 +129,8 @@ test.describe("MP3", () => {
     const a = (await input.getPrimaryAudioTrack())!;
     return { codec: a.codec, rate: a.sampleRate, channels: a.numberOfChannels, seconds: await input.computeDuration() };
   }
-  test("converter writes a playable MP3 at the chosen quality", async ({ page }) => {
+  test("converter writes a playable MP3 at the chosen quality", async ({ page, guard }) => {
+    await guard.checkMediaControls(["audio"]);
     await page.goto("/mp3-converter");
     await picker(page).setInputFiles(wav(44100));
     await expect(page.getByLabel("Convert to")).toHaveValue("mp3");
@@ -137,6 +138,11 @@ test.describe("MP3", () => {
     await page.getByRole("button", { name: /^Convert/ }).click();
     const { name, bytes } = await save(page);
     expect(name).toBe("tone.mp3");
+    const player = page.getByLabel("Play tone.mp3", { exact: true });
+    await expect(player).toBeVisible();
+    await player.evaluate(async (el: HTMLAudioElement) => { el.muted = true; await el.play(); });
+    await expect.poll(() => player.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0.1);
+    expect(await player.evaluate((el: HTMLAudioElement) => { el.pause(); return el.paused && !el.error; })).toBe(true);
     const got = await inspect(bytes);
     expect(got).toMatchObject({ codec: "mp3", rate: 44100, channels: 2 });
     expect(got.seconds).toBeGreaterThan(1.95);
@@ -156,7 +162,8 @@ test.describe("MP3", () => {
     expect(heard.peak).toBeGreaterThan(0.45);
     expect(heard.peak).toBeLessThan(0.55);
   });
-  test("handles unusual sample rates, mono, the studio and video sound", async ({ page }) => {
+  test("handles unusual sample rates, mono, the studio and video sound", async ({ page, guard }) => {
+    await guard.checkMediaControls(["video", "audio"]);
     await page.goto("/mp3-converter");
     await picker(page).setInputFiles(wav(96000, 1));
     await page.getByRole("button", { name: /^Convert/ }).click();
@@ -249,6 +256,8 @@ test.describe("Python playground", () => {
   test("code can't reach the network or the site's data, and Stop works", async ({ page, guard }) => {
     test.setTimeout(120_000);
     await page.goto("/python-playground");
+    const sockets: string[] = [];
+    page.on("websocket", socket => sockets.push(socket.url()));
     const log = page.getByRole("log");
     await run(page, `import js
 print([n for n in ("fetch", "indexedDB", "caches", "postMessage", "XMLHttpRequest") if hasattr(js, n)])
@@ -268,6 +277,7 @@ except BaseException as e:
     await expect(log).toContainText("[]");
     await expect(log).not.toContainText("REACHED");
     expect(guard.requests.some(u => u.includes("leak"))).toBe(false);
+    expect(sockets).toEqual([]);
     await run(page, "while True: pass");
     await expect(page.getByRole("status").filter({ hasText: "Running…" })).toBeVisible();
     await page.getByRole("button", { name: "Stop" }).click();
@@ -280,6 +290,19 @@ except BaseException as e:
 });
 
 test.describe("SQL playground", () => {
+  test("leaving during SQLite startup and going back opens a working database", async ({ page }) => {
+    const loading = page.waitForRequest(r => new URL(r.url()).pathname.endsWith(".wasm"));
+    await page.goto("/sql-playground");
+    await loading;
+    await page.goto("/image-to-text");
+    await expect(page.getByRole("region", { name: "Download the model" })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("status").filter({ hasText: "Ready." })).toBeVisible();
+    await page.getByLabel("SQL", { exact: true }).fill("SELECT 19217 AS sample");
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Result", exact: true }).getByText("19217", { exact: true })).toBeVisible();
+  });
+
   test("runs queries, reports errors, saves CSV and reopens a saved database", async ({ page }) => {
     await page.goto("/sql-playground");
     const run = page.getByRole("button", { name: "Run", exact: true });
