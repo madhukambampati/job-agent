@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import { LayoutDashboard, Search, Zap, Columns3, FileText, Mail, MessagesSquare, UserRound, Settings2, Menu, PanelLeftClose, PanelLeftOpen, X, LockKeyhole, HelpCircle, Puzzle, Moon, Sun } from 'lucide-react';
 import {readLocal,saveLocal} from './lib/local.mjs';
 import {useConnection} from './job-actions';
+import {oneTapKey} from './lib/one-tap.mjs';
 import './workspace.css';
 
 function ExtensionTools({path}:{path:string}) {
@@ -45,6 +46,7 @@ export function Workspace({path,theme,setTheme}:{path:string,theme:string,setThe
   const themeToggle=<button className="icon theme-toggle" aria-label={theme==='light'?'Use dark mode':'Use light mode'} onClick={()=>setTheme(theme==='light'?'dark':'light')}>
     {theme==='light'?<Moon size={18}/>:<Sun size={18}/>}</button>;
   const links=<nav aria-label={small?'Workspace':'Main navigation'}>
+    {oneTapKey() && <a href="/one-tap/" title="1-tap Apply" aria-label="1-tap Apply" aria-current={current==='/one-tap'?'page':undefined}><Zap size={18}/><span>1-tap Apply</span></a>}
     {tools.map(([href,title,Icon],i)=><React.Fragment key={href}>
       {[0,4,7].includes(i)&&<span aria-hidden="true" className="rail-title">{i===0?'Workspace':i===4?'Preparation':'Personal'}</span>}
       <a href={href+'/'} title={title} aria-label={title} aria-current={current===href?'page':undefined}><Icon size={18}/><span>{title}{href==='/autopilot' && <small className="apply-hint">One job or review queue</small>}</span></a>
@@ -53,7 +55,7 @@ export function Workspace({path,theme,setTheme}:{path:string,theme:string,setThe
   if(small) return <header className="site-header"><div className="wrap header small-top">
     <button className="icon" aria-label="Open workspace" onClick={()=>mobile.current?.showModal()}><Menu size={20}/></button>
     {brand}
-    <nav aria-label="Main navigation">{[['Jobs','/jobs'],['Apply','/apply'],['Tracker','/application-tracker']].map(([text,href])=>
+    <nav aria-label="Main navigation">{[['Jobs','/jobs'],oneTapKey()?['1-tap','/one-tap']:['Apply','/apply'],['Tracker','/application-tracker']].map(([text,href])=>
       <a key={href} href={href+'/'} aria-current={(href==='/apply'?current==='/autopilot':current===href)?'page':undefined}>{text}</a>)}</nav>
     {themeToggle}
     <dialog className="rail mobile-rail" aria-label="AspirantsForYou workspace" ref={mobile}>

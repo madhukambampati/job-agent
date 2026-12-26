@@ -1,10 +1,41 @@
 {
   "name": "job-agent",
-  "compatibility_date": "2026-01-01",
+  "main": "./cloud/worker.mjs",
+  "compatibility_date": "2026-12-24",
   "previews": {},
   "assets": {
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/cloud/*"
+    ]
+  },
+  "browser": {
+    "binding": "BROWSER"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "QUEUE",
+        "class_name": "ApplyQueue"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "one-tap-1",
+      "new_sqlite_classes": [
+        "ApplyQueue"
+      ]
+    }
+  ],
+  "vars": {
+    "PAIR_HASH": "f20dad2874f60fbbbd687073ba35193b9d583214ac05c973778f645e5976dbc8"
+  },
+  "observability": {
+    "enabled": false
+  },
+  "keep_names": false
 }

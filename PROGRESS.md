@@ -2,6 +2,17 @@
 
 ## Current phase
 
+December 26, 2026 · 0.6.21 candidate on `careerkit/migration`. The owner approved a private one-tap Apply that submits from the cloud, for one person, within the Browser Run free plan.
+
+- `cloud/` holds the request checks, the form scripts and a Worker with one Durable Object queue. Only `/cloud/*` runs code. Other paths stay static.
+- In Cloudflare's browser, synthetic Greenhouse and Ashby forms completed the whole flow with upload, one Submit and confirmation, in 5 to 8 seconds each.
+- On three live Greenhouse forms and one live Ashby form the fill step completed with synthetic details. Uploads were simulated or blocked and Submit was never pressed.
+- Lever returned "Your request was blocked" for its own scripts in the cloud browser. The earlier Lever fill result there was misleading, and one-tap excludes Lever.
+- Tests on Node 24. TypeScript, 442 Node checks, the build and all 31 Chromium workflows passed. A Wrangler dry run listed the expected bindings. The Browser Run binding has not run in a deployed Worker yet.
+- Not yet known. Whether live employers accept a cloud Submit or ask for an emailed code. Next. Owner approval to publish, then one real application chosen by the owner.
+
+## Prior release · 0.6.20
+
 December 26, 2026 · 0.6.20 candidate on `careerkit/migration`. The live StoreSignal source had failed validation since December 25 because its holiday sample had 3,465 rows, not 5,000. The higher listing limit from 0.6.8 had therefore never reached the live site.
 
 - The collector read the current public sample in three requests and kept 1,200 listings, 131 of them in Canada.

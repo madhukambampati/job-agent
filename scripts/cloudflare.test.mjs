@@ -3,14 +3,18 @@ import { buildOrigins, checkReleaseBranch } from './origin.mjs';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-test('Worker config only serves built assets and preserves HTTP 404', () => {
+test('Worker config serves built assets, limits code to one-tap paths and preserves HTTP 404', () => {
   const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'));
   assert.equal(config.name, 'job-agent');
   assert.deepEqual(config.previews, {}, 'Wrangler preview requires a block even without bindings');
   assert.equal(config.assets.directory, './dist');
   assert.equal(config.assets.not_found_handling, '404-page');
-  assert.equal(config.main, undefined);
-  assert.equal(config.assets.run_worker_first, undefined);
+  // Only the owner's private one-tap paths run code. Every other path is a static file.
+  assert.equal(config.main, './cloud/worker.mjs');
+  assert.deepEqual(config.assets.run_worker_first, ['/cloud/*']);
+  assert.match(config.vars.PAIR_HASH, /^(?:[a-f\d]{64})?$/, 'only a hash of the one-time code is public');
+  assert.deepEqual(Object.keys(config.vars), ['PAIR_HASH']);
+  assert.equal(config.observability.enabled, false);
   assert.equal(config.routes, undefined);
 });
 

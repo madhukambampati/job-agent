@@ -34,3 +34,6 @@
 .listing-links .check{min-height:44px;display:flex;align-items:center;gap:.6rem;cursor:pointer;width:fit-content}
 .match-order label{max-width:100%}
 .match-order select{min-width:0;flex:1}
+.one-tap,.one-tap-state{display:inline-flex;align-items:center;gap:7px}
+.one-tap{min-height:42px}
+.one-tap-status{font-size:.86rem;font-weight:610;display:inline-flex;align-items:center;gap:5px}

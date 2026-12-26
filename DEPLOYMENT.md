@@ -22,7 +22,7 @@ The local server applies the security headers and serves the static 404 page. Us
 
 1. Verify clean Git state, the intended diff, current remote revision, free quotas and the owner's approval for this release. Preserve any newer scheduled refresh marker on the remote. Never force push.
 2. Push the reviewed commits to `careerkit/migration` only when approved. The Cloudflare connection starts the build automatically. No manual upload of the local ZIP or build directory is needed.
-3. Cloudflare builds with `npm run pages:build` at the repository root and deploys with `npx wrangler deploy` using the existing static-only configuration. The build restores the current public snapshot, checks its digest, and refreshes only on eligible schedule requests. Build-time pairing uses the configured production origin. Keep credentials in the existing provider integration.
+3. Cloudflare builds with `npm run pages:build` at the repository root and deploys with `npx wrangler deploy` using `wrangler.jsonc`. The build restores the current public snapshot, checks its digest, and refreshes only on eligible schedule requests. Build-time pairing uses the configured production origin. Keep credentials in the existing provider integration.
 4. Check GitHub verification, both Worker checks where present, the public Jobs and application routes, header policy, fresh manifest and regional files. Verify the published extension checksum against the Help page. Exercise the new package on simulated portals with intercepted networking only. If the deployment and checksum do not yet agree, avoid installation and recheck edge propagation.
 5. A website rollback, if separately authorized, uses the previous known-good version of this same Worker. Preserve the Git branch. Reconcile via a follow-up commit. Do not clear user data, purge public data indiscriminately, overwrite scheduled requests or enable paid overages.
 
@@ -30,7 +30,7 @@ A deployment republishes public files only. Never include local profile backups,
 
 ## Worker configuration reference
 
-The December 13 deployment from the dashboard used Workers Builds. Use the existing dedicated `job-agent` project for this path. The checked-in `wrangler.jsonc` serves static assets from `dist` including the custom 404 page. It has no Worker script, bindings, domain changes or scheduled runtime. No second project is required.
+The December 13 deployment from the dashboard used Workers Builds. Use the existing dedicated `job-agent` project for this path. The checked-in `wrangler.jsonc` serves static assets from `dist` including the custom 404 page. Since 0.6.21 it also runs a small Worker for `/cloud/*` only (see ARCHITECTURE.md). Before that it had no Worker script, bindings, domain changes or scheduled runtime. No second project is required.
 
 1. Keep `careerkit/migration` as the production branch. The project also builds previews with `npx wrangler preview`. Keep the empty `previews` block in `wrangler.jsonc` for this command. AspirantsForYou still checks the release branch before collecting data. The paired extension uses only the approved production host.
 2. In Build configuration use the repository root, Node 24, build command `npm run pages:build` and deploy command `npx wrangler deploy`. Keep the Worker name `job-agent`. Check that the deployment identifies the new commit from the production branch. Retrying an old build can reuse an old commit. A missing pages:build script indicates a checkout or root directory mismatch.

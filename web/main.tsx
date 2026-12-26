@@ -53,6 +53,8 @@ function JobCredits({jobs}) {
       {license && <> (<a href={license} target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)</>}</React.Fragment>)}</div>;
 }
 
+import {OneTapButton} from './one-tap-button';
+import {oneTapJob} from './lib/one-tap.mjs';
 const ApplyPage = lazy(() => import('./apply-page'));
 const Tracker = lazy(() => import('./tracker'));
 const Support = lazy(() => import('./support'));
@@ -69,9 +71,10 @@ const Settings=lazy(()=>import('./dashboard').then(m=>({default:m.Settings})));
 const Studio=lazy(()=>import('./studio'));
 const Profile=lazy(()=>import('./profile'));
 const Pilot=lazy(()=>import('./autopilot-page'));
+const OneTap=lazy(()=>import('./one-tap-page'));
 const matchesEntry=path==='/jobs/matches';
 const workspacePages={
-  '/interview-preparation':<Practice/>, '/dashboard':<Dashboard/>, '/settings':<Settings/>, '/profile':<Profile/>, '/autopilot':<Pilot/>,
+  '/interview-preparation':<Practice/>, '/dashboard':<Dashboard/>, '/settings':<Settings/>, '/profile':<Profile/>, '/autopilot':<Pilot/>, '/one-tap':<OneTap/>,
   '/cover-letters':<Studio letters/>, '/resume-studio':<Studio letters={false}/>,
 };
 const privatePage=workspacePages[path];
@@ -951,7 +954,8 @@ function Jobs() {
             <button className="save" aria-label={saved.some(item => item.id === job.id) ? 'Unsave' : 'Save'} aria-pressed={saved.some(item => item.id === job.id)} onClick={() => void toggleSave(job)}><Bookmark size={19}/></button>
             <div className="job-foot">
               <span>{isExpired(job,now) ? 'Expired' : postedLabel(postedTime(job.posted),now) || job.postedDay || 'Date unconfirmed'} · <SourceLink job={job}/></span>
-              {!isExpired(job,now) && <button className="apply-card" disabled={opening === job.id} onClick={() => void choose(job,true)}>{reviewDestination(job,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={14}/></button>}
+              {!isExpired(job,now) && <OneTapButton job={job} notice={setNotice} changed={()=>setTracking(n=>n+1)}/>}
+              {!isExpired(job,now) && <button className={oneTapJob(job)?'review-card':'apply-card'} disabled={opening === job.id} onClick={() => void choose(job,true)}>{oneTapJob(job) ? 'Review first' : reviewDestination(job,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={14}/></button>}
             </div>
             <JobTools job={job} estimate={highlighted?.id===job.id && !highlighted.detailPath ? selectedScore : matchFor(job)} match={indexScore} status={status} records={records} skip={skip} compare={compare}
               selected={comparisons.some(item=>item.id===job.id)} country={country} queued={queued.has(job.id)} notice={setNotice}/>
@@ -1025,7 +1029,8 @@ function Jobs() {
             ['full-time','part-time'].includes(employmentType(highlighted)) &&
             <p className="muted">{highlighted.source} lists a {employmentType(highlighted)} schedule with hourly pay. Confirm contract or permanent status with the employer.</p>}
           <div className="actions">
-            {expired ? <span role="status">Expired</span> : <button className="primary" disabled={opening===highlighted.id} onClick={() => void choose(highlighted,true)}>{reviewDestination(highlighted,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={16}/></button>}
+            {!expired && <OneTapButton job={highlighted} notice={setNotice} changed={()=>setTracking(n=>n+1)}/>}
+            {expired ? <span role="status">Expired</span> : <button className={oneTapJob(highlighted)?undefined:'primary'} disabled={opening===highlighted.id} onClick={() => void choose(highlighted,true)}>{oneTapJob(highlighted) ? 'Review first' : reviewDestination(highlighted,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={16}/></button>}
             <button className="mobile-bookmark" onClick={()=>void toggleSave(highlighted)}><Bookmark size={15}/> {saved.some(item=>item.id===highlighted.id)?'Unsave':'Save'}</button>
             {isTracked(highlighted, records)
               ? <a className="tracked" href="/application-tracker/"><Check size={16}/> In tracker</a>

@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.6.20 · Release candidate · December 26, 2026
+## 0.6.21 · Release candidate · December 26, 2026
+
+- Private **1-tap Apply** for the site owner. One tap on a direct Greenhouse or Ashby job sends it to the owner's Cloudflare service, which fills the form and presses Submit, even after the site is closed.
+- It stops before Submit at an unanswered required question or a human check, and lists the job under **Needs you**. Answers are saved on the device and reused for the same question.
+- The service keeps the resume and answers only until the attempt ends. Results update Tracker.
+- Other visitors see no change. Lever refuses cloud browsers, so Lever jobs keep the normal Apply flow.
+
+## 0.6.20 · Released · December 26, 2026
 
 - The StoreSignal source accepts smaller holiday samples after checking the publisher's stated row count. It had rejected every sample since December 25.
 - Sorting by resume match lists direct jobs without descriptions by closest title, starting with roles in the same field as the resume.

@@ -142,6 +142,7 @@ export async function generateSite(folder = 'dist', host = origin || workerOrigi
       ['/jobs/matches','My Matches','Compare job skills against your resume on this device.'],
       ['/settings','Settings','Manage local preferences, privacy and data.'],
       ['/autopilot','Autopilot','Prepare a queue of job applications for review on this device.'],
+      ['/one-tap','1-tap Apply','A private application tool for the site owner.'],
       ['/profile','Profile','Manage your local career information and resume versions.'],
       ['/resume-studio','Resume Studio','Compare resume evidence with a job and export a reviewed document.'],
       ['/cover-letters','Cover Letters','Write and export a cover letter using your own experience.'],

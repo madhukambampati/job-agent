@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import test from 'node:test';
+import worker,{ApplyQueue} from '../cloud/worker.mjs';
+import {cloudTarget,validateRequest} from '../cloud/request.mjs';
+import {browserScript,decideAnswers} from '../cloud/form.mjs';
+
+const site='https://site.example', job='https://job-boards.greenhouse.io/example/jobs/123';
+const input=(url=job)=>({url,title:'QA Engineer',company:'Example',canada:true,
+  person:{givenName:'Alex',familyName:'Example',name:'Alex Example',email:'alex@example.com',tel:'4165550100'},
+  facts:{workCanada:'Yes',sponsorship:'No',consent:true},answers:[{question:'Why us?',answer:'Example answer.'}],
+  resume:{name:'resume.pdf',type:'application/pdf',bytes:'JVBERi0='}});
+class Storage {
+  data=new Map(); alarmAt=null;
+  async get(key){return structuredClone(this.data.get(key));}
+  async put(key,value){for(const [k,v] of typeof key==='string' ? [[key,value]] : Object.entries(key))this.data.set(k,structuredClone(v));}
+  async delete(keys){for(const key of [keys].flat())this.data.delete(key);}
+  async list({prefix}){return new Map([...this.data].filter(([key])=>key.startsWith(prefix)).sort().map(([k,v])=>[k,structuredClone(v)]));}
+  async getAlarm(){return this.alarmAt;}
+  async setAlarm(at){this.alarmAt=at;}
+}
+function service(steps=[]) {
+  const storage=new Storage(),calls=[],closed=[],code='pairing-code-for-tests';
+  const env={PAIR_HASH:createHash('sha256').update(code).digest('hex'),ASSETS:{fetch:()=>new Response('static')},
+    BROWSER:{async script(source,options){
+      calls.push({source,options});const step=steps.shift();
+      if(step instanceof Error)throw step;
+      if(step?.status)return new Response('{}',{status:step.status,headers:step.headers});
+      return Response.json({success:true,result:step},{headers:{'cf-browser-session-id':'session','cf-browser-target-id':'target'}});
+    },async closeSession(id){closed.push(id);}}};
+  const queue=new ApplyQueue({storage},env);
+  env.QUEUE={idFromName:name=>name,get:()=>queue};
+  const call=async(method,path,body,key,headers={})=>{
+    const text=body===undefined?undefined:JSON.stringify(body);
+    return worker.fetch(new Request(site+path,{method,body:text,headers:{...(method==='GET'?{}:{origin:site}),...(text?{'content-length':String(text.length)}:{}),...(key?{authorization:'Bearer '+key}:{}),...headers}}),env);
+  };
+  const alarm=async()=>{storage.alarmAt=null;await queue.alarm();};
+  return {storage,calls,closed,call,alarm,code,pair:async()=>(await(await call('POST','/cloud/pair',{code})).json()).key};
+}
+const jobs=async(s,key)=>(await(await s.call('GET','/cloud/jobs',undefined,key)).json()).jobs;
+
+test('one-tap targets are limited to public Greenhouse and Ashby forms',()=>{
+  const id='11111111-2222-4333-8444-555555555555';
+  assert.equal(cloudTarget('https://jobs.lever.co/example/'+id),null,'Lever refuses cloud browsers');
+  assert.equal(cloudTarget('https://jobs.ashbyhq.com/example/'+id).url,'https://jobs.ashbyhq.com/example/'+id+'/application');
+  assert.equal(cloudTarget(job+'?gh_src=x').key,'greenhouse:example:123');
+  for(const url of ['http://jobs.ashbyhq.com/example/'+id,'https://jobs.ashbyhq.com.evil.test/example/'+id,'https://user@jobs.ashbyhq.com/example/'+id,
+    'https://greenhouse.careerkit.test/fixture/jobs/1','https://site.example/cloud/jobs','file:///etc/passwd','https://jobs.ashbyhq.com/login/'+id+'/x',null])
+    assert.equal(cloudTarget(url),null,String(url));
+});
+
+test('one-tap requests reject unexpected data',()=>{
+  assert.equal(validateRequest(input()).data.provider,'greenhouse');
+  for(const change of [{extra:1},{person:{}},{facts:{workCanada:'No'}},{facts:{gender:'x'}},{resume:{name:'a.exe',type:'application/pdf',bytes:'AA=='}},
+    {resume:{name:'../a.pdf',type:'application/pdf',bytes:'AA=='}},{resume:{name:'a.pdf',type:'application/pdf',bytes:'<x>'}},{answers:[{question:'',answer:'x'}]}])
+    assert.throws(()=>validateRequest({...input(),...change}));
+});
+
+test('only a paired device can use the service',async()=>{
+  const s=service();
+  assert.equal((await s.call('GET','/jobs/')).status,200);
+  assert.equal((await s.call('GET','/cloud/jobs')).status,401);
+  assert.equal((await s.call('POST','/cloud/jobs',input(),'x'.repeat(43))).status,401);
+  assert.equal((await s.call('POST','/cloud/pair',{code:'wrong-code-for-tests'})).status,403);
+  const key=await s.pair();
+  assert.match(key,/^[\w-]{43}$/);
+  assert.equal((await s.call('POST','/cloud/pair',{code:s.code})).status,403,'the first code works once');
+  assert.equal((await s.call('POST','/cloud/jobs',input(),key,{origin:'https://other.example'})).status,403);
+  assert.ok(![...s.storage.data.keys()].some(item=>item.includes(key)),'only a hash is stored');
+  const {code}=await(await s.call('POST','/cloud/link',{},key)).json();
+  const second=await(await s.call('POST','/cloud/pair',{code})).json();
+  assert.deepEqual(await jobs(s,second.key),[]);
+  assert.equal((await s.call('POST','/cloud/pair',{code})).status,403);
+});
+
+test('a job is submitted once and its personal data is deleted',async()=>{
+  const s=service([{state:'ready'},{state:'submitted'}]),key=await s.pair();
+  assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,202);
+  assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,409);
+  assert.ok([...s.storage.data.keys()].some(item=>item.startsWith('data:')));
+  await s.alarm();
+  const [done]=await jobs(s,key);
+  assert.equal(done.state,'submitted');
+  assert.doesNotMatch(JSON.stringify([...s.storage.data]),/alex@example|JVBER|Example answer/);
+  assert.deepEqual(s.closed,['session']);
+  assert.equal(s.calls[1].options.sessionId,'session');
+  assert.doesNotMatch(s.calls[1].source,/alex@example|JVBER/);
+  assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,409);
+  await s.call('DELETE','/cloud/jobs/'+done.id,undefined,key,{'content-length':'0'});
+  assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,409,'removing the record cannot allow a second application');
+  assert.equal(s.calls.length,2);
+});
+
+test('unknown answers stop before Submit and allow another try',async()=>{
+  const s=service([{state:'questions',questions:[{question:'Why us?',type:'long'}]},{state:'ready'},{state:'submitted'}]),key=await s.pair();
+  await s.call('POST','/cloud/jobs',input(),key);await s.alarm();
+  assert.equal(s.calls.length,1);
+  let [item]=await jobs(s,key);
+  assert.equal(item.state,'questions');assert.equal(item.questions[0].question,'Why us?');
+  assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,202);await s.alarm();
+  const all=await jobs(s,key);assert.equal(all.length,1);assert.equal(all[0].state,'submitted');
+});
+
+test('an interrupted submit is never repeated',async()=>{
+  for(const outcome of [new Error('lost'),{status:500},{status:408}]) {
+    const s=service([{state:'ready'},outcome]),key=await s.pair();
+    await s.call('POST','/cloud/jobs',input(),key);await s.alarm();await s.alarm();
+    assert.equal((await jobs(s,key))[0].state,'unconfirmed');
+    assert.equal(s.calls.length,2);
+    assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,409);
+  }
+  const s=service(),key=await s.pair();await s.call('POST','/cloud/jobs',input(),key);
+  const [item]=await jobs(s,key);await s.storage.put('job:'+item.id,{...item,state:'submitting'});await s.alarm();
+  assert.equal((await jobs(s,key))[0].state,'unconfirmed');assert.equal(s.calls.length,0);
+});
+
+test('the queue waits when free browser time is not available',async()=>{
+  const s=service([{status:429,headers:{'retry-after':'20'}},{state:'ready'},{state:'submitted'}]),key=await s.pair();
+  await s.call('POST','/cloud/jobs',input(),key);await s.alarm();
+  assert.equal((await jobs(s,key))[0].state,'queued');assert.ok(s.storage.alarmAt>Date.now()+15000);
+  await s.alarm();assert.equal((await jobs(s,key))[0].state,'submitted');
+});
+
+const field=(label,extra={})=>({n:1,label,name:'',required:true,kind:'radio',options:['Yes','No'],...extra});
+const facts={workCanada:'Yes',sponsorship:'No',workedBefore:'No',adult:'Yes',consent:true,source:'Job board'};
+const decide=(item,data={})=>decideAnswers([item],{facts,person:{},answers:[],...data});
+test('saved facts answer only the question they cover',()=>{
+  const pick=(label,data)=>{const {actions}=decide(field(label),data);return actions[0]?.picks[0];};
+  assert.equal(pick('Are you legally authorized to work in Canada for any employer (on a full-time basis)?'),0);
+  assert.equal(pick('Do you require work permit sponsorship in Canada?'),1);
+  assert.equal(pick('Will you require sponsorship to work in the country you are applying in?',{canada:true}),1);
+  assert.equal(pick('Have you previously worked at Example?'),1);
+  for(const label of ['Will you require sponsorship to work in the country you are applying in?','Are you authorized to work in the United States?',
+    'Are you legally authorized to work in Canada without sponsorship?','Do you require sponsorship to work in the US or Canada?','Are you a citizen eligible to work in Canada?',
+    'Are you eligible to work in Canada now and in the future without sponsorship?','Do you have a disability?','What is your gender?','Have you ever been convicted of an offence?',
+    'Have you previously worked in a technology or SaaS company?','Are you not authorized to work in Canada?']) {
+    const {actions,missing}=decide(field(label));assert.equal(actions.length,0,label);assert.equal(missing.length,1,label);
+  }
+});
+test('consent covers required accuracy and privacy statements only',()=>{
+  const box=label=>field(label,{kind:'checkbox',options:[label]});
+  assert.equal(decide(box('I acknowledge the privacy policy')).actions.length,1);
+  assert.equal(decide(box('I acknowledge the privacy policy'),{facts:{}}).missing.length,1);
+  assert.equal(decide(box('I agree to a background check')).missing.length,1);
+  assert.equal(decide(box('I consent to marketing newsletters')).missing.length,1);
+  assert.deepEqual(decide({...box('I acknowledge the privacy policy'),required:false}),{actions:[],missing:[],manual:false});
+});
+test('an exact saved answer is reused and an automation question stops the form',()=>{
+  const answers=[{question:'Do you have any impediments to travelling internationally?',answer:'No'}];
+  assert.equal(decide(field('Do you have any impediments to travelling internationally? *'),{answers}).actions[0].picks[0],1);
+  assert.equal(decide(field('Do you have any impediments to travelling?'),{answers}).missing.length,1);
+  assert.equal(decide(field('Are you applying via an automated script or spoofing?')).manual,true);
+});
+test('browser scripts are valid and carry only their own data',()=>{
+  for(const step of ['prepare','submit']) assert.equal(typeof (0,eval)('('+browserScript(step,{text:'`${x}` </script> \u2028'})+')'),'function');
+});
