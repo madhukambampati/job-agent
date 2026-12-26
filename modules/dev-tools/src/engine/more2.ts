@@ -314,11 +314,19 @@ export function xmlToJson(xml: string, o: XmlJsonOptions = {}): unknown {
 
 const SQL_BREAK = ["SELECT", "FROM", "WHERE", "GROUP BY", "ORDER BY", "HAVING", "LIMIT", "OFFSET", "UNION ALL", "UNION", "INSERT INTO", "VALUES", "UPDATE", "SET", "DELETE FROM", "LEFT JOIN", "RIGHT JOIN", "INNER JOIN", "FULL JOIN", "CROSS JOIN", "JOIN", "ON", "WITH", "RETURNING"];
 const SQL_KW = new Set("select from where group by order having limit offset union all insert into values update set delete join left right inner outer full cross on and or not in is null as distinct case when then else end like between exists asc desc with create table primary key returning count sum avg min max coalesce".split(" "));
+const SQL_FN = new Set(["count", "sum", "avg", "min", "max", "coalesce"]);
 
 /** A readable layout for SQL: keywords upper case, main clauses on new lines, AND/OR indented. Strings and comments are kept. */
 export function formatSql(sql: string, upper = true): string {
   const toks = sql.match(/'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|--[^\n]*|\/\*[\s\S]*?\*\/|\d+(?:\.\d+)?|[A-Za-z_][\w$]*|<=|>=|<>|!=|::|[(),;.*=<>+\-/%]|\s+|\S/g) ?? [];
-  const words = toks.filter((t) => !/^\s+$/.test(t));
+  const words: string[] = [], glued = new Set<number>();
+  toks.forEach((t, k) => {
+    if (/^\s+$/.test(t)) return;
+    // A function name keeps its bracket next to it: MySQL refuses "COUNT (x)".
+    const before = (words.at(-1) ?? "").toLowerCase();
+    if (t === "(" && (SQL_FN.has(before) || (/^[a-z_][\w$]*$/.test(before) && !SQL_KW.has(before) && toks[k - 1] === words.at(-1)))) glued.add(words.length);
+    words.push(t);
+  });
   let out = "", depth = 0;
   const nl = () => { out = out.trimEnd() + "\n" + "  ".repeat(depth); };
   for (let i = 0; i < words.length; i++) {
@@ -332,6 +340,7 @@ export function formatSql(sql: string, upper = true): string {
     if (phrase && !["ON"].includes(phrase)) { if (out.trim()) nl(); out += w + " "; continue; }
     if (low === "on") { out += w + " "; continue; }
     if (low === "and" || low === "or") { nl(); out += "  " + w + " "; continue; }
+    if (glued.has(i)) out = out.trimEnd();
     if (w === "(") { out += "("; depth++; continue; }
     if (w === ")") { depth = Math.max(0, depth - 1); out = out.trimEnd() + ") "; continue; }
     if (w === ",") { out = out.trimEnd() + ", "; continue; }

@@ -29,7 +29,10 @@ export function Timeline({ project, sources, zoom, playhead, selected, activeTra
 }) {
   const tx = useToolText();
   const drag = useRef<{ id: string; mode: "move" | "start" | "end"; x0: number; start0: number; end0: number; moved: boolean } | null>(null);
-  const [preview, setPreview] = useState<VProject | null>(null);
+  const [preview, showPreview] = useState<VProject | null>(null);
+  // The last move may not have rendered yet when the pointer is released, so the latest value is kept in a ref.
+  const latest = useRef<VProject | null>(null);
+  const setPreview = (p: VProject | null) => { latest.current = p; showPreview(p); };
   const shown = preview ?? project;
   const trackLabel = (name: string) => name.replace(/^(Video|Overlay|Audio) (\d+)$/, (_, kind: string, n: string) => tx(kind + " {number}", { number: Number(n) }));
   const total = Math.max(...shown.tracks.flatMap((t) => t.clips.map(clipEnd)), 0);
@@ -67,7 +70,7 @@ export function Timeline({ project, sources, zoom, playhead, selected, activeTra
   const up = () => {
     const d = drag.current;
     drag.current = null;
-    if (d?.moved && preview) onCommit(preview);
+    if (d?.moved && latest.current) onCommit(latest.current);
     setPreview(null);
   };
   const seek = (e: PointerEvent<HTMLDivElement>) => {

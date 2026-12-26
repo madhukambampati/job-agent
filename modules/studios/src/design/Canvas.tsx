@@ -110,10 +110,12 @@ export function DesignCanvas({ doc, page, selection, setSelection, zoom, showGri
     }
   };
 
-  const onUp = () => {
+  const onUp = (ev: RPointerEvent) => {
     if (!drag) return;
     if (drag.kind === "marquee") {
-      const x0 = Math.min(drag.startX, drag.x), x1 = Math.max(drag.startX, drag.x), y0 = Math.min(drag.startY, drag.y), y1 = Math.max(drag.startY, drag.y);
+      // The last move may not have rendered yet, so the end point comes from this event.
+      const end = ev.type === "pointerup" ? toDoc(ev) : drag;
+      const x0 = Math.min(drag.startX, end.x), x1 = Math.max(drag.startX, end.x), y0 = Math.min(drag.startY, end.y), y1 = Math.max(drag.startY, end.y);
       if (x1 - x0 > 3 || y1 - y0 > 3) {
         const hit = els.filter((e) => { const b = bounds(e); return !e.hidden && b.x >= x0 && b.y >= y0 && b.x + b.w <= x1 && b.y + b.h <= y1; }).map((e) => e.id);
         setSelection(expandToGroups(els, drag.additive ? [...selection, ...hit] : hit));
