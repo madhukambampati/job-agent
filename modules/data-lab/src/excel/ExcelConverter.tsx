@@ -2,17 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Field, focusResult, inputClass, OutputFile, SendTo } from "@platform/ui";
 import { FilePicker, makeZip } from "@platform/image-tools/ui";
 import type { Delimiter } from "@platform/dev-tools/engine";
-import { sheetToCsv, sheetToJson, SheetError, textToRows, type CellValue, type Sheet } from "./engine";
+import { dateText, sheetToCsv, sheetToJson, SheetError, textToRows, type CellValue, type Sheet } from "./engine";
 import { readExcel, writeExcel } from "./files";
 
 export type Direction = "from-excel" | "to-excel";
 const base = (n: string) => n.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "_").trim() || "table";
-const show = (v: CellValue) => v === null ? "" : v instanceof Date ? v.toISOString().slice(0, 10) : String(v);
+const show = (v: CellValue) => v === null ? "" : v instanceof Date ? dateText(v) : String(v);
 const errorOf = (e: unknown) => e instanceof SheetError ? e.message : "Something went wrong while converting this file.";
 
 export default function ExcelConverter({ direction: initial = "from-excel", to = "csv" }: { direction?: Direction; to?: "csv" | "json" }) {
   const [direction, setDirection] = useState<Direction>(initial);
-  const [source, setSource] = useState<{ name: string; sheets: Sheet[] }>();
+  const [source, setSource] = useState<{ file: File; sheets: Sheet[]; hasHidden: boolean; includeHidden: boolean }>();
   const [texts, setTexts] = useState<{ name: string; text: string }[]>([]);
   const [chosen, setChosen] = useState("0");
   const [output, setOutput] = useState(to);
@@ -28,14 +28,15 @@ export default function ExcelConverter({ direction: initial = "from-excel", to =
   const fresh = () => { setResult(undefined); setError(""); };
   const reset = () => { setSource(undefined); setTexts([]); fresh(); };
 
-  const load = async (files: File[]) => {
+  const load = async (files: File[], includeHidden = false) => {
     fresh(); setBusy(true);
     try {
       if (direction === "from-excel") {
         const f = files[0]!;
         setSource(undefined);
-        const sheets = await readExcel(f);
-        setSource({ name: f.name, sheets });
+        let hasHidden = false;
+        const sheets = await readExcel(f, { includeHidden, onHidden: () => { hasHidden = true; } });
+        setSource({ file: f, sheets, hasHidden, includeHidden });
         setChosen(String(Math.max(0, sheets.findIndex(s => s.rows.length))));
       } else {
         const read: { name: string; text: string }[] = [];
@@ -58,7 +59,7 @@ export default function ExcelConverter({ direction: initial = "from-excel", to =
         if (!picked.some(s => s.rows.length)) throw new SheetError("This sheet is empty.");
         const used = new Set<string>();
         const files = picked.map(s => {
-          let name = picked.length > 1 ? `${base(source!.name)}-${base(s.name)}` : base(source!.name);
+          let name = picked.length > 1 ? `${base(source!.file.name)}-${base(s.name)}` : base(source!.file.name);
           for (let n = 2; used.has(name); n++) name = `${name}-${n}`;
           used.add(name);
           // The mark at the start tells Excel the file is UTF-8, or it garbles Telugu, Hindi and accents.
@@ -90,7 +91,11 @@ export default function ExcelConverter({ direction: initial = "from-excel", to =
     {busy && <p role="status" className="text-sm text-muted-foreground">Working…</p>}
     {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
     {ready && <>
-      <p className="text-sm font-medium break-words">{source?.name ?? texts.map(t => t.name).join(", ")}</p>
+      <p className="text-sm font-medium break-words">{source?.file.name ?? texts.map(t => t.name).join(", ")}</p>
+      {source?.hasHidden && <div className="space-y-2 rounded-lg border bg-card p-3 text-sm">
+        <p role="status">{source.includeHidden ? "Hidden sheets, rows and columns are now included. Check for private information before sharing." : "This workbook contains hidden data. Hidden sheets, rows and columns are excluded from previews and exports."}</p>
+        <label className="flex items-start gap-2"><input type="checkbox" className="mt-0.5" checked={source.includeHidden} disabled={busy} onChange={e => void load([source.file], e.target.checked)} /> Include hidden sheets, rows and columns for this workbook</label>
+      </div>}
       <div className="grid gap-3 sm:grid-cols-3">
         {direction === "from-excel" ? <>
           <Field label="Sheet">
@@ -117,7 +122,7 @@ export default function ExcelConverter({ direction: initial = "from-excel", to =
     </>}
     {result && <section aria-labelledby="excel-result" className="space-y-2">
       <h2 id="excel-result" ref={heading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">Result</h2>
-      {result.zip && <OutputFile name={`${base(source?.name ?? "sheets")}-sheets.zip`} blob={result.zip} note={`All ${result.files.length} files`} />}
+      {result.zip && <OutputFile name={`${base(source?.file.name ?? "sheets")}-sheets.zip`} blob={result.zip} note={`All ${result.files.length} files`} />}
       <ul className="space-y-2">{result.files.map(f => <li key={f.name}><OutputFile name={f.name} blob={f.blob} {...(result.files.length === 1 ? { note: result.note } : {})} /></li>)}</ul>
       {direction === "from-excel" && result.files.length === 1 && <SendTo files={result.files.map(f => new File([f.blob], f.name, { type: "text/plain" }))} from="Excel Converter" />}
     </section>}

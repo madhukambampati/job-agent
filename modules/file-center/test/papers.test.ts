@@ -36,3 +36,28 @@ describe("papers", () => {
     for (const row of rooms[0]!) row.forEach((s, i) => { if (i) expect(s.split("\n")[0]).not.toBe(row[i - 1]!.split("\n")[0]); });
   });
 });
+
+describe("paper export fidelity", () => {
+  const schedule = PAPERS["medicine-schedule"]![0]!, seating = PAPERS["exam-seating-plan"]![0]!;
+  const chart = (list: string) => schedule.html!({ ...example(schedule), list });
+  it("keeps timing qualifiers with or without a comma for every dose", () => {
+    const html = chart("Sample L, 1 unit, morning 16:45 night before food\nSample M, 2 units, 12:00, after food");
+    expect(html.match(/before food/g)).toHaveLength(3);
+    expect(html.match(/after food/g)).toHaveLength(1);
+    for (const value of ["Morning", "16:45", "Night", "12:00"]) expect(html).toContain(value);
+    expect(chart("A, 1 item, 00:00 23:59 1 am 12:30 PM")).toContain("12:30pm");
+  });
+  it.each(["25:00", "08:76", "morning bedtime", "00:20 pm", "13 am", "nightly", "8:4", "12:00 noonish", "morning, 24:00", "before food"])("blocks an invalid or partial schedule (%s)", value => {
+    expect(() => chart("A, 1 item, evening\nB, 1 item, " + value)).toThrow(/line 2/);
+  });
+  it.each([["2027-01-31","1","28 February 2027"],["2027-03-31","11","29 February 2028"],["2026-12-31","2","28 February 2027"],["2027-01-15","1","14 February 2027"]] as const)("bounds the inclusive end of a term starting %s", (start, months, end) => {
+    const draft = RENT_AGREEMENT.text!({ ...example(RENT_AGREEMENT), start, months });
+    expect(draft).toContain("to " + end + ".");
+    expect(draft).not.toContain("for 1 months");
+  });
+  it("uses a singular label for a single student in the last room", () => {
+    const output = seating.html!({ ...example(seating), rows: "2", cols: "2", classes: "QA: 1-9" });
+    expect(output.match(/4 students/g)).toHaveLength(2);
+    expect(output).toContain("1 student</p>");
+  });
+});

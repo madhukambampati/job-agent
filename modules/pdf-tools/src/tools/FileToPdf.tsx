@@ -60,6 +60,7 @@ export default function FileToPdf({ kind = "any" }: { kind?: keyof typeof KINDS 
       {files.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{files.length} file{files.length === 1 ? "" : "s"} chosen</h2><Button variant="ghost" disabled={!!busy} onClick={() => setFiles([])}>Clear</Button></div>
+          {files.some(f => /\.xls[xm]$/i.test(f.name)) && <p className="text-sm text-muted-foreground">The PDF skips hidden Excel sheets, rows and columns. To include them, unhide them in Excel, save the workbook and choose it again.</p>}
           <ul className="divide-y rounded-lg border bg-card text-sm">{files.map((f, i) => <li key={i} className="truncate px-3 py-2">{f.name}</li>)}</ul>
         </div>
       )}

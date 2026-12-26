@@ -1,5 +1,7 @@
 /** Fourth batch: JSON difference, SQL, HTML, cURL, links, addresses, sample data and keys. */
 
+import { parseJson } from "./json";
+
 const enc = new TextEncoder();
 const b64 = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
 const unb64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -27,21 +29,34 @@ export function jsonDiff(a: string, b: string): Change[] {
   return out;
 }
 
-export function jsonToSql(text: string, table: string, mysql: boolean): string {
-  const data = parse(text, "JSON"), rows = Array.isArray(data) ? data : [data];
+export function jsonToSql(text: string, table: string, mysql: boolean, caseSensitiveColumns = false): string {
+  const data = parseJson(text), rows = Array.isArray(data) ? data : [data];
   if (!rows.length || rows.some(r => !r || typeof r !== "object" || Array.isArray(r))) throw new Error("Use one object, or a list of objects.");
   if (!table.trim()) throw new Error("Enter a table name.");
   const cols = [...new Set(rows.flatMap(r => Object.keys(r as object)))];
   if (!cols.length) throw new Error("The objects have no fields.");
+  if (!caseSensitiveColumns) {
+    const names = new Map<string, string>();
+    for (const col of cols) {
+      // SQLite folds ASCII letters even inside quoted identifiers.
+      const key = mysql ? col.toLowerCase() : col.replace(/[A-Z]/g, ch => ch.toLowerCase());
+      const other = names.get(key);
+      if (other !== undefined) {
+        throw new Error(`${mysql ? "MySQL" : "SQLite"} treats "${other}" and "${col}" as the same column. Rename one of the fields.${mysql ? "" : " For distinct quoted names, choose PostgreSQL only."}`);
+      }
+      names.set(key, col);
+    }
+  }
   const q = mysql ? "`" : '"', name = (s: string) => q + s.replaceAll(q, q + q) + q;
   const value = (v: unknown): string => v === null || v === undefined ? "NULL" : typeof v === "number" ? String(v) : typeof v === "boolean" ? (v ? "TRUE" : "FALSE")
     : `'${(typeof v === "string" ? v : JSON.stringify(v)).replaceAll("'", "''").replace(/\\/g, m => mysql ? "\\\\" : m)}'`;
+  const field = (row: Record<string, unknown>, col: string) => Object.hasOwn(row, col) ? row[col] : undefined;
   const type = (c: string) => {
-    const v = rows.map(r => (r as Record<string, unknown>)[c]).filter(x => x !== null && x !== undefined);
+    const v = rows.map(r => field(r, c)).filter(x => x !== null && x !== undefined);
     return v.length && v.every(x => typeof x === "boolean") ? "BOOLEAN" : v.length && v.every(x => Number.isInteger(x)) ? "BIGINT" : v.length && v.every(x => typeof x === "number") ? "DOUBLE PRECISION" : "TEXT";
   };
   return `CREATE TABLE ${name(table.trim())} (\n${cols.map(c => `  ${name(c)} ${type(c)}`).join(",\n")}\n);\n\nINSERT INTO ${name(table.trim())} (${cols.map(name).join(", ")}) VALUES\n`
-    + rows.map(r => `  (${cols.map(c => value((r as Record<string, unknown>)[c])).join(", ")})`).join(",\n") + ";\n";
+    + rows.map(r => `  (${cols.map(c => value(field(r, c))).join(", ")})`).join(",\n") + ";\n";
 }
 
 // ---------------- HTML to Markdown
@@ -172,19 +187,39 @@ export function curlTo(text: string, lang: string): string {
 
 // ---------------- Links
 const TRACK = /^(utm_.+|fbclid|gclid|gclsrc|dclid|gbraid|wbraid|msclkid|yclid|twclid|ttclid|igshid|igsh|mc_cid|mc_eid|_hs(enc|mi)|hsctatracking|mkt_tok|oly_(anon|enc)_id|vero_id|wickedid|_openstat|ref_src|ref_url|si|spm|scm|pd_rd_.+|pf_rd_.+|_branch_match_id)$/i;
+/** Separate surrounding prose before dropping a final query parameter.
+ * Keep balanced brackets inside URLs, including IPv6 hosts and wiki titles. */
+function linkEnd(raw: string): number {
+  const pairs: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
+  const balance: Record<string, number> = { "(": 0, "[": 0, "{": 0 };
+  for (const c of raw) {
+    if (c in balance) balance[c]!++;
+    else if (pairs[c]) balance[pairs[c]!]!--;
+  }
+  let end = raw.length;
+  while (end) {
+    const c = raw[end - 1]!, opener = pairs[c];
+    if (opener && balance[opener]! < 0) balance[opener]!++;
+    else if (!/[.,!?;:…。，！？；：”’»]/u.test(c)) break;
+    end--;
+  }
+  return end;
+}
 export function cleanLinks(text: string) {
   let removed = 0;
   const out = text.replace(/https?:\/\/[^\s<>"']+/gi, raw => {
-    let u: URL; try { u = new URL(raw); } catch { return raw; }
-    const q = u.search.slice(1).split("&").filter(Boolean), keep = q.filter(p => {
+    const at = raw.indexOf("?");
+    if (at < 0 || raw.slice(0, at).includes("#")) return raw;
+    const link = raw.slice(0, linkEnd(raw)), hash = link.indexOf("#", at);
+    let u: URL; try { u = new URL(link); } catch { return raw; }
+    const q = link.slice(at + 1, hash < 0 ? undefined : hash).split("&").filter(Boolean), keep = q.filter(p => {
       let k = p.split("=")[0]!; try { k = decodeURIComponent(k); } catch { /* keep as typed */ }
       // "si" is a share tag on video and music sites only; elsewhere it can matter.
       return !TRACK.test(k) || (k.toLowerCase() === "si" && !/(^|\.)(youtube\.com|youtu\.be|spotify\.com)$/.test(u.hostname));
     });
     removed += q.length - keep.length;
     if (q.length === keep.length) return raw;
-    const at = raw.indexOf("?"), hash = raw.indexOf("#", at);
-    return raw.slice(0, at) + (keep.length ? `?${keep.join("&")}` : "") + (hash < 0 ? "" : raw.slice(hash));
+    return raw.slice(0, at) + (keep.length ? `?${keep.join("&")}` : "") + raw.slice(hash < 0 ? link.length : hash);
   });
   return { text: out, removed };
 }

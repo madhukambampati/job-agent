@@ -210,9 +210,14 @@ export async function searchPage(doc: PDFDocumentProxy, index: number, query: st
         // For redaction cover the whole run, including rotated text, instead of estimating
         // character widths. The larger marked area is shown before the user applies it.
         const advance = Math.hypot(t[0], t[1]);
-        if (!(advance > 0 && fontHeight > 0 && width > 0)) throw new PdfError("damaged", "This text's position could not be marked safely. Draw a box over it instead.");
+        if (![left, baseline, advance, fontHeight, width].every(Number.isFinite) || !(advance > 0 && fontHeight > 0 && width > 0)) throw new PdfError("damaged", "This text's position could not be marked safely. Draw a box over it instead.");
         const style = tc.styles[item.fontName];
-        const ascent = Math.max(1, style?.ascent ?? 1), descent = Math.min(-0.3, style?.descent ?? -0.3);
+        // Chromium prints Type 3 fonts without ascent/descent. pdf.js reports
+        // those missing metrics as NaN, even with a valid baseline and width.
+        // Use the same conservative envelope as for absent metrics, never
+        // substitute a position or width for an unlocatable run.
+        const ascent = style && Number.isFinite(style.ascent) ? Math.max(1, style.ascent) : 1;
+        const descent = style && Number.isFinite(style.descent) ? Math.min(-0.3, style.descent) : -0.3;
         const corners = [0, width].flatMap((along) => [descent, ascent].map((up) => ({ x: left + along * t[0] / advance + up * t[2], y: baseline + along * t[1] / advance + up * t[3] })));
         const pad = Math.max(2, fontHeight * 0.2);
         const x0 = Math.max(0, Math.min(...corners.map((p) => p.x)) - pad), y0 = Math.max(0, Math.min(...corners.map((p) => p.y)) - pad);

@@ -117,11 +117,17 @@ export function unitPrices(text: string) {
   return list.sort((a, b) => a.each - b.each);
 }
 
+/** Preserve the sign of a tiny nonzero result, especially the discriminant. */
+export function quadraticValue(n: number): string {
+  const rounded = trim(n, 6);
+  return n !== 0 && rounded === "0" ? Number(n.toPrecision(6)).toExponential() : rounded;
+}
+
 export function quadratic(a: number, b: number, c: number): { roots: string[]; discriminant: number; vertex?: [number, number] } {
-  if (!a) { need(b !== 0, "With a = 0 and b = 0 there is nothing to solve."); return { roots: [trim(-c / b, 6)], discriminant: b * b }; }
+  if (!a) { need(b !== 0, "With a = 0 and b = 0 there is nothing to solve."); return { roots: [quadraticValue(-c / b)], discriminant: b * b }; }
   const d = b * b - 4 * a * c, vertex: [number, number] = [-b / (2 * a), c - b * b / (4 * a)];
-  if (d < 0) { const re = trim(-b / (2 * a), 6), im = trim(Math.sqrt(-d) / Math.abs(2 * a), 6); return { roots: [`${re} + ${im}i`, `${re} − ${im}i`], discriminant: d, vertex }; }
+  if (d < 0) { const re = quadraticValue(-b / (2 * a)), im = quadraticValue(Math.sqrt(-d) / Math.abs(2 * a)); return { roots: [`${re} + ${im}i`, `${re} − ${im}i`], discriminant: d, vertex }; }
   // Avoids losing digits when b² is much larger than 4ac.
   const q = -(b + (b < 0 ? -1 : 1) * Math.sqrt(d)) / 2, x = q ? [q / a, c / q] : [0, 0];
-  return { roots: d ? x.sort((m, n) => m - n).map(n => trim(n, 6)) : [trim(-b / (2 * a), 6)], discriminant: d, vertex };
+  return { roots: d ? x.sort((m, n) => m - n).map(quadraticValue) : [quadraticValue(-b / (2 * a))], discriminant: d, vertex };
 }
