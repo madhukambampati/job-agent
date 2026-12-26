@@ -104,9 +104,9 @@ export function downloadFile(name: string, content: string | Blob, type = "text/
 }
 
 /** Move completed output into keyboard/phone view without interrupting an operation in progress. */
-export function focusResult(element: HTMLElement | null) {
+export function focusResult(element: HTMLElement | null, behavior: ScrollBehavior = "auto") {
   element?.focus({ preventScroll: true });
-  if (typeof matchMedia === "function" && matchMedia("(max-width: 767px)").matches) element?.scrollIntoView({ block: "start" });
+  if (typeof matchMedia === "function" && matchMedia("(max-width: 767px)").matches) element?.scrollIntoView({ block: "start", behavior });
 }
 
 /** Neutral file presentation: processing engines, not a finished progress bar, establish validity. */

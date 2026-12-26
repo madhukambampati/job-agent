@@ -1,3 +1,4 @@
+import { MediaPreview } from "@platform/media/preview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, EncodedPacketSink, getFirstEncodableAudioCodec, Input, Mp4OutputFormat, OggOutputFormat, Output, QUALITY_LOW, QUALITY_MEDIUM, QUALITY_VERY_LOW,
@@ -454,13 +455,13 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
       {!multi && s && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
-            <div className="relative mx-auto max-h-[60vh] max-w-full overflow-hidden rounded-xl bg-black" style={{ aspectRatio: `${s.width} / ${s.height}`, width: `min(100%, calc(60vh * ${s.width / s.height}))` }}>
-              <video ref={videoRef} src={s.url} controls playsInline preload="metadata" aria-label={`Preview of ${s.name}`} className="h-full w-full" />
+            <MediaPreview kind="video" videoRef={videoRef} src={s.url} label={`Preview of ${s.name}`} className="h-full w-full"
+              frameStyle={{ aspectRatio: `${s.width} / ${s.height}`, width: `min(100%, calc(60vh * ${s.width / s.height}))` }}>
               {mode === "crop" && crop.width > 0 && (
                 <div aria-hidden className="pointer-events-none absolute border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]"
                   style={{ left: `${(crop.left / s.width) * 100}%`, top: `${(crop.top / s.height) * 100}%`, width: `${(crop.width / s.width) * 100}%`, height: `${(crop.height / s.height) * 100}%` }} />
               )}
-            </div>
+            </MediaPreview>
             <p className="mt-1 text-center text-xs text-muted-foreground">{s.name} · {s.width}×{s.height} · {formatTime(s.duration)} · {mb(s.file.size)}{s.hasAudio ? "" : " · no sound"}</p>
           </div>
 
@@ -572,15 +573,15 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
       )}
 
       {compressionFile && results[0]?.original && <CompressionResult original={results[0].original} processed={compressionFile} quality={[results[0].quality, note].filter(Boolean).join(" ")} onRetry={() => { setResults([]); setNote(""); }}>
-        <video src={results[0].url} controls aria-label="Result" className="max-h-72 max-w-full rounded bg-black" />
+        <MediaPreview kind="video" src={results[0].url} label="Result" className="max-h-72 max-w-full rounded bg-black" />
       </CompressionResult>}
       {results.length > 0 && !compressionFile && (
         <section className="space-y-3 rounded-xl border bg-card p-4" aria-label="Results">
           <h2 ref={resultHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">Results</h2>
           {note && <p className="text-sm">{note}</p>}
-          {results.length === 1 && results[0]!.blob.type.startsWith("video/") && <video src={results[0]!.url} controls aria-label="Result" className="max-h-72 max-w-full rounded bg-black" />}
+          {results.length === 1 && results[0]!.blob.type.startsWith("video/") && <MediaPreview kind="video" src={results[0]!.url} label="Result" className="max-h-72 max-w-full rounded bg-black" />}
           {results.length === 1 && results[0]!.blob.type === "image/gif" && <img src={results[0]!.url} alt="The animated GIF" className="max-h-72 max-w-full rounded border" />}
-          {results.length === 1 && results[0]!.blob.type.startsWith("audio/") && <audio src={results[0]!.url} controls aria-label="Result" className="max-w-full" />}
+          {results.length === 1 && results[0]!.blob.type.startsWith("audio/") && <MediaPreview kind="audio" src={results[0]!.url} label="Result" className="max-w-full" />}
           <ul className="space-y-1 text-sm">
             {results.map((r) => (
               <li key={r.url}><OutputFile name={r.name} blob={r.blob} /></li>

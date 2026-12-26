@@ -1,3 +1,4 @@
+import { MediaPreview } from "../MediaPreview";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button, Field, ToolText, useToolText } from "@platform/ui";
 import { download, formatTime } from "../audio/browser";
@@ -279,7 +280,7 @@ function TakeCard({ take, n, onDelete, onEdit }: { take: Take; n: number; onDele
   const name = `recording-${take.at.toISOString().slice(0, 19).replace(/[T:]/g, "-")}.${extOf(take.blob)}`;
   return (
     <li className="space-y-2 rounded-xl border bg-card p-3">
-      {url && <video controls src={url} aria-label={tx("Recording {number}",{number:n})} className="w-full rounded-lg bg-black" preload="metadata" />}
+      {url && <MediaPreview kind="video" src={url} label={tx("Recording {number}",{number:n})} className="w-full rounded-lg bg-black" />}
       <p className="text-sm"><span className="font-medium">{tx("Recording {number}",{number:n})}</span> <span className="text-muted-foreground">· {take.at.toLocaleTimeString()} · {formatTime(take.seconds).replace(/\.\d+$/, "")} · {(take.blob.size / 1048576).toFixed(1)} MB</span></p>
       <div className="flex flex-wrap gap-2">
         {onEdit&&<Button variant="primary" onClick={()=>onEdit(new File([take.blob],name,{type:take.blob.type.split(";")[0]}))}>{tx("Edit this recording")}</Button>}

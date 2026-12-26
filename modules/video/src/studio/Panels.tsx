@@ -1,3 +1,4 @@
+import { MediaPreview } from "@platform/media/preview";
 import { useToolText } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, focusResult, OutputFile, SendTo } from "@platform/ui";
@@ -169,7 +170,7 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
         <section aria-label={tx("Exported video result")} className="space-y-3 rounded-xl border p-3">
           <h2 ref={resultHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{tx("Video ready")}</h2>
           <OutputFile name={result.name} blob={result.blob} note={`${result.width} × ${result.height} · ${formatTime(result.seconds)} · ${result.videoCodec}${result.audioCodec ? ` + ${result.audioCodec}` : " · no audio track"}`} />
-          <video src={result.url} controls aria-label={tx("Exported video")} className="max-h-64 w-full rounded bg-black" />
+          <MediaPreview kind="video" src={result.url} label={tx("Exported video")} className="max-h-64 w-full rounded bg-black" />
           {result.audioCodec === "Opus" && result.name.endsWith(".mp4") && <p className="text-sm text-muted-foreground">{tx("This saved MP4 contains Opus audio. Some apps and devices cannot play this combination; check it in your destination app before sharing.")}</p>}
           {resultFile && <SendTo files={[resultFile]} from="Video Studio" />}
         </section>

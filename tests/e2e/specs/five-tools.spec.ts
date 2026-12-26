@@ -129,8 +129,7 @@ test.describe("MP3", () => {
     const a = (await input.getPrimaryAudioTrack())!;
     return { codec: a.codec, rate: a.sampleRate, channels: a.numberOfChannels, seconds: await input.computeDuration() };
   }
-  test("converter writes a playable MP3 at the chosen quality", async ({ page, guard }) => {
-    await guard.checkMediaControls(["audio"]);
+  test("converter writes a playable MP3 at the chosen quality", async ({ page }) => {
     await page.goto("/mp3-converter");
     await picker(page).setInputFiles(wav(44100));
     await expect(page.getByLabel("Convert to")).toHaveValue("mp3");
@@ -138,8 +137,22 @@ test.describe("MP3", () => {
     await page.getByRole("button", { name: /^Convert/ }).click();
     const { name, bytes } = await save(page);
     expect(name).toBe("tone.mp3");
-    const player = page.getByLabel("Play tone.mp3", { exact: true });
-    await expect(player).toBeVisible();
+    const preview = page.getByLabel("Play tone.mp3", { exact: true });
+    await expect(preview).toBeVisible();
+    const player = page.locator("main audio").first();
+    if (!await player.evaluate((el: HTMLAudioElement) => el.controls)) {
+      await preview.getByRole("button", { name: "Mute", exact: true }).click();
+      await preview.getByRole("button", { name: "Play", exact: true }).click();
+      await expect.poll(() => player.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0.1);
+      await preview.getByRole("button", { name: "Pause", exact: true }).click();
+      await expect.poll(() => player.evaluate((el: HTMLAudioElement) => el.paused && el.muted)).toBe(true);
+      const seek = preview.getByRole("slider", { name: "Playback position" });
+      await seek.press("Home");
+      await expect.poll(() => player.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeLessThan(0.1);
+      await preview.getByLabel("Playback speed").selectOption("1.25");
+      expect(await player.evaluate((el: HTMLAudioElement) => el.playbackRate)).toBe(1.25);
+      await expectAccessible(page);
+    }
     await player.evaluate(async (el: HTMLAudioElement) => { el.muted = true; await el.play(); });
     await expect.poll(() => player.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0.1);
     expect(await player.evaluate((el: HTMLAudioElement) => { el.pause(); return el.paused && !el.error; })).toBe(true);
@@ -162,8 +175,7 @@ test.describe("MP3", () => {
     expect(heard.peak).toBeGreaterThan(0.45);
     expect(heard.peak).toBeLessThan(0.55);
   });
-  test("handles unusual sample rates, mono, the studio and video sound", async ({ page, guard }) => {
-    await guard.checkMediaControls(["video", "audio"]);
+  test("handles unusual sample rates, mono, the studio and video sound", async ({ page }) => {
     await page.goto("/mp3-converter");
     await picker(page).setInputFiles(wav(96000, 1));
     await page.getByRole("button", { name: /^Convert/ }).click();

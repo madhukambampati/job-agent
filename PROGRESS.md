@@ -2,6 +2,14 @@
 
 ## Current phase
 
+**26 December 2026 · WebKit follow-up to #23.** Mobile PDF results take focus before paint and scroll instantly, keeping the download target under a finger. Holding the initial pointer position through release missed 7 of 7 downloads on the previous build. The corrected local build saved 7 of 7 in WebKit and 5 of 5 in Chrome. A separate check read the expected text and confirmed exactly one PDF from each tap, double-click and Enter activation on both profiles. The precise cause of the original isolated timeout remains unknown.
+
+The visitor footer blocks queued reads during departure and resumes after a cancelled navigation or page restoration. Testing the footer with delayed local replies reproduced 12 diagnostics in 45 rapid loads before the fix and zero in 145 afterward. Read-only automation, user privacy settings and the normal polling intervals are unchanged.
+
+High-density Mac WebKit previews use labelled playback controls on the same local media elements. The tests now fail on any player icon console error. The native controls continue to work on other displays. Audio play, pause, seek, speed, decoding and video sound extraction passed twice in the 3× mobile WebKit profile. Video playback passed on three WebKit profiles including native controls at 2×. Mobile checks are simulations.
+
+Lint, type checks, the release build, all bundle budgets, 1,141 package and web tests and 7 visitor tests passed locally. No packages or services were added.
+
 **26 December 2026 · Follow-up to #22.** SQL Formatter preserves spaces within literals, concatenation operators and exponent notation, with import, formatting and download coverage. Browser printing now isolates the invoice even when its preview is collapsed. Invalid amounts show a correction prompt in print. Plain invoices still have no printed notice.
 
 WebKit reloads during startup no longer compete with the outgoing router. Python sockets fail locally before browser network access. The MP3 checks verify playback and compare macOS WebKit 3× system icon diagnostics to the same controls on a fresh blank page. The live WebKit profile is in `tests/e2e/playwright.webkit.config.ts`. It simulates an iPhone and does not establish behavior on physical hardware.

@@ -162,3 +162,27 @@ test("a book dropped on the home page offers EPUB to PDF", async ({ page }) => {
   await expect(page).toHaveURL(/\/epub-to-pdf/);
   await expect(page.getByText("1 file chosen")).toBeVisible();
 });
+
+test("an immediate mobile press stays on Download as the PDF preview opens", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/file-to-pdf");
+  await page.reload();
+  await choose(page, "receipt.txt", "Receipt number 713");
+  const make = page.getByRole("button", { name: "Convert to PDF" });
+  await make.evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
+  await make.click();
+
+  // Use the coordinates the user sees. A locator click would wait for the
+  // target to stop moving and could hide a lost press during smooth scroll.
+  const save = page.getByRole("button", { name: "Download receipt.pdf", exact: true });
+  const { x, y } = await save.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  });
+  const [download] = await Promise.all([
+    page.waitForEvent("download", { timeout: 15_000 }),
+    page.mouse.click(x, y, { delay: 125 }),
+  ]);
+  expect(download.suggestedFilename()).toBe("receipt.pdf");
+  expect((await pageTexts(await readFile((await download.path())!)))[0]).toContain("Receipt number 713");
+});

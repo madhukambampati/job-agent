@@ -1,3 +1,4 @@
+import { MediaPreview } from "../MediaPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, CompressionResult, Field, focusResult, OutputFile } from "@platform/ui";
 import { FilePicker, makeZip } from "@platform/image-tools/ui";
@@ -150,5 +151,5 @@ export default function AudioConverter({ to = "pcm16" }: { to?: ExportFormat }) 
 export function AudioPreview({ blob, label }: { blob: Blob; label: string }) {
   const [url, setUrl] = useState("");
   useEffect(() => { const u = URL.createObjectURL(blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [blob]);
-  return url ? <audio controls src={url} aria-label={label} className="h-9 max-w-full" preload="metadata" /> : null;
+  return url ? <MediaPreview kind="audio" src={url} label={label} className="h-9 max-w-full" /> : null;
 }

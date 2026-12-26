@@ -1,5 +1,5 @@
 import { useToolText } from "@platform/ui";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Button, focusResult, inputClass, OutputFile } from "@platform/ui";
 import { DownloadAll, FilePicker } from "@platform/image-tools/ui";
@@ -262,7 +262,9 @@ export interface PdfResult {
 export function PdfResults({ results, zipName, error, onRestart, busy = false }: { results: PdfResult[]; zipName: string; error?: string | null; onRestart?: () => void; busy?: boolean }) {
   const tx = useToolText();
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (results.length) focusResult(heading.current); }, [results]);
+  // Place the result before its first paint. Inheriting the page's smooth
+  // scroll can move Download out from under a finger between press and release.
+  useLayoutEffect(() => { if (results.length) focusResult(heading.current, "instant"); }, [results]);
   if (!results.length && !error) return null;
   return (
     <section aria-labelledby="results-heading" className="space-y-2">
