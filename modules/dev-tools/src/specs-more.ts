@@ -2,7 +2,7 @@
 import { billWithTip } from "@platform/core";
 import * as E from "./engine";
 import { formatCents, paymentRows, taxCents } from "./engine/money";
-import type { Spec } from "./specs";
+import type { Out, Spec } from "./specs";
 
 const s = (v: unknown) => String(v);
 const n2 = (v: number) => v.toLocaleString("en", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
@@ -10,6 +10,12 @@ const num = (v: number, d = 4) => v.toLocaleString("en", { maximumFractionDigits
 const ZONES: [string, string][] = ["UTC", "Asia/Kolkata", "America/Toronto", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Vancouver", "America/Sao_Paulo", "Europe/London", "Europe/Dublin", "Europe/Paris", "Europe/Berlin", "Africa/Lagos", "Africa/Nairobi", "Africa/Johannesburg", "Asia/Dubai", "Asia/Karachi", "Asia/Dhaka", "Asia/Kathmandu", "Asia/Singapore", "Asia/Manila", "Asia/Shanghai", "Asia/Tokyo", "Australia/Perth", "Australia/Sydney", "Pacific/Auckland"].map((z) => [z, z.replace(/_/g, " ").replace("/", " / ")]);
 const SAMPLE_PROSE = "Kindness is free. Sprinkle kindness everywhere you go: at home, at work, at school.\nA small act of kindness can change a whole day, and a whole day can change a life.";
 const SAMPLE_CONTACTS = "Write to support@example.com or sales@example.org.\nCall +91 98765 43210 or +1 (416) 555-0199.\nDocs: https://example.com/docs/start, blog https://blog.example.org/post?id=7.\nFollow @example_team and #FreeTools #privacy.";
+
+/** Small, synchronous catalogue. The input and its export can update in one render. */
+export function mimeTypeResult(text: string): Out {
+  const rows = E.mimeLookup(text);
+  return rows.length ? { table: { head: ["Extension", "MIME type"], rows } } : { error: "Not in this list of common types." };
+}
 
 export const MORE_SPECS: Record<string, Spec> = {
   // ---------------- Developer
@@ -61,7 +67,7 @@ export const MORE_SPECS: Record<string, Spec> = {
   },
   "mime-type-lookup": {
     input: "text", short: true, inputLabel: "File extension or type (leave empty for all)", allowEmpty: true, placeholder: ".docx or image", sample: "docx",
-    run: ({ text }) => { const rows = E.mimeLookup(text); if (!rows.length) throw new Error("Not in this list of common types."); return { table: { head: ["Extension", "MIME type"], rows } }; },
+    run: ({ text }) => mimeTypeResult(text),
   },
   "morse-code": {
     input: "text", inputLabel: "Text or Morse code", sample: (o) => o.mode === "decode" ? E.toMorse("SOS help").text : "SOS help",

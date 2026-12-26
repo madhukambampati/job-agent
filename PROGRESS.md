@@ -2,6 +2,8 @@
 
 ## Current phase
 
+**26 December 2026 · MIME Type Lookup.** Filtering the local MIME list now produces the table and export text in the same render as the input. The previous timer cleared the table in all 24 observed valid transitions on the deployed #24 build. The new browser test detects an empty table even between frames, checks invalid searches remove the export and verifies the recovered download. The new test and existing empty-query check passed three times each on desktop Chrome, emulated Pixel 7 and mobile WebKit (18 passes). Lint, type checks, production build, bundle budgets, 1,141 package and web tests and 7 visitor tests passed locally.
+
 **26 December 2026 · WebKit follow-up to #23.** Mobile PDF results take focus before paint and scroll instantly, keeping the download target under a finger. Holding the initial pointer position through release missed 7 of 7 downloads on the previous build. The corrected local build saved 7 of 7 in WebKit and 5 of 5 in Chrome. A separate check read the expected text and confirmed exactly one PDF from each tap, double-click and Enter activation on both profiles. The precise cause of the original isolated timeout remains unknown.
 
 The visitor footer blocks queued reads during departure and resumes after a cancelled navigation or page restoration. Testing the footer with delayed local replies reproduced 12 diagnostics in 45 rapid loads before the fix and zero in 145 afterward. Read-only automation, user privacy settings and the normal polling intervals are unchanged.

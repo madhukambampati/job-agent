@@ -3,6 +3,7 @@ import { Button, downloadFile, Field, inputClass, ToolText, useHandoff, useToolL
 import { LocaleNumberField } from "@platform/ui/locale-number";
 import { parseCanonicalNumber } from "@platform/i18n/numbers";
 import { META } from "./meta";
+import { mimeTypeResult } from "./specs-more";
 import { checksumNote } from "./local-operations";
 import { SPECS, type Out, type Values } from "./specs";
 
@@ -37,7 +38,7 @@ export default function TextTool({ id }: { id: string }) {
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
   const [opts, setOpts] = useState<Values>(() => initial(id));
   const [nonce, setNonce] = useState(1);
-  const [result, setOut] = useState<Out>({});
+  const [deferredResult, setOut] = useState<Out>({});
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const [msg, setMsg] = useState("");
@@ -79,6 +80,13 @@ export default function TextTool({ id }: { id: string }) {
   // reinterpret malformed input such as Spanish "1,234,567" as a valid grouped value.
   const invalidDecimal = decimal && text !== "" && parseCanonicalNumber(text) === null;
   const validOptions = Object.keys(errors).length === 0 && !invalidDecimal;
+  const sizeError = text.length > MAX_TEXT ? "This is more than 5 MB of text, the most this tool handles." : "";
+  // Never clear this small catalogue or expose the preceding query while waiting for a timer.
+  const result = useMemo<Out>(() => {
+    if (id !== "mime-type-lookup") return deferredResult;
+    if (fileError) return {};
+    return sizeError ? { error: sizeError } : mimeTypeResult(text);
+  }, [id, deferredResult, text, fileError, sizeError]);
   const compared = id === "file-checksum" && result.rows
     ? { ...result, note: checksumNote(result.rows, String(opts.expected ?? ""), result.note) }
     : result;
@@ -95,12 +103,13 @@ export default function TextTool({ id }: { id: string }) {
 
   useEffect(() => {
     setBusy(false);
+    if (id === "mime-type-lookup") return;
     // Keep ordinary text transformations mounted while editing so the page
     // doesn't collapse and scroll. Never enable actions on a pending result.
     const keepText = meta?.group === "text" && !DRAW_TOOLS.has(id);
     if (!keepText || !ready || fileError) setOut({});
     if (!ready || fileError) return;
-    if (text.length > MAX_TEXT) { setOut({ error: "This is more than 5 MB of text, the most this tool handles." }); return; }
+    if (sizeError) { setOut({ error: sizeError }); return; }
     if (id === "password-strength-checker" && text.length > 1024) { setOut({error: "Use at most 1,024 characters."}); return; }
     let live = true;
     if (keepText) setBusy(true);
@@ -130,7 +139,7 @@ export default function TextTool({ id }: { id: string }) {
       if (live) setBusy(false);
     }, spec.input === "text" && text.length > 20000 ? 250 : keepText ? 0 : 60);
     return () => { live = false; clearTimeout(t); running.current?.terminate(); running.current = null; };
-  }, [id, text, text2, file, runOptions, ready, spec, fileError, meta?.group]);
+  }, [id, text, text2, file, runOptions, ready, spec, fileError, sizeError, meta?.group]);
 
   const copy = async () => {
     const version = revision.current;
