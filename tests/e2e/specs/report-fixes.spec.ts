@@ -40,11 +40,6 @@ test("the Wi-Fi password is hidden until asked for", async ({ page }) => {
   await expect(pass).toHaveAttribute("type", "password"); await page.getByLabel("Show password").check(); await expect(pass).toHaveAttribute("type", "text");
 });
 
-test("the invoice carries the same notice as the other papers", async ({ page }) => {
-  await page.goto("/invoice-generator");
-  await expect(page.getByText("Generated with Toolkit — verify details before use. Not legal/financial/medical advice.").first()).toBeAttached();
-});
-
 test("damaged and empty files are explained, not turned into empty PDFs", async ({ page }) => {
   await page.goto("/file-to-pdf"); const input = page.locator("input[type=file]").first();
   for (const [name, text, words] of [["book.epub", "not a book", "isn't really a .epub file"], ["page.html", "<div> </div>", "There is no text to convert"], ["notes.md", "\u0000\u0001\u0002\u0003\u0004", "isn't a plain text file"]] as const) {

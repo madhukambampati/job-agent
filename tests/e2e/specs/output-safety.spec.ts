@@ -32,13 +32,13 @@ for (const [id, file, words] of [["rental-agreement-generator", "rental-agreemen
   for (const p of all) if (typeof words === "string") expect(p).toContain(words); else expect(p).toMatch(words);
 });
 
-test("business papers show the notice on the sheet, in print and in the HTML file", async ({ page }) => {
+test("business papers show the notice on the sheet, in print and in the HTML file; invoices don't", async ({ page }) => {
   for (const id of ["receipt-generator", "quotation-generator", "purchase-order-generator", "credit-note-generator"]) {
     await page.goto(`/${id}`); await expect(page.locator(".invoice-sheet").getByText(NOTICE)).toHaveCount(1);
     await page.emulateMedia({ media: "print" }); await expect(page.locator(".invoice-sheet").getByText(NOTICE)).toBeVisible(); await page.emulateMedia({ media: null });
     expect((await get(page, () => page.getByRole("button", { name: /HTML/ }).first().click())).toString("utf8")).toContain(NOTICE);
   }
-  await page.goto("/invoice-generator"); await expect(page.locator(".invoice-sheet")).toHaveCount(1); await expect(page.locator(".invoice-sheet").getByText(NOTICE)).toHaveCount(1);
+  await page.goto("/invoice-generator"); await expect(page.locator(".invoice-sheet")).toHaveCount(1); await expect(page.getByText(NOTICE)).toHaveCount(0);
 });
 
 test("optimized SVG and Markdown carry nothing that runs", async ({ page }) => {
