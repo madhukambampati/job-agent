@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.6.19 · Release candidate · December 26, 2026
+## 0.6.20 · Release candidate · December 26, 2026
+
+- The StoreSignal source accepts smaller holiday samples after checking the publisher's stated row count. It had rejected every sample since December 25.
+- Sorting by resume match lists direct jobs without descriptions by closest title, starting with roles in the same field as the resume.
+- Find Jobs points to higher scored job board listings when only direct jobs are shown.
+
+## 0.6.19 · Released · December 26, 2026
 
 - Match scores no longer count benefits, company descriptions, interview steps, pay lines or background checks as requirements missing from a resume.
 - "Tested apps end to end", "UI automation" and "API automation" in a resume count as evidence for the matching skills.

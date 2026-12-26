@@ -23,9 +23,10 @@ const skip=Array.from({length:5000},(_,i)=>JSON.stringify(fixture(i,{ats:'unsupp
 function lines(list) {
   return [...list.map(row=>JSON.stringify(row)), ...skip.slice(list.length)].join('\n')+'\n';
 }
-async function collect(text,metadata=meta,previous=new Map()) {
+async function collect(text,metadata=meta,previous=new Map(),readme='') {
   const read=async (url,raw)=>{
     if (url===source.endpoint && !raw) return metadata;
+    if (raw && url===source.rights+'/raw/'+meta.sha+'/README.md') return readme;
     assert.equal(url,source.rights+'/raw/'+meta.sha+'/jobs.jsonl');
     assert.equal(raw,true);
     return text;
@@ -145,6 +146,17 @@ test('StoreSignal fails closed on a changed license, access policy, stale date o
     lines([fixture(2,{remote:'unspecified'})]),lines([])]) {
     await assert.rejects(collect(data),/StoreSignal/);
   }
+});
+
+test('StoreSignal accepts a smaller holiday sample only with a matching published count and date',async()=>{
+  const short=lines([fixture(2)]).split('\n').slice(0,3465).join('\n')+'\n';
+  const readme=(rows,date='2026-10-10')=>'# Sample\n\n- Refreshed on: '+date+'\n- Rows: '+rows+'\n- Posting window: last 24 hours\n';
+  assert.equal((await collect(short,meta,new Map(),readme('3,465'))).length,1);
+  for (const text of ['',readme('3,466'),readme('5,000'),readme('3,465','2026-10-09'),'Rows: 3,465']) {
+    await assert.rejects(collect(short,meta,new Map(),text),/StoreSignal/);
+  }
+  const tiny=short.split('\n').slice(0,120).join('\n')+'\n';
+  await assert.rejects(collect(tiny,meta,new Map(),readme('120')),/StoreSignal/);
 });
 
 test('StoreSignal caps the sample after prioritizing Canada and QA',async()=>{

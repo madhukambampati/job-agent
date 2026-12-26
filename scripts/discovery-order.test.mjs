@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {matchesDiscovery, rankListings} from '../web/lib/discovery.mjs';
+import {titleHint} from '../web/lib/title-hint.mjs';
 
 const pay=(min,max,currency='CAD',interval='year')=>({min,max,currency,interval});
 test('overlap and strict ranges have different lower and upper bound semantics',()=>{
@@ -30,4 +31,19 @@ test('salary sorting respects period and currency, company and latest ordering w
   assert.equal(sorted('salary',{currency:'USD'})[0],'Beta');
   assert.equal(sorted('salary',{currency:'CAD',payPeriod:'hour'})[0],'Cloud');
   assert.equal(jobs[0].company,'Zen');
+});
+
+test('unscored direct jobs follow scored ones, closest titles to the resume first',()=>{
+  const now=Date.parse('2026-10-16T00:00:00Z');
+  const link=(title,posted)=>({id:title,title,company:'Example',metadataOnly:true,hasDescription:false,posted,verified:'2026-10-15T23:00:00Z',directEmployer:true});
+  const rows=[link('Engineering Manager, Margin Investing','2026-10-15T20:00:00Z'),link('QA Engineer','2026-10-12T20:00:00Z'),
+    {id:'scored',title:'Data Engineer',company:'Example',description:'SQL',posted:'2026-10-10T20:00:00Z',verified:'2026-10-15T23:00:00Z'}];
+  const hint=titleHint('QA Automation Engineer\nTested APIs');
+  assert.deepEqual(rankListings(rows,now,job=>job.id==='scored'?20:null,'match',{},hint).map(job=>job.id),
+    ['scored','QA Engineer','Engineering Manager, Margin Investing']);
+  assert.equal(rankListings(rows,now)[1].id,'Engineering Manager, Margin Investing');
+  const tester=titleHint('Alex Example\nQA Automation Engineer | Remote\nSkills\nSecurity, senior, engineer');
+  assert.ok(tester('Software Engineer in Test')>tester('Senior Security Engineer'));
+  assert.equal(titleHint('')('QA Engineer'),0);
+  assert.equal(titleHint(undefined)(undefined),0);
 });

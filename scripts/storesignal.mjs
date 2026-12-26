@@ -8,7 +8,7 @@ const dataset = 'storesignalhq/fresh-jobs-sample';
 const rights = 'https://huggingface.co/datasets/' + dataset;
 export const storesignalSource = Object.freeze({
   id:'storesignal', name:'StoreSignal fresh jobs sample', metadataOnly:true, siteOnly:true,
-  endpoint:'https://huggingface.co/api/datasets/' + dataset, rights, minMinutes:600, maxPages:2,
+  endpoint:'https://huggingface.co/api/datasets/' + dataset, rights, minMinutes:600, maxPages:3,
 });
 const day = 86_400_000;
 const hosts = {
@@ -143,9 +143,17 @@ export async function collectStoresignal({source,now,previous,read,normalize}) {
   const text=await read(rights+'/raw/'+meta.sha+'/jobs.jsonl',true);
   check(typeof text==='string' && text.length<=4_000_000);
   const lines=text.trimEnd().split('\n');
-  // The provider publishes up to 5,000 rows and the API has no completeness
-  // indicator. A shorter sample cannot safely replace a known-good snapshot.
-  check(lines.length===5000);
+  // A full sample has 5,000 rows. Quiet days, such as holidays, have fewer.
+  // Accept those only when the README of the same revision states this exact
+  // count and date. A truncated file can never replace a known-good snapshot.
+  if (lines.length!==5000) {
+    check(lines.length>=500 && lines.length<5000);
+    const readme=await read(rights+'/raw/'+meta.sha+'/README.md',true);
+    check(typeof readme==='string' && readme.length<=50_000);
+    const stated=/^- Rows: ([\d,]{1,7})\s*$/m.exec(readme)?.[1].replaceAll(',','');
+    const date=/^- Refreshed on: (\d{4}-\d{2}-\d{2})\s*$/m.exec(readme)?.[1];
+    check(Number(stated)===lines.length && date===meta.lastModified.slice(0,10));
+  }
   const candidates=[], ids=new Set();
   const fields=['ats','id','company','title','url','location','country','remote','firstSeen','postedAt'];
   for (const line of lines) {

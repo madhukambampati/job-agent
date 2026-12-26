@@ -20,6 +20,7 @@ import {latestSourceAttempt} from './lib/source-health.mjs';
 import { employmentLabel, employmentType, employmentOptions } from './lib/employment.mjs';
 import { isTracked, trackJob } from './lib/track-job.mjs';
 import { indexMatcher, listingMatcher, scoreResume } from './lib/scoring.mjs';
+import { titleHint } from './lib/title-hint.mjs';
 import { clearCareerKit, download, readLocal, saveLocal } from './lib/local.mjs';
 import { feedSignal, validFeed, getFeedFile, getRegion, employerFiles, type Feed, type Region } from './lib/public-feed';
 import './style.css';
@@ -330,6 +331,7 @@ function Jobs() {
   const [sort,setSort]=useState('');
   const [includeLinks,setIncludeLinks]=useState(false);
   const estimate = React.useMemo(()=>selectedResume?.text ? listingMatcher(selectedResume.text) : null,[selectedResume?.text]);
+  const closeness = React.useMemo(()=>titleHint(selectedResume?.text ?? ''),[selectedResume?.text]);
   const canSortPay=/^[A-Z]{3}$/.test(filter.currency);
   const order = sort && !(sort==='match' && !estimate || sort==='salary' && !canSortPay)
     ? sort : estimate ? 'match' : 'recommended';
@@ -464,7 +466,7 @@ function Jobs() {
   const eligible = minMatch ? available.filter(filteredMatch) : available;
   const sorted = (items:any[]) => {
     if (list!=='feed') return items;
-    const ranked=rankListings(items,now,orderByMatch ? matchFor : undefined,order,filter);
+    const ranked=rankListings(items,now,orderByMatch ? matchFor : undefined,order,filter,orderByMatch ? closeness : undefined);
     return order==='recommended' && filter.destination==='direct' ? mixEmployerPortals(ranked) : ranked;
   };
   // Preserve employer links and every filter without mixing incomplete
@@ -494,6 +496,12 @@ function Jobs() {
   const related=alternatives.items;
   const withoutQuery = noMatches && filter.query.trim()
     ? eligible.filter(job=>matchesJob(job,{role:filter.role},now)).length : 0;
+  // Direct postings often have no description to score. Point to scored
+  // matches on job boards under the same filters, never switch by itself.
+  const boardScores = orderByMatch && filter.destination==='direct' && searchResults && !minMatch
+    ? candidates.filter(job=>hasDescription(job) && !reviewDestination(job,now) && !exclusions.has(job.company.toLowerCase())
+      && (!filter.hideApplied || !isTracked(job,started)) && matchesJob(job,{...filter,destination:''},now))
+      .map(job=>matchFor(job) ?? 0).filter(score=>score>=60) : [];
   const typePrefix = filter.type && !filter.includeUnknown ? filter.type + ' ' : '';
   const showingRelated = explore && related.length > 0;
   const visible = showingRelated ? related : filtered;
@@ -833,7 +841,7 @@ function Jobs() {
           <option value="company">Company A–Z</option>
           <option value="salary" disabled={!canSortPay}>Highest starting pay</option>
         </select></label>
-        <span className={order==='recommended' && filter.destination && filter.destination!=='board' ? 'direct-sort-note' : ''}>{orderByMatch ? 'Highest estimates first. Unscored roles follow.'
+        <span className={order==='recommended' && filter.destination && filter.destination!=='board' ? 'direct-sort-note' : ''}>{orderByMatch ? 'Highest estimates first. Unscored roles follow, closest titles first.'
           : order==='company' ? 'Alphabetical by employer.'
           : order==='salary' ? 'Starting pay in '+filter.currency+' per '+(filter.payPeriod || 'year')+'. Other periods follow.'
           : order==='latest' ? 'Newest posting dates first. Undated jobs follow.'
@@ -902,6 +910,10 @@ function Jobs() {
             {employmentLabel(filter.type)} <X size={13} aria-hidden="true"/>
           </button>}
           {(hasFilters || country !== initialCountry) && <button className="reset" onClick={() => reset()}>Reset</button>}</div>}
+      {!!boardScores.length && !searching && !busy && !showingRelated && <div className="listing-links">
+        {boardScores.length} job board {boardScores.length===1?'listing matches':'listings match'} your resume at 60% or more. Best estimate {Math.max(...boardScores)}%.{' '}
+        <button className="direct-toggle" onClick={()=>set('destination','')}>Show all sources <ArrowRight size={15}/></button>
+      </div>}
       {!!unscoredDirect && !searching && !busy && !showingRelated && <div className="listing-links">
         {unscoredDirect} direct {unscoredDirect===1?'job needs':'jobs need'} a description before scoring.{' '}
         <button className="direct-toggle" onClick={()=>{

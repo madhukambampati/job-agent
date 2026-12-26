@@ -4,6 +4,7 @@ import { countries, isExpired, matchesJob, postedTime, safeHttps } from './jobs.
 import { criterionLabel, indexMatcher, listingMatcher, scoreResume } from './scoring.mjs';
 import { companyKey } from './records.mjs';
 import { canonicalJobUrl } from './track-job.mjs';
+import { titleHint } from './title-hint.mjs';
 
 const normalize = text => typeof text === 'string' ? text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ') : '';
 const newest = job => postedTime(job.posted) || 0;
@@ -172,14 +173,8 @@ function select(jobs, options, indexOnly, board = false) {
   // A complete listing always takes precedence over a duplicate metadata
   // row. Report missing text separately from qualified candidates.
   for (const job of links) if (!rejected(job,true)) pending.push(job);
-  // With no description, a title is the only local hint. It orders the list
-  // and never creates a score or removes a listing.
-  const words = text => normalize(text).match(/[\p{L}\d+#]{2,}/gu) ?? [];
-  const known = new Set(pending.length ? words(resume) : []);
-  const hint = new Map(pending.map(job => {
-    const title = [...new Set(words(job.title))];
-    return [job,title.length ? title.filter(word=>known.has(word)).length/title.length : 0];
-  }));
+  const closeness = titleHint(pending.length ? resume : '');
+  const hint = new Map(pending.map(job => [job,closeness(job.title)]));
   pending.sort((a,b)=>hint.get(b)-hint.get(a) || newest(b)-newest(a));
   const [first]=closest;
   const bestBelow = !matches.length && first

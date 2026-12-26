@@ -2,12 +2,20 @@
 
 ## Current phase
 
-December 26, 2026 · 0.6.19 candidate on `careerkit/migration`. A check of 47 live Canadian testing jobs found company copy counted as unmet requirements.
+December 26, 2026 · 0.6.20 candidate on `careerkit/migration`. The live StoreSignal source had failed validation since December 25 because its holiday sample had 3,465 rows, not 5,000. The higher listing limit from 0.6.8 had therefore never reached the live site.
+
+- The collector read the current public sample in three requests and kept 1,200 listings, 131 of them in Canada.
+- A walkthrough of the local build with live jobs, on desktop and mobile sizes, showed unrelated direct jobs first after a resume upload. Testing roles now lead for a testing resume.
+- Tests on Node 24. TypeScript, 431 Node checks, the build and all 29 Chromium workflows passed.
+- Next. Owner approval to publish 0.6.20, then confirm that StoreSignal recovers after its retry time.
+
+## Prior release · 0.6.19
+
+December 26, 2026 · 0.6.19 on `careerkit/migration`, published with passing GitHub checks. A check of 47 live Canadian testing jobs found company copy counted as unmet requirements.
 
 - For one applicant's resume, matches at 60% or above rose from 17 to 22 of 47. A comparison with 0.6.18 found no genuine requirement dropped.
 - 0.6.18 filled all approved fields on one live Greenhouse, Lever and Ashby job with synthetic details. Uploads were blocked and nothing was submitted.
 - Tests on Node 24. TypeScript, 429 Node checks, the build and all 29 Chromium workflows passed.
-- Next. Owner approval to publish 0.6.19, then check scores after the next feed refresh.
 
 ## Prior release · 0.6.18
 

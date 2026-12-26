@@ -73,7 +73,7 @@ function publication(job, now) {
 // Search and related results use the same ranking after all constraints.
 // Calculate each date and optional score only once, keeping the caller's
 // original array and the publisher's order for equal matches.
-export function rankListings(rows, now = Date.now(), scoreForJob, order='recommended', pay={}) {
+export function rankListings(rows, now = Date.now(), scoreForJob, order='recommended', pay={}, hintForTitle) {
   const byName=order==='company' ? new Intl.Collator('en',{sensitivity:'base',numeric:true}) : null;
   return rows.map(job => {
     const date = publication(job, now);
@@ -89,6 +89,7 @@ export function rankListings(rows, now = Date.now(), scoreForJob, order='recomme
       stale: Number(staleVerification(job, now)),
       hasText: Number(hasDescription(job)),
       score: hasDescription(job) ? scoreForJob?.(job) ?? -1 : -1,
+      hint: hasDescription(job) ? 0 : hintForTitle?.(job.title) ?? 0,
       date: date ?? -Infinity,
     };
   }).sort((a,b) => {
@@ -96,7 +97,7 @@ export function rankListings(rows, now = Date.now(), scoreForJob, order='recomme
     if (order==='latest') return byDate;
     if (byName) return byName.compare(a.job.company,b.job.company) || byDate;
     if (order==='salary') return b.startingPay-a.startingPay || byDate;
-    return b.score - a.score || a.age - b.age || a.stale - b.stale ||
+    return b.score - a.score || (a.score<0 ? b.hint - a.hint : 0) || a.age - b.age || a.stale - b.stale ||
       b.hasText - a.hasText || byDate ||
       Number(!!b.job.directEmployer) - Number(!!a.job.directEmployer);
   }).map(item => item.job);
