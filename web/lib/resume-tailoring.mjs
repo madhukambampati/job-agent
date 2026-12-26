@@ -12,7 +12,7 @@ const topicLabel = /^\p{Lu}[\p{L}\d &/,+'’–-]{1,48}:\s+(?=\p{Lu}\p{Ll})/u;
 const otherOwner = /\b(?:teams?|groups?|others?|responsibilities|goals?|objectives?|requirements?|training|targets?|plans?|planned|proposed|future|learning)\b/i;
 const summary = /^(?:(?:professional |career |executive )?(?:summary|profile)|summary of qualifications|about me):?$/i;
 const skills = /^(?:(?:technical|core|professional|key) skills|skills|technologies|technical expertise|core competencies|areas of expertise|toolkit|tech stack):?$/i;
-const heading = /^(?:(?:work |professional |relevant |industry )?(?:experience|history)|employment(?: history)?|(?:selected |personal )?projects|achievements|education(?: and training)?|certifications?|languages|references|volunteering|awards):?$/i;
+const heading = /^(?:(?:work |professional |relevant |industry )?(?:experience|history)|employment(?: history)?|(?:(?:selected|personal|side|technical|key|software|engineering|ai|data|open[- ]source|academic|relevant)(?: (?:&|and))? ){0,3}projects|achievements|education(?: and training)?|certifications?|languages|references|volunteering|awards):?$/i;
 const isHeading = line => summary.test(line) || skills.test(line) || heading.test(line);
 const isSummary = line => summary.test(line.trim().split(':',1)[0]);
 const sectionBoundary = line => isHeading(line.trim()) || /^(?:(?:technical|core|key) )?skills:\s*\S/i.test(line.trim());

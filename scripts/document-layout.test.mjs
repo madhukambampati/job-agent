@@ -277,6 +277,31 @@ test('PDF import rejoins hanging list lines and shows the address behind a bare 
   assert.match(text, /•\s+Tested reports; Mentored two analysts\.\nToronto office\nMontréal office$/);
 });
 
+test('a descriptive projects heading is styled as a section, never a sentence about projects', () => {
+  const rows = documentLayout('Alex Example\nExperience\nQA Engineer | Riverstone 2020 – 2024\n• Tested APIs.\nENGINEERING & AI PROJECTS\n• Built a test runner.\nLed several data projects');
+  assert.equal(rows.find(row => row.text.startsWith('ENGINEERING')).type, 'heading');
+  assert.notEqual(rows.at(-1).type, 'heading');
+});
+
+test('Word resumes use the same two-page fit as PDF and leave longer or shorter resumes alone', async () => {
+  const style = async (text, kind='resume', template='classic') => {
+    const xml = strFromU8(unzipSync(new Uint8Array(await (await renderApplicationDocx(text, kind, template)).arrayBuffer()))['word/document.xml']);
+    return { margin:Number(xml.match(/<w:pgMar w:top="(\d+)"/)[1]), lines:[...new Set([...xml.matchAll(/w:line="(\d+)"/g)].map(m => m[1]))],
+      runs:[...xml.matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>/g)].map(m => m[1]).join('\n') };
+  };
+  const bullets = count => ['Alex Example', 'Experience', ...Array.from({length:count}, (_, i) => '• Checked report ' + i + '.')].join('\n');
+  const short = await style(bullets(20)), fitted = await style(bullets(105)), long = await style(bullets(400));
+  assert.equal(short.margin, 1008);
+  assert.deepEqual(short.lines, ['250']);
+  assert.ok(fitted.margin < 1008 && Number(fitted.lines[0]) < 250);
+  assert.equal(fitted.runs, bullets(105));
+  assert.deepEqual([long.margin, long.lines], [1008, ['250']]);
+  assert.equal(long.runs, bullets(400));
+  // Unmeasured scripts and letters still export.
+  assert.match((await style('李雷\n' + bullets(105))).runs, /李雷/);
+  assert.deepEqual((await style('Dear team,\nHello.', 'letter')).lines, ['324']);
+});
+
 test('long resumes keep all selectable content instead of truncating to two pages', async () => {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const text = [...Array.from({length:180}, (_, i) => '• Checked report ' + i + '.'), 'Final reference'].join('\n');

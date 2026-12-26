@@ -1,6 +1,6 @@
 # Desktop extension compatibility
 
-**0.6.17 local build** · On exact, permitted Greenhouse, Lever and Ashby routes, toolbar **Apply** can start a local application from the employer page itself. A matching reviewed pack opens a field preview. Approving the selected fields and files is a separate disclosure. Check the form and submit on the employer’s site. Controlled Chromium tests cover these flows. No live tenant or arbitrary job board is certified. Workday, SmartRecruiters, iCIMS, LinkedIn Easy Apply and other unsupported sites require manual completion.
+**0.6.18 local build** · On exact, permitted Greenhouse, Lever and Ashby routes, toolbar **Apply** can start a local application from the employer page itself. A matching reviewed pack opens a field preview. Approving the selected fields and files is a separate disclosure. Check the form and submit on the employer’s site. Controlled Chromium tests cover these flows. No live tenant or arbitrary job board is certified. Workday, SmartRecruiters, iCIMS, LinkedIn Easy Apply and other unsupported sites require manual completion.
 
 The independent [website form integration](EMPLOYER_FORM.md) needs a cooperating employer and its own separate approval. No live origins are enabled. Merely linking to a recognized ATS cannot activate it.
 

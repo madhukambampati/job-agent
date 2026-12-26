@@ -1,5 +1,6 @@
 import { splitResume } from './resume-editor.mjs';
 import { cleanResumeBullets } from './document-input.mjs';
+import { fitWordLayout } from './page-fit.mjs';
 
 const bullet = /^(?:[-–—*]\s+|[•●▪◦‣·]\s*)\S/u;
 const contact = /@|https?:\/\/|(?:linkedin|github)\.com\/|\+?\d[\d ().-]{6,}\d/i;
@@ -95,7 +96,10 @@ function exportLayout(text, kind, template) {
 }
 
 export async function renderApplicationDocx(text, kind = 'resume', template = 'classic') {
-  const { rows, margin, size, leading, color, thickness } = exportLayout(text, kind, template);
+  const { rows, margin, size, leading, color, thickness, spacing = 1 } = fitWordLayout(exportLayout(text, kind, template));
+  // Word multiplies the font's own line height (1.15 for Arial). Letters keep
+  // their open spacing. Resumes match the measured PDF layout.
+  const line = Math.round((kind === 'resume' ? leading / 1.15 : leading) * 240);
   const { BorderStyle, Document, HeadingLevel, Packer, Paragraph, TextRun } = await import('docx');
   const children = rows.map(row => new Paragraph({
     heading:row.type === 'heading' ? HeadingLevel.HEADING_1 : row.type === 'subheading' ? HeadingLevel.HEADING_2 : undefined,
@@ -103,7 +107,7 @@ export async function renderApplicationDocx(text, kind = 'resume', template = 'c
     border:row.rule ? { bottom:{ style:BorderStyle.SINGLE, color:row.rule, size:thickness * 8, space:2 } } : undefined,
     // Keep literal markers in w:t so plain-text parsers retain each list item.
     indent:row.indent ? { left:row.indent * 20, hanging:row.indent * 20 } : undefined,
-    spacing:{ before:Math.round(row.before * 20), after:Math.round(row.after * 20), line:Math.round(leading * 240) },
+    spacing:{ before:Math.round(row.before * spacing * 20), after:Math.round(row.after * spacing * 20), line },
     children:[new TextRun({ text:row.text, size:row.size ? row.size * 2 : undefined, bold:row.bold, color:row.color })],
   }));
   const run = { font:'Arial', color, size:size * 2 };

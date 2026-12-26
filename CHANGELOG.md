@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.18 · Release candidate · December 26, 2026
+
+- Word resumes use the same two-page fit as PDF resumes. A resume that would run slightly onto a third page gets tighter margins and spacing. Longer resumes keep their natural layout, and no text is removed.
+- Word resumes no longer add extra space between lines.
+- Descriptive project headings, such as "Engineering & AI Projects", are styled as sections.
+
 ## 0.6.17 · Released · December 26, 2026
 
 - PDF resumes keep each wrapped bullet and full paragraph line together. Earlier versions could leave the end of a bullet as a separate paragraph in the exported resume.

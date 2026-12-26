@@ -6,7 +6,7 @@ const unreadable = 'No readable text was found. Scanned PDFs require a text laye
 
 const onlyBullets = /^[•●▪◦‣·➢►\uF0A7\uF0B7\s]+$/u;
 const startsBullet = /^(?:[•●▪◦‣·➢►\uF0A7\uF0B7]|[-–—*]\s)/u;
-const section = /^(?:(?:professional |work |career |technical |core )?(?:experience|summary|profile|skills)|employment history|education(?: and training)?|certifications|(?:selected |personal )?projects|achievements|volunteering|languages|expériences? professionnelles?|formation|compétences(?: techniques)?|langues|projets)\s*:?$/i;
+const section = /^(?:(?:professional |work |career |technical |core )?(?:experience|summary|profile|skills)|employment history|education(?: and training)?|certifications|(?:(?:selected|personal|side|technical|key|software|engineering|ai|data|open[- ]source|academic|relevant)(?: (?:&|and))? ){0,3}projects|achievements|volunteering|languages|expériences? professionnelles?|formation|compétences(?: techniques)?|langues|projets)\s*:?$/i;
 
 // PDF producers sometimes draw a marker separately from its text. Rejoin a
 // detached marker once, never across a blank, heading or already marked line.

@@ -1,4 +1,4 @@
-const standardHeading = /^(?:(?:professional |career )?summary|(?:work |professional )?experience|employment history|(?:technical |core )?skills|education(?: and training)?|certifications|(?:personal |selected )?projects|achievements|volunteering|languages)\s*:?$/i;
+const standardHeading = /^(?:(?:professional |career )?summary|(?:work |professional )?experience|employment history|(?:technical |core )?skills|education(?: and training)?|certifications|(?:(?:selected|personal|side|technical|key|software|engineering|ai|data|open[- ]source|academic|relevant)(?: (?:&|and))? ){0,3}projects|achievements|volunteering|languages)\s*:?$/i;
 
 export function splitResume(text) {
   const lines = text.split('\n');
