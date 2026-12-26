@@ -18,10 +18,23 @@ it("has an indexable-route allowlist and a real noindex not-found document", () 
   expect(() => dynamicRouteFiles("/learn/../index")).toThrow();
   const html = notFoundHtml(template.replace("</head>", '<link rel="canonical" href="https://example.org/" /></head>'), "Toolkit");
   expect(html).toContain("Page not found · Toolkit");
+  expect(html).toContain('<script defer src="/404-start.js" data-entry="/src/main.tsx"></script>');
+  expect(html).not.toContain('rel="preload"');
   expect(html).toContain('<main class="prerender"><h1>Page not found</h1>');
   expect(html).toContain('</main><div id="root"></div>');
   expect(html).toContain('name="robots" content="noindex"');
   expect(html).not.toContain('rel="canonical"');
+});
+
+it("keeps the built app out of the initial 404 load only", () => {
+  const built = template.replace('<script type="module" src="/src/main.tsx"></script>',
+    '<script type="module" crossorigin src="/assets/index-test.js"></script><link rel="modulepreload" crossorigin href="/assets/runtime.js">');
+  const fallback = notFoundHtml(built, "Toolkit");
+  expect(fallback).toContain('data-entry="/assets/index-test.js"');
+  expect(fallback).not.toContain('rel="modulepreload"');
+  expect(fallback).not.toContain('type="module"');
+  expect(renderPage(built, page, { brandName: "Toolkit" })).toContain('<script type="module" crossorigin src="/assets/index-test.js">');
+  expect(() => notFoundHtml(built.replace('type="module"', 'type="other"'), "Toolkit")).toThrow("Missing 404 app entry");
 });
 
 it("retires old product documents on the edge only while their product is pending", () => {

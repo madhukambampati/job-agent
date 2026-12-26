@@ -12,8 +12,24 @@ async function pages(bytes: Uint8Array) {
   return out;
 }
 
-test("removed tools are gone from pages, search and the tool list", async ({ page }) => {
-  for (const id of GONE) { await page.goto(`/${id}`); await expect(page.getByRole("heading", { name: /not found/i })).toBeVisible(); }
+test("removed tools are gone from pages, search and the tool list", async ({ page, baseURL }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  // Require both Playwright navigation and a real browser load for each document.
+  await page.addInitScript(() => {
+    window.addEventListener("load", () => performance.mark("document-loaded"), { once: true });
+  });
+  for (const id of GONE) {
+    const path = `/${id}`;
+    const response = await page.goto(path);
+    // Vite preview returns the app shell. Hosted deployments must return a real 404.
+    if (baseURL!.startsWith("https:")) expect(response?.status(), path).toBe(404);
+    await page.waitForFunction(expected => location.pathname === expected &&
+      document.readyState === "complete" && performance.getEntriesByName("document-loaded").length === 1, path);
+    await expect(page.locator("main.prerender")).toHaveCount(0);
+    await expect(page.locator("#main").getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Go to all tools" })).toBeVisible();
+  }
   const site = await page.request.get("/sitemap.xml");
   if (site.ok()) for (const id of GONE) expect(await site.text()).not.toContain(id);
   await page.goto("/tools");
@@ -22,6 +38,7 @@ test("removed tools are gone from pages, search and the tool list", async ({ pag
     await page.getByRole("searchbox").first().fill(words); await page.waitForTimeout(400);
     for (const id of GONE) await expect(page.locator(`a[href*="${id}"]`)).toHaveCount(0);
   }
+  expect(errors).toEqual([]);
 });
 
 for (const [id, file, words] of [["rental-agreement-generator", "rental-agreement-draft", /DRAFT TEMPLATE generated with Toolkit — not a registered or legal agreement.*Not legal advice/], ["letter-writer", "leave-letter", NOTICE], ["biodata-maker", "biodata", NOTICE], ["medicine-schedule", "medicine-schedule", /Follow your doctor's prescription.*Not medical advice/]] as const) test(`${id} prints its notice on every page`, async ({ page }) => {
