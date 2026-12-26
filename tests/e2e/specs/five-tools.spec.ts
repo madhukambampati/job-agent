@@ -290,6 +290,19 @@ except BaseException as e:
 });
 
 test.describe("SQL playground", () => {
+  test("leaving during SQLite startup and going back opens a working database", async ({ page }) => {
+    const loading = page.waitForRequest(r => new URL(r.url()).pathname.endsWith(".wasm"));
+    await page.goto("/sql-playground");
+    await loading;
+    await page.goto("/image-to-text");
+    await expect(page.getByRole("region", { name: "Download the model" })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("status").filter({ hasText: "Ready." })).toBeVisible();
+    await page.getByLabel("SQL", { exact: true }).fill("SELECT 19217 AS sample");
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Result", exact: true }).getByText("19217", { exact: true })).toBeVisible();
+  });
+
   test("runs queries, reports errors, saves CSV and reopens a saved database", async ({ page }) => {
     await page.goto("/sql-playground");
     const run = page.getByRole("button", { name: "Run", exact: true });

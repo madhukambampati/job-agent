@@ -46,9 +46,31 @@ export default function SqlPlayground() {
   }, [send]);
   useEffect(() => {
     const queue = waiting.current;
-    start();
-    void open("Practice shop (invented data)", { sql: SAMPLE });
-    return () => { worker.current?.terminate(); worker.current = null; queue.clear(); };
+    // Stop an unfinished first load before WebKit cancels the SQLite download.
+    // An interrupted page restored from the back/forward cache must start again.
+    const dispose = () => {
+      worker.current?.terminate();
+      worker.current = null;
+      queue.clear();
+    };
+    const boot = () => {
+      start();
+      window.addEventListener("beforeunload", interrupt);
+      void open("Practice shop (invented data)", { sql: SAMPLE }).finally(() => {
+        window.removeEventListener("beforeunload", interrupt);
+      });
+    };
+    const interrupt = (event: BeforeUnloadEvent) => {
+      if (event.defaultPrevented) return;
+      dispose();
+      window.addEventListener("pageshow", boot, { once: true });
+    };
+    boot();
+    return () => {
+      window.removeEventListener("beforeunload", interrupt);
+      window.removeEventListener("pageshow", boot);
+      dispose();
+    };
   }, [start, open]);
 
   const run = async () => {
