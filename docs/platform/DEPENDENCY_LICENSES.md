@@ -101,6 +101,7 @@ Licences were read in each installed package. All versions are pinned.
 | pyodide | 314.0.8 | MPL-2.0; contains CPython 3.14.2 (PSF-2.0) and libffi, zstd, bzip2, zlib, XZ, SQLite | `modules/data-lab` | 13.5 MB in `python/314.0.8/`, unmodified, only after Run | The npm archive has no licence file, so the text of the 314.0.8 tag is in `apps/web/build/attributions/`. Terms of the built-in libraries: `licenses/python-LICENSE.txt` |
 | @mediabunny/mp3-encoder | 1.66.5 | MPL-2.0; contains LAME 3.100 (LGPL-2.0-or-later) | `modules/media` | One 387 KB worker file, unmodified (checked at build), only for MP3 output | The build publishes the bridge source; `lame-3.100-source.tar.gz` is checked against its SHA-256 |
 | sql.js | 1.17.0 | MIT; contains SQLite (public domain) | `modules/data-lab` | 59 KB worker and 688 KB wasm, on the SQL page and for offline use | |
+| fflate, saxen | 0.8.4, 12.1.0 | MIT | `modules/data-lab` | Yes, only when reading Excel files | Already shipped by read-excel-file. Direct imports read workbook visibility and elapsed times. Both licence texts checked in the installed packages. |
 | read-excel-file, write-excel-file | 9.3.32, 4.1.23 | MIT | `modules/data-lab` | Yes, only when converting | |
 | marked | 18.4.4 | MIT | `modules/pdf-tools` | Yes, only when converting Markdown | |
 | jsbarcode | 3.12.3 | MIT | `modules/everyday-tools` | Yes, on the barcode page | |

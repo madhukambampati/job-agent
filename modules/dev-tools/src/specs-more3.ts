@@ -69,17 +69,23 @@ export const MORE_SPECS_3: Record<string, Spec> = {
     return { rows: [["Units used (kWh)", M.trim(all, 2)], ["Cost", cash(all * n(o.p))], ["Cost a day", cash(day * n(o.p))], ["Cost a year at this use", cash(day * 365 * n(o.p))]], note: "Bills with slabs, fixed charges or taxes will differ. An AC or fridge switches on and off, so it uses less than its label says." };
   }),
   "unit-price-calculator": { input: "text", inputLabel: "One product per line: name, price, size", sample: "Small pack, 95, 500 g\nBig pack, 340, 2 kg\nOffer pack, 180, 1 kg",
-    run: ({ text }) => { const l = M.unitPrices(text), best = l[0]!; return { table: { head: ["Product", "Price", "Size", `Price for ${best.per}`, "Costs more by"], rows: l.map(x => [x.name, cash(x.price), x.size, cash(x.each), best.each ? pct((x.each / best.each - 1) * 100) : "0%"]) }, note: `Best value: ${best.name}` }; } },
+    run: ({ text }) => {
+      const list = M.unitPrices(text), best = list[0]!;
+      const rows = list.map(x => [x.name, cash(x.price), x.size, cash(x.each),
+        best.each === 0 ? (x.each === 0 ? "Free" : "Not applicable") : pct((x.each / best.each - 1) * 100)]);
+      const note = `Best value: ${best.name}` + (best.each === 0 ? ". Percentage comparisons are unavailable when the cheapest option is free." : "");
+      return { table: { head: ["Product", "Price", "Size", `Price for ${best.per}`, "Costs more by"], rows }, note };
+    } },
   "quadratic-solver": calc([num("a", "a", 1, 1e9, 0.0001, -1e9), num("b", "b", -5, 1e9, 0.0001, -1e9), num("c", "c", 6, 1e9, 0.0001, -1e9)], o => {
     const r = M.quadratic(n(o.a), n(o.b), n(o.c));
-    return { rows: [...r.roots.map((x, i): [string, string] => [r.roots.length > 1 ? `x${i ? "₂" : "₁"}` : "x", x]), ["Discriminant (b² − 4ac)", M.trim(r.discriminant, 6)], ...(r.vertex ? [["Turning point", `(${M.trim(r.vertex[0], 6)}, ${M.trim(r.vertex[1], 6)})`] as [string, string]] : [])], note: "Solves ax² + bx + c = 0." };
+    return { rows: [...r.roots.map((x, i): [string, string] => [r.roots.length > 1 ? `x${i ? "₂" : "₁"}` : "x", x]), ["Discriminant (b² − 4ac)", M.quadraticValue(r.discriminant)], ...(r.vertex ? [["Turning point", `(${M.quadraticValue(r.vertex[0])}, ${M.quadraticValue(r.vertex[1])})`] as [string, string]] : [])], note: "Solves ax² + bx + c = 0." };
   }),
 
   // ---------------- Data and developer
   "json-diff": { input: "text", inputLabel: "First JSON", sample: '{"name":"Asha","age":31,"tags":["a","b"]}', second: { label: "Second JSON", sample: '{"name":"Asha","age":32,"tags":["a"],"city":"Pune"}' },
     run: ({ text, text2 }) => { if (!text2?.trim()) return { note: "Paste the second JSON to compare." }; const d = E.jsonDiff(text, text2); return d.length ? { table: { head: ["Path", "Change", "First", "Second"], rows: d.slice(0, 1000).map(x => [x.path, x.kind, x.from, x.to]) }, note: `${d.length} difference${d.length > 1 ? "s" : ""}${d.length > 1000 ? "; the first 1,000 are shown" : ""}. The order of keys is ignored.` } : { note: "No differences. The order of keys is ignored." }; } },
-  "json-to-sql": { input: "text", inputLabel: "JSON", sample: '[{"id":1,"name":"Asha","active":true},{"id":2,"name":"O\'Neil","active":false}]', options: [{ key: "table", label: "Table name", type: "text", default: "people" }, pick("d", "Quote names for", [["standard", "PostgreSQL, SQLite"], ["mysql", "MySQL"]])],
-    run: ({ text }, o) => ({ text: E.jsonToSql(text, s(o.table), o.d === "mysql"), note: "Column types are guessed from the values. Check them before you run this." }), outputLabel: "SQL", file: () => "data.sql", mime: "text/plain" },
+  "json-to-sql": { input: "text", inputLabel: "JSON", sample: '[{"id":1,"name":"Asha","active":true},{"id":2,"name":"O\'Neil","active":false}]', options: [{ key: "table", label: "Table name", type: "text", default: "people" }, pick("d", "Quote names for", [["standard", "PostgreSQL, SQLite"], ["postgres", "PostgreSQL only"], ["mysql", "MySQL"]])],
+    run: ({ text }, o) => ({ text: E.jsonToSql(text, s(o.table), o.d === "mysql", o.d === "postgres"), note: "Column types are guessed from the values. Check them before you run this." }), outputLabel: "SQL", file: () => "data.sql", mime: "text/plain" },
   "html-to-markdown": { input: "text", inputLabel: "HTML", sample: "<h1>Trip notes</h1><p>Pack <strong>light</strong> and see <a href=\"https://example.com\">the map</a>.</p><ul><li>Water</li><li>Hat</li></ul>", run: ({ text }) => ({ text: E.htmlToMarkdown(text) }), outputLabel: "Markdown", file: () => "page.md", mime: "text/markdown" },
   "curl-converter": { input: "text", inputLabel: "cURL command", sample: "curl -X POST https://api.example.com/items -H 'Content-Type: application/json' -d '{\"name\":\"Asha\"}'", options: [pick("to", "Convert to", [["fetch", "JavaScript (fetch)"], ["axios", "JavaScript (axios)"], ["python", "Python (requests)"]])],
     run: ({ text }, o) => ({ text: E.curlTo(text, s(o.to)), note: "Nothing is sent. Remove passwords and tokens before you share the code." }), outputLabel: "Code" },

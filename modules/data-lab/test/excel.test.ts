@@ -1,7 +1,16 @@
+import { readFileSync } from "node:fs";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { checkSize, dateText, sheetName, sheetToCsv, sheetToJson, textToRows, toCell, trimRows } from "../src/excel/engine";
 import { readExcel, writeExcel } from "../src/excel/files";
 import { QUERIES, resultCsv } from "../src/sql/engine";
+
+const workbook = (name: string, tweak?: (parts: Record<string, Uint8Array>) => void) => {
+  const bytes = readFileSync(new URL(`../../../tests/e2e/fixtures/${name}.xlsx`, import.meta.url));
+  const parts = unzipSync(bytes);
+  tweak?.(parts);
+  return new File([new Uint8Array(zipSync(parts))], name + ".xlsx");
+};
 
 describe("Excel conversion", () => {
   it("keeps codes, long IDs and phone numbers as text", () => {
@@ -45,6 +54,39 @@ describe("Excel conversion", () => {
     const blob = await writeExcel([{ name: "First.csv", rows }, { name: "Second.csv", rows: [["x"]] }]);
     const sheets = await readExcel(new File([blob], "a.xlsx"));
     expect(sheets).toEqual([{ name: "First", rows }, { name: "Second", rows: [["x"]] }]);
+  });
+  it("leaves hidden rows, columns and both kinds of hidden sheet out unless explicitly chosen", async () => {
+    const file = workbook("Publishing");
+    let warned = false;
+    const sheets = await readExcel(file, { onHidden: () => { warned = true; } });
+    expect(warned).toBe(true);
+    expect(sheets).toEqual([{ name: "Menu", rows: [["ID", "Price"], ["Seasonal", 2]] }]);
+    const all = await readExcel(file, { includeHidden: true });
+    expect(all.map(s => s.name)).toEqual(["Menu", "Old", "Working"]);
+    for (const secret of ["HIDDENCOL123", "HIDDENROW456", "HIDDENSHEET789", "VERYHIDDEN111"]) expect(JSON.stringify(all)).toContain(secret);
+    expect(await readExcel(file)).toEqual(sheets);
+  });
+  it("uses original row and column positions and absolute worksheet references", async () => {
+    const [first] = await readExcel(workbook("book", parts => {
+      const sheet = "xl/worksheets/sheet1.xml";
+      parts[sheet] = strToU8(strFromU8(parts[sheet]!).replace("<sheetData>", '<cols><col min="2" max="3" hidden="true"/></cols><sheetData>').replace('<row r="2"', '<row hidden="true" r="2"'));
+    }));
+    expect(first!.rows[0]).toEqual(["Date", "Paid", "Note"]);
+    expect(first!.rows).toHaveLength(2);
+    expect(first!.rows[1]![1]).toBe(false);
+  });
+  it("keeps full elapsed hours, including whole days, without changing ordinary times", async () => {
+    const [sheet] = await readExcel(workbook("Hours"));
+    expect(sheetToCsv(sheet!.rows, ",", true)).toContain("Batch 2,24:10,09:30:00");
+    expect(JSON.parse(sheetToJson(sheet!.rows, true)).map((r: { Elapsed: string }) => r.Elapsed)).toEqual(["2:10", "24:10", "46:10"]);
+  });
+  it("recognizes built-in duration formats even with a 1904 date system", async () => {
+    const [sheet] = await readExcel(workbook("Hours", parts => {
+      const styles = "xl/styles.xml", book = "xl/workbook.xml";
+      parts[styles] = strToU8(strFromU8(parts[styles]!).replace('<xf numFmtId="164"', '<xf numFmtId="46"'));
+      parts[book] = strToU8(strFromU8(parts[book]!).replace("<workbookPr ", '<workbookPr date1904="1" '));
+    }));
+    expect(sheet!.rows[3]![1]).toBe("46:10:00");
   });
   it("explains files it can't open", async () => {
     await expect(readExcel(new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])], "a.xls"))).rejects.toThrow("save it as .xlsx");

@@ -13,3 +13,9 @@ it("names notes and reads taps", () => {
   expect(noteOf(440)).toEqual({ name: "A4", cents: 0 }); expect(noteOf(261.63).name).toBe("C4");
   expect(tapTempo([0, 500, 1000])).toBe(120); expect(tapTempo([0, 9000, 9600])).toBe(100); expect(tapTempo([5])).toBeNull();
 });
+
+it("keeps the selected frame count after crossfading every noise type", () => {
+  for (const [kind, seconds, rate] of [["white", 3, 44100], ["pink", 1, 48000], ["brown", 6, 44100], ["brown", 0.01, 44100]] as const) {
+    expect(noise(kind, seconds, 0.2, rate).channels[0]).toHaveLength(Math.round(seconds * rate));
+  }
+});

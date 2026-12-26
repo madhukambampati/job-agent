@@ -17,3 +17,6 @@ ffmpeg -f lavfi -i testsrc2=size=240x320:rate=30 -t 2 -c:v libvpx-vp9 -b:v 200k 
 `report.docx` (python-docx) and `book.xlsx` (openpyxl) hold invented content for the Word and Excel tools: headings, lists,
 a banded table that crosses a page, a picture, Telugu and Hindi text and page-number fields; dates, a leading-zero code, text
 that looks like a formula, a second sheet and an empty one.
+
+`Publishing.xlsx` and `Hours.xlsx` use invented XlsxWriter data. The first hides row 3, column C and two sheets
+(one marked veryHidden). The second has elapsed hours in [h]:mm format and ordinary clock times.

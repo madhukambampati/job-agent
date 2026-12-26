@@ -80,3 +80,82 @@ test("making papers sends nothing out and sets no cookies", async ({ page, conte
   }
   expect(out).toEqual([]); expect(await context.cookies()).toEqual([]);
 });
+
+test("the sheet, print view and HTML export use each document’s own labels", async ({ page }) => {
+  for (const [id, party, date] of [
+    ["quotation-generator", "Quotation for", "Valid until"],
+    ["purchase-order-generator", "Supplier", "Deliver by"],
+    ["credit-note-generator", "Credit to", null],
+    ["receipt-generator", "Received from", null],
+    ["invoice-generator", "Bill to", "Due"],
+  ] as const) {
+    await page.goto("/" + id);
+    const sheet = page.locator(".invoice-sheet");
+    await expect(sheet).toBeAttached();
+    const toggle = page.getByRole("button", { name: "Show preview", exact: true });
+    if (await toggle.isVisible()) await toggle.click();
+    for (const media of ["screen", "print"] as const) {
+      await page.emulateMedia({ media });
+      await expect(sheet.getByText(party, { exact: true })).toBeVisible();
+      if (date) await expect(sheet.getByText(date, { exact: true })).toBeVisible();
+      else await expect(sheet.getByText("Due", { exact: true })).toHaveCount(0);
+    }
+    await page.emulateMedia({ media: null });
+    const html = (await get(page, () => page.getByRole("button", { name: /HTML/ }).first().click())).toString("utf8");
+    expect(html).toContain(">" + party + "<");
+    if (date) expect(html).toContain(">" + date + "<");
+    if (id !== "invoice-generator") expect(html).not.toContain(">Bill to<");
+  }
+});
+
+test("schedule exports retain directions and reject invalid or partially parsed times", async ({ page }) => {
+  await page.goto("/medicine-schedule");
+  await page.getByRole("button", { name: "Fill with an example" }).click();
+  const list = page.getByLabel(/^One medicine per line/);
+  const make = page.getByRole("button", { name: "Make PDF" });
+  const download = page.getByRole("button", { name: "Download medicine-schedule.pdf" });
+  await list.fill("A, 1 unit, morning before food\nB, 2 units, 12:00, after food");
+  await make.click();
+  const out = (await pages(await get(page, () => download.click()))).join(" ");
+  expect(out).toContain("before food");
+  expect(out).toContain("after food");
+  for (const input of ["25:00", "08:76", "morning bedtime"]) {
+    await list.fill("A, 1 unit, " + input);
+    await make.click();
+    await expect(page.getByText(/Check line 1/)).toBeVisible();
+    await expect(download).toHaveCount(0);
+  }
+});
+
+test("rental month ends and single student labels survive export", async ({ page }) => {
+  await page.goto("/rental-agreement-generator");
+  await page.getByRole("button", { name: "Fill with an example" }).click();
+  await page.getByLabel("Start date", { exact: true }).fill("2027-01-31");
+  await page.getByLabel("Length (months)", { exact: true }).fill("1");
+  await page.getByRole("button", { name: "Write the draft" }).click();
+  await expect(page.getByLabel("Read it and change anything you need")).toHaveValue(/1 month, from 31 January 2027 to 28 February 2027/);
+  await page.getByRole("button", { name: "Make PDF" }).click();
+  const read = async (file: string) => pages(await get(page, () => page.getByRole("button", { name: "Download " + file + ".pdf" }).click()));
+  expect((await read("rental-agreement-draft")).join(" ")).toContain("28 February 2027");
+  await page.goto("/exam-seating-plan");
+  await page.getByRole("button", { name: "Fill with an example" }).click();
+  await page.getByLabel(/^One class per line/).fill("A: 1-9");
+  await page.getByLabel("Rows in a room").fill("2");
+  await page.getByLabel("Seats in a row").fill("2");
+  await page.getByRole("button", { name: "Make PDF" }).click();
+  const seats = await read("seating-plan");
+  expect(seats).toHaveLength(3);
+  expect(seats[2]).toMatch(/1 student\b/);
+});
+
+test("the noise WAV has exactly the requested duration including the loop transition", async ({ page }) => {
+  await page.goto("/noise-generator");
+  for (const [kind, seconds] of [["pink", 1], ["white", 3], ["brown", 6]] as const) {
+    await page.getByLabel("Sound", { exact: true }).selectOption(kind);
+    await page.getByLabel(/^Length of the file/).fill(String(seconds));
+    await page.getByRole("button", { name: "Make WAV file" }).click();
+    const wav = await get(page, () => page.getByRole("button", { name: "Download " + kind + "-noise.wav" }).click());
+    expect(wav.toString("ascii", 0, 4)).toBe("RIFF");
+    expect(wav.readUInt32LE(40)).toBe(seconds * wav.readUInt32LE(24) * wav.readUInt16LE(32));
+  }
+});

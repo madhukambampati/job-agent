@@ -81,10 +81,19 @@ export async function convertFile(file: File, o: ConvertOptions, status: (text: 
   else if (kind === "markdown") read = await readMarkdown(bytes, dom, flow);
   else if (kind === "text") read = readText(bytes, flow);
   else {
-    const sheets = starts(bytes, "PK")
-      ? (await (await import("@platform/data-lab/excel-files")).readExcel(file)).map(async s => ({ name: s.name, rows: await textRows(s.rows) }))
-      : [textRows((await import("@platform/data-lab/excel-engine")).textToRows(decodeText(bytes), false).rows).then(rows => ({ name: "", rows }))];
-    read = readSheets(await Promise.all(sheets), { ...flow, header: o.header });
+    const { SheetError, textToRows } = await import("@platform/data-lab/excel-engine");
+    let hidden = false;
+    try {
+      const sheets = starts(bytes, "PK")
+        ? await (await import("@platform/data-lab/excel-files")).readExcel(file, { onHidden: () => { hidden = true; } })
+        : [{ name: "", rows: textToRows(decodeText(bytes), false).rows }];
+      if (hidden && !sheets.some(s => s.rows.length)) throw new DocxError("No filled cells are visible. Unhide the data you need in Excel and save the workbook first.");
+      read = readSheets(await Promise.all(sheets.map(async s => ({ name: s.name, rows: await textRows(s.rows) }))), { ...flow, header: o.header });
+      if (hidden) read.model.warnings.push("Hidden sheets, rows and columns were left out of the PDF.");
+    } catch (e) {
+      if (e instanceof SheetError) throw new DocxError(e.message);
+      throw e;
+    }
   }
   const made = await draw(read, LANDSCAPE_FREE.has(kind) && kind !== "pptx" && o.page !== "auto" ? o.page : "document", text => status(`${file.name}: ${text}`), kind === "epub");
   return { kind, ...made };

@@ -16,7 +16,17 @@ function run(sql: string): { results: SqlResult[]; changed: number; error?: stri
       const columns: string[] = st.getColumnNames();
       const rows: SqlResult["rows"] = [];
       let total = 0;
-      while (st.step()) { total++; if (rows.length < MAX_ROWS && columns.length) rows.push(st.get().map(v => v instanceof Uint8Array ? `(${v.length} bytes)` : v)); }
+      while (st.step()) {
+        total++;
+        if (rows.length < MAX_ROWS && columns.length) {
+          // Read SQLite INTEGERs before conversion to doubles can round an ID.
+          // Use decimal text outside JS's safe range in both the grid and CSV.
+          rows.push(st.get(null, { useBigInt: true }).map(v => {
+            if (typeof v === "bigint") return Number.isSafeInteger(Number(v)) ? Number(v) : String(v);
+            return v instanceof Uint8Array ? `(${v.length} bytes)` : v;
+          }));
+        }
+      }
       if (columns.length) results.push({ sql: st.getSQL().trim(), columns, rows, total });
     }
   } catch (e) { error = (e as Error).message; }

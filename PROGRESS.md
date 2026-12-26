@@ -2,6 +2,12 @@
 
 ## Current phase
 
+**26 December 2026 · Production QA follow-up.** The owner requested fixes and a preview-first release for Q01–Q13 and L01–L02. Excel exports now omit hidden sheets, rows and columns by default and keep elapsed hours. CSV and JSON can include hidden data with a separate choice for each workbook. SQLite preserves large integer IDs. YAML and JSON to SQL flag unsafe numbers, and SQL generation checks for duplicate keys and conflicting column names.
+
+Schedule PDFs retain before/after food instructions and reject invalid times. Rental terms handle short months, business forms use their own labels in preview, print and HTML, and the ordinary invoice remains notice-free. Printed invoices with missing font metrics can be marked for redaction. Also corrected free unit-price comparisons, link punctuation, near-zero discriminants, seating labels and exported WAV lengths.
+
+Local verification passed typecheck, lint, 1,135 package and web tests, 7 visitor tests, build and all size budgets. Chrome checks covered desktop and Pixel 7 emulation, with eight Excel export cases and eight searches and redacted files from a browser-printed invoice. Release checks run on GitHub and the deployed sites separately.
+
 **25 December 2026 · More tools, in four waves.** On the preview, awaiting the owner's approval for production (D-155 to D-157).
 
 1. Calculators (FD, RD, PPF, gold, land units and more), developer, security and clock tools.

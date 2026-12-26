@@ -262,7 +262,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
         <div className={`min-w-0 lg:sticky lg:top-20 print:static print:block ${showPreview ? "" : "hidden lg:block"}`}>
           <p className="no-print mb-2 text-xs text-muted-foreground">{tx("Preview. This is exactly what prints.")}</p>
           <div tabIndex={0} role="region" aria-label={tx("Invoice preview")} className="overflow-x-auto rounded-2xl border shadow-sm focus-visible:outline-2 focus-visible:outline-primary print:overflow-visible print:border-0 print:shadow-none">
-            <InvoiceSheet notice={kind && tx(NOTICE)} ref={sheet} inv={inv} totals={totals} locale={locale} />
+            <InvoiceSheet tx={tx} notice={kind && tx(NOTICE)} ref={sheet} inv={inv} totals={totals} locale={locale} />
           </div>
         </div>
       </div>
@@ -303,8 +303,7 @@ function fmtDate(iso: string, locale: string) {
   try { return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(y, m - 1, d)); } catch { return iso; }
 }
 
-function InvoiceSheet({ inv, totals, locale, notice, ref }: { notice?: string; inv: Invoice; totals: Totals; locale: string; ref: Ref<HTMLDivElement> }) {
-  const tx = useToolText();
+function InvoiceSheet({ inv, totals, locale, notice, ref, tx }: { tx: ReturnType<typeof useToolText>; notice?: string; inv: Invoice; totals: Totals; locale: string; ref: Ref<HTMLDivElement> }) {
   const money = (m: bigint) => formatMoney(m, inv.currency, locale);
   const ok = Object.keys(totals.errors).length === 0;
   const label = inv.taxLabel || tx("Tax");

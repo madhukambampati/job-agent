@@ -4,7 +4,7 @@ import { checkSize, sheetName, SheetError, trimRows, type CellValue, type Sheet 
 export const MAX_BYTES = 50 * 1024 * 1024;
 const MAX_EXPANDED = 400 * 1024 * 1024;
 
-export async function readExcel(file: File): Promise<Sheet[]> {
+export async function readExcel(file: File, options: { includeHidden?: boolean; onHidden?: () => void } = {}): Promise<Sheet[]> {
   if (file.size > MAX_BYTES) throw new SheetError("This file is larger than 50 MB.");
   const buffer = await file.arrayBuffer(), b = new Uint8Array(buffer);
   if (b[0] === 0xd0 && b[1] === 0xcf) throw new SheetError("This is an old .xls file or a password-protected workbook. Open it in Excel, remove the password if it has one, and save it as .xlsx first.");
@@ -12,12 +12,35 @@ export async function readExcel(file: File): Promise<Sheet[]> {
   if (!zip?.entries.some(e => /^xl\/workbook\.xml$/i.test(e.name))) throw new SheetError(zip?.entries.some(e => /^xl\/workbook\.bin$/i.test(e.name)) ? "This is a binary .xlsb workbook. Save it as .xlsx first." : "This isn't an Excel workbook (.xlsx).");
   if (zip.totalSize > MAX_EXPANDED || zip.totalEntries > 5000) throw new SheetError("This workbook unpacks to too much data to open safely.");
   const { default: read } = await import("read-excel-file/universal-single-thread");
-  let sheets;
+  const { inspectWorkbook } = await import("./workbook");
   try {
+    const metadata = inspectWorkbook(b);
+    if (metadata.some(m => m.hidden || m.rows.size || m.cols.size)) options.onHidden?.();
     // Keep spaces, and long whole numbers (card or account numbers) that a JavaScript number would change.
-    sheets = await read(buffer, { trim: false, parseNumber: (s: string): number | string => { const n = Number(s); return Number.isInteger(n) && !Number.isSafeInteger(n) && /^\d+$/.test(s) ? s : n; } });
-  } catch { throw new SheetError("This workbook is damaged and can't be read."); }
-  return sheets.map(s => ({ name: s.sheet, rows: trimRows(s.data as CellValue[][]) }));
+    const sheets = await read(buffer, { trim: false, parseNumber: (s: string): number | string => { const n = Number(s); return Number.isInteger(n) && !Number.isSafeInteger(n) && /^\d+$/.test(s) ? s : n; } });
+    if (metadata.length !== sheets.length) throw new Error("Unmatched sheets");
+    const result: Sheet[] = [];
+    for (const [i, s] of sheets.entries()) {
+      const info = metadata[i]!;
+      if (s.sheet !== info.name) throw new Error("Unmatched sheet name");
+      if (info.hidden && !options.includeHidden) continue;
+      let rows = s.data as CellValue[][];
+      for (const time of info.times) {
+        const row = rows[time.row];
+        if (row && row[time.column] != null) row[time.column] = time.value;
+      }
+      if (!options.includeHidden) {
+        if (info.rows.size) rows = rows.filter((_, r) => !info.rows.has(r));
+        if (info.cols.size) rows = rows.map(row => row.filter((_, c) => !info.cols.has(c)));
+      }
+      result.push({ name: s.sheet, rows: trimRows(rows) });
+    }
+    if (!result.length) throw new SheetError("No sheets are visible. Unhide a sheet in Excel, save the workbook and try again.");
+    return result;
+  } catch (e) {
+    if (e instanceof SheetError) throw e;
+    throw new SheetError("This workbook is damaged and can't be read.");
+  }
 }
 
 export async function writeExcel(sheets: Sheet[]): Promise<Blob> {
