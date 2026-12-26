@@ -6,7 +6,7 @@ import { DocxError, type Parts } from "../engine/docx";
 import { typeset, MAX_DOCX_PAGES } from "../engine/docx-pdf";
 import { decodeText, readEpub, type DomEnv, type Read } from "../engine/epub";
 import { pageOf, type PageSize } from "../engine/html-doc";
-import { comicPages, htmlText, readMarkdown, readSheets, readText, readWebPage } from "../engine/reflow";
+import { comicPages, htmlText, readMarkdown, readSheets, readable, readText, readWebPage } from "../engine/reflow";
 import { readOdt } from "../engine/odt";
 import { readRtf } from "../engine/rtf";
 import { readPptx } from "../engine/pptx";
@@ -56,6 +56,7 @@ export function kindOf(name: string, b: Uint8Array): FileKind {
   if (/^(md|markdown|mdown|mkd)$/.test(e)) return "markdown";
   if (/^(csv|tsv|json)$/.test(e)) return "sheet";
   if (/^(txt|text|log)$/.test(e) || !e) return "text";
+  if (/^(epub|docx|docm|xlsx|xlsm|pptx|odt|cbz|rtf)$/.test(e)) throw new DocxError(`This file is damaged, or it isn't really a .${e} file.`);
   throw new DocxError(`.${e} files can't be converted here.`);
 }
 
@@ -76,7 +77,7 @@ export async function convertFile(file: File, o: ConvertOptions, status: (text: 
   else if (kind === "odt") read = readOdt(await openZip(bytes, n => /^(content|styles|meta)\.xml$|^META-INF\/manifest\.xml$|^Pictures\/|^media\/|^ObjectReplacements\//.test(n)), dom);
   else if (kind === "epub") read = await readEpub(await openZip(bytes, n => !/\.(otf|ttf|woff2?|mp3|mp4|m4a|ogg|wav|js)$/i.test(n)), dom, flow, async (n, of) => { status(`${file.name}: reading part ${n} of ${of}…`); if (n % 10 === 0) await new Promise(r => setTimeout(r)); });
   else if (kind === "rtf") read = readRtf(bytes, dom);
-  else if (kind === "html") read = readWebPage(htmlText(bytes), dom, flow);
+  else if (kind === "html") read = readWebPage(readable(htmlText(bytes)), dom, flow);
   else if (kind === "markdown") read = await readMarkdown(bytes, dom, flow);
   else if (kind === "text") read = readText(bytes, flow);
   else {

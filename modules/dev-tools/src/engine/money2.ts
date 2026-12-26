@@ -102,12 +102,14 @@ export function freelanceRate(income: number, costs: number, tax: number, weeksO
   return { revenue, billable, hourly: revenue / billable, daily: revenue / billable * 8 };
 }
 
-const UNIT: Record<string, [string, number]> = { g: ["100 g", 100], gm: ["100 g", 100], kg: ["100 g", .1], mg: ["100 g", 1e5], ml: ["100 ml", 100], l: ["100 ml", .1], ltr: ["100 ml", .1], oz: ["1 oz", 1], lb: ["1 oz", 1 / 16], "": ["1 piece", 1], pc: ["1 piece", 1], pcs: ["1 piece", 1] };
+const UNIT: Record<string, [string, number]> = { g: ["100 g", 100], gm: ["100 g", 100], kg: ["100 g", .1], mg: ["100 g", 1e5], ml: ["100 ml", 100], l: ["100 ml", .1], ltr: ["100 ml", .1], oz: ["1 oz", 1], lb: ["1 oz", 1 / 16], "": ["1 piece", 1] };
+const UNIT_WORDS: Record<string, string> = { gram: "g", gms: "g", gr: "g", kilo: "kg", kilogram: "kg", kgs: "kg", milligram: "mg", millilitre: "ml", milliliter: "ml", litre: "l", liter: "l", lt: "l", ltrs: "l", ounce: "oz", pound: "lb", pc: "", pcs: "", piece: "", item: "", unit: "", nos: "", no: "" };
+const unitOf = (word: string) => { const w = word.toLowerCase(), one = w.replace(/s$/, ""); return UNIT[w] ?? UNIT[UNIT_WORDS[w] ?? UNIT_WORDS[one] ?? one]; };
 /** One product per line: name, price, size. The cheapest per unit comes first. */
 export function unitPrices(text: string) {
   const list = text.split("\n").filter(l => l.trim()).map((line, i) => {
     const p = line.split(","), size = p.at(-1)!.trim().match(/^([\d.]+)\s*([a-z]*)$/i), price = Number(p.at(-2)?.trim());
-    const unit = size && UNIT[size[2]!.toLowerCase()];
+    const unit = size && unitOf(size[2]!);
     if (p.length < 3 || !unit || !(price >= 0) || !p.at(-2)!.trim() || !(Number(size![1]) > 0)) throw new Error(`Line ${i + 1}: write a name, a price and a size, for example: Rice, 320, 5 kg`);
     return { name: p.slice(0, -2).join(",").trim(), price, size: size![0]!, per: unit[0], each: price / Number(size![1]) * unit[1] };
   });

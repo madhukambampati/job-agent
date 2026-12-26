@@ -23,7 +23,7 @@ export const tools: ToolEntry[] = [...META, ...PREVIEW_PAGES].map((m) => {
     processing: "On this device",
     keywords: m.keywords,
     formats: { input: m.input ?? base.input ?? [], output: m.output ?? base.output ?? [] },
-    browserRequirements: ["file-checksum", "hash-generator", "hmac-generator", "totp-generator", "certificate-decoder", "key-pair-generator", "jwt-generator", "text-encryptor"].includes(m.id) ? ["Web Crypto"] : [],
+    browserRequirements: ["file-checksum", "hash-generator", "hmac-generator", "certificate-decoder", "key-pair-generator", "jwt-generator", "text-encryptor"].includes(m.id) ? ["Web Crypto"] : [],
     dependencies: [],
     knownLimitations: m.limits ?? base.limits ?? [],
     ...(m.of ? { variantOf: m.of } : {}),

@@ -8,7 +8,7 @@ The owner requested production deployment after verification. The redaction revi
 
 ## Original distribution policy, December 12
 
-Image, video and PDF watermark-removal tools and the card checker have been removed. Existing watermark addition remains available. Aadhaar, PAN, SIN, TOTP and PDF redaction are disabled in `packages/core/src/release.ts`. Registry filtering, catalogue generation, route generation and processing specs all use the release policy. Changes require a new build. No query string or browser setting enables a tool. Earlier deployments, installed copies and open tabs are outside the control of this build.
+Image, video and PDF watermark-removal tools and the card checker have been removed. Existing watermark addition remains available. The Aadhaar, PAN, SIN and TOTP checkers, which were disabled, have since been removed as well (D-162). PDF redaction is controlled in `packages/core/src/release.ts`. Registry filtering, catalogue generation, route generation and processing specs all use the release policy. Changes require a new build. No query string or browser setting enables a tool. Earlier deployments, installed copies and open tabs are outside the control of this build.
 
 Before reconsidering redaction, commission independent verification with text, raster, vectors, metadata, attachments, alternate layers, annotations, forms, object history and hidden content. Inspect extracted objects as well as rendering and search. A re-enable requires tests and release review. Maintain the route and shortcut tests when flags change. Disabled source is retained for review.
 

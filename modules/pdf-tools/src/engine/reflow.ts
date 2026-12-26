@@ -5,8 +5,11 @@ import { docOf, fixed, numberFooter, readHtml, textFooter, webLink } from "./htm
 
 const avail = (p: PageSetup) => p.w - p.left - p.right;
 
+const hasContent = (blocks: Block[]): boolean => blocks.some(b => b.t === "table" ? b.rows.some(r => r.cells.some(c => hasContent(c.blocks)))
+  : !!b.label || b.items.some(i => i.t === "image" || i.t === "field" || (i.t === "text" && /[^\s\u200B\uFFFD]/.test(i.text))));
+
 export function readText(bytes: Uint8Array, o: ReflowOptions): Read {
-  const text = decodeText(bytes).replace(/^\uFEFF/, "");
+  const text = readable(decodeText(bytes)).replace(/^\uFEFF/, "");
   if (!text.trim()) throw new DocxError("This file is empty.");
   if (text.includes("\0")) throw new DocxError("This isn't a plain text file.");
   const run: RunProps = { ...BASE_RUN, size: o.size, font: "Arial" }, props = { ...BASE_PARA, line: { kind: "auto" as const, value: 1.1 } };
@@ -32,23 +35,34 @@ export function readWebPage(html: string, dom: DomEnv, o: ReflowOptions, extraCs
     link: href => href.startsWith("#") ? href : webLink(href),
     anchor: id => id,
   });
-  if (!blocks.length) throw new DocxError("There is no text to convert in this file. Pages that build themselves with scripts save empty: print them from your browser instead.");
+  if (!blocks.length || !hasContent(blocks)) throw new DocxError("There is no text to convert in this file. Pages that build themselves with scripts save empty: print them from your browser instead.");
   if (missing) warnings.add(`${missing} picture${missing === 1 ? " is" : "s are"} linked, not stored in the file, and ${missing === 1 ? "was" : "were"} left out. Nothing is fetched from the internet.`);
   if (doc.querySelector('link[rel~="stylesheet" i]')) warnings.add("The page's design is in a separate style file, which isn't used. The text keeps a simple layout.");
   return { parts, model: docOf([{ page: o.page, newPage: true, blocks, ...(o.pageNumbers || o.footer ? { footer: [...(o.footer ? textFooter(o.footer, "Arial") : []), ...(o.pageNumbers ? numberFooter(o.size, "Arial") : [])] } : {}) }], { title: doc.title.trim(), warnings: [...warnings] }) };
+}
+
+/** Stops a program, picture or damaged file that only has a text file's name. */
+export function readable(text: string): string {
+  let bad = 0; const part = text.slice(0, 100_000);
+  for (const c of part) if (c === "\uFFFD" || /\p{Cc}/u.test(c) && !/[\t\n\r\f\u0085]/.test(c)) bad++;
+  if (bad > part.length / 50) throw new DocxError("This isn't a plain text file. It may be damaged, or another kind of file with the wrong name.");
+  return text;
 }
 
 export const htmlText = (b: Uint8Array) => decodeText(b, /<meta[^>]+charset=["']?([\w-]+)/i.exec(new TextDecoder("latin1").decode(b.subarray(0, 2048)))?.[1]);
 
 export async function readMarkdown(bytes: Uint8Array, dom: DomEnv, o: ReflowOptions): Promise<Read> {
   const { marked } = await import("marked");
-  const text = decodeText(bytes).replace(/^\uFEFF/, "").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "");
+  const text = readable(decodeText(bytes)).replace(/^\uFEFF/, "").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "");
   if (!text.trim()) throw new DocxError("This file is empty.");
   const html = marked.parse(text, { gfm: true, async: false })
     .replace(/<li>(\s*<p>)?<input ([^>]*)type="checkbox">/g, (_, p: string | undefined, a: string) => `<li style="list-style:none">${p ?? ""}${/checked/.test(a) ? "[x]" : "[ ]"}`);
   const css = "pre{background-color:#f4f4f4;padding:6px} blockquote{color:#555555} code{background-color:#f4f4f4} pre code{background-color:transparent}";
   return readWebPage(`<body>${html}</body>`, dom, o, css);
 }
+
+/** About how wide a word is in Arial, in ems. Slightly generous. */
+const wordWidth = (w: string) => { let n = 0; for (const c of w) n += /[ijl.,:;'|!]/.test(c) ? 0.28 : /[frtI()[\]\-/ ]/.test(c) ? 0.39 : /[mMW@%]/.test(c) ? 0.95 : /[A-Z&w]/.test(c) ? 0.75 : /[\x20-\x7e]/.test(c) ? 0.57 : 0.8; return n; };
 
 export interface SheetRows { name: string; rows: (string | number | boolean | null)[][] }
 export const MAX_SHEET_CELLS = 200_000;
@@ -63,7 +77,9 @@ export function readSheets(sheets: SheetRows[], o: ReflowOptions & { header: boo
   const sections = used.map((s): Section => {
     const cols = s.rows[0]!.length, tall = { ...o.page }, wide: PageSetup = { ...o.page, w: Math.max(o.page.w, o.page.h), h: Math.min(o.page.w, o.page.h) };
     const chars = Array.from({ length: cols }, (_, c) => { let n = 3; for (const r of s.rows) n = Math.max(n, Math.min(45, String(r[c] ?? "").length)); return n; });
-    const at = (size: number) => chars.map(n => n * size * 0.55 + 8), sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+    // Room for the longest word, so that it isn't cut in the middle.
+    const words = Array.from({ length: cols }, (_, c) => s.rows.reduce((n, r, i) => String(r[c] ?? "").split(/\s+/).reduce((m, w) => w.length * 0.95 > m ? Math.max(m, wordWidth(w) * (o.header && i === 0 ? 1.08 : 1)) : m, n), 0));
+    const at = (size: number) => chars.map((n, c) => Math.max(n * 0.55, words[c]!) * size + 9), sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
     let size = Math.min(o.size, 10), page = tall;
     if (sum(at(size)) > avail(tall)) page = wide;
     while (size > 6.5 && sum(at(size)) > avail(page)) size -= 0.5;

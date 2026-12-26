@@ -2656,5 +2656,7 @@
   "Tokens are signed on this device and never uploaded. Use a test secret. A lost secret cannot be recovered.": "Los tokens se firman en este dispositivo y nunca se suben. Use un secreto de prueba. Un secreto perdido no se puede recuperar.",
   "Locking happens on this device and nothing is uploaded. If you lose the passphrase, your data cannot be recovered. No lock is perfect: a weak passphrase can be guessed.": "El bloqueo se hace en este dispositivo y no se sube nada. Si pierde la frase de contraseña, sus datos no se pueden recuperar. Ningún bloqueo es perfecto: una frase débil se puede adivinar.",
   "Check the name and UPI ID before you share the code. Money sent to a wrong ID may not come back.": "Compruebe el nombre y el ID de UPI antes de compartir el código. El dinero enviado a un ID equivocado puede no recuperarse.",
-  "Use only for real transactions. Check names, amounts, taxes and local rules before sending. This is not accounting or tax advice.": "Úselo solo para operaciones reales. Compruebe nombres, importes, impuestos y normas locales antes de enviar. No es asesoramiento contable ni fiscal."
+  "Use only for real transactions. Check names, amounts, taxes and local rules before sending. This is not accounting or tax advice.": "Úselo solo para operaciones reales. Compruebe nombres, importes, impuestos y normas locales antes de enviar. No es asesoramiento contable ni fiscal.",
+  "1 document · {pages} total pages.": "1 documento · {pages} páginas en total.",
+  "Show password": "Mostrar contraseña"
 }

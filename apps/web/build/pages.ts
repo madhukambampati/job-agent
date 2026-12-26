@@ -83,7 +83,7 @@ export function renderPage(template: string, page: PageMeta, opts: SiteOptions):
     return applyIndexing(out.replace(/\s*<link rel="canonical"[^>]*>/g, "").replace(/\s*<meta property="og:url"[^>]*>/g, ""), false);
   }
   const url = opts.siteUrl + page.route;
-  out = out.replace(/\s*<link rel="canonical" href="[^"]*" \/>/, "");
+  out = out.replace(/\s*<link rel="canonical" href="[^"]*" \/>/, "").replace(/\s*<meta property="og:url"[^>]*>/g, "");
   out = out.replace("</head>", () => `  <link rel="canonical" href="${esc(url)}" />\n    <meta property="og:url" content="${esc(url)}" />\n  </head>`);
   return applyIndexing(out, true);
 }
@@ -179,7 +179,7 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
     transformIndexHtml(html) {
       const tags = `    <link rel="manifest" href="/manifest.webmanifest" />\n    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />\n    <meta name="theme-color" content="#0F2040" />\n`;
       let out = html.replace("</head>", `${tags}  </head>`);
-      if (siteUrl) out = out.replace("</head>", () => `  <link rel="canonical" href="${esc(siteUrl)}/" />\n  </head>`);
+      if (siteUrl) out = out.replace("</head>", () => `  <link rel="canonical" href="${esc(siteUrl)}/" />\n    <meta property="og:url" content="${esc(siteUrl)}/" />\n    <meta property="og:image" content="${esc(siteUrl)}/images/share.png" />\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />\n    <meta property="og:image:alt" content="${esc(`${brandName}: free tools that run in your browser`)}" />\n  </head>`);
       return applyIndexing(out, Boolean(opts.siteUrl));
     },
     generateBundle() {
@@ -221,7 +221,7 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
       }
       // Explicit retirement rules take precedence over stale HTML at the edge.
       // The target is intentionally unregistered so Pages returns the real 404 document.
-      const retired = ["image-watermark-remover", "pdf-watermark-remover", "video-watermark-remover", "card-number-checker"];
+      const retired = ["image-watermark-remover", "pdf-watermark-remover", "video-watermark-remover", "card-number-checker", "aadhaar-validator", "pan-validator", "sin-validator", "totp-generator"];
       const closed = [...retired, ...Object.keys(releaseFlags).filter(id => !enabled(id))];
       const variants = ["", ".html", "/"];
       const aliases = reportRoutes.flatMap(([source, target]) => variants.map(suffix => source + suffix + " " + target + " 302"));
