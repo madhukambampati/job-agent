@@ -1,13 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { VisitorCount, type Counts } from "./VisitorCount";
 
 export function VisitorFooter() {
   const [counts, setCounts] = useState<Counts | null>(null);
   const anchor = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (location.origin !== "https://toolkit-ondevice.pages.dev") return;
     let stopped = false, near = false, lastVisit = -Infinity, lastFetch = -Infinity;
     let timer: number | undefined, request: AbortController | undefined;
+    // WebKit may run queued callbacks between beforeunload and pagehide. Check
+    // the final event state when the callback runs, since another listener can
+    // still cancel navigation to protect an unsaved document.
+    let leaving: BeforeUnloadEvent | undefined;
+    const leave = (event: BeforeUnloadEvent) => { leaving = event; };
     const pause = () => {
       clearTimeout(timer);
       request?.abort();
@@ -18,7 +23,7 @@ export function VisitorFooter() {
     const update = async () => {
       clearTimeout(timer);
       if (stopped || document.hidden || !navigator.onLine) return pause();
-      if (request) return;
+      if (request || (leaving && !leaving.defaultPrevented)) return;
       const elapsed = performance.now() - lastFetch;
       const delay = (near ? 30_000 : 120_000) - elapsed;
       if (delay > 0) {
@@ -56,6 +61,10 @@ export function VisitorFooter() {
         }
       }
     };
+    const resume = () => {
+      leaving = undefined;
+      void update();
+    };
     const observer = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([item]) => {
       if (!stopped && item && item.isIntersecting !== near) {
         near = item.isIntersecting;
@@ -68,7 +77,8 @@ export function VisitorFooter() {
     window.addEventListener("offline", pause);
     window.addEventListener("online", update);
     window.addEventListener("pagehide", pause);
-    window.addEventListener("pageshow", update);
+    window.addEventListener("beforeunload", leave);
+    window.addEventListener("pageshow", resume);
     return () => {
       stopped = true;
       observer?.disconnect();
@@ -79,7 +89,8 @@ export function VisitorFooter() {
       window.removeEventListener("offline", pause);
       window.removeEventListener("online", update);
       window.removeEventListener("pagehide", pause);
-      window.removeEventListener("pageshow", update);
+      window.removeEventListener("beforeunload", leave);
+      window.removeEventListener("pageshow", resume);
     };
   }, []);
 
