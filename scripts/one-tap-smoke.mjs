@@ -23,6 +23,17 @@ const data=new Map();let alarmAt=null;
 const storage={get:async key=>structuredClone(data.get(key)),put:async(key,value)=>{for(const [k,v] of typeof key==='string'?[[key,value]]:Object.entries(key))data.set(k,structuredClone(v));},
   delete:async keys=>{for(const key of [keys].flat())data.delete(key);},list:async({prefix})=>new Map([...data].filter(([key])=>key.startsWith(prefix)).map(([k,v])=>[k,structuredClone(v)])),
   getAlarm:async()=>alarmAt,setAlarm:async at=>{alarmAt=at;}};
+// The Worker's requests for employer lists stay inside this test.
+const network=globalThis.fetch,boardCalls=[];let newJob=false,everyone=false;
+const posting=(id,title,location,host='https://job-boards.greenhouse.io/fixtureco')=>({title,location:{name:location},absolute_url:host+'/jobs/'+id,first_published:stamp});
+globalThis.fetch=async(input,options)=>{
+  const url=String(input?.url??input);
+  if(!/^https:\/\/(?:boards-api\.greenhouse\.io|api\.ashbyhq\.com)\//.test(url)) return network(input,options);
+  boardCalls.push(url);
+  if(!(everyone&&url.includes('greenhouse'))&&url!=='https://boards-api.greenhouse.io/v1/boards/fixtureco/jobs') return new Response('{}',{status:404});
+  return Response.json({jobs:[posting(4000003,'Senior SDET','Toronto, Ontario, Canada'),posting(9,'QA Engineer','Austin, Texas'),posting(8,'Accountant','Toronto, Canada'),
+    posting(7,'QA Analyst','Remote, Canada','https://careers.example.com'),...(newJob?[posting(4000004,'QA Lead','Vancouver, Canada')]:[])]});
+};
 let browser;
 try {
   for(let i=0;!(await fetch(base+'/').catch(()=>null));i++){if(i>40||preview.exitCode!==null)throw Error('No preview');await new Promise(done=>setTimeout(done,100));}
@@ -108,6 +119,28 @@ try {
   await page.locator('article[data-state=queued]').waitFor();await alarm();await page.reload();
   await page.getByRole('heading',{name:'Submitted (3)'}).waitFor();
   await page.getByText('QA Tester at Fixture').waitFor();assert.equal(submits.length,3);
+  const company=page.locator('.ot-companies');
+  await company.getByLabel(/Company name/).fill('Nobody Here');await company.getByRole('button',{name:'Add company'}).click();
+  await company.getByText(/No Greenhouse or Ashby job page was found/).waitFor();
+  await company.getByLabel(/Company name/).fill('FixtureCo Inc.');await company.getByRole('button',{name:'Add company'}).click();
+  await company.getByRole('heading',{name:'2 jobs'}).waitFor();
+  assert.equal(await company.getByText('New',{exact:true}).count(),0,'the first visit marks nothing as new');
+  const row=title=>company.locator('article').filter({hasText:title});
+  assert.equal(await row('QA Analyst').getByRole('button',{name:'1-tap Apply'}).count(),0);await row('QA Analyst').getByText('uses its own form').waitFor();
+  await company.getByLabel('Canada only').uncheck();await company.getByRole('heading',{name:'3 jobs'}).waitFor();
+  await company.getByLabel('Canada only').check();await company.scrollIntoViewIfNeeded();await shot('companies');
+  await row('Senior SDET').getByRole('button',{name:'1-tap Apply'}).click();await row('Senior SDET').getByText('Applying…').waitFor();
+  await page.locator('article[data-state=queued]').waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
+  newJob=true;await alarm();await page.reload();
+  await row('QA Lead').getByText('New',{exact:true}).waitFor();assert.equal(await company.getByText('New',{exact:true}).count(),1);
+  await page.getByRole('heading',{name:'Submitted (4)'}).waitFor();assert.equal(submits.length,4);
+  assert.ok(boardCalls.every(url=>!/alex|resume/i.test(url)));
+  await company.getByRole('button',{name:/Remove FixtureCo/}).click();await company.getByRole('heading',{name:/jobs/}).last().waitFor();
+  assert.equal(await row('QA Lead').count(),0);
+  everyone=true;await company.getByRole('button',{name:'Add all'}).click();
+  await company.getByText(/Added StackAdapt .*Okta .*Thinkific\. No Greenhouse/).waitFor();
+  assert.equal(await company.getByRole('button',{name:/^Remove /}).count(),6);assert.equal(await company.getByRole('button',{name:'Thinkific',exact:true}).count(),1);
   assert.deepEqual(errors,[]);
   console.log('One-tap smoke passed');
-} finally { await browser?.close();preview.kill(); }
+} finally { globalThis.fetch=network;await browser?.close();preview.kill(); }

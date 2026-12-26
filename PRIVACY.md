@@ -64,4 +64,4 @@ The extension stores attempted documents, status and any verified employer refer
 
 ## Private one-tap Apply
 
-The site owner can pair their own devices with a private Cloudflare service. When the owner taps **1-tap Apply**, the resume and saved answers for that job pass through it to the employer's form and are deleted after the attempt. The service keeps the job link, title, status and any unanswered question text for up to 30 days, and a job key to prevent duplicates. Other visitors cannot use it and their browsers never contact it.
+The site owner can pair their own devices with a private Cloudflare service. When the owner taps **1-tap Apply**, the resume and saved answers for that job pass through it to the employer's form and are deleted after the attempt. The service keeps the job link, title, status and any unanswered question text for up to 30 days, and a job key to prevent duplicates. Other visitors cannot use it and their browsers never contact it. When the owner follows a company, the service asks that employer's public job list by board name only.

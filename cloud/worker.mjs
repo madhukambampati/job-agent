@@ -1,3 +1,4 @@
+import {fetchBoard,validBoard} from './boards.mjs';
 import {browserScript} from './form.mjs';
 import {active,linkTitle,states,validateRequest} from './request.mjs';
 
@@ -59,6 +60,10 @@ export class ApplyQueue {
       }
       if (!await this.authorized(request)) return reply(401,{error:'Connect this device again.'});
       if (method === 'GET' && pathname === '/cloud/jobs') return reply(200,{jobs:await this.list()});
+      if (method === 'POST' && pathname === '/cloud/board') {
+        const input = await request.json();
+        return validBoard(input) ? reply(200,{jobs:await fetchBoard(input)}) : reply(400,{error:'Invalid company page.'});
+      }
       if (method === 'POST' && pathname === '/cloud/link') {
         const code = secret().slice(0,20);
         await this.storage.put('link',{hash:await digest(code),until:Date.now() + 600_000});

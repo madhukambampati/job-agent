@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.6.21 · Release candidate · December 26, 2026
+## 0.6.22 · Release candidate · December 26, 2026
+
+- **Company jobs** on the private 1-tap page. The owner adds a company by name or link and sees its open jobs live from the employer's public Greenhouse or Ashby list, with filters for software testing and Canada, a **New** mark and **1-tap Apply** where the form is supported.
+- Fixed Ashby multiple-choice questions. The cloud form reader missed their question text and treated required ones as optional.
+- A saved right to work in Canada now answers "entitled to work in Canada or the US". Questions about the US alone, both countries, or sponsorship still go to the owner.
+
+## 0.6.21 · Released · December 26, 2026
 
 - Private **1-tap Apply** for the site owner. One tap on a direct Greenhouse or Ashby job sends it to the owner's Cloudflare service, which fills the form and presses Submit, even after the site is closed.
 - It stops before Submit at an unanswered required question or a human check, and lists the job under **Needs you**. Answers are saved on the device and reused for the same question.

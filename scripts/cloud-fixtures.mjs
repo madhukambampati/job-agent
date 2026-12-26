@@ -28,7 +28,7 @@ export const ashby={url:`https://jobs.ashbyhq.com/fixtureco/${id}`,html:()=>page
   ${entry('Resume','<input id="_systemfield_resume" type="file"><p id="f"></p>')}
   ${entry('Do you require sponsorship to work in Canada?','<div><button type="button">Yes</button><button type="button">No</button><input type="checkbox" name="s" tabindex="-1"></div>')}
   ${entry('Location','<input class="place" type="text" role="combobox" aria-autocomplete="list" aria-required="true"><div class="places"></div>')}
-  ${entry('Do you have any impediments to travelling internationally?','<fieldset><label><input type="radio" name="t" required>Yes</label><label><input type="radio" name="t" required>No</label></fieldset>')}
+  <div data-field-path="t"><fieldset><label class="ashby-application-form-question-title _required_x" for="t">Do you have any impediments to travelling internationally?</label><div><input type="radio" id="t0" name="t"><label for="t0">Yes</label></div><div><input type="radio" id="t1" name="t"><label for="t1">No</label></div></fieldset></div>
   <button class="ashby-application-form-submit-button" type="button">Submit Application</button></div><script>
   const q=s=>document.querySelector(s);let answer='';_systemfield_resume.onchange=()=>{f.textContent=_systemfield_resume.files[0].name;q('[name=_systemfield_name]').value='Parsed Wrong';};
   q('.place').oninput=()=>q('.places').replaceChildren(...['Toronto, Ontario, Canada','Toronto, Ohio, United States'].map(t=>{const d=document.createElement('div');d.setAttribute('role','option');d.textContent=t;d.onclick=()=>{q('.place').value=t;q('.places').replaceChildren();};return d;}));

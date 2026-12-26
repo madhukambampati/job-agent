@@ -10,7 +10,7 @@ function load() {
   loading??=refresh().then(jobs=>{known=jobs;loaded=true;tell();},()=>{loaded=true;}).finally(()=>{loading=null;});
   return loading;
 }
-export function OneTapButton({job,notice,changed}) {
+export function OneTapButton({job,notice,changed,applied=undefined as undefined|(()=>void)}) {
   const [,draw]=useState(0); const [busy,setBusy]=useState(false);
   const usable=oneTapJob(job);
   useEffect(()=>{
@@ -26,7 +26,7 @@ export function OneTapButton({job,notice,changed}) {
   return <button className="primary one-tap" disabled={busy} onClick={async()=>{
     if(!setupReady()){location.assign('/one-tap/');return;}
     setBusy(true);
-    try{const next=await apply(job);known=[next,...known.filter(item=>item.key!==next.key)];tell();
+    try{const next=await apply(job);known=[next,...known.filter(item=>item.key!==next.key)];tell();applied?.();
       notice('Applying to '+job.company+'. You can close the site. Results appear in 1-tap Apply.');
       setTimeout(()=>void load().then(changed),30_000);
     }catch(reason){notice(reason.message);}finally{setBusy(false);}

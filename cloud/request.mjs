@@ -5,7 +5,7 @@ import {portalFor} from '../extension/portals.mjs';
 export const maxResumeBytes = 1_000_000;
 export const states = Object.freeze({
   queued:'Waiting', running:'Filling the form', submitting:'Submitting', submitted:'Submitted', questions:'Needs your answers',
-  captcha:'Human check required', code:'Email code required', login:'Sign-in required', manual:'Employer asks for a manual application',
+  captcha:'Human check required', code:'Email code required', login:'Sign-in required', manual:'Manual application needed',
   attachment:'Resume upload failed', closed:'Job closed', unavailable:'Form could not be opened', changed:'Form changed',
   invalid:'Employer form rejected a value', refused:'Employer site refused the application', unconfirmed:'Check your email for a receipt',
   expired:'Free time was not available',

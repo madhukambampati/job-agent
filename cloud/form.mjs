@@ -5,7 +5,8 @@
 export function scanForm(provider) {
   const holderFor = {
     greenhouse:'.field-wrapper,fieldset,[role=group][aria-labelledby],.input-wrapper,.select__container',
-    ashby:'.ashby-application-form-field-entry',
+    // Radio groups have no field-entry class, only the data attribute around them.
+    ashby:'.ashby-application-form-field-entry,[data-field-path]',
   }[provider];
   const clean = value => (value ?? '').normalize('NFKC').replace(/\s+/g,' ').replace(/[\s*\u2731\u273b]+$/,'').trim();
   const starred = value => /[*\u2731\u273b]\s*$/.test((value ?? '').trim());
@@ -42,7 +43,7 @@ export function scanForm(provider) {
     if (['hidden','submit','button','reset','image','search','password'].includes(el.type) || el.disabled || !shown(el)) continue;
     if (el.tabIndex < 0 && el.getAttribute('aria-hidden') === 'true') continue;
     const holder = el.closest(holderFor);
-    const own = ownLabel(el), raw = question(el,holder) || own;
+    const own = ownLabel(el), raw = question(el,holder) || (el.type === 'radio' ? '' : own);
     const required = el.required || el.getAttribute('aria-required') === 'true' || starred(raw) || starred(own) ||
       holder?.getAttribute('aria-required') === 'true' ||
       Boolean(holder?.querySelector('[class*="_required_"]'));
@@ -105,6 +106,8 @@ export function decideAnswers(fields, data) {
   const canadian = label => /\bcanad/i.test(label) || (data.canada === true && /\b(?:country|location)\b/i.test(label));
   const factFor = label => {
     if (label.length > 400) return '';
+    // The right to work in Canada answers "in Canada or the US". Sponsorship in either country does not follow.
+    if (/^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled) to work in (?:canada or (?:the )?(?:u\.?s\.?a?|united states)|(?:the )?(?:u\.?s\.?a?|united states) or canada)\s*\??\s*\*?$/i.test(label)) return 'workCanada';
     const sponsor = /sponsor/i.test(label), work = /\b(?:authori[sz]ed|eligible|entitled|legally|permitted|right)\b.{0,80}\bwork\b|\bwork\b.{0,40}\b(?:authori[sz]ation|eligib)/i.test(label);
     if (sponsor && canadian(label) && !elsewhere.test(label) && !/\beligib|\bcurrently authori/i.test(label) && /\b(?:requir|need)/i.test(label) && !/\bwithout\b|\bnot (?:requir|need)/i.test(label)) return 'sponsorship';
     if (work && !sponsor && canadian(label) && !elsewhere.test(label) && !/\b(?:citizen|permanent resident|permit|visa)\b|\bnot\b/i.test(label)) return 'workCanada';
@@ -128,6 +131,7 @@ export function decideAnswers(fields, data) {
     return close.length === 1 ? close[0][1] : -1;
   };
   const actions = [], missing = [], used = new Set();
+  let unread = false;
   const ask = field => missing.push({question:field.label || 'Unlabelled question',
     type:field.kind === 'file' ? 'file' : field.kind === 'checkbox' && field.options.length > 1 ? 'many' : field.options ? 'one' : field.kind === 'textarea' ? 'long' : 'text',
     ...(field.options && {options:field.options.slice(0,80)})});
@@ -135,6 +139,8 @@ export function decideAnswers(fields, data) {
     const label = plain(field.label), exact = saved.get(label);
     const key = labels.find(([,test]) => test.test(label))?.[0] ??
       (Object.hasOwn(named,field.name) && (field.name.startsWith('_') || !label) ? named[field.name] : '');
+    // An option such as "Yes" is not a question. Saving an answer to it would leak into other forms.
+    if (field.kind === 'radio' && !label) { unread ||= field.required; continue; }
     if (field.kind === 'file') {
       const resume = /^(?:(?:attach|upload) )?(?:your )?(?:resume|résumé|cv|resume cv|curriculum vit(?:ae|æ))$/.test(label) || /^(?:resume|_systemfield_resume)$/.test(field.name);
       if (resume && data.hasResume && !used.has('resume')) { used.add('resume'); actions.push({n:field.n,kind:'file'}); }
@@ -148,7 +154,9 @@ export function decideAnswers(fields, data) {
       continue;
     }
     const fact = exact === undefined && !key ? factFor(field.label) : '';
-    let value = exact ?? (key ? person[key] : fact ? facts[fact] : undefined);
+    // A texting choice can be titled "Phone Number". Its saved answer must not replace the phone.
+    const typed = key && person[key] && ['text','textarea','number'].includes(field.kind);
+    let value = typed ? person[key] : exact ?? (key ? person[key] : fact ? facts[fact] : undefined);
     if (field.kind === 'checkbox' || field.kind === 'radio' || field.kind === 'buttons') {
       if (field.kind === 'checkbox' && field.options.length === 1 && value === undefined) {
         const whole = field.label + ' ' + field.options[0];
@@ -176,7 +184,7 @@ export function decideAnswers(fields, data) {
       label:field.label,required:field.required});
   }
   // An employer who asks about automated applications gets a person, not a script.
-  const manual = fields.some(({label}) => /\b(?:automated (?:script|tool|application|bot)|spoofing|bots?|robot)\b/i.test(label) && /\b(?:apply|applying|application|submit|are you)/i.test(label));
+  const manual = unread || fields.some(({label}) => /\b(?:automated (?:script|tool|application|bot)|spoofing|bots?|robot)\b/i.test(label) && /\b(?:apply|applying|application|submit|are you)/i.test(label));
   return {actions,missing,manual};
 }
 

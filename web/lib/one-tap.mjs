@@ -53,7 +53,7 @@ export function setupReady() {
   catch { return false; }
 }
 
-async function call(method,path,body) {
+export async function call(method,path,body) {
   const key = oneTapKey();
   let response;
   try {

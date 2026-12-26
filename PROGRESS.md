@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 26, 2026 · 0.6.22 candidate on `careerkit/migration`. The public feed had no software testing job that one-tap could complete, because most Canadian QA listings come from boards that link to their own pages. Company jobs closes part of that gap.
+
+- Seven suggested employers had Canadian software testing openings on December 26. Six use supported forms. Okta uses its own form and offers a link only.
+- Greenhouse lists were read live through the new code for seven employers. The Ashby response was checked with one real employer list outside the Worker. Neither has run in the deployed Worker yet.
+- Tests on Node 24. TypeScript, 448 Node checks, the build and all 31 Chromium workflows passed.
+- Next. Owner approval to publish, then one real application chosen by the owner.
+
+## Prior release · 0.6.21
+
 December 26, 2026 · 0.6.21 candidate on `careerkit/migration`. The owner approved a private one-tap Apply that submits from the cloud, for one person, within the Browser Run free plan.
 
 - `cloud/` holds the request checks, the form scripts and a Worker with one Durable Object queue. Only `/cloud/*` runs code. Other paths stay static.

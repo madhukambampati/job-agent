@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {CheckCircle2,FileText,ListChecks,Smartphone,UserRound,Zap} from 'lucide-react';
 import {saveLocal} from './lib/local.mjs';
 import {active,apply,cancel,cloudTarget,deviceLink,linkJob,listingFor,oneTapKey,pair,readResume,readSetup,refresh,resumeFile,saveAnswers,setupReady,states} from './lib/one-tap.mjs';
+import {Companies} from './one-tap-companies';
 import './dashboard.css';
 import './one-tap.css';
 
@@ -12,7 +13,7 @@ const help={
   captcha:'The employer site showed a human check. Open the form and finish it yourself.',
   code:'The employer emailed you a code. Open the form and apply there.',
   login:'This employer needs a sign-in. Open the form and apply there.',
-  manual:'This employer asks about automated applications. Open the form and apply yourself.',
+  manual:'This form asks about automated applications, or has a question the app could not read. Open the form and apply yourself.',
   attachment:'The resume did not upload. Try again, or open the form.',
   closed:'The job page is gone. It may be filled.',
   unavailable:'The form did not open. Nothing was submitted. Try again, or open the form.',
@@ -50,7 +51,7 @@ function Questions({record,done}) {
   </form>;
 }
 
-function Applications() {
+function Applications({turn}) {
   const [url,setUrl]=useState(''); const [canada,setCanada]=useState(false); const [sending,setSending]=useState(false);
   const [jobs,setJobs]=useState<any[]|null>(null); const [error,setError]=useState(''); const [tick,setTick]=useState(0);
   useEffect(()=>{
@@ -65,7 +66,7 @@ function Applications() {
     const wake=()=>{if(document.visibilityState==='visible'){clearTimeout(timer);void load();}};
     document.addEventListener('visibilitychange',wake);
     return ()=>{live=false;clearTimeout(timer);document.removeEventListener('visibilitychange',wake);};
-  },[tick]);
+  },[tick,turn]);
   const again=()=>setTick(n=>n+1);
   const act=work=>work().then(again,reason=>setError(reason.message));
   if(!jobs) return <section className="ck-panel"><h2><ListChecks size={18}/>One-tap applications</h2><p role="status">{error||'Loading…'}</p></section>;
@@ -126,7 +127,7 @@ function Setup({saved}) {
 
 export default function OneTapPage() {
   const [connected,setConnected]=useState(()=>Boolean(oneTapKey())); const [error,setError]=useState(''); const [ready,setReady]=useState(setupReady);
-  const [code,setCode]=useState(()=>location.hash.slice(1)); const [busy,setBusy]=useState(false); const [link,setLink]=useState('');
+  const [code,setCode]=useState(()=>location.hash.slice(1)); const [busy,setBusy]=useState(false); const [link,setLink]=useState(''); const [turn,setTurn]=useState(0);
   useEffect(()=>{if(location.hash) history.replaceState(null,'',location.pathname);},[]);
   async function connect(event) {
     event.preventDefault();setBusy(true);setError('');
@@ -138,7 +139,7 @@ export default function OneTapPage() {
       <label>Private code<input value={code} autoComplete="off" onChange={e=>setCode(e.target.value)}/></label>
       <button className="primary" disabled={busy||!code.trim()}>Connect</button>{error&&<p role="alert">{error}</p>}</form>
     : <>{ready&&<p className="notice"><CheckCircle2 size={16}/> 1-tap Apply is on. Open <a href="/jobs/canada/">Jobs</a>, tap <b>1-tap Apply</b>, and you can close the site.</p>}
-      {ready ? <><Applications/><details className="ot-details"><summary>Resume and answers</summary><Setup saved={()=>setReady(setupReady())}/></details></> : <Setup saved={()=>setReady(setupReady())}/>}
+      {ready ? <><Applications turn={turn}/><Companies applied={()=>setTurn(n=>n+1)}/><details className="ot-details"><summary>Resume and answers</summary><Setup saved={()=>setReady(setupReady())}/></details></> : <Setup saved={()=>setReady(setupReady())}/>}
       <section className="ck-panel"><h2><Smartphone size={18}/>Another device</h2><p>Create a link and open it on your other device within 10 minutes. It works once. Keep it private.</p>
         <button onClick={()=>deviceLink().then(setLink,reason=>setError(reason.message))}>Create link</button>{link&&<p><input readOnly aria-label="Device link" value={link} onFocus={e=>e.target.select()}/></p>}{error&&<p role="alert">{error}</p>}</section></>}
   </div>;
