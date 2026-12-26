@@ -48,6 +48,11 @@ test("missing pages defer offline registration until the first valid in-app navi
 
 test("the static 404 heading stays until its interactive replacement is ready", async ({ page }) => {
   await page.addInitScript(() => {
+    window.addEventListener("load", () => {
+      if (document.querySelector("main.prerender h1") && !document.querySelector("#main")) {
+        performance.mark("loaded-before-app");
+      }
+    }, { once: true });
     let seen = false;
     const observer = new MutationObserver(() => {
       const summary = document.querySelector("main.prerender h1");
@@ -63,6 +68,7 @@ test("the static 404 heading stays until its interactive replacement is ready", 
   await page.goto("/404");
   await expect(page.locator("#main h1")).toHaveText("Page not found");
   await expect(page.locator("main.prerender")).toHaveCount(0);
+  expect(await page.evaluate(() => performance.getEntriesByName("loaded-before-app").length)).toBe(1);
   expect(await page.evaluate(() => performance.getEntriesByName("static-heading").length)).toBe(1);
   expect(await page.evaluate(() => performance.getEntriesByName("missing-heading").length)).toBe(0);
 });

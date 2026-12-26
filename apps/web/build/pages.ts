@@ -111,7 +111,15 @@ export function dynamicRouteFiles(route: string): string[] {
 
 export function notFoundHtml(template: string, brandName: string): string {
   const clean = template.replace(/\s*<link rel="canonical"[^>]*>/g, "").replace(/\s*<meta property="og:url"[^>]*>/g, "");
-  return renderPage(clean, { route: "/404", title: "Page not found", description: "This address does not match a page. Browse all tools to find what you need." }, { brandName });
+  // The static fallback must finish loading independently of the app. In
+  // WebKit a rapid series of 404s could leave a rendered document interactive
+  // indefinitely, without a native load event. Keep the stylesheet and link.
+  const fallback = clean
+    .replace(/\s*<link rel="(?:preload|modulepreload)"[^>]*>/g, "")
+    .replace(/<script type="module" (?:crossorigin )?src="([^"]+)"><\/script>/,
+      '<script defer src="/404-start.js" data-entry="$1"></script>');
+  if (fallback === clean || !fallback.includes('src="/404-start.js"')) throw new Error("Missing 404 app entry");
+  return renderPage(fallback, { route: "/404", title: "Page not found", description: "This address does not match a page. Browse all tools to find what you need." }, { brandName });
 }
 
 export function webManifest(opts: SiteOptions & { description: string }): string {
