@@ -11,7 +11,12 @@ const ZONES: [string, string][] = ["UTC", "Asia/Kolkata", "America/Toronto", "Am
 const SAMPLE_PROSE = "Kindness is free. Sprinkle kindness everywhere you go: at home, at work, at school.\nA small act of kindness can change a whole day, and a whole day can change a life.";
 const SAMPLE_CONTACTS = "Write to support@example.com or sales@example.org.\nCall +91 98765 43210 or +1 (416) 555-0199.\nDocs: https://example.com/docs/start, blog https://blog.example.org/post?id=7.\nFollow @example_team and #FreeTools #privacy.";
 
-/** Small, synchronous catalogue. The input and its export can update in one render. */
+/** Small, synchronous catalogues. Each input and its export update in one render. */
+export function httpStatusResult(text: string): Out {
+  const rows = E.httpStatus(text);
+  return rows.length ? { table: { head: ["Code", "Name", "Meaning"], rows } } : { error: "No status code matches." };
+}
+
 export function mimeTypeResult(text: string): Out {
   const rows = E.mimeLookup(text);
   return rows.length ? { table: { head: ["Extension", "MIME type"], rows } } : { error: "Not in this list of common types." };
@@ -63,7 +68,7 @@ export const MORE_SPECS: Record<string, Spec> = {
   },
   "http-status-codes": {
     input: "text", short: true, inputLabel: "Code or word (leave empty for all)", allowEmpty: true, placeholder: "404, 5xx or timeout", sample: "4xx",
-    run: ({ text }) => { const rows = E.httpStatus(text); if (!rows.length) throw new Error("No status code matches."); return { table: { head: ["Code", "Name", "Meaning"], rows } }; },
+    run: ({ text }) => httpStatusResult(text),
   },
   "mime-type-lookup": {
     input: "text", short: true, inputLabel: "File extension or type (leave empty for all)", allowEmpty: true, placeholder: ".docx or image", sample: "docx",
