@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.17 · Release candidate · December 26, 2026
+## 0.6.17 · Released · December 26, 2026
 
 - PDF resumes keep each wrapped bullet and full paragraph line together. Earlier versions could leave the end of a bullet as a separate paragraph in the exported resume.
 - A bare LinkedIn, GitHub, Portfolio or Website label at the top of a PDF resume is replaced by the web address already linked to it, so the address survives export. Tracking parameters are removed.

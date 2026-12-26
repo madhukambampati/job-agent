@@ -72,6 +72,8 @@ try {
   await page.locator('#queue-summary').filter({hasText:/^Paused\./}).waitFor();
   assert.equal(await page.getByRole('button',{ name:'Open for review' }).isDisabled(), true);
   await page.reload();
+  // Settings reads local storage before it fills the saved profile.
+  await page.waitForFunction(() => document.querySelector('#queue-summary').textContent.startsWith('Paused.'));
   assert.equal(await page.getByRole('textbox',{ name:'First name' }).inputValue(), marker);
   assert.equal(await page.getByRole('button',{ name:'Open for review' }).isDisabled(), true);
   await page.getByRole('button',{ name:'Resume', exact:true }).click();

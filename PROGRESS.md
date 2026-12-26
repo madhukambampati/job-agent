@@ -2,12 +2,12 @@
 
 ## Current phase
 
-December 26, 2026 · 0.6.17 candidate on `careerkit/migration`. An exported resume and letter were checked visually from an applicant's PDF, which was not stored in the repository or sent anywhere.
+December 26, 2026 · 0.6.17 on `careerkit/migration`, published at `97cf38f` with owner approval. The Worker build succeeded and the live ZIP matched its checksum. The GitHub check failed in `extension-smoke`, which read the saved profile before Settings had loaded it. That test now waits. The workflows after it did not run on GitHub for this release. An exported resume and letter were checked visually from an applicant's PDF, which was not stored in the repository or sent anywhere.
 
 - Six bullets and two education lines had been split across paragraphs, and three profile links had lost their addresses. All now export complete. The two-page original still exports as three pages in the classic and compact templates.
 - The intermittent `connected-smoke` timeout was reproduced. When the toolbar opens during a page load, Chrome sometimes gives the popup no page address, and the popup showed unrelated tools. It now says so. Reopening it restored access every time this was observed.
 - Tests on Node 24. TypeScript, 424 Node checks and the build passed. 28 of 29 Chromium workflows passed in the full run. `connected-smoke` failed on a missing null check in its new wait, which was corrected. It then passed 9 of 9 runs and used the reopen step once.
-- Next. Owner approval to publish 0.6.17.
+- Next. Bring exported resumes back to the length of the original, then confirm the GitHub check on the next push.
 
 ## Prior release · 0.6.16
 
