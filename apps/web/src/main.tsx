@@ -76,6 +76,11 @@ if (mountable) {
   window.addEventListener("beforeunload", leave);
   const finish = router.subscribe("onResolved", () => {
     window.removeEventListener("beforeunload", leave);
+    // A missing page can be left as soon as its static heading appears. WebKit
+    // cancels an in-flight sw.js registration on that navigation. Stay subscribed
+    // for the first real page, including an in-app link from the 404 to /tools.
+    // TanStack marks unmatched paths on the parent and thrown notFound() in status.
+    if (router.state.matches.some(match => match._notFound || match.status !== "success")) return;
     finish();
     registerOffline();
   });
