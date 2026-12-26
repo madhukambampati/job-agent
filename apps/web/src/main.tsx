@@ -74,7 +74,9 @@ if (mountable) {
     }, { once: true });
   };
   window.addEventListener("beforeunload", leave);
+  const missingSummary = document.querySelector("body > main.prerender");
   const finish = router.subscribe("onResolved", () => {
+    missingSummary?.remove();
     window.removeEventListener("beforeunload", leave);
     // A missing page can be left as soon as its static heading appears. WebKit
     // cancels an in-flight sw.js registration on that navigation. Stay subscribed

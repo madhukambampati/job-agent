@@ -33,3 +33,24 @@ test("missing pages defer offline registration until the first valid in-app navi
   await missing("/id-card-maker");
   expect(await page.evaluate(() => navigator.serviceWorker.controller?.state)).toBe("activated");
 });
+
+test("the static 404 heading stays until its interactive replacement is ready", async ({ page }) => {
+  await page.addInitScript(() => {
+    let seen = false;
+    const observer = new MutationObserver(() => {
+      const summary = document.querySelector("main.prerender h1");
+      if (summary && !seen) {
+        seen = true;
+        performance.mark("static-heading");
+      }
+      if (document.querySelector("#main h1")) observer.disconnect();
+      else if (seen && !summary) performance.mark("missing-heading");
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("/404");
+  await expect(page.locator("#main h1")).toHaveText("Page not found");
+  await expect(page.locator("main.prerender")).toHaveCount(0);
+  expect(await page.evaluate(() => performance.getEntriesByName("static-heading").length)).toBe(1);
+  expect(await page.evaluate(() => performance.getEntriesByName("missing-heading").length)).toBe(0);
+});
