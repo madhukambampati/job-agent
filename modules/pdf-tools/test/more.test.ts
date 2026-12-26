@@ -230,6 +230,7 @@ describe("inspection and extraction", () => {
     f.addToPage(page, { x: 20, y: 100, width: 200, height: 24, font: await doc.embedFont(StandardFonts.Helvetica) });
     const loaded = await openPdf(await doc.save());
     expect(flattenForms(loaded)).toBe(1);
+    expect(loaded.catalog.get(PDFName.of("AcroForm"))).toBeUndefined();
     const out = await savePdf(loaded);
     const again = await PDFDocument.load(out);
     expect(again.getForm().getFields()).toHaveLength(0);

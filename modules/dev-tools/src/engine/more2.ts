@@ -675,62 +675,7 @@ export function compareLists(a: string, b: string, op: ListOp, caseSensitive = f
   }
 }
 
-// ---------------------------------------------------------------- Security and ID checks (format only)
-
-export async function totp(secret: string, o: { digits?: number; period?: number; algorithm?: "SHA-1" | "SHA-256" | "SHA-512"; time?: number } = {}): Promise<{ code: string; remaining: number; next: string }> {
-  const key = base32Decode(secret.replace(/^otpauth:.*secret=([^&]+).*$/i, "$1").replace(/-/g, ""));
-  if (key.length < 10) throw new Error("This secret is too short. Paste the setup key (Base32) shown under the QR code.");
-  const digits = o.digits ?? 6, period = o.period ?? 30, now = (o.time ?? Date.now()) / 1000;
-  const at = async (counter: number) => {
-    const msg = new Uint8Array(8);
-    let c = counter;
-    for (let i = 7; i >= 0; i--) { msg[i] = c % 256; c = Math.floor(c / 256); }
-    const k = await crypto.subtle.importKey("raw", key as BufferSource, { name: "HMAC", hash: o.algorithm ?? "SHA-1" }, false, ["sign"]);
-    const h = new Uint8Array(await crypto.subtle.sign("HMAC", k, msg));
-    const off = h[h.length - 1]! & 15;
-    const bin = ((h[off]! & 0x7f) << 24) | (h[off + 1]! << 16) | (h[off + 2]! << 8) | h[off + 3]!;
-    return String(bin % 10 ** digits).padStart(digits, "0");
-  };
-  const counter = Math.floor(now / period);
-  return { code: await at(counter), remaining: Math.ceil(period - (now % period)), next: await at(counter + 1) };
-}
-
-export function luhnValid(digits: string): boolean {
-  let sum = 0;
-  [...digits].reverse().forEach((c, i) => { let d = Number(c); if (i % 2) { d *= 2; if (d > 9) d -= 9; } sum += d; });
-  return digits.length > 1 && sum % 10 === 0;
-}
-
-const PAN_HOLDER: Record<string, string> = { P: "Individual", C: "Company", H: "Hindu Undivided Family", F: "Firm or LLP", A: "Association of Persons", T: "Trust", B: "Body of Individuals", L: "Local authority", J: "Artificial juridical person", G: "Government" };
-
-export function validatePan(input: string): { valid: boolean; holder?: string; reason?: string } {
-  const s = input.trim().toUpperCase();
-  if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(s)) return { valid: false, reason: "A PAN has 10 characters: 5 letters, 4 digits and a letter, such as ABCPE1234F." };
-  const holder = PAN_HOLDER[s[3]!];
-  return holder ? { valid: true, holder } : { valid: false, reason: `The 4th letter (${s[3]}) isn't a holder type used on PANs.` };
-}
-
-const VD = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 0, 6, 7, 8, 9, 5], [2, 3, 4, 0, 1, 7, 8, 9, 5, 6], [3, 4, 0, 1, 2, 8, 9, 5, 6, 7], [4, 0, 1, 2, 3, 9, 5, 6, 7, 8], [5, 9, 8, 7, 6, 0, 4, 3, 2, 1], [6, 5, 9, 8, 7, 1, 0, 4, 3, 2], [7, 6, 5, 9, 8, 2, 1, 0, 4, 3], [8, 7, 6, 5, 9, 3, 2, 1, 0, 4], [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]];
-const VP = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 5, 7, 6, 2, 8, 3, 0, 9, 4], [5, 8, 0, 3, 7, 9, 6, 1, 4, 2], [8, 9, 1, 6, 0, 4, 3, 5, 2, 7], [9, 4, 5, 3, 1, 2, 6, 8, 7, 0], [4, 2, 8, 6, 5, 7, 3, 9, 0, 1], [2, 7, 9, 3, 8, 0, 6, 4, 1, 5], [7, 0, 4, 6, 9, 1, 3, 2, 5, 8]];
-
-export const verhoeffValid = (digits: string) => [...digits].reverse().reduce((c, d, i) => VD[c]![VP[i % 8]![Number(d)]!]!, 0) === 0;
-
-export function validateAadhaar(input: string): { valid: boolean; masked: string; reason?: string } {
-  const d = input.replace(/[\s-]/g, "");
-  const masked = /^\d{12}$/.test(d) ? `XXXX XXXX ${d.slice(-4)}` : "";
-  if (!/^\d{12}$/.test(d)) return { valid: false, masked, reason: "An Aadhaar number has 12 digits." };
-  if (/^[01]/.test(d)) return { valid: false, masked, reason: "Aadhaar numbers don't start with 0 or 1." };
-  return verhoeffValid(d) ? { valid: true, masked } : { valid: false, masked, reason: "The check digit doesn't match: there is a typing mistake." };
-}
-
-export function validateSin(input: string): { valid: boolean; kind?: string; reason?: string } {
-  const d = input.replace(/[\s-]/g, "");
-  if (!/^\d{9}$/.test(d)) return { valid: false, reason: "A SIN has 9 digits." };
-  if (d[0] === "0" || d[0] === "8") return { valid: false, reason: `SINs aren't issued starting with ${d[0]}.` };
-  if (!luhnValid(d)) return { valid: false, reason: "The check digit doesn't match: there is a typing mistake." };
-  const kind = d[0] === "9" ? "Temporary resident (starts with 9; tied to a permit's expiry)" : "Citizen or permanent resident";
-  return { valid: true, kind };
-}
+// ---------------------------------------------------------------- Security checks
 
 export const defang = (t: string) => t.replace(/\bhttp(s?):\/\//gi, "hxxp$1[://]").replace(/\bftp:\/\//gi, "fxp[://]").replace(/(\w)\.(?=\w)/g, "$1[.]").replace(/\[@\]|@/g, "[@]");
 export const refang = (t: string) => t.replace(/hxxp(s?)(\[:\/\/\]|:\/\/|\[:\]\/\/)/gi, "http$1://").replace(/fxp\[:\/\/\]/gi, "ftp://").replace(/\[\.\]|\(\.\)|\{\.\}|\[dot\]/gi, ".").replace(/\[@\]|\[at\]/gi, "@").replace(/\[:\/\/\]/g, "://");

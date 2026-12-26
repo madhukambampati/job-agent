@@ -153,22 +153,7 @@ describe("text", () => {
   });
 });
 
-describe("security and ID checks", () => {
-  test("TOTP matches RFC 6238 test vectors", async () => {
-    const secret = E.base32Encode(new TextEncoder().encode("12345678901234567890"));
-    expect((await E.totp(secret, { digits: 8, time: 59_000 })).code).toBe("94287082");
-    expect((await E.totp(secret, { digits: 8, time: 1111111109_000 })).code).toBe("07081804");
-    expect((await E.totp(secret, { digits: 8, time: 20000000000_000 })).code).toBe("65353130");
-  });
-  test("Luhn, PAN, Aadhaar (Verhoeff), SIN", () => {
-    expect(E.validatePan("ABCPE1234F")).toEqual({ valid: true, holder: "Individual" });
-    expect(E.validatePan("ABCXE1234F").valid).toBe(false);
-    expect(E.verhoeffValid("2363")).toBe(true);
-    expect(E.validateAadhaar("2345 6789 0124").valid).toBe(true);
-    expect(E.validateAadhaar("2345 6789 0125").valid).toBe(false);
-    expect(E.validateSin("130 692 544")).toMatchObject({ valid: true });
-    expect(E.validateSin("130 692 545").valid).toBe(false);
-  });
+describe("security checks", () => {
   test("defang round trip and hash identification", () => {
     const s = "https://a.b.com/x and me@c.org";
     expect(E.defang(s)).toBe("hxxps[://]a[.]b[.]com/x and me[@]c[.]org");

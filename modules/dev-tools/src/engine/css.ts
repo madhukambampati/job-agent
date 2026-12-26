@@ -1,7 +1,7 @@
 /** CSS made from a few settings. The same text is shown to copy and applied to the preview. */
 export type Set = Record<string, string | number | boolean>;
 export type Control = { key: string; label: string; def: number; min: number; max: number; step?: number; unit?: string } | { key: string; label: string; def: string; choices?: [string, string][] } | { key: string; label: string; def: boolean };
-export interface CssPage { controls: Control[]; css: (s: Set) => string; /** Shown inside the preview. */ sample?: string; html?: (s: Set) => string }
+export interface CssPage { controls: Control[]; css: (s: Set) => string; /** A lower limit that depends on the other settings. */ max?: (key: string, s: Set) => number | undefined; /** Shown inside the preview. */ sample?: string; html?: (s: Set) => string }
 
 const range = (key: string, label: string, def: number, min: number, max: number, unit = "px", step = 1): Control => ({ key, label, def, min, max, unit, step });
 const colour = (key: string, label: string, def: string): Control => ({ key, label, def });
@@ -44,7 +44,8 @@ export const CSS_PAGES: Record<string, CssPage> = {
   },
   "css-border-radius-generator": {
     controls: [range("a", "Top left", 40, 0, 200), range("b", "Top right", 12, 0, 200), range("c", "Bottom right", 40, 0, 200), range("d", "Bottom left", 12, 0, 200), { key: "unit", label: "Unit", def: "px", choices: [["px", "px"], ["%", "%"]] }],
-    css: s => `border-radius: ${[...new Set([s.a, s.b, s.c, s.d])].length === 1 ? `${s.a}${s.unit}` : [s.a, s.b, s.c, s.d].map(v => `${v}${s.unit}`).join(" ")};`,
+    css: s => { const all = [s.a, s.b, s.c, s.d].map(v => `${s.unit === "%" ? Math.min(100, Number(v)) : v}${s.unit}`); return `border-radius: ${new Set(all).size === 1 ? all[0] : all.join(" ")};`; },
+    max: (key, s) => s.unit === "%" && "abcd".includes(key) ? 100 : undefined,
   },
   "css-glass-generator": {
     controls: [range("blur", "Blur", 12, 0, 40), range("o", "Opacity", 25, 0, 90, "%"), colour("c", "Colour", "#ffffff"), range("r", "Corner radius", 18, 0, 60), range("line", "Border strength", 45, 0, 100, "%")],

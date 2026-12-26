@@ -221,3 +221,10 @@ it("identifies the exact preview build without advertising a deployment subdomai
   expect(previewDeployment({ ...workers, WORKERS_CI_BRANCH: "main" })).toBeUndefined();
   expect(previewDeployment({})).toBeUndefined();
 });
+
+it("gives each page one address for sharing, replacing the home page's", () => {
+  const home = brandHomeHtml(source, "Toolkit").replace("</head>", '<link rel="canonical" href="https://a.test/" />\n<meta property="og:url" content="https://a.test/" />\n</head>');
+  const html = renderPage(home, { route: "/merge-pdf", title: "Merge PDF", description: "d" }, { brandName: "Toolkit", siteUrl: "https://a.test" });
+  expect(html.match(/<meta property="og:url"[^>]*>/g)).toEqual(['<meta property="og:url" content="https://a.test/merge-pdf" />']);
+  expect(html.match(/rel="canonical"/g)).toHaveLength(1);
+});

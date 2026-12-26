@@ -17,12 +17,13 @@ export default function CssGenerator({ id }: { id: string }) {
     for (const [k, v] of Object.entries(rules)) el.style.setProperty(k, v);
     return () => { for (const k of Object.keys(rules)) el.style.removeProperty(k); };
   }, [css, button]);
+  const top = (c: { key: string; max: number }) => page.max?.(c.key, set) ?? c.max;
   const change = (key: string, v: string | number | boolean) => { setMessage(""); setSet(s => ({ ...s, [key]: v })); };
   const copy = (text: string) => void navigator.clipboard.writeText(text).then(() => setMessage(tx("Copied")), () => setMessage(tx("Your browser blocked copying. Select the text and copy it yourself.")));
   return <div className="grid items-start gap-5 lg:grid-cols-2">
     <section aria-label={tx("Options")} className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2">
       {page.controls.map(c => typeof c.def === "boolean" ? <label key={c.key} className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[var(--primary)]" checked={!!set[c.key]} onChange={e => change(c.key, e.target.checked)} />{tx(c.label)}</label>
-        : <Field key={c.key} label={"min" in c ? `${tx(c.label)}: ${set[c.key]}${c.unit ?? ""}` : tx(c.label)}>{p => "min" in c ? <input {...p} type="range" min={c.min} max={c.max} step={c.step} value={Number(set[c.key])} onChange={e => change(c.key, Number(e.target.value))} className="w-full accent-[var(--primary)]" />
+        : <Field key={c.key} label={"min" in c ? `${tx(c.label)}: ${Math.min(top(c), Number(set[c.key]))}${page.max?.(c.key, set) ? "%" : c.unit ?? ""}` : tx(c.label)}>{p => "min" in c ? <input {...p} type="range" min={c.min} max={top(c)} step={c.step} value={Math.min(top(c), Number(set[c.key]))} onChange={e => change(c.key, Number(e.target.value))} className="w-full accent-[var(--primary)]" />
           : "choices" in c && c.choices ? <select {...p} className={inputClass} value={String(set[c.key])} onChange={e => change(c.key, e.target.value)}>{c.choices.map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select>
           : <input {...p} type={String(c.def).startsWith("#") ? "color" : "text"} maxLength={60} value={String(set[c.key])} onChange={e => change(c.key, e.target.value)} className={String(c.def).startsWith("#") ? "h-10 w-full cursor-pointer rounded-lg border bg-background p-1" : inputClass} />}</Field>)}
       <div className="sm:col-span-2"><Button onClick={() => { setMessage(""); setSet(defaultsOf(page)); }}>{tx("Reset")}</Button></div>

@@ -184,10 +184,25 @@ describe("text, Markdown, tables and comics", () => {
     const tables = split.sections[0]!.blocks.filter(b => b.t === "table") as Table[];
     expect(tables.reduce((n, t) => n + t.widths.length, 0)).toBe(60);
     expect(tables.every(t => t.rows[0]!.header)).toBe(true);
+    const wide = readSheets([{ name: "S", rows: [["RESPONSIBILITY", "Qty"], ["MMMMWWWW", 1]] }], { ...flow, page: pageOf("a4", false, 36), header: true }).model.sections[0]!.blocks[0] as Table;
+    expect(wide.widths[0]!).toBeGreaterThan(14 * 10 * 0.62);
     expect(() => readSheets([{ name: "S", rows: [] }], { ...flow, header: true })).toThrow(/no filled cells/);
   });
   it("orders comic pages as a reader would", () => {
     const f = new Uint8Array();
     expect(comicPages({ "c/p10.jpg": f, "c/p2.jpg": f, "__MACOSX/c/._p1.jpg": f, "c/p1.PNG": f, "info.xml": f })).toEqual(["c/p1.PNG", "c/p2.jpg", "c/p10.jpg"]);
+  });
+});
+
+describe("files with nothing to show", () => {
+  const noise = Uint8Array.from({ length: 4000 }, (_, i) => (i * 73 + (i >> 3) * 31) % 256);
+  it("refuses damaged or empty text files instead of making an empty PDF", async () => {
+    await expect(readMarkdown(noise, dom, flow)).rejects.toThrow(/isn't a plain text file/);
+    expect(() => readText(noise, flow)).toThrow(/isn't a plain text file/);
+    expect(() => readWebPage("<div><p> &nbsp; </p></div>", dom, flow)).toThrow(/no text to convert/);
+  });
+  it("keeps other alphabets and old encodings", async () => {
+    expect((await readMarkdown(enc("తెలుగు हिन्दी العربية"), dom, flow)).model.sections[0]!.blocks.length).toBe(1);
+    expect(readText(Uint8Array.from([0x93, 0x63, 0x61, 0x66, 0xe9, 0x94]), flow).model.sections[0]!.blocks.length).toBe(1);
   });
 });

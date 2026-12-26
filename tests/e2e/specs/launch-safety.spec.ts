@@ -7,7 +7,7 @@ import { releaseFlags } from "../../../packages/core/src/release";
 import { indexingOrigins, sitemapPaths } from "../site-target";
 import { expect, expectAccessible, test } from "./fixtures";
 
-const removed = ["image-watermark-remover", "video-watermark-remover", "pdf-watermark-remover", "card-number-checker"];
+const removed = ["image-watermark-remover", "video-watermark-remover", "pdf-watermark-remover", "card-number-checker", "aadhaar-validator", "pan-validator", "sin-validator", "totp-generator"];
 const blocked = [...removed, ...Object.entries(releaseFlags).filter(([,on]) => !on).map(([id]) => id)];
 
 test("closed tools are absent from metadata, search, directory, deep links and handoffs", async ({ page, baseURL, guard }) => {

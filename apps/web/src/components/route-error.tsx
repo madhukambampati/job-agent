@@ -25,7 +25,7 @@ export function RouteError({ reset }: ErrorComponentProps) {
   return (
     <div role="alert" className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("error.title")}</h1>
-      <p className="mt-2 text-muted-foreground">{t("error.body")}</p>
+      <p className="mt-2 text-muted-foreground">{t(navigator.onLine ? "error.body" : "error.notSaved")}</p>
       <div className="mt-5 flex flex-wrap gap-2">
         <button
           type="button"

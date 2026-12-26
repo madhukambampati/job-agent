@@ -19,6 +19,9 @@ import { AppErrorBoundary, NotFound, RouteError, RoutePending } from "@/componen
 let storageIssue = false;
 const storageReady = initWorkspaceStorage().catch(() => { storageIssue = true; });
 listenForInstall();
+// A part of the site that was never opened can't load offline. Say so instead of showing the browser's own message.
+// Online the message stays as it is: the router recognises it and reloads once, which picks up a new release.
+window.addEventListener("vite:preloadError", e => { if (!navigator.onLine && e.payload instanceof Error) e.payload.message = tNow("error.notSaved"); });
 registerOffline();
 
 const router = createRouter({
@@ -49,7 +52,7 @@ if (mountable) void storageReady.then(() => loadLocale(initialLocale())).finally
       <AppErrorBoundary>
       {storageIssue && <p role="alert" className="m-4 rounded-xl border border-destructive p-4 text-destructive">{tNow("restore.recoveryBlocked")}</p>}
       <LocaleProvider>
-        <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
+        <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
           <RouterProvider router={router} />
         </ThemeProvider>
       </LocaleProvider>

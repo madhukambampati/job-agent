@@ -290,6 +290,7 @@ export function flattenForms(doc: PDFDocument): number {
     throw new Error("This form cannot be safely flattened because a field's visible appearance could not be generated. Keep the original and save it with appearances in a PDF editor first. No flattened file was created.");
   }
   form.flatten({ updateFieldAppearances: false });
+  if (!form.getFields().length) doc.catalog.delete(PDFName.of("AcroForm"));
   return n;
 }
 

@@ -1,10 +1,6 @@
 /** Build-time approval only. No URL, browser preference or remote configuration can enable these.
  * Redaction also requires independent object, metadata and rendered-output review. */
 export const releaseFlags = {
-  "aadhaar-validator": false,
-  "pan-validator": false,
-  "sin-validator": false,
-  "totp-generator": false,
   "redact-pdf": true,
 } as const;
 

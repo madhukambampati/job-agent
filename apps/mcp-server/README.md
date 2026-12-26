@@ -18,11 +18,11 @@ The full list, with arguments, is in [docs/platform/MCP_TOOLS.md](../../docs/pla
 | developer | 37 | JSON format, validate and convert, Base64/32, JWT, UUID/ULID, cron, SQL formatter, subnet, Markdown to HTML |
 | data | 19 | CSV ⇄ JSON/SQL/Markdown, CSV sort, filter, dedupe and summary, JSON query and flatten, YAML/XML to JSON |
 | text | 32 | case, slug, sort, dedupe, find and replace, word counter, text compare, readability, extract emails and links |
-| security | 13 | hashes, file checksum, HMAC, TOTP, password generator and strength, certificate decoder, hash identifier |
+| security | 12 | hashes, file checksum, HMAC, password generator and strength, certificate decoder, hash identifier |
 | everyday | 28 | calculator, dates and ages, units, percentages, time zones, statistics, fractions |
 | finance | 7 | loan EMI with schedule, compound and simple interest, savings goal, bill split, pay and overtime |
 | student | 4 | GPA, attendance, weighted grade, APA/MLA citations |
-| government | 4 | GSTIN, PAN, Aadhaar (Verhoeff) and SIN format checks |
+| government | 1 | GSTIN format check |
 | pdf | 22 | info, merge, split, extract, delete, rotate, reorder, interleave, page numbers, watermark, n-up, booklet, crop, protect, unlock, attachments, extract images, images or text to PDF |
 | image | 16 | image info (EXIF, GPS, DPI), remove metadata losslessly, set DPI, and PNG effects: grayscale, blur, sharpen, pixelate, border, square, round corners, remove a colour, crop, palette |
 
@@ -41,7 +41,7 @@ also writes `THIRD_PARTY_NOTICES.txt` and `SHA256SUMS`.
 
 **Size.** The tools themselves are 1.1 MB. Almost all of a standalone binary's size is the JavaScript runtime
 inside it. A ~20 MB standalone binary would need a much smaller runtime than Bun or Node, and those lack
-APIs these tools use (Web Crypto for hashes and TOTP, `Intl.Segmenter` for word counts, zlib for PNG).
+APIs these tools use (Web Crypto for hashes, `Intl.Segmenter` for word counts, zlib for PNG).
 If Node is already installed, the 1.1 MB file is the small option.
 
 ## Connect it to an agent

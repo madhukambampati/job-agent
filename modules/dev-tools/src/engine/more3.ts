@@ -119,11 +119,16 @@ export function shellWords(text: string): string[] {
   return out;
 }
 export interface Request { url: string; method: string; headers: [string, string][]; body?: string }
+const VALUE = /^(-[XHdubAeomxw]|--(request|header|data|data-raw|data-ascii|data-binary|data-urlencode|json|user|cookie|user-agent|referer|url|output|max-time|connect-timeout|proxy|retry|write-out|cacert|cert|key))$/;
+// These change how curl prints, retries or connects, not what the request says.
+const NO_VALUE = /^(-[#0-9afgijklnpqsvLNOSR]|--(silent|show-error|location|location-trusted|insecure|verbose|include|compressed|fail|fail-with-body|globoff|progress-bar|no-progress-meter|no-buffer|remote-name|remote-time|junk-session-cookies|tcp-nodelay|tcp-fastopen|no-keepalive|ipv4|ipv6|http1\.0|http1\.1|http2|http2-prior-knowledge|http3|tlsv1\.[0-3]|tlsv1|ssl-reqd|path-as-is|disable|parallel))$/;
 export function readCurl(text: string): Request {
   const w = shellWords(text);
   if (w.shift() !== "curl") throw new Error("Paste a command that starts with curl.");
   const headers: [string, string][] = [], data: string[] = [];
   let url = "", method = "", get = false, json = false;
+  // Joined short options: -sSLX POST means -s -S -L -X POST.
+  for (let i = 0; i < w.length; i++) { const m = /^-([#0-9afgijklnpqsvLNOSRGI]+)([XHdubAeFomxw].*)?$/.exec(w[i]!); if (m && !(i && VALUE.test(w[i - 1]!)) && w[i]!.length > 2) w.splice(i, 1, ...[...m[1]!].map(c => `-${c}`), ...(m[2] ? [`-${m[2]}`] : [])); }
   for (let i = 0; i < w.length; i++) {
     let a = w[i]!, given: string | undefined;
     if (/^--[\w-]+=/.test(a)) { given = a.slice(a.indexOf("=") + 1); a = a.slice(0, a.indexOf("=")); }
@@ -147,7 +152,8 @@ export function readCurl(text: string): Request {
     else if (a === "--url") url = val();
     else if (/^(-F|--form)$/.test(a)) throw new Error("File and form uploads (-F) can't be converted yet.");
     else if (/^(-o|--output|-m|--max-time|--connect-timeout|-x|--proxy|--retry|-w|--write-out|--cacert|--cert|--key)$/.test(a)) val();
-    else if (!a.startsWith("-") && !url) url = a;
+    else if (!a.startsWith("-")) { if (url) throw new Error("There is more than one web address in the command. Convert one request at a time."); url = a; }
+    else if (!NO_VALUE.test(a)) throw new Error(`The option ${a} isn't supported. Remove it, with its value if it has one, and try again.`);
   }
   if (!url) throw new Error("No web address found in the command.");
   if (!/^[a-z]+:\/\//i.test(url)) url = `http://${url}`;

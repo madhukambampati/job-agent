@@ -40,7 +40,7 @@ export default function MergePdf() {
       <PdfPicker label={tx("Choose PDFs")} onFiles={list.add} disabled={busy} />
       {list.notice && <p role="alert" className="text-sm font-medium text-destructive">{list.notice}</p>}
       <PdfFileList list={list} reorder thumbnails disabled={busy} />
-      {!!list.ready.length && <p role="status" className="text-sm text-muted-foreground">{tx("{files} documents · {pages} total pages. Drag documents to change their order, or use the up/down buttons. Choose PDFs again to add more.", { files: list.ready.length, pages })}</p>}
+      {!!list.ready.length && <p role="status" className="text-sm text-muted-foreground">{list.ready.length === 1 ? tx("1 document · {pages} total pages.", { pages }) : tx("{files} documents · {pages} total pages. Drag documents to change their order, or use the up/down buttons. Choose PDFs again to add more.", { files: list.ready.length, pages })}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="primary" disabled={list.ready.length < 2 || busy || waiting} onClick={() => void merge()}>
           {busy ? tx("Merging…") : list.ready.length ? tx("Merge {count} PDFs", { count: list.ready.length }) : tx("Merge PDFs")}

@@ -62,7 +62,7 @@ test("Wi-Fi, contact and UPI codes scan, and the scanner reads them back", async
   await page.getByLabel("UPI ID").fill("shop@example"); await page.getByRole("button", { name: "Create QR code" }).click();
   await save(page, () => page.getByRole("button", { name: "Download upi-qr-code.svg" }).click());
   await page.goto("/wifi-qr-code");
-  await page.getByLabel("Network name").fill("Guest;1"); await page.getByLabel("Password").fill("long password"); await page.getByRole("button", { name: "Create QR code" }).click();
+  await page.getByLabel("Network name").fill("Guest;1"); await page.getByLabel("Password", { exact: true }).fill("long password"); await page.getByRole("button", { name: "Create QR code" }).click();
   const { bytes } = await save(page, () => page.getByRole("button", { name: "Download wifi-qr-code.png" }).click());
   const p = await pixels(page, bytes); expect(jsQR(new Uint8ClampedArray(p.data), p.width, p.height)?.data).toBe("WIFI:T:WPA;S:Guest\\;1;P:long password;;");
   await page.goto("/qr-code-scanner"); await page.locator("main input[type=file]").setInputFiles({ name: "q.png", mimeType: "image/png", buffer: bytes });

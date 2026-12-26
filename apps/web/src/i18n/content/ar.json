@@ -2656,5 +2656,7 @@
   "Tokens are signed on this device and never uploaded. Use a test secret. A lost secret cannot be recovered.": "تُوقَّع الرموز على هذا الجهاز ولا تُرفع أبدًا. استخدم سرًا للاختبار. لا يمكن استعادة السر المفقود.",
   "Locking happens on this device and nothing is uploaded. If you lose the passphrase, your data cannot be recovered. No lock is perfect: a weak passphrase can be guessed.": "يتم القفل على هذا الجهاز ولا يُرفع شيء. إذا فقدت عبارة المرور فلا يمكن استعادة بياناتك. لا يوجد قفل مثالي: يمكن تخمين عبارة المرور الضعيفة.",
   "Check the name and UPI ID before you share the code. Money sent to a wrong ID may not come back.": "تحقق من الاسم ومعرّف UPI قبل مشاركة الرمز. قد لا يعود المال المرسل إلى معرّف خاطئ.",
-  "Use only for real transactions. Check names, amounts, taxes and local rules before sending. This is not accounting or tax advice.": "استخدمه للمعاملات الحقيقية فقط. تحقق من الأسماء والمبالغ والضرائب والقواعد المحلية قبل الإرسال. هذه ليست نصيحة محاسبية أو ضريبية."
+  "Use only for real transactions. Check names, amounts, taxes and local rules before sending. This is not accounting or tax advice.": "استخدمه للمعاملات الحقيقية فقط. تحقق من الأسماء والمبالغ والضرائب والقواعد المحلية قبل الإرسال. هذه ليست نصيحة محاسبية أو ضريبية.",
+  "1 document · {pages} total pages.": "مستند واحد · إجمالي الصفحات: {pages}.",
+  "Show password": "إظهار كلمة المرور"
 }
