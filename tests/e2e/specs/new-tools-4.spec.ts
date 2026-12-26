@@ -26,6 +26,8 @@ test("new PDF pages are accessible and fit a 320 px screen", async ({ page }) =>
   const bytes = await form.save();
   for (const id of ["powerpoint-to-pdf", "fill-pdf-form", "annotate-pdf", "delete-blank-pdf-pages", "change-pdf-password"]) {
     await page.goto(`/${id}`); await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // The static summary has a heading too. Check the interactive tool after it replaces that summary.
+    await expect(page.locator('main input[type="file"]').first()).toBeAttached();
     if (id !== "powerpoint-to-pdf") await choose(page, "a.pdf", bytes);
     if (id === "fill-pdf-form") await expect(page.getByLabel("name", { exact: true })).toBeVisible();
     if (id === "annotate-pdf") { await expect(page.getByTestId("annotate-page")).toBeVisible(); await page.getByLabel("Your text").fill("Hi"); await page.getByRole("button", { name: "Add in the middle" }).click(); }

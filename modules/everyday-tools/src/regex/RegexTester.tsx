@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
-import { asLiteral, CHEAT_SHEET, FLAG_HELP, segments, type RegexResponse } from "./engine";
+import { asLiteral, CHEAT_SHEET, FLAG_HELP, runRegex, segments, type RegexResponse } from "./engine";
 import { RegexRunner } from "./runner";
 
 const FLAGS = ["g", "i", "m", "s", "u", "y"] as const;
@@ -12,6 +12,11 @@ const EXAMPLES: { name: string; pattern: string; flags: string; text: string }[]
   { name: "Unicode words", pattern: "\\p{L}+", flags: "gu", text: "Hello नमस्ते హలో Привет 你好" },
 ];
 
+// Compute only this small, fixed example here. An automatic worker fetch on
+// page load can be interrupted by immediate navigation in WebKit.
+const starter = EXAMPLES[0];
+const starterResult = runRegex(starter);
+
 const MARK_COLORS = ["bg-yellow-300/70 dark:bg-yellow-500/50", "bg-sky-300/70 dark:bg-sky-500/50"];
 
 export default function RegexTester() {
@@ -20,7 +25,7 @@ export default function RegexTester() {
   const [text, setText] = useState(EXAMPLES[0].text);
   const [replaceOn, setReplaceOn] = useState(false);
   const [replacement, setReplacement] = useState("$<day>/$<month>/$<year>");
-  const [res, setRes] = useState<RegexResponse | null>(null);
+  const [res, setRes] = useState<RegexResponse | null>(starterResult);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const runner = useRef<RegexRunner | null>(null);
@@ -31,6 +36,13 @@ export default function RegexTester() {
   }, []);
 
   useEffect(() => {
+    if (!replaceOn && pattern === starter.pattern && flags === starter.flags && text === starter.text) {
+      runner.current?.dispose();
+      setRes(starterResult);
+      setBusy(false);
+      return;
+    }
+    // All other inputs, including edits and replacements, use the time-limited worker.
     let live = true;
     const t = setTimeout(async () => {
       if (!runner.current) return;
