@@ -29,7 +29,7 @@ export const RENT_AGREEMENT: Paper = {
     { key: "landlord", label: "Landlord's name", example: "Ravi Kumar" }, { key: "tenant", label: "Tenant's name", example: "Asha Reddy" },
     { key: "laddress", label: "Landlord's address", type: "area", example: "12 Park Road, Hyderabad" }, { key: "taddress", label: "Tenant's permanent address", type: "area", example: "4 Temple Street, Vijayawada" },
     { key: "address", label: "Address of the rented home", type: "area", wide: true, example: "Flat 302, Lake View, Hyderabad 500001" },
-    { key: "start", label: "Start date", type: "date", example: "2026-04-01" }, { key: "months", label: "Length (months)", type: "number", def: "11" },
+    { key: "start", label: "Start date", type: "date", example: "2026-04-01" }, { key: "months", label: "Length (months)", type: "number", def: "11", hint: "The term ends the day before the matching date. If that date does not exist, it ends on the last day of that month." },
     { key: "rent", label: "Monthly rent (₹)", type: "number", example: "18000" }, { key: "deposit", label: "Security deposit (₹)", type: "number", example: "36000" },
     { key: "due", label: "Rent is due by day", type: "number", def: "5" }, { key: "notice", label: "Notice period (months)", type: "number", def: "1" },
     { key: "raise", label: "Rent increase on renewal (%)", type: "number", def: "5" }, { key: "city", label: "City", example: "Hyderabad" },
@@ -37,7 +37,11 @@ export const RENT_AGREEMENT: Paper = {
   text: v => {
     const rent = amount(v.rent!), dep = amount(v.deposit!), n = (k: string, max: number) => { const x = Number(v[k]); if (!Number.isInteger(x) || x < 1 || x > max) throw new Error("Check the length, due day and notice period."); return x; };
     const months = n("months", 120), due = n("due", 28), notice = n("notice", 12), one = (s: string) => s.trim().replace(/\s*\n\s*/g, ", ");
-    const [y, m, d] = v.start!.split("-").map(Number), end = new Date(y!, m! - 1 + months, d! - 1), iso = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
+    const [y, m, d] = v.start!.split("-").map(Number);
+    const lastDay = new Date(y!, m! + months, 0).getDate();
+    // Day zero gives the preceding month's last day for a term starting on the first.
+    const end = new Date(y!, m! - 1 + months, Math.min(d! - 1, lastDay));
+    const iso = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
     return `RENTAL AGREEMENT (DRAFT)
 
 This agreement is made at ${v.city} on ${day(v.start!)} between:
@@ -47,7 +51,7 @@ ${v.tenant}, of ${one(v.taddress!)} (the "Tenant").
 
 1. The home. The Landlord lets to the Tenant the home at ${one(v.address!)}, to live in only.
 
-2. Period. The tenancy is for ${months} months, from ${day(v.start!)} to ${day(iso)}. It may be renewed if both agree in writing.
+2. Period. The tenancy is for ${months} ${months === 1 ? "month" : "months"}, from ${day(v.start!)} to ${day(iso)}. It may be renewed if both agree in writing.
 
 3. Rent. The rent is ${rupees(rent)} (${inWords(rent)}) a month, paid by day ${due} of each month. The Landlord gives a receipt for each payment.
 
@@ -223,25 +227,47 @@ export const SEATING: Paper = {
     if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1 || rows > 15 || cols > 12) throw new Error("Use 1 to 15 rows and 1 to 12 seats in a row.");
     const plan = seat(classes, rows, cols), names = (v.rooms ?? "").split(",").map(x => x.trim()).filter(Boolean);
     if (!plan.length) throw new Error("Add at least one roll number.");
-    return plan.map((room, i) => `<h1${i ? ' style="page-break-before:always"' : ""}>${esc(v.school!)}</h1><p>${esc(v.exam!)}${v.date ? ` · ${day(v.date)}` : ""} · <b>${esc(names[i] ?? `Room ${i + 1}`)}</b> · ${room.flat().filter(Boolean).length} students</p><p>Board / teacher's desk</p><table>${room.map(r => `<tr>${r.map(c => { const [a, b] = c.split("\n"); return `<td style="width:${100 / cols}%">${c ? `<b>${esc(b!)}</b><br><small>${esc(a!)}</small>` : "&nbsp;"}</td>`; }).join("")}</tr>`).join("")}</table>`).join("");
+    return plan.map((room, i) => {
+      const count = room.flat().filter(Boolean).length;
+      return `<h1${i ? ' style="page-break-before:always"' : ""}>${esc(v.school!)}</h1><p>${esc(v.exam!)}${v.date ? ` · ${day(v.date)}` : ""} · <b>${esc(names[i] ?? `Room ${i + 1}`)}</b> · ${count} ${count === 1 ? "student" : "students"}</p><p>Board / teacher's desk</p><table>${room.map(r => `<tr>${r.map(c => { const [a, b] = c.split("\n"); return `<td style="width:${100 / cols}%">${c ? `<b>${esc(b!)}</b><br><small>${esc(a!)}</small>` : "&nbsp;"}</td>`; }).join("")}</tr>`).join("")}</table>`;
+    }).join("");
   },
 };
+
+// Consume the whole timing field. An unrecognized word must never vanish from a printed chart.
+function medicineRows(line: string, number: number) {
+  const [name, dose, ...parts] = line.split(",").map(s => s.trim());
+  const invalid = () => new Error("Check line " + number + ". Enter a name, dose and valid times such as morning or 14:00. Use the Notes field for other instructions.");
+  if (!name || !dose || !parts.length || parts.some(s => !s)) throw invalid();
+  let times = parts.join(" ");
+  const meal = /(?:^|\s)((?:before|after)\s+food)$/i.exec(times);
+  if (meal) times = times.slice(0, meal.index).trim();
+  if (!times) throw invalid();
+
+  const tokens = times.toLowerCase().replace(/(\d)\s+(am|pm)\b/g, "$1$2").split(/\s+/);
+  return tokens.map(token => {
+    if (!/^(morning|noon|afternoon|evening|night)$/.test(token)) {
+      const clock = /^(\d{1,2})(?:[:.](\d{2}))?(am|pm)?$/.exec(token);
+      if (!clock) throw invalid();
+      const hour = Number(clock[1]);
+      if (Number(clock[2] ?? 0) > 59 || (clock[3] ? hour < 1 || hour > 12 : !clock[2] || hour > 23)) throw invalid();
+    }
+    return { name, dose, t: token[0]!.toUpperCase() + token.slice(1), food: meal?.[1] ?? "" };
+  });
+}
+
 
 export const MEDICINE: Paper = {
   id: "medicine-schedule", name: "Medicine Schedule", file: "medicine-schedule", notice: "Follow your doctor's prescription. Generated with Toolkit — verify details before use. Not medical advice.", landscape: true, margin: 36,
   fields: [
     { key: "name", label: "Name", example: "Lakshmi Reddy" }, { key: "start", label: "Start date", type: "date", example: "2026-04-06" },
-    { key: "list", label: "One medicine per line: name, dose, times", type: "area", wide: true, hint: "Times: morning, noon, evening, night, or a clock time. Add “before food” or “after food” at the end.", example: "Tablet A, 1 tablet, morning night, after food\nSyrup B, 5 ml, 14:00, before food" },
+    { key: "list", label: "One medicine per line: name, dose, times", type: "area", wide: true, hint: "Separate name, dose and times with commas. Use morning, noon, afternoon, evening, night or a clock time like 14:00. Separate times with spaces. You can add “before food” or “after food” at the end.", example: "Tablet A, 1 tablet, morning night, after food\nSyrup B, 5 ml, 14:00, before food" },
     { key: "phone", label: "Doctor's or emergency phone", optional: true, example: "00000 00000" }, { key: "note", label: "Notes", optional: true, wide: true },
   ],
   css: "h1{font-size:18pt;margin:0} p{margin:3pt 0} table{width:100%;border-collapse:collapse;margin-top:8pt} td,th{border:1px solid #555555;padding:7pt;text-align:left}",
   html: v => {
-    const rows = v.list!.split("\n").filter(l => l.trim()).flatMap(l => {
-      const [name = "", dose = "", times = "", ...food] = l.split(",").map(x => x.trim());
-      const at = times.toLowerCase().match(/morning|noon|afternoon|evening|night|\d{1,2}[:.]\d{2}(?:\s*[ap]m)?|\d{1,2}\s*[ap]m/g);
-      if (!name || !dose || !at) throw new Error(`Write a medicine like this: Tablet A, 1 tablet, morning night (${l.trim()})`);
-      return at.map(t => ({ name, dose, t: t[0]!.toUpperCase() + t.slice(1), food: food.join(", ") }));
-    });
+    const rows = v.list!.split("\n").flatMap((line, i) => line.trim() ? medicineRows(line, i + 1) : []);
+    if (!rows.length) throw new Error("Enter at least one medicine.");
     if (rows.length > 60) throw new Error("This is too long for one chart. Split it in two.");
     const [y, m, d] = v.start!.split("-").map(Number), date = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
     const week = Array.from({ length: 7 }, (_, i) => date.format(new Date(y!, m! - 1, d! + i)));
