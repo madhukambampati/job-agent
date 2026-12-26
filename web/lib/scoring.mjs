@@ -82,6 +82,11 @@ const claimPatterns = [
   // An architecture or service-to-service interaction shows distribution.
   // A technology list containing only "microservices" remains related.
   ['Distributed systems', /\b(?:micro[- ]?services?(?:[- ]based)? (?:system|architecture)s?|(?:communication|messaging|interactions?|integration|transactions?) (?:between|across) (?:multiple |independent )?micro[- ]?services|(?:event[- ]driven|interconnected|communicating) micro[- ]?services)\b/gi],
+  // "Test web apps end to end with Playwright" describes the practice without
+  // naming it. An end-to-end product, process or delivery does not.
+  ['End-to-end testing', /\b(?:test|tests|tested|testing)\b(?:[^.;:,\n]|\.(?=\S)){1,60}? end[- ]to[- ]end(?=\s*(?:$|[.,;)]|(?:with|using|in|across|through|via)\b))/gim],
+  ['UI testing', /\bUI(?:(?: and | & |\/)(?:API|backend|mobile|integration))? (?:test )?automation\b/g],
+  ['API testing', /\bAPI(?:(?: and | & |\/)(?:UI|backend|mobile|integration))? (?:test )?automation\b/g],
   ['ETL', /\bextract(?:ion)?[ ,/-]+transform(?:ation)?[ ,/-]+(?:and )?load(?:ing)?\b/gi],
   ['ELT', /\bextract(?:ion)?[ ,/-]+load(?:ing)?[ ,/-]+(?:and )?transform(?:ation)?\b/gi],
 ];
@@ -107,15 +112,26 @@ export function skillClaims(text) {
 const optional = /\b(?:preferred|nice[- ]to[- ]have|desirable|bonus|optional|ideally|is a plus|an asset|would be a plus|good to have|not (?:strictly )?required)\b/i;
 // "An essential industry" describes the business. Reserve essential for
 // express skill requirements and keep generic hiring copy out of the score.
-const mandatory = /\b(?:required|mandatory|must|minimum|at least|need to have|non[- ]negotiable|(?:is|are) essential)\b|^essential(?:\s*[:–-]|\s+(?:skills?|qualifications?|requirements?)\b)|\bessential[.!]?$/i;
+const mandatory = /\b(?:(?<!\bas )required|mandatory|must|minimum|at least|need to have|non[- ]negotiable|(?:is|are) essential(?! (?:to|for) (?:our|the company)))\b|^essential(?:\s*[:–-]|\s+(?:skills?|qualifications?|requirements?)\b)|\bessential[.!]?$/i;
 const hiringCopy = /^(?:(?:recruitment |staffing )?agencies (?:are|must|should|may)\b|(?:if (?:a )?)?reasonable accommodations?\b|(?:pay )?rate:\s*[$£€\d]|(?:apply|send your (?:resume|cv)) (?:now|today)\b)/i;
+// Company copy, hiring steps and conditions checked after an offer. None is a
+// manual requirement. Skills named in the same line still count.
+const companyCopy = /^(?:(?:at [\p{L}\d .&'’-]{2,40}, )?(?:we|our|we['’](?:re|ve))\b|connect with us\b|learn (?:more|what)\b|originally posted on\b|(?:this is an? )?(?:remote|hybrid|on-?site|full[- ]time|part[- ]time|permanent)(?: (?:role|position|job|work environment))?[.]?$|[$£€]\s?\d|rates?\s*:|\(?please read\b|(?:some|a few) of the (?:benefits|perks)\b|competitive (?:salary|pay|compensation)\b|final hiring decisions?\b)|\b(?:(?:criminal|background|credit|reference) checks?|social insurance|(?:2[1-9]|[3-9]\d)\+? years)\b|\bas (?:required|needed)[.]?$/iu;
+// "The product must scale" is about the product. A bare "must" sets a
+// requirement only at the start or when its subject is the applicant.
+const otherSubject = line => {
+  const hit = /\bmust\b/i.exec(line);
+  if (!hit || mandatory.test(line.replace(/\bmust\b/gi,''))) return false;
+  const before = line.slice(0,hit.index).trim();
+  return !!before && !/\b(?:you|candidates?|applicants?|individuals?|who|person|engineers?|testers?|developers?|analysts?|consultants?|resources?|also|and)$/i.test(before);
+};
 // An invitation to apply despite gaps is not another missing credential.
 const encouragement = /^(?:you (?:do not|don['’]t) need to (?:match|meet|satisfy) (?:all|every) (?:the )?(?:lines?|requirements?|qualifications?|skills?|criteria)(?: (?:below|above|listed))?|if (?:most of )?(?:it|this|that|the above) describes you, (?:please )?apply(?: anyway)?)[.!:]?$/i;
 const headings = [
   ['preferred', /^(?:nice[- ]to[- ]haves?(?: skills| qualifications)?|preferred(?: skills| qualifications| experience)?|bonus(?: points)?|optional|good to have|desirable(?: skills)?)$/i],
-  ['required', /^(?:must[- ]haves?(?: skills| qualifications)?|you have|required|minimum|essential|mandatory|(?:(?:key|basic|minimum|required|essential|technical|mandatory|job) )?(?:qualifications|skills|requirements|experience)|what you(?: will|['’]ll)? (?:bring|need)|to be successful in this role you will|what we(?: are|['’]re) looking for)$/i],
-  ['ignore', /^(?:about (?:us|the company)|(?:(?:overview of|our|company|flexible|compensation (?:and|&)) )?benefits(?: package)?|perks|what we offer|why you(?: will|['’]ll) love it here|how to apply|equal opportunity|compensation)$/i],
-  ['general', /^(?:additional information|about (?:you|the role)|responsibilities|job description|the role|what you(?: will|['’]ll) (?:be doing|do)|role overview|key responsibilities|duties|your role|success outcomes|what success looks like|next steps)$/i],
+  ['required', /^(?:must[- ]haves?(?: skills| qualifications)?|you have|required|minimum|essential|mandatory|(?:(?:key|basic|minimum|required|essential|technical|mandatory|job) )?(?:qualifications|skills|requirements|experience)|(?:core|soft|professional) (?:qualifications|skills)|technical\s*[-–—]+\s*must have|what you(?: will|['’]ll)? (?:bring|need)|this role might be for you.{0,40}|to be successful in this role you will|what we(?: are|['’]re) looking for)$/i],
+  ['ignore', /^(?:about (?:us|the company)|(?:(?:overview of|our|company|flexible|compensation (?:and|&)) )?benefits(?: package)?|perks|what we offer|why you(?: will|['’]ll) love it here|how to apply|equal opportunity|compensation|why (?:you(?: will|['’]ll) love working (?:here|with us)|(?:join|work (?:at|with|for)) .{2,40})|(?:perks|benefits) (?:and|&) (?:perks|benefits)|(?:employee|some of the|we provide) (?:benefits|perks)\b.{0,60}|what['’]s in it for you|working for you|life at .{2,40}|(?:our |the )?(?:interview|hiring|recruitment|application) process|(?:our commitment to )?(?:diversity|equity|inclusion)(?:[ ,&]+(?:and |& )?(?:diversity|equity|inclusion|belonging)){1,3}|you should(?: not|n['’]t) apply if)$/i],
+  ['general', /^(?:additional information|about (?:you|the role)|responsibilities|job description|the role|what you(?: will|['’]ll) (?:be doing|do)|role overview|key responsibilities|duties|your (?:role|mission|responsibilities)(?: as .{2,70})?|(?:in this role,? )?you(?: will|['’]ll)(?: be (?:responsible for|expected to))?|success outcomes|role summary|job summary|highlights|current vacancy|what success looks like|next steps)$/i],
 ];
 
 function* criteriaLines(posting) {
@@ -136,11 +152,11 @@ function* criteriaLines(posting) {
     for (const part of line.split(/,\s+(?=(?:preferred|optional|required|mandatory|must[- ]have|nice[- ]to[- ]have)\b)|(?<=\brequired|\bpreferred|\boptional|\bmandatory),\s+/i)) {
       if (/^(?:no|without)\b.*\brequired\b/i.test(part)) continue;
       const primary = part.replace(/\([^)]{0,200}\)/g,'');
-      const explicit = mandatory.test(primary);
+      const explicit = mandatory.test(primary) && !otherSubject(primary);
       const preferred = optional.test(primary) || /\((?:preferred|optional|bonus|nice to have)\)/i.test(part)
         || (!explicit && section === 'preferred');
       const strict = !preferred && (explicit || section === 'required');
-      const manual = strict && !/^join (?:us|our|the)\b/i.test(part) && (explicit || part.length < 80 || /\b(?:have|knowledge of|experience|fluency|proficien(?:t|cy))\b/i.test(part));
+      const manual = strict && !companyCopy.test(part) && !/^join (?:us|our|the)\b/i.test(part) && (explicit || (part.length < 80 && !otherSubject(primary)) || /\b(?:have|knowledge of|experience|fluency|proficien(?:t|cy))\b/i.test(part));
       yield {line:part, preferred, strict, manual};
     }
   }
@@ -408,7 +424,8 @@ function extractCriteria(posting) {
   const qualifications = new Set();
   const criteria = new Map();
   for (const { line, preferred, strict, manual } of criteriaLines(posting)) {
-    const tenures = durations(line);
+    // No posting asks for decades. That is the employer describing itself.
+    const tenures = durations(line).filter(t=>t.count<=20);
     // "4 years in test automation, QA or software development" offers
     // multiple career paths. QA is a domain, not a skill chip. Do not turn
     // the sole recognized skill in this list into a second, mandatory gate.

@@ -2,11 +2,19 @@
 
 ## Current phase
 
-December 26, 2026 · 0.6.18 candidate on `careerkit/migration`. The Word export, which the extension attaches to employer forms, had no page fitting. PDF export did.
+December 26, 2026 · 0.6.19 candidate on `careerkit/migration`. A check of 47 live Canadian testing jobs found company copy counted as unmet requirements.
+
+- For one applicant's resume, matches at 60% or above rose from 17 to 22 of 47. A comparison with 0.6.18 found no genuine requirement dropped.
+- 0.6.18 filled all approved fields on one live Greenhouse, Lever and Ashby job with synthetic details. Uploads were blocked and nothing was submitted.
+- Tests on Node 24. TypeScript, 429 Node checks, the build and all 29 Chromium workflows passed.
+- Next. Owner approval to publish 0.6.19, then check scores after the next feed refresh.
+
+## Prior release · 0.6.18
+
+December 26, 2026 · 0.6.18 on `careerkit/migration`, published with passing GitHub checks. The Word export, which the extension attaches to employer forms, had no page fitting. PDF export did.
 
 - An applicant's two-page resume had exported to Word as three pages in all three templates. It now exports as two in each, rendered with LibreOffice. Microsoft Word was not available to check.
 - Tests on Node 24. TypeScript, 426 Node checks, the build and all 29 Chromium workflows passed.
-- Next. Owner approval to publish 0.6.18, then confirm the GitHub check.
 
 ## Prior release · 0.6.17
 

@@ -85,3 +85,37 @@ test('a shared testing noun supports both terms without promoting unrelated uses
     assert.equal(scoreResume(other,'Mobile testing').breakdown[0].evidence,undefined);
   }
 });
+
+test('benefits, company copy and hiring steps never count as requirements', () => {
+  const real = ['Qualifications','3+ years of experience in software testing','Playwright','Strong written and spoken English'];
+  const skills = text => scoreResume('QA engineer',text).breakdown.map(row=>row.skill).sort();
+  const expected = skills(real.join('\n'));
+  assert.equal(expected.length,3);
+  const extras = ['We provide benefits surrounding all aspects of your life:\nYour health\nYour family',
+    'Some of the benefits we offer:\nLife and Disability\nEmployee Assistance Program','Life at Riverstone\nFun Club',
+    'Interview Process\nTechnical Interview (60 minutes)','Diversity, Equity & Inclusion\nEveryone belongs here',
+    'Originally posted on Example','Full Time','$120,000 - $135,000 a year','At Riverstone, we believe in people.',
+    'All candidates must successfully complete a criminal background check.','For more than 30 years we have led our field.',
+    'The solutions your team builds must support rapid iteration.','Join team projects as required.'];
+  for (const extra of extras) assert.deepEqual(skills([...real,extra].join('\n')),expected,extra);
+});
+
+test('company phrasing keeps the skills it asks for and later sections still count', () => {
+  const skills = text => scoreResume('QA engineer',text).breakdown.map(row=>row.skill);
+  assert.ok(skills('Requirements\nWe need 5+ years of experience in Java').some(skill=>/^5\+ years/.test(skill)));
+  assert.ok(skills('Requirements\nCandidates must be eligible to work in Canada.').length);
+  for (const heading of ['Your role as Test Developer','You will','Role Summary','Soft Skills','Requirements']) {
+    assert.ok(skills('Why join Riverstone\nFun Club\n'+heading+'\nMaintain Selenium tests').includes('Selenium'),heading);
+  }
+});
+
+test('described end-to-end, UI and API automation is evidence, delivery and products are not', () => {
+  const match = (resume,skill) => !!scoreResume(resume,'Requirements\n'+skill).breakdown.find(row=>row.skill===skill)?.evidence;
+  assert.ok(match('Tested React/Next.js applications end to end with Playwright.','End-to-end testing'));
+  assert.ok(match('Maintained UI and API automation using Selenium.','UI testing'));
+  assert.ok(match('Maintained UI and API automation using Selenium.','API testing'));
+  for (const resume of ['Tested APIs, delivered features end to end.','Tested end-to-end encryption products.','Owned delivery end to end.']) {
+    assert.equal(match(resume,'End-to-end testing'),false,resume);
+  }
+  assert.equal(match('Designed UI components for automation vendors.','UI testing'),false);
+});

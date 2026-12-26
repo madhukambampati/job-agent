@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.6.18 · Release candidate · December 26, 2026
+## 0.6.19 · Release candidate · December 26, 2026
+
+- Match scores no longer count benefits, company descriptions, interview steps, pay lines or background checks as requirements missing from a resume.
+- "Tested apps end to end", "UI automation" and "API automation" in a resume count as evidence for the matching skills.
+- Scores in job lists update after the next feed refresh.
+
+## 0.6.18 · Released · December 26, 2026
 
 - Word resumes use the same two-page fit as PDF resumes. A resume that would run slightly onto a third page gets tighter margins and spacing. Longer resumes keep their natural layout, and no text is removed.
 - Word resumes no longer add extra space between lines.
