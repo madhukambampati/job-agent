@@ -30,7 +30,7 @@ export default function AnnotatePdf() {
 
 function Editor({ item, onRestart }: { item: PdfItem; onRestart: () => void }) {
   const [tool, setTool] = useState<keyof typeof TOOLS>("text"), [colours, setColours] = useState<Record<string, string>>(COLOURS), [width, setWidth] = useState(2), [size, setSize] = useState(14), [text, setText] = useState("");
-  const [page, setPage] = useState(0), [marks, setMarks] = useState<Mark[]>([]), [draft, setDraft] = useState<Mark | null>(null), [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(0), [marks, setMarks] = useState<Mark[]>([]), [draft, showDraft] = useState<Mark | null>(null), [busy, setBusy] = useState(false);
   const [picture, setPicture] = useState<{ page: number; url: string; w: number; h: number } | null>(null), [failed, setFailed] = useState(false);
   const { results, setResults, error, setError } = usePdfResults([marks]), area = useRef<SVGSVGElement>(null), view = item.view!;
   useEffect(() => {
@@ -44,6 +44,8 @@ function Editor({ item, onRestart }: { item: PdfItem; onRestart: () => void }) {
   const ready = picture?.page === page ? picture : null, color = colours[tool]!;
   const at = (e: PointerEvent): Pt => { const r = area.current!.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * ready!.w, Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) * ready!.h]; };
   const add = (m: Mark) => setMarks(l => [...l, m]);
+  // The last move may not have rendered yet when the pointer is released, so the latest value is kept in a ref.
+  const latest = useRef<Mark | null>(null), setDraft = (m: Mark | null) => { latest.current = m; showDraft(m); };
   const write = (p: Pt) => { if (text.trim()) add({ kind: "text", page, color, at: p, text: text.trimEnd(), size }); };
   const down = (e: PointerEvent) => {
     if (!e.isPrimary || e.button || !ready) return;
@@ -52,8 +54,8 @@ function Editor({ item, onRestart }: { item: PdfItem; onRestart: () => void }) {
     e.currentTarget.setPointerCapture(e.pointerId);
     setDraft(tool === "pen" ? { kind: "pen", page, color, width, points: [p] } : { kind: tool, page, color, width, from: p, to: p });
   };
-  const move = (e: PointerEvent) => { if (!draft || !e.isPrimary) return; const p = at(e); setDraft(d => !d || d.kind === "text" ? d : d.kind === "pen" ? { ...d, points: [...d.points, p] } : { ...d, to: p }); };
-  const up = () => { if (draft && draft.kind !== "text" && (draft.kind === "pen" ? draft.points.length > 1 : Math.hypot(draft.to[0] - draft.from[0], draft.to[1] - draft.from[1]) > 3)) add(draft); setDraft(null); };
+  const move = (e: PointerEvent) => { const d = latest.current; if (!d || d.kind === "text" || !e.isPrimary) return; const p = at(e); setDraft(d.kind === "pen" ? { ...d, points: [...d.points, p] } : { ...d, to: p }); };
+  const up = () => { const draft = latest.current; if (draft && draft.kind !== "text" && (draft.kind === "pen" ? draft.points.length > 1 : Math.hypot(draft.to[0] - draft.from[0], draft.to[1] - draft.from[1]) > 3)) add(draft); setDraft(null); };
   const nudge = (i: number, dx: number, dy: number) => setMarks(l => l.map((m, k) => { if (k !== i) return m; const go = ([x, y]: Pt): Pt => [x + dx, y + dy]; return m.kind === "text" ? { ...m, at: go(m.at) } : m.kind === "pen" ? { ...m, points: m.points.map(go) } : { ...m, from: go(m.from), to: go(m.to) }; }));
   const save = async () => {
     setBusy(true); setError(null);

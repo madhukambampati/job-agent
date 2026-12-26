@@ -81,6 +81,10 @@ describe("developer", () => {
   test("SQL layout", () => {
     expect(E.formatSql("select a, b from t where x = 'a and b' and y > 1 order by a")).toBe("SELECT a, b\nFROM t\nWHERE x = 'a and b'\n  AND y > 1\nORDER BY a\n");
   });
+  test("SQL functions keep their bracket, keywords don't", () => {
+    expect(E.formatSql("select count(*), lower(u.name), max (x) from t where a in(1,2) and b = (select min(c) from s)")).toMatch(/^SELECT COUNT\(\*\), lower\(u\.name\), MAX\(x\)\nFROM t\nWHERE a IN \(1, 2\)\n {2}AND b = \(\s*SELECT MIN\(c\)/);
+    expect(E.formatSql("insert into t (a, b) values (1, now())")).toContain("t (a, b)\nVALUES (1, now())");
+  });
   test("Base32 (RFC 4648 vectors)", () => {
     for (const [i, o] of [["", ""], ["f", "MY======"], ["fo", "MZXQ===="], ["foobar", "MZXW6YTBOI======"]]) {
       expect(E.base32Encode(new TextEncoder().encode(i!))).toBe(o);

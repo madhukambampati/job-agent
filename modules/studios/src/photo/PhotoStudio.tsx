@@ -63,7 +63,10 @@ export default function PhotoStudio() {
   const overlay = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<{ doc: PhotoDoc; layer: Layer; last: [number, number]; soft?: px.Pixels; mask?: px.Mask } | null>(null);
   const rectDrag = useRef<{ x: number; y: number } | null>(null);
-  const [rectBox, setRectBox] = useState<px.Rect | null>(null);
+  const [rectBox, showRectBox] = useState<px.Rect | null>(null);
+  // The last move may not have rendered yet when the pointer is released, so the latest value is kept in a ref.
+  const latestRect = useRef<px.Rect | null>(null);
+  const setRectBox = (r: px.Rect | null) => { latestRect.current = r; showRectBox(r); };
 
   const doc = hist.present;
   const layer = doc?.layers.find((l) => l.id === active) ?? doc?.layers[doc.layers.length - 1];
@@ -228,7 +231,8 @@ export default function PhotoStudio() {
   const onUp = () => {
     if (rectDrag.current && doc) {
       rectDrag.current = null;
-      if (rectBox && rectBox.w >= 2 && rectBox.h >= 2) setSel(px.rectMask(doc.width, doc.height, rectBox));
+      const box = latestRect.current;
+      if (box && box.w >= 2 && box.h >= 2) setSel(px.rectMask(doc.width, doc.height, box));
       setRectBox(null);
     }
     const s = stroke.current;

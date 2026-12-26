@@ -67,7 +67,10 @@ export default function AudioStudio() {
   const [speed, setSpeed] = useState(1.25);
   const stopRef = useRef<(() => void) | null>(null);
   const drag = useRef<{ id: string; mode: "move" | "start" | "end"; x0: number; start0: number; end0: number; moved: boolean } | null>(null);
-  const [preview, setPreview] = useState<Project | null>(null);
+  const [preview, showPreview] = useState<Project | null>(null);
+  // The last move may not have rendered yet when the pointer is released, so the latest value is kept in a ref.
+  const latest = useRef<Project | null>(null);
+  const setPreview = (p: Project | null) => { latest.current = p; showPreview(p); };
   const shown = preview ?? project;
   const total = projectDuration(shown);
   const sel = selected ? findClip(shown, selected) : null;
@@ -205,7 +208,7 @@ export default function AudioStudio() {
   const onPointerUp = () => {
     const d = drag.current;
     drag.current = null;
-    if (d?.moved && preview) { stopPlayback(); commit(preview); }
+    if (d?.moved && latest.current) { stopPlayback(); commit(latest.current); }
     setPreview(null);
   };
 
