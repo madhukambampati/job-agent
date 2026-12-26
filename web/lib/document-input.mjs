@@ -56,23 +56,27 @@ export function decodeText(bytes) {
 }
 
 export async function wordXml(bytes) {
-  let count = 0, expected;
+  const files = { 'word/document.xml':[1_200_000,500_000], 'word/_rels/document.xml.rels':[200_000,100_000] };
+  const sizes = {};
+  let count = 0;
   try {
     const { unzipSync } = await import('fflate');
     const archive = unzipSync(bytes, { filter(entry) {
       if (++count > 180) throw new ImportError('This Word archive contains too many entries.');
-      if (entry.name !== 'word/document.xml') return false;
-      if (expected !== undefined || !entry.originalSize || entry.originalSize > 1_200_000 || entry.size > 500_000) {
+      if (!Object.hasOwn(files, entry.name)) return false;
+      const [full, packed] = files[entry.name];
+      if (sizes[entry.name] !== undefined || !entry.originalSize || entry.originalSize > full || entry.size > packed) {
         throw new ImportError('This Word archive exceeds document limits.');
       }
-      expected = entry.originalSize;
+      sizes[entry.name] = entry.originalSize;
       return true;
     } });
     const body = archive['word/document.xml'];
-    if (!body || body.length !== expected) throw new ImportError('The Word file has no readable document.');
+    if (!body || body.length !== sizes['word/document.xml']) throw new ImportError('The Word file has no readable document.');
     const xml = decodeText(body);
     if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new ImportError('The Word document contains unsupported XML declarations.');
-    return xml;
+    const links = archive['word/_rels/document.xml.rels'];
+    return links ? linkedWords(xml, decodeText(links)) : xml;
   } catch (error) {
     if (error instanceof ImportError) throw error;
     throw new ImportError('This file could not be opened as a Word document. Choose a valid DOCX file.');
@@ -130,20 +134,38 @@ function joinWrapped(lines) {
 // "LinkedIn" is useless in an exported resume without its address. Replace a
 // bare label only with the web address already attached to it in the document.
 const linkHosts = { linkedin:/(?:^|\.)linkedin\.com$/, github:/(?:^|\.)github\.com$/, portfolio:/./, website:/./ };
+function addressFor(text, link) {
+  const label = text.trim().toLowerCase();
+  if (!Object.hasOwn(linkHosts, label) || !URL.canParse(link)) return '';
+  const url = new URL(link);
+  const address = (url.hostname.replace(/^www\./, '') + url.pathname).replace(/\/$/, '');
+  return /^https?:$/.test(url.protocol) && !url.username && !url.password && !url.port &&
+    linkHosts[label].test(url.hostname) && /^[\w./~%-]{4,120}$/.test(address) ? address : '';
+}
+
+// Word keeps link addresses in a separate part, keyed by relationship id.
+function linkedWords(xml, relationships) {
+  const attribute = (tag, name) => tag.match(new RegExp('\\s' + name + '="([^"]*)"'))?.[1] ?? '';
+  const targets = new Map([...relationships.matchAll(/<Relationship\s[^>]*>/g)]
+    .filter(([tag]) => /\/hyperlink$/.test(attribute(tag, 'Type')))
+    .map(([tag]) => [attribute(tag, 'Id'), attribute(tag, 'Target').replaceAll('&amp;', '&')]));
+  const words = /(<w:t(?:\s[^>]*)?>)([^<]*)(<\/w:t>)/g;
+  return xml.replace(/(<w:hyperlink\s[^>]*>)((?:(?!<w:hyperlink\s)[^])*?)<\/w:hyperlink>/g, (whole, open, body) => {
+    const address = addressFor([...body.matchAll(words)].map(match => match[2]).join(''), targets.get(attribute(open, 'r:id')) ?? '');
+    let first = true;
+    return address ? open + body.replace(words, (_, start, text, end) => {
+      const value = first ? address : ''; first = false; return start + value + end;
+    }) + '</w:hyperlink>' : whole;
+  });
+}
+
 function linkedAddress(item, links) {
-  const label = item.str.trim().toLowerCase();
   const [, , , , x, y] = item.transform ?? [];
-  if (!Object.hasOwn(linkHosts, label) || !Number.isFinite(x) || !Number.isFinite(y)) return item;
+  if (!Object.hasOwn(linkHosts, item.str.trim().toLowerCase()) || !Number.isFinite(x) || !Number.isFinite(y)) return item;
   const middle = x + item.width / 2, matches = links.filter(({ rect }) =>
     middle >= rect[0] && middle <= rect[2] && y + item.height / 2 >= rect[1] && y <= rect[3]);
-  if (matches.length !== 1) return item;
-  try {
-    const url = new URL(matches[0].url);
-    const address = (url.hostname.replace(/^www\./, '') + url.pathname).replace(/\/$/, '');
-    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.port ||
-        !linkHosts[label].test(url.hostname) || !/^[\w./~%-]{4,120}$/.test(address)) return item;
-    return { ...item, str:address };
-  } catch { return item; }
+  const address = matches.length === 1 ? addressFor(item.str, matches[0].url) : '';
+  return address ? { ...item, str:address } : item;
 }
 
 async function pages(task) {

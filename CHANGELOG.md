@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.6.22 · Release candidate · December 26, 2026
+## 0.6.23 · Release candidate · December 26, 2026
+
+- Private 1-tap asks fewer questions. A new **I live in Canada** box answers questions about living in Canada, and the saved city answers typed "where are you located" questions. Sponsorship questions that name no country use the saved answer only on jobs in Canada alone.
+- Word resumes keep the web address behind a bare "LinkedIn", "GitHub", "Portfolio" or "Website" link, as PDF resumes already did.
+
+## 0.6.22 · Released · December 26, 2026
 
 - **Company jobs** on the private 1-tap page. The owner adds a company by name or link and sees its open jobs live from the employer's public Greenhouse or Ashby list, with filters for software testing and Canada, a **New** mark and **1-tap Apply** where the form is supported.
 - Fixed Ashby multiple-choice questions. The cloud form reader missed their question text and treated required ones as optional.

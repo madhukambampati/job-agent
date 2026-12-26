@@ -36,6 +36,19 @@ test('a saved choice titled Phone Number never replaces the phone',()=>{
     {person:{tel:'4165550100'},answers:[{question:'Phone Number',answer:'No - texts'}],facts:{}});
   assert.equal(plan.actions[0].value,'4165550100');assert.deepEqual(plan.actions[1].picks,[1]);
 });
+test('home, place and unnamed-country sponsorship answers stay narrow',()=>{
+  const facts={workCanada:'Yes',sponsorship:'No',workedBefore:'No',livesCanada:'Yes'},person={location:'Toronto, Ontario, Canada'};
+  const run=(label,kind='radio',canada=true)=>{const plan=decideAnswers([{n:0,kind,label,name:'q',required:true,...(kind==='radio'&&{options:['Yes','No']})}],{person,answers:[],facts,canada});
+    return plan.missing.length?'ask':plan.actions[0].value??plan.actions[0].picks[0];};
+  for(const label of ['Do you currently reside in Canada?','Are you located in Canada or the US?','Do you currently reside in the Canada?']) assert.equal(run(label),0,label);
+  for(const label of ['Are you based in Canada or willing to relocate?','Do you currently reside in the US?','Do you currently reside in Canada or the US? Note: We are not able to hire in the province of Quebec.','Are you located in or near Toronto?']) assert.equal(run(label),'ask',label);
+  assert.equal(run('Do you now, or will you in the future, require immigration sponsorship to work at Example?'),1);
+  assert.equal(run('Do you now, or will you in the future, require immigration sponsorship to work at Example?','radio',false),'ask');
+  for(const label of ['Will you now or in the future require sponsorship for employment visa status (e.g., H-1B visa status)?','Do you require sponsorship to work in the United States?']) assert.equal(run(label),'ask',label);
+  assert.equal(run('Do you currently or have previously worked for Example, or any of our companies?'),1);
+  for(const label of ['Where are you currently located?','What city/country are you currently located?']) assert.equal(run(label,'text'),'Toronto, Ontario, Canada');
+  assert.equal(run('Where are you currently located?','combo'),'ask');
+});
 test('a Canadian work right answers a Canada or US question only',()=>{
   const ask=label=>decideAnswers([{n:0,kind:'radio',label,name:'q',required:true,options:['Yes','No']}],{person:{},answers:[],facts:{workCanada:'Yes',sponsorship:'No'},canada:true});
   assert.deepEqual(ask('Are you legally entitled to work in Canada or the US?').actions[0].picks,[0]);

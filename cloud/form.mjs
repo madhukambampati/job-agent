@@ -110,9 +110,14 @@ export function decideAnswers(fields, data) {
     if (/^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled) to work in (?:canada or (?:the )?(?:u\.?s\.?a?|united states)|(?:the )?(?:u\.?s\.?a?|united states) or canada)\s*\??\s*\*?$/i.test(label)) return 'workCanada';
     const sponsor = /sponsor/i.test(label), work = /\b(?:authori[sz]ed|eligible|entitled|legally|permitted|right)\b.{0,80}\bwork\b|\bwork\b.{0,40}\b(?:authori[sz]ation|eligib)/i.test(label);
     if (sponsor && canadian(label) && !elsewhere.test(label) && !/\beligib|\bcurrently authori/i.test(label) && /\b(?:requir|need)/i.test(label) && !/\bwithout\b|\bnot (?:requir|need)/i.test(label)) return 'sponsorship';
+    // Sponsorship for a Canadian posting that names no country means sponsorship in Canada.
+    if (data.canada === true && !elsewhere.test(label) && !/\bH-?1B\b|\bcountry\b/i.test(label) &&
+      /^(?:do|will) you (?:now,? (?:or )?|will you |in the future,? |or |currently )*(?:require|need) (?:immigration |visa |work |employment )*sponsorship\b[^.;]{0,90}\?*$/i.test(label)) return 'sponsorship';
     if (work && !sponsor && canadian(label) && !elsewhere.test(label) && !/\b(?:citizen|permanent resident|permit|visa)\b|\bnot\b/i.test(label)) return 'workCanada';
     if (/^(?:have you|are you|did you|were you)\b.{0,40}\b(?:previously|ever|before|formerly|currently|past)?\b.{0,60}\b(?:work(?:ed)?|employed)\b.{0,20}\b(?:at|for|by|with|here)\b/i.test(label) &&
       /\b(?:previously|ever|before|formerly|in the past)\b/i.test(label) && !/\b(?:competitor|government|public|agency|industry|remote)/i.test(label)) return 'workedBefore';
+    if (/^do you currently,? or have (?:you )?previously,? work(?:ed)? (?:for|at)\b/i.test(label) && !/\b(?:competitor|government|public|agency|industry)/i.test(label)) return 'workedBefore';
+    if (/^(?:do you (?:currently )?(?:reside|live)|are you (?:currently )?(?:based|located|living|residing)) in (?:the )?canada(?: or (?:the )?(?:u\.?s\.?a?|united states))?\s*\?*$/i.test(label)) return 'livesCanada';
     if (/\bhow did you (?:first |initially |originally )?(?:hear|learn|find)\b/i.test(label)) return 'source';
     if (/\b(?:18|eighteen)\b.{0,30}\b(?:years|older|age)\b/i.test(label)) return 'adult';
     if (/\b(?:salary|compensation|pay)\b/i.test(label) && /\b(?:expect\w*|desired|requirements?|target)\b/i.test(label) && !/\b(?:current|previous|history)\b/i.test(label)) return 'salary';
@@ -156,7 +161,10 @@ export function decideAnswers(fields, data) {
     const fact = exact === undefined && !key ? factFor(field.label) : '';
     // A texting choice can be titled "Phone Number". Its saved answer must not replace the phone.
     const typed = key && person[key] && ['text','textarea','number'].includes(field.kind);
-    let value = typed ? person[key] : exact ?? (key ? person[key] : fact ? facts[fact] : undefined);
+    // A typed "where are you" question takes the saved place. A fixed list still goes to the applicant.
+    const where = !key && exact === undefined && ['text','textarea'].includes(field.kind) &&
+      /^(?:where are you (?:currently )?(?:located|based|living)|(?:what|which|in what|in which) city(?: (?:and )?(?:country|province|state))? (?:are you|do you) (?:currently )?(?:located|based|living|live|reside)(?: in)?)$/.test(label);
+    let value = where ? person.location : typed ? person[key] : exact ?? (key ? person[key] : fact ? facts[fact] : undefined);
     if (field.kind === 'checkbox' || field.kind === 'radio' || field.kind === 'buttons') {
       if (field.kind === 'checkbox' && field.options.length === 1 && value === undefined) {
         const whole = field.label + ' ' + field.options[0];

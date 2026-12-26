@@ -324,3 +324,15 @@ test('a very long URL never wraps its bullet onto a separate PDF line', async ()
     assert.equal(items.map(item => item.str).join(''), '• ' + url);
   } finally { await task.destroy(); }
 });
+
+test('a Word resume keeps the address behind a bare link label',async()=>{
+  const {strToU8,zipSync}=await import('fflate'),{wordXml}=await import('../web/lib/document-input.mjs');
+  const link=(id,text)=>`<w:hyperlink r:id="${id}" w:history="1"><w:r><w:t>${text.slice(0,3)}</w:t></w:r><w:r><w:t xml:space="preserve">${text.slice(3)}</w:t></w:r></w:hyperlink>`;
+  const rel=(id,target)=>`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${target}" TargetMode="External"/>`;
+  const document='<w:document><w:p>'+link('r1','LinkedIn')+link('r2','GitHub')+link('r3','Case study')+link('r4','LinkedIn')+link('r9','GitHub')+'</w:p></w:document>';
+  const file=parts=>zipSync(Object.fromEntries(Object.entries(parts).map(([name,text])=>[name,strToU8(text)])));
+  const read=async parts=>[...(await wordXml(file(parts))).matchAll(/<w:hyperlink.*?<\/w:hyperlink>/g)].map(([part])=>part.replace(/<[^>]+>/g,''));
+  const rels='<Relationships>'+rel('r1','https://www.linkedin.com/in/alex-example/?a=1&amp;b=2')+rel('r2','https://github.com/alex-example')+rel('r3','https://example.com/work')+rel('r4','https://evil.example/in/alex')+'</Relationships>';
+  assert.deepEqual(await read({'word/document.xml':document,'word/_rels/document.xml.rels':rels}),['linkedin.com/in/alex-example','github.com/alex-example','Case study','LinkedIn','GitHub']);
+  assert.deepEqual(await read({'word/document.xml':document}),['LinkedIn','GitHub','Case study','LinkedIn','GitHub']);
+});

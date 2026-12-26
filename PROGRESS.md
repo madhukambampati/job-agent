@@ -2,6 +2,13 @@
 
 ## Current phase
 
+December 26, 2026 · 0.6.23 candidate on `careerkit/migration`. It reduces repeated one-tap questions and keeps link addresses from Word resumes. The public feed refreshed at 16:36 UTC and StoreSignal recovered on schedule.
+
+- Tests on Node 24. TypeScript, 450 Node checks, the build and all 31 Chromium workflows passed.
+- The deployed Worker's employer list lookup, browser start and a live Submit still need the owner's paired device.
+
+## Prior release · 0.6.22
+
 December 26, 2026 · 0.6.22 candidate on `careerkit/migration`. The public feed had no software testing job that one-tap could complete, because most Canadian QA listings come from boards that link to their own pages. Company jobs closes part of that gap.
 
 - Seven suggested employers had Canadian software testing openings on December 26. Six use supported forms. Okta uses its own form and offers a link only.

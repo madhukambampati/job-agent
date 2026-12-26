@@ -114,6 +114,7 @@ function Setup({saved}) {
     <p>Tick only what is true. If you leave one blank, the app asks you for that job.</p>
     {tick('workCanada','Yes','I am legally authorized to work in Canada')}
     {tick('sponsorship','No','I do not need visa sponsorship in Canada, now or in the future')}
+    {tick('livesCanada','Yes','I live in Canada')}
     {tick('adult','Yes','I am 18 or older')}
     {tick('workedBefore','No','I have never worked for the employers I apply to')}
     {tick('consent',true,'Accept required privacy notices and “my answers are accurate” statements for me')}
