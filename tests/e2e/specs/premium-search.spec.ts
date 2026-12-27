@@ -142,11 +142,19 @@ test("search ranks close titles, announces a single suggestion and clears an emp
   await expect(search).toHaveValue("merge pdf");
 });
 
-test("the focused skip link, menu controls and document name fit their regions", async ({ page }) => {
+test("the focused skip link, menu controls and document name fit their regions", async ({ page, browserName }) => {
+  let linkKey = "Tab";
+  if (browserName === "webkit") {
+    // With some macOS keyboard settings, only Option+Tab includes links.
+    // Probe plain HTML first so an app focus regression cannot change the key.
+    await page.setContent('<a href="#target">Link</a><input id="target">');
+    await page.keyboard.press("Tab");
+    if (await page.locator("input:focus").count()) linkKey = "Alt+Tab";
+  }
   await page.goto("/");
   const skip = page.getByRole("link", { name: "Skip to content" });
   await skip.waitFor({ state: "attached" });
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(linkKey);
   await expect(skip).toBeFocused();
   const skipBox = (await skip.boundingBox())!;
   const mast = (await page.getByRole("banner").boundingBox())!;

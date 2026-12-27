@@ -65,6 +65,13 @@ export function registerOffline() {
   let appearance = scheme.matches;
   let leaving: BeforeUnloadEvent | undefined;
   const leave = (event: BeforeUnloadEvent) => { leaving = event; };
+  const startup = new AbortController();
+  const { signal } = startup;
+  let retried = false;
+  let registering = false;
+  let watched: ServiceWorker | undefined;
+  const canStart = () => !signal.aborted && !document.hidden && navigator.onLine &&
+    (!leaving || leaving.defaultPrevented);
   const hide = () => {
     generation++;
     window.clearTimeout(timer);
@@ -73,6 +80,7 @@ export function registerOffline() {
   };
   const schedule = (changed = false) => {
     hide();
+    if (!canStart()) return;
     const token = generation;
     appearance = scheme.matches;
     // On a busy WebKit tab a timer can be delivered before an already queued
@@ -98,46 +106,90 @@ export function registerOffline() {
       }, settle);
     });
   };
-  const appearanceChanged = () => schedule(true);
   const restore = (event: PageTransitionEvent) => {
     if (!event.persisted) return;
     leaving = undefined;
     schedule();
   };
+  const finish = () => {
+    hide();
+    startup.abort();
+  };
+  const interrupted = (error?: unknown) => {
+    if (!canStart()) return; // Visibility, restoration or reconnect will reschedule.
+    if (!retried && !(error instanceof DOMException && error.name === "SecurityError")) {
+      retried = true;
+      schedule();
+      return;
+    }
+    finish();
+    emit({ supported: false, downloading: false });
+  };
+  const watch = (registration: ServiceWorkerRegistration) => {
+    const worker = registration.active ?? registration.waiting ?? registration.installing;
+    if (!worker) { interrupted(); return; }
+    if (worker === watched) return;
+    watched = worker;
+    // A failed install never resolves serviceWorker.ready. Detect the discarded
+    // worker so a connection lost during the shell download can recover too.
+    const changed = () => {
+      if (worker !== watched || signal.aborted) return;
+      if (worker.state === "redundant") {
+        worker.removeEventListener("statechange", changed);
+        interrupted();
+      } else if (worker.state === "activated") {
+        finish();
+        if (!navigator.serviceWorker.controller) void post("status", worker);
+      }
+    };
+    worker.addEventListener("statechange", changed, { signal });
+    changed();
+  };
   const register = async () => {
+    if (!canStart() || registering) return;
     // Whichever path won cancels the other before the first async lookup.
     hide();
     const currentGeneration = generation;
-    // A previous page can finish installing while this one is loading.
-    // Resolve its registration before queuing another script request.
-    const existing = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL).catch(() => undefined);
-    if (generation !== currentGeneration) return;
-    if (appearance !== scheme.matches) { schedule(true); return; }
-    // A different handler may have cancelled the navigation to protect an edit.
-    if (leaving && !leaving.defaultPrevented) return;
-    scheme.removeEventListener("change", appearanceChanged);
-    window.removeEventListener("beforeunload", leave);
-    window.removeEventListener("pagehide", hide);
-    window.removeEventListener("pageshow", restore);
-    const active = navigator.serviceWorker.controller ?? existing?.active;
-    if (active) {
-      void post(saveData() || !navigator.onLine ? "status" : "warm", active);
+    // An interrupted lookup does not prove there is no registration.
+    let existing: ServiceWorkerRegistration | undefined;
+    try {
+      existing = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
+    } catch (error) {
+      if (generation === currentGeneration) interrupted(error);
       return;
     }
+    if (generation !== currentGeneration || !canStart()) return;
+    if (appearance !== scheme.matches) { schedule(true); return; }
+    const active = navigator.serviceWorker.controller ?? existing?.active;
+    if (active) {
+      finish();
+      void post(saveData() ? "status" : "warm", active);
+      return;
+    }
+    if (existing?.installing || existing?.waiting) { watch(existing); return; }
+    registering = true;
     try {
-      if (!existing?.installing && !existing?.waiting) await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
-      // The normal controllerchange listener warms late assets. If the initial
-      // claim missed this tab, explicitly ask the active worker to take it.
-      const ready = await navigator.serviceWorker.ready;
-      if (!navigator.serviceWorker.controller && ready.active) void post("status", ready.active);
-    } catch { emit({ supported: false }); }
+      watch(await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`));
+    } catch (error) {
+      interrupted(error);
+    } finally {
+      registering = false;
+    }
   };
   // A theme change starts another render. WebKit may still be waiting to
   // deliver beforeunload for a reload requested during that transition.
-  scheme.addEventListener("change", appearanceChanged);
-  window.addEventListener("beforeunload", leave);
-  window.addEventListener("pagehide", hide);
-  window.addEventListener("pageshow", restore);
+  scheme.addEventListener("change", () => schedule(true), { signal });
+  window.addEventListener("beforeunload", leave, { signal });
+  window.addEventListener("pagehide", hide, { signal });
+  window.addEventListener("pageshow", restore, { signal });
+  window.addEventListener("offline", hide, { signal });
+  window.addEventListener("online", () => { retried = false; schedule(); }, { signal });
+  document.addEventListener("visibilitychange", () => schedule(), { signal });
+  // A picker selection confirms a real tool interaction. Start before the
+  // next document transition, without inspecting the file or its name.
+  document.addEventListener("change", event => {
+    if (event.isTrusted && event.target instanceof HTMLInputElement && event.target.type === "file") void register();
+  }, { capture: true, signal });
   schedule();
 }
 

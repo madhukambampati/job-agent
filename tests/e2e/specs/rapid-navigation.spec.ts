@@ -3,6 +3,71 @@ import { expectOfflineCopy } from "./offline-ready";
 
 type Visit = { path: string; heading: string } | { path: string; label: string; value: string };
 
+test("offline during first PDF startup defers sw.js until reconnect", async ({ page, context }) => {
+  const attempts: string[] = [], failures: string[] = [];
+  context.on("request", request => {
+    if (new URL(request.url()).pathname === "/sw.js") attempts.push(request.url());
+  });
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+  });
+  await page.goto("/powerpoint-to-pdf");
+  const picker = page.locator('main input[type="file"]').first();
+  await expect(picker).toBeAttached();
+  await context.setOffline(true);
+  try {
+    // Stay disconnected beyond both startup paths, including the no-paint fallback.
+    await page.waitForTimeout(2300);
+    expect(attempts).toEqual([]);
+  } finally {
+    await context.setOffline(false);
+  }
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated", null, { polling: 25, timeout: 5000 });
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expect(picker).toBeAttached();
+  } finally {
+    await context.setOffline(false);
+  }
+  expect(failures).toEqual([]);
+});
+
+for (const step of ["lookup", "registration"] as const) {
+  test(`offline startup recovers from an interrupted worker ${step}`, async ({ page }) => {
+    await page.addInitScript(interrupt => {
+      const sw = navigator.serviceWorker;
+      const lookup = sw.getRegistration.bind(sw);
+      const register = sw.register.bind(sw);
+      let interrupted = false;
+      sw.getRegistration = async scope => {
+        performance.mark("worker-lookup");
+        if (interrupt === "lookup" && !interrupted) {
+          interrupted = true;
+          throw new DOMException("Test interruption", "AbortError");
+        }
+        return lookup(scope);
+      };
+      sw.register = async (url, options) => {
+        performance.mark("worker-register");
+        if (interrupt === "registration" && !interrupted) {
+          interrupted = true;
+          throw new DOMException("Test interruption", "AbortError");
+        }
+        return register(url, options);
+      };
+    }, step);
+    await page.goto("/fill-pdf-form");
+    await expect(page.locator('main input[type="file"]').first()).toBeAttached();
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated", null, { polling: 25, timeout: 5000 });
+    const calls = await page.evaluate(() => performance.getEntriesByType("mark")
+      .map(e => e.name).filter(n => n === "worker-lookup" || n === "worker-register"));
+    expect(calls).toEqual(step === "lookup"
+      ? ["worker-lookup", "worker-lookup", "worker-register"]
+      : ["worker-lookup", "worker-register", "worker-lookup", "worker-register"]);
+  });
+}
+
 test("rapid navigation after a colour scheme change keeps the new page available offline", async ({ page, context }) => {
   const failures: string[] = [];
   context.on("requestfailed", request => {
