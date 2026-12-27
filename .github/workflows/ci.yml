@@ -25,7 +25,7 @@ jobs:
       - name: Browsers for the job agent and the end-to-end suite
         run: |
           pnpm --filter job-agent exec playwright install --with-deps chromium
-          pnpm --filter @platform/e2e exec playwright install --with-deps chromium
+          pnpm --filter @platform/e2e exec playwright install --with-deps chromium webkit
       - name: Test CareerKit and TechVisual in an isolated development build
         env:
           TOOLKIT_CAREERKIT_LIVE: "1"
@@ -37,6 +37,8 @@ jobs:
         run: pnpm build
       - name: Size budgets for the built site
         run: pnpm --filter @platform/web budget
+      - name: WebKit offline navigation and PDF reload
+        run: pnpm --filter @platform/e2e exec playwright test -c playwright.webkit-local.config.ts offline-navigation.spec.ts functional-qa.spec.ts --grep offline --reporter=list
       - name: Job agent tests
         run: pnpm test:job-agent
       - name: Job agent evals (deterministic suites, fail below floors)

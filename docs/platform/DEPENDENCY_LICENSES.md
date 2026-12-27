@@ -14,7 +14,7 @@ The versions below are the ones installed on 2026-12-05. `pnpm audit` reported *
 |---|---|---|---|---|---|
 | micromark | 4.0.3 | MIT | `modules/everyday-tools` | Yes, only in the Markdown Editor chunk | CommonMark-compliant. Raw HTML and dangerous protocols are off by default (D-010) |
 | micromark-extension-gfm | 3.0.0 | MIT | `modules/everyday-tools` | Yes, same chunk | Tables, task lists, strikethrough, autolinks, footnotes |
-| @playwright/test | 1.63.0 | Apache-2.0 | `tests/e2e` | No (dev only) | Pinned to match the Chromium build installed in CI and this environment |
+| @playwright/test, playwright-core | 1.65.2 | Apache-2.0 | `tests/e2e` | No (dev only) | Pinned together for Chromium and WebKit offline service worker tests |
 | @axe-core/playwright | 4.14.1 | MPL-2.0 | `tests/e2e` | No (dev only) | MPL-2.0 is file-level copyleft and applies only if we modify and distribute axe's own files. We do neither: it is used unmodified, in tests. Its `playwright-core` peer resolves to 1.65.2 (shared with `tools/job-agent-local`); it is imported for types only |
 | fake-indexeddb | 6.2.9 | Apache-2.0 | `packages/storage` | No (dev only) | In-memory IndexedDB for unit tests |
 | @fontsource-variable/noto-sans-telugu | 5.3.0 | OFL-1.1 (font), MIT (package) | `apps/web` | Yes, font files only, downloaded only on Telugu pages | SIL Open Font License allows bundling and redistribution; fonts are not sold on their own |
