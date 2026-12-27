@@ -44,7 +44,7 @@ function RootLayout() {
   useState(() => setupHandoff((to) => void router.navigate({ to }), () => router.state.location.pathname));
   return (
     <SourceTextProvider messages={messages}><div className="min-h-screen bg-background text-foreground">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-background focus:px-3 focus:py-2">{t("nav.skip")}</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:block focus:relative focus:z-[60] focus:mx-auto focus:w-fit focus:rounded-md focus:bg-background focus:px-3 focus:py-3 focus:outline-primary">{t("nav.skip")}</a>
       {!landing && <aside id="desktop-sidebar" className={`no-print fixed inset-y-0 start-0 z-40 hidden w-64 border-e bg-sidebar px-3 py-4 ${collapsed ? "" : "lg:block"}`}>
         <Sidebar />
       </aside>}

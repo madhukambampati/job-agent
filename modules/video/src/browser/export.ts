@@ -78,7 +78,13 @@ export async function mixAudio(p: VProject, sources: Map<string, MediaSource>, r
   return renderAudio(ap, derived, rate, [0, Math.max(0.01, projectDuration(p))]);
 }
 
-export interface ExportOptions { container: Container; resolution: Resolution; quality: QualityName }
+export class OpusConsentRequired extends VideoError {
+  constructor() {
+    super("AAC encoding is unavailable for this export. MP4 with Opus audio may play silently in QuickTime or on iPhone and iPad. Choose WebM where available, use an AAC-capable browser, or confirm Opus for this export.");
+  }
+}
+
+export interface ExportOptions { allowOpus?: boolean; container: Container; resolution: Resolution; quality: QualityName }
 export interface ExportResult { blob: Blob; videoCodec: string; audioCodec: string | null; width: number; height: number; seconds: number }
 
 /** Checks before a long export. Returns a message to show, or "" when it looks fine. */
@@ -107,6 +113,7 @@ export async function exportVideo(p: VProject, sources: Map<string, MediaSource>
 
   onProgress(0, "Preparing audio…");
   const mix = await mixAudio(p, sources, 48000, signal);
+  if (mix && o.container === "mp4" && codecs.audio === "opus" && !o.allowOpus) throw new OpusConsentRequired();
   if (mix && !codecs.audio) throw new VideoError(`This browser can't encode audio for ${o.container.toUpperCase()}. Try WebM, or mute the clips.`);
 
   const output = new Output({ format: o.container === "mp4" ? new Mp4OutputFormat({ fastStart: "in-memory" }) : new WebMOutputFormat(), target: new BufferTarget() });
@@ -180,6 +187,7 @@ export async function exportVideo(p: VProject, sources: Map<string, MediaSource>
     const video = await saved.getPrimaryVideoTrack(), audio = await saved.getPrimaryAudioTrack(), seconds = await saved.computeDuration();
     if (!video?.codec || video.displayWidth !== width || video.displayHeight !== height || !(seconds > 0)) throw new VideoError("The saved video could not be verified. Keep the sources and retry with a different format or resolution.");
     if (o.container === "mp4" && video.codec !== "avc") throw new VideoError("The saved MP4 is not verified H.264. Try a different format or resolution.");
+    if (o.container === "mp4" && audio?.codec === "opus" && !o.allowOpus) throw new OpusConsentRequired();
     if (mix && (!audio?.codec || !(await audio.computeDuration() > 0))) throw new VideoError("The saved file is missing its expected sound track. Nothing was offered for download; retry or choose the other format.");
     return {
       blob: new Blob([buf], { type: o.container === "mp4" ? "video/mp4" : "video/webm" }),

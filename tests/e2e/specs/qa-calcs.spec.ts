@@ -149,3 +149,39 @@ test("training with paid exams appears in mixed-access resources", async ({ page
   await page.getByLabel("Cost and access").selectOption("mixed");
   await expect(title).toBeVisible();
 });
+
+test("Pomodoro refuses invalid durations and break intervals", async ({ page }) => {
+  await page.goto("/pomodoro-timer");
+  const start = page.getByRole("button", { name: "Start", exact: true });
+  const focus = page.getByLabel("Focus (minutes)", { exact: true });
+  for (const v of ["0", "-2", "601", "", "abc"]) {
+    await focus.fill(v);
+    await expect(start).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Skip to next" })).toBeDisabled();
+  }
+  await focus.fill("0.5");
+  await expect(page.getByRole("timer")).toHaveText("00:30");
+  const interval = page.getByLabel("Long break after this many focus sessions");
+  await interval.fill("0");
+  await expect(start).toBeDisabled();
+  await interval.fill("4");
+  await start.click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
+test("changing password options removes stale output and copy controls", async ({ page }) => {
+  await page.goto("/password-generator");
+  const copy = page.getByRole("button", { name: "Copy password 1" });
+  const length = page.getByLabel("Length", { exact: true });
+  const generate = page.getByRole("button", { name: "Generate", exact: true });
+  await expect(copy).toBeVisible();
+  await length.fill("0");
+  await expect(generate).toBeDisabled();
+  await expect(copy).toHaveCount(0);
+  await length.fill("24");
+  await expect(copy).toHaveCount(0);
+  await generate.click();
+  await expect(copy).toBeVisible();
+  await page.getByLabel(/Avoid look-alikes/).check();
+  await expect(copy).toHaveCount(0);
+});

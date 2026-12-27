@@ -13,7 +13,7 @@ import { readPptx } from "../engine/pptx";
 import { browserText, jpeg, openDocx, png, preparePictures, redraw, turned } from "./docx";
 
 export type FileKind = "epub" | "docx" | "pptx" | "odt" | "rtf" | "html" | "markdown" | "text" | "sheet" | "comic";
-export interface ConvertOptions { page: "auto" | PageSize; size: "small" | "medium" | "large"; pageNumbers: boolean; header: boolean }
+export interface ConvertOptions { page: "auto" | PageSize; size: "small" | "medium" | "large"; pageNumbers: boolean; header: boolean; expected?: FileKind }
 export interface Converted { blob: Blob; pages: number; notes: string[] }
 
 const MB = 1024 * 1024;
@@ -67,6 +67,7 @@ export async function convertFile(file: File, o: ConvertOptions, status: (text: 
   if (!file.size) throw new DocxError("This file is empty.");
   if (file.size > MAX_FILE) throw new DocxError("This file is larger than 100 MB.");
   const bytes = new Uint8Array(await file.arrayBuffer()), kind = kindOf(file.name, bytes);
+  if (o.expected && kind !== o.expected) throw new DocxError("The contents do not match this converter. Use File to PDF for other formats.");
   if (kind === "comic") return { kind, ...await comic(bytes, status) };
   if (/^(html|markdown|text)$/.test(kind) && file.size > MAX_TEXT) throw new DocxError("This text file is larger than 20 MB.");
   const page = o.page === "auto" ? kind === "epub" ? "a5" : "a4" : o.page;
@@ -90,6 +91,9 @@ export async function convertFile(file: File, o: ConvertOptions, status: (text: 
       if (hidden && !sheets.some(s => s.rows.length)) throw new DocxError("No filled cells are visible. Unhide the data you need in Excel and save the workbook first.");
       read = readSheets(await Promise.all(sheets.map(async s => ({ name: s.name, rows: await textRows(s.rows) }))), { ...flow, header: o.header });
       if (hidden) read.model.warnings.push("Hidden sheets, rows and columns were left out of the PDF.");
+      if (sheets.some(s => "missingResults" in s && s.missingResults)) {
+        read.model.warnings.push("Some formulas had no saved result. The PDF marks those cells as [No saved result]. Recalculate and save the spreadsheet to include those values.");
+      }
     } catch (e) {
       if (e instanceof SheetError) throw new DocxError(e.message);
       throw e;

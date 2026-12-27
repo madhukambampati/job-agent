@@ -30,15 +30,18 @@ export default function PomodoroTimer() {
   const [left, setLeft] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [announce, setAnnounce] = useState("");
-  const dur = (p: Phase) => (validNumber(mins[p], { min: 0.1, max: 600 }) ?? 1) * 60_000;
+  const duration = (p: Phase) => {
+    const minutes = validNumber(mins[p], { min: 0.1, max: 600 });
+    return minutes === null ? null : minutes * 60_000;
+  };
+  const interval = validNumber(every, { min: 1, max: 12, integer: true });
+  const valid = interval !== null && duration("focus") !== null && duration("short") !== null && duration("long") !== null;
   function countdown(ms: number) {
     const startTime = Date.now();
     setNow(startTime);
     setEndAt(startTime + ms);
   }
-  const remaining = endAt !== null ? endAt - now : left ?? dur(phase);
-  const state = useRef({ phase, done, every, sound });
-  state.current = { phase, done, every, sound };
+  const remaining = endAt !== null ? endAt - now : left ?? duration(phase) ?? 0;
 
   useEffect(() => {
     if (endAt === null) return;
@@ -48,14 +51,19 @@ export default function PomodoroTimer() {
 
   useEffect(() => {
     if (endAt === null || now < endAt) return;
-    const s = state.current;
-    const completed = s.phase === "focus" ? s.done + 1 : s.done;
-    const nxt = nextPhase(s.phase, completed, validNumber(s.every, { min: 1, max: 12, integer: true }) ?? 4);
-    if (s.sound) beep();
+    const completed = phase === "focus" ? done + 1 : done;
+    if (sound) beep();
+    if (!valid) {
+      setEndAt(null);
+      setLeft(null);
+      setAnnounce("Session finished. Correct the settings before starting another session.");
+      return;
+    }
+    const nxt = nextPhase(phase, completed, interval);
     setDone(completed);
     setPhase(nxt);
-    setAnnounce(`${NAME[s.phase]} finished. ${NAME[nxt]} started.`);
-    countdown(dur(nxt));
+    setAnnounce(`${NAME[phase]} finished. ${NAME[nxt]} started.`);
+    countdown(duration(nxt)!);
   }, [now, endAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // While running, the tab shows the countdown before the page's own title; paused, reset or left,
@@ -72,10 +80,10 @@ export default function PomodoroTimer() {
   }, [remaining, phase, endAt]);
   useEffect(() => () => { if (pageTitle.current !== null) document.title = pageTitle.current; }, []);
 
-  const start = () => { countdown(left ?? dur(phase)); setLeft(null); };
+  const start = () => { if (!valid) return; countdown(left ?? duration(phase)!); setLeft(null); };
   const pause = () => { setLeft(Math.max(0, (endAt ?? 0) - Date.now())); setEndAt(null); };
   const reset = () => { setEndAt(null); setLeft(null); setPhase("focus"); setDone(0); setAnnounce(""); };
-  const skip = () => { const completed = phase === "focus" ? done + 1 : done; const n = nextPhase(phase, completed, validNumber(every, { min: 1, integer: true }) ?? 4); setDone(completed); setPhase(n); setLeft(null); if (endAt !== null) countdown(dur(n)); };
+  const skip = () => { if (!valid) return; const completed = phase === "focus" ? done + 1 : done; const n = nextPhase(phase, completed, interval); setDone(completed); setPhase(n); setLeft(null); if (endAt !== null) countdown(duration(n)!); };
 
   return (
     <div className="space-y-4">
@@ -83,10 +91,11 @@ export default function PomodoroTimer() {
         <p className="text-sm font-medium text-muted-foreground">{NAME[phase]} · {done} focus session{done === 1 ? "" : "s"} done</p>
         <p className="font-display text-6xl font-semibold tabular-nums" role="timer" aria-label={`${NAME[phase]}, ${clock(remaining)} left`}>{clock(remaining)}</p>
         <div className="flex flex-wrap justify-center gap-2">
-          {endAt === null ? <Button variant="primary" onClick={start}>{left !== null ? "Resume" : "Start"}</Button> : <Button variant="primary" onClick={pause}>Pause</Button>}
-          <Button onClick={skip}>Skip to next</Button>
+          {endAt === null ? <Button variant="primary" disabled={!valid} onClick={start}>{left !== null ? "Resume" : "Start"}</Button> : <Button variant="primary" onClick={pause}>Pause</Button>}
+          <Button disabled={!valid} onClick={skip}>Skip to next</Button>
           <Button variant="ghost" onClick={reset}>Reset</Button>
         </div>
+        {!valid && <p role="alert" className="text-sm text-destructive">Enter 0.1 to 600 minutes for each session and a whole number from 1 to 12 for the long break interval.</p>}
         <p className="sr-only" aria-live="assertive">{announce}</p>
       </section>
       <section aria-labelledby="settings" className={card}>

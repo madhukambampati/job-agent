@@ -53,6 +53,8 @@ function duration(days: number, format: string) {
 
 function inspectSheet(bytes: Uint8Array | undefined, elapsed: Map<number, string>) {
   const rows = new Set<number>(), cols = new Set<number>();
+  const missingResults: { row: number; column: number }[] = [];
+  let formula = false, hasValue = false;
   const times: { row: number; column: number; value: string }[] = [];
   const hidden = (flag?: string) => flag !== undefined && flag !== "false" && flag !== "0";
   let row = 0, column = 0, width = 0, height = 0, format: string | undefined, inValue = false;
@@ -67,6 +69,7 @@ function inspectSheet(bytes: Uint8Array | undefined, elapsed: Map<number, string
       column = 0;
       if (hidden(a.hidden) || Number(a.ht) === 0) rows.add(row - 1);
     } else if (name === "c") {
+      formula = hasValue = false;
       if (a.r) {
         const ref = /^([A-Z]{1,3})(\d+)$/.exec(a.r);
         if (!ref || Number(ref[2]) !== row) throw new Error("Invalid cell address");
@@ -77,14 +80,19 @@ function inspectSheet(bytes: Uint8Array | undefined, elapsed: Map<number, string
       height = Math.max(height, row);
       if (width > 16_384 || width * height > MAX_CELLS) throw new SheetError("This worksheet is too large. Split it into sheets with up to 2,000,000 cells each.");
       format = !a.t || a.t === "n" ? elapsed.get(Number(a.s ?? 0)) : undefined;
-    } else if (name === "v") inValue = true;
+    } else if (name === "f") formula = true;
+    else if (name === "v") inValue = true;
   }, value => {
+    if (inValue && value.trim()) hasValue = true;
     if (inValue && format && value.trim() && Number.isFinite(Number(value))) times.push({ row: row - 1, column: column - 1, value: duration(Number(value), format) });
   }, name => {
     if (name === "v") inValue = false;
-    if (name === "c") format = undefined;
+    if (name === "c") {
+      if (formula && !hasValue) missingResults.push({ row: row - 1, column: column - 1 });
+      format = undefined;
+    }
   });
-  return { rows, cols, times };
+  return { rows, cols, times, missingResults };
 }
 
 export function inspectWorkbook(bytes: Uint8Array) {

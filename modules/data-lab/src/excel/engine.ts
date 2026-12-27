@@ -1,7 +1,7 @@
 import { detectDelimiter, flattenFields, parseCsv, writeCsv, type Delimiter } from "@platform/dev-tools/engine";
 
 export type CellValue = string | number | boolean | Date | null;
-export interface Sheet { name: string; rows: CellValue[][] }
+export interface Sheet { name: string; rows: CellValue[][]; missingResults?: number }
 export class SheetError extends Error {}
 
 export const MAX_CELLS = 2_000_000;

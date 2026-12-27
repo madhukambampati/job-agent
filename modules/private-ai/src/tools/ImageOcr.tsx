@@ -48,7 +48,7 @@ function Run({ models, langs, onFileSelection }: OcrRunProps) {
             canvas = render(d, { resize: { mode: "fit", width: MAX_SIDE, height: MAX_SIDE }, background: "#ffffff" }).canvas;
           } finally { d.close(); }
           try {
-            const res = await engine.current.recognize(canvas, true);
+            const res = await engine.current.recognize(canvas, { review: true });
             if (!stopped.current) out.push({ name: f.name, ...res });
           } finally { canvas.width = canvas.height = 0; }
         } catch (e) {

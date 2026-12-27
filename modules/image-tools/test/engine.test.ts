@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import {
   aspectLabel, applyMatrix, centredAspectRect, clampRect, encodeBmp, extensionMismatch, formatBytes, outputName,
-  looksComplete, planResize, printSize, quarterTurn, readImageInfo, rotateBy, setDpi, sizeChange, sniff, stripMetadata, svgSize, transformMatrix,
+  looksComplete, planResize, printSize, quarterTurn, readImageInfo, rotateBy, exportDpi, setDpi, sizeChange, sniff, stripMetadata, svgSize, transformMatrix,
   uniqueNames, withAspect, listZip, ppmToDpi, maxKbToBytes, minKbToBytes, searchQuality, nextScale, padJpeg,
 } from "../src/engine";
 
@@ -197,6 +197,17 @@ describe("stripMetadata", () => {
 });
 
 describe("setDpi", () => {
+  test("DPI tool strips location data while keeping compressed image bytes and rotation", () => {
+    const src = fx("photo.jpg");
+    const out = exportDpi(src, 150)!;
+    expect(readImageInfo(src)?.exif?.gps).toBeTruthy();
+    expect(readImageInfo(out)?.exif).toBeNull();
+    expect(readImageInfo(out)?.dpi?.x).toBe(150);
+    expect(out.subarray(-200)).toEqual(src.subarray(-200));
+    expect(readImageInfo(exportDpi(fx("rotated.jpg"), 150)!)?.orientation).toBe(6);
+    expect(readImageInfo(exportDpi(fx("photo.png"), 150)!)?.exif?.hasGpsIfd).toBeFalsy();
+  });
+
   test("JPEG: updates JFIF and EXIF resolution", () => {
     const out = setDpi(fx("photo.jpg"), 600)!;
     const i = readImageInfo(out)!;

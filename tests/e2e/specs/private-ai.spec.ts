@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { PDFDocument } from "@cantoo/pdf-lib";
 import { expect, expectAccessible, test } from "./fixtures";
 
 const fx = (name: string) => fileURLToPath(new URL(`../../../modules/private-ai/test/fixtures/${name}`, import.meta.url));
@@ -81,7 +82,28 @@ test.describe("Private AI: text recognition", () => {
     const text = await box.inputValue();
     expect(text).toMatch(/--- Page 1 ---[\s\S]*Invoice number 4821[\s\S]*--- Page 2 ---[\s\S]*Total due 315 rupees/);
     await expect(page.getByText(/2 pages recognised, average confidence \d+%/)).toBeVisible();
+    await expect(page.getByText(/for recognised text only/)).toBeVisible();
     await expectAccessible(page);
+
+    // Image-only page with a title that single-block recognition omits.
+    const image = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1700; canvas.height = 2200;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "white"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "black"; ctx.font = "bold 128px Arial, sans-serif";
+      ctx.fillText("ALPHA PAGE", 140, 260);
+      ctx.font = "34px Arial, sans-serif";
+      for (let i = 0; i < 6; i++) ctx.fillText("Please check the complete record before signing the form.", 140, 440 + 56 * i);
+      return canvas.toDataURL("image/jpeg", 0.96);
+    });
+    const doc = await PDFDocument.create();
+    doc.addPage([612, 792]).drawImage(await doc.embedJpg(image), { width: 612, height: 792 });
+    await page.getByLabel("Choose a PDF", { exact: true }).setInputFiles({
+      name: "headline.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()),
+    });
+    await page.getByRole("button", { name: "Recognise text" }).click();
+    await expect(page.getByLabel("Text from headline.pdf")).toHaveValue(/ALPHA PAGE[\s\S]*Please check the complete record/, { timeout: 60_000 });
   });
 });
 

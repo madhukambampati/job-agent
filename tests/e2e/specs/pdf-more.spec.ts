@@ -201,6 +201,10 @@ test.describe("More PDF tools", () => {
     const flat = await run(page, "Flatten form", "doc-flattened.pdf");
     expect((await PDFDocument.load(flat)).getForm().getFields()).toHaveLength(0);
     expect((await pdfText(flat))[0]).toContain("Jane Example");
+    await page.getByLabel("Choose a filled-in PDF form", { exact: true }).setInputFiles(asFile("plain.pdf", flat));
+    await expect(page.getByRole("alert")).toContainText("no form fields to flatten");
+    await expect(page.getByRole("button", { name: "Flatten form" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Download doc-flattened.pdf" })).toHaveCount(0);
 
     const pics = await PDFDocument.create();
     const page1 = pics.addPage();

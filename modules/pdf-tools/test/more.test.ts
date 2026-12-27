@@ -210,6 +210,23 @@ describe("inspection and extraction", () => {
     if (img.kind === "pixels") expect(img.pixels.length).toBe(img.width * img.height * 3);
   });
 
+  test("ASCII85 wrapped JPEGs keep their exact bytes, while malformed streams are skipped", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    const add = (payload: string) => doc.context.register(doc.context.stream(payload, {
+      Type: "XObject", Subtype: "Image", Width: 80, Height: 60, ColorSpace: "DeviceRGB", BitsPerComponent: 8,
+      Filter: ["ASCII85Decode", "DCTDecode"],
+    }));
+    // JPEG marker bytes, a compressed group of zeroes, whitespace, then a partial tuple.
+    add("s4IA0\nz!WUg~>");
+    add("s4IA0z!WUg"); // no end marker
+    add("s4IA0z!~>"); // incomplete tuple
+    add("s4IA0uuuuu!WUg~>"); // outside the four-byte range
+    const { images, skipped } = extractImages(await openPdf(await doc.save()));
+    expect(skipped).toBe(3);
+    expect(images).toEqual([{ kind: "jpeg", width: 80, height: 60, bytes: Uint8Array.of(255,216,255,224,0,0,0,0,1,255,217) }]);
+  });
+
   test("embedded images: a transparent PNG's alpha mask is not listed as a separate image", async () => {
     const doc = await PDFDocument.create();
     const page = doc.addPage();

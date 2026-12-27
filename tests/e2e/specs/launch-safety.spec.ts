@@ -142,7 +142,7 @@ test("synthetic secrets do not reach storage, network, browser URLs, console or 
     })));
   }
   await page.goto("/");
-  await page.getByRole("searchbox",{name:"Search tools",exact:true}).fill(marker);
+  await page.getByRole("combobox",{name:"Search tools",exact:true}).fill(marker);
   await page.keyboard.press("Enter");
   await expect(page.locator("#tool-search")).toHaveValue(marker);
   observed.push(page.url(),...guard.requests);

@@ -50,12 +50,12 @@ function Run({ models, langs, onFileSelection }: OcrRunProps) {
           continue;
         }
         setProgress({ status: "Drawing the page", progress: 0, label });
-        const { canvas } = await renderPage(doc, i, DPI);
+        const { canvas, dpi } = await renderPage(doc, i, DPI);
         try {
           if (stopped.current) break;
           engine.current ??= await createOcr(models.env, models.caps, langs, (p) => setProgress({ ...p, label }));
           if (stopped.current) break;
-          const r = await engine.current.recognize(canvas);
+          const r = await engine.current.recognize(canvas, { pageDpi: dpi });
           pages.push(`--- Page ${i + 1} ---\n${r.text}`);
           conf += r.confidence;
           used++;
@@ -63,7 +63,7 @@ function Run({ models, langs, onFileSelection }: OcrRunProps) {
       }
       if (stopped.current) return;
       const note = [
-        used ? `${used} page${used === 1 ? "" : "s"} recognised, average confidence ${Math.round(conf / used)}%.` : "",
+        used ? `${used} page${used === 1 ? "" : "s"} recognised, average confidence ${Math.round(conf / used)}% for recognised text only. Check for missing headings and lines against the original.` : "",
         copied ? `${copied} page${copied === 1 ? "" : "s"} already had text, which was copied as is.` : "",
         doc.numPages > MAX_PAGES ? `Only the first ${MAX_PAGES} of ${doc.numPages} pages were read.` : "",
       ].filter(Boolean).join(" ");

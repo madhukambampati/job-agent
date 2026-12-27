@@ -39,7 +39,7 @@ test("BMI respects digit-by-digit input and never presents an invalid or stale r
 
 test("shrink photo opens the compressor from suggestions and finds it in the directory", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("searchbox", { name: "Search tools", exact: true }).fill("shrink photo");
+  await page.getByRole("combobox", { name: "Search tools", exact: true }).fill("shrink photo");
   const suggestion = page.locator("a[data-live-result]").first();
   await expect(suggestion).toHaveAttribute("href", "/image-compressor");
   await suggestion.click();

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { ALL_FORMATS, BufferSource, Input } from "mediabunny";
 import { encodeWav, tone } from "../../../modules/media/src/audio/engine";
 import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
+import { confirmMp4Fallback } from "./mp4-audio";
 
 const video = fileURLToPath(new URL("../fixtures/clip.webm", import.meta.url));
 test("studio discloses Opus fallback before exporting and saves audible H.264 MP4", async ({ page }, info) => {
@@ -19,6 +20,9 @@ test("studio discloses Opus fallback before exporting and saves audible H.264 MP
   await page.getByLabel("Resolution", { exact: true }).selectOption("480");
   await expect(page.getByRole("note").filter({ hasText: "AAC encoding is unavailable here" })).toBeVisible();
   await page.getByRole("button", { name: "Export video", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("may play silently in QuickTime");
+  await expect(page.getByRole("button", { name: /^Download video-/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Use Opus audio in MP4", exact: true }).click();
   await expect(page.getByLabel("File type", { exact: true })).toBeDisabled();
   await expect(page.getByRole("tab", { name: "Project", exact: true })).toBeDisabled();
   const button = page.getByRole("button", { name: /^Download video-/ });
@@ -51,6 +55,7 @@ test("studio keeps native-decodable embedded audio when WebCodecs audio decoding
   await page.getByLabel("File type", { exact: true }).selectOption("mp4");
   await page.getByLabel("Resolution", { exact: true }).selectOption("480");
   await page.getByRole("button", { name: "Export video", exact: true }).click();
+  await confirmMp4Fallback(page, true);
   await expect(page.getByRole("button", { name: /^Download video-/ })).toBeVisible({ timeout: 75_000 });
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: /^Download video-/ }).click();
@@ -99,6 +104,7 @@ test("studio empty state opens a working quick conversion directly", async ({ pa
   await expect(page).toHaveURL(/\/video-tools\?task=convert$/);
   await page.getByLabel("Choose a video", { exact: true }).setInputFiles(video);
   await page.getByRole("button", { name: "Convert video", exact: true }).click();
+  await confirmMp4Fallback(page);
   const button = page.getByRole("region", { name: "Results", exact: true }).getByRole("button", { name: /^Download/ });
   await expect(button).toBeVisible({ timeout: 75_000 }); const pending = page.waitForEvent("download"); await button.click();
   const saved = new Input({ source: new BufferSource(new Uint8Array(await readFile((await (await pending).path())!))), formats: ALL_FORMATS });
@@ -121,6 +127,7 @@ for (const container of ["mp4", "webm"]) test(`studio audio: video and an unmute
   await page.getByLabel("File type", { exact: true }).selectOption(container);
   await page.getByLabel("Resolution", { exact: true }).selectOption("480");
   await page.getByRole("button", { name: "Export video", exact: true }).click();
+  await confirmMp4Fallback(page, true);
   await expect(page.getByRole("button", { name: /^Download video-/ })).toBeVisible({ timeout: 75_000 });
   await page.screenshot({ path: info.outputPath(`video-audio-${container}-${info.project.name}.png`), fullPage: true });
   const pending = page.waitForEvent("download");

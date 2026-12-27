@@ -33,7 +33,7 @@ test.describe("Learning Academy and TechVisual", () => {
     for (const id of ["fav-heading", "recent-heading"]) {
       await expect(page.locator(`section[aria-labelledby="${id}"] ${external}`)).toBeVisible();
     }
-    await page.getByRole("searchbox", { name: "Search tools", exact: true }).fill("TechVisual");
+    await page.getByRole("combobox", { name: "Search tools", exact: true }).fill("TechVisual");
     await expect(page.locator(`${external}[data-live-result]`)).toBeVisible();
     await page.goto("/recent");
     await expect(page.locator(`main ${external}`)).toBeVisible();

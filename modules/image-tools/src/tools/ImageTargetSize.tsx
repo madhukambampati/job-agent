@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
-import { formatBytes, maxKbToBytes, minKbToBytes, outputName } from "../engine";
+import { maxKbToBytes, minKbToBytes, outputName } from "../engine";
 import type { LoadedFile } from "../browser/decode";
 import { compressToSize } from "../browser/target";
 import { FilePicker } from "../components/FilePicker";
@@ -33,7 +33,8 @@ export default function ImageTargetSize({ defaultMaxKb, intro }: { defaultMaxKb?
   const max = num(maxKb), min = num(minKb);
   const noMax = !maxKb.trim();
   const maxError = !noMax && (!Number.isFinite(max) || max < 1 || max > 50_000) ? "Enter a size from 1 to 50,000 KB." : undefined;
-  const minError = minKb.trim() && (!Number.isFinite(min) || min < 0 || (Number.isFinite(max) && min >= max)) ? "The minimum must be smaller than the maximum." : undefined;
+  const minError = minKb.trim() && (!Number.isFinite(min) || min < 0 || (Number.isFinite(max) && min >= max)) ? "The minimum must be smaller than the maximum."
+    : minKb.trim() && !maxError && !noMax && minKbToBytes(min) > maxKbToBytes(max) ? "These limits leave no room under both KB definitions. Lower the minimum or raise the maximum." : undefined;
   const limits = { maxBytes: maxKbToBytes(max), minBytes: minKb.trim() && !minError ? minKbToBytes(min) : undefined };
 
   const run = async (f: LoadedFile): Promise<BatchResult> => {
@@ -58,11 +59,12 @@ export default function ImageTargetSize({ defaultMaxKb, intro }: { defaultMaxKb?
       {batch.notice && <p role="alert" className="text-sm font-medium text-destructive">{batch.notice}</p>}
       <section aria-labelledby="size-options" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="size-options" className="font-semibold">Size limit</h2>
+        <p className="text-sm text-muted-foreground">Upload forms count a KB as either 1,000 or 1,024 bytes. We use the stricter limit at each end so the file fits both definitions.</p>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Maximum size (KB)" error={maxError} hint={noMax ? "Enter the limit your form gives. Counted as 1 KB = 1000 bytes." : "Counted as 1 KB = 1000 bytes, so it passes either way a form counts."}>
+          <Field label="Maximum size (KB)" error={maxError} hint={noMax || maxError ? "Enter your form’s upper limit." : `At most ${exact(limits.maxBytes)} (1,000 per KB).`}>
             {(p) => <input {...p} inputMode="decimal" className={inputClass} value={maxKb} onChange={(e) => setMaxKb(e.target.value)} />}
           </Field>
-          <Field label="Minimum size (KB, optional)" error={minError} hint="Some forms also set a minimum. Counted as 1 KB = 1024 bytes.">
+          <Field label="Minimum size (KB, optional)" error={minError} hint={limits.minBytes === undefined ? "Leave blank if there is no minimum." : `At least ${exact(limits.minBytes)} (1,024 per KB).`}>
             {(p) => <input {...p} inputMode="decimal" className={inputClass} value={minKb} onChange={(e) => setMinKb(e.target.value)} />}
           </Field>
           <Field label="Output format" hint="Most forms ask for JPG.">
@@ -99,7 +101,6 @@ export default function ImageTargetSize({ defaultMaxKb, intro }: { defaultMaxKb?
             {COMMON_KB.map((kb) => <Button key={kb} className="!px-2 !py-1 text-xs" aria-pressed={maxKb.trim() === String(kb)} onClick={() => setMaxKb(String(kb))}>{kb} KB</Button>)}
           </div>
         )}
-        {!maxError && !noMax && <p className="text-xs text-muted-foreground">Each file will be at most {exact(limits.maxBytes)} ({formatBytes(limits.maxBytes)}).</p>}
       </section>
       <BatchList actions={<DownloadAll results={batch.results} zipName={`images-under-${Math.round(max)}kb.zip`} />} items={batch.items} onRemove={batch.remove} onRestart={batch.clear} running={batch.running} describe={describeImage} />
     </div>

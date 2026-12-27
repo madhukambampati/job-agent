@@ -321,6 +321,7 @@ export const te: Translations<MessageKey> = {
   "nav.browse": "బ్రౌజ్",
   "nav.search": "వెతకండి",
   "nav.recent": "ఇటీవలివి",
+  "nav.header": "హెడర్ నావిగేషన్",
   "nav.quick": "త్వరిత నావిగేషన్",
   "community.free": "అందరికీ ఉచితం",
   "support.link": "నాకు ఒక కాఫీ కొనివ్వండి",
@@ -385,7 +386,8 @@ export const te: Translations<MessageKey> = {
 
   // Local search and navigation.
   "search.live": "శోధన సూచనలు",
-  "search.suggestions": "{count} టూల్స్ సూచించబడ్డాయి. బాణం కీలతో ఎంచుకోండి.",
+  "search.suggestions": { one: "{count} టూల్ సూచించబడింది. బాణం కీలతో ఎంచుకోండి.", other: "{count} టూల్స్ సూచించబడ్డాయి. బాణం కీలతో ఎంచుకోండి." },
+  "search.browse": "అన్ని టూల్స్ చూడండి",
   "search.empty": "సరైన ఫలితం లేదు. మరో పని లేదా ఈ టూల్స్‌లో ఒకటి ప్రయత్నించండి.",
   "search.didYouMean": "మీ ఉద్దేశం “{query}”నా?",
   "search.all": "అన్ని ఫలితాలు చూడండి ({count})",

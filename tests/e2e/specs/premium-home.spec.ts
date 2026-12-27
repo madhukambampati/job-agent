@@ -4,6 +4,7 @@ import { ALL_FORMATS, BufferSource, Input } from "mediabunny";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { samplePdf, pdfText } from "../../../modules/pdf-tools/test/samples";
 import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
+import { confirmMp4Fallback } from "./mp4-audio";
 
 const photo = fileURLToPath(new URL("../../../modules/image-tools/test/fixtures/photo.jpg", import.meta.url));
 const clip = fileURLToPath(new URL("../fixtures/clip.webm", import.meta.url));
@@ -109,6 +110,7 @@ test("video chosen on home reaches a real trim export without a second file sele
   await expect(page.getByRole("status").filter({ hasText: "passed on from Homepage file drop" })).toBeVisible();
   await page.getByRole("combobox", { name: "Save as", exact: true }).selectOption("mp4");
   await page.getByRole("button", { name: "Trim video", exact: true }).click();
+  await confirmMp4Fallback(page);
   const pending = page.waitForEvent("download");
   await page.getByRole("region", { name: "Results", exact: true }).getByRole("button", { name: /^Download/ }).click();
   const saved = await readFile((await (await pending).path())!);

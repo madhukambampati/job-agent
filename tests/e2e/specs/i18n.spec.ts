@@ -14,7 +14,7 @@ test.describe("language", () => {
     await expect(page.getByRole("link", { name: "అన్ని టూల్స్ చూడండి" })).toBeVisible();
     await expect(page.getByText(te["home.toolsInEnglish"]!)).toBeVisible();
 
-    await page.getByRole("searchbox", { name: "టూల్స్ వెతకండి" }).fill("regex");
+    await page.getByRole("combobox", { name: "టూల్స్ వెతకండి" }).fill("regex");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "3 టూల్స్ దొరికాయి" })).toBeVisible();
     // Both the title and description have Telugu drafts. Test English fallback on a different tool.
@@ -88,7 +88,7 @@ test.describe("more languages", () => {
     await page.goto("/");
     await page.getByRole("combobox", { name: "Language" }).selectOption("es");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tus archivos. Tus herramientas. Tu dispositivo.");
-    await page.getByRole("searchbox", { name: "Buscar herramientas" }).fill("regex");
+    await page.getByRole("combobox", { name: "Buscar herramientas" }).fill("regex");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "3 herramientas encontradas" })).toBeVisible();
     await expectAccessible(page);

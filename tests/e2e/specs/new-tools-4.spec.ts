@@ -61,6 +61,13 @@ test("a form is filled, and a PDF without fields says so", async ({ page }) => {
   expect([g.getTextField("full_name").getText(), g.getCheckBox("agree").isChecked(), g.getDropdown("town").getSelected()]).toEqual(["Asha Rao", true, ["Vizag"]]);
   await page.getByLabel("full name").fill("ఆశ"); await page.getByRole("button", { name: "Save filled PDF" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "only Latin letters" })).toBeVisible();
+  await choose(page, name, bytes);
+  await expect(page.getByLabel("full name")).toHaveValue("Asha Rao");
+  await page.getByLabel("full name").fill("New name");
+  await page.getByRole("button", { name: "Save filled PDF" }).click();
+  const updated = await save(page);
+  expect(updated.name).toBe(name);
+  expect((await PDFDocument.load(updated.bytes)).getForm().getTextField("full_name").getText()).toBe("New name");
   await page.goto("/fill-pdf-form"); await choose(page, "plain.pdf", await (await pdf(["Plain"])).save());
   await expect(page.getByText(/has no fields to fill/)).toBeVisible();
 });

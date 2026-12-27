@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { TECHVISUAL_URL } from "@platform/techvisual";
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/i18n";
 import { careerKitLive, techVisualLive } from "@/lib/products";
 
-type Props = { to: string; children: ReactNode; className?: string; lang?: string; onClick?: () => void };
+type Props = Pick<AnchorHTMLAttributes<HTMLAnchorElement>, "id" | "role" | "aria-selected" | "tabIndex"> & { to: string; children: ReactNode; className?: string; lang?: string; onClick?: () => void };
 
 /** Don't turn a stale favourite or recent entry into a link to a paused product. */
 export function ToolLink({ to, children, ...props }: Props) {

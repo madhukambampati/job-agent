@@ -2,7 +2,7 @@ import { expect, expectAccessible, test } from "./fixtures";
 
 test("live task search finds real destinations immediately and supports keyboard navigation", async ({ page }) => {
   await page.goto("/");
-  const input = page.getByRole("searchbox", { name: "Search tools", exact: true });
+  const input = page.getByRole("combobox", { name: "Search tools", exact: true });
   const cases = [
     ["make my PDF smaller", "/compress-pdf"], ["combine documents", "/merge-pdf"], ["reduce photo size", "/image-compressor"],
     ["convert iPhone photo", "/heic-to-jpg"], ["make an invoice", "/invoice-generator"], ["invoice maker", "/invoice-generator"],
@@ -20,8 +20,12 @@ test("live task search finds real destinations immediately and supports keyboard
   await input.fill("invoice maker");
   await input.press("ArrowDown");
   const first = page.locator("a[data-live-result]").first();
-  await expect(first).toBeFocused();
-  await first.press("Escape");
+  await expect(input).toBeFocused();
+  await expect(first).toHaveAttribute("role", "option");
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  await expect(input).toHaveAttribute("aria-activedescendant", (await first.getAttribute("id"))!);
+  await input.press("Escape");
+  await expect(input).toHaveAttribute("aria-expanded", "false");
   await expect(input).toBeFocused();
   await expect(page.getByRole("region", { name: "Search suggestions", exact: true })).toHaveCount(0);
   await input.fill("bill maker"); await input.press("ArrowDown"); await page.keyboard.press("Enter");
@@ -79,7 +83,7 @@ test("the displayed Spanish title also works as a query on home and in the direc
   await page.addInitScript(()=>localStorage.setItem("ui.locale","es"));
   await page.goto("/");
   const query="Seleccionar un color de la imagen";
-  const input = page.getByRole("searchbox").first();
+  const input = page.getByRole("combobox", { name: "Buscar herramientas", exact: true });
   await input.fill(query);
   await expect(page.locator('a[data-live-result][href="/image-color-picker"],a[data-live-result][href="/image-colour-picker"]')).toContainText(query);
   await input.press("Enter");
@@ -106,4 +110,62 @@ test("a pointer press keeps live results open through activation", async ({ page
   }
   await expect(page).toHaveURL(/\/compress-pdf$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Compress PDF");
+});
+
+test("search ranks close titles, announces a single suggestion and clears an empty search", async ({ page }) => {
+  await page.goto("/");
+  const input = page.getByRole("combobox", { name: "Search tools", exact: true });
+  const popup = page.getByRole("region", { name: "Search suggestions" });
+  const list = popup.getByRole("listbox");
+  await input.fill("invoice");
+  await expect(popup.getByRole("status")).toHaveText("1 suggested tool. Use arrow keys to navigate.");
+  await expect(input).toHaveAttribute("aria-expanded", "true");
+  await expect(input).toHaveAttribute("aria-controls", (await list.getAttribute("id"))!);
+  await expect(list.getByRole("option")).toHaveCount(1);
+  await input.fill("pdf");
+  await expect(list.getByRole("option").first()).toHaveAttribute("href", "/merge-pdf");
+  await input.press("ArrowDown");
+  await input.press("ArrowDown");
+  await expect(list.getByRole("option", { selected: true })).toHaveAttribute("href", "/compress-pdf");
+  await expect(input).toBeFocused();
+  await input.fill("zzzznotatool");
+  await expect(list).toHaveCount(0);
+  await expect(popup).not.toContainText("View all results (0)");
+  await popup.getByRole("button", { name: "Browse all tools" }).click();
+  await expect(page).toHaveURL(/\/tools$/);
+  const search = page.getByRole("searchbox", { name: "Search tools" });
+  await expect(search).toHaveValue("");
+  await expect.poll(() => page.locator("a[data-tool-result]").count()).toBeGreaterThan(200);
+  await search.fill("marge pdf");
+  await expect(page.locator("a[data-tool-result]").first()).toHaveAttribute("href", "/merge-pdf");
+  await page.getByRole("button", { name: "Did you mean “merge pdf”?" }).click();
+  await expect(search).toHaveValue("merge pdf");
+});
+
+test("the focused skip link, menu controls and document name fit their regions", async ({ page }) => {
+  await page.goto("/");
+  const skip = page.getByRole("link", { name: "Skip to content" });
+  await skip.waitFor({ state: "attached" });
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  const skipBox = (await skip.boundingBox())!;
+  const mast = (await page.getByRole("banner").boundingBox())!;
+  expect(skipBox.y + skipBox.height).toBeLessThanOrEqual(mast.y);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  await expect(page.locator('nav[aria-label="Quick navigation"]')).toHaveCount(1);
+  await expect(page.locator('nav[aria-label="Header navigation"]')).toHaveCount(1);
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  const controls = page.getByRole("dialog", { name: "Menu" }).locator("a, summary, button");
+  expect(await controls.count()).toBeGreaterThan(20);
+  expect(await controls.evaluateAll(nodes => Math.min(...nodes.map(n => n.getBoundingClientRect().height)))).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press("Escape");
+  const widget = page.locator('section[aria-labelledby="passport-heading"]');
+  const text = widget.getByText("Australian passport photo (printed)", { exact: true }).filter({ visible: true });
+  await expect(text).toBeVisible();
+  expect(await text.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+  await page.goto("/tools?group=image");
+  await expect(page).toHaveTitle(/^Image Tools · /);
+  await page.getByRole("list", { name: "Quick tools" }).getByRole("link", { name: "PDF Tools" }).click();
+  await expect(page).toHaveTitle(/^PDF Tools · /);
 });

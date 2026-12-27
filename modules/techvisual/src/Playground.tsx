@@ -3,6 +3,7 @@ import { Button } from "@platform/ui";
 
 export interface Line { kind: "log" | "warn" | "error" | "info"; text: string }
 
+declare const __TOOLKIT_RUNNER_DOC__: string;
 const TIMEOUT_MS = 3000;
 const sandboxUrl = () => `${import.meta.env.BASE_URL ?? "/"}sandbox/runner/`;
 
@@ -18,6 +19,7 @@ export function Playground({ initial = "", label = "Code playground", expected, 
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState<string>("");
   const [frameKey, setFrameKey] = useState(0);
+  const [embedded, setEmbedded] = useState(() => !navigator.onLine);
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const pending = useRef<{ id: number; code: string } | null>(null);
@@ -37,13 +39,30 @@ export function Playground({ initial = "", label = "Code playground", expected, 
     } else setStatus(msg || "Finished.");
   };
 
+  const reset = () => {
+    runId.current++;
+    pending.current = null;
+    ready.current = false;
+    if (!navigator.onLine) setEmbedded(true);
+    setFrameKey(k => k + 1);
+  };
+  const execute = (job: { id: number; code: string }) => {
+    if (timer.current) clearTimeout(timer.current);
+    pending.current = null;
+    timer.current = setTimeout(() => {
+      reset();
+      finish(`Stopped after ${TIMEOUT_MS / 1000} seconds. Check for an endless loop.`);
+    }, TIMEOUT_MS);
+    frame.current!.contentWindow!.postMessage({ type: "run", ...job }, "*");
+  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (!frame.current || e.source !== frame.current.contentWindow) return;
       const d = e.data as { type?: string; id?: number; level?: string; text?: string };
       if (d.type === "ready") {
         ready.current = true;
-        if (pending.current) { frame.current.contentWindow!.postMessage({ type: "run", ...pending.current }, "*"); pending.current = null; }
+        if (pending.current?.id === runId.current) execute(pending.current);
         return;
       }
       if (d.id !== runId.current) return;
@@ -58,19 +77,32 @@ export function Playground({ initial = "", label = "Code playground", expected, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expected]);
 
-  const reset = () => { ready.current = false; setFrameKey((k) => k + 1); };
   const run = () => {
-    const id = ++runId.current;
+    if (running) return;
+    if (code.length > 100_000) { setStatus("Use at most 100,000 characters."); return; }
+    const job = { id: ++runId.current, code };
     lines.current = [];
     setOut([]);
     setStatus("Running…");
     setRunning(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => { runId.current++; reset(); finish(`Stopped after ${TIMEOUT_MS / 1000} seconds. Check for an endless loop.`); }, TIMEOUT_MS);
-    if (ready.current && frame.current?.contentWindow) frame.current.contentWindow.postMessage({ type: "run", id, code }, "*");
-    else pending.current = { id, code };
+    if (ready.current && frame.current?.contentWindow) execute(job);
+    else {
+      pending.current = job;
+      // Only start the execution timeout after the sandbox signals ready.
+      timer.current = setTimeout(() => {
+        reset();
+        setEmbedded(true);
+        finish("The code runner could not start. Try Run again.");
+      }, TIMEOUT_MS);
+    }
   };
-  const stop = () => { runId.current++; reset(); finish("Stopped."); };
+  const stop = () => { reset(); finish("Stopped."); };
+  const resetCode = () => {
+    if (running) stop();
+    setCode(initial);
+    setOut([]);
+    setStatus("");
+  };
 
   return (
     <section aria-label={label} className="space-y-2 rounded-2xl border bg-card p-4">
@@ -85,14 +117,14 @@ export function Playground({ initial = "", label = "Code playground", expected, 
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" onClick={run} disabled={running}>Run</Button>
         <Button onClick={stop} disabled={!running}>Stop</Button>
-        <Button variant="ghost" onClick={() => { setCode(initial); setOut([]); setStatus(""); }}>Reset code</Button>
+        <Button variant="ghost" onClick={resetCode}>Reset code</Button>
       </div>
       <div role="log" aria-label="Output" className="max-h-60 min-h-16 overflow-auto rounded-lg border bg-background p-2 font-mono text-sm">
         {out.length === 0 ? <span className="text-muted-foreground">Output appears here.</span> : out.map((l, i) => <div key={i} className={l.kind === "error" ? "text-destructive" : l.kind === "warn" ? "text-amber-700 dark:text-amber-400" : ""}>{l.text}</div>)}
       </div>
       <p role="status" className="text-sm">{status}</p>
       {expected !== undefined && <details className="text-sm"><summary className="cursor-pointer">Expected output</summary><pre className="mt-1 whitespace-pre-wrap rounded border bg-background p-2 font-mono">{expected}</pre></details>}
-      <iframe key={frameKey} ref={frame} title="Code sandbox" sandbox="allow-scripts" src={sandboxUrl()} className="hidden" />
+      <iframe key={frameKey} ref={frame} title="Code sandbox" sandbox="allow-scripts" src={embedded ? undefined : sandboxUrl()} srcDoc={embedded ? __TOOLKIT_RUNNER_DOC__ : undefined} className="hidden" />
     </section>
   );
 }

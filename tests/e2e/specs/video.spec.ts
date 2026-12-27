@@ -2,10 +2,11 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { ALL_FORMATS, BufferSource, Input } from "mediabunny";
+import { ALL_FORMATS, BufferSource, EncodedPacketSink, Input } from "mediabunny";
 import { decodeWav, duration } from "../../../modules/media/src/audio/engine";
 import { readGif } from "../../../modules/video/src/engine/gif";
 import { expect, expectAccessible, test } from "./fixtures";
+import { confirmMp4Fallback } from "./mp4-audio";
 
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "fixtures");
 // Fixtures (made with ffmpeg, see fixtures/README.md): 3 s, 320×240, 30 fps.
@@ -31,6 +32,7 @@ async function quick(page: Page, route: string, fixture: string, action: string,
   await expect(page.getByLabel(/^Preview of /)).toBeVisible();
   await setup?.();
   await page.getByRole("button", { name: action, exact: true }).click();
+  if (["/trim-video", "/webm-to-mp4", "/compress-video"].includes(route)) await confirmMp4Fallback(page);
   await expect(page.getByRole("region", { name: /^Results?$/ })).toBeVisible({ timeout: 60_000 });
   return download(page, /^Download (?!all)/);
 }
@@ -58,12 +60,44 @@ test.describe("Video", () => {
       await setNumber(page, "End (s)", "2");
     });
     expect(out.name).toBe("clip-trimmed.mp4");
+    const saved = new Input({ source: new BufferSource(out.bytes), formats: ALL_FORMATS });
+    try {
+      const packets = new EncodedPacketSink((await saved.getPrimaryVideoTrack())!);
+      const times: number[] = [];
+      for await (const packet of packets.packets()) times.push(packet.timestamp);
+      expect(times.length).toBeGreaterThan(0);
+      expect(Math.min(...times)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...times)).toBeLessThan(1.5);
+    } finally { saved.dispose(); }
     const p = await probe(out.bytes);
     expect(p.format).toBe("MP4");
     expect(p.width).toBe(320);
     expect(p.duration).toBeGreaterThan(1.35);
     expect(p.duration).toBeLessThan(1.65);
     await expectAccessible(page);
+  });
+
+  test("invalid time and crop fields stay editable and prevent export", async ({ page }) => {
+    await page.goto("/trim-video");
+    await page.getByLabel("Choose a video", { exact: true }).setInputFiles(file("clip.mp4"));
+    await setNumber(page, "Start (s)", "2");
+    await setNumber(page, "End (s)", "1");
+    await expect(page.getByLabel("End (s)")).toHaveValue("1");
+    await expect(page.getByRole("alert")).toContainText("after the start");
+    const trim = page.getByRole("button", { name: "Trim video", exact: true });
+    await expect(trim).toBeDisabled();
+    await setNumber(page, "End (s)", "2.5");
+    await expect(trim).toBeEnabled();
+
+    await page.goto("/crop-video");
+    await page.getByLabel("Choose a video", { exact: true }).setInputFiles(file("clip.webm"));
+    await setNumber(page, "Width (px)", "0");
+    await expect(page.getByLabel("Width (px)")).toHaveValue("0");
+    await expect(page.getByRole("alert")).toContainText("at least 16 px");
+    const crop = page.getByRole("button", { name: "Crop video", exact: true });
+    await expect(crop).toBeDisabled();
+    await setNumber(page, "Width (px)", "160");
+    await expect(crop).toBeEnabled();
   });
 
   test("convert and mute: MOV to MP4, WebM to MP4, mute", async ({ page }) => {
@@ -150,6 +184,7 @@ test.describe("Video", () => {
     await expect(page.getByRole("list", { name: "Files to join, in order" }).getByRole("listitem")).toHaveCount(2);
     await page.getByLabel("Resolution").selectOption("480");
     await page.getByRole("button", { name: "Join videos", exact: true }).click();
+    await confirmMp4Fallback(page);
     await expect(page.getByRole("region", { name: "Results" })).toBeVisible({ timeout: 90_000 });
     const joined = await probe((await download(page, /^Download joined/)).bytes);
     expect([joined.width, joined.height]).toEqual([854, 480]);

@@ -22,9 +22,18 @@ import { DATA_FILES, PYODIDE_PATH, PYODIDE_VERSION, SCRIPT_FILES } from "../../m
  * editor blocks unless the user turns them on). All pages block both JavaScript eval and
  * WebAssembly compilation. Not applied in dev because Vite injects inline scripts.
  */
+// An opaque iframe cannot rely on the parent service worker for its navigation.
+// Bundle the same fixed runner for offline use. Only its exact bytes may execute
+// in srcdoc, never the contents of the editor.
+const runner = fs.readFileSync(new URL("./public/sandbox/runner.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+if (/<\/script/i.test(runner)) throw new Error("Invalid sandbox runner source");
+const runnerHash = `'sha256-${crypto.createHash("sha256").update(runner).digest("base64")}'`;
+const runnerDoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${runnerHash}; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Code sandbox</title><script>${runner}</script>`;
+
 export const CSP = [
   "default-src 'self'",
   "script-src 'self'",
+  `script-src-elem 'self' ${runnerHash}`,
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
@@ -272,7 +281,7 @@ function copiedPackageDirs(): string[] {
 const licences = thirdPartyLicenses(copiedPackageDirs);
 
 export default defineConfig(({ mode, command, isPreview }) => ({
-  define: { __TOOLKIT_PRODUCTS__: JSON.stringify(productFlags(process.env, command === "serve" && !isPreview)) },
+  define: { __TOOLKIT_RUNNER_DOC__: JSON.stringify(runnerDoc), __TOOLKIT_PRODUCTS__: JSON.stringify(productFlags(process.env, command === "serve" && !isPreview)) },
   plugins: [
     sitePlugin(loadEnv(mode, process.cwd(), "VITE_").VITE_BRAND_NAME?.trim() || "Toolkit"),
     tanstackRouter({

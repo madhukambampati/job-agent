@@ -2,7 +2,7 @@ import {
   decodePDFRawStream, degrees, PDFArray, PDFBool, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFString, PDFHexString, rgb,
   StandardFonts, PDFTextField, PDFDropdown, PDFOptionList, type PDFFont, type PDFPage, type PDFEmbeddedPage, type PDFObject,
 } from "@cantoo/pdf-lib";
-import { newPdf, PdfError } from "./pdf";
+import { MAX_PDF_BYTES, newPdf, PdfError } from "./pdf";
 
 // ---------------------------------------------------------------------------------------------
 // Page orders (pure). Indices are 0-based.
@@ -579,6 +579,33 @@ export type ExtractedImage =
   | { kind: "jpeg" | "jpx"; bytes: Uint8Array; width: number; height: number }
   | { kind: "pixels"; pixels: Uint8Array; channels: 1 | 3; width: number; height: number };
 
+/** Decode only the outer filter. DCT data must stay compressed and byte-identical.
+ * Check the size first because each ASCII85 'z' expands to four zero bytes. */
+function wrappedJpeg(doc: PDFDocument, encoded: Uint8Array, remaining: number) {
+  let count = 0, digits = 0, value = 0;
+  for (let i = 0; i < encoded.length; i++) {
+    const c = encoded[i]!;
+    if (c === 9 || c === 10 || c === 13 || c === 32) continue;
+    if (c === 126) { // ~>
+      if (encoded[i + 1] !== 62 || digits === 1) return;
+      count += Math.max(0, digits - 1);
+      if (count < 4 || count > remaining) return;
+      const bytes = decodePDFRawStream(doc.context.stream(encoded, { Filter: "ASCII85Decode" })).decode();
+      if (bytes.length === count && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+        && bytes.at(-2) === 0xff && bytes.at(-1) === 0xd9) return bytes;
+      return;
+    }
+    if (c === 122 && !digits) { count += 4; continue; }
+    if (c < 33 || c > 117) return;
+    value = 85 * value + c - 33;
+    if (++digits === 5) {
+      if (value > 0xffffffff) return;
+      count += 4;
+      digits = value = 0;
+    }
+  }
+}
+
 /**
  * Images stored inside the PDF, as stored: JPEGs (and JPEG 2000) byte for byte, and 8-bit RGB or
  * grey Flate images as pixels. Other encodings (CMYK, indexed colours, CCITT, JBIG2) are counted
@@ -587,6 +614,7 @@ export type ExtractedImage =
 export function extractImages(doc: PDFDocument, minSide = 16): { images: ExtractedImage[]; skipped: number } {
   const images: ExtractedImage[] = [];
   let skipped = 0;
+  let remaining = MAX_PDF_BYTES;
   // Transparency masks (/SMask) are stored as images too, but they belong to another image.
   const masks = new Set<string>();
   for (const [, o] of doc.context.enumerateIndirectObjects()) {
@@ -598,11 +626,15 @@ export function extractImages(doc: PDFDocument, minSide = 16): { images: Extract
     const num = (k: string) => { const v = o.dict.get(PDFName.of(k)); return v instanceof PDFNumber ? v.asNumber() : 0; };
     const width = num("Width"), height = num("Height");
     if (width < minSide || height < minSide || o.dict.get(PDFName.of("ImageMask"))) continue;
-    const f = o.dict.get(PDFName.of("Filter"));
+    const f = o.dict.lookup(PDFName.of("Filter"));
     const filters = f instanceof PDFName ? [f.decodeText()] : f instanceof PDFArray ? f.asArray().map(nameOf) : [];
     const cs = colourSpaceName(doc, o.dict.get(PDFName.of("ColorSpace")));
     try {
       if (filters.length === 1 && filters[0] === "DCTDecode") { images.push({ kind: "jpeg", bytes: o.getContents(), width, height }); continue; }
+      if (filters.length === 2 && filters[0] === "ASCII85Decode" && filters[1] === "DCTDecode") {
+        const bytes = wrappedJpeg(doc, o.getContents(), remaining);
+        if (bytes) { remaining -= bytes.length; images.push({ kind: "jpeg", bytes, width, height }); continue; }
+      }
       if (filters.length === 1 && filters[0] === "JPXDecode") { images.push({ kind: "jpx", bytes: o.getContents(), width, height }); continue; }
       const channels = /^(RGB|RGB \(ICC\))$/.test(cs) ? 3 : /^(Gray|Gray \(ICC\))$/.test(cs) ? 1 : 0;
       if (channels && num("BitsPerComponent") === 8 && filters.every((x) => x === "FlateDecode") && !o.dict.get(PDFName.of("DecodeParms"))) {
