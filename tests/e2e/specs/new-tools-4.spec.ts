@@ -19,8 +19,12 @@ async function pdf(lines: string[], turn = 0) {
   return doc;
 }
 
-test("new PDF pages are accessible and fit a 320 px screen", async ({ page }) => {
+test("new PDF pages are accessible and fit a 320 px screen", async ({ page, context }) => {
   test.setTimeout(90_000); await page.setViewportSize({ width: 320, height: 700 });
+  const failures: string[] = [];
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+  });
   const errors: string[] = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   const form = await pdf(["Hello", ""]); form.getForm().createTextField("name").addToPage(form.getPage(0), { x: 30, y: 370, width: 200, height: 20 });
   const bytes = await form.save();
@@ -35,6 +39,16 @@ test("new PDF pages are accessible and fit a 320 px screen", async ({ page }) =>
     expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBeLessThanOrEqual(320);
     expect((await new AxeBuilder({ page }).include("main").analyze()).violations.map(v => `${id}: ${v.id} ${v.nodes[0]?.html}`)).toEqual([]);
   }
+  // Keep the original navigation cadence. Only wait after the fifth tool.
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated", null, { polling: 25, timeout: 5000 });
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expect(page.locator('main input[type="file"]').first()).toBeAttached();
+  } finally {
+    await context.setOffline(false);
+  }
+  expect(failures).toEqual([]);
   expect(errors).toEqual([]);
 });
 
