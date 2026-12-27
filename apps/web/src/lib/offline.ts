@@ -35,15 +35,22 @@ export function registerOffline() {
   navigator.serviceWorker.addEventListener("message", (e: MessageEvent) => {
     if (e.data?.type === "status") emit({ cached: e.data.cached, total: e.data.total, bytes: e.data.bytes || 0, downloading: !!e.data.downloading });
   });
-  // An immediate reload can cancel a registration started by the outgoing
-  // document's load event. WebKit reports that cancellation as a page error.
+  // The existing controller already handles navigation and browser-managed
+  // updates. Avoid a second registration request on every page.
+  if (navigator.serviceWorker.controller) {
+    void post(saveData() || !navigator.onLine ? "status" : "warm");
+    return;
+  }
+  // Cold visits often pass through several pages in quick succession. Give
+  // the first real page a chance to settle before requesting sw.js. WebKit
+  // reports a registration interrupted by another navigation as a page error.
   let timer: number | undefined;
   let leaving: BeforeUnloadEvent | undefined;
   const leave = (event: BeforeUnloadEvent) => { leaving = event; };
   const hide = () => window.clearTimeout(timer);
   const schedule = () => {
     hide();
-    timer = window.setTimeout(register, 150);
+    timer = window.setTimeout(register, 1000);
   };
   const restore = (event: PageTransitionEvent) => {
     if (!event.persisted) return;
@@ -56,7 +63,7 @@ export function registerOffline() {
     window.removeEventListener("beforeunload", leave);
     window.removeEventListener("pagehide", hide);
     window.removeEventListener("pageshow", restore);
-    if (!navigator.onLine && navigator.serviceWorker.controller) {
+    if (navigator.serviceWorker.controller) {
       void post("status");
       return;
     }
@@ -65,8 +72,7 @@ export function registerOffline() {
   window.addEventListener("beforeunload", leave);
   window.addEventListener("pagehide", hide);
   window.addEventListener("pageshow", restore);
-  if (document.readyState === "complete") schedule();
-  else window.addEventListener("load", schedule, { once: true });
+  schedule();
 }
 
 /** Keeps files that arrived after the first load, which the worker may not have seen, for offline use. */

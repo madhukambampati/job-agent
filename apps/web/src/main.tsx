@@ -88,8 +88,15 @@ if (mountable) {
     registerOffline();
   });
 
-  // Load the reader's language before the first paint, so it doesn't flash English first.
-  void storageReady.then(() => loadLocale(initialLocale())).finally(() => {
-    if (!leaving) render();
-  });
+  // Starting route imports while the document is still loading can strand
+  // WebKit at "interactive" across rapid navigations. Keep the static summary
+  // until load, then start locale and route imports on the active document.
+  const start = () => {
+    if (leaving) return;
+    void storageReady.then(() => loadLocale(initialLocale())).finally(() => {
+      if (!leaving) render();
+    });
+  };
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start, { once: true });
 }

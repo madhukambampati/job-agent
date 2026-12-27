@@ -2,6 +2,12 @@
 
 ## Current phase
 
+**26 December 2026 · Rapid WebKit navigation.** Twelve fresh iPhone-profile WebKit sessions against 35867f3 reproduced two native load timeouts and two cancelled sw.js requests. One timeout left the expected calculator result visible with the document still interactive. The two counts overlap.
+
+The initial route and locale imports now start after the native load event. A controlled page uses its current worker. On a cold visit the first successful route schedules registration after one second, with departure and history restoration handling. Regression tests navigate without intermediate waits and check load events, results, worker fetch failures and final activation. WebKit runs both sequences in CI alongside the offline tests.
+
+Local frozen install, lint, typecheck, build, budgets, 1,143 unit tests and seven visitor tests passed. Two WebKit rounds passed all 16 checks. Chrome passed 19 with the existing full-pack duplicate skipped on mobile.
+
 **26 December 2026 · WebKit offline emulation.** On production 778309d, the Playwright 1.63.0 WebKit offline switch failed before a service worker could serve /tools or /id-card-maker. An independent localhost worker serving fixed responses reproduced the problem on WebKit desktop and mobile. Playwright 1.65.2 handled both routes offline on the same production site and returned the worker response in the independent test. CI now exercises WebKit offline navigation, recovery and PDF merging across an offline reload.
 
 The first preview and CI exposed three additional problems. Chrome could lose the Tools directory background image when it was absent from Resource Timing. The directory now includes it when warming the visited page. On WebKit, an immediate File to PDF reload could cancel worker registration. Registration now gives the page a short opportunity to settle, checks for departure and resumes on history restoration. PDF chunks could still be saving after the page went idle. Warm requests now save up to four program assets concurrently and intercepted program writes keep the worker alive. The tests verify cached assets before disconnecting, keyword search, offline image decoding, a valid merged download and an active worker after immediate reload.
