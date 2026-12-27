@@ -2,6 +2,16 @@
 
 ## Current phase
 
+**27 December 2026 · PDF and SQLite files on first reload.** The first preview passed all 418 online pages, 24 immediate offline searches and 12 cold starts. Opening 18 pages independently and reloading offline revealed two omissions. Sign PDF defers loading its reader until control changes. SQLite downloads its database engine inside a worker, outside document timing entries. The build now associates both runtimes with their calling chunks and verifies that the files exist. The service worker downloads them only for the relevant tools or the explicit full pack. The first offline reload tests now execute a SQL query and check text and signature placement in a downloaded two-page PDF. Local WebKit passed 11 cases and Chrome passed 22. The app typecheck, changed-file lint, 67 web unit tests and size budgets passed.
+
+**27 December 2026 · First offline reload and WebKit startup.** On production 6c73762, six of twelve new WebKit sessions failed to search the directory when disconnected immediately after worker activation. All twelve still had outstanding files at the first check. Delaying animation frames on Merge PDF reproduced a five-second controller timeout twice. The original CI log did not establish which startup stage was slow.
+
+The first worker now asks open windows for their loaded assets while installing the shell and waits for the matching build files before activation. A page that cannot reply has a bounded response window. Save-Data and explicit full pack download still apply. The first successful route starts a cancellable timer alongside the paint-based registration path. The winner cancels the other and the existing departure and appearance guards remain in place.
+
+Local build and size checks passed. Chrome passed 18 cases across two profiles and WebKit passed 18 over two runs. Twelve immediate disconnect trials all passed with zero missing assets. Six PDF cold starts, including three with delayed animation frames, activated within five seconds and had the opened files cached.
+
+A stalled optional download now has a two-second limit during installation. Open pages retry missing assets on controller change. Final local verification passed typecheck, lint, build, size budgets, 1,147 unit checks and seven visitor tests. WebKit passed all nine navigation and offline cases and the two Chrome profiles passed all eighteen.
+
 **27 December 2026 · Reload during a display change.** Production 6e323ee completed the 418-page WebKit sweep. An independent theme-change test recorded a failed worker request despite a passing page assertion. In 12 fresh sessions with the same sequence, four script requests were cancelled and two reloads did not acquire a controller within ten seconds. The events trace showed registration could start during the colour scheme transition, before WebKit delivered beforeunload.
 
 Cold registration now restarts the settling window when the system colour scheme changes. An uncontrolled document can ask the active worker to claim it again if the initial claim missed the navigation. The new test reloads immediately after the preference changes, checks the saved theme and worker failures, then searches the directory offline. The local build, budgets, typecheck, targeted lint and the new WebKit scenario passed.

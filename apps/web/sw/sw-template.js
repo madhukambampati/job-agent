@@ -8,17 +8,64 @@ const ASSETS = __ASSETS__; // every other built script, style, font and decoder:
 const PRECACHE = `precache-${VERSION}`;
 const RUNTIME = "runtime-v2";
 const assetBytes = __SIZES__;
+const related = __RELATED__; // [owner, ...runtime files] by index in ASSETS
 let transfer;
 const isProgram = new Set([...SHELL, ...ASSETS]);
 
+// A first visit loaded its route before this worker could intercept fetches.
+// Ask the document for those files during install, before it can see an
+// activated controller. Older tabs and pages navigating away may never reply.
+function openedAssets(client) {
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    const finish = urls => {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(Array.isArray(urls) ? urls.slice(0, ASSETS.length) : []);
+    };
+    const timer = setTimeout(finish, 400);
+    channel.port1.onmessage = event => finish(event.data);
+    try { client.postMessage({ type: "opened-assets" }, [channel.port2]); }
+    catch { finish([]); } // This tab closed. Other tabs can still reply.
+  });
+}
+
+async function cacheFirstVisit() {
+  // An upgrade already has a controller. The incoming build may use
+  // different hashes, so let controllerchange refresh those tabs instead.
+  if (self.registration.active) return;
+  const tabs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const lists = await Promise.all(tabs.map(openedAssets));
+  // Only this build's optional assets. The shell downloads in parallel.
+  const paths = new Set(lists.flat());
+  if (!paths.size) return;
+  // A slow optional download must not block shell activation. Once
+  // control changes the page asks again for any files still missing.
+  const pending = new AbortController();
+  let timer;
+  const deadline = new Promise(resolve => {
+    timer = setTimeout(() => { pending.abort(); resolve(); }, 2000);
+  });
+  try {
+    await Promise.race([fillRest(ASSETS.filter(url => paths.has(url)), pending.signal), deadline]);
+  } finally { clearTimeout(timer); }
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(PRECACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(Promise.all([
+    caches.open(PRECACHE).then(c => c.addAll(SHELL)),
+    cacheFirstVisit().catch(() => {}), // A closed tab must not prevent installation of the shell.
+  ]).then(() => self.skipWaiting()));
 });
 
 async function fillRest(urls, signal, who) {
   const c = await caches.open(PRECACHE);
   const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname));
-  const pending = [...new Set(urls)].filter(url => isProgram.has(url) && !have.has(url));
+  const requested = new Set(urls);
+  for (const [owner, ...dependencies] of related) {
+    if (requested.has(ASSETS[owner])) for (const index of dependencies) requested.add(ASSETS[index]);
+  }
+  const pending = [...requested].filter(url => isProgram.has(url) && !have.has(url));
   // Cache the chunks of the opened tool together before a possible offline
   // reload. The same four-request bound applies to explicit pack downloads.
   const concurrency = 4;

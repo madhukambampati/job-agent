@@ -213,12 +213,19 @@ function modelAssets(): Plugin {
  */
 function serviceWorker(): Plugin {
   let outDir = "dist", base = "/";
+  const chunks = new Map<string, string>();
   return {
     name: "platform-sw",
     apply: "build",
     configResolved(c) {
       outDir = path.resolve(c.root, c.build.outDir);
       base = c.base;
+    },
+    writeBundle(_, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type !== "chunk") continue;
+        for (const id of output.moduleIds) chunks.set(id, base + output.fileName);
+      }
     },
     closeBundle: {
       order: "post",
@@ -230,11 +237,24 @@ function serviceWorker(): Plugin {
         const shell = [...new Set([base, ...linked])];
         const assets = [...fs.readdirSync(path.join(outDir, "assets")).map((f) => `${base}assets/${f}`), `${base}sandbox/runner/`, `${base}sandbox/runner.js`].filter((u) => !shell.includes(u)).sort();
         const sizes = assets.map(url => fs.statSync(path.join(outDir, url.slice(base.length), url.endsWith("/") ? "index.html" : "")).size);
-        const hash = crypto.createHash("sha256").update(JSON.stringify([shell, assets]));
+        // A worker's own requests are absent from the document's resource
+        // timings. PDF.js also loads only after the controller takes over.
+        // Associate just these runtimes with the chunks that use them.
+        const chunk = (suffix: string) => [...chunks].find(([id]) => id.endsWith(suffix))?.[1];
+        const related = [
+          [chunk("/modules/pdf-tools/src/components/pdf-list.tsx"), chunk("/pdfjs-dist/build/pdf.mjs"), assets.find(u => /\/pdf\.worker\.min-[\w-]+\.mjs$/.test(u))],
+          [chunk("/modules/data-lab/src/sql/SqlPlayground.tsx"), assets.find(u => /\/sql\.worker-[\w-]+\.js$/.test(u)), assets.find(u => /\/sql-wasm-browser-[\w-]+\.wasm$/.test(u))],
+        ].map(group => group.map(url => {
+          const index = url ? assets.indexOf(url) : -1;
+          if (index < 0) throw new Error(`Missing offline dependency in ${JSON.stringify(group)}`);
+          return index;
+        }));
+        const hash = crypto.createHash("sha256").update(JSON.stringify([shell, assets, related]));
         for (const file of ["_headers", "sandbox/runner.js", "app-start.js"]) hash.update(fs.readFileSync(path.join(outDir, file)));
         const version = hash.digest("hex").slice(0, 12);
         const src = fs.readFileSync(path.resolve(__dirname, "sw/sw-template.js"), "utf8")
           .replace("__VERSION__", version).replace("__BASE__", base).replace("__PYTHON__", base + PYODIDE_PATH)
+          .replace("__RELATED__", JSON.stringify(related))
           .replace("__SIZES__", JSON.stringify(sizes)).replace("__SHELL__", JSON.stringify(shell)).replace("__ASSETS__", JSON.stringify(assets));
         fs.writeFileSync(path.join(outDir, "sw.js"), src);
       },

@@ -6,21 +6,27 @@ const source = readFileSync(new URL("../sw/sw-template.js", import.meta.url), "u
 type Status = { cached: number; total: number; downloading: boolean; bytes: number };
 
 // Run the actual worker message handlers with a 200 ms cache fill per program file.
-function worker(size: number, failOnce?: string, controlled = true) {
+function worker(size: number, failOnce?: string, controlled = true, opened?: string[], latency = 200) {
   vi.useFakeTimers();
   const assets = Array.from({ length: size }, (_, i) => `/assets/${i}.js`);
   const cached = new Set(["/"]);
   const requests: string[] = [];
   const updates: Status[] = [];
   const client = { postMessage: (state: Status) => updates.push(state) };
+  const tab = { postMessage: (_request: unknown, [port]: [{ postMessage: (reply: string[]) => void }]) => {
+    if (opened) port.postMessage(opened);
+  } };
+  let install!: (event: { waitUntil: (work: Promise<void>) => void }) => void;
+  const skipWaiting = vi.fn();
   let receive!: (event: { data: { type: string; urls?: string[] }; source: typeof client; waitUntil: (p: Promise<void>) => void }) => void;
   let active = 0, peak = 0;
   const cache = {
+    addAll: async () => { cached.add("/"); },
     keys: async () => [...cached].map(path => ({ url: "https://test.invalid" + path })),
     async add({ path, signal }: { path: string; signal?: AbortSignal }) {
       requests.push(path);
       peak = Math.max(peak, ++active);
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise(resolve => setTimeout(resolve, latency));
       active--;
       signal?.throwIfAborted();
       if (path === failOnce) {
@@ -31,19 +37,28 @@ function worker(size: number, failOnce?: string, controlled = true) {
     },
   };
   runInNewContext(source, {
-    __SHELL__: ["/"], __ASSETS__: assets, __SIZES__: assets.map(() => 10),
-    URL, AbortController,
+    __SHELL__: ["/"], __ASSETS__: assets, __SIZES__: assets.map(() => 10), __RELATED__: [],
+    URL, AbortController, setTimeout, clearTimeout,
+    MessageChannel: class {
+      port1 = { onmessage: (_event: { data: string[] }) => {}, close: () => {} };
+      port2 = { postMessage: (data: string[]) => this.port1.onmessage({ data }) };
+    },
     Request: class {
       constructor(readonly path: string, readonly options: { signal?: AbortSignal }) {}
       get signal() { return this.options.signal; }
     },
     caches: { open: async () => cache },
     self: {
+      registration: { active: controlled },
+      skipWaiting,
       clients: {
         claim: async () => { controlled = true; },
-        matchAll: async () => controlled ? [client] : [],
+        matchAll: async (options?: { includeUncontrolled?: boolean }) => options?.includeUncontrolled ? [tab] : controlled ? [client] : [],
       },
-      addEventListener(type: string, handler: typeof receive) { if (type === "message") receive = handler; },
+      addEventListener(type: string, handler: typeof receive & typeof install) {
+        if (type === "message") receive = handler;
+        if (type === "install") install = handler;
+      },
     },
   });
   function send(type: string, urls?: string[]) {
@@ -51,10 +66,48 @@ function worker(size: number, failOnce?: string, controlled = true) {
     receive({ data: { type, urls }, source: client, waitUntil: p => { work = p; } });
     return work;
   }
-  return { send, requests, updates, peak: () => peak };
+  function start() {
+    let work = Promise.resolve();
+    install({ waitUntil: p => { work = p; } });
+    return work;
+  }
+  return { start, skipWaiting, send, requests, updates, peak: () => peak };
 }
 
 afterEach(() => { vi.useRealTimers(); });
+
+it("saves only opened build assets before the first worker can activate", async () => {
+  const sw = worker(8, undefined, false, ["/assets/1.js", "/assets/1.js", "/assets/4.js", "/assets/2.js?q=private", "/assets/other.js", "/models/test", "https://other.invalid"]);
+  const install = sw.start();
+  await vi.advanceTimersByTimeAsync(100);
+  expect(sw.skipWaiting).not.toHaveBeenCalled();
+  expect(sw.requests).toEqual(["/assets/1.js", "/assets/4.js"]);
+  await vi.advanceTimersByTimeAsync(100);
+  await install;
+  expect(sw.skipWaiting).toHaveBeenCalledOnce();
+});
+
+it("keeps the shell available if an optional file stalls during install", async () => {
+  const sw = worker(8, undefined, false, ["/assets/3.js"], 10_000);
+  const install = sw.start();
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(sw.skipWaiting).toHaveBeenCalledOnce();
+  await install;
+  await vi.advanceTimersByTimeAsync(8_000);
+  await sw.send("status");
+  expect(sw.updates.at(-1)?.cached).toBe(1);
+});
+
+it("installs just the shell if a client leaves or opts out of warming", async () => {
+  for (const opened of [undefined, []]) {
+    const sw = worker(8, undefined, false, opened);
+    const install = sw.start();
+    await vi.advanceTimersByTimeAsync(500);
+    await install;
+    expect(sw.skipWaiting).toHaveBeenCalledOnce();
+    expect(sw.requests).toEqual([]);
+  }
+});
 
 it("fills a 468-file offline pack within the existing 60-second wait with bounded concurrency", async () => {
   const sw = worker(467);
