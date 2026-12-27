@@ -8,6 +8,8 @@ Three WebKit keyboard runs on that release started a worker request just before 
 
 Both regression tests failed against 9209d7d. The local public build, size budgets, lint on changed files, 160 image and web unit tests, 9 WebKit runs, 6 Chrome runs, 10 WebKit handovers and 6 offline recovery checks passed on the change.
 
+The first preview fixed both targeted cases but two rapid document sequences still interrupted a passive request. The destination recovered both times. After a delayed font the old timer could fire within 120 ms of layout resuming. Passive startup now requires an uninterrupted series of frames after fonts settle, bounded by the same deadline for throttled tabs. Keyboard and file actions still start immediately. Four delayed-font checks on the revision allowed over 900 ms after layout resumed and reopened offline. The ten handover checks, six recovery checks and 71 web unit tests passed again.
+
 **27 December 2026 · WebKit navigation during worker installation.** Live checks on 3e2c0de recorded one cancelled script request during the nine-page accessibility flow and another during the five-PDF flow. The PDF tool acquired a controller and reloaded offline, but the cancellation assertion correctly failed. Navigating immediately after the worker response also left two of twelve fresh WebKit sessions waiting on an installing worker beyond the five-second check.
 
 The worker now checks for replacement windows before taking control. A late request to cache the visible route finishes before the worker claims the page. The app observes the ready registration, confirms the current page has an activated controller and can request a missed handover again. Browser navigation can still cancel an in-flight request.

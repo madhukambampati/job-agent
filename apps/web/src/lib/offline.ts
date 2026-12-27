@@ -96,28 +96,27 @@ export function registerOffline() {
         void register();
       }, 100);
     };
-    // Prefer the first quiet paint after fonts settle. A fixed timer can
-    // expire midway through a long layout or just as the document departs.
-    // Allow background throttling or an unavailable font to delay the
-    // attempt only up to the existing cold-start deadline.
-    const settle = changed ? 2800 : retried ? 350 : 800;
-    deadline = window.setTimeout(queue, (changed || retried ? settle : 2200) + 450);
-    const afterPaint = (previous: number) => {
-      if (token !== generation) return;
-      frame = window.requestAnimationFrame(now => {
-        if (now - previous > 64) afterPaint(now);
-        else queue();
-      });
-    };
+    // Don't count time blocked on a font or a long layout as time spent
+    // reading this page. Two quick frames immediately after a stall used to
+    // start a fetch even while WebKit was processing the next navigation.
+    const delay = changed ? 2800 : retried ? 350 : 0;
+    deadline = window.setTimeout(queue, (delay || 2200) + 450);
     const settleAfterLoad = () => {
       if (token !== generation) return;
-      timer = window.setTimeout(() => {
-        void document.fonts.ready.then(() => {
-          if (token === generation) frame = window.requestAnimationFrame(afterPaint);
-        });
-      }, settle);
+      let since = 0, previous = 0;
+      const paint = (now: number) => {
+        if (token !== generation) return;
+        if (!previous || now - previous > 64) since = now;
+        else if (delay || now - since >= 800) { queue(); return; }
+        previous = now;
+        frame = window.requestAnimationFrame(paint);
+      };
+      void document.fonts.ready.then(() => {
+        if (token === generation) frame = window.requestAnimationFrame(paint);
+      });
     };
-    if (document.readyState === "complete" || changed || retried) settleAfterLoad();
+    if (delay) timer = window.setTimeout(settleAfterLoad, delay);
+    else if (document.readyState === "complete") settleAfterLoad();
     else window.addEventListener("load", settleAfterLoad, { once: true, signal });
   };
   const restore = (event: PageTransitionEvent) => {
