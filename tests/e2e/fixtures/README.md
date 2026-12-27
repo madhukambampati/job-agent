@@ -8,6 +8,8 @@ ffmpeg -f lavfi -i testsrc2=size=320x240:rate=30 -f lavfi -i sine=frequency=440:
 ffmpeg -f lavfi -i testsrc2=size=320x240:rate=30 -f lavfi -i sine=frequency=660:sample_rate=48000 -t 3 \
   -c:v libx264 -profile:v baseline -pix_fmt yuv420p -b:v 300k -c:a aac -b:a 64k -movflags +faststart clip.mp4
 ffmpeg -i clip.mp4 -c copy clip.mov
+ffmpeg -f lavfi -i testsrc2=size=160x96:rate=24 -f lavfi -i sine=frequency=523:sample_rate=44100 -t 4 \
+  -c:v libx264 -g 96 -pix_fmt yuv420p -profile:v baseline -b:v 90k -ac 2 -c:a aac -profile:a aac_low -b:a 96k -movflags +faststart trim-44100.mp4
 ffmpeg -f lavfi -i testsrc2=size=240x320:rate=30 -t 2 -c:v libvpx-vp9 -b:v 200k -pix_fmt yuv420p tall.webm
 ```
 

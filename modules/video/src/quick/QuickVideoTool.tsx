@@ -97,12 +97,15 @@ export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: bo
     const sourceAudio = await input.getPrimaryAudioTrack();
     const first = s.video ? await s.video.getFirstTimestamp() : 0;
     const trim = o.trim ? { start: o.trim.start + first, end: o.trim.end + first } : undefined;
+    // Trim Video can keep AAC without a browser AAC encoder. Conversion handles
+    // all tracks, so a mixed-codec file still needs the compatibility check.
+    const copyAac = trim && kind === "mp4" && !audio && sourceAudio?.codec === "aac"
+      && (await input.getAudioTracks()).every(track => track.codec === "aac");
     if (trim) {
-      // Copying a GOP can retain all packets back to the previous keyframe,
-      // even when the player hides that pre-roll. Encode only the selected
-      // frames and samples, also clamping long still frames at the end.
+      // Always re-encode video to remove hidden frames before the cut. Never
+      // expand audio to a packet that contains sound outside the selected range.
       if (sourceVideo && !video?.discard) video = { ...video, forceTranscode: true };
-      if (sourceAudio && !audio?.discard) audio = { ...audio, forceTranscode: true };
+      if (sourceAudio && !audio?.discard && !copyAac) audio = { ...audio, forceTranscode: true };
     }
     const videoChange = video && (video.forceTranscode || video.process || video.width || video.height || video.crop || video.rotate || video.flip);
     // MP4 conversion must not silently remux WebM's VP9 video into an Apple-incompatible file.
@@ -120,7 +123,10 @@ export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: bo
       if (plan.codec === "opus") compatibilityNote = "This browser can't encode AAC for this file. The sound is Opus and some Apple apps can't play it.";
       else if (plan.sampleRate !== sourceAudio.sampleRate) compatibilityNote = "Audio resampled to " + plan.sampleRate + " Hz.";
     }
-    const conversion = await Conversion.init({ input, output, video, audio, trim });
+    const conversion = await Conversion.init({
+      input, output, video, audio, trim,
+      copy: copyAac ? { boundaryPolicy: "shrink" } : undefined,
+    });
     if (!conversion.isValid) {
       const why = conversion.discardedTracks.map((d) => d.reason).join(", ");
       throw new VideoError(`This file can't be converted that way in this browser${why ? ` (${why.replace(/_/g, " ")})` : ""}. Try the other file type.`);
@@ -141,6 +147,13 @@ export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: bo
       if (sourceVideo && !video?.discard && !savedVideo?.codec) throw new VideoError("No video was saved. Try a different range or file type.");
       if (kind === "mp4" && sourceVideo && !video?.discard && savedVideo?.codec !== "avc") throw new VideoError("The saved MP4 could not be verified as H.264. Nothing was kept.");
       if (sourceAudio && !audio?.discard && (kind === "mp4" || !lostAudio) && !savedAudio?.codec) throw new VideoError("The saved sound track could not be verified. Nothing was kept.");
+      if (copyAac) {
+        if (lostAudio || savedAudio?.codec !== "aac" || savedAudio.sampleRate !== sourceAudio.sampleRate ||
+          savedAudio.numberOfChannels !== sourceAudio.numberOfChannels) {
+          throw new VideoError("The original AAC sound could not be verified. Try a longer range or WebM.");
+        }
+        compatibilityNote = "Original AAC sound copied at " + savedAudio.sampleRate + " Hz.";
+      }
       codecs = [savedVideo ? `Video: ${savedVideo.codec === "avc" ? "H.264" : savedVideo.codec?.toUpperCase() ?? "unknown"}` : "", savedAudio ? `Audio: ${savedAudio.codec?.toUpperCase() ?? "unknown"}` : "No audio track"].filter(Boolean).join(" · ");
       if (kind === "mp4" && savedAudio?.codec === "opus" && !o.allowOpus) throw new OpusConsentRequired();
       if (kind === "mp4" && savedAudio?.codec === "opus" && !compatibilityNote) compatibilityNote = "The saved sound is Opus; some Apple apps can't play it. AAC is not available for this export.";
@@ -280,7 +293,8 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
           const edges = [0, ...points, s!.duration];
           for (let i = 0; i < edges.length - 1; i++) {
             setBusy(`Saving part ${i + 1} of ${edges.length - 1}…`);
-            const r = await convert(s!, container, { allowOpus, trim: { start: edges[i]!, end: edges[i + 1]! } }, (f) => setProgress((i + f) / (edges.length - 1)), ctrl.signal);
+            // Split needs continuous sound across adjacent parts, including cut frames.
+            const r = await convert(s!, container, { allowOpus, audio: { forceTranscode: true }, trim: { start: edges[i]!, end: edges[i + 1]! } }, (f) => setProgress((i + f) / (edges.length - 1)), ctrl.signal);
             add(r.blob, `${stem}-part${i + 1}.${container}`);
             if (r.note) msg = r.note;
           }
@@ -577,7 +591,12 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
 
       {files.length > 0 && (
         <>
-        {containerChoice && mode !== "convert" && mode !== "mute" && container === "mp4" && files.some(f => f.hasAudio) && <p className="max-w-2xl rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">MP4 uses H.264 video. Sound uses AAC when supported. Otherwise you can opt into Opus, which may not play in QuickTime or some iPhone/iPad apps. The exported file reports the selected audio codec. Choose WebM or remove sound if that fallback is unsuitable.</p>}
+        {mode === "trim" && container === "mp4" && s?.audio?.codec === "aac" ? (
+          <p className="max-w-2xl rounded-xl bg-accent p-3 text-sm">
+            If all audio tracks are AAC, Trim Video copies only complete audio frames inside your selection.
+            Sound may start slightly later or end slightly earlier at a cut.
+          </p>
+        ) : containerChoice && mode !== "convert" && mode !== "mute" && container === "mp4" && files.some(f => f.hasAudio) && <p className="max-w-2xl rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">MP4 uses H.264 video. Sound uses AAC when supported. Otherwise you can opt into Opus, which may not play in QuickTime or some iPhone/iPad apps. The exported file reports the selected audio codec. Choose WebM or remove sound if that fallback is unsuitable.</p>}
         {askOpus && container === "mp4" && !running && !problem ? (
           <div className="space-y-2 rounded-xl border border-warning/50 p-3">
             <p role="alert" className="text-sm">{new OpusConsentRequired().message}</p>
