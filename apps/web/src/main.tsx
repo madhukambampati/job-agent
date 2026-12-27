@@ -76,6 +76,7 @@ if (mountable) {
   window.addEventListener("beforeunload", leave);
   const missingSummary = document.querySelector("body > main.prerender");
   const finish = router.subscribe("onResolved", () => {
+    if (leaving) return;
     missingSummary?.remove();
     window.removeEventListener("beforeunload", leave);
     // A missing page can be left as soon as its static heading appears. WebKit

@@ -97,6 +97,15 @@ it("stops pending work on cancellation and resumes only missing files after a fa
   expect(sw.updates.at(-1)).toMatchObject({ cached: 21, bytes: 0, downloading: false });
 });
 
+it("saves the opened tool's chunks in bounded batches before an offline reload", async () => {
+  const sw = worker(20);
+  const warm = sw.send("warm", Array.from({ length: 8 }, (_, i) => `/assets/${i}.js`));
+  await vi.advanceTimersByTimeAsync(450);
+  expect(sw.peak()).toBe(4);
+  expect(sw.updates.at(-1)).toMatchObject({ cached: 9, downloading: false });
+  await warm;
+});
+
 it("warms only requested program files, once each, without starting a full download", async () => {
   const sw = worker(20);
   const warm = sw.send("warm", ["/", "/assets/2.js", "/assets/2.js", "/assets/3.js?q=private", "/models/test", "https://other.invalid"]);

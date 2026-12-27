@@ -1,18 +1,26 @@
 import { expect, test } from "./fixtures";
+import { expectOfflineCopy } from "./offline-ready";
 
 // Exercise the browser's offline switch, with no route mocks or synthetic responses.
 // A page already in memory can work even when a new document cannot reach the worker.
 for (const [path, title] of [["/tools", "All tools"], ["/id-card-maker", "Page not found"]] as const) {
   test(`a controlled navigation to ${path} loads from the worker while offline`, async ({ context, page }) => {
     await page.goto("/tools");
-    await expect(page.getByRole("searchbox").first()).toBeVisible();
-    await expect.poll(() => page.evaluate(async () => {
-      if (navigator.serviceWorker.controller?.state !== "activated") return false;
-      const scripts = performance.getEntriesByType("resource").map(entry => new URL(entry.name))
-        .filter(url => url.origin === location.origin && url.pathname.startsWith("/assets/") && url.pathname.endsWith(".js"));
-      const cached = await Promise.all(["/", ...scripts.map(url => url.href)].map(url => caches.match(url, { ignoreVary: true })));
-      return cached.every(response => response?.ok);
-    }), { timeout: 15_000 }).toBe(true);
+    // A visible input can precede the lazy keyword index. Exercise a keyword
+    // absent from tool titles and descriptions on both sides of the reload.
+    const search = async () => {
+      await page.locator("#tool-search").fill("invigilator");
+      const results = page.locator("a[data-tool-result]");
+      await expect(results).toHaveCount(1);
+      await expect(results).toHaveAttribute("href", "/exam-seating-plan");
+    };
+    await search();
+    await expectOfflineCopy(page);
+    const background = await page.locator("main header").evaluate(header =>
+      getComputedStyle(header).backgroundImage.match(/url\("([^"]+)"\)/)?.[1],
+    );
+    expect(background).toBeTruthy();
+    await expect.poll(() => page.evaluate(async src => !!(await caches.match(src, { ignoreVary: true }))?.ok, background!)).toBe(true);
 
     await context.setOffline(true);
     try {
@@ -25,6 +33,12 @@ for (const [path, title] of [["/tools", "All tools"], ["/id-card-maker", "Page n
       expect(await page.evaluate(() => navigator.onLine)).toBe(false);
       if (path === "/id-card-maker") await page.getByRole("link", { name: "Go to all tools" }).click();
       await expect(page.getByRole("searchbox").first()).toBeEnabled();
+      await search();
+      await page.evaluate(async src => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+      }, background!);
     } finally {
       await context.setOffline(false);
     }
