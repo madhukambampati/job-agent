@@ -1,6 +1,7 @@
 import {readLocal,saveLocal} from './local.mjs';
 import {activeProfile,readProfiles} from './profiles.mjs';
 import {isTracked,recordOneTap} from './track-job.mjs';
+import {entryId,matcher,readHistoryFile} from '../../cloud/history.mjs';
 import {active,applyTarget,cloudTarget,final,laptopTarget,linkTitle,maxResumeBytes,states,validateRequest} from '../../cloud/request.mjs';
 
 // Private one-tap Apply. This browser keeps the resume and answers. A copy goes
@@ -62,7 +63,7 @@ export async function call(method,path,body) {
   } catch { throw new Error('No connection. Check your internet and try again.'); }
   const data = await response.json().catch(() => ({}));
   if (response.status === 401) saveLocal('oneTapKey','');
-  if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'One-tap Apply is unavailable. Try again later.');
+  if (!response.ok) throw Object.assign(new Error(typeof data.error === 'string' ? data.error : 'One-tap Apply is unavailable. Try again later.'),{past:data.past});
   return data;
 }
 
@@ -72,8 +73,9 @@ export async function pair(code) {
 }
 export const deviceLink = async () => location.origin + '/one-tap/#' + (await call('POST','link',{})).code;
 export const cancel = id => call('DELETE','jobs/' + id);
-export async function apply(job) {
-  const request = requestFor(job), {job:record} = await call('POST','jobs',request);
+// "again" is the owner's second look at a job with a title they applied to before.
+export async function apply(job, again = false) {
+  const request = {...requestFor(job),...(again && {again:true})}, {job:record} = await call('POST','jobs',request);
   const listing = {title:job.title,company:job.company,location:job.location ?? '',applyUrl:request.url,source:job.source ?? '',salaryText:job.salaryText ?? '',countries:job.countries ?? [],canada:request.canada};
   saveLocal('oneTapJobs',{...object(readLocal('oneTapJobs',{})),[record.id]:listing});
   return record;
@@ -93,15 +95,62 @@ export function linkJob(value, canada) {
 export let laptopSeen = 0;
 export const finished = record => call('POST','laptop/' + record.id,{state:'submitted'});
 
+// Applications made here or with another tool. The private service holds the list.
+// This device keeps a copy so that every job card can show it.
+export const pastListeners = new Set();
+let past = null, find = () => null;
+const keep = saved => { past = saved; find = matcher(saved.rows); };
+const readPast = () => {
+  if (past) return past;
+  const saved = object(readLocal('oneTapPast',{}));
+  keep({turn:Number(saved.turn) || 0,rows:Array.isArray(saved.rows) ? saved.rows : []});
+  return past;
+};
+export const pastJobs = () => readPast().rows;
+export const pastId = entryId;
+export const appliedBefore = job => { readPast(); return find({key:applyTarget(job?.applyUrl)?.key ?? '',company:job?.company ?? '',title:job?.title === linkTitle ? '' : job?.title ?? ''}); };
+async function loadPast(turn) {
+  if (readPast().turn === turn) return;
+  const {past:rows,turn:now} = await call('GET','history');
+  keep({turn:now,rows}); saveLocal('oneTapPast',past);
+  for (const run of pastListeners) run();
+}
+async function addPast(rows) {
+  const result = await call('POST','history',{rows});
+  await loadPast(-1);
+  return result;
+}
+export async function importPast(text) {
+  const {rows,skipped} = readHistoryFile(text);
+  return {...await addPast(rows),found:rows.length,skipped};
+}
+export async function forgetPast(entry) { await (entry ? call('POST','history/remove',{id:entryId(entry)}) : call('DELETE','history')); await loadPast(-1); }
+// Applications recorded only in this browser's Tracker also count.
+let shared = -1;
+async function sharePast() {
+  const records = readLocal('tracker',[]);
+  if (records.length === shared) return;
+  const rows = records.filter(item => item?.date && item.status !== 'Withdrawn' && !appliedBefore({applyUrl:item.url,company:item.company,title:item.title}))
+    .map(({company,title,url,date}) => ({company,title,url,date,source:'Tracker'}));
+  if (rows.length) await addPast(rows);
+  shared = records.length;
+}
+
+// What the owner has to do next, for the lists and the counts.
+export const groupOf = job => active(job.state) ? 'progress' : job.state === 'submitted' ? 'applied'
+  : ['attachment','closed','unavailable','refused','expired'].includes(job.state) || (!job.laptop && ['changed','invalid'].includes(job.state)) ? 'failed' : 'needs';
+
 // Copy each final result into Tracker once, even when the site was closed.
 export async function refresh() {
-  const {jobs,laptop = 0} = await call('GET','jobs'), seen = readLocal('oneTapSeen',[]), done = new Set(Array.isArray(seen) ? seen : []);
+  const {jobs,laptop = 0,past:turn = 0} = await call('GET','jobs'), seen = readLocal('oneTapSeen',[]), done = new Set(Array.isArray(seen) ? seen : []);
   laptopSeen = laptop;
+  await loadPast(turn).catch(() => {});
   let changed = false;
   for (const record of jobs) {
     if (!['submitted','unconfirmed'].includes(record.state) || done.has(record.id)) continue;
     if (recordOneTap(listingFor(record),record.state,readResume()?.name ?? '')) { done.add(record.id); changed = true; }
   }
+  await sharePast().catch(() => {});
   const ids = new Set(jobs.map(record => record.id));
   if (changed) saveLocal('oneTapSeen',[...done].filter(id => ids.has(id)));
   const listings = object(readLocal('oneTapJobs',{}));

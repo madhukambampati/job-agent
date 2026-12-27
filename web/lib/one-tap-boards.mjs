@@ -100,6 +100,7 @@ export async function autoStop() {
   saveLocal('oneTapAuto',{...autoRules(),on:false});
   return status;
 }
+export const autoPause = paused => call('POST','auto/pause',{paused});
 export async function syncAuto() {
   if (autoSaved().on !== true) return;
   if (!companies().length) { await autoStop(); return; }

@@ -1,9 +1,11 @@
 import React,{useEffect,useState} from 'react';
 import {CheckCircle2,FileText,Laptop,ListChecks,Smartphone,UserRound,Zap} from 'lucide-react';
 import {saveLocal} from './lib/local.mjs';
-import {active,apply,applyTarget,cancel,deviceLink,finished,laptopSeen,linkJob,listingFor,oneTapKey,pair,readResume,readSetup,refresh,resumeFile,saveAnswers,setupReady,states} from './lib/one-tap.mjs';
+import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,laptopSeen,linkJob,listingFor,oneTapKey,pair,readResume,readSetup,refresh,resumeFile,saveAnswers,setupReady,states} from './lib/one-tap.mjs';
 import {Companies} from './one-tap-companies';
 import {AutoApply} from './one-tap-auto';
+import {ApplyTiles} from './one-tap-overview';
+import {AlreadyApplied} from './one-tap-history';
 import {syncAuto} from './lib/one-tap-boards.mjs';
 import './dashboard.css';
 import './one-tap.css';
@@ -22,6 +24,7 @@ const help={
   changed:'The form changed while filling. Nothing was submitted. Open the form.',
   invalid:'The employer form did not accept a value. Open the form and check it.',
   refused:'The employer site blocked this application as possible spam. Open the form if you still want to apply.',
+  repeat:'This company has a job with the same title in your Already applied list. Nothing was submitted.',
   unconfirmed:'Submit was pressed but no confirmation page appeared. Check your email before you apply again.',
   expired:'It did not start in time. Nothing was submitted. Try again.',
 };
@@ -35,6 +38,7 @@ const onLaptop={
   unconfirmed:'Submit was pressed on your laptop but no confirmation page appeared. Check that tab and your email before you apply again.',
   expired:'Your laptop was not on for 14 days. Nothing was submitted. Try again.',
 };
+const spots=['applied','progress','needs','failed'];
 const byHand=['opened','captcha','code','login','manual','changed','invalid','unconfirmed'];
 const retry=['attachment','unavailable','expired'];
 const note=job=>job.laptop?onLaptop[job.state]??help[job.state]:help[job.state];
@@ -49,7 +53,7 @@ function Questions({record,done}) {
     setBusy(true);setError('');
     try {
       if(!saveAnswers(entries)) throw new Error('Could not save on this device.');
-      await apply(listingFor(record)); void syncAuto().catch(()=>{}); done();
+      await apply(listingFor(record),record.again); void syncAuto().catch(()=>{}); done();
     } catch(reason) {setError(reason.message);setBusy(false);}
   }
   if(record.questions.some(item=>item.type==='file')) return <p>This employer needs another file, such as a cover letter. Open the form and apply there.</p>;
@@ -89,10 +93,12 @@ function Applications({turn}) {
     return ()=>{live=false;clearTimeout(timer);document.removeEventListener('visibilitychange',wake);};
   },[tick,turn]);
   const again=()=>setTick(n=>n+1);
+  const [spot]=useState(()=>location.hash.slice(1));
+  useEffect(()=>{if(jobs&&spots.includes(spot)) document.getElementById(spot)?.scrollIntoView();},[!jobs]);
   const act=work=>work().then(again,reason=>setError(reason.message));
   if(!jobs) return <section className="ck-panel"><h2><ListChecks size={18}/>One-tap applications</h2><p role="status">{error||'Loading…'}</p></section>;
-  const groups=[['Needs you',jobs.filter(job=>!active(job.state)&&job.state!=='submitted')],['In progress',jobs.filter(job=>active(job.state))],['Submitted',jobs.filter(job=>job.state==='submitted')]] as const;
-  return <section className="ck-panel ot-list"><h2><ListChecks size={18}/>One-tap applications</h2>
+  const groups=[['Needs you','needs'],['In progress','progress'],['Failed','failed'],['Submitted','submitted']].map(([title,id])=>[title,id,jobs.filter(job=>groupOf(job)===(id==='submitted'?'applied':id))] as const);
+  return <><ApplyTiles jobs={jobs}/><section className="ck-panel ot-list"><h2><ListChecks size={18}/>One-tap applications</h2>
     {error&&<p role="alert">{error}</p>}
     <form className="ot-link" onSubmit={async event=>{event.preventDefault();setSending(true);setError('');
       try{await apply(linkJob(url,canada));setUrl('');again();}catch(reason){setError(reason.message);}finally{setSending(false);}}}>
@@ -101,18 +107,19 @@ function Applications({turn}) {
       <button className="primary" disabled={sending||!url.trim()}><Zap size={15}/> 1-tap Apply</button></form>
     <LaptopStatus waiting={jobs.some(job=>job.laptop&&job.state==='queued')}/>
     {!jobs.length&&<p>Nothing yet. Open <a href="/jobs/canada/">Jobs</a> and tap <b>1-tap Apply</b>.</p>}
-    {groups.map(([title,rows])=>!!rows.length&&<div key={title}><h3>{title} ({rows.length})</h3>{rows.map(job=><article key={job.id} data-state={job.state}>
+    {groups.map(([title,id,rows])=>!!rows.length&&<div key={id} id={id}><h3>{title} ({rows.length})</h3>{rows.map(job=><article key={job.id} data-state={job.state}>
       <strong>{job.title}</strong><span>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':states[job.state]}{job.auto?' · Auto-apply':''} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
       {note(job)&&<p>{note(job)}</p>}
       {job.state==='questions'&&<Questions record={job} done={again}/>}
       <div className="actions">
         {!active(job.state)&&job.state!=='submitted'&&<a href={applyTarget(job.url)?.url} target="_blank" rel="noopener noreferrer">Open form</a>}
         {job.laptop&&byHand.includes(job.state)&&<button onClick={()=>void act(()=>finished(job))}>I submitted it</button>}
-        {(retry.includes(job.state)||job.laptop&&job.state==='opened')&&<button onClick={()=>void act(()=>apply(listingFor(job)))}>Try again</button>}
+        {(retry.includes(job.state)||job.laptop&&job.state==='opened')&&<button onClick={()=>void act(()=>apply(listingFor(job),job.again))}>Try again</button>}
+        {job.state==='repeat'&&<button onClick={()=>void act(()=>apply(listingFor(job),true))}>Apply anyway</button>}
         {job.state==='queued'&&<button onClick={()=>void act(()=>cancel(job.id))}>Cancel</button>}
         {!active(job.state)&&<button onClick={()=>void act(()=>cancel(job.id))}>Remove from list</button>}
       </div></article>)}</div>)}
-  </section>;
+  </section><AlreadyApplied changed={again}/></>;
 }
 
 function Setup({saved:finished}) {
@@ -152,7 +159,7 @@ function Setup({saved:finished}) {
 
 export default function OneTapPage() {
   const [connected,setConnected]=useState(()=>Boolean(oneTapKey())); const [error,setError]=useState(''); const [ready,setReady]=useState(setupReady);
-  const [code,setCode]=useState(()=>location.hash.slice(1)); const [busy,setBusy]=useState(false); const [link,setLink]=useState(''); const [turn,setTurn]=useState(0); const [list,setList]=useState(0);
+  const [code,setCode]=useState(()=>spots.includes(location.hash.slice(1))?'':location.hash.slice(1)); const [busy,setBusy]=useState(false); const [link,setLink]=useState(''); const [turn,setTurn]=useState(0); const [list,setList]=useState(0);
   useEffect(()=>{if(location.hash) history.replaceState(null,'',location.pathname);},[]);
   async function connect(event) {
     event.preventDefault();setBusy(true);setError('');

@@ -9,7 +9,7 @@ export const states = Object.freeze({
   captcha:'Human check required', code:'Email code required', login:'Sign-in required', manual:'Manual application needed',
   attachment:'Resume upload failed', closed:'Job closed', unavailable:'Form could not be opened', changed:'Form changed',
   invalid:'Employer form rejected a value', refused:'Employer site refused the application', unconfirmed:'Check your email for a receipt',
-  expired:'Not started in time', opened:'Finish on your laptop',
+  expired:'Not started in time', opened:'Finish on your laptop', repeat:'You may have applied before',
 });
 // A pasted link has no listing. Its title comes from the employer page.
 export const linkTitle = 'Job from a link';
@@ -48,7 +48,7 @@ const only = (value,keys) => value && Object.getPrototypeOf(value) === Object.pr
 
 export function validateRequest(input) {
   const fail = message => { throw new Error(message); };
-  if (!only(input,['url','title','company','canada','person','facts','answers','resume'])) fail('Invalid request.');
+  if (!only(input,['url','title','company','canada','person','facts','answers','resume','again']) || ![undefined,true].includes(input.again)) fail('Invalid request.');
   const target = applyTarget(input.url);
   if (!target) fail('One-tap Apply supports direct Greenhouse, Ashby, Lever and Workday jobs.');
   if (!line(input.title,240) || !input.title.trim() || !line(input.company,240) || typeof input.canada !== 'boolean') fail('Invalid job details.');

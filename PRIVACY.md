@@ -68,4 +68,6 @@ The site owner can pair their own devices with a private Cloudflare service. Whe
 
 The owner can also turn on auto-apply. While it is on, that private service stores the resume, contact details and saved answers so that it can apply when no device is open. Turning it off deletes them and any waiting application. It keeps job keys to avoid applying twice.
 
+The service also keeps the owner's list of earlier applications until the owner removes them. Each entry holds the company, job title, job key, date and the tool that sent it. The owner can import such a list from a file and clear it on the 1-tap page. Connected devices keep a copy. No other visitor can read it.
+
 Lever and Workday jobs wait in the same private service for the owner's laptop, with the resume and answers for that job, for up to 14 days. Once the owner connects the laptop in the extension's settings, the extension asks the service for waiting jobs once a minute and receives one job at a time. The service deletes the resume and answers when the laptop reports a result. For an open Workday job the extension keeps them in memory until that tab closes or Chrome quits. The extension sends back only the job's status and the text of unanswered questions. It is off for everyone else and then makes no requests.

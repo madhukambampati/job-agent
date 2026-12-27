@@ -55,11 +55,16 @@ test('a preview changes nothing and auto-apply then works without another tap',a
 });
 
 test('auto-apply never repeats a job and limits each company',async()=>{
-  const s=service({a:[1,2,3,4].map(id=>posting(id)),b:[]});
+  const s=service({a:[1,2,3,4].map(id=>posting(id,'QA Engineer '+id)),b:[]});
   await s.call('auto',{on:true,...rules,perDay:8,...person});await s.run(4);
   let jobs=(await s.call('jobs')).jobs;assert.equal(jobs.length,2,'two a week for each company');
   for(const job of jobs) for(const key of ['job:','data:']) s.data.delete(key+job.id);
   await s.run(3);assert.equal((await s.call('jobs')).jobs.length,0,'removing a record cannot restart it');assert.equal(s.forms.length,2);
+});
+test('auto-apply sends one of two postings with the same title at a time',async()=>{
+  const s=service({a:[posting(1),posting(2)],b:[]});
+  await s.call('auto',{on:true,...rules,...person});await s.run(1);
+  assert.equal((await s.call('jobs')).jobs.length,1);assert.equal([...s.data.keys()].filter(key=>key.startsWith('tried:')).length,1);
 });
 
 test('turning auto-apply off removes the stored resume and waiting jobs',async()=>{
@@ -80,7 +85,7 @@ test('a manual tap brings a distant check forward and failed lists are reported'
 });
 
 test('many companies are checked in short steps',async()=>{
-  const many=Array.from({length:9},(_,i)=>({provider:'greenhouse',board:'c'+i,name:'C'+i})),s=service(Object.fromEntries(many.map((item,i)=>[item.board,[posting(i+1)]])));
+  const many=Array.from({length:9},(_,i)=>({provider:'greenhouse',board:'c'+i,name:'C'+i})),s=service(Object.fromEntries(many.map((item,i)=>[item.board,[posting(i+1,'QA Engineer '+(i+1))]])));
   await s.call('auto',{on:true,...rules,companies:many,perDay:1,...person});
   await s.run(1);assert.equal(s.reads.length,4);assert.equal((await s.call('jobs')).jobs.length,0);
   await s.run(2);assert.equal(s.reads.length,9);assert.equal((await s.call('jobs')).jobs.length,1);assert.equal((await s.call('auto')).next.length,8);

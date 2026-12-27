@@ -13,6 +13,8 @@ import {creditsFor} from './lib/job-credits.mjs';
 import {countries,safeHttps} from './lib/jobs.mjs';
 import {guard} from './lib/records.mjs';
 import {readLocal,saveLocal} from './lib/local.mjs';
+import {oneTapKey} from './lib/one-tap.mjs';
+import ApplyOverview from './one-tap-overview';
 import './dashboard.css';
 
 function focusCountry() {
@@ -91,6 +93,7 @@ export default function Dashboard() {
         <a href={matches?.strong?'/jobs/matches/':'/jobs/'} className="primary">{matches?.strong?'View matches':'Find jobs'} <ArrowRight size={19}/></a>
       </>}
     </section>
+    {oneTapKey()&&<ApplyOverview/>}
     <section className="ck-metrics" aria-label="Overview">{metrics.map(([text,value,Icon,path])=>
       <a key={text} href={path}><Icon size={36} aria-hidden="true"/><div>{text}<strong>{value??'—'}</strong></div></a>)}</section>
     <div className="ck-grid ck-highlights">

@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.6.25 · Release candidate · December 27, 2026
+## 0.6.26 · Release candidate · December 27, 2026
+
+- Private **Already applied** list. The owner can import applications made with other tools from a CSV file. The list also takes in 1-tap results and dated Tracker records.
+- The same posting is never sent twice, whichever address it has. A job with the same title at the same company shows **Same title applied** and needs a deliberate **Apply anyway**. Auto-apply skips both and lists what it skipped.
+- A pasted link whose form shows a known title stops before Submit.
+- The Dashboard and the 1-tap page show Applied, In progress, Needs you and Failed on the owner's connected devices. Failed jobs no longer mix with jobs that need an answer.
+- Auto-apply can pause and resume. A pause keeps the settings and stored resume, cancels waiting auto-apply jobs and checks nothing.
+
+## 0.6.25 · Released · December 27, 2026
 
 - Private laptop queue for Lever and Workday. The owner taps **Apply on laptop** on any connected device, and Chrome on the laptop collects the job within a minute or two while it is running.
 - Lever: the extension fills the form in a background tab and presses Submit. It returns unknown required questions to **Needs you** and leaves the filled form open at a human check.

@@ -37,3 +37,4 @@
 .one-tap,.one-tap-state{display:inline-flex;align-items:center;gap:7px}
 .one-tap{min-height:42px}
 .one-tap-status{font-size:.86rem;font-weight:610;display:inline-flex;align-items:center;gap:5px}
+.one-tap-status small{color:var(--muted);font-weight:450;margin-left:6px}

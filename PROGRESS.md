@@ -2,7 +2,16 @@
 
 ## Current phase
 
-December 27, 2026 · 0.6.25 candidate on `careerkit/migration`, based on 3c18985. It adds the owner's laptop queue for Lever and Workday.
+December 27, 2026 · 0.6.26 candidate on `careerkit/migration`, based on 25b479d. It adds duplicate protection across tools and the application overview.
+
+- TypeScript, 472 Node checks, the build and 32 Chromium workflows passed with synthetic data. The 1-tap and laptop workflows ran again after a last fix that keeps **Apply anyway** when a job returns with a question. Nothing was submitted to an employer.
+- The owner's exported history was checked locally against the live public job lists of eight suggested employers. The history stays outside this repository.
+- Not verified. The import and overview on the owner's paired phone, and a live employer accepting a cloud Submit.
+- `partner-export-smoke` still needs its timing fix.
+
+## Previous release · 0.6.25
+
+December 27, 2026 · 0.6.25 on `careerkit/migration`, based on 3c18985. It adds the owner's laptop queue for Lever and Workday.
 
 - The packaged extension and the real Worker ran together in Chromium against synthetic Lever and Workday pages. Covered: submit, unanswered question, human check before and after Submit, closed job, Workday steps after sign-in, turning off. Eight public Lever forms were read offline. Nothing was filled or submitted on an employer site.
 - Fixed a timing gap in the Autopilot browser test that failed once in GitHub Actions for 0.6.24.

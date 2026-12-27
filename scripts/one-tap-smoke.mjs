@@ -151,6 +151,19 @@ try {
   await row('QA Lead').getByText('New',{exact:true}).waitFor();assert.equal(await company.getByText('New',{exact:true}).count(),1);
   await page.getByRole('heading',{name:'Submitted (4)'}).waitFor();assert.equal(submits.length,4);
   assert.ok(boardCalls.every(url=>!/alex|resume/i.test(url)));
+  // A list from another tool. It names one job by link and one by title.
+  const past=page.locator('.ot-history');
+  await past.locator('input[type=file]').setInputFiles({name:'applied.csv',mimeType:'text/csv',buffer:Buffer.from('company,title,url,date,source\nFixtureCo,QA Lead,'+greenhouse.url.replace('4000001','4000004')+',2026-10-01,Other tool\nFixtureco,Quality Assurance Analyst,,2026-10-02,Other tool\n,,,2026-10-02,Other tool\n')});
+  await past.getByText(/Added 2 of 2 applications.* 1 row had no/).waitFor();
+  await row('QA Lead').getByText('Already applied').waitFor();assert.equal(await row('QA Lead').getByRole('button').count(),0,'the same posting cannot be sent again');
+  await row('QA Analyst').getByText('Same title applied').waitFor();await row('QA Analyst').getByRole('button',{name:'Apply anyway'}).waitFor();
+  await past.getByLabel('Search the list').fill('lead');await past.locator('article').getByText('QA Lead').waitFor();await past.scrollIntoViewIfNeeded();await shot('history');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
+  await page.locator('.ot-auto').getByRole('button',{name:'Show matching jobs'}).click();
+  await page.locator('.ot-auto').getByText('0 jobs match now').waitFor();await page.locator('.ot-auto').getByText('Skipped, already applied (2)').waitFor();
+  await page.locator('.ot-auto').getByRole('button',{name:'Not now'}).click();
+  for(const name of ['lead','analyst']){await past.getByLabel('Search the list').fill(name);await past.locator('article').getByRole('button',{name:'Remove from list'}).click();await past.getByText('Removed.').waitFor();}
+  await row('QA Lead').getByRole('button',{name:'1-tap Apply'}).waitFor();
   // Auto-apply. Nothing starts before the owner sees the matches and confirms.
   const auto=page.locator('.ot-auto');
   await auto.getByLabel(/Skip job titles/).waitFor();assert.equal(data.has('auto'),false);
@@ -159,6 +172,14 @@ try {
   await auto.locator('article').filter({hasText:'QA Analyst'}).getByRole('button',{name:'Skip this job'}).click();
   await auto.getByRole('heading',{name:'1 job matches now'}).waitFor();
   await auto.getByRole('button',{name:'Start auto-apply'}).click();await auto.getByRole('button',{name:'Turn off'}).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
+  // The dashboard shows the same counts and can pause.
+  await page.goto(base+'/dashboard/');
+  const overview=page.locator('.ot-overview'),tiles=page.getByLabel('1-tap applications');
+  await overview.getByText('Auto-apply: on').waitFor();assert.match(await tiles.innerText(),/Applied\s*5[\s\S]*In progress\s*0[\s\S]*Needs you\s*0[\s\S]*Failed\s*0/);await shot('dashboard');
+  await overview.getByRole('button',{name:'Pause'}).click();await overview.getByText('Auto-apply: paused').waitFor();assert.equal(data.get('auto').paused,true);assert.ok(data.has('auto:data'));
+  data.set('auto',{...data.get('auto'),due:Date.now()});await alarm();assert.equal(submits.length,4,'nothing is sent while paused');
+  await overview.getByRole('button',{name:'Resume'}).click();await overview.getByText('Auto-apply: on').waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
   await page.goto('about:blank');data.set('auto',{...data.get('auto'),due:Date.now()});await alarm();await alarm();
   assert.equal(submits.length,5,'a job was submitted with no tap and no open page');
