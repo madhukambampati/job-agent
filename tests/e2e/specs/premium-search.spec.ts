@@ -142,7 +142,7 @@ test("search ranks close titles, announces a single suggestion and clears an emp
   await expect(search).toHaveValue("merge pdf");
 });
 
-test("the focused skip link, menu controls and document name fit their regions", async ({ page, browserName }) => {
+test("the focused skip link, menu controls and document name fit their regions", async ({ page, browserName, context }) => {
   let linkKey = "Tab";
   if (browserName === "webkit") {
     // With some macOS keyboard settings, only Option+Tab includes links.
@@ -151,11 +151,25 @@ test("the focused skip link, menu controls and document name fit their regions",
     await page.keyboard.press("Tab");
     if (await page.locator("input:focus").count()) linkKey = "Alt+Tab";
   }
+  const failures: string[] = [];
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+  });
+  // Observe the real lookup, without delaying the next navigation to let it finish.
+  await page.addInitScript(() => {
+    const sw = navigator.serviceWorker;
+    const lookup = sw.getRegistration.bind(sw);
+    sw.getRegistration = scope => {
+      performance.mark("offline-lookup");
+      return lookup(scope);
+    };
+  });
   await page.goto("/");
   const skip = page.getByRole("link", { name: "Skip to content" });
   await skip.waitFor({ state: "attached" });
   await page.keyboard.press(linkKey);
   await expect(skip).toBeFocused();
+  expect(await page.evaluate(() => performance.getEntriesByName("offline-lookup").length)).toBe(1);
   const skipBox = (await skip.boundingBox())!;
   const mast = (await page.getByRole("banner").boundingBox())!;
   expect(skipBox.y + skipBox.height).toBeLessThanOrEqual(mast.y);
@@ -176,4 +190,27 @@ test("the focused skip link, menu controls and document name fit their regions",
   await expect(page).toHaveTitle(/^Image Tools · /);
   await page.getByRole("list", { name: "Quick tools" }).getByRole("link", { name: "PDF Tools" }).click();
   await expect(page).toHaveTitle(/^PDF Tools · /);
+  // A document opened during activation can stay uncontrolled in WebKit.
+  // Verify the worker and the files needed for this route before cutting the
+  // network. Verify actual control of the document that loads offline below.
+  await page.waitForFunction(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (registration?.active?.state !== "activated") return false;
+    const assets = performance.getEntriesByType("resource").map(r => new URL(r.name, location.href))
+      .filter(url => url.origin === location.origin && url.pathname.startsWith("/assets/") && !url.search)
+      .map(url => url.pathname);
+    if (!assets.length) return false;
+    const files = await Promise.all([...new Set(["/", ...assets])].map(path => caches.match(path, { ignoreVary: true })));
+    return files.every(file => file?.ok);
+  }, null, { polling: 50, timeout: 5000 });
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    expect(await page.evaluate(() => navigator.serviceWorker.controller?.state)).toBe("activated");
+    await expect(page).toHaveTitle(/^PDF Tools · /);
+    await expect(page.locator("#tool-search")).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+  expect(failures).toEqual([]);
 });

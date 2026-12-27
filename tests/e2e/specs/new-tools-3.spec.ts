@@ -54,6 +54,51 @@ test("photo filters, memes and logos change the picture they should", async ({ p
   }
 });
 
+test("Meme Maker keeps Apply under the pointer when the preview finishes", async ({ page }) => {
+  await page.goto("/meme-maker");
+  const choose = page.getByLabel("Choose images", { exact: true });
+  await expect(choose).toBeAttached();
+  const png = await picture(page);
+  // Pause the first real bitmap until the user starts pressing Apply.
+  await page.evaluate(() => {
+    window.createImageBitmap = new Proxy(window.createImageBitmap, {
+      async apply(decode, owner, args) {
+        window.createImageBitmap = decode;
+        const bitmap = await Reflect.apply(decode, owner, args);
+        await new Promise<void>(resolve => {
+          document.addEventListener("release-preview", () => resolve(), { once: true });
+          document.body.dataset.previewHeld = "yes";
+        });
+        return bitmap;
+      },
+    });
+  });
+  await choose.setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png });
+  await expect(page.locator("body")).toHaveAttribute("data-preview-held", "yes");
+  const apply = page.getByRole("button", { name: "Apply", exact: true });
+  await expect(apply).toBeEnabled();
+  await apply.evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
+  const top = () => apply.evaluate(button => button.getBoundingClientRect().top + scrollY);
+  const before = await top();
+  const box = (await apply.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  try {
+    await page.evaluate(() => document.dispatchEvent(new Event("release-preview")));
+    await expect(page.getByRole("img", { name: "Preview of a.png with the effect applied" })).toBeVisible();
+    expect(Math.abs(await top() - before)).toBeLessThan(1);
+  } finally {
+    await page.mouse.up();
+  }
+  const download = page.getByRole("button", { name: "Download a-meme.png", exact: true });
+  await expect(download).toBeVisible();
+  const file = await save(page, () => download.click());
+  expect(file.name).toBe("a-meme.png");
+  expect(await pixels(page, file.bytes)).toMatchObject({ width: 400, height: 200 });
+  await page.getByLabel("Top text", { exact: true }).fill("Another caption");
+  await expect(download).toHaveCount(0);
+});
+
 test("ASCII art has the chosen width", async ({ page }) => {
   await page.goto("/image-to-ascii");
   await page.locator("main input[type=file]").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: await picture(page) });
