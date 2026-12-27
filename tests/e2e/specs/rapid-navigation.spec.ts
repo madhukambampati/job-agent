@@ -1,6 +1,40 @@
 import { expect, test } from "./fixtures";
+import { expectOfflineCopy } from "./offline-ready";
 
 type Visit = { path: string; heading: string } | { path: string; label: string; value: string };
+
+test("rapid navigation after a colour scheme change keeps the new page available offline", async ({ page, context }) => {
+  const failures: string[] = [];
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown failure");
+  });
+  const root = page.locator("html");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/tools");
+  await expect(root).toHaveClass(/dark/);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveClass(/light/);
+  await page.evaluate(() => localStorage.setItem("vite-ui-theme", "light"));
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(page.locator("#main h1")).toHaveText("All tools");
+  await expect(root).toHaveClass(/light/);
+  const search = async () => {
+    await page.locator("#tool-search").fill("invigilator");
+    await expect(page.locator("a[data-tool-result]")).toHaveAttribute("href", "/exam-seating-plan");
+  };
+  await search();
+  await expectOfflineCopy(page);
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await search();
+  } finally {
+    await context.setOffline(false);
+  }
+  expect(failures).toEqual([]);
+});
+
 const sequences: Record<string, Visit[]> = {
   calculators: [
     { path: "/fd-calculator", label: "Maturity amount", value: "1,41,477.82" },

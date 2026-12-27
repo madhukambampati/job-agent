@@ -19,7 +19,8 @@ async function post(type: "fill" | "status" | "cancel" | "warm") {
     .map(name => new URL(name, location.href))
     .filter(u => u.origin === location.origin && !u.search && u.pathname.startsWith(import.meta.env.BASE_URL + "assets/"))
     .map(u => u.pathname) : undefined;
-  reg.active?.postMessage({ type, urls });
+  // A tab navigating during activation can miss the worker's initial claim.
+  reg.active?.postMessage({ type, urls, claim: !navigator.serviceWorker.controller });
 }
 
 /** Registers the worker in production builds. The full offline pack requires a user action. */
@@ -49,6 +50,7 @@ export function registerOffline() {
   // the first real page a chance to settle before requesting sw.js. WebKit
   // reports a registration interrupted by another navigation as a page error.
   let timer: number | undefined;
+  const scheme = window.matchMedia("(prefers-color-scheme: dark)");
   let leaving: BeforeUnloadEvent | undefined;
   const leave = (event: BeforeUnloadEvent) => { leaving = event; };
   const hide = () => window.clearTimeout(timer);
@@ -64,15 +66,19 @@ export function registerOffline() {
   const register = () => {
     // A different handler may have cancelled the navigation to protect an edit.
     if (leaving && !leaving.defaultPrevented) return;
+    scheme.removeEventListener("change", schedule);
     window.removeEventListener("beforeunload", leave);
     window.removeEventListener("pagehide", hide);
     window.removeEventListener("pageshow", restore);
     if (navigator.serviceWorker.controller) {
-      void post("status");
+      void post(saveData() || !navigator.onLine ? "status" : "warm");
       return;
     }
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).then(() => post(saveData() ? "status" : "warm")).catch(() => emit({ supported: false }));
   };
+  // A theme change starts another render. WebKit may still be waiting to
+  // deliver beforeunload for a reload requested during that transition.
+  scheme.addEventListener("change", schedule);
   window.addEventListener("beforeunload", leave);
   window.addEventListener("pagehide", hide);
   window.addEventListener("pageshow", restore);

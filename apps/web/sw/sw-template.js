@@ -47,6 +47,11 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   const msg = event.data || {};
+  // Activation may have claimed clients while the new document was still
+  // loading. A ready but uncontrolled client asks to be claimed again.
+  if (msg.claim && (msg.type === "warm" || msg.type === "status")) {
+    event.waitUntil(self.clients.claim());
+  }
   if (msg.type === "cancel") transfer?.abort();
   if (msg.type === "warm" && Array.isArray(msg.urls)) {
     event.waitUntil(fillRest(msg.urls.slice(0, ASSETS.length)).then(status).then(s => event.source?.postMessage({type:"status", ...s})));
