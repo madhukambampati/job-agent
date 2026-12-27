@@ -51,10 +51,12 @@ export function registerOffline() {
   // reports a registration interrupted by another navigation as a page error.
   let timer: number | undefined;
   let frame: number | undefined;
+  let generation = 0;
   const scheme = window.matchMedia("(prefers-color-scheme: dark)");
   let leaving: BeforeUnloadEvent | undefined;
   const leave = (event: BeforeUnloadEvent) => { leaving = event; };
   const hide = () => {
+    generation++;
     window.clearTimeout(timer);
     if (frame !== undefined) window.cancelAnimationFrame(frame);
   };
@@ -65,10 +67,12 @@ export function registerOffline() {
       frame = window.requestAnimationFrame(register);
     });
   };
-  const schedule = () => {
+  const schedule = (change?: MediaQueryListEvent) => {
     hide();
     frame = window.requestAnimationFrame(() => {
-      timer = window.setTimeout(afterPaint, 1000);
+      // An OS appearance transition can span several paints on a busy
+      // device. Only this transition gets a second settling interval.
+      timer = window.setTimeout(afterPaint, change ? 2000 : 1000);
     });
   };
   const restore = (event: PageTransitionEvent) => {
@@ -76,14 +80,19 @@ export function registerOffline() {
     leaving = undefined;
     schedule();
   };
-  const register = () => {
+  const register = async () => {
+    const currentGeneration = generation;
+    // A previous page can finish installing while this one is loading.
+    // Resolve its registration before queuing another script request.
+    const existing = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL).catch(() => undefined);
+    if (generation !== currentGeneration) return;
     // A different handler may have cancelled the navigation to protect an edit.
     if (leaving && !leaving.defaultPrevented) return;
     scheme.removeEventListener("change", schedule);
     window.removeEventListener("beforeunload", leave);
     window.removeEventListener("pagehide", hide);
     window.removeEventListener("pageshow", restore);
-    if (navigator.serviceWorker.controller) {
+    if (navigator.serviceWorker.controller || existing?.active) {
       void post(saveData() || !navigator.onLine ? "status" : "warm");
       return;
     }
