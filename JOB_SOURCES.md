@@ -6,7 +6,7 @@
 
 ## Private company lookup · December 26, 2026
 
-The owner's paired device may request one employer's published openings from the documented public endpoints of [Greenhouse](https://docs.greenhouse.io/job-board.html) and [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api). Requests carry the board name only, at most three at a time, when the owner opens the 1-tap page or adds a company. Results show title, location, date and the employer link on that device. They never enter the public feed, a snapshot or this repository, so this is not a feed collector and grants no republication right. Stop on throttling. No background polling.
+The owner's paired device may request one employer's published openings from the documented public endpoints of [Greenhouse](https://docs.greenhouse.io/job-board.html) and [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api). Auto-apply reads the same endpoints for followed companies every three hours, four at a time. Requests carry the board name only, at most three at a time, when the owner opens the 1-tap page or adds a company. Results show title, location, date and the employer link on that device. They never enter the public feed, a snapshot or this repository, so this is not a feed collector and grants no republication right. Stop on throttling. No background polling.
 
 | Source | State | Permission and use |
 | --- | --- | --- |

@@ -11,14 +11,20 @@ const when = value => Number.isFinite(Date.parse(value)) ? new Date(value).toISO
 
 export const validBoard = input => Object.hasOwn(sources,input?.provider ?? '') && typeof input.board === 'string' && /^[a-z0-9][a-z0-9._-]{0,79}$/i.test(input.board) && !input.board.includes('..');
 
-export function readBoard(provider, body) {
+// Some employers show their jobs on their own site. Greenhouse still hosts the same
+// public form that those pages embed.
+const hosted = (board,job) => /^https:\/\/job-boards\.greenhouse\.io\//.test(job.absolute_url) || !board || !/^\d{1,20}$/.test(String(job.id)) ? ''
+  : 'https://job-boards.greenhouse.io/embed/job_app?for=' + board + '&token=' + job.id;
+
+export function readBoard(provider, body, board = '') {
   if (!Array.isArray(body?.jobs)) throw new Error('The employer list has an unexpected format.');
   return body.jobs.slice(0,maxJobs).flatMap(job => {
     if (provider === 'ashby' && job.isListed === false) return [];
     const row = provider === 'greenhouse'
       ? {title:text(job.title,240),location:text(job.location?.name,300),url:web(job.absolute_url),posted:when(job.first_published ?? job.updated_at)}
       : {title:text(job.title,240),location:text([job.location,...(Array.isArray(job.secondaryLocations) ? job.secondaryLocations.map(place => place?.location) : [])].filter(Boolean).join('; '),300),url:web(job.jobUrl),posted:when(job.publishedAt)};
-    return row.title && row.url ? [row] : [];
+    const form = provider === 'greenhouse' ? hosted(board,job) : '';
+    return row.title && row.url ? [{...row,...(form && {form})}] : [];
   });
 }
 
@@ -41,6 +47,6 @@ export async function fetchBoard({provider,board}, get = fetch) {
   catch { throw new Error('The employer list did not respond. Try again later.'); }
   if (response.status === 404) return null;
   if (response.status !== 200) throw new Error('The employer list is unavailable. Try again later.');
-  try { return readBoard(provider,await bounded(response)); }
+  try { return readBoard(provider,await bounded(response),board); }
   catch (error) { throw error instanceof SyntaxError ? new Error('The employer list has an unexpected format.') : error; }
 }

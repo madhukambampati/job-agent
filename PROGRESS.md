@@ -2,6 +2,13 @@
 
 ## Current phase
 
+December 27, 2026 · 0.6.24 candidate on `careerkit/migration`, based on ca0ddf0. It adds private auto-apply and Greenhouse forms embedded on employer sites.
+
+- Node 24. TypeScript, 460 Node checks, the build and all Chromium workflows passed. Live read-only checks found 15 matching Canadian jobs at six suggested employers and read the Okta and Konrad forms. Nothing was filled or submitted on an employer site.
+- Not verified. A live employer accepting a cloud Submit, and the deployed service on the owner's paired phone.
+
+## Previous interface · 6494c1f
+
 December 26, 2026 · AspirantsForYou website presentation on `careerkit/migration`, based on b2dd25d.
 
 - Replaced the desktop sidebar with top navigation, Documents and Profile menus. Job search now uses a lightweight paper plane illustration, a highlighted first result, compact rows and a full-width detail view. Mobile keeps its bottom navigation.

@@ -57,3 +57,5 @@ The browser coordinates the batch with a single-run Web Lock. Individual attempt
 Pairing uses a one-time code. The repository holds only its SHA-256 hash, and the service stores only hashes of device keys. A paired device can create a link that works once within 10 minutes. The service returns no CORS headers and Worker logs stay off.
 
 A paired device can also ask `/cloud/board` for one employer's public job list. `cloud/boards.mjs` allows two fixed API hosts, refuses redirects, bounds size and time, and returns title, location, link and date without storing them. The followed companies stay in the browser.
+
+Auto-apply runs in the same Durable Object. Its alarm reads up to four employer lists per step, finishes a check every three hours, and queues matches from `cloud/match.mjs` through the same validation, duplicate and submit rules as a tap. The website preview calls the same matcher.

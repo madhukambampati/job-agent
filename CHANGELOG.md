@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.24 · Release candidate · December 27, 2026
+
+- Private auto-apply. The owner turns it on once, after seeing which jobs match. It then checks followed companies every 3 hours and applies to new Canadian QA jobs with every device off, within a daily limit and two a week for each company. Turning it off deletes the stored resume and answers.
+- 1-tap now works for employers that show Greenhouse jobs on their own site, such as Okta and Konrad.
+- A question about working in Canada without sponsorship is answered when both saved facts cover it.
+- On the owner's connected devices, jobs without 1-tap say **Prepare documents** instead of **Apply**.
+
 ## AspirantsForYou interface update · December 26, 2026
 
 - Added a collapsible sidebar, a five-item phone navigation bar, new light and dark themes and locally hosted typography.

@@ -56,7 +56,7 @@ function JobCredits({jobs}) {
 }
 
 import {OneTapButton} from './one-tap-button';
-import {oneTapJob} from './lib/one-tap.mjs';
+import {oneTapJob,oneTapKey} from './lib/one-tap.mjs';
 const ApplyPage = lazy(() => import('./apply-page'));
 const Tracker = lazy(() => import('./tracker'));
 const Support = lazy(() => import('./support'));
@@ -1065,7 +1065,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
               {!closed && <div className="job-apply">
                 <OneTapButton job={job} notice={setNotice} changed={()=>setTracking(n=>n+1)}/>
                 <button className={single?'review-card':reviewDestination(job,now)?'apply-card short-apply':'apply-card'} disabled={opening === job.id} onClick={() => void choose(job,true)}>
-                  {single ? 'Review first' : reviewDestination(job,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={featured?19:16}/>
+                  {single ? 'Review first' : oneTapKey() ? 'Prepare documents' : reviewDestination(job,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={featured?19:16}/>
                 </button>
                 {featured && !single && <small><LockKeyhole size={13}/> You review before sending</small>}
               </div>}
@@ -1148,7 +1148,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           </div>}
           <div className="actions">
             {!expired && <OneTapButton job={highlighted} notice={setNotice} changed={()=>setTracking(n=>n+1)}/>}
-            {expired ? <span role="status">Expired</span> : <button className={oneTapJob(highlighted)?undefined:'primary'} disabled={opening===highlighted.id} onClick={() => void choose(highlighted,true)}>{oneTapJob(highlighted) ? 'Review first' : reviewDestination(highlighted,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={16}/></button>}
+            {expired ? <span role="status">Expired</span> : <button className={oneTapJob(highlighted)?undefined:'primary'} disabled={opening===highlighted.id} onClick={() => void choose(highlighted,true)}>{oneTapJob(highlighted) ? 'Review first' : oneTapKey() ? 'Prepare documents' : reviewDestination(highlighted,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={16}/></button>}
             <button className="mobile-bookmark" onClick={()=>void toggleSave(highlighted)}><Bookmark size={15}/> {saved.some(item=>item.id===highlighted.id)?'Unsave':'Save'}</button>
             {isTracked(highlighted, records)
               ? <a className="tracked" href="/application-tracker/"><Check size={16}/> In tracker</a>

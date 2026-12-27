@@ -25,6 +25,11 @@ export function cloudTarget(value) {
   const url = new URL(value), provider = Object.hasOwn(hosts,url.hostname) ? hosts[url.hostname] : '';
   if (!provider) return null;
   let path = url.pathname.replace(/\/$/,'');
+  if (provider === 'greenhouse' && path === '/embed/job_app') {
+    const board = url.searchParams.get('for') ?? '', id = url.searchParams.get('token') ?? '';
+    if (url.protocol !== 'https:' || url.port || url.username || url.password || !/^[a-z0-9][a-z0-9_-]{0,79}$/i.test(board) || !/^\d{1,20}$/.test(id)) return null;
+    return {provider,url:url.origin + path + '?for=' + board + '&token=' + id,key:'greenhouse:' + board.toLowerCase() + ':' + id};
+  }
   if (suffix[provider] && !path.endsWith(suffix[provider])) path += suffix[provider];
   const link = url.origin + path, portal = portalFor(link);
   if (url.protocol !== 'https:' || url.port || url.username || url.password || !portal || portal.unsupported || portal.fixture) return null;

@@ -110,6 +110,9 @@ export function decideAnswers(fields, data) {
     if (/^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled) to work in (?:canada or (?:the )?(?:u\.?s\.?a?|united states)|(?:the )?(?:u\.?s\.?a?|united states) or canada)\s*\??\s*\*?$/i.test(label)) return 'workCanada';
     const sponsor = /sponsor/i.test(label), work = /\b(?:authori[sz]ed|eligible|entitled|legally|permitted|right)\b.{0,80}\bwork\b|\bwork\b.{0,40}\b(?:authori[sz]ation|eligib)/i.test(label);
     if (sponsor && canadian(label) && !elsewhere.test(label) && !/\beligib|\bcurrently authori/i.test(label) && /\b(?:requir|need)/i.test(label) && !/\bwithout\b|\bnot (?:requir|need)/i.test(label)) return 'sponsorship';
+    // "Authorized to work in Canada without sponsorship" is true only when the owner saved both facts.
+    if (facts.workCanada === 'Yes' && facts.sponsorship === 'No' && !elsewhere.test(label) && !/\b(?:citizen|permanent resident)\b/i.test(label) &&
+      /^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled) to work in canada(?: now(?: and| or)? in the future| now and in the future)? without (?:requiring |needing |the need for )?(?:any |employer |visa |company )*sponsorship(?:,? (?:either )?now (?:or|and) in the future)?\s*\?*\s*\*?$/i.test(label)) return 'workCanada';
     // Sponsorship for a Canadian posting that names no country means sponsorship in Canada.
     if (data.canada === true && !elsewhere.test(label) && !/\bH-?1B\b|\bcountry\b/i.test(label) &&
       /^(?:do|will) you (?:now,? (?:or )?|will you |in the future,? |or |currently )*(?:require|need) (?:immigration |visa |work |employment )*sponsorship\b[^.;]{0,90}\?*$/i.test(label)) return 'sponsorship';
@@ -215,7 +218,8 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
   const response = await page.goto(data.url,{waitUntil:'domcontentloaded',timeout:20000});
   if (!response || response.status() >= 400) return {state:response?.status() === 404 ? 'closed' : 'unavailable'};
   const samePage = () => { const now = new URL(page.url()), want = new URL(data.url);
-    return now.origin === want.origin && now.pathname.replace(/\/$/,'') === want.pathname.replace(/\/$/,''); };
+    return now.origin === want.origin && now.pathname.replace(/\/$/,'') === want.pathname.replace(/\/$/,'') &&
+      ['for','token'].every(key => now.searchParams.get(key) === want.searchParams.get(key)); };
   try { await page.locator('input[type=file]').first().waitFor({state:'attached',timeout:12000}); }
   catch { return {state:samePage() ? 'unavailable' : 'closed'}; }
   if (!samePage()) return {state:'closed'};

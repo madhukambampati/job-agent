@@ -3,6 +3,8 @@ import {CheckCircle2,FileText,ListChecks,Smartphone,UserRound,Zap} from 'lucide-
 import {saveLocal} from './lib/local.mjs';
 import {active,apply,cancel,cloudTarget,deviceLink,linkJob,listingFor,oneTapKey,pair,readResume,readSetup,refresh,resumeFile,saveAnswers,setupReady,states} from './lib/one-tap.mjs';
 import {Companies} from './one-tap-companies';
+import {AutoApply} from './one-tap-auto';
+import {syncAuto} from './lib/one-tap-boards.mjs';
 import './dashboard.css';
 import './one-tap.css';
 
@@ -35,7 +37,7 @@ function Questions({record,done}) {
     setBusy(true);setError('');
     try {
       if(!saveAnswers(entries)) throw new Error('Could not save on this device.');
-      await apply(listingFor(record)); done();
+      await apply(listingFor(record)); void syncAuto().catch(()=>{}); done();
     } catch(reason) {setError(reason.message);setBusy(false);}
   }
   if(record.questions.some(item=>item.type==='file')) return <p>This employer needs another file, such as a cover letter. Open the form and apply there.</p>;
@@ -80,7 +82,7 @@ function Applications({turn}) {
       <button className="primary" disabled={sending||!url.trim()}><Zap size={15}/> 1-tap Apply</button></form>
     {!jobs.length&&<p>Nothing yet. Open <a href="/jobs/canada/">Jobs</a> and tap <b>1-tap Apply</b>.</p>}
     {groups.map(([title,rows])=>!!rows.length&&<div key={title}><h3>{title} ({rows.length})</h3>{rows.map(job=><article key={job.id} data-state={job.state}>
-      <strong>{job.title}</strong><span>{job.company} · {states[job.state]} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
+      <strong>{job.title}</strong><span>{job.company} · {states[job.state]}{job.auto?' · Auto-apply':''} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
       {help[job.state]&&<p>{help[job.state]}</p>}
       {job.state==='questions'&&<Questions record={job} done={again}/>}
       <div className="actions">
@@ -92,7 +94,8 @@ function Applications({turn}) {
   </section>;
 }
 
-function Setup({saved}) {
+function Setup({saved:finished}) {
+  const saved=()=>{finished();if(setupReady()) syncAuto().catch(reason=>setMessage('Saved here. Auto-apply was not updated. '+reason.message));};
   const [setup]=useState(readSetup); const [person,setPerson]=useState<Record<string,string>>(setup.person); const [facts,setFacts]=useState<Record<string,any>>(setup.facts);
   const [resume,setResume]=useState(readResume); const [approved,setApproved]=useState(setup.approved); const [message,setMessage]=useState('');
   const tick=(key,value,text)=><label className="check"><input type="checkbox" checked={facts[key]===value} onChange={e=>setFacts({...facts,[key]:e.target.checked?value:undefined})}/>{text}</label>;
@@ -128,7 +131,7 @@ function Setup({saved}) {
 
 export default function OneTapPage() {
   const [connected,setConnected]=useState(()=>Boolean(oneTapKey())); const [error,setError]=useState(''); const [ready,setReady]=useState(setupReady);
-  const [code,setCode]=useState(()=>location.hash.slice(1)); const [busy,setBusy]=useState(false); const [link,setLink]=useState(''); const [turn,setTurn]=useState(0);
+  const [code,setCode]=useState(()=>location.hash.slice(1)); const [busy,setBusy]=useState(false); const [link,setLink]=useState(''); const [turn,setTurn]=useState(0); const [list,setList]=useState(0);
   useEffect(()=>{if(location.hash) history.replaceState(null,'',location.pathname);},[]);
   async function connect(event) {
     event.preventDefault();setBusy(true);setError('');
@@ -140,7 +143,7 @@ export default function OneTapPage() {
       <label>Private code<input value={code} autoComplete="off" onChange={e=>setCode(e.target.value)}/></label>
       <button className="primary" disabled={busy||!code.trim()}>Connect</button>{error&&<p role="alert">{error}</p>}</form>
     : <>{ready&&<p className="notice"><CheckCircle2 size={16}/> 1-tap Apply is on. Open <a href="/jobs/canada/">Jobs</a>, tap <b>1-tap Apply</b>, and you can close the site.</p>}
-      {ready ? <><Applications turn={turn}/><Companies applied={()=>setTurn(n=>n+1)}/><details className="ot-details"><summary>Resume and answers</summary><Setup saved={()=>setReady(setupReady())}/></details></> : <Setup saved={()=>setReady(setupReady())}/>}
+      {ready ? <><AutoApply key={list} turn={turn} changed={()=>{setTurn(n=>n+1);setList(n=>n+1);}}/><Applications turn={turn}/><Companies key={'c'+list} applied={()=>setTurn(n=>n+1)} changed={()=>setTurn(n=>n+1)}/><details className="ot-details"><summary>Resume and answers</summary><Setup saved={()=>setReady(setupReady())}/></details></> : <Setup saved={()=>setReady(setupReady())}/>}
       <section className="ck-panel"><h2><Smartphone size={18}/>Another device</h2><p>Create a link and open it on your other device within 10 minutes. It works once. Keep it private.</p>
         <button onClick={()=>deviceLink().then(setLink,reason=>setError(reason.message))}>Create link</button>{link&&<p><input readOnly aria-label="Device link" value={link} onFocus={e=>e.target.select()}/></p>}{error&&<p role="alert">{error}</p>}</section></>}
   </div>;

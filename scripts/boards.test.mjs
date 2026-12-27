@@ -18,6 +18,11 @@ test('board rows keep only safe public fields',()=>{
     [{title:'SDET',location:'Remote; Toronto',url:'https://jobs.ashbyhq.com/a/1',posted:''}]);
   assert.throws(()=>readBoard('ashby',{}));
 });
+test('an employer site posting uses the form that Greenhouse hosts',()=>{
+  const row=(id,url)=>readBoard('greenhouse',{jobs:[{id,title:'QA',location:{name:'Toronto'},absolute_url:url}]},'okta')[0].form;
+  assert.equal(row(12,'https://www.okta.com/job/?gh_jid=12'),'https://job-boards.greenhouse.io/embed/job_app?for=okta&token=12');
+  assert.equal(row(12,'https://job-boards.greenhouse.io/okta/jobs/12'),undefined);assert.equal(row('1&x=2','https://www.okta.com/'),undefined);
+});
 test('a board request goes to one fixed host and fails closed',async()=>{
   const seen=[],get=status=>async(url,options)=>{seen.push([url,options.redirect]);return new Response(status===200?'{"jobs":[]}':'x',{status});};
   assert.deepEqual(await fetchBoard({provider:'greenhouse',board:'a'},get(200)),[]);

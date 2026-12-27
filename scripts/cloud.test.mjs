@@ -44,6 +44,9 @@ test('one-tap targets are limited to public Greenhouse and Ashby forms',()=>{
   assert.equal(cloudTarget('https://jobs.lever.co/example/'+id),null,'Lever refuses cloud browsers');
   assert.equal(cloudTarget('https://jobs.ashbyhq.com/example/'+id).url,'https://jobs.ashbyhq.com/example/'+id+'/application');
   assert.equal(cloudTarget(job+'?gh_src=x').key,'greenhouse:example:123');
+  const embed='https://job-boards.greenhouse.io/embed/job_app?for=Example&token=123';
+  assert.deepEqual(cloudTarget(embed+'&utm_source=x'),{provider:'greenhouse',url:embed,key:'greenhouse:example:123'},'the same job has one key on either address');
+  for(const query of ['','?for=example','?token=1','?for=../x&token=1','?for=example&token=1a']) assert.equal(cloudTarget('https://job-boards.greenhouse.io/embed/job_app'+query),null,query);
   for(const url of ['http://jobs.ashbyhq.com/example/'+id,'https://jobs.ashbyhq.com.evil.test/example/'+id,'https://user@jobs.ashbyhq.com/example/'+id,
     'https://greenhouse.careerkit.test/fixture/jobs/1','https://site.example/cloud/jobs','file:///etc/passwd','https://jobs.ashbyhq.com/login/'+id+'/x',null])
     assert.equal(cloudTarget(url),null,String(url));
@@ -131,10 +134,17 @@ test('saved facts answer only the question they cover',()=>{
   assert.equal(pick('Will you require sponsorship to work in the country you are applying in?',{canada:true}),1);
   assert.equal(pick('Have you previously worked at Example?'),1);
   for(const label of ['Will you require sponsorship to work in the country you are applying in?','Are you authorized to work in the United States?',
-    'Are you legally authorized to work in Canada without sponsorship?','Do you require sponsorship to work in the US or Canada?','Are you a citizen eligible to work in Canada?',
-    'Are you eligible to work in Canada now and in the future without sponsorship?','Do you have a disability?','What is your gender?','Have you ever been convicted of an offence?',
+    'Do you require sponsorship to work in the US or Canada?','Are you a citizen eligible to work in Canada?',
+    'Are you authorized to work in the US without sponsorship?','Are you a citizen authorized to work in Canada without sponsorship?','Do you have a disability?','What is your gender?','Have you ever been convicted of an offence?',
     'Have you previously worked in a technology or SaaS company?','Are you not authorized to work in Canada?']) {
     const {actions,missing}=decide(field(label));assert.equal(actions.length,0,label);assert.equal(missing.length,1,label);
+  }
+});
+test('a question about work without sponsorship needs both saved facts',()=>{
+  for(const label of ['Are you legally authorized to work in Canada without sponsorship?','Are you eligible to work in Canada now and in the future without sponsorship?',
+    'Are you legally authorized to work in Canada without requiring employer sponsorship now or in the future?']) {
+    assert.equal(decide(field(label)).actions[0]?.picks[0],0,label);
+    for(const saved of [{workCanada:'Yes'},{sponsorship:'No'},{}]) assert.equal(decide(field(label),{facts:saved}).missing.length,1,label);
   }
 });
 test('consent covers required accuracy and privacy statements only',()=>{
