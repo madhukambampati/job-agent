@@ -2,6 +2,14 @@
 
 ## Current phase
 
+**27 December 2026 · Reload during a display change.** Production 6e323ee completed the 418-page WebKit sweep. An independent theme-change test recorded a failed worker request despite a passing page assertion. In 12 fresh sessions with the same sequence, four script requests were cancelled and two reloads did not acquire a controller within ten seconds. The events trace showed registration could start during the colour scheme transition, before WebKit delivered beforeunload.
+
+Cold registration now restarts the settling window when the system colour scheme changes. An uncontrolled document can ask the active worker to claim it again if the initial claim missed the navigation. The new test reloads immediately after the preference changes, checks the saved theme and worker failures, then searches the directory offline. The local build, budgets, typecheck, targeted lint and the new WebKit scenario passed.
+
+Both local WebKit rounds passed all 16 checks. All twelve theme reloads on the first follow-up preview then worked offline. One still cancelled a worker request and a different session logged a worker error. The updated scheduler waits for a rendered frame before starting the existing timer and allows a paint for pending changes before registration.
+
+On the next preview, twelve of twelve immediate theme reloads worked offline with no failed requests. Separate repetitions of the original theme test still caught a cancellation on one of twelve while the Mac was busy. Registration now checks for an already active worker, discards stale lookups when the page or system theme changes and gives a system appearance change a second settling interval. Ordinary visits retain the original interval.
+
 **26 December 2026 · Rapid WebKit navigation.** Twelve fresh iPhone-profile WebKit sessions against 35867f3 reproduced two native load timeouts and two cancelled sw.js requests. One timeout left the expected calculator result visible with the document still interactive. The two counts overlap.
 
 The first preview delayed route imports and stopped the worker cancellations, but three of twelve checks still timed out before the app started. The revised build keeps the entry and preload hints in a template until native load. A small same-origin script then starts the app. Static page content, the offline asset list and the standalone missing-page loader remain available. A controlled page uses its current worker. On a cold visit the first successful route schedules registration after one second, with departure and history restoration handling. Regression tests navigate without intermediate waits and check load events, results, worker fetch failures and final activation. WebKit runs both sequences in CI alongside the offline tests.
