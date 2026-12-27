@@ -22,6 +22,7 @@ The separate Greenhouse reader uses its own response policy bound to the exact V
 - Sharing or exporting for the extension reserves the same local review as a connected handoff. A locked transfer cannot be edited. Changed evidence, dismissal of the review, a different day or a competing application record prevents reuse. Never rely on browser-local limits to enforce quotas across devices.
 
 - The extension uses restricted local storage, `activeTab` and temporary script execution. The version 0.6.6 paired ZIP registers a content script for the paired home, Jobs, Apply and Autopilot routes and an event-driven extension service worker. There are no persistent employer host permissions, external message handlers, credential collection or unattended employer submissions.
+- From 0.6.25 the paired ZIP adds the `alarms` permission, optional access to Lever, Workday and the paired site, and allows extension requests to the paired site only. Nothing uses them until the owner connects the laptop queue. Turning it off removes the employer access and the laptop's key.
 - Report vulnerabilities privately using the project owner's nominated security channel when available. Avoid posting private data in public issues.
 
 ## Website and extension boundary

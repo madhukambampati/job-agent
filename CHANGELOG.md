@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.6.24 · Release candidate · December 27, 2026
+## 0.6.25 · Release candidate · December 27, 2026
+
+- Private laptop queue for Lever and Workday. The owner taps **Apply on laptop** on any connected device, and Chrome on the laptop collects the job within a minute or two while it is running.
+- Lever: the extension fills the form in a background tab and presses Submit. It returns unknown required questions to **Needs you** and leaves the filled form open at a human check.
+- Workday: the extension opens the job. After the owner signs in, it fills contact details, the resume and saved answers on the steps it can read, and never presses a button or touches sign-in, disclosures or self-identification.
+- The queue is off until the owner connects it in the extension's settings. Chrome asks for access to Lever, Workday and this site at that point. Other visitors see no change.
+- A pasted Lever or Workday link now works on the 1-tap page. **I submitted it** records a job the owner finished by hand.
+
+## 0.6.24 · Released · December 27, 2026
 
 - Private auto-apply. The owner turns it on once, after seeing which jobs match. It then checks followed companies every 3 hours and applies to new Canadian QA jobs with every device off, within a daily limit and two a week for each company. Turning it off deletes the stored resume and answers.
 - 1-tap now works for employers that show Greenhouse jobs on their own site, such as Okta and Konrad.

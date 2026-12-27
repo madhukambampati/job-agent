@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 27, 2026 · 0.6.25 candidate on `careerkit/migration`, based on 3c18985. It adds the owner's laptop queue for Lever and Workday.
+
+- The packaged extension and the real Worker ran together in Chromium against synthetic Lever and Workday pages. Covered: submit, unanswered question, human check before and after Submit, closed job, Workday steps after sign-in, turning off. Eight public Lever forms were read offline. Nothing was filled or submitted on an employer site.
+- Fixed a timing gap in the Autopilot browser test that failed once in GitHub Actions for 0.6.24.
+- TypeScript, 464 Node checks, the build and the Chromium workflows passed. `partner-export-smoke` can time out in the website's employer form check when other suites run beside it, on 0.6.24 code as well. It passes alone. The timing still needs a fix.
+- Not verified. Whether Lever shows its human check to the owner's Chrome, any live Workday tenant, and Chrome's own permission prompt.
+
+## Previous release · 0.6.24
+
 December 27, 2026 · 0.6.24 candidate on `careerkit/migration`, based on ca0ddf0. It adds private auto-apply and Greenhouse forms embedded on employer sites.
 
 - Node 24. TypeScript, 460 Node checks, the build and all Chromium workflows passed. Live read-only checks found 15 matching Canadian jobs at six suggested employers and read the Okta and Konrad forms. Nothing was filled or submitted on an employer site.

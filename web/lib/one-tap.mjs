@@ -1,13 +1,13 @@
 import {readLocal,saveLocal} from './local.mjs';
 import {activeProfile,readProfiles} from './profiles.mjs';
 import {isTracked,recordOneTap} from './track-job.mjs';
-import {active,cloudTarget,final,linkTitle,maxResumeBytes,states,validateRequest} from '../../cloud/request.mjs';
+import {active,applyTarget,cloudTarget,final,laptopTarget,linkTitle,maxResumeBytes,states,validateRequest} from '../../cloud/request.mjs';
 
 // Private one-tap Apply. This browser keeps the resume and answers. A copy goes
 // to the owner's service only when they tap Apply, and is deleted after the attempt.
-export {active,cloudTarget,final,states};
+export {active,applyTarget,cloudTarget,final,laptopTarget,states};
 export const oneTapKey = () => { const key = readLocal('oneTapKey',''); return typeof key === 'string' && /^[\w-]{43}$/.test(key) ? key : ''; };
-export const oneTapJob = job => Boolean(oneTapKey() && cloudTarget(job?.applyUrl));
+export const oneTapJob = job => Boolean(oneTapKey() && applyTarget(job?.applyUrl));
 
 const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 export function readSetup() {
@@ -83,15 +83,20 @@ export const listingFor = record => {
   return {...saved,title:record.title,company:record.company};
 };
 export function linkJob(value, canada) {
-  const target = cloudTarget(value.trim());
-  if (!target) throw new Error('Paste a job link from jobs.ashbyhq.com or job-boards.greenhouse.io. Other sites are not supported.');
-  const slug = new URL(target.url).pathname.split('/')[1];
+  const target = applyTarget(value.trim());
+  if (!target) throw new Error('Paste a Greenhouse, Ashby, Lever or Workday job link. Other sites are not supported.');
+  const {hostname,pathname} = new URL(target.url), slug = target.provider === 'workday' ? hostname.split('.')[0] : pathname.split('/')[1];
   return {title:linkTitle,company:decodeURIComponent(slug),location:canada ? 'Canada' : '',applyUrl:target.url,countries:canada ? ['canada'] : []};
 }
 
+// When the owner's laptop last asked for work. 0 means it is not connected.
+export let laptopSeen = 0;
+export const finished = record => call('POST','laptop/' + record.id,{state:'submitted'});
+
 // Copy each final result into Tracker once, even when the site was closed.
 export async function refresh() {
-  const {jobs} = await call('GET','jobs'), seen = readLocal('oneTapSeen',[]), done = new Set(Array.isArray(seen) ? seen : []);
+  const {jobs,laptop = 0} = await call('GET','jobs'), seen = readLocal('oneTapSeen',[]), done = new Set(Array.isArray(seen) ? seen : []);
+  laptopSeen = laptop;
   let changed = false;
   for (const record of jobs) {
     if (!['submitted','unconfirmed'].includes(record.state) || done.has(record.id)) continue;
@@ -103,7 +108,7 @@ export async function refresh() {
   if (Object.keys(listings).some(id => !ids.has(id))) saveLocal('oneTapJobs',Object.fromEntries(Object.entries(listings).filter(([id]) => ids.has(id))));
   return jobs;
 }
-export const recordFor = (job,jobs) => { const key = cloudTarget(job?.applyUrl)?.key; return key ? jobs.find(record => record.key === key) : undefined; };
+export const recordFor = (job,jobs) => { const key = applyTarget(job?.applyUrl)?.key; return key ? jobs.find(record => record.key === key) : undefined; };
 export {isTracked};
 
 export function saveAnswers(entries) {

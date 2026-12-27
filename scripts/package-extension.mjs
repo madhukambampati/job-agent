@@ -4,10 +4,12 @@ import { partners, fixture } from '../extension/partners.mjs';
 import { validatePartners } from '../extension/employer-target.mjs';
 import { build } from 'vite';
 import { zipSync } from 'fflate';
+import { employerSites } from '../extension/laptop-target.mjs';
 import { extensionChecksum } from './check-extension.mjs';
 
 // Bundle the same parser and planner for offline MV3 use. No CDN, remote
-// scripts or employer host permissions. Only the paired ZIP has the Jobs bridge.
+// scripts or required employer permissions. Only the paired ZIP has the Jobs
+// bridge and the owner's optional laptop queue.
 await build({
   configFile:false,
   publicDir:false,
@@ -51,12 +53,18 @@ if (siteOrigin) {
   const manifest=JSON.parse(new TextDecoder().decode(files['manifest.json']));
   const host=paired.protocol+'//'+paired.hostname;
   manifest.content_scripts=[{matches:[host+'/',host+'/jobs/*',host+'/autopilot/',host+'/apply/'],js:['generated/bridge.js'],run_at:'document_start'}];
+  // Optional: Chrome asks the owner when the laptop queue is turned on.
+  manifest.permissions.push('alarms');
+  manifest.optional_host_permissions=[...employerSites,host+'/*'];
+  const policy=manifest.content_security_policy;
+  policy.extension_pages=policy.extension_pages.includes("connect-src 'none'") ? policy.extension_pages.replace("connect-src 'none'",'connect-src '+siteOrigin)
+    : policy.extension_pages.replace('connect-src ','connect-src '+siteOrigin+' ');
   manifest.background={service_worker:'bridge-worker.mjs',type:'module'};
   const code=await readFile('extension/bridge.js','utf8');
   files['generated/bridge.js']=new TextEncoder().encode('(()=>{\n'+code+'\nattachCareerKit('+JSON.stringify(siteOrigin)+');})();');
   files['manifest.json']=new TextEncoder().encode(JSON.stringify(manifest,null,2));
 }
-for (const required of ['practice.html','practice.mjs','practice.css','dispatch.html','dispatch.mjs','delivery.mjs','partners.mjs','employer.mjs','employer-target.mjs','bridge-worker.mjs','direct.mjs','attempts.mjs','manifest.json','alerts.mjs','notification.png','popup.html','options.html','prepare.html','posting.mjs','validation.mjs','generated/kit.js','generated/site.js']) {
+for (const required of ['practice.html','practice.mjs','practice.css','dispatch.html','dispatch.mjs','delivery.mjs','partners.mjs','employer.mjs','employer-target.mjs','bridge-worker.mjs','laptop.mjs','laptop-form.mjs','laptop-target.mjs','form-reader.mjs','direct.mjs','attempts.mjs','manifest.json','alerts.mjs','notification.png','popup.html','options.html','prepare.html','posting.mjs','validation.mjs','generated/kit.js','generated/site.js']) {
   if (!(required in files)) throw new Error('Missing extension asset ' + required);
 }
 await mkdir('dist',{recursive:true});

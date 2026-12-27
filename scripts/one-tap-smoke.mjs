@@ -11,7 +11,7 @@ const preview=spawn('python3',['scripts/local-preview.py','--port','4274'],{stdi
 const stamp=new Date().toISOString(),release='b'.repeat(24);
 const listing=(id,title,company,applyUrl,source='CleanFeeds')=>({id,title,company,source,applyUrl,metadataOnly:true,directEmployer:true,description:'',skills:[],
   verified:stamp,sourceSnapshot:stamp,posted:stamp,expiresAt:new Date(Date.now()+40*3600_000).toISOString(),location:'Toronto, Canada',countries:['canada'],sponsorship:{status:'unknown'}});
-const jobs=[listing('one','QA Engineer','Fixture Green',greenhouse.url),listing('two','QA Automation Engineer','Fixture Ashby',ashby.url)];
+const lever='https://jobs.lever.co/fixtureco/11111111-2222-4333-8444-000000000009',jobs=[listing('six','QA Engineer in Test','Fixture Laptop',lever),listing('one','QA Engineer','Fixture Green',greenhouse.url),listing('two','QA Automation Engineer','Fixture Ashby',ashby.url)];
 const feed={release,refreshed:stamp,segments:{},indexes:{},workplaces:{}},files=new Map([['/feed/index.json',feed]]);
 for(const country of ['worldwide','canada']){
   const path=release+'/'+country+'-1.json',index=release+'/'+country+'-search.json';
@@ -119,6 +119,21 @@ try {
   await page.locator('article[data-state=queued]').waitFor();await alarm();await page.reload();
   await page.getByRole('heading',{name:'Submitted (3)'}).waitFor();
   await page.getByText('QA Tester at Fixture').waitFor();assert.equal(submits.length,3);
+  // Lever waits for the laptop. The service opens no cloud browser for it.
+  await page.goto(base+'/jobs/canada/');
+  await card('QA Engineer in Test').getByRole('button',{name:'Apply on laptop'}).click();
+  await card('QA Engineer in Test').getByText('Waiting for your laptop').waitFor();
+  await alarm();assert.equal(submits.length,3);
+  await page.goto(base+'/one-tap/');
+  const held=page.locator('article[data-state=queued]').filter({hasText:'Fixture Laptop'});await held.getByText(/Waiting for your laptop/).waitFor();
+  await page.getByText('Profile, origins and queue').waitFor();await page.locator('.ot-laptop').scrollIntoViewIfNeeded();await shot('laptop');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
+  const heldId=[...data.values()].find(row=>row?.laptop&&row.state==='queued').id;
+  data.set('job:'+heldId,{...data.get('job:'+heldId),state:'opened'});data.delete('data:'+heldId);data.set('laptop',Date.now());await page.reload();
+  await page.getByText('Laptop for Lever and Workday: on').waitFor();
+  await page.locator('article[data-state=opened]').getByRole('button',{name:'I submitted it'}).click();
+  await page.getByRole('heading',{name:'Submitted (4)'}).waitFor();await page.locator('article[data-state=submitted]').filter({hasText:'Fixture Laptop'}).getByRole('button',{name:'Remove from list'}).click();
+  await page.getByRole('heading',{name:'Submitted (3)'}).waitFor();
   const company=page.locator('.ot-companies');
   await company.getByLabel(/Company name/).fill('Nobody Here');await company.getByRole('button',{name:'Add company'}).click();
   await company.getByText(/No Greenhouse or Ashby job page was found/).waitFor();

@@ -1,10 +1,14 @@
-// Handles explicit paired clicks. No polling, outbound requests, history or employer permissions.
+// Handles explicit paired clicks. The laptop queue is separate and off until the
+// owner connects it. Nothing else here polls or sends requests.
 import { siteOrigin } from './generated/site.js';
 import { partners, fixture } from './partners.mjs';
 import { validatePartners } from './employer-target.mjs';
 import { siteMessage } from './direct.mjs';
 import { retryCount, retryLimit } from './attempts.mjs';
 import { budgetError, guardKeys, priorReview, readEpoch } from './reviews.mjs';
+import { startLaptop } from './laptop.mjs';
+
+startLaptop();
 
 const session=chrome.storage.session;
 const failure={accepted:false};

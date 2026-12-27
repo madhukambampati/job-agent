@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
 import worker,{ApplyQueue} from '../cloud/worker.mjs';
-import {cloudTarget,validateRequest} from '../cloud/request.mjs';
+import {applyTarget,cloudTarget,laptopReport,laptopTarget,validateRequest} from '../cloud/request.mjs';
 import {browserScript,decideAnswers} from '../cloud/form.mjs';
 
 const site='https://site.example', job='https://job-boards.greenhouse.io/example/jobs/123';
@@ -163,4 +163,58 @@ test('an exact saved answer is reused and an automation question stops the form'
 });
 test('browser scripts are valid and carry only their own data',()=>{
   for(const step of ['prepare','submit']) assert.equal(typeof (0,eval)('('+browserScript(step,{text:'`${x}` </script> \u2028'})+')'),'function');
+});
+
+const lever='https://jobs.lever.co/example/11111111-2222-4333-8444-555555555555';
+test('laptop targets are exact Lever and Workday jobs',()=>{
+  assert.deepEqual(laptopTarget(lever+'?utm_source=x'),{provider:'lever',url:lever+'/apply',key:'lever:example:11111111-2222-4333-8444-555555555555'});
+  const work='https://example.wd3.myworkdayjobs.com/en-US/Careers/job/Toronto-ON/QA-Engineer_R-1001';
+  assert.deepEqual(laptopTarget(work+'/apply/applyManually?source=x'),{provider:'workday',url:work,key:'workday:example:r-1001'});
+  assert.equal(laptopTarget('https://example.wd3.myworkdayjobs.com/Careers/job/QA-Engineer_R-1001').key,'workday:example:r-1001','the same job has one key');
+  for(const url of [lever.replace('https','http'),lever.replace('lever.co','lever.co.evil.test'),'https://jobs.lever.co/example','https://example.wd3.myworkdayjobs.com/en-US/Careers/login',
+    'https://example.wd3.myworkdayjobs.com.evil.test/Careers/job/x/QA_R-1','https://example.myworkdayjobs.com/Careers/job/x/QA_R-1',work.replace('https://','https://user@'),job,null]) assert.equal(laptopTarget(url),null,String(url));
+  assert.equal(applyTarget(job).provider,'greenhouse');
+});
+test('laptop jobs wait for the laptop and never reach the cloud browser',async()=>{
+  const s=service(),key=await s.pair(),post=(path,body={})=>s.call('POST',path,body,key),row=async id=>(await jobs(s,key)).find(item=>item.id===id);
+  assert.equal((await s.call('POST','/cloud/laptop/next',{},'x'.repeat(43))).status,401);
+  const {job:{id}}=await(await post('/cloud/jobs',input(lever))).json();
+  assert.ok(s.storage.alarmAt>Date.now()+3600_000,'a waiting laptop job does not keep the service awake');
+  assert.equal((await(await post('/cloud/laptop/next')).json()).job,null,'there is time to undo');
+  s.storage.data.get('job:'+id).at-=11_000;
+  await s.alarm();assert.equal(s.calls.length,0);assert.equal((await row(id)).state,'queued');
+  const next=await(await post('/cloud/laptop/next')).json();
+  assert.equal(next.job.id,id);assert.equal(next.data.url,lever+'/apply');assert.equal(next.data.person.email,'alex@example.com');
+  assert.equal((await(await post('/cloud/laptop/next')).json()).job,null,'one job at a time');
+  await s.alarm();assert.equal((await row(id)).state,'running','a working laptop keeps its turn');
+  assert.equal((await post('/cloud/laptop/'+id,{state:'submitted'})).status,409,'a submit is always announced first');
+  assert.equal((await post('/cloud/laptop/'+id,{state:'submitting'})).status,200);
+  assert.ok(s.storage.data.has('sent:lever:example:11111111-2222-4333-8444-555555555555'));
+  s.storage.data.get('job:'+id).updated-=21*60_000;await s.alarm();
+  assert.equal((await row(id)).state,'unconfirmed','a laptop that went silent after Submit is never repeated');
+  assert.equal(s.storage.data.has('data:'+id),false);assert.equal((await post('/cloud/jobs',input(lever))).status,409);
+  assert.equal((await post('/cloud/laptop/'+id,{state:'submitted'})).status,200);assert.equal((await row(id)).state,'submitted');
+  assert.equal((await post('/cloud/laptop/'+id,{state:'submitted'})).status,409);
+});
+test('a laptop job ends safely when the laptop stops early or never comes',async()=>{
+  const s=service(),key=await s.pair(),post=(path,body={})=>s.call('POST',path,body,key);
+  const add=async()=>{const {job:{id}}=await(await post('/cloud/jobs',input(lever))).json();s.storage.data.get('job:'+id).at-=11_000;return id;};
+  const first=await add();await post('/cloud/laptop/next');s.storage.data.get('job:'+first).updated-=21*60_000;await s.alarm();
+  assert.equal(s.storage.data.get('job:'+first).state,'unavailable');assert.equal(s.storage.data.has('data:'+first),false);
+  const second=await add();await post('/cloud/laptop/next');
+  assert.equal((await post('/cloud/laptop/'+second,{state:'submitting'})).status,200);
+  assert.equal((await post('/cloud/laptop/'+second,{state:'captcha'})).status,200);
+  assert.equal(s.storage.data.has('sent:lever:example:11111111-2222-4333-8444-555555555555'),false,'a stopped check was not a submission');
+  const third=await add();s.storage.data.get('job:'+third).at-=15*86_400_000;await s.alarm();
+  assert.equal(s.storage.data.get('job:'+third).state,'expired');assert.equal(s.storage.data.has('data:'+third),false);
+  assert.equal((await s.call('DELETE','/cloud/device',undefined,key)).status,200);assert.equal((await s.call('GET','/cloud/jobs',undefined,key)).status,401);
+});
+test('only the extension calls accept an extension origin, and reports are checked',async()=>{
+  const s=service(),key=await s.pair(),origin='chrome-extension://'+'a'.repeat(32);
+  assert.equal((await s.call('POST','/cloud/laptop/next',{},key,{origin})).status,200);
+  assert.equal((await s.call('POST','/cloud/jobs',input(),key,{origin})).status,403);
+  assert.equal((await s.call('POST','/cloud/laptop/next',{},key,{origin:'https://evil.example'})).status,403);
+  assert.equal(laptopReport({state:'questions',questions:[{question:'Q?',type:'one',options:['A']}]},'running').state,'questions');
+  for(const report of [{state:'submitted'},{state:'questions'},{state:'questions',questions:[]},{state:'questions',questions:[{question:'Q?',type:'one'}]},{state:'opened',extra:1},{state:'queued'}]) assert.equal(laptopReport(report,'running'),null,JSON.stringify(report));
+  assert.equal(laptopReport({state:'submitted'},'queued'),null);
 });

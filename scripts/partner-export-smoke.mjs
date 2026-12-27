@@ -99,11 +99,11 @@ try {
   const zip=unzipSync(await readFile('dist/aspirantsforyou-extension.zip'));
   const manifest=JSON.parse(new TextDecoder().decode(zip['manifest.json']));
   const policy=manifest.content_security_policy;
-  assert.match(policy.extension_pages,/connect-src 'none';/);
-  assert.ok(!manifest.host_permissions && !manifest.optional_host_permissions);
+  assert.match(policy.extension_pages,/connect-src http:\/\/127\.0\.0\.1:4173;/);
+  assert.ok(!manifest.host_permissions);
   assert.ok(new TextDecoder().decode(zip['generated/site.js']).includes(base),'Build the paired ZIP locally first.');
   // Change the extracted test copy only. No grant is added to the shipping ZIP.
-  policy.extension_pages=policy.extension_pages.replace("connect-src 'none'","connect-src "+partner.origin);
+  policy.extension_pages=policy.extension_pages.replace(/connect-src [^;]+/,"connect-src "+partner.origin);
   zip['manifest.json']=new TextEncoder().encode(JSON.stringify(manifest));
   zip['partners.mjs']=new TextEncoder().encode(registryModule);
   for (const [name,bytes] of Object.entries(zip)) {

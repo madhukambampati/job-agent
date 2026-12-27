@@ -1,6 +1,7 @@
 import { alertsEnabled, disableAlerts, enableAlerts, notifyCount } from './alerts.mjs';
 import { savedResumeLabel } from './resume-name.mjs';
 import { siteOrigin } from './generated/site.js';
+import { connect, disconnect, laptopSites } from './laptop.mjs';
 import { budgetError, countAttempt, dailyBudget, exportOutcome, guardKeys, jobPath, outcomeFields, priorReview } from './reviews.mjs';
 import { progressText, queueAllowed, vacancy } from './attempts.mjs';
 import { resumeTypes } from './application.mjs';
@@ -343,6 +344,31 @@ if (siteOrigin === 'http://127.0.0.1:4173') {
     find('simulation').checked = simulate;
     await chrome.storage.session.set({simulate});
   };
+}
+if (siteOrigin && chrome.alarms) {
+  const say = message => { find('laptop-status').textContent = message; };
+  const showLaptop = async () => {
+    const { laptop = {} } = await chrome.storage.local.get('laptop');
+    find('laptop-queue').hidden = false;
+    find('laptop-form').hidden = laptop.on === true;
+    find('laptop-off').hidden = laptop.on !== true;
+    say(laptop.on ? 'On. Keep Chrome running to receive jobs.' : laptop.error ?? 'Off.');
+  };
+  find('laptop-form').onsubmit = async event => {
+    event.preventDefault();
+    const link = find('laptop-link').value;
+    try {
+      // Chrome needs the click itself for this prompt, so ask before anything else.
+      if (!await chrome.permissions.request({origins:laptopSites()})) { say('Chrome access was not allowed. The laptop queue is off.'); return; }
+      say('Connecting…');
+      await connect(link);
+      find('laptop-link').value = '';
+      await showLaptop();
+    } catch (error) { say(error.message); }
+  };
+  find('laptop-off').onclick = async () => { await disconnect(); await showLaptop(); };
+  chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.laptop) void showLaptop(); });
+  await showLaptop();
 }
 const alerts = find('desktop-alerts');
 alerts.checked = await alertsEnabled().catch(()=>false);

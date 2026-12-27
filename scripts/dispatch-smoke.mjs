@@ -120,8 +120,8 @@ try {
   assert.match(decode(zip['partners.mjs']),/export const partners\s*=\s*\[\s*\];/);
   assert.match(decode(zip['partners.mjs']),/export const fixture\s*=\s*false;/);
   const csp = manifest.content_security_policy;
-  assert.match(csp.extension_pages,/connect-src 'none';/);
-  for (const key of ['host_permissions','optional_host_permissions','externally_connectable']) assert.ok(!Object.hasOwn(manifest,key));
+  assert.match(csp.extension_pages,/connect-src http:\/\/127\.0\.0\.1:4173;/);
+  for (const key of ['host_permissions','externally_connectable']) assert.ok(!Object.hasOwn(manifest,key));
   for (const [path,data] of Object.entries(zip)) {
     assert.ok(!path.includes('..') && !path.startsWith('/'));
     const target = join(directory,path);
@@ -144,7 +144,7 @@ try {
   await context.close();
 
   // The synthetic registry exists only in the isolated test directory.
-  csp.extension_pages = csp.extension_pages.replace("connect-src 'none'","connect-src "+partner.origin);
+  csp.extension_pages = csp.extension_pages.replace(/connect-src [^;]+/,"connect-src "+partner.origin);
   await writeFile(join(directory,'manifest.json'),JSON.stringify(manifest));
   await writeFile(join(directory,'partners.mjs'),'export const partners = '+JSON.stringify([partner])+'; export const fixture = true;');
   let {page,choices,authorize,start} = await openDispatch('fixture');

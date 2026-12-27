@@ -21,3 +21,4 @@
 .ot-chips>span{color:var(--muted);font-size:.88rem}
 .ot-chips button{display:inline-flex;align-items:center;gap:6px;border-radius:22px;padding:0 14px}
 .ot-new{font-style:normal;font-size:.75rem;font-weight:650;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:1px 6px;margin-left:8px}
+.ot-laptop{border-top:1px solid var(--line);margin:14px 0 0}.ot-laptop>summary svg{vertical-align:-3px;color:var(--accent);margin-right:4px}.ot-laptop :is(ol,p){font-size:.92rem;line-height:1.55}

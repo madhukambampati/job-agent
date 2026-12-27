@@ -1,11 +1,13 @@
 import {fetchBoard,validBoard} from './boards.mjs';
 import {matchJob,validateRules} from './match.mjs';
 import {browserScript} from './form.mjs';
-import {active,linkTitle,states,validateRequest} from './request.mjs';
+import {active,laptopReport,linkTitle,states,validateRequest} from './request.mjs';
 
 // Private one-tap service. Everything else on this host stays a static file.
 const day = 86_400_000, spacing = 21_000, grace = 10_000, dailyLimit = 25, queueLimit = 25, deviceLimit = 5;
 // Auto-apply checks employer lists a few at a time and spreads its applications.
+// Lever and Workday jobs wait for the owner's laptop. A silent laptop loses its turn.
+const laptopWait = 14 * day, laptopTurn = 20 * 60_000;
 const checkEvery = 3 * 3_600_000, checkBatch = 4, perCompany = 2, week = 7 * day;
 const reply = (status,body) => Response.json(body,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 const digest = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(byte => byte.toString(16).padStart(2,'0')).join('');
@@ -15,8 +17,11 @@ export default {
   async fetch(request,env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/cloud/')) return env.ASSETS.fetch(request);
-    // Same-origin pages only. No CORS headers are ever returned.
-    const origin = request.headers.get('origin');
+    // Same-origin pages, and the owner's extension for its own few calls. No CORS
+    // headers are ever returned, so another website cannot read an answer.
+    const sent = request.headers.get('origin');
+    const extension = /^chrome-extension:\/\/[a-p]{32}$/.test(sent ?? '') && /^\/cloud\/(?:pair|device|laptop\/.+)$/.test(url.pathname);
+    const origin = extension ? url.origin : sent;
     if ((origin && origin !== url.origin) || (!origin && request.method !== 'GET')) return reply(403,{error:'Not allowed.'});
     const size = Number(request.headers.get('content-length') ?? (request.method === 'POST' ? Infinity : 0));
     if (size > (url.pathname === '/cloud/pair' ? 1000 : 2_000_000)) return reply(413,{error:'The request is too large.'});
@@ -29,9 +34,14 @@ export class ApplyQueue {
 
   async list() { return [...(await this.storage.list({prefix:'job:'})).values()].sort((a,b) => b.at - a.at); }
 
-  async authorized(request) {
+  async device(request) {
     const key = request.headers.get('authorization')?.match(/^Bearer ([\w-]{43})$/)?.[1];
-    return Boolean(key && await this.storage.get('device:' + await digest(key)));
+    return key ? 'device:' + await digest(key) : '';
+  }
+
+  async authorized(request) {
+    const device = await this.device(request);
+    return Boolean(device && await this.storage.get(device));
   }
 
   async addDevice() {
@@ -62,7 +72,7 @@ export class ApplyQueue {
         return key ? reply(200,{key}) : reply(403,{error:'This code is wrong or already used.'});
       }
       if (!await this.authorized(request)) return reply(401,{error:'Connect this device again.'});
-      if (method === 'GET' && pathname === '/cloud/jobs') return reply(200,{jobs:await this.list()});
+      if (method === 'GET' && pathname === '/cloud/jobs') return reply(200,{jobs:await this.list(),laptop:await this.storage.get('laptop') ?? 0});
       if (method === 'POST' && pathname === '/cloud/board') {
         const input = await request.json();
         return validBoard(input) ? reply(200,{jobs:await fetchBoard(input)}) : reply(400,{error:'Invalid company page.'});
@@ -77,6 +87,10 @@ export class ApplyQueue {
       if (pathname === '/cloud/auto' && method === 'POST') return await this.setAuto(await request.json());
       if (pathname === '/cloud/auto/preview' && method === 'POST') return reply(200,await this.preview(await request.json()));
       if (pathname === '/cloud/auto/skip' && method === 'POST') return await this.skip((await request.json()).key);
+      if (method === 'POST' && pathname === '/cloud/laptop/next') return reply(200,await this.nextForLaptop());
+      const reported = method === 'POST' && pathname.match(/^\/cloud\/laptop\/([a-f\d-]{36})$/)?.[1];
+      if (reported) return await this.reportFromLaptop(reported,await request.json());
+      if (method === 'DELETE' && pathname === '/cloud/device') { await this.storage.delete(await this.device(request)); return reply(200,{}); }
       const id = pathname.match(/^\/cloud\/jobs\/([a-f\d-]{36})$/)?.[1];
       if (method === 'DELETE' && id) {
         const job = await this.storage.get('job:' + id);
@@ -108,10 +122,40 @@ export class ApplyQueue {
       return [429,{error:'The daily limit of ' + dailyLimit + ' applications is reached.'}];
     const old = jobs.filter(item => item.key === target.key), id = crypto.randomUUID();
     if (old.length) await this.storage.delete(old.flatMap(item => ['job:' + item.id,'data:' + item.id]));
-    const record = {id,key:target.key,...job,...extra,state:'queued',at:now,updated:now};
+    const laptop = ['lever','workday'].includes(target.provider);
+    const record = {id,key:target.key,...job,...extra,...(laptop && {laptop}),state:'queued',at:now,updated:now};
     await this.storage.put({['data:' + id]:data,['job:' + id]:record});
-    await this.wake(Math.max(now + grace,(await this.storage.get('last') ?? 0) + spacing));
+    await this.wake(laptop ? now + day : Math.max(now + grace,(await this.storage.get('last') ?? 0) + spacing));
     return [202,{job:record}];
+  }
+
+  // The owner's extension asks for one job at a time.
+  async nextForLaptop() {
+    const now = Date.now();
+    await this.storage.put('laptop',now);
+    const jobs = (await this.list()).filter(job => job.laptop);
+    if (jobs.some(job => ['running','submitting'].includes(job.state) && job.updated > now - laptopTurn)) return {job:null};
+    const job = jobs.filter(item => item.state === 'queued' && item.at <= now - grace).at(-1);
+    if (!job) return {job:null};
+    const data = await this.storage.get('data:' + job.id);
+    if (!data) { await this.finish(job,'unavailable'); return {job:null}; }
+    await this.storage.put('job:' + job.id,{...job,state:'running',updated:now});
+    await this.wake(now + laptopTurn);
+    return {job:{id:job.id,url:job.url,title:job.title,company:job.company},data};
+  }
+
+  async reportFromLaptop(id,input) {
+    const job = await this.storage.get('job:' + id), report = job?.laptop && laptopReport(input,job.state);
+    if (!report) return reply(409,{error:'This job already moved on.'});
+    if (job.title === linkTitle && report.name?.trim()) job.title = report.name.trim();
+    if (report.state === 'submitting') {
+      await this.storage.put({['sent:' + job.key]:Date.now(),['job:' + id]:{...job,state:'submitting',updated:Date.now()}});
+      return reply(200,{});
+    }
+    if (report.state === 'submitted') await this.storage.put('sent:' + job.key,Date.now());
+    if (['changed','invalid','captcha','code'].includes(report.state)) await this.storage.delete('sent:' + job.key);
+    await this.finish(job,report.state,report.questions && {questions:report.questions});
+    return reply(200,{});
   }
 
   // Auto-apply. The owner turns it on after seeing which jobs match. Until it is
@@ -221,13 +265,14 @@ export class ApplyQueue {
   async alarm() {
     const now = Date.now(), jobs = await this.list();
     for (const job of jobs) {
+      if (job.laptop && ['running','submitting'].includes(job.state) && job.updated > now - laptopTurn) continue;
       // An interrupted attempt may have reached the employer. Never repeat it.
       if (job.state === 'submitting') await this.finish(job,'unconfirmed');
       else if (job.state === 'running') await this.finish(job,'unavailable');
-      else if (job.state === 'queued' && job.at < now - 2 * day) await this.finish(job,'expired');
+      else if (job.state === 'queued' && job.at < now - (job.laptop ? laptopWait : 2 * day)) await this.finish(job,'expired');
       else if (!active(job.state) && job.updated < now - 30 * day) await this.storage.delete('job:' + job.id);
     }
-    const job = (await this.list()).filter(item => item.state === 'queued').at(-1);
+    const job = (await this.list()).filter(item => item.state === 'queued' && !item.laptop).at(-1);
     if (job) {
       const wait = await this.apply(job);
       if (wait) { await this.storage.setAlarm(Date.now() + wait); return; }
@@ -237,7 +282,8 @@ export class ApplyQueue {
     catch { due = Date.now() + 3_600_000; }
     const left = await this.list();
     if (due) await this.wake(Math.max(due,Date.now() + 1000));
-    if (left.some(item => item.state === 'queued')) await this.wake(Date.now() + spacing);
+    if (left.some(item => item.laptop && ['running','submitting'].includes(item.state))) await this.wake(Date.now() + laptopTurn);
+    if (left.some(item => item.state === 'queued' && !item.laptop)) await this.wake(Date.now() + spacing);
     else if (left.length) await this.wake(Date.now() + day);
   }
 

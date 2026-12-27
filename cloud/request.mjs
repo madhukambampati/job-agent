@@ -1,4 +1,5 @@
 import {portalFor} from '../extension/portals.mjs';
+import {laptopTarget} from '../extension/laptop-target.mjs';
 
 // Shared limits for the private one-tap service. The website uses the same
 // checks before it sends anything.
@@ -8,7 +9,7 @@ export const states = Object.freeze({
   captcha:'Human check required', code:'Email code required', login:'Sign-in required', manual:'Manual application needed',
   attachment:'Resume upload failed', closed:'Job closed', unavailable:'Form could not be opened', changed:'Form changed',
   invalid:'Employer form rejected a value', refused:'Employer site refused the application', unconfirmed:'Check your email for a receipt',
-  expired:'Free time was not available',
+  expired:'Not started in time', opened:'Finish on your laptop',
 });
 // A pasted link has no listing. Its title comes from the employer page.
 export const linkTitle = 'Job from a link';
@@ -16,8 +17,8 @@ export const active = state => ['queued','running','submitting'].includes(state)
 // A pressed Submit button is final. These can never be sent a second time.
 export const final = state => ['submitting','submitted','unconfirmed','refused'].includes(state);
 
-// Lever refuses cloud browsers (checked December 26, 2026). Respect that and leave
-// Lever jobs to the applicant's own browser.
+// Lever refuses cloud browsers (checked December 26, 2026). Respect that. Lever
+// and Workday jobs wait for the owner's own Chrome instead.
 const suffix = {ashby:'/application',greenhouse:''};
 const hosts = {'jobs.ashbyhq.com':'ashby','job-boards.greenhouse.io':'greenhouse'};
 export function cloudTarget(value) {
@@ -36,6 +37,9 @@ export function cloudTarget(value) {
   return {provider,url:link,key:provider + ':' + path.split('/')[1].toLowerCase() + ':' + portal.job.toLowerCase()};
 }
 
+export const applyTarget = value => cloudTarget(value) ?? laptopTarget(value);
+export {laptopTarget};
+
 const line = (value,max) => typeof value === 'string' && value.length <= max && !/[\p{Cc}\p{Cf}]/u.test(value);
 const prose = (value,max) => typeof value === 'string' && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
 const personKeys = ['givenName','familyName','name','email','tel','linkedin','github','portfolio','city','province','country','location'];
@@ -45,8 +49,8 @@ const only = (value,keys) => value && Object.getPrototypeOf(value) === Object.pr
 export function validateRequest(input) {
   const fail = message => { throw new Error(message); };
   if (!only(input,['url','title','company','canada','person','facts','answers','resume'])) fail('Invalid request.');
-  const target = cloudTarget(input.url);
-  if (!target) fail('One-tap Apply supports direct Greenhouse and Ashby jobs.');
+  const target = applyTarget(input.url);
+  if (!target) fail('One-tap Apply supports direct Greenhouse, Ashby, Lever and Workday jobs.');
   if (!line(input.title,240) || !input.title.trim() || !line(input.company,240) || typeof input.canada !== 'boolean') fail('Invalid job details.');
   const {person,facts,answers,resume} = input;
   if (!only(person,personKeys) || Object.values(person).some(value => !line(value,240))) fail('Check your contact details.');
@@ -60,4 +64,18 @@ export function validateRequest(input) {
     typeof resume.bytes !== 'string' || !resume.bytes || resume.bytes.length > Math.ceil(maxResumeBytes / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(resume.bytes)) fail('Add a PDF or DOCX resume under 1 MB.');
   const {url,title,company,canada} = input;
   return {target,job:{url,title:title.trim(),company:company.trim()},data:{url:target.url,provider:target.provider,canada,person,facts,answers,resume,hasResume:true}};
+}
+
+// What the laptop may report, and what each report can follow.
+const early = ['questions','captcha','code','login','manual','attachment','closed','unavailable','changed','invalid','opened'];
+const reports = {running:['submitting',...early],submitting:['submitted','refused','unconfirmed','captcha','code','changed','invalid'],
+  ...Object.fromEntries(['captcha','code','login','manual','changed','invalid','opened','unconfirmed'].map(state => [state,['submitted']]))};
+export function laptopReport(input, state) {
+  if (!only(input,['state','questions','name']) || !Object.hasOwn(reports,state) || !reports[state].includes(input.state)) return null;
+  const {questions} = input, types = ['one','many','text','long','file'];
+  if (input.name !== undefined && !line(input.name,240)) return null;
+  if (input.state !== 'questions') return questions === undefined ? input : null;
+  return Array.isArray(questions) && questions.length > 0 && questions.length <= 40 && questions.every(item => only(item,['question','type','options']) &&
+    line(item.question,1000) && item.question.trim() && types.includes(item.type) &&
+    (item.options === undefined ? !['one','many'].includes(item.type) : Array.isArray(item.options) && item.options.length <= 80 && item.options.every(value => line(value,500)))) ? input : null;
 }
