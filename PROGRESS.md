@@ -2,6 +2,8 @@
 
 ## Current phase
 
+**27 December 2026 · PDF and SQLite files on first reload.** The first preview passed all 418 online pages, 24 immediate offline searches and 12 cold starts. Opening 18 pages independently and reloading offline revealed two omissions. Sign PDF defers loading its reader until control changes. SQLite downloads its database engine inside a worker, outside document timing entries. The build now associates both runtimes with their calling chunks and verifies that the files exist. The service worker downloads them only for the relevant tools or the explicit full pack. The first offline reload tests now execute a SQL query and check text and signature placement in a downloaded two-page PDF. Local WebKit passed 11 cases and Chrome passed 22. The app typecheck, changed-file lint, 67 web unit tests and size budgets passed.
+
 **27 December 2026 · First offline reload and WebKit startup.** On production 6c73762, six of twelve new WebKit sessions failed to search the directory when disconnected immediately after worker activation. All twelve still had outstanding files at the first check. Delaying animation frames on Merge PDF reproduced a five-second controller timeout twice. The original CI log did not establish which startup stage was slow.
 
 The first worker now asks open windows for their loaded assets while installing the shell and waits for the matching build files before activation. A page that cannot reply has a bounded response window. Save-Data and explicit full pack download still apply. The first successful route starts a cancellable timer alongside the paint-based registration path. The winner cancels the other and the existing departure and appearance guards remain in place.

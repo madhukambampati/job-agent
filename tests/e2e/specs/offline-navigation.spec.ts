@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
+import { pdfText, samplePdf } from "../../../modules/pdf-tools/test/samples";
 import { expect, test } from "./fixtures";
 import { expectOfflineCopy } from "./offline-ready";
 
@@ -44,6 +47,44 @@ test("offline startup on a new PDF page does not depend on animation frames", as
   try {
     expect((await page.reload())?.fromServiceWorker()).toBe(true);
     await expect(button).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("Sign PDF can open and sign a document after the first offline reload", async ({ page, context }) => {
+  const buffer = Buffer.from(await samplePdf(2, { size: [300, 640] }));
+  await page.goto("/sign-pdf");
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated", null, { polling: 20, timeout: 5000 });
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await page.getByLabel("Choose a PDF", { exact: true }).setInputFiles({ name: "sample.pdf", mimeType: "application/pdf", buffer });
+    await page.getByLabel("Your name").fill("Jamie Example");
+    await expect(page.locator("[data-sign-mark]")).toBeVisible();
+    await page.getByRole("button", { name: "Save signed PDF" }).click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download sample-signed.pdf" }).click();
+    const bytes = new Uint8Array(await readFile((await (await download).path())!));
+    expect(await pdfText(bytes)).toEqual(["PAGE-1", "PAGE-2"]);
+    const doc = await PDFDocument.load(bytes);
+    expect(doc.getPages().map(p => p.node.Resources()?.lookupMaybe(PDFName.of("XObject"), PDFDict)?.keys().length ?? 0)).toEqual([1, 0]);
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("SQLite can run its first query after the first offline reload", async ({ page, context }) => {
+  await page.goto("/sql-playground");
+  await expect(page.getByRole("status").filter({ hasText: "Ready." })).toBeVisible();
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated", null, { polling: 20, timeout: 5000 });
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expect(page.getByRole("status").filter({ hasText: "Ready." })).toBeVisible();
+    await page.getByLabel("SQL", { exact: true }).fill("SELECT 3 * 7 AS sample");
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Result", exact: true }).getByText("21", { exact: true })).toBeVisible();
   } finally {
     await context.setOffline(false);
   }

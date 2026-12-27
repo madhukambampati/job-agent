@@ -37,7 +37,7 @@ function worker(size: number, failOnce?: string, controlled = true, opened?: str
     },
   };
   runInNewContext(source, {
-    __SHELL__: ["/"], __ASSETS__: assets, __SIZES__: assets.map(() => 10),
+    __SHELL__: ["/"], __ASSETS__: assets, __SIZES__: assets.map(() => 10), __RELATED__: [],
     URL, AbortController, setTimeout, clearTimeout,
     MessageChannel: class {
       port1 = { onmessage: (_event: { data: string[] }) => {}, close: () => {} };
