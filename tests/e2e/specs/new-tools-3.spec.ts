@@ -10,8 +10,12 @@ const picture = async (page: Page, w = 400, h = 200) => Buffer.from(await page.e
 const pixels = (page: Page, png: Buffer) => page.evaluate(async b64 => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))])); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const x = c.getContext("2d")!; x.drawImage(i, 0, 0); return { width: i.width, height: i.height, data: [...x.getImageData(0, 0, i.width, i.height).data] }; }, png.toString("base64"));
 
 const PAGES = ["photo-filters", "meme-maker", "add-logo-to-image", "image-to-ascii", "svg-optimizer", "css-gradient-generator", "css-shadow-generator", "css-text-shadow-generator", "css-border-radius-generator", "css-glass-generator", "css-button-generator", "css-grid-generator", "color-palette-generator", "wifi-qr-code", "contact-qr-code", "upi-qr-code", "qr-code-scanner", "typing-speed-test", "tone-generator", "noise-generator", "metronome", "create-zip", "extract-zip", "file-locker", "biodata-maker", "invitation-maker", "chat-to-pdf", "letter-writer"];
-for (const part of [0, 1, 2]) test(`new pages are accessible and fit a 320 px screen (${part + 1})`, async ({ page }) => {
+for (const part of [0, 1, 2]) test(`new pages are accessible and fit a 320 px screen (${part + 1})`, async ({ page, context }) => {
   test.setTimeout(90_000);
+  const failures: string[] = [];
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+  });
   await page.setViewportSize({ width: 320, height: 700 });
   const errors: string[] = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   for (const id of PAGES.filter((_, i) => i % 3 === part)) {
@@ -20,6 +24,18 @@ for (const part of [0, 1, 2]) test(`new pages are accessible and fit a 320 px sc
     expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBeLessThanOrEqual(320);
     expect((await new AxeBuilder({ page }).include("main").analyze()).violations.map(v => `${id}: ${v.id} ${v.nodes[0]?.html}`)).toEqual([]);
   }
+  // Navigate at normal speed, then check that the final tool is usable offline.
+  const heading = await page.getByRole("heading", { level: 1 }).first().innerText();
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated", null, { polling: 25, timeout: 5000 });
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(heading);
+  } finally {
+    await context.setOffline(false);
+  }
+  expect(failures).toEqual([]);
   expect(errors).toEqual([]);
 });
 

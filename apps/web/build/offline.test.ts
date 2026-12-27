@@ -13,12 +13,13 @@ function worker(size: number, failOnce?: string, controlled = true, opened?: str
   const requests: string[] = [];
   const updates: Status[] = [];
   const client = { postMessage: (state: Status) => updates.push(state) };
-  const tab = { postMessage: (_request: unknown, [port]: [{ postMessage: (reply: string[]) => void }]) => {
+  const tab = { id: "initial", postMessage: (_request: unknown, [port]: [{ postMessage: (reply: string[]) => void }]) => {
     if (opened) port.postMessage(opened);
   } };
   let install!: (event: { waitUntil: (work: Promise<void>) => void }) => void;
+  let activate!: typeof install;
   const skipWaiting = vi.fn();
-  let receive!: (event: { data: { type: string; urls?: string[] }; source: typeof client; waitUntil: (p: Promise<void>) => void }) => void;
+  let receive!: (event: { data: { type: string; urls?: string[]; claim?: boolean }; source: typeof client; waitUntil: (p: Promise<void>) => void }) => void;
   let active = 0, peak = 0;
   const cache = {
     addAll: async () => { cached.add("/"); },
@@ -47,7 +48,7 @@ function worker(size: number, failOnce?: string, controlled = true, opened?: str
       constructor(readonly path: string, readonly options: { signal?: AbortSignal }) {}
       get signal() { return this.options.signal; }
     },
-    caches: { open: async () => cache },
+    caches: { open: async () => cache, keys: async () => [], delete: async () => true },
     self: {
       registration: { active: controlled },
       skipWaiting,
@@ -58,12 +59,13 @@ function worker(size: number, failOnce?: string, controlled = true, opened?: str
       addEventListener(type: string, handler: typeof receive & typeof install) {
         if (type === "message") receive = handler;
         if (type === "install") install = handler;
+        if (type === "activate") activate = handler;
       },
     },
   });
-  function send(type: string, urls?: string[]) {
+  function send(type: string, urls?: string[], claim = false) {
     let work = Promise.resolve();
-    receive({ data: { type, urls }, source: client, waitUntil: p => { work = p; } });
+    receive({ data: { type, urls, claim }, source: client, waitUntil: p => { work = p; } });
     return work;
   }
   function start() {
@@ -71,10 +73,42 @@ function worker(size: number, failOnce?: string, controlled = true, opened?: str
     install({ waitUntil: p => { work = p; } });
     return work;
   }
-  return { start, skipWaiting, send, requests, updates, peak: () => peak };
+  function replaceWindow(paths: string[]) {
+    opened = paths;
+    tab.id = "next";
+    let work = Promise.resolve();
+    activate({ waitUntil: p => { work = p; } });
+    return work;
+  }
+  return { start, replaceWindow, controlled: () => controlled, skipWaiting, send, requests, updates, peak: () => peak };
 }
 
 afterEach(() => { vi.useRealTimers(); });
+
+it("saves the destination assets if navigation replaces the window before activation", async () => {
+  const sw = worker(4, undefined, false, ["/assets/1.js"]);
+  const install = sw.start();
+  await vi.advanceTimersByTimeAsync(200);
+  await install;
+  const activated = sw.replaceWindow(["/assets/2.js", "/assets/2.js?private", "/other"]);
+  await vi.advanceTimersByTimeAsync(100);
+  expect(sw.requests).toEqual(["/assets/1.js", "/assets/2.js"]);
+  expect(sw.controlled()).toBe(false);
+  await vi.advanceTimersByTimeAsync(100);
+  await activated;
+  expect(sw.controlled()).toBe(true);
+});
+
+it("an uncontrolled page that arrives late warms its assets before takeover", async () => {
+  const sw = worker(4, undefined, false);
+  const response = sw.send("warm", ["/assets/2.js"], true);
+  await vi.advanceTimersByTimeAsync(100);
+  expect(sw.controlled()).toBe(false);
+  await vi.advanceTimersByTimeAsync(100);
+  await response;
+  expect(sw.controlled()).toBe(true);
+  expect(sw.requests).toEqual(["/assets/2.js"]);
+});
 
 it("saves only opened build assets before the first worker can activate", async () => {
   const sw = worker(8, undefined, false, ["/assets/1.js", "/assets/1.js", "/assets/4.js", "/assets/2.js?q=private", "/assets/other.js", "/models/test", "https://other.invalid"]);
