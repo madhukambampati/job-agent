@@ -109,6 +109,20 @@ export function dynamicRouteFiles(route: string): string[] {
   return [`${route.slice(1)}.html`, `${route.slice(1)}/index.html`];
 }
 
+/** Keep Vite's entry and preload links together so the worker and budget
+ * checks can still discover them. The browser starts them after native load. */
+export function deferAppAssets(html: string): string {
+  const hints: string[] = [];
+  const stripped = html.replace(/<link rel="(?:preload|modulepreload)"[^>]*>/g, tag => {
+    hints.push(tag);
+    return "";
+  });
+  const entry = /<script type="module" (?:crossorigin )?src="[^"]+"><\/script>/g;
+  if (stripped.match(entry)?.length !== 1) throw new Error("Expected one application entry");
+  return stripped.replace(entry, script =>
+    ['<template id="app-assets">', script, ...hints, '</template>', '<script defer src="/app-start.js"></script>'].join("\n    "));
+}
+
 export function notFoundHtml(template: string, brandName: string): string {
   const clean = template.replace(/\s*<link rel="canonical"[^>]*>/g, "").replace(/\s*<meta property="og:url"[^>]*>/g, "");
   // The static fallback must finish loading independently of the app. In
@@ -205,7 +219,9 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
       const { module } = await runnerImport<{ registry: { route: string; name: string; description: string; status: string }[] }>(path.join(root, "src/lib/registry.ts"), { configFile: false, root });
       const tools: PageMeta[] = module.registry.filter((t) => t.status === "available").map((t) => ({ route: t.route, title: t.name, description: t.description }));
       const pages = [...tools, ...staticPages(brandName)];
-      const template = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
+      const built = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
+      const template = deferAppAssets(built);
+      fs.writeFileSync(path.join(outDir, "index.html"), template);
       const seen = new Set<string>();
       for (const p of pages) {
         if (!prerenderable(p.route)) throw new Error(`Route ${p.route} cannot be prerendered`);
@@ -215,7 +231,7 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
         if (fs.existsSync(file) || fs.existsSync(path.join(outDir, p.route.slice(1)))) throw new Error(`Route ${p.route} collides with a built file`);
         fs.writeFileSync(file, renderPage(template, p, opts));
       }
-      fs.writeFileSync(path.join(outDir, "404.html"), notFoundHtml(template, brandName));
+      fs.writeFileSync(path.join(outDir, "404.html"), notFoundHtml(built, brandName));
       const { module: extra } = await runnerImport<{ STATIC_APP_PAGES: PageMeta[] }>(path.join(root, "src/lib/static-routes.ts"), { configFile: false, root });
       const publicRoutes = ["/", ...pages.map(p => p.route), ...extra.STATIC_APP_PAGES.map(p => p.route)];
       fs.writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml(publicRoutes, preview ?? opts.siteUrl));

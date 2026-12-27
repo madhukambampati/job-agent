@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { enabled } from "../../../packages/core/src/release";
 import { reportDestination } from "../src/lib/report-routes";
-import { brandHomeHtml, dynamicRouteFiles, notFoundHtml, pendingProductRedirects, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, buildOrigins, staticPages, webManifest } from "./pages";
+import { brandHomeHtml, deferAppAssets, dynamicRouteFiles, notFoundHtml, pendingProductRedirects, prerenderable, renderPage, robotsTxt, siteUrlFrom, sitemapXml, buildOrigins, staticPages, webManifest } from "./pages";
 import { buildPreviewOrigin, previewOrigin, previewDeployment } from "./preview";
 
 const source = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
@@ -26,7 +26,22 @@ it("has an indexable-route allowlist and a real noindex not-found document", () 
   expect(html).not.toContain('rel="canonical"');
 });
 
-it("keeps the built app out of the initial 404 load only", () => {
+it("defers the app and speculative links together, preserving the static summary and offline asset paths", () => {
+  const built = template.replace('<script type="module" src="/src/main.tsx"></script>',
+    '<script type="module" crossorigin src="/assets/index-test.js"></script><link rel="modulepreload" crossorigin href="/assets/runtime.js">');
+  const html = renderPage(deferAppAssets(built), page, { brandName: "Toolkit" });
+  const assets = html.match(/<template id="app-assets">([\s\S]+?)<\/template>/)?.[1];
+  expect(assets).toContain('src="/assets/index-test.js"');
+  expect(assets).toContain('href="/assets/runtime.js"');
+  expect(assets).toContain('as="font"');
+  const initial = html.replace(/<template[\s\S]+?<\/template>/, "");
+  expect(initial).not.toMatch(/rel="(?:preload|modulepreload)"|type="module"/);
+  expect(initial).toContain('<script defer src="/app-start.js"></script>');
+  expect(initial).toContain("<h1>Merge PDF</h1>");
+  expect(() => deferAppAssets(initial)).toThrow("Expected one application entry");
+});
+
+it("keeps the dedicated 404 startup independent of the normal entry", () => {
   const built = template.replace('<script type="module" src="/src/main.tsx"></script>',
     '<script type="module" crossorigin src="/assets/index-test.js"></script><link rel="modulepreload" crossorigin href="/assets/runtime.js">');
   const fallback = notFoundHtml(built, "Toolkit");

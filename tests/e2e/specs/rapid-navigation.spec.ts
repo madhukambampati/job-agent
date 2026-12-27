@@ -25,6 +25,13 @@ for (const [name, visits] of Object.entries(sequences)) {
   test(`rapid navigation through ${name} finishes loading without cancelling sw.js`, async ({ page, context }) => {
     const loaded: string[] = [];
     const failures: string[] = [];
+    await page.addInitScript(() => {
+      window.addEventListener("load", () => {
+        if (document.querySelector("template#app-assets") && !document.querySelector('script[type="module"],link[rel="modulepreload"]')) {
+          performance.mark("document-loaded-before-modules");
+        }
+      }, { once: true });
+    });
     page.on("load", () => loaded.push(new URL(page.url()).pathname));
     context.on("requestfailed", request => {
       if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown failure");
@@ -34,6 +41,7 @@ for (const [name, visits] of Object.entries(sequences)) {
       // In WebKit a result could render while the native load event never fired.
       const response = await page.goto(visit.path, { waitUntil: "load" });
       expect(response?.status(), visit.path).toBe(200);
+      expect(await page.evaluate(() => performance.getEntriesByName("document-loaded-before-modules").length)).toBe(1);
       if ("heading" in visit) {
         await expect(page.locator("#main h1:visible")).toHaveText(visit.heading);
       } else {
