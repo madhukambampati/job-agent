@@ -129,11 +129,13 @@ try {
   assert.equal(await detail.locator('h3').textContent(),second.title);
   assert.equal(await items.nth(1).getAttribute('aria-pressed'),'true');
   await detail.locator('.queue-checklist summary').last().click();
+  await detail.locator('details[open] pre').last().waitFor();
   assert.ok((await detail.locator('pre').last().innerText()).includes(second.company));
   await items.first().click();
   assert.equal(await detail.locator('h3').textContent(),first.title);
   assert.equal(await detail.locator('details[open]').count(),0);
   await detail.locator('.queue-checklist summary').first().press('Enter');
+  await detail.locator('details[open] pre').first().waitFor();
   const firstPreview=await detail.locator('pre').first().innerText();
   assert.ok(firstPreview.includes(marker));
   assert.deepEqual(opened,[]);
