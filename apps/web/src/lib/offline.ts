@@ -50,7 +50,7 @@ export function registerOffline() {
   navigator.serviceWorker.addEventListener("controllerchange", refresh);
   // The existing controller already handles navigation and browser-managed
   // updates. Avoid a second registration request on every page.
-  if (navigator.serviceWorker.controller) {
+  if (navigator.serviceWorker.controller?.state === "activated") {
     refresh();
     return;
   }
@@ -98,7 +98,9 @@ export function registerOffline() {
     };
     // Keep a bounded path for tabs where animation frames never arrive.
     // A real appearance change restarts the quiet period only on that page.
-    const settle = changed ? 2800 : 1300;
+    // Give passive visits time to settle across full-document transitions.
+    // After an interrupted request the page already waited once.
+    const settle = changed ? 2800 : retried ? 350 : 2200;
     deadline = window.setTimeout(queue, settle + 450);
     frame = window.requestAnimationFrame(() => {
       timer = window.setTimeout(() => {
@@ -111,9 +113,28 @@ export function registerOffline() {
     leaving = undefined;
     schedule();
   };
+  let handover: number | undefined;
+  let claims = 0;
   const finish = () => {
     hide();
+    window.clearTimeout(handover);
     startup.abort();
+  };
+  const adopt = (worker: ServiceWorker) => {
+    if (signal.aborted) return;
+    if (navigator.serviceWorker.controller?.state === "activated") {
+      finish();
+      return;
+    }
+    // The previous tab can finish activation while this document is loading.
+    // An active registration alone does not mean it controls this page.
+    if (!canStart() || handover !== undefined || claims >= 3 || worker.state !== "activated") return;
+    claims++;
+    void post(saveData() ? "status" : "warm", worker);
+    handover = window.setTimeout(() => {
+      handover = undefined;
+      adopt(navigator.serviceWorker.controller ?? worker);
+    }, 400 * claims);
   };
   const interrupted = (error?: unknown) => {
     if (!canStart()) return; // Visibility, restoration or reconnect will reschedule.
@@ -128,7 +149,7 @@ export function registerOffline() {
   const watch = (registration: ServiceWorkerRegistration) => {
     const worker = registration.active ?? registration.waiting ?? registration.installing;
     if (!worker) { interrupted(); return; }
-    if (worker === watched) return;
+    if (worker === watched) { adopt(worker); return; }
     watched = worker;
     // A failed install never resolves serviceWorker.ready. Detect the discarded
     // worker so a connection lost during the shell download can recover too.
@@ -137,10 +158,7 @@ export function registerOffline() {
       if (worker.state === "redundant") {
         worker.removeEventListener("statechange", changed);
         interrupted();
-      } else if (worker.state === "activated") {
-        finish();
-        if (!navigator.serviceWorker.controller) void post("status", worker);
-      }
+      } else if (worker.state === "activated") adopt(worker);
     };
     worker.addEventListener("statechange", changed, { signal });
     changed();
@@ -160,13 +178,14 @@ export function registerOffline() {
     }
     if (generation !== currentGeneration || !canStart()) return;
     if (appearance !== scheme.matches) { schedule(true); return; }
-    const active = navigator.serviceWorker.controller ?? existing?.active;
-    if (active) {
-      finish();
-      void post(saveData() ? "status" : "warm", active);
+    if (existing?.active || existing?.installing || existing?.waiting) {
+      watch(existing);
+      // The outgoing page might have started installation but left before
+      // sending this route's assets. Hand them over to the same worker.
+      if (existing.installing && !existing.active && !saveData()) void post("warm", existing.installing);
       return;
     }
-    if (existing?.installing || existing?.waiting) { watch(existing); return; }
+    if (navigator.serviceWorker.controller) { adopt(navigator.serviceWorker.controller); return; }
     registering = true;
     try {
       watch(await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`));
@@ -185,6 +204,14 @@ export function registerOffline() {
   window.addEventListener("offline", hide, { signal });
   window.addEventListener("online", () => { retried = false; schedule(); }, { signal });
   document.addEventListener("visibilitychange", () => schedule(), { signal });
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (navigator.serviceWorker.controller) adopt(navigator.serviceWorker.controller);
+  }, { signal });
+  // A second document can see ready before our cold-start lookup runs.
+  // Observe that registration directly without issuing another script request.
+  void navigator.serviceWorker.ready.then(registration => {
+    if (!signal.aborted) watch(registration);
+  });
   // A picker selection confirms a real tool interaction. Start before the
   // next document transition, without inspecting the file or its name.
   document.addEventListener("change", event => {

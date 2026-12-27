@@ -15,7 +15,7 @@ const isProgram = new Set([...SHELL, ...ASSETS]);
 // A first visit loaded its route before this worker could intercept fetches.
 // Ask the document for those files during install, before it can see an
 // activated controller. Older tabs and pages navigating away may never reply.
-function openedAssets(client) {
+function openedAssets(client, timeout = 400) {
   return new Promise(resolve => {
     const channel = new MessageChannel();
     const finish = urls => {
@@ -23,19 +23,28 @@ function openedAssets(client) {
       channel.port1.close();
       resolve(Array.isArray(urls) ? urls.slice(0, ASSETS.length) : []);
     };
-    const timer = setTimeout(finish, 400);
+    const timer = setTimeout(finish, timeout);
     channel.port1.onmessage = event => finish(event.data);
     try { client.postMessage({ type: "opened-assets" }, [channel.port2]); }
     catch { finish([]); } // This tab closed. Other tabs can still reply.
   });
 }
 
-async function cacheFirstVisit() {
+const warmedWindows = new Set();
+async function cacheFirstVisit(handover = false) {
   // An upgrade already has a controller. The incoming build may use
   // different hashes, so let controllerchange refresh those tabs instead.
-  if (self.registration.active) return;
+  if (!handover && self.registration.active) return;
   const tabs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  const lists = await Promise.all(tabs.map(openedAssets));
+  // Navigation can replace the original window while the shell downloads.
+  // During activation ask only new clients, before claiming the new page.
+  const lists = await Promise.all(tabs.filter(tab => !warmedWindows.has(tab.id)).map(async tab => {
+    let paths = await openedAssets(tab);
+    // A replacement window may still be loading the listener for this message.
+    if (handover && !paths.length) paths = await openedAssets(tab, 600);
+    if (paths.length) warmedWindows.add(tab.id);
+    return paths;
+  }));
   // Only this build's optional assets. The shell downloads in parallel.
   const paths = new Set(lists.flat());
   if (!paths.size) return;
@@ -51,7 +60,9 @@ async function cacheFirstVisit() {
   } finally { clearTimeout(timer); }
 }
 
+let firstInstall = false;
 self.addEventListener("install", (event) => {
+  firstInstall = !self.registration.active;
   event.waitUntil(Promise.all([
     caches.open(PRECACHE).then(c => c.addAll(SHELL)),
     cacheFirstVisit().catch(() => {}), // A closed tab must not prevent installation of the shell.
@@ -88,6 +99,8 @@ self.addEventListener("activate", (event) => {
     await caches.delete("runtime-v1");
     const runtime = await caches.open(RUNTIME);
     for (const r of await runtime.keys()) { const p = new URL(r.url).pathname; if (p.startsWith(`${BASE}python/`) && !p.startsWith(PYTHON)) await runtime.delete(r); }
+    if (firstInstall) await cacheFirstVisit(true).catch(() => {});
+    warmedWindows.clear();
     await self.clients.claim();
   })());
 });
@@ -96,12 +109,14 @@ self.addEventListener("message", (event) => {
   const msg = event.data || {};
   // Activation may have claimed clients while the new document was still
   // loading. A ready but uncontrolled client asks to be claimed again.
-  if (msg.claim && (msg.type === "warm" || msg.type === "status")) {
+  if (msg.claim && msg.type === "status") {
     event.waitUntil(self.clients.claim());
   }
   if (msg.type === "cancel") transfer?.abort();
   if (msg.type === "warm" && Array.isArray(msg.urls)) {
-    event.waitUntil(fillRest(msg.urls.slice(0, ASSETS.length)).then(status).then(s => event.source?.postMessage({type:"status", ...s})));
+    event.waitUntil(fillRest(msg.urls.slice(0, ASSETS.length))
+      .then(() => msg.claim ? self.clients.claim() : undefined)
+      .then(status).then(s => event.source?.postMessage({type:"status", ...s})));
   }
   if (msg.type === "fill") {
     // A navigation can finish after activate claimed its clients. Include that tab in

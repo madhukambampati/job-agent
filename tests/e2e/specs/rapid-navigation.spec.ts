@@ -17,7 +17,7 @@ test("offline during first PDF startup defers sw.js until reconnect", async ({ p
   await context.setOffline(true);
   try {
     // Stay disconnected beyond both startup paths, including the no-paint fallback.
-    await page.waitForTimeout(2300);
+    await page.waitForTimeout(3100);
     expect(attempts).toEqual([]);
   } finally {
     await context.setOffline(false);

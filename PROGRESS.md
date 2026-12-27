@@ -2,6 +2,12 @@
 
 ## Current phase
 
+**27 December 2026 · WebKit navigation during worker installation.** Live checks on 3e2c0de recorded one cancelled script request during the nine-page accessibility flow and another during the five-PDF flow. The PDF tool acquired a controller and reloaded offline, but the cancellation assertion correctly failed. Navigating immediately after the worker response also left two of twelve fresh WebKit sessions waiting on an installing worker beyond the five-second check.
+
+The worker now checks for replacement windows before taking control. A late request to cache the visible route finishes before the worker claims the page. The app observes the ready registration, confirms the current page has an activated controller and can request a missed handover again. Passive navigation gets a longer quiet period while explicit file input still starts the worker promptly. Browser navigation can still cancel an in-flight request.
+
+Local checks passed the public build, 71 unit tests and ten WebKit response-time navigation trials including an offline reload of the destination. The three accessibility sequences now require a working offline destination and no cancelled script requests. The five-second startup limit remains in place.
+
 **27 December 2026 · Keyboard navigation and first-visit recovery.** On 70133c6, a WebKit PDF navigation check recorded a single failed worker request with no reason. Ten repeats completed cleanly. A separate reproducible case left both WebKit and Chrome without a worker after disconnecting just before the first registration and reconnecting. Startup now pauses while hidden or offline, rechecks the page after the asynchronous lookup, starts promptly on file selection and retries an interrupted attempt once. An install that becomes redundant can recover. Already issued requests can still be interrupted by the browser on departure.
 
 The keyboard test determines WebKit's link key using a plain HTML control before opening the application. CI now exercises this assertion, PDF navigation across five tools with a final offline reload, an initial disconnect and interrupted service worker operations. Local build, lint, size budgets, 69 web unit tests and six isolated recovery checks in WebKit and Chrome passed. Physical devices were outside this test.
