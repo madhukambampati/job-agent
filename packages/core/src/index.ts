@@ -131,6 +131,27 @@ function oneTypo(a: string, b: string): boolean {
   return short.slice(at) === long.slice(at + 1);
 }
 
+// A one-edit match to a complete title can be stronger than a loose substring
+// ("marge pdf" otherwise matches the stem in "margins"). Never guess acronyms.
+function nearTitle(name: string, terms: string[]): boolean {
+  if (terms.length < 2 || terms.length > 6) return false;
+  const title = name.split(/\s+/).filter(word => !STOP_WORDS.has(word));
+  if (title.length !== terms.length) return false;
+  let changed = false;
+  for (let i = 0; i < terms.length; i++) {
+    if (terms[i] === title[i]) continue;
+    if (changed || title[i]!.length < 4 || !oneTypo(terms[i]!, title[i]!)) return false;
+    changed = true;
+  }
+  return changed;
+}
+
+// Break ties for broad category searches using fixed quick actions. No usage tracking.
+const quickActions = new Map([
+  ["pdf", ["merge-pdf", "compress-pdf", "split-pdf", "sign-pdf"]],
+  ["image", ["image-compressor", "image-converter", "image-resizer", "image-cropper"]],
+]);
+
 const vocabularyCache = new WeakMap<readonly ToolEntry[], { words: string[]; forms: Set<string> }>();
 /** A conservative local spelling hint; returns null for valid words, aliases and weak matches. */
 export function suggestSearch(tools: readonly ToolEntry[], query: string): string | null {
@@ -140,6 +161,11 @@ export function suggestSearch(tools: readonly ToolEntry[], query: string): strin
     const words = [...new Set(tools.flatMap(t => [t.name, ...t.keywords].join(" ").toLowerCase().split(/[^a-z]+/).filter(Boolean)))];
     vocabulary = { words, forms: new Set(words.flatMap(wordForms)) };
     vocabularyCache.set(tools, vocabulary);
+  }
+  const content = terms.filter(w => !STOP_WORDS.has(w));
+  if (content.length > 1 && content.some(word => !vocabulary.forms.has(word))) {
+    const nearby = tools.filter(t => nearTitle(fold(t.name), content));
+    if (nearby.length === 1) return fold(nearby[0]!.name);
   }
   let changed = false;
   const corrected = terms.map(term => {
@@ -158,6 +184,7 @@ export function searchTools(tools: readonly ToolEntry[], query: string): ToolEnt
   const content = all.filter((w) => !STOP_WORDS.has(w));
   const words = (content.length ? content : all).map(wordForms);
   const phrase = words.map((f) => f[0]).join(" ");
+  const priority = quickActions.get(phrase);
   const scored: { tool: ToolEntry; score: number; hits: number; strong: number }[] = [];
   for (const tool of tools) {
     const name = fold(tool.name);
@@ -183,6 +210,15 @@ export function searchTools(tools: readonly ToolEntry[], query: string): ToolEnt
     // The query's words in the same order as the name ("pdf to jpg" → "PDF to JPG", not "JPG to PDF").
     if (words.length > 1 && orderedIn(name, words)) score += 3;
     if (name === phrase) score += 5;
+    else if (nearTitle(name, content)) {
+      // Keep an ordered full match ahead of a near match.
+      score = Math.max(score, words.length * 11 + 2.5);
+      hits = strong = words.length;
+    }
+    if (priority) {
+      const rank = priority.indexOf(tool.id);
+      if (rank >= 0) score += (priority.length - rank) / 10;
+    }
     if (hits) scored.push({ tool, score, hits, strong });
   }
   const best = Math.max(0, ...scored.map((s) => s.hits));
