@@ -1,15 +1,16 @@
 import {classifyLocation,matchesJob} from './jobs.mjs';
 import {readLocal,saveLocal} from './local.mjs';
-import {call,cloudTarget,requestFor} from './one-tap.mjs';
+import {call,cloudTarget,pastJobs,requestFor} from './one-tap.mjs';
 import {dailyChoices,defaultSkips} from '../../cloud/match.mjs';
 import {validBoard} from '../../cloud/boards.mjs';
 
-// Companies with public boards that had Canadian software testing jobs on December 26, 2026.
+// Companies with public boards that had Canadian software testing jobs on December 26 or 27, 2026.
 export const starters = [
   {provider:'greenhouse',board:'stackadapt',name:'StackAdapt'},{provider:'greenhouse',board:'questrade',name:'Questrade'},
   {provider:'greenhouse',board:'range',name:'Range'},{provider:'greenhouse',board:'triparc',name:'TripArc'},
   {provider:'greenhouse',board:'unbounce',name:'Unbounce'},{provider:'ashby',board:'thinkific',name:'Thinkific'},
   {provider:'greenhouse',board:'okta',name:'Okta'},{provider:'greenhouse',board:'konradgroup',name:'Konrad'},{provider:'greenhouse',board:'capco',name:'Capco'},
+  {provider:'greenhouse',board:'ttcglobal',name:'TTC Global'},{provider:'greenhouse',board:'zafinlabsamericasinc',name:'Zafin'},{provider:'greenhouse',board:'kaseya',name:'Kaseya'},
 ];
 const limit = 30;
 export const companyId = company => company.provider + ':' + company.board.toLowerCase();
@@ -58,6 +59,32 @@ export async function addCompany(value) {
   if (next.length > limit) throw new Error('You can follow up to ' + limit + ' companies. Remove one first.');
   if (!saveLocal('oneTapCompanies',next)) throw new Error('Could not save on this device.');
   return found;
+}
+// Employers in the private Already applied list often post again. These boards are
+// read once, and only those with a Canadian testing job for 1-tap are followed.
+export function pastBoards(rows = pastJobs()) {
+  const known = new Set(companies().map(companyId)), found = new Map();
+  for (const {key,company} of rows) {
+    const [provider,board = ''] = (key ?? '').split(':'), item = {provider,board,name:company || board};
+    // Boards named "internal" are for current employees.
+    if (validBoard(item) && !/internal/i.test(board) && !known.has(companyId(item)) && !found.has(companyId(item))) found.set(companyId(item),item);
+  }
+  return [...found.values()];
+}
+export const tapReady = job => job.oneTap && job.testing && job.countries.includes('canada');
+export async function followPast(progress = (_done, _total) => {}) {
+  const queue = pastBoards(), total = queue.length, found = []; let checked = 0, failed = 0;
+  await Promise.all([0,1,2,3].map(async () => {
+    while (queue.length) {
+      const company = queue.shift();
+      try { const jobs = await boardJobs(company); if (jobs.some(tapReady)) found.push({company,jobs}); }
+      catch (error) { if (!/no longer exists/.test(error.message)) failed++; }
+      progress(++checked,total);
+    }
+  }));
+  const saved = companies(), added = found.sort((a,b) => b.jobs.filter(tapReady).length - a.jobs.filter(tapReady).length).slice(0,limit - saved.length);
+  if (added.length && !saveLocal('oneTapCompanies',[...saved,...added.map(item => item.company)])) throw new Error('Could not save on this device.');
+  return {total,failed,added,left:found.length - added.length};
 }
 export function removeCompany(company) {
   const id = companyId(company), seen = readLocal('oneTapBoardSeen',{});

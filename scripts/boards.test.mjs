@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {fetchBoard,readBoard,validBoard} from '../cloud/boards.mjs';
-import {boardGuesses} from '../web/lib/one-tap-boards.mjs';
+import {boardGuesses,pastBoards,tapReady} from '../web/lib/one-tap-boards.mjs';
 import {decideAnswers} from '../cloud/form.mjs';
 
 test('company names give bounded board guesses and links name one board',()=>{
@@ -9,6 +9,12 @@ test('company names give bounded board guesses and links name one board',()=>{
   assert.deepEqual(boardGuesses('https://jobs.ashbyhq.com/thinkific/abc?x=1'),[{provider:'ashby',board:'thinkific',name:'thinkific'}]);
   for(const value of ['','  !! ','https://example.com/a','https://jobs.lever.co/veeva','https://jobs.ashbyhq.com/','https://jobs.ashbyhq.com.example.test/a']) assert.deepEqual(boardGuesses(value),[],value);
   for(const input of [null,{},{provider:'lever',board:'a'},{provider:'ashby',board:'../x'},{provider:'ashby',board:'a/b'},{provider:'__proto__',board:'a'},{provider:'greenhouse',board:'a?b'}]) assert.equal(validBoard(input),false);
+});
+test('earlier employers give each public board once and skip internal boards',()=>{
+  const rows=[{key:'greenhouse:acorn:1',company:'Acorn'},{key:'greenhouse:acorn:2',company:'Acorn Inc'},{key:'ashby:oak:x',company:'Oak'},{key:'greenhouse::55',company:'Hosted'},
+    {key:'greenhouse:acorninternal:3',company:'Acorn'},{key:'workday:elm:r-1',company:'Elm'},{key:'lever:fir:x',company:'Fir'},{key:'',company:'None'},{key:'greenhouse:okta-like:9',company:''}];
+  assert.deepEqual(pastBoards(rows).map(item=>item.provider+':'+item.board+':'+item.name),['greenhouse:acorn:Acorn','ashby:oak:Oak','greenhouse:okta-like:okta-like']);
+  assert.equal(tapReady({oneTap:true,testing:true,countries:['canada']}),true);assert.equal(tapReady({oneTap:true,testing:true,countries:['united-states']}),false);
 });
 test('board rows keep only safe public fields',()=>{
   assert.deepEqual(readBoard('greenhouse',{jobs:[{title:'QA\u0000 Engineer',location:{name:'Toronto, ON'},absolute_url:'https://job-boards.greenhouse.io/a/jobs/1',first_published:'2026-12-20T10:00:00-05:00',extra:1},

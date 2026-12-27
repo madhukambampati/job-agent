@@ -75,7 +75,7 @@ try {
   const first=await apply(leverUrl(id(1)));
   await fire();await new Promise(done=>setTimeout(done,800));
   assert.equal(state(first),'queued');assert.equal(data.has('laptop'),false);
-  const options=await context.newPage();await options.goto('chrome-extension://'+extension+'/options.html');
+  const options=await context.newPage();await options.goto('chrome-extension://'+extension+'/options.html#laptop-queue');
   await options.getByLabel('Device link').fill('https://evil.example/one-tap/#synthetic-pairing-code-2');
   await options.getByRole('button',{name:'Turn on laptop queue'}).click();
   await options.getByText('Paste the link you created on your 1-tap page.').waitFor();

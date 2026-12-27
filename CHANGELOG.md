@@ -6,6 +6,9 @@
 - The same posting is never sent twice, whichever address it has. A job with the same title at the same company shows **Same title applied** and needs a deliberate **Apply anyway**. Auto-apply skips both and lists what it skipped.
 - A pasted link whose form shows a known title stops before Submit.
 - The Dashboard and the 1-tap page show Applied, In progress, Needs you and Failed on the owner's connected devices. Failed jobs no longer mix with jobs that need an answer.
+- **1-tap Apply** now appears only on jobs that the private service can finish with every device off, which are Greenhouse and Ashby. The **Apply on laptop** button is gone. Lever and Workday jobs show **Open form**, which the owner can fill with the extension.
+- **1-tap jobs only** filter on Jobs for connected devices. Company jobs hides applied jobs and employers with their own forms by default.
+- Company jobs can check the public Greenhouse and Ashby lists of employers in the private Already applied list and follow those with a Canadian testing job. TTC Global, Zafin and Kaseya join the suggestions.
 - Auto-apply can pause and resume. A pause keeps the settings and stored resume, cancels waiting auto-apply jobs and checks nothing.
 
 ## 0.6.25 · Released · December 27, 2026

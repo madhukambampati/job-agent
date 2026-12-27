@@ -56,7 +56,7 @@ function JobCredits({jobs}) {
 }
 
 import {OneTapButton} from './one-tap-button';
-import {oneTapJob,oneTapKey} from './lib/one-tap.mjs';
+import {manualForm,oneTapJob,oneTapKey} from './lib/one-tap.mjs';
 const ApplyPage = lazy(() => import('./apply-page'));
 const Tracker = lazy(() => import('./tracker'));
 const Support = lazy(() => import('./support'));
@@ -295,7 +295,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const countrySelected=useRef(false);
   const preferredCountry=readLocal('focusCountry','worldwide');
   const [country, setCountry] = useState(personal && countries.has(preferredCountry)?preferredCountry:initialCountry);
-  const defaults = { ...discoveryDefaults, role:'', days:'', query: '', workplace: segment === 'remote' ? 'remote' : '', sponsorship: '', type: '', level: '', location: '', industry: '', since: '', relocation: false, minSalary: '', currency: '' };
+  const defaults = { ...discoveryDefaults, role:'', days:'', query: '', workplace: segment === 'remote' ? 'remote' : '', sponsorship: '', type: '', level: '', location: '', industry: '', since: '', relocation: false, minSalary: '', currency: '', tap: '' };
   // Keep landing filters distinct from blank defaults. They trigger the
   // regional index like manual filters and Reset can remove them.
   const [defaultSite,setDefaultSite]=useState(location.hash!=='#direct');
@@ -517,7 +517,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const records = React.useMemo(() => readLocal('tracker', []),[tracking]);
   const constraints = {...filter,query:'',role:''};
   const started = records.filter(item=>!['Saved','Interested'].includes(item.status)||item.date||item.interview||item.offer);
-  const routeMatches = (job:any) => !filter.destination || filter.destination==='board' || !!reviewDestination(job,now);
+  const routeMatches = (job:any) => (!filter.tap || list!=='feed' || oneTapJob(job)) && (!filter.destination || filter.destination==='board' || !!reviewDestination(job,now));
   const available = candidates.filter(job => routeMatches(job) && !exclusions.has(job.company.toLowerCase())
     && (!filter.hideApplied || !isTracked(job,started))
     && matchesJob(job,constraints,now));
@@ -536,7 +536,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   // entries into jobs that can already be reviewed. An explicit portal
   // search, a link-only result set and saved jobs always show all matches.
   const splitLinks = (items:any[]) => {
-    const described = list==='feed' && !filter.destination ? items.filter(hasDescription) : items;
+    const described = list==='feed' && !filter.destination && !filter.tap ? items.filter(hasDescription) : items;
     const links = items.length - described.length;
     const directLinks = links && searchResults ? items.filter(job=>!hasDescription(job) && !!resolveAtsUrl(job)).length : 0;
     const mixed = !!links && !!described.length;
@@ -959,6 +959,8 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
         : 'Add a resume to rank these jobs on your device. Until then you’re browsing all jobs.'}</p>}
       {(compact || !rows.length || active) && resultTools}
       <div className="ck-tools">
+        {!!oneTapKey()&&list==='feed'&&<button className="tap-only" aria-pressed={!!filter.tap} onClick={()=>{set('tap',filter.tap?'':'yes');}}>{filter.tap?<Check size={14}/>:<Zap size={14}/>} 1-tap jobs only</button>}
+        {!!filter.tap&&list==='feed'&&<a href="/one-tap/#companies">More 1-tap QA jobs</a>}
         {!!recent.length&&<button aria-pressed={list==='recent'} onClick={()=>{setList(list==='recent'?'feed':'recent');setSelection(null);}}>{list==='recent'?'Back to latest':'Recently viewed'}</button>}
         {!!hidden.length&&<button onClick={()=>skip('')}>Restore skipped ({hidden.length})</button>}
         {notice&&<p className="ck-status" role="status">{notice} {notice.includes('Autopilot')&&<a href="/autopilot/">Open Autopilot</a>}</p>}
@@ -1064,6 +1066,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
               {featured && !single && !closed && <ReviewPath scored={score!=null}/>}
               {!closed && <div className="job-apply">
                 <OneTapButton job={job} notice={setNotice} changed={()=>setTracking(n=>n+1)}/>
+                {manualForm(job) && <a className="open-form" href={manualForm(job)} target="_blank" rel="noopener noreferrer">Open form <ArrowUpRight size={14}/></a>}
                 <button className={single?'review-card':reviewDestination(job,now)?'apply-card short-apply':'apply-card'} disabled={opening === job.id} onClick={() => void choose(job,true)}>
                   {single ? 'Review first' : oneTapKey() ? 'Prepare documents' : reviewDestination(job,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={featured?19:16}/>
                 </button>
@@ -1148,6 +1151,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           </div>}
           <div className="actions">
             {!expired && <OneTapButton job={highlighted} notice={setNotice} changed={()=>setTracking(n=>n+1)}/>}
+            {!expired && manualForm(highlighted) && <a className="open-form" href={manualForm(highlighted)} target="_blank" rel="noopener noreferrer">Open form <ArrowUpRight size={14}/></a>}
             {expired ? <span role="status">Expired</span> : <button className={oneTapJob(highlighted)?undefined:'primary'} disabled={opening===highlighted.id} onClick={() => void choose(highlighted,true)}>{oneTapJob(highlighted) ? 'Review first' : oneTapKey() ? 'Prepare documents' : reviewDestination(highlighted,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={16}/></button>}
             <button className="mobile-bookmark" onClick={()=>void toggleSave(highlighted)}><Bookmark size={15}/> {saved.some(item=>item.id===highlighted.id)?'Unsave':'Save'}</button>
             {isTracked(highlighted, records)

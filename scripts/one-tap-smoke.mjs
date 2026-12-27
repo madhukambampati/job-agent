@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {chromium,devices} from 'playwright';
 import worker,{ApplyQueue} from '../cloud/worker.mjs';
 import {ashby,greenhouse} from './cloud-fixtures.mjs';
+import {starters} from '../web/lib/one-tap-boards.mjs';
 
 // The real Worker, page and form scripts together. Employer pages are synthetic.
 const base='http://127.0.0.1:4274', code='synthetic-pairing-code', shots=process.env.ONE_TAP_SHOTS;
@@ -119,21 +120,18 @@ try {
   await page.locator('article[data-state=queued]').waitFor();await alarm();await page.reload();
   await page.getByRole('heading',{name:'Submitted (3)'}).waitFor();
   await page.getByText('QA Tester at Fixture').waitFor();assert.equal(submits.length,3);
-  // Lever waits for the laptop. The service opens no cloud browser for it.
+  // Lever refuses cloud browsers, so it never gets a 1-tap button.
   await page.goto(base+'/jobs/canada/');
-  await card('QA Engineer in Test').getByRole('button',{name:'Apply on laptop'}).click();
-  await card('QA Engineer in Test').getByText('Waiting for your laptop').waitFor();
-  await alarm();assert.equal(submits.length,3);
-  await page.goto(base+'/one-tap/');
-  const held=page.locator('article[data-state=queued]').filter({hasText:'Fixture Laptop'});await held.getByText(/Waiting for your laptop/).waitFor();
-  await page.getByText('Profile, origins and queue').waitFor();await page.locator('.ot-laptop').scrollIntoViewIfNeeded();await shot('laptop');
+  await card('QA Engineer in Test').getByRole('link',{name:'Open form'}).waitFor();
+  assert.equal(await page.getByText('Apply on laptop').count(),0);
+  assert.equal(await card('QA Engineer in Test').getByRole('button',{name:'1-tap Apply'}).count(),0);
+  await page.getByRole('button',{name:'1-tap jobs only'}).click();
+  await card('QA Engineer in Test').waitFor({state:'detached'});await card('QA Engineer').waitFor();await shot('tap-only');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
-  const heldId=[...data.values()].find(row=>row?.laptop&&row.state==='queued').id;
-  data.set('job:'+heldId,{...data.get('job:'+heldId),state:'opened'});data.delete('data:'+heldId);data.set('laptop',Date.now());await page.reload();
-  await page.getByText('Laptop for Lever and Workday: on').waitFor();
-  await page.locator('article[data-state=opened]').getByRole('button',{name:'I submitted it'}).click();
-  await page.getByRole('heading',{name:'Submitted (4)'}).waitFor();await page.locator('article[data-state=submitted]').filter({hasText:'Fixture Laptop'}).getByRole('button',{name:'Remove from list'}).click();
-  await page.getByRole('heading',{name:'Submitted (3)'}).waitFor();
+  await page.getByRole('link',{name:'More 1-tap QA jobs'}).click();await page.locator('#companies').waitFor();
+  await page.waitForFunction(()=>document.getElementById('companies').getBoundingClientRect().top<innerHeight/2);
+  await page.getByLabel(/Paste its Greenhouse/).fill(lever);await page.getByRole('button',{name:'1-tap Apply'}).first().click();
+  await page.getByText(/1-tap cannot send Lever or Workday jobs/).waitFor();assert.equal(submits.length,3);
   const company=page.locator('.ot-companies');
   await company.getByLabel(/Company name/).fill('Nobody Here');await company.getByRole('button',{name:'Add company'}).click();
   await company.getByText(/No Greenhouse or Ashby job page was found/).waitFor();
@@ -142,7 +140,7 @@ try {
   assert.equal(await company.getByText('New',{exact:true}).count(),0,'the first visit marks nothing as new');
   const row=title=>company.locator('article').filter({hasText:title});
   await row('QA Analyst').getByRole('button',{name:'1-tap Apply'}).waitFor();assert.equal(await row('QA Analyst').getByRole('link',{name:'Read job'}).getAttribute('href'),'https://careers.example.com/jobs/7');
-  await company.getByLabel('Canada only').uncheck();await company.getByRole('heading',{name:'3 jobs'}).waitFor();
+  await company.getByLabel('Canada only').uncheck();await company.getByText('1 already applied, hidden.').waitFor();
   await company.getByLabel('Canada only').check();await company.scrollIntoViewIfNeeded();await shot('companies');
   await row('Senior SDET').getByRole('button',{name:'1-tap Apply'}).click();await row('Senior SDET').getByText('Applying…').waitFor();
   await page.locator('article[data-state=queued]').waitFor();
@@ -155,6 +153,8 @@ try {
   const past=page.locator('.ot-history');
   await past.locator('input[type=file]').setInputFiles({name:'applied.csv',mimeType:'text/csv',buffer:Buffer.from('company,title,url,date,source\nFixtureCo,QA Lead,'+greenhouse.url.replace('4000001','4000004')+',2026-10-01,Other tool\nFixtureco,Quality Assurance Analyst,,2026-10-02,Other tool\n,,,2026-10-02,Other tool\n')});
   await past.getByText(/Added 2 of 2 applications.* 1 row had no/).waitFor();
+  await row('QA Lead').waitFor({state:'detached'});await company.getByText(/already applied, hidden/).waitFor();
+  await company.getByLabel('Hide jobs I already applied to').uncheck();
   await row('QA Lead').getByText('Already applied').waitFor();assert.equal(await row('QA Lead').getByRole('button').count(),0,'the same posting cannot be sent again');
   await row('QA Analyst').getByText('Same title applied').waitFor();await row('QA Analyst').getByRole('button',{name:'Apply anyway'}).waitFor();
   await past.getByLabel('Search the list').fill('lead');await past.locator('article').getByText('QA Lead').waitFor();await past.scrollIntoViewIfNeeded();await shot('history');
@@ -176,7 +176,7 @@ try {
   // The dashboard shows the same counts and can pause.
   await page.goto(base+'/dashboard/');
   const overview=page.locator('.ot-overview'),tiles=page.getByLabel('1-tap applications');
-  await overview.getByText('Auto-apply: on').waitFor();assert.match(await tiles.innerText(),/Applied\s*5[\s\S]*In progress\s*0[\s\S]*Needs you\s*0[\s\S]*Failed\s*0/);await shot('dashboard');
+  await overview.getByText('Auto-apply: on').waitFor();assert.match(await tiles.innerText(),/Applied\s*4[\s\S]*In progress\s*0[\s\S]*Needs you\s*0[\s\S]*Failed\s*0/);await shot('dashboard');
   await overview.getByRole('button',{name:'Pause'}).click();await overview.getByText('Auto-apply: paused').waitFor();assert.equal(data.get('auto').paused,true);assert.ok(data.has('auto:data'));
   data.set('auto',{...data.get('auto'),due:Date.now()});await alarm();assert.equal(submits.length,4,'nothing is sent while paused');
   await overview.getByRole('button',{name:'Resume'}).click();await overview.getByText('Auto-apply: on').waitFor();
@@ -192,9 +192,14 @@ try {
   assert.doesNotMatch(JSON.stringify([...data]),/alex@example|4165550100/,'turning it off removes the resume and contact details');
   await company.getByRole('button',{name:/Remove FixtureCo/}).click();await company.getByRole('heading',{name:/jobs/}).last().waitFor();
   assert.equal(await row('QA Lead').count(),0);
+  // Employers from the private list are read once. Only a match is followed.
+  await past.locator('input[type=file]').setInputFiles({name:'more.csv',mimeType:'text/csv',buffer:Buffer.from('company,title,url,date,source\nFixtureCo,Old Job,https://job-boards.greenhouse.io/fixtureco/jobs/4999999,2026-10-01,Other tool\nGone Co,Old Job,https://job-boards.greenhouse.io/goneco/jobs/4999998,2026-10-01,Other tool\n')});
+  await past.getByText(/Added 2 of 2 applications/).waitFor();
+  await company.getByRole('button',{name:/Check 2 companies|Check 3 companies/}).click();await company.getByText(/Added FixtureCo/i).waitFor();
+  await company.scrollIntoViewIfNeeded();await shot('past-companies');await company.getByRole('button',{name:/Remove FixtureCo/i}).click();
   everyone=true;await company.getByRole('button',{name:'Add all'}).click();
   await company.getByText(/Added StackAdapt .*Capco .*Thinkific\. No Greenhouse/).waitFor();
-  assert.equal(await company.getByRole('button',{name:/^Remove /}).count(),8);assert.equal(await company.getByRole('button',{name:'Thinkific',exact:true}).count(),1);
+  assert.equal(await company.getByRole('button',{name:/^Remove /}).count(),starters.length-1);assert.equal(await company.getByRole('button',{name:'Thinkific',exact:true}).count(),1);
   assert.deepEqual(errors,[]);
   console.log('One-tap smoke passed');
 } finally { globalThis.fetch=network;await browser?.close();preview.kill(); }

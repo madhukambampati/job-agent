@@ -38,7 +38,7 @@ const onLaptop={
   unconfirmed:'Submit was pressed on your laptop but no confirmation page appeared. Check that tab and your email before you apply again.',
   expired:'Your laptop was not on for 14 days. Nothing was submitted. Try again.',
 };
-const spots=['applied','progress','needs','failed'];
+const spots=['applied','progress','needs','failed','companies'];
 const byHand=['opened','captcha','code','login','manual','changed','invalid','unconfirmed'];
 const retry=['attachment','unavailable','expired'];
 const note=job=>job.laptop?onLaptop[job.state]??help[job.state]:help[job.state];
@@ -69,13 +69,6 @@ function Questions({record,done}) {
   </form>;
 }
 
-function LaptopStatus({waiting}) {
-  const [now]=useState(Date.now), minutes=Math.max(0,Math.round((Math.max(now,Date.now())-laptopSeen)/60_000));
-  return <details className="ot-details ot-laptop" open={waiting&&!laptopSeen}><summary><Laptop size={16}/> Laptop for Lever and Workday: {!laptopSeen?'not connected':minutes<4?'on':'last seen '+new Date(laptopSeen).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</summary>
-    <p>Lever and Workday jobs run in Chrome on your laptop. They wait in this list until Chrome is open there.</p>
-    <ol><li>On the laptop, install or update the <a href="/apply/">AspirantsForYou extension</a>.</li><li>Click the extension, open <b>Profile, origins and queue</b> and find <b>Laptop queue</b>.</li><li>Under <b>Another device</b> below, tap <b>Create link</b>. Paste that link in the extension and allow access when Chrome asks.</li></ol></details>;
-}
-
 function Applications({turn}) {
   const [url,setUrl]=useState(''); const [canada,setCanada]=useState(false); const [sending,setSending]=useState(false);
   const [jobs,setJobs]=useState<any[]|null>(null); const [error,setError]=useState(''); const [tick,setTick]=useState(0);
@@ -102,10 +95,9 @@ function Applications({turn}) {
     {error&&<p role="alert">{error}</p>}
     <form className="ot-link" onSubmit={async event=>{event.preventDefault();setSending(true);setError('');
       try{await apply(linkJob(url,canada));setUrl('');again();}catch(reason){setError(reason.message);}finally{setSending(false);}}}>
-      <label>Found a job somewhere else? Paste its Greenhouse, Ashby, Lever or Workday link<input type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://jobs.ashbyhq.com/…"/></label>
+      <label>Found a job somewhere else? Paste its Greenhouse or Ashby link<input type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://jobs.ashbyhq.com/…"/></label>
       <label className="check"><input type="checkbox" checked={canada} onChange={e=>setCanada(e.target.checked)}/>This job is in Canada</label>
       <button className="primary" disabled={sending||!url.trim()}><Zap size={15}/> 1-tap Apply</button></form>
-    <LaptopStatus waiting={jobs.some(job=>job.laptop&&job.state==='queued')}/>
     {!jobs.length&&<p>Nothing yet. Open <a href="/jobs/canada/">Jobs</a> and tap <b>1-tap Apply</b>.</p>}
     {groups.map(([title,id,rows])=>!!rows.length&&<div key={id} id={id}><h3>{title} ({rows.length})</h3>{rows.map(job=><article key={job.id} data-state={job.state}>
       <strong>{job.title}</strong><span>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':states[job.state]}{job.auto?' · Auto-apply':''} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
@@ -114,7 +106,7 @@ function Applications({turn}) {
       <div className="actions">
         {!active(job.state)&&job.state!=='submitted'&&<a href={applyTarget(job.url)?.url} target="_blank" rel="noopener noreferrer">Open form</a>}
         {job.laptop&&byHand.includes(job.state)&&<button onClick={()=>void act(()=>finished(job))}>I submitted it</button>}
-        {(retry.includes(job.state)||job.laptop&&job.state==='opened')&&<button onClick={()=>void act(()=>apply(listingFor(job),job.again))}>Try again</button>}
+        {!job.laptop&&retry.includes(job.state)&&<button onClick={()=>void act(()=>apply(listingFor(job),job.again))}>Try again</button>}
         {job.state==='repeat'&&<button onClick={()=>void act(()=>apply(listingFor(job),true))}>Apply anyway</button>}
         {job.state==='queued'&&<button onClick={()=>void act(()=>cancel(job.id))}>Cancel</button>}
         {!active(job.state)&&<button onClick={()=>void act(()=>cancel(job.id))}>Remove from list</button>}
@@ -170,7 +162,7 @@ export default function OneTapPage() {
       <p>This is a private tool for the site owner. Open the private link on this device, then tap Connect.</p>
       <label>Private code<input value={code} autoComplete="off" onChange={e=>setCode(e.target.value)}/></label>
       <button className="primary" disabled={busy||!code.trim()}>Connect</button>{error&&<p role="alert">{error}</p>}</form>
-    : <>{ready&&<p className="notice"><CheckCircle2 size={16}/> 1-tap Apply is on. Open <a href="/jobs/canada/">Jobs</a>, tap <b>1-tap Apply</b>, and you can close the site.</p>}
+    : <>{ready&&<p className="notice"><CheckCircle2 size={16}/> 1-tap Apply is on. Tap it on any job in <a href="#companies">Company jobs</a> or <a href="/jobs/canada/">Jobs</a>. Then you can close the site and turn off your devices.</p>}
       {ready ? <><AutoApply key={list} turn={turn} changed={()=>{setTurn(n=>n+1);setList(n=>n+1);}}/><Applications turn={turn}/><Companies key={'c'+list} applied={()=>setTurn(n=>n+1)} changed={()=>setTurn(n=>n+1)}/><details className="ot-details"><summary>Resume and answers</summary><Setup saved={()=>setReady(setupReady())}/></details></> : <Setup saved={()=>setReady(setupReady())}/>}
       <section className="ck-panel"><h2><Smartphone size={18}/>Another device</h2><p>Create a link and open it on your other device within 10 minutes. It works once. Keep it private.</p>
         <button onClick={()=>deviceLink().then(setLink,reason=>setError(reason.message))}>Create link</button>{link&&<p><input readOnly aria-label="Device link" value={link} onFocus={e=>e.target.select()}/></p>}{error&&<p role="alert">{error}</p>}</section></>}

@@ -349,7 +349,8 @@ if (siteOrigin && chrome.alarms) {
   const say = message => { find('laptop-status').textContent = message; };
   const showLaptop = async () => {
     const { laptop = {} } = await chrome.storage.local.get('laptop');
-    find('laptop-queue').hidden = false;
+    // The website no longer offers this queue. A connected laptop can still turn it off.
+    find('laptop-queue').hidden = laptop.on !== true && location.hash !== '#laptop-queue';
     find('laptop-form').hidden = laptop.on === true;
     find('laptop-off').hidden = laptop.on !== true;
     say(laptop.on ? 'On. Keep Chrome running to receive jobs.' : laptop.error ?? 'Off.');

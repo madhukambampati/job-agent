@@ -38,3 +38,6 @@
 .one-tap{min-height:42px}
 .one-tap-status{font-size:.86rem;font-weight:610;display:inline-flex;align-items:center;gap:5px}
 .one-tap-status small{color:var(--muted);font-weight:450;margin-left:6px}
+.open-form{display:inline-flex;align-items:center;gap:5px;min-height:42px;font-weight:620;font-size:.9rem}
+.ck-tools .tap-only{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:22px;padding:6px 14px;min-height:40px;background:var(--base)}
+.ck-tools .tap-only[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}

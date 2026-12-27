@@ -8,7 +8,10 @@ import {active,applyTarget,cloudTarget,final,laptopTarget,linkTitle,maxResumeByt
 // to the owner's service only when they tap Apply, and is deleted after the attempt.
 export {active,applyTarget,cloudTarget,final,laptopTarget,states};
 export const oneTapKey = () => { const key = readLocal('oneTapKey',''); return typeof key === 'string' && /^[\w-]{43}$/.test(key) ? key : ''; };
-export const oneTapJob = job => Boolean(oneTapKey() && applyTarget(job?.applyUrl));
+// Only jobs that the private service can finish with every device off.
+export const oneTapJob = job => Boolean(oneTapKey() && cloudTarget(job?.applyUrl));
+// Lever and Workday jobs. The owner opens the form and can fill it with the extension.
+export const manualForm = job => oneTapKey() ? laptopTarget(job?.applyUrl)?.url ?? '' : '';
 
 const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 export function readSetup() {
@@ -85,9 +88,10 @@ export const listingFor = record => {
   return {...saved,title:record.title,company:record.company};
 };
 export function linkJob(value, canada) {
-  const target = applyTarget(value.trim());
-  if (!target) throw new Error('Paste a Greenhouse, Ashby, Lever or Workday job link. Other sites are not supported.');
-  const {hostname,pathname} = new URL(target.url), slug = target.provider === 'workday' ? hostname.split('.')[0] : pathname.split('/')[1];
+  const target = cloudTarget(value.trim());
+  if (!target && laptopTarget(value.trim())) throw new Error('1-tap cannot send Lever or Workday jobs. Open this job in Chrome and use the AspirantsForYou extension to fill the form.');
+  if (!target) throw new Error('Paste a Greenhouse or Ashby job link. Other sites are not supported.');
+  const slug = new URL(target.url).pathname.split('/')[1];
   return {title:linkTitle,company:decodeURIComponent(slug),location:canada ? 'Canada' : '',applyUrl:target.url,countries:canada ? ['canada'] : []};
 }
 
