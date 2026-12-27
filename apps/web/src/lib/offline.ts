@@ -224,6 +224,15 @@ export function registerOffline() {
   void navigator.serviceWorker.ready.then(registration => {
     if (!signal.aborted) watch(registration);
   });
+  // A keyboard user can traverse a menu and leave the page before the
+  // passive timer fires. Start once at the first real focus traversal,
+  // while still on this document. Option+Tab reaches links on macOS.
+  const traverse = (event: KeyboardEvent) => {
+    if (!event.isTrusted || event.key !== "Tab" || event.repeat || event.ctrlKey || event.metaKey || event.isComposing) return;
+    document.removeEventListener("keydown", traverse, true);
+    if (!watched && !retried) void register();
+  };
+  document.addEventListener("keydown", traverse, { capture: true, signal });
   // A picker selection confirms a real tool interaction. Start before the
   // next document transition, without inspecting the file or its name.
   document.addEventListener("change", event => {

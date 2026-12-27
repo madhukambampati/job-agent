@@ -205,6 +205,10 @@ export default function ImageEffect({ effect: id }: { effect: string }) {
   const preview = useRef<HTMLDivElement>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const first = batch.readable[0]?.loaded;
+  // Reserve space from the header as soon as Apply is enabled. Decoding and
+  // painting the preview must not move the button during a press.
+  const previewRatio = first?.info && first.info.displayHeight && id !== "square-image"
+    ? first.info.displayWidth / first.info.displayHeight : 1;
   const set = (k: string, x: V[string]) => setV((p) => ({ ...p, [k]: x }));
   const vKey = useMemo(() => JSON.stringify(v), [v]);
 
@@ -213,17 +217,16 @@ export default function ImageEffect({ effect: id }: { effect: string }) {
     let live = true;
     const t = setTimeout(() => void decodeImage(first).then((d) => {
       if (!live) return d.close();
-      const r = render(d, { resize: { mode: "fit", width: 480, height: 480 } });
-      const scale = r.canvas.width / d.width;
-      d.close();
       try {
-        const c = applyTo(r.canvas, e, v, scale);
+        const r = render(d, { resize: { mode: "fit", width: 480, height: 480 } });
+        const c = applyTo(r.canvas, e, v, r.canvas.width / d.width);
         c.setAttribute("role", "img");
         c.setAttribute("aria-label", `Preview of ${first.file.name} with the effect applied`);
-        c.className = "max-h-72 max-w-full rounded-lg border bg-[repeating-conic-gradient(#8882_0_25%,transparent_0_50%)] bg-[length:12px_12px]";
+        c.className = "absolute inset-0 m-auto max-h-full max-w-full rounded-lg border bg-[repeating-conic-gradient(#8882_0_25%,transparent_0_50%)] bg-[length:12px_12px]";
         preview.current?.replaceChildren(c);
         setPreviewError(null);
       } catch (err) { setPreviewError((err as Error).message); }
+      finally { d.close(); }
     }, (err: Error) => live && setPreviewError(err.message)), 120);
     return () => { live = false; clearTimeout(t); };
   }, [first, vKey, e]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -287,9 +290,9 @@ export default function ImageEffect({ effect: id }: { effect: string }) {
         ) : <p className="text-sm text-muted-foreground">No options: the effect is applied as it is.</p>}
         {e.note && <p className="text-sm text-muted-foreground">{e.note}</p>}
         {first && !e.files && (
-          <figure className="space-y-1">
-            <div ref={preview} className="grid min-h-24 place-items-center" />
-            <figcaption className="text-xs text-muted-foreground">{previewError ?? `Preview of ${first.file.name} (reduced size).`}</figcaption>
+          <figure key={batch.readable[0]?.id} className="space-y-1">
+            <div ref={preview} className="relative mx-auto max-h-72 min-h-24 w-full max-w-[480px]" style={{ aspectRatio: previewRatio }} />
+            <figcaption className="break-words text-xs text-muted-foreground">{previewError ?? `Preview of ${first.file.name} (reduced size).`}</figcaption>
           </figure>
         )}
         {!e.files && (

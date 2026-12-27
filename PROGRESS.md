@@ -2,6 +2,12 @@
 
 ## Current phase
 
+**27 December 2026 · Meme Maker and keyboard navigation.** On 9209d7d, completing the preview during a press moved Apply by 67 CSS pixels and left the chosen image ready without producing a download. The shared effect editor now reserves a bounded space from the source dimensions before the bitmap arrives. The regression test finishes decoding between press and release, downloads a real PNG, checks its dimensions and confirms that a caption edit clears the result.
+
+Three WebKit keyboard runs on that release started a worker request just before a document change. Start the existing guarded registration on the first trusted Tab traversal, including Option+Tab. The test now checks the early lookup, keeps the immediate page change, fails on a cancelled worker request and reloads the destination offline. A browser can still interrupt an in-flight request if a document closes or changes during the transfer. The existing recovery path stays in place.
+
+Both regression tests failed against 9209d7d. The local public build, size budgets, lint on changed files, 160 image and web unit tests, 9 WebKit runs, 6 Chrome runs, 10 WebKit handovers and 6 offline recovery checks passed on the change.
+
 **27 December 2026 · WebKit navigation during worker installation.** Live checks on 3e2c0de recorded one cancelled script request during the nine-page accessibility flow and another during the five-PDF flow. The PDF tool acquired a controller and reloaded offline, but the cancellation assertion correctly failed. Navigating immediately after the worker response also left two of twelve fresh WebKit sessions waiting on an installing worker beyond the five-second check.
 
 The worker now checks for replacement windows before taking control. A late request to cache the visible route finishes before the worker claims the page. The app observes the ready registration, confirms the current page has an activated controller and can request a missed handover again. Browser navigation can still cancel an in-flight request.
