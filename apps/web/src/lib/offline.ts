@@ -96,17 +96,29 @@ export function registerOffline() {
         void register();
       }, 100);
     };
-    // Keep a bounded path for tabs where animation frames never arrive.
-    // A real appearance change restarts the quiet period only on that page.
-    // Give passive visits time to settle across full-document transitions.
-    // After an interrupted request the page already waited once.
-    const settle = changed ? 2800 : retried ? 350 : 2200;
-    deadline = window.setTimeout(queue, settle + 450);
-    frame = window.requestAnimationFrame(() => {
+    // Prefer the first quiet paint after fonts settle. A fixed timer can
+    // expire midway through a long layout or just as the document departs.
+    // Allow background throttling or an unavailable font to delay the
+    // attempt only up to the existing cold-start deadline.
+    const settle = changed ? 2800 : retried ? 350 : 800;
+    deadline = window.setTimeout(queue, (changed || retried ? settle : 2200) + 450);
+    const afterPaint = (previous: number) => {
+      if (token !== generation) return;
+      frame = window.requestAnimationFrame(now => {
+        if (now - previous > 64) afterPaint(now);
+        else queue();
+      });
+    };
+    const settleAfterLoad = () => {
+      if (token !== generation) return;
       timer = window.setTimeout(() => {
-        frame = window.requestAnimationFrame(() => { frame = window.requestAnimationFrame(queue); });
+        void document.fonts.ready.then(() => {
+          if (token === generation) frame = window.requestAnimationFrame(afterPaint);
+        });
       }, settle);
-    });
+    };
+    if (document.readyState === "complete" || changed || retried) settleAfterLoad();
+    else window.addEventListener("load", settleAfterLoad, { once: true, signal });
   };
   const restore = (event: PageTransitionEvent) => {
     if (!event.persisted) return;

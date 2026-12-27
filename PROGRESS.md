@@ -4,7 +4,9 @@
 
 **27 December 2026 · WebKit navigation during worker installation.** Live checks on 3e2c0de recorded one cancelled script request during the nine-page accessibility flow and another during the five-PDF flow. The PDF tool acquired a controller and reloaded offline, but the cancellation assertion correctly failed. Navigating immediately after the worker response also left two of twelve fresh WebKit sessions waiting on an installing worker beyond the five-second check.
 
-The worker now checks for replacement windows before taking control. A late request to cache the visible route finishes before the worker claims the page. The app observes the ready registration, confirms the current page has an activated controller and can request a missed handover again. Passive navigation gets a longer quiet period while explicit file input still starts the worker promptly. Browser navigation can still cancel an in-flight request.
+The worker now checks for replacement windows before taking control. A late request to cache the visible route finishes before the worker claims the page. The app observes the ready registration, confirms the current page has an activated controller and can request a missed handover again. Browser navigation can still cancel an in-flight request.
+
+The first preview still saw two cancellations under load. A fixed delay could expire during layout, and a shorter trial started before the first PDF disconnection check. Passive startup now waits for the load event, 800 ms of settling time, fonts and two close animation frames, with a bounded fallback. File selection still starts immediately. The revised web unit suite passed 71 tests and the offline client passed lint.
 
 Local checks passed the public build, 71 unit tests and ten WebKit response-time navigation trials including an offline reload of the destination. The three accessibility sequences now require a working offline destination and no cancelled script requests. The five-second startup limit remains in place.
 
