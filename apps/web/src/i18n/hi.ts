@@ -321,6 +321,7 @@ export const hi: Translations<MessageKey> = {
   "nav.browse": "ब्राउज़",
   "nav.search": "खोजें",
   "nav.recent": "हाल की",
+  "nav.header": "शीर्ष नेविगेशन",
   "nav.quick": "त्वरित नेविगेशन",
   "community.free": "सभी के लिए मुफ़्त",
   "support.link": "मुझे एक कॉफ़ी पिलाएँ",
@@ -385,7 +386,8 @@ export const hi: Translations<MessageKey> = {
 
   // Local search and navigation.
   "search.live": "खोज सुझाव",
-  "search.suggestions": "{count} टूल सुझाए गए। तीर कुंजियों से चुनें।",
+  "search.suggestions": { one: "{count} टूल सुझाया गया। तीर कुंजियों से चुनें।", other: "{count} टूल सुझाए गए। तीर कुंजियों से चुनें।" },
+  "search.browse": "सभी टूल देखें",
   "search.empty": "सटीक परिणाम नहीं मिला। दूसरा काम या इनमें से कोई टूल चुनें।",
   "search.didYouMean": "क्या आपका मतलब “{query}” था?",
   "search.all": "सभी परिणाम देखें ({count})",

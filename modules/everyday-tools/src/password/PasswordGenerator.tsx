@@ -14,20 +14,21 @@ export default function PasswordGenerator() {
   const [msg, setMsg] = useState("");
   const len = validNumber(length, { min: Math.max(1, sets.length), max: 256, integer: true });
   const n = validNumber(count, { min: 1, max: 50, integer: true });
+  const invalidate = () => { setList([]); setMsg(""); };
   const make = () => { if (len === null || n === null || !sets.length) return; setList(Array.from({ length: n }, () => generate({ length: len, sets, avoidAmbiguous: avoid }))); setMsg(""); };
   useEffect(make, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const bits = len !== null ? entropyBits(len, alphabetSize({ sets, avoidAmbiguous: avoid })) : 0;
+  const bits = len !== null && sets.length ? entropyBits(len, alphabetSize({ sets, avoidAmbiguous: avoid })) : 0;
   const copy = async (p: string) => { try { await navigator.clipboard.writeText(p); setMsg("Copied."); } catch { setMsg("Copying was blocked; select the password and copy it."); } };
   return (
     <div className="space-y-4">
       <section aria-label="Options" className="space-y-3 rounded-2xl border bg-card p-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <NumberField label="Length" value={length} onChange={setLength} min={Math.max(1, sets.length)} max={256} integer />
-          <NumberField label="How many" value={count} onChange={setCount} min={1} max={50} integer />
+          <NumberField label="Length" value={length} onChange={value => { invalidate(); setLength(value); }} min={Math.max(1, sets.length)} max={256} integer />
+          <NumberField label="How many" value={count} onChange={value => { invalidate(); setCount(value); }} min={1} max={50} integer />
         </div>
         <fieldset className="grid gap-1 sm:grid-cols-2"><legend className="mb-1 text-xs font-medium text-muted-foreground">Include</legend>
-          {(Object.keys(LABELS) as SetName[]).map((k) => <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[var(--primary)]" checked={sets.includes(k)} onChange={(e) => setSets(e.target.checked ? [...sets, k] : sets.filter((x) => x !== k))} />{LABELS[k]}</label>)}
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[var(--primary)]" checked={avoid} onChange={(e) => setAvoid(e.target.checked)} />Avoid look-alikes (I, l, 1, O, 0)</label>
+          {(Object.keys(LABELS) as SetName[]).map((k) => <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[var(--primary)]" checked={sets.includes(k)} onChange={(e) => { invalidate(); setSets(e.target.checked ? [...sets, k] : sets.filter((x) => x !== k)); }} />{LABELS[k]}</label>)}
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[var(--primary)]" checked={avoid} onChange={(e) => { invalidate(); setAvoid(e.target.checked); }} />Avoid look-alikes (I, l, 1, O, 0)</label>
         </fieldset>
         {!sets.length && <p role="alert" className="text-sm text-destructive">Choose at least one kind of character.</p>}
         <p className="text-sm">Strength: <strong>{strengthLabel(bits)}</strong> ({Math.round(bits)} bits of randomness)</p>

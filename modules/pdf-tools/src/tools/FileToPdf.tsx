@@ -23,6 +23,15 @@ const KINDS = {
 export default function FileToPdf({ kind = "any" }: { kind?: keyof typeof KINDS }) {
   const k = KINDS[kind];
   const [files, setFiles] = useState<File[]>([]);
+  const [rejected, setRejected] = useState<string[]>([]);
+  const clear = () => { setFiles([]); setRejected([]); };
+  const choose = (selection: File[]) => {
+    // The native accept hint is bypassed by drops and some file pickers.
+    const extensions = k.accept.split(",").filter(s => s.startsWith("."));
+    const accepts = (f: File) => kind === "any" || extensions.some(ext => f.name.toLowerCase().endsWith(ext));
+    setRejected(selection.filter(f => !accepts(f)).map(f => f.name));
+    setFiles(old => [...old, ...selection.filter(accepts)].slice(0, MAX_FILES));
+  };
   const [page, setPage] = useState<ConvertOptions["page"]>("auto");
   const [size, setSize] = useState<ConvertOptions["size"]>("medium");
   const [pageNumbers, setPageNumbers] = useState(true);
@@ -39,7 +48,8 @@ export default function FileToPdf({ kind = "any" }: { kind?: keyof typeof KINDS 
       setBusy(`Reading ${f.name}…`);
       try {
         const { convertFile } = await import("../browser/convert");
-        const r = await convertFile(f, { page, size, pageNumbers, header }, setBusy);
+        const expected = kind === "any" ? undefined : kind === "slides" ? "pptx" : kind;
+        const r = await convertFile(f, { page, size, pageNumbers, header, expected }, setBusy);
         let name = outName(f.name, "");
         for (let n = 2; used.has(name); n++) name = outName(f.name, `-${n}`);
         used.add(name);
@@ -56,10 +66,13 @@ export default function FileToPdf({ kind = "any" }: { kind?: keyof typeof KINDS 
   return (
     <div className="space-y-4">
       <FilePicker accept={k.accept} label={k.label} hint={`${k.hint}, up to 100 MB each and ${MAX_FILES} at a time. Nothing is uploaded.`} disabled={!!busy}
-        onFiles={f => setFiles(old => [...old, ...f].slice(0, MAX_FILES))} />
+        onFiles={choose} />
+      {rejected.length > 0 && <p role="alert" className="break-words text-sm text-destructive">
+        Skipped {rejected.join(", ")}. This converter accepts {k.hint}. For other formats, use <a className="underline" href="/file-to-pdf">File to PDF</a>.
+      </p>}
       {files.length > 0 && (
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{files.length} file{files.length === 1 ? "" : "s"} chosen</h2><Button variant="ghost" disabled={!!busy} onClick={() => setFiles([])}>Clear</Button></div>
+          <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{files.length} file{files.length === 1 ? "" : "s"} chosen</h2><Button variant="ghost" disabled={!!busy} onClick={clear}>Clear</Button></div>
           {files.some(f => /\.xls[xm]$/i.test(f.name)) && <p className="text-sm text-muted-foreground">The PDF skips hidden Excel sheets, rows and columns. To include them, unhide them in Excel, save the workbook and choose it again.</p>}
           <ul className="divide-y rounded-lg border bg-card text-sm">{files.map((f, i) => <li key={i} className="truncate px-3 py-2">{f.name}</li>)}</ul>
         </div>
@@ -83,7 +96,7 @@ export default function FileToPdf({ kind = "any" }: { kind?: keyof typeof KINDS 
       </div>}
       <Button variant="primary" disabled={!files.length || !!busy} onClick={() => void run()}>{busy ? "Making PDF…" : "Convert to PDF"}</Button>
       <p role="status" className="text-sm break-words text-muted-foreground">{busy}</p>
-      <PdfResults results={results} zipName="converted-to-pdf.zip" error={error} onRestart={() => setFiles([])} />
+      <PdfResults results={results} zipName="converted-to-pdf.zip" error={error} onRestart={clear} />
       {results.length === 1 && <PdfPreview blob={results[0]!.blob} />}
       {notes.length > 0 && <section aria-label="What to check" className="rounded-lg border bg-card p-3 text-sm"><h2 className="font-semibold">What to check</h2><ul className="mt-1 list-disc space-y-1 ps-5">{notes.map(n => <li key={n}>{n}</li>)}</ul></section>}
     </div>

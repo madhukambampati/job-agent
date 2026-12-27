@@ -29,11 +29,22 @@ export async function readExcel(file: File, options: { includeHidden?: boolean; 
         const row = rows[time.row];
         if (row && row[time.column] != null) row[time.column] = time.value;
       }
+      // Preserve unresolved cells without executing or exposing formula source.
+      // The reader can omit an otherwise empty trailing row or column.
+      let missingResults = 0;
+      for (const { row, column } of info.missingResults) {
+        if (!options.includeHidden && (info.rows.has(row) || info.cols.has(column))) continue;
+        while (rows.length <= row) rows.push([]);
+        const cells = rows[row]!;
+        while (cells.length <= column) cells.push(null);
+        cells[column] = "[No saved result]";
+        missingResults++;
+      }
       if (!options.includeHidden) {
         if (info.rows.size) rows = rows.filter((_, r) => !info.rows.has(r));
         if (info.cols.size) rows = rows.map(row => row.filter((_, c) => !info.cols.has(c)));
       }
-      result.push({ name: s.sheet, rows: trimRows(rows) });
+      result.push({ name: s.sheet, rows: trimRows(rows), ...(missingResults ? { missingResults } : {}) });
     }
     if (!result.length) throw new SheetError("No sheets are visible. Unhide a sheet in Excel, save the workbook and try again.");
     return result;

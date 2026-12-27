@@ -49,45 +49,76 @@ export function GlobalSearch({ big = false, id = "global-search", placeholder }:
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<string>();
   const tools = useSearchTools();
   const results = useMemo(() => q.trim().length > 1 ? searchTools(tools, q.slice(0, 200)) : [], [q, tools]);
   const suggestion = useMemo(() => q.trim().length > 2 ? suggestSearch(tools, q.slice(0, 200)) : null, [q, tools]);
-  const links = () => [...(list.current?.querySelectorAll<HTMLAnchorElement>("a[data-live-result]") ?? [])];
-  const showAll = () => {
-    setToolQuery(q.trim());
-    setOpen(false);
+  const shown = open && q.trim().length > 1;
+  const choices = results.slice(0, 6);
+  const expanded = shown && choices.length > 0;
+  const optionId = (toolId: string) => `${id}-option-${toolId}`;
+  const selected = expanded ? choices.findIndex(tool => tool.id === active) : -1;
+  const close = () => { setOpen(false); setActive(undefined); };
+  const showAll = (query: string) => {
+    setToolQuery(query);
+    close();
     setQ("");
     void navigate({ to: "/tools", search: {} });
   };
-  const shown = open && q.trim().length > 1;
   return (
-    <form role="search" className="relative w-full" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }} onSubmit={(e) => { e.preventDefault(); showAll(); }}>
+    <form role="search" className="relative w-full" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }} onSubmit={(e) => { e.preventDefault(); showAll(q.trim()); }}>
       <label htmlFor={id} className="sr-only">{t("home.searchLabel")}</label>
       <Search aria-hidden className={`pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground ${big ? "size-5" : "size-4"}`} />
-      <input ref={input} id={id} type="search" autoComplete="off" spellCheck={false} value={q} maxLength={200} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder={placeholder ?? t("home.searchPlaceholder")}
-        aria-controls={shown ? `${id}-results` : undefined}
-        onKeyDown={e => { if (e.key === "Escape") setOpen(false); if (e.key === "ArrowDown" || e.key === "ArrowUp") { const items = links(); if (shown && items.length) { e.preventDefault(); (e.key === "ArrowDown" ? items[0] : items.at(-1))?.focus(); } } }}
+      <input ref={input} id={id} type="search" role="combobox" autoComplete="off" spellCheck={false} value={q} maxLength={200}
+        onChange={(e) => { setQ(e.target.value); setActive(undefined); setOpen(true); }} onFocus={() => setOpen(true)}
+        placeholder={placeholder ?? t("home.searchPlaceholder")} aria-autocomplete="list" aria-expanded={expanded}
+        aria-controls={expanded ? `${id}-options` : undefined}
+        aria-activedescendant={selected >= 0 ? optionId(choices[selected]!.id) : undefined}
+        onKeyDown={e => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === "Escape" && shown) { e.preventDefault(); close(); }
+          if (e.key === "Enter" && selected >= 0) {
+            e.preventDefault();
+            document.getElementById(optionId(choices[selected]!.id))?.click();
+          }
+          if ((e.key === "ArrowDown" || e.key === "ArrowUp") && choices.length) {
+            e.preventDefault();
+            const step = e.key === "ArrowDown" ? 1 : -1;
+            const start = selected < 0 && step < 0 ? choices.length : selected;
+            const next = choices[Math.max(0, Math.min(choices.length - 1, start + step))]!.id;
+            setOpen(true);
+            setActive(next);
+            requestAnimationFrame(() => document.getElementById(optionId(next))?.scrollIntoView({ block: "nearest" }));
+          }
+        }}
         aria-describedby={big ? undefined : `${id}-hint`}
         className={`w-full rounded-xl border bg-card ps-10 pe-4 sm:pe-24 text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary ${big ? "h-12 text-base sm:h-14" : "h-11 text-sm"}`} />
       {!big && <span id={`${id}-hint`} className="sr-only">{t("nav.searchShortcut")}</span>}
       <kbd aria-hidden className="pointer-events-none absolute end-3 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground sm:block">⌘ / Ctrl K</kbd>
-      {shown && <div ref={list} id={`${id}-results`} role="region" aria-label={t("search.live")} className="absolute inset-x-0 top-full z-[55] mt-2 max-h-[60vh] overflow-auto rounded-2xl border bg-popover p-2 text-popover-foreground shadow-lg"
+      {shown && <div id={`${id}-results`} role="region" aria-label={t("search.live")} className="absolute inset-x-0 top-full z-[55] mt-2 max-h-[60vh] overflow-auto rounded-2xl border bg-popover p-2 text-popover-foreground shadow-lg"
         onMouseDown={e => {
           // WebKit can send focus to <main> before the click, unmounting the results.
           // Keep input focus for primary presses without blocking touch scrolling or Tab.
           if (e.button === 0 && e.target instanceof Element && e.target.closest("a,button")) e.preventDefault();
         }}
         onKeyDown={e => {
-        if (e.key === "Escape") { e.preventDefault(); input.current?.focus(); setOpen(false); }
-        if (!(e.target instanceof Element) || !e.target.closest("a[data-live-result]")) return;
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const items = links(), at = items.indexOf(e.target.closest("a[data-live-result]") as HTMLAnchorElement); items[Math.max(0, Math.min(items.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))]?.focus(); }
-      }}>
-        <p role="status" className="px-3 py-2 text-xs text-muted-foreground">{t(results.length ? "search.suggestions" : "search.empty", { count: Math.min(6, results.length) })}</p>
-        {suggestion && <button type="button" className="min-h-11 w-full rounded-lg px-3 py-2 text-start text-sm text-primary underline" onClick={() => setQ(suggestion)}>{t("search.didYouMean", { query: suggestion })}</button>}
-        <ul>{results.slice(0, 6).map(tool => { const group = groupOf(tool); return <li key={tool.id}><ToolLink to={tool.route} data-live-result onClick={() => { setOpen(false); setQ(""); }} className="flex min-h-14 items-center justify-between gap-3 rounded-xl px-3 py-2 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"><span className="text-sm font-semibold"><ToolText text={tool.name} /></span>{group && <span className="text-end text-xs text-muted-foreground">{t(group.title)}</span>}</ToolLink></li>; })}</ul>
-        {!results.length && <div className="flex flex-wrap gap-2 px-3 py-2">{["merge-pdf", "image-converter", "invoice-generator"].map(id => { const tool = tools.find(x => x.id === id)!; return <Link key={id} to={tool.route} className="rounded-lg border px-3 py-2 text-sm hover:bg-accent"><ToolText text={tool.name} /></Link>; })}</div>}
-        <button type="button" onClick={showAll} className="mt-1 flex min-h-11 items-center rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground">{t("search.all", { count: results.length })}</button>
+          if (e.key === "Escape") { e.preventDefault(); input.current?.focus(); close(); }
+        }}>
+        <p role="status" className="px-3 py-2 text-xs text-muted-foreground">{t(results.length ? "search.suggestions" : "search.empty", { count: choices.length })}</p>
+        {suggestion && <button type="button" className="min-h-11 w-full rounded-lg px-3 py-2 text-start text-sm text-primary underline" onClick={() => { setQ(suggestion); setActive(undefined); input.current?.focus(); }}>{t("search.didYouMean", { query: suggestion })}</button>}
+        {expanded && <div role="listbox" id={`${id}-options`} aria-label={t("search.live")}>
+          {choices.map(tool => {
+            const group = groupOf(tool);
+            return <ToolLink key={tool.id} to={tool.route} data-live-result role="option" id={optionId(tool.id)}
+              tabIndex={-1} aria-selected={active === tool.id} onClick={() => { close(); setQ(""); }}
+              className="flex min-h-14 items-center justify-between gap-3 rounded-xl px-3 py-2 hover:bg-accent aria-selected:bg-accent aria-selected:outline-2 aria-selected:outline-primary">
+              <span className="text-sm font-semibold"><ToolText text={tool.name} /></span>
+              {group && <span className="text-end text-xs text-muted-foreground">{t(group.title)}</span>}
+            </ToolLink>;
+          })}
+        </div>}
+        {!results.length && <div className="flex flex-wrap gap-2 px-3 py-2">{["merge-pdf", "image-converter", "invoice-generator"].map(id => { const tool = tools.find(x => x.id === id)!; return <Link key={id} to={tool.route} className="inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm hover:bg-accent"><ToolText text={tool.name} /></Link>; })}</div>}
+        <button type="button" onClick={() => showAll(results.length ? q.trim() : "")} className="mt-1 flex min-h-11 items-center rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground">{results.length ? t("search.all", { count: results.length }) : t("search.browse")}</button>
       </div>}
     </form>
   );

@@ -75,6 +75,22 @@ describe("Excel conversion", () => {
     expect(first!.rows).toHaveLength(2);
     expect(first!.rows[1]![1]).toBe(false);
   });
+  it("marks missing formula results without exposing formulas or hidden values", async () => {
+    const file = workbook("book", parts => {
+      const sheet = "xl/worksheets/sheet1.xml";
+      parts[sheet] = strToU8(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
+        <row r="1"><c r="A1"><f>1-1</f><v>0</v></c><c r="B1"><f>1+1</f></c><c r="C1"/><c r="D1"><f>1+3</f><v/></c></row>
+        <row r="2" hidden="1"><c r="A2"><f>3+4</f></c></row>
+        <row r="3"><c r="D3"><f t="shared" si="0"/></c></row>
+      </sheetData></worksheet>`);
+    });
+    const [sheet] = await readExcel(file);
+    expect(sheet?.missingResults).toBe(3);
+    expect(sheet?.rows).toEqual([[0, "[No saved result]", null, "[No saved result]"], [null, null, null, "[No saved result]"]]);
+    expect(sheetToCsv(sheet!.rows, ",", true)).not.toContain("1+1");
+    expect((await readExcel(file, { includeHidden: true }))[0]?.missingResults).toBe(4);
+  });
+
   it("keeps full elapsed hours, including whole days, without changing ordinary times", async () => {
     const [sheet] = await readExcel(workbook("Hours"));
     expect(sheetToCsv(sheet!.rows, ",", true)).toContain("Batch 2,24:10,09:30:00");

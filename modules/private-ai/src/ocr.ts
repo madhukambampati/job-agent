@@ -33,8 +33,10 @@ export interface OcrResult {
   confidence: number;
 }
 
+interface ScanOptions { review?: boolean; pageDpi?: number }
+
 export interface Ocr {
-  recognize(image: HTMLCanvasElement, review?: boolean): Promise<OcrResult>;
+  recognize(image: HTMLCanvasElement, options?: ScanOptions): Promise<OcrResult>;
   /** Stops at once and frees the engine's memory. */
   terminate(): Promise<void>;
 }
@@ -135,7 +137,7 @@ export async function createOcr(env: Env, caps: Pick<Capabilities, "simd">, lang
       return new Response(null, { status: 404 });
     };
   })();\n`;
-  const { createWorker, OEM } = await import("tesseract.js");
+  const { createWorker, OEM, PSM } = await import("tesseract.js");
   // The engine defines self.TesseractCore; the worker then uses it instead of fetching one.
   const url = URL.createObjectURL(new Blob([shim, coreJs as BlobPart, "\n;\n", workerJs as BlobPart], { type: "text/javascript" }));
   let w: TessWorker;
@@ -157,7 +159,12 @@ export async function createOcr(env: Env, caps: Pick<Capabilities, "simd">, lang
   // Unblock both full scans and second readings so Stop always allows a retry.
   const controller = new AbortController();
   const { signal } = controller;
-  async function scan(image: HTMLCanvasElement, review: boolean) {
+  async function scan(image: HTMLCanvasElement, { review = false, pageDpi }: ScanOptions) {
+    // A scanned page may contain separate blocks at very different font sizes.
+    // The default single-block mode can discard a title as an outlier.
+    if (pageDpi !== undefined) {
+      await w.setParameters({ tessedit_pageseg_mode: PSM.AUTO, user_defined_dpi: String(Math.max(70, Math.round(pageDpi))) });
+    }
     const check = review && langs.length === 1 && langs[0] === "tel";
     const r = await recognizeCanvas(w, image, signal, check);
     const text = r.data.text.replace(/\n{3,}/g, "\n\n").trim();
@@ -167,7 +174,7 @@ export async function createOcr(env: Env, caps: Pick<Capabilities, "simd">, lang
     return { text, confidence, readings };
   }
   return {
-    async recognize(image, review = false) {
+    async recognize(image, options = {}) {
       signal.throwIfAborted();
       let abort: () => void;
       const interrupted = new Promise<never>((_, reject) => {
@@ -175,7 +182,7 @@ export async function createOcr(env: Env, caps: Pick<Capabilities, "simd">, lang
         signal.addEventListener("abort", abort, { once: true });
       });
       try {
-        return await Promise.race([scan(image, review), interrupted]);
+        return await Promise.race([scan(image, options), interrupted]);
       } finally {
         signal.removeEventListener("abort", abort!);
       }

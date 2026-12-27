@@ -161,3 +161,25 @@ for (const [path, title] of [["/tools", "All tools"], ["/id-card-maker", "Page n
     await expect(page.getByRole("searchbox").first()).toBeVisible();
   });
 }
+
+for (const path of ["/code-playground", "/learn/how-the-web-works/rest-and-json"]) {
+  test(`offline code execution stays isolated on ${path} after a first visit`, async ({ page, context }) => {
+    await page.goto(path);
+    const editor = page.getByLabel("JavaScript code", { exact: true });
+    await expect(editor).toBeVisible();
+    await expectOfflineCopy(page);
+    await context.setOffline(true);
+    try {
+      expect((await page.reload())?.fromServiceWorker()).toBe(true);
+      const sandbox = page.locator('iframe[title="Code sandbox"]');
+      await expect(sandbox).toHaveAttribute("sandbox", "allow-scripts");
+      await editor.fill("console.log(6 * 7, typeof fetch, typeof indexedDB, typeof localStorage)");
+      await page.getByRole("button", { name: "Run", exact: true }).click();
+      await expect(page.getByRole("log", { name: "Output" })).toHaveText("42 undefined undefined undefined");
+      await page.getByRole("button", { name: "Reset code" }).click();
+      await expect(page.getByRole("log", { name: "Output" })).toHaveText("Output appears here.");
+    } finally {
+      await context.setOffline(false);
+    }
+  });
+}

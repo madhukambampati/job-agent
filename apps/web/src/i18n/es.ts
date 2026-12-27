@@ -321,6 +321,7 @@ export const es: Translations<MessageKey> = {
   "nav.browse": "Explorar",
   "nav.search": "Buscar",
   "nav.recent": "Recientes",
+  "nav.header": "Navegación de cabecera",
   "nav.quick": "Navegación rápida",
   "community.free": "Gratis para todos",
   "support.link": "Invítame a un café",
@@ -385,7 +386,8 @@ export const es: Translations<MessageKey> = {
 
   // Local search and navigation.
   "search.live": "Sugerencias de búsqueda",
-  "search.suggestions": "{count} herramientas sugeridas. Usa las flechas para navegar.",
+  "search.suggestions": { one: "{count} herramienta sugerida. Usa las flechas para navegar.", other: "{count} herramientas sugeridas. Usa las flechas para navegar." },
+  "search.browse": "Explorar todas las herramientas",
   "search.empty": "Sin coincidencia exacta. Prueba otra tarea o una de estas herramientas.",
   "search.didYouMean": "¿Querías decir «{query}»?",
   "search.all": "Ver todos los resultados ({count})",

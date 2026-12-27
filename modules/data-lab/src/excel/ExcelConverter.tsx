@@ -79,6 +79,8 @@ export default function ExcelConverter({ direction: initial = "from-excel", to =
   const preview: { title: string; rows: CellValue[][] } | undefined = direction === "from-excel"
     ? source && chosen !== "all" && source.sheets[Number(chosen)] ? { title: source.sheets[Number(chosen)]!.name, rows: source.sheets[Number(chosen)]!.rows } : undefined
     : texts[0] ? { title: texts[0].name, rows: textToRows(texts[0].text.slice(0, 5_000_000), numbers).rows } : undefined;
+  const missing = source?.sheets.reduce((n, s, i) =>
+    n + (chosen === "all" || i === Number(chosen) ? s.missingResults ?? 0 : 0), 0) ?? 0;
   const ready = direction === "from-excel" ? !!source : texts.length > 0;
 
   return <div className="space-y-4">
@@ -117,6 +119,10 @@ export default function ExcelConverter({ direction: initial = "from-excel", to =
           ? <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5" checked={safe} onChange={e => { setSafe(e.target.checked); fresh(); }} /> Protect against spreadsheet formulas (adds ' before text that starts with =, +, - or @)</label>
           : <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5" checked={header} onChange={e => { setHeader(e.target.checked); fresh(); }} /> The first row has column names</label>
         : <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5" checked={numbers} onChange={e => { setNumbers(e.target.checked); fresh(); }} /> Turn numbers in CSV into Excel numbers (codes such as 007 and long IDs stay as text)</label>}
+      {missing > 0 && <p role="alert" className="rounded-lg border p-3 text-sm">
+        {missing} formula {missing === 1 ? "cell has" : "cells have"} no saved result. The preview and export use <strong>[No saved result]</strong> for these cells.
+        {" "}To get calculated values, recalculate and save the workbook in your spreadsheet app, then open it here again.
+      </p>}
       {preview && <Preview {...preview} />}
       <Button variant="primary" disabled={busy} onClick={() => void run()}>{direction === "to-excel" ? "Make Excel file" : output === "csv" ? "Convert to CSV" : "Convert to JSON"}</Button>
     </>}

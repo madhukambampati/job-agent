@@ -1,15 +1,16 @@
 import { MediaPreview } from "@platform/media/preview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, EncodedPacketSink, getFirstEncodableAudioCodec, Input, Mp4OutputFormat, OggOutputFormat, Output, QUALITY_LOW, QUALITY_MEDIUM, QUALITY_VERY_LOW,
+  ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, getFirstEncodableAudioCodec, Input, Mp4OutputFormat, OggOutputFormat, Output, QUALITY_LOW, QUALITY_MEDIUM, QUALITY_VERY_LOW,
   WavOutputFormat, WebMOutputFormat, type ConversionAudioOptions, type ConversionVideoOptions, type Rotation,
 } from "mediabunny";
 import { Button, CompressionResult, focusResult, OutputFile } from "@platform/ui";
 import { FilePicker, makeZip } from "@platform/image-tools/ui";
 import { baseName, decodeFile, download, exportAudio, formatTime } from "@platform/media/audio-browser";
 import { addClip, ASPECTS, emptyProject, newClip, newId, trackEnd, VideoError, type Aspect, type Resolution } from "../engine/project";
+import { cropError, rangeError } from "../engine/quick";
 import { buildPalette, encodeIndexedGif, mapToPalette } from "../engine/gif";
-import { exportVideo, pickCodecs, type Container } from "../browser/export";
+import { exportVideo, OpusConsentRequired, pickCodecs, type Container } from "../browser/export";
 import { closeSource, openSource, type MediaSource } from "../browser/sources";
 import { Labeled, NumberField, selectClass } from "../studio/controls";
 
@@ -70,7 +71,7 @@ function Mp4SoundNotice({source}: {source?: MediaSource}) {
     void mp4Sound(track).then(plan => {
       if (!active) return;
       const note = !plan ? "This browser cannot encode this audio track for MP4. Try another browser before exporting."
-        : plan.codec === "opus" ? "This browser will use Opus audio. QuickTime and some iPhone or iPad apps may play the video without sound. Try a browser with AAC support if you need Apple playback."
+        : plan.codec === "opus" ? "With your approval this browser will use Opus audio. QuickTime and some iPhone or iPad apps may play the video without sound. Try a browser with AAC support if you need Apple playback."
         : "AAC audio is available for this file." + (plan.sampleRate !== track.sampleRate ? " The audio will be resampled to " + plan.sampleRate + " Hz." : "");
       setResult({source, note});
     }).catch(() => { if (active) setResult({source, note:"Audio support could not be checked. Verify the downloaded file in your player."}); });
@@ -84,7 +85,7 @@ function Mp4SoundNotice({source}: {source?: MediaSource}) {
 }
 
 /** Runs one mediabunny Conversion. Tracks that can be copied are copied without re-encoding. */
-export async function convert(s: MediaSource, kind: OutKind, o: { video?: ConversionVideoOptions; audio?: ConversionAudioOptions; trim?: { start: number; end: number } },
+export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: boolean; video?: ConversionVideoOptions; audio?: ConversionAudioOptions; trim?: { start: number; end: number } },
   onProgress: (f: number) => void, signal: AbortSignal): Promise<{ blob: Blob; note: string }> {
   const input = new Input({ source: new BlobSource(s.file), formats: ALL_FORMATS });
   const output = new Output({ format: outputFormat(kind), target: new BufferTarget() });
@@ -96,13 +97,12 @@ export async function convert(s: MediaSource, kind: OutKind, o: { video?: Conver
     const sourceAudio = await input.getPrimaryAudioTrack();
     const first = s.video ? await s.video.getFirstTimestamp() : 0;
     const trim = o.trim ? { start: o.trim.start + first, end: o.trim.end + first } : undefined;
-    if (trim && sourceVideo && !video?.discard && !video?.forceTranscode) {
-      // Packet copy can retain an entire long still frame past a cut. Re-encoding
-      // clamps its duration to the requested range without dropping the frame.
-      const packet = await new EncodedPacketSink(sourceVideo).getPacket(trim.end, { metadataOnly: true });
-      if (packet && packet.timestamp < trim.end && packet.timestamp + packet.duration > trim.end + 0.001) {
-        video = { ...video, forceTranscode: true };
-      }
+    if (trim) {
+      // Copying a GOP can retain all packets back to the previous keyframe,
+      // even when the player hides that pre-roll. Encode only the selected
+      // frames and samples, also clamping long still frames at the end.
+      if (sourceVideo && !video?.discard) video = { ...video, forceTranscode: true };
+      if (sourceAudio && !audio?.discard) audio = { ...audio, forceTranscode: true };
     }
     const videoChange = video && (video.forceTranscode || video.process || video.width || video.height || video.crop || video.rotate || video.flip);
     // MP4 conversion must not silently remux WebM's VP9 video into an Apple-incompatible file.
@@ -115,6 +115,7 @@ export async function convert(s: MediaSource, kind: OutKind, o: { video?: Conver
     if (kind === "mp4" && !audio?.discard && sourceAudio && (sourceAudio.codec !== "aac" || audioChange)) {
       const plan = await mp4Sound(sourceAudio);
       if (!plan) throw new VideoError("This browser can't encode sound for MP4. Try WebM or remove the sound first.");
+      if (plan.codec === "opus" && !o.allowOpus) throw new OpusConsentRequired();
       audio = { ...audio, codec: plan.codec, ...(plan.sampleRate !== sourceAudio.sampleRate ? { sampleRate: plan.sampleRate } : {}) };
       if (plan.codec === "opus") compatibilityNote = "This browser can't encode AAC for this file. The sound is Opus and some Apple apps can't play it.";
       else if (plan.sampleRate !== sourceAudio.sampleRate) compatibilityNote = "Audio resampled to " + plan.sampleRate + " Hz.";
@@ -141,6 +142,7 @@ export async function convert(s: MediaSource, kind: OutKind, o: { video?: Conver
       if (kind === "mp4" && sourceVideo && !video?.discard && savedVideo?.codec !== "avc") throw new VideoError("The saved MP4 could not be verified as H.264. Nothing was kept.");
       if (sourceAudio && !audio?.discard && (kind === "mp4" || !lostAudio) && !savedAudio?.codec) throw new VideoError("The saved sound track could not be verified. Nothing was kept.");
       codecs = [savedVideo ? `Video: ${savedVideo.codec === "avc" ? "H.264" : savedVideo.codec?.toUpperCase() ?? "unknown"}` : "", savedAudio ? `Audio: ${savedAudio.codec?.toUpperCase() ?? "unknown"}` : "No audio track"].filter(Boolean).join(" · ");
+      if (kind === "mp4" && savedAudio?.codec === "opus" && !o.allowOpus) throw new OpusConsentRequired();
       if (kind === "mp4" && savedAudio?.codec === "opus" && !compatibilityNote) compatibilityNote = "The saved sound is Opus; some Apple apps can't play it. AAC is not available for this export.";
     } finally { saved.dispose(); }
     return { blob, note: [codecs, compatibilityNote, lostAudio ? "The sound couldn't be kept in this file type in this browser, so it was left out." : ""].filter(Boolean).join(" ") };
@@ -161,6 +163,16 @@ function pixels(c: HTMLCanvasElement | OffscreenCanvas): Uint8ClampedArray {
   return ctx.getImageData(0, 0, c.width, c.height).data;
 }
 
+/** Keep invalid values visible while editing. Studio controls use a separate clamping field. */
+function CutField({ label, value, set, step = 0.01, min = 0, max, unit }: {
+  label: string; value: number; set: (value: number) => void; step?: number; min?: number; max: number; unit: "px" | "s";
+}) {
+  return <Labeled label={`${label} (${unit})`}>{id => (
+    <input id={id} type="number" inputMode={unit === "px" ? "numeric" : "decimal"} className={selectClass}
+      min={min} max={max} step={step} value={Number.isFinite(value) ? value : ""} onChange={e => set(e.target.valueAsNumber)} />
+  )}</Labeled>;
+}
+
 export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; to?: Container }) {
   const [mode, setMode] = useState<QuickMode>(() => {
     const task = typeof location === "undefined" ? "" : new URLSearchParams(location.search).get("task") ?? "";
@@ -170,6 +182,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
   const [busy, setBusy] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [askOpus, setAskOpus] = useState(false);
   const [note, setNote] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const compressionFile = useMemo(() => results[0]?.original ? new File([results[0].blob], results[0].name, { type: results[0].blob.type }) : null, [results]);
@@ -202,6 +215,10 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
 
   const s = files[0];
   const multi = mode === "merge";
+  const needsRange = mode === "trim" || mode === "audio" || mode === "frames" || mode === "gif";
+  const duration = s ? +s.duration.toFixed(2) : 0;
+  const problem = !s ? "" : needsRange ? rangeError(start, end, duration)
+    : mode === "crop" ? cropError(crop, s.width, s.height) : "";
   useEffect(() => () => { for (const f of live.current) closeSource(f); }, []);
   useEffect(() => () => { for (const r of results) URL.revokeObjectURL(r.url); }, [results]);
   useEffect(() => { if (fixed) setMode(fixed); }, [fixed]);
@@ -211,7 +228,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
     setEnd(src ? +src.duration.toFixed(2) : 0);
     if (src) {
       setMaxHeight(0);
-      setCrop({ left: 0, top: 0, width: src.width, height: src.height });
+      setCrop({ left: 0, top: 0, width: src.width - src.width % 2, height: src.height - src.height % 2 });
       setHeight(src.height > 720 ? 720 : src.height >= 480 ? 480 : src.height);
       setContainer(to ?? (/\.webm$/i.test(src.name) && action !== "convert" ? "webm" : "mp4"));
       setCuts(src.duration > 2 ? String(+(src.duration / 2).toFixed(1)) : "");
@@ -219,7 +236,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
   };
 
   const choose = async (picked: File[]) => {
-    setError(""); setNote(""); setResults([]);
+    setError(""); setNote(""); setResults([]); setAskOpus(false);
     const list = multi ? picked.slice(0, 50) : picked.slice(0, 1);
     const opened: MediaSource[] = [], errors: string[] = [];
     for (const [i, f] of list.entries()) {
@@ -240,9 +257,9 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
   const now = () => +(videoRef.current?.currentTime ?? 0).toFixed(2);
   const cutList = () => [...new Set(cuts.split(/[,\s]+/).map(Number).filter((n) => Number.isFinite(n) && n > 0.1 && s && n < s.duration - 0.1))].sort((a, b) => a - b);
 
-  const run = async () => {
-    if (!files.length) return;
-    setError(""); setNote(""); setResults([]);
+  const run = async (allowOpus = false) => {
+    if (!files.length || problem) return;
+    setError(""); setNote(""); setResults([]); setAskOpus(false);
     const ctrl = (abort.current = new AbortController());
     setProgress(0);
     const out: Result[] = [];
@@ -251,10 +268,9 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
     let msg = "";
     try {
       const vid = (o: Parameters<typeof convert>[2], suffix: string, kind: OutKind = container) =>
-        convert(s!, kind, o, (f) => setProgress(f), ctrl.signal).then((r) => { add(r.blob, `${stem}-${suffix}.${kind}`); if (r.note) msg = r.note; return r; });
+        convert(s!, kind, { ...o, allowOpus }, (f) => setProgress(f), ctrl.signal).then((r) => { add(r.blob, `${stem}-${suffix}.${kind}`); if (r.note) msg = r.note; return r; });
       switch (mode) {
         case "trim":
-          if (!(end - start >= 0.1)) throw new VideoError("The end must be at least 0.1 s after the start.");
           setBusy("Trimming…");
           await vid({ trim: { start, end } }, "trimmed");
           break;
@@ -264,7 +280,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
           const edges = [0, ...points, s!.duration];
           for (let i = 0; i < edges.length - 1; i++) {
             setBusy(`Saving part ${i + 1} of ${edges.length - 1}…`);
-            const r = await convert(s!, container, { trim: { start: edges[i]!, end: edges[i + 1]! } }, (f) => setProgress((i + f) / (edges.length - 1)), ctrl.signal);
+            const r = await convert(s!, container, { allowOpus, trim: { start: edges[i]!, end: edges[i + 1]! } }, (f) => setProgress((i + f) / (edges.length - 1)), ctrl.signal);
             add(r.blob, `${stem}-part${i + 1}.${container}`);
             if (r.note) msg = r.note;
           }
@@ -278,7 +294,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
             const t = p.tracks.find((x) => x.id === track.id)!;
             p = addClip(p, track.id, { ...newClip(f.kind === "image" ? "image" : "video", f.id, trackEnd(t), f.kind === "image" ? 3 : f.duration), fit: "contain" });
           }
-          const r = await exportVideo(p, new Map(files.map((f) => [f.id, f])), { container, resolution, quality: "high" }, (f, stage) => { setProgress(f); setBusy(stage); }, ctrl.signal);
+          const r = await exportVideo(p, new Map(files.map((f) => [f.id, f])), { container, resolution, quality: "high", allowOpus }, (f, stage) => { setProgress(f); setBusy(stage); }, ctrl.signal);
           add(r.blob, `joined-${r.width}x${r.height}.${container}`);
           if (r.audioCodec === "Opus" && container === "mp4") msg = "This browser can't encode AAC, so the sound is Opus (plays in Chrome, Edge, Firefox and VLC; some Apple apps can't play it).";
           break;
@@ -293,8 +309,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
           break;
         }
         case "crop": {
-          const c = { left: Math.round(crop.left), top: Math.round(crop.top), width: even(crop.width), height: even(crop.height) };
-          if (c.width < 16 || c.height < 16) throw new VideoError("The crop area is too small.");
+          const c = crop;
           setBusy("Cropping…");
           await vid({ video: { crop: c, width: c.width, height: c.height, fit: "fill" } }, "cropped");
           break;
@@ -389,7 +404,8 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
       setNote(msg);
     } catch (e) {
       for (const r of out) URL.revokeObjectURL(r.url);
-      setError(errText(e));
+      if (e instanceof OpusConsentRequired) setAskOpus(true);
+      else setError(errText(e));
     }
     setProgress(null); setBusy(""); abort.current = null;
   };
@@ -397,12 +413,12 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
   const running = progress !== null;
   const info = QUICK_MODES[mode];
   const total = results.reduce((n, r) => n + r.blob.size, 0);
-  const needsRange = mode === "trim" || mode === "audio" || mode === "frames" || mode === "gif";
   const containerChoice = !["audio", "frames", "gif"].includes(mode) && !(mode === "convert" && to);
   const setPreset = (r: number) => {
     if (!s) return;
     let w = s.width, h = Math.round(w / r);
     if (h > s.height) { h = s.height; w = Math.round(h * r); }
+    w -= w % 2; h -= h % 2;
     setCrop({ left: Math.round((s.width - w) / 2), top: Math.round((s.height - h) / 2), width: w, height: h });
   };
 
@@ -413,6 +429,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
           <select id={id} value={mode} disabled={running || !!busy} onChange={(e) => {
             const m = e.target.value as QuickMode;
             setMode(m);
+            setAskOpus(false);
             setResults([]);
             setNote("");
             setError("");
@@ -457,7 +474,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
           <div className="min-w-0">
             <MediaPreview kind="video" videoRef={videoRef} src={s.url} label={`Preview of ${s.name}`} className="h-full w-full"
               frameStyle={{ aspectRatio: `${s.width} / ${s.height}`, width: `min(100%, calc(60vh * ${s.width / s.height}))` }}>
-              {mode === "crop" && crop.width > 0 && (
+              {mode === "crop" && !problem && (
                 <div aria-hidden className="pointer-events-none absolute border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]"
                   style={{ left: `${(crop.left / s.width) * 100}%`, top: `${(crop.top / s.height) * 100}%`, width: `${(crop.width / s.width) * 100}%`, height: `${(crop.height / s.height) * 100}%` }} />
               )}
@@ -465,12 +482,13 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
             <p className="mt-1 text-center text-xs text-muted-foreground">{s.name} · {s.width}×{s.height} · {formatTime(s.duration)} · {mb(s.file.size)}{s.hasAudio ? "" : " · no sound"}</p>
           </div>
 
-          <div className="space-y-3">
+          <fieldset disabled={running} className="min-w-0 space-y-3" onChange={() => { setResults([]); setNote(""); setError(""); setAskOpus(false); }}>
+            <legend className="sr-only">Video settings</legend>
             {needsRange && (
               <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1"><NumberField label="Start" suffix="s" value={start} min={0} max={Math.max(0, end - 0.1)} onCommit={setStart} className="w-full" /><Button variant="ghost" onClick={() => setStart(Math.min(now(), Math.max(0, end - 0.1)))}>Use current time</Button></div>
-                <div className="space-y-1"><NumberField label="End" suffix="s" value={end} min={start + 0.1} max={s.duration} onCommit={setEnd} className="w-full" /><Button variant="ghost" onClick={() => setEnd(Math.max(now(), start + 0.1))}>Use current time</Button></div>
-                <p className="col-span-2 text-xs text-muted-foreground">Play or drag the video to a moment, then press "Use current time". Length: {formatTime(Math.max(0, end - start))}.</p>
+                <div className="space-y-1"><CutField label="Start" unit="s" value={start} max={duration} set={setStart} /><Button variant="ghost" onClick={() => setStart(now())}>Use current time</Button></div>
+                <div className="space-y-1"><CutField label="End" unit="s" value={end} max={duration} set={setEnd} /><Button variant="ghost" onClick={() => setEnd(now())}>Use current time</Button></div>
+                <p className="col-span-2 text-xs text-muted-foreground">Play or drag the video to a moment, then press "Use current time".{!problem && ` Length: ${formatTime(end - start)}.`}</p>
               </div>
             )}
             {mode === "split" && (
@@ -499,15 +517,15 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
               <div className="space-y-2">
                 <div className="flex flex-wrap gap-1">
                   {([["Square", 1], ["Vertical 9:16", 9 / 16], ["Wide 16:9", 16 / 9], ["Portrait 4:5", 4 / 5]] as const).map(([l, r]) => <Button key={l} onClick={() => setPreset(r)}>{l}</Button>)}
-                  <Button variant="ghost" onClick={() => setCrop({ left: 0, top: 0, width: s.width, height: s.height })}>Reset</Button>
+                  <Button variant="ghost" onClick={() => setCrop({ left: 0, top: 0, width: s.width - s.width % 2, height: s.height - s.height % 2 })}>Reset</Button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <NumberField label="Left" suffix="px" value={crop.left} min={0} max={s.width - 16} step={1} onCommit={(v) => setCrop((c) => ({ ...c, left: v, width: Math.min(c.width, s.width - v) }))} className="w-full" />
-                  <NumberField label="Top" suffix="px" value={crop.top} min={0} max={s.height - 16} step={1} onCommit={(v) => setCrop((c) => ({ ...c, top: v, height: Math.min(c.height, s.height - v) }))} className="w-full" />
-                  <NumberField label="Width" suffix="px" value={crop.width} min={16} max={s.width - crop.left} step={2} onCommit={(v) => setCrop((c) => ({ ...c, width: v }))} className="w-full" />
-                  <NumberField label="Height" suffix="px" value={crop.height} min={16} max={s.height - crop.top} step={2} onCommit={(v) => setCrop((c) => ({ ...c, height: v }))} className="w-full" />
+                  <CutField label="Left" unit="px" value={crop.left} max={s.width - 16} step={1} set={left => setCrop(c => ({ ...c, left }))} />
+                  <CutField label="Top" unit="px" value={crop.top} max={s.height - 16} step={1} set={top => setCrop(c => ({ ...c, top }))} />
+                  <CutField label="Width" unit="px" value={crop.width} min={16} max={s.width} step={2} set={width => setCrop(c => ({ ...c, width }))} />
+                  <CutField label="Height" unit="px" value={crop.height} min={16} max={s.height} step={2} set={height => setCrop(c => ({ ...c, height }))} />
                 </div>
-                <p className="text-xs text-muted-foreground">The bright box shows what is kept.</p>
+                <p className="text-xs text-muted-foreground">The bright box shows what is kept. Use even dimensions of 16 px or more.</p>
               </div>
             )}
             {mode === "resize" && (
@@ -532,7 +550,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
               <div className="grid grid-cols-2 gap-2">
                 <NumberField label="One picture every" suffix="s" value={interval} min={0.04} max={600} step={0.5} onCommit={setIntervalSec} className="w-full" />
                 <Labeled label="Picture type">{(id) => <select id={id} value={frameType} onChange={(e) => setFrameType(e.target.value as "png" | "jpg")} className={selectClass}><option value="png">PNG</option><option value="jpg">JPG</option></select>}</Labeled>
-                <p className="col-span-2 text-xs text-muted-foreground">About {Math.min(MAX_FRAMES, Math.max(1, Math.ceil((end - start) / Math.max(0.04, interval))))} pictures (at most {MAX_FRAMES}).</p>
+                <p className="col-span-2 text-xs text-muted-foreground">About {problem ? "—" : Math.min(MAX_FRAMES, Math.max(1, Math.ceil((end - start) / Math.max(0.04, interval))))} pictures (at most {MAX_FRAMES}).</p>
               </div>
             )}
             {mode === "gif" && (
@@ -543,12 +561,13 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
               </div>
             )}
             {containerChoice && <SaveAs container={container} setContainer={setContainer} />}
-          </div>
+            {problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
+          </fieldset>
         </div>
       )}
 
       {multi && files.length > 0 && (
-        <div className="grid max-w-xl grid-cols-3 gap-2">
+        <div className="grid max-w-xl grid-cols-3 gap-2" onChange={() => setAskOpus(false)}>
           <Labeled label="Shape">{(id) => <select id={id} value={aspect} onChange={(e) => setAspect(e.target.value as Aspect)} className={selectClass}>{Object.entries(ASPECTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>}</Labeled>
           <Labeled label="Resolution">{(id) => <select id={id} value={resolution} onChange={(e) => setResolution(Number(e.target.value) as Resolution)} className={selectClass}><option value={480}>480p</option><option value={720}>720p</option><option value={1080}>1080p</option></select>}</Labeled>
           <SaveAs container={container} setContainer={setContainer} />
@@ -558,9 +577,15 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
 
       {files.length > 0 && (
         <>
-        {containerChoice && mode !== "convert" && mode !== "mute" && container === "mp4" && files.some(f => f.hasAudio) && <p className="max-w-2xl rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">MP4 uses H.264 video. Sound uses AAC when this browser can encode it; otherwise it uses Opus, which may not play in QuickTime or some iPhone/iPad apps. The exported file reports the selected audio codec. Choose WebM or remove sound if that fallback is unsuitable.</p>}
-        {!running ? (
-          <Button variant="primary" onClick={() => void run()} disabled={!!busy || (multi && files.length < 2)}>{info.action}</Button>
+        {containerChoice && mode !== "convert" && mode !== "mute" && container === "mp4" && files.some(f => f.hasAudio) && <p className="max-w-2xl rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">MP4 uses H.264 video. Sound uses AAC when supported. Otherwise you can opt into Opus, which may not play in QuickTime or some iPhone/iPad apps. The exported file reports the selected audio codec. Choose WebM or remove sound if that fallback is unsuitable.</p>}
+        {askOpus && container === "mp4" && !running && !problem ? (
+          <div className="space-y-2 rounded-xl border border-warning/50 p-3">
+            <p role="alert" className="text-sm">{new OpusConsentRequired().message}</p>
+            <Button variant="primary" disabled={!!busy || (multi && files.length < 2)} onClick={() => void run(true)}>Use Opus audio in MP4</Button>
+            <Button onClick={() => setAskOpus(false)}>Cancel</Button>
+          </div>
+        ) : !running ? (
+          <Button variant="primary" onClick={() => void run()} disabled={!!busy || !!problem || (multi && files.length < 2)}>{info.action}</Button>
         ) : (
           <div className="max-w-xl space-y-2">
             <div role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((progress ?? 0) * 100)} className="h-2 overflow-hidden rounded-full bg-muted">

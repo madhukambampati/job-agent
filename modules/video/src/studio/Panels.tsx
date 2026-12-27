@@ -5,7 +5,7 @@ import { Button, focusResult, OutputFile, SendTo } from "@platform/ui";
 import { download, formatTime } from "@platform/media/audio-browser";
 import { ASPECTS, FPS_CHOICES, newId, outputSize, projectDuration, type Aspect, type Caption, type Resolution, type VProject } from "../engine/project";
 import { parseSubtitles, shiftCaptions, toSrt, toVtt } from "../engine/captions";
-import { CODEC_NAMES, encodableResolutions, exportVideo, exportWarning, pickCodecs, type Container, type ExportResult, type QualityName } from "../browser/export";
+import { CODEC_NAMES, encodableResolutions, exportVideo, exportWarning, OpusConsentRequired, pickCodecs, type Container, type ExportResult, type QualityName } from "../browser/export";
 import type { MediaSource } from "../browser/sources";
 import { Labeled, NumberField, Section, selectClass } from "./controls";
 
@@ -97,6 +97,7 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
   const [progress, setProgress] = useState<{ f: number; stage: string } | null>(null);
   const [result, setResult] = useState<(ExportResult & { url: string; name: string }) | null>(null);
   const [error, setError] = useState("");
+  const [askOpus, setAskOpus] = useState(false);
   const [codecs, setCodecs] = useState<Awaited<ReturnType<typeof pickCodecs>> | null>(null);
   const [codecError, setCodecError] = useState("");
   const resultHeading = useRef<HTMLHeadingElement>(null);
@@ -122,16 +123,18 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
     return () => { live = false; };
   }, [container, size.width, size.height, project.fps]);
   const warn = exportWarning(project, { container, resolution, quality });
-  const run = async () => {
+  const run = async (allowOpus = false) => {
     if (abort.current) return;
+    setAskOpus(false);
     setError(""); setResult(null); onBusy(true);
     abort.current = new AbortController();
     setProgress({ f: 0, stage: "Checking export settings…" });
     try {
-      const r = await exportVideo(project, sources, { container, resolution, quality }, (f, stage) => setProgress({ f, stage }), abort.current.signal);
+      const r = await exportVideo(project, sources, { container, resolution, quality, allowOpus }, (f, stage) => setProgress({ f, stage }), abort.current.signal);
       const name = `video-${size.width}x${size.height}.${container}`;
       setResult({ ...r, url: URL.createObjectURL(r.blob), name });
     } catch (e) {
+      setAskOpus(e instanceof OpusConsentRequired);
       setError((e as Error).name === "AbortError" ? "Export cancelled." : e instanceof Error && e.message ? e.message : "The export failed.");
     }
     setProgress(null); onBusy(false); abort.current = null;
@@ -140,7 +143,7 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
   return (
     <div className="space-y-3">
       <fieldset disabled={Boolean(progress)} className="grid gap-3 sm:grid-cols-3"><legend className="sr-only">{tx("Video export settings")}</legend>
-        <Labeled label={tx("File type")}>{(id) => <select id={id} value={container} onChange={(e) => setContainer(e.target.value as Container)} className={selectClass}><option value="mp4">MP4</option><option value="webm">WebM</option></select>}</Labeled>
+        <Labeled label={tx("File type")}>{(id) => <select id={id} value={container} onChange={(e) => { setContainer(e.target.value as Container); setError(""); setAskOpus(false); }} className={selectClass}><option value="mp4">MP4</option><option value="webm">WebM</option></select>}</Labeled>
         <Labeled label={tx("Resolution")}>{(id) => (
           <select id={id} value={resolution} onChange={(e) => setResolution(Number(e.target.value) as Resolution)} className={selectClass} disabled={!allowed?.length}>
             {([480, 720, 1080, 2160] as Resolution[]).map((r) => <option key={r} value={r} disabled={allowed ? !allowed.includes(r) : false}>{r === 2160 ? "4K" : `${r}p`}{allowed && !allowed.includes(r) ? tx(" (not supported here)") : ""}</option>)}
@@ -166,6 +169,7 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
         </div>
       )}
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+      {askOpus && container === "mp4" && !progress && <Button onClick={() => void run(true)}>{tx("Use Opus audio in MP4")}</Button>}
       {result && (
         <section aria-label={tx("Exported video result")} className="space-y-3 rounded-xl border p-3">
           <h2 ref={resultHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary">{tx("Video ready")}</h2>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
-import { aspectLabel, DPI_FORMATS, formatBytes, outputName, printSize, setDpi, type ImageInfo } from "../engine";
+import { aspectLabel, DPI_FORMATS, formatBytes, outputName, printSize, exportDpi, type ImageInfo } from "../engine";
 import { ImageError, type LoadedFile } from "../browser/decode";
 import { FilePicker } from "../components/FilePicker";
 import { BatchList, BatchStatus, DownloadAll } from "../components/Results";
@@ -24,9 +24,10 @@ export default function ImageDimensions() {
 
   const writeDpi = async (f: LoadedFile) => {
     if (!(DPI_FORMATS as readonly string[]).includes(f.kind)) throw new ImageError(`${f.kind.toUpperCase()} files don't store a DPI value this tool can change. Convert to JPG or PNG first.`);
-    const out = setDpi(f.bytes, dpi);
+    if (f.kind === "tiff" && f.info?.exif?.hasGpsIfd) throw new ImageError("This TIFF contains location data. Convert to PNG first to remove it, then set the DPI.");
+    const out = exportDpi(f.bytes, dpi);
     if (!out) throw new ImageError("This file's structure couldn't be updated. It may be damaged.");
-    return { blob: new Blob([out as BlobPart], { type: f.file.type || `image/${f.kind}` }), name: outputName(f.file.name, f.kind === "jpeg" ? "jpg" : f.kind === "tiff" ? "tif" : f.kind, `-${dpi}dpi`), note: "Only the DPI value changed; the pixels are identical." };
+    return { blob: new Blob([out as BlobPart], { type: f.file.type || `image/${f.kind}` }), name: outputName(f.file.name, f.kind === "jpeg" ? "jpg" : f.kind === "tiff" ? "tif" : f.kind, `-${dpi}dpi`), note: f.kind === "jpeg" || f.kind === "png" ? "DPI updated. Personal EXIF tags removed without recompressing the image." : "DPI updated. Other metadata may remain." };
   };
 
   const rows = batch.readable.filter((i) => i.loaded?.info);
@@ -67,6 +68,7 @@ export default function ImageDimensions() {
       <section aria-labelledby="dpi-heading" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="dpi-heading" className="font-semibold">Change the DPI</h2>
         <p className="text-sm text-muted-foreground">DPI only sets the printed size; it doesn't add detail. Forms that ask for “300 DPI” usually check this value. Works on JPG, PNG, BMP and TIFF, without re-compressing.</p>
+        <p className="text-sm text-muted-foreground">JPG and PNG copies discard personal EXIF tags, including GPS. Orientation and colour profiles are kept. BMP and TIFF may retain metadata. TIFF files with detected GPS are blocked.</p>
         <Field label="New DPI" error={dpiError} className="max-w-48">
           {(p) => <input {...p} inputMode="numeric" className={inputClass} value={dpiText} onChange={(e) => setDpiText(e.target.value)} />}
         </Field>

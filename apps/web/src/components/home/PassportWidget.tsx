@@ -1,7 +1,7 @@
 import { useToolText } from "@platform/ui";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CircleCheck, Info, SquareUser } from "lucide-react";
+import { ArrowRight, ChevronDown, CircleCheck, Info, SquareUser } from "lucide-react";
 import { describeRequirement, STANDARDS, type Standard } from "@platform/gov-center/engine";
 import { useT } from "@/i18n";
 import { PassportArt } from "./Illustrations";
@@ -27,7 +27,7 @@ export function PassportWidget() {
   const options = useMemo(() => PHOTOS.filter((s) => s.country === country), [country]);
   const [id, setId] = useState(options[0]!.id);
   const std = options.find((s) => s.id === id) ?? options[0]!;
-  const select = "mt-1 h-10 w-full rounded-lg border bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary";
+  const select = "mt-1 h-11 w-full rounded-lg border bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary";
 
   return (
     <section aria-labelledby="passport-heading" className="rounded-2xl border bg-card p-5 shadow-sm">
@@ -38,7 +38,7 @@ export function PassportWidget() {
           <p className="mt-0.5 text-sm text-muted-foreground">{t("home.passportIntro")}</p>
         </div>
       </div>
-      <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+      <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <div className="space-y-3">
           <label className="block text-sm font-medium">
             {t("home.passportCountry")}
@@ -48,9 +48,14 @@ export function PassportWidget() {
           </label>
           <label className="block text-sm font-medium">
             {t("home.passportType")}
-            <select className={select} value={std.id} onChange={(e) => setId(e.target.value)}>
-              {options.map((s) => <option key={s.id} value={s.id}>{tx(s.name)}</option>)}
-            </select>
+            <span className="relative mt-1 flex min-h-11 items-center gap-2 rounded-lg border bg-card px-3 py-2 focus-within:outline-2 focus-within:outline-primary">
+              {/* Let long names wrap while keeping the native picker and its label. */}
+              <span aria-hidden className="min-w-0 flex-1 wrap-anywhere">{tx(std.name)}</span>
+              <ChevronDown aria-hidden className="size-4 shrink-0" />
+              <select className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={std.id} onChange={(e) => setId(e.target.value)}>
+                {options.map((s) => <option key={s.id} value={s.id}>{tx(s.name)}</option>)}
+              </select>
+            </span>
           </label>
           <div className="mx-auto w-24"><PassportArt label={t("home.passportPhotoAlt")} /></div>
         </div>

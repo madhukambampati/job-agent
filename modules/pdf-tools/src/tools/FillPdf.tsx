@@ -31,7 +31,9 @@ function Form({ item, onRestart }: { item: PdfItem; onRestart: () => void }) {
     setBusy(true); setError(null);
     try {
       const doc = await openPdf(item.bytes!, item.password); await fillForm(doc, new Map(values), flatten);
-      const blob = pdfBlob(await savePdf(doc)); setShown(blob); setResults([{ name: outName(item.file.name, "-filled"), blob }]);
+      const blob = pdfBlob(await savePdf(doc));
+      const name = outName(item.file.name, "-filled").replace(/(?:-filled){2,}\.pdf$/i, "-filled.pdf");
+      setShown(blob); setResults([{ name, blob }]);
     } catch (e) { setError(e instanceof Error && /^(Form fields can|This form cannot)/.test(e.message) ? e.message : errorText(e)); }
     setBusy(false);
   };

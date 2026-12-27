@@ -1,3 +1,4 @@
+import { recordingName } from "./filename";
 import { useId, useState } from "react";
 import { Button, Field } from "@platform/ui";
 import { AudioError, normalize } from "../audio/engine";
@@ -23,7 +24,7 @@ export default function VoiceRecorder() {
     setBusy("Making a WAV file…"); setError("");
     try {
       const a = normalize(await decodeFile(t.blob), -1);
-      download(await exportAudio(a, "pcm16"), `voice-${t.at.toISOString().slice(0, 19).replace(/[T:]/g, "-")}.wav`);
+      download(await exportAudio(a, "pcm16"), recordingName("voice", t.at, "wav"));
     } catch (e) { setError(e instanceof AudioError ? e.message : "The recording couldn't be converted."); }
     setBusy("");
   };
@@ -71,7 +72,7 @@ export default function VoiceRecorder() {
               <li key={t.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
                 <span className="min-w-0 flex-1"><span className="block font-medium">Recording {takes.length - i}</span><span className="text-xs text-muted-foreground">{t.at.toLocaleTimeString()}{t.seconds ? ` · ${formatTime(t.seconds)}` : ""}</span></span>
                 <AudioPreview blob={t.blob} label={`Play recording ${takes.length - i}`} />
-                <Button onClick={() => download(t.blob, `voice-${t.id}.${extOf(t.blob)}`)}>Download ({extOf(t.blob).toUpperCase()})</Button>
+                <Button onClick={() => download(t.blob, recordingName("voice", t.at, extOf(t.blob)))}>Download ({extOf(t.blob).toUpperCase()})</Button>
                 <Button onClick={() => void saveWav(t)} disabled={!!busy}>Download WAV</Button>
                 <Button variant="ghost" onClick={() => setTakes((all) => all.filter((x) => x.id !== t.id))} aria-label={`Delete recording ${takes.length - i}`}>Delete</Button>
               </li>

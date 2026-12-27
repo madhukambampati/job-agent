@@ -397,6 +397,7 @@ html:lang(ar) body, html:lang(ar) .font-sans, html:lang(ar) .font-display, html:
 @keyframes toolkit-count-reveal { from { transform: translateY(3px) scale(.99); } to { transform: translateY(0) scale(1); } }
 
 html:has(dialog.mobile-menu[open]) { overflow: hidden; }
+.mobile-menu :is(a, summary) { min-height: 44px; }
 
 /* Both navigation surfaces use the same navy backdrop, even in light mode.
    Keep the overrides scoped so the compact top bar retains the page theme. */

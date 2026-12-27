@@ -18,7 +18,7 @@ export function PrimaryNavigation({ mobile = false }: { mobile?: boolean }) {
     ? "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl pb-2 pt-1 text-[11px] font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary [&.active]:bg-primary/10 [&.active]:text-primary"
     : "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold hover:bg-muted hover:text-primary xl:px-3 focus-visible:outline-2 focus-visible:outline-primary [&.active]:bg-accent [&.active]:text-primary";
   return (
-    <nav aria-label={t("nav.quick")} className={mobile
+    <nav aria-label={t(mobile ? "nav.quick" : "nav.header")} className={mobile
       ? "toolkit-dock no-print fixed inset-x-0 bottom-0 z-50 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
       : "hidden lg:block"}>
       <ul className={mobile ? "mx-auto grid max-w-lg grid-cols-5 gap-1 p-1.5" : "flex items-center gap-0.5"}>

@@ -2,6 +2,14 @@
 
 ## Current phase
 
+**27 December 2026 · Production audit and offline execution.** Added exact-hash offline startup for the isolated JavaScript runner, a separate startup failure state and service worker guards during appearance changes. Search now handles short title typos, common PDF queries and keyboard selection. Corrected dropdown and navigation sizing, category titles and empty and singular suggestions. Personal pages retain their intentional noindex exclusions.
+
+PDF fixes cover wrapped JPEGs, large scan headings, specialized format checks, duplicate filename suffixes and form-free inputs. Timer settings block invalid starts. Generated passwords clear on option edits. Spreadsheet exports mark formulas without saved results and prompt users to recalculate. Video exports validate ranges and crops, re-encode trims and request permission before using Opus in MP4. Recording names use local time. DPI output handles location data and upload size limits use explicit byte counts.
+
+Local typecheck, lint and size checks passed. All 26 repeated WebKit navigation and offline checks passed. Local evidence also includes two WebKit and six Chrome regressions for the offline runner and data tools, 16 data-lab unit tests, 18 desktop and mobile UI checks, all five PDF findings including 12 scanned headings and 96 body lines, and 12 media checks with nine downloads. The tested MP4 cut had no matching pre-cut source packets. Synthetic media streams were used. Physical Apple playback, camera and microphone checks remain unverified. No new packages or services.
+
+
+
 **27 December 2026 · PDF and SQLite files on first reload.** The first preview passed all 418 online pages, 24 immediate offline searches and 12 cold starts. Opening 18 pages independently and reloading offline revealed two omissions. Sign PDF defers loading its reader until control changes. SQLite downloads its database engine inside a worker, outside document timing entries. The build now associates both runtimes with their calling chunks and verifies that the files exist. The service worker downloads them only for the relevant tools or the explicit full pack. The first offline reload tests now execute a SQL query and check text and signature placement in a downloaded two-page PDF. Local WebKit passed 11 cases and Chrome passed 22. The app typecheck, changed-file lint, 67 web unit tests and size budgets passed.
 
 **27 December 2026 · First offline reload and WebKit startup.** On production 6c73762, six of twelve new WebKit sessions failed to search the directory when disconnected immediately after worker activation. All twelve still had outstanding files at the first check. Delaying animation frames on Merge PDF reproduced a five-second controller timeout twice. The original CI log did not establish which startup stage was slow.

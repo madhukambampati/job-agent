@@ -6,10 +6,10 @@ test("search shortcuts focus the visible field on home, tools and tool pages", a
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.locator("body").click({ position: { x: 1, y: 1 } });
     await page.keyboard.press("Control+k");
-    await expect(page.getByRole("searchbox").filter({ visible: true })).toBeFocused();
+    await expect(page.getByLabel("Search tools", { exact: true }).filter({ visible: true })).toBeFocused();
     await page.getByRole("heading", { level: 1 }).click();
     await page.keyboard.press("/");
-    await expect(page.getByRole("searchbox").filter({ visible: true })).toBeFocused();
+    await expect(page.getByLabel("Search tools", { exact: true }).filter({ visible: true })).toBeFocused();
   }
 });
 

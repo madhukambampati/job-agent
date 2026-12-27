@@ -62,6 +62,7 @@ export function registerOffline() {
   let frame: number | undefined;
   let generation = 0;
   const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+  let appearance = scheme.matches;
   let leaving: BeforeUnloadEvent | undefined;
   const leave = (event: BeforeUnloadEvent) => { leaving = event; };
   const hide = () => {
@@ -70,25 +71,34 @@ export function registerOffline() {
     window.clearTimeout(deadline);
     if (frame !== undefined) window.cancelAnimationFrame(frame);
   };
-  const afterPaint = () => {
-    // A timer can expire while WebKit is busy rendering. Allow a full
-    // paint so pending media and page changes can cancel this request.
-    frame = window.requestAnimationFrame(() => {
-      frame = window.requestAnimationFrame(register);
-    });
-  };
-  const schedule = (change?: MediaQueryListEvent) => {
+  const schedule = (changed = false) => {
     hide();
-    const settle = change ? 2000 : 1000;
-    // WebKit can suspend animation frames while a new tab is starting.
-    // Bound the paint wait even when the first frame never arrives.
-    deadline = window.setTimeout(register, settle + 400);
+    const token = generation;
+    appearance = scheme.matches;
+    // On a busy WebKit tab a timer can be delivered before an already queued
+    // theme change or pagehide. Yield one task after the paint, then recheck
+    // the actual scheme and generation instead of trusting timer order.
+    const queue = () => {
+      if (token !== generation) return;
+      hide();
+      const check = generation;
+      timer = window.setTimeout(() => {
+        if (check !== generation) return;
+        if (appearance !== scheme.matches) { schedule(true); return; }
+        void register();
+      }, 100);
+    };
+    // Keep a bounded path for tabs where animation frames never arrive.
+    // A real appearance change restarts the quiet period only on that page.
+    const settle = changed ? 2800 : 1300;
+    deadline = window.setTimeout(queue, settle + 450);
     frame = window.requestAnimationFrame(() => {
-      // An OS appearance transition can span several paints on a busy
-      // device. Only this transition gets a second settling interval.
-      timer = window.setTimeout(afterPaint, settle);
+      timer = window.setTimeout(() => {
+        frame = window.requestAnimationFrame(() => { frame = window.requestAnimationFrame(queue); });
+      }, settle);
     });
   };
+  const appearanceChanged = () => schedule(true);
   const restore = (event: PageTransitionEvent) => {
     if (!event.persisted) return;
     leaving = undefined;
@@ -102,9 +112,10 @@ export function registerOffline() {
     // Resolve its registration before queuing another script request.
     const existing = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL).catch(() => undefined);
     if (generation !== currentGeneration) return;
+    if (appearance !== scheme.matches) { schedule(true); return; }
     // A different handler may have cancelled the navigation to protect an edit.
     if (leaving && !leaving.defaultPrevented) return;
-    scheme.removeEventListener("change", schedule);
+    scheme.removeEventListener("change", appearanceChanged);
     window.removeEventListener("beforeunload", leave);
     window.removeEventListener("pagehide", hide);
     window.removeEventListener("pageshow", restore);
@@ -123,7 +134,7 @@ export function registerOffline() {
   };
   // A theme change starts another render. WebKit may still be waiting to
   // deliver beforeunload for a reload requested during that transition.
-  scheme.addEventListener("change", schedule);
+  scheme.addEventListener("change", appearanceChanged);
   window.addEventListener("beforeunload", leave);
   window.addEventListener("pagehide", hide);
   window.addEventListener("pageshow", restore);

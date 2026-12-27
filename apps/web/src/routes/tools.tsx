@@ -78,7 +78,6 @@ function ToolCard({ tool, variants = [] }: { tool: ToolEntry; variants?: ToolEnt
 function AllTools() {
   const t = useT();
   const { locale } = useLocale();
-  usePageTitle(t("tools.title"));
   const { group, q: shared, sort } = Route.useSearch();
   const q = useToolQuery();
   useLayoutEffect(() => keepForOffline(horizon), []);
@@ -95,6 +94,8 @@ function AllTools() {
     return map;
   }, [tools]);
   const g = groupById(group);
+  const title = t(g?.title ?? "tools.title");
+  usePageTitle(title);
   const results = useMemo(() => {
     const base = q.trim() ? searchTools(tools, q) : tools.filter((x) => !x.variantOf);
     const filtered = g ? base.filter((x) => g.match!(x)) : base;
@@ -144,7 +145,7 @@ function AllTools() {
             <HeadingIcon className="size-6" />
           </span>
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">{g ? t(g.title) : t("tools.title")}</h1>
+            <h1 className="font-display text-2xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">{title}</h1>
             <p className="mt-2 max-w-md text-sm leading-relaxed">{g ? t(g.blurb) : t("home.quickToolsIntro")}</p>
           </div>
         </div>

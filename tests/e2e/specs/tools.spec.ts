@@ -9,7 +9,7 @@ test.describe("home", () => {
     await expect(page.getByRole("link", { name: "Open Design Studio" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Open Video Studio" })).toBeVisible();
     await expect(page.getByRole("link", { name: /PDF Tools/ }).first()).toBeVisible();
-    await page.getByRole("searchbox", { name: "Search tools" }).fill("regular expression");
+    await page.getByRole("combobox", { name: "Search tools" }).fill("regular expression");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/tools$/);
     await expect(page.getByRole("heading", { name: "3 tools found" })).toBeVisible();

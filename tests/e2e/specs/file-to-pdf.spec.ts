@@ -115,6 +115,19 @@ for (const file of ["note.odt", "note.rtf"]) test(`${file.slice(5).toUpperCase()
   expect(pdf.getPages().some(p => p.node.Annots()?.asArray().some(r => String(pdf.context.lookup(r)).includes("https://example.com/page")))).toBe(true);
 });
 
+test("specialized converters reject plain text and check the actual document format", async ({ page }) => {
+  for (const kind of ["excel", "powerpoint", "epub", "html", "markdown", "odt", "rtf", "cbz"]) {
+    await page.goto(`/${kind}-to-pdf`);
+    await choose(page, "notes.txt", "Plain text");
+    await expect(page.getByRole("alert")).toContainText("Skipped notes.txt");
+    await expect(page.getByRole("button", { name: "Convert to PDF" })).toBeDisabled();
+  }
+  await choose(page, "renamed.cbz", await readFile(fixture("novel.epub")));
+  await convert(page);
+  await expect(page.getByRole("alert")).toContainText("contents do not match");
+  await expect(page.getByRole("button", { name: /^Download/ })).toHaveCount(0);
+});
+
 test("Markdown and HTML become readable pages without fetching anything", async ({ page }) => {
   await page.goto("/markdown-to-pdf");
   await choose(page, "readme.md", "# Title\n\nHello **world**\n\n| Item | Count |\n|---|---|\n| Pens | 12 |\n\n- [x] done\n\n![x](https://example.com/a.png)");

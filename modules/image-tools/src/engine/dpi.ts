@@ -2,7 +2,7 @@ import { ascii, concat, u32be } from "./bytes";
 import { readExif } from "./exif";
 import { isExif, isJfif, jpegSegments } from "./jpeg";
 import { sniff } from "./sniff";
-import { pngChunk } from "./strip";
+import { pngChunk, stripMetadata } from "./strip";
 
 /**
  * Changes the DPI (print resolution) written in the file without touching any pixels. DPI only
@@ -166,4 +166,18 @@ export function setDpi(b: Uint8Array, dpi: number): Uint8Array | null {
   } catch {
     return null;
   }
+}
+
+/** The DPI tool exports a new shareable copy. Keep the original compressed pixels,
+ * orientation and colour profile. Never fall back to the original if cleaning failed. */
+export function exportDpi(b: Uint8Array, dpi: number): Uint8Array | null {
+  const kind = sniff(b).kind;
+  if (kind === "jpeg" || kind === "png") {
+    const clean = stripMetadata(b);
+    return clean && setDpi(clean.bytes, dpi);
+  }
+  // TIFF stores image data and metadata together. Dropping the GPS pointer
+  // alone would leave the coordinates in the file.
+  if (kind === "tiff" && readExif(b, 0)?.hasGpsIfd) return null;
+  return setDpi(b, dpi);
 }

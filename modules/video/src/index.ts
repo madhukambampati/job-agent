@@ -9,7 +9,7 @@ const common: Omit<ToolEntry, "id" | "name" | "route" | "description" | "keyword
 const QUICK_LIMITS = [
   "Needs a browser with WebCodecs: recent Chrome, Edge, Firefox or Safari. Which codecs can be read and written depends on the browser and device.",
   "Files up to 4 GB, 3 hours and 4K. Long or large videos take time and memory; phones handle short clips best.",
-  "Changes that re-encode the picture (compress, crop, resize, rotate, WebM) process every frame and can take longer than the video itself.",
+  "Changes that re-encode the picture (trim, split, compress, crop, resize, rotate, WebM) process every frame and can take longer than the video itself.",
 ];
 
 export interface QuickPreset { id: string; name: string; mode: string; to?: "mp4" | "webm"; description: string; keywords: string[]; output?: string[]; limits?: string[] }
@@ -42,7 +42,7 @@ export const tools: ToolEntry[] = [
       "Exports are rendered on this device and can take longer than the video itself; 4K is offered only when the device's encoder supports it.",
       "Your media stays on this device. Project files save your edits only, so you choose the same media again when you reopen a project.",
       "Reverse playback isn't available. Automatic captions need a local speech model and aren't available yet; type captions or import SRT/VTT.",
-      "Where a browser can't encode AAC, MP4 sound is saved as Opus, which some Apple apps can't play; WebM is offered as well.",
+      "If a browser cannot encode AAC, you can choose WebM or approve Opus sound in MP4. Some Apple apps cannot play Opus sound.",
       "Studio sound decoding handles source files up to 1 GB; larger video files can be edited with their sound muted. Audio decoding failures stop export with recovery instructions.",
       "Up to 10 tracks and 300 clips. The preview can't play louder than 100%; louder clip volumes apply in the export.",
     ] },

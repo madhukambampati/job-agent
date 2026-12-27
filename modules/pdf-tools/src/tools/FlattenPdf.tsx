@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@platform/ui";
 import { flattenForms, openPdf, savePdf } from "../engine";
 import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList } from "../components/pdf-list";
-import { usePdfResults } from "../components/usePdfOutput";
+import { usePdfOutput, usePdfResults } from "../components/usePdfOutput";
 
 /** Turns filled-in form fields into ordinary page content so they can't be changed. */
 export default function FlattenPdf() {
@@ -10,8 +10,15 @@ export default function FlattenPdf() {
   const it = list.ready[0];
   const [busy, setBusy] = useState(false);
   const { results, setResults, error, setError } = usePdfResults([list.items]);
+  const [hasFields, setHasFields] = usePdfOutput<boolean | null>([it], null);
+  useEffect(() => {
+    if (!it?.view) return;
+    void it.view.getFieldObjects().then(fields => {
+      setHasFields(!!fields?.size);
+    }).catch(e => setError(errorText(e)));
+  }, [it, setHasFields, setError]);
   const run = async () => {
-    if (!it?.bytes) return;
+    if (!it?.bytes || !hasFields) return;
     setBusy(true); setError(null); setResults([]);
     try {
       const doc = await openPdf(it.bytes, it.password);
@@ -25,7 +32,9 @@ export default function FlattenPdf() {
     <div className="space-y-4">
       <PdfPicker multiple={false} label="Choose a filled-in PDF form" onFiles={list.add} disabled={busy} />
       <PdfFileList list={list} label="Chosen PDF" />
-      {it && (
+      {it && hasFields === null && !error && <p role="status" className="text-sm">Checking for form fields…</p>}
+      {hasFields === false && <p role="alert" className="rounded-xl border bg-card p-4 text-sm">This PDF has no form fields to flatten.</p>}
+      {it && hasFields && (
         <section className="space-y-3 rounded-2xl border bg-card p-4" aria-label="Flatten">
           <p className="text-sm text-muted-foreground">The values you typed stay visible and print as before, but can no longer be edited. Keep the original if you may need to change answers later.</p>
           <Button variant="primary" disabled={busy} onClick={() => void run()}>{busy ? "Flattening…" : "Flatten form"}</Button>

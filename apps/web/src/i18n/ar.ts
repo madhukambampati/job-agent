@@ -321,6 +321,7 @@ export const ar: Translations<MessageKey> = {
   "nav.browse": "تصفّح",
   "nav.search": "بحث",
   "nav.recent": "الأخيرة",
+  "nav.header": "التنقل العلوي",
   "nav.quick": "التنقل السريع",
   "community.free": "مجاني للجميع",
   "support.link": "ادعمني بفنجان قهوة",
@@ -385,7 +386,8 @@ export const ar: Translations<MessageKey> = {
 
   // Local search and navigation.
   "search.live": "اقتراحات البحث",
-  "search.suggestions": "{count} أدوات مقترحة. استخدم مفاتيح الأسهم للتنقل.",
+  "search.suggestions": { one: "أداة واحدة مقترحة. استخدم مفاتيح الأسهم للتنقل.", two: "أداتان مقترحتان. استخدم مفاتيح الأسهم للتنقل.", few: "{count} أدوات مقترحة. استخدم مفاتيح الأسهم للتنقل.", other: "{count} أداة مقترحة. استخدم مفاتيح الأسهم للتنقل." },
+  "search.browse": "تصفح كل الأدوات",
   "search.empty": "لا توجد نتيجة مطابقة. جرّب مهمة أخرى أو إحدى هذه الأدوات.",
   "search.didYouMean": "هل تقصد «{query}»؟",
   "search.all": "عرض كل النتائج ({count})",

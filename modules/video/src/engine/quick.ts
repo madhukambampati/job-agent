@@ -1,0 +1,19 @@
+export interface CropBox { left: number; top: number; width: number; height: number }
+
+export function rangeError(start: number, end: number, duration: number) {
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return "Enter both start and end times in seconds.";
+  if (start < 0 || end < 0) return "Start and end times cannot be negative.";
+  if (end < start + 0.1 - 1e-9) return "The end must be at least 0.1 s after the start.";
+  if (end > duration) return `The end cannot exceed the video length of ${duration} s.`;
+  return "";
+}
+
+export function cropError(box: CropBox, width: number, height: number) {
+  const { left, top, width: w, height: h } = box;
+  if (![left, top, w, h].every(Number.isInteger)) return "Enter all four crop values in whole pixels.";
+  if (left < 0 || top < 0) return "Left and top must be zero or greater.";
+  if (w < 16 || h < 16) return "Crop width and height must each be at least 16 px.";
+  if (left + w > width || top + h > height) return `Keep the crop inside the ${width} × ${height} px video.`;
+  if (w % 2 || h % 2) return "Use even pixel values for the crop width and height.";
+  return "";
+}

@@ -98,3 +98,20 @@ for (const route of ["excel-to-pdf", "file-to-pdf"]) {
     expect(transfers).toEqual([]);
   });
 }
+
+for (const route of ["excel-to-csv", "excel-converter"]) {
+  test(`${route} distinguishes unsaved formula values from genuine empty cells`, async ({ page }) => {
+    const parts = unzipSync(await readFile(fixture("book")));
+    parts["xl/worksheets/sheet1.xml"] = new TextEncoder().encode(
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+      '<row r="1"><c r="A1"><f>2+3</f><v>5</v></c><c r="B1"><f>3+4</f></c><c r="C1"/><c r="D1"><f>1+4</f><v/></c></row>' +
+      '</sheetData></worksheet>');
+    await page.goto("/" + route);
+    await picker(page).setInputFiles({ name: "results.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from(zipSync(parts)) });
+    await expect(page.getByText(/2 formula cells have no saved result/)).toBeVisible();
+    await page.getByRole("button", { name: "Convert to CSV" }).click();
+    const csv = (await download(page)).toString("utf8").trim();
+    expect(csv).toContain("5,[No saved result],,[No saved result]");
+    expect(csv).not.toContain("3+4");
+  });
+}

@@ -60,7 +60,7 @@ test("neither search, navigation nor the Academy offers a pending product", asyn
   await expect(menu.locator('a[href="/learn"]')).toBeVisible();
   await expect(menu.locator(blockedLinks)).toHaveCount(0);
   await menu.getByRole("button", { name: "Close menu" }).click();
-  const search = page.getByRole("searchbox", { name: "Search tools", exact: true });
+  const search = page.getByRole("combobox", { name: "Search tools", exact: true });
   const suggestions = page.getByRole("region", { name: "Search suggestions" });
   for (const query of queries) {
     await search.fill(query);

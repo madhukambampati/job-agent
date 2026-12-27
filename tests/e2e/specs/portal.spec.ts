@@ -2,10 +2,10 @@ import { expect, expectAccessible, productionOrigin, test } from "./fixtures";
 
 const profile = "https://x.com/madhubabukm";
 
-test("five navigation actions work, including Search from a tool and Recent history", async ({ page }) => {
+test("five navigation actions work, including Search from a tool and Recent history", async ({ page, isMobile }) => {
   await page.goto("/recent");
   await expect(page.getByRole("heading", { name: "Your next favourite tool is waiting" })).toBeVisible();
-  const nav = page.getByRole("navigation", { name: "Quick navigation", exact: true }).filter({ visible: true });
+  const nav = page.getByRole("navigation", { name: isMobile ? "Quick navigation" : "Header navigation", exact: true }).filter({ visible: true });
   await expect(nav.getByRole("link")).toHaveCount(4);
   for (const name of ["Home", "Browse", "Recent", "Settings"]) await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
   await nav.getByRole("link", { name: "Browse", exact: true }).click();
@@ -13,7 +13,7 @@ test("five navigation actions work, including Search from a tool and Recent hist
   await page.goto("/json-formatter");
   await expect(page.getByRole("heading", { level: 1, name: /JSON Formatter/ })).toBeVisible();
   await nav.getByRole("button", { name: "Search — Search tools", exact: true }).click();
-  await expect(page.getByRole("searchbox", { name: "Search tools" }).filter({ visible: true })).toBeFocused();
+  await expect(page.getByLabel("Search tools", { exact: true }).filter({ visible: true })).toBeFocused();
   await nav.getByRole("link", { name: "Recent", exact: true }).click();
   const main = page.getByRole("main");
   await expect(main.getByRole("link", { name: /JSON Formatter/ })).toBeVisible();

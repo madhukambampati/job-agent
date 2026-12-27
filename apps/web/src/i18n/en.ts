@@ -324,6 +324,7 @@ export const en = {
   "nav.browse": "Browse",
   "nav.search": "Search",
   "nav.recent": "Recent",
+  "nav.header": "Header navigation",
   "nav.quick": "Quick navigation",
   "community.free": "Free for everyone",
   "support.link": "Buy me a coffee",
@@ -388,7 +389,8 @@ export const en = {
 
   // Local search and navigation.
   "search.live": "Search suggestions",
-  "search.suggestions": "{count} suggested tools. Use arrow keys to navigate.",
+  "search.suggestions": { one: "{count} suggested tool. Use arrow keys to navigate.", other: "{count} suggested tools. Use arrow keys to navigate." },
+  "search.browse": "Browse all tools",
   "search.empty": "No exact result. Try another task or one of these tools.",
   "search.didYouMean": "Did you mean “{query}”?",
   "search.all": "View all results ({count})",

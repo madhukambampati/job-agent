@@ -1,3 +1,4 @@
+import { recordingName } from "./filename";
 import { MediaPreview } from "../MediaPreview";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button, Field, ToolText, useToolText } from "@platform/ui";
@@ -277,7 +278,7 @@ function TakeCard({ take, n, onDelete, onEdit }: { take: Take; n: number; onDele
   const tx=useToolText();
   const [url, setUrl] = useState("");
   useEffect(() => { const u = URL.createObjectURL(take.blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [take.blob]);
-  const name = `recording-${take.at.toISOString().slice(0, 19).replace(/[T:]/g, "-")}.${extOf(take.blob)}`;
+  const name = recordingName("recording", take.at, extOf(take.blob));
   return (
     <li className="space-y-2 rounded-xl border bg-card p-3">
       {url && <MediaPreview kind="video" src={url} label={tx("Recording {number}",{number:n})} className="w-full rounded-lg bg-black" />}
