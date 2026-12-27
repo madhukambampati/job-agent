@@ -37,6 +37,7 @@ test("an immediate reload opens the converter once and still produces a PDF", as
   await convert(page);
   expect((await pageTexts((await saved(page)).bytes))[0]).toContain("Ready after reload");
   expect(navigations).toBe(2);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state)).toBe("activated");
 });
 
 const ROUTES = ["file-to-pdf", "epub-to-pdf", "html-to-pdf", "markdown-to-pdf", "odt-to-pdf", "rtf-to-pdf", "excel-to-pdf", "cbz-to-pdf"];

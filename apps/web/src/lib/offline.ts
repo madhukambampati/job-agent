@@ -8,11 +8,15 @@ let current: OfflineStatus = { bytes: 0, downloading: false, supported: false, c
 const emit = (p: Partial<OfflineStatus>) => { current = { ...current, ...p }; listeners.forEach((l) => l(current)); };
 
 const saveData = () => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+// CSS background images may be missing from Resource Timing when the worker
+// takes control. Keep explicit dependencies of visited pages for that first warm.
+const pageAssets = new Set<string>();
 
 async function post(type: "fill" | "status" | "cancel" | "warm") {
   const reg = await navigator.serviceWorker.ready;
   // Warm only already requested, same-origin built assets from before the worker took control.
-  const urls = type === "warm" ? performance.getEntriesByType("resource").map(r => new URL(r.name, location.href))
+  const urls = type === "warm" ? [...pageAssets, ...performance.getEntriesByType("resource").map(r => r.name)]
+    .map(name => new URL(name, location.href))
     .filter(u => u.origin === location.origin && !u.search && u.pathname.startsWith(import.meta.env.BASE_URL + "assets/"))
     .map(u => u.pathname) : undefined;
   reg.active?.postMessage({ type, urls });
@@ -31,15 +35,48 @@ export function registerOffline() {
   navigator.serviceWorker.addEventListener("message", (e: MessageEvent) => {
     if (e.data?.type === "status") emit({ cached: e.data.cached, total: e.data.total, bytes: e.data.bytes || 0, downloading: !!e.data.downloading });
   });
+  // An immediate reload can cancel a registration started by the outgoing
+  // document's load event. WebKit reports that cancellation as a page error.
+  let timer: number | undefined;
+  let leaving: BeforeUnloadEvent | undefined;
+  const leave = (event: BeforeUnloadEvent) => { leaving = event; };
+  const hide = () => window.clearTimeout(timer);
+  const schedule = () => {
+    hide();
+    timer = window.setTimeout(register, 150);
+  };
+  const restore = (event: PageTransitionEvent) => {
+    if (!event.persisted) return;
+    leaving = undefined;
+    schedule();
+  };
   const register = () => {
+    // A different handler may have cancelled the navigation to protect an edit.
+    if (leaving && !leaving.defaultPrevented) return;
+    window.removeEventListener("beforeunload", leave);
+    window.removeEventListener("pagehide", hide);
+    window.removeEventListener("pageshow", restore);
+    if (!navigator.onLine && navigator.serviceWorker.controller) {
+      void post("status");
+      return;
+    }
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).then(() => post(saveData() ? "status" : "warm")).catch(() => emit({ supported: false }));
   };
-  if (document.readyState === "complete") register();
-  else window.addEventListener("load", register, { once: true });
+  window.addEventListener("beforeunload", leave);
+  window.addEventListener("pagehide", hide);
+  window.addEventListener("pageshow", restore);
+  if (document.readyState === "complete") schedule();
+  else window.addEventListener("load", schedule, { once: true });
 }
 
 /** Keeps files that arrived after the first load, which the worker may not have seen, for offline use. */
-export const keepForOffline = () => { if (current.supported && !saveData()) void post("warm"); };
+export function keepForOffline(asset?: string) {
+  if (asset) {
+    if (pageAssets.has(asset)) return;
+    pageAssets.add(asset);
+  }
+  if (current.supported && !saveData() && navigator.onLine) void post("warm");
+}
 
 /** Asks the worker to download every remaining file now (Settings button). */
 export const downloadForOffline = () => { emit({ downloading: true }); void post("fill"); };

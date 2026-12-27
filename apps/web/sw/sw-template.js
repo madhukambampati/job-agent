@@ -19,8 +19,9 @@ async function fillRest(urls, signal, who) {
   const c = await caches.open(PRECACHE);
   const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname));
   const pending = [...new Set(urls)].filter(url => isProgram.has(url) && !have.has(url));
-  // Overlap network latency for explicit downloads. Keep passive warming serial.
-  const concurrency = signal ? 4 : 1;
+  // Cache the chunks of the opened tool together before a possible offline
+  // reload. The same four-request bound applies to explicit pack downloads.
+  const concurrency = 4;
   let next = 0, count = 0;
   async function download() {
     while (!signal?.aborted && next < pending.length) {
@@ -92,7 +93,7 @@ self.addEventListener("fetch", (event) => {
     // Hashed file names never change, so a cached copy is always right. ignoreVary: module imports send an
     // Origin header and servers answer "Vary: Origin", which would otherwise miss the copy cached at install.
     event.respondWith(caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); void caches.open(PRECACHE).then(c => c.put(req, copy)).catch(() => {}); }
+      if (res.ok) { const copy = res.clone(); event.waitUntil(caches.open(PRECACHE).then(c => c.put(req, copy)).catch(() => {})); }
       return res;
     })));
     return;

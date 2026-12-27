@@ -2,6 +2,7 @@ import QuickArt, { hasQuickArt } from "@/components/home/QuickArt";
 import { actionIcons } from "@/components/ActionIcon";
 import horizon from "@/components/home/horizon.webp";
 import { ToolLink } from "@/components/ToolLink";
+import { keepForOffline } from "@/lib/offline";
 import { useSearchTools, useToolQuery, setToolQuery } from "@/lib/tool-search";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -80,6 +81,7 @@ function AllTools() {
   usePageTitle(t("tools.title"));
   const { group, q: shared, sort } = Route.useSearch();
   const q = useToolQuery();
+  useLayoutEffect(() => keepForOffline(horizon), []);
   useLayoutEffect(() => { if (shared) setToolQuery(shared); }, [shared]);
   useLayoutEffect(() => () => setToolQuery(""), []);
   const searchInput = useRef<HTMLInputElement>(null);

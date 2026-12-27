@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { portraitPng } from "../../../modules/gov-center/test/samples";
 import { pdfText, samplePdf } from "../../../modules/pdf-tools/test/samples";
 import { expect, test } from "./fixtures";
+import { expectOfflineCopy } from "./offline-ready";
 
 test("a duplicate grade disables calculation until the scale is unambiguous", async ({ page }) => {
   await page.goto("/gpa-calculator");
@@ -98,7 +99,7 @@ test("the first merge and a repeat after reload work offline without the full pa
   await page.goto("/merge-pdf");
   await expect(page.getByRole("button", { name: "Merge PDFs" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-  await page.waitForLoadState("networkidle");
+  await expectOfflineCopy(page);
   await context.setOffline(true);
   try {
     for (const reload of [false, true]) {
