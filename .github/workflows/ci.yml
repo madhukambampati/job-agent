@@ -37,8 +37,8 @@ jobs:
         run: pnpm build
       - name: Size budgets for the built site
         run: pnpm --filter @platform/web budget
-      - name: WebKit offline navigation and PDF reload
-        run: pnpm --filter @platform/e2e exec playwright test -c playwright.webkit-local.config.ts offline-navigation.spec.ts functional-qa.spec.ts --grep offline --reporter=list
+      - name: WebKit rapid navigation, offline navigation and PDF reload
+        run: pnpm --filter @platform/e2e exec playwright test -c playwright.webkit-local.config.ts rapid-navigation.spec.ts offline-navigation.spec.ts functional-qa.spec.ts --grep "rapid navigation|offline" --reporter=list
       - name: Job agent tests
         run: pnpm test:job-agent
       - name: Job agent evals (deterministic suites, fail below floors)

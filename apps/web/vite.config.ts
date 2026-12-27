@@ -230,7 +230,9 @@ function serviceWorker(): Plugin {
         const shell = [...new Set([base, ...linked])];
         const assets = [...fs.readdirSync(path.join(outDir, "assets")).map((f) => `${base}assets/${f}`), `${base}sandbox/runner/`, `${base}sandbox/runner.js`].filter((u) => !shell.includes(u)).sort();
         const sizes = assets.map(url => fs.statSync(path.join(outDir, url.slice(base.length), url.endsWith("/") ? "index.html" : "")).size);
-        const version = crypto.createHash("sha256").update(JSON.stringify([shell, assets])).update(fs.readFileSync(path.join(outDir, "_headers"))).update(fs.readFileSync(path.join(outDir, "sandbox/runner.js"))).digest("hex").slice(0, 12);
+        const hash = crypto.createHash("sha256").update(JSON.stringify([shell, assets]));
+        for (const file of ["_headers", "sandbox/runner.js", "app-start.js"]) hash.update(fs.readFileSync(path.join(outDir, file)));
+        const version = hash.digest("hex").slice(0, 12);
         const src = fs.readFileSync(path.resolve(__dirname, "sw/sw-template.js"), "utf8")
           .replace("__VERSION__", version).replace("__BASE__", base).replace("__PYTHON__", base + PYODIDE_PATH)
           .replace("__SIZES__", JSON.stringify(sizes)).replace("__SHELL__", JSON.stringify(shell)).replace("__ASSETS__", JSON.stringify(assets));
