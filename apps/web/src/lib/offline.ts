@@ -50,13 +50,26 @@ export function registerOffline() {
   // the first real page a chance to settle before requesting sw.js. WebKit
   // reports a registration interrupted by another navigation as a page error.
   let timer: number | undefined;
+  let frame: number | undefined;
   const scheme = window.matchMedia("(prefers-color-scheme: dark)");
   let leaving: BeforeUnloadEvent | undefined;
   const leave = (event: BeforeUnloadEvent) => { leaving = event; };
-  const hide = () => window.clearTimeout(timer);
+  const hide = () => {
+    window.clearTimeout(timer);
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
+  };
+  const afterPaint = () => {
+    // A timer can expire while WebKit is busy rendering. Allow a full
+    // paint so pending media and page changes can cancel this request.
+    frame = window.requestAnimationFrame(() => {
+      frame = window.requestAnimationFrame(register);
+    });
+  };
   const schedule = () => {
     hide();
-    timer = window.setTimeout(register, 1000);
+    frame = window.requestAnimationFrame(() => {
+      timer = window.setTimeout(afterPaint, 1000);
+    });
   };
   const restore = (event: PageTransitionEvent) => {
     if (!event.persisted) return;
