@@ -12,15 +12,21 @@ const saveData = () => Boolean((navigator as Navigator & { connection?: { saveDa
 // takes control. Keep explicit dependencies of visited pages for that first warm.
 const pageAssets = new Set<string>();
 
-async function post(type: "fill" | "status" | "cancel" | "warm") {
-  const reg = await navigator.serviceWorker.ready;
-  // Warm only already requested, same-origin built assets from before the worker took control.
-  const urls = type === "warm" ? [...pageAssets, ...performance.getEntriesByType("resource").map(r => r.name)]
+function openedAssets() {
+  // Preloads can still be in flight or missing from WebKit's timing buffer.
+  const links = document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"], link[rel="stylesheet"], link[rel="preload"]');
+  const paths = [...pageAssets, ...Array.from(links, link => link.href), ...performance.getEntriesByType("resource").map(r => r.name)]
     .map(name => new URL(name, location.href))
-    .filter(u => u.origin === location.origin && !u.search && u.pathname.startsWith(import.meta.env.BASE_URL + "assets/"))
-    .map(u => u.pathname) : undefined;
+    .filter(u => u.origin === location.origin && !u.search && !u.hash && u.pathname.startsWith(import.meta.env.BASE_URL + "assets/"))
+    .map(u => u.pathname);
+  return [...new Set(paths)];
+}
+
+async function post(type: "fill" | "status" | "cancel" | "warm", active?: ServiceWorker) {
+  const worker = active ?? navigator.serviceWorker.controller ?? (await navigator.serviceWorker.ready).active;
+  const urls = type === "warm" ? openedAssets() : undefined;
   // A tab navigating during activation can miss the worker's initial claim.
-  reg.active?.postMessage({ type, urls, claim: !navigator.serviceWorker.controller });
+  worker?.postMessage({ type, urls, claim: !navigator.serviceWorker.controller });
 }
 
 /** Registers the worker in production builds. The full offline pack requires a user action. */
@@ -34,15 +40,17 @@ export function registerOffline() {
   }
   emit({ supported: true, saveData: saveData() });
   navigator.serviceWorker.addEventListener("message", (e: MessageEvent) => {
+    if (e.data?.type === "opened-assets") {
+      e.ports[0]?.postMessage(saveData() || !navigator.onLine ? [] : openedAssets());
+    }
     if (e.data?.type === "status") emit({ cached: e.data.cached, total: e.data.total, bytes: e.data.bytes || 0, downloading: !!e.data.downloading });
   });
+  // An update can take over even when this document started uncontrolled.
+  const refresh = () => void post(saveData() || !navigator.onLine ? "status" : "warm");
+  navigator.serviceWorker.addEventListener("controllerchange", refresh);
   // The existing controller already handles navigation and browser-managed
   // updates. Avoid a second registration request on every page.
   if (navigator.serviceWorker.controller) {
-    // If a release takes over this tab, the outgoing worker may have saved
-    // these resources only in the cache that activation just retired.
-    const refresh = () => void post(saveData() || !navigator.onLine ? "status" : "warm");
-    navigator.serviceWorker.addEventListener("controllerchange", refresh);
     refresh();
     return;
   }
@@ -50,6 +58,7 @@ export function registerOffline() {
   // the first real page a chance to settle before requesting sw.js. WebKit
   // reports a registration interrupted by another navigation as a page error.
   let timer: number | undefined;
+  let deadline: number | undefined;
   let frame: number | undefined;
   let generation = 0;
   const scheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -58,6 +67,7 @@ export function registerOffline() {
   const hide = () => {
     generation++;
     window.clearTimeout(timer);
+    window.clearTimeout(deadline);
     if (frame !== undefined) window.cancelAnimationFrame(frame);
   };
   const afterPaint = () => {
@@ -69,10 +79,14 @@ export function registerOffline() {
   };
   const schedule = (change?: MediaQueryListEvent) => {
     hide();
+    const settle = change ? 2000 : 1000;
+    // WebKit can suspend animation frames while a new tab is starting.
+    // Bound the paint wait even when the first frame never arrives.
+    deadline = window.setTimeout(register, settle + 400);
     frame = window.requestAnimationFrame(() => {
       // An OS appearance transition can span several paints on a busy
       // device. Only this transition gets a second settling interval.
-      timer = window.setTimeout(afterPaint, change ? 2000 : 1000);
+      timer = window.setTimeout(afterPaint, settle);
     });
   };
   const restore = (event: PageTransitionEvent) => {
@@ -81,6 +95,8 @@ export function registerOffline() {
     schedule();
   };
   const register = async () => {
+    // Whichever path won cancels the other before the first async lookup.
+    hide();
     const currentGeneration = generation;
     // A previous page can finish installing while this one is loading.
     // Resolve its registration before queuing another script request.
@@ -92,11 +108,18 @@ export function registerOffline() {
     window.removeEventListener("beforeunload", leave);
     window.removeEventListener("pagehide", hide);
     window.removeEventListener("pageshow", restore);
-    if (navigator.serviceWorker.controller || existing?.active) {
-      void post(saveData() || !navigator.onLine ? "status" : "warm");
+    const active = navigator.serviceWorker.controller ?? existing?.active;
+    if (active) {
+      void post(saveData() || !navigator.onLine ? "status" : "warm", active);
       return;
     }
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).then(() => post(saveData() ? "status" : "warm")).catch(() => emit({ supported: false }));
+    try {
+      if (!existing?.installing && !existing?.waiting) await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
+      // The normal controllerchange listener warms late assets. If the initial
+      // claim missed this tab, explicitly ask the active worker to take it.
+      const ready = await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller && ready.active) void post("status", ready.active);
+    } catch { emit({ supported: false }); }
   };
   // A theme change starts another render. WebKit may still be waiting to
   // deliver beforeunload for a reload requested during that transition.

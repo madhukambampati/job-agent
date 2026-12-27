@@ -1,6 +1,54 @@
 import { expect, test } from "./fixtures";
 import { expectOfflineCopy } from "./offline-ready";
 
+test("the first offline reload can search immediately on worker activation", async ({ page, context }) => {
+  await page.goto("/tools");
+  const search = async () => {
+    await page.locator("#tool-search").fill("invigilator");
+    await expect(page.locator("a[data-tool-result]")).toHaveAttribute("href", "/exam-seating-plan");
+  };
+  await search();
+  // Do not poll caches or wait for network idle. The first active controller
+  // must already have the directory, its image and the lazy keyword index.
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated", null, { polling: 20, timeout: 5000 });
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await search();
+    await page.locator("main header").evaluate(async header => {
+      const src = getComputedStyle(header).backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
+      if (!src) throw new Error("Missing directory image");
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+    });
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("offline startup on a new PDF page does not depend on animation frames", async ({ page, context }) => {
+  // Reproduce a throttled WebKit tab. Leave timers, storage, network and
+  // the service worker untouched. The reload uses real animation frames.
+  await page.addInitScript(() => {
+    if (performance.getEntriesByType("navigation").some(entry => (entry as PerformanceNavigationTiming).type === "reload")) return;
+    const original = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = fn => document.querySelector("body > main.prerender")
+      ? original(fn) : window.setTimeout(() => fn(performance.now()), 6500);
+  });
+  await page.goto("/merge-pdf");
+  const button = page.getByRole("button", { name: "Merge PDFs", exact: true });
+  await expect(button).toBeVisible();
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated", null, { polling: 20, timeout: 5000 });
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expect(button).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
 test("an offline copy is refreshed when a new worker takes over a controlled page", async ({ page }) => {
   await page.goto("/tools");
   await expect(page.locator("#tool-search")).toBeVisible();
