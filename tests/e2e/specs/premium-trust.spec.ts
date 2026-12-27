@@ -59,17 +59,31 @@ test("premium restore: cancel, corrupt payload and unsupported versions preserve
 
 test("premium restore: interrupted local settings replacement recovers on reload", async ({ page }) => {
   await page.goto("/settings");
+  // Opening IndexedDB before the app has migrated it creates an empty database.
+  await expect(page.locator("#main h1")).toHaveText("Settings and your data");
   await page.evaluate(async () => {
     localStorage.setItem("site.favourites", '["word-counter"]');
     const previousLocal = Object.fromEntries(Object.entries(localStorage));
     await new Promise<void>((resolve, reject) => {
       const request = indexedDB.open("platform");
-      request.onsuccess = () => { const db = request.result; const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put({ version: 1, previousLocal }, "system.restore-journal"); tx.oncomplete = () => { db.close(); resolve(); }; tx.onerror = () => reject(tx.error); };
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains("kv")) {
+          db.close();
+          reject(new Error("Settings opened without a migrated storage database"));
+          return;
+        }
+        const tx = db.transaction("kv", "readwrite");
+        tx.objectStore("kv").put({ version: 1, previousLocal }, "system.restore-journal");
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+      };
     });
     localStorage.clear(); localStorage.setItem("site.favourites", '["json-formatter"]');
   });
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings and your data");
+  await expect(page.locator("#main h1")).toHaveText("Settings and your data");
   expect(await page.evaluate(() => localStorage.getItem("site.favourites"))).toBe('["word-counter"]');
 });
 

@@ -38,7 +38,11 @@ export function registerOffline() {
   // The existing controller already handles navigation and browser-managed
   // updates. Avoid a second registration request on every page.
   if (navigator.serviceWorker.controller) {
-    void post(saveData() || !navigator.onLine ? "status" : "warm");
+    // If a release takes over this tab, the outgoing worker may have saved
+    // these resources only in the cache that activation just retired.
+    const refresh = () => void post(saveData() || !navigator.onLine ? "status" : "warm");
+    navigator.serviceWorker.addEventListener("controllerchange", refresh);
+    refresh();
     return;
   }
   // Cold visits often pass through several pages in quick succession. Give

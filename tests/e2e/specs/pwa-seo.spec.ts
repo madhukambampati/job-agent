@@ -155,6 +155,21 @@ test("a prerendered page becomes the working app, and the description follows na
   await expectAccessible(page);
 });
 
+test("Settings keeps the install offer if it arrives during page load", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.addEventListener("load", () => {
+      const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+        prompt: async () => {},
+        userChoice: Promise.resolve({ outcome: "accepted" }),
+      });
+      window.dispatchEvent(event);
+    }, { once: true });
+  });
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Install as an app" }).click();
+  await expect(page.getByText("Installed as an app on this device.")).toBeVisible();
+});
+
 test("Settings offers to install the site when the browser allows it", async ({ page }) => {
   await page.goto("/settings");
   // Without the browser's install event, Settings explains where to find install in the menu.

@@ -1,6 +1,30 @@
 import { expect, test } from "./fixtures";
 import { expectOfflineCopy } from "./offline-ready";
 
+test("an offline copy is refreshed when a new worker takes over a controlled page", async ({ page }) => {
+  await page.goto("/tools");
+  await expect(page.locator("#tool-search")).toBeVisible();
+  await expectOfflineCopy(page);
+  await page.reload();
+  await expect(page.locator("#tool-search")).toBeVisible();
+  await expectOfflineCopy(page);
+  // Model retirement of the old worker's copy in this isolated browser context.
+  const background = await page.locator("main header").evaluate(header =>
+    getComputedStyle(header).backgroundImage.match(/url\("([^"]+)"\)/)?.[1],
+  );
+  expect(background).toBeTruthy();
+  const removed = await page.evaluate(async src => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith("precache-")) await (await caches.open(key)).delete(src, { ignoreVary: true });
+    }
+    const missing = !(await caches.match(src, { ignoreVary: true }));
+    navigator.serviceWorker.dispatchEvent(new Event("controllerchange"));
+    return missing;
+  }, background!);
+  expect(removed).toBe(true);
+  await expect.poll(() => page.evaluate(async src => !!(await caches.match(src, { ignoreVary: true }))?.ok, background!)).toBe(true);
+});
+
 // Exercise the browser's offline switch, with no route mocks or synthetic responses.
 // A page already in memory can work even when a new document cannot reach the worker.
 for (const [path, title] of [["/tools", "All tools"], ["/id-card-maker", "Page not found"]] as const) {

@@ -17,6 +17,8 @@ const notify = () => listeners.forEach((l) => l());
 export function listenForInstall() {
   if (typeof window === "undefined") return;
   installed = window.matchMedia?.("(display-mode: standalone)").matches ?? false;
+  const startup = window as Window & { takeInstallPrompt?: () => PromptEvent | null };
+  deferred = startup.takeInstallPrompt?.() ?? deferred;
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferred = e as PromptEvent;
