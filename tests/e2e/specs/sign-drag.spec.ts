@@ -21,10 +21,12 @@ test.beforeEach(async ({ page }) => {
   await expect(save(page)).toBeEnabled();
 });
 
-// Go through Chromium's input pipeline so touch-action, scrolling and pointer capture are exercised.
+// Chromium supports continuous touch input via CDP. Playwright's WebKit driver
+// supports taps, so use mouse input for continuous pointer drags there.
 type Point = { x: number; y: number };
 async function drag(page: Page, touch: boolean, from: Point, to: Point, held?: () => Promise<void>) {
-  const session = touch ? await page.context().newCDPSession(page) : null;
+  const chromiumTouch = touch && page.context().browser()?.browserType().name() === "chromium";
+  const session = chromiumTouch ? await page.context().newCDPSession(page) : null;
   if (session) {
     await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
     try {
@@ -142,7 +144,7 @@ test("after saving, taps on the PDF leave a drawn signature and its download int
   await expectSignedPages(page, [1, 0]);
 });
 
-test("scrolling the paper leaves the mark in place, while tap and keyboard can move it", async ({ page, isMobile }) => {
+test("scrolling the paper leaves the mark in place, while tap and keyboard can move it", async ({ page, isMobile, browserName }) => {
   await center(scroll(page));
   const area = (await scroll(page).boundingBox())!;
   const x = area.x + area.width * 0.25, y = area.y + area.height * 0.65;
@@ -150,7 +152,9 @@ test("scrolling the paper leaves the mark in place, while tap and keyboard can m
   const vertical = page.getByRole("slider", { name: /Vertical position/ });
   const before = [await horizontal.inputValue(), await vertical.inputValue()];
   const initial = await scroll(page).evaluate(el => el.scrollTop);
-  if (isMobile) await drag(page, true, { x, y }, { x, y: y - 120 });
+  // Mobile WebKit has no wheel input. Scroll the focusable PDF region by keyboard.
+  if (isMobile && browserName === "webkit") await scroll(page).press("PageDown");
+  else if (isMobile) await drag(page, true, { x, y }, { x, y: y - 120 });
   else {
     await page.mouse.move(x, y);
     await page.mouse.wheel(0, 120);
@@ -244,18 +248,20 @@ test("page switches preserve a custom placement and size for pointer, keyboard a
   await expectSignedPages(page, [0, 1]);
 });
 
-test("unsaved signature prompts before reload, saving clears the prompt and editing restores it", async ({ page }) => {
+test("unsaved signature prompts before reload, saving clears the prompt and editing restores it", async ({ page, browserName }) => {
   await page.getByLabel("Your name").press("End");
   const guarded = () => page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable:true })));
   await expect.poll(guarded).toBe(true);
   const dialog = page.waitForEvent("dialog", { timeout: 8000 });
-  const session = await page.context().newCDPSession(page);
-  const reload = session.send("Page.reload");
+  const session = browserName === "chromium" ? await page.context().newCDPSession(page) : null;
+  // Start the reload without waiting for a navigation that the dialog will cancel.
+  const reload = session ? session.send("Page.reload")
+    : page.evaluate(() => { setTimeout(() => location.reload(), 0); });
   const prompt = await dialog;
   expect(prompt.type()).toBe("beforeunload");
   await prompt.dismiss();
   await reload;
-  await session.detach();
+  await session?.detach();
   await expect(mark(page)).toHaveCount(1);
   await save(page).click();
   await expect(download(page)).toBeVisible();

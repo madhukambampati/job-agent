@@ -6,6 +6,8 @@
 
 The keyboard test determines WebKit's link key using a plain HTML control before opening the application. CI now exercises this assertion, PDF navigation across five tools with a final offline reload, an initial disconnect and interrupted service worker operations. Local build, lint, size budgets, 69 web unit tests and six isolated recovery checks in WebKit and Chrome passed. Physical devices were outside this test.
 
+The expanded preview run surfaced six Sign PDF tests using Chromium-only DevTools calls in WebKit. WebKit now uses pointer drags, mobile taps, PageDown for the document region and a native reload prompt. The Chromium touch path and all signing assertions remain in place. The corrected preview signing suite passed nine WebKit and eighteen Chrome checks.
+
 **27 December 2026 · Production audit and offline execution.** Added exact-hash offline startup for the isolated JavaScript runner, a separate startup failure state and service worker guards during appearance changes. Search now handles short title typos, common PDF queries and keyboard selection. Corrected dropdown and navigation sizing, category titles and empty and singular suggestions. Personal pages retain their intentional noindex exclusions.
 
 PDF fixes cover wrapped JPEGs, large scan headings, specialized format checks, duplicate filename suffixes and form-free inputs. Timer settings block invalid starts. Generated passwords clear on option edits. Spreadsheet exports mark formulas without saved results and prompt users to recalculate. Video exports validate ranges and crops, re-encode trims and request permission before using Opus in MP4. Recording names use local time. DPI output handles location data and upload size limits use explicit byte counts.
