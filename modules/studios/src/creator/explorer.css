@@ -112,8 +112,11 @@ html:has(.ch-pop[open]){overflow:hidden}
  .ch-body{padding:13px}
  .ch-actions button:first-child{padding-inline:8px}
 }
-.ch-tabs{display:flex;gap:3px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;min-width:0;border-bottom:1px solid var(--border);padding-bottom:6px}
-.ch-tabs button{min-height:42px;flex:1 0 auto;padding:9px 12px;white-space:nowrap;border-radius:10px}
+/* Keep every workspace reachable without horizontally scrolling a button into place. */
+.ch-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));container-type:inline-size;gap:3px;min-width:0;border-bottom:1px solid var(--border);padding-bottom:6px}
+.ch-tabs button{grid-column:span 4;min-height:44px;padding:4px 6px;white-space:normal;border-radius:10px}
+@container(min-width:34rem){.ch-tabs button{grid-column:span 2}}
+@container(min-width:62rem){.ch-tabs button{grid-column:span 1}}
 .ch-tabs button:focus-visible{outline-offset:-3px}
 #hook-filters{display:contents}
 .ch-filters .ch-toggle{display:none}
@@ -126,5 +129,4 @@ html:has(.ch-pop[open]){overflow:hidden}
  .ch-hero{min-height:182px;padding:16px}
  .ch-stack{inset-inline-end:4%;width:30%;top:21%}
  .ch-count{min-height:48px}
- .ch-tabs{scrollbar-width:none}
 }

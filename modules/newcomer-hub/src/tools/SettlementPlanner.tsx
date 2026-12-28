@@ -1,4 +1,5 @@
-import { useRememberedFields } from "@platform/ui";
+import { useEffect } from "react";
+import { requestOfflineStartup, useRememberedFields } from "@platform/ui";
 import { resourceById } from "../directory";
 import { progress, STAGES, visibleTasks, type Stage } from "../engine";
 import { card, Disclaimer, SourceLink } from "../components";
@@ -10,6 +11,12 @@ export default function SettlementPlanner() {
     keys: { student: "newcomer.plan.student", done: "newcomer.plan.done" },
     initial: { student: false, done: {} as Record<string, boolean> },
   });
+  // A second tab can edit and reload this checklist before passive worker
+  // registration settles. Start when saving is enabled, once per opt-in.
+  useEffect(() => {
+    if (remember) requestOfflineStartup();
+  }, [remember]);
+
   const tasks = visibleTasks(student);
   const p = progress(done, tasks);
   return (
