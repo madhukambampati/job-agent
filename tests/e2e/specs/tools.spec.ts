@@ -70,10 +70,10 @@ test.describe("home", () => {
     await expectAccessible(page);
   });
 
-  test("the menu works on small screens", async ({ page, isMobile }) => {
-    test.skip(!isMobile, "The sidebar is always visible on wide screens.");
+  test("the home menu works on desktop and mobile", async ({ page }) => {
     await page.goto("/");
     const menu = page.getByRole("button", { name: "Menu", exact: true });
+    await expect(menu).toBeVisible();
     await menu.focus();
     await menu.press("Enter");
     await expect(page.getByRole("button",{name:"Close menu"})).toBeFocused();

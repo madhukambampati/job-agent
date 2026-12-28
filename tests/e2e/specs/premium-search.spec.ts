@@ -1,4 +1,4 @@
-import { expect, expectAccessible, test } from "./fixtures";
+import { expect, expectAccessible, linkTabKey, test } from "./fixtures";
 
 test("live task search finds real destinations immediately and supports keyboard navigation", async ({ page }) => {
   await page.goto("/");
@@ -143,14 +143,7 @@ test("search ranks close titles, announces a single suggestion and clears an emp
 });
 
 test("the focused skip link, menu controls and document name fit their regions", async ({ page, browserName, context }) => {
-  let linkKey = "Tab";
-  if (browserName === "webkit") {
-    // With some macOS keyboard settings, only Option+Tab includes links.
-    // Probe plain HTML first so an app focus regression cannot change the key.
-    await page.setContent('<a href="#target">Link</a><input id="target">');
-    await page.keyboard.press("Tab");
-    if (await page.locator("input:focus").count()) linkKey = "Alt+Tab";
-  }
+  const linkKey = await linkTabKey(page, browserName);
   const failures: string[] = [];
   context.on("requestfailed", request => {
     if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
