@@ -2064,6 +2064,7 @@
   "Record my microphone": "تسجيل الميكروفون",
   "Your recordings (this tab only)": "تسجيلاتك (هذا التبويب فقط)",
   "Allow access only to what you want to record. Stop ends capture. Your recording stays on this device.": "اسمح بالوصول فقط لما تريد تسجيله. ينتهي التسجيل عند الضغط على إيقاف ويبقى على هذا الجهاز.",
+  "Microphone active. Waiting for audio…": "الميكروفون نشط. في انتظار الصوت…",
   "Waiting for permission…": "بانتظار الإذن…",
   "Start recording": "بدء التسجيل",
   "Resume": "متابعة",

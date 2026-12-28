@@ -2064,6 +2064,7 @@
   ["Record my microphone", "నా మైక్రోఫోన్ రికార్డ్ చేయండి", "मेरा माइक्रोफ़ोन रिकॉर्ड करें", "Grabar mi micrófono", "تسجيل الميكروفون"],
   ["Your recordings (this tab only)", "మీ రికార్డింగ్‌లు (ఈ ట్యాబ్‌లోనే)", "आपकी रिकॉर्डिंग (इसी टैब में)", "Tus grabaciones (solo en esta pestaña)", "تسجيلاتك (هذا التبويب فقط)"],
   ["Allow access only to what you want to record. Stop ends capture. Your recording stays on this device.", "రికార్డ్ చేయాలనుకున్న వాటికే అనుమతి ఇవ్వండి. ఆపు నొక్కితే రికార్డింగ్ ముగుస్తుంది. ఇది ఈ పరికరంలోనే ఉంటుంది.", "जिसे रिकॉर्ड करना है सिर्फ़ उसी की अनुमति दें। रोकें दबाने पर रिकॉर्डिंग बंद होगी। यह इसी डिवाइस पर रहेगी।", "Permite el acceso solo a lo que quieras grabar. Pulsa Detener para terminar. La grabación queda en este dispositivo.", "اسمح بالوصول فقط لما تريد تسجيله. ينتهي التسجيل عند الضغط على إيقاف ويبقى على هذا الجهاز."],
+  ["Microphone active. Waiting for audio…", "మైక్రోఫోన్ ఆన్‌లో ఉంది. ఆడియో కోసం వేచి ఉన్నాం…", "माइक्रोफ़ोन चालू है। ऑडियो की प्रतीक्षा है…", "Micrófono activo. Esperando audio…", "الميكروفون نشط. في انتظار الصوت…"],
   ["Waiting for permission…", "అనుమతి కోసం వేచి ఉన్నాం…", "अनुमति की प्रतीक्षा…", "Esperando permiso…", "بانتظار الإذن…"],
   ["Start recording", "రికార్డింగ్ మొదలుపెట్టండి", "रिकॉर्डिंग शुरू करें", "Iniciar grabación", "بدء التسجيل"],
   ["Resume", "కొనసాగించు", "जारी रखें", "Continuar", "متابعة"],

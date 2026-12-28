@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { recorderMime } from "../audio/browser";
 
-export type RecorderState = "idle" | "asking" | "recording" | "paused" | "denied" | "unsupported" | "error";
+export type RecorderState = "idle" | "asking" | "starting" | "recording" | "paused" | "denied" | "unsupported" | "error";
 
+const AUDIO_SLICE_MS = 200;
 export const MAX_RECORDING_SECONDS = 60 * 60 * 2; // 2 hours
 
 export function recordingSupported(): boolean {
@@ -36,6 +37,7 @@ export function useStreamRecorder(kind: "audio" | "video") {
   const done = useRef<((b: Blob | null, seconds: number) => void) | null>(null);
   const accumulated = useRef(0);
   const since = useRef(0);
+  const waitingForAudio = useRef(false);
   const pausedAtStop = useRef(false);
 
   const mounted = useRef(false);
@@ -77,7 +79,7 @@ export function useStreamRecorder(kind: "audio" | "video") {
     };
   }, [release]);
 
-  const watchLevel = (s: MediaStream) => {
+  const watchLevel = (s: MediaStream, onSignal: () => void) => {
     if (!s.getAudioTracks().length) return;
     try {
       const ctx = new AudioContext();
@@ -89,8 +91,10 @@ export function useStreamRecorder(kind: "audio" | "video") {
         an.getFloatTimeDomainData(buf);
         let p = 0;
         for (const v of buf) p = Math.max(p, Math.abs(v));
+        if (meter.current?.ctx !== ctx) return;
+        if (p > 0) onSignal();
         setLevel(p);
-        meter.current!.raf = requestAnimationFrame(tick);
+        meter.current.raf = requestAnimationFrame(tick);
       };
       meter.current = { ctx, raf: requestAnimationFrame(tick) };
     } catch { /* level meter is optional */ }
@@ -112,10 +116,27 @@ export function useStreamRecorder(kind: "audio" | "video") {
     stream.current = s; rec.current = r; chunks.current = []; done.current = onStop;
     accumulated.current = 0; since.current = performance.now(); pausedAtStop.current = false; setElapsed(0);
     let failed = false;
+    // WebKit can report a running recorder long before the first microphone
+    // samples. Keep the recorder live (including its first packet) and Stop
+    // available. An encoded packet also works for completely silent input.
+    waitingForAudio.current = kind === "audio";
+    const audioReady = () => {
+      if (!waitingForAudio.current || failed || rec.current !== r || r.state !== "recording") return;
+      waitingForAudio.current = false;
+      // Credit up to the first packet, excluding time waiting for the device.
+      // Only the displayed clock changes. Never pad or trim recorded bytes.
+      since.current = Math.max(since.current, performance.now() - AUDIO_SLICE_MS);
+      setState("recording");
+    };
     r.onerror = () => { failed = true; };
-    r.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
+    r.ondataavailable = (e) => {
+      if (!e.data.size || rec.current !== r) return;
+      chunks.current.push(e.data);
+      audioReady();
+    };
     r.onstop = () => {
-      const seconds = accumulated.current + (pausedAtStop.current ? 0 : (performance.now() - since.current) / 1000);
+      if (rec.current !== r) return;
+      const seconds = accumulated.current + (pausedAtStop.current || waitingForAudio.current ? 0 : (performance.now() - since.current) / 1000);
       const blob = !failed && chunks.current.length ? new Blob(chunks.current, { type: r.mimeType || mime || (kind === "audio" ? "audio/webm" : "video/webm") }) : null;
       release();
       setState(blob ? "idle" : "error");
@@ -126,15 +147,20 @@ export function useStreamRecorder(kind: "audio" | "video") {
     };
     // The user can also end sharing from the browser's own controls.
     s.getTracks().forEach((t) => t.addEventListener("ended", () => { if (r.state !== "inactive") { pausedAtStop.current = r.state === "paused"; r.stop(); } }));
-    try { r.start(1000); }
+    try { r.start(waitingForAudio.current ? AUDIO_SLICE_MS : 1000); }
     catch {
       done.current = null;
       release(); setState("error"); setError("Recording could not start. Check the selected input and retry.");
       return false;
     }
-    setState("recording");
-    watchLevel(s);
+    setState(waitingForAudio.current ? "starting" : "recording");
+    watchLevel(s, audioReady);
     timer.current = window.setInterval(() => {
+      if (waitingForAudio.current) {
+        // A stalled input must not leave the microphone open indefinitely.
+        if (performance.now() - since.current >= 8000 && r.state === "recording") r.stop();
+        return;
+      }
       const t = accumulated.current + (r.state === "recording" ? (performance.now() - since.current) / 1000 : 0);
       setElapsed(t);
       if (t >= MAX_RECORDING_SECONDS && r.state === "recording") r.stop();
@@ -145,11 +171,19 @@ export function useStreamRecorder(kind: "audio" | "video") {
   const stop = useCallback(() => { if (rec.current && rec.current.state !== "inactive") { pausedAtStop.current = rec.current.state === "paused"; rec.current.stop(); } }, []);
   const pause = useCallback(() => {
     const r = rec.current;
-    if (r?.state === "recording") { r.pause(); accumulated.current += (performance.now() - since.current) / 1000; setState("paused"); }
+    if (r?.state === "recording") {
+      r.pause();
+      if (!waitingForAudio.current) accumulated.current += (performance.now() - since.current) / 1000;
+      setState("paused");
+    }
   }, []);
   const resume = useCallback(() => {
     const r = rec.current;
-    if (r?.state === "paused") { r.resume(); since.current = performance.now(); setState("recording"); }
+    if (r?.state === "paused") {
+      r.resume();
+      since.current = performance.now();
+      setState(waitingForAudio.current ? "starting" : "recording");
+    }
   }, []);
   const fail = useCallback((e: unknown, what: string) => {
     const name = (e as { name?: string })?.name;
