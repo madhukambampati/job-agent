@@ -57,6 +57,11 @@ export function registerOffline() {
   // Cold visits often pass through several pages in quick succession. Give
   // the first real page a chance to settle before requesting sw.js. WebKit
   // reports a registration interrupted by another navigation as a page error.
+  // A same-origin document was replaced before any worker took control.
+  // Give a sequence of hard navigations time to settle, without storing any
+  // history. Keep the first visit, reload, explicit actions and upper bound.
+  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  const stableMs = navigation?.type === "navigate" && navigation.unloadEventEnd > 0 ? 1800 : 800;
   let timer: number | undefined;
   let deadline: number | undefined;
   let frame: number | undefined;
@@ -107,7 +112,7 @@ export function registerOffline() {
       const paint = (now: number) => {
         if (token !== generation) return;
         if (!previous || now - previous > 64) since = now;
-        else if (delay || now - since >= 800) { queue(); return; }
+        else if (delay || now - since >= stableMs) { queue(); return; }
         previous = now;
         frame = window.requestAnimationFrame(paint);
       };

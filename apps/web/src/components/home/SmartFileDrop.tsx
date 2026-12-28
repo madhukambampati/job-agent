@@ -1,7 +1,7 @@
 import { GlobalSearch } from "@/components/shell/TopBar";
 import horizon from "./horizon.webp";
 import harbor from "./harbor.webp";
-import { ToolText } from "@platform/ui";
+import { requestOfflineStartup, ToolText } from "@platform/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Users, ShieldCheck, Lock, Upload, X } from "lucide-react";
 import { sendFiles, targetsFor } from "@platform/core";
@@ -42,7 +42,8 @@ export function SmartFileDrop({ children }: { children: ReactNode }) {
     finally { if (id === generation.current) setBusy(false); }
   };
   const open = (route: string, selected: File[]) => {
-    if (!sendFiles(route, selected, t("drop.from"))) setMessage(t("drop.failed"));
+    if (sendFiles(route, selected, t("drop.from"))) requestOfflineStartup();
+    else setMessage(t("drop.failed"));
   };
   const suggestions = (selected: SmartFile[]) => {
     const usable = selected.filter(f => !f.issue);
