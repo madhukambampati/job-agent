@@ -134,8 +134,35 @@ test.describe("Video", () => {
   });
 
   test("crop to a square and rotate a vertical video", async ({ page }) => {
-    let p = await probe((await quick(page, "/crop-video", "clip.mp4", "Crop video", () => page.getByRole("button", { name: "Square" }).click())).bytes);
+    const crop = await quick(page, "/crop-video", "clip.mp4", "Crop video", () => page.getByRole("button", { name: "Square" }).click());
+    let p = await probe(crop.bytes);
     expect([p.width, p.height]).toEqual([240, 240]);
+    // In this test pattern the centre crop has green and magenta at these
+    // positions. Squeezing the whole image into a square gives red and cyan.
+    const bands = await page.evaluate(async (bytes) => {
+      const player = document.createElement("video");
+      const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "video/mp4" }));
+      try {
+        player.muted = true;
+        player.playsInline = true;
+        player.preload = "auto";
+        await new Promise<void>((resolve, reject) => {
+          player.onloadeddata = () => resolve();
+          player.onerror = () => reject(new Error("Could not decode the cropped MP4"));
+          player.src = url;
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 240;
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(player, 0, 0);
+        return [26, 214].map(x => Array.from(ctx.getImageData(x, 166, 1, 1).data).slice(0, 3).map(v => v > 128));
+      } finally {
+        player.removeAttribute("src");
+        player.load();
+        URL.revokeObjectURL(url);
+      }
+    }, crop.bytes);
+    expect(bands).toEqual([[false, true, false], [true, false, true]]);
 
     p = await probe((await quick(page, "/rotate-video", "tall.webm", "Rotate video")).bytes);
     expect([p.width, p.height]).toEqual([320, 240]);

@@ -101,7 +101,7 @@ export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: bo
     const videoChange = video && (video.forceTranscode || video.process || video.width || video.height || video.crop || video.rotate || video.flip);
     // MP4 conversion must not silently remux WebM's VP9 video into an Apple-incompatible file.
     if (!video?.discard && sourceVideo && (kind === "mp4" || kind === "webm") && (videoChange || kind === "webm" || sourceVideo.codec !== "avc")) {
-      const { video: codec } = await pickCodecs(kind, video?.width ?? s.width, video?.height ?? s.height);
+      const { video: codec } = await pickCodecs(kind, video?.processedWidth ?? video?.width ?? s.width, video?.processedHeight ?? video?.height ?? s.height);
       if (!codec) throw new VideoError(`This browser can't encode ${kind === "mp4" ? "H.264 for MP4" : "WebM"} video at that size. Try the other file type or a smaller size.`);
       video = { ...video, codec };
     }
@@ -316,7 +316,22 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
         case "crop": {
           const c = crop;
           setBusy("Cropping…");
-          await vid({ video: { crop: c, width: c.width, height: c.height, fit: "fill" } }, "cropped");
+          // WebKit can ignore the source rectangle of drawImage(VideoFrame, …)
+          // and squeeze the full picture into the crop. Draw at full size on
+          // a translated canvas so its bounds clip the unwanted edges instead.
+          const canvas = document.createElement("canvas");
+          canvas.width = c.width;
+          canvas.height = c.height;
+          const ctx = canvas.getContext("2d", { alpha: false });
+          if (!ctx) throw new VideoError("Your browser could not create the crop area.");
+          ctx.translate(-c.left, -c.top);
+          await vid({ video: {
+            processedWidth: c.width, processedHeight: c.height,
+            process(sample) {
+              ctx.drawImage(sample.toCanvasImageSource(), 0, 0, sample.displayWidth, sample.displayHeight);
+              return canvas;
+            },
+          } }, "cropped");
           break;
         }
         case "resize": {

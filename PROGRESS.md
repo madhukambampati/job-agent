@@ -2,6 +2,8 @@
 
 ## Current phase
 
+**27 December 2026 · WebKit crop follow-up.** A decoded frame comparison found a 240 × 240 square crop could contain the entire squeezed 320 × 240 picture on WebKit. Draw the complete frame at its original size with an offset so the canvas clips the edges. The download regression now checks two colour bands as well as dimensions. It passed on WebKit and Chrome. The preceding build also passed 84 Chrome and 42 WebKit focused checks. Repeat preview verification for the combined revision.
+
 **27 December 2026 · Camera, trim audio and WebKit follow-up from 3aba125.** Wait for both sources to paint before composing screen recordings, align the last sound packet for short MP4 cuts, and leave cold offline registration to the destination on immediate navigation after a file selection. The tests also distinguish WebKit print layout from Chromium's PDF print API and mark simulated WebKit clipboard checks explicitly.
 
 The production build, bundle limits, lint on changed files, 23 video unit tests and 20 focused WebKit navigation tests passed locally. Six locally recorded WebM files with synthetic media contained the camera overlay in all 315 decoded frames. Ten 100 ms MP4 audio cuts decoded to 4,800 samples each at 48 kHz. Physical devices and native WebKit print dialogs remain untested. Next steps are CI, preview and the approved live release with fresh browser and output checks.
