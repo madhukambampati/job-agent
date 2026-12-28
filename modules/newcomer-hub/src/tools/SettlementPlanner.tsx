@@ -11,11 +11,9 @@ export default function SettlementPlanner() {
     keys: { student: "newcomer.plan.student", done: "newcomer.plan.done" },
     initial: { student: false, done: {} as Record<string, boolean> },
   });
-  // A second tab can edit and reload this checklist before passive worker
-  // registration settles. Start when saving is enabled, once per opt-in.
-  useEffect(() => {
-    if (remember) requestOfflineStartup();
-  }, [remember]);
+  // A quick reload after opting in can interrupt WebKit's worker fetch.
+  // Warm the page when the checklist opens. Saving answers still needs opt-in.
+  useEffect(() => { requestOfflineStartup(); }, []);
 
   const tasks = visibleTasks(student);
   const p = progress(done, tasks);

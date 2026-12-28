@@ -264,3 +264,47 @@ for (const action of ["a file selection", "a viewport resize"]) {
     expect(failures).toEqual([]);
   });
 }
+
+test("settlement checklist starts offline before the first edit and survives two quick reloads", async ({ page, context }) => {
+  const failures: string[] = [];
+  const responses: number[] = [];
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+  });
+  context.on("response", response => {
+    if (new URL(response.url()).pathname === "/sw.js") responses.push(response.status());
+  });
+  await page.addInitScript(() => {
+    window.addEventListener("toolkit:offline-use", () => performance.mark("checklist-start"));
+    document.addEventListener("change", () => performance.mark("first-edit"), { once: true, capture: true });
+  });
+  await page.goto("/settlement-planner");
+  const remember = page.getByLabel(/Remember my progress/);
+  const bank = page.getByLabel("Open a bank account");
+  await page.getByLabel(/I'm an international student/).check();
+  await page.getByLabel("Apply for your Social Insurance Number (SIN)").check();
+  await expect(page.getByText(/^1 of \d+ done$/)).toBeVisible();
+  // Inspect ordering without waiting for a worker or changing navigation timing.
+  expect(await page.evaluate(() => performance.getEntriesByType("mark")
+    .map(m => m.name).filter(name => name === "first-edit" || name === "checklist-start")))
+    .toEqual(["checklist-start", "first-edit"]);
+  await page.reload();
+  await expect(page.getByText(/^0 of \d+ done$/)).toBeVisible();
+  await expect(remember).not.toBeChecked();
+  await remember.check();
+  await bank.check();
+  await page.reload();
+  await expect(bank).toBeChecked();
+  await expectOfflineCopy(page);
+  expect(responses).toContain(200);
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expect(bank).toBeChecked();
+    await remember.uncheck();
+    expect(await page.evaluate(() => localStorage.getItem("newcomer.plan.done"))).toBeNull();
+  } finally {
+    await context.setOffline(false);
+  }
+  expect(failures).toEqual([]);
+});

@@ -105,18 +105,20 @@ for (const c of cases) {
   });
 }
 
-test("settlement checklist starts offline setup on opt-in and keeps both tabs after reload", async ({ page, context }) => {
+test("settlement checklist starts offline setup before opt-in and keeps both tabs after reload", async ({ page, context }) => {
   const failures: string[] = [];
   context.on("requestfailed", request => {
     if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
   });
   await page.addInitScript(() => {
-    window.addEventListener("toolkit:offline-use", () => performance.mark("checklist-opt-in"));
+    window.addEventListener("toolkit:offline-use", () => performance.mark("checklist-start"));
   });
   await page.goto("/settlement-planner");
-  const marks = () => page.evaluate(() => performance.getEntriesByName("checklist-opt-in").length);
+  const marks = () => page.evaluate(() => performance.getEntriesByName("checklist-start").length);
   await page.getByLabel(bank).check();
-  expect(await marks()).toBe(0);
+  expect(await marks()).toBe(1);
+  expect(await page.evaluate(() => ["remember", "done", "student"].map(key =>
+    localStorage.getItem("newcomer.plan." + key)))).toEqual([null, null, null]);
   await page.getByLabel(/Remember my progress/).check();
   await expect.poll(marks).toBe(1);
   const other = await context.newPage();
