@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { expectOfflineCopy } from "./offline-ready";
 
 const shift = async (p: Page, day: number, hours: number) => {
   await p.getByLabel("Date", { exact: true }).fill("2026-12-" + day);
@@ -103,6 +104,42 @@ for (const c of cases) {
     await c.verify!(b);
   });
 }
+
+test("settlement checklist starts offline setup on opt-in and keeps both tabs after reload", async ({ page, context }) => {
+  const failures: string[] = [];
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+  });
+  await page.addInitScript(() => {
+    window.addEventListener("toolkit:offline-use", () => performance.mark("checklist-opt-in"));
+  });
+  await page.goto("/settlement-planner");
+  const marks = () => page.evaluate(() => performance.getEntriesByName("checklist-opt-in").length);
+  await page.getByLabel(bank).check();
+  expect(await marks()).toBe(0);
+  await page.getByLabel(/Remember my progress/).check();
+  await expect.poll(marks).toBe(1);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(other.getByLabel(bank)).toBeChecked();
+  await other.getByLabel(help).check();
+  await page.bringToFront();
+  await page.getByLabel(scams).check();
+  await expect(other.getByLabel(scams)).toBeChecked();
+  expect(await marks()).toBe(1);
+  await Promise.all([page.reload(), other.reload()]);
+  await Promise.all([expectOfflineCopy(page), expectOfflineCopy(other)]);
+  await context.setOffline(true);
+  try {
+    for (const tab of [page, other]) {
+      expect((await tab.reload())?.fromServiceWorker()).toBe(true);
+      for (const item of [bank, help, scams]) await expect(tab.getByLabel(item)).toBeChecked();
+    }
+  } finally {
+    await context.setOffline(false);
+  }
+  expect(failures).toEqual([]);
+});
 
 test("an immediate reload keeps even a queued checklist edit", async ({ page, context }) => {
   await page.goto("/settlement-planner");

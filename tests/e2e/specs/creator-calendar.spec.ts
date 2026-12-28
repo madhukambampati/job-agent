@@ -10,7 +10,11 @@ const post = (page: Page, name: string) => page.getByText(name, { exact: true })
 
 async function calendar(page: Page) {
   await page.goto("/creator-hub");
-  await button(page, "Content calendar").click();
+  const target = button(page, "Content calendar");
+  await target.click();
+  // A saved post can exist inside an inactive panel. Check the actual switch first.
+  await expect(target).toHaveAttribute("aria-current", "page");
+  await expect(title(page)).toBeVisible();
 }
 async function draft(page: Page, name: string) {
   await title(page).fill(name);
@@ -31,6 +35,28 @@ async function backup(page: Page): Promise<string | undefined> {
   const data = JSON.parse(await download(page, "Download backup")).data;
   return data.localStorage["studio.creator.planner"];
 }
+
+test("calendar workspace fits a narrow screen and opens by keyboard in each language", async ({ page }) => {
+  const { default: messages } = await import("../../../scripts/i18n/tool-phrases.json", { with: { type: "json" } });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/creator-hub");
+  for (const [i, locale] of ["en", "te", "hi", "es", "ar"].entries()) {
+    const tx = (key: string) => messages.find(row => row[0] === key)?.[i] ?? key;
+    await page.locator(".ch-filters > select").selectOption(locale);
+    const nav = page.getByRole("navigation", { name: tx("Creator workspace") });
+    const target = nav.getByRole("button", { name: tx("Content calendar"), exact: true });
+    await expect(target).toBeVisible();
+    // Check before Playwright can auto-scroll a hidden last button into place.
+    expect(await nav.evaluate(el => el.scrollWidth <= el.clientWidth), locale).toBe(true);
+    expect(await nav.getByRole("button").evaluateAll(items => items.every(b =>
+      b.clientHeight >= 44 && b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight)), locale).toBe(true);
+    await target.press("Enter");
+    await expect(target).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: tx("Content calendar"), exact: true })).toBeFocused();
+    await expect(page.getByLabel(tx("Post title"))).toBeVisible();
+    await button(page, tx("Hook library")).click();
+  }
+});
 
 test("clearing from Settings removes the calendar, favorites and old download in another tab", async ({ page, context }) => {
   await page.goto("/creator-hub");

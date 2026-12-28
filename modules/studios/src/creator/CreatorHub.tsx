@@ -23,6 +23,7 @@ const topicTitle = (k: Niche) => niches[k][0];
 export default function CreatorHub({Production}:{Production:ComponentType<{onCaptions:()=>void; script:string}>}) {
   const tx = useToolText();
   const [step, setStep] = useState<Step>("Hook library");
+  const workspaceNav = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const store = usePlanner();
   const { plan, remember, change, storageWarning } = store;
@@ -56,10 +57,9 @@ export default function CreatorHub({Production}:{Production:ComponentType<{onCap
   useLayoutEffect(() => {
     if (lastStep.current === step) return;
     lastStep.current = step;
-    const title = heading.current;
-    title?.parentElement?.querySelector<HTMLElement>(".ch-tabs [aria-current]")?.scrollIntoView({block:"nearest",inline:"nearest"});
-    title?.focus({preventScroll:true});
-    title?.scrollIntoView({block:"start"});
+    // Move only after activation. Competing scrolls can shift the next tap target.
+    heading.current?.focus({ preventScroll: true });
+    workspaceNav.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [step]);
   const copy = async (s: string) => {
     try { await navigator.clipboard.writeText(s); say("Copied."); return true; }
@@ -97,8 +97,8 @@ export default function CreatorHub({Production}:{Production:ComponentType<{onCap
   </select></label>;
   const durationOK = shots.every(s => /^\d{1,3}$/.test(s.duration) && +s.duration > 0 && +s.duration <= 600);
   return <div className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
-    <nav aria-label={tx("Creator workspace")} className="ch-tabs">
-      {steps.map(name => <Button key={name} aria-current={step === name ? "page" : undefined} variant={step === name ? "primary" : "ghost"} className="min-w-0 [overflow-wrap:anywhere]" onClick={e => { e.currentTarget.scrollIntoView({inline:"nearest",block:"nearest"}); goto(name); }}>{tx(name)}</Button>)}
+    <nav ref={workspaceNav} aria-label={tx("Creator workspace")} className="ch-tabs">
+      {steps.map(name => <Button key={name} aria-current={step === name ? "page" : undefined} variant={step === name ? "primary" : "ghost"} className="min-w-0 [overflow-wrap:anywhere]" onClick={() => goto(name)}>{tx(name)}</Button>)}
     </nav>
     <h2 ref={heading} tabIndex={-1} className={(step==="Hook library"?"sr-only ":"")+"scroll-mt-36 text-2xl font-semibold tracking-tight"}>{tx(step)}</h2>
     {storageWarning && <p role="alert" className="text-destructive">{tx(storageWarning)}</p>}
