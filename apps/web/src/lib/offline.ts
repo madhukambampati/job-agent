@@ -237,7 +237,7 @@ export function registerOffline() {
   // the interaction began. An in-flight registration must finish on its own.
   // Bound the quiet period so a user who keeps typing still gets offline use.
   let settleUntil: number | undefined;
-  // Start at consent so registration overlaps the save or model download.
+  // Overlap startup with a local edit, a confirmed save or an approved model download.
   // Otherwise the passive timer can fire as the user leaves the editor.
   // WebKit may also lose cached models if the first document leaves early.
   window.addEventListener("toolkit:offline-use", () => {

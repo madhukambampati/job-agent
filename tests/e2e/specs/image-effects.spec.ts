@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
+import { expectOfflineCopy } from "./offline-ready";
 
 // photo.png is 80 × 60 with four flat quadrants: red top-left, green top-right, blue bottom-left,
 // near-white (250) bottom-right; the top-left 10 × 10 corner is transparent (modules/image-tools/test/fixtures/generate.py).
@@ -158,7 +159,43 @@ test.describe("Image inspection pages", () => {
     await expect(page.getByRole("list", { name: "Picked colours" }).getByRole("listitem")).toHaveCount(2);
   });
 
-  test("every new page is accessible", async ({ page }) => {
+  test("offline startup follows the first readable image, not a rejected file or an option change", async ({ page, context }) => {
+    await page.addInitScript(() => {
+      window.addEventListener("toolkit:offline-use", () => performance.mark("image-ready"));
+    });
+    await page.goto("/blur-image");
+    const signals = () => page.evaluate(() => performance.getEntriesByName("image-ready").length);
+    const choose = page.getByLabel("Choose images", { exact: true });
+    await choose.setInputFiles({ name: "empty.png", mimeType: "image/png", buffer: Buffer.alloc(0) });
+    await expect(page.locator('main [role="alert"]').first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Apply" })).toBeDisabled();
+    expect(await signals()).toBe(0);
+    await page.getByRole("button", { name: "Clear all", exact: true }).click();
+    await choose.setInputFiles(PHOTO);
+    await expect(page.getByRole("button", { name: "Apply" })).toBeEnabled();
+    await expect.poll(signals).toBe(1);
+    await page.getByRole("slider").first().press("ArrowRight");
+    await expectOfflineCopy(page);
+    expect(await signals()).toBe(1);
+    await context.setOffline(true);
+    try {
+      expect((await page.reload())?.fromServiceWorker()).toBe(true);
+      await choose.setInputFiles(PHOTO);
+      await page.getByRole("button", { name: "Apply" }).click();
+      const [file] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("button", { name: /^Download photo.*\.png$/ }).click(),
+      ]);
+      const image = await pixels(page, await readFile((await file.path())!), "image/png");
+      expect([image.width, image.height]).toEqual([80, 60]);
+    } finally { await context.setOffline(false); }
+  });
+
+  test("every new page is accessible", async ({ page, context }) => {
+    const failures: string[] = [];
+    context.on("requestfailed", request => {
+      if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+    });
     for (const path of ["/grayscale-image", "/invert-image", "/sepia-image", "/adjust-image", "/blur-image", "/sharpen-image", "/pixelate-image", "/add-border-to-image", "/square-image", "/round-image-corners", "/remove-background-color", "/add-text-to-image", "/split-image-grid", "/favicon-generator"]) {
       await page.goto(path);
       await page.getByLabel("Choose images", { exact: true }).setInputFiles(PHOTO);
@@ -171,5 +208,14 @@ test.describe("Image inspection pages", () => {
       await expect(page.getByRole("region", { name: "Result" })).toBeVisible();
       await expectAccessible(page);
     }
+    // Keep the sweep uninterrupted. Verify the last tool can process a new file offline.
+    await expectOfflineCopy(page);
+    await context.setOffline(true);
+    try {
+      expect((await page.reload())?.fromServiceWorker()).toBe(true);
+      await page.getByLabel("Choose an image", { exact: true }).setInputFiles(PHOTO);
+      await expect(page.getByRole("region", { name: "Result" })).toBeVisible();
+    } finally { await context.setOffline(false); }
+    expect(failures).toEqual([]);
   });
 });
