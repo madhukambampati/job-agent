@@ -5,7 +5,7 @@ import { AudioError, normalize } from "../audio/engine";
 import { decodeFile, download, exportAudio, formatTime } from "../audio/browser";
 import { AudioPreview } from "../audio/AudioConverter";
 import { useStreamRecorder } from "./useRecorder";
-import { ConsentNote, LevelMeter, MicSelect, RecordingBadge } from "./parts";
+import { ConsentNote, MicSelect, MicrophoneStatus } from "./parts";
 
 interface Take { id: number; blob: Blob; seconds: number; at: Date }
 
@@ -18,7 +18,7 @@ export default function VoiceRecorder() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const id = useId();
-  const recording = r.state === "recording" || r.state === "paused";
+  const recording = r.state === "starting" || r.state === "recording" || r.state === "paused";
 
   const saveWav = async (t: Take) => {
     setBusy("Making a WAV file…"); setError("");
@@ -37,7 +37,7 @@ export default function VoiceRecorder() {
           <>
             {!recording && <ConsentNote what="microphone" />}
             <Field label="Microphone" hint="Device names appear after you allow the microphone once.">{(f) => <MicSelect id={f.id} value={mic} onChange={setMic} disabled={recording} refreshKey={r.state} />}</Field>
-            {recording && <div className="space-y-3"><RecordingBadge elapsed={r.elapsed} paused={r.state === "paused"} /><LevelMeter level={r.level} /></div>}
+            {recording && <MicrophoneStatus state={r.state} elapsed={r.elapsed} level={r.level} />}
             <div className="flex flex-wrap gap-2">
               {!recording ? (
                 r.state === "asking" ? (
@@ -50,7 +50,7 @@ export default function VoiceRecorder() {
               ) : (
                 <>
                   <Button variant="primary" onClick={r.stop}>Stop</Button>
-                  {r.state === "recording" ? <Button onClick={r.pause}>Pause</Button> : <Button onClick={r.resume}>Resume</Button>}
+                  {r.state === "paused" ? <Button onClick={r.resume}>Resume</Button> : <Button onClick={r.pause}>Pause</Button>}
                 </>
               )}
             </div>

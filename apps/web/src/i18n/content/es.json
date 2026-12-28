@@ -2064,6 +2064,7 @@
   "Record my microphone": "Grabar mi micrófono",
   "Your recordings (this tab only)": "Tus grabaciones (solo en esta pestaña)",
   "Allow access only to what you want to record. Stop ends capture. Your recording stays on this device.": "Permite el acceso solo a lo que quieras grabar. Pulsa Detener para terminar. La grabación queda en este dispositivo.",
+  "Microphone active. Waiting for audio…": "Micrófono activo. Esperando audio…",
   "Waiting for permission…": "Esperando permiso…",
   "Start recording": "Iniciar grabación",
   "Resume": "Continuar",

@@ -10,7 +10,7 @@ import {
 } from "./project";
 import { AUDIO_ACCEPT, audioContext, baseName, decodeFile, download, exportAudio, extensionFor, formatTime, opusSupported, play, type ExportFormat } from "./browser";
 import { useStreamRecorder } from "../record/useRecorder";
-import { ConsentNote, LevelMeter, MicSelect, RecordingBadge } from "../record/parts";
+import { ConsentNote, MicSelect, MicrophoneStatus } from "../record/parts";
 
 interface Source { name: string; audio: Audio }
 const HISTORY = 100;
@@ -463,7 +463,7 @@ function MicRecorder({ onRecorded, disabled }: { onRecorded: (b: Blob) => void |
   const [mic, setMic] = useState("");
   const [open, setOpen] = useState(false);
   const id = useId();
-  const recording = r.state === "recording" || r.state === "paused";
+  const recording = r.state === "starting" || r.state === "recording" || r.state === "paused";
   return (
     <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`} className="font-semibold">Record from your microphone</h2>
@@ -473,20 +473,19 @@ function MicRecorder({ onRecorded, disabled }: { onRecorded: (b: Blob) => void |
         <>
           {!recording && <ConsentNote what="microphone" />}
           <Field label="Microphone">{(f) => <MicSelect id={f.id} value={mic} onChange={setMic} disabled={recording} refreshKey={r.state} />}</Field>
-          {recording && <><RecordingBadge elapsed={r.elapsed} paused={r.state === "paused"} /><LevelMeter level={r.level} /></>}
+          {recording && <MicrophoneStatus state={r.state} elapsed={r.elapsed} level={r.level} />}
           <div className="flex flex-wrap gap-2">
             {!recording ? (
               <>
                 <Button variant="primary" disabled={disabled || r.state === "asking"} onClick={() => void r.startMicrophone(mic, (b) => {
-                  if (b) void onRecorded(b);
-                  setOpen(false);
+                  if (b) { void onRecorded(b); setOpen(false); }
                 })}>{r.state === "asking" ? "Waiting for permission…" : "Start recording"}</Button>
                 <Button onClick={() => { r.cancelRequest(); setOpen(false); }}>Cancel</Button>
               </>
             ) : (
               <>
                 <Button variant="primary" onClick={r.stop}>Stop and add to track</Button>
-                {r.state === "recording" ? <Button onClick={r.pause}>Pause</Button> : <Button onClick={r.resume}>Resume</Button>}
+                {r.state === "paused" ? <Button onClick={r.resume}>Resume</Button> : <Button onClick={r.pause}>Pause</Button>}
               </>
             )}
           </div>

@@ -2064,6 +2064,7 @@
   "Record my microphone": "मेरा माइक्रोफ़ोन रिकॉर्ड करें",
   "Your recordings (this tab only)": "आपकी रिकॉर्डिंग (इसी टैब में)",
   "Allow access only to what you want to record. Stop ends capture. Your recording stays on this device.": "जिसे रिकॉर्ड करना है सिर्फ़ उसी की अनुमति दें। रोकें दबाने पर रिकॉर्डिंग बंद होगी। यह इसी डिवाइस पर रहेगी।",
+  "Microphone active. Waiting for audio…": "माइक्रोफ़ोन चालू है। ऑडियो की प्रतीक्षा है…",
   "Waiting for permission…": "अनुमति की प्रतीक्षा…",
   "Start recording": "रिकॉर्डिंग शुरू करें",
   "Resume": "जारी रखें",

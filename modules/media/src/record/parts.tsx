@@ -1,3 +1,4 @@
+import type { RecorderState } from "./useRecorder";
 import { useEffect, useState } from "react";
 import { formatTime, microphones } from "../audio/browser";
 
@@ -11,6 +12,11 @@ export function LevelMeter({ level, label = "Input level" }: { level: number; la
       </div>
     </div>
   );
+}
+
+export function MicrophoneStatus({ state, elapsed, level }: { state: RecorderState; elapsed: number; level: number }) {
+  if (state === "starting") return <p role="status">Microphone active. Waiting for audio…</p>;
+  return <div className="space-y-3"><RecordingBadge elapsed={elapsed} paused={state === "paused"} /><LevelMeter level={level} /></div>;
 }
 
 export function RecordingBadge({ elapsed, paused }: { elapsed: number; paused?: boolean }) {
