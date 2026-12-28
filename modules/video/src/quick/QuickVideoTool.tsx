@@ -73,7 +73,7 @@ function Mp4SoundNotice({source}: {source?: MediaSource}) {
   return <p data-mp4-audio role="status" className="max-w-2xl rounded-xl border-s-4 border-primary bg-accent p-4 text-sm leading-relaxed"><strong>MP4 compatibility</strong><br />{note}</p>;
 }
 
-/** Runs one mediabunny Conversion. Tracks that can be copied are copied without re-encoding. */
+/** Runs a video export. Tracks that can be copied are copied without re-encoding. */
 export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: boolean; video?: ConversionVideoOptions; audio?: ConversionAudioOptions; trim?: { start: number; end: number } },
   onProgress: (f: number) => void, signal: AbortSignal): Promise<{ blob: Blob; note: string }> {
   const input = new Input({ source: new BlobSource(s.file), formats: ALL_FORMATS });
@@ -115,7 +115,7 @@ export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: bo
       else if (plan.sampleRate !== sourceAudio.sampleRate) compatibilityNote = "Audio resampled to " + plan.sampleRate + " Hz.";
     }
     const conversion = await Conversion.init({
-      input, output, video, audio: aacTrim?.audio ?? audio, trim,
+      input, output, video, audio: aacTrim?.audio ?? audio, trim, composable: !!aacTrim?.write,
       copy: aacTrim ? { boundaryPolicy: "shrink" } : undefined,
     });
     if (!conversion.isValid) {
@@ -126,7 +126,10 @@ export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: bo
     conversion.onProgress = (f) => onProgress(f);
     const abort = () => void conversion.cancel();
     signal.addEventListener("abort", abort);
-    try { await conversion.execute(); } finally { signal.removeEventListener("abort", abort); }
+    try {
+      if (aacTrim?.write) await aacTrim.write(conversion, signal);
+      else await conversion.execute();
+    } finally { signal.removeEventListener("abort", abort); }
     if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
     const buf = (output.target as BufferTarget).buffer;
     if (!buf) throw new VideoError("Nothing was written.");
@@ -138,7 +141,7 @@ export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: bo
       if (sourceVideo && !video?.discard && !savedVideo?.codec) throw new VideoError("No video was saved. Try a different range or file type.");
       if (kind === "mp4" && sourceVideo && !video?.discard && savedVideo?.codec !== "avc") throw new VideoError("The saved MP4 could not be verified as H.264. Nothing was kept.");
       if (aacTrim) {
-        compatibilityNote = aacTrim.verify(await saved.getAudioTracks());
+        compatibilityNote = await aacTrim.verify(await saved.getAudioTracks());
       } else if (sourceAudio && !audio?.discard && (kind === "mp4" || !lostAudio) && !savedAudio?.codec) {
         throw new VideoError("The saved sound track could not be verified. Nothing was kept.");
       }

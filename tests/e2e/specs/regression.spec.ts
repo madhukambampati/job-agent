@@ -1,3 +1,4 @@
+import { setupCopy } from "./browser-controls";
 import { expect, expectAccessible, test } from "./fixtures";
 
 test("search shortcuts focus the visible field on home, tools and tool pages", async ({ page }) => {
@@ -13,8 +14,8 @@ test("search shortcuts focus the visible field on home, tools and tool pages", a
   }
 });
 
-test("Clear removes copy feedback and summary results offer copy and download", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("Clear removes copy feedback and summary results offer copy and download", async ({ page, browserName }) => {
+  await setupCopy(page, browserName);
   await page.goto("/json-flatten");
   await page.getByRole("button", { name: "Try an example" }).click();
   const result = page.getByRole("region", { name: "Result", exact: true });

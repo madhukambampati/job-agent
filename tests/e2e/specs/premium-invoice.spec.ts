@@ -1,10 +1,11 @@
+import { invoicePrintMedia } from "./browser-controls";
 import { readFile, writeFile } from "node:fs/promises";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { emptyInvoice } from "../../../modules/file-center/src/invoice/engine";
 import { pdfText } from "../../../modules/pdf-tools/test/samples";
 import { unexpectedTransfer, expect, expectAccessible, test } from "./fixtures";
 
-test("browser print alone produces only the invoice on A4 and Letter, including from a collapsed preview", async ({ page }) => {
+test("browser print alone produces only the invoice on A4 and Letter, including from a collapsed preview", async ({ page, browserName }) => {
   await page.goto("/invoice-generator");
   await page.getByLabel("Business or your name", { exact: true }).fill("Sample Willow Studio");
   await page.getByLabel("Client name", { exact: true }).fill("Example Cafe");
@@ -17,7 +18,7 @@ test("browser print alone produces only the invoice on A4 and Letter, including 
 
   // No preview or print button click. This exercises the browser's own print command.
   for (const format of ["A4", "Letter"] as const) {
-    const pages = await pdfText(new Uint8Array(await page.pdf({ format })));
+    const pages = browserName === "webkit" ? [await invoicePrintMedia(page, format)] : await pdfText(new Uint8Array(await page.pdf({ format })));
     expect(pages).toHaveLength(1);
     const text = pages.join("").normalize("NFKC").replace(/\s+/g, "");
     for (const value of ["SampleWillowStudio", "ExampleCafe", "Sampledesignservice", "703.68", "87.96", "791.64"]) {
@@ -27,12 +28,12 @@ test("browser print alone produces only the invoice on A4 and Letter, including 
   }
 
   await item.getByLabel("Qty", { exact: true }).fill("-1");
-  const invalid = await pdfText(new Uint8Array(await page.pdf({ format: "A4" })));
+  const invalid = browserName === "webkit" ? [await invoicePrintMedia(page, "A4")] : await pdfText(new Uint8Array(await page.pdf({ format: "A4" })));
   expect(invalid.join("").normalize("NFKC").replace(/\s+/g, "")).toBe("Fixthehighlightedfieldsfirst.");
   await expect(item.getByLabel("Qty", { exact: true })).toHaveValue("-1");
 });
 
-test("invoice direct PDF retains independently checked amounts and the print workflow", async ({ page, isMobile }, info) => {
+test("invoice direct PDF retains independently checked amounts and the print workflow", async ({ page, isMobile, browserName }, info) => {
   const transmissions: string[] = [];
   page.on("request", r => { if (unexpectedTransfer(r)) transmissions.push(r.url()); });
   await page.addInitScript(() => { window.print = () => {}; });
@@ -71,8 +72,9 @@ test("invoice direct PDF retains independently checked amounts and the print wor
   await expect(page.getByRole("region", { name: "Downloaded invoice PDF" })).toContainText("1 A4 page · picture PDF");
   await expectAccessible(page);
   await page.getByRole("button", { name: "Print / Save as PDF", exact: true }).click();
-  const printed = await page.pdf({ format: "A4", path: info.outputPath(`invoice-print-${info.project.name}.pdf`) });
-  const printedText = (await pdfText(new Uint8Array(printed))).join(" ");
+  const printedText = browserName === "webkit"
+    ? await invoicePrintMedia(page, "A4")
+    : (await pdfText(new Uint8Array(await page.pdf({ format: "A4", path: info.outputPath(`invoice-print-${info.project.name}.pdf`) })))).join(" ");
   expect(printedText).toContain("Synthetic Design Studio");
   expect(printedText).toContain("104.00"); expect(printedText).toContain("100.00");
   await page.goto("/pdf-viewer");

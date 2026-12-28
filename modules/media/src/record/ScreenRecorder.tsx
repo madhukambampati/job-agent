@@ -51,11 +51,29 @@ function composite(screen: MediaStream, camera: MediaStream) {
   };
   let stream: MediaStream | undefined;
   let timer: number | undefined;
-  // A canvas captured before both videos play can encode a blank cover frame.
-  // Expose stop synchronously so cancelling also releases pending play requests.
-  const ready = Promise.all([sv.play(), cv.play()]).then(() => {
+  let retry: number | undefined;
+  let resume: (() => void) | undefined;
+  const ready = Promise.all([sv.play(), cv.play()]).then(async () => {
+    // WebKit can resolve play() and report HAVE_ENOUGH_DATA while drawImage
+    // still paints a transparent camera frame. Probe only alpha at startup
+    // so opaque black video also qualifies. The source deadline bounds retries.
+    const probe = document.createElement("canvas");
+    probe.width = probe.height = 1;
+    const pixel = probe.getContext("2d", { willReadFrequently: true })!;
+    const paintable = (v: HTMLVideoElement) => {
+      if (!v.videoWidth || !v.videoHeight || v.readyState < v.HAVE_CURRENT_DATA) return false;
+      pixel.clearRect(0, 0, 1, 1);
+      pixel.drawImage(v, 0, 0, 1, 1);
+      return pixel.getImageData(0, 0, 1, 1).data[3] !== 0;
+    };
+    while (live && (!paintable(sv) || !paintable(cv))) {
+      await new Promise<void>(resolve => {
+        resume = resolve;
+        retry = window.setTimeout(resolve, 1000 / 30);
+      });
+      resume = undefined;
+    }
     if (!live) return;
-    if (!sv.videoWidth || !cv.videoWidth) throw new Error("Missing video frames");
     draw();
     stream = canvas.captureStream(30);
     // Background tabs can suspend requestAnimationFrame.
@@ -66,6 +84,8 @@ function composite(screen: MediaStream, camera: MediaStream) {
   });
   const stop = () => {
     live = false;
+    window.clearTimeout(retry);
+    resume?.();
     cancelAnimationFrame(raf);
     window.clearInterval(timer);
     stream?.getTracks().forEach(t => t.stop());

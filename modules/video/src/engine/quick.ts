@@ -31,3 +31,18 @@ export function aacCut(start: number, end: number, at: AudioFrame | null, first:
   if ((at && at.timestamp + at.duration > start) || (first && first.timestamp < end)) return "encode";
   return "gap";
 }
+
+/** Align a short cut to a physical packet boundary. Declaring a shorter
+ * duration alone still leaves a padded packet in decoded PCM. */
+export function packetPadding(packets: AudioFrame[], end: number, rate: number) {
+  const target = Math.round(end * rate);
+  for (const [index, packet] of packets.entries()) {
+    const start = Math.round(packet.timestamp * rate);
+    const finish = Math.round((packet.timestamp + packet.duration) * rate);
+    if (finish >= target) {
+      if (target <= 0 || start >= target || finish - target > 4096) return null;
+      return { count: index + 1, prefix: finish - target };
+    }
+  }
+  return null;
+}

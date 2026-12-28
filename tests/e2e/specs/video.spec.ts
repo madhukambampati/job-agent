@@ -371,6 +371,8 @@ test("Trim Video keeps sub-frame AAC sound and exports a genuinely silent range 
     expect(await audio.getSampleRate()).toBe(48000);
     expect(await new EncodedPacketSink(audio).getFirstPacket()).not.toBeNull();
     expect(await (await saved.getPrimaryVideoTrack())!.computeDuration()).toBeCloseTo(0.1, 2);
+    expect(await audio.computeDuration()).toBeCloseTo(0.1, 4);
+    expect(await saved.computeDuration()).toBeCloseTo(0.1, 4);
   } finally { saved.dispose(); }
 });
 

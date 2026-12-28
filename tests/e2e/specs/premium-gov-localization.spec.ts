@@ -153,7 +153,7 @@ for (const locale of languages) {
     await expect(standards).toHaveCount(1);
     await expect(standards.getByRole("heading")).toHaveText(tx("Canadian passport photo (printed)"));
     if (locale === "en") await expect(standards).toContainText("Dec 12, 2026");
-    if (locale === "ar") await expect(standards).toContainText(/(?:12|١٢) ديسمبر (?:2026|٢٠٢٦)/);
+    if (locale === "ar") await expect(standards).toContainText(/(?:12|١٢) ديسمبر،? (?:2026|٢٠٢٦)/);
     await expect(standards.locator('a[href^="https://www.canada.ca/"]')).toBeVisible();
     await expect(standards).toContainText(tx("50 mm wide by 70 mm high; face 31–36 mm from chin to crown."));
     await standards.getByRole("link", { name: tx("Check a photo for this"), exact: true }).click();

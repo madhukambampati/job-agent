@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aacCut, cropError, rangeError } from "../src/engine/quick";
+import { aacCut, cropError, packetPadding, rangeError } from "../src/engine/quick";
 
 test("rejects invalid cuts without moving either end", () => {
   for (const [start, end] of [[2, 1], [1, 1], [0, 0.05], [-1, 2], [0, 4], [1, NaN], [NaN, 2]] as const) {
@@ -30,4 +30,17 @@ test("AAC packet boundaries distinguish a safe copy, partial sound and a real ga
   expect(aacCut(0.128, 0.40, a, null)).toBe("gap");
   expect(aacCut(0.10, 0.30, null, null)).toBe("invalid");
   expect(aacCut(0.10, 0.30, { ...a, duration: 0 }, null)).toBe("invalid");
+});
+
+test("aligns the selected PCM with whole AAC or Opus packets and removes trailing flush packets", () => {
+  const rate = 48000;
+  for (const [delay, size, prefix, count] of [[2112, 1024, 256, 7], [3136, 1024, 256, 8], [312, 960, 648, 6]] as const) {
+    const packets = (pad: number) => Array.from({ length: 10 }, (_, i) => ({
+      timestamp: (i * size - delay - pad) / rate, duration: size / rate,
+    }));
+    expect(packetPadding(packets(0), 0.21 - 0.11, rate)).toEqual({ prefix, count });
+    expect(packetPadding(packets(prefix), 0.1, rate)).toEqual({ prefix: 0, count });
+    expect(packetPadding(packets(prefix).slice(0, count - 1), 0.1, rate)).toBeNull();
+  }
+  expect(packetPadding([{ timestamp: 0, duration: 1e10 }], 0.1, rate)).toBeNull();
 });

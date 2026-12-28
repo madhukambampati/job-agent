@@ -1,3 +1,4 @@
+import { invoicePrintMedia } from "./browser-controls";
 import { releaseFlags } from "../../../packages/core/src/release";
 import { createBackup } from "../../../packages/storage/src/backup";
 import { readFile } from "node:fs/promises";
@@ -160,7 +161,7 @@ test("audit D-D2: calculator domain errors remain visible and preserve the expre
   }
 });
 
-test("audit COORD-D1: invoice is visible at narrow print widths without opening screen preview", async ({ page }, testInfo) => {
+test("audit COORD-D1: invoice is visible at narrow print widths without opening screen preview", async ({ page, browserName }, testInfo) => {
   await page.addInitScript(() => { window.print = () => {}; });
   await page.goto("/invoice-generator");
   await page.getByLabel("Business or your name", { exact: true }).fill("Audit Print Studio");
@@ -180,9 +181,14 @@ test("audit COORD-D1: invoice is visible at narrow print widths without opening 
     await page.emulateMedia({ media: "screen" });
     await page.getByRole("button", { name: "Print / Save as PDF", exact: true }).click();
     await page.emulateMedia({ media: "print" });
-    const bytes = await page.pdf({ format, path: testInfo.outputPath(`invoice-${format}.pdf`) });
-    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
-    const text = (await pdfText(new Uint8Array(bytes))).join(" ");
+    let text: string;
+    if (browserName === "webkit") {
+      text = await invoicePrintMedia(page, format);
+    } else {
+      const bytes = await page.pdf({ format, path: testInfo.outputPath(`invoice-${format}.pdf`) });
+      expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+      text = (await pdfText(new Uint8Array(bytes))).join(" ");
+    }
     expect(text).toContain("Audit Print Studio");
     // Linux print fonts can emit the fi ligature as its own text run.
     expect(text.replace(/\s+/g, "")).toContain("Verifiedservices");

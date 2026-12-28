@@ -345,3 +345,67 @@ test("an unanswered camera prompt releases the shared tab and rejects a late cam
   await expect.poll(states).toBe("ended,ended");
   await expect(page.getByRole("button", { name: /^Download / })).toHaveCount(0);
 });
+
+for (const action of ["cancel", "continue"] as const) {
+  test(`screen recording waits for camera pixels before capture and can ${action}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const tracks: MediaStreamTrack[] = [];
+      const source = (color: string) => {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d")!;
+        const stream = canvas.captureStream(15);
+        tracks.push(...stream.getTracks());
+        const timer = setInterval(() => {
+          if (!stream.active) { clearInterval(timer); return; }
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }, 50);
+        return stream;
+      };
+      let camera: MediaStream | undefined;
+      Object.defineProperty(navigator, "mediaDevices", { value: {
+        enumerateDevices: async () => [],
+        getDisplayMedia: async () => source("teal"),
+        getUserMedia: async () => (camera = source("black")),
+      } });
+      // Simulate WebKit resolving play() before the camera can paint. Once
+      // released, the camera supplies a real, fully opaque black image.
+      let blocked = true;
+      let attempts = 0;
+      window.addEventListener("release-camera", () => { blocked = false; });
+      window.addEventListener("check-streams", () => {
+        document.body.dataset.tracks = tracks.map(t => t.readyState).join(",");
+      });
+      const proto = CanvasRenderingContext2D.prototype;
+      proto.drawImage = new Proxy(proto.drawImage, {
+        apply(draw, ctx, args) {
+          const video = args[0];
+          if (blocked && camera && video instanceof HTMLVideoElement && video.srcObject === camera) {
+            if (++attempts === 2) document.body.dataset.waitingForPixels = "yes";
+            return;
+          }
+          return Reflect.apply(draw, ctx, args);
+        },
+      });
+    });
+    await page.goto("/screen-recorder");
+    await page.getByLabel("Screen with my camera in a corner").check();
+    await page.getByLabel("Record my microphone").uncheck();
+    const start = page.getByRole("button", { name: "Start recording", exact: true });
+    const stop = page.getByRole("button", { name: "Stop", exact: true });
+    await start.click();
+    await expect(page.locator("body")).toHaveAttribute("data-waiting-for-pixels", "yes");
+    const cancel = page.getByRole("button", { name: "Cancel recording request" });
+    await expect(cancel).toBeVisible();
+    await expect(stop).toHaveCount(0);
+    if (action === "cancel") await cancel.click();
+    await page.evaluate(() => window.dispatchEvent(new Event("release-camera")));
+    if (action === "continue") await stop.click();
+    await expect(start).toBeEnabled();
+    await expect.poll(() => page.evaluate(() => {
+      window.dispatchEvent(new Event("check-streams"));
+      return document.body.dataset.tracks;
+    })).toBe("ended,ended");
+    if (action === "cancel") await expect(page.getByRole("button", { name: /^Download / })).toHaveCount(0);
+  });
+}
