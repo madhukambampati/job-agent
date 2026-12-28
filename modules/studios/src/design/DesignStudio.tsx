@@ -1,6 +1,6 @@
 import { useToolText, focusResult, SendTo, OutputFile } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, downloadFile, inputClass, readTextFile, useHandoff } from "@platform/ui";
+import { Button, downloadFile, inputClass, readTextFile, requestOfflineStartup, useHandoff } from "@platform/ui";
 import { getKV } from "@platform/storage";
 import { AssetPanel, addFiles } from "../assets/AssetPanel";
 import { importImage, measureText } from "../browser";
@@ -163,6 +163,7 @@ export default function DesignStudio() {
         localStorage.setItem(REMEMBER_KEY, "1");
         incoming.current = false;
         setRemember(true);
+        requestOfflineStartup();
       } else {
         setRemember(false);
         localStorage.removeItem(REMEMBER_KEY);

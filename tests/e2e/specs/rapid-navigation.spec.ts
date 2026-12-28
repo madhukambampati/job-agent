@@ -181,50 +181,86 @@ test("rapid navigation away from a loading breadcrumb keeps the new document", a
   }
 });
 
-// A slow cold lookup can finish between selecting a file and leaving the page.
-// Hold the lookup on the first page only. Observe the actual registration calls
-// even if a browser cancels a fetch before reporting a network event.
-test("a file selection followed immediately by navigation leaves registration to the destination", async ({ page, context }) => {
-  const failures: string[] = [];
-  context.on("requestfailed", request => {
-    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
-  });
+test("offline startup begins at design opt-in before the next navigation", async ({ page, context }) => {
   await page.addInitScript(() => {
-    if (location.pathname === "/file-inspector") {
-      const lookup = ServiceWorkerContainer.prototype.getRegistration;
-      const release = new Promise<void>(resolve => {
-        window.addEventListener("release-lookup", () => resolve(), { once: true });
-      });
-      ServiceWorkerContainer.prototype.getRegistration = async function (...args) {
-        performance.mark("holding-lookup");
-        await release;
-        return lookup.apply(this, args);
-      };
-    }
-    const register = ServiceWorkerContainer.prototype.register;
-    ServiceWorkerContainer.prototype.register = function (...args) {
-      performance.mark("registration-start");
-      return register.apply(this, args);
+    const lookup = navigator.serviceWorker.getRegistration.bind(navigator.serviceWorker);
+    navigator.serviceWorker.getRegistration = scope => {
+      performance.mark("design-worker-lookup");
+      return lookup(scope);
     };
   });
-  await page.goto("/file-inspector");
-  const picker = page.locator('main input[type="file"]').first();
-  await page.waitForFunction(() => performance.getEntriesByName("holding-lookup").length > 0);
-  await picker.setInputFiles({ name: "example.txt", mimeType: "text/plain", buffer: Buffer.from("test content") });
-  await expect(page.getByText("example.txt", { exact: true }).first()).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event("release-lookup")));
-  // Allow the actual storage lookup to finish before going to the next page.
-  await page.evaluate(() => navigator.serviceWorker.getRegistrations().then(() => undefined));
-  const attempts = () => page.evaluate(() => performance.getEntriesByName("registration-start").length);
-  expect(await attempts()).toBe(0);
-  await page.goto("/tools");
-  await expect(page.locator("#tool-search")).toBeVisible();
-  await expectOfflineCopy(page);
-  expect(await attempts()).toBe(1);
+  await page.goto("/design-studio");
+  await page.getByRole("button", { name: "Start with a blank page" }).click();
+  const name = page.getByLabel("Design name");
+  await name.fill("Offline draft");
+  const keep = page.getByRole("checkbox", { name: /Keep this design/ });
+  await keep.check();
+  // The worker may already be installing on a slower first render.
+  const started = await page.evaluate(async () =>
+    performance.getEntriesByName("design-worker-lookup").length > 0 ||
+    (await navigator.serviceWorker.getRegistrations()).length > 0);
+  expect(started).toBe(true);
+  // Let the 600 ms local draft autosave finish before an offline reload.
+  await Promise.all([expectOfflineCopy(page), page.waitForTimeout(900)]);
   await context.setOffline(true);
   try {
     expect((await page.reload())?.fromServiceWorker()).toBe(true);
-    await expect(page.locator("#tool-search")).toBeVisible();
+    await expect(name).toHaveValue("Offline draft");
   } finally { await context.setOffline(false); }
-  expect(failures).toEqual([]);
 });
+
+// Hold the cold lookup on the first page only. Observe the actual registration
+// even if a browser cancels a fetch before reporting a network event.
+for (const action of ["a file selection", "a viewport resize"]) {
+  test(`${action} followed immediately by navigation leaves registration to the destination`, async ({ page, context }) => {
+    const failures: string[] = [];
+    context.on("requestfailed", request => {
+      if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+    });
+    await page.addInitScript(() => {
+      if (location.pathname === "/file-inspector") {
+        const lookup = ServiceWorkerContainer.prototype.getRegistration;
+        const release = new Promise<void>(resolve => {
+          window.addEventListener("release-lookup", () => resolve(), { once: true });
+        });
+        ServiceWorkerContainer.prototype.getRegistration = async function (...args) {
+          performance.mark("holding-lookup");
+          await release;
+          return lookup.apply(this, args);
+        };
+      }
+      const register = ServiceWorkerContainer.prototype.register;
+      ServiceWorkerContainer.prototype.register = function (...args) {
+        performance.mark("registration-start");
+        return register.apply(this, args);
+      };
+    });
+    await page.goto("/file-inspector");
+    await page.waitForFunction(() => performance.getEntriesByName("holding-lookup").length > 0);
+    if (action === "a file selection") {
+      const picker = page.locator('main input[type="file"]').first();
+      await picker.setInputFiles({ name: "example.txt", mimeType: "text/plain", buffer: Buffer.from("test content") });
+      await expect(page.getByText("example.txt", { exact: true }).first()).toBeVisible();
+    } else {
+      await page.evaluate(() => window.addEventListener("resize", () => performance.mark("resized"), { once: true }));
+      const { width, height } = page.viewportSize()!;
+      await page.setViewportSize({ width: width + 40, height });
+      await page.waitForFunction(() => performance.getEntriesByName("resized").length > 0);
+    }
+    await page.evaluate(() => window.dispatchEvent(new Event("release-lookup")));
+    // Allow the actual storage lookup to finish before going to the next page.
+    await page.evaluate(() => navigator.serviceWorker.getRegistrations().then(() => undefined));
+    const attempts = () => page.evaluate(() => performance.getEntriesByName("registration-start").length);
+    expect(await attempts()).toBe(0);
+    await page.goto("/tools");
+    await expect(page.locator("#tool-search")).toBeVisible();
+    await expectOfflineCopy(page);
+    expect(await attempts()).toBe(1);
+    await context.setOffline(true);
+    try {
+      expect((await page.reload())?.fromServiceWorker()).toBe(true);
+      await expect(page.locator("#tool-search")).toBeVisible();
+    } finally { await context.setOffline(false); }
+    expect(failures).toEqual([]);
+  });
+}
