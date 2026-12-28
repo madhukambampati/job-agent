@@ -232,10 +232,21 @@ export function registerOffline() {
     if (!watched && !retried) void register();
   };
   document.addEventListener("keydown", traverse, { capture: true, signal });
-  // A picker selection confirms a real tool interaction. Start before the
-  // next document transition, without inspecting the file or its name.
+  // Selecting a file, editing a value or pressing a link can start work on
+  // another document. Invalidate a cold lookup that was still pending when
+  // the interaction began. An in-flight registration must finish on its own.
+  // Bound the quiet period so a user who keeps typing still gets offline use.
+  let settleUntil: number | undefined;
+  const defer = () => {
+    if (registering || watched || retried || !canStart()) return;
+    const now = performance.now();
+    settleUntil ??= now + 2200;
+    if (now < settleUntil) schedule();
+  };
+  document.addEventListener("pointerdown", defer, { capture: true, signal });
+  document.addEventListener("input", defer, { capture: true, signal });
   document.addEventListener("change", event => {
-    if (event.isTrusted && event.target instanceof HTMLInputElement && event.target.type === "file") void register();
+    if (event.target instanceof HTMLInputElement && event.target.type === "file") defer();
   }, { capture: true, signal });
   schedule();
 }

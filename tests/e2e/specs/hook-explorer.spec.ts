@@ -1,3 +1,4 @@
+import { setupCopy } from "./browser-controls";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
@@ -11,10 +12,10 @@ async function shot(page:Page,name:string){
   }
   await page.screenshot({path:test.info().outputPath(name+".png"),animations:"disabled",scale:"css"});
 }
-test("Hook Explorer views, playback, filters, copy, save and reduced motion",async({page,isMobile})=>{
+test("Hook Explorer views, playback, filters, copy, save and reduced motion",async({page,isMobile,browserName})=>{
   test.setTimeout(60000);
   await page.setViewportSize(isMobile?{width:390,height:844}:{width:1440,height:1000});
-  await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
+  await setupCopy(page, browserName);
   await page.goto("/creator-hub");
   await expect(page.getByText("182 hooks",{exact:true})).toBeVisible();
   await page.evaluate(()=>document.fonts.ready.then(()=>window.scrollTo(0,0)));
@@ -138,6 +139,9 @@ async function checkFrame(page: Page, label: string, dimensions: number[]) {
 test("an actual recorded canvas take passes to Video Studio and its frame opens in both image editors",async({page})=>{
   test.setTimeout(90000);
   await page.addInitScript(()=>{
+    // WebKit can recreate the MediaDevices wrapper between the mock and the
+    // button press. Pin this context's object so the real camera is never used.
+    Object.defineProperty(navigator, "mediaDevices", { value: navigator.mediaDevices });
     Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async (c:MediaStreamConstraints)=>{
       if(c.audio){
         const audio=new AudioContext(),out=audio.createMediaStreamDestination(),tone=audio.createOscillator();

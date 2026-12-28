@@ -1,6 +1,7 @@
-import { EncodedPacketSink, getFirstEncodableAudioCodec, type ConversionAudioOptions, type InputAudioTrack } from "mediabunny";
+import { EncodedPacketSink, getFirstEncodableAudioCodec, type Conversion, type ConversionAudioOptions, type InputAudioTrack } from "mediabunny";
 import { VideoError } from "../engine/project";
 import { aacCut } from "../engine/quick";
+import { writeShortCut } from "./shortAudio";
 import { OpusConsentRequired } from "./export";
 
 // For sub-frame cuts prefer a standard rate to limit encoder padding at low
@@ -58,20 +59,29 @@ export async function planAacTrim(tracks: InputAudioTrack[], trim: { start: numb
     options.push({ forceTranscode: true, ...target });
     expected.push({ ...target, channels: track.numberOfChannels });
     notes.add("No complete AAC frame fit this cut. Selected sound re-encoded as " +
-      (target.codec === "aac" ? "AAC" : "Opus") + " at " + target.sampleRate + " Hz. The encoder may add a moment of silence at the end.");
+      (target.codec === "aac" ? "AAC" : "Opus") + " at " + target.sampleRate + " Hz.");
     if (target.codec === "opus") notes.add("Some Apple apps cannot play Opus in MP4.");
   }
   if (expected.length === 0) notes.add("This selection has no audio samples. The clip is silent. Extend the selection to include sound.");
   else if (expected.length < tracks.length) notes.add("Tracks with no samples in this selection were omitted.");
 
+  const partial = options.some(option => option.forceTranscode);
   return {
-    audio: (track: InputAudioTrack) => options[track.number - 1]!,
-    verify(saved: InputAudioTrack[]) {
+    write: partial ? (video: Conversion, signal: AbortSignal) => writeShortCut(video, tracks, options, trim, signal) : undefined,
+    audio: (track: InputAudioTrack) => partial ? { discard: true } : options[track.number - 1]!,
+    async verify(saved: InputAudioTrack[]) {
       if (saved.length !== expected.length || saved.some((track, index) => {
         const match = expected[index]!;
         return track.codec !== match.codec || track.sampleRate !== match.sampleRate || track.numberOfChannels !== match.channels;
       })) {
         throw new VideoError("The selected sound could not be verified. Try a longer range or WebM.");
+      }
+      if (partial) {
+        for (const track of saved) {
+          if (await track.computeDuration() > trim.end - trim.start + 1 / track.sampleRate) {
+            throw new VideoError("The sound would extend past the cut. Try a longer range or WebM.");
+          }
+        }
       }
       return [...notes].join(" ");
     },

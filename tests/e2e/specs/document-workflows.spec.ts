@@ -204,6 +204,9 @@ test("scanner only requests video on demand, handles denial and releases tracks"
   await page.addInitScript(()=>{
     const probe = { calls:[] as MediaStreamConstraints[], streams:[] as MediaStream[] };
     Object.assign(window,{probe});
+    // WebKit can recreate the MediaDevices wrapper between the mock and the
+    // button press. Pin this context's object so the real camera is never used.
+    Object.defineProperty(navigator, "mediaDevices", { value: navigator.mediaDevices });
     Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async (options:MediaStreamConstraints)=>{
       probe.calls.push(options);
       if (probe.calls.length === 1) throw new DOMException("Denied","NotAllowedError");

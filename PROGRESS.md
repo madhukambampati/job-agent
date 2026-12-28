@@ -2,6 +2,12 @@
 
 ## Current phase
 
+**27 December 2026 · WebKit crop follow-up.** A decoded frame comparison found a 240 × 240 square crop could contain the entire squeezed 320 × 240 picture on WebKit. Draw the complete frame at its original size with an offset so the canvas clips the edges. The download regression now checks two colour bands as well as dimensions. It passed on WebKit and Chrome. The preceding build also passed 84 Chrome and 42 WebKit focused checks. Repeat preview verification for the combined revision.
+
+**27 December 2026 · Camera, trim audio and WebKit follow-up from 3aba125.** Wait for both sources to paint before composing screen recordings, align the last sound packet for short MP4 cuts, and leave cold offline registration to the destination on immediate navigation after a file selection. The tests also distinguish WebKit print layout from Chromium's PDF print API and mark simulated WebKit clipboard checks explicitly.
+
+The production build, bundle limits, lint on changed files, 23 video unit tests and 20 focused WebKit navigation tests passed locally. Six locally recorded WebM files with synthetic media contained the camera overlay in all 315 decoded frames. Ten 100 ms MP4 audio cuts decoded to 4,800 samples each at 48 kHz. Physical devices and native WebKit print dialogs remain untested. Next steps are CI, preview and the approved live release with fresh browser and output checks.
+
 **27 December 2026 · Media preview cleanup.** One CI resize run reported a missing local file when a result was discarded directly after download. Stop the discarded player before its object URL is released. The regression checks the downloaded dimensions, the discarded player and the original input. The build, budgets and eight focused local resize cases across Chromium, Chrome and WebKit passed.
 
 **27 December 2026 · Production QA follow-up from 85014d6.** The nine reported cases and the short AAC limitation have local fixes. D-172 to D-174 cover exact JSON and decimal results, distinct plaintext downloads, WebP fallback, HEIC cleanup, code diagnostics, the signature page picker, rapid navigation and sub-frame trims. The audio checks distinguish a real gap from a range that intersects only partial packets. The image encoder is loaded locally and the document security policy is unchanged.

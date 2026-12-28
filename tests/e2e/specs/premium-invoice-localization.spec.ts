@@ -1,3 +1,4 @@
+import { invoicePrintMedia } from "./browser-controls";
 import { readFile, writeFile } from "node:fs/promises";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { pdfText } from "../../../modules/pdf-tools/test/samples";
@@ -14,7 +15,7 @@ function amount(value: string, locale: string) {
   return Number(s);
 }
 
-for (const [locale, input] of Object.entries(inputs)) test(`invoice ${locale}: localized controls, native decimals, printed labels and saved PDF pixels`, async ({ page, isMobile }, info) => {
+for (const [locale, input] of Object.entries(inputs)) test(`invoice ${locale}: localized controls, native decimals, printed labels and saved PDF pixels`, async ({ page, isMobile, browserName }, info) => {
   test.setTimeout(60_000);
   const text = (key: string) => ({ te, hi, es, ar } as Record<string, Record<string, string>>)[locale]?.[key] ?? key;
   const uploads: string[] = [];
@@ -72,14 +73,15 @@ for (const [locale, input] of Object.entries(inputs)) test(`invoice ${locale}: l
   await expectAccessible(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: text("Print / Save as PDF"), exact: true }).click();
-  const printed = await page.pdf({ format: "A4", path: info.outputPath(`invoice-localized-print-${locale}-${info.project.name}.pdf`) });
-  const printedText = (await pdfText(new Uint8Array(printed))).join(" ");
+  const printedText = browserName === "webkit"
+    ? await invoicePrintMedia(page, "A4")
+    : (await pdfText(new Uint8Array(await page.pdf({ format: "A4", path: info.outputPath(`invoice-localized-print-${locale}-${info.project.name}.pdf`) })))).join(" ");
   await writeFile(info.outputPath(`invoice-localized-print-${locale}-${info.project.name}.txt`), printedText);
   expect(printedText).toContain("User-written Tax Invoice"); expect(printedText).toContain("Invoice");
   if (locale === "en" || locale === "es") expect(printedText.normalize("NFC").replace(/[\s\u061c\u200e\u200f]/g, "")).toContain(text("Balance due").normalize("NFC").replace(/\s/g, ""));
   // Telugu/Hindi/Arabic copy failures are preserved as known browser output limitations in the report.
   // Their full Unicode labels are independently verified in the standalone HTML above.
-  if (["te", "hi", "ar"].includes(locale)) info.annotations.push({ type: "known-output-limitation", description: "Chromium PDF print can corrupt copied complex-script text; explicit warning and UTF-8 HTML alternative are verified." });
+  if (browserName === "chromium" && ["te", "hi", "ar"].includes(locale)) info.annotations.push({ type: "known-output-limitation", description: "Chromium PDF print can corrupt copied complex-script text; explicit warning and UTF-8 HTML alternative are verified." });
   await page.screenshot({ path: info.outputPath(`invoice-form-${locale}-${info.project.name}.png`), fullPage: true });
   await page.goto("/pdf-viewer");
   await page.getByLabel("Choose a PDF", { exact: true }).setInputFiles({ name: "synthetic-invoice.pdf", mimeType: "application/pdf", buffer: bytes });
