@@ -4,7 +4,7 @@ import { Field, inputClass } from "@platform/ui";
 import { FORMAT_LABEL, LOSSY, NO_ALPHA, supportedOutputs, type OutputFormat } from "../browser/render";
 
 export function useSupportedOutputs() {
-  const [formats, setFormats] = useState<OutputFormat[]>(["image/jpeg", "image/png"]);
+  const [formats, setFormats] = useState<OutputFormat[]>(["image/jpeg", "image/png", "image/webp"]);
   useEffect(() => {
     let live = true;
     void supportedOutputs().then((f) => live && setFormats(f));

@@ -73,6 +73,11 @@ export function readPackage(dir: string): PackageInfo {
     const url = new URL("./attributions/pyodide-314.0.8.txt", import.meta.url);
     texts.push({ file: "LICENSE", text: fs.readFileSync(fileURLToPath(url), "utf8").trim() });
   }
+  if (pkg.name === "@jsquash/webp") {
+    if (pkg.version !== "1.5.0") throw new Error("Review WebP encoder and its licence");
+    const file = "codec/LICENSE.codec.md";
+    texts.push({ file, text: fs.readFileSync(path.join(dir, file), "utf8").trim() });
+  }
   if (license === "(MIT AND Zlib)") {
     if (pkg.name !== "pako" || pkg.version !== "1.0.11") throw new Error("Review bundled Zlib notices for " + pkg.name);
     const file = "lib/zlib/deflate.js";

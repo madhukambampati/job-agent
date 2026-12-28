@@ -91,6 +91,39 @@ test.describe("image converter presets", () => {
     });
   }
 
+  test("PNG-only canvas still exports a real WebP with transparent pixels after the first offline reload", async ({ page, context }) => {
+    // Exercise the WebKit path in Chromium CI as well. The browser may return
+    // a valid PNG blob when asked to create WebP.
+    await page.addInitScript(() => {
+      const native = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+        native.call(this, callback, type === "image/webp" ? "image/png" : type, quality);
+      };
+    });
+    await page.goto("/png-to-webp");
+    await expect(page.getByLabel("Output format")).toHaveValue("image/webp");
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated", null, { polling: 20, timeout: 5000 });
+    await context.setOffline(true);
+    try {
+      expect((await page.reload())?.fromServiceWorker()).toBe(true);
+      await expect(page.getByLabel("Output format")).toHaveValue("image/webp");
+      await choose(page, "Choose images", "photo.png");
+      await page.getByRole("button", { name: /^Convert to WebP/ }).click();
+      const { bytes } = await download(page, /^Download photo\.webp$/);
+      expect(readImageInfo(bytes)).toMatchObject({ kind: "webp", hasAlpha: true, width: 80, height: 60 });
+      expect((await quadrants(page, bytes, "image/webp")).colours).toEqual(ORIGINAL);
+      const alpha = await page.evaluate(async pixels => {
+        const bmp = await createImageBitmap(new Blob([new Uint8Array(pixels)], { type: "image/webp" }));
+        const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext("2d")!;
+        ctx.drawImage(bmp, 0, 0);
+        return [4, 22].map(x => ctx.getImageData(x, 4, 1, 1).data[3]);
+      }, [...bytes]);
+      expect(alpha).toEqual([0, 255]);
+    } finally {
+      await context.setOffline(false);
+    }
+  });
+
   for (const path of TIFF_PRESETS) {
     test(`${path} makes a TIFF file`, async ({ page }) => {
       await page.goto(path);
@@ -326,7 +359,31 @@ test.describe("image tools", () => {
     const heic = await download(page, /^Download photo-clean \(2\)\.jpg$/);
     const hInfo = readImageInfo(new Uint8Array(heic.bytes))!;
     expect(hInfo.exif ?? null).toBeNull();
+    expect(hInfo.metadata.filter(tag => tag !== "ICC colour profile")).toEqual([]);
+    expect((await quadrants(page, heic.bytes, "image/jpeg")).colours).toEqual(ORIGINAL);
     await expectAccessible(page);
+  });
+
+  test("HEIC cleaning removes tags added by the canvas encoder", async ({ page }) => {
+    await page.addInitScript(() => {
+      const native = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+        native.call(this, blob => {
+          if (!blob || blob.type !== "image/jpeg") return callback(blob);
+          // An extra APP13 segment directly after the JPEG start marker.
+          const tag = new Uint8Array([0xff, 0xed, 0, 6, 73, 80, 84, 67]);
+          callback(new Blob([blob.slice(0, 2), tag, blob.slice(2)], { type: blob.type }));
+        }, type, quality);
+      };
+    });
+    await page.goto("/image-metadata");
+    await choose(page, "Choose images", "photo.heic");
+    await page.getByLabel(/Keep the colour profile/).uncheck();
+    await page.getByLabel(/Keep the orientation/).uncheck();
+    await page.getByRole("button", { name: "Remove metadata", exact: true }).click();
+    const { bytes } = await download(page, /^Download photo-clean\.jpg$/);
+    expect(readImageInfo(bytes)).toMatchObject({ kind: "jpeg", metadata: [], exif: null });
+    expect((await quadrants(page, bytes, "image/jpeg")).colours).toEqual(ORIGINAL);
   });
 
   test("DPI checker reports DPI and print size, and changes DPI losslessly", async ({ page }) => {

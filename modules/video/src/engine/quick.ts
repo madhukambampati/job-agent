@@ -17,3 +17,17 @@ export function cropError(box: CropBox, width: number, height: number) {
   if (w % 2 || h % 2) return "Use even pixel values for the crop width and height.";
   return "";
 }
+
+type AudioFrame = { timestamp: number; duration: number };
+
+/** The packet at or before the cut and the first packet starting in or after it.
+ * A partial frame needs sample trimming, not an expanded copy or silent output. */
+export function aacCut(start: number, end: number, at: AudioFrame | null, first: AudioFrame | null) {
+  if (!at && !first) return "invalid";
+  for (const frame of [at, first]) {
+    if (frame && (!Number.isFinite(frame.timestamp + frame.duration) || frame.duration <= 0)) return "invalid";
+  }
+  if (first && first.timestamp >= start && first.timestamp + first.duration <= end) return "copy";
+  if ((at && at.timestamp + at.duration > start) || (first && first.timestamp < end)) return "encode";
+  return "gap";
+}

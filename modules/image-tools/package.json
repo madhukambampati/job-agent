@@ -25,6 +25,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@jsquash/webp": "1.5.0",
     "@platform/core": "workspace:*",
     "@platform/ui": "workspace:*",
     "fflate": "0.8.3",

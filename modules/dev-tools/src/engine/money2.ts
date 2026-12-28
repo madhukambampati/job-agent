@@ -1,5 +1,7 @@
 /** Savings, gold, land and small-business arithmetic. Rates always come from the user: they change. */
 
+import { decimalFraction } from "@platform/core";
+
 const need = (ok: boolean, message: string) => { if (!ok) throw new Error(message); };
 /** Money to two decimals, grouped the Indian (12,34,567.00) or international way. */
 export const cash = (n: number, indian = true) => {
@@ -90,10 +92,24 @@ export function margin(cost: number, by: string, x: number) {
   return { price, profit: price - cost, margin: (price - cost) / price * 100, markup: (price - cost) / cost * 100 };
 }
 
+// Align the input decimals before subtraction. Both the unit threshold and
+// the sign of the discriminant depend on the exact result of that step.
+function scaledDecimals(...values: number[]) {
+  const parts = values.map(value => decimalFraction(Math.abs(value)));
+  const scale = parts.reduce((largest, [, unit]) => unit > largest ? unit : largest, 1n);
+  const integers = parts.map(([amount, unit], i) => (values[i]! < 0 ? -amount : amount) * (scale / unit));
+  const places = scale.toString().length - 1;
+  return { integers, decimal: (amount: bigint, power = 1) => Number(`${amount}e-${places * power}`) };
+}
+
 export function breakEven(fixed: number, price: number, unitCost: number, goal: number) {
   need(price > unitCost, "The price must be more than the cost of one unit, or you never break even.");
-  const each = price - unitCost, up = (n: number) => Math.ceil(n - 1e-9);
-  return { units: up(fixed / each), revenue: up(fixed / each) * price, each, goalUnits: up((fixed + goal) / each) };
+  const { integers: [costs, sale, cost, profit], decimal } = scaledDecimals(fixed, price, unitCost, goal);
+  const margin = sale - cost;
+  const required = (amount: bigint) => (amount + margin - 1n) / margin;
+  const units = required(costs), goalUnits = required(costs + profit);
+  need(goalUnits <= BigInt(Number.MAX_SAFE_INTEGER), "These numbers give a result too large to show.");
+  return { units: Number(units), revenue: decimal(units * sale), each: decimal(margin), goalUnits: Number(goalUnits) };
 }
 
 export function freelanceRate(income: number, costs: number, tax: number, weeksOff: number, hours: number) {
@@ -125,7 +141,9 @@ export function quadraticValue(n: number): string {
 
 export function quadratic(a: number, b: number, c: number): { roots: string[]; discriminant: number; vertex?: [number, number] } {
   if (!a) { need(b !== 0, "With a = 0 and b = 0 there is nothing to solve."); return { roots: [quadraticValue(-c / b)], discriminant: b * b }; }
-  const d = b * b - 4 * a * c, vertex: [number, number] = [-b / (2 * a), c - b * b / (4 * a)];
+  const { integers: [A, B, C], decimal } = scaledDecimals(a, b, c);
+  const d = decimal(B * B - 4n * A * C, 2);
+  const vertex: [number, number] = [-b / (2 * a), -d / (4 * a)];
   if (d < 0) { const re = quadraticValue(-b / (2 * a)), im = quadraticValue(Math.sqrt(-d) / Math.abs(2 * a)); return { roots: [`${re} + ${im}i`, `${re} − ${im}i`], discriminant: d, vertex }; }
   // Avoids losing digits when b² is much larger than 4ac.
   const q = -(b + (b < 0 ? -1 : 1) * Math.sqrt(d)) / 2, x = q ? [q / a, c / q] : [0, 0];

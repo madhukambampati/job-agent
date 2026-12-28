@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Button, useToolText } from "@platform/ui";
 
 type Props = {
@@ -24,6 +24,19 @@ export function MediaPreview({ kind, src, label, className, videoRef, frameStyle
   const video = videoRef ?? localVideo;
   const [inline] = useState(needsInlineControls);
   const host = useRef<HTMLDivElement>(null);
+  const media = kind === "audio" ? audio : video;
+  // Removing a player does not cancel a queued request for its blob. Stop
+  // source selection before the owner revokes that URL in effect cleanup.
+  useLayoutEffect(() => {
+    const player = media.current;
+    if (!player || !src.startsWith("blob:")) return;
+    if (!player.hasAttribute("src")) player.src = src; // Strict Mode effect replay
+    return () => {
+      if (player.getAttribute("src") !== src) return;
+      player.removeAttribute("src");
+      player.load();
+    };
+  }, [media, src]);
   const element = kind === "audio"
     ? <audio ref={audio} controls={!inline} src={src} aria-label={inline ? undefined : label} className={className} preload="metadata" />
     : <video ref={video} controls={!inline} src={src} aria-label={label} className={className} playsInline preload="metadata" />;
@@ -34,7 +47,7 @@ export function MediaPreview({ kind, src, label, className, videoRef, frameStyle
   return (
     <div ref={host} className="min-w-0 w-full space-y-1 rounded-xl bg-card text-foreground" role="group" aria-label={kind === "audio" ? label : undefined}>
       {preview}
-      <PlaybackControls key={src} host={host} media={kind === "audio" ? audio : video} video={kind === "video"} />
+      <PlaybackControls key={src} host={host} media={media} video={kind === "video"} />
     </div>
   );
 }

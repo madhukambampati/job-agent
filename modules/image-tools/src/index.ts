@@ -15,8 +15,10 @@ const CONVERT_LIMITS = [
   "HEIC and HEIF use a decoder downloaded the first time you open such a file (about 1.5 MB, from this site). AVIF output needs a browser that can encode AVIF.",
   "The HEIC decoder is libheif (LGPL-3.0), served unmodified; its licence and source are listed in licenses/THIRD_PARTY_NOTICES.txt on this site.",
   "Up to 100 files at a time, 200 MB and 100 megapixels per image.",
+  "If your browser cannot save WebP directly, Toolkit uses a local encoder. For that encoder, the output must be 25 megapixels or less and no more than 16,383 pixels on either side.",
 ];
 const HEIC_DEP = ["libheif-js (LGPL-3.0)"];
+const WEBP_DEP = "@jsquash/webp (only when native WebP encoding is unavailable)";
 
 interface Preset {
   id: string;
@@ -140,8 +142,8 @@ export const tools: ToolEntry[] = [
     keywords: ["convert", "converter", "format", "heic", "heif", "jpg", "jpeg", "png", "webp", "avif", "tiff", "bmp", "svg", "batch", "photo"],
     formats: { input: CONVERT_INPUT, output: CONVERT_OUTPUT },
     processing: "On this device; HEIC decoding runs in a background worker",
-    browserRequirements: ["Canvas", "createImageBitmap", "WebAssembly (for HEIC/HEIF)"],
-    dependencies: ["libheif-js (HEIC/HEIF only)", "utif (TIFF only)", "fflate (ZIP)"],
+    browserRequirements: ["Canvas", "createImageBitmap", "WebAssembly (for HEIC/HEIF and fallback WebP encoding)"],
+    dependencies: ["libheif-js (HEIC/HEIF only)", "utif (TIFF only)", "fflate (ZIP)", WEBP_DEP],
     knownLimitations: CONVERT_LIMITS,
   },
   ...CONVERTER_PRESETS.map<ToolEntry>((p) => ({
@@ -153,8 +155,8 @@ export const tools: ToolEntry[] = [
     keywords: ["convert", "converter", p.from.toLowerCase(), p.to.toLowerCase(), ...p.keywords],
     formats: { input: p.input, output: [p.output] },
     processing: "On this device",
-    browserRequirements: p.input.includes("heic") ? ["WebAssembly"] : [],
-    dependencies: p.input.includes("heic") ? HEIC_DEP : [],
+    browserRequirements: p.input.includes("heic") ? ["WebAssembly"] : p.output === "webp" ? ["WebAssembly (fallback only)"] : [],
+    dependencies: p.input.includes("heic") ? HEIC_DEP : p.output === "webp" ? [WEBP_DEP] : [],
     knownLimitations: CONVERT_LIMITS,
     variantOf: "image-converter",
   })),

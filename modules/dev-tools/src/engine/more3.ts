@@ -1,6 +1,6 @@
 /** Fourth batch: JSON difference, SQL, HTML, cURL, links, addresses, sample data and keys. */
 
-import { parseJson } from "./json";
+import { comparisonNumber, parseJson } from "./json";
 
 const enc = new TextEncoder();
 const b64 = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
@@ -12,10 +12,17 @@ const parse = (text: string, name: string): unknown => { try { return JSON.parse
 // ---------------- JSON
 export interface Change { path: string; kind: "added" | "removed" | "changed"; from: string; to: string }
 export function jsonDiff(a: string, b: string): Change[] {
+  const read = (text: string, label: string) => {
+    try { return parseJson(text, "compare"); }
+    catch (error) { throw new Error(`${label}: ${(error as Error).message}`); }
+  };
   const out: Change[] = [], show = (v: unknown) => JSON.stringify(v) ?? "";
   const kind = (v: unknown) => Array.isArray(v) ? "array" : v === null ? "null" : typeof v;
   const walk = (x: unknown, y: unknown, path: string) => {
-    if (kind(x) === kind(y) && x && typeof x === "object") {
+    const left = comparisonNumber(x), right = comparisonNumber(y);
+    if (left !== undefined || right !== undefined) {
+      if (left !== right) out.push({ path, kind: "changed", from: show(x), to: show(y) });
+    } else if (kind(x) === kind(y) && x && typeof x === "object") {
       const p = x as Record<string, unknown>, q = y as Record<string, unknown>;
       for (const k of new Set([...Object.keys(p), ...Object.keys(q)])) {
         const at = Array.isArray(x) ? `${path}[${k}]` : /^[\w$]+$/.test(k) ? `${path}.${k}` : `${path}[${JSON.stringify(k)}]`;
@@ -25,7 +32,7 @@ export function jsonDiff(a: string, b: string): Change[] {
       }
     } else if (x !== y) out.push({ path, kind: "changed", from: show(x), to: show(y) });
   };
-  walk(parse(a, "First JSON"), parse(b, "Second JSON"), "$");
+  walk(read(a, "First JSON"), read(b, "Second JSON"), "$");
   return out;
 }
 

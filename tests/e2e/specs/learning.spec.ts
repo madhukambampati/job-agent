@@ -76,6 +76,11 @@ test.describe("Learning Academy and TechVisual", () => {
     pg = await runCode(page, "console.log('after the loop'); nope();");
     await expect(out).toContainText("after the loop");
     await expect(out).toContainText(/ReferenceError|nope is not defined/);
+    await expect(out).toContainText("nope");
+    await runCode(page, "throw new Error('Check this line');");
+    await expect(out).toContainText("Check this line");
+    await runCode(page, "console.log(6 * 7)");
+    await expect(out).toHaveText("42");
     await expectAccessible(page);
   });
 

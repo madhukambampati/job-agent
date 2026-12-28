@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@platform/ui";
-import { canStripLosslessly, OUTPUT_EXT, outputName, readImageInfo, SENSITIVE_TAGS, stripMetadata, type ExifValue, type ImageInfo } from "../engine";
+import { canStripLosslessly, OUTPUT_EXT, outputName, readImageInfo, SENSITIVE_TAGS, stripMetadata, type ExifValue } from "../engine";
 import { processImage } from "../browser/render";
 import { ImageError, type LoadedFile } from "../browser/decode";
 import { FilePicker } from "../components/FilePicker";
@@ -48,11 +48,11 @@ function Findings({ item }: { item: BatchItem }) {
 }
 
 /** Confirms the cleaned file really has no EXIF, GPS, XMP or text left; throws otherwise. */
-function verify(bytes: Uint8Array, keepColor: boolean): ImageInfo | null {
+function verify(bytes: Uint8Array, keepColor: boolean): void {
   const after = readImageInfo(bytes);
-  const leftover = (after?.metadata ?? []).filter((m) => !(keepColor && m === "ICC colour profile") && !(m === "EXIF" && after?.exif && Object.keys(after.exif.tags).every((k) => k === "Orientation")));
+  if (!after) throw new ImageError("Unable to verify the cleaned image. The file was not offered for download.");
+  const leftover = after.metadata.filter((m) => !(keepColor && m === "ICC colour profile") && !(m === "EXIF" && after.exif && Object.keys(after.exif.tags).every((k) => k === "Orientation")));
   if (leftover.length) throw new ImageError(`Could not remove everything: ${leftover.join(", ")} remained. The file was not offered for download.`);
-  return after;
 }
 
 export default function ImageMetadata() {
@@ -75,14 +75,18 @@ export default function ImageMetadata() {
         note: `Removed without re-compressing: ${r.removed.join(", ") || "nothing"}.${kept} Checked: no personal metadata remains.`,
       };
     }
-    // HEIC, AVIF, TIFF, BMP: re-encode (drawing the pixels and saving them writes no metadata at all).
+    // HEIC, AVIF, TIFF and BMP require re-encoding. The canvas pixels are already upright.
     const format = f.info?.hasAlpha ? "image/png" : "image/jpeg";
     const out = await processImage(f, { format, quality: 0.95 });
-    // The browser may embed a standard sRGB colour profile in what it encodes; that says nothing about
-    // the photo or its owner, so it is allowed here even when "keep the colour profile" is off.
-    verify(new Uint8Array(await out.blob.arrayBuffer()), true);
+    // WebKit can add fresh EXIF and IPTC blocks to a canvas JPEG. Strip the encoded
+    // container, then verify the exact bytes we offer. Never pass through the raw blob.
+    const stripped = stripMetadata(new Uint8Array(await out.blob.arrayBuffer()), {
+      keepColorProfile: keepColor, keepOrientation: false,
+    });
+    if (!stripped) throw new ImageError("Unable to clean the re-encoded image. The file was not offered for download.");
+    verify(stripped.bytes, keepColor);
     return {
-      blob: out.blob,
+      blob: new Blob([stripped.bytes as BlobPart], { type: format }),
       width: out.width,
       height: out.height,
       name: outputName(f.file.name, OUTPUT_EXT[format], "-clean"),

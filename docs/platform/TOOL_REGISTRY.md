@@ -271,6 +271,7 @@ From Phase 6 on, limitations are kept only in code and shown on each tool page (
 - HEIC and HEIF use a decoder downloaded the first time you open such a file (about 1.5 MB, from this site). AVIF output needs a browser that can encode AVIF.
 - The HEIC decoder is libheif (LGPL-3.0), served unmodified; its licence and source are listed in licenses/THIRD_PARTY_NOTICES.txt on this site.
 - Up to 100 files at a time, 200 MB and 100 megapixels per image.
+- If your browser cannot save WebP directly, Toolkit uses a local encoder. For that encoder, the output must be 25 megapixels or less and no more than 16,383 pixels on either side.
 
 **Image Compressor**
 - Preserve quality performs lossless JPG/PNG/WebP cleanup. Other formats stay unchanged; explicit re-encoding can trade quality or dimensions for size. The size-limit link opens the existing target-size tool with selected files.

@@ -341,3 +341,69 @@ test("Trim Video still asks before using Opus for a non-AAC source in MP4", asyn
   const saved = await download(page, /^Download (?!all)/);
   expect((await probe(saved.bytes)).audio).toBe("opus");
 });
+
+test("Trim Video keeps sub-frame AAC sound and exports a genuinely silent range before it", async ({ page }) => {
+  test.setTimeout(90_000);
+  const fixture = "trim-delayed-8k.mp4";
+  const silent = await quick(page, "/trim-video", fixture, "Trim video", async () => {
+    await setNumber(page, "Start (s)", "0.1");
+    await setNumber(page, "End (s)", "0.3");
+  });
+  const results = page.getByRole("region", { name: "Results" });
+  await expect(results).toContainText("This selection has no audio samples");
+  const info = await probe(silent.bytes);
+  expect(info.video).toBe("avc");
+  expect(info.audio).toBeNull();
+  expect(info.duration).toBeCloseTo(0.2, 2);
+
+  // AAC packets are 128 ms long. This 100 ms selection crosses two of them.
+  await setNumber(page, "End (s)", "0.71");
+  await setNumber(page, "Start (s)", "0.61");
+  await page.getByRole("button", { name: "Trim video", exact: true }).click();
+  await confirmMp4Fallback(page);
+  await expect(results).toContainText("Selected sound re-encoded");
+  const out = await download(page, /^Download (?!all)/);
+  const saved = new Input({ source: new BufferSource(out.bytes), formats: ALL_FORMATS });
+  try {
+    const audio = (await saved.getPrimaryAudioTrack())!;
+    expect(["aac", "opus"]).toContain(await audio.getCodec());
+    expect(await audio.getNumberOfChannels()).toBe(1);
+    expect(await audio.getSampleRate()).toBe(48000);
+    expect(await new EncodedPacketSink(audio).getFirstPacket()).not.toBeNull();
+    expect(await (await saved.getPrimaryVideoTrack())!.computeDuration()).toBeCloseTo(0.1, 2);
+  } finally { saved.dispose(); }
+});
+
+test("changing size immediately after download releases only the discarded preview", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/resize-video");
+  await page.getByLabel(/^Choose a video$/).first().setInputFiles(file("clip.mp4"));
+  const size = page.getByLabel("New size");
+  await size.selectOption("480");
+  // Reproduce an edit before the browser starts fetching the result's metadata.
+  // Retain a reference to check the detached player after the next render.
+  await size.evaluate((control: HTMLSelectElement) => {
+    const observer = new MutationObserver(() => {
+      const player = document.querySelector<HTMLVideoElement>('video[aria-label="Result"]');
+      const save = document.querySelector<HTMLButtonElement>('button[aria-label^="Download clip-"]');
+      if (!player || !save) return;
+      observer.disconnect();
+      save.click();
+      control.value = "360";
+      control.dispatchEvent(new Event("change", { bubbles: true }));
+      requestAnimationFrame(() => {
+        control.dataset.discardedPreview = !player.isConnected && !player.hasAttribute("src") ? "released" : "active";
+      });
+    });
+    observer.observe(document.body, { subtree: true, childList: true });
+  });
+  const [first] = await Promise.all([
+    page.waitForEvent("download", { timeout: 60_000 }),
+    page.getByRole("button", { name: "Resize video", exact: true }).click(),
+  ]);
+  expect((await probe(new Uint8Array(await readFile((await first.path())!)))).height).toBe(480);
+  await expect(size).toHaveAttribute("data-discarded-preview", "released");
+  await expect(page.getByLabel(/^Preview of /)).toHaveAttribute("src", /^blob:/);
+  await expect(size).toHaveValue("360");
+  await expect(page.getByRole("region", { name: "Results" })).toHaveCount(0);
+});
