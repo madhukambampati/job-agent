@@ -118,14 +118,25 @@ test("video chosen on home reaches a real trim export without a second file sele
   try { expect((await input.getPrimaryVideoTrack())?.codec).toBe("avc"); expect(await input.computeDuration()).toBeGreaterThan(0); } finally { input.dispose(); }
 });
 
-test("home data and archive suggestions open working local tools with the selected contents", async ({ page }) => {
+test("home data and archive suggestions open working local tools with the selected contents", async ({ page, context }) => {
+  const failures: string[] = [];
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+  });
+  await page.addInitScript(() => {
+    window.addEventListener("toolkit:offline-use", () => performance.mark("handoff-start"));
+  });
+  const starts = () => page.evaluate(() => performance.getEntriesByName("handoff-start").length);
   await page.goto("/");
   const json = '[{"name":"Synthetic","number":42}]';
   await page.getByLabel("Choose files", { exact: true }).setInputFiles({ name: "synthetic.json", mimeType: "application/json", buffer: Buffer.from(json) });
   const data = page.getByRole("region", { name: "Text and data", exact: true });
+  await expect(data).toBeVisible();
+  expect(await starts()).toBe(0);
   await data.getByRole("button", { name: "JSON Formatter and Validator", exact: true }).click();
   await expect(page).toHaveURL(/\/json-formatter$/);
   await expect(page.locator("textarea").first()).toHaveValue(json);
+  expect(await starts()).toBe(1);
   await expect(page.getByRole("status").filter({ hasText: "passed on from Homepage file drop" })).toBeVisible();
   await expectAccessible(page);
   await page.goto("/");
@@ -135,4 +146,6 @@ test("home data and archive suggestions open working local tools with the select
   await expect(page).toHaveURL(/\/file-inspector$/);
   await expect(page.getByRole("list", { name: "Inspected files", exact: true })).toContainText("empty.zip");
   await expect(page.getByRole("list", { name: "Inspected files", exact: true })).toContainText("0 entries");
+  expect(await starts()).toBe(1);
+  expect(failures).toEqual([]);
 });

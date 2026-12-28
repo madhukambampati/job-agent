@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Field, inputClass } from "@platform/ui";
+import { Button, Field, inputClass, requestOfflineStartup } from "@platform/ui";
 import * as X from "../engine/effects";
 import { OUTPUT_EXT, baseName, outputName } from "../engine";
 import { decodeImage, loadFile, type LoadedFile } from "../browser/decode";
@@ -205,6 +205,12 @@ export default function ImageEffect({ effect: id }: { effect: string }) {
   const preview = useRef<HTMLDivElement>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const first = batch.readable[0]?.loaded;
+  // Start while the first usable image is being prepared. Waiting for the
+  // passive timer can start a worker request as the user leaves the editor.
+  const hasImage = Boolean(first);
+  useEffect(() => {
+    if (hasImage) requestOfflineStartup();
+  }, [hasImage]);
   // Reserve space from the header as soon as Apply is enabled. Decoding and
   // painting the preview must not move the button during a press.
   const previewRatio = first?.info && first.info.displayHeight && id !== "square-image"

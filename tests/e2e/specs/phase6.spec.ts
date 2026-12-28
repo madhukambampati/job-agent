@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
+import { expectOfflineCopy } from "./offline-ready";
 
 const PAGES = [
   "/emi-calculator", "/interest-calculator", "/savings-planner", "/bill-splitter", "/wage-calculator", "/budget-planner",
@@ -13,13 +14,28 @@ async function fill(page: Page, label: string | RegExp, value: string) {
   await f.fill(value);
 }
 
-test("Phase 6 pages load and pass accessibility checks", async ({ page }) => {
+test("Phase 6 pages load and pass accessibility checks", async ({ page, context }) => {
+  const failures: string[] = [];
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+  });
   test.setTimeout(120_000);
   for (const r of PAGES) {
     await page.goto(r);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectAccessible(page);
   }
+  // Only wait on the final page so a registration cancelled mid-sweep is observable.
+  await expectOfflineCopy(page);
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await fill(page, "Length", "24");
+    await fill(page, "How many", "3");
+    await page.getByRole("button", { name: "Generate" }).click();
+    await expect(page.getByRole("list", { name: "Generated passwords" }).locator("code")).toHaveCount(3);
+  } finally { await context.setOffline(false); }
+  expect(failures).toEqual([]);
 });
 
 test.describe("finance", () => {

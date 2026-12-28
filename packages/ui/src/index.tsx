@@ -4,7 +4,7 @@ import { compressionStats, currentRoute, handoffTargets, sendFiles, takeFiles, t
 export { SourceText as ToolText, SourceTextProvider, useLocale as useToolLocale, useSourceText as useToolText } from "@platform/i18n/react";
 export { commitRemembered, createRememberedStore, useRememberedFields, useRememberedDraft } from "./remembered";
 
-/** Ask the host to start its offline worker after an explicit save or install.
+/** Ask the host to start its offline worker when a local workflow begins.
  * No document, model, filename or preference is passed to the worker. */
 export function requestOfflineStartup() {
   window.dispatchEvent(new Event("toolkit:offline-use"));
