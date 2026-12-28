@@ -2,6 +2,14 @@
 
 ## Current phase
 
+**27 December 2026 · Trim Video and sitemap retest.** The production build at 48c1c0e re-encoded the AAC track in full-length and 1–3 s cuts. Simulating an unavailable AAC encoder reproduced the Opus prompt and 48 kHz Opus output in both Chrome layouts. The old helper accepted the prompt. Trim tests now reject it on AAC sources and check the downloaded packets and timestamps against a 44.1 kHz stereo fixture. The separate non-AAC case checks cancellation and explicit consent.
+
+Trim Video uses the existing local converter's inward packet boundaries for unchanged AAC sound in MP4. This excludes priming and out-of-range packets. Video is still re-encoded and Split Video still processes sound across adjacent cuts. The tool explains the small potential gap at either cut (D-171).
+
+The local production build passed lint on changed files, size checks, video type checking, 92 web and video unit tests and 40 Chrome browser checks. Both new AAC cases first failed on the deployed version. For the local candidate, ffprobe confirmed matching AAC payloads and timelines for all 12 exports across 1440 and 390 px layouts, with native and simulated unavailable AAC encoding. Full length, 1–3 s and 0.11–0.21 s retained 173, 85 and 4 packets. FFmpeg decoded every result. No physical device or Apple player was used.
+
+The live sitemap has 418 unique URLs. The three personal pages at /recent, /settings and /my-data returned 200 with noindex and no canonical link, as required by the indexing tests. Their exclusion is intentional.
+
 **27 December 2026 · Meme Maker and keyboard navigation.** On 9209d7d, completing the preview during a press moved Apply by 67 CSS pixels and left the chosen image ready without producing a download. The shared effect editor now reserves a bounded space from the source dimensions before the bitmap arrives. The regression test finishes decoding between press and release, downloads a real PNG, checks its dimensions and confirms that a caption edit clears the result.
 
 Three WebKit keyboard runs on that release started a worker request just before a document change. Start the existing guarded registration on the first trusted Tab traversal, including Option+Tab. The test now checks the early lookup, keeps the immediate page change, fails on a cancelled worker request and reloads the destination offline. A browser can still interrupt an in-flight request if a document closes or changes during the transfer. The existing recovery path stays in place.

@@ -32,8 +32,14 @@ async function quick(page: Page, route: string, fixture: string, action: string,
   await expect(page.getByLabel(/^Preview of /)).toBeVisible();
   await setup?.();
   await page.getByRole("button", { name: action, exact: true }).click();
-  if (["/trim-video", "/webm-to-mp4", "/compress-video"].includes(route)) await confirmMp4Fallback(page);
-  await expect(page.getByRole("region", { name: /^Results?$/ })).toBeVisible({ timeout: 60_000 });
+  if (["/webm-to-mp4", "/compress-video"].includes(route)) await confirmMp4Fallback(page);
+  const result = page.getByRole("region", { name: /^Results?$/ });
+  if (route === "/trim-video") {
+    const consent = page.getByRole("button", { name: "Use Opus audio in MP4" });
+    await expect(result.or(consent)).toBeVisible({ timeout: 60_000 });
+    await expect(consent).toHaveCount(0);
+  }
+  await expect(result).toBeVisible({ timeout: 60_000 });
   return download(page, /^Download (?!all)/);
 }
 
@@ -72,6 +78,7 @@ test.describe("Video", () => {
     const p = await probe(out.bytes);
     expect(p.format).toBe("MP4");
     expect(p.width).toBe(320);
+    expect(p.audio).toBe("aac");
     expect(p.duration).toBeGreaterThan(1.35);
     expect(p.duration).toBeLessThan(1.65);
     await expectAccessible(page);
@@ -264,4 +271,73 @@ test.describe("Video", () => {
     expect(saved.project.captions).toHaveLength(1);
     expect(JSON.stringify(saved)).not.toContain("blob:");
   });
+});
+
+async function disableAacEncoding(page: Page) {
+  await page.addInitScript(() => {
+    const supported = AudioEncoder.isConfigSupported.bind(AudioEncoder);
+    AudioEncoder.isConfigSupported = config => config.codec.startsWith("mp4a") || config.codec === "aac"
+      ? Promise.resolve({ supported: false, config }) : supported(config);
+  });
+}
+
+async function aacPackets(bytes: Uint8Array) {
+  const input = new Input({ source: new BufferSource(bytes), formats: ALL_FORMATS });
+  try {
+    const track = (await input.getPrimaryAudioTrack())!;
+    expect(await track.getCodec()).toBe("aac");
+    expect(await track.getSampleRate()).toBe(44100);
+    expect(await track.getNumberOfChannels()).toBe(2);
+    const packets = [];
+    for await (const packet of new EncodedPacketSink(track).packets()) packets.push(packet);
+    return packets;
+  } finally { input.dispose(); }
+}
+
+for (const [start, end] of [[0, 4], [1, 3]] as const) {
+  test(`Trim Video copies only in-range AAC packets at 44.1 kHz without an encoder (${start}–${end} s)`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await disableAacEncoding(page);
+    const fixture = "trim-44100.mp4";
+    const out = await quick(page, "/trim-video", fixture, "Trim video", async () => {
+      if (start) {
+        await setNumber(page, "Start (s)", String(start));
+        await setNumber(page, "End (s)", String(end));
+      }
+    });
+    await expect(page.getByRole("region", { name: "Results" })).toContainText("Original AAC sound copied at 44100 Hz");
+    const original = await aacPackets(await readFile(file(fixture)));
+    const inside = original.filter(p => p.timestamp >= start && p.timestamp + p.duration <= end);
+    const saved = await aacPackets(out.bytes);
+    expect(inside.length).toBeGreaterThan(0);
+    expect(saved).toHaveLength(inside.length);
+    for (const [i, packet] of saved.entries()) {
+      const source = inside[i]!;
+      expect(Buffer.compare(packet.data, source.data), "AAC packet " + i).toBe(0);
+      expect(packet.timestamp).toBeCloseTo(source.timestamp - start, 3);
+    }
+    const info = await probe(out.bytes);
+    expect(info.video).toBe("avc");
+    expect(info.duration).toBeCloseTo(end - start, 1);
+  });
+}
+
+test("Trim Video still asks before using Opus for a non-AAC source in MP4", async ({ page }) => {
+  test.setTimeout(90_000);
+  await disableAacEncoding(page);
+  await page.goto("/trim-video");
+  await page.getByLabel("Choose a video", { exact: true }).first().setInputFiles(file("clip.webm"));
+  await page.getByLabel("Save as", { exact: true }).selectOption("mp4");
+  const trim = page.getByRole("button", { name: "Trim video", exact: true });
+  const results = page.getByRole("region", { name: "Results" });
+  await trim.click();
+  await expect(page.getByRole("alert")).toContainText("may play silently in QuickTime");
+  await expect(results).toHaveCount(0);
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(results).toHaveCount(0);
+  await trim.click();
+  await confirmMp4Fallback(page);
+  await expect(results).toBeVisible({ timeout: 60_000 });
+  const saved = await download(page, /^Download (?!all)/);
+  expect((await probe(saved.bytes)).audio).toBe("opus");
 });
