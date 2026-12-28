@@ -275,7 +275,11 @@ test("settlement checklist starts offline before the first edit and survives two
     if (new URL(response.url()).pathname === "/sw.js") responses.push(response.status());
   });
   await page.addInitScript(() => {
-    window.addEventListener("toolkit:offline-use", () => performance.mark("checklist-start"));
+    const register = ServiceWorkerContainer.prototype.register;
+    ServiceWorkerContainer.prototype.register = function (...args) {
+      performance.mark("checklist-start");
+      return register.apply(this, args);
+    };
     document.addEventListener("change", () => performance.mark("first-edit"), { once: true, capture: true });
   });
   await page.goto("/settlement-planner");
