@@ -196,10 +196,16 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-medium">
             <label htmlFor={pageId}>{tx("Page")}</label>
-            <select id={pageId} disabled={locked} className={inputClass + " !w-auto"} value={index} onChange={e => {
-              move({ ...position, index: Number(e.target.value) });
-              setReveal(n => n + 1);
-            }}>{options}</select>
+            <span className="relative">
+              {/* The native iOS menu ignores min-height. Keep the real picker and draw its arrow separately. */}
+              <select id={pageId} disabled={locked} className={inputClass + " !w-auto h-11 appearance-none !pe-8"} value={index} onChange={e => {
+                move({ ...position, index: Number(e.target.value) });
+                setReveal(n => n + 1);
+              }}>{options}</select>
+              <svg aria-hidden="true" className="pointer-events-none absolute end-2 top-1/2 size-4 -translate-y-1/2" viewBox="0 0 16 16">
+                <path d="m3 6 5 5 5-5" stroke="currentColor" fill="none" strokeWidth="1.5" />
+              </svg>
+            </span>
           </div>
           {ready && <Button variant="secondary" onClick={() => setReveal(n => n + 1)}>{tx("Show signature")}</Button>}
         </div>

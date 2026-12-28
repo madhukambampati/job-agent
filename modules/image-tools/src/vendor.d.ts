@@ -12,3 +12,7 @@ declare module "utif" {
   };
   export default UTIF;
 }
+declare module "@jsquash/webp/codec/enc/webp_enc.wasm?url" {
+  const url: string;
+  export default url;
+}

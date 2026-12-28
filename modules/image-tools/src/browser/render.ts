@@ -1,5 +1,6 @@
 import { encodeBmp, planResize, rotatedSize, setDpi, transformMatrix, IDENTITY, type Rect, type ResizeMode, type Size, type Transform } from "../engine";
 import { decodeImage, ImageError, type Decoded, type LoadedFile } from "./decode";
+import { encodeWebp } from "./webp";
 
 export type OutputFormat = "image/jpeg" | "image/png" | "image/webp" | "image/avif" | "image/bmp" | "image/tiff";
 
@@ -89,18 +90,22 @@ const toBlob = (c: HTMLCanvasElement, type: string, quality?: number) =>
   new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new ImageError("The browser couldn't encode the image. It may be too large for this device."))), type, quality));
 
 let support: Promise<OutputFormat[]> | null = null;
-/** Output formats this browser can write. JPG, PNG, BMP and TIFF always; WebP and AVIF only if the canvas encoder supports them. */
+let nativeWebp = false;
+async function canvasSupports(c: HTMLCanvasElement, type: OutputFormat): Promise<boolean> {
+  try {
+    return (await toBlob(c, type, 0.8)).type === type;
+  } catch {
+    return false;
+  }
+}
+
+/** WebP always has a local fallback. Only AVIF depends on native encoding. */
 export function supportedOutputs(): Promise<OutputFormat[]> {
   support ??= (async () => {
     const c = canvas(2, 2);
-    const out: OutputFormat[] = ["image/jpeg", "image/png"];
-    for (const t of ["image/webp", "image/avif"] as const) {
-      try {
-        if ((await toBlob(c, t, 0.8)).type === t) out.push(t);
-      } catch {
-        /* unsupported */
-      }
-    }
+    const out: OutputFormat[] = ["image/jpeg", "image/png", "image/webp"];
+    nativeWebp = await canvasSupports(c, "image/webp");
+    if (await canvasSupports(c, "image/avif")) out.push("image/avif");
     return [...out, "image/bmp", "image/tiff"];
   })();
   return support;
@@ -124,7 +129,13 @@ export async function encode(c: HTMLCanvasElement, format: OutputFormat, o: Enco
   }
   const supported = await supportedOutputs();
   if (!supported.includes(format)) throw new ImageError(`This browser can't create ${FORMAT_LABEL[format]} files.`);
+  if (format === "image/webp" && !nativeWebp) return encodeWebp(c, o.quality);
   const blob = await toBlob(c, format, LOSSY.includes(format) ? o.quality ?? 0.9 : undefined);
+  // Browsers may substitute PNG for a requested type, even after a small probe passed.
+  if (blob.type !== format) {
+    if (format === "image/webp") return encodeWebp(c, o.quality);
+    throw new ImageError(`This browser couldn't create the requested ${FORMAT_LABEL[format]} image.`);
+  }
   if (o.dpi && (format === "image/jpeg" || format === "image/png")) {
     const withDpi = setDpi(new Uint8Array(await blob.arrayBuffer()), o.dpi);
     if (withDpi) return new Blob([withDpi as BlobPart], { type: format });

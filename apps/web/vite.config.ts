@@ -47,7 +47,7 @@ export const CSP = [
 
 // Workers loaded from a same-origin file use the CSP on their own response. Grant WebAssembly
 // only to the exact build outputs that need it. No wildcard can also match a page or a
-// different worker. OCR, MP3 and Python get their bytes from the page or from script files of this
+// different worker. OCR, MP3, WebP and Python get their bytes from the page or from script files of this
 // site and have no network access, so code typed into the Python page can't send anything.
 function decoderPolicies(outDir: string) {
   const files = fs.readdirSync(path.join(outDir, "assets"));
@@ -57,6 +57,7 @@ function decoderPolicies(outDir: string) {
     [/^pdf\.worker\.min-[\w-]+\.mjs$/, "'self'", "'self'"],
     [/^ocr\.worker-[\w-]+\.js$/, "blob:", "'none'"],
     [/^mediabunny-mp3-encoder\.worker-[\w-]+\.js$/, "'self'", "'none'"],
+    [/^webp\.worker-[\w-]+\.js$/, "'self'", "'none'"],
     [/^python\.worker-[\w-]+\.js$/, "'self'", "'none'"],
     [/^sql\.worker-[\w-]+\.js$/, "'self'", "'self'"],
   ] as const) {
@@ -252,6 +253,7 @@ function serviceWorker(): Plugin {
         const chunk = (suffix: string) => [...chunks].find(([id]) => id.endsWith(suffix))?.[1];
         const related = [
           [chunk("/modules/pdf-tools/src/components/pdf-list.tsx"), chunk("/pdfjs-dist/build/pdf.mjs"), assets.find(u => /\/pdf\.worker\.min-[\w-]+\.mjs$/.test(u))],
+          [chunk("/modules/image-tools/src/tools/ImageConverter.tsx"), assets.find(u => /\/webp\.worker-[\w-]+\.js$/.test(u)), assets.find(u => /\/webp_enc-[\w-]+\.wasm$/.test(u))],
           [chunk("/modules/data-lab/src/sql/SqlPlayground.tsx"), assets.find(u => /\/sql\.worker-[\w-]+\.js$/.test(u)), assets.find(u => /\/sql-wasm-browser-[\w-]+\.wasm$/.test(u))],
         ].map(group => group.map(url => {
           const index = url ? assets.indexOf(url) : -1;

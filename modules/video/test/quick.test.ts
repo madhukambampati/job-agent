@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { cropError, rangeError } from "../src/engine/quick";
+import { aacCut, cropError, rangeError } from "../src/engine/quick";
 
 test("rejects invalid cuts without moving either end", () => {
   for (const [start, end] of [[2, 1], [1, 1], [0, 0.05], [-1, 2], [0, 4], [1, NaN], [NaN, 2]] as const) {
@@ -15,4 +15,19 @@ test("rejects impossible crops instead of rounding to another size", () => {
     expect(cropError({ ...box, ...invalid }, 320, 240)).toBeTruthy();
   }
   expect(cropError({ ...box, width: 160 }, 320, 240)).toBe("");
+});
+
+test("AAC packet boundaries distinguish a safe copy, partial sound and a real gap", () => {
+  const a = { timestamp: 0, duration: 0.128 };
+  const b = { timestamp: 0.128, duration: 0.128 };
+  expect(aacCut(0, 0.128, a, a)).toBe("copy");
+  expect(aacCut(0.11, 0.256, a, b)).toBe("copy");
+  expect(aacCut(0.11, 0.21, a, b)).toBe("encode");
+  expect(aacCut(0.01, 0.11, { ...a, duration: 0.064 }, { timestamp: 0.064, duration: 0.064 })).toBe("encode");
+  expect(aacCut(0, 0.15, null, b)).toBe("encode");
+  expect(aacCut(0.10, 0.30, a, null)).toBe("encode");
+  expect(aacCut(0, 0.128, null, b)).toBe("gap");
+  expect(aacCut(0.128, 0.40, a, null)).toBe("gap");
+  expect(aacCut(0.10, 0.30, null, null)).toBe("invalid");
+  expect(aacCut(0.10, 0.30, { ...a, duration: 0 }, null)).toBe("invalid");
 });

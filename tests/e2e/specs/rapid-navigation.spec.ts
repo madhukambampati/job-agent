@@ -154,3 +154,29 @@ for (const [name, visits] of Object.entries(sequences)) {
     expect(failures, "failed service worker script requests").toEqual([]);
   });
 }
+
+test("rapid navigation away from a loading breadcrumb keeps the new document", async ({ page }) => {
+  await page.goto("/base64-decode");
+  const crumb = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").last();
+  await expect(crumb).toHaveAttribute("href", "/base64");
+  // Keep the destination chunk in flight, even on a fast local server. The
+  // old import is cancelled by the browser when the next document starts.
+  const chunk = /\/assets\/base64-[\w-]+\.js$/;
+  let release!: () => void;
+  const barrier = new Promise<void>(resolve => { release = resolve; });
+  await page.route(chunk, async route => {
+    await barrier;
+    await route.continue();
+  });
+  try {
+    const request = page.waitForRequest(chunk);
+    await crumb.click();
+    await request;
+    await expect(page).toHaveURL(/\/base64$/);
+    await page.evaluate(() => location.assign("/audio-studio"));
+    await expect(page).toHaveURL(/\/audio-studio$/);
+    await expect(page.getByRole("slider", { name: / volume$/i }).first()).toBeVisible();
+  } finally {
+    release();
+  }
+});

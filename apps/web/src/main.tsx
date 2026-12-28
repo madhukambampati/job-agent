@@ -20,8 +20,8 @@ import { AppErrorBoundary, NotFound, RouteError, RoutePending } from "@/componen
 let storageIssue = false;
 const storageReady = initWorkspaceStorage().catch(() => { storageIssue = true; });
 listenForInstall();
-// A part of the site that was never opened can't load offline. Say so instead of showing the browser's own message.
-// Online the message stays as it is: the router recognises it and reloads once, which picks up a new release.
+// Offline, explain why a tool is missing. Genuine online failures still
+// get the router's one-time reload to recover from an outdated deployment.
 window.addEventListener("vite:preloadError", e => { if (!navigator.onLine && e.payload instanceof Error) e.payload.message = tNow("error.notSaved"); });
 
 const router = createRouter({
@@ -74,6 +74,24 @@ if (mountable) {
     }, { once: true });
   };
   window.addEventListener("beforeunload", leave);
+  // On later transitions, WebKit can cancel the pending lazy route as
+  // another document starts loading. Rendering that cancelled import would
+  // trigger a stale-release reload and cancel the new destination. Only
+  // detach if an import actually failed during an uncancelled departure.
+  let departure: BeforeUnloadEvent | undefined;
+  const noteDeparture = (event: BeforeUnloadEvent) => { departure = event; };
+  window.addEventListener("pageshow", () => { departure = undefined; });
+  window.addEventListener("vite:preloadError", () => {
+    if (departure && !leaving) leave(departure);
+  });
+  router.subscribe("onBeforeLoad", () => {
+    departure = undefined;
+    window.addEventListener("beforeunload", noteDeparture);
+  });
+  router.subscribe("onResolved", () => {
+    window.removeEventListener("beforeunload", noteDeparture);
+    departure = undefined;
+  });
   const missingSummary = document.querySelector("body > main.prerender");
   const finish = router.subscribe("onResolved", () => {
     if (leaving) return;

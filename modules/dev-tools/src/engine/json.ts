@@ -25,7 +25,7 @@ function decimalKey(raw: string): string {
 
 /** Native parsing checks syntax but discards duplicate keys and rounds some
  * numbers. Examine the original tokens before any tool uses that result. */
-function checkJsonValues(text: string) {
+function checkJsonValues(text: string, originalNumbers: boolean) {
   const objects: Set<string>[] = [];
   const fail = (at: number, problem: string) => {
     const { line, column } = position(text, at);
@@ -45,19 +45,36 @@ function checkJsonValues(text: string) {
     } else {
       const value = Number(raw);
       const written = String(value);
-      if (!Number.isFinite(value) || (raw !== written && decimalKey(raw) !== decimalKey(written))) {
+      if (!Number.isFinite(value) || (!originalNumbers && raw !== written && decimalKey(raw) !== decimalKey(written))) {
         fail(match.index, "This number would lose precision. Put it in double quotes to preserve every digit.");
       }
     }
   }
 }
 
+// JSON Compare can retain exact number tokens, including in a whole added
+// subtree. Older engines still get the normal precision warning on lossy input.
+const exactJson = JSON as JSON & {
+  rawJSON?: (text: string) => unknown;
+  isRawJSON?: (value: unknown) => value is { rawJSON: string };
+};
+
+export function comparisonNumber(value: unknown): string | undefined {
+  return exactJson.isRawJSON?.(value) ? decimalKey(value.rawJSON) : undefined;
+}
+
 /** Parses JSON, turning the engine's message into one with a line and column. */
-export function parseJson(text: string): unknown {
+export function parseJson(text: string, mode?: "compare"): unknown {
   if (!text.trim()) throw new JsonError("There is no JSON to read.", 1, 1);
   let parsed: unknown;
+  let originalNumbers = mode === "compare" && !!exactJson.rawJSON && !!exactJson.isRawJSON;
+  const preserve = (_key: string, value: unknown, context?: { source?: string }) => {
+    if (typeof value !== "number") return value;
+    if (context?.source === undefined) { originalNumbers = false; return value; }
+    return exactJson.rawJSON!(context.source);
+  };
   try {
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(text, originalNumbers ? preserve : undefined);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const m = /position (\d+)/.exec(msg) ?? /at (?:index|char(?:acter)?) (\d+)/i.exec(msg);
@@ -68,7 +85,7 @@ export function parseJson(text: string): unknown {
     const hint = /'|‘|’/.test(text) && !/"/.test(text) ? " JSON needs double quotes (\") around text and names." : /,\s*[}\]]/.test(text) ? " JSON doesn't allow a comma before } or ]." : "";
     throw new JsonError(`Invalid JSON at line ${line}, column ${column}: ${msg.replace(/^JSON\.parse: /, "").replace(/ in JSON at position \d+.*$/, "")}.${hint}`, line, column);
   }
-  checkJsonValues(text);
+  checkJsonValues(text, originalNumbers);
   return parsed;
 }
 

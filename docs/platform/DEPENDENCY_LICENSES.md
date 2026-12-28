@@ -106,3 +106,9 @@ Licences were read in each installed package. All versions are pinned.
 | marked | 18.4.4 | MIT | `modules/pdf-tools` | Yes, only when converting Markdown | |
 | jsbarcode | 3.12.3 | MIT | `modules/everyday-tools` | Yes, on the barcode page | |
 | @zxing/library | 0.23.0 | Apache-2.0 | `tests/e2e` | No (tests only) | Reads the saved barcodes independently |
+
+## WebP export fallback · 2026-12-27
+
+- [@jsquash/webp 1.5.0](https://www.npmjs.com/package/@jsquash/webp/v/1.5.0) is pinned. The Apache-2.0 wrapper and BSD-3-Clause codec permit commercial redistribution. The build includes both upstream licence files in third-party-licenses.txt and requires review on a version change.
+- Browsers with native canvas WebP output keep that path. A local worker covers browsers that substitute PNG. The worker receives bounded canvas pixels and the baseline encoder module from the page, has no network permission and terminates after each image. The offline manifest includes the worker and encoder with Image Converter. The build measured 20,963 bytes of worker code and 281,261 bytes of WebAssembly. The decoder and SIMD variant are excluded.
+- This is an older encoder build (libwebp reports 1.1.0). Only the encoder is used, with no file parsing or decoder input. Monitor upstream before any upgrade or change of scope. The 27 December pnpm audit reported no advisories for the added dependency. The workspace had a separate low-severity advisory for hono. Real WebP files, alpha and decoded colours were tested in desktop Chrome and a mobile WebKit profile.

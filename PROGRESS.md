@@ -2,6 +2,12 @@
 
 ## Current phase
 
+**27 December 2026 · Production QA follow-up from 85014d6.** The nine reported cases and the short AAC limitation have local fixes. D-172 to D-174 cover exact JSON and decimal results, distinct plaintext downloads, WebP fallback, HEIC cleanup, code diagnostics, the signature page picker, rapid navigation and sub-frame trims. The audio checks distinguish a real gap from a range that intersects only partial packets. The image encoder is loaded locally and the document security policy is unchanged.
+
+Local checks passed for 415 developer-tool tests, 89 image tests, 22 video tests, lint on the changed TypeScript, the production build and bundle budgets. The focused Chrome run passed 34 checks with two desktop-only duplicates skipped on mobile. The first focused WebKit run reported two console errors during cancelled imports, even after navigation reached the right page. The revised guard detaches a departing page only when a lazy import actually fails during that departure. Both WebKit scenarios passed on repeat. Separate offline WebP checks passed on Chrome and WebKit. Browser profiles simulate phones. No physical device testing is implied.
+
+Next steps are the feature preview, required CI, approved production release and live two-engine checks. Keep prior run records distinct from new results.
+
 **27 December 2026 · Trim Video and sitemap retest.** The production build at 48c1c0e re-encoded the AAC track in full-length and 1–3 s cuts. Simulating an unavailable AAC encoder reproduced the Opus prompt and 48 kHz Opus output in both Chrome layouts. The old helper accepted the prompt. Trim tests now reject it on AAC sources and check the downloaded packets and timestamps against a 44.1 kHz stereo fixture. The separate non-AAC case checks cancellation and explicit consent.
 
 Trim Video uses the existing local converter's inward packet boundaries for unchanged AAC sound in MP4. This excludes priming and out-of-range packets. Video is still re-encoded and Split Video still processes sound across adjacent cuts. The tool explains the small potential gap at either cut (D-171).

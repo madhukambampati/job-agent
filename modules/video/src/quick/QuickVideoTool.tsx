@@ -1,7 +1,7 @@
 import { MediaPreview } from "@platform/media/preview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, getFirstEncodableAudioCodec, Input, Mp4OutputFormat, OggOutputFormat, Output, QUALITY_LOW, QUALITY_MEDIUM, QUALITY_VERY_LOW,
+  ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, Input, Mp4OutputFormat, OggOutputFormat, Output, QUALITY_LOW, QUALITY_MEDIUM, QUALITY_VERY_LOW,
   WavOutputFormat, WebMOutputFormat, type ConversionAudioOptions, type ConversionVideoOptions, type Rotation,
 } from "mediabunny";
 import { Button, CompressionResult, focusResult, OutputFile } from "@platform/ui";
@@ -11,6 +11,7 @@ import { addClip, ASPECTS, emptyProject, newClip, newId, trackEnd, VideoError, t
 import { cropError, rangeError } from "../engine/quick";
 import { buildPalette, encodeIndexedGif, mapToPalette } from "../engine/gif";
 import { exportVideo, OpusConsentRequired, pickCodecs, type Container } from "../browser/export";
+import { mp4Sound, planAacTrim } from "../browser/trimAudio";
 import { closeSource, openSource, type MediaSource } from "../browser/sources";
 import { Labeled, NumberField, selectClass } from "../studio/controls";
 
@@ -50,18 +51,6 @@ function outputFormat(k: OutKind) {
 }
 const MIME: Record<OutKind, string> = { mp4: "video/mp4", webm: "video/webm", wav: "audio/wav", opus: "audio/ogg" };
 
-// Probe the input layout first. Some AAC encoders accept only standard rates.
-// Preserve the channel count and disclose any resampling before conversion.
-async function mp4Sound(source: NonNullable<MediaSource["audio"]>) {
-  const {numberOfChannels, sampleRate} = source;
-  for (const rate of new Set([sampleRate, 48000, 44100])) {
-    const aac = await getFirstEncodableAudioCodec(["aac"], {numberOfChannels, sampleRate: rate});
-    if (aac) return {codec: "aac" as const, sampleRate: rate};
-  }
-  const opus = await getFirstEncodableAudioCodec(["opus"], {numberOfChannels, sampleRate});
-  return opus ? {codec: "opus" as const, sampleRate} : null;
-}
-
 function Mp4SoundNotice({source}: {source?: MediaSource}) {
   const [result, setResult] = useState<{source: MediaSource; note: string}>();
   useEffect(() => {
@@ -99,13 +88,15 @@ export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: bo
     const trim = o.trim ? { start: o.trim.start + first, end: o.trim.end + first } : undefined;
     // Trim Video can keep AAC without a browser AAC encoder. Conversion handles
     // all tracks, so a mixed-codec file still needs the compatibility check.
-    const copyAac = trim && kind === "mp4" && !audio && sourceAudio?.codec === "aac"
-      && (await input.getAudioTracks()).every(track => track.codec === "aac");
+    const tracks = trim && kind === "mp4" && !audio && sourceAudio?.codec === "aac"
+      ? await input.getAudioTracks() : [];
+    const aacTrim = trim && tracks.length && tracks.every(track => track.codec === "aac")
+      ? await planAacTrim(tracks, trim, !!o.allowOpus) : null;
     if (trim) {
       // Always re-encode video to remove hidden frames before the cut. Never
       // expand audio to a packet that contains sound outside the selected range.
       if (sourceVideo && !video?.discard) video = { ...video, forceTranscode: true };
-      if (sourceAudio && !audio?.discard && !copyAac) audio = { ...audio, forceTranscode: true };
+      if (sourceAudio && !audio?.discard && !aacTrim) audio = { ...audio, forceTranscode: true };
     }
     const videoChange = video && (video.forceTranscode || video.process || video.width || video.height || video.crop || video.rotate || video.flip);
     // MP4 conversion must not silently remux WebM's VP9 video into an Apple-incompatible file.
@@ -124,8 +115,8 @@ export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: bo
       else if (plan.sampleRate !== sourceAudio.sampleRate) compatibilityNote = "Audio resampled to " + plan.sampleRate + " Hz.";
     }
     const conversion = await Conversion.init({
-      input, output, video, audio, trim,
-      copy: copyAac ? { boundaryPolicy: "shrink" } : undefined,
+      input, output, video, audio: aacTrim?.audio ?? audio, trim,
+      copy: aacTrim ? { boundaryPolicy: "shrink" } : undefined,
     });
     if (!conversion.isValid) {
       const why = conversion.discardedTracks.map((d) => d.reason).join(", ");
@@ -146,13 +137,10 @@ export async function convert(s: MediaSource, kind: OutKind, o: { allowOpus?: bo
       const savedVideo = await saved.getPrimaryVideoTrack(), savedAudio = await saved.getPrimaryAudioTrack();
       if (sourceVideo && !video?.discard && !savedVideo?.codec) throw new VideoError("No video was saved. Try a different range or file type.");
       if (kind === "mp4" && sourceVideo && !video?.discard && savedVideo?.codec !== "avc") throw new VideoError("The saved MP4 could not be verified as H.264. Nothing was kept.");
-      if (sourceAudio && !audio?.discard && (kind === "mp4" || !lostAudio) && !savedAudio?.codec) throw new VideoError("The saved sound track could not be verified. Nothing was kept.");
-      if (copyAac) {
-        if (lostAudio || savedAudio?.codec !== "aac" || savedAudio.sampleRate !== sourceAudio.sampleRate ||
-          savedAudio.numberOfChannels !== sourceAudio.numberOfChannels) {
-          throw new VideoError("The original AAC sound could not be verified. Try a longer range or WebM.");
-        }
-        compatibilityNote = "Original AAC sound copied at " + savedAudio.sampleRate + " Hz.";
+      if (aacTrim) {
+        compatibilityNote = aacTrim.verify(await saved.getAudioTracks());
+      } else if (sourceAudio && !audio?.discard && (kind === "mp4" || !lostAudio) && !savedAudio?.codec) {
+        throw new VideoError("The saved sound track could not be verified. Nothing was kept.");
       }
       codecs = [savedVideo ? `Video: ${savedVideo.codec === "avc" ? "H.264" : savedVideo.codec?.toUpperCase() ?? "unknown"}` : "", savedAudio ? `Audio: ${savedAudio.codec?.toUpperCase() ?? "unknown"}` : "No audio track"].filter(Boolean).join(" · ");
       if (kind === "mp4" && savedAudio?.codec === "opus" && !o.allowOpus) throw new OpusConsentRequired();
@@ -593,8 +581,8 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
         <>
         {mode === "trim" && container === "mp4" && s?.audio?.codec === "aac" ? (
           <p className="max-w-2xl rounded-xl bg-accent p-3 text-sm">
-            If all audio tracks are AAC, Trim Video copies only complete audio frames inside your selection.
-            Sound may start slightly later or end slightly earlier at a cut.
+            For AAC tracks, Trim Video copies complete frames inside the cut. Sound can start slightly later or end earlier.
+            If only part of a frame fits, the selected sound is re-encoded. A range with no audio samples saves as silent video.
           </p>
         ) : containerChoice && mode !== "convert" && mode !== "mute" && container === "mp4" && files.some(f => f.hasAudio) && <p className="max-w-2xl rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">MP4 uses H.264 video. Sound uses AAC when supported. Otherwise you can opt into Opus, which may not play in QuickTime or some iPhone/iPad apps. The exported file reports the selected audio codec. Choose WebM or remove sound if that fallback is unsuitable.</p>}
         {askOpus && container === "mp4" && !running && !problem ? (

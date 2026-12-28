@@ -27,7 +27,11 @@
     stop();
     lines = 0;
     var id = m.id;
-    var src = PRELUDE + "\n" + m.code + "\n;self.postMessage({type:'done'});";
+    // WebKit redacts uncaught worker exceptions even in the worker's error
+    // event. Catch them at the source without eval or a less isolated frame.
+    var src = PRELUDE + "try{\n" + m.code +
+      "\n}catch(reason){self.postMessage({type:'error',text:String(reason)});}" +
+      "self.postMessage({type:'done'});";
     var url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
     worker = new Worker(url);
     URL.revokeObjectURL(url);
@@ -42,7 +46,7 @@
     worker.onerror = function (ev) {
       ev.preventDefault();
       var line = ev.lineno ? " (line " + Math.max(1, ev.lineno - 1) + ")" : "";
-      send({ id: id, type: "error", text: String(ev.message || "Error") + line });
+      send({ id: id, type: "error", text: (ev.message && ev.message !== "Script error." ? ev.message : "Could not run this code. Check the JavaScript syntax.") + line });
       send({ id: id, type: "done" });
     };
   });
