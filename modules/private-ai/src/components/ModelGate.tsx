@@ -50,6 +50,8 @@ export function ModelGate({ packs, children }: { packs: ModelPack[]; children: (
 
   const total = missing.reduce((n, m) => n + m.bytes, 0);
   const start = async () => {
+    // Notify the offline shell only after consent. Never include file or language data.
+    window.dispatchEvent(new Event("toolkit:model-download"));
     setError(null);
     const ctrl = new AbortController();
     abort.current = ctrl;
