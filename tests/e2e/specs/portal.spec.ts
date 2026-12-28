@@ -1,4 +1,4 @@
-import { expect, expectAccessible, productionOrigin, test } from "./fixtures";
+import { expect, expectAccessible, linkTabKey, productionOrigin, test } from "./fixtures";
 
 const profile = "https://x.com/madhubabukm";
 
@@ -74,39 +74,51 @@ test("compact language selection and bottom navigation fit 320 px in dark Arabic
   await expectAccessible(page);
 });
 
-test("phone navigation leaves no exposed strip below it and page-end actions stay reachable", async ({ page, baseURL }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile-chromium", "Phone navigation behavior");
-  await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Quick navigation", exact: true }).filter({ visible: true });
-  const sponsor = page.getByRole("link", { name: "Sponsor this space — DM me on X", exact: true });
-  const clearData = page.getByRole("contentinfo").getByRole("button", { name: "Clear all site data", exact: true });
-  // Only the production footer includes the keyboard-accessible visitor privacy link.
-  const visitor = baseURL === productionOrigin
-    ? page.getByRole("contentinfo").locator('a[href="/privacy#visitor-count"]')
-    : undefined;
-  if (visitor) await expect(visitor).toBeVisible({ timeout: 10_000 });
-  // Changing visible heights covers expanded/collapsed browser space, not native Safari chrome.
-  for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 500 }, { width: 844, height: 390 }, { width: 320, height: 568 }]) {
-    await page.setViewportSize(viewport);
-    const bar = (await nav.boundingBox())!;
-    expect(bar.x).toBe(0);
-    expect(bar.width).toBe(viewport.width);
-    expect(bar.y + bar.height).toBe(viewport.height);
-    await sponsor.scrollIntoViewIfNeeded();
-    await sponsor.click({ trial: true });
-    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
-    const footerAction = (await clearData.boundingBox())!;
-    expect(footerAction.y).toBeGreaterThanOrEqual(0);
-    expect(footerAction.y + footerAction.height).toBeLessThanOrEqual(bar.y);
-    await clearData.focus();
-    await page.keyboard.press("Tab");
-    if (visitor) {
-      await expect(visitor).toBeFocused();
-      const counter = (await visitor.boundingBox())!;
-      expect(counter.y).toBeGreaterThanOrEqual(0);
-      expect(counter.y + counter.height).toBeLessThanOrEqual(bar.y);
-      await page.keyboard.press("Tab");
+test.describe("Responsive footer", () => {
+  // On the first resize WebKit can keep the shorter device viewport even when
+  // innerHeight changes. Start at the full height and verify each visible size.
+  const initial = { width: 390, height: 844 };
+  test.use({ viewport: initial, screen: initial });
+
+  test("phone navigation leaves no exposed strip below it and page-end actions stay reachable", async ({ page, baseURL, browserName }) => {
+    const linkKey = await linkTabKey(page, browserName);
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Quick navigation", exact: true }).filter({ visible: true });
+    const sponsor = page.getByRole("link", { name: "Sponsor this space — DM me on X", exact: true });
+    const clearData = page.getByRole("contentinfo").getByRole("button", { name: "Clear all site data", exact: true });
+    // Only the production footer includes the keyboard-accessible visitor privacy link.
+    const visitor = baseURL === productionOrigin
+      ? page.getByRole("contentinfo").locator('a[href="/privacy#visitor-count"]')
+      : undefined;
+    if (visitor) await expect(visitor).toBeVisible({ timeout: 10_000 });
+    // Changing visible heights covers expanded/collapsed browser space, not native Safari chrome.
+    for (const viewport of [initial, { width: 390, height: 500 }, { width: 844, height: 390 }, { width: 320, height: 568 }]) {
+      await page.setViewportSize(viewport);
+      await expect.poll(() => page.evaluate(() => ({
+        width: window.visualViewport?.width,
+        height: window.visualViewport?.height,
+      }))).toEqual(viewport);
+      await expect(nav).toBeVisible();
+      const bar = (await nav.boundingBox())!;
+      expect(bar.x).toBe(0);
+      expect(bar.width).toBe(viewport.width);
+      expect(bar.y + bar.height).toBe(viewport.height);
+      await sponsor.scrollIntoViewIfNeeded();
+      await sponsor.click({ trial: true });
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      const footerAction = (await clearData.boundingBox())!;
+      expect(footerAction.y).toBeGreaterThanOrEqual(0);
+      expect(footerAction.y + footerAction.height).toBeLessThanOrEqual(bar.y);
+      await clearData.focus();
+      await page.keyboard.press(linkKey);
+      if (visitor) {
+        await expect(visitor).toBeFocused();
+        const counter = (await visitor.boundingBox())!;
+        expect(counter.y).toBeGreaterThanOrEqual(0);
+        expect(counter.y + counter.height).toBeLessThanOrEqual(bar.y);
+        await page.keyboard.press(linkKey);
+      }
+      await expect(nav.getByRole("link", { name: "Home", exact: true })).toBeFocused();
     }
-    await expect(nav.getByRole("link", { name: "Home", exact: true })).toBeFocused();
-  }
+  });
 });

@@ -38,7 +38,7 @@ jobs:
       - name: Size budgets for the built site
         run: pnpm --filter @platform/web budget
       - name: WebKit keyboard access, image export, rapid navigation, offline navigation and PDF reload
-        run: pnpm --filter @platform/e2e exec playwright test -c playwright.webkit-local.config.ts premium-search.spec.ts new-tools-3.spec.ts new-tools-4.spec.ts rapid-navigation.spec.ts offline-navigation.spec.ts functional-qa.spec.ts --grep "focused skip link|Meme Maker keeps Apply|photo filters, memes|new PDF pages are accessible|rapid navigation|offline" --reporter=list
+        run: pnpm --filter @platform/e2e exec playwright test -c playwright.webkit-local.config.ts premium-search.spec.ts new-tools-3.spec.ts new-tools-4.spec.ts rapid-navigation.spec.ts offline-navigation.spec.ts functional-qa.spec.ts portal.spec.ts /tools.spec.ts --grep "phone navigation leaves|the home menu works|focused skip link|Meme Maker keeps Apply|photo filters, memes|new PDF pages are accessible|rapid navigation|offline" --reporter=list
       - name: Job agent tests
         run: pnpm test:job-agent
       - name: Job agent evals (deterministic suites, fail below floors)

@@ -74,6 +74,15 @@ export const test = base.extend<{ guard: { requests: string[]; expectedNotFound:
 
 export { expect };
 
+/** Call before navigation. macOS can require Option+Tab to reach links in WebKit.
+ * Probe plain HTML so a focus problem in the app cannot change which key we use. */
+export async function linkTabKey(page: Page, browserName: string) {
+  if (browserName !== "webkit") return "Tab";
+  await page.setContent('<a href="#target">Link</a><input id="target">');
+  await page.keyboard.press("Tab");
+  return await page.locator("input:focus").count() ? "Alt+Tab" : "Tab";
+}
+
 /** The production footer reads totals with a bodyless POST. It is only a read
  * if WebDriver sends the correct header to that exact URL, with no payload.
  * The origin check above still inspects every request, including this one. */
