@@ -61,7 +61,7 @@ export function Calendar({ store, idea, platform }: { store: ReturnType<typeof u
         const posts = current.posts.slice();
         posts[editing?.index ?? posts.length] = { day: draft.day, title: draft.title.trim(), platform: draft.platform, status: draft.status };
         return { ...current, posts };
-      });
+      }, { append: !editing });
       if (saved) reset();
     }}>
       <label className="block text-sm font-medium sm:col-span-2 lg:col-span-3">{tx("Post title")}<input dir="auto" required className={inputClass} maxLength={360} value={draft.title} onChange={e => write({ ...draft, title: e.target.value })} /></label>

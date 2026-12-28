@@ -1,6 +1,7 @@
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { commitRemembered, useToolText } from "@platform/ui";
 import { decodePlan, empty, type Planner } from "./model";
+import { concurrentPosts, storedPlan } from "./calendarStorage";
 
 const storageKey = "studio.creator.planner";
 const unavailable = "The saved plan is unavailable. It has not been replaced.";
@@ -22,11 +23,13 @@ function initial() {
 export function usePlanner() {
   const tx = useToolText();
   const [{ plan, remember, warning }, set] = useState(initial);
+  const lastAdd = useRef<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [clears, revoke] = useState(0);
 
   useLayoutEffect(() => {
     if (!remember) return;
+    let active = true;
     function sync() {
       try {
         const latest = readPlan();
@@ -42,12 +45,31 @@ export function usePlanner() {
       }
     }
     function changed(e: StorageEvent) {
-      if (e.storageArea === localStorage && (e.key === null || e.key === storageKey)) sync();
+      if (e.storageArea !== localStorage || (e.key !== null && e.key !== storageKey)) return;
+      const { oldValue, newValue } = e;
+      if (!newValue) lastAdd.current = null;
+      if (oldValue && newValue && lastAdd.current === oldValue) {
+        // Only the tab whose own add was overwritten may repair the pair.
+        // Recheck storage inside the lock so a later remove or clear wins.
+        void commitRemembered(() => {
+          if (!active || lastAdd.current !== oldValue) return;
+          lastAdd.current = null;
+          if (localStorage.getItem(storageKey) === newValue) {
+            const merged = concurrentPosts(oldValue, newValue);
+            if (merged) localStorage.setItem(storageKey, storedPlan(merged));
+          }
+          sync();
+        }).catch(() => {
+          if (active) set(current => ({ ...current, warning: "Could not update device storage. Export a copy before leaving." }));
+        });
+      } else sync();
     }
     window.addEventListener("storage", changed);
     window.addEventListener("pageshow", sync);
     sync();
     return () => {
+      active = false;
+      lastAdd.current = null;
       window.removeEventListener("storage", changed);
       window.removeEventListener("pageshow", sync);
     };
@@ -55,17 +77,24 @@ export function usePlanner() {
 
   // Apply one user action to the latest plan. Neither receiving a storage event nor
   // finding a missing key is permission to write the previous calendar back.
-  async function change(apply: (current: Planner) => Planner | null, keep = remember) {
+  async function change(apply: (current: Planner) => Planner | null, { keep = remember, append = false }: { keep?: boolean; append?: boolean } = {}) {
     function commit() {
-      const saved = remember || keep ? readPlan() : null;
+      const raw = remember || keep ? localStorage.getItem(storageKey) : null;
+      const saved = raw === null ? null : decodePlan(raw);
       const cleared = remember && !saved;
       const current = remember ? saved ?? empty() : plan;
       if (!remember && saved && !confirm(tx("A different plan exists on this device. Replace it?"))) return false;
       const next = apply(current);
       if (cleared) revoke(n => n + 1);
       if (next && !cleared) {
-        if (keep) localStorage.setItem(storageKey, JSON.stringify(next));
-        else if (remember) localStorage.removeItem(storageKey);
+        if (keep) {
+          const value = storedPlan(next, append && raw ? raw : undefined);
+          localStorage.setItem(storageKey, value);
+          lastAdd.current = append ? value : null;
+        } else if (remember) {
+          localStorage.removeItem(storageKey);
+          lastAdd.current = null;
+        }
       }
       set({ plan: next ?? current, remember: !cleared && (next ? keep : remember), warning: cleared ? removed : "" });
       return !!next;

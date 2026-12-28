@@ -124,3 +124,41 @@ test("concurrent submissions preserve both posts", async ({ page, context }) => 
   await expect(post(page, "Post A")).toBeVisible();
   await expect(post(page, "Post B")).toBeVisible();
 });
+
+test("a stale cross-tab calendar read preserves both additions exactly once after reload", async ({ page, context }) => {
+  await calendar(page);
+  await keep(page).check();
+  const other = await context.newPage();
+  await calendar(other);
+  await expect(keep(other)).toBeChecked();
+  await draft(other, "Post B");
+
+  // Model delayed cross-process storage propagation. The second tab sees the
+  // pre-add snapshot on its first save read. All writes and locks stay real.
+  const key = "studio.creator.planner";
+  const before = await other.evaluate(k => localStorage.getItem(k), key);
+  await add(page, "Post A");
+  await expect(post(other, "Post A")).toBeVisible();
+  await other.evaluate(({ key, before }) => {
+    document.addEventListener("submit", () => {
+      const read = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (k) {
+        if (this !== localStorage || k !== key) return read.call(this, k);
+        Storage.prototype.getItem = read;
+        document.documentElement.dataset.staleRead = "yes";
+        return before;
+      };
+    }, { capture: true, once: true });
+  }, { key, before });
+  await button(other, "Add post").click();
+  await expect(other.locator("html")).toHaveAttribute("data-stale-read", "yes");
+
+  for (const tab of [page, other]) {
+    await expect(post(tab, "Post A")).toBeVisible();
+    await expect(post(tab, "Post B")).toBeVisible();
+  }
+  await page.reload();
+  await button(page, "Content calendar").click();
+  await expect(page.getByRole("button", { name: /^Edit: Post / })).toHaveCount(2);
+  for (const name of ["Post A", "Post B"]) await expect(post(page, name)).toBeVisible();
+});

@@ -208,7 +208,7 @@ export default function CreatorHub({Production}:{Production:ComponentType<{onCap
     <div className="flex flex-wrap items-center justify-between gap-2">
       <label className="inline-flex min-h-11 items-center gap-2 text-sm"><input className="size-5 shrink-0 accent-[var(--primary)]" type="checkbox" disabled={store.saving} checked={remember} onChange={e => {
         if (!e.target.checked && !confirm(tx("Delete the device copy? Your calendar and favorites stay open until you leave."))) return;
-        void change(current => current, e.target.checked);
+        void change(current => current, { keep: e.target.checked });
       }} />{tx("Keep calendar and favorites on this device")}</label>
     </div>
     <aside className="space-y-3 rounded-2xl border bg-accent p-5 text-accent-foreground">
