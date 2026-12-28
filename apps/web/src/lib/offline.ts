@@ -237,6 +237,13 @@ export function registerOffline() {
   // the interaction began. An in-flight registration must finish on its own.
   // Bound the quiet period so a user who keeps typing still gets offline use.
   let settleUntil: number | undefined;
+  // WebKit can drop newly cached models if the first document goes away
+  // before worker startup. A confirmed install needs the worker right away,
+  // even if the user immediately picks a file or edits recognised text.
+  window.addEventListener("toolkit:model-download", () => {
+    settleUntil = 0;
+    if (!watched && !retried) void register();
+  }, { signal });
   const defer = () => {
     if (registering || watched || retried || !canStart()) return;
     const now = performance.now();

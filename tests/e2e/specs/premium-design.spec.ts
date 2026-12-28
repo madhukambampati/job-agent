@@ -91,7 +91,8 @@ test("keyboard users can scroll overflowing Markdown code blocks", async ({ page
   const code = page.locator(".md-preview pre");
   await expect(code).toHaveAttribute("tabindex", "0");
   await code.focus();
-  await page.keyboard.press("ArrowRight");
+  // An instantaneous key down/up can miss a native scroll frame on WebKit.
+  await page.keyboard.press("ArrowRight", { delay: 85 });
   await expect.poll(() => code.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
   await page.locator("#md-input").fill("~~~\nsmall\n~~~");
   await expect(code).toHaveText("small");

@@ -4,6 +4,28 @@ import { pdfText, samplePdf } from "../../../modules/pdf-tools/test/samples";
 import { expect, test } from "./fixtures";
 import { expectOfflineCopy } from "./offline-ready";
 
+test("offline OCR models survive leaving right after the first download", async ({ page }) => {
+  let requests = 0;
+  page.on("request", request => { if (new URL(request.url()).pathname.startsWith("/models/")) requests++; });
+  await page.goto("/image-to-text");
+  const approval = page.getByRole("button", { name: /^Download .* and continue$/ });
+  await expect(approval).toBeVisible();
+  expect(requests).toBe(0);
+  await approval.click();
+  const picker = page.getByLabel("Choose images", { exact: true });
+  await expect(picker).toBeAttached({ timeout: 60_000 });
+  const downloaded = requests;
+  expect(downloaded).toBeGreaterThan(0);
+  // No artificial wait for worker activation. Leave as soon as the tool is ready.
+  await page.goto("/ai-models");
+  const models = page.getByRole("region", { name: "Stored models" });
+  await expect(models.getByText(/^Stored, /)).toHaveCount(2);
+  await page.goto("/image-to-text");
+  await expect(picker).toBeAttached();
+  await expect(approval).toHaveCount(0);
+  expect(requests).toBe(downloaded);
+});
+
 test("the first offline reload can search immediately on worker activation", async ({ page, context }) => {
   await page.goto("/tools");
   const search = async () => {
