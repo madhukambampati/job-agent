@@ -2,6 +2,8 @@
 
 ## Current phase
 
+**27 December 2026 · Creator Calendar concurrency.** During the live checks on 35b869b two concurrent additions lost one saved post in 5 of 12 WebKit trials. A third tab confirmed each loss. The original full run was interrupted to investigate. D-177 records the fix. The added regression failed against the old build. On the candidate, all 27 studio unit tests, 24 Chrome and 12 WebKit Creator Hub cases passed, along with 12 concurrent WebKit trials and seven stale-read and conflict checks. The build, bundle budgets and scoped lint passed. Next steps are preview, required CI and a fresh full production run.
+
 **27 December 2026 · WebKit crop follow-up.** A decoded frame comparison found a 240 × 240 square crop could contain the entire squeezed 320 × 240 picture on WebKit. Draw the complete frame at its original size with an offset so the canvas clips the edges. The download regression now checks two colour bands as well as dimensions. It passed on WebKit and Chrome. The preceding build also passed 84 Chrome and 42 WebKit focused checks. Repeat preview verification for the combined revision.
 
 **27 December 2026 · Camera, trim audio and WebKit follow-up from 3aba125.** Wait for both sources to paint before composing screen recordings, align the last sound packet for short MP4 cuts, and leave cold offline registration to the destination on immediate navigation after a file selection. The tests also distinguish WebKit print layout from Chromium's PDF print API and mark simulated WebKit clipboard checks explicitly.

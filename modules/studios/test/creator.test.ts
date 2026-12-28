@@ -66,3 +66,26 @@ test("each translated library has distinct searchable hooks and preserves editab
     }
   }
 });
+
+import { concurrentPosts, storedPlan } from "../src/creator/calendarStorage";
+
+test("only independent additions to the same saved calendar can merge", () => {
+  const post = { day: "2028-02-29", title: "Seed", status: "Draft", platform: "Instagram" } as const;
+  const base = { ...empty(), stars: [hooks[0]![0]], posts: [post] };
+  for (const parent of [JSON.stringify(base), storedPlan(base)]) {
+    const first = { ...post, title: "First" };
+    const second = { ...post, title: "Second" };
+    const a = storedPlan({ ...base, posts: [post, first] }, parent);
+    const b = storedPlan({ ...base, posts: [post, second] }, parent);
+    const merged = { ...base, posts: [post, first, second] };
+    expect(concurrentPosts(a, b)).toEqual(merged);
+    expect(decodePlan(storedPlan(merged))).toEqual(merged);
+    expect(concurrentPosts(a, storedPlan(decodePlan(a), parent))?.posts).toEqual([post, first, first]);
+    expect(concurrentPosts(a, a)).toBeNull();
+    expect(concurrentPosts(a, storedPlan(decodePlan(b)))).toBeNull();
+    expect(concurrentPosts(a, storedPlan(decodePlan(b), storedPlan(base)))).toBeNull();
+    expect(concurrentPosts(a, storedPlan({ ...base, posts: [second, post] }, parent))).toBeNull();
+    expect(concurrentPosts(a, storedPlan({ ...base, stars: [], posts: [post, second] }, parent))).toBeNull();
+    expect(concurrentPosts(a, storedPlan(empty()))).toBeNull();
+  }
+});
