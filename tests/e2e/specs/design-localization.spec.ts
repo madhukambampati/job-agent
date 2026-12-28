@@ -36,7 +36,11 @@ for (const [i, locale] of ["en","te","hi","es","ar"].entries()) {
     await expectAccessible(page);
   });
 }
-test("incoming photo cannot replace a remembered design without consent", async ({ page }) => {
+test("incoming photo cannot replace a remembered design without consent", async ({ page, context }) => {
+  const failures: string[] = [];
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+  });
   await page.goto("/design-studio");
   await page.getByRole("button", { name: "Start with a blank page" }).click();
   await page.getByLabel("Design name").fill("Do not replace");
@@ -53,4 +57,5 @@ test("incoming photo cannot replace a remembered design without consent", async 
   await page.waitForTimeout(900);
   await page.reload();
   await expect(page.getByLabel("Design name")).toHaveValue("Do not replace");
+  expect(failures).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Button } from "@platform/ui";
+import { Button, requestOfflineStartup } from "@platform/ui";
 import { detect, unsupportedReason, type Capabilities } from "../capability";
 import { browserEnv, filesFor, formatBytes, install, missingFiles, ModelError, type Env } from "../manager";
 import type { ModelPack } from "../models";
@@ -50,8 +50,7 @@ export function ModelGate({ packs, children }: { packs: ModelPack[]; children: (
 
   const total = missing.reduce((n, m) => n + m.bytes, 0);
   const start = async () => {
-    // Notify the offline shell only after consent. Never include file or language data.
-    window.dispatchEvent(new Event("toolkit:model-download"));
+    requestOfflineStartup();
     setError(null);
     const ctrl = new AbortController();
     abort.current = ctrl;

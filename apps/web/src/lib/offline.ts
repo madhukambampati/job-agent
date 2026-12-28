@@ -237,10 +237,10 @@ export function registerOffline() {
   // the interaction began. An in-flight registration must finish on its own.
   // Bound the quiet period so a user who keeps typing still gets offline use.
   let settleUntil: number | undefined;
-  // WebKit can drop newly cached models if the first document goes away
-  // before worker startup. A confirmed install needs the worker right away,
-  // even if the user immediately picks a file or edits recognised text.
-  window.addEventListener("toolkit:model-download", () => {
+  // Start at consent so registration overlaps the save or model download.
+  // Otherwise the passive timer can fire as the user leaves the editor.
+  // WebKit may also lose cached models if the first document leaves early.
+  window.addEventListener("toolkit:offline-use", () => {
     settleUntil = 0;
     if (!watched && !retried) void register();
   }, { signal });
@@ -250,6 +250,9 @@ export function registerOffline() {
     settleUntil ??= now + 2200;
     if (now < settleUntil) schedule();
   };
+  // Rotation and viewport changes can invalidate a pending cold lookup
+  // just like input. The same bound lets a continuously resized tab start.
+  window.addEventListener("resize", defer, { signal });
   document.addEventListener("pointerdown", defer, { capture: true, signal });
   document.addEventListener("input", defer, { capture: true, signal });
   document.addEventListener("change", event => {

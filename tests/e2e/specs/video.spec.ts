@@ -154,8 +154,17 @@ test.describe("Video", () => {
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = 240;
         const ctx = canvas.getContext("2d")!;
-        ctx.drawImage(player, 0, 0);
-        return [26, 214].map(x => Array.from(ctx.getImageData(x, 166, 1, 1).data).slice(0, 3).map(v => v > 128));
+        // WebKit may report loadeddata while drawImage still paints nothing.
+        // An H.264 frame is opaque, including a genuinely black frame.
+        for (let frame = 0; frame < 60; frame++) {
+          ctx.drawImage(player, 0, 0);
+          const samples = [26, 214].map(x => ctx.getImageData(x, 166, 1, 1).data);
+          if (samples.every(pixel => pixel[3] === 255)) {
+            return samples.map(pixel => Array.from(pixel.slice(0, 3), v => v > 128));
+          }
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        }
+        throw new Error("The first cropped frame did not paint");
       } finally {
         player.removeAttribute("src");
         player.load();
