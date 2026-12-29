@@ -10,6 +10,29 @@ export function requestOfflineStartup() {
   window.dispatchEvent(new Event("toolkit:offline-use"));
 }
 
+/** Warm editors early on direct visits and reloads. When replacing another
+ * same-origin document, a passive visit may be one of several rapid page
+ * changes. Keep the host's normal timer unless the user starts editing. */
+export function useOfflineEditor() {
+  useEffect(() => {
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (nav?.type !== "navigate" || !nav.unloadEventEnd) {
+      requestOfflineStartup();
+      return;
+    }
+    const listeners = new AbortController();
+    const activate = (event: Event) => {
+      if (!(event.target instanceof Element) || !event.target.closest("main :is(input, textarea, select, label)")) return;
+      listeners.abort();
+      requestOfflineStartup();
+    };
+    for (const event of ["pointerdown", "focusin", "input"]) {
+      document.addEventListener(event, activate, { capture: true, signal: listeners.signal });
+    }
+    return () => listeners.abort();
+  }, []);
+}
+
 /** Shared, accessible building blocks for tool pages. Styling uses the app's Tailwind theme tokens. */
 
 export const inputClass =

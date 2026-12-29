@@ -186,3 +186,23 @@ test("submitting cards concurrently keeps both after a reload", async ({ page, c
   await Promise.all(tabs.map(p => p.reload()));
   await verify(["Alpha", "Beta", "Gamma", "Delta"]);
 });
+
+test("Flashcards starts offline setup on a direct visit and on field use after another document", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.addEventListener("toolkit:offline-use", () => performance.mark("cards-start"));
+  });
+  const marks = () => page.evaluate(() => performance.getEntriesByName("cards-start").length);
+  await page.goto("/flashcards");
+  await expect.poll(marks).toBe(1);
+  await page.goto("/settings");
+  await expect(page.locator("#main h1").first()).toBeVisible();
+  await page.goto("/flashcards");
+  const front = page.getByLabel("Front (question)");
+  await expect(front).toBeVisible();
+  expect(await marks()).toBe(0);
+  await front.fill("First question");
+  await page.getByLabel("Back (answer)").fill("First answer");
+  expect(await marks()).toBe(1);
+  await expect(page.getByLabel(/Remember my cards/)).not.toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem("student.cards"))).toBeNull();
+});
