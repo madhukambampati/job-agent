@@ -299,11 +299,19 @@ test("settlement checklist starts offline before the first edit and survives two
   await bank.check();
   await page.reload();
   await expect(bank).toBeChecked();
-  await expectOfflineCopy(page);
+  // WebKit may finish activation while replacing the document. The new
+  // navigation can use the active worker even if the outgoing page got the
+  // controllerchange event. Verify the registration and cache first, then
+  // require an actual worker response and controlled page without network.
+  await expect.poll(() => page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return registration?.active?.state === "activated" && (await caches.match("/", { ignoreVary: true }))?.ok;
+  }), { timeout: 15_000 }).toBe(true);
   expect(responses).toContain(200);
   await context.setOffline(true);
   try {
     expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expectOfflineCopy(page);
     await expect(bank).toBeChecked();
     await remember.uncheck();
     expect(await page.evaluate(() => localStorage.getItem("newcomer.plan.done"))).toBeNull();
