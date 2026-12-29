@@ -320,3 +320,32 @@ test("settlement checklist starts offline before the first edit and survives two
   }
   expect(failures).toEqual([]);
 });
+
+test("320 px pass-through avoids starting a worker while leaving the settlement checklist or Flashcards", async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const failures: string[] = [];
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+  });
+  await page.addInitScript(() => {
+    window.addEventListener("toolkit:offline-use", () => performance.mark("editor-start"));
+  });
+  for (const path of ["/settings", "/settlement-planner", "/flashcards", "/subnet-calculator"]) {
+    await page.goto(path);
+    await expect(page.locator("#main h1").first()).toBeVisible();
+    await expect(page.locator("main.prerender")).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    if (path === "/settlement-planner" || path === "/flashcards") {
+      expect(await page.evaluate(() => performance.getEntriesByName("editor-start").length), path).toBe(0);
+    }
+  }
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated", null, { timeout: 15_000 });
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expectOfflineCopy(page);
+  } finally {
+    await context.setOffline(false);
+  }
+  expect(failures).toEqual([]);
+});

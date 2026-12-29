@@ -1,5 +1,4 @@
-import { useEffect } from "react";
-import { requestOfflineStartup, useRememberedFields } from "@platform/ui";
+import { useOfflineEditor, useRememberedFields } from "@platform/ui";
 import { resourceById } from "../directory";
 import { progress, STAGES, visibleTasks, type Stage } from "../engine";
 import { card, Disclaimer, SourceLink } from "../components";
@@ -11,9 +10,7 @@ export default function SettlementPlanner() {
     keys: { student: "newcomer.plan.student", done: "newcomer.plan.done" },
     initial: { student: false, done: {} as Record<string, boolean> },
   });
-  // A quick reload after opting in can interrupt WebKit's worker fetch.
-  // Warm the page when the checklist opens. Saving answers still needs opt-in.
-  useEffect(() => { requestOfflineStartup(); }, []);
+  useOfflineEditor();
 
   const tasks = visibleTasks(student);
   const p = progress(done, tasks);
