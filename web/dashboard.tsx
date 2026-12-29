@@ -82,10 +82,46 @@ export default function Dashboard() {
       .map(event=>({time:Date.parse(event.at),title:row.title+' · '+row.company,status:event.status}))),
     ...(state?.history??[]).map(row=>({time:row.at,title:row.subject||'Autopilot',status:activityLabels[row.action]}))
   ].filter(row=>Number.isFinite(row.time)).sort((a,b)=>b.time-a.time).slice(0,6);
+  const paired=!!oneTapKey();
+  const details=<div className="ck-grid">
+      <div>
+        <section className="ck-panel">
+          <h2><BriefcaseBusiness size={20}/>Application activity <a href="/application-tracker/">Open tracker <ArrowRight size={15}/></a></h2>
+          <div className="ck-week"><strong>{weekly}</strong> submitted in the last 7 days</div>
+          <div className="ck-chart">{a.days.map(day=><div key={day.key} title={day.key}><b>{day.total}</b><div className={'bar-track fill-'+Math.round(day.total*10/peak)}/><span>{day.label}</span></div>)}</div>
+          <div className="ck-counts">{[['Prepared',a.prepared],['Submitted',a.sent],['Unverified',a.unverified],['Verification needed',a.verification],['Failed',a.failed],['Recruiter contacted',a.contacted],['Interview scheduled',a.interviews],['Offers',a.offers],['Skipped in queue',queue.skipped]].map(([label,count])=><div key={label}>{label}<b>{count}</b></div>)}</div>
+          <details><summary>Response and interview rates</summary><p>Recorded responses {percentage(a.responseRate)} · Interview progression {percentage(a.interviewRate)}. These estimates use applicant-reported and receipt-confirmed submissions, including dated assessments, interviews and offers. Later status changes can hide earlier stages. A dash means no submissions.</p></details>
+        </section>
+        <section className="ck-panel"><h2><CalendarClock size={20}/>Recent activity</h2>
+          {recent.length?recent.map((row,i)=><div className="ck-event" key={i}><div><b>{row.title}</b><small>{row.status}</small></div><time>{new Date(row.time).toLocaleDateString()}</time></div>):
+            <p>Reviewed documents and queue activity will appear here when you start.</p>}</section>
+      </div>
+      <div>
+        <section className="ck-panel ck-pilot">
+          <h2><Zap size={19}/>Local Autopilot <span>{queue.state}</span></h2>
+          <p>{queue.state==='Active'?'Your active tab checks matching jobs. Keep that browser open.':'Open Autopilot to set your preferences and review eligible jobs.'} You approve form fields and submit on the employer’s site.</p>
+          <div className="ck-event"><b>{queue.waiting} queued</b><b>{Math.max(0,budget.cap-budget.used)} of {budget.cap} left today</b></div>
+          {budget.reason&&<p>{budget.reason}</p>}
+          <div className="actions"><a className="primary" href="/autopilot/">{queue.state==='Off'?'Set up Autopilot':'Review queue'} <ArrowRight size={16}/></a>
+          {queue.state==='Active'&&<button onClick={()=>setNotice(pauseQueue()?'Queue paused.':'Could not pause. Return to the active tab.')}> <Pause size={16}/> Pause</button>}</div>
+          {notice && <p role="status">{notice}</p>}</section>
+        <section className="ck-panel"><h2><FileCheck2 size={19}/>Profile <strong>{completion}%</strong></h2>
+          <progress value={completion} max={100} aria-label="Profile completion"/>
+          <p>Based on your name, email, phone, location and default resume.</p>
+          <a href="/profile/">Update profile and resume <ArrowRight size={15}/></a></section>
+        <section className="ck-panel"><h2><Sparkles size={19}/>Skills to review</h2>
+          {matches?.gaps.length ? <><p>Most frequent skills absent from your resume among jobs with some overlap.</p>
+          {matches.gaps.map(([skill,count])=><div className="ck-event" key={skill}>{skill}<b>{count} jobs</b></div>)}</> :
+          <p>Compare your resume with a listing to see evidence and unverified requirements.</p>}<a href="/resume-studio/">Open Resume Studio <ArrowRight size={15}/></a></section>
+      </div>
+    </div>;
   return <div className="wrap ck-page ck-home">
     <section className="sky-banner ck-welcome">
       <h1>{firstName ? <>{greeting}, <em>{firstName}.</em></> : <>Your <em>dashboard.</em></>}</h1>
-      {a.review ? <>
+      {paired ? <>
+        <p>Pick a job and tap once. The rest happens by itself.</p>
+        <a href="/one-tap/" className="primary">See 1-tap jobs <ArrowRight size={19}/></a>
+      </> : a.review ? <>
         <p>{a.review===1 ? 'One application is' : a.review+' applications are'} ready for your review.</p>
         <a href="/application-tracker/#review" className="primary">Review {a.review===1?'application':'applications'} <ArrowRight size={19}/></a>
       </> : <>
@@ -93,9 +129,8 @@ export default function Dashboard() {
         <a href={matches?.strong?'/jobs/matches/':'/jobs/'} className="primary">{matches?.strong?'View matches':'Find jobs'} <ArrowRight size={19}/></a>
       </>}
     </section>
-    {oneTapKey()&&<ApplyOverview/>}
-    <section className="ck-metrics" aria-label="Overview">{metrics.map(([text,value,Icon,path])=>
-      <a key={text} href={path}><Icon size={36} aria-hidden="true"/><div>{text}<strong>{value??'—'}</strong></div></a>)}</section>
+    {paired ? <ApplyOverview/> : <section className="ck-metrics" aria-label="Overview">{metrics.map(([text,value,Icon,path])=>
+      <a key={text} href={path}><Icon size={36} aria-hidden="true"/><div>{text}<strong>{value??'—'}</strong></div></a>)}</section>}
     <div className="ck-grid ck-highlights">
       <section className="ck-panel">
         <h2>Top matches {matches?.top?.length ? <a href="/jobs/matches/">View all <ArrowRight size={17}/></a> : null}</h2>
@@ -129,38 +164,7 @@ export default function Dashboard() {
         <a className="ck-calendar" href="/application-tracker/#calendar"><CalendarDays size={20}/> Open calendar <ArrowRight size={16}/></a>
       </section>
     </div>
-    <div className="ck-grid">
-      <div>
-        <section className="ck-panel">
-          <h2><BriefcaseBusiness size={20}/>Application activity <a href="/application-tracker/">Open tracker <ArrowRight size={15}/></a></h2>
-          <div className="ck-week"><strong>{weekly}</strong> submitted in the last 7 days</div>
-          <div className="ck-chart">{a.days.map(day=><div key={day.key} title={day.key}><b>{day.total}</b><div className={'bar-track fill-'+Math.round(day.total*10/peak)}/><span>{day.label}</span></div>)}</div>
-          <div className="ck-counts">{[['Prepared',a.prepared],['Submitted',a.sent],['Unverified',a.unverified],['Verification needed',a.verification],['Failed',a.failed],['Recruiter contacted',a.contacted],['Interview scheduled',a.interviews],['Offers',a.offers],['Skipped in queue',queue.skipped]].map(([label,count])=><div key={label}>{label}<b>{count}</b></div>)}</div>
-          <details><summary>Response and interview rates</summary><p>Recorded responses {percentage(a.responseRate)} · Interview progression {percentage(a.interviewRate)}. These estimates use applicant-reported and receipt-confirmed submissions, including dated assessments, interviews and offers. Later status changes can hide earlier stages. A dash means no submissions.</p></details>
-        </section>
-        <section className="ck-panel"><h2><CalendarClock size={20}/>Recent activity</h2>
-          {recent.length?recent.map((row,i)=><div className="ck-event" key={i}><div><b>{row.title}</b><small>{row.status}</small></div><time>{new Date(row.time).toLocaleDateString()}</time></div>):
-            <p>Reviewed documents and queue activity will appear here when you start.</p>}</section>
-      </div>
-      <div>
-        <section className="ck-panel ck-pilot">
-          <h2><Zap size={19}/>Local Autopilot <span>{queue.state}</span></h2>
-          <p>{queue.state==='Active'?'Your active tab checks matching jobs. Keep that browser open.':'Open Autopilot to set your preferences and review eligible jobs.'} You approve form fields and submit on the employer’s site.</p>
-          <div className="ck-event"><b>{queue.waiting} queued</b><b>{Math.max(0,budget.cap-budget.used)} of {budget.cap} left today</b></div>
-          {budget.reason&&<p>{budget.reason}</p>}
-          <div className="actions"><a className="primary" href="/autopilot/">{queue.state==='Off'?'Set up Autopilot':'Review queue'} <ArrowRight size={16}/></a>
-          {queue.state==='Active'&&<button onClick={()=>setNotice(pauseQueue()?'Queue paused.':'Could not pause. Return to the active tab.')}> <Pause size={16}/> Pause</button>}</div>
-          {notice && <p role="status">{notice}</p>}</section>
-        <section className="ck-panel"><h2><FileCheck2 size={19}/>Profile <strong>{completion}%</strong></h2>
-          <progress value={completion} max={100} aria-label="Profile completion"/>
-          <p>Based on your name, email, phone, location and default resume.</p>
-          <a href="/profile/">Update profile and resume <ArrowRight size={15}/></a></section>
-        <section className="ck-panel"><h2><Sparkles size={19}/>Skills to review</h2>
-          {matches?.gaps.length ? <><p>Most frequent skills absent from your resume among jobs with some overlap.</p>
-          {matches.gaps.map(([skill,count])=><div className="ck-event" key={skill}>{skill}<b>{count} jobs</b></div>)}</> :
-          <p>Compare your resume with a listing to see evidence and unverified requirements.</p>}<a href="/resume-studio/">Open Resume Studio <ArrowRight size={15}/></a></section>
-      </div>
-    </div>
+    {paired ? <details className="ck-more"><summary>More activity and profile</summary>{details}</details> : details}
   </div>;
 }
 export function Settings(){

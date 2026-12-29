@@ -87,3 +87,4 @@
   .ck-metrics a div{flex:1;display:flex;flex-direction:column;justify-content:space-between}
   .ck-metrics a>svg{position:absolute;right:12px;bottom:16px}
 }
+.ck-more>summary{padding:12px 0;font-weight:610;cursor:pointer;color:var(--accent)}

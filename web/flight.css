@@ -148,7 +148,7 @@
 .review-path .scored+li span{background:#c5d6ff;border-color:#c5d6ff;color:#0c2765}
 .spotlight .job-date,.spotlight .ck-signal{color:var(--haze);font-size:.79rem;margin-top:6px}
 .spotlight .job-date{flex-direction:row;align-items:center;justify-content:flex-end;flex-wrap:wrap}
-.spotlight :is(.job-date,.ck-signal,.one-tap-state) a{color:white}
+.spotlight :is(.job-date,.ck-signal,.one-tap-state) a,.spotlight .open-form{color:white}
 .spotlight .job-menu[open]{color:var(--ink)}
 @media(max-width:1080px),(pointer:coarse){
  .job{--hit:44px}

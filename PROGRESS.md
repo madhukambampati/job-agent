@@ -2,7 +2,7 @@
 
 ## Current phase
 
-December 27, 2026 · 0.6.26 candidate on `careerkit/migration`, based on 25b479d. It adds duplicate protection across tools, the application overview and a 1-tap flow that never needs a laptop.
+December 29, 2026 · 0.6.26 candidate on `careerkit/migration`, based on 25b479d. It adds duplicate protection across tools, the application overview and a 1-tap flow that never needs a laptop. The owner asked for a simple, free, automatic flow, so the 1-tap page became three tabs and connected devices see one kind of automation. The Tsenta API option is on hold.
 
 - TypeScript, 473 Node checks, the build and 32 Chromium workflows passed with synthetic data. The 1-tap workflow ran again after the last link fix. Nothing was submitted to an employer.
 - The owner's exported history was checked locally against the live public job lists of eight suggested employers. The history stays outside this repository.

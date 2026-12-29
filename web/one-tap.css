@@ -24,3 +24,11 @@
 .ot-laptop{border-top:1px solid var(--line);margin:14px 0 0}.ot-laptop>summary svg{vertical-align:-3px;color:var(--accent);margin-right:4px}.ot-laptop :is(ol,p){font-size:.92rem;line-height:1.55}
 .ot-page [id]{scroll-margin-top:90px}
 .ot-overview .ck-event{gap:12px}.ot-overview button{min-height:44px;flex:none}
+.ot-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:18px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.ot-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:610;font-size:.92rem;padding:0 6px}
+.ot-tabs button[aria-pressed=true]{background:var(--cta);color:#fff}
+.ot-tabs b{min-width:20px;padding:1px 5px;border-radius:10px;background:var(--tint);color:var(--ink);font-size:.76rem}
+.ot-needs{display:block;margin-bottom:18px;font-weight:620}
+.ot-list .actions .primary{flex:none}
+.ot-tabs button{white-space:nowrap}.ot-tabs svg{color:inherit;flex:none}
+@media(max-width:520px){.ot-tabs svg{display:none}}

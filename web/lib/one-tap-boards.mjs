@@ -15,8 +15,9 @@ export const starters = [
 const limit = 30;
 export const companyId = company => company.provider + ':' + company.board.toLowerCase();
 export const companies = () => {
-  const saved = readLocal('oneTapCompanies',[]);
-  return (Array.isArray(saved) ? saved : []).filter(item => validBoard(item) && typeof item.name === 'string').slice(0,limit);
+  // The suggestions are followed until the owner changes the list.
+  const saved = readLocal('oneTapCompanies',null);
+  return (Array.isArray(saved) ? saved : starters).filter(item => validBoard(item) && typeof item.name === 'string').slice(0,limit);
 };
 
 // A name is only a guess at the board address. The person sees what was found.
@@ -107,18 +108,15 @@ export const autoRules = () => {
   const saved = autoSaved(), list = (value,other) => Array.isArray(value) ? value.filter(word => typeof word === 'string') : other;
   return {places:list(saved.places,[]),skip:list(saved.skip,defaultSkips),perDay:dailyChoices.includes(saved.perDay) ? saved.perDay : 3};
 };
-export const autoCompanies = () => { const own = companies(); return own.length ? own : starters; };
 const autoBody = rules => {
   const {person,facts,answers,resume} = requestFor({applyUrl:'https://job-boards.greenhouse.io/example/jobs/1',title:'x',company:'x'});
-  return {on:true,...rules,companies:autoCompanies(),person,facts,answers,resume};
+  return {on:true,...rules,companies:companies(),person,facts,answers,resume};
 };
 export const autoStatus = () => call('GET','auto');
-export const autoPreview = rules => call('POST','auto/preview',{...rules,companies:autoCompanies()});
+export const autoPreview = rules => call('POST','auto/preview',{...rules,companies:companies()});
 export const autoSkip = key => call('POST','auto/skip',{key});
 export async function autoStart(rules) {
   const status = await call('POST','auto',autoBody(rules));
-  // The first start also follows the suggested companies, so the list shows what is checked.
-  if (!companies().length) saveLocal('oneTapCompanies',starters);
   saveLocal('oneTapAuto',{...rules,on:true});
   return status;
 }

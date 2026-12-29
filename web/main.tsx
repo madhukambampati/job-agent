@@ -1191,7 +1191,9 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
             ['full-time','part-time'].includes(employmentType(highlighted)) &&
             <p className="muted">{highlighted.source} lists a {employmentType(highlighted)} schedule with hourly pay. Confirm contract or permanent status with the employer.</p>}
           </>}
-          {topic!=='Requirements' && <p className="muted">{approvedIntakeUrl(highlighted)
+          {topic!=='Requirements' && <p className="muted">{oneTapJob(highlighted)
+            ? '1-tap Apply fills and submits the employer’s form for you.'
+            : approvedIntakeUrl(highlighted)
             ? 'Approved employer · Check Autopilot for available forms. Review before sharing any documents.'
             : resolveAtsUrl(highlighted)
             ? 'Prepare only · Review the documents and submit on the employer’s form.'

@@ -108,7 +108,7 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
   const paired=oneTapKey();
   const links=<nav aria-label="Workspace">
     {paired && <a href="/one-tap/" title="1-tap Apply" aria-label="1-tap Apply" aria-current={current==='/one-tap'?'page':undefined}><Zap size={21}/><span>1-tap Apply</span></a>}
-    {tools.map(([href,label,Icon],i)=><React.Fragment key={href}>
+    {tools.map(([href,label,Icon],i)=>paired&&href==='/autopilot'?null:<React.Fragment key={href}>
       {i===4 && <span aria-hidden="true" className="rail-title">Career tools</span>}
       <a href={href==='/application-tracker'?href+'/#board':href+'/'} title={label} aria-label={label} aria-current={current===href?'page':undefined}><Icon size={21}/><span>{i===6?'Interview Prep':label}</span></a>
     </React.Fragment>)}
@@ -137,12 +137,12 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
     {brand}
     <nav className="nav-primary" aria-label="Main navigation">
       <a href="/jobs/" aria-current={current==='/jobs'?'page':undefined}>Jobs</a>
-      <a href="/autopilot/" aria-current={current==='/autopilot'?'page':undefined}>Autopilot</a>
+      {paired ? <a href="/one-tap/" aria-current={current==='/one-tap'?'page':undefined}>1-tap Apply</a>
+        : <a href="/autopilot/" aria-current={current==='/autopilot'?'page':undefined}>Autopilot</a>}
       <a href="/application-tracker/#board" aria-current={current==='/application-tracker'?'page':undefined}>Tracker</a>
       <NavDisclosure label="Documents" trigger={<>Documents <ChevronDown size={16}/></>} active={documents.some(([href])=>current===href)}>
         <GroupLinks items={documents} current={current}/>
       </NavDisclosure>
-      {paired && <a href="/one-tap/" aria-current={current==='/one-tap'?'page':undefined}>1-tap Apply</a>}
     </nav>
     <DesktopActions path={path} current={current} themeToggle={themeToggle}/>
   </div></header>;

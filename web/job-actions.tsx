@@ -12,6 +12,7 @@ import {isTracked} from './lib/track-job.mjs';
 import {reviewDestination,approvedIntakeUrl} from './lib/partner-route.mjs';
 import {directDestination} from '../extension/direct.mjs';
 import {bridgeStatus} from './use-employer';
+import {oneTapJob} from './lib/one-tap.mjs';
 import './job-actions.css';
 
 export function SearchPresets({value,defaults,restore}) {
@@ -66,8 +67,8 @@ export function JobTools({job,match,estimate,status,records,skip,compare,selecte
   const expired=isExpired(job);
   return <div className="ck-job-tools">
     <div className="ck-signal">
-      {job.metadataOnly && <span>{greenhouseRequest(job)?'Load description on Apply':'Add description for a score'}</span>}
-      <span>{approvedIntakeUrl(job) ? 'Approved employer · Review required' : destination
+      {job.metadataOnly && !oneTapJob(job) && <span>{greenhouseRequest(job)?'Load description on Apply':'Add description for a score'}</span>}
+      <span>{oneTapJob(job) ? '1-tap Apply available' : approvedIntakeUrl(job) ? 'Approved employer · Review required' : destination
         ? 'Prepare only · '+(canFill?'Review form in extension':portal)
         : 'External listing — no direct apply'}</span>
       {record&&<a href="/application-tracker/">{record.status}</a>}

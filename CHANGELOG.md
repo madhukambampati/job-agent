@@ -1,7 +1,11 @@
 # Changelog
 
-## 0.6.26 · Release candidate · December 27, 2026
+## 0.6.26 · Release candidate · December 29, 2026
 
+- The 1-tap page now has three tabs: Jobs, Applications and Settings. Jobs opens with matching jobs from the suggested employers, so nothing has to be added first. Filters, Auto-apply options and the import are folded away until needed.
+- An application that needs an answer shows a link on the Jobs tab and a count on Applications. A reload keeps the open tab.
+- Connected devices no longer see two kinds of automation. 1-tap Apply takes the place of Autopilot in the menu, and the Dashboard keeps extra activity under one heading. The Autopilot page stays reachable from Settings on the 1-tap page. Other visitors see no change.
+- Jobs that 1-tap supports say so on the card.
 - Private **Already applied** list. The owner can import applications made with other tools from a CSV file. The list also takes in 1-tap results and dated Tracker records.
 - The same posting is never sent twice, whichever address it has. A job with the same title at the same company shows **Same title applied** and needs a deliberate **Apply anyway**. Auto-apply skips both and lists what it skipped.
 - A pasted link whose form shows a known title stops before Submit.

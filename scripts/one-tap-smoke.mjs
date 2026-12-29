@@ -82,7 +82,13 @@ try {
   for(const name of [/authorized to work in Canada/,/do not need visa sponsorship/,/Accept required privacy/,/press Submit for me/]) await page.getByRole('checkbox',{name}).check();
   await shot('setup');
   await page.getByRole('button',{name:'Save',exact:true}).click();
-  await page.getByText('1-tap Apply is on.').waitFor();
+  const tab=name=>page.getByRole('group',{name:'1-tap Apply'}).getByRole('button',{name});
+  // The suggested employers are ready without any setup.
+  await page.getByRole('heading',{name:'0 jobs ready for 1-tap'}).waitFor();await page.getByText('12 company lists did not open.').waitFor();
+  assert.equal(new Set(boardCalls).size,starters.length);
+  await tab('Settings').click();assert.equal(await page.getByRole('button',{name:/^Remove /}).count(),starters.length);
+  for(let left=starters.length;left;left--) await page.getByRole('button',{name:/^Remove /}).first().click();
+  await page.getByRole('heading',{name:'Companies (0)'}).waitFor();
 
   await page.goto(base+'/jobs/canada/');
   const card=title=>page.locator('article.job').filter({has:page.getByRole('button',{name:title,exact:true})});
@@ -100,7 +106,8 @@ try {
   assert.equal(submits.length,1);assert.equal(submits[0].file,'alex-example.pdf');
   assert.doesNotMatch(JSON.stringify([...data]),/alex@example|4165550100/,'personal data is gone from the service');
 
-  await page.goto(base+'/one-tap/');
+  await page.goto(base+'/one-tap/');await page.getByRole('link',{name:/1 application needs you/}).waitFor();await shot('home');
+  await page.getByRole('link',{name:/1 application needs you/}).click();
   await page.locator('article[data-state=submitted]').waitFor();
   const waiting=page.locator('article[data-state=questions]');
   await waiting.getByLabel(/impediments to travelling/).selectOption('No');await shot('needs-you');
@@ -117,7 +124,7 @@ try {
   await page.getByRole('button',{name:'1-tap Apply'}).click();await page.getByText('Other sites are not supported.').waitFor();
   await page.getByLabel(/Paste its Greenhouse/).fill(greenhouse.url.replace('4000001','4000002'));
   await page.getByLabel('This job is in Canada').check();await page.getByRole('button',{name:'1-tap Apply'}).click();
-  await page.locator('article[data-state=queued]').waitFor();await alarm();await page.reload();
+  await page.getByText('Applying. The result appears in Applications.').waitFor();await alarm();await page.reload();await tab('Applications').click();
   await page.getByRole('heading',{name:'Submitted (3)'}).waitFor();
   await page.getByText('QA Tester at Fixture').waitFor();assert.equal(submits.length,3);
   // Lever refuses cloud browsers, so it never gets a 1-tap button.
@@ -129,45 +136,46 @@ try {
   await card('QA Engineer in Test').waitFor({state:'detached'});await card('QA Engineer').waitFor();await shot('tap-only');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
   await page.getByRole('link',{name:'More 1-tap QA jobs'}).click();await page.locator('#companies').waitFor();
-  await page.waitForFunction(()=>document.getElementById('companies').getBoundingClientRect().top<innerHeight/2);
-  await page.getByLabel(/Paste its Greenhouse/).fill(lever);await page.getByRole('button',{name:'1-tap Apply'}).first().click();
+  await page.waitForFunction(()=>document.getElementById('companies').getBoundingClientRect().top<innerHeight);
+  await page.getByLabel(/Paste its Greenhouse/).fill(lever);await page.getByRole('button',{name:'1-tap Apply'}).last().click();
   await page.getByText(/1-tap cannot send Lever or Workday jobs/).waitFor();assert.equal(submits.length,3);
-  const company=page.locator('.ot-companies');
-  await company.getByLabel(/Company name/).fill('Nobody Here');await company.getByRole('button',{name:'Add company'}).click();
-  await company.getByText(/No Greenhouse or Ashby job page was found/).waitFor();
-  await company.getByLabel(/Company name/).fill('FixtureCo Inc.');await company.getByRole('button',{name:'Add company'}).click();
-  await company.getByRole('heading',{name:'2 jobs'}).waitFor();
+  const company=page.locator('.ot-companies'),follow=page.locator('.ot-follow');await tab('Settings').click();
+  await follow.getByLabel(/Add a company/).fill('Nobody Here');await follow.getByRole('button',{name:'Add company'}).click();
+  await follow.getByText(/No Greenhouse or Ashby job page was found/).waitFor();
+  await follow.getByLabel(/Add a company/).fill('FixtureCo Inc.');await follow.getByRole('button',{name:'Add company'}).click();
+  await follow.getByText(/Added FixtureCo/).waitFor();await tab('Jobs').click();
+  await company.getByRole('heading',{name:'2 jobs ready'}).waitFor();
   assert.equal(await company.getByText('New',{exact:true}).count(),0,'the first visit marks nothing as new');
   const row=title=>company.locator('article').filter({hasText:title});
   await row('QA Analyst').getByRole('button',{name:'1-tap Apply'}).waitFor();assert.equal(await row('QA Analyst').getByRole('link',{name:'Read job'}).getAttribute('href'),'https://careers.example.com/jobs/7');
-  await company.getByLabel('Canada only').uncheck();await company.getByText('1 already applied, hidden.').waitFor();
+  await company.getByText('Filters',{exact:true}).click();await company.getByLabel('Canada only').uncheck();await company.getByText('1 already applied, hidden.').waitFor();
   await company.getByLabel('Canada only').check();await company.scrollIntoViewIfNeeded();await shot('companies');
   await row('Senior SDET').getByRole('button',{name:'1-tap Apply'}).click();await row('Senior SDET').getByText('Applying…').waitFor();
-  await page.locator('article[data-state=queued]').waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
   newJob=true;await alarm();await page.reload();
   await row('QA Lead').getByText('New',{exact:true}).waitFor();assert.equal(await company.getByText('New',{exact:true}).count(),1);
-  await page.getByRole('heading',{name:'Submitted (4)'}).waitFor();assert.equal(submits.length,4);
+  await tab('Applications').click();await page.getByRole('heading',{name:'Submitted (4)'}).waitFor();assert.equal(submits.length,4);
   assert.ok(boardCalls.every(url=>!/alex|resume/i.test(url)));
   // A list from another tool. It names one job by link and one by title.
-  const past=page.locator('.ot-history');
+  const past=page.locator('.ot-history');await past.getByText('Import or clear the list').click();
   await past.locator('input[type=file]').setInputFiles({name:'applied.csv',mimeType:'text/csv',buffer:Buffer.from('company,title,url,date,source\nFixtureCo,QA Lead,'+greenhouse.url.replace('4000001','4000004')+',2026-10-01,Other tool\nFixtureco,Quality Assurance Analyst,,2026-10-02,Other tool\n,,,2026-10-02,Other tool\n')});
   await past.getByText(/Added 2 of 2 applications.* 1 row had no/).waitFor();
-  await row('QA Lead').waitFor({state:'detached'});await company.getByText(/already applied, hidden/).waitFor();
-  await company.getByLabel('Hide jobs I already applied to').uncheck();
+  await tab('Jobs').click();await row('QA Lead').waitFor({state:'detached'});await company.getByText(/already applied, hidden/).waitFor();
+  await company.getByText('Filters',{exact:true}).click();await company.getByLabel('Hide jobs I already applied to').uncheck();
   await row('QA Lead').getByText('Already applied').waitFor();assert.equal(await row('QA Lead').getByRole('button').count(),0,'the same posting cannot be sent again');
   await row('QA Analyst').getByText('Same title applied').waitFor();await row('QA Analyst').getByRole('button',{name:'Apply anyway'}).waitFor();
-  await past.getByLabel('Search the list').fill('lead');await past.locator('article').getByText('QA Lead').waitFor();await past.scrollIntoViewIfNeeded();await shot('history');
+  await row('QA Lead').getByText('Already applied').click();await past.getByLabel('Search the list').fill('lead');await past.locator('article').getByText('QA Lead').waitFor();await past.scrollIntoViewIfNeeded();await shot('history');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
-  await page.locator('.ot-auto').getByRole('button',{name:'Show matching jobs'}).click();
+  await tab('Jobs').click();await page.locator('.ot-auto').getByRole('button',{name:'Set up Auto-apply'}).click();
   await page.locator('.ot-auto').getByText('0 jobs match now').waitFor();await page.locator('.ot-auto').getByText('Skipped, already applied (2)').waitFor();
   await page.locator('.ot-auto').getByRole('button',{name:'Not now'}).click();
+  await tab('Applications').click();
   for(const name of ['lead','analyst']){await past.getByLabel('Search the list').fill(name);await past.locator('article').getByRole('button',{name:'Remove from list'}).click();await past.getByText('Removed.').waitFor();}
-  await row('QA Lead').getByRole('button',{name:'1-tap Apply'}).waitFor();
+  await tab('Jobs').click();await row('QA Lead').getByRole('button',{name:'1-tap Apply'}).waitFor();
   // Auto-apply. Nothing starts before the owner sees the matches and confirms.
   const auto=page.locator('.ot-auto');
-  await auto.getByLabel(/Skip job titles/).waitFor();assert.equal(data.has('auto'),false);
-  await auto.getByRole('button',{name:'Show matching jobs'}).click();
+  await auto.getByText('Options',{exact:true}).click();await auto.getByLabel(/Skip job titles/).waitFor();await auto.getByText('Options',{exact:true}).click();assert.equal(data.has('auto'),false);
+  await auto.getByRole('button',{name:'Set up Auto-apply'}).click();
   await auto.getByRole('heading',{name:'2 jobs match now'}).waitFor();assert.equal(data.has('auto'),false);await auto.scrollIntoViewIfNeeded();await shot('auto-preview');
   await auto.locator('article').filter({hasText:'QA Analyst'}).getByRole('button',{name:'Skip this job'}).click();
   await auto.getByRole('heading',{name:'1 job matches now'}).waitFor();
@@ -183,23 +191,23 @@ try {
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
   await page.goto('about:blank');data.set('auto',{...data.get('auto'),due:Date.now()});await alarm();await alarm();
   assert.equal(submits.length,5,'a job was submitted with no tap and no open page');
-  await page.goto(base+'/one-tap/');await page.getByRole('heading',{name:'Submitted (5)'}).waitFor();
-  await page.locator('article[data-state=submitted]').filter({hasText:'Auto-apply'}).waitFor();await auto.scrollIntoViewIfNeeded();await shot('auto-on');
-  await page.getByText('Resume and answers',{exact:true}).click();await page.getByLabel('City',{exact:true}).fill('Ottawa');
+  await page.goto(base+'/one-tap/#applications');await page.getByRole('heading',{name:'Submitted (5)'}).waitFor();
+  await page.locator('article[data-state=submitted]').filter({hasText:'Auto-apply'}).waitFor();await tab('Jobs').click();await auto.scrollIntoViewIfNeeded();await shot('auto-on');
+  await tab('Settings').click();await shot('settings');await page.getByLabel('City',{exact:true}).fill('Ottawa');
   await page.getByRole('button',{name:'Save',exact:true}).click();
   for(let i=0;data.get('auto:data').person.city!=='Ottawa';i++){if(i>40)throw Error('Setup change did not reach auto-apply');await new Promise(done=>setTimeout(done,100));}
-  await auto.getByRole('button',{name:'Turn off'}).click();await auto.getByRole('button',{name:'Show matching jobs'}).waitFor();
+  await tab('Jobs').click();await auto.getByRole('button',{name:'Turn off'}).click();await auto.getByRole('button',{name:'Set up Auto-apply'}).waitFor();
   assert.doesNotMatch(JSON.stringify([...data]),/alex@example|4165550100/,'turning it off removes the resume and contact details');
-  await company.getByRole('button',{name:/Remove FixtureCo/}).click();await company.getByRole('heading',{name:/jobs/}).last().waitFor();
-  assert.equal(await row('QA Lead').count(),0);
+  await tab('Settings').click();await follow.getByRole('button',{name:/Remove FixtureCo/}).click();await tab('Jobs').click();await company.getByText(/You follow no companies/).waitFor();
+  assert.equal(await row('QA Lead').count(),0);await tab('Applications').click();if(!await past.locator('input[type=file]').isVisible())await past.getByText('Import or clear the list').click();
   // Employers from the private list are read once. Only a match is followed.
   await past.locator('input[type=file]').setInputFiles({name:'more.csv',mimeType:'text/csv',buffer:Buffer.from('company,title,url,date,source\nFixtureCo,Old Job,https://job-boards.greenhouse.io/fixtureco/jobs/4999999,2026-10-01,Other tool\nGone Co,Old Job,https://job-boards.greenhouse.io/goneco/jobs/4999998,2026-10-01,Other tool\n')});
   await past.getByText(/Added 2 of 2 applications/).waitFor();
-  await company.getByRole('button',{name:/Check 2 companies|Check 3 companies/}).click();await company.getByText(/Added FixtureCo/i).waitFor();
-  await company.scrollIntoViewIfNeeded();await shot('past-companies');await company.getByRole('button',{name:/Remove FixtureCo/i}).click();
-  everyone=true;await company.getByRole('button',{name:'Add all'}).click();
-  await company.getByText(/Added StackAdapt .*Capco .*Thinkific\. No Greenhouse/).waitFor();
-  assert.equal(await company.getByRole('button',{name:/^Remove /}).count(),starters.length-1);assert.equal(await company.getByRole('button',{name:'Thinkific',exact:true}).count(),1);
+  await tab('Settings').click();await follow.getByRole('button',{name:/Check 2 companies|Check 3 companies/}).click();await follow.getByText(/Added FixtureCo/i).waitFor();
+  await follow.scrollIntoViewIfNeeded();await shot('past-companies');await follow.getByRole('button',{name:/Remove FixtureCo/i}).click();
+  everyone=true;await follow.getByRole('button',{name:'Add all'}).click();
+  await follow.getByText(/Added StackAdapt .*Capco .*Thinkific\. No Greenhouse/).waitFor();
+  assert.equal(await follow.getByRole('button',{name:/^Remove /}).count(),starters.length-1);assert.equal(await follow.getByRole('button',{name:'Thinkific',exact:true}).count(),1);
   assert.deepEqual(errors,[]);
   console.log('One-tap smoke passed');
 } finally { globalThis.fetch=network;await browser?.close();preview.kill(); }
