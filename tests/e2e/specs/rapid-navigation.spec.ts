@@ -264,3 +264,59 @@ for (const action of ["a file selection", "a viewport resize"]) {
     expect(failures).toEqual([]);
   });
 }
+
+test("settlement checklist starts offline before the first edit and survives two quick reloads", async ({ page, context }) => {
+  const failures: string[] = [];
+  const responses: number[] = [];
+  context.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/sw.js") failures.push(request.failure()?.errorText ?? "unknown");
+  });
+  context.on("response", response => {
+    if (new URL(response.url()).pathname === "/sw.js") responses.push(response.status());
+  });
+  await page.addInitScript(() => {
+    const register = ServiceWorkerContainer.prototype.register;
+    ServiceWorkerContainer.prototype.register = function (...args) {
+      performance.mark("checklist-start");
+      return register.apply(this, args);
+    };
+    document.addEventListener("change", () => performance.mark("first-edit"), { once: true, capture: true });
+  });
+  await page.goto("/settlement-planner");
+  const remember = page.getByLabel(/Remember my progress/);
+  const bank = page.getByLabel("Open a bank account");
+  await page.getByLabel(/I'm an international student/).check();
+  await page.getByLabel("Apply for your Social Insurance Number (SIN)").check();
+  await expect(page.getByText(/^1 of \d+ done$/)).toBeVisible();
+  // Inspect ordering without waiting for a worker or changing navigation timing.
+  expect(await page.evaluate(() => performance.getEntriesByType("mark")
+    .map(m => m.name).filter(name => name === "first-edit" || name === "checklist-start")))
+    .toEqual(["checklist-start", "first-edit"]);
+  await page.reload();
+  await expect(page.getByText(/^0 of \d+ done$/)).toBeVisible();
+  await expect(remember).not.toBeChecked();
+  await remember.check();
+  await bank.check();
+  await page.reload();
+  await expect(bank).toBeChecked();
+  // WebKit may finish activation while replacing the document. The new
+  // navigation can use the active worker even if the outgoing page got the
+  // controllerchange event. Verify the registration and cache first, then
+  // require an actual worker response and controlled page without network.
+  await expect.poll(() => page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return registration?.active?.state === "activated" && (await caches.match("/", { ignoreVary: true }))?.ok;
+  }), { timeout: 15_000 }).toBe(true);
+  expect(responses).toContain(200);
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expectOfflineCopy(page);
+    await expect(bank).toBeChecked();
+    await remember.uncheck();
+    expect(await page.evaluate(() => localStorage.getItem("newcomer.plan.done"))).toBeNull();
+  } finally {
+    await context.setOffline(false);
+  }
+  expect(failures).toEqual([]);
+});

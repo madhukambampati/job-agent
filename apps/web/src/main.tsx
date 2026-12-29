@@ -92,6 +92,11 @@ if (mountable) {
     window.removeEventListener("beforeunload", noteDeparture);
     departure = undefined;
   });
+  // A tool can mount before onResolved installs the worker listeners.
+  // Remember only the startup request until the first successful route.
+  let offlineRequested = false;
+  const requestOffline = () => { offlineRequested = true; };
+  window.addEventListener("toolkit:offline-use", requestOffline, { once: true });
   const missingSummary = document.querySelector("body > main.prerender");
   const finish = router.subscribe("onResolved", () => {
     if (leaving) return;
@@ -103,7 +108,8 @@ if (mountable) {
     // TanStack marks unmatched paths on the parent and thrown notFound() in status.
     if (router.state.matches.some(match => match._notFound || match.status !== "success")) return;
     finish();
-    registerOffline();
+    window.removeEventListener("toolkit:offline-use", requestOffline);
+    registerOffline(offlineRequested);
   });
 
   // Load the reader's language before the first paint, so it doesn't flash English first.

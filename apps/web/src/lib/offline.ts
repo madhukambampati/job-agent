@@ -30,7 +30,7 @@ async function post(type: "fill" | "status" | "cancel" | "warm", active?: Servic
 }
 
 /** Registers the worker in production builds. The full offline pack requires a user action. */
-export function registerOffline() {
+export function registerOffline(startRequested = false) {
   if (!import.meta.env.PROD) return;
   try {
     // Throws in sandboxed frames (no allow-same-origin), where offline support doesn't apply.
@@ -245,10 +245,11 @@ export function registerOffline() {
   // Overlap startup with a local edit, a confirmed save or an approved model download.
   // Otherwise the passive timer can fire as the user leaves the editor.
   // WebKit may also lose cached models if the first document leaves early.
-  window.addEventListener("toolkit:offline-use", () => {
+  const startNow = () => {
     settleUntil = 0;
     if (!watched && !retried) void register();
-  }, { signal });
+  };
+  window.addEventListener("toolkit:offline-use", startNow, { signal });
   const defer = () => {
     if (registering || watched || retried || !canStart()) return;
     const now = performance.now();
@@ -263,7 +264,8 @@ export function registerOffline() {
   document.addEventListener("change", event => {
     if (event.target instanceof HTMLInputElement && event.target.type === "file") defer();
   }, { capture: true, signal });
-  schedule();
+  if (startRequested) startNow();
+  else schedule();
 }
 
 /** Keeps files that arrived after the first load, which the worker may not have seen, for offline use. */
