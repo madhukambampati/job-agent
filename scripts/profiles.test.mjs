@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { profileKeys, newProfile, readProfiles, saveProfiles, activeProfile, editProfile,
   deleteProfile, validateProfiles, exportProfiles, importProfiles } from '../web/lib/profiles.mjs';
 import { readLocal, saveLocal } from '../web/lib/local.mjs';
+import {readApplicationPreferences,readJobPreferences,saveJobPreferences} from '../web/lib/job-preferences.mjs';
 import { reviewAnswers } from '../web/lib/records.mjs';
 
 const resume = {id:'resume-1',name:'Application resume',text:'Synthetic candidate\nSkills\nSQL and Python'};
@@ -131,4 +132,53 @@ test('stale saves and storage failures leave the previous local data intact', t=
   assert.throws(()=>saveProfiles(editProfile(saved,second),saved),/storage is full/);
   assert.deepEqual(values,before);
   assert.deepEqual(readProfiles(),saved);
+});
+
+test('job preferences follow one profile and never turn a pay floor into a salary answer',t=>{
+  const store=device(t);
+  assert.equal(readJobPreferences(),null);
+  const search={role:'qa',workplace:'flexible',type:'full-time',minSalary:'85000',currency:'CAD',payPeriod:'year'};
+  assert.equal(saveJobPreferences('canada',{...search,query:'Unstored text',salary:'Unstored answer'}),true);
+  assert.equal(readLocal('focusCountry',''),'canada');
+  assert.equal(store.has('careerkit:profiles'),false);
+  assert.doesNotMatch(JSON.stringify([...store]),/Unstored/);
+  assert.deepEqual(readJobPreferences(),{...search,country:'canada',query:''});
+  assert.equal(readApplicationPreferences().salary,'');
+  const saved=readProfiles();
+  let current=saveProfiles(editProfile(saved,{...first,details:{...first.details,...activeProfile(saved).details}}),saved);
+  assert.deepEqual(readJobPreferences(),{...search,country:'canada',query:'QA engineer'});
+  assert.deepEqual(readApplicationPreferences(),{salary:first.bank.salary,notice:first.bank.notice,
+    authorization:first.bank.authorization,sponsorship:first.bank.sponsorship});
+  assert.equal(saveJobPreferences('canada',{minSalary:'100000'}),true);
+  assert.equal(readApplicationPreferences().salary,first.bank.salary);
+  assert.throws(()=>saveProfiles(current,current),/another tab/);
+  current=readProfiles();
+  current=saveProfiles(editProfile(current,second),current);
+  assert.equal(readJobPreferences(),null);
+  assert.equal(readApplicationPreferences().authorization,'');
+  const backup=importProfiles(exportProfiles(current));
+  current=saveProfiles({...backup,activeId:first.id},current);
+  assert.deepEqual(readJobPreferences(),{...search,country:'canada',query:'QA engineer',minSalary:'100000'});
+  saveProfiles(null,current);
+  assert.equal(readJobPreferences(),null);
+});
+
+test('invalid search settings cannot corrupt active or imported profiles',t=>{
+  const storage=device(t);
+  assert.equal(saveJobPreferences('canada',{role:'qa'}),true);
+  const before=new Map(storage);
+  for(const invalid of [{role:'Nonexistent'},{workplace:'unknown'},{type:'classified'},{minSalary:'10000'},
+    {currency:'USD',minSalary:'-1'},{currency:'CANADA'},{payPeriod:'unknown'}]) {
+    assert.equal(saveJobPreferences('canada',invalid),false);
+    assert.throws(()=>importProfiles(JSON.stringify({kind:'careerkit-profiles',version:1,activeId:first.id,
+      items:[{...first,details:invalid}]})));
+  }
+  assert.deepEqual(storage,before);
+  const write=localStorage.setItem;
+  localStorage.setItem=(key,value)=>{
+    if(key==='careerkit:focusCountry') throw new Error('Full');
+    write(key,value);
+  };
+  assert.equal(saveJobPreferences('india',{role:'cloud'}),false);
+  assert.deepEqual(storage,before);
 });

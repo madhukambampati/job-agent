@@ -4,11 +4,13 @@ import type {Version} from './apply';
 import {resumeLabel, savedResumeLabel} from '../extension/resume-name.mjs';
 import {validateResumeText} from './lib/document-input.mjs';
 import {resumeWarning} from './lib/resume-warning.mjs';
+import {readLocal} from './lib/local.mjs';
 import {activeProfileId, preferredResume, saveDefaultResume} from './lib/resume-choice.mjs';
 export {preferredResume};
 import './resume-start.css';
 
 type Props = {
+  shared?:boolean;
   versions:Version[];
   base:Version|null;
   onChange:(base:Version|null,versions:Version[])=>void;
@@ -35,7 +37,7 @@ function DefaultPanel({initialName,confirm,cancel,disabled=false,inline=false}:{
           if (name.trim() && !disabled) confirm(name);
         }
       }}/></label>
-    <p><LockKeyhole size={14} aria-hidden="true"/> Use this resume in Jobs, Apply and Autopilot. Anyone using this browser profile can read the saved text.</p>
+    <p><LockKeyhole size={14} aria-hidden="true"/> Set this as your Profile default for Jobs, Apply and Resume Studio. Anyone using this browser profile can read the saved text.</p>
     <div className="rs-actions">
       <button className="primary" type="button" disabled={disabled || !name.trim()} onClick={()=>confirm(name)}>Save and set default</button>
       {cancel && <button type="button" disabled={disabled} onClick={cancel}>Cancel</button>}
@@ -125,7 +127,38 @@ export function ResumeDrop({label,disabled=false,onFile}:{
   </>;
 }
 
-export default function ResumeStart({versions,base,onChange}:Props) {
+// Keep idle editors in sync without replacing unsaved text, drafts in review
+// or an explicit non-default version. The queue has its own revision checks.
+export function useSharedDefault(base:Version|null,versions:Version[],setBase:(item:Version|null)=>void,
+  setVersions:(items:Version[])=>void,paused:boolean) {
+  useEffect(()=>{
+    if(paused) return;
+    const selected=preferredResume(versions);
+    function sync(event:StorageEvent) {
+      if(event.key!=='careerkit:resumes' && event.key!=='careerkit:defaultResumeId') return;
+      const list:Version[]=readLocal('resumes',[]);
+      setVersions(list);
+      if(!base || selected && base.id===selected.id && base.name===selected.name && base.text===selected.text) {
+        setBase(preferredResume(list));
+      }
+    }
+    window.addEventListener('storage',sync);
+    return ()=>window.removeEventListener('storage',sync);
+  },[base,versions,setBase,setVersions,paused]);
+}
+
+// The document remains temporary until the applicant explicitly chooses to
+// save its text. Never change the file approved in private 1-tap settings.
+export function confirmSharedUpload(item:Version,versions:Version[],profile:string) {
+  const warning=resumeWarning(item.text);
+  const prompt='Save this resume as your Profile default for Jobs, Apply and Resume Studio? Anyone using this browser profile can read the saved text. Cancel keeps it in this tab only.';
+  if(!window.confirm(warning ? warning+'\n\n'+prompt : prompt)) return null;
+  const existing=versions.find(entry=>entry.name===item.name && entry.text===item.text);
+  return saveDefaultResume(existing||item,item.name,versions,profile);
+}
+
+export default function ResumeStart({versions,base,onChange,shared=false}:Props) {
+  const [profile]=useState(activeProfileId);
   const [panel,setPanel] = useState<Panel>(null);
   const [paste,setPaste] = useState('');
   const [reading,setReading] = useState(false);
@@ -174,7 +207,11 @@ export default function ResumeStart({versions,base,onChange}:Props) {
       // Keep the document tools off the first Jobs page load.
       const {extractResume} = await import('./lib/documents');
       const text = await extractResume(file);
-      if (request.current===token) chooseResume({id:'',name:resumeLabel(file.name).slice(0,80),text});
+      if(request.current!==token) return;
+      const item={id:'',name:resumeLabel(file.name).slice(0,80),text};
+      const saved=shared ? confirmSharedUpload(item,versions,profile) : null;
+      if(saved) chooseResume(saved.next,saved.resumes);
+      else chooseResume(item);
     } catch (cause) {
       const message=cause instanceof Error ? cause.message : 'Could not read that file.';
       if (request.current===token) setError(/paste/i.test(message) ? message : message+' Try pasting your resume text.');
@@ -221,6 +258,7 @@ export default function ResumeStart({versions,base,onChange}:Props) {
           </>}
       </div>
     </div>
+    {shared && preferred && <p role="status" className="rs-shared">Profile default · Used in Jobs, Apply and Resume Studio.</p>}
     {warning && <p role="status" className="notice">{warning}</p>}
     {panel==='change' && <div className="rs-panel">
       {!!versions.length && <label>Saved resume
@@ -235,7 +273,7 @@ export default function ResumeStart({versions,base,onChange}:Props) {
       <div className="rs-actions">{inputActions}
         {base && <button type="button" disabled={reading} onClick={()=>chooseResume(null)}>Clear selection</button>}
       </div>
-      <p>PDF, DOCX or TXT up to 5 MB.{!!versions.length && <> Edit or remove saved versions in <a href="/apply/#single">Apply → My resume</a>.</>}</p>
+      <p>PDF, DOCX or TXT up to 5 MB.{!!versions.length && <> Manage saved versions in <a href="/profile/#resume">Profile</a>.</>}</p>
     </div>}
     {panel==='paste' && <div className="rs-panel">
       <label>Paste resume text

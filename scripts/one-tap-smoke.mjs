@@ -7,12 +7,12 @@ import {ashby,greenhouse} from './cloud-fixtures.mjs';
 import {starters} from '../web/lib/one-tap-boards.mjs';
 
 // The real Worker, page and form scripts together. Employer pages are synthetic.
-const base='http://127.0.0.1:4274', code='synthetic-pairing-code', shots=process.env.ONE_TAP_SHOTS;
+const base='http://127.0.0.1:4274', code=crypto.randomUUID(), shots=process.env.ONE_TAP_SHOTS;
 const preview=spawn('python3',['scripts/local-preview.py','--port','4274'],{stdio:'ignore'});
 const stamp=new Date().toISOString(),release='b'.repeat(24);
-const listing=(id,title,company,applyUrl,source='CleanFeeds')=>({id,title,company,source,applyUrl,metadataOnly:true,directEmployer:true,description:'',skills:[],
-  verified:stamp,sourceSnapshot:stamp,posted:stamp,expiresAt:new Date(Date.now()+40*3600_000).toISOString(),location:'Toronto, Canada',countries:['canada'],sponsorship:{status:'unknown'}});
-const lever='https://jobs.lever.co/fixtureco/11111111-2222-4333-8444-000000000009',jobs=[listing('six','QA Engineer in Test','Fixture Laptop',lever),listing('one','QA Engineer','Fixture Green',greenhouse.url),listing('two','QA Automation Engineer','Fixture Ashby',ashby.url)];
+const listing=(id,title,company,applyUrl,provider)=>({id,title,company,source:'StoreSignal fresh jobs sample',applyUrl,metadataOnly:true,directEmployer:true,description:'',skills:[],
+  sourceId:provider+':fixtureco:'+applyUrl.split('/').at(-1),verified:stamp,sourceSnapshot:stamp,posted:stamp,expiresAt:new Date(Date.parse(stamp)+48*3600_000).toISOString(),location:'Toronto, Canada',countries:['canada'],sponsorship:{status:'unknown'}});
+const lever='https://jobs.lever.co/fixtureco/11111111-2222-4333-8444-000000000009',jobs=[listing('six','QA Engineer in Test','FixtureCo',lever,'lever'),listing('one','QA Engineer','Fixture Co',greenhouse.url,'greenhouse'),listing('two','QA Automation Engineer','FixtureCo',ashby.url,'ashby')];
 const feed={release,refreshed:stamp,segments:{},indexes:{},workplaces:{}},files=new Map([['/feed/index.json',feed]]);
 for(const country of ['worldwide','canada']){
   const path=release+'/'+country+'-1.json',index=release+'/'+country+'-search.json';
@@ -69,13 +69,31 @@ try {
   const page=await context.newPage(),shot=async name=>{if(shots)await page.screenshot({path:shots+'/'+name+'.png',fullPage:false});};
   await page.goto(base+'/jobs/canada/');
   await page.getByRole('button',{name:'QA Engineer',exact:true}).waitFor();
+  const card=title=>page.locator('article.job').filter({has:page.getByRole('button',{name:title,exact:true})});
+  for(const title of ['QA Engineer','QA Automation Engineer']) {
+    await card(title).getByRole('button',{name:'Prepare reviewed application',exact:true}).waitFor();
+    assert.equal(await card(title).getByRole('button',{name:'Apply',exact:true}).count(),0);
+  }
+  const external=card('QA Engineer in Test');
+  assert.equal(await external.getByRole('link',{name:'Open form'}).getAttribute('href'),lever+'/apply');
+  await external.getByText(/Apply manually/).waitFor();
   assert.equal(await page.getByText('1-tap Apply').count(),0,'visitors never see the private tool');
   assert.deepEqual(cloudCalls,[],'visitors never contact the private service');
+  await page.evaluate(()=>localStorage.setItem('careerkit:profile',JSON.stringify({salary:'94000 CAD',notice:'3 weeks',authorization:'Check permit conditions',sponsorship:'Check with employer'})));
 
   await page.goto(base+'/one-tap/#'+code);
   await page.getByRole('button',{name:'Connect'}).click();
   await page.getByRole('heading',{name:'One-time setup'}).waitFor();
   assert.equal(new URL(page.url()).hash,'');
+  await page.goto(base+'/jobs/canada/');
+  await card('QA Engineer').getByRole('link',{name:'Set up 1-tap Apply'}).waitFor();
+  assert.equal(await card('QA Engineer').getByRole('button',{name:'1-tap Apply',exact:true}).count(),0);
+  assert.equal(cloudCalls.includes('POST /cloud/jobs'),false,'setup cannot send a job');
+  await card('QA Engineer').getByRole('link',{name:'Set up 1-tap Apply'}).click();
+  assert.equal(await page.getByLabel('Salary expectation').inputValue(),'94000 CAD');
+  assert.equal(await page.getByLabel('When can you start?').inputValue(),'3 weeks');
+  assert.equal(await page.getByRole('checkbox',{name:/authorized to work in Canada/}).isChecked(),false);
+  assert.equal(await page.getByRole('checkbox',{name:/do not need visa sponsorship/}).isChecked(),false);
   await page.locator('input[type=file]').setInputFiles({name:'alex-example.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 fixture')});
   for(const [label,value] of [['First name','Alex'],['Last name','Example'],['Email','alex@example.com'],['Phone','4165550100'],['City','Toronto'],['Province','Ontario'],['Country','Canada']])
     await page.getByLabel(label,{exact:true}).fill(value);
@@ -83,6 +101,7 @@ try {
   await shot('setup');
   await page.getByRole('button',{name:'Save',exact:true}).click();
   const tab=name=>page.getByRole('group',{name:'1-tap Apply'}).getByRole('button',{name});
+  for(const name of ['Jobs','Applications','Settings']) await tab(name).waitFor();
   // The suggested employers are ready without any setup.
   await page.getByRole('heading',{name:'0 jobs ready for 1-tap'}).waitFor();await page.getByText('12 company lists did not open.').waitFor();
   assert.equal(new Set(boardCalls).size,starters.length);
@@ -91,8 +110,11 @@ try {
   await page.getByRole('heading',{name:'Companies (0)'}).waitFor();
 
   await page.goto(base+'/jobs/canada/');
-  const card=title=>page.locator('article.job').filter({has:page.getByRole('button',{name:title,exact:true})});
   await card('QA Engineer').getByRole('button',{name:'1-tap Apply'}).waitFor();await card('QA Engineer').scrollIntoViewIfNeeded();await shot('jobs');
+  for(const title of ['QA Engineer','QA Automation Engineer']) {
+    await card(title).getByText(/devices off.*Duplicate checks.*10 browser minutes/).waitFor();
+    assert.equal(await card(title).getByRole('button',{name:'Prepare reviewed application'}).count(),0);
+  }
   await card('QA Engineer').getByRole('button',{name:'1-tap Apply'}).click();
   await card('QA Engineer').getByText('Applying…').waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
@@ -117,8 +139,8 @@ try {
   await page.getByRole('heading',{name:'Submitted (2)'}).waitFor();await shot('done');
   assert.equal(submits.length,2);assert.equal(submits[1].travel,'No');assert.equal(submits[1].location,'Toronto, Ontario, Canada');
   const tracker=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')));
-  assert.deepEqual(tracker.map(row=>[row.company,row.status,row.method]).sort(),[['Fixture Ashby','Applied','One-tap Apply'],['Fixture Green','Applied','One-tap Apply']]);
-  await page.goto(base+'/application-tracker/');await page.getByText('Fixture Green').first().waitFor();
+  assert.deepEqual(tracker.map(row=>[row.company,row.status,row.method]).sort(),[['Fixture Co','Applied','One-tap Apply'],['FixtureCo','Applied','One-tap Apply']]);
+  await page.goto(base+'/application-tracker/');await page.getByText('Fixture Co').first().waitFor();
   await page.goto(base+'/one-tap/');
   await page.getByLabel(/Paste its Greenhouse/).fill('https://example.com/job');
   await page.getByRole('button',{name:'1-tap Apply'}).click();await page.getByText('Other sites are not supported.').waitFor();
@@ -145,7 +167,7 @@ try {
   await follow.getByLabel(/Add a company/).fill('FixtureCo Inc.');await follow.getByRole('button',{name:'Add company'}).click();
   await follow.getByText(/Added FixtureCo/).waitFor();await tab('Jobs').click();
   await company.getByRole('heading',{name:'2 jobs ready'}).waitFor();
-  assert.equal(await company.getByText('New',{exact:true}).count(),0,'the first visit marks nothing as new');
+  assert.equal(await company.getByText('New to your list',{exact:true}).count(),0,'the first visit marks nothing as new');
   const row=title=>company.locator('article').filter({hasText:title});
   await row('QA Analyst').getByRole('button',{name:'1-tap Apply'}).waitFor();assert.equal(await row('QA Analyst').getByRole('link',{name:'Read job'}).getAttribute('href'),'https://careers.example.com/jobs/7');
   await company.getByText('Filters',{exact:true}).click();await company.getByLabel('Canada only').uncheck();await company.getByText('1 already applied, hidden.').waitFor();
@@ -153,7 +175,7 @@ try {
   await row('Senior SDET').getByRole('button',{name:'1-tap Apply'}).click();await row('Senior SDET').getByText('Applying…').waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
   newJob=true;await alarm();await page.reload();
-  await row('QA Lead').getByText('New',{exact:true}).waitFor();assert.equal(await company.getByText('New',{exact:true}).count(),1);
+  await row('QA Lead').getByText('New to your list',{exact:true}).waitFor();assert.equal(await company.getByText('New to your list',{exact:true}).count(),1);
   await tab('Applications').click();await page.getByRole('heading',{name:'Submitted (4)'}).waitFor();assert.equal(submits.length,4);
   assert.ok(boardCalls.every(url=>!/alex|resume/i.test(url)));
   // A list from another tool. It names one job by link and one by title.

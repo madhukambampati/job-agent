@@ -28,7 +28,7 @@ try {
     const request=route.request();
     const url=new URL(request.url());
     if (request.method()!=='GET' || url.origin!==base || url.search || request.postData() ||
-        !/^\/(?:(?:profile|apply|autopilot|jobs)\/|(?:assets|feed)\/[\w./-]+|(?:favicon|flight)\.svg)$/.test(url.pathname) ||
+        !/^\/(?:(?:profile|apply|autopilot|jobs|jobs\/canada|resume-studio)\/|(?:assets|feed)\/[\w./-]+|(?:favicon|flight)\.svg)$/.test(url.pathname) ||
         request.url().includes(marker) || JSON.stringify(request.headers()).includes(marker)) {
       errors.push('Unexpected request');return route.abort();
     }
@@ -36,6 +36,7 @@ try {
   });
   const button=name=>page.getByRole('button',{name,exact:true});
   const label=name=>page.getByLabel(name,{exact:true});
+  const select=name=>page.getByRole('combobox',{name,exact:true});
   const summary=name=>page.locator('summary').filter({hasText:name});
   const stored=key=>page.evaluate(key=>JSON.parse(localStorage.getItem('careerkit:'+key)),key);
   const confirm=()=>page.once('dialog',dialog=>dialog.accept());
@@ -106,9 +107,27 @@ try {
   await label('Employment history').fill(marker+' — <script>privateText()</script>');
   await label('Skills').fill('SQL, Playwright');
   await summary('Job preferences').click();
+  await select('Job country').selectOption('canada');
+  await select('Role family').selectOption('devops');
+  await select('Work mode').selectOption('flexible');
+  await select('Employment type').selectOption('full-time');
+  await label('Minimum pay').fill('85000');
+  await label('Pay currency').fill('cad');
+  await label('Salary expectation with currency').fill('CAD 95000/year');
+  await label('Notice period').fill('Two weeks');
   await label('Preferred locations').fill('Toronto, Canada');
   await label('Preferred job titles').fill('QA Engineer, DevOps Engineer');
   await label('Work authorization').fill('Review at application time');
+  // A Jobs change wins on the same field, but keeps unrelated draft edits.
+  const jobsTab=await context.newPage();
+  await jobsTab.goto(base+'/jobs/canada/');
+  await jobsTab.getByLabel('Job role',{exact:true}).selectOption('qa');
+  await page.locator('#preferences option[value="qa"]:checked').waitFor({state:'attached'});
+  await jobsTab.close();
+  assert.equal(await label('Email').inputValue(),email);
+  assert.equal(await label('Minimum pay').inputValue(),'85000');
+  assert.equal(await label('Notice period').inputValue(),'Two weeks');
+  assert.equal(await select('Work mode').inputValue(),'flexible');
   await summary('Screening answers').click();
   await page.getByRole('textbox',{name:'Screening answers',exact:true}).fill('What is your passport number? | Never store');
   await button('Save profile').click();
@@ -118,6 +137,7 @@ try {
   await button('Save profile').click();
   await page.getByText(/Profile saved/).waitFor();
   assert.equal((await stored('profile')).email,email);
+  assert.equal((await stored('jobPreferences')).role,'qa');
   assert.equal((await stored('profile')).employment,undefined);
   assert.equal(await stored('resumes'),null,'Profile save must not persist a session-only resume.');
   async function saveResume(name) {
@@ -168,6 +188,10 @@ try {
   assert.equal(await stored('defaultResumeId'),first);
   await page.goto(base+'/jobs/');
   await page.locator('.resume-start').getByText('QA version',{exact:true}).waitFor();
+  assert.equal(await label('Job role').inputValue(),'qa');
+  assert.equal((await stored('jobPreferences')).workplace,'flexible');
+  assert.equal((await stored('jobPreferences')).minSalary,'85000');
+  assert.equal((await stored('focusCountry')),'canada');
   await page.goto(base+'/autopilot/');
   assert.equal(await queueText.inputValue(),resume);
   assert.equal(await page.getByRole('combobox',{name:'Country',exact:true}).inputValue(),'canada');
@@ -177,7 +201,11 @@ try {
   await button('DevOps Engineer').click();
   assert.equal(await label('Job role').inputValue(),'devops');
   await page.goto(base+'/apply/');
+  await page.locator('.apply-preferences').filter({hasText:'Remote or hybrid'}).waitFor();
   await summary('Answer bank').click();
+  assert.equal(await label('Canada work authorization').inputValue(),'Review at application time');
+  assert.equal(await label('Salary expectation with currency').inputValue(),'CAD 95000/year');
+  assert.equal(await label('Notice period').inputValue(),'Two weeks');
   assert.equal(await label('Email').inputValue(),email);
   await page.goto(base+'/profile/');
   await summary('Backup and privacy').click();
@@ -244,6 +272,34 @@ try {
   await page.goto(base+'/apply/#single');
   await summary('My resume').click();
   assert.equal(await page.getByRole('textbox',{name:'Resume text',exact:true}).inputValue(),dropped);
+  // A confirmed upload from each entry point changes one profile default.
+  // A second visit consumes only its saved text, leaving other versions intact.
+  const uploadDefault=async (file,name,text)=>{
+    const approval=page.waitForEvent('dialog');
+    page.once('dialog',dialog=>dialog.accept());
+    await file.setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(text)});
+    assert.match((await approval).message(),/Profile default/);
+    await page.waitForFunction(name=>{
+      const id=JSON.parse(localStorage.getItem('careerkit:defaultResumeId'));
+      return JSON.parse(localStorage.getItem('careerkit:resumes')).find(item=>item.id===id)?.name===name;
+    },name);
+  };
+  await uploadDefault(page.getByLabel('Import a file'),'apply.txt',resume);
+  await page.getByText(/Profile default saved/).waitFor();
+  await page.goto(base+'/resume-studio/');
+  assert.equal(await page.getByRole('textbox',{name:'Resume text',exact:true}).inputValue(),resume);
+  await button('Change resume').click();
+  await uploadDefault(label('Upload resume'),'studio.txt',resume+'\nStudio');
+  await page.locator('.rs-shared').waitFor();
+  await page.goto(base+'/profile/#resume');
+  await page.locator('.rs-heading').filter({hasText:'studio.txt'}).waitFor();
+  await button('Change resume').click();
+  await uploadDefault(label('Upload resume'),'profile.txt',resume+'\nProfile');
+  await page.locator('.rs-shared').waitFor();
+  await page.goto(base+'/apply/#single');
+  await summary('My resume').click();
+  assert.equal(await page.getByRole('textbox',{name:'Resume text',exact:true}).inputValue(),resume+'\nProfile');
+  assert.equal(await select('Saved version').inputValue(),await stored('defaultResumeId'));
   assert.deepEqual(await page.context().cookies(),[]);
   assert.deepEqual(errors,[]);
   console.log('Profile passed. Explicit contact review, saved defaults, two isolated profiles, Apply handoff, safe backup and restore, deletion, mobile widths and local-only network checks.');

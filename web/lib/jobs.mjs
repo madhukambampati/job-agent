@@ -322,6 +322,31 @@ export function testingQuery(query) {
   return '';
 }
 
+// Browsing groups related titles. Keep this out of matchesJob itself:
+// queues and scheduled reviews must retain their stricter search criteria.
+// Remove only the role phrases, so “Senior SDET QA Automation Java” still
+// requires Senior and Java. The QA gate below checks the actual job title.
+const testingTitles = /\b(?:software )?(?:(?:automation )?(?:qa|quality assurance|assurance qualite)(?: test)?(?: automation)?(?: engineer| developer| tester)?|quality engineer|test automation(?: engineer| developer)?|(?:automated |automation )test(?:er|ing| engineer| developer)?|test engineer|software test(?:er|ing)?)\b/g;
+export function matchesListing(job, filter, now = Date.now()) {
+  if (!filter.query) return matchesJob(job,filter,now);
+  const query = testingText(filter.query);
+  const other = query.replace(inTestAliases,' $1 ').replace(testingTitles,' ');
+  return matchesJob(job,other===query ? filter : {...filter,query:'qa '+other.trim()},now);
+}
+
+// Relevance orders already-eligible results. A title match is stronger than
+// a mention elsewhere, and no title or text is ever changed for display.
+export function searchRelevance(job, query) {
+  const words = testingText(query);
+  if (!words) return 0;
+  const title = testingText(job.title);
+  if ((' '+title+' ').includes(' '+words+' ')) return 3;
+  if (inTest.test(words) && inTest.test(title)) return 2;
+  if (/\b(?:automation|automated)\b/.test(words) &&
+      /\b(?:automation|automated|automatisation|automatises?)\b/.test(title)) return 2;
+  return titleMatches(title,'qa') && /\b(?:engineer|developer|automation)\b/.test(title) && testingQuery(words) ? 1 : 0;
+}
+
 function matchesQuery(job, query, title, role) {
   const text = (query ?? '').toLowerCase().trim();
   if (!text) return true;

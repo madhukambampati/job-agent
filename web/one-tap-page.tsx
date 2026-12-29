@@ -2,6 +2,8 @@ import React,{useEffect,useState} from 'react';
 import {FileText,Link2,ListChecks,Puzzle,Settings2,Smartphone,UserRound,Zap} from 'lucide-react';
 import {saveLocal} from './lib/local.mjs';
 import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,pair,readResume,readSetup,refresh,resumeFile,saveAnswers,setupReady,states} from './lib/one-tap.mjs';
+import {readApplicationPreferences} from './lib/job-preferences.mjs';
+import {cloudNote} from './one-tap-button';
 import {CompanySettings,JobList,useCompanies} from './one-tap-companies';
 import {AutoApply} from './one-tap-auto';
 import {ApplyTiles} from './one-tap-overview';
@@ -56,17 +58,19 @@ function Questions({record,done}) {
     setBusy(true);setError('');
     try {
       if(!saveAnswers(entries)) throw new Error('Could not save on this device.');
-      await apply(listingFor(record),record.again); void syncAuto().catch(()=>{}); done();
+      await apply(listingFor(record),record.again,entries); void syncAuto().catch(()=>{}); done();
     } catch(reason) {setError(reason.message);setBusy(false);}
   }
   if(record.questions.some(item=>item.type==='file')) return <p>This employer needs another file, such as a cover letter. Open the form and apply there.</p>;
   return <form onSubmit={send} className="ot-questions">
+    {record.questions.some(item=>/\b(?:salary|pay|compensation)\b/i.test(item.question)) && readSetup().facts.salary &&
+      <p>Your saved expectation is <b>{readSetup().facts.salary}</b>. Check the employer’s range before answering. This answer will not change your saved amount.</p>}
     {record.questions.map((item,i)=>item.type==='many' ? <fieldset key={i}><legend>{item.question}</legend>{item.options.map(option=>
         <label className="check" key={option}><input type="checkbox" checked={(values[i]??[]).includes(option)} onChange={e=>{const now=values[i]??[];setValues({...values,[i]:e.target.checked?[...now,option]:now.filter(x=>x!==option)});}}/>{option}</label>)}</fieldset>
       : <label key={i}>{item.question}{item.options ? <select value={values[i]??''} onChange={e=>setValues({...values,[i]:e.target.value})}><option value="">Choose</option>{item.options.map(option=><option key={option}>{option}</option>)}</select>
         : item.type==='long' ? <textarea rows={4} maxLength={5000} value={values[i]??''} onChange={e=>setValues({...values,[i]:e.target.value})}/>
         : <input maxLength={2000} value={values[i]??''} onChange={e=>setValues({...values,[i]:e.target.value})}/>}</label>)}
-    <p>Your answers are saved here and reused when another employer asks the same question.</p>
+    <p>Review all answers before sending. Personal declarations and exceptions to your saved preferences apply only to this job. Other exact answers are saved on this device for reuse.</p>
     {error&&<p role="alert">{error}</p>}
     <button className="primary" disabled={busy}><Zap size={15}/> Save and apply</button>
   </form>;
@@ -95,6 +99,7 @@ function useResults(on,turn) {
 function JobLink({applied}) {
   const [url,setUrl]=useState(''); const [canada,setCanada]=useState(false); const [sending,setSending]=useState(false); const [message,setMessage]=useState('');
   return <section className="ck-panel"><h2><Link2 size={18}/>Have a job link?</h2>
+    <p>{cloudNote}</p>
     <form className="ot-link" onSubmit={async event=>{event.preventDefault();setSending(true);setMessage('');
       try{await apply(linkJob(url,canada));setUrl('');setMessage('Applying. The result appears in Applications.');applied();}catch(reason){setMessage(reason.message);}finally{setSending(false);}}}>
       <label>Paste its Greenhouse or Ashby link<input type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://jobs.ashbyhq.com/…"/></label>
@@ -128,7 +133,11 @@ function Applications({results}) {
 
 function Setup({saved:finished}) {
   const saved=()=>{finished();if(setupReady()) syncAuto().catch(reason=>setMessage('Saved here. Auto-apply was not updated. '+reason.message));};
-  const [started]=useState(setupReady); const [setup]=useState(readSetup); const [person,setPerson]=useState<Record<string,string>>(setup.person); const [facts,setFacts]=useState<Record<string,any>>(setup.facts);
+  const [started]=useState(setupReady); const [setup]=useState(readSetup); const [person,setPerson]=useState<Record<string,string>>(setup.person);
+  const [profile]=useState(readApplicationPreferences);
+  // Only suggest values for an unsaved setup. A search floor or a profile
+  // note about immigration never grants permission to answer a declaration.
+  const [facts,setFacts]=useState<Record<string,any>>(()=>started?setup.facts:{salary:profile.salary,start:profile.notice,...setup.facts});
   const [resume,setResume]=useState(readResume); const [approved,setApproved]=useState(setup.approved); const [message,setMessage]=useState('');
   const tick=(key,value,text)=><label className="check"><input type="checkbox" checked={facts[key]===value} onChange={e=>setFacts({...facts,[key]:e.target.checked?value:undefined})}/>{text}</label>;
   return <form className="ck-panel ot-setup" onSubmit={event=>{
@@ -143,16 +152,18 @@ function Setup({saved:finished}) {
       const file=event.target.files?.[0]; if(!file) return;
       try{setResume(await resumeFile(file));setMessage('');}catch(reason){setMessage(reason.message);}
     }}/></label>
-    <p>Employers get this exact file.</p>
+    <p>Employers get this exact file. The text used for matching in Profile cannot replace an original PDF or DOCX.</p>
     <div className="ot-fields">{contact.map(([key,label,complete],i)=><label key={key}>{label}<input required={i<4} type={key==='email'?'email':key==='tel'?'tel':'text'} autoComplete={complete} maxLength={240} value={person[key]??''} onChange={e=>setPerson({...person,[key]:e.target.value})}/></label>)}</div>
     <h3>Common questions</h3>
     <p>Tick only what is true. If you leave one blank, the app asks you for that job.</p>
+    {(profile.authorization||profile.sponsorship)&&<p>From your Profile for review · {[profile.authorization,profile.sponsorship].filter(Boolean).join(' · ')}. Confirm the relevant statements below.</p>}
     {tick('workCanada','Yes','I am legally authorized to work in Canada')}
     {tick('sponsorship','No','I do not need visa sponsorship in Canada, now or in the future')}
     {tick('livesCanada','Yes','I live in Canada')}
     {tick('adult','Yes','I am 18 or older')}
     {tick('workedBefore','No','I have never worked for the employers I apply to')}
     {tick('consent',true,'Accept required privacy notices and “my answers are accurate” statements for me')}
+    {(profile.salary||profile.notice)&&<p>Profile · {[profile.salary,profile.notice].filter(Boolean).join(' · ')}. Check your answers before saving.</p>}
     <div className="ot-fields"><label>Salary expectation<input maxLength={240} placeholder="Example: 95000 CAD" value={facts.salary??''} onChange={e=>setFacts({...facts,salary:e.target.value})}/></label>
       <label>When can you start?<input maxLength={240} placeholder="Example: 2 weeks notice" value={facts.start??''} onChange={e=>setFacts({...facts,start:e.target.value})}/></label>
       <label>How did you hear about jobs?<input maxLength={240} placeholder="Example: Job board" value={facts.source??''} onChange={e=>setFacts({...facts,source:e.target.value})}/></label></div>
@@ -187,7 +198,7 @@ function Workspace() {
       <AutoApply turn={turn} changed={next}/><JobList from={from} applied={next}/><JobLink applied={next}/></div>
     <div hidden={tab!=='applications'}><Applications results={results}/></div>
     <div hidden={tab!=='settings'}><Setup saved={()=>setReady(setupReady())}/><CompanySettings from={from}/><DeviceLink/>
-      <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>These sites do not allow 1-tap. Open the form on your computer and fill it with the extension.</p><a href="/autopilot/">Open extension page</a></section></div></>;
+      <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>Choose Open form and submit manually. The desktop extension can help fill supported fields.</p><a href="/help/#extension">Extension instructions</a></section></div></>;
 }
 
 export default function OneTapPage() {

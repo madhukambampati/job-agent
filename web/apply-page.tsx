@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, ChevronDown, Clock3, Download, FileText, Puzzle, Zap } from 'lucide-react';
-import {preferredResume,ResumeDrop,ResumeSave} from './resume-start';
+import {confirmSharedUpload,preferredResume,ResumeDrop,ResumeSave,useSharedDefault} from './resume-start';
 import {validateResumeText} from './lib/document-input.mjs';
 import {AnswerBank} from './answer-bank';
 import {ExtensionIntegrity} from './support';
@@ -8,8 +8,12 @@ import Apply, { type ApplicationJob, type Version } from './apply';
 import { extractResume } from './lib/documents';
 import { resumeWarning } from './lib/resume-warning.mjs';
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
-import { isExpired, safeHttps } from './lib/jobs.mjs';
-import { readLocal, saveLocal } from './lib/local.mjs';
+import {countries, isExpired, roleOptions, safeHttps} from './lib/jobs.mjs';
+import {readJobPreferences,workModes} from './lib/job-preferences.mjs';
+import {employmentLabel} from './lib/employment.mjs';
+import { readLocal } from './lib/local.mjs';
+import { activeProfileId } from './lib/resume-choice.mjs';
+import { activeProfile,readProfiles,saveActiveResumes } from './lib/profiles.mjs';
 import { applicationUrlLimit, isTracked } from './lib/track-job.mjs';
 import './apply-page.css';
 import AutoApply from './auto-apply';
@@ -22,6 +26,7 @@ type ResumeProps = {
 };
 
 function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
+  const [profile]=useState(activeProfileId);
   const [fileError,setFileError]=useState('');
   const fileRequest=React.useRef(0);
   useEffect(()=>()=>{fileRequest.current++;},[]);
@@ -44,7 +49,14 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
       const text = await extractResume(file);
       if (token!==fileRequest.current) return;
       const name = resumeLabel(file.name, '').slice(0,80);
-      change({ id:'', name:name || 'Imported resume', text });
+      const imported={ id:'', name:name || 'Imported resume', text };
+      const saved=confirmSharedUpload(imported,versions,profile);
+      if (saved) {
+        setVersions(saved.resumes);change(saved.next);
+        setMessage('Profile default saved. Jobs, Apply and Resume Studio will use this resume.');
+        return;
+      }
+      change(imported);
       setMessage(name ? 'Review the extracted text before saving.' : 'The file has a generated name. Choose a resume name you’ll recognize and review the text before saving.');
     } catch (error) {
       setMessage(''); setFileError((error instanceof Error ? error.message : 'This file could not be read.')+' No changes made. Try pasting the text instead.');
@@ -64,15 +76,24 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
     const next = { ...version, id:version.id || crypto.randomUUID(), name:resumeLabel(version.name.trim() || 'My resume').slice(0,80), updatedAt:Date.now() };
     const remaining = current.filter(item => item.id !== next.id);
     const updated = remove ? remaining : [next, ...remaining];
-    if (!saveLocal('resumes', updated)) { setMessage('Browser storage is full or unavailable.'); return; }
+    try {
+      const directory=readProfiles(),active=activeProfile(directory);
+      if (active.id!==profile || JSON.stringify(active.resumes)!==JSON.stringify(versions)) throw new Error('Your profile or saved resume changed. Reload before editing it.');
+      const defaultId=remove && active.defaultResumeId===next.id ? '' : !selected ? next.id : active.defaultResumeId;
+      saveActiveResumes(directory,updated,defaultId);
+    } catch(error) {
+      setFileError(error instanceof Error && error.name==='Error'?error.message:'Browser storage is full or unavailable.');
+      return;
+    }
     setVersions(updated);
     setBase(remove ? null : next);
     setMessage(remove ? 'Resume removed.' : 'Resume saved in this browser.');
   }
+  const shared=selected && version.text===selected.text && preferredResume(versions)?.id===selected.id;
   return <details className="panel apply-option">
     <summary><FileText size={19}/> My resume
-      <small>{selected ? savedResumeLabel(selected,versions) : (version.text ? 'This session' : '')}</small><ChevronDown size={17}/></summary>
-    <p className="muted">Use this resume for jobs on this page. Save a copy only on a private device.</p>
+      <small>{shared && 'Profile default · '}{selected ? savedResumeLabel(selected,versions) : (version.text ? 'This session' : '')}</small><ChevronDown size={17}/></summary>
+    <p className="muted">Jobs, Apply and Resume Studio share your <a href="/profile/#resume">Profile default</a>. Saving a new resume sets the default in this browser. Use a private device.</p>
     <fieldset disabled={reading}>
       {!!versions.length && <label>Saved version<select value={version.id} onChange={e => change(versions.find(item => item.id === e.target.value) ?? null)}>
         <option value="">New resume</option>{versions.map(item => <option key={item.id} value={item.id}>{savedResumeLabel(item,versions)}</option>)}
@@ -94,6 +115,15 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
     </fieldset>
     {message && <p role="status" className="muted">{message}</p>}
   </details>;
+}
+
+function ProfilePreferences() {
+  const [prefs]=useState(readJobPreferences);
+  if(!prefs) return null;
+  const {country,query,role,workplace,type,minSalary,currency,payPeriod}=prefs;
+  const labels=[countries.get(country),new Map(roleOptions).get(role),query,new Map(workModes).get(workplace),
+    employmentLabel(type),minSalary && currency+' '+minSalary+' per '+(payPeriod || 'year')+' minimum'];
+  return <p className="muted apply-preferences"><a href="/profile/#preferences">Profile preferences</a> · {labels.filter(Boolean).join(' · ')}</p>;
 }
 
 function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
@@ -160,7 +190,7 @@ function Shortlist({ start }:{ start:(job:ApplicationJob) => void }) {
         <button className="apply-card" onClick={() => {
           if (isExpired(job)) { setExpired(job.title); return; }
           setExpired(''); start(job);
-        }}>Prepare application <ArrowRight size={14}/></button>
+        }}>Prepare reviewed application <ArrowRight size={14}/></button>
       </article>;
     })}
     {jobs.length > limit ? <button onClick={() => setLimit(limit+8)}>Show more jobs</button>
@@ -177,6 +207,7 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
   // Switching modes within this page keeps the same queue and in-memory
   // resume. Starting a separate draft or changing its source releases it.
   const [keepQueue,setKeepQueue]=useState(auto);
+  useSharedDefault(base,versions,setBase,setVersions,keepQueue || !!job);
   function openJob(next:ApplicationJob,manual:boolean) {
     setKeepQueue(false);setManualEntry(manual);setJob(next);
   }
@@ -193,6 +224,7 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
       <p>Prepare your documents here, then submit on the employer’s site.</p>
     </div>
     <div className="pilot-summary">{modes}</div>
+    <ProfilePreferences/>
     <div className="apply-grid">
       <AddJob start={next=>openJob(next,true)}/>
       <div>

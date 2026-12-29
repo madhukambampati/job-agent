@@ -63,6 +63,8 @@ try {
   const {key:phone}=await api('POST','/cloud/pair',{code});
   const resume={name:'alex-example.pdf',type:'application/pdf',bytes:Buffer.from('%PDF-1.4 fixture').toString('base64')};
   const apply=async(url,answers=[])=>{
+    // Permission for any employer and full-time hours is a separate fact.
+    answers=[...answers,{question:'Are you legally authorized to work in Canada for any employer (on a full-time basis)?',answer:'Yes'}];
     const {status,job}=await api('POST','/cloud/jobs',{url,title:'QA Engineer '+url.split('/').filter(part=>part!=='apply').at(-1).slice(-6),company:'Fixture Co',canada:true,answers,resume,
       person:{givenName:'Alex',familyName:'Example',name:'Alex Example',email:'alex@example.com',tel:'4165550100',city:'Toronto',province:'Ontario',country:'Canada',location:'Toronto, Ontario, Canada',linkedin:'https://www.linkedin.com/in/alex-example'},
       facts:{workCanada:'Yes',sponsorship:'No',workedBefore:'No',consent:true}},phone);

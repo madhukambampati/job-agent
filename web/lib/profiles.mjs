@@ -1,12 +1,14 @@
 import { bankFields, reviewAnswers } from './records.mjs';
+import {activeJobFields,checkJobFields,jobFields,splitJobFields} from './job-preferences.mjs';
 import { validateResumeText } from './document-input.mjs';
 
 // Jobs and Apply keep reading the three existing keys. There is no second
 // copy of the active answers or resumes that could revive a deleted value.
-export const profileKeys = ['profiles','profile','resumes','defaultResumeId'];
+export const profileKeys = ['profiles','profile','resumes','defaultResumeId','jobPreferences','focusCountry'];
 export const backupLimit = 8_000_000;
 export const maxProfiles = 20;
 export const detailFields = {
+  ...jobFields,
   summary:'Professional summary', education:'Education', employment:'Employment history',
   certifications:'Certifications', skills:'Skills', languages:'Languages',
   titles:'Preferred job titles', locations:'Preferred locations', availability:'Availability',
@@ -47,6 +49,7 @@ function validateItem(item) {
   for (const value of Object.values(details)) {
     check(typeof value==='string' && value.length<=12000 && !invalid.test(value),'Keep each career field within 12,000 characters.');
   }
+  checkJobFields(details);
   check(Array.isArray(resumes) && resumes.length<=20,'Use up to 20 saved resumes per profile.');
   const ids = new Set();
   for (const resume of resumes) {
@@ -89,6 +92,7 @@ export function readProfiles() {
   check(Array.isArray(directory.items) && directory.items.length<=maxProfiles);
   const active = activeProfile(directory);
   fields(active,['id','label','details']);
+  if(active.details && Object.getPrototypeOf(active.details)===Object.prototype) Object.assign(active.details,activeJobFields());
   active.bank=read('profile',{});
   active.resumes=read('resumes',[]);
   const id=read('defaultResumeId','');
@@ -134,12 +138,15 @@ export function saveActiveResumes(expected,resumes,defaultResumeId) {
 }
 
 export function saveProfiles(next,expected) {
-  const updated={profiles:null,profile:null,resumes:null,defaultResumeId:null};
+  const updated={profiles:null,profile:null,resumes:null,defaultResumeId:null,jobPreferences:null,focusCountry:null};
   if (next) {
     const directory=validateProfiles(next);
     const active=activeProfile(directory);
     const {id,label,details,bank,resumes,defaultResumeId}=active;
-    updated.profiles=JSON.stringify({...directory,items:directory.items.map(item=>item===active ? {id,label,details} : item)});
+    const {jobs,other}=splitJobFields(details);
+    if (Object.keys(jobs).length) updated.jobPreferences=JSON.stringify(jobs);
+    if (jobs.jobCountry) updated.focusCountry=JSON.stringify(jobs.jobCountry);
+    updated.profiles=JSON.stringify({...directory,items:directory.items.map(item=>item===active ? {id,label,details:other} : item)});
     if (Object.keys(bank).length) updated.profile=JSON.stringify(bank);
     if (resumes.length) updated.resumes=JSON.stringify(resumes);
     if (defaultResumeId) updated.defaultResumeId=JSON.stringify(defaultResumeId);

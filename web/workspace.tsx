@@ -1,5 +1,5 @@
 import React,{useEffect,useId,useRef,useState} from 'react';
-import { LayoutDashboard, Search, Zap, Columns3, FileText, Mail, MessagesSquare, UserRound, Settings2, Menu, ChevronDown, X, ShieldCheck, Bookmark, Puzzle, Moon, Sun } from 'lucide-react';
+import { LayoutDashboard, Search, Zap, Columns3, FileText, Mail, MessagesSquare, UserRound, Settings2, Menu, ChevronDown, X, ShieldCheck, Bookmark, Puzzle, Moon, Sun, CalendarDays, ChartColumn } from 'lucide-react';
 import {readLocal} from './lib/local.mjs';
 import {useConnection} from './job-actions';
 import {oneTapKey} from './lib/one-tap.mjs';
@@ -64,7 +64,10 @@ function GroupLinks({items,current}:{items:readonly Tool[],current:string}) {
 }
 
 const documents=tools.slice(4,7);
-const personal=[tools[0],tools[7],tools[8]];
+function PlanningLinks(){
+  return <><a href="/application-tracker/#calendar"><CalendarDays size={18}/>Calendar</a>
+    <a href="/dashboard/#insights"><ChartColumn size={18}/>Insights</a></>;
+}
 
 function DesktopActions({path,current,themeToggle}:{path:string,current:string,themeToggle:React.ReactNode}) {
   const status=useConnection();
@@ -83,13 +86,8 @@ function DesktopActions({path,current,themeToggle}:{path:string,current:string,t
     </button>}
     {failed && <span className="bridge-error" role="alert">Reload the extension and this tab to reconnect.</span>}
     {themeToggle}
-    <NavDisclosure label="Profile menu" trigger={<ProfileIcon/>} active={personal.some(([url])=>current===url)}>
-      <GroupLinks items={personal} current={current}/>
-      {onBridge ? <a className="ext-pill" target="_blank" rel="noopener noreferrer" href="/help/#extension"><Puzzle size={18}/>
-        {ready?'Extension connected':status==='absent'?'Install extension':'Update extension'}</a> :
-        <a className="ext-pill" href="/autopilot/"><Puzzle size={18}/>Check extension</a>}
-      <a href="/privacy/"><ShieldCheck size={18}/>Private by default</a>
-    </NavDisclosure>
+    <a className="profile-avatar" href="/profile/" aria-label="Open profile"><ProfileIcon/></a>
+    {onBridge && ready && <span className="rs-accessible">Extension connected</span>}
   </div>;
 }
 
@@ -101,7 +99,7 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
     const sync=()=>{mobile.current?.close();setSmall(media.matches);};
     media.addEventListener('change',sync);return ()=>media.removeEventListener('change',sync);
   },[]);
-  const current=path==='/apply'?'/autopilot':tools.some(([url])=>url===path)?path:!path||path==='/'||path.startsWith('/jobs/')?'/jobs':path;
+  const current=path==='/apply'?'/apply':tools.some(([url])=>url===path)?path:!path||path==='/'||path.startsWith('/jobs/')?'/jobs':path;
   const brand=<a className="logo" href="/" aria-label="AspirantsForYou home"><img src="/favicon.svg" alt="" width="40" height="38"/><span>AspirantsFor<b>You</b></span></a>;
   const themeToggle=<button className="icon theme-toggle" aria-label={theme==='light'?'Use dark mode':'Use light mode'} onClick={()=>setTheme(theme==='light'?'dark':'light')}>
     {theme==='light'?<Moon size={21}/>:<Sun size={21}/>}</button>;
@@ -112,6 +110,7 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
       {i===4 && <span aria-hidden="true" className="rail-title">Career tools</span>}
       <a href={href==='/application-tracker'?href+'/#board':href+'/'} title={label} aria-label={label} aria-current={current===href?'page':undefined}><Icon size={21}/><span>{i===6?'Interview Prep':label}</span></a>
     </React.Fragment>)}
+    <PlanningLinks/>
   </nav>;
   const destinations=[
     ['Jobs','/jobs',Search],['Saved','/jobs/#saved',Bookmark],paired?['1-tap','/one-tap',Zap] as const:['Apply','/apply',Zap] as const,
@@ -120,9 +119,9 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
   if(small) return <header className="site-header"><div className="wrap header small-top">
     {brand}
     {themeToggle}
-    <button className="icon" aria-label="Open workspace" onClick={()=>mobile.current?.showModal()}><Menu size={22}/></button>
+    <button className="more-tools" aria-label="More tools" onClick={()=>mobile.current?.showModal()}><Menu size={18}/>More tools</button>
     <nav aria-label="Main navigation">{destinations.map(([label,href,Icon],i)=>{
-      const selected=i<2 ? current==='/jobs' && saved===(i===1) : href==='/apply'?current==='/autopilot':current===href;
+      const selected=i<2 ? current==='/jobs' && saved===(i===1) : current===href;
       return <a key={href} href={i===1?href:href+'/'} aria-current={selected?'page':undefined} onClick={e=>{
         if(i>1||!showJobs||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
         e.preventDefault();showJobs(i===1);
@@ -136,12 +135,19 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
   return <header className="workspace-bar"><div className="wrap">
     {brand}
     <nav className="nav-primary" aria-label="Main navigation">
-      <a href="/jobs/" aria-current={current==='/jobs'?'page':undefined}>Jobs</a>
-      {paired ? <a href="/one-tap/" aria-current={current==='/one-tap'?'page':undefined}>1-tap Apply</a>
-        : <a href="/autopilot/" aria-current={current==='/autopilot'?'page':undefined}>Autopilot</a>}
-      <a href="/application-tracker/#board" aria-current={current==='/application-tracker'?'page':undefined}>Tracker</a>
-      <NavDisclosure label="Documents" trigger={<>Documents <ChevronDown size={16}/></>} active={documents.some(([href])=>current===href)}>
-        <GroupLinks items={documents} current={current}/>
+      {destinations.map(([label,href],i)=>{
+        const selected=i<2 ? current==='/jobs' && saved===(i===1) : current===href;
+        return <a key={href} href={i===1?href:href+'/'} aria-current={selected?'page':undefined} onClick={e=>{
+          if(i>1||!showJobs||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+          e.preventDefault();showJobs(i===1);
+        }}>{i===2 && paired?'1-tap Apply':label}</a>;
+      })}
+      <NavDisclosure label="More tools" trigger={<>More tools <ChevronDown size={16}/></>}
+        active={[...documents,tools[0],tools[2],tools[8]].some(([url])=>current===url)}>
+        <GroupLinks items={[tools[0],...(!paired?[tools[2]]:[]),...documents,tools[8]]} current={current}/>
+        <PlanningLinks/>
+        <a className="ext-pill" href="/help/#extension"><Puzzle size={18}/>Check extension</a>
+        <a href="/privacy/"><ShieldCheck size={18}/>Private by default</a>
       </NavDisclosure>
     </nav>
     <DesktopActions path={path} current={current} themeToggle={themeToggle}/>

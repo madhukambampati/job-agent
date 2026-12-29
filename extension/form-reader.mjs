@@ -83,6 +83,7 @@ export function scanForm(provider) {
     const kind = el.type === 'file' ? 'file' : el instanceof HTMLSelectElement ? 'select' : list ? 'combo'
       : el instanceof HTMLTextAreaElement ? 'textarea' : ['number','date'].includes(el.type) ? el.type : 'text';
     fields.push({...base,n,kind,...(kind === 'select' && {options:[...el.options].filter(o => o.value && !o.disabled).map(o => clean(o.label))}),
+      ...(kind === 'number' && {minimum:el.min,maximum:el.max}),
       ...(kind === 'file' && {accept:el.accept.slice(0,300)}),...(el.maxLength > 0 && {max:el.maxLength})});
   }
   return {fields};
@@ -110,41 +111,48 @@ export function decideAnswers(fields, data) {
   ];
   // Another country in the wording means a saved answer about Canada is not an answer.
   const elsewhere = /\b(?:u\.?s\.?a?|united states|america|u\.?k|united kingdom|europe|european union|e\.?u|india|ireland|australia|germany|france|mexico|singapore)\b/i;
-  // "The country you are applying in" means Canada only for a Canadian posting.
-  const canadian = label => /\bcanad/i.test(label) || (data.canada === true && /\b(?:country|location)\b/i.test(label));
+  // A composite declaration is never covered by a standalone fact or
+  // blanket consent, even when a different clause looks familiar.
+  const declaration = /\b(?:non ?(?:compete|competition|solicit\w*|concurrence)|restrictive covenants?|relatives?|related|family|spouses?|relationship|parents?|siblings?|brothers?|sisters?|mother|father|child(?:ren)?|licen[cs]\w*|criminal|crimes?|charge[sd]?|convict\w*|offen[sc]es?|felon(?:y|ies)|background|bilingual|fluency|fluent|languages?|french|english|speak|judiciaires?|casier|criminel\w*|infractions?|condamn\w*|permis|famille|proches?|conjoint\w*|freres?|s(?:oe|œ)urs?|enfants?|bilingues?|langues?|anglais|francais)\b/i;
   const factFor = label => {
-    if (label.length > 400) return '';
+    const phrase = plain(label);
+    if (label.length > 400 || declaration.test(phrase.normalize('NFD').replace(/\p{M}/gu,''))) return '';
     // The right to work in Canada answers "in Canada or the US". Sponsorship in either country does not follow.
     if (/^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled) to work in (?:canada or (?:the )?(?:u\.?s\.?a?|united states)|(?:the )?(?:u\.?s\.?a?|united states) or canada)\s*\??\s*\*?$/i.test(label)) return 'workCanada';
-    const sponsor = /sponsor/i.test(label), work = /\b(?:authori[sz]ed|eligible|entitled|legally|permitted|right)\b.{0,80}\bwork\b|\bwork\b.{0,40}\b(?:authori[sz]ation|eligib)/i.test(label);
-    if (sponsor && canadian(label) && !elsewhere.test(label) && !/\beligib|\bcurrently authori/i.test(label) && /\b(?:requir|need)/i.test(label) && !/\bwithout\b|\bnot (?:requir|need)/i.test(label)) return 'sponsorship';
+    // A restricted Canadian permit is not evidence of the right to work
+    // full time, for a named employer, or for every employer.
+    if (/^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled|permitted) to work in canada$/.test(plain(label))) return 'workCanada';
+    if (/^(?:do|will) you (?:currently |now or in the future )?(?:require|need) (?:immigration |visa |work permit |employment )?sponsorship (?:to work )?in canada$/.test(plain(label))) return 'sponsorship';
+    if (data.canada===true && /^(?:do|will) you (?:require|need) sponsorship to work in the country you are applying in$/.test(plain(label))) return 'sponsorship';
     // "Authorized to work in Canada without sponsorship" is true only when the owner saved both facts.
     if (facts.workCanada === 'Yes' && facts.sponsorship === 'No' && !elsewhere.test(label) && !/\b(?:citizen|permanent resident)\b/i.test(label) &&
       /^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled) to work in canada(?: now(?: and| or)? in the future| now and in the future)? without (?:requiring |needing |the need for )?(?:any |employer |visa |company )*sponsorship(?:,? (?:either )?now (?:or|and) in the future)?\s*\?*\s*\*?$/i.test(label)) return 'workCanada';
     // Sponsorship for a Canadian posting that names no country means sponsorship in Canada.
     if (data.canada === true && !elsewhere.test(label) && !/\bH-?1B\b|\bcountry\b/i.test(label) &&
-      /^(?:do|will) you (?:now,? (?:or )?|will you |in the future,? |or |currently )*(?:require|need) (?:immigration |visa |work |employment )*sponsorship\b[^.;]{0,90}\?*$/i.test(label)) return 'sponsorship';
-    if (work && !sponsor && canadian(label) && !elsewhere.test(label) && !/\b(?:citizen|permanent resident|permit|visa)\b|\bnot\b/i.test(label)) return 'workCanada';
-    if (/^(?:have you|are you|did you|were you)\b.{0,40}\b(?:previously|ever|before|formerly|currently|past)?\b.{0,60}\b(?:work(?:ed)?|employed)\b.{0,20}\b(?:at|for|by|with|here)\b/i.test(label) &&
-      /\b(?:previously|ever|before|formerly|in the past)\b/i.test(label) && !/\b(?:competitor|government|public|agency|industry|remote)/i.test(label)) return 'workedBefore';
-    if (/^do you currently,? or have (?:you )?previously,? work(?:ed)? (?:for|at)\b/i.test(label) && !/\b(?:competitor|government|public|agency|industry)/i.test(label)) return 'workedBefore';
+      /^(?:do|will) you (?:now (?:or )?|will you |in the future |or |currently )*(?:require|need) (?:immigration |visa |work |employment )?sponsorship(?: to work (?:at|for) [a-z\d]+)?$/.test(plain(label))) return 'sponsorship';
+    // The remaining facts are not permission to answer a second question.
+    if (/\b(?:and|permit\w*|visa\w*|authori[sz]\w*|eligib\w*|entitled|sponsor\w*|citizen\w*|immigration|legal\w*|right to work)\b/.test(phrase)) return '';
+    const employment = phrase.replace(/^do you currently or have (?:you )?previously /,'have you previously ').replace(/ or any of our companies$/,'');
+    if (/^(?:have you (?:previously|ever|formerly) (?:worked|been employed)|were you (?:previously|ever|formerly) employed|did you (?:previously|ever|formerly) work) (?:here|(?:at|for|by|with) .+)$/.test(employment) &&
+      !/\b(?:or|competitor|government|public|agency|industry|remote|do|are|have|can|will|you)\b/.test(employment.slice(employment.indexOf('you ')+4))) return 'workedBefore';
     if (/^(?:do you (?:currently )?(?:reside|live)|are you (?:currently )?(?:based|located|living|residing)) in (?:the )?canada(?: or (?:the )?(?:u\.?s\.?a?|united states))?\s*\?*$/i.test(label)) return 'livesCanada';
-    if (/\bhow did you (?:first |initially |originally )?(?:hear|learn|find)\b/i.test(label)) return 'source';
-    if (/\b(?:18|eighteen)\b.{0,30}\b(?:years|older|age)\b/i.test(label)) return 'adult';
-    if (/\b(?:salary|compensation|pay)\b/i.test(label) && /\b(?:expect\w*|desired|requirements?|target)\b/i.test(label) && !/\b(?:current|previous|history)\b/i.test(label)) return 'salary';
-    if (/\bnotice period\b|\b(?:earliest|when)\b.{0,50}\bstart\b|\bavailable to start\b/i.test(label)) return 'start';
+    if (/^how did you (?:first |initially |originally )?(?:hear|learn|find)\b/.test(phrase)) return 'source';
+    if (/^are you (?:at least (?:18|eighteen)(?: years (?:old|of age))?|(?:18|eighteen)(?: years (?:old|of age))? or (?:older|over))$/.test(plain(label))) return 'adult';
+    // No implicit currency, hourly/annual conversion or weeks-to-days conversion.
+    // Explicit units must appear in the approved text before we can reuse it.
+    const pay = phrase.replace(/\b(?:in |per )?(?:cad|usd|eur|gbp|hourly|annually|annual|monthly|hour|month|year)\b/g,
+      text => plain(facts.salary).split(' ').includes(text.split(' ').at(-1)) ? '' : text).replace(/\s+/g,' ').trim();
+    if (!/[$€£]/.test(label) && /^(?:(?:what (?:is|are) )?(?:your )?(?:(?:expected|desired|target) (?:base )?(?:salary|pay|compensation)|(?:base )?(?:salary|pay|compensation) (?:expectations?|requirements?|target))|what (?:salary|pay|compensation) do you expect)$/.test(pay)) return 'salary';
+    const notice = phrase.replace(/ (?:in )?(days?|weeks?|months?)$/, (text,unit) => plain(facts.start).split(' ').includes(unit) ? '' : text);
+    if (/^(?:(?:what is )?(?:your )?(?:current )?notice period|when (?:can you|could you|are you available to) start(?: work)?|(?:what is )?(?:your )?earliest (?:available )?start date|available to start)$/.test(notice)) return 'start';
     return '';
   };
-  const consent = label => /\b(?:privacy|personal (?:data|information)|terms|certif|accura|true and|acknowledge|consent|agree)/i.test(label) &&
-    !/\b(?:market|newsletter|talent (?:community|pool|network)|future|sms|text message|arbitrat|background|credit|drug|criminal|non.?compete|record)/i.test(label);
+  const consent = label => /^(?:i (?:agree to|acknowledge|accept) (?:the )?(?:candidate |applicant )?privacy (?:policy|notice)|i (?:certify|confirm) (?:that )?(?:my answers|the information i provided) (?:are|is) (?:true and )?accurate)$/.test(plain(label));
   const choose = (options,answer) => {
     const wanted = plain(answer);
     const same = options.map((o,i) => [plain(o),i]);
     const exact = same.filter(([o]) => o === wanted);
-    if (exact.length === 1) return exact[0][1];
-    if (!['yes','no'].includes(wanted)) return -1;
-    const close = same.filter(([o]) => o.split(' ')[0] === wanted);
-    return close.length === 1 ? close[0][1] : -1;
+    return exact.length === 1 ? exact[0][1] : -1;
   };
   const actions = [], missing = [], used = new Set();
   let unread = false;
@@ -154,7 +162,7 @@ export function decideAnswers(fields, data) {
   for (const field of fields) {
     const label = plain(field.label), exact = saved.get(label);
     const key = labels.find(([,test]) => test.test(label))?.[0] ??
-      (Object.hasOwn(named,field.name) && (field.name.startsWith('_') || !label) ? named[field.name] : '');
+      (Object.hasOwn(named,field.name) && !label ? named[field.name] : '');
     // An option such as "Yes" is not a question. Saving an answer to it would leak into other forms.
     if (field.kind === 'radio' && !label) { unread ||= field.required; continue; }
     if (field.kind === 'file') {
@@ -176,15 +184,27 @@ export function decideAnswers(fields, data) {
     const where = !key && exact === undefined && ['text','textarea'].includes(field.kind) &&
       /^(?:where are you (?:currently )?(?:located|based|living)|(?:what|which|in what|in which) city(?: (?:and )?(?:country|province|state))? (?:are you|do you) (?:currently )?(?:located|based|living|live|reside)(?: in)?)$/.test(label);
     let value = where ? person.location : typed ? person[key] : exact ?? (key ? person[key] : fact ? facts[fact] : undefined);
+    if (fact==='salary' && value && (
+      field.kind==='number' && ((field.minimum && Number(value)<Number(field.minimum)) || (field.maximum && Number(value)>Number(field.maximum))) ||
+      field.options && !field.options.includes(value) ||
+      /\d{2,}/.test(field.label)
+    )) {
+      // No nearest bracket, clipping or changing the saved expectation.
+      // The owner must choose the exception for this posting.
+      ask(field); if(field.kind==='combo') missing.at(-1).n=field.n;
+      continue;
+    }
     if (field.kind === 'checkbox' || field.kind === 'radio' || field.kind === 'buttons') {
       if (field.kind === 'checkbox' && field.options.length === 1 && value === undefined) {
-        const whole = field.label + ' ' + field.options[0];
-        if (field.required && facts.consent === true && consent(whole)) value = field.options[0];
+        const option = plain(field.options[0]);
+        if (field.required && facts.consent === true && consent(field.label) &&
+            (option===label || ['yes','i agree','i consent','i acknowledge','i accept'].includes(option))) value = field.options[0];
       }
       const list = (Array.isArray(value) ? value : value === undefined || value === '' ? [] : [value]).map(item => choose(field.options,item));
       if (list.length && !list.includes(-1) && (field.kind === 'checkbox' || list.length === 1))
         actions.push({n:field.n,kind:field.kind === 'buttons' ? 'button' : 'choice',picks:[...new Set(list)]});
-      else if (field.required && !(field.kind === 'radio' && field.checked && field.options.length === 1)) ask(field);
+      // An employer's preselected answer is not the applicant's consent.
+      else if (field.required || field.checked) ask(field);
       continue;
     }
     if (Array.isArray(value)) value = value.join(', ');
@@ -200,7 +220,7 @@ export function decideAnswers(fields, data) {
       continue;
     }
     actions.push({n:field.n,kind:field.kind === 'combo' ? ['location','city'].includes(key) ? 'place' : 'combo' : 'text',value:value.trim(),
-      label:field.label,required:field.required});
+      label:field.label,required:field.required,...(/\b(?:salary|compensation|pay|wages?|salaire)\b/i.test(label)&&{checkPay:true})});
   }
   // An employer who asks about automated applications gets a person, not a script.
   const manual = unread || fields.some(({label}) => /\b(?:automated (?:script|tool|application|bot)|spoofing|bots?|robot)\b/i.test(label) && /\b(?:apply|applying|application|submit|are you)/i.test(label));

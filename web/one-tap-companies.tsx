@@ -2,9 +2,10 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Building2,Plus,Search,X} from 'lucide-react';
 import {OneTapButton} from './one-tap-button';
 import {appliedBefore,pastListeners} from './lib/one-tap.mjs';
+import {postingAge,rankListings} from './lib/discovery.mjs';
 import {addCompany,boardJobs,companies,companyId,followPast,markSeen,pastBoards,removeCompany,starters,syncAuto} from './lib/one-tap-boards.mjs';
 
-const age=posted=>{const days=Math.floor((Date.now()-Date.parse(posted))/86_400_000);return !(days>=0)?'':days===0?'Today':days===1?'Yesterday':days<60?days+' days ago':'Over 2 months ago';};
+const age=(posted,now)=>{const days=Math.floor((now-Date.parse(posted))/86_400_000);return !(days>=0)?'Date unconfirmed':days===0?'today':days===1?'yesterday':days+' days ago';};
 
 // One list for the Jobs and Settings tabs. Boards load once, when a tab first needs them.
 export function useCompanies({changed,wanted}) {
@@ -53,21 +54,26 @@ export function JobList({from,applied}) {
   const {list,boards,waiting,failed}=from;
   const [testing,setTesting]=useState(true); const [canada,setCanada]=useState(true);
   const [ready,setReady]=useState(true); const [fresh,setFresh]=useState(true); const [message,setMessage]=useState(''); const [count,setCount]=useState(20);
-  const all=list.flatMap(company=>(boards[companyId(company)]?.jobs??[]).map(job=>({...job,company:company.name})))
-    .filter(job=>(!testing||job.testing)&&(!canada||job.countries.includes('canada'))).sort((a,b)=>b.posted.localeCompare(a.posted));
+  const [older,setOlder]=useState(false);
+  const now=Date.now();
+  const all=rankListings(list.flatMap(company=>(boards[companyId(company)]?.jobs??[]).map(job=>({...job,company:company.name,provider:company.provider})))
+    .filter(job=>(!testing||job.testing)&&(!canada||job.countries.includes('canada'))&&(older||postingAge(job,now)!=='older')),now);
   const tap=all.filter(job=>!ready||job.oneTap), rows=tap.filter(job=>!fresh||!appliedBefore(job));
-  return <section className="ck-panel ot-list ot-companies" id="companies"><h2><Building2 size={18}/>{waiting?'Finding jobs…':rows.length+(rows.length===1?' job':' jobs')+' ready for 1-tap'}</h2>
+  return <section className="ck-panel ot-list ot-companies" id="companies"><h2><Building2 size={18}/>{waiting?'Finding jobs…':rows.length+(rows.length===1?' job':' jobs')+(ready?' ready for 1-tap':' from followed companies')}</h2>
     <details className="ot-details"><summary>Filters</summary>
       <label className="check"><input type="checkbox" checked={testing} onChange={e=>setTesting(e.target.checked)}/>QA and software testing jobs only</label>
       <label className="check"><input type="checkbox" checked={canada} onChange={e=>setCanada(e.target.checked)}/>Canada only</label>
       <label className="check"><input type="checkbox" checked={ready} onChange={e=>setReady(e.target.checked)}/>1-tap jobs only</label>
+      <label className="check"><input type="checkbox" checked={older} onChange={e=>setOlder(e.target.checked)}/>Show postings older than 90 days</label>
       <label className="check"><input type="checkbox" checked={fresh} onChange={e=>setFresh(e.target.checked)}/>Hide jobs I already applied to</label></details>
     <p role="status">{message}</p>
     {waiting>0&&<p>Checking {list.length} {list.length===1?'company':'companies'}…</p>}
     {!waiting&&tap.length>rows.length&&<p>{tap.length-rows.length} already applied, hidden.</p>}
-    {rows.slice(0,count).map(job=><article key={job.applyUrl}><strong>{job.title}{job.fresh&&<em className="ot-new">New</em>}</strong>
-      <span>{[job.company,job.location,age(job.posted)].filter(Boolean).join(' · ')}</span>
-      <div className="actions"><OneTapButton job={job} notice={setMessage} changed={()=>{}} applied={applied}/><a href={job.readUrl} target="_blank" rel="noopener noreferrer">Read job</a></div>
+    {rows.slice(0,count).map(job=><article key={job.applyUrl}><strong>{job.title}{job.fresh&&postingAge(job,now)==='fresh'&&<em className="ot-new">New to your list</em>}</strong>
+      <span>{[job.company,job.location,job.provider==='greenhouse'?'Greenhouse':'Ashby'].filter(Boolean).join(' · ')}</span>
+      <span>{postingAge(job,now)==='unknown'?'Date unconfirmed':(job.provider==='greenhouse'?'Posted or updated ':'Posted ')+age(job.posted,now)}
+        {['old','older'].includes(postingAge(job,now))&&<b className="ot-new">Over 30 days old</b>}</span>
+      <div className="actions"><a href={job.readUrl} target="_blank" rel="noopener noreferrer">Read job</a><OneTapButton job={job} notice={setMessage} changed={()=>{}} applied={applied}/></div>
       {!job.oneTap&&<p>This employer uses its own form, so 1-tap does not work here.</p>}</article>)}
     {rows.length>count&&<button onClick={()=>setCount(count+20)}>Show more jobs</button>}
     {!waiting&&!rows.length&&<p>{list.length?'No new matching jobs today.':'You follow no companies.'} Add companies in <a href="#settings">Settings</a>.</p>}

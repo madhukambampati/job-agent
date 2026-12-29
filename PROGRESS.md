@@ -2,6 +2,21 @@
 
 ## Current phase
 
+December 29, 2026 · 0.6.27 local candidate on `careerkit/migration`, based on e7203d0. Production is unchanged. This release focuses on the path from a shared Profile resume through relevant jobs to a clearly named application action and Tracker.
+
+- P0. The first visit starts in Canada when the feed covers it. The 12 existing suggested companies seed the followed list. The public site prioritizes their fresh Canadian openings when present in the index. It does not call private boards for visitors. Profile and Jobs remember role family, region, remote or hybrid preference, hours and pay filters. Explicit Reset clears those search filters. An unrelated country visit preserves other saved choices.
+- P0. SDET and QA automation titles match across common variants. Search can display labelled alternatives without changing the typed text, hours, location, pay, date or queue. Age warnings start after 30 days. Existing expiry, verification and 90-day publication limits still apply. Missing descriptions have a visible source link. Unconfirmed dates and Canada eligibility remain unknown.
+- P0. Jobs, Saved, Apply, Tracker and Profile lead to the existing routes. More tools groups the rest. The start checklist and shared resume selection use existing browser records. Confirm imports to share a default across Profile, Apply and Resume Studio. Unsaved edits stay in the tab.
+- P0. Greenhouse and Ashby offer private 1-tap on paired and configured devices. Setup and local document preparation have distinct labels. Lever and Workday use Open form. The owner must separately confirm the original private-service file. Application records, duplicate rules, daily budget, scheduled Auto-apply and its pause/resume controls are unchanged.
+- P1. Cards show published facts and pay overlap before upload. After upload the estimate links to resume evidence and identifies requirements without evidence. Saved facts populate setup for confirmation. Personal declarations and conflicting pay or notice units stop for review together. A posted salary range cannot silently replace a saved expectation.
+- Local validation on Node 24 passed. TypeScript and the clean production build passed, including the extension checksum and 335-file asset budget. Vite reported the large lazy PDF chunk. All 488 Node tests passed with zero skips. All 32 Chromium workflows passed across local runs and targeted reruns (21 site, six extension and five paired or submission workflows). All 18 synthetic layout checks passed at widths from 320 to 1440 pixels. Controlled forms mapped 94 of 94 supported fields and left manual questions untouched.
+- Fixed a millisecond mismatch in a synthetic posting expiry, outdated selectors for the new actions and a recent-history assertion after Reset. Used Playwright Chromium for unpacked extension tests because the system browser blocked them. Reran the affected checks. The existing partner-export fixture passed after updating the entry action. CI duration on GitHub remains unverified.
+- No employer was contacted. No deployment, paid feature, new route, automatic retry, Auto-apply match threshold, automatic per-job tailoring, alert or Tsenta integration was enabled.
+- Remaining limitations include unavailable job descriptions, undated or absent feed coverage, and employer or human checks that require manual work. Actual acceptance by a live employer and setup on the owner's phone remain unverified. Leave Auto-apply off for the owner's first check.
+- Next step after local validation is owner approval for one push. Fetch and merge the latest `origin/careerkit/migration`, rerun affected checks and stop on any conflict or regression. Only an approved normal push may trigger the existing Cloudflare build.
+
+## Previous release · 0.6.26
+
 December 29, 2026 · 0.6.26 candidate on `careerkit/migration`, based on 25b479d. It adds duplicate protection across tools, the application overview and a 1-tap flow that never needs a laptop. The owner asked for a simple, free, automatic flow, so the 1-tap page became three tabs and connected devices see one kind of automation. The Tsenta API option is on hold.
 
 - TypeScript, 473 Node checks, the build and 32 Chromium workflows passed with synthetic data. The 1-tap workflow ran again after the last link fix. Nothing was submitted to an employer.

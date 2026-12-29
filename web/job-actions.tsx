@@ -2,7 +2,6 @@ import React,{useEffect,useState} from 'react';
 import {Ellipsis,Check,ChevronDown,Scale,SkipForward,Zap,BookmarkPlus,Link2} from 'lucide-react';
 import {readLocal,saveLocal} from './lib/local.mjs';
 import {countries,isExpired,sponsorshipLabels} from './lib/jobs.mjs';
-import {greenhouseRequest} from './lib/greenhouse.mjs';
 import {portalName} from './lib/listing-display.mjs';
 import {activeProfile,readProfiles} from './lib/profiles.mjs';
 import {readPresets,skillFit,preferenceReview} from './lib/insights.mjs';
@@ -12,7 +11,6 @@ import {isTracked} from './lib/track-job.mjs';
 import {reviewDestination,approvedIntakeUrl} from './lib/partner-route.mjs';
 import {directDestination} from '../extension/direct.mjs';
 import {bridgeStatus} from './use-employer';
-import {oneTapJob} from './lib/one-tap.mjs';
 import './job-actions.css';
 
 export function SearchPresets({value,defaults,restore}) {
@@ -57,7 +55,7 @@ export function getHidden(){
 function skillCount(fit) {
   return fit.hits.length+' of '+(fit.hits.length+fit.gaps.length)+' listed skills found';
 }
-export function JobTools({job,match,estimate,status,records,skip,compare,selected,country,queued,notice}) {
+export function JobTools({job,prepare,match,estimate,status,records,skip,compare,selected,country,queued,notice}) {
   const fit=skillFit(job,match);
   const record=records.find(row=>isTracked(job,[row]));
   const destination=reviewDestination(job);
@@ -67,15 +65,14 @@ export function JobTools({job,match,estimate,status,records,skip,compare,selecte
   const expired=isExpired(job);
   return <div className="ck-job-tools">
     <div className="ck-signal">
-      {job.metadataOnly && !oneTapJob(job) && <span>{greenhouseRequest(job)?'Load description on Apply':'Add description for a score'}</span>}
-      <span>{oneTapJob(job) ? '1-tap Apply available' : approvedIntakeUrl(job) ? 'Approved employer · Review required' : destination
-        ? 'Prepare only · '+(canFill?'Review form in extension':portal)
-        : 'External listing — no direct apply'}</span>
+      {approvedIntakeUrl(job) ? <span>Approved employer · Review required</span> : !destination && <span>External listing — no direct apply</span>}
+      {canFill && <span>Extension connected</span>}
       {record&&<a href="/application-tracker/">{record.status}</a>}
     </div>
     <details className="job-menu">
       <summary title="More job actions" aria-label="More job actions"><Ellipsis size={19}/></summary>
       <div className="ck-choices">
+      {prepare && !expired && <button onClick={prepare}>Prepare documents</button>}
       {destination && <button disabled={expired||queued} onClick={()=>notice(addToQueue(job,country).message)}>{queued?<Check size={14}/>:<Zap size={14}/>}{queued?'Queued':'Add to Autopilot'}</button>}
       <button onClick={()=>compare(job)} aria-pressed={selected}><Scale size={14}/> Compare</button>
       <button onClick={()=>skip(job.id)}><SkipForward size={14}/> Skip</button>

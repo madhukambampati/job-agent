@@ -55,6 +55,7 @@ export async function fillForm(actions, file, provider) {
     }
     if (action.kind === 'text') {
       el.focus({preventScroll:true}); write(el,action.value); tell(el,'input','change','blur');
+      if (action.checkPay && el.value.trim()!==action.value) return {state:'invalid'};
       if (!plain(el.value)) late.push({question:action.label,type:'text'}); else filled++;
       continue;
     }

@@ -524,9 +524,9 @@ function readCriterion(value) {
 export function listingMatcher(resume) {
   const proof=resumeEvidence(resume);
   const cache=new WeakMap();
-  return job=>{
+  function assess(job, explain=false) {
     if (!job || typeof job!=='object' || job.metadataOnly) return null;
-    if (cache.has(job)) return cache.get(job);
+    if (!explain && cache.has(job)) return cache.get(job);
     const rows = job.matchCriteria ?? (job.description ? compileMatchCriteria(job.description) : null);
     if (!Array.isArray(rows) || rows.length>200) return null;
     const breakdown=[];
@@ -535,12 +535,25 @@ export function listingMatcher(resume) {
       const options=row.slice(1).map(readCriterion);
       if (options.some(item=>!item)) return null;
       const weight=row[0];
-      breakdown.push({weight,mandatory:weight===4,evidence:options.some(proof.find)});
+      if (!explain) breakdown.push({weight,mandatory:weight===4,evidence:options.some(proof.find)});
+      else {
+        const quotes=options.map(proof.find), hit=quotes.findIndex(Boolean);
+        const label=term=>term.skill || (term.kind==='experience'
+          ? term.count+'+ years'+(term.terms.length?' in '+term.terms.join(term.alternatives?' or ':', '):'')
+          : term.kind==='education' ? [...term.names,...term.fields].join(' · ') || 'Education' : 'Requirement to review');
+        breakdown.push({weight,mandatory:weight===4,evidence:quotes[hit],
+          skill:hit>=0 ? label(options[hit]) : options.map(label).join(' or ')});
+      }
     }
+    if (explain) return breakdown;
     const {score}=scoreTotals(breakdown);
     cache.set(job,score);
     return score;
-  };
+  }
+  // Build quotes only for visible cards. Keep the score-only fast path for sorting.
+  const score=job=>assess(job);
+  score.explain=job=>assess(job,true) ?? [];
+  return score;
 }
 
 // Skill overlap explains individual tags and prioritizes legacy records.

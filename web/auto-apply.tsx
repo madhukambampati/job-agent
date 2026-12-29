@@ -107,7 +107,7 @@ function Targets({filters:f, update}:{filters:Filters, update:(next:Filters)=>vo
         <label>Seniority<select {...field('level')}><option value="">Any level</option>{options(['entry','experienced','senior','leadership'])}</select></label>
         <label>Visa sponsorship<select {...field('sponsorship')}><option value="">Any status</option>
           {Object.entries(sponsorshipLabels).map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label>
-        <label>Workplace<select {...field('workplace')}><option value="">Anywhere</option>{options(['remote','hybrid','onsite'])}</select></label>
+        <label>Workplace<select {...field('workplace')}><option value="">Anywhere</option>{options(['remote','hybrid','onsite'])}<option value="flexible">Remote or hybrid</option></select></label>
         <label>Industry<input maxLength={100} {...field('industry')}/></label>
         <label>City or region<input maxLength={100} {...field('location')}/></label>
         <label>Company contains<input maxLength={100} {...field('company')}/></label>
@@ -196,7 +196,7 @@ function PendingDescriptions({rows,active,previewOnly,prepare,remove,checkable,c
     </div>}
     {rows.slice(start,end).map(row=><article key={row.id}>
       <div><h3>{row.title}</h3>
-        <small>{row.company} · {locationSummary(row) || 'Check location'} · {portalName(row.applyUrl)} · Prepare only</small>
+        <small>{row.company} · {locationSummary(row) || 'Check location'} · {portalName(row.applyUrl)} · Document review</small>
       </div>
       <div className="actions">
         <button disabled={!active} onClick={()=>prepare(row)}>Prepare application <ArrowRight size={15}/></button>
@@ -240,7 +240,7 @@ function QueueDetail({card,changed,paused,working,previewOnly,oneTime,review,vie
         {card.score===null?'Unscored':card.score+'% match'}
       </strong>
     </div>
-    <p className="muted">{job.source} · {approved?'Approved employer · Review required':portalName(job.applyUrl)+' · Prepare only'}</p>
+    <p className="muted">{job.source} · {approved?'Approved employer · Review required':portalName(job.applyUrl)+' · Document review'}</p>
     <ol className="queue-checklist">
       <li><CheckCircle2 aria-hidden size={24}/>Job fit checked</li>
       <DraftPreview label={changed?'Resume tailored':'Resume prepared'} text={draft.resumeText}/>

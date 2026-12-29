@@ -55,6 +55,7 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
   fields = await read();
   if (!fields) return {state:'unavailable'};
   plan = decideAnswers(fields,data);
+  if (plan.manual) return {state:'manual',name};
   plan.missing = plan.missing.filter(item => item.type !== 'file');
   if (plan.missing.length) return describe(plan.missing);
   const late = [];
@@ -86,7 +87,7 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
         const matching = found.map((value,i) => [plain(value),i]).filter(([value]) =>
           action.kind === 'place' ? value.startsWith(plain(search)) && words.every(word => value.split(' ').includes(word))
           : action.kind === 'dial' ? value.replace(/[\d+ ]+$/,'').trim() === wanted
-          : value === wanted || (['yes','no'].includes(wanted) && value.split(' ')[0] === wanted));
+          : value === wanted);
         if (action.kind === 'place' ? matching.length : matching.length === 1) pick = matching[0][1];
       } catch { /* No menu opened. */ }
       if (pick < 0) {
@@ -99,6 +100,13 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
     }
   }
   if (late.length) return {state:'questions',questions:late};
+  // A portal may coerce a numeric field on blur. Never proceed with an
+  // employer-modified expectation, even if the field is non-empty.
+  for (const action of plan.actions) if (action.checkPay && action.kind==='text') {
+    const input=control(action.n);
+    await input.blur();
+    if ((await input.inputValue()).trim()!==action.value) return {state:'invalid'};
+  }
   const reason = await page.evaluate(interruption);
   if (reason) return {state:reason};
   return samePage() ? {state:'ready',filled:plan.actions.length,name} : {state:'changed'};

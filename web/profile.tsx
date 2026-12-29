@@ -3,6 +3,11 @@ import { BriefcaseBusiness, Check, ChevronDown, ContactRound, Download, ListChec
 import type { Version } from './apply';
 import ResumeStart, { preferredResume } from './resume-start';
 import { savedResumeLabel } from '../extension/resume-name.mjs';
+import { oneTapKey } from './lib/one-tap.mjs';
+import { countries,roleOptions } from './lib/jobs.mjs';
+import { activeJobFields, jobFields, splitJobFields, workModes } from './lib/job-preferences.mjs';
+import { discoveryOptions } from './lib/discovery.mjs';
+import { employmentLabel,employmentOptions } from './lib/employment.mjs';
 import { bankFields } from './lib/records.mjs';
 import { contactSuggestions } from './lib/contact-suggestions.mjs';
 import { download } from './lib/local.mjs';
@@ -72,14 +77,49 @@ function Editor({initial}:{initial:Directory}) {
   const suggestions = useMemo(()=>Object.entries(contactSuggestions(base?.text ?? '')).filter(([key,value])=>value!==draft.bank[key]),[base,draft.bank]);
 
   useEffect(()=>{
+    function focusStep() {
+      if(!['#preferences','#resume'].includes(location.hash)) return;
+      const step=document.getElementById(location.hash.slice(1));
+      if(step instanceof HTMLDetailsElement) step.open=true;
+      step?.scrollIntoView({block:'start'});
+      step?.focus({preventScroll:true});
+    }
+    focusStep();
+    window.addEventListener('hashchange',focusStep);
+    return ()=>window.removeEventListener('hashchange',focusStep);
+  },[]);
+  useEffect(()=>{
     function onStorage(event:StorageEvent) {
+      if (event.key==='careerkit:jobPreferences' || event.key==='careerkit:focusCountry') {
+        // Jobs updates just these two keys. Rebase the draft on that narrow
+        // change, leaving sensitive fields under the existing stale guard.
+        const {jobs,other}=splitJobFields(current.details);
+        const latest:Record<string,string>=activeJobFields();
+        if (JSON.stringify(jobs)===JSON.stringify(latest)) return;
+        const updated={...current,details:{...other,...latest}};
+        setDirectory({...directory,items:directory.items.map(item=>item===current ? updated : item)});
+        if (!creating) {
+          const details={...draft.details};
+          const pay=['minSalary','currency','payPeriod'];
+          const changedField=(key:string)=>(current.details[key]??'')!==(latest[key]??'');
+          // Keep pay amount, currency and period together.
+          for (const key of Object.keys(jobFields)) {
+            if (!changedField(key) && !(pay.includes(key) && pay.some(changedField))) continue;
+            if (Object.hasOwn(latest,key)) details[key]=latest[key];
+            else delete details[key];
+          }
+          setDraft({...draft,details:draft.details===current.details ? updated.details : details});
+          setNotice('Job preferences updated in another tab. Your other edits are still here.');
+        }
+        return;
+      }
       if (!event.key || profileKeys.includes(event.key.replace(/^careerkit:/,''))) setStale(true);
     }
     function restore(event:PageTransitionEvent) { if (event.persisted) location.reload(); }
     window.addEventListener('storage',onStorage);
     window.addEventListener('pageshow',restore);
     return ()=>{ window.removeEventListener('storage',onStorage);window.removeEventListener('pageshow',restore); };
-  },[]);
+  },[directory,draft]);
   useEffect(()=>{
     if (!changed || stale) return;
     function beforeLeave(event:BeforeUnloadEvent) { event.preventDefault();event.returnValue=true; }
@@ -177,6 +217,13 @@ function Editor({initial}:{initial:Directory}) {
     setDraft(previous=>({...previous,[group]:{...previous[group],[key]:value}}));
     announce();
   }
+  function choices(key:string,options:readonly (readonly string[])[],empty='') {
+    return <label>{labels[key]}<select value={draft.details[key]||''}
+      onChange={event=>update(key,event.target.value)}>
+      {empty && <option value="">{empty}</option>}
+      {options.map(([value,title])=><option key={value} value={value}>{title}</option>)}
+    </select></label>;
+  }
   function field(key:string,rows=0,placeholder='') {
     const props={value:draft[Object.hasOwn(detailFields,key) ? 'details':'bank'][key] ?? '',
       onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>update(key,event.target.value),
@@ -222,7 +269,12 @@ function Editor({initial}:{initial:Directory}) {
           'Use this profile for new applications in Jobs and Apply. You choose what to share each time.'}</p>
       </div>
       {!creating && <>
-        <ResumeStart key={current.id+'-'+pickerVersion} versions={current.resumes} base={base} onChange={syncResumes}/>
+        <div id="resume" tabIndex={-1}>
+          <h2>Default resume</h2>
+          <p>Jobs, Apply and Resume Studio use this profile’s default. Your saved applications keep the version you reviewed.</p>
+          {oneTapKey() && <p>1-tap Apply keeps your separately approved original file. Update it in <a href="/one-tap/#settings">1-tap settings</a>.</p>}
+          <ResumeStart shared key={current.id+'-'+pickerVersion} versions={current.resumes} base={base} onChange={syncResumes}/>
+        </div>
         {base && !base.id && <p className="muted">Choose Save as default to keep this resume. Saving your profile alone won’t store it.</p>}
         {!!current.resumes.length && <details className="panel pf-versions">
           <summary>Saved resumes · {current.resumes.length}</summary>
@@ -230,6 +282,26 @@ function Editor({initial}:{initial:Directory}) {
             <pre>{item.text}</pre><button className="pf-danger" onClick={()=>removeResume(item)}>Remove resume</button></details>)}
         </details>}
       </>}
+      <details className="panel pf-section" id="preferences" tabIndex={-1}>
+        <summary><Search size={19}/> Job preferences <ChevronDown size={17}/></summary>
+        <p>Jobs remembers these filters. Put your first choice first if you list several titles or locations.</p>
+        <div className="columns">
+          {choices('jobCountry',[...countries],'Choose a country')}
+          {choices('role',roleOptions,'All roles')}
+          {choices('workplace',workModes,'Any work mode')}
+          {choices('type',employmentOptions.map(key=>[key,employmentLabel(key)]),'Any employment type')}
+          {field('titles',2,'SDET, QA engineer')}{field('locations',2,'Toronto, Canada')}
+          <label>Minimum pay<input type="number" inputMode="decimal" min="0" step="any" placeholder="85000"
+            value={draft.details.minSalary||''} onChange={event=>update('minSalary',event.target.value)}/></label>
+          <label>Pay currency<input maxLength={3} autoComplete="off" placeholder="CAD"
+            value={draft.details.currency||''} onChange={event=>update('currency',event.target.value.toUpperCase())}/></label>
+          {choices('payPeriod',discoveryOptions.payPeriod,'Any · annual for amounts')}
+        </div>
+        <p>Minimum pay filters listings in your chosen currency. It never changes the salary expectation you give an employer.</p>
+        <div className="columns">{field('salary',0,'CAD 95000/year')}{field('notice')}{field('availability')}{field('relocation')}</div>
+        <p>Work authorization and sponsorship are for manual review only. Leave out document numbers and sensitive details.</p>
+        <div className="columns">{field('authorization')}{field('sponsorship')}</div>
+      </details>
       <section className="panel pf-contact">
         <h2><ContactRound size={20}/> Contact details</h2>
         <p>These fields and your screening answers update the Answer bank in Apply. Keep passwords, identification numbers and banking details out of your profile.</p>
@@ -255,12 +327,6 @@ function Editor({initial}:{initial:Directory}) {
         {field('summary',3)}{field('employment',6)}{field('education',4)}
         <div className="columns">{field('skills',3)}{field('languages',3)}</div>
         {field('certifications',3)}
-      </details>
-      <details className="panel pf-section">
-        <summary><Search size={19}/> Job preferences <ChevronDown size={17}/></summary>
-        <div className="columns">{field('titles',2)}{field('locations',2)}{field('salary')}{field('notice')}{field('availability')}{field('relocation')}</div>
-        <p>Work authorization and sponsorship are for manual review only. Leave out document numbers and sensitive details.</p>
-        <div className="columns">{field('authorization')}{field('sponsorship')}</div>
       </details>
       <details className="panel pf-section">
         <summary><ListChecks size={19}/> Screening answers <ChevronDown size={17}/></summary>

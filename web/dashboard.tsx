@@ -10,16 +10,18 @@ import {preferredResume} from './resume-start';
 import {getFeedFile,validFeed,feedSignal} from './lib/public-feed';
 import {readSession,queueStatus,pauseQueue,activityLabels} from './lib/auto-session';
 import {creditsFor} from './lib/job-credits.mjs';
-import {countries,safeHttps} from './lib/jobs.mjs';
+import {countries,matchesListing,safeHttps} from './lib/jobs.mjs';
 import {guard} from './lib/records.mjs';
 import {readLocal,saveLocal} from './lib/local.mjs';
 import {oneTapKey} from './lib/one-tap.mjs';
 import ApplyOverview from './one-tap-overview';
 import './dashboard.css';
+import {FirstSteps} from './first-steps';
+import {readJobPreferences} from './lib/job-preferences.mjs';
+import {listingMatcher} from './lib/scoring.mjs';
 
 function focusCountry() {
-  const value=readLocal('focusCountry','worldwide');
-  return countries.has(value)?value:'worldwide';
+  return readJobPreferences()?.country ?? 'canada';
 }
 function useRefresh(){
   const [,refresh]=useState(0);
@@ -36,6 +38,7 @@ export default function Dashboard() {
   useRefresh();
   const records=readLocal('tracker',[]), bank=readLocal('profile',{});
   const base=preferredResume(readLocal('resumes',[]));
+  const explain=React.useMemo(()=>base?.text ? listingMatcher(base.text) : null,[base?.text]);
   const country=focusCountry(), threshold=strongThreshold(readLocal('strongThreshold',80));
   const profile=[bank.name||bank.givenName&&bank.familyName,bank.email,bank.tel,bank.city||bank.country,base?.text];
   const completion=profile.filter(Boolean).length*20;
@@ -64,7 +67,8 @@ export default function Dashboard() {
       if(task.signal.aborted) return;
       const hidden=new Set(JSON.parse(skipped));
       const now=new Date();
-      setMatches(opportunities(jobs.filter(job=>withinPublicationWindow(job,+now)&&!hidden.has(job.id)),base.text,threshold,now,true));
+      const prefs=readJobPreferences();
+      setMatches(opportunities(jobs.filter(job=>withinPublicationWindow(job,+now)&&!hidden.has(job.id)&&(!prefs||matchesListing(job,prefs,+now))),base.text,threshold,now,true));
     })().catch(()=>{if(!task.signal.aborted)setError('This region’s listings could not be loaded. Check your connection and refresh.');});
     return ()=>task.abort();
   },[base?.text,country,threshold,skipped]);
@@ -116,10 +120,11 @@ export default function Dashboard() {
       </div>
     </div>;
   return <div className="wrap ck-page ck-home">
+    <FirstSteps/>
     <section className="sky-banner ck-welcome">
       <h1>{firstName ? <>{greeting}, <em>{firstName}.</em></> : <>Your <em>dashboard.</em></>}</h1>
       {paired ? <>
-        <p>Pick a job and tap once. The rest happens by itself.</p>
+        <p>Choose 1-tap Apply for supported Greenhouse and Ashby jobs. Other forms need your review.</p>
         <a href="/one-tap/" className="primary">See 1-tap jobs <ArrowRight size={19}/></a>
       </> : a.review ? <>
         <p>{a.review===1 ? 'One application is' : a.review+' applications are'} ready for your review.</p>
@@ -131,15 +136,19 @@ export default function Dashboard() {
     </section>
     {paired ? <ApplyOverview/> : <section className="ck-metrics" aria-label="Overview">{metrics.map(([text,value,Icon,path])=>
       <a key={text} href={path}><Icon size={36} aria-hidden="true"/><div>{text}<strong>{value??'—'}</strong></div></a>)}</section>}
-    <div className="ck-grid ck-highlights">
+    <div id="insights" className="ck-grid ck-highlights">
       <section className="ck-panel">
         <h2>Top matches {matches?.top?.length ? <a href="/jobs/matches/">View all <ArrowRight size={17}/></a> : null}</h2>
-        {matches?.top?.map(({job,score})=>
+        {matches?.top?.map(({job,score})=>{
+          const evidence=explain?.explain(job) ?? [];
+          const found=evidence.find(item=>item.evidence),gap=evidence.find(item=>!item.evidence);
+          return (
           <a className="ck-match" key={job.id} href={safeHttps(job.applyUrl)} target="_blank" rel="noopener noreferrer">
             <Brand company={job.company}/>
-            <div><b>{job.title}</b><small>{job.company}{job.location && ' · '+locationSummary(job)} · <span>{job.source} <ArrowUpRight size={14}/></span></small></div>
+            <div><b>{job.title}</b><small>{job.company}{job.location && ' · '+locationSummary(job)} · <span>{job.source} <ArrowUpRight size={14}/></span></small>
+            <small>{found?'Evidence · '+found.skill:'No verified requirement'}{gap?' · No evidence for '+gap.skill:''}</small></div>
             <span title="Estimated resume match">{score}% match</span>
-          </a>)}
+          </a>);})}
         <div className="ck-summary" role="status">
           {error || (!base ? <>
             <p>Save a default resume to see your strongest matches in {countries.get(country)}. Your resume is checked on this device.</p>

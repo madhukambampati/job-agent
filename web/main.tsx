@@ -1,19 +1,22 @@
 import {Brand} from "./brand";
 import WorkspaceRoute from './route-loading';
 import ResumeStart, {preferredResume} from './resume-start';
-import {approvedIntakeUrl,reviewDestination} from './lib/partner-route.mjs';
+import {reviewDestination} from './lib/partner-route.mjs';
 import {resolveAtsUrl} from '../scripts/ats-url.mjs';
-import { locationSummary, mixEmployerPortals, portalName } from './lib/listing-display.mjs';
+import { locationSummary, portalName } from './lib/listing-display.mjs';
 import {creditsFor,jobCredits} from './lib/job-credits.mjs';
-import {greenhouseRequest} from './lib/greenhouse.mjs';
-import {discoveryDefaults,rankListings,similarOpenings,hasDescription} from './lib/discovery.mjs';
+import {readJobPreferences, saveJobPreferences} from './lib/job-preferences.mjs';
+import {canadaEligibility, following, paySignal, publishedPay} from './lib/decision.mjs';
+import {companies} from './lib/one-tap-boards.mjs';
+import {FirstSteps} from './first-steps';
+import {discoveryDefaults,rankListings,similarOpenings,hasDescription,postingAge} from './lib/discovery.mjs';
 import {withinPublicationWindow} from './lib/publication-window.mjs';
 import DiscoveryFields,{SupportCoverage,SupportDetails} from './discovery-fields';
 import {suggestQuery} from './lib/suggest.mjs';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { FileText, Flag, Mail, Sparkles, UserRound, Zap, ArrowUpDown, Coins, ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Columns3, MapPin, ChevronDown, RefreshCw, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, Globe2, LockKeyhole, Moon, Plus, Search, Send, Sun, X } from 'lucide-react';
-import { countries, matchesJob, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions, relatedTestingQuery } from './lib/jobs.mjs';
+import { countries, matchesListing as matchesJob, searchRelevance, testingQuery, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions, relatedTestingQuery } from './lib/jobs.mjs';
 import { localDateKey } from './lib/calendar.mjs';
 import { jobLanding } from './lib/landing.mjs';
 import SourceHealth from './source-health';
@@ -31,7 +34,7 @@ import {Workspace,tools} from './workspace';
 import {JobTools,PreferenceCheck,Comparison,SearchPresets,useConnection,Connection,getHidden} from './job-actions';
 import {readSession} from './lib/auto-session';
 import {checkReminders} from './lib/reminders.mjs';
-import {skillFit,strongThreshold} from './lib/insights.mjs';
+import {strongThreshold} from './lib/insights.mjs';
 
 const Queue = lazy(() => import('./auto-apply'));
 const Apply = lazy(() => import('./apply'));
@@ -55,7 +58,7 @@ function JobCredits({jobs}) {
       {license && <> (<a href={license} target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)</>}</React.Fragment>)}</div>;
 }
 
-import {OneTapButton} from './one-tap-button';
+import {JobAction} from './one-tap-button';
 import {manualForm,oneTapJob,oneTapKey} from './lib/one-tap.mjs';
 const ApplyPage = lazy(() => import('./apply-page'));
 const Tracker = lazy(() => import('./tracker'));
@@ -98,7 +101,7 @@ function Privacy() {
     catch { setError('This browser blocked deletion. Clear site data in your browser settings.'); }
   }
   return <footer><div className="wrap footer">
-    <span><LockKeyhole size={14}/> Your data stays in this browser.</span>
+    <span><LockKeyhole size={14}/> {oneTapKey()?'Private 1-tap sends your application to your cloud service.':'Your data stays in this browser until you share it.'}</span>
     <nav aria-label="Footer">{supportLinks.map(([href,label]) =>
       <a key={href} href={href+'/'} aria-current={path === href ? 'page' : undefined}>{label}</a>)}</nav>
     <button onClick={() => modal.current?.showModal()}>Privacy &amp; data</button>
@@ -106,11 +109,11 @@ function Privacy() {
       <div className="sheet-head"><h2 id="privacy-heading">Privacy &amp; data</h2>
         <button aria-label="Close privacy" className="icon" onClick={() => modal.current?.close()}><X size={18}/></button></div>
       <p>Searches, resume matching and document preparation run on this device. Optional AI ranks work examples only when you request it and Chrome has a local model available. Your saved jobs, recent views, saved resumes, answers, queue preferences and tracked application packs stay in this browser. People using the same browser profile can access them.</p>
-      <p>The host receives ordinary connection details and requests for public pages and job files. Search text, documents and tracker records are never sent to AspirantsForYou. There are no analytics or advertising scripts.</p>
-      <p>Job sites have their own privacy policies. You choose what to share with the desktop extension or an employer. Clearing site data leaves downloads, extension data and other browser profiles untouched.</p>
+      <p>The host receives ordinary connection details and requests for public pages and job files. Search text stays on this device.{oneTapKey() && <> Private 1-tap Apply sends your selected file, approved answers and job to your cloud service. The service keeps application history for duplicate checks.</>} There are no analytics or advertising scripts.</p>
+      <p>Job sites have their own privacy policies. You choose what to share with the desktop extension or an employer. Clearing site data leaves downloads, extension data, private cloud records and other browser profiles untouched.</p>
       <div className="actions">
         <button onClick={() => download('aspirantsforyou-local-data.json', JSON.stringify(Object.fromEntries(
-          ['profiles','profile','searchPresets','skipped','focusCountry','strongThreshold','reminders','resumes','defaultResumeId','saved','recent','tracker','autopilot'].map(key => [key,readLocal(key,key === 'profile' ? {} : key==='defaultResumeId'?'':[])]))),'application/json')}>Download my data</button>
+          ['profiles','profile','searchPresets','skipped','jobPreferences','focusCountry','strongThreshold','reminders','resumes','defaultResumeId','saved','recent','tracker','autopilot'].map(key => [key,readLocal(key,key === 'profile' ? {} : key==='defaultResumeId'?'':[])]))),'application/json')}>Download my data</button>
         <button className="delete-local" onClick={clear}>Clear all site data</button>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -119,13 +122,23 @@ function Privacy() {
 }
 
 
-function JobMeta({job}) {
+function PostingAge({job,now}) {
+  const old=['old','older'].includes(postingAge(job,now));
+  const age=postedLabel(postedTime(job.posted),now) || job.postedDay || 'Date unconfirmed';
+  return <span className={old?'old-posting':undefined}>{old && 'Older than 30 days · '}{age}</span>;
+}
+
+function JobMeta({job,filter}) {
   const type = employmentType(job);
   const location = locationSummary(job);
   const hourlySchedule = job.salary?.interval==='hour' && ['full-time','part-time'].includes(type);
   return <div className="job-meta">
     {location && <span className={location!==job.location?'multi-place':undefined} title={job.location}><MapPin size={14}/>{location}</span>}
-    {job.workplace && <span><Globe2 size={14}/>{job.workplace==='hybrid'?'Hybrid':job.workplace==='onsite'?'Onsite':job.remoteEligibility === 'worldwide' ? 'Worldwide remote' : 'Remote'}</span>}
+    {['hybrid','onsite','remote'].includes(job.workplace) && <span><Globe2 size={14}/>{job.workplace==='hybrid'?'Hybrid':job.workplace==='onsite'?'Onsite':job.remoteEligibility === 'worldwide' ? 'Worldwide remote' : 'Remote'}</span>}
+    {canadaEligibility(job) && <span>{canadaEligibility(job)}</span>}
+    {['entry','experienced','senior','leadership'].includes(job.level) && <span>{job.level==='entry'?'Entry level':employmentLabel(job.level)}</span>}
+    {Number.isFinite(job.discovery?.experience) && <span>{job.discovery.experience}+ years</span>}
+    {paySignal(job,filter) && <span>{paySignal(job,filter)}</span>}
     {type && <span><BriefcaseBusiness size={14}/>{employmentLabel(type)}{hourlySchedule && ' schedule'}</span>}
   </div>;
 }
@@ -141,25 +154,36 @@ function ReviewPath({scored}:{scored:boolean}) {
   </ol>;
 }
 
-function MatchHighlights({job,score,fit,hasResume,open}:{job:any,score:number|null,fit:ReturnType<typeof skillFit>,hasResume:boolean,open:()=>void}) {
-  const hits=fit?.hits.slice(0,3) ?? [];
-  const gap=fit?.gaps[0];
-  return <div className="flight-evidence">
-    {hits.map(term=><span key={term}><Check size={17}/>{term}</span>)}
-    {gap && <span className="to-review"><Flag size={15}/>Check · {gap}</span>}
-    {!hits.length && !gap && <span>
-      {job.metadataOnly ? 'The job description is needed to estimate a match.'
-       : !hasResume ? 'Add a resume to check your match on this device.'
-       : score==null ? 'No comparable requirements in this listing.'
-       : 'Match estimated from the available job requirements.'}
-    </span>}
-    {score!=null && <details className="match-why">
+function Evidence({rows,excerpt=false,featured=false}) {
+  const found=rows.filter(row=>row.evidence);
+  const missing=rows.filter(row=>!row.evidence);
+  return <>
+    {found.length ? <span className="found-skills"><Check size={16}/> {featured?'Found · ':''}{found.slice(0,3).map(row=>row.skill).join(', ')}</span>
+      : <span>No supporting evidence found</span>}
+    {!!missing.length && <span className="to-review"><Flag size={15}/> No evidence · {missing.slice(0,2).map(row=>row.skill).join(', ')}</span>}
+    <details className="match-why">
       <summary>Why this match?</summary>
       <p>This estimate compares your resume with the available requirements. It is not an employer ATS score.</p>
-      {!!fit?.hits.length && <p>Found in your resume · {fit.hits.join(', ')}</p>}
-      {!!fit?.gaps.length && <p>Unverified in your resume · {fit.gaps.join(', ')}</p>}
-      {job.descriptionTruncated && <p>This listing provides an excerpt only.</p>}
-    </details>}
+      {excerpt && <p>Only an excerpt was available.</p>}
+      {found.map((row,i)=><p key={i}><b>{row.skill}</b> · “{row.evidence}”</p>)}
+      {!!missing.length && <p>No resume evidence for {missing.map(row=>row.skill).join(', ')}. Check these requirements before applying.</p>}
+    </details>
+  </>;
+}
+
+function MatchHighlights({job,score,evidence,hasResume,open,followed,now,filter,country}) {
+  const confirmedCountry=country!=='worldwide' && job.countries?.includes(country) &&
+    (job.workplace!=='remote' || job.remoteEligibility==='restricted');
+  return <div className="flight-evidence">
+    {score!=null ? <Evidence rows={evidence} excerpt={job.descriptionTruncated} featured/> : <>
+      {followed && <span><Check size={16}/>Followed company</span>}
+      {postingAge(job,now)==='fresh' && <span><Check size={16}/>Posted within 30 days</span>}
+      {confirmedCountry && <span><Check size={16}/>{countries.get(country)} listed</span>}
+      {filter.workplace && job.workplace && <span><Check size={16}/>Work mode matches</span>}
+      {job.metadataOnly ? <span>Full description unavailable here.</span>
+        : !hasResume ? <span>Compare your resume privately on this device.</span>
+        : <span>No comparable requirements in this listing.</span>}
+    </>}
     <button type="button" className="inspect-role" onClick={open}>View role <ArrowUpRight size={15}/></button>
   </div>;
 }
@@ -293,14 +317,27 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   },[]);
   const [personal,setPersonal]=useState(matchesEntry);
   const countrySelected=useRef(false);
-  const preferredCountry=readLocal('focusCountry','worldwide');
-  const [country, setCountry] = useState(personal && countries.has(preferredCountry)?preferredCountry:initialCountry);
+  const home=path==='/' || path==='/jobs';
+  const [initialPreferences]=useState(()=>readJobPreferences());
+  const [remembered,setRemembered]=useState(!!initialPreferences);
+  const preferredCountry=initialPreferences?.country ?? 'canada';
+  // Deep links, saved jobs and dedicated landing pages take priority over defaults.
+  const sameRegion=!landing && initialCountry!=='worldwide' && initialCountry===initialPreferences?.country;
+  const usePreferences=(home || matchesEntry || sameRegion) && location.hash!=='#direct' && location.hash!=='#saved';
+  const [country, setCountry] = useState(usePreferences && initialPreferences ? preferredCountry :
+    usePreferences && (home || matchesEntry) ? preferredCountry : initialCountry);
+  const [isFollowed]=useState(()=>following(companies()));
+  const [starter,setStarter]=useState(usePreferences && home && !initialPreferences);
   const defaults = { ...discoveryDefaults, role:'', days:'', query: '', workplace: segment === 'remote' ? 'remote' : '', sponsorship: '', type: '', level: '', location: '', industry: '', since: '', relocation: false, minSalary: '', currency: '', tap: '' };
   // Keep landing filters distinct from blank defaults. They trigger the
   // regional index like manual filters and Reset can remove them.
   const [defaultSite,setDefaultSite]=useState(location.hash!=='#direct');
   const [chosenFilter, updateFilter] = useState(() => ({
     ...defaults,
+    ...(usePreferences && initialPreferences && {
+      role:initialPreferences.role,query:initialPreferences.query,workplace:initialPreferences.workplace,
+      type:initialPreferences.type,currency:initialPreferences.currency,minSalary:initialPreferences.minSalary,payPeriod:initialPreferences.payPeriod,
+    }),
     ...(landing && {role:landing.role, query:landing.query, location:landing.location}),
     ...(location.hash==='#direct' && {destination:'direct'}),
   }));
@@ -339,7 +376,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const manifest = snapshot?.feed;
   // Keep the initial employer view out of Saved, history, Matches and
   // specialty landings. A deliberate site choice travels with the search.
-  const preferEmployers = defaultSite && list==='feed' && !personal && !landing &&
+  const preferEmployers = defaultSite && !chosenFilter.role && !chosenFilter.query.trim() && !starter && !(home && remembered) && list==='feed' && !personal && !landing &&
     segment!=='remote' && segment!=='sponsorship';
   const directFiles=employerFiles(manifest,key);
   const employerDefault = preferEmployers && directFiles.length>0;
@@ -366,7 +403,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     else {setComparisons([...comparisons,job]);setNotice('');
       if(comparisons.length)requestAnimationFrame(()=>document.querySelector('.ck-comparison')?.scrollIntoView({block:'center'}));}
   }
-  const [explore,setExplore] = useState(false);
+  const [explore,setExplore] = useState<boolean|null>(null);
   const [versions,setVersions] = useState<any[]>(() => readLocal('resumes', []));
   const [base,setBase] = useState(()=>preferredResume(versions));
   const [inlineQueue,setInlineQueue]=useState<Record<string,unknown>|null>(null);
@@ -392,12 +429,15 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   },[navigation]);
   useEffect(()=>{if(list!=='saved' && location.hash==='#saved')history.replaceState(null,'',location.pathname);},[list]);
   const [sort,setSort]=useState('');
-  const [includeLinks,setIncludeLinks]=useState(false);
+  const [includeLinks,setIncludeLinks]=useState<boolean|null>(null);
   const estimate = React.useMemo(()=>selectedResume?.text ? listingMatcher(selectedResume.text) : null,[selectedResume?.text]);
   const closeness = React.useMemo(()=>titleHint(selectedResume?.text ?? ''),[selectedResume?.text]);
   const canSortPay=/^[A-Z]{3}$/.test(filter.currency);
+  // Browse by freshness even with a saved default. A deliberate, temporary
+  // resume comparison and the Matches tab prioritize evidence instead.
+  const comparing=estimate && (matching || !selectedResume?.id);
   const order = sort && !(sort==='match' && !estimate || sort==='salary' && !canSortPay)
-    ? sort : estimate ? 'match' : 'recommended';
+    ? sort : comparing ? 'match' : 'recommended';
   const orderByMatch = order==='match' && list==='feed';
   const filteredMatch = (job: any) => {
     if (!estimate || !minMatch) return true;
@@ -415,11 +455,11 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
       setSort(''); setMinMatch(null);
       // A deliberate country choice and country-specific pages take
       // precedence over the general region preference in Settings.
-      if(matches && !countrySelected.current && (path==='/' || path==='/jobs') && countries.has(preferredCountry))
+      if(matches && initialPreferences && !countrySelected.current && (path==='/' || path==='/jobs') && countries.has(preferredCountry))
         setCountry(preferredCountry);
     }
     detailRequest.current?.abort(); setOpening(''); setSelection(null);
-    setList('feed'); setPersonal(matches); setExplore(false); setCount(batch);
+    setList('feed'); setPersonal(matches); setExplore(null); setCount(batch);
   }
   useEffect(()=>{
     const restore=()=>switchView(location.pathname.replace(/\/+$/,'')==='/jobs/matches',false);
@@ -432,23 +472,42 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const files = region?.employerPage ? directFiles : manifest?.segments[key] ?? [];
   const searchResults = region?.index;
   const busy = loading || more || (!region && !feedError);
+  function remember(region:string,values:Record<string,unknown>) {
+    if(!saveJobPreferences(region,values)){
+      setNotice('Could not remember these preferences. Check the pay range or browser storage.');
+    } else setRemembered(true);
+  }
+  function selectCountry(value:string){
+    countrySelected.current=true;
+    setCountry(value);setStarter(false);
+    remember(value,{});
+  }
   function set(name:string, value:string|boolean) {
     detailRequest.current?.abort(); setOpening(''); setSelection(null);
-    setError(''); setExplore(false);
+    setError(''); setExplore(null);
     if (name==='destination') {
       setDefaultSite(false);
       setIncludeLinks(!value && !!directFiles.length);
     }
-    updateFilter(previous => ({ ...previous, [name]: value,
-      ...(name === 'currency' ? {minSalary:'',maxSalary:''} : {}),
-      ...(name === 'since' ? { days:'' } : name === 'days' ? { since:'' } : {}) }));
+    const next={...chosenFilter,[name]:value,
+      ...(name==='currency'?{minSalary:'',maxSalary:'' as const}:{}),
+      ...(name==='since'?{days:''}:name==='days'?{since:''}:{})};
+    updateFilter(next);
+    if (['role','workplace','type','currency','minSalary','payPeriod'].includes(name)){
+      setStarter(false);
+      if (name!=='currency'||!value||/^[A-Z]{3}$/.test(String(value))) {
+        remember(country,{[name]:value,...(name==='currency'?{minSalary:''}:{})});
+      }
+    }
     setCount(batch);
   }
-  function reset(keepSearch=false) {
+  function reset(keepSearch=false,clearRemembered=false) {
+    if(clearRemembered) remember(keepSearch?country:initialCountry,defaults);
     detailRequest.current?.abort(); setOpening(''); setSelection(null);
-    if (!keepSearch) { setCountry(initialCountry); countrySelected.current=false; }
-    setDefaultSite(true); setIncludeLinks(false); setSort('');
-    setExplore(false); setError(''); updateFilter(keepSearch ? {...defaults,query:filter.query} : defaults);
+    if (!keepSearch) { setCountry(initialCountry); countrySelected.current=true; }
+    setStarter(false);
+    setDefaultSite(true); setIncludeLinks(null); setSort('');
+    setExplore(null); setError(''); updateFilter(keepSearch ? {...defaults,query:filter.query} : defaults);
     setExcluded(''); setMinMatch(''); setCount(batch);
   }
   const check = React.useCallback(async (manual = false) => {
@@ -462,6 +521,8 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
       const next:Feed = await response.json();
       if (controller.signal.aborted) return;
       if (!validFeed(next)) throw new Error();
+      // Only fall back on first use if there is no Canadian collection at all.
+      if (!manifest && (starter || matchesEntry && !initialPreferences) && !countrySelected.current && !next.segments.canada?.length) setCountry('worldwide');
       if (!manifest || postedTime(next.refreshed) > postedTime(manifest.refreshed) ||
           next.refreshed===manifest.refreshed && latestSourceAttempt(next)>latestSourceAttempt(manifest)) {
         setPending(current => current && postedTime(current.refreshed) > postedTime(next.refreshed) ? current : next);
@@ -472,7 +533,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     } finally {
       if (!controller.signal.aborted) { setChecking(false); checkRequest.current = null; }
     }
-  }, [manifest,!!region]);
+  }, [manifest,!!region,starter]);
   useEffect(() => {
     if (!manifest) void check();
     const visible = () => { if (!document.hidden) void check(); };
@@ -529,8 +590,15 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const eligible = minMatch ? available.filter(filteredMatch) : available;
   const sorted = (items:any[]) => {
     if (list!=='feed') return items;
-    const ranked=rankListings(items,now,orderByMatch ? matchFor : undefined,order,filter,orderByMatch ? closeness : undefined);
-    return order==='recommended' && filter.destination==='direct' ? mixEmployerPortals(ranked) : ranked;
+    const rank=(job:any)=>filter.query.trim() ? searchRelevance(job,filter.query) :
+      starter && country==='canada' ? (isFollowed(job)?2: Number(['qa','software','ai'].some(role=>matchesJob(job,{role},now)))) : 0;
+    const ranked=rankListings(items,now,orderByMatch ? matchFor : undefined,order,filter,orderByMatch ? closeness : undefined,rank);
+    if (orderByMatch && !sort) {
+      // A high score on a month-old posting cannot displace a fresh match.
+      const stale=new Set(ranked.filter(job=>['old','older'].includes(postingAge(job,now))));
+      ranked.sort((a,b)=>Number(stale.has(a))-Number(stale.has(b)));
+    }
+    return ranked;
   };
   // Preserve employer links and every filter without mixing incomplete
   // entries into jobs that can already be reviewed. An explicit portal
@@ -540,8 +608,9 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     const links = items.length - described.length;
     const directLinks = links && searchResults ? items.filter(job=>!hasDescription(job) && !!resolveAtsUrl(job)).length : 0;
     const mixed = !!links && !!described.length;
-    return {items:sorted(mixed && !includeLinks ? described : items),links,mixed,directLinks};
+    return {items:sorted(mixed && !showLinks ? described : items),links,mixed,directLinks};
   };
+  const showLinks=includeLinks ?? (!!filter.query.trim() || starter && country==='canada' || (home || sameRegion) && remembered);
   const exact=splitLinks(eligible.filter(roleFits));
   const filtered=exact.items;
   const localJobs = list==='recent'?recent:saved;
@@ -555,11 +624,19 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const sdet = remainingTerms !== null;
   // Keep the original query, exact count, other terms and filters intact.
   // Related results are a separate view. They never seed the review queue.
-  const alternatives=splitLinks(noMatches && remainingTerms !== null && (!filter.role || filter.role === 'qa')
-    ? eligible.filter(job=>matchesJob(job,{query:remainingTerms,role:'qa'},now)) : []);
+  const words=filter.query.trim();
+  const relaxedRole=filter.role || (testingQuery(words)?'qa':'');
+  const withoutWords=noMatches && words ? eligible.filter(job=>matchesJob(job,{role:relaxedRole},now)) : [];
+  const withoutQuery=withoutWords.length;
+  // Widen a single facet at a time. Never relax an eligibility constraint,
+  // apply the broader query to the queue or change what was typed.
+  const roleOnly=noMatches && filter.role && !withoutQuery
+    ? eligible.filter(job=>matchesJob(job,{query:words},now)) : [];
+  const relaxed=withoutQuery ? withoutWords : roleOnly.length ? roleOnly :
+    noMatches && words && !filter.role ? eligible : [];
+  const alternatives=splitLinks(relaxed);
   const related=alternatives.items;
-  const withoutQuery = noMatches && filter.query.trim()
-    ? eligible.filter(job=>matchesJob(job,{role:filter.role},now)).length : 0;
+  const relaxedLabel=roleOnly.length?'the role family':'the search words';
   // Direct postings often have no description to score. Point to scored
   // matches on job boards under the same filters, never switch by itself.
   const boardScores = orderByMatch && filter.destination==='direct' && searchResults && !minMatch
@@ -567,7 +644,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
       && (!filter.hideApplied || !isTracked(job,started)) && matchesJob(job,{...filter,destination:''},now))
       .map(job=>matchFor(job) ?? 0).filter(score=>score>=60) : [];
   const typePrefix = filter.type && !filter.includeUnknown ? filter.type + ' ' : '';
-  const showingRelated = explore && related.length > 0;
+  const showingRelated = explore!==false && related.length > 0;
   const visible = showingRelated ? related : filtered;
   const {links,mixed,directLinks}=showingRelated ? alternatives : exact;
   const place = country === 'worldwide' ? 'worldwide' : 'in ' + countries.get(country);
@@ -575,20 +652,21 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     detailRequest.current?.abort(); setOpening(''); setSelection(null); setCount(batch); setExplore(value);
     requestAnimationFrame(()=>document.getElementById(value?'related-heading':'no-match-heading')?.focus());
   }
-  useEffect(() => { setExplore(false); },[key,list,excluded,minMatch,version,manifest?.release]);
+  useEffect(() => { setExplore(null); },[key,list,excluded,minMatch,version,manifest?.release]);
   const rows = visible.slice(0,count);
   const active = selection && rows.some(job => job.id === selection.id) ? selection : null;
   // A card can launch review without opening a separate detail screen. Keep
   // its estimate bound to that draft while avoiding idle phone previews.
   const highlighted = active ?? (compact ? applying : rows[0]);
   const [topic,setTopic]=useState('Overview');
-  const fit = highlighted && skillFit(highlighted,indexScore);
+
   // Recheck the selected role against the actual description, including
   // older saved entries that predate compact public criteria.
-  const selectedScore = React.useMemo(() => selectedResume?.text && highlighted?.description?.trim() &&
+  const report = React.useMemo(() => selectedResume?.text && highlighted?.description?.trim() &&
     !highlighted.metadataOnly && !highlighted.detailPath
-    ? scoreResume(selectedResume.text,highlighted.description,highlighted.title).score : null,
+    ? scoreResume(selectedResume.text,highlighted.description,highlighted.title) : null,
     [selectedResume?.text, highlighted?.description, highlighted?.title, highlighted?.metadataOnly, highlighted?.detailPath]);
+  const selectedScore=report?.score ?? null;
   const similar = similarOpenings(highlighted,visible);
   const [previewError,setPreviewError] = useState('');
   // A visible desktop selection should have the same description as an
@@ -643,7 +721,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   // a partial employer page nor an ordinary first page covers all matches.
   const changeScope = region && list==='feed' && region.employerPage!==employerDefault;
   const emptyEmployerPage = region?.employerPage && list==='feed' && !candidates.length;
-  const needsIndex = orderByMatch || hasFilters || changeScope || emptyEmployerPage || order==='company' || order==='salary' || order==='latest' || showFilters;
+  const needsIndex = (starter && country==='canada' || home && remembered && country!=='worldwide') || orderByMatch || hasFilters || changeScope || emptyEmployerPage || order==='company' || order==='salary' || order==='latest' || showFilters;
   // An application or selected detail belongs to its original feed. Keep it
   // intact until the user closes it or deliberately returns to the results.
   const hold = Boolean(applying || opening || (list === 'feed' && active));
@@ -653,10 +731,18 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     if (!target) return;
     const controller = new AbortController();
     setLoading(true); setFeedError('');
-    getRegion(target,key,indexed,controller.signal,preferEmployers).then(next => {
+    let partial=false;
+    getRegion(target,key,indexed,controller.signal,preferEmployers).catch(reason=>{
+      // A cold start may have a working first page but a missing compact
+      // index. Never replace an existing snapshot with an incomplete update.
+      if (controller.signal.aborted || region || !indexed || !target.segments[key]?.length) throw reason;
+      partial=true;
+      return getRegion(target,key,false,controller.signal);
+    }).then(next => {
       if (controller.signal.aborted) return;
       currentSearch.current?.abort(); setSearching(false);
-      setSnapshot(next); setPending(null); setNow(Date.now()); setError('');
+      setSnapshot(next); setPending(null); setNow(Date.now());
+      setError(partial?'The search index could not load. You can still browse the listings already displayed.':'');
       if (list === 'feed') setSelection(null);
       if (manifest && target !== manifest) setFeedStatus('Feed updated.');
     }).catch(() => {
@@ -689,7 +775,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   async function completeSearch(explicit = true) {
     if (explicit) {
       document.getElementById('results')?.scrollIntoView();
-      setExplore(false); setList('feed'); setCount(batch); setNow(Date.now());
+      setExplore(null); setList('feed'); setCount(batch); setNow(Date.now());
     }
     if (!region || searching) return;
     setError('');
@@ -828,7 +914,8 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           countrySelected.current=true;setCountry(preset.country);setExcluded(preset.excluded);updateFilter(preset.filter);
           setMinMatch(selectedResume?preset.minMatch:'');setList('feed');
         }}/>;
-  const workplaces=['','remote','hybrid','onsite'].filter(item=>!item||styles.includes(item)||filter.workplace===item);
+  const workplaces=['','flexible','remote','hybrid','onsite'].filter(item=>!item||item==='flexible' || styles.includes(item)||filter.workplace===item);
+  const workplaceName=item=>item==='flexible'?'Remote or hybrid':employmentLabel(item);
   const filtersButton=<button type="button" className="flight-filters" aria-expanded={showFilters} aria-controls="job-filters" aria-label="More filters" onClick={() => setShowFilters(!showFilters)}>
             <SlidersHorizontal size={15}/>Filters{advancedCount ? ' (' + advancedCount + ')' : ''}
           </button>;
@@ -863,7 +950,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           : order==='latest' ? 'Newest posting dates first. Undated jobs follow.'
           : filter.destination && filter.destination!=='board' ? 'Direct links only. Scoring needs a job description.'
           : preferEmployers && manifest?.employerPages && region ? 'No direct employer feed here. Showing all sources.'
-          : 'Recent jobs with descriptions first.'}</span>
+          : 'Fresh matches first. Older postings follow.'}</span>
       </div>}
       </div>;
   if (inlineQueue) return <div className="wrap apply-page">
@@ -883,22 +970,27 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
       <span><Sparkles size={17} aria-hidden="true"/> Your job search</span>
       <h1>{heading==='Find jobs'?<>Your next <em>move.</em></>:heading}</h1>
       </div>
+      {home && list==='feed' && !matching && <FirstSteps home preferences={remembered} resume={preferredResume(versions)}/>}
         <form className="search" onSubmit={event => { event.preventDefault(); void completeSearch(); }}>
           <label className="query"><Search size={19}/><input aria-label="Job title, skill, or company" placeholder="Job title, skill, or company" value={filter.query} onChange={event => set('query', event.target.value)}/></label>
-          <label className="country"><MapPin size={18}/><select aria-label="Country" value={country} onChange={event => {countrySelected.current=true;setCountry(event.target.value);}}>{[...countries].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
+          <label className="country"><MapPin size={18}/><select aria-label="Country" value={country} onChange={event => selectCountry(event.target.value)}>{[...countries].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
           <label className="when"><Clock3 size={17}/><select aria-label="Date posted" value={filter.since ? 'custom' : filter.days} onChange={e => datePosted(e.target.value)}>{dateOptions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
           {!compact && filtersButton}
           <button className="primary" aria-label="Search jobs">Search jobs <ArrowRight size={17}/></button>
         </form>
     </section>
     <section className="wrap results" id="results">
+      {home && list==='feed' && !matching && <p className="search-guidance">
+        {starter ? <>Choose your country, role and work mode. {country==='canada'?'Fresh openings at followed companies come first when available.':'No Canadian feed is available. Showing worldwide listings.'}</> :
+          <>Country, role, work mode, job type and pay filters are remembered on this device. <a href="/profile/#preferences">Edit preferences</a></>}
+      </p>}
       <div className="flight-tools">
       <div className="search-controls">
         <div className="filter-bar">
           <label><select aria-label="Job role" value={filter.role} onChange={e => set('role',e.target.value)}><option value="">All roles</option>{roleOptions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={15}/></label>
           {compact && filtersButton}
-          <label className="quick"><select aria-label="Quick filter by workplace" value={filter.workplace} onChange={e=>set('workplace',e.target.value)}>
-            {workplaces.map(item=><option key={item} value={item}>{employmentLabel(item)||'Workplace'}</option>)}
+          <label className="quick work-mode"><select aria-label="Quick filter by workplace" value={filter.workplace} onChange={e=>set('workplace',e.target.value)}>
+            {workplaces.map(item=><option key={item} value={item}>{workplaceName(item)||'Work mode'}</option>)}
           </select><ChevronDown size={15}/></label>
           <label className="quick"><select aria-label="Quick filter by job type" value={filter.type} onChange={e=>set('type',e.target.value)}>
             {['',...employmentOptions].map(item=><option key={item} value={item}>{employmentLabel(item)||'Job type'}</option>)}
@@ -977,7 +1069,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
         <label>Exclude keywords<input maxLength={240} placeholder="Comma separated" value={filter.mustExclude} onChange={e=>set('mustExclude',e.target.value)}/></label>
         <label className="check"><input type="checkbox" checked={!!filter.hideApplied} onChange={e=>set('hideApplied',e.target.checked?'yes':'')}/> Hide applications in progress or sent</label>
         <label className="check"><input type="checkbox" checked={!!filter.includeUnknown} onChange={e=>set('includeUnknown',e.target.checked?'yes':'')}/> Include unconfirmed hours or work arrangements</label>
-        <label>Workplace<select value={filter.workplace} onChange={event => set('workplace', event.target.value)}>{workplaces.map(item => <option key={item} value={item}>{employmentLabel(item) || 'Any workplace'}</option>)}</select></label>
+        <label>Workplace<select value={filter.workplace} onChange={event => set('workplace', event.target.value)}>{workplaces.map(item => <option key={item} value={item}>{workplaceName(item) || 'Any workplace'}</option>)}</select></label>
         {['remote','hybrid','onsite'].some(item=>!styles.includes(item)) && <small className="muted">Only workplace types reported in this selection are shown. An active filter stays visible until cleared.</small>}
         <label>Sponsorship<select value={filter.sponsorship} onChange={event => set('sponsorship', event.target.value)}><option value="">Any status</option>{Object.entries(sponsorshipLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
         <label>Employment type<select value={filter.type} onChange={event => set('type', event.target.value)}>{['', ...employmentOptions].map(item => <option key={item} value={item}>{employmentLabel(item) || 'Any type'}</option>)}</select></label>
@@ -991,7 +1083,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
         <label>Exclude companies (comma separated)<input value={excluded} onChange={event => setExcluded(event.target.value)} /></label>
         {!!selectedResume && <>
         <label>Minimum resume match (%)<input disabled={!selectedResume} type="number" min="0" max="100" value={minMatch} onChange={event => setMinMatch(event.target.value)}/></label></>}
-      </div><div className="actions"><button onClick={() => reset(true)}>Clear filters</button><button className="primary" onClick={() => setShowFilters(false)}>Show jobs</button></div></div>
+      </div><div className="actions"><button onClick={() => reset(true,true)}>Clear filters</button><button className="primary" onClick={() => setShowFilters(false)}>Show jobs</button></div></div>
       {(needsIndex || searchResults || list === 'saved' || country !== initialCountry) &&
         <div className="search-summary"><span className="muted results-count" role="status">{searching || opening || busy ? 'Loading…' : list === 'feed' && !searchResults ? rows.length + ' loaded' : showingRelated ? '0 direct matches' : filtered.length + (filtered.length === 1 ? ' result' : ' results')}</span>
           {!searching && !opening && !busy && visible.length>rows.length &&
@@ -1005,7 +1097,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           {filter.type && <button className="filter-type" aria-label={'Remove '+filter.type+' filter'} onClick={()=>set('type','')}>
             {employmentLabel(filter.type)} <X size={13} aria-hidden="true"/>
           </button>}
-          {(hasFilters || country !== initialCountry) && <button className="reset" onClick={() => reset()}>Reset</button>}</div>}
+          {(hasFilters || country !== initialCountry) && <button className="reset" onClick={() => reset(false,true)}>Reset</button>}</div>}
       {!!boardScores.length && !searching && !busy && !showingRelated && <div className="listing-links">
         {boardScores.length} job board {boardScores.length===1?'listing matches':'listings match'} your resume at 60% or more. Best estimate {Math.max(...boardScores)}%.{' '}
         <button className="direct-toggle" onClick={()=>set('destination','')}>Show all sources <ArrowRight size={15}/></button>
@@ -1017,25 +1109,30 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
         }}>Show direct jobs without a minimum <ArrowRight size={15}/></button>
       </div>}
       {list==='feed' && !!links && !searching && !busy && <div className="listing-links">
-        {mixed && !includeLinks && directLinks>0 && !showingRelated && <button className="direct-toggle" onClick={()=>set('destination','direct')}>
+        {mixed && !showLinks && directLinks>0 && !showingRelated && <button className="direct-toggle" onClick={()=>set('destination','direct')}>
           <ArrowUpRight size={16}/> Find direct jobs · {directLinks} {directLinks===1?'needs':'need'} a description
         </button>}
-        {mixed ? <label className="check"><input type="checkbox" checked={includeLinks} onChange={event=>{
+        {mixed ? <label className="check"><input type="checkbox" checked={showLinks} onChange={event=>{
           detailRequest.current?.abort();setOpening('');setSelection(null);setCount(batch);setIncludeLinks(event.target.checked);
         }}/> Include {links} {links===1?'link':'links'} without a description{searchResults?'':' on loaded pages'}</label>
         : <span>These listings only include links. Check the employer’s requirements before preparing a draft.</span>}
       </div>}
       {error && <p role="alert">{error}</p>}
-      {showingRelated && <div className="related-banner">
-        <div><h3 id="related-heading" tabIndex={-1}>{related.length} related {typePrefix}QA {related.length===1?'role':'roles'} {place}</h3>
-          <p>“{filter.query.trim()}” has no direct matches. The review queue keeps your original search.</p></div>
+      {showingRelated && <div className="related-banner" role="status">
+        <div><h3 id="related-heading" tabIndex={-1}>No exact matches{words && <> for “{words}”</>} {place}</h3>
+          <p>Showing {related.length} {typePrefix}{related.length===1?'job':'jobs'} without {relaxedLabel}. Other filters still apply. The review queue keeps your original search.</p>
+          {correction && <button onClick={()=>set('query',correction)}>Did you mean {correction}?</button>}
+          {!!withoutQuery && <button onClick={()=>set('query','')}>Clear search and show {withoutQuery} {typePrefix}{withoutQuery===1?'job':'jobs'} {place}</button>}
+        </div>
         <button onClick={()=>toggleRelated(false)}>Back to search</button>
       </div>}
       <div className={'job-layout' + (!rows.length ? ' no-listings' : '')}>
-        <div className="job-list">
+        <div className="job-list" id="openings">
           {rows.map((job, index) => {
             const score=highlighted?.id===job.id && !highlighted.detailPath ? selectedScore : matchFor(job);
             const featured=index===0 && !active;
+            const evidence=score==null?[]:highlighted?.id===job.id && report ? report.breakdown :
+              estimate?.explain(indexById.get(job.id)?.matchCriteria ? indexById.get(job.id) : job) ?? [];
             const single=oneTapJob(job);
             const closed=isExpired(job,now);
             const open=()=>void choose(job);
@@ -1047,10 +1144,11 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
               <p className="company">{job.company}</p>
             </div>
             <div className="job-facts">
-              <JobMeta job={job}/>
+              <JobMeta job={job} filter={filter}/>
               {!!filter.includeUnknown && (filter.type && !employmentType(job) || filter.workplace && !job.workplace) &&
                 <p className="muted">Unconfirmed · {[filter.type && !employmentType(job) && 'employment type',filter.workplace && !job.workplace && 'workplace'].filter(Boolean).join(', ')}</p>}
-              {job.salaryText && <p className="salary">{job.salaryText}</p>}
+              {publishedPay(job) && <p className="salary">{publishedPay(job)}</p>}
+              {!featured && score!=null && <div className="row-evidence"><Evidence rows={evidence} excerpt={job.descriptionTruncated}/></div>}
               {['available', 'conditional'].includes(job.sponsorship.status) && <p className="sponsored-role">Visa sponsorship · {sponsorshipLabels[job.sponsorship.status]}</p>}
             </div>
             {score!=null && <strong className="job-estimate" title="Estimated resume-to-job match">
@@ -1058,22 +1156,18 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
             </strong>}
             <button className="save" aria-label={saved.some(item => item.id === job.id) ? 'Unsave' : 'Save'} aria-pressed={saved.some(item => item.id === job.id)} onClick={() => void toggleSave(job)}><Bookmark size={19}/></button>
             <div className="job-date">
-              <span>{closed ? 'Expired' : postedLabel(postedTime(job.posted),now) || job.postedDay || 'Date unconfirmed'}</span>
+              {closed ? <span>Expired</span> : <PostingAge job={job} now={now}/>}
               <SourceLink job={job}/>
             </div>
-            {featured && <MatchHighlights job={job} score={score} fit={highlighted?.id===job.id ? fit : skillFit(job,indexScore)} hasResume={!!selectedResume} open={open}/>}
+            {featured && <MatchHighlights job={job} score={score} evidence={evidence} filter={filter} country={country} followed={isFollowed(job)} now={now} hasResume={!!selectedResume} open={open}/>}
             <div className="job-foot">
-              {featured && !single && !closed && <ReviewPath scored={score!=null}/>}
+              {featured && !single && !manualForm(job) && !closed && <ReviewPath scored={score!=null}/>}
               {!closed && <div className="job-apply">
-                <OneTapButton job={job} notice={setNotice} changed={()=>setTracking(n=>n+1)}/>
-                {manualForm(job) && <a className="open-form" href={manualForm(job)} target="_blank" rel="noopener noreferrer">Open form <ArrowUpRight size={14}/></a>}
-                <button className={single?'review-card':reviewDestination(job,now)?'apply-card short-apply':'apply-card'} disabled={opening === job.id} onClick={() => void choose(job,true)}>
-                  {single ? 'Review first' : oneTapKey() ? 'Prepare documents' : reviewDestination(job,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={featured?19:16}/>
-                </button>
-                {featured && !single && <small><LockKeyhole size={13}/> You review before sending</small>}
+                <JobAction job={job} notice={setNotice} changed={()=>setTracking(n=>n+1)}
+                  disabled={opening===job.id} prepare={()=>void choose(job,true)}/>
               </div>}
             </div>
-            <JobTools job={job} estimate={score} match={indexScore} status={status} records={records} skip={skip} compare={compare}
+            <JobTools job={job} prepare={single||manualForm(job)?()=>void choose(job,true):null} estimate={score} match={indexScore} status={status} records={records} skip={skip} compare={compare}
               selected={comparisons.some(item=>item.id===job.id)} country={country} queued={queued.has(job.id)} notice={setNotice}/>
             </article>
             {featured && !compact && resultTools}
@@ -1097,7 +1191,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
               {filter.destination && <button onClick={()=>set('destination','')}>Search all application sites</button>}
               {correction && <button className="primary" onClick={()=>set('query',correction)}>Did you mean {correction}?</button>}
               {!!related.length && <button className="primary" onClick={() => toggleRelated(true)}>
-                Explore {related.length} related {typePrefix}QA {related.length === 1 ? 'role' : 'roles'} {place} <ArrowRight size={15}/>
+                Explore {related.length} related {typePrefix}{related.length === 1 ? 'role' : 'roles'} {place} <ArrowRight size={15}/>
               </button>}
               {country !== 'worldwide' && <button onClick={() => {countrySelected.current=true;setCountry('worldwide');}}>
                 {filter.destination && !['direct','board'].includes(filter.destination) ? 'Search '+filter.destination+' worldwide' : sdet ? 'Search SDET worldwide' : 'Search worldwide'} <Globe2 size={15}/></button>}
@@ -1138,25 +1232,29 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
             <Brand company={highlighted.company}/>
             <div><h3>{highlighted.title}</h3><strong>{highlighted.company}</strong></div>
           </div>
-          <JobMeta job={highlighted}/>
-          {highlighted.salaryText && <p className="salary"><Coins size={16}/> {highlighted.salaryText}</p>}
+          <JobMeta job={highlighted} filter={filter}/>
+          <p className="salary"><Coins size={16}/> {publishedPay(highlighted) || 'Salary · Not listed'}</p>
+          <p className="listing-date"><PostingAge job={highlighted} now={now}/> · {highlighted.source}</p>
+          {!highlighted.detailPath && (!hasDescription(highlighted) || highlighted.descriptionTruncated) &&
+            <div className="description-warning">
+              <p>{highlighted.descriptionTruncated?'Only an excerpt is available.':'The employer’s full description and requirements are unavailable here.'}</p>
+              {safeHttps(highlighted.applyUrl) && <a href={safeHttps(highlighted.applyUrl)} target="_blank" rel="noopener noreferrer">
+                {reviewDestination(highlighted,now)?'Open employer listing':'Open original listing'} <ArrowUpRight size={14}/>
+              </a>}
+            </div>}
           {selectedScore!=null && <div className="job-estimate match-card">
             <div className="match-ring"><svg viewBox="0 0 48 48" aria-hidden="true">
               <circle cx="24" cy="24" r="21"/><circle cx="24" cy="24" r="21" pathLength={100} strokeDasharray={selectedScore+' 100'}/>
             </svg><strong>{selectedScore}%</strong></div>
             <div> estimated resume-to-job match
-              {fit && fit.hits.length>0 && <div className="match-tags">{fit.hits.slice(0,3).map(term=><span key={term}><Check size={14}/>{term}</span>)}</div>}
-              {highlighted.descriptionTruncated && <small>Available excerpt only</small>}
+              <div className="row-evidence"><Evidence rows={report?.breakdown ?? []} excerpt={highlighted.descriptionTruncated}/></div>
             </div>
           </div>}
           <div className="actions">
-            {!expired && <OneTapButton job={highlighted} notice={setNotice} changed={()=>setTracking(n=>n+1)}/>}
-            {!expired && manualForm(highlighted) && <a className="open-form" href={manualForm(highlighted)} target="_blank" rel="noopener noreferrer">Open form <ArrowUpRight size={14}/></a>}
-            {expired ? <span role="status">Expired</span> : <button className={oneTapJob(highlighted)?undefined:'primary'} disabled={opening===highlighted.id} onClick={() => void choose(highlighted,true)}>{oneTapJob(highlighted) ? 'Review first' : oneTapKey() ? 'Prepare documents' : reviewDestination(highlighted,now) ? 'Apply' : 'Prepare application'} <ArrowRight size={16}/></button>}
+            {expired ? <span role="status">Expired</span> :
+              <JobAction job={highlighted} notice={setNotice} changed={()=>setTracking(n=>n+1)} detail
+                prepare={()=>void choose(highlighted,true)} disabled={opening===highlighted.id}/>}
             <button className="mobile-bookmark" onClick={()=>void toggleSave(highlighted)}><Bookmark size={15}/> {saved.some(item=>item.id===highlighted.id)?'Unsave':'Save'}</button>
-            {isTracked(highlighted, records)
-              ? <a className="tracked" href="/application-tracker/"><Check size={16}/> In tracker</a>
-              : <button onClick={track}><Plus size={16}/> Track application</button>}
             <div className="detail-links"><SourceLink job={highlighted}/></div>
           </div>
           <div role="group" aria-label="Job information" className="detail-topics">
@@ -1164,8 +1262,9 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           </div>
           {topic==='Requirements' && <>
           <h4>Skills and eligibility</h4>
+          {highlighted.description && <details className="requirements-text"><summary>Read the job description</summary><p className="excerpt">{highlighted.description}</p></details>}
           {!!highlighted.skills?.length ? <p>{highlighted.skills.join(', ')}</p> : <p>Check the full listing for required skills.</p>}
-          {fit && !!fit.gaps.length && <p>Unverified in your resume · {fit.gaps.join(', ')}</p>}
+
           <p>Visa sponsorship · {sponsorshipLabels[highlighted.sponsorship.status]}</p>
           {highlighted.sponsorship.evidence && <blockquote>{highlighted.sponsorship.evidence}</blockquote>}
           <SupportDetails job={highlighted}/>
@@ -1191,30 +1290,27 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
             ['full-time','part-time'].includes(employmentType(highlighted)) &&
             <p className="muted">{highlighted.source} lists a {employmentType(highlighted)} schedule with hourly pay. Confirm contract or permanent status with the employer.</p>}
           </>}
-          {topic!=='Requirements' && <p className="muted">{oneTapJob(highlighted)
-            ? '1-tap Apply fills and submits the employer’s form for you.'
-            : approvedIntakeUrl(highlighted)
-            ? 'Approved employer · Check Autopilot for available forms. Review before sharing any documents.'
-            : resolveAtsUrl(highlighted)
-            ? 'Prepare only · Review the documents and submit on the employer’s form.'
-            : 'External listing — no direct apply. You can prepare documents and save them in Tracker.'}</p>}
-          {highlighted.remoteEligibility === 'unknown' && <p className="muted">Check location eligibility with the employer.</p>}
           {topic==='Overview' && <>
           <h4>About the role</h4>
-          {highlighted.metadataOnly && <p>{greenhouseRequest(highlighted)
-            ? 'Choose Apply, then Load from Greenhouse to request the description and see your match. Your resume stays here.'
-            : 'Apply drafts both documents from the title and your resume. Add the description for a match score and job-specific changes.'}</p>}
           {highlighted.detailPath && (previewError===highlighted.id
             ? <button onClick={() => void choose(highlighted)}>Retry loading description</button>
             : <p role="status">Loading description…</p>)}
           <p className="excerpt">{highlighted.description}{highlighted.descriptionTruncated && '…'}</p>
-          {(!highlighted.detailPath || previewError===highlighted.id) && (!highlighted.description || highlighted.descriptionTruncated) && <a className="full-listing" href={safeHttps(highlighted.applyUrl)} target="_blank" rel="noopener noreferrer">Read full listing on {portalName(highlighted.applyUrl) || highlighted.source} <ArrowUpRight size={14}/></a>}
+          {previewError===highlighted.id && <a className="full-listing" href={safeHttps(highlighted.applyUrl)} target="_blank" rel="noopener noreferrer">Read full listing on {portalName(highlighted.applyUrl) || highlighted.source} <ArrowUpRight size={14}/></a>}
           </>}
           {highlighted.relocation === 'available' && <p>Relocation assistance available</p>}
           {topic!=='Requirements' && <SupportDetails job={highlighted}/>}
           <p className="muted">{Number.isFinite(postedTime(highlighted.posted)) && <>Posted <FeedTime value={highlighted.posted} full/> · </>}{highlighted.postedDay && <>Posted {highlighted.postedDay} · </>}{highlighted.directEmployer ? 'Source snapshot' : 'Verified'} <FeedTime value={highlighted.verified} full/>
             {highlighted.expiresAt && !highlighted.sourceSnapshot && <> · Listing expires <FeedTime value={highlighted.expiresAt} full/></>}</p>
           {topic==='Source' && <a className="full-listing" href={safeHttps(highlighted.applyUrl)} target="_blank" rel="noopener noreferrer">View original listing <ArrowUpRight size={14}/></a>}
+          <details key={highlighted.id} className="detail-tracking">
+            <summary>Application tracking</summary>
+            <div className="actions">
+            {isTracked(highlighted, records)
+              ? <a className="tracked" href="/application-tracker/"><Check size={16}/> In tracker</a>
+              : <button onClick={track}><Plus size={16}/> Track application</button>}
+            </div>
+          </details>
           <JobCredits jobs={[highlighted]}/>
         </aside>}
       </div>

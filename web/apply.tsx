@@ -1,6 +1,9 @@
 import {Brand} from './brand';
 import {ApplicationSteps, HandoffPreview, useHandoffStatus, type Step} from './apply-steps';
-import {ResumeDrop, ResumeSave} from './resume-start';
+import {confirmSharedUpload,ResumeDrop,ResumeSave} from './resume-start';
+import {activeProfileId} from './lib/resume-choice.mjs';
+import {paySignal,publishedPay} from './lib/decision.mjs';
+import {readJobPreferences} from './lib/job-preferences.mjs';
 import GreenhouseImport from './greenhouse-import';
 import CandidateForm, {type PublicQuestion} from './candidate-form';
 import EmployerForm, {type FormReview} from './employer-form';
@@ -103,6 +106,10 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
   const warning = React.useMemo(() => resumeWarning(input), [input]);
   const [template,setTemplate] = useState<Template>('classic');
   const [bank] = useState(savedAnswers);
+  const [profileId]=useState(activeProfileId);
+  const [preferences]=useState(readJobPreferences);
+  const listedPay=publishedPay(job);
+  const payNote=preferences && paySignal(job,preferences);
   const suggested=React.useMemo(()=>contactSuggestions(input),[input]);
   const [corrections,setCorrections]=useState<Record<string,string>>({});
   const [answers,setAnswers]=useState(bank.answers);
@@ -309,8 +316,12 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     try {
       const text = await extractResume(file);
       if (!dialog.current?.open) return;
-      setInput(text); setVersion(''); setInputName(resumeLabel(file.name));
-      if (description.trim() || roleOnly) generate(text,'',resumeLabel(file.name));
+      const imported={id:'',name:resumeLabel(file.name),text};
+      const saved=!prepared && setVersions ? confirmSharedUpload(imported,versions,profileId) : null;
+      if (saved) { setVersions?.(saved.resumes);setBase(saved.next); }
+      const item=saved?.next ?? imported;
+      setInput(text); setVersion(item.id); setInputName(item.name);
+      if (description.trim() || roleOnly) generate(text,item.id,item.name);
     } catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
   }
@@ -461,7 +472,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       {showDirect && !opened && <button type="button" disabled={busy||generating} onClick={()=>{
         if (confirmDiscard()) showDirect();
       }}>Show direct jobs instead <ArrowRight size={15}/></button>}</p>}
-    {!paused && portal && !lookup && <p className="board-notice"><strong>{portal} · Prepare only</strong>{host} · Review the form and submit there.
+    {!paused && portal && !lookup && <p className="board-notice"><strong>{portal} · Document review</strong>{host} · Review the form and submit there.
       {portal==='Workday' && <> Use your browser’s password manager to create an account or sign in. Enter any code on Workday yourself, then continue on that tab. AspirantsForYou cannot access your email or credentials.</>}</p>}
     {prepared?.dryRun && <p role="status" className="notice">Dry run · Review your drafts locally. Employer links, extension transfer and Tracker handoff are disabled.</p>}
     {employer.notice && <p role="alert" className="notice">{employer.notice}</p>}
@@ -587,6 +598,10 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           {attachments.files ? 'Resume and cover letter ready as DOCX files on this device. Nothing uploaded.'
             : attachments.failed ? 'Could not prepare the DOCX files. Check the drafts and retry with the download buttons.'
             : draft.resumeText.trim() && draft.letterText.trim() ? 'Preparing both DOCX files locally…' : 'Complete both documents to prepare the files.'}
+        </p>}
+        {listedPay && (payNote || profile.salary) && <p className={payNote==='Below pay floor'?'notice':'muted'}>
+          Posted pay · {listedPay}{payNote && <> · {payNote}</>}.
+          {profile.salary && <> Check your salary answer against this range. The posted range never changes your saved answer.</>}
         </p>}
         <details className="answer-review"><summary>Review answers · {include?'Included':'Private'}</summary>
           {bank.error && <p role="alert">{bank.error}</p>}

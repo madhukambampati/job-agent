@@ -63,31 +63,77 @@ try{
       return fits;
     },font),'The wordmark overlaps the navigation');
   }
-  const docs=button('Documents');
+  // Cold start and a visit with preferences use only the public regional feed.
+  const demo=jobs.map((j,i)=>i===3?{...j,company:'StackAdapt',level:'senior',salary:{min:80000,max:110000,currency:'CAD',interval:'year'}}:j);
+  const canada=feed.segments.canada[0],canadaIndex=feed.indexes.canada;
+  const before=pages.get('/feed/'+canadaIndex);
+  pages.set('/feed/'+canada,demo);
+  pages.set('/feed/'+canadaIndex,demo.map(({description,...row})=>({...row,detailPath:canada})));
+  await page.goto(base+'/');
+  await page.locator('.spotlight').filter({hasText:'StackAdapt'}).waitFor();
+  assert.equal(await page.getByLabel('Country',{exact:true}).inputValue(),'canada');
+  const steps=page.getByRole('region',{name:'Get started'});
+  assert.equal(await steps.getByRole('link').count(),4);
+  await page.locator('.spotlight').getByText('Senior',{exact:true}).waitFor();
+  await page.locator('.spotlight').getByText('Canada eligibility unknown',{exact:true}).waitFor();
+  await page.locator('.spotlight').getByText('CAD 80,000–110,000 / year',{exact:true}).waitFor();
+  await page.getByLabel('Job role',{exact:true}).selectOption('qa');
+  await page.getByLabel('Quick filter by workplace').selectOption('flexible');
+  await page.getByLabel('Quick filter by job type').selectOption('full-time');
+  await page.reload();
+  await page.getByText('1 result',{exact:true}).waitFor();
+  assert.equal(await page.getByLabel('Job role',{exact:true}).inputValue(),'qa');
+  assert.deepEqual(await page.locator('.job-title').allTextContents(),['SDET D']);
+  await page.locator('.job-title').click();
+  await page.locator('.detail.visible').getByText('Python and SQL are required.',{exact:true}).waitFor();
+  for (const width of [1280,390,320]) {
+    await page.setViewportSize({width,height:844});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Details '+width);
+  }
+  await page.locator('.back-to-list').click();
+  for (const width of [320,390,1280]) {
+    await page.setViewportSize({width,height:844});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Home '+width);
+  }
+  // The matching deep link must preserve defaults. Changes on a different
+  // region must not overwrite unrelated choices with empty controls.
+  await page.goto(base+'/jobs/canada/');
+  await page.getByText('1 result',{exact:true}).waitFor();
+  assert.equal(await page.getByLabel('Quick filter by workplace').inputValue(),'flexible');
+  await page.goto(base+'/jobs/united-states/');
+  await page.getByLabel('Job role',{exact:true}).selectOption('qa');
+  const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:jobPreferences')));
+  assert.equal(prefs.type,'full-time');
+  assert.equal(prefs.workplace,'flexible');
+  await button('Reset').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:jobPreferences')).role),'');
+  await page.evaluate(()=>localStorage.clear());
+  pages.set('/feed/'+canada,jobs);pages.set('/feed/'+canadaIndex,before);
+  await page.goto(base+'/dashboard/');
+  const docs=button('More tools');
   await docs.press('Enter');
-  const studio=bar.getByRole('link',{name:'Resume Studio'});
-  await studio.waitFor();
+  const firstTool=bar.getByRole('link',{name:'Dashboard'});
+  await firstTool.waitFor();
   await page.keyboard.press('Tab');
-  assert.equal(await studio.evaluate(node=>document.activeElement===node),true);
+  assert.equal(await firstTool.evaluate(node=>document.activeElement===node),true);
   await page.keyboard.press('Escape');
   assert.equal(await docs.getAttribute('aria-expanded'),'false');
   assert.equal(await docs.evaluate(node=>document.activeElement===node),true);
   await docs.click();
-  await button('Profile menu').click();
-  assert.equal(await docs.getAttribute('aria-expanded'),'false');
+  assert.equal(await docs.getAttribute('aria-expanded'),'true');
   await bar.getByRole('link',{name:'Check extension'}).waitFor();
   await page.keyboard.press('Escape');
-  const paths=['Dashboard','Find Jobs','Autopilot','Applications','Resume Studio','Cover Letters','Interview Preparation','Profile','Settings'];
+  const paths=['Calendar','Insights','Dashboard','Find Jobs','Autopilot','Applications','Resume Studio','Cover Letters','Interview Preparation','Profile','Settings'];
   for(const [name,group] of [
-    ['Dashboard','Profile menu'],['Jobs'],['Autopilot'],['Tracker'],
-    ['Resume Studio','Documents'],['Cover Letters','Documents'],['Interview Preparation','Documents'],
-    ['Profile','Profile menu'],['Settings','Profile menu'],
+    ['Dashboard','More tools'],['Jobs'],['Saved'],['Apply'],['Autopilot','More tools'],['Tracker'],
+    ['Resume Studio','More tools'],['Cover Letters','More tools'],['Interview Preparation','More tools'],
+    ['Profile'],['Settings','More tools'],
   ]){
     if(group) await button(group).click();
     const link=bar.getByRole('link',{name,exact:true});
     const href=await link.getAttribute('href');
     await link.click();
-    await page.waitForURL(base+href);
+    if (name!=='Saved') await page.waitForURL(base+href);
     await page.locator('#main h1').first().waitFor();
     if(group) await button(group).click();
     assert.equal(await link.getAttribute('aria-current'),'page',name);
@@ -142,7 +188,7 @@ try{
   await review.click();
   await page.getByRole('dialog').getByLabel('Job title').waitFor();
   await page.keyboard.press('Escape');
-  await button('Profile menu').click();
+  await button('More tools').click();
   await bar.getByRole('link',{name:'Dashboard'}).click();
   await page.locator('.ck-next time').waitFor();
   assert.equal(await page.locator('.ck-next time').getAttribute('datetime'),nextMonth);
@@ -179,7 +225,16 @@ try{
   await button('Add to Autopilot').first().click();
   await button('Queued').waitFor();
   const dialog=page.getByRole('dialog');
-  await page.locator('.job').getByRole('button',{name:'Apply',exact:true}).click();
+  const veeva=page.locator('.job');
+  await veeva.getByRole('link',{name:'Open form'}).waitFor();
+  await veeva.locator('.job-title').click();
+  const detail=page.locator('.detail.visible');
+  await detail.getByText(/Salary · Not listed/).waitFor();
+  await detail.getByRole('link',{name:'Open employer listing'}).waitFor();
+  assert.ok(await detail.evaluate(el=>el.querySelector('.description-warning').getBoundingClientRect().top < el.querySelector('.decision-action').getBoundingClientRect().top));
+  await page.locator('.back-to-list').click();
+  if(!await veeva.locator('.job-menu').evaluate(el=>el.open))await veeva.locator('.job-menu summary').click();
+  await page.locator('.job').getByRole('button',{name:'Prepare documents',exact:true}).click();
   await dialog.getByRole('region',{name:'Role-based drafts'}).waitFor();
   assert.ok((await dialog.getByRole('textbox',{name:'Resume draft',exact:true}).inputValue()).includes(marker));
   assert.match(await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue(),/SDET position at Veeva/);
@@ -228,7 +283,7 @@ try{
     await page.setViewportSize({width,height:812});await page.waitForTimeout(120);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Match layout '+width);
   }
-  await button('Open workspace').press('Enter');
+  await button('More tools').press('Enter');
   const menu=page.getByRole('dialog',{name:'AspirantsForYou workspace'});
   await menu.getByRole('link',{name:'AspirantsForYou home'}).waitFor();
   const mobileLinks=menu.getByRole('navigation',{name:'Workspace'});
@@ -241,7 +296,14 @@ try{
   await button('Save').click();
   await button('Back to results').click();
   await page.getByRole('button',{name:'Recently viewed'}).click();
+  // Reset cleared the remembered filters. The recent list now contains
+  // both the US direct job and the Canadian listing just opened.
+  assert.equal(await page.getByLabel('Country',{exact:true}).inputValue(),'worldwide');
+  await page.getByText('2 results',{exact:true}).waitFor();
+  assert.deepEqual(await page.locator('.job-title').allTextContents(),['SDET A','SDET']);
+  await page.getByLabel('Country',{exact:true}).selectOption('canada');
   await page.getByText('1 result',{exact:true}).waitFor();
+  assert.deepEqual(await page.locator('.job-title').allTextContents(),['SDET A']);
   // A session restored with a stale or orphaned capture must clear it too.
   await page.evaluate(([key,value])=>sessionStorage.setItem(key,value),capture);
   await button('Privacy & data').click();

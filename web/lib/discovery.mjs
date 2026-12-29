@@ -58,6 +58,7 @@ export const staleVerification = (job, now = Date.now()) => {
 };
 
 const maxPostingAge = 90 * 86_400_000;
+const freshPostingAge = 30 * 86_400_000;
 export const hasDescription = job => !job.metadataOnly && (typeof job.description === 'string'
   ? !!job.description.trim() : !!job.detailPath && job.hasDescription !== false);
 
@@ -70,17 +71,31 @@ function publication(job, now) {
   return date <= now ? date : undefined;
 }
 
+function ageOf(date, now) {
+  if (date == null) return 'unknown';
+  if (now-date > maxPostingAge) return 'older';
+  return now-date > freshPostingAge ? 'old' : 'fresh';
+}
+
+export function postingAge(job, now = Date.now()) {
+  return ageOf(publication(job,now),now);
+}
+
+const ageOrder = {fresh:0, unknown:1, old:2, older:3};
+
 // Search and related results use the same ranking after all constraints.
 // Calculate each date and optional score only once, keeping the caller's
 // original array and the publisher's order for equal matches.
-export function rankListings(rows, now = Date.now(), scoreForJob, order='recommended', pay={}, hintForTitle) {
+export function rankListings(rows, now = Date.now(), scoreForJob, order='recommended', pay={}, hintForTitle, relevance) {
   const byName=order==='company' ? new Intl.Collator('en',{sensitivity:'base',numeric:true}) : null;
+  const browsing = order==='recommended' && !!relevance;
   return rows.map(job => {
     const date = publication(job, now);
-    const age = job.discovery?.evergreen ? 3 : date == null ? 1 : now - date > maxPostingAge ? 2 : 0;
+    const age = job.discovery?.evergreen ? 4 : ageOrder[ageOf(date,now)];
     return {
       job,
       age,
+      relevance: browsing ? relevance(job) : 0,
       // Salary comparisons must have a common currency and period. An
       // unconvertible range sorts last, never as a zero or exchange estimate.
       startingPay: order==='salary' && pay.currency && job.salary?.currency===pay.currency &&
@@ -97,6 +112,10 @@ export function rankListings(rows, now = Date.now(), scoreForJob, order='recomme
     if (order==='latest') return byDate;
     if (byName) return byName.compare(a.job.company,b.job.company) || byDate;
     if (order==='salary') return b.startingPay-a.startingPay || byDate;
+    // In discovery, a stale exact title must not outrank a current synonym.
+    // With no search words all relevance values tie and the newest job leads.
+    if (browsing) return a.age - b.age || b.relevance - a.relevance || byDate ||
+      a.stale - b.stale || b.hasText - a.hasText;
     return b.score - a.score || (a.score<0 ? b.hint - a.hint : 0) || a.age - b.age || a.stale - b.stale ||
       b.hasText - a.hasText || byDate ||
       Number(!!b.job.directEmployer) - Number(!!a.job.directEmployer);
@@ -122,7 +141,9 @@ export function matchesDiscovery(job, filter = {}, now = Date.now()) {
     if (filter.destination==='board' ? !boardName(job.applyUrl)
         : !portal || (filter.destination!=='direct' && filter.destination!==portal)) return false;
   }
-  if (filter.workplace && job.workplace !== filter.workplace && !(filter.includeUnknown && !job.workplace)) return false;
+  if (filter.workplace && !(filter.includeUnknown && !job.workplace)) {
+    if (filter.workplace === 'flexible' ? !['remote','hybrid'].includes(job.workplace) : job.workplace !== filter.workplace) return false;
+  }
   if (!matchesPay(job.salary, filter)) return false;
   if (!filter.industry && !filter.excludeAgencies && !filter.excludeGhosts && !selected(filter.experience)
       && !filter.commitment && !filter.companySize && !filter.companyStage && !filter.lmia && !filter.permit

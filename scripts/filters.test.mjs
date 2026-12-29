@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { indexMatcher } from '../web/lib/scoring.mjs';
 import { test } from 'node:test';
-import { classifyLocation, detectSkills, matchesJob, postedTime, relatedTestingQuery, roleOptions, testingMention, testingQuery } from '../web/lib/jobs.mjs';
+import { classifyLocation, detectSkills, matchesJob, matchesListing, postedTime, relatedTestingQuery, roleOptions, testingMention, testingQuery } from '../web/lib/jobs.mjs';
 
 test('city-only listings reach the correct country filters', () => {
   assert.deepEqual(classifyLocation('Kuala Lumpur'), ['malaysia']);
@@ -238,7 +238,7 @@ test('QA and SDET searches never promote a testing mention in a description, com
   assert.equal(testingMention({testingMention:'automated testing'}), 'automated testing');
 });
 
-test('software testing covers QA titles without broadening SDET searches', () => {
+test('strict queue filters preserve the distinction between SDET and wider QA roles', () => {
   for (const title of ['Staff Software Quality Engineer','Test Automation Engineer','QA Analyst','Analyste en assurance qualité','Testeur logiciel']) {
     for (const query of ['Software Testing','QA','quality assurance']) {
       assert.equal(testingQuery(query),'qa');
@@ -246,4 +246,43 @@ test('software testing covers QA titles without broadening SDET searches', () =>
     }
     assert.ok(!matchesJob({title}, {query:'SDET'}));
   }
+});
+
+test('browsing treats software testing titles as synonyms without widening queue filters', () => {
+  const titles=['SDET','QA Automation','Software Engineer in Test','Software Developer in Test',
+    'Test Automation Engineer','QA Engineer','Software Development Engineer in Test',
+    'Q.A. Automation Tester','Quality Assurance Engineer','S.D.E.T.','Développeur en tests automatisés'];
+  for (const query of [...titles,'SDET QA Automation','QA / SDET / test automation']) {
+    for (const title of titles) {
+      const job={title,company:'Example',location:'Toronto, Canada'};
+      assert.ok(matchesListing(job,{query}),query+' → '+title);
+      assert.ok(matchesListing(job,{query,role:'qa'}),query+' + QA → '+title);
+    }
+    for (const title of ['Marketing QA Specialist','Clinical Quality Assurance Lead','Camera Test Engineer',
+      'Software Engineer','Director of Engineering','QA Analyst, Food Safety','Automation Engineer','ADET']) {
+      const job={title,company:'QA Automation',search:'SDET QA Automation',description:'Write API tests.'};
+      assert.equal(matchesListing(job,{query}),false,query+' → '+title);
+    }
+  }
+  assert.equal(matchesJob({title:'QA Engineer'},{query:'SDET'}),false);
+  assert.equal(matchesListing({title:'QA Engineer'},{query:'ADET'}),false);
+});
+
+test('alias expansion keeps seniority, skills, company, job type, work mode and pay constraints', () => {
+  const salary={min:92000,max:111000,currency:'CAD',interval:'year'};
+  const filter={query:'Senior SDET QA Automation Java',role:'qa',company:'Example',
+    workplace:'flexible',type:'full-time',currency:'CAD',minSalary:'90000'};
+  const job={title:'Senior Software Engineer in Test',skills:['Java'],company:'Example',
+    workplace:'remote',type:'full-time',salary};
+  assert.ok(matchesListing(job,filter));
+  assert.ok(matchesListing({...job,workplace:'hybrid'},filter));
+  for (const changes of [{workplace:'onsite'},{workplace:''},{type:'contract'},{type:'mixed'},
+    {skills:['JavaScript']},{title:'Junior QA Automation Engineer'},{company:'Other'},
+    {salary:{...salary,currency:'USD'}},{salary:{...salary,min:50000,max:60000}},{salary:null}]) {
+    assert.equal(matchesListing({...job,...changes},filter),false,JSON.stringify(changes));
+  }
+  const includeUnknown={...filter,includeUnknown:'yes'};
+  assert.ok(matchesListing({...job,workplace:''},includeUnknown));
+  assert.equal(matchesListing({...job,workplace:'onsite'},includeUnknown),false);
+  assert.equal(matchesListing({...job,title:'Senior QA Engineer (12-month contract)'},includeUnknown),false);
 });

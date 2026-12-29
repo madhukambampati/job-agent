@@ -10,9 +10,19 @@ Version 6 regional indexes retain compact public match criteria and skill tags. 
 
 Hosting CSP and other headers are in `public/_headers`. The scheduled job never touches career data.
 
+## Jobs and first visit in 0.6.27
+
+The homepage uses Canada's compact regional index if present. It prioritizes fresh openings at the followed companies found in that index, using the same suggested companies as the private page. It never issues private board requests to personalize a public visit. If Canada has no segment the first visit falls back to Worldwide. A failed cold index request can show a partial page with a warning. A failed refresh keeps the previous snapshot.
+
+The active profile uses the existing focusCountry key plus a bounded jobPreferences object under the same careerkit namespace. Search stores country, role family, work mode, employment type, pay floor, currency and period. It does not persist typed search words. The first target title in a saved profile seeds the query. A regional link selects its named country. A different country's defaults never replace it. Explicit filters, saved searches and special landing links take precedence.
+
+The browsing-only matchesListing wrapper groups SDET, in-test and QA automation titles. Relevance ranks only eligible rows. Fallback results are labelled separately and relax words or role family only. They never feed the review queue or change cloud matching. Publication dates, expiry and re-verification govern discovery. The 30-day warning uses publication time, never discovery time. Search excludes dated rows at 90 days and applies shorter windows to incomplete listings. Saved records and Tracker remain intact. The match explanation reads the same weighted criteria as the displayed estimate.
+
 ## Resume selection and application handoff
 
 Jobs holds an uploaded or pasted resume in page memory. A user can save the extracted text as a named version and choose a default in site storage. Jobs selects an existing default or the only saved version. Clearing the selection affects this page. Removing a version in Apply also removes its default reference. A saved website version is independent of any original files saved in the extension.
+
+Profile, Apply and Resume Studio ask before saving extracted text as a shared default. Declining leaves the file temporary. The profile directory, resumes and defaultResumeId retain their existing keys. Another tab's preference changes do not replace open draft documents. A 1-tap submission uses the separately approved original file and answers from private setup. The search pay floor never changes that salary answer. Ambiguous declarations and conflicting pay or notice units require review. Personal answers to a specific posting stay out of the reusable question bank.
 
 Version 0.6.6 pairs the packaged extension to one configured site. Its isolated content script runs on the top-level routes at `/`, `/jobs/*`, `/apply/` and `/autopilot/` and checks the exact runtime origin. The extension worker validates a user-initiated request and opens a supported public posting or form. No persistent employer host access is granted. The source manifest loaded directly from `extension/` lacks these packaged registrations.
 
@@ -62,4 +72,4 @@ Auto-apply runs in the same Durable Object. Its alarm reads up to four employer 
 
 `cloud/history.mjs` holds the duplicate rules. It turns every known address of a posting into one key and compares normalized company and title pairs, using the board or tenant name as a second company name. The list is one bounded value in the Durable Object, served by `/cloud/history`. `GET /cloud/jobs` returns its version, so a device downloads the list only after a change. The Worker checks it before queuing, when auto-apply chooses jobs, and again before Submit when a pasted link had no title.
 
-Lever and Workday jobs use the same queue but are never opened by Browser Run. `extension/laptop.mjs` wakes once a minute, claims one job from `/cloud/laptop/next`, runs the form reader shared with the cloud service in `extension/form-reader.mjs`, and reports each state to `/cloud/laptop/<id>`. It announces a Submit before pressing it, so a lost laptop ends as unconfirmed and is never repeated. A laptop that is silent for 20 minutes loses its turn. These calls accept a Chrome extension origin and still need a paired device key. No CORS headers are returned.
+Website cards open verified Lever and Workday links manually. The site never queues them for cloud or laptop submission. The legacy extension code remains isolated from these actions. `extension/laptop.mjs` wakes once a minute, claims one job from `/cloud/laptop/next`, runs the form reader shared with the cloud service in `extension/form-reader.mjs`, and reports each state to `/cloud/laptop/<id>`. It announces a Submit before pressing it, so a lost laptop ends as unconfirmed and is never repeated. A laptop that is silent for 20 minutes loses its turn. These calls accept a Chrome extension origin and still need a paired device key. No CORS headers are returned.

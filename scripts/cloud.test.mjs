@@ -129,7 +129,10 @@ const facts={workCanada:'Yes',sponsorship:'No',workedBefore:'No',adult:'Yes',con
 const decide=(item,data={})=>decideAnswers([item],{facts,person:{},answers:[],...data});
 test('saved facts answer only the question they cover',()=>{
   const pick=(label,data)=>{const {actions}=decide(field(label),data);return actions[0]?.picks[0];};
-  assert.equal(pick('Are you legally authorized to work in Canada for any employer (on a full-time basis)?'),0);
+  assert.equal(pick('Are you legally authorized to work in Canada?'),0);
+  assert.equal(pick('Are you 18 or older?'),0);
+  assert.equal(pick('Are you 18 years old?'),undefined,'a minimum age is not an exact age');
+  assert.equal(pick('Are you legally authorized to work in Canada for any employer (on a full-time basis)?'),undefined);
   assert.equal(pick('Do you require work permit sponsorship in Canada?'),1);
   assert.equal(pick('Will you require sponsorship to work in the country you are applying in?',{canada:true}),1);
   assert.equal(pick('Have you previously worked at Example?'),1);
@@ -153,7 +156,44 @@ test('consent covers required accuracy and privacy statements only',()=>{
   assert.equal(decide(box('I acknowledge the privacy policy'),{facts:{}}).missing.length,1);
   assert.equal(decide(box('I agree to a background check')).missing.length,1);
   assert.equal(decide(box('I consent to marketing newsletters')).missing.length,1);
+  assert.equal(decide({...box('I consent to marketing newsletters'),required:false,checked:true}).missing.length,1);
   assert.deepEqual(decide({...box('I acknowledge the privacy policy'),required:false}),{actions:[],missing:[],manual:false});
+});
+test('one-tap batches personal declarations without inferring them from contact details, work rights or consent',()=>{
+  const labels=['Are you authorized to work in Canada and fluent in French?',
+    'Have you or a relative ever worked for Example?', 'Do you hold a valid licence?',
+    'Are you bilingual?', 'I agree that I have no non-compete obligation',
+    'I certify I have no criminal record', 'I consent to disclosing my citizenship'];
+  const fields=labels.map((label,n)=>field(label,{n,kind:'checkbox',options:['I agree']}));
+  const {actions,missing}=decideAnswers(fields,{facts});
+  assert.deepEqual(actions,[]);
+  assert.deepEqual(missing.map(row=>row.question),labels);
+  assert.equal(decide(field('Are you legally authorized to work in Canada?',{options:['Yes, I am a citizen','No']})).missing.length,1);
+});
+test('pay and notice keep the exact approved value. Range conflicts are returned for review',()=>{
+  const data={facts:{salary:'95000',start:'Two weeks'}};
+  const pay=field('Expected salary',{kind:'number',options:undefined,minimum:'50000',maximum:'100000'});
+  assert.equal(decide(pay,data).actions[0].value,'95000');
+  assert.equal(decide(field('Notice period',{kind:'text',options:undefined}),data).actions[0].value,'Two weeks');
+  for (const item of [{...pay,maximum:'80000'}, {...pay,minimum:'99000'},
+    {...pay,label:'Expected salary (range 60,000-75,000)'}, field('Salary expectation',{kind:'select',options:['Below 60k','60k to 75k']})]) {
+    const {actions,missing}=decide(item,data);
+    assert.deepEqual(actions,[]);assert.equal(missing.length,1);
+  }
+  assert.equal(data.facts.salary,'95000');
+});
+test('compound declarations and incompatible pay or notice units pause as one batch',()=>{
+  const data={facts:{...facts,salary:'95000',start:'2 weeks'}};
+  const questions=['Do you currently or have you previously worked for Example and hold a work permit?',
+    'Have you previously worked for Example under a non‑compete?', 'What is your notice period and do you have a work permit?',
+    'What is your expected hourly pay in USD?', 'Salary expectation in CAD', 'Notice period (days)', 'Expected salary and visa status'];
+  const items=questions.map((label,n)=>field(label,{n,...(n>1&&{kind:'text',options:undefined})}));
+  const result=decideAnswers(items,data);
+  assert.deepEqual(result.actions,[]);
+  assert.deepEqual(result.missing.map(item=>item.question),questions);
+  for(const [label,value] of [['Salary expectation in CAD','95000 CAD'],['When can you start?','2 weeks'],['Notice period (weeks)','2 weeks']]){
+    assert.equal(decide(field(label,{kind:'text',options:undefined}),{facts:{...data.facts,salary:'95000 CAD'}}).actions[0]?.value,value,label);
+  }
 });
 test('an exact saved answer is reused and an automation question stops the form',()=>{
   const answers=[{question:'Do you have any impediments to travelling internationally?',answer:'No'}];

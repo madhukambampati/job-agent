@@ -168,7 +168,7 @@ try {
   const direct=cards.filter({hasText:job.title});
   assert.equal(await direct.locator('.job-estimate').count(),0);
   await page.evaluate(data=>localStorage.setItem('careerkit:profile',JSON.stringify(data)),profile);
-  const apply=direct.getByRole('button',{name:'Apply',exact:true});
+  const apply=direct.getByRole('button',{name:'Prepare reviewed application',exact:true});
   await apply.click();
   const dialog=page.getByRole('dialog');
   const interim=dialog.getByRole('region',{name:'Role-based drafts'});

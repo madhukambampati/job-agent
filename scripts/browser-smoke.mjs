@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { access } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { fieldPlan } from '../extension/lib.mjs';
+import { rankListings } from '../web/lib/discovery.mjs';
 import { matchesJob, isExpired } from '../web/lib/jobs.mjs';
 import { validateApplication } from '../extension/application.mjs';
 import { readFile } from 'node:fs/promises';
@@ -65,12 +66,14 @@ try {
   for (const width of [320,390]) {
     await page.setViewportSize({width,height:844});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
-    assert.ok((await page.locator('.apply-card').first().boundingBox()).height <= 44);
+    assert.ok((await page.locator('.apply-card').first().boundingBox()).height >= 44);
     assert.ok(await page.locator('.filter-bar label').first().evaluate(label => {
       const arrow = label.querySelector('svg').getBoundingClientRect(), bounds = label.getBoundingClientRect();
       return arrow.top >= bounds.top && arrow.bottom <= bounds.bottom;
     }));
   }
+  await page.getByLabel('Country',{exact:true}).selectOption('worldwide');
+  await page.locator('.job').nth(9).waitFor();
   assert.equal(await page.locator('.job').count(),10);
   assert.ok(!(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('alpine-')))), 'No desktop artwork downloaded on mobile');
   await page.getByRole('button',{name:'Show more matches'}).click();
@@ -89,6 +92,7 @@ try {
     assert.equal(await tab.getAttribute('aria-pressed'),'true');
     assert.equal(await page.getByRole('heading',{name:'Skills and eligibility'}).isVisible(),name==='Requirements');
   }
+  await page.locator('.detail').getByText('Application tracking',{exact:true}).click();
   await page.locator('.detail').getByRole('button', { name:'Track application' }).click();
   await page.getByRole('link', { name:'In tracker' }).waitFor();
   await page.getByRole('button', { name:'Save', exact:true }).first().click();
@@ -113,7 +117,7 @@ try {
   await page.getByRole('textbox',{ name:'Job title, skill, or company' }).fill(excerpt.title);
   await page.getByRole('button',{ name:'Search jobs' }).click();
   await page.getByRole('button',{ name:excerpt.title, exact:true }).first().click();
-  await page.getByRole('link', { name:/Read full listing on/ }).waitFor();
+  await page.getByRole('link', { name:/Open original listing|Open employer listing/ }).waitFor();
   assert.match(await page.locator('.detail .excerpt').textContent(), /…$/);
   await page.getByRole('textbox',{ name:'Job title, skill, or company' }).fill('');
   await page.getByRole('button', { name:'More filters' }).click();
@@ -141,13 +145,14 @@ try {
     if (!request.url().startsWith(base + '/') || request.method() !== 'GET' || request.url().includes(synthetic) ||
         request.url().includes('?') || (request.postData() ?? '').includes(synthetic)) leakage.push(request.url());
   });
+  await search.addInitScript(()=>localStorage.setItem('careerkit:focusCountry',JSON.stringify('worldwide')));
   await search.goto(base);
   await search.locator('.job-title').first().waitFor();
   const query = search.getByLabel('Job title, skill, or company');
   const complete = search.waitForResponse(r => r.url().endsWith(lookup.indexes.worldwide));
   await query.fill(synthetic);
   await complete;
-  await search.locator('.results-count').filter({ hasText:'0 results' }).waitFor({state:'attached'});
+  await search.locator('.results-count').filter({ hasText:'0 direct matches' }).waitFor({state:'attached'});
   await query.fill('');
   const role = search.getByLabel('Job role',{exact:true});
   const days = search.getByLabel('Date posted',{exact:true});
@@ -159,13 +164,20 @@ try {
   }
   for (const preset of ['qa','devops','network','cybersecurity','cloud','inference','business-analyst','forward-deployed','rpa']) {
     await role.selectOption(preset);
-    assert.equal(await search.locator('.job').count(),Math.min(10,active.filter(row => matchesJob(row,{role:preset},clock)).length));
+    const strict=active.filter(row=>matchesJob(row,{role:preset},clock));
+    if(!strict.length){
+      await search.getByText(/without the role family/).waitFor();
+      assert.equal(await role.inputValue(),preset);
+      await search.getByRole('button',{name:'Back to search'}).click();
+    }
+    assert.equal(await search.locator('.job').count(),Math.min(10,strict.length));
   }
-  const selected = active.find(row => matchesJob(row,{role:'qa'},clock)) ?? active[0];
+  const ranked=rankListings(active,clock,undefined,'recommended',{},undefined,()=>0);
+  const selected = ranked.find(row => matchesJob(row,{role:'qa'},clock)) ?? ranked[0];
   await role.selectOption(matchesJob(selected,{role:'qa'},clock) ? 'qa' : '');
   const card = search.locator('.job').first();
   assert.equal(await card.locator('a').getAttribute('href'),selected.applyUrl);
-  await card.getByRole('button',{name:'Prepare application',exact:true}).click();
+  await card.getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
   const sheet = search.getByRole('dialog');
   const doc = sheet.getByRole('button',{name:'Resume DOCX'});
   const review = sheet.getByRole('checkbox');
@@ -201,7 +213,7 @@ try {
   search.once('dialog',d => d.accept());
   await sheet.getByLabel('Close application').click();
   await role.selectOption('');
-  await search.locator('.job').nth(1).getByRole('button',{name:'Prepare application',exact:true}).click();
+  await search.locator('.job').nth(1).getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
   await sheet.getByLabel('Tailored resume').waitFor();
   assert.equal(await doc.isDisabled(),true);
   assert.doesNotMatch(await letter.inputValue(),/Reviewed/);

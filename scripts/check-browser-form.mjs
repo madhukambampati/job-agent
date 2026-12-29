@@ -66,7 +66,7 @@ export async function checkBrowserForm({assets,base,contact,marker,release,refre
       await page.evaluate(({contact,marker})=>localStorage.setItem('careerkit:profile',
         JSON.stringify({...contact,city:marker,givenName:'Casey',familyName:'Example'})),{contact,marker});
       if (!blocked) {
-        await page.locator('article.job').getByRole('button',{name:'Apply',exact:true}).click();
+        await page.locator('article.job').getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
         await dialog.getByLabel('Standard resume').waitFor();
         assert.equal(await button('Fill employer form').count(),0);
         await button('Close application').click();

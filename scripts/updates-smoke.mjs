@@ -19,6 +19,10 @@ function manifest(n) {
     indexes:{ worldwide:release(n)+'/worldwide-search.json', canada:release(n)+'/canada-search.json' },
   };
 }
+// Nine different fresh Canadian QA titles, a non-QA title that mentions
+// testing, and older postings still present in the incoming fixture.
+const aliases=['SDET','QA Automation','Software Engineer in Test','Software Developer in Test','Test Automation Engineer','QA Engineer'];
+const relatedTitles=[...aliases,'QA Automation Engineer','Développeur Senior de tests automatisés (SDET)','QA Engineer (12-month contract)'];
 function jobs(n,region,index) {
   const original = {
     id:'fixture-'+n, title:'QA Engineer '+n, company:'Fixture', source:'Fixture', location:'Canada',
@@ -33,12 +37,11 @@ function jobs(n,region,index) {
   }));
   const titles = n === 6
     ? ['Senior Software Engineer, Developer Enablement', 'Director of Engineering, Agentic Engineering']
-    : ['Développeur Senior de tests automatisés (SDET)', 'Senior Software Development Engineer in Test (SDET), QA - AI Systems',
-        'Senior Software Development Engineer in Test', 'Quality Trust Engineer', 'QA Automation Engineer',
-        'QA Engineer (12-month contract)', 'QA Analyst', 'Senior QA Analyst', 'QA Tester'];
-  const types = ['contract','contract','mixed','','full-time','full-time','contract','','mixed'];
+    : [...relatedTitles,'Quality Trust Engineer','SDET Lead','SDET Manager'];
+  const types = ['contract','contract','mixed','','contract','mixed','full-time','contract','full-time','','contract','contract'];
   return titles.map((title,i)=>({...original,id:n+'-'+i,title,applyUrl:'https://example.com/'+n+'/'+i,
     type:n===7 ? types[i] : '',
+    ...(i===10 ? {posted:iso(31*24)} : i===11 ? {posted:iso(110*24)} : {}),
     testingMention:'API tests',...(index?{}:{description:'The team runs API tests.'})}));
 }
 let browser;
@@ -104,7 +107,11 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
   const query = page.getByLabel('Job title, skill, or company');
   await query.fill(marker);
-  await page.getByText('0 results',{exact:true}).waitFor({state:'attached'});
+  const fallback=page.locator('.related-banner');
+  const back=page.getByRole('button',{name:'Back to search',exact:true});
+  await fallback.waitFor();
+  assert.equal(await page.locator('.results-count').innerText(),'0 direct matches');
+  assert.equal(await query.inputValue(),marker);
   await query.fill('Engineer');
   await page.getByLabel('Job role',{exact:true}).selectOption('qa');
   await page.getByLabel('Date posted',{exact:true}).selectOption('1');
@@ -180,37 +187,44 @@ try {
   const offset = dataRequests.length;
   await query.fill('Sdet');
   await page.getByRole('button',{name:'Search jobs'}).click();
-  await page.getByRole('heading',{name:'No matches for “Sdet” in Canada'}).waitFor();
-  assert.ok(await page.locator('.results-count').isVisible());
-  assert.equal(await page.locator('.job').count(),0);
   const role = page.getByLabel('Job role',{exact:true});
   const days = page.getByLabel('Date posted',{exact:true});
-  const linkedin = page.getByRole('link',{name:'SDET jobs on LinkedIn Canada'});
-  assert.equal(await linkedin.getAttribute('href'),'https://ca.linkedin.com/jobs/sdet-jobs');
-  assert.equal(await linkedin.getAttribute('rel'),'noopener noreferrer');
-  assert.equal(await page.getByRole('link',{name:'Find more jobs on Canada.ca'}).getAttribute('href'),'https://www.canada.ca/en/services/jobs.html');
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
-  const explore = page.getByRole('button',{name:'Explore 1 related QA role in Canada'});
-  await explore.click();
+  const titles=page.locator('.job-title');
+  const countIs=n=>page.locator('.results-count').filter({hasText:new RegExp('^'+n+' results?$')}).waitFor();
+  await countIs(1);
   await waitForJob(5);
   assert.equal(await country.inputValue(),'canada');
   assert.equal(await query.inputValue(),'Sdet');
   assert.equal(await role.inputValue(),'');
-  assert.equal(await page.locator('.results-count').innerText(),'0 direct matches');
-  await page.getByRole('button',{name:'Back to search'}).click();
-  assert.equal(await query.inputValue(),'Sdet');
-  assert.equal(await page.locator('.job').count(),0);
+  assert.equal(await fallback.count(),0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
   await days.selectOption('1');
+  await role.selectOption('sales');
+  await fallback.waitFor();
+  assert.match(await fallback.innerText(),/without the role family/i);
+  assert.equal(await role.inputValue(),'sales');
+  assert.equal(await query.inputValue(),'Sdet');
   await role.selectOption('qa');
   await query.fill('SDET SQL');
-  await explore.click();
+  await countIs(1);
   assert.equal(await query.inputValue(),'SDET SQL');
   assert.equal(await days.inputValue(),'1');
   assert.equal(await role.inputValue(),'qa');
+
+  // Extra skills remain constraints. Related results are clearly identified,
+  // appear without a click and never modify the user's query or filters.
   await query.fill('SDET Java');
-  assert.equal(await page.locator('.job').count(),0);
-  assert.equal(await explore.count(),0);
-  await query.fill('SDET');
+  await fallback.waitFor();
+  assert.match(await fallback.innerText(),/without the search words/i);
+  assert.equal(await page.locator('.results-count').innerText(),'0 direct matches');
+  assert.equal(await query.inputValue(),'SDET Java');
+  await waitForJob(5);
+  await back.click();
+  assert.equal(await titles.count(),0);
+  const linkedin = page.getByRole('link',{name:'SDET jobs on LinkedIn Canada'});
+  assert.equal(await linkedin.getAttribute('href'),'https://ca.linkedin.com/jobs/sdet-jobs');
+  assert.equal(await linkedin.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await page.getByRole('link',{name:'Find more jobs on Canada.ca'}).getAttribute('href'),'https://www.canada.ca/en/services/jobs.html');
   await page.getByRole('button',{name:'Clear search and show 1 job in Canada'}).click();
   assert.equal(await query.inputValue(),'');
   assert.equal(await country.inputValue(),'canada');
@@ -218,60 +232,77 @@ try {
   assert.equal(await days.inputValue(),'1');
   await role.selectOption('');
   await query.fill('adet');
+  await back.click();
   const typo = page.getByRole('button',{name:'Did you mean SDET?'});
   await typo.waitFor();
   assert.equal(await query.inputValue(),'adet');
   await typo.click();
+  await countIs(1);
   assert.equal(await query.inputValue(),'SDET');
-  await days.selectOption('1');
   assert.ok(dataRequests.slice(offset).every(path => path.startsWith('canada-')));
+
+  await query.fill('SDET Java');
+  await back.click();
   await page.getByRole('button',{name:'Search SDET worldwide'}).click();
-  await page.getByRole('heading',{name:'No matches for “SDET” worldwide'}).waitFor();
   assert.equal(await country.inputValue(),'worldwide');
   assert.equal(await role.inputValue(),'');
   assert.equal(await days.inputValue(),'1');
-  assert.equal(await query.inputValue(),'SDET');
+  assert.equal(await query.inputValue(),'SDET Java');
   await country.selectOption('canada');
-  await explore.waitFor();
-  // Two Canadian non-QA jobs that mentioned testing used to be offered.
+  await query.fill('Sdet');
+  await countIs(1);
+
+  // Description-only mentions can appear solely under an explicit relaxation
+  // notice. They must never count as direct QA matches.
   version = 6;
   await check.click();
+  await fallback.waitFor();
+  assert.equal(await page.locator('.results-count').innerText(),'0 direct matches');
+  await back.click();
   await page.getByText(/Checked 2 listings/).waitFor();
-  assert.equal(await explore.count(),0);
-  assert.equal(await page.getByRole('button',{name:/Explore/}).count(),0);
-  assert.equal(await page.locator('.job').count(),0);
+  assert.equal(await titles.count(),0);
   await query.fill('software testing');
-  assert.equal(await page.locator('.job').count(),0);
-  await query.fill('Sdet');
-  // When authentic role titles exist in the feed, display their original titles.
+  await fallback.waitFor();
+  assert.equal(await page.locator('.results-count').innerText(),'0 direct matches');
+
   version = 7;
   await check.click();
-  await page.getByText('3 results',{exact:true}).waitFor();
-  assert.deepEqual(await page.locator('.job-title').allTextContents(),jobs(7,'canada',true).slice(0,3).map(job=>job.title));
-  assert.equal(await query.inputValue(),'Sdet');
-  assert.equal(await page.getByRole('button',{name:/Explore/}).count(),0);
+  await countIs(relatedTitles.length);
+  await role.selectOption('qa');
+  for (const phrase of [...aliases,'SDET QA Automation']) {
+    await query.fill(phrase);
+    await countIs(relatedTitles.length);
+    assert.deepEqual((await titles.allTextContents()).sort(),[...relatedTitles].sort());
+    assert.equal(await fallback.count(),0);
+    assert.equal(await query.inputValue(),phrase);
+    assert.equal(await country.inputValue(),'canada');
+    assert.equal(await role.inputValue(),'qa');
+  }
 
-  // Only one related QA posting is actually full-time. Reject contract,
-  // mislabeled contract, mixed and unknown rows on both alternate paths.
+  // Only one QA posting is full-time. Reject contract, mislabeled contract,
+  // mixed and unknown rows on both the alias and relaxed paths.
   const type = page.getByLabel('Employment type');
   await page.getByRole('button',{name:'More filters'}).click();
   await type.selectOption('full-time');
   await page.getByRole('button',{name:'Show jobs'}).click();
-  await page.getByRole('button',{name:'Explore 1 related full-time QA role in Canada'}).click();
+  await countIs(1);
   assert.equal(await type.inputValue(),'full-time');
-  assert.equal(await query.inputValue(),'Sdet');
+  assert.equal(await query.inputValue(),'SDET QA Automation');
   assert.equal(await country.inputValue(),'canada');
   assert.equal(await days.inputValue(),'1');
-  assert.deepEqual(await page.locator('.job-title').allTextContents(),['QA Automation Engineer']);
-  await page.locator('.job-title').click();
+  assert.deepEqual(await titles.allTextContents(),['QA Automation Engineer']);
+  await titles.click();
   await page.locator('.detail.visible').waitFor();
   assert.match(await page.locator('.detail.visible .job-meta').textContent(),/Full-time/);
   await page.getByRole('button',{name:'Back to results'}).click();
-  await page.getByRole('button',{name:'Back to search'}).click();
+  await query.fill('SDET Java');
+  await fallback.waitFor();
+  assert.deepEqual(await titles.allTextContents(),['QA Automation Engineer']);
+  await back.click();
   await page.getByRole('button',{name:'Clear search and show 1 full-time job in Canada'}).click();
   assert.equal(await query.inputValue(),'');
   assert.equal(await type.inputValue(),'full-time');
-  assert.deepEqual(await page.locator('.job-title').allTextContents(),['QA Automation Engineer']);
+  assert.deepEqual(await titles.allTextContents(),['QA Automation Engineer']);
   await page.getByRole('button',{name:'Remove full-time filter'}).click();
   await query.fill('Sdet');
 
@@ -292,7 +323,10 @@ try {
   assert.equal(await page.locator('.job').count(),0);
   await days.selectOption({label:'Any time'});
   assert.equal(await since.inputValue(),'');
-  await page.getByText('3 results',{exact:true}).waitFor();
+  await countIs(relatedTitles.length+1);
+  assert.equal(await titles.last().innerText(),'SDET Lead');
+  assert.match(await page.locator('.job').last().locator('.old-posting').innerText(),/Older than 30 days/i);
+  assert.equal(await titles.filter({hasText:'SDET Manager'}).count(),0);
   await days.selectOption('custom');
   await since.waitFor();
   await since.fill('');
@@ -300,7 +334,7 @@ try {
   await since.fill(future);
   await days.selectOption('7');
   assert.equal(await since.inputValue(),'');
-  await page.getByText('3 results',{exact:true}).waitFor();
+  await countIs(relatedTitles.length);
   await since.fill(future);
   await page.getByRole('button',{name:'Review queue',exact:true}).click();
   await page.getByRole('heading',{name:'Review queue',exact:true}).first().waitFor();

@@ -1,5 +1,7 @@
 import {readLocal,saveLocal} from './local.mjs';
 import {activeProfile,readProfiles} from './profiles.mjs';
+import {resolveAtsUrl} from '../../scripts/ats-url.mjs';
+import {manualQuestion} from '../../extension/validation.mjs';
 import {isTracked,recordOneTap} from './track-job.mjs';
 import {entryId,matcher,readHistoryFile} from '../../cloud/history.mjs';
 import {active,applyTarget,cloudTarget,final,laptopTarget,linkTitle,maxResumeBytes,states,validateRequest} from '../../cloud/request.mjs';
@@ -8,12 +10,23 @@ import {active,applyTarget,cloudTarget,final,laptopTarget,linkTitle,maxResumeByt
 // to the owner's service only when they tap Apply, and is deleted after the attempt.
 export {active,applyTarget,cloudTarget,final,laptopTarget,states};
 export const oneTapKey = () => { const key = readLocal('oneTapKey',''); return typeof key === 'string' && /^[\w-]{43}$/.test(key) ? key : ''; };
-// Only jobs that the private service can finish with every device off.
-export const oneTapJob = job => Boolean(oneTapKey() && cloudTarget(job?.applyUrl));
-// Lever and Workday jobs. The owner opens the form and can fill it with the extension.
-export const manualForm = job => oneTapKey() ? laptopTarget(job?.applyUrl)?.url ?? '' : '';
+// A feed row must identify a validated employer, tenant and posting. Private
+// company lists get their own separately checked routes from /cloud/board.
+export const oneTapJob = job => Boolean(oneTapKey() && cloudTarget(job?.applyUrl) && resolveAtsUrl(job));
+// Opening a public form does not require pairing or authorize a submission.
+export const manualForm = job => laptopTarget(job?.applyUrl) ? resolveAtsUrl(job) : '';
 
 const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+// Pay, notice and Canadian eligibility are reused only via the facts
+// confirmed in setup. A job-specific exception must never replace those
+// values, including old exact answers saved by a previous site version.
+const individual = /\b(?:non ?(?:compete|competition|solicit\w*|concurrence)|restrictive covenants?|relatives?|related|family|spouses?|relationship|parents?|siblings?|brothers?|sisters?|mother|father|child(?:ren)?|licen[cs]\w*|criminal|crimes?|charge[sd]?|convict\w*|offen[sc]es?|felon(?:y|ies)|background|bilingual|fluency|fluent|languages?|french|english|speak|judiciaires?|casier|criminel\w*|infractions?|condamn\w*|permis|famille|proches?|conjoint\w*|freres?|s(?:oe|œ)urs?|enfants?|bilingues?|langues?|anglais|francais|eligib\w*|entitled|permitted|work rights?|sponsor\w*|salary|compensation|pay|wages?|notice|start(?:ing)?|availability|salaire|remuneration|preavis|disponibilite|autorise\w*|admissible\w*)\b/i;
+function reusable(entry) {
+  if(typeof entry?.question!=='string') return false;
+  const words=[entry.question,...[].concat(entry.answer)].join(' ').normalize('NFKC');
+  const normalized=words.normalize('NFD').replace(/\p{M}/gu,'').replace(/[\p{Pd}\s]+/gu,' ');
+  return !manualQuestion.test(words) && !manualQuestion.test(normalized) && !individual.test(normalized);
+}
 export function readSetup() {
   const saved = object(readLocal('oneTap',{}));
   let person = object(saved.person);
@@ -24,7 +37,7 @@ export function readSetup() {
       person = Object.fromEntries(['givenName','familyName','email','tel','linkedin','github','portfolio','city','province','country'].flatMap(key => known[key] ? [[key,known[key]]] : []));
     } catch { person = {}; }
   }
-  return {person,facts:object(saved.facts),answers:Array.isArray(saved.answers) ? saved.answers : [],approved:saved.approved === true};
+  return {person,facts:object(saved.facts),answers:Array.isArray(saved.answers) ? saved.answers.filter(reusable) : [],approved:saved.approved === true};
 }
 export const readResume = () => { const file = readLocal('oneTapResume',null); return file?.name && file?.bytes ? file : null; };
 
@@ -77,8 +90,10 @@ export async function pair(code) {
 export const deviceLink = async () => location.origin + '/one-tap/#' + (await call('POST','link',{})).code;
 export const cancel = id => call('DELETE','jobs/' + id);
 // "again" is the owner's second look at a job with a title they applied to before.
-export async function apply(job, again = false) {
-  const request = {...requestFor(job),...(again && {again:true})}, {job:record} = await call('POST','jobs',request);
+export async function apply(job, again = false, confirmed = []) {
+  const setup=readSetup();
+  if(confirmed.length) setup.answers=[...confirmed.filter(entry=>!reusable(entry)),...setup.answers].slice(0,200);
+  const request = {...requestFor(job,setup),...(again && {again:true})}, {job:record} = await call('POST','jobs',request);
   const listing = {title:job.title,company:job.company,location:job.location ?? '',applyUrl:request.url,source:job.source ?? '',salaryText:job.salaryText ?? '',countries:job.countries ?? [],canada:request.canada};
   saveLocal('oneTapJobs',{...object(readLocal('oneTapJobs',{})),[record.id]:listing});
   return record;
@@ -167,5 +182,5 @@ export {isTracked};
 export function saveAnswers(entries) {
   const setup = readSetup(), key = value => value.normalize('NFKC').toLowerCase().trim();
   const fresh = new Set(entries.map(item => key(item.question)));
-  return saveLocal('oneTap',{...setup,answers:[...entries,...setup.answers.filter(item => !fresh.has(key(item.question)))].slice(0,200)});
+  return saveLocal('oneTap',{...setup,answers:[...entries.filter(reusable),...setup.answers.filter(item => !fresh.has(key(item.question)))].slice(0,200)});
 }

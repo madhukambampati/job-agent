@@ -1,9 +1,36 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {matchesDiscovery, rankListings} from '../web/lib/discovery.mjs';
+import {matchesDiscovery, postingAge, rankListings} from '../web/lib/discovery.mjs';
+import {searchRelevance} from '../web/lib/jobs.mjs';
 import {titleHint} from '../web/lib/title-hint.mjs';
 
 const pay=(min,max,currency='CAD',interval='year')=>({min,max,currency,interval});
+test('age labels use publisher dates, not recent verification or discovery dates',()=>{
+  const now=Date.parse('2026-12-10T00:00:00Z');
+  const age=(days,ms=0)=>postingAge({posted:new Date(now-days*86_400_000-ms).toISOString()},now);
+  assert.equal(age(30),'fresh');
+  assert.equal(age(30,1),'old');
+  assert.equal(age(90),'old');
+  assert.equal(age(90,1),'older');
+  assert.equal(age(-1),'unknown');
+  assert.equal(postingAge({postedDay:'2026-11-09'},now),'old');
+  const today=new Date(now).toISOString();
+  assert.equal(postingAge({verified:today,firstDiscovered:today},now),'unknown');
+  assert.equal(postingAge({posted:'yesterday',verified:today},now),'unknown');
+});
+
+test('browsing ranks newest first, with title relevance inside freshness tiers',()=>{
+  const now=Date.parse('2026-12-10T00:00:00Z');
+  const make=(title,days)=>({title,posted:new Date(now-days*86_400_000).toISOString()});
+  const month=make('SDET',31), oldest=make('SDET',120), newest=make('QA Engineer',1),
+    synonym=make('Software Engineer in Test',4), literal=make('SDET',5), unknown={title:'SDET'};
+  const jobs=[oldest,month,synonym,unknown,literal,newest];
+  const browse=query=>rankListings(jobs,now,undefined,'recommended',{},undefined,job=>searchRelevance(job,query));
+  assert.deepEqual(browse(''),[newest,synonym,literal,unknown,month,oldest]);
+  assert.deepEqual(browse('SDET'),[literal,synonym,newest,unknown,month,oldest]);
+  assert.deepEqual(jobs,[oldest,month,synonym,unknown,literal,newest]);
+});
+
 test('overlap and strict ranges have different lower and upper bound semantics',()=>{
   const within={currency:'CAD',minSalary:90000,maxSalary:110000,payRange:'within'};
   for (const [salary,overlap,entire] of [

@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {ArrowLeft,ArrowRight,ArrowUp,ArrowDown,BriefcaseBusiness,Copy,Download,FileText,LockKeyhole,Mail} from 'lucide-react';
 import type {Version} from './apply';
-import ResumeStart,{preferredResume} from './resume-start';
+import ResumeStart,{preferredResume,useSharedDefault} from './resume-start';
 import {DocumentReview,MatchSummary,useAccuracyCheck,type Template} from './review';
 import {savedResumeLabel} from '../extension/resume-name.mjs';
 import {download,readLocal} from './lib/local.mjs';
@@ -25,6 +25,7 @@ export default function Studio({letters}:{letters:boolean}) {
   const [tone,setTone]=useState('standard');
   const [length,setLength]=useState('standard');
   const [result,setResult]=useState<Result|null>(null);
+  useSharedDefault(base,versions,setBase,setVersions,!!result);
   const [error,setError]=useState('');
   const heading=useRef<HTMLHeadingElement>(null);
   const source=base?.text ?? '';
@@ -62,7 +63,7 @@ export default function Studio({letters}:{letters:boolean}) {
     {result ? <Review letters={letters} result={result} resumeName={resumeName} edit={()=>{
       setResult(null);requestAnimationFrame(()=>heading.current?.focus());
     }}/> : <>
-      <ResumeStart versions={versions} base={base} onChange={(next,list)=>{
+      <ResumeStart shared={!letters} versions={versions} base={base} onChange={(next,list)=>{
         setVersions(list);setBase(next);setError('');
       }}/>
       <div className="studio-inputs">

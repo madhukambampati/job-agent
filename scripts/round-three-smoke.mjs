@@ -74,6 +74,7 @@ try {
   // full-width reading view explicitly, just as a visitor would.
   await page.locator('.detail .excerpt').getByText(/agentic QA/).waitFor({state:'attached'});
   assert.ok(requested);
+  assert.deepEqual(await page.locator('.job-title').allTextContents(),[job.title,row.title]);
   await button('Listing sources').click();
   const sources = page.locator('.employer-sites');
   await sources.locator('summary').click();
@@ -104,7 +105,7 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.ok(await page.locator('.job .multi-place').evaluate(el=>el.scrollWidth<=el.clientWidth));
   }
-  await page.locator('.job').getByRole('button',{name:'Prepare application'}).click();
+  await page.locator('.job').filter({hasText:job.title}).getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
   const dialog=page.getByRole('dialog');
   await dialog.locator('.board-notice').getByText(/External listing — no direct apply/).first().waitFor();
   await dialog.locator('input[type=file]').setInputFiles({name:'upload-0123456789abcdef.pdf',mimeType:'application/pdf',buffer:Buffer.from(await pdf.save())});

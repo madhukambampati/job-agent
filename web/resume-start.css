@@ -113,3 +113,4 @@ label.rs-drop:hover,label.rs-drop.rs-over,.resume-start.rs-over{border-color:var
 .rs-suggestions summary{display:list-item}
 .rs-suggestions button{min-height:40px;padding:7px 12px;white-space:normal;overflow-wrap:anywhere}
 .rs-suggestions [aria-pressed=true]{background:var(--soft);border-color:var(--accent)}
+.resume-start .rs-shared{margin:10px 0 0;color:var(--muted);font-size:.88rem}

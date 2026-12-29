@@ -46,3 +46,4 @@
   .shortlist article{gap:7px}
   .shortlist .apply-card{padding-inline:10px}
 }
+.apply-page>.apply-preferences{margin:6px 0 16px;font-size:.94rem}.apply-preferences a{display:inline-flex;align-items:center;min-height:44px}

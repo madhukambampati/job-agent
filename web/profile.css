@@ -71,3 +71,9 @@
   .pf-layout .pf-save .actions{width:100%}
   .pf-layout :is(input,textarea,button,summary){scroll-margin-bottom:24px}
 }
+
+.pf-editor :is(#resume,#preferences){scroll-margin-top:96px}
+.pf-editor #resume h2{margin-bottom:4px}
+.pf-editor #resume .resume-start{margin-bottom:0}
+.pf-editor #preferences select{width:100%;max-width:100%;text-overflow:ellipsis}
+.pf-editor #resume a{display:inline-flex;align-items:center;min-height:44px}

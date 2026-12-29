@@ -124,15 +124,32 @@ try {
     await cards.getByText(item.title,{exact:true}).waitFor();
     assert.deepEqual(await titles(),[item.title]);
     assert.equal(await cards.getByRole('link',{name:'Direct · '+portal,exact:true}).getAttribute('href'),item.applyUrl);
+    const action=cards.locator('.job-apply');
+    assert.equal(await action.locator('button, a').count(),1);
+    if (portal==='Lever' || portal==='Workday') {
+      const link=action.getByRole('link',{name:'Open form',exact:true});
+      assert.equal(await link.getAttribute('href'),item.applyUrl+(portal==='Lever'?'/apply':''));
+      assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+      assert.match(await action.innerText(),/manually.*extension/i);
+    } else {
+      await action.getByRole('button',{name:'Prepare reviewed application',exact:true}).waitFor();
+      assert.equal(await action.getByText('1-tap Apply',{exact:true}).count(),0);
+    }
   }
   const query=page.getByLabel('Job title, skill, or company');
   await query.fill(marker);
   await button('Search jobs').click();
-  await page.locator('#no-match-heading').waitFor();
+  const fallback=page.locator('.related-banner');
+  await fallback.waitFor();
+  assert.match(await fallback.innerText(),/without the search words/i);
+  assert.deepEqual(await titles(),[employer.title]);
   assert.ok(!page.url().includes(marker));
   await privateDraft();
   await query.fill('Cloud Engineer');
   await button('Search jobs').click();
+  await fallback.waitFor();
+  assert.deepEqual(await titles(),[employer.title]);
+  await button('Back to search').click();
   await page.locator('#no-match-heading').waitFor();
   assert.deepEqual(await titles(),[]);
   await button('Workday').click();
@@ -163,7 +180,7 @@ try {
   assert.equal(await unverified.locator('.direct-link').count(),0);
   assert.equal(await unverified.getByRole('button',{name:'Add to Autopilot'}).count(),0);
   assert.equal(await cards.getByText('Closed role',{exact:true}).count(),0);
-  await boardCard.getByRole('button',{name:'Prepare application'}).click();
+  await boardCard.getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
   await button('Show direct jobs instead').click();
   await directOnly();
   await button('Direct to employer').click();
@@ -179,8 +196,17 @@ try {
   assert.equal(await page.locator('.feed-stale').count(),0);
   // Prefer the only dated job with a description.
   assert.deepEqual(await cards.locator('.job-title').allTextContents(),['Cloud Engineer',employer.title,'Developer','Test Engineer']);
-  assert.equal(await cards.getByText('Add description for a score',{exact:true}).count(),2);
-  assert.equal(await cards.getByText('Load description on Apply',{exact:true}).count(),1);
+  assert.equal(await cards.getByRole('link',{name:'Open form',exact:true}).count(),2);
+  assert.equal(await cards.getByRole('button',{name:'Prepare reviewed application',exact:true}).count(),2);
+  assert.equal(await cards.getByRole('button',{name:'Apply',exact:true}).count(),0);
+  await cards.getByText(employer.title,{exact:true}).click();
+  const detail=page.locator('.detail.visible');
+  await detail.getByText(/description and requirements are unavailable/).waitFor();
+  const posting=detail.getByRole('link',{name:'Open employer listing',exact:true});
+  assert.equal(await posting.getAttribute('href'),employer.applyUrl);
+  assert.equal(await posting.getAttribute('rel'),'noopener noreferrer');
+  assert.deepEqual(await detail.locator('.description-warning a, .decision-action a').allTextContents().then(text=>text.map(s=>s.trim())),['Open employer listing','Open form']);
+  await button('Back to results').click();
   await button('More filters').click();
   const destination=page.getByRole('combobox',{name:'Application site'});
   assert.equal(await destination.inputValue(),'direct');
@@ -206,7 +232,8 @@ try {
   assert.equal(await start.getByRole('alert').count(),0);
   assert.match(await start.innerText(),/This tab only/);
   await privateDraft();
-  await cards.getByRole('button',{name:'Apply',exact:true}).click();
+  await cards.getByLabel('More job actions').click();
+  await cards.getByRole('button',{name:'Prepare documents',exact:true}).click();
 
   const dialog=page.getByRole('dialog');
   const apply=button('Apply on Lever');
@@ -352,7 +379,7 @@ try {
   await start.getByText('Test automation').waitFor();
   assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:resumes'))[0].id===
     JSON.parse(localStorage.getItem('careerkit:defaultResumeId'))));
-  await cards.filter({hasText:'Developer'}).getByRole('button',{name:'Apply',exact:true}).click();
+  await cards.filter({hasText:'Developer'}).getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
   await roleDraft.waitFor();
   assert.match(await letterField.inputValue(),/Developer position at Ramp/);
   assert.ok(await button('Apply on Ashby').isDisabled());

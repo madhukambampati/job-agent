@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.27 · Local candidate · December 29, 2026
+
+- Added a four-step start, Canada defaults, remembered filters, QA title synonyms and labelled search alternatives.
+- Added age warnings, posted pay, eligibility and evidence details, with a single primary action based on the portal, device and setup.
+- Shared the confirmed default resume across Profile, Apply and Resume Studio. Protected unsaved work during cross-tab preference changes.
+- Tightened question matching for individual declarations and pay or notice conflicts. Existing duplicate checks, 1-tap tabs and Auto-apply schedule remain in place.
+
 ## 0.6.26 · Release candidate · December 29, 2026
 
 - The 1-tap page now has three tabs: Jobs, Applications and Settings. Jobs opens with matching jobs from the suggested employers, so nothing has to be added first. Filters, Auto-apply options and the import are folded away until needed.
