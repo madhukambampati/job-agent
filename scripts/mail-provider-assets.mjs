@@ -18,10 +18,22 @@ export function mailPolicies(headers,worker) {
     '\n  ! Cache-Control\n  Cache-Control: no-store\n  X-Robots-Tag: noindex, nofollow, noarchive\n';
 }
 
-export async function mailAssets(folder,headers,env=process.env,site=siteOrigin) {
+// Vite also reads .env files, while the static callback generator only
+// sees the build process environment. Pin both browser bundles to that
+// same source, including an explicit empty value when Outlook is off.
+function mailClient(env,site) {
   const client=env.VITE_CAREERKIT_OUTLOOK_CLIENT_ID;
-  if (!client) return headers;
+  if (!client) return '';
   if (!mailConfig(client,site,site)) throw new Error('Outlook requires an HTTPS site origin and public SPA application ID.');
+  return client;
+}
+
+export function mailDefines(env,site) {
+  return {'import.meta.env.VITE_CAREERKIT_OUTLOOK_CLIENT_ID':JSON.stringify(mailClient(env,site))};
+}
+
+export async function mailAssets(folder,headers,env=process.env,site=siteOrigin) {
+  if (!mailClient(env,site)) return headers;
   const workers=(await readdir(folder+'/assets')).filter(name=>/^mail-provider-worker-[\w-]+\.js$/.test(name));
   if (workers.length!==1) throw new Error('Could not isolate the Outlook worker.');
   const result=mailPolicies(headers,workers[0]);

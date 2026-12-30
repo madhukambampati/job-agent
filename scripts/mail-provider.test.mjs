@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
 import {mailConfig,beginMail,collectMail,collectSelected,authorizeEndpoint,tokenEndpoint,graphMe,errorCode} from '../web/lib/mail-provider.mjs';
-import {mailAssets,mailPolicies} from './mail-provider-assets.mjs';
+import {mailAssets,mailDefines,mailPolicies} from './mail-provider-assets.mjs';
 import {parseEmail} from '../web/lib/inbox.mjs';
 
 const client='11111111-1111-4111-8111-111111111111',site='https://careers.example.test';
@@ -37,6 +37,25 @@ function stub(t,handlers) {
 const session=()=>({data:token});
 const identity=()=>({data:me});
 const index=()=>({data:{value:[item]}});
+
+test('Outlook build overrides Vite-only values for both page and worker, without changing owner sign-in',async()=>{
+  const key='import.meta.env.VITE_CAREERKIT_OUTLOOK_CLIENT_ID';
+  const owner='import.meta.env.VITE_OWNER_SIGN_IN';
+  const viteOnly={[key]:JSON.stringify(client),[owner]:JSON.stringify('true')};
+  for (const env of [{},{VITE_CAREERKIT_OUTLOOK_CLIENT_ID:''}]) {
+    const defines={...viteOnly,...mailDefines(env,site)};
+    assert.equal(defines[key],'""');
+    assert.equal(defines[owner],viteOnly[owner]);
+    assert.equal(mailConfig(JSON.parse(defines[key]),site,site),undefined);
+    assert.equal(await mailAssets('unused','unchanged',env,site),'unchanged');
+  }
+  const configured={VITE_CAREERKIT_OUTLOOK_CLIENT_ID:client};
+  assert.equal(mailDefines(configured,site)[key],JSON.stringify(client));
+  for (const [env,origin] of [[configured,'http://localhost'],[{VITE_CAREERKIT_OUTLOOK_CLIENT_ID:'bad'},site]]) {
+    assert.throws(()=>mailDefines(env,origin),/public SPA/);
+    await assert.rejects(mailAssets('unused','unchanged',env,origin),/public SPA/);
+  }
+});
 
 test('mail disabled by default, only exact worker gets Microsoft CSP when configured',async()=>{
   const original=await readFile('public/_headers','utf8');
