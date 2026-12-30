@@ -47,8 +47,11 @@ const parts=['word/document.xml','word/styles.xml','docProps/core.xml','docProps
   'word/numbering.xml','[Content_Types].xml','word/_rels/document.xml.rels',
   ...['footnotes','endnotes','fontTable'].flatMap(n=>['word/'+n+'.xml','word/_rels/'+n+'.xml.rels'])];
 
-async function inspect(file,name) {
+function validateUpload(file,name) {
   if (!(file instanceof File) || file.name!==name || file.type!==docx || file.size<100 || file.size>1_000_000) invalid();
+}
+
+async function inspect(file) {
   const bytes=new Uint8Array(await file.arrayBuffer());
   const expected=new Set(parts),sizes=new Map();
   const archive=unzipSync(bytes,{filter(entry){
@@ -71,7 +74,7 @@ async function inspect(file,name) {
 // Never extract a partial letter. Recreate the candidate text from the writer's
 // single-run paragraphs, then require an exact XML round trip for a known layout.
 async function comments(letter) {
-  const xml=await inspect(letter,'Cover-Letter.docx');
+  const xml=await inspect(letter);
   const lines=[];
   const entities={amp:'&',lt:'<',gt:'>',apos:"'",quot:'"'};
   let size=0;
@@ -90,7 +93,7 @@ async function comments(letter) {
   invalid();
 }
 
-async function readApplication(request,fields,approval,receiptCheck,signal) {
+async function readApplication(request,fields,approval,receiptCheck,signal,scan) {
   const type=request.headers.get('content-type');
   const boundary=type?.match(/^multipart\/form-data;\s*boundary=([a-zA-Z0-9_-]{1,80})$/i)?.[1];
   if (!boundary ||
@@ -107,14 +110,21 @@ async function readApplication(request,fields,approval,receiptCheck,signal) {
   if (receiptCheck && (typeof proof!=='string' || !attemptId.test(proof) || proof===attempt)) invalid();
   const profile=contactProfile(Object.fromEntries(fields.map(k=>[k,form.get(k)])));
   if (fields.includes('tel') && !profile.tel) invalid();
-  const resume=form.get('resume');
-  await inspect(resume,'Resume.docx');
+  const resume=form.get('resume'),letter=form.get('letter');
+  validateUpload(resume,'Resume.docx');
+  validateUpload(letter,'Cover-Letter.docx');
+  // Pass the two immutable File objects to the employer's independent scanner
+  // before decompression. Never pass separate contact fields or proof.
+  signal.throwIfAborted();
+  if (scan && await scan({resume,letter,signal})!==true) invalid();
+  signal.throwIfAborted();
+  await inspect(resume);
   const body=new FormData();
   body.set('name',profile.name);
   body.set('email',profile.email);
   if (profile.tel) body.set('phone',profile.tel);
   body.set('resume',resume,'Resume.docx');
-  body.set('comments',await comments(form.get('letter')));
+  body.set('comments',await comments(letter));
   body.set('silent','true'); // No candidate email from this adapter.
   return {attempt,...(receiptCheck?{proof}:{}),email:profile.email.normalize('NFC').toLowerCase(),body};
 }
@@ -139,15 +149,17 @@ function usable(receipt,attempt,proof,postingId,job,approval) {
     !receipt.toLowerCase().includes(attempt) && (!proof || !receipt.toLowerCase().includes(proof));
 }
 
-async function outcome(response,identifiers,key,signal) {
+async function outcome(response,identifiers,key,signal,url,fixture) {
   const unknown={status:'unverified'};
-  if (response.redirected) return unknown;
-  if (response.status===429) return {status:'rate-limited'};
-  if (response.status!==200 || !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(response.headers.get('content-type')??'')) return unknown;
+  const expected=!response.redirected && (response.url===url || (fixture && !response.url));
+  if (!expected || response.status!==200 || !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(response.headers.get('content-type')??'')) {
+    void response.body?.cancel().catch(()=>{});
+    return expected && response.status===429 ? {status:'rate-limited'} : unknown;
+  }
   const raw=decode(await bounded(response.body,4096,signal)), data=JSON.parse(raw);
   if (!exactRecord(data,['ok','applicationId']) || data.ok!==true ||
       [...raw.matchAll(/"(?:[^"\\]|\\.)*"\s*:/g)].length!==2 || !usable(data.applicationId,...identifiers) ||
-      data.applicationId.includes(key)) return unknown;
+      data.applicationId.toLowerCase().includes(key.toLowerCase())) return unknown;
   return {status:'submitted',receipt:data.applicationId};
 }
 
@@ -162,16 +174,30 @@ async function verifyPosting(send,endpoint,manual,postingId,title,signal,fixture
       (response.url!==url && !(fixture && !response.url)) ||
       !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(response.headers.get('content-type')??'') ||
       Number(response.headers.get('content-length'))>262144) {
-    await response.body?.cancel();
+    void response.body?.cancel().catch(()=>{});
     return false;
   }
-  const listing=JSON.parse(decode(await bounded(response.body,262144,signal)));
+  const raw=decode(await bounded(response.body,262144,signal));
+  const listing=JSON.parse(raw);
+  // JSON.parse silently takes the last duplicate field. Reject an ambiguous
+  // identity before considering the listing current, including escaped keys.
+  const seen=new Set();
+  let depth=0;
+  for (const [token,name,key] of raw.matchAll(/("(?:[^"\\]|\\.)*")(\s*:)?|[{}[\]]/g)) {
+    if (token==='{' || token==='[') depth++;
+    else if (token==='}' || token===']') depth--;
+    else if (depth===1 && key) {
+      const field=JSON.parse(name);
+      if (seen.has(field)) return false;
+      seen.add(field);
+    }
+  }
   return listing?.id===postingId && listing.text===title && listing.hostedUrl===manual.slice(0,-6) &&
     listing.applyUrl===manual && !signal.aborted;
 }
 
 export function createLeverIntake({grant,website,job,title,site,postingId,region,fixture=false,
-  lookup,allow,reserve,record,getKey,getReceipt,transport}) {
+  lookup,allow,reserve,record,getKey,getReceipt,transport,scan,beforeDispatch}) {
   const [partner]=validatePartners([grant],fixture);
   const web=new URL(website);
   if (web.origin!==website || website===partner.origin ||
@@ -181,6 +207,7 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
       typeof postingId!=='string' || !uuid.test(postingId) || !Object.hasOwn(api,region) ||
       typeof title!=='string' || !title.trim() || title.length>240 || /[\p{Cc}\p{Cf}]/u.test(title) ||
       [lookup,allow,reserve,record,getKey].some(fn=>typeof fn!=='function') ||
+      [scan,beforeDispatch].some(fn=>typeof fn!=='function' && !(fixture && fn===undefined)) ||
       (getReceipt!==undefined && typeof getReceipt!=='function') ||
       (fixture ? typeof transport!=='function' : transport!==undefined)) throw new Error('Invalid employer configuration.');
   const send=fixture?transport:fetch;
@@ -209,7 +236,8 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
       return new Response(null,{status:204,headers:policy});
     }
     if (method!=='POST' && (checking || method!=='GET' || request.body)) return reply(405);
-    const signal=AbortSignal.any([request.signal,AbortSignal.timeout(10_000)]);
+    const deadline=AbortSignal.timeout(10_000);
+    const signal=AbortSignal.any([request.signal,deadline]);
     const operation=checking?'receipt':method==='GET'?'requirements':'submit';
     const target={job,postingId,method,signal,operation};
     try {
@@ -238,7 +266,7 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
       if (method==='GET') return reply(200,{version:2,job,title,company,approval,step,fields,
         ...(ready && receiptCheck?{receiptCheck:true}:{})});
       if (!ready) return reply(409);
-      const application=await readApplication(request,fields,approval,receiptCheck,signal).catch(()=>null);
+      const application=await readApplication(request,fields,approval,receiptCheck,signal,scan).catch(()=>null);
       if (!application) return reply(400);
       const {attempt,email,body,proof}=application;
       if (signal.aborted || !current()) return reply(403);
@@ -249,12 +277,18 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
       if (await reserve({...target,approval,email,attempt,proof})!==true) return reply(409);
       let result={status:'unverified'};
       try {
-        if (!current() || signal.aborted) return reply(409);
+        signal.throwIfAborted();
+        if (!current()) invalid();
+        if (beforeDispatch && await beforeDispatch({...target,approval,attempt,fields})!==true) invalid();
+        if (!current() || signal.aborted) invalid();
         const url=new URL(endpoint);
         url.searchParams.set('key',key);
+        // Once forwarding begins, a lost client connection cannot recall the
+        // application. Finish the one bounded upstream read and durable write
+        // so that an independently authorized receipt check can still succeed.
         const response=await send(url.href,{method:'POST',body,credentials:'omit',redirect:'error',
-          signal,referrerPolicy:'no-referrer',headers:{Accept:'application/json'}});
-        result=await outcome(response,[attempt,proof,postingId,job,approval],key,signal);
+          signal:deadline,cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'}});
+        result=await outcome(response,[attempt,proof,postingId,job,approval],key,deadline,url.href,fixture);
       } catch { /* Provider errors can include a secret URL. Never expose or log them. */ }
       if (await record({job,postingId,attempt,...result})!==true) return reply(503);
       if (!current() || signal.aborted) return reply(503);

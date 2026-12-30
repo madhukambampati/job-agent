@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chmodSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {chmodSync, mkdtempSync, readFileSync, renameSync, rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -28,6 +28,75 @@ function sandbox(t) {
 const candidate=()=>({
   attempt:randomUUID(),proof:randomUUID(),postingId:randomUUID(),job:'sample-qa',
   email:'Candidate@example.test',approval:'TEST-V2',
+});
+
+test('Lever ledger pauses by default, shares one dispatch slot per second and pauses on rate limits across processes',t=>{
+  const {open,path}=sandbox(t);
+  const a=open(true),b=open(),one=candidate(),two=candidate(),three=candidate();
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  for (const item of [one,two,three]) assert.equal(a.reserve(item),true);
+  assert.equal(b.paused(),true);
+  assert.equal(b.claimDispatch(one),false);
+  assert.equal(b.setPaused('false'),false);
+  assert.equal(a.setPaused(false),true);
+  assert.equal(b.paused(),false);
+  for (const altered of [{postingId:randomUUID()},{job:'other'},{attempt:randomUUID()},{signal:AbortSignal.abort()}]) {
+    assert.equal(b.claimDispatch({...one,...altered}),false);
+  }
+  assert.equal(a.claimDispatch(one),true);
+  now+=999;
+  assert.equal(b.claimDispatch(two),false);
+  now++;
+  assert.equal(b.claimDispatch(one),false);
+  assert.equal(b.claimDispatch(two),true);
+  assert.equal(a.record({...one,status:'submitted',receipt:'SAMPLE-111'}),true);
+  assert.equal(b.record({...two,status:'rate-limited'}),true);
+  assert.equal(a.paused(),true);
+  now+=10000;
+  assert.equal(a.claimDispatch(three),false);
+  a.close();b.close();
+  const db=new DatabaseSync(path);
+  try {db.exec("UPDATE applications SET created=unixepoch()-120 WHERE status='pending'");}
+  finally {db.close();}
+  const next=open();
+  assert.deepEqual(next.health(),{paused:true,pending:1,stalePending:1,submitted:1,unverified:0,rateLimited:1});
+  assert.equal(next.getReceipt(one),'SAMPLE-111');
+  assert.equal(next.record({...three,status:'unverified'}),true);
+  assert.equal(next.setPaused(false),true);
+  for (const item of [one,two,three]) assert.equal(next.claimDispatch(item),false);
+  assert.deepEqual(next.health(),{paused:false,pending:0,stalePending:0,submitted:1,unverified:1,rateLimited:1});
+});
+
+test('A replaced ledger or a missing control row stops delivery, keeping the original evidence intact',t=>{
+  const {open,path}=sandbox(t),a=open(true),item=candidate();
+  assert.equal(a.reserve(item),true);
+  renameSync(path,path+'.previous');
+  const b=open(true);
+  for(const fn of [()=>a.reserve(candidate()),()=>a.claimDispatch(item),()=>a.record({...item,status:'submitted',receipt:'APP-1'}),
+    ()=>a.health(),()=>a.getReceipt(item),()=>a.paused(),()=>a.setPaused(false)]) assert.throws(fn);
+  a.close();b.close();
+  const db=new DatabaseSync(path);
+  try {db.exec('DELETE FROM dispatch_control');} finally {db.close();}
+  assert.throws(()=>open());
+  renameSync(path+'.previous',path);
+  assert.equal(open().reserve(item),false);
+});
+
+test('A pre-controls ledger retains historical evidence and starts paused when upgraded',t=>{
+  const {open,path}=sandbox(t),store=open(true),item=candidate(),interrupted=candidate();
+  assert.equal(store.reserve(item),true);
+  assert.equal(store.reserve(interrupted),true);
+  assert.equal(store.record({...item,status:'submitted',receipt:'HISTORY-1'}),true);
+  store.close();
+  const db=new DatabaseSync(path);
+  try {db.exec('DROP TABLE dispatch_control; ALTER TABLE applications DROP COLUMN claimed');} finally {db.close();}
+  const migrated=open();
+  assert.equal(migrated.paused(),true);
+  assert.equal(migrated.reserve(item),false);
+  assert.equal(migrated.getReceipt(item),'HISTORY-1');
+  assert.equal(migrated.setPaused(false),true);
+  assert.equal(migrated.claimDispatch(interrupted),false);
 });
 
 test('Lever ledger refuses implicit creation, insecure permissions, replacement or identity-key changes',t=>{

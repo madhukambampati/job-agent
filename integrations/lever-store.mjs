@@ -22,12 +22,21 @@ export function openLeverStore({path,identityKey,create=false}) {
   let db;
   try {
     const parent=lstatSync(dirname(path));
-    if (!parent.isDirectory() || (parent.mode&0o077)!==0) invalid();
+    if (!parent.isDirectory() || (parent.mode&0o077)!==0 || parent.uid!==process.getuid()) invalid();
     // Never replace a missing ledger on restart. Creation is exclusive and
     // explicit, including for the first process of a multi-process deployment.
     if (create) closeSync(openSync(path,'wx',0o600));
     const file=lstatSync(path);
-    if (!file.isFile() || file.nlink!==1 || (file.mode&0o077)!==0) invalid();
+    // A replaced or newly exposed database must stop even an existing process.
+    // Do not attempt to recreate the file or reopen a different ledger.
+    function privateVolume() {
+      const directory=lstatSync(dirname(path)),current=lstatSync(path);
+      if (!current.isFile() || current.nlink!==1 || !directory.isDirectory() ||
+          directory.dev!==parent.dev || directory.ino!==parent.ino ||
+          current.dev!==file.dev || current.ino!==file.ino ||
+          [directory,current].some(f=>f.uid!==process.getuid() || (f.mode&0o077)!==0)) invalid();
+    }
+    privateVolume();
     db=new DatabaseSync(path,{allowExtension:false});
     db.exec('PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=800; PRAGMA synchronous=FULL;');
     if (db.prepare('PRAGMA journal_mode=DELETE').get().journal_mode!=='delete') invalid();
@@ -46,7 +55,47 @@ export function openLeverStore({path,identityKey,create=false}) {
       db.exec('COMMIT');
     }
     // Changing a key could otherwise turn every returning candidate into a new one.
-    if (db.prepare('SELECT identity FROM ledger').get()?.identity!==digest('ledger-v1')) invalid();
+    if (db.prepare('SELECT identity FROM ledger').get()?.identity!==digest('ledger-v1') ||
+        db.prepare('PRAGMA integrity_check(1)').get().integrity_check!=='ok') invalid();
+    // Existing ledgers start paused. Never allow a historical reservation to
+    // become a new dispatch slot. Require a consistent control row
+    // on every restart so losing it cannot reset a prior dispatch decision.
+    db.exec('BEGIN IMMEDIATE');
+    if (!db.prepare('PRAGMA table_info(applications)').all().some(column=>column.name==='claimed')) {
+      db.exec(`ALTER TABLE applications ADD COLUMN claimed INTEGER CHECK(claimed=1);
+        UPDATE applications SET claimed=1;
+        CREATE TABLE dispatch_control (
+          id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL CHECK(paused IN (0,1)),
+          last_ms INTEGER NOT NULL CHECK(last_ms>=0)
+        ) STRICT;
+        INSERT INTO dispatch_control VALUES (1,1,0);`);
+    }
+    const control=db.prepare('SELECT paused,last_ms FROM dispatch_control WHERE id=1');
+    if (!control.get()) invalid();
+    db.exec('COMMIT');
+    const setPause=db.prepare('UPDATE dispatch_control SET paused=? WHERE id=1');
+    const claim=db.prepare(`UPDATE applications SET claimed=1
+      WHERE attempt=? AND posting=? AND job=? AND status='pending' AND claimed IS NULL`);
+    const advance=db.prepare('UPDATE dispatch_control SET last_ms=? WHERE id=1');
+    const counts=db.prepare(`SELECT
+        count(*) FILTER (WHERE status='pending') AS pending,
+        count(*) FILTER (WHERE status='pending' AND created < unixepoch()-60) AS stalePending,
+        count(*) FILTER (WHERE status='submitted') AS submitted,
+        count(*) FILTER (WHERE status='unverified') AS unverified,
+        count(*) FILTER (WHERE status='rate-limited') AS rateLimited
+      FROM applications`);
+    function exclusive(write) {
+      privateVolume();
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const changed=write();
+        db.exec(changed?'COMMIT':'ROLLBACK');
+        return changed;
+      } catch (error) {
+        if (db.isTransaction) db.exec('ROLLBACK');
+        throw error;
+      }
+    }
     const insert=db.prepare(`INSERT INTO applications(attempt,posting,job,candidate,proof)
       VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING`);
     const update=db.prepare(`UPDATE applications SET status=?, receipt=?
@@ -55,7 +104,33 @@ export function openLeverStore({path,identityKey,create=false}) {
       WHERE attempt=? AND posting=? AND job=? AND proof=? AND status='submitted'
         AND created<=unixepoch() AND created>unixepoch()-86400`);
     return {
+      // Operator-only controls and aggregate counts. Never expose these on a
+      // public HTTP route. Pausing cannot recall an already approved dispatch.
+      health() {
+        privateVolume();
+        return {paused:control.get()?.paused!==0,...counts.get()};
+      },
+      paused() {
+        privateVolume();
+        return control.get()?.paused!==0;
+      },
+      setPaused(value) {
+        privateVolume();
+        return typeof value==='boolean' && setPause.run(Number(value)).changes===1;
+      },
+      // Use as the last step of the employer's beforeDispatch gate. Serialize
+      // all postings on this volume with no queue, sleeps or automatic retry.
+      claimDispatch({job,postingId,attempt,signal}) {
+        if (signal?.aborted || !validId(job,postingId,attempt)) return false;
+        return exclusive(()=>{
+          const state=control.get(),now=Date.now();
+          if (state?.paused!==0 || now-state.last_ms<1000 || signal?.aborted) return false;
+          return claim.run(digest('attempt',attempt),postingId,job).changes===1 &&
+            advance.run(now).changes===1;
+        });
+      },
       reserve({job,postingId,email,attempt,approval,proof,signal}) {
+        privateVolume();
         if (signal?.aborted || !validId(job,postingId,attempt) || !validReference(approval) ||
             (proof!==undefined && !validProof(attempt,proof))) return false;
         const normalized=contactProfile({name:'Applicant',email}).email.normalize('NFC').toLowerCase();
@@ -67,9 +142,11 @@ export function openLeverStore({path,identityKey,create=false}) {
             (status==='submitted'?!validReceiptId(receipt,[attempt,postingId,job]):receipt!==undefined)) return false;
         // An interrupted or failed commit must leave a reservation. A receipt
         // cannot be attached to two attempts, nor can a terminal result change.
-        return update.run(status,receipt??null,digest('attempt',attempt),postingId,job).changes===1;
+        return exclusive(()=>update.run(status,receipt??null,digest('attempt',attempt),postingId,job).changes===1 &&
+          (status!=='rate-limited' || setPause.run(1).changes===1));
       },
       getReceipt({job,postingId,approval,attempt,proof,signal}) {
+        privateVolume();
         if (signal?.aborted || !validId(job,postingId,attempt) || !validReference(approval) ||
             !validProof(attempt,proof)) return null;
         return lookup.get(digest('attempt',attempt),postingId,job,

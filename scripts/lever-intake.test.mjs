@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
 import {unzipSync,zipSync} from 'fflate';
 import {createLeverIntake} from '../integrations/lever-intake.mjs';
+import {openLeverStore} from '../integrations/lever-store.mjs';
 import {renderApplicationDocx} from '../web/lib/document-layout.mjs';
 
 const grant={company:'Test Workshop',origin:'https://hiring.example.test',approval:'WEB-SINGLE-3',expires:'2099-01-01T00:00:00.000Z'};
@@ -154,9 +158,11 @@ test('Lever adapter prevents duplicate attempts and concurrent normalized candid
 test('Lever 429, failed provider, uncertain acknowledgment and record failure never unlock a retry or expose upstream details',async()=>{
   for(const reply of [
     ()=>new Response(null,{status:429}),
+    ()=>Object.defineProperty(Response.json({ok:true,applicationId:'FAKE'}),'url',{value:'https://wrong.example.test/'}),
+    url=>Response.json({ok:true,applicationId:new URL(url).searchParams.get('key').toUpperCase()}),
     ()=>Response.json({ok:false,applicationId:'INVALID'}),
     url=>Response.json({ok:true,applicationId:new URL(url).searchParams.get('key')}),
-    ...[postingId,job,grant.approval,'null','unknown','0','0000-0000','Pending'].map(applicationId=>()=>Response.json({ok:true,applicationId})),
+    ...[postingId,job,grant.approval,'null','unknown','0','0000-0000','Pending','failed','ACCEPTED','queued','rate-limited'].map(applicationId=>()=>Response.json({ok:true,applicationId})),
     ()=>Response.json({ok:true,applicationId:'candidate',extra:'unknown'}),
     ()=>Response.json({ok:true,applicationId:'x'.repeat(5000)}),
     ()=>Response.json({ok:true,applicationId:'X'},{status:201}),
@@ -326,6 +332,7 @@ test('verify the live Lever ID, site, title and published apply path before shar
     assert.equal(attempts.size,0);
   }
   for (const reply of [
+    ()=>new Response(JSON.stringify(posting()).replace('{','{"i\\u0064":"wrong",'),{headers:{'content-type':'application/json'}}),
     ...[{id:crypto.randomUUID()},{text:'Changed title'},{applyUrl:'https://elsewhere.test'},{hostedUrl:'https://elsewhere.test'},
       {description:'x'.repeat(262145)}].map(patch=>()=>Response.json({...posting(),...patch})),
     ()=>new Response('Bad JSON'),()=>new Response(null,{status:429}),()=>Response.redirect('https://other.test'),
@@ -336,4 +343,171 @@ test('verify the live Lever ID, site, title and published apply path before shar
     assert.equal(calls.length,0);
     assert.equal(attempts.size,0);
   }
+});
+
+test('Lever requires scans and a final dispatch gate to return true, without opening a retry after reservation',async()=>{
+  for (const override of [{scan:true},{beforeDispatch:false}]) assert.throws(()=>stub(override));
+  let scans=0;
+  const malformed=stub({scan:()=>{scans++;return true;}});
+  const form=packet();
+  form.set('resume',resume,'unexpected.docx');
+  assert.equal((await malformed.handler(request(form))).status,400);
+  assert.equal(scans,0);
+  for (const denial of [()=>false,()=>1,()=>{throw Error('sensitive');}]) {
+    const rejected=stub({scan:denial});
+    assert.equal((await rejected.handler(request(packet()))).status,400);
+    assert.equal(rejected.attempts.size,0);
+    assert.equal(rejected.calls.length,0);
+    const revoked=stub({scan:()=>true,beforeDispatch:denial});
+    const response=await revoked.handler(request(packet()));
+    assert.equal(response.status,502);
+    assert.deepEqual(await response.json(),{error:'Unable to verify this application.'});
+    assert.equal(revoked.records[0].status,'unverified');
+    assert.equal((await revoked.handler(request(packet()))).status,409);
+    assert.equal(revoked.calls.length,0);
+  }
+});
+
+test('A cancelled request before Lever dispatch never forwards the application',async()=>{
+  const interruption=new AbortController();
+  const {handler,calls,records}=stub({
+    scan:async()=>true,
+    beforeDispatch:()=>{interruption.abort();return true;},
+  });
+  const result=await handler(new Request(request(packet()),{signal:interruption.signal}));
+  assert.equal(result.status,503);
+  assert.equal(calls.length,0);
+  assert.equal(records[0].status,'unverified');
+});
+
+test('Client disconnect during the authorized Lever POST preserves only a committed receipt after restart',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'synthetic-intake-'));
+  const ledger={path:join(dir,'attempts.sqlite'),identityKey:crypto.getRandomValues(new Uint8Array(32))};
+  let store=openLeverStore({...ledger,create:true});
+  t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true});});
+  const interruption=new AbortController(),events=[];
+  const info=query(),body=packet(info.attempt);
+  body.set('proof',info.proof);
+  let seen;
+  const {handler}=stub({
+    allow:({operation})=>operation==='receipt'||!store.paused(),
+    scan:async data=>{
+      assert.deepEqual(Object.keys(data).sort(),['letter','resume','signal']);
+      assert.deepEqual(await data.resume.arrayBuffer(),await resume.arrayBuffer());
+      assert.deepEqual(await data.letter.arrayBuffer(),await letter.arrayBuffer());
+      events.push('scan');
+      return true;
+    },
+    reserve:data=>{events.push('reserve');return store.reserve(data);},
+    beforeDispatch:data=>{
+      assert.deepEqual(data.fields,fields);
+      assert.equal(data.approval,grant.approval);
+      assert.equal(data.attempt,info.attempt);
+      events.push('gate');
+      return store.claimDispatch(data);
+    },
+    record:data=>{events.push(data.status);return store.record(data);},
+    getReceipt:data=>store.getReceipt(data),
+    transport:async(url,init)=>{
+      events.push('forward');
+      interruption.abort();
+      seen=init.signal.aborted;
+      return Object.defineProperty(Response.json({ok:true,applicationId:'APP-123'}),'url',{value:url});
+    },
+  });
+  assert.equal((await handler(request())).status,429);
+  assert.equal(store.setPaused(false),true);
+  const response=await handler(new Request(request(body),{signal:interruption.signal}));
+  assert.equal(response.status,503);
+  assert.equal(seen,false);
+  assert.deepEqual(events,['scan','reserve','gate','forward','submitted']);
+  store.close();
+  store=openLeverStore(ledger);
+  assert.equal((await handler(request(body))).status,409);
+  store.setPaused(true);
+  assert.equal((await handler(receiptRequest({...info,proof:crypto.randomUUID()}))).status,404);
+  assert.deepEqual(await (await handler(receiptRequest(info))).json(),{version:2,job,attempt:info.attempt,receipt:'APP-123'});
+  assert.equal(events.filter(item=>item==='forward').length,1);
+});
+
+test('employer pilot binds independent candidate, dispatch and read permissions with a paused SQLite ledger',async t=>{
+  const {createLeverPilot}=await import('../integrations/lever-pilot.mjs');
+  const dir=mkdtempSync(join(tmpdir(),'synthetic-pilot-'));
+  const store=openLeverStore({path:join(dir,'applications.sqlite'),create:true,
+    identityKey:crypto.getRandomValues(new Uint8Array(32))});
+  t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true});});
+  let allowed=true,eligible=false,readable=false,dispatch=true,providerCalls=0,sends=0,inspected=0;
+  let form=true;
+  const route={
+    store,grant,website,job,title,site:'workshop',postingId,region:'global',fixture:true,
+    lookup:async()=>({postingId,title,step:form?'ready':'declaration',fields}),
+    allow:()=>allowed,
+    checkCandidate:data=>{
+      assert.deepEqual(Object.keys(data).sort(),['email','job','postingId','signal']);
+      return eligible;
+    },
+    authorizeDispatch:()=>dispatch,
+    authorizeReceipt:()=>readable,
+    scan:()=>{inspected++;return true;},
+    getKey:async()=>crypto.randomUUID(),
+    transport:async(url,init)=>{
+      providerCalls++;
+      if(init.method==='GET')return Response.json(posting());
+      sends++;
+      return Response.json({ok:true,applicationId:'TEST-PILOT-001'});
+    },
+  };
+  for(const field of ['allow','checkCandidate','authorizeDispatch','scan','lookup','store'])
+    assert.throws(()=>createLeverPilot({...route,[field]:undefined}));
+  for(const field of ['beforeDispatch','record','reserve','getReceipt'])
+    assert.throws(()=>createLeverPilot({...route,[field]:()=>true}));
+  const handler=createLeverPilot(route);
+  const info=query();
+  const body=()=>{
+    const application=packet(info.attempt);
+    application.set('proof',info.proof);
+    return application;
+  };
+  assert.equal((await handler(request())).status,429);
+  assert.equal(providerCalls,0);
+  assert.equal(store.setPaused(false),true);
+  assert.equal((await handler(request(body()))).status,409);
+  assert.equal(store.health().pending,0);
+  eligible=true;
+  assert.equal((await handler(request(body()))).status,201);
+  assert.equal(inspected,2);
+  assert.equal((await handler(request(body()))).status,409);
+  assert.equal(sends,1);
+  assert.equal(store.health().submitted,1);
+  assert.equal(store.setPaused(true),true);
+  const calls=providerCalls;
+  assert.equal((await handler(receiptRequest(info))).status,429);
+  readable=true;
+  const result=await handler(receiptRequest(info));
+  assert.equal(result.status,200);
+  assert.equal((await result.json()).receipt,'TEST-PILOT-001');
+  allowed=false;
+  assert.equal((await handler(receiptRequest(info))).status,429);
+  assert.equal(providerCalls,calls);
+  // Even after reservation, changes to human checks, host capacity and
+  // the operator stop switch cannot result in a provider POST.
+  allowed=true;
+  for(const stop of ['changed','revoked','paused']) {
+    store.setPaused(false);
+    form=true;
+    dispatch=true;
+    const pilot=createLeverPilot({...route,authorizeReceipt:undefined,checkCandidate:()=>{
+      if(stop==='changed') form=false;
+      if(stop==='revoked') dispatch=false;
+      return true;
+    },authorizeDispatch:()=>{
+      if(stop==='paused') store.setPaused(true);
+      return dispatch;
+    }});
+    const next=packet();next.set('email',stop+'@example.test');
+    assert.equal((await pilot(request(next))).status,502);
+    assert.equal((await pilot(receiptRequest(info))).status,403);
+    assert.equal(sends,1);
+  }
+  assert.equal(store.health().unverified,3);
 });
