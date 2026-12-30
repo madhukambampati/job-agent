@@ -4,23 +4,25 @@
 
 **Your Career. Zero Cost.**
 
-Your personal career data stays on your device until you choose to share it with an employer.
+Public browsing and document preparation work without an account. Resumes and answers stay local during preparation. The optional private owner service handles applications on Cloudflare only with the owner's permission.
 
-AspirantsForYou uses three independent components in the original Job Agent repository. The Vite website lives in `web/`, the unpacked Chromium extension in `extension/`, and the public job collector in `scripts/`. The pre-migration code is recoverable from commit `0da096f` and local branch `backup/pre-careerkit`.
+## Applying in 0.6.32
 
-## Two ways to start an application
+- **Site owner** · On a trusted browser, complete [owner verification](OWNER_SIGN_IN.md) once if needed. Save the original resume and approved answers in Profile. In Jobs, choose **Apply here only** and tap **Apply** for a supported Greenhouse or Ashby posting. Wait for the queue acknowledgement before closing the site. Tracker records the outcome. A human check or missing answer may pause the application.
+- **Public visitors and manual forms** · Choose **Open form** to continue on the employer site. Use local drafts and the desktop extension if helpful. Saving a draft or opening the form leaves submission to the applicant.
+- **Developers** · The website lives in `web/`, the Chromium extension in `extension/`, public job collection in `scripts/` and the private service in `cloud/`. Local builds default to owner sign-in disabled. See the [user guide](USER_GUIDE.md) for setup, limits and manual alternatives.
 
-**0.6.7 local build** · A direct listing’s **Apply** action drafts both files and fills editable details locally. The website can fill an employer-hosted form inside an active Autopilot review only when the employer has enabled the [separate browser form protocol](EMPLOYER_FORM.md). No live employer has enabled this. Other listings open the employer for manual completion after review.
+Development continues in the original Job Agent repository. The pre-migration code is recoverable from commit `0da096f` and local branch `backup/pre-careerkit`.
 
 **Starting outside AspirantsForYou** · On permitted Greenhouse, Lever or Ashby pages, the desktop extension’s **Apply** reads the visible posting after consent and prepares drafts. After reviewing them, return to the form, choose **Apply**, then **Approve and fill**. Only you click the employer’s Submit button. See the [user guide](USER_GUIDE.md).
 
 ## Employer submission access
 
-Version 0.6.6 adds employer-published descriptions and direct transfer of one reviewed draft to the paired Chrome extension. See the [competitor research and pilot recommendation](AUTO_APPLY_RESEARCH.md). The desktop extension supports a limited batch for employers that explicitly authorize its [application protocol](EMPLOYER_PROTOCOL.md). **There are no enabled employers in this release.** The website can still prepare documents and the applicant submits on the employer form. Run `npm run test:submission` after a local build to test the controlled integration. See the [pilot checklist](EMPLOYER_PILOT.md) for the permission and validation steps.
+Version 0.6.6 adds employer-published descriptions and direct transfer of one reviewed draft to the paired Chrome extension. See the [competitor research and pilot recommendation](AUTO_APPLY_RESEARCH.md). The desktop extension supports a limited batch for employers that explicitly authorize its [application protocol](EMPLOYER_PROTOCOL.md). This separate extension protocol has no enabled employers in this release. The website can still prepare documents and the applicant submits on the employer form. Run `npm run test:submission` after a local build to test the controlled integration. See the [pilot checklist](EMPLOYER_PILOT.md) for the permission and validation steps.
 
 ## Workspace and release documentation
 
-Use the [Dashboard](https://job-agent.madhukambampatiqat.workers.dev/dashboard/) for local activity, choose [Profile](https://job-agent.madhukambampatiqat.workers.dev/profile/) to manage reusable answers and resumes, or go straight to [Canadian direct employer listings](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/#direct). In Find Jobs choose **Matches**. In [Autopilot](https://job-agent.madhukambampatiqat.workers.dev/autopilot/) switch between **One job** and **Review queue**. Choose **Save as default** to carry a resume across pages. A direct posting without requirements appears separately for individual review until you supply a supported description. Use the paired 0.6.6 ZIP for **Test autofill** with synthetic data.
+Use the [Dashboard](https://job-agent.madhukambampatiqat.workers.dev/dashboard/) for local activity, choose [Profile](https://job-agent.madhukambampatiqat.workers.dev/profile/) to manage reusable answers and resumes, or go straight to [Canadian direct employer listings](https://job-agent.madhukambampatiqat.workers.dev/jobs/canada/#direct). In Find Jobs choose **Matches**. In [Autopilot](https://job-agent.madhukambampatiqat.workers.dev/autopilot/) switch between **One job** and **Review queue**. Choose **Save as default** to carry a resume across pages. A direct posting without requirements appears separately for individual review until you supply a supported description. Use the paired ZIP from the same build for **Test autofill** with synthetic data.
 
 See the [user guide](USER_GUIDE.md), [feature matrix](FEATURE_MATRIX.md), [portal matrix](PORTAL_COMPATIBILITY.md), [test report](TEST_REPORT.md), [implementation plan](IMPLEMENTATION_PLAN.md), [operating costs](OPERATING_COSTS.md), [research comparison](AUTO_APPLY_RESEARCH.md) and [deployment guide](DEPLOYMENT.md).
 

@@ -100,7 +100,7 @@ Only same-provider, same-tenant Greenhouse and Ashby forms enter the paired sear
 
 Profile, Jobs and the 1-tap Jobs tab share the saved role, first target title, country, work mode, hours and pay filters. Overrides on the private tab last for that view only. Missing hours, mode or pay can be reviewed separately. Known conflicts stay excluded. Matching search preferences cannot authorize a submission or reinterpret a salary expectation.
 
-Choosing **Set up 1-tap Apply** stores a 30-minute posting reference in this tab. It contains the employer and job identifiers plus a board or region, with no answers, resume, or destination URL. Once setup succeeds, the site checks the current regional index or the followed board again. A closed, expired, unavailable or mismatched target cannot be sent from the selection. A new deliberate tap is required, with the normal duplicate and history checks.
+Choosing **Complete profile** or **Site owner · Enable Apply** on an eligible card stores a 30-minute posting reference in this tab. It contains the employer and job identifiers plus a board or region, with no answers, resume, or destination URL. Once setup succeeds, the site checks the current regional index or the followed board again. A closed, expired, unavailable or mismatched target cannot be sent from the selection. A new deliberate tap is required, with the normal duplicate and history checks.
 
 Auto-apply runs in the same Durable Object. Its alarm reads up to four employer lists per step, finishes a check every three hours, and queues matches from `cloud/match.mjs` through the same validation, duplicate and submit rules as a tap. The website preview calls the same matcher.
 

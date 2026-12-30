@@ -7,11 +7,21 @@ export const ownerSignIn = import.meta.env.VITE_OWNER_SIGN_IN === 'true';
 const pending='careerkit:ownerSignInUntil';
 const returnToDraft='careerkit:ownerReturnToDraft';
 const failed='Could not verify the site owner. Use the owner’s GitHub account and try again.';
+const expired='Verification expired or was interrupted. Enable cookies for this site and sign in again.';
+const unavailable='Owner sign-in is unavailable. Check your connection and browser storage, then try again.';
+// Only local guidance may reach the page. Provider responses can contain
+// private details, so never render a response body or a raw exception here.
+class SignInProblem extends Error {}
 
 async function auth(step:'start'|'finish') {
   const response=await fetch('/cloud/owner/'+step,{method:'POST',body:'{}',credentials:'same-origin',
-    headers:{'content-type':'application/json'},cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
-  if(!response.ok) throw new Error(failed);
+    headers:{'content-type':'application/json'},cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+    signal:AbortSignal.timeout(20_000)});
+  if(response.status===429) throw new SignInProblem('Too many sign-in attempts. Try again in an hour or use a connected browser.');
+  if(response.status===404) throw new SignInProblem('Owner sign-in is not configured on this site. You can still open employer forms from Jobs.');
+  if(step==='finish' && response.status===409) throw new SignInProblem('All five device slots are in use. Use a connected browser to apply. Clearing browser data will not free a slot.');
+  if(step==='finish' && response.status===403) throw new SignInProblem(expired);
+  if(!response.ok) throw new SignInProblem(unavailable);
   return response.json();
 }
 
@@ -32,14 +42,15 @@ export function OwnerAccess({disabled=false,keepDraft=false}) {
       sessionStorage.removeItem(returnToDraft);
       const until=Number(sessionStorage.getItem(pending));
       sessionStorage.removeItem(pending);
-      if(!success || !(until>Date.now())) throw new Error(failed);
+      if(!success || !until) throw new Error(failed);
+      if(until<=Date.now()) { setError(expired);return; }
     } catch { setError(failed);return; }
     setBusy(true);
     void auth('finish').then(({key})=>{
       if(oneTapKey()) return;
       if(typeof key!=='string'||!/^[\w-]{43}$/.test(key)||!setDevice(key)) throw new Error(failed);
       if(closeAfter) window.close();
-    }).catch(()=>setError(failed)).finally(()=>setBusy(false));
+    }).catch(reason=>setError(reason instanceof SignInProblem ? reason.message : unavailable)).finally(()=>setBusy(false));
   },[]);
   if(!ownerSignIn) return null;
   async function begin() {
@@ -70,9 +81,9 @@ export function OwnerAccess({disabled=false,keepDraft=false}) {
         tab.location.replace(destination.href);
         setWaiting(true);setBusy(false);
       } else location.assign(destination.href);
-    } catch {
+    } catch (reason) {
       tab?.close();
-      setError('Owner sign-in is unavailable. Check your connection and browser storage, then try again.');
+      setError(reason instanceof SignInProblem ? reason.message : unavailable);
       setBusy(false);
     }
   }

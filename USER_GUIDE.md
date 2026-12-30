@@ -1,41 +1,32 @@
 # AspirantsForYou user guide
 
-Start at [Jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/). Use Jobs, Saved, Apply, Tracker and Profile on mobile or desktop. **More tools** opens Dashboard, Calendar, Insights, the document tools and settings. Paired devices show 1-tap Apply there in place of Autopilot.
+## Apply from Jobs in 0.6.32
 
-**Already have a job in mind?** Open Jobs and use the button on the job. On a connected owner browser, choose **1-tap jobs only** and tap **1-tap Apply** to authorize a supported application. Otherwise use **Employer links only** and **Open form** to complete an application yourself. **View on Himalayas** opens the original listing. Follow its instructions to reach the employer. You can skip document preparation and Tracker entirely.
+**Set up once in [Profile](https://job-agent.madhukambampatiqat.workers.dev/profile/). Then tap Apply on a supported job.** You can leave the site once you see confirmation that the service has accepted the job. Tracker updates when the employer responds. You can skip the document editor, the extension and saving a reviewed pack.
 
-**Already saved a draft?** A **Ready for review** record has no confirmed submission. Use the form or listing link on that row. Download the resume there and find the letter under **Edit → Reviewed application**. If you already submitted, check the receipt before applying again.
+### Set up a trusted owner browser
 
-**For a first application**, start in **Profile**. Add your resume, choose a role family, country and work mode, then open **Jobs**. Choose a job title to see the available requirements. Check the action on that listing before continuing. The Apply page also accepts a job you found elsewhere.
+1. If you see **Apply is on**, go straight to Jobs. On a new browser, choose **Sign in with GitHub** in Profile if the site has [owner verification](OWNER_SIGN_IN.md) configured. Only the designated owner can enable direct submission. If you started editing first, keep the original tab open and finish sign-in in the new tab. Your edits and selected file stay in the original tab.
+2. Choose your original PDF or DOCX up to 1 MB under **Default resume**. A saved text copy alone cannot be attached. Check your first name, last name, email and phone under **Contact details**. Review salary, notice and job preferences. Leave uncertain declarations unanswered.
+3. Under **Apply from Jobs**, review the file and permission. If you agree, tick the box and choose **Save profile & enable Apply**. This saves the file and your answers in this browser. It sends no application and leaves scheduled Auto-apply unchanged. Keep Auto-apply off during your first real test.
 
-| Choose | What AspirantsForYou does | What you do |
-| --- | --- | --- |
-| **Manual** | Prepares editable documents and downloads | Open the listing, complete the form and submit |
-| **Copilot** on desktop Chrome | Opens a supported form and proposes fields and files | Authorize the tab, review the proposed values, fill and submit yourself |
-| **Local Autopilot** | Checks eligible listings and prepares a review queue | Set preferences, start the queue and review each application |
-| **1-tap Apply** on an owner-paired device | Sends to the private service for Greenhouse or Ashby, even if devices go offline after queuing | Approve the original file and answers in Profile first. Check Applications for the actual outcome. |
+### Choose a job
 
-The private service has a free limit of 10 browser minutes a day. An application may need more answers or a manual check. Open **Applications** for those questions. The same posting stays blocked. A similar title at the same company requires **Apply anyway**. Keep Auto-apply off until you have verified a real outcome. Public browsing and local preparation need no account.
+Open [Jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/). On a connected browser, choose **Apply here only** to see eligible Greenhouse and Ashby jobs. Results include followed companies. The button on each job tells you what happens.
 
-### Apply from a job card as the site owner
+| Button | What happens |
+| --- | --- |
+| **Apply** | Authorizes one real submission. The owner’s Cloudflare service receives the approved original and answers for that job. Wait until the site says you can close it. The service can then finish with your devices off. |
+| **Complete profile** | Finish setup first. If you selected a job, the site checks that posting again for up to 30 minutes. Tap **Apply** on the verified job when ready. |
+| **Open form** | Complete the application on the employer’s site, including Lever and Workday. On supported desktop forms the extension can help fill fields. Review and submit yourself. |
+| **View on Himalayas** or another board | Opens the source listing. Follow its instructions to reach the employer. |
+| **Prepare documents** | Optional local drafts. Saving them leaves a **Ready for review** record in Tracker. No application has been sent. |
 
-**Set up once per trusted browser**
+Check [Tracker](https://job-agent.madhukambampatiqat.workers.dev/application-tracker/) for the result. **Applying…** means work is in progress. **Applied** requires confirmation. If a declaration, extra attachment or human check is required, open **Applications** to see what needs attention. For an uncertain outcome, check the employer’s receipt before taking any further action. The service blocks the same posting and asks **Apply anyway** for a similar title at the same company. The free allowance is 10 browser minutes per day.
 
-1. If your browser already shows **1-tap Apply**, keep using it. Otherwise, on installations with [owner verification](OWNER_SIGN_IN.md) enabled, open **Profile → Site owner → Verify with GitHub**. This checks the owner’s account once and returns to Profile. The private invitation is still an alternative. Open it only on a personal device.
-2. In **Profile**, upload your original PDF or DOCX under 1 MB. Confirm it as the default. If only text was saved on this browser, choose **Change resume** and upload the original here once.
-3. Check your first name, last name, email and phone. Review salary and notice under **Job preferences**. Under **Apply from Jobs**, select only true statements. Leave anything uncertain blank.
-4. Review the permission, tick it if you agree and choose **Save profile & enable 1-tap Apply**. Saving sends no application. Keep scheduled Auto-apply off while testing your first job.
+If job details are incomplete, use **Review unconfirmed jobs** when offered. Temporary filters on the private Jobs tab leave your Profile and scheduled rules intact. Private results expire after 30 minutes. Choose **Check for updates** to refresh.
 
-**For each eligible job**, use **Jobs → 1-tap Apply** on the card. This authorizes a real submission through your private Cloudflare service with the approved file and answers. You can close the site once the job is queued. You can skip the document editor, extension and local pack. If an employer requires a human check, another file or an unanswered declaration, the application will pause. Open **Tracker** to see results and any requests for your attention.
-
-### Finding a 1-tap job on a paired device
-
-1. Save your target title, country, work mode, employment type and pay preferences in Profile. Open **Jobs**. Eligible results from followed Greenhouse and Ashby boards appear alongside public listings. Select **1-tap jobs only** to focus on supported forms.
-2. For an opening with missing hours, mode or pay, use **Review unconfirmed jobs** when shown. On the private Jobs tab, expand the review list and read the employer's posting. Changing a filter there is temporary. It leaves your Profile and Auto-apply rules intact.
-3. Choose **Set up 1-tap Apply** if needed. Stay in that tab. After you save, check **Selected job**. The site looks for the same posting again for up to 30 minutes. If it cannot be verified, return to Jobs and check for updates. **Saving does not apply.**
-4. Tap **1-tap Apply** only when ready to send. Review an existing same-title warning before choosing **Apply anyway**. Check **Applications** for the outcome. If you see **Open form**, complete the employer's own form.
-
-Private results in Jobs expire after 30 minutes. Choose **Check for updates** to refresh. A saved bookmark alone cannot restore a private 1-tap route.
+Public browsing, local preparation and Tracker require no sign-in. Use **More tools** for Dashboard, Calendar, Insights, document tools and settings. The Apply page also accepts a job you found elsewhere.
 
 ## 1. Set up your resume and profile
 

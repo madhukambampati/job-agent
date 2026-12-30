@@ -193,7 +193,34 @@ try {
   await approve.click();
   await page.locator('#direct').waitFor();
   assert.equal(page.url(),base+'/profile/');
+  // A new browser must receive specific recovery instructions. No failure
+  // may pair the browser, submit again or echo the provider's response.
+  await page.evaluate(()=>localStorage.clear());
+  await page.goto(base+'/one-tap/');
+  const alert=page.getByRole('alert');
+  const savedStarts=data.get('owner:sign-in').starts.slice();
+  data.get('owner:sign-in').starts=Array(20).fill(Date.now());
+  await verify.click();
+  await alert.filter({hasText:'Try again in an hour'}).waitFor();
+  data.get('owner:sign-in').starts=savedStarts;
+  await page.route(base+'/cloud/owner/finish',route=>route.fulfill({
+    status:403,json:{error:'private fixture details'}
+  }),{times:1});
+  await verify.click();
+  await approve.click();
+  await alert.filter({hasText:'Verification expired'}).waitFor();
+  assert.doesNotMatch(await page.locator('main').innerText(),/private fixture details/);
+  const devices=(await storage.list({prefix:'device:'})).size;
+  for(let i=devices;i<5;i++) assert.ok(await queue.addDevice());
+  await verify.click();
+  await approve.click();
+  await alert.filter({hasText:'All five device slots'}).waitFor();
+  assert.equal((await storage.list({prefix:'device:'})).size,5);
+  assert.equal(await page.evaluate(()=>!!JSON.parse(localStorage.getItem('careerkit:oneTapKey'))),false);
+  env.OWNER_ORIGIN=undefined;
+  await verify.click();
+  await alert.filter({hasText:'not configured'}).waitFor();
   assert.equal(submits.length,1);
   assert.deepEqual(errors,[]);
-  console.log('Owner sign-in smoke passed. Forged return and wrong account refused. One tap through a synthetic Greenhouse form to confirmed Tracker status.');
+  console.log('Owner sign-in smoke passed. Wrong account, forged return, rate, expiry, capacity and unconfigured cases checked. One synthetic Greenhouse submission confirmed in Tracker.');
 } finally {globalThis.fetch=network;await browser.close();}
