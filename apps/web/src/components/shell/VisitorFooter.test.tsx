@@ -51,3 +51,74 @@ test("an unsaved-work prompt can cancel the navigation and retain the two-minute
   await advance(1);
   expect(read).toHaveBeenCalledTimes(2);
 });
+
+// Exercise the same read-only path as a person browsing with Do Not Track.
+async function observedFooter(doNotTrack: boolean) {
+  let notify!: (near: boolean) => void;
+  vi.stubGlobal("navigator", { onLine: true, language: "en-US", doNotTrack: doNotTrack ? "1" : "0" });
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: (items: { isIntersecting: boolean }[]) => void) {
+      notify = near => callback([{ isIntersecting: near }]);
+    }
+    observe() {}
+    disconnect() {}
+  });
+  await act(async () => root.render(<VisitorFooter key="observed" />));
+  return (near: boolean) => act(async () => notify(near));
+}
+
+test("an offscreen totals read never starts on a short visit, and restores after pagehide", async () => {
+  await observedFooter(true);
+  await advance(400);
+  signal("beforeunload");
+  signal("pagehide");
+  await advance(5000);
+  expect(read).not.toHaveBeenCalled();
+  signal("pageshow");
+  await advance(1);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(read.mock.calls[0][1].headers).toEqual({ "X-Toolkit-Visitors": "read" });
+});
+
+test("offscreen totals still load after startup and refresh on their normal interval", async () => {
+  await observedFooter(true);
+  await advance(1999);
+  expect(read).not.toHaveBeenCalled();
+  await advance(1);
+  expect(read).toHaveBeenCalledTimes(1);
+  await advance(119_999);
+  expect(read).toHaveBeenCalledTimes(1);
+  await advance(1);
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+test("a footer approaching the viewport brings forward the read without a duplicate", async () => {
+  const show = await observedFooter(true);
+  await advance(450);
+  expect(read).not.toHaveBeenCalled();
+  await show(true);
+  await advance(1);
+  expect(read).toHaveBeenCalledTimes(1);
+  await advance(29_998);
+  expect(read).toHaveBeenCalledTimes(1);
+  await advance(1);
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+test("a countable visit is sent immediately even with the footer offscreen", async () => {
+  await observedFooter(false);
+  await advance(1);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(read.mock.calls[0][1].headers).toEqual({ "X-Toolkit-Visitors": "visit" });
+});
+
+test("a briefly visible footer during layout does not start a premature totals read", async () => {
+  const show = await observedFooter(true);
+  await show(true);
+  await advance(200);
+  await show(false);
+  await advance(200);
+  expect(read).not.toHaveBeenCalled();
+  await show(true);
+  expect(read).toHaveBeenCalledTimes(1);
+});

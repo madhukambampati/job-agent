@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
-import type { Locator, Page } from "@playwright/test";
+import type { Download, Locator, Page } from "@playwright/test";
+import { unzipSync } from "fflate";
 import { pdfText, samplePdf } from "../../../modules/pdf-tools/test/samples";
 import { expect, test } from "./fixtures";
 
@@ -8,6 +9,12 @@ async function open(page: Page, route: string) {
   await page.getByLabel("Choose a PDF", { exact: true }).setInputFiles({
     name: "sample.pdf", mimeType: "application/pdf", buffer: Buffer.from(await samplePdf(2)),
   });
+}
+
+// A download event only signals the start. path() waits for the completed
+// file and rejects a cancellation before the browser context is torn down.
+async function saved(download: Download) {
+  return test.step(`Read ${download.suggestedFilename()}`, async () => new Uint8Array(await readFile(await download.path())));
 }
 
 // Two taps need not share the browser's click count. Go through the touch pipeline.
@@ -28,14 +35,26 @@ test("rapid download actions save one copy per PDF or ZIP and allow an intention
   const zip = page.getByRole("button", { name: /Download all as ZIP/ });
   await expect(first).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent("download"), doubleActivate(page, first, isMobile)]);
-  expect(await pdfText(new Uint8Array(await readFile((await file.path())!)))).toEqual(["PAGE-1"]);
-  await Promise.all([page.waitForEvent("download"), second.click()]);
+  const [other] = await Promise.all([page.waitForEvent("download"), second.click()]);
   const [bundle] = await Promise.all([page.waitForEvent("download"), doubleActivate(page, zip, isMobile)]);
-  expect((await readFile((await bundle.path())!)).subarray(0, 2).toString()).toBe("PK");
-  await page.waitForTimeout(1100); // Beyond the duplicate guard, also catches any delayed second save.
-  expect(downloads).toEqual(["sample-pages-1.pdf", "sample-pages-2.pdf", "sample-split.zip"]);
-  await Promise.all([page.waitForEvent("download"), first.click()]);
-  expect(downloads).toHaveLength(4);
+  // Keep all three actions rapid. Validate the files during the one-second
+  // duplicate guard, then retry only after the guard has elapsed.
+  const retryAt = await page.evaluate(() => performance.now() + 1000);
+  const [one, two, archive] = await Promise.all([saved(file), saved(other), saved(bundle)]);
+  expect(await pdfText(one)).toEqual(["PAGE-1"]);
+  expect(await pdfText(two)).toEqual(["PAGE-2"]);
+  expect(Buffer.from(archive.subarray(0, 2)).toString()).toBe("PK");
+  const entries = unzipSync(archive);
+  const names = ["sample-pages-1.pdf", "sample-pages-2.pdf", "sample-split.zip"];
+  expect(Object.keys(entries)).toEqual(names.slice(0, 2));
+  expect(entries["sample-pages-1.pdf"]).toEqual(one);
+  expect(entries["sample-pages-2.pdf"]).toEqual(two);
+
+  await page.waitForFunction(at => performance.now() >= at, retryAt);
+  expect(downloads).toEqual(names);
+  const [retry] = await Promise.all([page.waitForEvent("download"), first.click()]);
+  expect(await saved(retry)).toEqual(one);
+  expect(downloads).toEqual([...names, "sample-pages-1.pdf"]);
 });
 
 test("signing, splitting and page controls have 44px touch targets at phone width", async ({ page }) => {

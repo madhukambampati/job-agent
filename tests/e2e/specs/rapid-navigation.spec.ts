@@ -155,13 +155,35 @@ for (const [name, visits] of Object.entries(sequences)) {
   });
 }
 
-test("rapid navigation away from a loading breadcrumb keeps the new document", async ({ page }) => {
+test("rapid navigation from a Base64 shortcut reuses the loaded editor without a second breadcrumb request", async ({ page }) => {
+  const scripts: string[] = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/assets\/base64-[\w-]+\.js$/.test(path)) scripts.push(path);
+  });
   await page.goto("/base64-decode");
+  const input = page.getByLabel("Text or Base64", { exact: true });
+  await expect(input).toBeEditable();
+  await expect(page.getByLabel("Direction")).toHaveValue("decode");
+  expect(scripts).toHaveLength(1);
   const crumb = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").last();
   await expect(crumb).toHaveAttribute("href", "/base64");
+  await crumb.click();
+  await expect(page).toHaveURL(/\/base64$/);
+  await expect(page.getByLabel("Direction")).toHaveValue("encode");
+  await input.fill("Hello");
+  await expect(page.getByRole("region", { name: "Result" }).getByLabel("Result", { exact: true })).toHaveValue("SGVsbG8=");
+  expect(scripts).toHaveLength(1);
+});
+
+// Exercise cancellation with a breadcrumb that still loads its parent separately.
+test("rapid navigation away from a loading breadcrumb keeps the new document", async ({ page }) => {
+  await page.goto("/json-minifier");
+  const crumb = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").last();
+  await expect(crumb).toHaveAttribute("href", "/json-formatter");
   // Keep the destination chunk in flight, even on a fast local server. The
   // old import is cancelled by the browser when the next document starts.
-  const chunk = /\/assets\/base64-[\w-]+\.js$/;
+  const chunk = /\/assets\/json-formatter-[\w-]+\.js$/;
   let release!: () => void;
   const barrier = new Promise<void>(resolve => { release = resolve; });
   await page.route(chunk, async route => {
@@ -172,7 +194,7 @@ test("rapid navigation away from a loading breadcrumb keeps the new document", a
     const request = page.waitForRequest(chunk);
     await crumb.click();
     await request;
-    await expect(page).toHaveURL(/\/base64$/);
+    await expect(page).toHaveURL(/\/json-formatter$/);
     await page.evaluate(() => location.assign("/audio-studio"));
     await expect(page).toHaveURL(/\/audio-studio$/);
     await expect(page.getByRole("slider", { name: / volume$/i }).first()).toBeVisible();
