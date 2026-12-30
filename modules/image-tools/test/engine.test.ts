@@ -53,6 +53,18 @@ describe("readImageInfo", () => {
     expect(i.hasAlpha).toBe(false);
   });
 
+  test("JPEG component count is confined to the frame header", () => {
+    expect(readImageInfo(fx("photo.jpg"))?.jpegComponents).toBe(3);
+    // Complete grayscale and CMYK frame headers, then one truncated after the width.
+    for (const count of [1, 4, undefined]) {
+      const components = count ? [count, ...new Uint8Array(3 * count)] : [];
+      const header = new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 7 + components.length, 8, 0, 2, 0, 3, ...components, 0xff, 0xd9]);
+      const info = readImageInfo(header);
+      expect(info?.width).toBe(3);
+      expect(info?.jpegComponents).toBe(count);
+    }
+  });
+
   test("JPEG orientation 6 swaps the displayed size", () => {
     const i = readImageInfo(fx("rotated.jpg"))!;
     expect(i.orientation).toBe(6);

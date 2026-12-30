@@ -53,6 +53,30 @@ describe("tool registry", () => {
     expect(searchTools(candidates, "imge unrelated")).toEqual([]);
     expect(searchTools(candidates, "photo").map((t) => t.id)).toEqual(["image"]);
   });
+  it("keeps typo matches in title-first order and rejects any missing term on repeat searches", () => {
+    const candidates = [
+      tool({ id: "alias", name: "Picture Tools", keywords: ["image converters"] }),
+      tool({ id: "partial", name: "Image" }),
+      tool({ id: "mixed", name: "Image Tools", keywords: ["converters"] }),
+      tool({ id: "title", name: "Image Converter" }),
+    ];
+    for (const query of ["imge convertr", "convertr imge", "imge convertr"]) {
+      expect(searchTools(candidates, query).map(t => t.id)).toEqual(["title", "mixed", "alias"]);
+    }
+    expect(searchTools(candidates, "imge unknown convertr")).toEqual([]);
+    expect(searchTools(candidates, "imge convertr unknown")).toEqual([]);
+  });
+
+  it("uses current catalogue tokens when localized aliases or keywords change", () => {
+    const entry = tool({ name: "Picture Tools", keywords: ["galaxy"] });
+    const candidates = [entry];
+    expect(searchTools(candidates, "galxy")).toEqual(candidates);
+    entry.keywords = ["imágenes"];
+    expect(searchTools(candidates, "galxy")).toEqual([]);
+    expect(searchTools(candidates, "imagens")).toEqual(candidates);
+    expect(searchTools([tool({ name: "Picture Tools" })], "imagens")).toEqual([]);
+  });
+
   it("finds common tasks in all draft interface languages", () => {
     const candidates = [tool({ id: "photo", name: "Passport Photo Resizer", keywords: ["image", "resize"] }), tool({ id: "pdf", name: "Merge PDF", keywords: ["combine"] }), tool({ id: "interest", name: "Interest Calculator" })];
     for (const query of ["redimensionar foto de pasaporte", "पासपोर्ट फोटो का आकार बदलें", "పాస్‌పోర్ట్ ఫోటో పరిమాణం మార్చు", "تغيير حجم صورة جواز السفر"]) expect(searchTools(candidates, query)[0]?.id, query).toBe("photo");

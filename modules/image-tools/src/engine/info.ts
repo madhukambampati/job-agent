@@ -39,6 +39,8 @@ export interface ImageInfo {
   animated: boolean;
   frames: number | null;
   bitDepth: number | null;
+  /** Component count from the JPEG frame header, e.g. 1 for grey or 4 for CMYK. */
+  jpegComponents?: number;
   progressive: boolean;
   exif: ExifData | null;
   /** Metadata blocks present in the file, e.g. "EXIF", "GPS location", "XMP", "ICC colour profile", "Comment", "Text: Author". */
@@ -82,6 +84,7 @@ function jpeg(b: Uint8Array): ImageInfo | null {
       if (!h || !w) return null;
       info = base("jpeg", w, h);
       info.bitDepth = b[s.data];
+      if (s.data + 5 < s.end) info.jpegComponents = b[s.data + 5];
       progressive = s.marker === 0xc2 || s.marker === 0xc6 || s.marker === 0xca || s.marker === 0xce;
     } else if (isJfif(s, b)) {
       const unit = b[s.data + 7], x = u16be(b, s.data + 8) ?? 0, y = u16be(b, s.data + 10) ?? 0;

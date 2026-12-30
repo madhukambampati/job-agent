@@ -24,8 +24,8 @@ function canvas(w: number, h: number): HTMLCanvasElement {
   return c;
 }
 
-function ctx2d(c: HTMLCanvasElement): CanvasRenderingContext2D {
-  const ctx = c.getContext("2d");
+function ctx2d(c: HTMLCanvasElement, willReadFrequently?: boolean): CanvasRenderingContext2D {
+  const ctx = willReadFrequently ? c.getContext("2d", { willReadFrequently }) : c.getContext("2d");
   if (!ctx) throw new ImageError("This browser couldn't create a drawing surface. The image may be too large for this device.");
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
@@ -47,6 +47,8 @@ function stepDown(d: Decoded, src: Rect, target: Size): { source: CanvasImageSou
 }
 
 export interface RenderOptions {
+  /** Prefer a readback-friendly backing store for the final canvas, where sampling is unchanged. */
+  willReadFrequently?: boolean;
   /** Preserve source colours when sampling a palette; skips interpolated downscaling. */
   nearestNeighbour?: boolean;
   /** Region of the upright image to use. Defaults to all of it. */
@@ -74,7 +76,7 @@ export function render(d: Decoded, o: RenderOptions = {}): Rendered {
   const t = o.transform ?? IDENTITY;
   const outSize = rotatedSize(plan.output, t.rotate);
   const c = canvas(outSize.width, outSize.height);
-  const ctx = ctx2d(c);
+  const ctx = ctx2d(c, o.willReadFrequently);
   if (o.nearestNeighbour) ctx.imageSmoothingEnabled = false;
   if (o.background) {
     ctx.fillStyle = o.background;

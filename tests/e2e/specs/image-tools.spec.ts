@@ -214,6 +214,49 @@ test.describe("image tools", () => {
     await expectAccessible(page);
   });
 
+  test("compressor requests CPU readback only for plain upright JPGs at original size", async ({ page }) => {
+    await page.goto("/image-compressor");
+    await page.getByRole("radio", { name: /^Make the file smaller/ }).check();
+    await page.getByText("Advanced compression settings", { exact: true }).click();
+    await page.getByLabel("Output format").selectOption("image/jpeg");
+
+    // Watch requested settings even in browsers which ignore the optional hint.
+    const hints = await page.evaluateHandle(() => {
+      const calls: boolean[] = [];
+      HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+        apply(target, canvas, args) {
+          if (args[0] === "2d" && canvas.width > 2) calls.push(args[1]?.willReadFrequently === true);
+          return Reflect.apply(target, canvas, args);
+        },
+      });
+      return calls;
+    });
+    const photo = await readFile(fx("photo.jpg"));
+    // An APP2 ICC marker alone must rule out the fast path, even if the profile payload is damaged.
+    const marker = Buffer.from("\xff\xe2\x00\x10ICC_PROFILE\0\x01\x01", "latin1");
+    const profiled = Buffer.concat([photo.subarray(0, 2), marker, photo.subarray(2)]);
+    await page.getByLabel("Choose images", { exact: true }).setInputFiles([
+      { name: "photo.jpg", mimeType: "image/jpeg", buffer: photo },
+      { name: "rotated.jpg", mimeType: "image/jpeg", buffer: await readFile(fx("rotated.jpg")) },
+      { name: "profiled.jpg", mimeType: "image/jpeg", buffer: profiled },
+      { name: "transparent.png", mimeType: "image/png", buffer: await readFile(fx("photo.png")) },
+    ]);
+    const run = async () => {
+      await page.getByRole("button", { name: "Compress 4 images", exact: true }).click();
+      await expect(page.getByRole("button", { name: /^Download all as ZIP \(4 files/ })).toBeVisible();
+      return download(page, /^Download (?:processed copy )?photo-compressed\.jpg$/);
+    };
+    const direct = await run();
+    expect(await hints.jsonValue()).toEqual([true, false, false, false]);
+    expect((await quadrants(page, direct.bytes, "image/jpeg")).colours).toEqual(ORIGINAL);
+
+    // 640 px invokes the normal resize path without enlarging these 80 × 60 inputs.
+    await page.getByLabel("Also shrink to").selectOption("640");
+    const normal = await run();
+    expect((await hints.jsonValue()).slice(4)).toEqual([false, false, false, false]);
+    expect(direct.bytes).toEqual(normal.bytes);
+  });
+
   test("compressor makes a JPEG smaller at low quality", async ({ page }) => {
     await page.goto("/image-compressor");
     await choose(page, "Choose images", "photo.jpg");

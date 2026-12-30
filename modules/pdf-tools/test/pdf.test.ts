@@ -73,6 +73,26 @@ describe("scan and open", () => {
     const fake = new TextEncoder().encode("%PDF-1.7\n1 0 obj <</ByteRange [0 1 2 3]>> endobj\n%%EOF\nmore\n%%EOF\n");
     expect(scanPdf(fake)).toMatchObject({ signed: true, revisions: 2 });
   });
+  test.each(["/JS", "/JavaScript"])("finds %s after binary data and keeps counting revisions", (marker) => {
+    const enc = new TextEncoder();
+    const bytes = new Uint8Array(65_536).fill(0xff);
+    bytes.set(enc.encode("%PDF-1.7\n"));
+    const tail = enc.encode(`/Encrypt/ByteRange${marker}%%EOF%%%EOF`);
+    bytes.set(tail, bytes.length - tail.length);
+    expect(scanPdf(bytes)).toEqual({ isPdf: true, version: "1.7", encrypted: true, signed: true, hasJavaScript: true, revisions: 2 });
+  });
+  test("ignores partial markers, similar names and bytes outside the view", () => {
+    const bytes = new TextEncoder().encode("/JS%PDF-2.0/Encryp/ByteRang/js/Javascript%%EO/JS");
+    const view = bytes.subarray(3, -1); // The view starts at the header and ends with a partial /J.
+    expect(scanPdf(view)).toEqual({ isPdf: true, version: "2.0", encrypted: false, signed: false, hasJavaScript: false, revisions: 1 });
+  });
+  test("recognises markers across short and long gaps between repeated prefixes", () => {
+    for (const gap of [0, 1, 7, 8, 9, 1024]) {
+      const padding = " ".repeat(gap);
+      const bytes = new TextEncoder().encode(`%PDF-1.5////${padding}/Encrypt%%EOF%%%${padding}%%EOF`);
+      expect(scanPdf(bytes)).toMatchObject({ encrypted: true, revisions: 2 });
+    }
+  });
 });
 
 describe("pages", () => {
