@@ -109,7 +109,8 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.ok(await page.locator('.job .multi-place').evaluate(el=>el.scrollWidth<=el.clientWidth));
   }
-  const prepare=page.locator('.job').filter({hasText:job.title}).getByRole('button',{name:'Prepare documents',exact:true});
+  const card=page.locator('.job').filter({hasText:job.title});
+  const prepare=card.getByRole('button',{name:'Prepare documents',exact:true});
   await prepare.click();
   const dialog=page.getByRole('dialog');
   await dialog.locator('.board-notice').getByText(/External listing — no direct apply/).first().waitFor();
@@ -196,6 +197,9 @@ try {
   const tracker=dialog.getByRole('link',{name:/In Tracker/});
   const trackerUrl=await tracker.getAttribute('href');
   await button('Done').click();
+  const action=card.locator('.job-apply');
+  await action.getByText('Draft saved · No receipt yet',{exact:true}).waitFor();
+  assert.equal(await action.getByRole('link',{name:'Check application'}).getAttribute('href'),'/application-tracker/');
   await prepare.click();
   await dialog.getByText(/You already saved documents/).waitFor();
   await visibleAction();
@@ -209,6 +213,15 @@ try {
   await button('Edit').click();
   await page.getByText('Reviewed application',{exact:true}).click();
   assert.doesNotMatch(await page.getByRole('dialog').innerText(),/upload-01234567| · [a-f0-9]{8}\b/);
+  // A later attempt replaces the draft path with a history check only.
+  await page.evaluate(row=>localStorage.setItem('careerkit:tracker',JSON.stringify([
+    {...row,status:'Submission unverified'},
+  ])),record);
+  await page.goto(base+'/jobs/canada/');
+  await page.getByLabel('Job title, skill, or company').fill('SDET');
+  await action.getByText('Submission unverified',{exact:true}).waitFor();
+  assert.equal(await action.getByRole('link',{name:'Check application'}).count(),1);
+  assert.equal(await action.getByRole('button').count(),0);
   assert.deepEqual(errors,[]);
   console.log('Round 3 passed · automatic details, locations, recorded hourly schedule, PDF import, summary, examples, evidence, board warning, DOCX and Tracker.');
 } finally {await browser?.close();preview.kill();}

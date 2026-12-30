@@ -28,11 +28,15 @@ export function JobAction({job,notice,changed,prepare,disabled,detail=false,reco
   const outcome=publicStatus(job,records) || (direct && !canStart(job,records) ? 'Check application history' : null);
   // A review-only intake can still export an unsent draft. A prior attempt
   // or receipt must lead back to Tracker instead of offering a new send.
-  const status=mode==='review' && !direct && outcome?.startsWith('Draft saved') ? null : outcome;
+  const savedDraft=outcome?.startsWith('Draft saved');
+  const status=mode==='review' && !direct && savedDraft ? null : outcome;
   if(status) return <div className="decision-action">
     <strong role="status">{status}</strong>
     <a className={kind} href="/application-tracker/">Check application <ArrowRight size={15}/></a>
-    {status.startsWith('Draft saved')&&link&&<a className="optional-docs" href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ArrowUpRight size={15}/></a>}
+    {mode==='external' && savedDraft &&
+      <button type="button" className="review-send" aria-haspopup="dialog" disabled={disabled} onClick={prepare}>
+        Prepare documents <ArrowRight size={15}/></button>}
+    {savedDraft&&link&&<a className="optional-docs" href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ArrowUpRight size={15}/></a>}
   </div>;
   if(direct) return <div className="decision-action">
     <button className={kind} aria-haspopup="dialog" disabled={disabled} onClick={prepare}>Apply <ArrowRight size={16}/></button>
