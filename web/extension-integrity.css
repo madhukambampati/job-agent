@@ -1,0 +1,8 @@
+.support details code,.extension-integrity code{display:block;background:var(--base);color:var(--ink);padding:10px;border-radius:6px;border:1px solid var(--line);overflow-wrap:anywhere;font-size:.88rem;margin-bottom:14px;line-height:1.45}
+.extension-integrity{max-width:100%;margin-block:18px;padding:16px 0 0;border-top:1px solid var(--line);font-size:.91rem;overflow-wrap:anywhere}
+.extension-integrity strong{display:block;margin-bottom:10px}
+.extension-integrity svg{color:var(--accent)}
+.extension-integrity label{padding-top:12px}
+.extension-integrity input{max-width:100%;min-width:0;font-size:.9rem;font-weight:400}
+.extension-integrity a,.support-links a{display:inline-flex;align-items:center;min-height:34px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.extension-integrity [role=status]:not(:empty){margin:10px 0;color:var(--ink)}

@@ -1,5 +1,11 @@
 # Architecture
 
+## Apply startup in 0.6.34
+
+The main entry contains the single-job form, shortlist, default resume controls, answer bank and extension checksum widget. It no longer requests the drafting editor, queue, Help page or document parser on initial single-job navigation. This trades about 5 KB of compressed entry code for fewer required downloads. Choosing a file imports the parser. Choosing a job loads the editor. Opening or restoring a queue loads its own module.
+
+Separate error boundaries keep a failed editor or queue from replacing the application page. Returning from a failed editor preserves the job fields that are still mounted. The UI distinguishes module load failures from other rendering errors without reporting error contents. No automatic reload, storage reset, submission or retry occurs.
+
 ## Application flow in 0.6.33
 
 The Jobs card, job detail, Saved and the Apply shortlist resolve a job before choosing an action. On a public direct posting, **Apply** opens local review. A board link never becomes an application endpoint. The local review queue prepares drafts only. The optional extension receives a reviewed job and explicitly included answers through the existing job-bound bridge. It operates on the active tab after permission. Only the applicant submits ordinary forms.

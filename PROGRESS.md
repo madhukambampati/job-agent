@@ -2,7 +2,17 @@
 
 ## Current phase
 
-December 30, 2026 · 0.6.33 local per-job Apply candidate on `careerkit/migration`, based on 0.6.32 at `ebbc25c`.
+December 30, 2026 · 0.6.34 local Apply loading fix on `careerkit/migration`. Production is 0.6.33 at `729a23f`.
+
+- GitHub Actions and Cloudflare Workers Builds succeeded for 0.6.33. The live homepage, Canada Jobs, Profile, Apply and Tracker returned HTTP 200. The downloaded extension matched the 0.6.33 manifest, checksum, production site and changed extension files.
+- A clean Chromium session and the owner's Safari session opened Apply after the Canada SDET search. The owner's embedded browser failed even on reload and direct entry. Reproduced the same screen on the production bundle by interrupting a queue dependency in an isolated test. The original device's network and error details remain unknown.
+- Made the single-job page part of the main entry. Load the review queue, editor and document reader on demand. Isolate editor and queue failures to preserve access to the page and its locally entered details. No owner gate, submission, scheduling, storage key or quota changes.
+- The type check, 550 unit tests, standard build and production-origin sign-in build passed locally. The latter opened Apply after a 45-result SDET search, on reload, from Profile and in a new tab with optional modules blocked. See TEST_REPORT.md.
+- Await separate approval for a production fix. Keep the future Auto Apply brief local. Verify the deployed files and retest the affected embedded browser without applying or clearing existing data.
+
+## Previous phase
+
+December 30, 2026 · 0.6.33 per-job Apply on `careerkit/migration`, based on 0.6.32 at `ebbc25c`.
 
 - Public applicants start from a direct job with Apply. The review uses the default resume, profile and selected answers. Off preserves wording, Honest prioritizes evidence and Aggressive can surface two existing examples. Missing details, the next employer action and receipt status are visible. The local review queue still only prepares drafts.
 - The toolbar can ask for missing factual answers for the active job. Applicants approve filling on supported forms and submit there. External listings, unsupported widgets, declarations and human checks require manual action.

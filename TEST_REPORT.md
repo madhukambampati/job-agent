@@ -1,5 +1,19 @@
 # AspirantsForYou · Owner Apply
 
+## 0.6.34 · Local Apply loading fix
+
+December 30, 2026. The live baseline was 0.6.33 at `729a23f`. GitHub Actions and Workers Builds both completed successfully. Read-only production checks verified the five main pages, the release-specific application code, the signed-off extension version and its published SHA-256 checksum, and the first segment of the Canadian feed. No employer submission was attempted.
+
+| ID | Setup and steps | Result |
+| --- | --- | --- |
+| 34-01 | Load the v0.6.33 public site in clean Chromium using TLS-verified GET requests. Search Canada for SDET, open Apply and reload. Repeat while dropping the optional queue script in this test browser only. | 45 results. The normal case succeeded. Dropping the queue module reproduced “Couldn’t open Apply” on both visits. No access to the embedded browser’s original failing request, so its exact cause remains unconfirmed. |
+| 34-02 | Run `npm run typecheck`, `npm test`, `npm run build` and a separate Vite build using the production origin with the public owner sign-in flag on | Pass. 550 of 550 unit tests, both builds, ZIP verification and static budgets. The default entry increased from 184.11 to 189.28 kB compressed. |
+| 34-03 | Use the local production-origin build with the public Canada feed and intercept optional module requests. Search SDET, visit Apply, reload, return from Profile and open Apply in a fresh tab. | Pass. 45 results, One job available in all four cases, only the main JS file requested by the Apply page. No private service requests. |
+| 34-04 | In `scripts/autopilot-load-smoke.mjs`, block queue, editor and Help modules. Exercise both unavailable features and return to the form. Also test the existing slow and failed Autopilot route. | Pass after switching a textarea assertion to its accessible role and name. The first selector timed out when reading a filled textarea. Title, company and description all survived. No submissions or external requests. |
+| 34-05 | Run the `support`, `profile`, `review` and `round-five` smoke scripts against fixtures | All four passed, including ZIP comparison, resume defaults, profile isolation, local backup, review approval, screening consent and rate-limit handling. |
+
+The local release candidate has five targeted passing browser scripts. The full 0.6.34 CI run and the original embedded-browser verification remain pending.
+
 ## 0.6.33 · Per-job Apply, local candidate
 
 December 30, 2026. All applicant details, employer pages, file contents, receipts and identity provider callbacks used in these checks were simulated. No live application, owner login, deployment or change to a scheduled run occurred. The table covers targeted browser workflows for this patch.

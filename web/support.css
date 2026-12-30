@@ -13,16 +13,8 @@
 .support details{border-block-start:1px solid var(--line)}
 .support summary{cursor:pointer;font-weight:660;padding:16px 0;line-height:1.5}
 .support details p{margin-bottom:15px}
-.support details code,.extension-integrity code{display:block;background:var(--base);color:var(--ink);padding:10px;border-radius:6px;border:1px solid var(--line);overflow-wrap:anywhere;font-size:.88rem;margin-bottom:14px;line-height:1.45}
 .support-extension{padding:clamp(14px,2.2vw,26px);border-radius:14px;background:var(--paper);border:1px solid var(--line)}
 .support-extension .primary{margin-top:18px}
-.extension-integrity{max-width:100%;margin-block:18px;padding:16px 0 0;border-top:1px solid var(--line);font-size:.91rem;overflow-wrap:anywhere}
-.extension-integrity strong{display:block;margin-bottom:10px}
-.extension-integrity svg{color:var(--accent)}
-.extension-integrity label{padding-top:12px}
-.extension-integrity input{max-width:100%;min-width:0;font-size:.9rem;font-weight:400}
-.extension-integrity a,.support-links a{display:inline-flex;align-items:center;min-height:34px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
-.extension-integrity [role=status]:not(:empty){margin:10px 0;color:var(--ink)}
 .support-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px 20px}
 @media(max-width:760px){
   .support{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:18px}
