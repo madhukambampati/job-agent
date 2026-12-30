@@ -54,6 +54,10 @@ export default function ImageCompressor() {
       format,
       quality,
       dpi: f.info?.dpi?.x ?? null,
+      // Hint that encoding will read the entire JPEG canvas back. Software and GPU
+      // sampling can round differently, so keep resizing and colour conversions unchanged.
+      willReadFrequently: !maxEdge && f.kind === "jpeg" && format === "image/jpeg"
+        && f.info?.jpegComponents === 3 && f.info.orientation === 1 && !f.info.metadata.includes("ICC colour profile"),
       resize: maxEdge ? { mode: "long-edge", size: maxEdge } : undefined,
     });
     const note = r.blob.size >= f.file.size ? "The result is not smaller than the original. Try a lower quality or a smaller size." : format === "image/png" ? "PNG is lossless, so the quality setting doesn't apply; savings come only from resizing or re-saving." : undefined;

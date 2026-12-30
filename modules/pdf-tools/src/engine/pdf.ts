@@ -30,20 +30,25 @@ export class PdfError extends Error {
   }
 }
 
-const enc = new TextEncoder();
-function indexOf(b: Uint8Array, needle: string, from = 0): number {
-  const n = enc.encode(needle);
-  outer: for (let i = from; i <= b.length - n.length; i++) {
-    for (let j = 0; j < n.length; j++) if (b[i + j] !== n[j]) continue outer;
-    return i;
-  }
-  return -1;
+const slash = "/".charCodeAt(0);
+const percent = "%".charCodeAt(0);
+
+// Check nearby bytes directly so dense runs of delimiters do not need a
+// native search call per byte. Let indexOf skip long stretches of image data.
+function nextByte(bytes: Uint8Array, byte: number, from: number): number {
+  const end = Math.min(from + 8, bytes.length);
+  for (let i = from; i < end; i++) if (bytes[i] === byte) return i;
+  return bytes.indexOf(byte, end);
 }
-const count = (b: Uint8Array, needle: string) => {
-  let c = 0;
-  for (let i = indexOf(b, needle); i >= 0; i = indexOf(b, needle, i + 1)) c++;
-  return c;
-};
+
+/** The caller has already matched the marker's first byte. */
+function matchesMarker(bytes: Uint8Array, at: number, marker: string): boolean {
+  if (at + marker.length > bytes.length) return false;
+  for (let j = 1; j < marker.length; j++) {
+    if (bytes[at + j] !== marker.charCodeAt(j)) return false;
+  }
+  return true;
+}
 
 export interface PdfScan {
   isPdf: boolean;
@@ -60,15 +65,28 @@ export interface PdfScan {
 export function scanPdf(b: Uint8Array): PdfScan {
   const head = new TextDecoder("latin1").decode(b.subarray(0, 1024));
   const at = head.indexOf("%PDF-");
-  const isPdf = at >= 0;
-  return {
-    isPdf,
-    version: isPdf ? (/^%PDF-(\d\.\d)/.exec(head.slice(at))?.[1] ?? null) : null,
-    encrypted: isPdf && indexOf(b, "/Encrypt") >= 0,
-    signed: isPdf && indexOf(b, "/ByteRange") >= 0,
-    revisions: isPdf ? Math.max(1, count(b, "%%EOF")) : 0,
-    hasJavaScript: isPdf && (indexOf(b, "/JavaScript") >= 0 || indexOf(b, "/JS") >= 0),
-  };
+  if (at < 0) return { isPdf: false, version: null, encrypted: false, signed: false, revisions: 0, hasJavaScript: false };
+  const version = /^%PDF-(\d\.\d)/.exec(head.slice(at))?.[1] ?? null;
+  // Group by prefix instead of walking the whole file once for each marker.
+  let encrypted = false, signed = false, hasJavaScript = false, revisions = 0;
+  for (let i = b.indexOf(slash); i >= 0; i = nextByte(b, slash, i + 1)) {
+    switch (b[i + 1]) {
+      case "E".charCodeAt(0):
+        encrypted ||= matchesMarker(b, i, "/Encrypt");
+        break;
+      case "B".charCodeAt(0):
+        signed ||= matchesMarker(b, i, "/ByteRange");
+        break;
+      case "J".charCodeAt(0):
+        hasJavaScript ||= matchesMarker(b, i, "/JS") || matchesMarker(b, i, "/JavaScript");
+        break;
+    }
+    if (encrypted && signed && hasJavaScript) break;
+  }
+  for (let i = b.indexOf(percent); i >= 0; i = nextByte(b, percent, i + 1)) {
+    if (matchesMarker(b, i, "%%EOF")) revisions++;
+  }
+  return { isPdf: true, version, encrypted, signed, revisions: Math.max(1, revisions), hasJavaScript };
 }
 
 /** Opens a PDF for editing. Throws PdfError with a code the UI can explain. */

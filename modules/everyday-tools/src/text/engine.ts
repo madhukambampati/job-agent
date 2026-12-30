@@ -5,12 +5,41 @@ export interface TextStats { characters: number; charactersNoSpaces: number; wor
 const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "word" }) : null;
 const graphemes = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
 
+function countCharacters(text: string): number {
+  if (!graphemes) return [...text].length;
+  let count = 0;
+  const segments = graphemes.segment(text)[Symbol.iterator]();
+  while (!segments.next().done) count++;
+  return count;
+}
+
+function characterCounts(text: string) {
+  if (/\P{ASCII}/u.test(text)) {
+    // Removing spaces can join previously separate combining sequences.
+    return { characters: countCharacters(text), charactersNoSpaces: countCharacters(text.replace(/\s/g, "")) };
+  }
+  // CRLF is the only multi-code-unit ASCII grapheme. In browsers without
+  // Segmenter the original code-point fallback counts CR and LF separately.
+  let characters = text.length, charactersNoSpaces = text.length;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c === 32 || (c >= 9 && c <= 13)) charactersNoSpaces--;
+    if (graphemes && c === 10 && text.charCodeAt(i - 1) === 13) characters--;
+  }
+  return { characters, charactersNoSpaces };
+}
+
+function countWords(text: string): number {
+  if (!segmenter) return (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length;
+  let count = 0;
+  for (const part of segmenter.segment(text)) if (part.isWordLike) count++;
+  return count;
+}
+
 /** Counts user-perceived characters (an emoji or "é" counts once) and words in any script. */
 export function stats(text: string): TextStats {
-  const characters = graphemes ? [...graphemes.segment(text)].length : [...text].length;
-  const noSpace = text.replace(/\s/g, "");
-  const charactersNoSpaces = graphemes ? [...graphemes.segment(noSpace)].length : [...noSpace].length;
-  const words = segmenter ? [...segmenter.segment(text)].filter((s) => s.isWordLike).length : (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length;
+  const { characters, charactersNoSpaces } = characterCounts(text);
+  const words = countWords(text);
   const sentences = text.trim() ? (text.match(/[^.!?।]+(?:[.!?।]+|$)/gu) ?? []).filter((s) => /[\p{L}\p{N}]/u.test(s)).length : 0;
   const paragraphs = text.split(/\n\s*\n/).filter((p) => p.trim()).length;
   const lines = text ? text.split("\n").length : 0;
@@ -78,9 +107,40 @@ export function clean(text: string, o: CleanOptions): { text: string; removed: n
 export type DiffOp = { op: "same" | "add" | "del"; text: string };
 
 /**
- * Line diff using the longest common subsequence (Myers would be faster; inputs are capped).
- * Throws if the comparison would be too large to run instantly.
+ * Bit-parallel longest common subsequence, from the ends of both inputs.
+ * A set bit at (i,j) means the LCS of the two suffixes gets shorter when
+ * we skip B[j]. This is all the information needed to recover the same
+ * edits as the full score table, including its preference for additions
+ * on ties. Store 32 adjacent columns per word, rightmost column in bit 0.
  */
+function suffixSteps(a: string[], b: string[], start: number, n: number, m: number) {
+  const steps = new Uint32Array(n * Math.ceil(m / 32));
+  // In each row, carry the shifted-out high bit plus a possible borrow
+  // from subtraction. The initial 1 starts a new subsequence.
+  if (!n || !m) return steps;
+  const carry = new Uint8Array(n).fill(1);
+  for (let block = 0; block * 32 < m; block++) {
+    const matches = new Map<string, number>();
+    const right = start + m - 1 - block * 32;
+    for (let bit = 0; bit < 32 && right - bit >= start; bit++) {
+      const key = b[right - bit];
+      matches.set(key, (matches.get(key) ?? 0) | (1 << bit));
+    }
+    let below = 0;
+    for (let i = n - 1; i >= 0; i--) {
+      // For each LCS length keep its earliest reachable match. Subtracting
+      // the shifted boundaries clears all but the first candidate per gap.
+      const candidates = (below | (matches.get(a[start + i]) ?? 0)) >>> 0;
+      const boundaries = ((below << 1) >>> 0) + carry[i];
+      carry[i] = (below >>> 31) + Number(candidates < boundaries);
+      below = candidates & ~(candidates - boundaries);
+      steps[block * n + i] = below;
+    }
+  }
+  return steps;
+}
+
+/** Line diff with a bounded work limit, including repeated and blank lines. */
 export function diffLines(a: string, b: string, o: { ignoreCase?: boolean; ignoreSpace?: boolean } = {}): DiffOp[] {
   const A = a.replace(/\r\n?/g, "\n").split("\n"), B = b.replace(/\r\n?/g, "\n").split("\n");
   if (A.length * B.length > 25_000_000) throw new RangeError("Too many lines to compare at once (limit: about 5,000 lines each).");
@@ -92,13 +152,16 @@ export function diffLines(a: string, b: string, o: { ignoreCase?: boolean; ignor
   let endA = ka.length, endB = kb.length;
   while (endA > start && endB > start && ka[endA - 1] === kb[endB - 1]) { endA--; endB--; }
   const n = endA - start, m = endB - start;
-  const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = ka[start + i] === kb[start + j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const steps = suffixSteps(ka, kb, start, n, m);
+  const canSkipB = (i: number, j: number) => {
+    const bit = m - 1 - j;
+    return (steps[(bit >>> 5) * n + i] & (1 << (bit & 31))) === 0;
+  };
   const out: DiffOp[] = A.slice(0, start).map((t) => ({ op: "same", text: t }));
   let i = 0, j = 0;
   while (i < n || j < m) {
     if (i < n && j < m && ka[start + i] === kb[start + j]) { out.push({ op: "same", text: A[start + i] }); i++; j++; }
-    else if (j < m && (i >= n || dp[i][j + 1] >= dp[i + 1][j])) { out.push({ op: "add", text: B[start + j] }); j++; }
+    else if (j < m && (i >= n || canSkipB(i, j))) { out.push({ op: "add", text: B[start + j] }); j++; }
     else { out.push({ op: "del", text: A[start + i] }); i++; }
   }
   return out.concat(A.slice(endA).map((t) => ({ op: "same", text: t })));

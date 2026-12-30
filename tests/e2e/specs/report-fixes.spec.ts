@@ -30,6 +30,9 @@ test.describe("without the offline copy", () => {
 test.use({ serviceWorkers: "block" });
 test("a page that was never saved explains itself offline", async ({ page }) => {
   await page.goto("/tools"); await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // The static heading appears before the directory loads. Only interrupt
+  // the next tool's imports, once the interactive directory is ready.
+  await expect(page.locator("#tool-search")).toBeEditable();
   await page.route("**/assets/**", r => r.abort()); await page.evaluate(() => Object.defineProperty(navigator, "onLine", { get: () => false }));
   await page.evaluate(() => { history.pushState({}, "", "/word-to-pdf"); dispatchEvent(new PopStateEvent("popstate")); });
   await expect(page.getByRole("alert")).toContainText("hasn't been saved on your device yet"); await expect(page.getByText(/dynamically imported/)).toHaveCount(0);

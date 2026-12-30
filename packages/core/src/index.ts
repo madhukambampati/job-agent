@@ -120,7 +120,7 @@ function orderedIn(text: string, words: string[][]): boolean {
 /** A single insertion, deletion, substitution or adjacent swap in a meaningful Latin word. */
 function oneTypo(a: string, b: string): boolean {
   if (a === b) return true;
-  if (!/^[a-z]{4,}$/.test(a) || Math.abs(a.length - b.length) > 1) return false;
+  if (Math.abs(a.length - b.length) > 1 || !/^[a-z]{4,}$/.test(a)) return false;
   if (a.length === b.length) {
     const diff = [...a].map((c, i) => c === b[i] ? -1 : i).filter((i) => i >= 0);
     return diff.length === 1 || (diff.length === 2 && diff[1] === diff[0]! + 1 && a[diff[0]!] === b[diff[1]!] && a[diff[1]!] === b[diff[0]!]);
@@ -178,6 +178,10 @@ export function suggestSearch(tools: readonly ToolEntry[], query: string): strin
   return changed && searchTools(tools, corrected).length ? corrected : null;
 }
 
+// Cache only catalogue tokens, never a query. The dictionary can be collected
+// with its source list when the locale or downloaded keywords change.
+const typoForms = new WeakMap<readonly ToolEntry[], Map<string, string[]>>();
+
 export function searchTools(tools: readonly ToolEntry[], query: string): ToolEntry[] {
   const all = translateSearch(query).split(/[\s,.;:!?/]+/).filter(Boolean);
   if (!all.length) return [...tools];
@@ -232,13 +236,29 @@ export function searchTools(tools: readonly ToolEntry[], query: string): ToolEnt
   if (exact.length || words.length > 6) return exact;
   // Only fall back when ordinary search finds nothing. Every query word must still match;
   // short acronyms and numbers are never guessed, and matches come from names/keywords.
-  return tools.map((tool) => {
+  const dictionary = typoForms.get(tools) ?? new Map<string, string[]>();
+  typoForms.set(tools, dictionary);
+  const matches = (forms: string[], source: string[]) => source.some(token => {
+    let candidates = dictionary.get(token);
+    if (!candidates) {
+      candidates = wordForms(token);
+      dictionary.set(token, candidates);
+    }
+    return forms.some(f => candidates.some(candidate => oneTypo(f, candidate)));
+  });
+  const nearby: { tool: ToolEntry; score: number }[] = [];
+  for (const tool of tools) {
     const name = fold(tool.name).match(/[a-z0-9]+/g) ?? [];
     const keywords = fold(tool.keywords.join(" ")).match(/[a-z0-9]+/g) ?? [];
-    const matches = (forms: string[], source: string[]) => forms.some((f) => source.some((w) => wordForms(w).some((candidate) => oneTypo(f, candidate))));
-    const scores = words.map((forms) => matches(forms, name) ? 2 : matches(forms, keywords) ? 1 : 0);
-    return { tool, score: scores.every(Boolean) ? scores.reduce<number>((a, b) => a + b, 0) : 0 };
-  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name)).map((x) => x.tool);
+    let score = 0;
+    for (const forms of words) {
+      if (matches(forms, name)) score += 2;
+      else if (matches(forms, keywords)) score++;
+      else { score = 0; break; }
+    }
+    if (score) nearby.push({ tool, score });
+  }
+  return nearby.sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name)).map(x => x.tool);
 }
 
 /** Checks registry invariants. Returns a list of problems (empty when valid). */
