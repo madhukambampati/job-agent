@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Mail} from 'lucide-react';
-import {mailConfig,authorizeEndpoint,messages} from './lib/mail-provider.mjs';
+import {mailConfig,authorizeEndpoint,mailReadMs,messages} from './lib/mail-provider.mjs';
 import type {Message} from './inbox';
 
 type Props={
@@ -45,8 +45,14 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
   function read(event:React.MouseEvent<HTMLButtonElement>) {
     if (busy || disabled || cancel.current || !event.isTrusted || !navigator.userActivation?.isActive ||
       !consent || !email.trim() || document.visibilityState!=='visible') return;
-    const popup:Popup|null=window.open('about:blank','_blank','popup,width=530,height=730');
-    if (!popup) {setStatus('Allow a pop-up for Microsoft sign-in or choose .eml files.');return;}
+    let popup:Popup|null=null;
+    try {popup=window.open('about:blank','_blank','popup,width=530,height=730');}
+    catch { /* The browser may refuse a new window. */ }
+    if (!popup) {
+      setEmail('');setConsent(false);
+      setStatus('Allow a pop-up for Microsoft sign-in or choose .eml files.');
+      return;
+    }
     let worker:Worker|undefined;
     let poll:number|undefined, timeout:number|undefined;
     const finish=(message:string)=>{
@@ -63,7 +69,12 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
     setBusy(true);onBusy?.(true);setStatus('Opening Microsoft sign-in…');
     const expire=()=>finish(messages.timeout);
     timeout=window.setTimeout(expire,180000);
-    let phase='initial';
+    let phase='initial',startedAt=0;
+    const startRead=()=>{
+      clearTimeout(timeout);
+      startedAt=Date.now();
+      timeout=window.setTimeout(expire,mailReadMs);
+    };
     try {
       // Retain this one WindowProxy, but give no site an opener. A callback
       // in another tab cannot reach the in-memory state or verifier.
@@ -74,6 +85,10 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
       worker.onmessageerror=()=>finish(messages.invalid);
       worker.onmessage=({data})=>{
         if (cancel.current!==stop) return;
+        if (phase==='listing' || phase==='reading') {
+          const elapsed=Date.now()-startedAt;
+          if (elapsed<0 || elapsed>=mailReadMs) {expire();return;}
+        }
         if (data.error) {finish(messages[data.error as keyof typeof messages]??messages.network);return;}
         if (phase==='initial' && typeof data.url==='string' && data.url.startsWith(authorizeEndpoint+'?')) {
           const url=new URL(data.url), state=url.searchParams.get('state');
@@ -89,12 +104,12 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
               if (popup.location.href!==redirect || !popup.takeMailResponse) return;
               const response=popup.takeMailResponse(state);
               if (!response) {finish(messages.state);return;}
-              clearInterval(poll);clearTimeout(timeout);
+              clearInterval(poll);
               popup.close();
               phase='listing';
-              timeout=window.setTimeout(expire,90000);
+              startRead();
               setStatus('Checking your account and listing recent Outlook headers…');
-              worker?.postMessage(response);
+              worker?.postMessage({fragment:response,startedAt});
             } catch { /* Sign-in is still on a different origin. */ }
           },300);
           return;
@@ -111,9 +126,9 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
           readSelection.current=indexes=>{
             if(phase!=='choosing'||cancel.current!==stop)return;
             phase='reading';readSelection.current=null;
-            clearTimeout(timeout);timeout=window.setTimeout(expire,90000);
+            startRead();
             setHeaders([]);setChecked([]);setStatus('Reading the selected Outlook messages…');
-            worker?.postMessage(indexes);
+            worker?.postMessage({indexes,startedAt});
           };
           return;
         }

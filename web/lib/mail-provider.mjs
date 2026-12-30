@@ -7,6 +7,7 @@ export const graphMe='https://graph.microsoft.com/v1.0/me';
 export const callbackPath='/mail-provider-return/';
 const scopes='https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.Read';
 const deadline=180000;
+export const mailReadMs=90_000;
 export const messages=Object.freeze({
   consent:'Allow one read and choose a folder, time range and expected email address.',
   denied:'Microsoft sign-in was cancelled or denied. No messages imported.',
@@ -65,9 +66,9 @@ function readGrant(fragment,state) {
   return fields.get('code');
 }
 
-async function request(url,options,mime=false) {
+async function request(url,options,remaining,mime=false) {
   const limit=mime ? MAX_MESSAGE_BYTES : 32768;
-  const signal=AbortSignal.timeout(12000);
+  const signal=AbortSignal.timeout(Math.min(12000,remaining));
   try {
     const response=await fetch(url,{...options,signal,credentials:'omit',redirect:'error',cache:'no-store',
       referrerPolicy:'no-referrer',mode:'cors'});
@@ -121,12 +122,22 @@ function bearer(result,requestedAt) {
     expires:requestedAt+Math.min(result.expires_in,3600)*1000};
 }
 
-// A grant can expire before the selection window ends. Do not start a new
-// page or message read after expiry, refresh access, or silently sign in.
-async function graph(url,grant,mime=false) {
-  if(Date.now()>=grant.expires) stop('expired');
-  const data=await request(url,{headers:grant.headers},mime);
-  if(Date.now()>=grant.expires) stop('expired');
+// Page timers can be delayed by tab suspension. Count time in the worker
+// queue against the same 90 seconds and fail closed on clock rollback.
+function remainingReadMs(startedAt,grant) {
+  const now=Date.now();
+  if (!Number.isSafeInteger(startedAt) || now<startedAt || now-startedAt>=mailReadMs) stop('timeout');
+  if (grant && now>=grant.expires) stop('expired');
+  return mailReadMs-(now-startedAt);
+}
+
+async function graph(url,grant,startedAt,mime=false) {
+  const data=await request(url,{headers:grant.headers},remainingReadMs(startedAt,grant),mime);
+  try {remainingReadMs(startedAt,grant);}
+  catch(error) {
+    if (mime) data?.fill(0);
+    throw error;
+  }
   return data;
 }
 
@@ -147,7 +158,7 @@ function continuation(url,root,query) {
 // Exactly one sign-in and header scan per in-memory challenge. Only display
 // text and received times are exposed. Opaque item IDs stay in the worker.
 
-export async function collectMail(login,fragment) {
+export async function collectMail(login,fragment,startedAt=Date.now()) {
   const saved=pending.get(login);
   pending.delete(login);
   if (!saved || Date.now()>=saved.expires) stop('state');
@@ -156,8 +167,8 @@ export async function collectMail(login,fragment) {
   const body=new URLSearchParams({client_id:config.client,redirect_uri:config.redirect,
     grant_type:'authorization_code',code_verifier:verifier,scope:scopes,code});
   const requestedAt=Date.now();
-  const grant=bearer(await request(tokenEndpoint,{method:'POST',body}),requestedAt);
-  const me=await graph(graphMe+'?$select=id,mail,userPrincipalName',grant);
+  const grant=bearer(await request(tokenEndpoint,{method:'POST',body},remainingReadMs(startedAt)),requestedAt);
+  const me=await graph(graphMe+'?$select=id,mail,userPrincipalName',grant,startedAt);
   if (typeof me?.id!=='string' || !/^[a-z0-9-]{8,128}$/i.test(me.id) ||
       ![me.mail,me.userPrincipalName].some(v=>accountKey(v)===account)) stop('account');
   const now=Date.now(),cutoff=now-days*86400000;
@@ -169,7 +180,7 @@ export async function collectMail(login,fragment) {
   let page=root+'?'+query, last=now, more=false;
   while(page && visited.size<3 && ids.size+10<=count && !visited.has(page)){
     visited.add(page);
-    const index=await graph(page,grant);
+    const index=await graph(page,grant,startedAt);
     if (!Array.isArray(index?.value)||index.value.length>10) stop();
     for(const item of index.value){
       const time=typeof item?.receivedDateTime==='string'?Date.parse(item.receivedDateTime):NaN;
@@ -195,6 +206,7 @@ export async function collectMail(login,fragment) {
     more=!!index['@odata.nextLink'];
     page=continuation(index['@odata.nextLink'],root,query);
   }
+  remainingReadMs(startedAt,grant);
   const result={previews,more,skipped:ids.size-previews.length};
   if (choices.length) selections.set(result,{grant,root,choices,expires:Date.now()+deadline});
   return result;
@@ -202,7 +214,7 @@ export async function collectMail(login,fragment) {
 
 // Consume one explicit selection of up to ten unique positions in the
 // worker's list. Nothing from the UI can supply an item ID or URL.
-export async function collectSelected(list,indexes) {
+export async function collectSelected(list,indexes,startedAt=Date.now()) {
   const saved=selections.get(list);
   selections.delete(list);
   if(!saved || Date.now()>=saved.expires)stop('state');
@@ -212,7 +224,7 @@ export async function collectSelected(list,indexes) {
   const items=[];
   for (const index of indexes) {
     const selected=choices[index];
-    const bytes=await graph(root+'/'+encodeURIComponent(selected.id)+'/$value',grant,true);
+    const bytes=await graph(root+'/'+encodeURIComponent(selected.id)+'/$value',grant,startedAt,true);
     if (!bytes) continue;
     // Keep raw headers, HTML, attachments and discarded parts in this
     // short-lived worker. Only local text previews reach the page.
@@ -222,5 +234,7 @@ export async function collectSelected(list,indexes) {
     } catch { /* Include malformed or unsupported messages in the skipped count. */ }
     finally { bytes.fill(0); }
   }
+  // MIME parsing is asynchronous. Discard the whole batch if time ran out.
+  remainingReadMs(startedAt,grant);
   return {items,skipped:indexes.length-items.length,more:list.more};
 }

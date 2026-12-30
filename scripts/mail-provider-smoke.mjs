@@ -107,6 +107,11 @@ try {
   await page.addInitScript(()=>{
     window.cleanPreviews=[];
     window.Worker=class extends Worker{
+      postMessage(data,...args) {
+        // Delay only the explicit choice, as if the worker was suspended.
+        if (window.staleChoice && Array.isArray(data?.indexes)) data={...data,startedAt:Date.now()-90_000};
+        return super.postMessage(data,...args);
+      }
       constructor(...args) {
         super(...args);
         this.addEventListener('message',({data})=>{
@@ -125,6 +130,18 @@ try {
   const go=page.getByRole('button',{name:'Read Outlook once'});
   await go.waitFor();
   assert.ok(await go.isDisabled());
+  assert.equal(auth,0);
+  // Blocked popups cannot retain consent for a subsequent click.
+  await page.evaluate(()=>{
+    const open=window.open;
+    window.open=()=>{window.open=open;return null;};
+  });
+  await page.getByLabel('Expected Microsoft email').fill('applicant@example.test');
+  await page.getByRole('checkbox').check();
+  await go.click();
+  await page.getByText(/Allow a pop-up for Microsoft sign-in/).waitFor();
+  assert.equal(await page.getByLabel('Expected Microsoft email').inputValue(),'');
+  assert.ok(!await page.getByRole('checkbox').isChecked() && await go.isDisabled());
   assert.equal(auth,0);
   for (const email of ['wrong@example.test','applicant@example.test','applicant@example.test']) {
     await page.getByLabel('Expected Microsoft email').fill(email);
@@ -226,5 +243,21 @@ try {
     assert.deepEqual(await page.evaluate(()=>window.cleanPreviews),[true]);
     assert.deepEqual(await snapshot(),before);
   }
-  console.log('Outlook mock passed. Consent, popup, account mismatch, paged headers, cancellation, mismatched message skipped, worker-only MIME, reviewed text, application link, cross-tab clearing, denial and mid-read 401/403/429 without partial import or Tracker mutation.');
+  failure=0;
+  const beforeTimeout=mime;
+  await address.fill('applicant@example.test');
+  await consent.check();
+  await go.click();
+  await dialog.getByText(/No message bodies fetched yet/).waitFor();
+  await dialog.getByRole('checkbox',{name:/Personal reminder/}).check();
+  await page.evaluate(()=>{window.staleChoice=true;});
+  await click('Read selected (1)');
+  await dialog.getByText(/Outlook request timed out/).waitFor();
+  assert.equal(mime,beforeTimeout);
+  assert.equal(invalid,0);
+  assert.equal(await address.inputValue(),'');
+  assert.ok(!await consent.isChecked() && await go.isDisabled());
+  assert.doesNotMatch(await dialog.innerText(),/Personal reminder|Interview fixture|Save selected/);
+  assert.deepEqual(await snapshot(),before);
+  console.log('Outlook mock passed. Consent, popup blocking, delayed selection timeout, account mismatch, paged headers, cancellation, mismatched message skipped, worker-only MIME, reviewed text, application link, cross-tab clearing, denial and mid-read 401/403/429 without partial import or Tracker mutation.');
 } finally {await browser.close();}

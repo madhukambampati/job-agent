@@ -1,5 +1,9 @@
 # Optional Outlook import
 
+## 0.6.42 · Bounded reads
+
+A blocked popup clears both address and consent. Each header scan and selected message read has its own 90-second limit. The worker counts time spent waiting for work and parsing MIME. The page checks elapsed time again before displaying results if its timers were suspended. A timeout, clock rollback or expired grant discards the batch. The worker does not refresh the grant. Outlook remains disabled in the normal build.
+
 The standard build supports local email import without a mailbox connection. The Outlook adapter is **off by default**. It has only been exercised with synthetic fixtures. No account, credential, mailbox access or live provider test is bundled.
 
 ## Applicant flow when enabled

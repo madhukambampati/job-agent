@@ -8,7 +8,7 @@ export function createLeverPilot({store,allow,checkCandidate,authorizeDispatch,a
     store?.reserve,store?.claimDispatch,store?.record,store?.setPaused];
   if (authorizeReceipt!==undefined) required.push(authorizeReceipt,store?.getReceipt);
   if (required.some(fn=>typeof fn!=='function') ||
-      ['record','reserve','beforeDispatch','getReceipt','onPostingThrottle'].some(key=>Object.hasOwn(route,key)))
+      ['record','reserve','beforeDispatch','claimDispatch','getReceipt','onPostingThrottle'].some(key=>Object.hasOwn(route,key)))
     throw new Error('Incomplete or conflicting employer controls.');
 
   // Snapshot caller-supplied policy and expected identifiers for this route.
@@ -49,9 +49,9 @@ export function createLeverPilot({store,allow,checkCandidate,authorizeDispatch,a
           !fields.every((field,i)=>field===fresh.fields[i])) return false;
       // Only the host can enforce the global vendor quota and revocation
       // across its other systems. The ledger also serializes local claims.
-      return await authorizeDispatch({...attempt,fields:[...fields]})===true &&
-        current(attempt) && store.claimDispatch(attempt)===true;
+      return await authorizeDispatch({...attempt,fields:[...fields]})===true && current(attempt);
     },
+    claimDispatch:attempt=>current(attempt) && store.claimDispatch(attempt),
     record:outcome=>store.record(outcome),
     getReceipt:authorizeReceipt ? query=>store.getReceipt(query) : undefined,
   });

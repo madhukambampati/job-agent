@@ -365,3 +365,57 @@ test('verify the original subject before masking codes for review',async t=>{
   stub(t,[session,identity,()=>({data:{value:[previous]}}),()=>({data:older.replace('123456','654321')})]);
   assert.deepEqual(await collectSelected(await listHeaders(),[0]),{items:[],skipped:1,more:false});
 });
+
+test('Outlook ignores a late header page and never follows its cursor after the listing deadline',async t=>{
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const calls=stub(t,[session,identity,url=>{
+    now+=90_000;
+    return paged([item],value=>value+'&$skip=1')(url);
+  },index]);
+  await assert.rejects(listHeaders(20),/timeout/);
+  assert.equal(calls.length,3);
+});
+
+test('Outlook discards a late body and stops before the next request even when the page timer is suspended',async t=>{
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const calls=stub(t,[session,identity,()=>({data:{value:[item,previous]}}),()=>{
+    now+=90_000;
+    return {data:raw};
+  },()=>({data:older})]);
+  const selected=await listHeaders();
+  await assert.rejects(collectSelected(selected,[0,1]),/timeout/);
+  await assert.rejects(collectSelected(selected,[0]),/state/);
+  assert.equal(calls.length,4);
+});
+
+test('expired queued Outlook actions cannot exchange a code or start a body read',async t=>{
+  const calls=stub(t,[session,identity,index]);
+  const login=await beginMail(config,choice);
+  await assert.rejects(collectMail(login,reply(login),Date.now()-90_000),/timeout/);
+  await assert.rejects(collectMail(login,reply(login)),/state/);
+  assert.equal(calls.length,0);
+  const selected=await listHeaders();
+  await assert.rejects(collectSelected(selected,[0],Date.now()-90_000),/timeout/);
+  await assert.rejects(collectSelected(selected,[0]),/state/);
+  assert.equal(calls.length,3);
+});
+
+for (const [delay,expect] of [[90_000,'timeout'],[1_000,'expired']]) {
+  test('Outlook discards previews after '+expect+' during final MIME parsing',async t=>{
+    let now=Date.now();
+    t.mock.method(Date,'now',()=>now);
+    const auth=expect==='expired' ? ()=>({data:{...token,expires_in:1}}) : session;
+    const calls=stub(t,[auth,identity,index,()=>({data:raw})]);
+    const selected=await listHeaders();
+    const digest=crypto.subtle.digest.bind(crypto.subtle);
+    t.mock.method(crypto.subtle,'digest',async(...args)=>{
+      const bytes=await digest(...args);
+      now+=delay;
+      return bytes;
+    });
+    await assert.rejects(collectSelected(selected,[0]),err=>err.message===expect);
+    assert.equal(calls.length,4);
+  });
+}
