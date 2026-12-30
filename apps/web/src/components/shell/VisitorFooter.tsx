@@ -7,6 +7,10 @@ export function VisitorFooter() {
   useLayoutEffect(() => {
     if (location.origin !== "https://toolkit-ondevice.pages.dev") return;
     const mountedAt = performance.now();
+    // The short static 404 fallback puts the footer in view immediately.
+    // Treat a pass-through as an offscreen read until the usual startup
+    // grace period ends. Countable visits still run immediately.
+    const fallback = !!document.querySelector('script[src="/404-start.js"]');
     let stopped = false, near = false, lastVisit = -Infinity, lastFetch = -Infinity;
     let nearSince = mountedAt, lastInput = -Infinity;
     let timer: number | undefined, request: AbortController | undefined;
@@ -34,8 +38,9 @@ export function VisitorFooter() {
       // just one frame. Measure dwell from entry, not from page startup.
       // Offscreen, let a file selection or edit settle. Never starve the
       // counter on a busy page or delay a countable visit or later poll.
+      const visibleAt = Math.max(nearSince + 350, fallback ? mountedAt + 2_000 : 0);
       const firstRead = readOnly && observer && lastFetch === -Infinity
-        ? Math.min(mountedAt + 6_000, near ? nearSince + 350 : Math.max(mountedAt + 2_000, lastInput + 1_000))
+        ? Math.min(mountedAt + 6_000, near ? visibleAt : Math.max(mountedAt + 2_000, lastInput + 1_000))
         : 0;
       const nextRefresh = lastFetch + (near ? 30_000 : 120_000);
       const delay = Math.max(firstRead, nextRefresh) - now;

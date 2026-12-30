@@ -240,8 +240,25 @@ export function PdfPreview({ blob }: { blob: Blob }) {
   useEffect(() => {
     let cancelled = false, opened: PDFDocumentProxy | undefined;
     setDoc(null); setPage(0); setError("");
-    void blob.arrayBuffer().then(b => openForView(new Uint8Array(b))).then(d => { opened = d; if (cancelled) void d.loadingTask.destroy(); else setDoc(d); }).catch(() => { if (!cancelled) setError("The preview could not open. Download the PDF to inspect it in your reader."); });
-    return () => { cancelled = true; if (opened) void opened.loadingTask.destroy(); };
+    // Download and reset are ready immediately. If the user leaves or
+    // edits the output straight away, avoid copying the blob, importing
+    // the reader and starting a worker for a preview they will never see.
+    const timer = window.setTimeout(async () => {
+      try {
+        const buffer = await blob.arrayBuffer();
+        if (cancelled) return;
+        opened = await openForView(new Uint8Array(buffer));
+        if (cancelled) void opened.loadingTask.destroy();
+        else setDoc(opened);
+      } catch {
+        if (!cancelled) setError("The preview could not open. Download the PDF to inspect it in your reader.");
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (opened) void opened.loadingTask.destroy();
+    };
   }, [blob]);
   return <section aria-label={tx("Saved PDF preview")} className="space-y-2 rounded-xl border p-3">
     <h3 className="text-sm font-semibold">{tx("Preview the saved PDF")}</h3>

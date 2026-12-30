@@ -17,19 +17,21 @@ async function register(family: string, url: string) {
   return true;
 }
 
+// The worker caches these fonts with the Sign PDF chunk on first install.
+// Also warm them on later visits through an already controlled tab. Only
+// start a document font request when the editor has a PDF to sign.
+export function prepareOfflineStyles() {
+  try {
+    const controller = navigator.serviceWorker?.controller;
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (controller && navigator.onLine && !saveData) {
+      const urls = faces.map(face => new URL(face.url, location.href).pathname);
+      controller.postMessage({ type: "warm", urls });
+    }
+  } catch { /* Service workers may be unavailable in sandboxed contexts. */ }
+}
+
 export function loadSignatureFonts(): Promise<boolean[]> {
-  // On the first visit these fonts can start loading before the service worker
-  // controls the tab. Ask it to cache the same three static assets when ready.
-  if (!loads.size) {
-    try {
-      const sw = navigator.serviceWorker;
-      const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-      if (sw && !sw.controller && !saveData) {
-        const urls = faces.map(face => new URL(face.url, location.href).pathname);
-        void sw.ready.then(reg => reg.active?.postMessage({ type: "warm", urls })).catch(() => {});
-      }
-    } catch { /* Service workers may be unavailable in sandboxed contexts. */ }
-  }
   return Promise.all(faces.map(({ family, url }) => {
     const promise = loads.get(family) ?? register(family, url).catch(() => {
       loads.delete(family);

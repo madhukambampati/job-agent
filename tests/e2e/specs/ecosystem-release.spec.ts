@@ -140,13 +140,13 @@ test("saved work stays available for backup, restore and deletion without reopen
 });
 
 test("older favourites and recents cannot reopen hidden tools", async ({ page }) => {
-  await page.goto("/");
-  await page.evaluate(() => {
+  await page.addInitScript(() => {
+    if (location.pathname !== "/") return;
     const ids = JSON.stringify(["job-search", "techvisual", "word-counter"]);
     localStorage.setItem("site.favourites", ids);
     sessionStorage.setItem("site.recent", ids);
   });
-  await page.reload();
+  await page.goto("/");
   for (const id of ["fav-heading", "recent-heading"]) {
     const section = page.locator(`section[aria-labelledby="${id}"]`);
     await expect(section.locator('a[href="/word-counter"]')).toBeVisible();

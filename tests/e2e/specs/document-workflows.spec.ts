@@ -247,9 +247,11 @@ test("scanner only requests video on demand, handles denial and releases tracks"
 });
 
 test("scan handoff, recent tools and removal keep the Spanish tool name", async ({page}) => {
+  await page.addInitScript(() => {
+    if (location.pathname === "/") localStorage.setItem("ui.locale", "es");
+  });
   await page.goto("/");
-  await page.evaluate(() => localStorage.setItem("ui.locale","es"));
-  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await page.getByLabel("Elegir archivos",{exact:true}).setInputFiles(printed);
   await page.getByRole("button",{name:"Escanear documento",exact:true}).click();
   await expect(page.getByText(/Se recibió ocr-sample.png desde Archivos de la página de inicio/)).toBeVisible();
