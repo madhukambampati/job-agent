@@ -2,13 +2,13 @@
 
 ## Current phase
 
-December 30, 2026 · 0.6.30 on `careerkit/migration`, local only. The previous application release was 0.6.29 at `34747de`. No live OAuth app, sign-in change, user pairing, application, Auto-apply activation or deployment in this change.
+December 30, 2026 · 0.6.30 on `careerkit/migration`. The previous application release was 0.6.29 at `34747de`. Owner approved one release and GitHub verification setup. The deployment and the provider activation are separate checks. No owner pairing, employer submission or Auto-apply activation in release testing.
 
 - Completed the optional owner path through Profile, Jobs and Tracker. The site owner can verify one browser with GitHub when configured. No invitation file or private code entry in this path. The existing private invitation can open Profile and is consumed only with explicit activation. Public tools keep working without login.
 - One PDF or DOCX upload supplies both matching text and the explicitly approved original. Profile collects contact details, salary, notice and optional confirmations. Switching the active profile or changing the approved default disarms profile-bound submission. The existing separate setup remains identifiable for previously connected browsers.
 - The owner still taps once for each eligible Greenhouse or Ashby job. No extension or reviewed-pack step. The service can continue after the browser closes. A required answer, employer check or unsupported attachment may still stop it. Lever and Workday open the form. The schedule and its controls are unchanged.
 - Verified locally with synthetic data. All 515 Node tests passed. TypeScript, static build, asset budget and extension verification passed. A separate opt-in Chromium build rejected a forged return and wrong account, connected a simulated owner, accepted one approved PDF and took one Greenhouse card tap through a closed site to a confirmed Tracker record. Profile fit at 390 and 1320 CSS pixels. All eight controlled employer form scenarios passed. Chromium also passed the complete 1-tap, Profile, Workspace and Tracker test scripts. See TEST_REPORT.md.
-- Remaining gates include owner approval for configuration and the next push. Configure a dedicated OAuth application and Worker secrets only after approval, per OWNER_SIGN_IN.md. Keep the browser flag off until configured. Fetch and merge the branch before an approved push. Verify on the owner’s actual phone. Keep scheduled Auto-apply off until the owner checks one real result. Production verification, real submissions and the full cross-browser matrix remain untested.
+- Both provider dashboards require the owner to sign in for configuration. Follow OWNER_SIGN_IN.md for the dedicated OAuth application and four Worker secrets. Keep the build flag off until configured and verify the deployed Profile on the owner’s actual phone. Future pushes require fresh approval and a fetch and merge. Keep scheduled Auto-apply off until the owner checks one real result. Real submissions and the full cross-browser matrix remain untested.
 
 ## Previous release · 0.6.29
 

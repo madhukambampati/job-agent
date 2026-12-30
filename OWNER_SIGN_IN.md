@@ -5,16 +5,16 @@ This integration is disabled by default. The owner can keep the existing private
 ## After explicit approval
 
 1. Verify the deployment hostname and the owner's numeric GitHub user ID through the owner's trusted account. Register a dedicated [GitHub OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app) with the production site as its homepage and the exact HTTPS callback path `/cloud/owner/callback` on that same origin. Leave device flow disabled. Use a separate OAuth App for any isolated nonproduction verification. Never entrust the production secret to a preview or a pull request.
-2. Configure the existing Worker through secure deployment settings. Keep the settings through subsequent Wrangler deploys. Verify the Worker bindings after deployment. Store the client secret exclusively as a Worker secret. Never put credentials, account identifiers or sign-in links in the repository, build logs, Vite variables or chat.
+2. In the existing production Worker, save all four runtime settings below as separate **secrets**. The repository uses `wrangler deploy` without `--keep-vars`, so a later deployment can remove dashboard plaintext variables. Verify the binding names after deployment without revealing their values. Never put credentials, account identifiers or sign-in links in the repository, build logs, Vite variables or chat.
 3. Check the logging policy before enabling this route. Exclude OAuth callback query strings, cookies, authorization headers and provider responses from logs, tracing and analytics. GitHub returns a short-lived authorization code and state in the standard browser redirect. Hosting and identity providers handle request metadata under their respective policies.
 4. Set only the public UI flag below in the production build. Production deployment requires separate owner approval. If the flag is absent, there is no sign-in button. Removing the Worker client secret disables the sign-in endpoints, including when an old UI is cached.
 5. With the owner's permission, verify on a trusted browser in Profile. Choose **Verify with GitHub**, check the app and account on GitHub, then return to Profile. Verify the correct approved contact details and resume before applying. Authentication itself never saves a resume to the cloud, turns on Auto-apply or submits a job.
 
 | Setting | Location | Purpose |
 | --- | --- | --- |
-| `OWNER_ORIGIN` | Worker runtime | Exact production HTTPS origin without a trailing slash or path |
-| `OWNER_GITHUB_ID` | Worker runtime | Positive numeric GitHub account ID as a decimal string, independent of login or email |
-| `OWNER_GITHUB_CLIENT_ID` | Worker runtime | Dedicated OAuth App client ID |
+| `OWNER_ORIGIN` | Worker secret | Exact production HTTPS origin without a trailing slash or path |
+| `OWNER_GITHUB_ID` | Worker secret | Positive numeric GitHub account ID as a decimal string, independent of login or email |
+| `OWNER_GITHUB_CLIENT_ID` | Worker secret | Dedicated OAuth App client ID |
 | `OWNER_GITHUB_CLIENT_SECRET` | Worker secret | Dedicated OAuth App client secret |
 | `VITE_OWNER_SIGN_IN` | Website build | Set to `true` only after the owner approves and configures the Worker |
 
