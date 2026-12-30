@@ -186,3 +186,15 @@ test('outdated plan controls cannot start, stop or approve a replacement plan',(
     assert.equal(step(s,{type,session:s.session-1,action:'approve',id:'qa-1',run:1}),s);
   assert.equal(stats(s).attempts,0);
 });
+test('changing the plan cannot silently use another base resume for the same employer',()=>{
+  const first=row(act(begin(),'now'),'qa-1','approve');
+  const stopped=act(first,'stop');
+  const next=begin({resume:'dev',minimum:0,companies:'Maple Example',review:false},stopped);
+  assert.equal(preview(next).find(i=>i.job.id==='qa-8').blocked,'Use the previous resume for this company');
+  assert.equal(stats(act(next,'now')).attempts,1);
+  const original=begin({companies:'Maple Example',review:false},stopped);
+  assert.equal(stats(act(original,'now')).attempts,2);
+  const noAttempt=act(act(begin(),'now'),'stop');
+  const changed=begin({resume:'dev',minimum:0,companies:'Maple Example',review:false},noAttempt);
+  assert.equal(stats(act(changed,'now')).attempts,2);
+});

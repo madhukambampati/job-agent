@@ -93,6 +93,10 @@ export function daily(state,settings=state.settings) {
   return state.rows.filter(row=>row.attemptAt && actualDay(row.attemptAt,settings)===day);
 }
 export function limit(state,job) {
+  // Preserve the per-job flow's same-company master resume rule across
+  // plan changes. A cancelled draft without an attempt does not bind it.
+  if(state.rows.some(r=>r.attempt && company(jobFor(r.id))===company(job) && r.baseId!==state.settings.resume))
+    return 'Use the previous resume for this company';
   const attempts=daily(state);
   if(attempts.length>=state.settings.cap)return 'Daily limit reached';
   if(attempts.filter(r=>company(jobFor(r.id))===company(job)).length>=state.settings.companyCap)
@@ -182,7 +186,7 @@ function run(state,scheduled){
     const status=!known.has(j.outcome)||j.outcome==='manual'?'manual':
       ['question','verification'].includes(j.outcome)?j.outcome:'review';
     const documents=draftFor(j,state.settings.resume,state.settings.tailoring);
-    const row={id:j.id,key:identity(j),status,score:fit.score,documents,session:state.session,run:n,checks:0};
+    const row={id:j.id,key:identity(j),status,baseId:state.settings.resume,score:fit.score,documents,session:state.session,run:n,checks:0};
     state.rows.push(row);
     if(!state.settings.review)attempt(state,row,false);
   }

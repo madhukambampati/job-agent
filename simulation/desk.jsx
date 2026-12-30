@@ -51,7 +51,7 @@ function Settings({s,set,save,searches,review}){
       {field('resume','Sample resume',resumes.map(r=>[r.id,r.name]))}
       {field('tailoring','Tailoring',Object.entries(modes))}
     </div>
-    <p>{s.tailoring==='off'?'Keep the original resume.':s.tailoring==='honest'?'Highlight experience supported by the sample resume.':'Emphasize relevant evidence more strongly. No extra qualifications.'} The match uses the original resume.</p>
+    <p>{s.tailoring==='off'?'Keep the original resume.':s.tailoring==='honest'?'Highlight experience supported by the sample resume.':'Emphasize relevant evidence more strongly. No extra qualifications.'} The match uses the original resume. Keep the same sample resume for each company.</p>
     {numeric('minimum','Minimum estimated match (%)',0,100)}
     <details><summary>Original sample resume</summary><pre>{resumes.find(r=>r.id===s.resume).text}</pre></details>
     <h3>Schedule & limits</h3>
