@@ -5,6 +5,22 @@ import { MAX_MESSAGE_BYTES, parseEmail, validateInbox } from './inbox.mjs';
 const maxEntries=500, maxFiles=100, maxBytes=10*MAX_MESSAGE_BYTES;
 const words=value=>' '+value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ';
 
+// Only the mail worker produces this shape. Local files always pass through
+// parseEmail. Imported mail cannot arrive pre-linked or already selected.
+export function reviewProviderMessages(items,saved) {
+  if (!Array.isArray(items) || items.length>10) throw new Error('Invalid message list.');
+  const known=new Set(saved.map(row=>row.id));
+  const messages=[];
+  for (const row of items) {
+    validateInbox([row]);
+    if (row.applicationId || row.read || row.category==='Drafts') throw new Error('Unexpected message state.');
+    if (known.has(row.id)) continue;
+    known.add(row.id);
+    messages.push(row);
+  }
+  return {messages,duplicates:items.length-messages.length,skipped:0,limited:false};
+}
+
 // A suggestion is a hint for manual review, never confirmation. Avoid
 // matching quoted replies, partial words or a sender address by itself.
 export function suggestLink(message,roles) {

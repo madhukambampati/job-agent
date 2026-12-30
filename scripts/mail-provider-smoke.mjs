@@ -85,13 +85,25 @@ try {
       if (p==='/v1.0/me/mailFolders/inbox/messages/mock/$value') {
         ++mime;
         return route.fulfill({headers:cors,contentType:'text/plain',body:
-          'From: Test <hr@example.test>\r\nSubject: Interview fixture\r\n\r\nAn invitation to interview for Testing Intern at Test Workshop.'});
+          'From: Test <hr@example.test>\r\nSubject: Interview fixture\r\nX-Private: MIME-private-marker\r\n\r\nAn invitation to interview for Testing Intern at Test Workshop.'});
       }
     }
     ++invalid;
     return route.abort();
   });
   const page=await context.newPage();
+  await page.addInitScript(()=>{
+    window.cleanPreviews=[];
+    window.Worker=class extends Worker{
+      constructor(...args) {
+        super(...args);
+        this.addEventListener('message',({data})=>{
+          if(data?.items) window.cleanPreviews.push(data.items.every(item=>
+            typeof item.body==='string' && !('raw' in item) && !JSON.stringify(item).includes('MIME-private-marker')));
+        });
+      }
+    };
+  });
   page.setDefaultTimeout(10000);
   await page.goto(base);
   const click=name=>page.getByRole('button',{name,exact:true}).click();
@@ -124,6 +136,7 @@ try {
       if(auth===2){
         await click('Cancel Outlook read');
         await page.getByText('Outlook read cancelled.').waitFor();
+        assert.equal(await page.getByLabel('Expected Microsoft email').inputValue(),'');
         assert.equal(mime,0);
         continue;
       }
@@ -133,6 +146,7 @@ try {
     }
   }
   await page.getByText('Interview fixture',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.cleanPreviews),[true]);
   assert.deepEqual({auth,profile,list,mime,invalid},{auth:3,profile:3,list:4,mime:1,invalid:0});
   assert.deepEqual(await snapshot(),before);
   const dialog=page.getByRole('dialog');
@@ -146,5 +160,22 @@ try {
   assert.equal(await page.locator('output').textContent(),'local-1');
   assert.deepEqual(await snapshot(),[before[0],0,['careerkit:inbox','careerkit:tracker']]);
   assert.doesNotMatch(await page.evaluate(()=>localStorage.getItem('careerkit:inbox')),/fixture-only|applicant@example.test|Personal reminder|unrelated/);
-  console.log('Outlook mock passed. Explicit opt-in, popup return, account mismatch, paged headers, cancellation, selected MIME retrieval, preview, reviewed save and application link without Tracker mutation.');
+  // A clear in another tab discards the pending selection and removes the
+  // saved message from the UI. No follow-up body fetch is allowed.
+  await click('Sync messages');
+  await dialog.getByLabel('Expected Microsoft email').fill('applicant@example.test');
+  await dialog.getByRole('checkbox').check();
+  await go.click();
+  await dialog.getByText(/No message bodies fetched yet/).waitFor();
+  await dialog.getByRole('checkbox',{name:/Personal reminder/}).check();
+  assert.ok(await dialog.getByRole('button',{name:'Read selected (1)'}).isEnabled());
+  const other=await context.newPage();
+  await other.goto(base);
+  await other.evaluate(()=>localStorage.removeItem('careerkit:inbox'));
+  await dialog.waitFor({state:'detached'});
+  await page.getByText('No messages yet',{exact:true}).waitFor();
+  assert.doesNotMatch(await page.locator('body').innerText(),/Interview fixture|Personal reminder|applicant@example.test/);
+  assert.deepEqual(await snapshot(),before);
+  assert.deepEqual({auth,profile,list,mime,invalid},{auth:4,profile:4,list:5,mime:1,invalid:0});
+  console.log('Outlook mock passed. Consent, popup, account mismatch, paged headers, cancellation, worker-only MIME, reviewed text, application link and cross-tab clearing without Tracker mutation.');
 } finally {await browser.close();}

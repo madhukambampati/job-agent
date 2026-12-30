@@ -18,7 +18,7 @@ once(async selection=>{
     if(list.previews.length) {
       once(async indexes=>{
         const result=await collectSelected(list,indexes);
-        self.postMessage(result,{transfer:result.items.map(item=>item.raw.buffer)});
+        self.postMessage(result);
         self.close();
       });
     }

@@ -1,12 +1,11 @@
 // Only the short-lived mail worker calls the provider. No inbox query can
 // select an endpoint, request write access, change Tracker or grant a send.
-import {previewHeaders} from './inbox.mjs';
+import {MAX_MESSAGE_BYTES,parseEmail,previewHeaders} from './inbox.mjs';
 export const authorizeEndpoint='https://login.microsoftonline.com/common/oauth2/v2.0/authorize';
 export const tokenEndpoint='https://login.microsoftonline.com/common/oauth2/v2.0/token';
 export const graphMe='https://graph.microsoft.com/v1.0/me';
 export const callbackPath='/mail-provider-return/';
 const scopes='https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.Read';
-const maxBytes=1_048_576;
 const deadline=180000;
 export const messages=Object.freeze({
   consent:'Allow one read and choose a folder, time range and expected email address.',
@@ -18,6 +17,9 @@ export const messages=Object.freeze({
   network:'Outlook could not be reached. Try again or import an .eml file.',
   invalid:'Unexpected response from Outlook. No messages imported.',
   limit:'Microsoft has limited requests. Wait before trying again.',
+  expired:'Your Microsoft access expired. Start a new read or choose exported .eml files.',
+  unavailable:'Outlook is temporarily unavailable. Try later or choose exported .eml files.',
+  permission:'Microsoft blocked this mailbox read. Check with your organization or import exported .eml files.',
 });
 function stop(code='invalid') { throw new Error(code); }
 export function errorCode(error) {
@@ -64,7 +66,7 @@ function readGrant(fragment,state) {
 }
 
 async function request(url,options,mime=false) {
-  const limit=mime ? maxBytes : 32768;
+  const limit=mime ? MAX_MESSAGE_BYTES : 32768;
   const signal=AbortSignal.timeout(12000);
   try {
     const response=await fetch(url,{...options,signal,credentials:'omit',redirect:'error',cache:'no-store',
@@ -75,6 +77,9 @@ async function request(url,options,mime=false) {
       await response.body?.cancel();
       if (mime && [404,410].includes(response.status)) return null;
       if (response.status===429) stop('limit');
+      if (response.status>=500) stop('unavailable');
+      if (url!==tokenEndpoint && response.status===401) stop('expired');
+      if (url!==tokenEndpoint && response.status===403) stop('permission');
       if ([400,401,403].includes(response.status)) stop('auth');
       stop();
     }
@@ -105,14 +110,24 @@ async function request(url,options,mime=false) {
   }
 }
 
-function bearer(result) {
+function bearer(result,requestedAt) {
   // Dedicated SPA only. Refuse broader or persistent access, including an
   // unexpectedly returned refresh token. Treat the access token as opaque.
   const granted=typeof result?.scope==='string' ? result.scope.split(/\s+/).map(s=>s.replace(/^https:\/\/graph\.microsoft\.com\//,'')).sort() : [];
   if (granted.join(' ')!=='Mail.Read User.Read' || result.token_type!=='Bearer' ||
       typeof result.access_token!=='string' || !/^[a-zA-Z0-9._~+\/-]{1,16000}={0,2}$/.test(result.access_token) ||
       !Number.isSafeInteger(result.expires_in) || result.expires_in<=0 || 'refresh_token' in result || 'id_token' in result) stop('auth');
-  return {Authorization:'Bearer '+result.access_token};
+  return {headers:{Authorization:'Bearer '+result.access_token},
+    expires:requestedAt+Math.min(result.expires_in,3600)*1000};
+}
+
+// A grant can expire before the selection window ends. Do not start a new
+// page or message read after expiry, refresh access, or silently sign in.
+async function graph(url,grant,mime=false) {
+  if(Date.now()>=grant.expires) stop('expired');
+  const data=await request(url,{headers:grant.headers},mime);
+  if(Date.now()>=grant.expires) stop('expired');
+  return data;
 }
 
 // Microsoft supplies the entire continuation URL. Reuse it only if the
@@ -140,8 +155,9 @@ export async function collectMail(login,fragment) {
   const code=readGrant(fragment,state);
   const body=new URLSearchParams({client_id:config.client,redirect_uri:config.redirect,
     grant_type:'authorization_code',code_verifier:verifier,scope:scopes,code});
-  const headers=bearer(await request(tokenEndpoint,{method:'POST',body}));
-  const me=await request(graphMe+'?$select=id,mail,userPrincipalName',{headers});
+  const requestedAt=Date.now();
+  const grant=bearer(await request(tokenEndpoint,{method:'POST',body}),requestedAt);
+  const me=await graph(graphMe+'?$select=id,mail,userPrincipalName',grant);
   if (typeof me?.id!=='string' || !/^[a-z0-9-]{8,128}$/i.test(me.id) ||
       ![me.mail,me.userPrincipalName].some(v=>accountKey(v)===account)) stop('account');
   const now=Date.now(),cutoff=now-days*86400000;
@@ -153,7 +169,7 @@ export async function collectMail(login,fragment) {
   let page=root+'?'+query, last=now, more=false;
   while(page && visited.size<3 && previews.length+10<=count && !visited.has(page)){
     visited.add(page);
-    const index=await request(page,{headers});
+    const index=await graph(page,grant);
     if (!Array.isArray(index?.value)||index.value.length>10) stop();
     for(const item of index.value){
       const time=typeof item?.receivedDateTime==='string'?Date.parse(item.receivedDateTime):NaN;
@@ -174,7 +190,7 @@ export async function collectMail(login,fragment) {
     page=continuation(index['@odata.nextLink'],root,query);
   }
   const result={previews,more};
-  if (ids.size) selections.set(result,{headers,root,ids:[...ids],expires:Date.now()+deadline});
+  if (ids.size) selections.set(result,{grant,root,ids:[...ids],expires:Date.now()+deadline});
   return result;
 }
 
@@ -184,13 +200,20 @@ export async function collectSelected(list,indexes) {
   const saved=selections.get(list);
   selections.delete(list);
   if(!saved || Date.now()>=saved.expires)stop('state');
-  const {headers,root,ids}=saved;
+  const {grant,root,ids}=saved;
   if(!Array.isArray(indexes)||!indexes.length||indexes.length>10||new Set(indexes).size!==indexes.length||
       !Array.from(indexes).every(n=>Number.isSafeInteger(n)&&n>=0&&n<ids.length))stop('consent');
   const items=[];
   for (const index of indexes) {
-    const bytes=await request(root+'/'+encodeURIComponent(ids[index])+'/$value',{headers},true);
-    if (bytes) items.push({source:'Outlook · Email '+(items.length+1),raw:bytes});
+    const bytes=await graph(root+'/'+encodeURIComponent(ids[index])+'/$value',grant,true);
+    if (!bytes) continue;
+    // Keep raw headers, HTML, attachments and discarded parts in this
+    // short-lived worker. Only local text previews reach the page.
+    try {
+      const message=await parseEmail(bytes);
+      if(message.category!=='Drafts')items.push(message);
+    } catch { /* Include malformed or unsupported messages in the skipped count. */ }
+    finally { bytes.fill(0); }
   }
   return {items,skipped:indexes.length-items.length,more:list.more};
 }

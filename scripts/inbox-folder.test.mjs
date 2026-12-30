@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseEmail, MAX_MESSAGE_BYTES } from '../web/lib/inbox.mjs';
-import { reviewedImport, scanMessages, suggestLink } from '../web/lib/inbox-folder.mjs';
+import { reviewedImport, reviewProviderMessages, scanMessages, suggestLink } from '../web/lib/inbox-folder.mjs';
 
 const raw='From: team@example.test\nSubject: Interview invitation\n\nJoin us to discuss the Testing Intern role at Test Workshop.';
 const role=Object.freeze({id:'local-1',company:'Test Workshop',title:'Testing Intern',country:'Canada',receipt:'TEST-123',status:'Interested'});
@@ -55,6 +55,16 @@ test('provider bytes and single mail use one identity without trusting supplied 
   assert.equal(result.messages.length,0);
   const {messages}=await scanMessages([{source:'untrusted',raw}],[]);
   assert.deepEqual(messages,[parsed]);
+});
+
+test('worker previews deduplicate against local mail and cannot preselect a job, bypass review or include raw bytes',async()=>{
+  const first=await parseEmail(raw), second=await parseEmail(raw+' Update');
+  const result=reviewProviderMessages([first,second,second],[first]);
+  assert.deepEqual(result.messages,[second]);
+  assert.equal(result.duplicates,2);
+  for(const patch of [{applicationId:role.id},{read:true},{raw},{category:'Drafts'},{selected:true}])
+    assert.throws(()=>reviewProviderMessages([{...first,...patch}],[]));
+  assert.throws(()=>reviewProviderMessages(Array(11).fill(first),[]));
 });
 
 test('link suggestions require unique role and company text or a unique reference, never an ambiguous match',async()=>{

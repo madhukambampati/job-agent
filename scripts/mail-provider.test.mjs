@@ -126,7 +126,8 @@ test('read only the selected folder and recent range, ignore next links and atta
   await assert.rejects(collectSelected(listPreview,[0]),/state/);
   assert.equal(result.items.length,1);
   assert.equal(result.more,true);
-  assert.equal((await parseEmail(result.items[0].raw)).category,'Interview');
+  assert.deepEqual(result.items[0],await parseEmail(raw));
+  assert.equal(result.items[0].category,'Interview');
   assert.equal(calls.length,4);
   const [exchange,user,list,body]=calls;
   assert.equal(exchange.url,tokenEndpoint);
@@ -164,6 +165,9 @@ for(const [label,handlers,expected] of [
   ['refresh token',[()=>({data:{...token,refresh_token:'unexpected'}})],'auth'],
   ['redirect',[()=>({data:token,redirect:true})],'invalid'],
   ['rate limit',[session,identity,()=>({status:429,data:{}})],'limit'],
+  ['temporary outage',[session,identity,()=>({status:503,data:{}})],'unavailable'],
+  ['blocked mailbox read',[session,identity,()=>({status:403,data:{}})],'permission'],
+  ['revoked account access',[session,identity,index,()=>({status:401,data:{}})],'expired'],
   ['out of range',[session,identity,()=>({data:{value:[{...item,receivedDateTime:'2000-01-01T00:00:00Z'}]}})],'invalid'],
   ['path injection',[session,identity,()=>({data:{value:[{...item,id:'../../sendMail'}]}})],'invalid'],
   ['duplicate IDs',[session,identity,()=>({data:{value:[item,item]}})],'invalid'],
@@ -255,5 +259,50 @@ test('a message moved before selection is skipped without widening the folder or
   const result=await collectSelected(await listHeaders(),[0,1]);
   assert.equal(result.skipped,1);
   assert.equal(result.items.length,1);
+  assert.equal(calls.length,5);
+});
+
+test('the worker exposes only a local text preview and discards attachments, transport headers, links and codes',async t=>{
+  const mixed=[
+    'From: Example <employer@example.test>','Subject: Verification code 123456','X-Private: header-marker',
+    'Content-Type: multipart/mixed; boundary="test-boundary"','','--test-boundary','Content-Type: text/html','',
+    '<p>Verification code 123456</p><img src="https://images.example.test/track">https://verify.example.test/code',
+    '--test-boundary','Content-Type: text/plain','Content-Disposition: attachment; filename=attachment.txt','',
+    'private attachment marker','--test-boundary--','',
+  ].join('\r\n');
+  stub(t,[session,identity,index,()=>({data:mixed})]);
+  const result=await collectSelected(await listHeaders(),[0]);
+  assert.deepEqual(result.items,[await parseEmail(mixed)]);
+  assert.equal(result.items[0].category,'Verification');
+  assert.equal(result.items[0].applicationId,'');
+  assert.match(result.items[0].body,/\[code removed\]/);
+  assert.doesNotMatch(JSON.stringify(result),/123456|https:|marker|attachment|<img|fixture|raw|test-boundary/i);
+});
+
+test('skip unreadable messages or draft conflicts without losing reviewed messages',async t=>{
+  const values=[item,previous,{...item,id:'third'}];
+  const calls=stub(t,[session,identity,()=>({data:{value:values}}),()=>({data:'broken'}),()=>({data:'X-Unsent: 1\n'+raw}),()=>({data:raw})]);
+  const result=await collectSelected(await listHeaders(),[0,1,2]);
+  assert.equal(result.skipped,2);
+  assert.deepEqual(result.items,[await parseEmail(raw)]);
+  assert.equal(calls.length,6);
+});
+
+test('expired access never starts the next read and cannot be reused',async t=>{
+  const calls=stub(t,[()=>({data:{...token,expires_in:10}}),identity,index]);
+  const selection=await listHeaders();
+  const later=Date.now()+11000;
+  t.mock.method(Date,'now',()=>later);
+  await assert.rejects(collectSelected(selection,[0]),/expired/);
+  await assert.rejects(collectSelected(selection,[0]),/state/);
+  assert.equal(calls.length,3);
+});
+
+test('mid-read provider failure discards earlier previews and never retries',async t=>{
+  const calls=stub(t,[session,identity,()=>({data:{value:[item,previous]}}),()=>({data:raw}),
+    ()=>({status:429,data:{error:'untrusted response'}})]);
+  const selected=await listHeaders();
+  await assert.rejects(collectSelected(selected,[0,1]),err=>err.message==='limit');
+  await assert.rejects(collectSelected(selected,[1]),/state/);
   assert.equal(calls.length,5);
 });

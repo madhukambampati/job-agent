@@ -2,11 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Download, FolderOpen, RefreshCw, Inbox, Mail, MailOpen, Search, Trash2, Upload, X } from 'lucide-react';
 import { categories, MAX_MESSAGE_BYTES, MAX_MESSAGES, parseEmail, validateInbox } from './lib/inbox.mjs';
 import { MailSource } from './mail-provider';
-import { reviewedImport, scanMessages, suggestLink } from './lib/inbox-folder.mjs';
+import { reviewedImport, reviewProviderMessages, scanMessages, suggestLink } from './lib/inbox-folder.mjs';
 import { download, readLocal, saveLocal } from './lib/local.mjs';
 import './inbox.css';
 
-type Message = {
+export type Message = {
   id:string, sender:string, subject:string, body:string, date:string, category:string, read:boolean, applicationId:string,
 };
 type Role = {id:string, title:string, company:string, country:string, url:string, receipt?:string};
@@ -93,18 +93,20 @@ function SyncMessages({mail,roles,session,connect,close,save}:{
     return ()=>abort.current?.abort();
   },[]);
   useEffect(()=>{if(dialog.current)dialog.current.scrollTop=0;},[current?.message.id]);
-  async function scan(entries?:{source:string,raw:Uint8Array|string}[]|File[],previous?:Session,note='') {
+  async function scan({files,previous,provider,note=''}:{
+    files?:File[],previous?:Session,provider?:Message[],note?:string,
+  }={}) {
     if(!dialog.current?.open||abort.current||current)return;
     const controller=abort.current=new AbortController();
     const signal=controller.signal;
     setError('');setStatus('');setBusy(true);
     try {
-      const folder=entries?undefined:previous?.folder??await picker.showDirectoryPicker?.({mode:'read'});
+      const folder=files||provider?undefined:previous?.folder??await picker.showDirectoryPicker?.({mode:'read'});
       signal.throwIfAborted();
-      const source=folder?folder.values():entries?.map(item=>item instanceof File?
-        {kind:'file',name:item.name,getFile:()=>item}:item);
-      if(!source)throw Error();
-      const {messages,skipped,duplicates,limited}=await scanMessages(source,mail,{signal});
+      const source=folder?folder.values():files?.map(item=>({kind:'file',name:item.name,getFile:()=>item}));
+      if(!provider&&!source)throw Error();
+      const {messages,skipped,duplicates,limited}=provider?reviewProviderMessages(provider,mail):
+        await scanMessages(source,mail,{signal});
       signal.throwIfAborted();
       if(folder)connect({folder});
       setIndex(0);
@@ -152,7 +154,7 @@ function SyncMessages({mail,roles,session,connect,close,save}:{
         <p>Use a folder of exported .eml files. Scans are read-only, skip subfolders and run only when you ask. Attachments are ignored. No mail is uploaded.</p>
         {session&&<p>Selected folder · <strong>{session.folder.name}</strong></p>}
         <div className="tr-actions">
-          {session&&<button className="primary" disabled={busy||network} onClick={()=>void scan(undefined,session)}>
+          {session&&<button className="primary" disabled={busy||network} onClick={()=>void scan({previous:session})}>
             <RefreshCw size={16}/> Scan again
           </button>}
           {picker.showDirectoryPicker&&<button disabled={busy||network} className={session?'':'primary'} onClick={()=>void scan()}>
@@ -165,12 +167,12 @@ function SyncMessages({mail,roles,session,connect,close,save}:{
         <label>Choose .eml files
           <input type="file" multiple disabled={busy||network} accept=".eml,message/rfc822" onChange={event=>{
             const files=Array.from(event.target.files??[]);
-            event.target.value='';if(files.length)void scan(files);
+            event.target.value='';if(files.length)void scan({files});
           }}/>
         </label>
         <small>Up to 1 MiB per message. Each scan checks 500 folder entries and reads up to 100 files or 10 MiB.</small>
       </section>
-      <MailSource disabled={busy||!!current} onBusy={setNetwork} onMessages={(items,note)=>scan(items,undefined,note)}/>
+      <MailSource disabled={busy||!!current} onBusy={setNetwork} onMessages={(provider,note)=>scan({provider,note})}/>
     </div>
     {current&&<>
       <label>Message to review
@@ -314,6 +316,22 @@ export default function ApplicationInbox({store,roles,initialRole,open}:{
   const opener=useRef<HTMLButtonElement|null>(null);
   const search=useRef<HTMLInputElement>(null);
   useEffect(()=>{if(selected)detail.current?.focus();},[selected]);
+  useEffect(()=>{
+    const discard=()=>{
+      setSyncing(false); setImporting(false); connect(undefined); reset();
+      setNotice(''); setError('');
+    };
+    const cleared=(event:StorageEvent)=>{
+      if(event.key===null || event.key==='careerkit:reset' ||
+        event.key==='careerkit:inbox' && (!event.newValue || event.newValue==='[]')) discard();
+    };
+    window.addEventListener('storage',cleared);
+    window.addEventListener('pagehide',discard);
+    return ()=>{
+      window.removeEventListener('storage',cleared);
+      window.removeEventListener('pagehide',discard);
+    };
+  },[]);
   if (!mail) return <p role="alert">Cannot read your local inbox. Check browser storage before importing more messages.</p>;
   const byId=new Map(roles.map(r=>[r.id,r]));
   const selectedRole=byId.has(role)?role:'';

@@ -1,11 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Mail} from 'lucide-react';
 import {mailConfig,authorizeEndpoint,messages} from './lib/mail-provider.mjs';
+import type {Message} from './inbox';
 
 type Props={
   disabled:boolean,
   onBusy?:(active:boolean)=>void,
-  onMessages:(items:{source:string,raw:Uint8Array|string}[],note:string)=>Promise<void>,
+  onMessages:(items:Message[],note:string)=>Promise<void>,
 };
 type Header={subject:string,sender:string,date:string};
 type Popup=Window & {takeMailResponse?:(state:string)=>string};
@@ -17,7 +18,7 @@ export function MailSource(props:Props) {
     {!config ?
       <p>Outlook sign-in is disabled for this site. Save the original message as an .eml file in your mail app, then choose it above to review and link it here.</p> :
       window.top===window.self && window.isSecureContext && typeof Worker==='function' && navigator.userActivation &&
-       typeof AbortSignal.timeout==='function' ?
+       typeof AbortSignal!=='undefined' && typeof AbortSignal.timeout==='function' && !!window.crypto?.subtle ?
       <Outlook {...props} client={config.client} redirect={config.redirect}/> :
       <p>Open this site in a secure, stand-alone browser tab to use Outlook. You can always choose exported .eml files above.</p>}
   </section>;
@@ -55,7 +56,7 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
       clearInterval(poll);clearTimeout(timeout);
       worker?.terminate();
       try {popup.close();} catch { /* Cross-origin isolation can detach a popup. */ }
-      setStatus(message);setBusy(false);setConsent(false);onBusy?.(false);
+      setStatus(message);setBusy(false);setConsent(false);setEmail('');onBusy?.(false);
     };
     const stop=()=>finish('Outlook read cancelled.');
     cancel.current=stop;
@@ -116,9 +117,8 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
           return;
         }
         if (phase!=='reading' || !Array.isArray(data.items)) {finish(messages.invalid);return;}
-        const note=['Outlook',data.skipped ? data.skipped+' unavailable, oversized or empty messages skipped.' : '',
+        const note=['Outlook',data.skipped ? data.skipped+' skipped. A message was unavailable, too large, unreadable or marked as a draft.' : '',
           !data.items.length?'No readable messages in this selection.':''].filter(Boolean).join(' · ');
-        setEmail('');
         finish('');
         void onMessages(data.items,note).catch(()=>setStatus('Could not preview Outlook messages.'));
       };
@@ -127,7 +127,7 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
   }
 
   return <>
-    <p>Microsoft grants read access to your whole mailbox (Mail.Read) and basic profile (User.Read) to verify your account. First we list recent subjects, senders and dates in one folder. This can include unrelated mail. Only the messages you pick are downloaded for review. Attachments may arrive with them and are discarded.</p>
+    <p>Microsoft grants read access to your whole mailbox (Mail.Read) and basic profile (User.Read) to verify your account. First we list recent subjects, senders and dates in one folder. This can include unrelated mail. Only the messages you pick are downloaded for review. Your browser discards attachments before showing you the text.</p>
     <p>No sending or background access. Review the text before saving it locally. Microsoft can remember your permission until you revoke it.</p>
     <fieldset hidden={busy} disabled={busy||disabled}>
       <label>Expected Microsoft email
