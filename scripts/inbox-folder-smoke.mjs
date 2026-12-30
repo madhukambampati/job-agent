@@ -1,9 +1,13 @@
 // Controlled directory handle and in-memory email files only. No provider calls.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 
 const port='4266',origin='http://127.0.0.1:'+port;
+const tracker=origin+'/application-tracker/';
+const policy=(await readFile('dist/_headers','utf8')).match(/^  Content-Security-Policy: (.+)$/m)?.[1];
+assert.ok(policy);
 const server=spawn('python3',['scripts/local-preview.py','--port',port],{stdio:'ignore'});
 const marker='PRIVATE_FOLDER_92610';
 const raw='From: team@example.test\nSubject: Interview invitation\n\nJoin us to discuss the Testing Intern role at Test Workshop. '+marker;
@@ -15,8 +19,10 @@ try {
     if(i>=40)throw Error('Local preview unavailable');
     await new Promise(resolve=>setTimeout(resolve,100));
   }
+  // The wildcard resolver rule also blocks literal IPs. Only the test
+  // server needs to resolve, and the route guard pins its port and paths.
   browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,
-    args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND']});
+    args:['--no-sandbox','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
   const context=await browser.newContext({viewport:{width:1280,height:880},serviceWorkers:'block'});
   const errors=[];
   context.setDefaultTimeout(12000);
@@ -26,6 +32,9 @@ try {
     const req=route.request(),url=new URL(req.url());
     if(url.origin!==origin||req.method()!=='GET'||url.search||url.href.includes(marker)||JSON.stringify(req.headers()).includes(marker)){
       errors.push('Unexpected network request');return route.abort();
+    }
+    if(url.href!==tracker && !/^\/(?:assets\/[\w.-]+\.(?:js|css|woff2|svg|webp)|favicon\.svg|flight\.svg)$/.test(url.pathname)){
+      errors.push('Unexpected asset');return route.abort();
     }
     return route.continue();
   });
@@ -50,7 +59,12 @@ try {
   const pick=name=>dialog.getByRole('combobox',{name,exact:true});
   const label=name=>page.getByLabel(name,{exact:true});
   const stored=key=>page.evaluate(key=>JSON.parse(localStorage.getItem('careerkit:'+key)??'[]'),key);
-  await page.goto(origin+'/application-tracker/');
+  const response=await page.goto(tracker);
+  assert.equal(response.status(),200);
+  assert.equal(response.url(),tracker);
+  assert.equal(response.request().redirectedFrom(),null);
+  assert.equal(response.headers()['content-security-policy'],policy);
+  assert.equal(response.headers()['cache-control'],'no-store');
   await click('Add application');
   await label('Job title').fill('Testing Intern');
   await label('Company').fill('Test Workshop');
