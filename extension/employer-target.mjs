@@ -11,6 +11,10 @@ export const exactRecord = (value, keys) => isRecord(value) && Object.keys(value
 const label = value => typeof value === 'string' && value.length > 0 && value.length <= 240 &&
   value.trim() === value && !/[\p{Cc}\p{Cf}\p{Cs}]/u.test(value);
 export const validReference = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$/.test(value);
+// Echoed request identifiers and placeholder values are not proof of delivery.
+export const validReceiptId = (value, identifiers=[]) => validReference(value) &&
+  !/^(?:null|none|undefined|unknown|pending|invalid|n[._-]?a|[0-]+|true|false|success|ok)$/i.test(value) &&
+  !identifiers.some(id=>typeof id==='string' && id.toLowerCase()===value.toLowerCase());
 const active = (partner, now = Date.now()) => Number.isFinite(now) && Date.parse(partner.expires) > now;
 
 // A dedicated employer-owned HTTPS origin must be verified independently

@@ -1,13 +1,21 @@
 import {active,cloudTarget,states} from '../../cloud/request.mjs';
+import {validReceiptId} from '../../extension/employer-target.mjs';
 import {directDestination} from '../../extension/direct.mjs';
 import {progressDetails,validatePack} from './records.mjs';
 import {readTimeline} from './track-job.mjs';
 // Neither an open form, an extension transfer, nor accepting a queue job
 // means an employer received the application.
+export function confirmedCloud(record) {
+  const target=cloudTarget(record.url);
+  return record.state==='submitted' && !record.attempted && !record.laptop && !!target &&
+    record.key===target.key && record.evidence===target.provider+'-receipt' &&
+    Number.isSafeInteger(record.updated) && record.updated>0 && Number.isFinite(new Date(record.updated).getTime()) &&
+    (record.at===undefined || (Number.isSafeInteger(record.at) && record.at<=record.updated));
+}
 export function sendStatus(record) {
   const {state,laptop}=record;
   if(state==='unconfirmed'||record.attempted) return 'Submission unverified · Check for a receipt before applying again';
-  if(state==='submitted') return laptop?'Submitted · Laptop report':'Sent · Employer confirmed';
+  if(state==='submitted') return laptop?'Submitted · Laptop report':confirmedCloud(record)?'Sent · Employer confirmed':'Submission unverified · No matching employer receipt';
   if(state==='submitting') return 'Sending…';
   if(active(state)) return 'Applying… '+states[state];
   if(!Object.hasOwn(states,state)) return 'Status unavailable';
@@ -22,7 +30,7 @@ export function trackerEvidence(row) {
   const history=readTimeline(row.timeline);
   if(row.status==='Applied') {
     const event=history.findLast(entry=>entry.status==='Applied' && ['cloud','extension','applicant','intake'].includes(entry.kind));
-    if(event?.kind==='intake' && row.pack?.confirmation?.kind==='observed' && row.receipt &&
+    if(event?.kind==='intake' && row.pack?.confirmation?.kind==='observed' && validReceiptId(row.receipt,[row.pack.jobId]) &&
         row.pack.confirmation.reference===row.receipt && row.pack.sourceUrl===row.url &&
         row.pack.company===row.company && row.pack.title===row.title) return 'Employer receipt · '+row.receipt;
     if(event?.kind==='cloud') {

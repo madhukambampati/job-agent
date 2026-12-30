@@ -38,7 +38,7 @@ export default function OwnerReview({job,send,close,again}) {
   const dialog=useRef<HTMLDialogElement>(null);
   const [data,setData]=useState<Awaited<ReturnType<typeof load>>>();
   const [error,setError]=useState('');
-  const [mode,setMode]=useState<Tailoring>('honest');
+  const [mode,setMode]=useState<Tailoring>(job.metadataOnly?'off':'honest');
   const [description,setDescription]=useState('');
   const [input,setInput]=useState('');
   const [letter,setLetter]=useState<string>();
@@ -70,13 +70,16 @@ export default function OwnerReview({job,send,close,again}) {
     if(letter!==undefined && !window.confirm('Replace your edited letter with a new draft?')) return;
     setMode(next);setDescription(input);setLetter(undefined);setApproved(false);setError('');
   }
-  async function deliver() {
-    if(!approved || !data || !draft || busy || pending) return;
+  async function deliver(event:React.MouseEvent<HTMLButtonElement>) {
+    if(!event.isTrusted || !navigator.userActivation?.isActive || window.top!==window.self ||
+      !approved || !data || !draft || busy || pending) return;
     setBusy(true);setError('');
     try {
       const resume=mode==='off'?data.file:await docx(draft.resumeText,'resume');
       const extra=cover?{cover:await docx(text,'letter'),coverText:text}:{};
-      if(!dialog.current?.open) return;
+      if(!dialog.current?.open || document.visibilityState!=='visible') {
+        setError('Return to this review to approve sending.');return;
+      }
       await send({binding:data.binding,resume,...extra,answers:include?data.extras:[]});
     } catch(reason) {setError(reason.message);}
     finally {setBusy(false);}
@@ -86,10 +89,11 @@ export default function OwnerReview({job,send,close,again}) {
     <header className="sheet-head"><div><span className="eyebrow">Check before sending</span>
       <h2 id="review-job">{job.title}</h2><strong>{job.company}</strong></div>
       <button className="icon" disabled={busy} aria-label="Close review" onClick={close}><X size={18}/></button></header>
-    {!data&&!error&&<p role="status">Reading your approved resume on this device…</p>}
+    {!data&&!error&&<p role="status">Reading your approved resume and preparing documents on this device…</p>}
     {data&&<>
       {again&&<p role="alert">You already applied for this title at this company. Check the posting before choosing Apply anyway.</p>}
       <p>Using {data.file.name} · {data.setup.person.email}</p>
+      <p>Destination · <strong>{cloudTarget(job.applyUrl)?.provider==='ashby'?'Ashby':'Greenhouse'}</strong> · {new URL(job.applyUrl).host}</p>
       <TailoringChoice mode={mode} change={regenerate} disabled={busy}/>
       {!description.trim()&&<p className="notice">Only the job title is available. This draft uses your resume and the title. No match score is available.</p>}
       <details><summary>{description.trim()?'Check job description':'Add job description for a closer match'}</summary>
@@ -103,6 +107,7 @@ export default function OwnerReview({job,send,close,again}) {
         {mode==='off'&&<small>Extracted text preview. The original file will be attached.</small>}
         {!!draft.changeEvidence.length&&<details><summary>Sources for these changes</summary>
           <ul>{draft.changeEvidence.map((entry,i)=><li key={i}>{entry.change} Line {entry.line} · {entry.evidence}</li>)}</ul></details>}
+        <details><summary>Cover letter preview · {cover?'Included':'Optional'}</summary><pre tabIndex={0}>{text}</pre></details>
         <label className="check"><input disabled={busy} type="checkbox" checked={cover}
           onChange={event=>{setCover(event.target.checked);setApproved(false);}}/>Include cover letter</label>
         {cover&&<><label>Cover letter<textarea rows={8} maxLength={12000} disabled={busy} value={text}
@@ -115,7 +120,7 @@ export default function OwnerReview({job,send,close,again}) {
         {!!data.extras.length&&<><ul>{data.extras.map(entry=><li key={entry.question}>{entry.question} · {entry.answer}</li>)}</ul>
           <label className="check"><input type="checkbox" disabled={busy} checked={include}
             onChange={event=>{setInclude(event.target.checked);setApproved(false);}}/>Include these additional answer bank entries for this job</label></>}
-        <p>The private service will fill and submit to {job.company} using these files, profile and answers. Missing facts pause submission. This tab keeps the files and job answers for follow-up questions. Access expires after one hour or when you close this tab.</p>
+        <p>The private service will fill and submit to {job.company} using these files, profile and answers. Missing answers pause submission. Keep this tab open to answer them with the same files for up to one hour. Login and human checks require the employer site.</p>
         <label className="check"><input type="checkbox" disabled={busy||pending} checked={approved}
           onChange={event=>setApproved(event.target.checked)}/>I reviewed these details and documents for this job.</label>
       </>}

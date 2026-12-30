@@ -115,6 +115,7 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
         <span><FileText size={17}/> Resume.docx · {mode==='off'?'Original wording':mode}</span>
         <span><FileText size={17}/> Cover-Letter.docx</span>
       </div>
+      <p>The employer may process these files through its hiring platform and store your cover letter as text.</p>
       <p id="sd-disclosure">Send these answers and both files to <strong>{job.company}</strong> for {job.title} once? You can’t undo this.</p>
       {invalid && <p role="alert">{invalid}</p>}
       <div className="sd-approval">

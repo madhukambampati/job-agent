@@ -174,6 +174,11 @@ try {
   assert.equal(requests.includes('/cloud/pair'),false);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:resumes')).length),1);
   await apply.click();
+  const review=page.getByRole('dialog');
+  await review.getByRole('button',{name:'Off',exact:true}).click();
+  await review.getByLabel(/I reviewed these details/).check();
+  assert.equal((await queue.list()).length,0,'owner sign-in alone does not submit');
+  await review.getByRole('button',{name:'Approve and send'}).click();
   await card.getByText('Applying…').waitFor();
   const queued=await queue.list();
   assert.equal(queued.length,1);

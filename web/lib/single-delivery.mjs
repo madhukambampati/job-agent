@@ -1,4 +1,4 @@
-import {validatePartners,partnerFor,exactRecord,validReference,contactProfile} from '../../extension/employer-target.mjs';
+import {validatePartners,partnerFor,exactRecord,validReceiptId,contactProfile} from '../../extension/employer-target.mjs';
 import {fixture,partners} from '../../extension/partners.mjs';
 import {singleGrants} from './single-grants.mjs';
 import {approvedIntakeUrl} from './partner-route.mjs';
@@ -135,9 +135,9 @@ export function singlePack(pack,keys,values) {
   return validatePack({...pack,profile,answers});
 }
 
-export function validReceipt(result,id,attempt) {
+export function validReceipt(result,id,attempt,approval) {
   return exactRecord(result,['version','job','attempt','receipt']) && result.version===2 &&
-    result.job===id && result.attempt===attempt && validReference(result.receipt) && result.receipt!==attempt;
+    result.job===id && result.attempt===attempt && validReceiptId(result.receipt,[id,attempt,approval]);
 }
 
 // Compare against storage again inside the lock. The profile ID alone can
@@ -178,7 +178,7 @@ function reserve(job,pack,score,settings,attempt) {
 }
 export function withReceipt(rows,pending,reference,at) {
   const matching=rows.filter(row=>row.id===pending.id || row.pack?.jobId===pending.pack.jobId || row.url===pending.url);
-  if (matching.length!==1 || !validReference(reference) || JSON.stringify(matching[0])!==JSON.stringify(pending) ||
+  if (matching.length!==1 || !validReceiptId(reference) || JSON.stringify(matching[0])!==JSON.stringify(pending) ||
       pending.status!=='Submission unverified' || pending.pack.confirmation || pending.receipt ||
       readTimeline(pending.timeline).at(-1)?.kind!=='intake') throw new Error(uncertain);
   const pack=validatePack({...pending.pack,confirmation:{kind:'observed',at,reference}});
@@ -223,7 +223,7 @@ export async function sendSingle({review,values,pack,files,score,signal,settings
     let result;
     try {
       result=await exchange(job,signal,body);
-      if (!validReceipt(result,job.sourceId,attempt)) throw new Error(uncertain);
+      if (!validReceipt(result,job.sourceId,attempt,grant.approval)) throw new Error(uncertain);
     } catch {return {status:'unverified',message:uncertain+' Attempt ID '+attempt};}
     const at=new Date().toISOString();
     let saved=false;

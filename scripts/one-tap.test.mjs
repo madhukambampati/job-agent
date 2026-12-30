@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {saveLocal} from '../web/lib/local.mjs';
-import {apply,applyLabel,manualForm,oneTapJob,readSetup,requestFor,saveAnswers,setupReady} from '../web/lib/one-tap.mjs';
+import {cloudTarget,apply,applyLabel,manualForm,oneTapJob,readSetup,requestFor,saveAnswers,setupReady} from '../web/lib/one-tap.mjs';
 import {ashby,greenhouse,person,resume} from './cloud-fixtures.mjs';
 
 function device(t) {
@@ -109,7 +109,7 @@ test('Tracker reads outcomes without sending history and preserves submissions m
   const {readLocal}=await import('../web/lib/local.mjs');
   const {refresh}=await import('../web/lib/one-tap.mjs');
   const {localDateKey}=await import('../web/lib/calendar.mjs');
-  const job={id:'first',title:'QA Engineer',company:'Fixture Co',url:greenhouse.url};
+  const job={id:'first',key:cloudTarget(greenhouse.url).key,title:'QA Engineer',company:'Fixture Co',url:greenhouse.url};
   const updated=Date.now()-86400000*3;
   const saved={first:{applyUrl:greenhouse.url,location:'Canada',resumeName:'approved.pdf'},obsolete:{}};
   saveLocal('oneTapJobs',saved);

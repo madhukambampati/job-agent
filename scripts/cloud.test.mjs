@@ -140,6 +140,7 @@ test('an interrupted submit is never repeated',async()=>{
     const s=service([{state:'ready'},outcome]),key=await s.pair();
     await s.call('POST','/cloud/jobs',input(),key);await s.alarm();await s.alarm();
     assert.equal((await jobs(s,key))[0].state,'unconfirmed');
+    assert.equal((await s.storage.get('past'))[0].source,'Submission unverified');
     assert.equal(s.calls.length,2);
     assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,409);
   }

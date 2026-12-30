@@ -197,8 +197,20 @@ try {
     'an eligible role ranks ahead of a manual form on the paired browser');
   // A slow connection must not allow a second tap to enqueue the same job.
   const send=card('QA Engineer').getByRole('button',{name:'Apply',exact:true});
+  const sheet=page.getByRole('dialog'),approve=sheet.getByLabel(/I reviewed these details/);
+  const deliver=sheet.getByRole('button',{name:'Approve and send'});
+  const progress=page.getByRole('dialog',{name:'Application progress'});
+  const dismiss=()=>progress.getByRole('button',{name:'Close progress'}).click();
+  const startOriginal=async button=>{
+    await button.click();
+    await sheet.getByRole('button',{name:'Off',exact:true}).click();
+    await approve.check();
+    await deliver.evaluate(el=>el.click());
+    assert.ok(await deliver.isEnabled(),'non-user clicks do not authorize cloud delivery');
+    await deliver.click();
+  };
   try {
-    await send.click();
+    await startOriginal(send);
     assert.equal(await send.isDisabled(),true);
     await send.evaluate(button=>button.click());
   } finally { releaseFirstTap.resolve(); }
@@ -210,11 +222,12 @@ try {
   assert.equal(await page.getByText('Save documents in Tracker',{exact:true}).count(),0);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')??'[]').some(row=>row.status==='Applied')),false,'queue admission is not employer confirmation');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
-  await card('QA Automation Engineer').getByRole('button',{name:'Apply',exact:true}).click();
-  await card('QA Automation Engineer').getByRole('button',{name:'Undo'}).click();
-  await card('QA Automation Engineer').getByRole('button',{name:'Review before sending'}).click();
-  const sheet=page.getByRole('dialog'),approve=sheet.getByLabel(/I reviewed these details/);
-  const deliver=sheet.getByRole('button',{name:'Approve and send'});
+  await progress.getByText(/Waiting for the private service/).waitFor();
+  await dismiss();
+  const ashbyButton=card('QA Automation Engineer').getByRole('button',{name:'Apply',exact:true});
+  await startOriginal(ashbyButton);
+  await progress.getByRole('button',{name:'Undo'}).click();
+  await ashbyButton.click();
   await approve.waitFor();
   assert.ok(await deliver.isDisabled());
   await approve.check();
@@ -261,19 +274,33 @@ try {
   const waiting=page.locator('article[data-state=questions]');
   await waiting.getByText(/Needs input/).waitFor();
   await waiting.getByLabel(/impediments to travelling/).selectOption('No');await shot('needs-you');
-  await waiting.getByRole('button',{name:'Save and apply'}).click();
+  await waiting.getByRole('button',{name:'Approve answers and send'}).click();
   await waiting.getByText(/profile, resume or connection changed/).waitFor();
   assert.equal(submits.length,1,'a changed file cannot silently replace the reviewed copy');
   await page.evaluate(()=>{
     const key='careerkit:oneTapResume',resume=JSON.parse(localStorage.getItem(key));
     localStorage.setItem(key,JSON.stringify({...resume,name:'alex-example.pdf'}));
   });
-  await waiting.getByRole('button',{name:'Save and apply'}).click();
-  await page.locator('article[data-state=queued]').waitFor();
+  // Reopen the exact job from Jobs. Continue in the same progress dialog.
+  await page.goto(base+'/jobs/canada/');
+  await card('QA Automation Engineer').getByRole('button',{name:'Answer questions'}).click();
+  assert.ok(await progress.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'mobile questions fit');
+  await shot('job-questions');
+  await progress.getByLabel(/impediments to travelling/).selectOption('No');
+  await progress.getByRole('button',{name:'Approve answers and send'}).click();
+  await progress.getByText(/Waiting for the private service/).waitFor();
   const resumed=(await queue.list()).find(job=>job.reviewedDocuments);
   const resent=data.get('data:'+resumed.id);
   assert.ok(resent.resume.bytes===reviewed.resume.bytes && resent.cover.bytes===reviewed.cover.bytes);
-  await alarm();await page.reload();
+  await alarm();
+  await progress.getByRole('button',{name:'Check status'}).click();
+  await progress.getByText(/Receipt page observed on Ashby/).waitFor();
+  assert.equal(await progress.getByRole('link',{name:'Check Inbox'}).getAttribute('href'),'/application-tracker/#inbox');
+  assert.ok(await progress.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'mobile receipt fits');
+  await shot('job-receipt');
+  await progress.getByRole('link',{name:'View in Tracker'}).click();
+  await page.locator('.tracker-table tbody tr').filter({hasText:'FixtureCo'}).getByText(/Ashby confirmation observed/).waitFor();
+  await page.goto(base+'/one-tap/#applications');
   await page.getByRole('heading',{name:'Submitted (2)'}).waitFor();await shot('done');
   assert.equal(await page.getByText(/Sent · Employer confirmed/).count(),2);
   assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(k=>k.startsWith('careerkit:reviewed-send:'))),false);
@@ -359,7 +386,7 @@ try {
     if(old===null)localStorage.removeItem('careerkit:jobPreferences');
     else localStorage.setItem('careerkit:jobPreferences',old);
   },before);
-  await row('Senior SDET').getByRole('button',{name:'Apply',exact:true}).click();await row('Senior SDET').getByText('Applying…').waitFor();
+  await startOriginal(row('Senior SDET').getByRole('button',{name:'Apply',exact:true}));await row('Senior SDET').getByText('Applying…').waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
   newJob=true;await alarm();await page.reload();
   await row('QA Lead').getByText('New to your list',{exact:true}).waitFor();assert.equal(await company.getByText('New to your list',{exact:true}).count(),1);

@@ -6,6 +6,8 @@ This interface is for employers that explicitly accept application packages thro
 
 ## Single application from the website · v2, local prototype
 
+The [Lever employer adapter](LEVER_INTAKE.md) implements this interface on the employer side. Its private provider key must never enter the applicant client, the feed or the owner Worker. No employer or public posting has been activated.
+
 This is a proposed interface for a willing employer. Existing ATS domains do not implement it. **No public destination is enabled.** Follow the onboarding and revocation requirements below. The job publisher, extension intake and [website submission grant](web/lib/single-grants.mjs) require independent permission. The website grant has its own public approval reference for the same dedicated HTTPS origin and company, and expires no later than the underlying intake. A test build must never be published. The production policy remains same-origin while there are no grants.
 
 Use the exact path `/jobs/{published-job-id}/careerkit/single` on that employer's dedicated HTTPS origin. The employer must authorize the website origin for CORS, reject unintended origins and validate permission, volume, duplicates, job availability and allowed fields at submission. Never rely on CORS or a public approval reference as a credential. An employer requiring authentication must stop the public flow. No redirects, cookies, referrer, arbitrary callback URLs or executable response content are accepted.

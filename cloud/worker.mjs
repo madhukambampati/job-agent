@@ -137,9 +137,9 @@ export class ApplyQueue {
     if (added) await this.saveHistory(list);
     return reply(200,{added,total:list.length});
   }
-  async remember(job) {
+  async remember(job,state) {
     const date = new Date().toISOString().slice(0,10), title = job.title === linkTitle ? '' : job.title;
-    const {list,added} = mergeHistory(await this.storage.get('past') ?? [],[{company:job.company,title,key:job.key,date,source:'1-tap Apply'}]);
+    const {list,added} = mergeHistory(await this.storage.get('past') ?? [],[{company:job.company,title,key:job.key,date,source:state==='unconfirmed'?'Submission unverified':'1-tap Apply'}]);
     if (added) await this.saveHistory(list.slice(0,historyLimit));
   }
   async appliedBefore() {
@@ -324,7 +324,7 @@ export class ApplyQueue {
   async finish(job,state,extra = {}) {
     await this.storage.put('job:' + job.id,{...job,...extra,state:Object.hasOwn(states,state) ? state : 'unavailable',updated:Date.now()});
     await this.storage.delete(['data:' + job.id,...(job.reviewedDocuments && !['questions','repeat'].includes(state) ? ['review:' + job.id] : [])]);
-    if (['submitted','unconfirmed'].includes(state)) await this.remember(job);
+    if (['submitted','unconfirmed'].includes(state)) await this.remember(job,state);
   }
 
   async run(step,data,options) {

@@ -9,9 +9,15 @@ import {newestAnswers,documentBinding,rememberReview,recallReview,discardReview,
 
 test('only an employer-confirmed cloud record reads Sent',()=>{
   for(const state of [...Object.keys(states),'bogus','constructor']) {
-    assert.equal(sendStatus({state}).startsWith('Sent'),state==='submitted');
+    assert.doesNotMatch(sendStatus({state}),/^Sent/);
     assert.doesNotMatch(sendStatus({state,laptop:true}),/^Sent/);
   }
+  const record={url:'https://job-boards.greenhouse.io/sample/jobs/123',key:'greenhouse:sample:123',
+    state:'submitted',evidence:'greenhouse-receipt',updated:Date.now(),at:Date.now()-100};
+  assert.equal(sendStatus(record),'Sent · Employer confirmed');
+  for (const change of [{key:'greenhouse:sample:124'},{evidence:'ashby-receipt'},{attempted:true},
+    {evidence:undefined},{updated:1},{url:'https://other.example.test'},{updated:Infinity}])
+    assert.match(sendStatus({...record,...change}),/^Submission unverified/);
   assert.match(sendStatus({state:'questions'}),/^Needs input/);
   assert.match(sendStatus({state:'submitting'}),/^Sending/);
   assert.match(sendStatus({state:'attachment'}),/^Failed/);
@@ -72,8 +78,8 @@ test('cloud results never overwrite similar postings, ambiguous records or anoth
   saveLocal('tracker',[row]);
   assert.equal(recordOneTap(job,'submitted'),true);
   const [result]=readLocal('tracker',[]);
-  assert.equal(result.status,'Applied');
-  assert.match(trackerEvidence(result),/Cloud result recorded/);
+  assert.equal(result.status,'Submission unverified');
+  assert.match(trackerEvidence(result),/No confirmation/);
 });
 
 test('review approval is scoped to the current device, profile, file and job',async()=>{

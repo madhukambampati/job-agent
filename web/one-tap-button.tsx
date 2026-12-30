@@ -13,9 +13,9 @@ import './decision-action.css';
 import {discardReview} from './lib/reviewed-send.mjs';
 import {sendStatus,publicStatus} from './lib/send-status.mjs';
 const OwnerReview=React.lazy(()=>import('./owner-review'));
-const OwnerQuestions=React.lazy(()=>import('./owner-questions'));
+const OwnerProgress=React.lazy(()=>import('./owner-progress'));
 
-export const cloudNote='Sends your approved original and answers via cloud, even with devices off. Duplicate checks · 10 browser minutes/day.';
+export const cloudNote='Review first. After approval, cloud submission can continue with devices off. Duplicate checks · 10 browser minutes/day.';
 
 // Use the same action on the search card and detail view. The local draft
 // path is still available to visitors, without contacting the owner service.
@@ -76,7 +76,7 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
   const key=cloudTarget(job.applyUrl)?.key??'';
   const {jobs,error,again:recheck}=useTapResults(!!key);
   const [review,setReview]=useState('');
-  const [ask,setAsk]=useState('');
+  const [watch,setWatch]=useState('');
   const busy=sending.has(key);
   const change=React.useRef(changed);
   change.current=changed;
@@ -94,31 +94,38 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
   useEffect(()=>{if(jobs && recordFor(job,jobs)) change.current();},[jobs]);
   if(!key||!oneTapKey()) return null;
   const record=recordFor(job,jobs??[]);
-  if(error) return <span className="one-tap-state"><span role="status">Status unavailable</span>
+  if(error && !record) return <span className="one-tap-state"><span role="status">Status unavailable</span>
     <button onClick={recheck}>Check status</button></span>;
-  if(record && (record.state!=='expired'||record.reviewedDocuments)) return <span className="one-tap-state">
-    <a className="one-tap-status" href={record.state==='questions'?'/one-tap/#needs':'/one-tap/#applications'}>{record.state==='submitted'&&<Check size={14}/>}{sendStatus(record)}</a>
-    {record.state==='questions'&&<><button onClick={()=>setAsk(record.id)}>Answer questions</button>
-      {ask===record.id&&<React.Suspense fallback={<span role="status">Loading questions…</span>}>
-        <OwnerQuestions record={record} close={()=>setAsk('')} done={()=>{setAsk('');recheck();}}/>
-      </React.Suspense>}</>}
-    {record.state==='queued'&&<button onClick={async()=>{try{await cancel(record.id); discardReview(record.key);}catch(reason){notice(reason.message);}await checkResults();}}>Undo</button>}</span>;
+  if(record) {
+    const undo=async()=>{
+      try {await cancel(record.id);discardReview(record.key);setWatch('');}
+      catch(reason){notice(reason.message);}
+      await checkResults();
+    };
+    return <span className="one-tap-state">
+      <a className="one-tap-status" href={record.state==='questions'?'/one-tap/#needs':'/one-tap/#applications'}>
+        {sendStatus(record).startsWith('Sent')&&<Check size={14}/>}{sendStatus(record)}</a>
+      <button type="button" onClick={()=>setWatch(key)} aria-haspopup="dialog">
+        {record.state==='questions'?'Answer questions':'View progress'}</button>
+      {watch===key&&<React.Suspense fallback={<span role="status">Loading application progress…</span>}>
+        <OwnerProgress record={record} close={()=>setWatch('')} refresh={recheck} undo={undo} error={error}/>
+      </React.Suspense>}
+    </span>;
+  }
   const before:any=appliedBefore(job);
-  const send=async (again:boolean,documents?:any)=>{
+  const send=async (again:boolean,documents:any)=>{
     if(!jobs || sending.has(key) || !oneTapKey()) return;
     if(!stillOpen() || isExpired(job) || (isFollowedOpening(job) && !stillCurrent(job))){notice('That selection expired. Choose the job again.');return;}
     if(!setupReady()){rememberTap(job);location.assign('/profile/#resume');return;}
     sending.add(key);tell();
     try {
       const next=await apply(job,again,[],documents);
-      setReview('');
+      setReview('');setWatch(key);
       showAccepted(next);
       applied?.();
-      notice('Applying to '+job.company+'. You can close the site. Tracker will show the result.');
     } catch(reason) {
       await checkResults();
-      if(documents) throw reason;
-      notice(reason.message);
+      throw reason;
     } finally {sending.delete(key);tell();}
   };
   if(before?.kind!=='same' && !(ready??=setupReady())) return <div className="decision-action">
@@ -126,15 +133,15 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
     <small>Confirm your resume and answers first. Setup does not submit an application.</small>
   </div>;
   if(!jobs) return <span className="one-tap-state">Checking applications…</span>;
-  const preview=<><button type="button" className="review-send" aria-haspopup="dialog" disabled={busy} onClick={()=>setReview(key)}>
-      Review before sending</button>
+  if(before?.kind==='same') return <a className="one-tap-status" href="/one-tap/#applied">
+    {before.entry.source==='Submission unverified'?'Submission unverified':<><Check size={14}/>Already applied</>}<small>{[applyLabel(before.entry.source),before.entry.date].filter(Boolean).join(' · ')}</small></a>;
+  return <div className="decision-action">
+    {before&&<a className="one-tap-status" href="/one-tap/#applied">{before.entry.source==='Submission unverified'?'Previous attempt unverified':'Same title applied'}</a>}
+    <button type="button" className="primary one-tap" aria-haspopup="dialog" disabled={busy}
+      onClick={()=>setReview(key)}><Zap size={14}/> {before?'Apply anyway':'Apply'}</button>
+    <small>{cloudNote}</small>
     {review===key&&<React.Suspense fallback={<span role="status">Opening review…</span>}>
-      <OwnerReview job={job} close={()=>setReview('')} again={!!before} send={files=>send(!!before,files)}/>
-    </React.Suspense>}</>;
-  if(before) return <div className="decision-action"><span className="one-tap-state">
-    <a className="one-tap-status" href="/one-tap/#applied"><Check size={14}/>{before.kind==='same'?'Already applied':'Same title applied'}<small>{[applyLabel(before.entry.source),before.entry.date].filter(Boolean).join(' · ')}</small></a>
-    {before.kind==='similar'&&<button disabled={busy} onClick={()=>void send(true)}>Apply anyway</button>}</span>
-    {before.kind==='similar'&&<><small>{cloudNote}</small>{preview}</>}</div>;
-  return <div className="decision-action"><button className="primary one-tap" disabled={busy} onClick={()=>void send(false)}><Zap size={14}/> Apply</button>
-    <small>{cloudNote}</small>{preview}</div>;
+      <OwnerReview key={JSON.stringify([key,job.title,job.company,job.applyUrl,job.description,!!before])} job={job} close={()=>setReview('')} again={!!before} send={files=>send(!!before,files)}/>
+    </React.Suspense>}
+  </div>;
 }

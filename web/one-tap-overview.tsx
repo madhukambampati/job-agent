@@ -1,13 +1,18 @@
 import React,{useEffect,useState} from 'react';
 import {ArrowRight,CheckCircle2,CircleAlert,LoaderCircle,MessageCircleQuestion,Pause,Play,Zap} from 'lucide-react';
-import {groupOf,pastJobs,refresh,states} from './lib/one-tap.mjs';
+import {groupOf,pastJobs,refresh} from './lib/one-tap.mjs';
 import {autoPause,autoStatus} from './lib/one-tap-boards.mjs';
+import {sendStatus} from './lib/send-status.mjs';
 import './one-tap.css';
 
 const day=at=>new Date(at).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 export function ApplyTiles({jobs}) {
   const count=group=>jobs.filter(job=>groupOf(job)===group).length;
-  const tiles=[['Applied',pastJobs().length,CheckCircle2,'applied'],['In progress',count('progress'),LoaderCircle,'progress'],
+  // A duplicate block can also represent an attempt with no receipt.
+  const uncertain=new Set(jobs.filter(job=>job.state==='unconfirmed'||job.attempted||
+    (job.state==='submitted'&&groupOf(job)!=='applied')).map(job=>job.key));
+  const applied=pastJobs().filter(row=>row.source!=='Submission unverified'&&!uncertain.has(row.key)).length;
+  const tiles=[['Applied',applied,CheckCircle2,'applied'],['In progress',count('progress'),LoaderCircle,'progress'],
     ['Needs you',count('needs'),MessageCircleQuestion,'needs'],['Failed',count('failed'),CircleAlert,'failed']] as const;
   return <section className="ck-metrics" aria-label="Application status">{tiles.map(([text,value,Icon,spot])=>
     <a key={spot} href={'/one-tap/#'+spot}><Icon size={36} aria-hidden="true"/><div>{text}<strong>{value}</strong></div></a>)}</section>;
@@ -33,7 +38,7 @@ export default function ApplyOverview() {
         <small>{!auto.on?'Set it up once and it applies to new matching jobs by itself.':auto.paused?'Nothing is checked or sent.':
           'Up to '+auto.perDay+' a day · '+auto.next.length+(auto.next.length===1?' job next':' jobs next')+(auto.checked?' · Last check '+new Date(auto.checked).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')}</small></div>
         {auto.on?<button disabled={busy} onClick={()=>void toggle()}>{auto.paused?<><Play size={15}/> Resume</>:<><Pause size={15}/> Pause</>}</button>:<a href="/one-tap/">Set up</a>}</div>}
-      {recent.map(job=><div className="ck-event" key={job.id}><div><b>{job.title}</b><small>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':states[job.state]}{job.auto?' · Auto-apply':''}</small></div><time>{day(job.updated)}</time></div>)}
+      {recent.map(job=><div className="ck-event" key={job.id}><div><b>{job.title}</b><small>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':sendStatus(job)}{job.auto?' · Auto-apply':''}</small></div><time>{day(job.updated)}</time></div>)}
       {jobs&&!recent.length&&<p>No applications yet. Open <a href="/jobs/canada/">Jobs</a> to start.</p>}
     </section></>;
 }

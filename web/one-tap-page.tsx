@@ -6,7 +6,7 @@ import {FileText,Link2,ListChecks,Puzzle,Settings2,Smartphone,UserRound,Zap} fro
 import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,readResume,readSetup,resumeFile,saveSetup,setupReady,watchDevice} from './lib/one-tap.mjs';
 import {useTapResults} from './use-tap-results';
 import {readApplicationPreferences} from './lib/job-preferences.mjs';
-import {cloudNote,OneTapButton} from './one-tap-button';
+import {OneTapButton} from './one-tap-button';
 import {forgetTap,pendingTap,selectedJob} from './lib/pending-tap.mjs';
 import {feedSignal,getFeedFile,validFeed} from './lib/public-feed';
 import {postingAge} from './lib/discovery.mjs';
@@ -27,7 +27,7 @@ const contact=[['givenName','First name','given-name'],['familyName','Last name'
   ['linkedin','LinkedIn URL (optional)','url'],['github','GitHub URL (optional)','url'],['portfolio','Portfolio URL (optional)','url']];
 const help={
   captcha:'The employer site showed a human check. Open the form and finish it yourself.',
-  code:'The employer emailed you a code. Open the form and apply there.',
+  code:'A verification code is required. Check the employer form yourself.',
   login:'This employer needs a sign-in. Open the form and apply there.',
   manual:'This form asks about automated applications, or has a question the app could not read. Open the form and apply yourself.',
   attachment:'The form could not accept the selected documents. Check accepted formats or finish on the employer’s site.',
@@ -37,7 +37,7 @@ const help={
   invalid:'The employer form did not accept a value. Open the form and check it.',
   refused:'The employer site blocked this application as possible spam. Open the form if you still want to apply.',
   repeat:'This company has a job with the same title in your Already applied list. Nothing was submitted.',
-  unconfirmed:'Submit was pressed but no confirmation page appeared. Check your email before you apply again.',
+  unconfirmed:'No confirmed receipt. Check the employer portal or your email before taking further action.',
   expired:'It did not start in time. Nothing was submitted. Try again.',
 };
 // The filled form is still open in Chrome on the owner's laptop.
@@ -63,7 +63,7 @@ const note=job=>job.attempted?'A check appeared after Submit. Look for a receipt
 function JobLink({applied}) {
   const [url,setUrl]=useState(''); const [canada,setCanada]=useState(false); const [sending,setSending]=useState(false); const [message,setMessage]=useState('');
   return <section className="ck-panel"><h2><Link2 size={18}/>Have a job link?</h2>
-    <p>{cloudNote}</p>
+    <p>This shortcut sends your approved original file and answers to the selected form through your private cloud service. For tailoring and document review, start on Jobs.</p>
     <form className="ot-link" onSubmit={async event=>{event.preventDefault();setSending(true);setMessage('');
       try{await apply(linkJob(url,canada));setUrl('');setMessage('Applying. The result appears in Applications.');applied();}catch(reason){setMessage(reason.message);}finally{setSending(false);}}}>
       <label>Paste its Greenhouse or Ashby link<input type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://jobs.ashbyhq.com/…"/></label>
@@ -127,7 +127,7 @@ function Setup({saved:finished}) {
     <div className="ot-fields"><label>Salary expectation<input maxLength={240} placeholder="Example: 95000 CAD" value={facts.salary??''} onChange={e=>setFacts({...facts,salary:e.target.value})}/></label>
       <label>When can you start?<input maxLength={240} placeholder="Example: 2 weeks notice" value={facts.start??''} onChange={e=>setFacts({...facts,start:e.target.value})}/></label>
       <label>How did you hear about jobs?<input maxLength={240} placeholder="Example: Job board" value={facts.source??''} onChange={e=>setFacts({...facts,source:e.target.value})}/></label></div>
-    <label className="check ot-approve"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/><span>When I tap <b>Apply</b>, fill the employer’s form and press Submit for me. My resume and answers go through my private Cloudflare service for that job and are deleted from it after the attempt.</span></label>
+    <label className="check ot-approve"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/><span>After I approve a job, fill the employer’s form and press Submit for me. My resume and answers go through my private Cloudflare service for that job and are deleted from it after the attempt.</span></label>
     <button className="primary">Save</button><p role="status">{message}</p>
   </form>;
 }

@@ -202,8 +202,12 @@ export function recordReportedOutcome(url, report, jobId='') {
 // The owner's private service reports what it saw after pressing Submit. Only a
 // confirmation page becomes Applied. Never lower a later stage.
 export function recordOneTap(job, state, resumeName = '', updated = Date.now(), evidence = '') {
-  const status = state === 'submitted' ? 'Applied' : state === 'unconfirmed' ? 'Submission unverified' : '';
   const target=applyTarget(job.applyUrl);
+  const cloud=['greenhouse','ashby'].includes(target?.provider);
+  const verified=!cloud || (evidence===target.provider+'-receipt' && Number.isSafeInteger(updated) &&
+    updated>0 && Number.isFinite(new Date(updated).getTime()));
+  const status = state==='submitted' && verified ? 'Applied' :
+    ['submitted','unconfirmed'].includes(state) ? 'Submission unverified' : '';
   if (!status || !target) return false;
   // A title/company/location match is a duplicate warning, never evidence
   // that this specific posting was submitted. Bind by the ATS posting key.
@@ -221,8 +225,7 @@ export function recordOneTap(job, state, resumeName = '', updated = Date.now(), 
   if (item.pack?.confirmation || (item.pack && !(Date.parse(item.pack.at)<=when.getTime())) ||
       !canReceiveOutcome(item,when.toISOString())) return true;
   const method=['lever','workday'].includes(target.provider) ? 'Laptop report' : 'One-tap Apply';
-  const receipt=state==='submitted' && ['greenhouse','ashby'].includes(target.provider) &&
-    evidence===target.provider+'-receipt' && when.getTime()===updated
+  const receipt=status==='Applied' && cloud
     ? (target.provider==='greenhouse'?'Greenhouse':'Ashby')+' confirmation observed · '+when.toISOString() : '';
   return saveLocal('tracker',records.map(row => row === item
     ? withTrackerEvent({...clearProgressFields(item),...(receipt && {receipt}),status,date:item.date || localDateKey(when),resume:resumeName || item.resume,method},'cloud') : row));

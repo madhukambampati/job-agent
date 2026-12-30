@@ -46,8 +46,8 @@ test('only requested facts appear in the proposed application, without guessing 
 test('only a receipt bound to this attempt and requisition can produce a confirmation',()=>{
   const response={version:2,attempt:'test-id',job:job.sourceId,receipt:'REF-01'};
   assert.ok(validReceipt(response,job.sourceId,'test-id'));
-  for(const patch of [{job:'different'},{attempt:'other'},{receipt:''},{receipt:'test-id'},{receipt:'<link>'},{success:true},{version:1}])
-    assert.equal(validReceipt({...response,...patch},job.sourceId,'test-id'),false);
+  for(const patch of [{job:'different'},{attempt:'other'},{receipt:''},{receipt:'test-id'},{receipt:'TEST-ID'},{receipt:job.sourceId},{receipt:'unknown'},{receipt:'0'},{receipt:'APPROVAL-ID'},{receipt:'<link>'},{success:true},{version:1}])
+    assert.equal(validReceipt({...response,...patch},job.sourceId,'test-id','approval-id'),false);
 });
 test('a late receipt cannot overwrite a changed, restored, ambiguous or removed Tracker record',()=>{
   const pending={id:'test',title:job.title,company:job.company,pack,url:job.applyUrl,status:'Submission unverified',
@@ -55,6 +55,8 @@ test('a late receipt cannot overwrite a changed, restored, ambiguous or removed 
   const accept=rows=>withReceipt(rows,pending,'REF-01',new Date().toISOString());
   const [sent]=accept([pending]);
   assert.equal(sent.status,'Applied');assert.equal(trackerEvidence(sent),'Employer receipt · REF-01');
+  const restored={...sent,receipt:'null',pack:{...sent.pack,confirmation:{...sent.pack.confirmation,reference:'null'}}};
+  assert.match(trackerEvidence(restored),/No verified receipt/);
   assert.equal(pending.status,'Submission unverified');
   for(const rows of [[],[sent],[pending,pending],[{...pending,url:'other'}],[{...pending,notes:'updated'}],
     [{...pending,pack:{...pack,letterText:'changed'}}]]) assert.throws(()=>accept(rows));
