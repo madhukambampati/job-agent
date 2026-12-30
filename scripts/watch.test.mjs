@@ -1,7 +1,7 @@
 import { atsFixture } from './queue-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {due,interval,refreshWithRetry} from '../web/lib/watch.mjs';
+import {due,interval,QueueMatcherError,refreshWithRetry} from '../web/lib/watch.mjs';
 import {guard,reviewAnswers,validatePack,packetFor} from '../web/lib/records.mjs';
 import {validateApplication} from '../extension/validation.mjs';
 import {rankJobs} from '../web/lib/autopilot.mjs';
@@ -96,4 +96,12 @@ test('queue applies company and phrase constraints to the full posting',t => {
   const count=filters=>rankJobs([atsFixture(t,job)],{resume:'Python',...filters}).total;
   assert.equal(count({included:'test fixture,other',mustInclude:'Python,ON CALL'}),1);
   for (const config of [{mustExclude:'on call'},{included:'Other'},{mustInclude:'Python,Ruby'},{excluded:'Test Fixture'}]) assert.equal(count(config),0);
+});
+
+test('local matching failures do not trigger public feed retries',async()=>{
+  const signal=new AbortController().signal;
+  let reads=0;
+  await assert.rejects(refreshWithRetry(async()=>{reads++;throw new QueueMatcherError();},signal,
+    ()=>assert.fail('must not retry'),async()=>{}),/matching in this browser/);
+  assert.equal(reads,1);
 });

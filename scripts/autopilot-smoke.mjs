@@ -382,6 +382,22 @@ try {
   assert.deepEqual((await state()).waiting,[]);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
   await button('Stop').click();
+  // Reproduce an overly restrictive preview CSP. This is a local matcher
+  // failure and must not trigger network retries or an employer action.
+  await page.goto(base+'/autopilot/');
+  await page.getByLabel('Resume for review queue').fill(resume);
+  await page.evaluate(()=>{
+    const meta=document.createElement('meta');
+    meta.httpEquiv='Content-Security-Policy';
+    meta.content="worker-src 'none'";
+    document.head.append(meta);
+  });
+  const before=checks;
+  await button('Start review queue').click();
+  await page.getByText(/couldn’t run matching in this browser/).waitFor();
+  assert.equal(checks,before+1);
+  assert.equal(opened.length,1);
+  assert.deepEqual(await records(),[initial]);
   assert.deepEqual(errors,[]);
   console.log('Review queue passed: queue limit, duplicates, tracked exclusions, pause, refresh, documents, approval, controlled posting, tracker, skip, clear, one-time preview and privacy.');
 } finally {

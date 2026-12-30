@@ -24,6 +24,13 @@ function delay(ms,signal) {
     signal.addEventListener('abort',cancel,{once:true});
   });
 }
+// A blocked or broken local matcher cannot be repaired by downloading the
+// same public feed again. Never expose a worker error or a resume in the UI.
+export class QueueMatcherError extends Error {
+  constructor() {
+    super('The review queue couldn’t run matching in this browser. Reload in a full browser tab or review a job individually. No applications were sent.');
+  }
+}
 // Only public feed reads may be retried. Never retry an employer action.
 export async function refreshWithRetry(read,signal,report,wait=delay) {
   for(let attempt=1;attempt<=3;attempt++) {
@@ -31,7 +38,7 @@ export async function refreshWithRetry(read,signal,report,wait=delay) {
     try {return await read();}
     catch(error) {
       signal.throwIfAborted();
-      if (attempt===3) throw error;
+      if (error instanceof QueueMatcherError || attempt===3) throw error;
       report(attempt+1);
       await wait(attempt*750,signal);
     }
