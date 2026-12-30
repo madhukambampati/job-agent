@@ -98,7 +98,7 @@ function Privacy() {
     if (location.hash === '#privacy') modal.current?.showModal();
   }, []);
   function clear() {
-    if (!confirm('Delete all AspirantsForYou data in this browser, including saved resumes, jobs, applications, reviewed documents and answers?')) return;
+    if (!confirm('Delete all AspirantsForYou data in this browser, including saved resumes, jobs, applications, inbox messages, reviewed documents and answers?')) return;
     try {
       clearCareerKit();
       localStorage.setItem('careerkit:reset',crypto.randomUUID());
@@ -115,12 +115,12 @@ function Privacy() {
     <dialog className="privacy-panel" aria-labelledby="privacy-heading" ref={modal}>
       <div className="sheet-head"><h2 id="privacy-heading">Privacy &amp; data</h2>
         <button aria-label="Close privacy" className="icon" onClick={() => modal.current?.close()}><X size={18}/></button></div>
-      <p>Searches, resume matching and document preparation run on this device. Optional AI ranks work examples only when you request it and Chrome has a local model available. Your saved jobs, recent views, saved resumes, answers, queue preferences and tracked application packs stay in this browser. People using the same browser profile can access them.</p>
+      <p>Searches, resume matching and document preparation run on this device. Optional AI ranks work examples only when you request it and Chrome has a local model available. Your saved jobs, recent views, saved resumes, answers, imported inbox messages, queue preferences and tracked application packs stay in this browser. People using the same browser profile can access them.</p>
       <p>The host receives ordinary connection details and requests for public pages and job files. Search text stays on this device.{oneTapKey() && <> On paired devices, Jobs checks followed company boards through your private service. Dated Tracker entries can sync for duplicate checks. Apply sends your selected file, approved answers and job through that service.</>} There are no analytics or advertising scripts.</p>
       <p>Job sites have their own privacy policies. You choose what to share with the desktop extension or an employer. Clearing site data leaves downloads, extension data, private cloud records and other browser profiles untouched.</p>
       <div className="actions">
         <button onClick={() => download('aspirantsforyou-local-data.json', JSON.stringify(Object.fromEntries(
-          ['profiles','profile','searchPresets','skipped','jobPreferences','focusCountry','strongThreshold','reminders','resumes','defaultResumeId','saved','recent','tracker','autopilot'].map(key => [key,readLocal(key,key === 'profile' ? {} : key==='defaultResumeId'?'':[])]))),'application/json')}>Download my data</button>
+          ['profiles','profile','searchPresets','skipped','jobPreferences','focusCountry','strongThreshold','reminders','resumes','defaultResumeId','saved','recent','tracker','inbox','autopilot'].map(key => [key,readLocal(key,key === 'profile' ? {} : key==='defaultResumeId'?'':[])]))),'application/json')}>Download my data</button>
         <button className="delete-local" onClick={clear}>Clear all site data</button>
       </div>
       {error && <p role="alert">{error}</p>}

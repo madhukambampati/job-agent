@@ -1,6 +1,17 @@
 # AspirantsForYou feature matrix
 
-## 0.6.35 · Local applicant path
+## 0.6.36 · Local candidate
+
+| Capability | What ran | Availability |
+| --- | --- | --- |
+| One approved website submission | Synthetic Jobs selection, reviewed files, requested fields, missing answer, explicit send, response validation and Tracker | Mock employer only. No participating public employer. |
+| Changed requirements and connection loss | Stop before submission or preserve an unverified attempt after dispatch | Controlled browser tests only. |
+| Owner Greenhouse and Ashby confirmation | Posting-specific acknowledgment and result time returned to Tracker | Simulated only. Nonstandard wording can remain unverified. |
+| Import and link mail | Local message preview, label, search, application link, export, restore and removal | Local build only. No connected mailbox, sending or automated status changes. |
+| Account creation, sign-in, human verification | Stop at employer requirements | Applicant handles these on the employer site. |
+| Paid discovery and volume plans | Public catalog and operating cost review | Planning only. No paid use or billing. |
+
+## 0.6.35 · Production applicant path
 
 | Job and access | Evidence from controlled tests | Remaining step |
 | --- | --- | --- |

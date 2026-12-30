@@ -1,5 +1,11 @@
 # Privacy
 
+## Local 0.6.36 changes
+
+**Imported messages.** Import only messages you choose to keep on this device. A preview stays in memory until saved. The Inbox stores plain text, sender, subject, date, a content identifier, read state, category and optional Tracker ID in ordinary browser storage. Attachments are ignored, active markup is discarded and common links and verification codes are masked. Masking cannot catch every secret. Review the content before saving. The browser profile and exported files can expose these messages. Site data export includes the Inbox. Application backup does not. Delete messages separately or clear all site data. No automatic mailbox access, reply, read receipt, network fetch of mail assets or employer confirmation comes from this import.
+
+**Individual employer intake.** There are no enabled employers. A future approved integration would perform two public job checks on the specified employer's HTTPS endpoint, exposing ordinary connection metadata. The employer only receives the selected DOCX documents, reviewed fields, permission reference and an attempt identifier when the applicant chooses Send application. The site keeps a local record. Employer retention and deletion policies apply to the copy they receive. Removing browser data cannot recall a submission.
+
 ## Reviewed applications in 0.6.33
 
 Public Apply prepares documents locally. It requires no GitHub identity. Opening a form exposes ordinary connection information to that site. Filling a field or attaching a document can share it immediately. Check the employer and content first. The extension asks before filling. One-time toolbar answers are kept out of the reusable profile.

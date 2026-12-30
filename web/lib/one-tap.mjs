@@ -301,7 +301,7 @@ export async function refresh({shareTracker=true}={}) {
     if ((!record.attempted && !['submitted','unconfirmed'].includes(record.state)) || done.has(record.id)) continue;
     const job=listingFor(record);
     if (record.key && applyTarget(record.url)?.key!==record.key) continue;
-    if (recordOneTap(job,record.attempted?'unconfirmed':record.state,job.resumeName ?? '',record.updated)) { done.add(record.id); changed = true; }
+    if (recordOneTap(job,record.attempted?'unconfirmed':record.state,job.resumeName ?? '',record.updated,record.evidence)) { done.add(record.id); changed = true; }
   }
   if (shareTracker) await sharePast().catch(() => {});
   if (oneTapKey()!==device) return [];

@@ -184,7 +184,7 @@ try {
   const body=Buffer.from(unzipSync(await readFile(await docx.path()))['word/document.xml']).toString().replace(/<[^>]*>/g,' ');
   assert.match(body,/building reusable\s+automation that gives engineers confidence in releases\.\s+Selected work/);
   await apply.click();
-  await dialog.getByText(/No application was sent/).waitFor();
+  await dialog.getByText('Draft only · Nothing sent.',{exact:true}).waitFor();
   await visibleAction();
   assert.equal(context.pages().length,1);
   const record=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0]);

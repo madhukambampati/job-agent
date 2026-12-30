@@ -2,7 +2,19 @@
 
 ## Current phase
 
-December 30, 2026 · 0.6.35 per-job application and outcome review on `careerkit/migration`. Local only. Production remains 0.6.34 at `18c195a`.
+December 30, 2026 · 0.6.36 on `careerkit/migration`, local only. Production is 0.6.35 at `e005bda`.
+
+- Deployment preceded local work. Replayed the requested `c45ddd7` changes on the production base to exclude the separate unpublished roadmap brief. Verified the identical patch, pushed once and checked the Cloudflare build, live pages and extension. A separate CI run failed on stale wording. Corrected that check locally. Details and checksums are in [TEST_REPORT.md](TEST_REPORT.md).
+- Added an explicitly approved single-employer submission route with reviewed documents, required facts, profile rechecks, local limits and duplicate checks, a durable unverified marker, and job-specific receipt handling. The release grant list is empty. A real employer must authorize this protocol. Public extension assistance and manual routes retain their own boundaries.
+- Tightened private Greenhouse and Ashby confirmation to check a visible acknowledgment, posting and provider. Record the result source and time in Tracker. No new private access or scheduling behavior.
+- Added local Tracker Inbox import, categorization, explicit job linking, search, backup, restore and deletion. Membership in Applied never submits a job or changes Tracker status. No mailbox or external service connected.
+- Reviewed Monid's discovery tools, terms and possible high-volume costs in [DISCOVERY_AND_COSTS.md](DISCOVERY_AND_COSTS.md). Pricing and any new automation remain proposals.
+- Local checks passed for TypeScript, all 573 unit tests, web and extension build, package integrity and asset budget. Nine targeted Chromium scripts passed, including the final repeat after a build overlap. See [browser results](TEST_REPORT.md). There was no live owner sign-in or submission during testing.
+- Current blockers are the lack of an authorized employer sandbox and unresolved provider rights. Atypical or localized receipts can stay unverified. Next validate one employer's approved sandbox with synthetic data, including provider-side deduplication and interrupted deliveries. Keep this work local until a new deployment request.
+
+## Previous phase
+
+December 30, 2026 · 0.6.35 per-job application and outcome review. At the time of the initial review production was 0.6.34 at `18c195a`.
 
 - Reproduced the public SDET Canada routing on 0.6.34 in read-only Chromium. Vena's Pinpoint link was a manual bookmark. Lever defaulted to manual even with the extension. See [test evidence](TEST_REPORT.md).
 - Changed Jobs and Apply to explain the real route. Connected desktop applicants can use reviewed Chrome autofill on compatible direct Greenhouse, Lever and Ashby forms. Manual applications retain document downloads, copyable details and explicit outcome reporting. No new public submission permission.

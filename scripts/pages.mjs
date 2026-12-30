@@ -10,6 +10,7 @@ import { creditsFor } from '../web/lib/job-credits.mjs';
 import { sources, validPosting } from './sources.mjs';
 import { employerOpenings } from '../web/lib/employer-path.mjs';
 import { reviewDestination } from '../web/lib/partner-route.mjs';
+import { singleHeaders } from '../web/lib/single-delivery.mjs';
 import { formHeaders } from '../web/lib/employer-prefill.mjs';
 import { mixEmployerPortals, portalName } from '../web/lib/listing-display.mjs';
 
@@ -137,7 +138,7 @@ export async function generateSite(folder = 'dist', host = origin || workerOrigi
     const readers=(await readdir(folder+'/assets')).filter(name=>/^greenhouse-worker-[a-zA-Z0-9_-]+\.js$/.test(name));
     if(headers.includes('/assets/greenhouse-worker-*.js')) {
       if(readers.length!==1) throw new Error('Cannot bind public posting reader policy.');
-      await writeFile(folder+'/_headers',formHeaders(headers.replace('/assets/greenhouse-worker-*.js','/assets/'+readers[0]),now));
+      await writeFile(folder+'/_headers',singleHeaders(formHeaders(headers.replace('/assets/greenhouse-worker-*.js','/assets/'+readers[0]),now),now));
     }
   }
   const index = await readFile(folder + '/index.html','utf8');

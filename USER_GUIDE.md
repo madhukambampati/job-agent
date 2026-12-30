@@ -1,6 +1,21 @@
 # AspirantsForYou user guide
 
-## Apply from Jobs in 0.6.35 (local)
+## Tracker inbox in 0.6.36 · Local build
+
+1. Choose **Tracker → Inbox → Import email**. Choose one original .eml file or paste the full message source with its headers. Do not include passwords, active verification codes or confidential attachments.
+2. Check the preview. Choose a category, link the right application and select **Save message**. Imported mail can be misleading. Verify important messages in your regular email app.
+3. Use the category counts, search or the message link beside a job in Tracker. You can correct a category or link later. An **Applied** message is a filing label only. Check the application's own status and receipt separately.
+4. Export private mail separately before clearing storage. Tracker CSV and application backups omit message bodies. Clearing application records leaves mail in the Inbox. Use **Clear inbox** or **Clear all site data** to remove it.
+
+## A directly connected employer · Simulated only
+
+No public employer currently provides this connection. For a participating test listing, choose **Apply** from Jobs and review your resume and cover letter. Confirm that the documents are accurate. **Check employer requirements** contacts the listed employer with the public job identifier. It sends no profile or files.
+
+Supply missing facts, check the company, role, destination and every answer, then choose **Send application** to authorize one transfer. Keep the tab open. **Sent** shows the returned receipt. **Submission unverified** means the employer may already have your application. Check the record and contact the employer with the attempt ID before considering another application. **Stopped before sending** means no submission was attempted. Account setup, sign-in, codes, legal declarations and unknown questions require the employer's own process.
+
+The following instructions describe the public website you can use today.
+
+## Apply from Jobs in 0.6.35 (production)
 
 ### For applicants
 

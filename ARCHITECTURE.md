@@ -1,5 +1,15 @@
 # Architecture
 
+## Local 0.6.36 · Applicant approval and mail
+
+An individual Jobs selection can reach the single-application intake only when a published job with full description passes the existing intake registry and an independent website grant. The release registry is empty. The build derives the connection policy from unexpired grants. Test grants exist only in an intercepted in-memory build. This path never uses the owner's session, credentials, cloud budget, extension or review queue.
+
+The applicant selects Off, Honest or Aggressive and confirms the documents. The browser holds that exact DOCX pair during the employer check. A second trusted user action authorizes those files and the displayed fields for one posting. The browser repeats the eligibility check, compares the saved applicant state, takes a local Web Lock and checks limits and existing records. A pending Tracker entry precedes the single POST. A matching acknowledgment can update only that unchanged record. An uncertain outcome blocks retries. See [employer protocol](EMPLOYER_PROTOCOL.md).
+
+The existing private owner's Greenhouse and Ashby flow uses a different confirmation rule. The worker verifies that the browser observed a positive receipt on the selected posting after a single Submit. The ATS and canonical URL returned from the browser must match the reserved posting. It persists a provider-specific evidence flag, never the raw page. Tracker can display the provider and the worker's UTC result timestamp. Existing historical results do not acquire new evidence. The owner gate, application quota and scheduling are unchanged.
+
+Tracker loads a bounded local message store from `careerkit:inbox`. A user-selected message becomes a text preview and a suggested category. The saved link uses the application ID. The message parser has no delivery or Tracker mutation interface. Only the applicant can change a link or review the application's outcome. The site has no access to a mailbox, mail credentials, external images or email actions.
+
 ## Applicant review and outcomes in 0.6.35
 
 Jobs routes by exact destination and existing owner authorization. A public review can start an assisted session on an eligible direct Greenhouse, Lever or Ashby job if the matched desktop extension is available. The toolbar still needs active-tab authorization for each form. It can fill selected facts and attachments. The applicant submits on the employer site. A Pinpoint URL identifies a manual destination only. A direct outbound link alone transfers no documents.

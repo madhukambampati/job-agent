@@ -250,6 +250,7 @@ try {
   await page.goto(base+'/application-tracker/');
   const records=page.locator('.tracker-table tbody tr');
   await records.filter({hasText:'Fixture Co'}).getByText('Applied',{exact:true}).waitFor();
+  await records.filter({hasText:'Fixture Co'}).getByText(/Greenhouse confirmation observed · /).waitFor();
   assert.equal(await records.count(),1,'only the confirmed Greenhouse application is Applied');
   await page.locator('a[href="/one-tap/#needs"]').waitFor();
   assert.equal(cloudCalls.slice(beforeTracker).some(call=>call.startsWith('POST ')),false,'opening Tracker is read-only');

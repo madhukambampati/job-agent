@@ -1,3 +1,4 @@
+import {singleTarget} from './lib/single-delivery.mjs';
 import React,{useEffect,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Check,Zap} from 'lucide-react';
 import {isFollowedOpening,stillCurrent} from './lib/followed-openings.mjs';
@@ -23,11 +24,18 @@ export function JobAction({job,notice,changed,prepare,disabled,detail=false,reco
   if(mode==='closed') return <span>Expired</span>;
   if(mode==='tap') return <OneTapButton job={job} notice={notice} changed={changed}/>;
   const kind=detail?'primary':'apply-card';
-  const status=mode==='employer' && publicStatus(job,records);
+  const outcome=(mode==='employer' || mode==='review') && publicStatus(job,records);
+  // A review-only intake can still export an unsent draft. A prior attempt
+  // or receipt must lead back to Tracker instead of offering a new send.
+  const status=mode==='review' && outcome && outcome.startsWith('Draft saved') ? null : outcome;
   if(status) return <div className="decision-action">
     <strong role="status">{status}</strong>
     <a className={kind} href="/application-tracker/">Check application <ArrowRight size={15}/></a>
     {status.startsWith('Draft saved')&&link&&<a className="optional-docs" href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ArrowUpRight size={15}/></a>}
+  </div>;
+  if(mode==='review' && singleTarget(job)) return <div className="decision-action">
+    <button className={kind} aria-haspopup="dialog" disabled={disabled} onClick={prepare}>Apply <ArrowRight size={16}/></button>
+    <small>Review your documents and answers here. Send only after you approve.</small>
   </div>;
   if(mode==='review') return <button type="button" className={kind} disabled={disabled} onClick={prepare}>
     Review application <ArrowRight size={16}/></button>;

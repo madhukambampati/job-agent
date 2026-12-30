@@ -36,7 +36,7 @@ try {
       assert.deepEqual(await run.submit(),{state:'changed'});
       assert.equal(await run.page.evaluate(()=>window.submits??0),0,'a different employer on the same host blocks Submit');
       await form.evaluate(el=>el.removeAttribute('action'));
-      assert.deepEqual(await run.submit(),{state:'submitted'});
+      assert.deepEqual(await run.submit(),{state:'submitted',confirmation:{provider:'greenhouse',url:greenhouse.url}});
       assert.deepEqual(await run.page.evaluate(()=>[window.submits,window.sent]),[1,{first:'Alex',last:'Example',email:'alex@example.com',phone:'4165550100',country:'Canada +1',work:'Yes',sponsor:'No',file:'alex-example.pdf',size:16}]);
       assert.deepEqual(run.writes,[]);await run.close();done.push('greenhouse');
     })(),
@@ -52,7 +52,7 @@ try {
       assert.deepEqual(await run.submit(),{state:'changed'});
       assert.equal(await run.page.evaluate(()=>window.submits??0),0,'an old success banner is not a receipt');
       await marker.evaluate(el=>el.remove());
-      assert.equal((await run.submit()).state,'submitted');
+      assert.deepEqual(await run.submit(),{state:'submitted',confirmation:{provider:'ashby',url:ashby.url+'/application'}});
       assert.deepEqual(await run.page.evaluate(()=>[window.submits,window.sent]),[1,{name:'Alex Example',phone:'4165550100',sponsor:'No',location:'Toronto, Ontario, Canada',travel:'No'}]);
       await run.close();done.push('ashby');
     })(),
@@ -74,6 +74,31 @@ try {
       assert.equal(await run.page.evaluate(()=>window.submits),1);
       await run.close();done.push('wrong receipt');
     })(),
+    (async()=>{
+      // Isolate receipt checks from form preparation. Each simulation
+      // uses a fresh synthetic form on a locally intercepted page.
+      const run=await open(greenhouse);
+      for(const [provider,html] of [
+        ['ashby','Done'],['ashby','<div style="opacity:0">Application received</div>'],
+        ['ashby','<div data-job-id="another">Application received</div>'],
+        ['ashby','<h1>Application received</h1><p>We could not submit.</p>'],
+        ['greenhouse','<h1>Thank you for applying</h1><p>Error processing.</p>'],
+        ['greenhouse','Your application has not been received']
+      ]) {
+        const url=provider==='ashby'?ashby.url+'/application':greenhouse.url;
+        await run.page.goto(url);
+        await run.page.evaluate(({provider,html})=>{
+          document.body.innerHTML='<form><input data-afy><button type="submit" class="ashby-application-form-submit-button">Send</button></form>';
+          document.querySelector('form').onsubmit=e=>{
+            e.preventDefault();
+            if(provider==='greenhouse') history.pushState({},'',location.pathname+'/confirmation');
+            document.body.innerHTML=provider==='ashby'?'<div class="ashby-application-form-success-container">'+html+'</div>':html;
+          };
+        },{provider,html});
+        assert.deepEqual(await compile(browserScript('submit',{provider,url}))({page:run.page}),{state:'unconfirmed'},html);
+      }
+      assert.deepEqual(run.writes,[]);await run.close();done.push('ambiguous receipts');
+    })(),
     ...['captcha','code','invalid'].map(async submit=>{
       const run=await open(greenhouse,{submit});assert.equal(run.first.state,'ready');
       assert.deepEqual(await run.submit(),{state:submit,clicked:true});assert.equal(await run.page.evaluate(()=>window.submits),1);await run.close();done.push(submit);
@@ -84,5 +109,5 @@ try {
       run=await open(greenhouse,{extra:'<iframe src="https://hcaptcha.com/x" style="width:300px;height:300px"></iframe>'});assert.equal(run.first.state,'captcha');await run.close();done.push('stops');
     })(),
   ]);
-  assert.equal(done.length,8);console.log('Cloud form smoke passed:',done.join(', '));
+  assert.equal(done.length,9);console.log('Cloud form smoke passed:',done.join(', '));
 } finally { await browser.close(); }

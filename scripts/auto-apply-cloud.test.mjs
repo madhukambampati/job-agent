@@ -37,7 +37,9 @@ test('auto-apply matches software testing jobs in Canada only',()=>{
 });
 
 test('a preview changes nothing and auto-apply then works without another tap',async()=>{
-  const s=service({a:[posting(1),posting(2,'SDET','Toronto, Canada',2),posting(3,'QA Lead','Toronto, Canada',3)],b:[posting(4,'QA Analyst','Toronto, Canada',4),posting(5,'Accountant')]},source=>source.includes('submitForm')||!source.includes('"url"')?{state:'submitted'}:{state:'ready'});
+  const s=service({a:[posting(1),posting(2,'SDET','Toronto, Canada',2),posting(3,'QA Lead','Toronto, Canada',3)],b:[posting(4,'QA Analyst','Toronto, Canada',4),posting(5,'Accountant')]},source=>source.includes('submitForm')
+    ? {state:'submitted',confirmation:{provider:'greenhouse',url:source.match(/"url":"([^"]+)"/)?.[1]}}
+    : {state:'ready'});
   const preview=await s.call('auto/preview',rules);
   assert.deepEqual(preview.jobs.map(job=>job.key.split(':')[2]),['1','2','3','4']);assert.equal(s.data.has('auto'),false);assert.equal(s.state.alarm,null);
   assert.equal((await s.call('auto',{on:true,update:true,...rules,...person})).status,409,'an update cannot turn it on');

@@ -3,7 +3,7 @@ import {matchJob,validateRules} from './match.mjs';
 import {ownerSignIn} from './owner-auth.mjs';
 import {browserScript} from './form.mjs';
 import {entryId,historyLimit,matcher,mergeHistory} from './history.mjs';
-import {active,laptopReport,linkTitle,maxRequestBytes,states,validateRequest} from './request.mjs';
+import {active,cloudTarget,laptopReport,linkTitle,maxRequestBytes,states,validateRequest} from './request.mjs';
 
 // Private one-tap service. Everything else on this host stays a static file.
 const day = 86_400_000, spacing = 21_000, grace = 10_000, dailyLimit = 25, queueLimit = 25, deviceLimit = 5;
@@ -394,6 +394,13 @@ export class ApplyQueue {
         await this.storage.put({['sent:' + job.key]:Date.now(),['job:' + job.id]:{...job,state:'submitting',updated:Date.now()}});
         const second = await this.run('submit',{provider:data.provider,url:data.url,...(stamp && {stamp})},{timeout:60_000,sessionId:session,targetId:first.target});
         state = second.result?.state ?? 'unconfirmed';
+        if (state==='submitted') {
+          const receipt=second.result.confirmation, target=cloudTarget(job.url);
+          if (target && target.key===job.key && receipt?.provider===target.provider && receipt.url===target.url &&
+              receipt.provider===data.provider && receipt.url===data.url && Object.keys(receipt).length===2)
+            extra={evidence:target.provider+'-receipt'};
+          else state='unconfirmed';
+        } else if (!['unconfirmed','invalid','captcha','code','login','refused','changed'].includes(state)) state='unconfirmed';
         if(second.result?.clicked && ['invalid','captcha','code','login'].includes(state)) extra={attempted:true};
         // Keep the duplicate guard if a challenge appeared after the click.
         if (!second.result?.clicked && ['changed','invalid','captcha','code','login'].includes(state)) await this.storage.delete('sent:' + job.key);

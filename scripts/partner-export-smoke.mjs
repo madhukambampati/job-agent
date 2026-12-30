@@ -9,6 +9,7 @@ import { unzipSync } from 'fflate';
 import { build } from 'vite';
 import { chromium } from 'playwright';
 import { resolveEmployer, validatePartners } from '../extension/employer-target.mjs';
+import { checkSingleDelivery } from './check-single-delivery.mjs';
 import { checkBrowserForm } from './check-browser-form.mjs';
 
 const partner = {origin:'https://hiring.example.test',company:'Test Workshop',approval:'TEST-1',expires:'2099-01-01T00:00:00.000Z'};
@@ -21,10 +22,12 @@ const publicationOnly = {...board,board:'read',company:'Read Only',origin:'https
 const webPartner={...partner,company:'Independent Workshop',origin:'https://forms.example.test',approval:'TEST-2'};
 const webForm={...webPartner,approval:'WEB-2'};
 const webBoard={...board,board:'workshop2',company:webPartner.company,origin:webPartner.origin,rights:webPartner.origin+'/terms'};
+const single={...partner,approval:"WEB-SINGLE-3"};
 const plugins = ()=>[{
   name:'synthetic-employer',enforce:'pre',
   load(path) {
     if (path.endsWith('/extension/partners.mjs')) return 'export const partners='+JSON.stringify([partner,webPartner])+'; export const fixture=true;';
+    if (path.endsWith('/web/lib/single-grants.mjs')) return 'export const singleGrants='+JSON.stringify([single]);
     if (path.endsWith('/web/lib/employer-forms.mjs')) return 'export const employerForms='+JSON.stringify([webForm]);
     if (path.endsWith('/scripts/partner-boards.mjs')) return 'export const partnerBoards='+JSON.stringify([board,publicationOnly,webBoard]);
   },
@@ -94,6 +97,7 @@ async function respondToEmployer(route) {
   }
 }
 try {
+  await checkSingleDelivery({assets,base,contact,marker,release,refreshed,detailPath,index,grant:single,opening});
   await checkBrowserForm({assets,base,contact,marker,release,refreshed,detailPath,index,webForm,
     opening:{...opening,company:webPartner.company,source:webPartner.company+' via AspirantsForYou (workshop2)',applyUrl:webPartner.origin+'/jobs/qa-123'}});
   const zip=unzipSync(await readFile('dist/aspirantsforyou-extension.zip'));

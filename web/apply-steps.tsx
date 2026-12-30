@@ -35,15 +35,16 @@ export function ApplicationSteps({active,ready,approved,opened,direct,paused,go,
 }
 
 type Answer = {question:string,value:string};
-export function HandoffPreview({intake,connected,portal,host,template,resume,letter,answers,paused,webForm}:{
-  webForm?:boolean,
+export function HandoffPreview({directSend,intake,connected,portal,host,template,resume,letter,answers,paused,webForm}:{
+  webForm?:boolean, directSend?:boolean,
   intake:boolean, connected:boolean, portal:string, host:string, template:string, resume:string, letter:string, answers:Answer[], paused:boolean
 }) {
   const method=paused ? 'Private preview' : intake ? 'Review for the employer' : connected ? 'Preview for the extension' : portal ? 'Manual handoff' : 'Local copy';
   return <section aria-label="Application preview" className="delivery-preview">
     <div className="delivery-title"><ShieldCheck size={19} aria-hidden="true"/> Final review</div>
     <h3>{method}</h3>
-    <p>{paused ? 'Review your files here. No transfer is available.' : webForm
+    <p>{paused ? 'Review your files here. No transfer is available.' : directSend
+      ? <>Check the public job requirements at <strong>{host}</strong>. You can review or enter missing details before choosing whether to send both files.</> : webForm
       ? <>Filling the form shares the contact details below and both files with <strong>{host}</strong> immediately. You review and submit there. Screening answers stay here.</> : intake
       ? <>Check both documents and your contact details for <strong>{host}</strong>. The extension requires separate approval before sending. Screening answers stay here.</>
       : connected
@@ -61,7 +62,8 @@ export function HandoffPreview({intake,connected,portal,host,template,resume,let
           <pre tabIndex={0}>{text.trim()}</pre>
         </details>)}
     </div>
-    {answers.length ? <>
+    {directSend ? <p>Both files may include your contact details. The next step shows the fields this employer requests.</p>
+      : answers.length ? <>
       <h4><MessageSquare size={17} aria-hidden="true"/> Included details · {answers.length}</h4>
       <dl>{answers.map(({question,value},i)=>
         <div key={i}><dt>{question}</dt><dd>{value}</dd></div>)}</dl>

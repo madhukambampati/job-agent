@@ -67,7 +67,7 @@ test('imported jobs are not applied to again',async()=>{
   await call('DELETE','history');assert.deepEqual((await call('GET','history')).body.past,[]);
 });
 test('a sent application joins the list and a failed one does not',async()=>{
-  const {call,run}=await service([{state:'ready'},{state:'submitted'},{state:'closed'}]);
+  const {call,run}=await service([{state:'ready'},{state:'submitted',confirmation:{provider:'greenhouse',url:form+1}},{state:'closed'}]);
   await call('POST','jobs',input(1));
   assert.equal((await call('POST','jobs',input(2))).status,409,'the same title is already in progress');
   await run();
@@ -77,7 +77,7 @@ test('a sent application joins the list and a failed one does not',async()=>{
   assert.equal((await call('GET','history')).body.past.length,1);assert.equal((await call('POST','jobs',{...input(3),title:'SDET'})).status,202);
 });
 test('a pasted link stops before Submit when its form shows a known title',async()=>{
-  const {call,run,scripts,storage}=await service([{state:'ready',name:'Senior QA Engineer'},{state:'ready',name:'Senior QA Engineer'},{state:'submitted'}]);
+  const {call,run,scripts,storage}=await service([{state:'ready',name:'Senior QA Engineer'},{state:'ready',name:'Senior QA Engineer'},{state:'submitted',confirmation:{provider:'greenhouse',url:form+5}}]);
   await call('POST','history',{rows:[{company:'Example',title:'Sr QA Engineer',source:'Tool'}]});
   const link={...input(5),title:'Job from a link',company:'example'};
   await call('POST','jobs',link);await run();

@@ -34,7 +34,7 @@ test('reviewed form maps only exact document destinations and preserves unanswer
   }
 });
 test('questions delete files, preserve owner-only exact review and never downgrade on retry',async()=>{
-  const steps=[{state:'questions',questions:[{question:'Where?',type:'text'}]},{state:'ready',stamp:'a'.repeat(64)},{state:'submitted'}];
+  const steps=[{state:'questions',questions:[{question:'Where?',type:'text'}]},{state:'ready',stamp:'a'.repeat(64)},{state:'submitted',confirmation:{provider:'greenhouse',url:request.url}}];
   const s=await service(async()=>steps.shift());
   assert.equal((await s.post(request,false)).status,401);
   assert.equal((await s.post(request)).status,202);

@@ -1,0 +1,131 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {CheckCircle, ArrowUpRight, ShieldCheck, FileText, Send} from 'lucide-react';
+import {affectsReview,checkSingle,labels,sendSingle,stops,singlePack,suggestions} from './lib/single-delivery.mjs';
+import {activeProfileId} from './lib/resume-choice.mjs';
+import {readSession} from './lib/auto-session';
+import type {validatePack} from './lib/records.mjs';
+import type {ApplicationJob} from './apply';
+import './single-delivery.css';
+
+export type SingleDraft={
+  job:ApplicationJob, pack:NonNullable<ReturnType<typeof validatePack>>,
+  files:{resume:Blob,letter:Blob}, profile:Record<string,string>,
+  answers:{question:string,value:string}[],profileId:string,score:number|null,mode:string,current:()=>boolean,listedPay?:string
+};
+type Phase='loading'|'review'|'checking'|'sending'|'failed'|'sent'|'unverified';
+type Offer={fields:readonly string[],until:number};
+const cleanError=(cause:unknown)=>cause instanceof Error ? cause.message : 'Could not complete the check. Nothing sent.';
+
+export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>void}) {
+  const {job,files,pack,mode}=draft;
+  const [phase,setPhase]=useState<Phase>('loading');
+  const [message,setMessage]=useState('');
+  const [offer,setOffer]=useState<Offer>();
+  const [values,setValues]=useState<Record<string,string>>({});
+  const [receipt,setReceipt]=useState('');
+  const [invalid,setInvalid]=useState('');
+  const busy=useRef(false);
+  const completed=useRef(false);
+  const title=useRef<HTMLHeadingElement>(null);
+  const active=useRef<AbortController|null>(null);
+  const host=new URL(job.applyUrl).host;
+  useEffect(()=>{
+    const ctrl=new AbortController();
+    active.current=ctrl;
+    const fail=(note:string)=>{setPhase('failed');setMessage(note);};
+    function invalidate() {
+      // Before sending, revoke stale reviews. Never cancel a POST to force
+      // a retry. Once the request leaves, its receipt still matters.
+      active.current=null;
+      if (!busy.current && !completed.current) {
+        ctrl.abort();
+        fail('Review expired. Reopen this job to check the current profile and resume.');
+      }
+    }
+    const onStorage=(event:StorageEvent)=>{if (affectsReview(event.key)) invalidate();};
+    window.addEventListener('storage',onStorage);
+    window.addEventListener('pagehide',invalidate);
+    checkSingle(job,ctrl.signal).then(result=>{
+      if (ctrl.signal.aborted) return;
+      if ('stop' in result) {fail(result.stop??'This job requires manual completion.');return;}
+      const next=result as Offer;
+      setValues(suggestions(next.fields,draft.profile,draft.answers));
+      setOffer(next);setPhase('review');
+    }).catch(cause=>{if (!ctrl.signal.aborted) fail(cleanError(cause));});
+    return ()=>{
+      window.removeEventListener('storage',onStorage);
+      window.removeEventListener('pagehide',invalidate);
+      // Closing a review must cancel pending checks. An authorized POST that
+      // has already left the browser can still return a receipt to Tracker.
+      if (!busy.current) ctrl.abort();
+      active.current=null;
+    };
+  },[draft]);
+  useEffect(()=>{
+    title.current?.focus({preventScroll:true});
+    title.current?.closest('dialog')?.scrollTo(0,0);
+  },[phase]);
+  const missing=offer?.fields.filter(key=>!values[key]?.trim())??[];
+  const pending=phase==='checking'||phase==='sending';
+  const done=phase==='sent'||phase==='unverified';
+  async function send(event:React.MouseEvent<HTMLButtonElement>) {
+    const controller=active.current;
+    if (!event.isTrusted || !navigator.userActivation?.isActive || !controller || busy.current ||
+        !offer || missing.length || phase!=='review') return;
+    try {singlePack(pack,offer.fields,values);}
+    catch (error) {setInvalid(cleanError(error));return;}
+    busy.current=true;
+    try {
+      const result=await sendSingle({review:offer,values,pack,files,score:draft.score,signal:controller.signal,
+        current:()=>controller===active.current && draft.current() && activeProfileId()===draft.profileId,
+        settings:()=>readSession()?.filters,update:(state:Phase)=>setPhase(state)});
+      completed.current=true;
+      if (result.status==='sent') {
+        setPhase('sent');setReceipt(result.reference);
+        setMessage(result.saved?'The employer returned this receipt. Saved with your reviewed files in Tracker.'
+          :'The employer confirmed receipt, but Tracker changed or could not save. Keep this reference. Do not send again.');
+      } else {setMessage(result.message??'Check for an employer receipt.');setPhase('unverified');}
+    } catch (error) {setPhase('failed');setMessage(cleanError(error));}
+    finally {busy.current=false;}
+  }
+  const heading={
+    loading:'Checking employer requirements…',review:missing.length?'A few details are missing':'Ready for your approval',
+    checking:'Rechecking the job and your limits…',sending:'Sending application…',sent:'Sent',
+    unverified:'Submission unverified',failed:'Stopped before sending',
+  }[phase];
+  return <section className="single-delivery" aria-label="Employer submission">
+    <p className="sd-origin"><ShieldCheck size={18}/> {host}</p>
+    <h3 role="status" ref={title} tabIndex={-1}>{heading}</h3>
+    {phase==='loading' && <p>Checking the public job ID. No documents or personal details have been shared.</p>}
+    {message && <p>{message}</p>}
+    {receipt && <p className="sd-receipt"><CheckCircle size={18}/> Employer receipt <strong>{receipt}</strong></p>}
+    {phase==='failed' && <p>Nothing sent. Check Tracker before continuing on the employer’s site.</p>}
+    {phase==='review' && offer && <>
+      <p>Check each answer. Edits apply to this job only.</p>
+      {offer.fields.includes('salary') && draft.listedPay && <p>Posted pay · {draft.listedPay}. Check your expectation. We leave your saved amount unchanged.</p>}
+      <div className="sd-fields">
+        {offer.fields.map(key=><label key={key}>{labels[key as keyof typeof labels]}
+          {!values[key]?.trim() && <small>Required</small>}
+          <input value={values[key]??''} aria-label={labels[key as keyof typeof labels]} required maxLength={240}
+            autoComplete="off" spellCheck={false} type={key==='email'?'email':key==='tel'?'tel':'text'}
+            onChange={event=>{setValues({...values,[key]:event.target.value});setInvalid('');}}/>
+        </label>)}
+      </div>
+      <div className="sd-docs">
+        <span><FileText size={17}/> Resume.docx · {mode==='off'?'Original wording':mode}</span>
+        <span><FileText size={17}/> Cover-Letter.docx</span>
+      </div>
+      <p id="sd-disclosure">Send these answers and both files to <strong>{job.company}</strong> for {job.title} once? You can’t undo this.</p>
+      {invalid && <p role="alert">{invalid}</p>}
+      <div className="sd-approval">
+        <button className="primary" aria-describedby="sd-disclosure" type="button" disabled={!!missing.length} onClick={send}><Send size={16}/> Send application</button>
+      </div>
+    </>}
+    {pending && <p>Keep this tab open. If interrupted, check Tracker and the employer’s receipt before taking any other action.</p>}
+    <div className="actions">
+      {!done && !pending && <button type="button" onClick={back}>Back to documents</button>}
+      {phase==='failed' && message!==stops.closed && <a href={job.applyUrl} rel="noopener noreferrer" target="_blank">Open employer posting <ArrowUpRight size={15}/></a>}
+      {(phase==='failed'||done) && <a className="primary" href="/application-tracker/">View in Tracker</a>}
+    </div>
+  </section>;
+}

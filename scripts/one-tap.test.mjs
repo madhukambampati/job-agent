@@ -119,7 +119,7 @@ test('Tracker reads outcomes without sending history and preserves submissions m
     assert.equal(options.method,'GET');
     assert.equal(options.body,undefined);
     saveLocal('oneTapJobs',{...saved,second:{resumeName:'next.pdf'}});
-    return Response.json({jobs:[{...job,state:'submitted',updated}],past:1});
+    return Response.json({jobs:[{...job,state:'submitted',updated,evidence:'greenhouse-receipt'}],past:1});
   });
   await refresh({shareTracker:false});
   const records=readLocal('tracker',[]);
@@ -127,6 +127,9 @@ test('Tracker reads outcomes without sending history and preserves submissions m
   assert.equal(records[0].status,'Applied');
   assert.equal(records[0].resume,'approved.pdf');
   assert.equal(records[0].date,localDateKey(new Date(updated)));
+  assert.equal(records[0].receipt,'Greenhouse confirmation observed · '+new Date(updated).toISOString());
+  const {trackerEvidence}=await import('../web/lib/send-status.mjs');
+  assert.equal(trackerEvidence(records[0]),records[0].receipt);
   assert.deepEqual(Object.keys(readLocal('oneTapJobs',{})),['first','second']);
 });
 

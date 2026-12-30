@@ -1,6 +1,6 @@
 import {firstTrackerDate,lastTrackerDate,validTrackerDate,checkedPack,outcomeUpdates} from './lib/outcome-updates.mjs';
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Columns3, Copy, Download, List, MapPin, Pencil, Plus, Search, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Columns3, Copy, Download, List, Mail, MapPin, Pencil, Plus, Search, X } from 'lucide-react';
 import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { Brand } from './brand';
 import { applyLabel,applyTarget,groupOf } from './lib/one-tap.mjs';
@@ -20,6 +20,7 @@ import { recoverReview } from './lib/partner-export.mjs';
 import { validatePartners } from '../extension/employer-target.mjs';
 import { partners,fixture } from '../extension/partners.mjs';
 import './tracker.css';
+import ApplicationInbox,{useInbox} from './inbox';
 
 const registry=validatePartners(partners,fixture);
 
@@ -102,7 +103,9 @@ type Report = (item:Application,report:'confirmed'|'unverified')=>void;
 type OwnerJob={id:string,key:string,title:string,company:string,url:string,state:string,laptop?:boolean};
 function Evidence({item,owner}:{item:Application,owner?:OwnerJob}) {
   const text=owner ? sendStatus(owner) : trackerEvidence(item);
-  return text ? <span className="tr-meta">{text}</span> : null;
+  const receipt=owner && text.startsWith('Sent') && trackerEvidence(item);
+  return text ? <><span className="tr-meta">{text}</span>
+    {receipt && receipt===item.receipt && <span className="tr-meta">{receipt}</span>}</> : null;
 }
 
 function ReadyActions({item,report}:{item:Application,report:Report}) {
@@ -208,6 +211,11 @@ function BoardCard({item,edit,report,owner}:{item:Application,edit:()=>void,repo
 
 export default function Tracker() {
   const [records,setRecords] = useState(readApplications);
+  const inbox=useInbox();
+  const [mailRole,setMailRole]=useState<string|null>(null);
+  const unread=inbox.mail?.filter(m=>!m.read).length??0;
+  const mailCounts=new Map<string,number>();
+  for (const m of inbox.mail??[]) if(m.applicationId) mailCounts.set(m.applicationId,(mailCounts.get(m.applicationId)??0)+1);
   const results=useTapResults(true);
   // Pending, blocked and failed cloud attempts are separate from saved
   // reviews. Never offer a second form for a job the service is handling.
@@ -242,6 +250,7 @@ export default function Tracker() {
   useEffect(()=>{
     function openView() {
       const hash=location.hash;
+      setMailRole(hash==='#inbox'?'':null);
       setView(hash==='#calendar'?'Calendar':['#board','#review'].includes(hash)?'Board':'List');
       setQuery('');
       setStatus(hash==='#review'?'Ready for review':'');
@@ -408,6 +417,14 @@ export default function Tracker() {
       <p>{next ? <><CalendarDays size={21}/> Next {next.kind.toLowerCase()} · {next.item.company} · {shortDate(next.date)}</>
         : <>{records.length} {records.length === 1 ? 'application' : 'applications'} · Saved in this browser</>}</p>
     </div>
+    <div className="tr-sections" role="group" aria-label="Tracker sections">
+      <button aria-pressed={mailRole===null} onClick={()=>setMailRole(null)}><ClipboardList size={17}/> Applications</button>
+      <button aria-label="Inbox" aria-pressed={mailRole!==null} onClick={()=>setMailRole('')}>
+        <Mail size={17}/> Inbox {!!unread&&<span title={unread+' unread'}>{unread}</span>}
+      </button>
+    </div>
+    {mailRole!==null ? <ApplicationInbox store={inbox} roles={records} initialRole={mailRole}
+      open={id=>{const item=records.find(r=>r.id===id); if(item) editor(item);}}/> : <>
     {results.error ? <p className="notice" role="status">Couldn’t check application status. <button onClick={results.again}>Check status</button></p>
       : !!(progress||needs||failed) && <div className="actions notice" role="status">
         <strong>Apply</strong>
@@ -438,7 +455,11 @@ export default function Tracker() {
     {!!visible.length && view === 'List' && <div className="tracker-table"><table aria-label="Applications">
       <thead><tr><th>Job title</th><th>Company</th><th>Status</th><th title="Estimated resume-to-job match">Match</th><th>Follow-up</th><th>Actions</th></tr></thead>
       <tbody>{visible.map(item => <tr key={item.id} className={canContinue(item) && !ownerFor(item)?'tr-pending':undefined}>
-        <td><strong>{item.title}</strong>{item.source && <small className="tr-meta">{item.source}</small>}</td><td>{item.company}</td>
+        <td><strong>{item.title}</strong>{item.source && <small className="tr-meta">{item.source}</small>}
+          {mailCounts.has(item.id)&&<button className="tr-mail-link" onClick={()=>setMailRole(item.id)}>
+            <Mail size={14}/> {mailCounts.get(item.id)} {mailCounts.get(item.id)===1?'message':'messages'}
+          </button>}
+        </td><td>{item.company}</td>
         <td><span className="tr-badge">{item.status}</span><Evidence item={item} owner={ownerFor(item)}/>{item.nextAction && <small className="tr-meta">Next · {item.nextAction}</small>}</td>
         <td><span className="tr-mobile">Match </span>{item.score ? item.score + '%' : '—'}</td>
         <td><span className="tr-mobile">Follow-up </span>{item.followup || '—'}</td>
@@ -524,8 +545,9 @@ export default function Tracker() {
           } catch { setMessage('This extension outcome file is invalid or exceeds the import limit.'); }
         }}/></label>
         <button onClick={() => { if (confirm('Delete every saved application from this browser?') && replace([])) { setMessage('Applications cleared.'); resetFilters(); setView('List'); } }}>Clear records</button>
-      </div><p className="muted">Exports contain private details. Keep them somewhere safe.</p>
+      </div><p className="muted">These exports contain private details. Back up messages separately in Inbox.</p>
     </details>
+    </>}
     <p role="status">{message}</p>
     <dialog ref={dialog} className="tr-editor" aria-labelledby="tr-title">
       <div className="tr-head"><h2 id="tr-title">{draft.id ? 'Edit application' : 'Add application'}</h2>

@@ -6,7 +6,13 @@
 
 Public browsing and document preparation work without an account. Resumes and answers stay local during preparation. The optional private owner service handles applications on Cloudflare only with the owner's permission.
 
-## Applying in 0.6.35 (local)
+## Local work for 0.6.36
+
+Tracker includes an [Inbox](USER_GUIDE.md) for messages that you import and link to applications on this device. It has no mailbox connection. An imported message never confirms delivery.
+
+The new [single-application protocol](EMPLOYER_PROTOCOL.md) has **zero live employers**. A controlled test employer accepts one explicitly approved application from the website and returns a receipt. This does not give the website permission to submit to commercial portals. The owner gate stays in place. See [test evidence](TEST_REPORT.md), [limitations](KNOWN_LIMITATIONS.md) and [discovery and cost analysis](DISCOVERY_AND_COSTS.md). Billing remains off.
+
+## Applying in 0.6.35 (production)
 
 - **Applicants** · Save the default resume and answers in Profile. Choose Apply on a direct job. Pick a tailoring mode, review missing facts and check the files. With the paired desktop extension, compatible Greenhouse, Lever and Ashby forms offer reviewed autofill. Pinpoint, Workday, SmartRecruiters and iCIMS require manual completion. Submit on the employer form and confirm the result in Tracker. No sign-in is needed. Review queue saves drafts only.
 - **Site owner** · [Owner verification](OWNER_SIGN_IN.md) protects the existing private application history, approved data and free browser allowance. After setup, Apply requests a cloud attempt with the approved original on eligible Greenhouse and Ashby jobs. Only simulations have verified this path. Choose Review before sending for job-specific documents instead. Follow the job status until a receipt appears. An accepted request may still need input.

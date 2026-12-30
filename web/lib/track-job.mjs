@@ -11,7 +11,7 @@ export const trackerStatuses = Object.freeze([
   'Interview completed','Offer received','Rejected','Withdrawn','Closed',
 ]);
 export const timelineKinds = Object.freeze({
-  created:'Record created', review:'Review saved', match:'Match saved',
+  intake:'Employer intake', created:'Record created', review:'Review saved', match:'Match saved',
   applicant:'Applicant report', extension:'Extension report', edited:'Record edited', progress:'Extension update', cloud:'Apply',
 });
 const eventLimit = 100;
@@ -201,7 +201,7 @@ export function recordReportedOutcome(url, report, jobId='') {
 
 // The owner's private service reports what it saw after pressing Submit. Only a
 // confirmation page becomes Applied. Never lower a later stage.
-export function recordOneTap(job, state, resumeName = '', updated = Date.now()) {
+export function recordOneTap(job, state, resumeName = '', updated = Date.now(), evidence = '') {
   const status = state === 'submitted' ? 'Applied' : state === 'unconfirmed' ? 'Submission unverified' : '';
   const target=applyTarget(job.applyUrl);
   if (!status || !target) return false;
@@ -221,8 +221,11 @@ export function recordOneTap(job, state, resumeName = '', updated = Date.now()) 
   if (item.pack?.confirmation || (item.pack && !(Date.parse(item.pack.at)<=when.getTime())) ||
       !canReceiveOutcome(item,when.toISOString())) return true;
   const method=['lever','workday'].includes(target.provider) ? 'Laptop report' : 'One-tap Apply';
+  const receipt=state==='submitted' && ['greenhouse','ashby'].includes(target.provider) &&
+    evidence===target.provider+'-receipt' && when.getTime()===updated
+    ? (target.provider==='greenhouse'?'Greenhouse':'Ashby')+' confirmation observed · '+when.toISOString() : '';
   return saveLocal('tracker',records.map(row => row === item
-    ? withTrackerEvent({...clearProgressFields(item),status,date:item.date || localDateKey(when),resume:resumeName || item.resume,method},'cloud') : row));
+    ? withTrackerEvent({...clearProgressFields(item),...(receipt && {receipt}),status,date:item.date || localDateKey(when),resume:resumeName || item.resume,method},'cloud') : row));
 }
 
 // Backfill a missing score only for a single, unchanged target. Do not replace

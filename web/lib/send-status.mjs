@@ -1,4 +1,4 @@
-import {active,states} from '../../cloud/request.mjs';
+import {active,cloudTarget,states} from '../../cloud/request.mjs';
 import {directDestination} from '../../extension/direct.mjs';
 import {progressDetails,validatePack} from './records.mjs';
 import {readTimeline} from './track-job.mjs';
@@ -21,8 +21,16 @@ export function trackerEvidence(row) {
   if(row.status==='Submission unverified') return 'No confirmation. Check for a receipt before trying again.';
   const history=readTimeline(row.timeline);
   if(row.status==='Applied') {
-    const event=history.findLast(entry=>entry.status==='Applied' && ['cloud','extension','applicant'].includes(entry.kind));
-    if(event?.kind==='cloud') return row.method==='Laptop report' ? 'Laptop report recorded' : 'Cloud result recorded in Tracker';
+    const event=history.findLast(entry=>entry.status==='Applied' && ['cloud','extension','applicant','intake'].includes(entry.kind));
+    if(event?.kind==='intake' && row.pack?.confirmation?.kind==='observed' && row.receipt &&
+        row.pack.confirmation.reference===row.receipt && row.pack.sourceUrl===row.url &&
+        row.pack.company===row.company && row.pack.title===row.title) return 'Employer receipt · '+row.receipt;
+    if(event?.kind==='cloud') {
+      if(row.method==='Laptop report') return 'Laptop report recorded';
+      const receipt=/^(Greenhouse|Ashby) confirmation observed · (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z)$/.exec(row.receipt);
+      if(receipt && receipt[1].toLowerCase()===cloudTarget(row.url)?.provider && Number.isFinite(Date.parse(receipt[2]))) return receipt[0];
+      return 'Cloud result recorded in Tracker';
+    }
     if(event?.kind==='applicant') return 'Reported by you';
     if(event?.kind==='extension' && row.pack?.confirmation) {
       try {

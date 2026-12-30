@@ -11,8 +11,9 @@ export function postingPage(value, {url,provider}) {
   if (now.origin !== want.origin || now.username || now.password) return '';
   const path = now.pathname.replace(/\/$/,''), form = want.pathname.replace(/\/$/,'');
   if (provider === 'ashby') {
-    if (path === form) return 'form';
     const job = form.replace(/\/application$/,'');
+    for(const key of ['jobId','job_id']) if(now.searchParams.getAll(key).some(value=>value!==job.split('/').at(-1))) return '';
+    if (path === form) return 'form';
     return [job,job+'/success',form+'/success',form+'/confirmation'].includes(path) ? 'receipt' : '';
   }
   if (provider !== 'greenhouse') return '';
@@ -261,7 +262,7 @@ export async function submitForm(page, data, {interruption,postingPage,formStamp
   page.setDefaultTimeout(5000);
   if (postingPage(page.url(),data) !== 'form') return {state:'changed'};
   const ashby = data.provider === 'ashby';
-  if (ashby && await page.locator('.ashby-application-form-success-container:visible').count()) return {state:'changed'};
+  if (ashby && await page.locator('.ashby-application-form-success-container').count()) return {state:'changed'};
   const button = page.locator({greenhouse:'form button[type=submit]',ashby:'.ashby-application-form-submit-button'}[data.provider]);
   if (await button.count() !== 1 || !await button.isEnabled()) return {state:'changed'};
   const stopped = await page.evaluate(interruption);
@@ -285,24 +286,35 @@ export async function submitForm(page, data, {interruption,postingPage,formStamp
     try {
       const url = page.url(), current = postingPage(url,data);
       if (!current) return {state:'unconfirmed'};
-      found = await page.evaluate(interruption) || await page.evaluate(ashby => {
+      const target = new URL(data.url);
+      const jobId = target.searchParams.get('token') || target.pathname.split('/').at(ashby ? -2 : -1);
+      found = await page.evaluate(interruption) || await page.evaluate(({ashby,receipt,jobId}) => {
         const seen = selector => [...document.querySelectorAll(selector)].find(el => el.getClientRects().length);
         if (seen('.ashby-application-form-failure-container') || /flagged as possible spam/i.test(document.body.innerText)) return 'refused';
         if (seen('[aria-invalid="true"],.helper-text--error,.error-message,.ashby-application-form-input-error-label')) return 'invalid';
-        if (ashby && seen('.ashby-application-form-success-container')?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) return 'submitted';
-        return '';
-      },ashby);
+        if (!ashby && !receipt) return '';
+        const panels = ashby ? document.querySelectorAll('.ashby-application-form-success-container') : [document.body];
+        if (!panels.length) return '';
+        const panel = panels[0];
+        // Neither a changed route nor a success class proves receipt. Check
+        // the whole page for conflicting signals, then visible text only.
+        const visible = el => el.getClientRects().length && !el.closest('[aria-hidden=true],[hidden],[inert]') &&
+          el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+        if (panels.length!==1 || !visible(panel) || seen('[data-afy]') ||
+            [...document.querySelectorAll('[data-job-id]')].some(el=>el.dataset.jobId!==jobId) ||
+            /\b(?:no|not|never|cannot|couldn.t|wasn.t|wasn’t|didn.t|haven.t|hasn.t|unsuccessful(?:ly)?|errors?|failed|failure|unable|invalid|rejected|pending|try again)\b/i.test(document.body.innerText))
+          return 'unconfirmed';
+        const ack = /^(?:thank(?:s| you) for (?:applying|your application)|(?:your )?application (?:has been |was )?(?:successfully )?(?:received|submitted)(?: successfully)?|we(?:['’]ve| have)? received your application)[.!]?$/i;
+        const walker = document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const node=walker.currentNode;
+          if (ack.test(node.data.replace(/\s+/g,' ').trim()) && visible(node.parentElement) &&
+              node.parentElement.innerText.split(/\n/).some(line=>ack.test(line.trim()))) return 'submitted';
+        }
+        return 'unconfirmed';
+      },{ashby,receipt:current==='receipt',jobId});
       if (page.url() !== url) continue;
-      if (!found && !ashby && current === 'receipt') {
-        // A route change alone can also land on an error page.
-        const receipt = await page.evaluate(() => {
-          const text = document.body.innerText.replace(/\s+/g,' ');
-          return !document.querySelector('form [data-afy]') &&
-            !/\b(?:error|failed|unable|rejected|not (?:received|submitted))\b/i.test(text) &&
-            /\b(?:thank(?:s| you) for (?:applying|your application)|(?:your )?application (?:has been |was )?(?:successfully )?(?:received|submitted)|we(?:'ve| have)? received your application)\b/i.test(text);
-        });
-        if (receipt && page.url() === url) return {state:'submitted'};
-      }
+      if (found==='submitted') return {state:found,confirmation:{provider:data.provider,url:data.url}};
     } catch { continue; /* The page is moving to its next address. */ }
     // A field can look invalid for a moment while the page sends the form.
     if (found === 'invalid') { if (++rejected < 5) continue; }

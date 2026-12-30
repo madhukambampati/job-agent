@@ -1,8 +1,21 @@
-# Employer application protocol v1
+# Employer application protocols
 
 **Current availability** — The release registry is empty. No real employer has authorized or validated this protocol. Existing Greenhouse, Lever, Ashby and other portal support remains supervised. AspirantsForYou does not operate a submission server.
 
 This interface is for employers that explicitly accept application packages through a dedicated, employer-controlled HTTPS intake. It needs no private API key, employer account, browser cookies or applicant password. An employer that requires any of those, an individual declaration, a signature, a login, a code, screening questions or a human challenge must keep the application on its manual workflow.
+
+## Single application from the website · v2, local prototype
+
+This is a proposed interface for a willing employer. Existing ATS domains do not implement it. **No public destination is enabled.** Follow the onboarding and revocation requirements below. The job publisher, extension intake and [website submission grant](web/lib/single-grants.mjs) require independent permission. The website grant has its own public approval reference for the same dedicated HTTPS origin and company, and expires no later than the underlying intake. A test build must never be published. The production policy remains same-origin while there are no grants.
+
+Use the exact path `/jobs/{published-job-id}/careerkit/single` on that employer's dedicated HTTPS origin. The employer must authorize the website origin for CORS, reject unintended origins and validate permission, volume, duplicates, job availability and allowed fields at submission. Never rely on CORS or a public approval reference as a credential. An employer requiring authentication must stop the public flow. No redirects, cookies, referrer, arbitrary callback URLs or executable response content are accepted.
+
+1. After local review, **Check employer requirements** requests the public job over GET. Return HTTP 200 and a flat JSON object containing only `version` (2), `job`, `company`, `title`, `approval`, `step` and `fields`. All metadata must match the release and posting. A ready response starts the ordered field array with `name` and `email`. Optional requests can include `tel`, `city`, `portfolio`, `notice`, `salary` and `start`. Each requested value is required. The website supplies its own questions and accepts no employer instructions. A step of login, register, verification, declaration, questions or closed stops the transfer. Unknown responses also stop it.
+2. The applicant reviews the destination and all requested answers. A trusted **Send application** click consumes one in-memory authorization within ten minutes. The website rechecks the requirements and current profile. A changed review, an origin without Web Locks, an ambiguous duplicate or an unavailable Tracker blocks sending. No background task, mailbox message, pasted job, review queue item or extension call can authorize this path.
+3. Before dispatch record an unverified attempt locally. Send one multipart POST with the random `attempt` UUID, `approval`, the requested fields, `resume` and `letter`. Each DOCX is limited to 1,000,000 bytes. The employer must enforce idempotency for the attempt and independently prevent repeated submissions by the same person for the same job across devices, lost responses and deleted records. Require a way to check an uncertain attempt with the employer.
+4. Only a matching HTTP 201 response containing exactly `version` (2), `job`, `attempt` and an employer-issued `receipt` can confirm success. The reference must be distinct from the attempt ID and pass the bounded reference validator. All responses must be UTF-8 application/json up to 4096 bytes. Requests time out after 15 seconds. After dispatch, interruption or any ambiguous reply retains **Submission unverified** and the attempt ID. Never retry on timeout. If Tracker changed during a successful send, preserve that edit and show the returned receipt for the applicant to retain.
+
+### Separate extension intake · v1
 
 ## Onboard an employer
 

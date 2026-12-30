@@ -1,6 +1,15 @@
 # Known limitations
 
-## 0.6.35 · Local candidate only
+## 0.6.36 · Local development
+
+- No employer has granted and validated the new browser submission protocol. A mock receipt proves client behavior only. Neither a public ATS hostname nor a public job feed enables this path. An approved employer sandbox, privacy review, idempotency validation and production authorization are outstanding.
+- Login, account registration, codes, human challenges and employer-specific declarations stop the public send. There is no automated sign-in or mailbox access. Existing owner verification remains private.
+- Private owner confirmation currently requires recognized English acknowledgment text and a matching form transition. Localized or changed layouts can leave a genuine submission unverified. A receipt panel, an email category or a button press alone cannot justify Sent.
+- The browser must be available and support secure Web Locks for an approved website send. Local duplicate records can be lost when clearing data, switching browsers or restoring old backups. An employer must enforce duplicates independently.
+- Inbox processes individually selected .eml files or raw messages. It does not connect to Gmail, Outlook or an agent mailbox. Common MIME layouts are supported. Encrypted mail, attachments, bulk mailbox formats and some character sets are unsupported. Classification uses English patterns and can be wrong. Message links are local, editable and can become orphaned. A receipt copied into local storage is not tamper-proof.
+- Website and browser costs are estimates. High-volume pricing, discovery licensing and commercial rollout are undecided.
+
+## 0.6.35 · Production
 
 - A website cannot fill another origin's form from a link. Even with the desktop extension the user must authorize the employer tab, approve field disclosure and submit there. No public employer intake is enabled. The approval for the owner's private cloud service does not cover visitors.
 - An outbound Vena link authorizes no form integration. Pinpoint is manual. Veeva can offer desktop assistance on recognized Lever routes, subject to site permission and recognizable form controls. Neither live employer has been tested for filling or delivery.
