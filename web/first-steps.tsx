@@ -10,7 +10,7 @@ function PairedSteps(){
   React.useEffect(()=>{
     const update=()=>setReady(setupReady());
     const sync=(event:StorageEvent)=>{
-      if(!event.key || ['careerkit:oneTap','careerkit:oneTapResume'].includes(event.key)) update();
+      if(!event.key || ['careerkit:oneTap','careerkit:oneTapResume','careerkit:profiles','careerkit:profile','careerkit:resumes','careerkit:defaultResumeId'].includes(event.key)) update();
     };
     window.addEventListener('storage',sync);
     window.addEventListener('pageshow',update);
@@ -24,7 +24,7 @@ function PairedSteps(){
       <strong>{ready?'Apply directly from Jobs':'Apply in one tap'}</strong>
       <small>{ready?'Tap 1-tap Apply on a supported job to submit with your saved resume and answers.':'Save your resume and answers once to apply from Greenhouse and Ashby job cards.'}</small>
     </div>
-    {ready?<a href="/application-tracker/">Check Tracker</a>:<a href="/one-tap/">Finish setup</a>}
+    {ready?<a href="/application-tracker/">Check Tracker</a>:<a href="/profile/#resume">Complete Profile</a>}
   </section>;
 }
 
@@ -42,7 +42,9 @@ export function FirstSteps({home=false,resume=preferredResume(readLocal('resumes
     ['Tap Apply','/apply/',sent],
   ] as const;
   return <section className="first-steps" aria-label="Get started">
-    <div><strong>Your next steps</strong><small><ShieldCheck size={14}/> Profile {percent}% · No account needed</small></div>
+    <div><strong>Your next steps</strong><small><ShieldCheck size={14}/> Profile {percent}% · No account needed</small>
+      {import.meta.env.VITE_OWNER_SIGN_IN==='true'&&<a href="/profile/#owner">Site owner · Enable direct Apply</a>}
+    </div>
     <ol>{steps.map(([name,href,done],i)=><li key={name}><a href={href} className={done?'done':''}>
       <span>{done?<><Check size={16}/><span className="rs-accessible">Complete</span></>:i+1}</span>{name}
     </a></li>)}</ol>

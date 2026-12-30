@@ -1,5 +1,12 @@
 # Known limitations
 
+## Private direct applications · 0.6.30 local candidate
+
+- A public browser cannot assume the owner’s identity. The file-free option requires a dedicated GitHub OAuth app, Worker configuration and explicit opt-in. It remains disabled until the owner approves setup. A private invitation still works.
+- One verified owner browser can use its own approved original file. Previously saved text cannot reconstruct it. Upload the original PDF or DOCX under 1 MB in Profile once after verification. A browser without local storage or with cookies blocked cannot complete the new verification path.
+- Older standalone approvals use separately saved contact details and a file. They remain independent of Profile unless replaced explicitly. Profile-bound approvals stop working if the active identity, saved details or selected resume changes.
+- The Cloudflare service can continue after successful queue admission only. Required personal questions, human checks, unavailable sites and free browser limits can stop an attempt. No real employer outcome was tested.
+
 ## Apply paths · 0.6.7 local build
 
 - No live employer hosts the approved [browser form receiver](EMPLOYER_FORM.md). The direct ATS links open in an independent site. Without a cooperating integration, the website prepares local details and files and the applicant completes the portal manually.

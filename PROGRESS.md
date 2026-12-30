@@ -2,13 +2,23 @@
 
 ## Current phase
 
-December 30, 2026 · 0.6.29 direct owner applications on `careerkit/migration`, local only. The last approved push was the 0.6.28 configuration update at 63590b6. Cloudflare and GitHub checks passed for that commit and the live 1-tap page returned HTTP 200. No live invitation was redeemed in testing.
+December 30, 2026 · 0.6.30 on `careerkit/migration`, local only. The previous application release was 0.6.29 at `34747de`. No live OAuth app, sign-in change, user pairing, application, Auto-apply activation or deployment in this change.
+
+- Completed the optional owner path through Profile, Jobs and Tracker. The site owner can verify one browser with GitHub when configured. No invitation file or private code entry in this path. The existing private invitation can open Profile and is consumed only with explicit activation. Public tools keep working without login.
+- One PDF or DOCX upload supplies both matching text and the explicitly approved original. Profile collects contact details, salary, notice and optional confirmations. Switching the active profile or changing the approved default disarms profile-bound submission. The existing separate setup remains identifiable for previously connected browsers.
+- The owner still taps once for each eligible Greenhouse or Ashby job. No extension or reviewed-pack step. The service can continue after the browser closes. A required answer, employer check or unsupported attachment may still stop it. Lever and Workday open the form. The schedule and its controls are unchanged.
+- Verified locally with synthetic data. All 515 Node tests passed. TypeScript, static build, asset budget and extension verification passed. A separate opt-in Chromium build rejected a forged return and wrong account, connected a simulated owner, accepted one approved PDF and took one Greenhouse card tap through a closed site to a confirmed Tracker record. Profile fit at 390 and 1320 CSS pixels. All eight controlled employer form scenarios passed. Chromium also passed the complete 1-tap, Profile, Workspace and Tracker test scripts. See TEST_REPORT.md.
+- Remaining gates include owner approval for configuration and the next push. Configure a dedicated OAuth application and Worker secrets only after approval, per OWNER_SIGN_IN.md. Keep the browser flag off until configured. Fetch and merge the branch before an approved push. Verify on the owner’s actual phone. Keep scheduled Auto-apply off until the owner checks one real result. Production verification, real submissions and the full cross-browser matrix remain untested.
+
+## Previous release · 0.6.29
+
+December 30, 2026 · Direct owner applications. Cloudflare and GitHub checks passed for the approved release. No live invitation was redeemed in testing.
 
 - Setup uses the owner's private invitation and a single device approval. No visible credential or manual code entry. Saved setup updates an open Jobs tab. A failed file change cannot silently apply the previous approval to a replacement file.
 - On a ready device the direct card sends the approved original resume and answers without going through the document editor, pack saving, extension or scheduled Auto-apply. Older validated Greenhouse links can resolve to the same hosted form. Duplicates across the card, detail and aliases are protected.
 - Recheck destination, scanned form, human checks and receipt identity. Keep the duplicate guard when a challenge appears after an attempted Submit. Status reads continue while visible with work in progress. Opening Tracker directly reconciles outcomes, including the original filename and service date, without uploading the local history.
 - Local checks passed on Node 24. TypeScript, all 505 Node tests, the build, extension verification and 335-file static budget passed. Vite still warns about the existing lazy PDF bundle. Local Chromium covered Tracker, workspace, the eight cloud form scenarios and the end-to-end 1-tap flow with synthetic data. Corrected a timing-dependent undo assertion to check the actual ten-second grace period.
-- Remaining work requires owner approval. Fetch and merge the remote branch, verify the merged result and push once only if approved. No production changes for 0.6.29 yet. Real device onboarding and a real employer outcome remain unverified. Keep Auto-apply off. Human checks, unsupported forms, duplicate warnings, unknown required answers and free limits can stop an application.
+- Real device onboarding and a real employer outcome remain unverified. Keep Auto-apply off. Human checks, unsupported forms, duplicate warnings, unknown required answers and free limits can stop an application.
 
 ## Previous configuration update · 0.6.28
 

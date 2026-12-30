@@ -9,13 +9,18 @@ Start at [Jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/). Use Job
 | **Manual** | Prepares editable documents and downloads | Open the listing, complete the form and submit |
 | **Copilot** on desktop Chrome | Opens a supported form and proposes fields and files | Authorize the tab, review the proposed values, fill and submit yourself |
 | **Local Autopilot** | Checks eligible listings and prepares a review queue | Set preferences, start the queue and review each application |
-| **1-tap Apply** on an owner-paired device | Sends to the private service for Greenhouse or Ashby, even if devices go offline after queuing | Confirm the original file and answers in Settings first. Check Applications for the actual outcome. |
+| **1-tap Apply** on an owner-paired device | Sends to the private service for Greenhouse or Ashby, even if devices go offline after queuing | Approve the original file and answers in Profile first. Check Applications for the actual outcome. |
 
 The private service has a free limit of 10 browser minutes a day. An application may need more answers or a manual check. Open **Applications** for those questions. The same posting stays blocked. A similar title at the same company requires **Apply anyway**. Keep Auto-apply off until you have verified a real outcome. Public browsing and local preparation need no account.
 
 ### Apply from a job card as the site owner
 
-**Set up once in each trusted browser.** Open your private invitation there and select **Connect this device**. Keep the invitation private. Save your original PDF or DOCX under 1 MB, contact details and answers. Check only true declarations. Read the permission to submit when you tap and enable it only if you agree. Saving does not apply. Keep scheduled Auto-apply off while testing a single job. To add another browser, use **1-tap Apply → Settings → Another device → Create link** from a connected browser.
+**Set up once per trusted browser**
+
+1. If your browser already shows **1-tap Apply**, keep using it. Otherwise, on installations with [owner verification](OWNER_SIGN_IN.md) enabled, open **Profile → Site owner → Verify with GitHub**. This checks the owner’s account once and returns to Profile. The private invitation is still an alternative. Open it only on a personal device.
+2. In **Profile**, upload your original PDF or DOCX under 1 MB. Confirm it as the default. If only text was saved on this browser, choose **Change resume** and upload the original here once.
+3. Check your first name, last name, email and phone. Review salary and notice under **Job preferences**. Under **Apply from Jobs**, select only true statements. Leave anything uncertain blank.
+4. Review the permission, tick it if you agree and choose **Save profile & enable 1-tap Apply**. Saving sends no application. Keep scheduled Auto-apply off while testing your first job.
 
 **For each eligible job**, use **Jobs → 1-tap Apply** on the card. This authorizes a real submission through your private Cloudflare service with the approved file and answers. You can close the site once the job is queued. You can skip the document editor, extension and local pack. If an employer requires a human check, another file or an unanswered declaration, the application will pause. Open **Tracker** to see results and any requests for your attention.
 

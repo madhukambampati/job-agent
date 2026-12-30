@@ -35,7 +35,7 @@ pastListeners.add(tell);
 let ready:boolean|undefined;
 function checkSetup(){ready=undefined;tell();}
 function onStorage(event:StorageEvent) {
-  if(!event.key || ['careerkit:oneTap','careerkit:oneTapResume','careerkit:oneTapKey'].includes(event.key)) checkSetup();
+  if(!event.key || ['careerkit:oneTap','careerkit:oneTapResume','careerkit:oneTapKey','careerkit:profiles','careerkit:profile','careerkit:resumes','careerkit:defaultResumeId'].includes(event.key)) checkSetup();
 }
 
 export function OneTapButton({job,notice,changed,applied=undefined as undefined|(()=>void),stillOpen=()=>true}) {
@@ -68,7 +68,7 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
   const send=async again=>{
     if(!jobs || sending.has(key) || !oneTapKey()) return;
     if(!stillOpen() || isExpired(job) || (isFollowedOpening(job) && !stillCurrent(job))){notice('That selection expired. Choose the job again.');return;}
-    if(!setupReady()){rememberTap(job);location.assign('/one-tap/');return;}
+    if(!setupReady()){rememberTap(job);location.assign('/profile/#resume');return;}
     sending.add(key);tell();
     try {
       const next=await apply(job,again);
@@ -81,7 +81,7 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
     } finally {sending.delete(key);tell();}
   };
   if(before?.kind!=='same' && !(ready??=setupReady())) return <div className="decision-action">
-    <a className="primary one-tap" href="/one-tap/" onClick={()=>rememberTap(job)}>Set up 1-tap Apply <ArrowRight size={16}/></a>
+    <a className="primary one-tap" href="/profile/#resume" onClick={()=>rememberTap(job)}>Set up 1-tap Apply <ArrowRight size={16}/></a>
     <small>Confirm your resume and answers first. Setup does not submit an application.</small>
   </div>;
   if(!jobs) return <span className="one-tap-state">Checking applications…</span>;

@@ -1,5 +1,15 @@
 # AspirantsForYou feature matrix
 
+## 0.6.30 · Personal browser setup
+
+| Capability | State | Evidence or limitation |
+| --- | --- | --- |
+| Owner verification without a file or code entry | Implemented and verified with a mock provider | Requires approval, dedicated OAuth app, Worker configuration and browser validation before live use |
+| One Profile upload and explicit permission to submit from Jobs | Verified in local Chromium | Requires first and last name, email, phone and the approved original PDF or DOCX under 1 MB |
+| Direct Greenhouse and Ashby forms | Synthetic verification only | A missing required answer pauses the application. Employer blocks and verification can require manual completion |
+| Protection against changing profiles or resume versions | Verified locally | Applies to Profile-bound approvals. Legacy standalone settings stay independent |
+| Public users, scheduled Auto-apply, Lever and Workday | Existing model retained | No mandatory sign-in, new scheduled behavior or new automatic portals |
+
 ## 0.6.29 · Apply directly from Jobs
 
 | Capability | State | Evidence or limitation |

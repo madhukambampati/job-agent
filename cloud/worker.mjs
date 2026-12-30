@@ -1,5 +1,6 @@
 import {fetchBoard,validBoard} from './boards.mjs';
 import {matchJob,validateRules} from './match.mjs';
+import {ownerSignIn} from './owner-auth.mjs';
 import {browserScript} from './form.mjs';
 import {entryId,historyLimit,matcher,mergeHistory} from './history.mjs';
 import {active,laptopReport,linkTitle,states,validateRequest} from './request.mjs';
@@ -65,6 +66,9 @@ export class ApplyQueue {
   async fetch(request) {
     const {pathname} = new URL(request.url), {method} = request;
     try {
+      if (pathname.startsWith('/cloud/owner/')) {
+        return ownerSignIn(request,this.env,this.storage,() => this.addDevice());
+      }
       if (method === 'POST' && pathname === '/cloud/pair') {
         const now = Date.now(), tries = (await this.storage.get('tries') ?? []).filter(at => at > now - 3_600_000);
         if (tries.length >= 20) return reply(429,{error:'Too many attempts. Try again in an hour.'});

@@ -11,6 +11,7 @@ import './resume-start.css';
 
 type Props = {
   shared?:boolean;
+  onOriginal?:(file:File,version:Version)=>void;
   versions:Version[];
   base:Version|null;
   onChange:(base:Version|null,versions:Version[])=>void;
@@ -157,7 +158,7 @@ export function confirmSharedUpload(item:Version,versions:Version[],profile:stri
   return saveDefaultResume(existing||item,item.name,versions,profile);
 }
 
-export default function ResumeStart({versions,base,onChange,shared=false}:Props) {
+export default function ResumeStart({versions,base,onChange,shared=false,onOriginal}:Props) {
   const [profile]=useState(activeProfileId);
   const [panel,setPanel] = useState<Panel>(null);
   const [paste,setPaste] = useState('');
@@ -210,7 +211,10 @@ export default function ResumeStart({versions,base,onChange,shared=false}:Props)
       if(request.current!==token) return;
       const item={id:'',name:resumeLabel(file.name).slice(0,80),text};
       const saved=shared ? confirmSharedUpload(item,versions,profile) : null;
-      if(saved) chooseResume(saved.next,saved.resumes);
+      if(saved) {
+        chooseResume(saved.next,saved.resumes);
+        onOriginal?.(file,saved.next);
+      }
       else chooseResume(item);
     } catch (cause) {
       const message=cause instanceof Error ? cause.message : 'Could not read that file.';
@@ -244,9 +248,9 @@ export default function ResumeStart({versions,base,onChange,shared=false}:Props)
         <strong title={base ? label : undefined}>{base ? label : <><span className="rs-long">Prepare applications with your resume</span><span className="rs-short">Your resume</span></>}</strong>
         <div>{reading ? 'Reading on this device…' : selected
           ? <><span>{preferred ? 'Default in this browser' : 'Saved in this browser'}</span><Updated item={selected}/></>
-          : <>{!base && <span className="rs-long">Drop a PDF, DOCX or TXT up to 5 MB · </span>}This tab only{!base && <span className="rs-long"> unless you save it</span>}</>}</div>
+          : <>{!base && <span className="rs-long">{onOriginal?'Direct Apply · PDF or DOCX under 1 MB':'Drop a PDF, DOCX or TXT up to 5 MB'} · </span>}This tab only{!base && <span className="rs-long"> unless you save it</span>}</>}</div>
       </div>
-      <span className="rs-accessible" id="rs-types">PDF, DOCX or TXT up to 5 MB. Your resume stays in this tab unless you save it.</span>
+      <span className="rs-accessible" id="rs-types">{onOriginal?'Direct Apply needs a PDF or DOCX under 1 MB.':'PDF, DOCX or TXT up to 5 MB.'} Your resume stays in this tab unless you save it.</span>
       <div className="rs-actions">
         {panel ? <button type="button" disabled={reading} onClick={()=>show(null)}>Cancel</button>
           : !base && !versions.length ? inputActions : <>

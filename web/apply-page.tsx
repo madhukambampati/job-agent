@@ -14,6 +14,7 @@ import {employmentLabel} from './lib/employment.mjs';
 import { readLocal } from './lib/local.mjs';
 import { activeProfileId } from './lib/resume-choice.mjs';
 import { activeProfile,readProfiles,saveActiveResumes } from './lib/profiles.mjs';
+import {pruneProfileSetup} from './lib/one-tap.mjs';
 import { applicationUrlLimit, isTracked } from './lib/track-job.mjs';
 import './apply-page.css';
 import AutoApply from './auto-apply';
@@ -81,6 +82,7 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
       if (active.id!==profile || JSON.stringify(active.resumes)!==JSON.stringify(versions)) throw new Error('Your profile or saved resume changed. Reload before editing it.');
       const defaultId=remove && active.defaultResumeId===next.id ? '' : !selected ? next.id : active.defaultResumeId;
       saveActiveResumes(directory,updated,defaultId);
+      if(selected) pruneProfileSetup(readProfiles());
     } catch(error) {
       setFileError(error instanceof Error && error.name==='Error'?error.message:'Browser storage is full or unavailable.');
       return;

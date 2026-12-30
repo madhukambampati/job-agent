@@ -77,3 +77,21 @@
 .pf-editor #resume .resume-start{margin-bottom:0}
 .pf-editor #preferences select{width:100%;max-width:100%;text-overflow:ellipsis}
 .pf-editor #resume a{display:inline-flex;align-items:center;min-height:44px}
+
+.pf-direct{scroll-margin-top:96px;border-color:var(--accent)}
+.pf-direct .check{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:14px 0}
+.pf-layout .pf-direct .check input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:0 0 auto;margin:2px 0}
+.pf-direct a{display:inline-flex;min-height:32px;align-items:center}
+.pf-direct details{margin-block:12px}
+.pf-editor :is(#owner,#contact){scroll-margin-top:96px}
+.pf-direct nav{display:flex;flex-wrap:wrap;gap:4px 18px}
+.pf-direct nav a{min-height:40px;font-size:.94rem;font-weight:650}
+.pf-onboarding .pf-editor>.pf-name{padding-block:12px}
+.pf-onboarding .pf-name p{display:none}
+.pf-onboarding .pf-name label{flex:1;display:flex;align-items:center;gap:12px}
+.pf-onboarding .pf-name input{flex:1}
+@media(max-width:880px){
+  .pf-onboarding aside{order:2}
+  .pf-onboarding .pf-direct{padding-block:12px}
+  .pf-onboarding .pf-direct h2{margin-bottom:6px}
+}

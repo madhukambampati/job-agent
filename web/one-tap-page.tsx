@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {FileText,Link2,ListChecks,Puzzle,Settings2,Smartphone,UserRound,Zap} from 'lucide-react';
-import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,pair,readResume,readSetup,resumeFile,saveAnswers,saveSetup,setupReady,states,watchDevice} from './lib/one-tap.mjs';
+import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,readResume,readSetup,resumeFile,saveAnswers,saveSetup,setupReady,states,watchDevice} from './lib/one-tap.mjs';
 import {useTapResults} from './use-tap-results';
 import {readApplicationPreferences} from './lib/job-preferences.mjs';
 import {cloudNote,OneTapButton} from './one-tap-button';
@@ -12,6 +12,10 @@ import {AutoApply} from './one-tap-auto';
 import {ApplyTiles} from './one-tap-overview';
 import {AlreadyApplied} from './one-tap-history';
 import {companyId,syncAuto} from './lib/one-tap-boards.mjs';
+import {readLocal} from './lib/local.mjs';
+import {OwnerFacts} from './owner-facts';
+import {ownerSignIn} from './owner-access';
+import Profile from './profile';
 import './dashboard.css';
 import './one-tap.css';
 
@@ -122,11 +126,12 @@ function Setup({saved:finished}) {
   // note about immigration never grants permission to answer a declaration.
   const [facts,setFacts]=useState<Record<string,any>>(()=>started?setup.facts:{salary:profile.salary,start:profile.notice,...setup.facts});
   const [resume,setResume]=useState(readResume); const [approved,setApproved]=useState(setup.approved); const [message,setMessage]=useState('');
-  const tick=(key,value,text)=><label className="check"><input type="checkbox" checked={facts[key]===value} onChange={e=>setFacts({...facts,[key]:e.target.checked?value:undefined})}/>{text}</label>;
   return <form className="ck-panel ot-setup" onSubmit={event=>{
     event.preventDefault();
     if(!resume){setMessage('Add your resume file.');return;}
-    if(!saveSetup(resume,{...readSetup(),person,facts,approved})){setMessage('The browser could not save this setup. Check your available storage.');return;}
+    const latest=readSetup();
+    if(JSON.stringify(latest.binding)!==JSON.stringify(setup.binding)){setMessage('Your profile changed. Reload before saving.');return;}
+    if(!saveSetup(resume,{...latest,person,facts,approved})){setMessage('The browser could not save this setup. Check your available storage.');return;}
     if(!approved){setMessage('Saved. Tick the last box to turn on 1-tap Apply.');saved();return;}
     setMessage(setupReady()?'Saved. 1-tap Apply is on.':'Check your name, email, phone and links.');saved();
   }}>
@@ -140,12 +145,7 @@ function Setup({saved:finished}) {
     <h3>Common questions</h3>
     <p>Tick only what is true. If you leave one blank, the app asks you for that job.</p>
     {(profile.authorization||profile.sponsorship)&&<p>From your Profile for review · {[profile.authorization,profile.sponsorship].filter(Boolean).join(' · ')}. Confirm the relevant statements below.</p>}
-    {tick('workCanada','Yes','I am legally authorized to work in Canada')}
-    {tick('sponsorship','No','I do not need visa sponsorship in Canada, now or in the future')}
-    {tick('livesCanada','Yes','I live in Canada')}
-    {tick('adult','Yes','I am 18 or older')}
-    {tick('workedBefore','No','I have never worked for the employers I apply to')}
-    {tick('consent',true,'Accept required privacy notices and “my answers are accurate” statements for me')}
+    <OwnerFacts facts={facts} setFacts={setFacts}/>
     {(profile.salary||profile.notice)&&<p>Profile · {[profile.salary,profile.notice].filter(Boolean).join(' · ')}. Check your answers before saving.</p>}
     <div className="ot-fields"><label>Salary expectation<input maxLength={240} placeholder="Example: 95000 CAD" value={facts.salary??''} onChange={e=>setFacts({...facts,salary:e.target.value})}/></label>
       <label>When can you start?<input maxLength={240} placeholder="Example: 2 weeks notice" value={facts.start??''} onChange={e=>setFacts({...facts,start:e.target.value})}/></label>
@@ -224,10 +224,8 @@ function Workspace() {
   },[]);
   // A count tile leads to its own group. An empty group has nothing to scroll to.
   useEffect(()=>{if(Object.hasOwn(spots,spot)&&!tabs.some(([id])=>id===spot)) document.getElementById(spot)?.scrollIntoView();},[spot,!results.jobs]);
-  if(!ready) return <>
-    <p className="notice">{selection?'We’ll check your selected job again after setup. ':''}Save your details once on this browser. Then tap <b>1-tap Apply</b> on a supported Greenhouse or Ashby job to send it. Saving does not send an application.</p>
-    <Setup saved={()=>{if(setupReady()){setReady(true);scrollTo(0,0);}}}/>
-  </>;
+  if(!ready) return <><a className="primary" href="/profile/#resume">Complete Profile</a><AutoApply turn={turn} changed={next}/></>;
+  const fromProfile=!!readSetup().binding && readLocal('oneTapAuto',{})?.on!==true;
   return <><div className="ot-tabs" role="group" aria-label="1-tap Apply">{tabs.map(([id,label,Icon])=><button key={id} aria-pressed={tab===id} onClick={()=>{setSpot(id);keep(id);scrollTo(0,0);}}><Icon size={17}/>{label}{id==='applications'&&!!needs&&<b aria-label={needs+' need you'}>{needs}</b>}</button>)}</div>
     <div hidden={tab!=='jobs'}>
       {!!needs&&<a className="notice ot-needs" href="#needs">{needs} {needs===1?'application needs':'applications need'} you. Open</a>}
@@ -235,48 +233,49 @@ function Workspace() {
       <JobList from={from} applied={next} omitKey={selection?.key}/><JobLink applied={next}/>
       <AutoApply turn={turn} changed={next}/></div>
     <div hidden={tab!=='applications'}><Applications results={results}/></div>
-    <div hidden={tab!=='settings'}><Setup saved={()=>setReady(setupReady())}/><CompanySettings from={from}/><DeviceLink/>
+    <div hidden={tab!=='settings'}>
+      {fromProfile?<section className="ck-panel"><h2>Apply from Jobs</h2>
+        <p>Uses the original resume and answers approved in Profile.</p>
+        <a href="/profile/#direct">Review or change approved details</a>
+        <button onClick={()=>{
+          const approved=readSetup();
+          if(!approved.binding || !saveSetup(readResume(),{...approved,approved:false})) {
+            alert('Could not turn off direct Apply. Reload and try again.');return;
+          }
+          location.replace('/profile/');
+        }}>Turn off 1-tap Apply</button>
+      </section>:<Setup saved={()=>setReady(setupReady())}/>}
+      <CompanySettings from={from}/><DeviceLink/>
       <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>Choose Open form and submit manually. The desktop extension can help fill supported fields.</p><a href="/help/#extension">Extension instructions</a></section></div></>;
 }
 
 export default function OneTapPage() {
   const connected=React.useSyncExternalStore(watchDevice,oneTapKey);
-  const [error,setError]=useState('');
   const [invite,setInvite]=useState('');
-  const [busy,setBusy]=useState(false);
-  // The invitation is never rendered or saved. Opening a link alone does
-  // not authorize this browser, upload a resume or send an application.
   React.useLayoutEffect(()=>{
     const open=()=>{
       const hash=location.hash;
       if(hash && !spotNow()) history.replaceState(null,'',location.pathname);
+      // Invitation stays only in this component until explicit Profile approval.
       if(!connected && /^#[\w-]{16,64}$/.test(hash)) setInvite(hash.slice(1));
     };
-    if(connected) setInvite('');
     open();
     window.addEventListener('hashchange',open);
     return ()=>window.removeEventListener('hashchange',open);
   },[connected]);
-  async function connect() {
-    if(busy || !invite || connected) return;
-    setBusy(true);setError('');
-    try{await pair(invite);}
-    catch(reason){
-      setError(/wrong or already used/i.test(reason.message) ? 'This link is invalid, expired or already used. Open a new private setup link.' : reason.message);
-    }finally{setBusy(false);}
-  }
+  if(invite) return <Profile invite={invite}/>;
+  if(connected && !setupReady() && readLocal('oneTapAuto',{})?.on!==true) return <Profile/>;
   return <div className="wrap ck-page ot-page"><div className="ck-title"><h1>1-tap Apply</h1></div>
     {connected ? <Workspace/> : <section className="ck-panel">
-      <h2><Smartphone size={18}/>{invite?'Connect this browser once':'Use your connected browser'}</h2>
-      {invite ? <>
-        <p>Only connect a browser you own. It will have access to your private applications. Next, save the resume and answers you want to send.</p>
-        <button type="button" className="primary" disabled={busy} onClick={connect}>{busy?'Connecting…':'Connect this device'}</button>
-        {error&&<p role="alert">{error}</p>}
+      <h2><Smartphone size={18}/> Apply directly from Jobs</h2>
+      {ownerSignIn ? <>
+        <p>Verify the owner once in Profile, then choose your resume and answers. You can browse and prepare applications without signing in.</p>
+        <a className="primary" href="/profile/#owner">Open Profile</a>
       </> : <>
-        <p>Automatic submission is private to the site owner. For first setup, open your private invitation in this browser.</p>
-        <p>Already connected elsewhere? On that device, go to <b>1-tap Apply → Settings → Another device → Create link</b> and open the link here within 10 minutes.</p>
+        <p>Automatic submission is private to the site owner. Open your private invitation to save your profile on this browser.</p>
         <a className="primary" href="/jobs/">Browse jobs</a>
       </>}
+      <p>Already connected elsewhere? On that device, go to <b>1-tap Apply → Settings → Another device → Create link</b> and open the link here within 10 minutes.</p>
     </section>}
   </div>;
 }

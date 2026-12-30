@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.6.29 · Local candidate · December 30, 2026
+## 0.6.30 · Local candidate · December 30, 2026
+
+- Added optional owner verification via GitHub in Profile. It stays off until configured and approved.
+- Combined owner activation, contact details, explicit screening choices and the original resume upload in Profile. Eligible job cards send on one deliberate tap.
+- Checked profile and resume changes before submission. Existing independent settings and the original invitation route remain usable.
+
+## 0.6.29 · Released · December 30, 2026
 
 - Replaced manual private-code entry with a one-time owner invitation. Connected Jobs tabs pick up setup changes automatically.
 - Kept supported Greenhouse and Ashby jobs ahead of scheduled Auto-apply settings. The card and detail share a pending action and update as the service works.

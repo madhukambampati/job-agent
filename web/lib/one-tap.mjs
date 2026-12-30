@@ -21,7 +21,7 @@ export function watchDevice(update) {
     window.removeEventListener('careerkit:device',sync);
   };
 }
-function setDevice(key) {
+export function setDevice(key) {
   if (!saveLocal('oneTapKey',key)) return false;
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('careerkit:device'));
   return true;
@@ -43,24 +43,82 @@ function reusable(entry) {
   const normalized=words.normalize('NFD').replace(/\p{M}/gu,'').replace(/[\p{Pd}\s]+/gu,' ');
   return !manualQuestion.test(words) && !manualQuestion.test(normalized) && !individual.test(normalized);
 }
-export function readSetup() {
-  const saved = object(readLocal('oneTap',{}));
-  let person = object(saved.person);
-  if (!saved.person) {
-    try {
-      const {bank,details} = activeProfile(readProfiles());
-      const known = {...details,...bank};
-      person = Object.fromEntries(['givenName','familyName','email','tel','linkedin','github','portfolio','city','province','country'].flatMap(key => known[key] ? [[key,known[key]]] : []));
-    } catch { person = {}; }
-  }
-  return {person,facts:object(saved.facts),answers:Array.isArray(saved.answers) ? saved.answers.filter(reusable) : [],approved:saved.approved === true};
+const savedSetup = () => object(readLocal('oneTap',{}));
+const answersFor = saved => Array.isArray(saved.answers) ? saved.answers.filter(reusable) : [];
+const fields = (source,keys) => Object.fromEntries(keys.flatMap(key => source[key] ? [[key,source[key]]] : []));
+const contacts = bank => fields(bank,['givenName','familyName','email','tel','linkedin','github','portfolio','city','province','country']);
+
+// Detect edits to a saved version without retaining a second copy of the
+// resume text or work permit notes. This checksum only detects changes
+// locally. The private service authenticates the owner separately.
+function version(text) {
+  let value=2166136261;
+  for (let i=0;i<text.length;i++) value=Math.imul(value ^ text.charCodeAt(i),16777619);
+  return [text.length,value];
 }
-export const readResume = () => { const file = readLocal('oneTapResume',null); return file?.name && file?.bytes ? file : null; };
+const resumeVersion = resume => JSON.stringify([resume.name,resume.updatedAt,version(resume.text)]);
+// Compare the actual profile ID, resume ID and approved contact fields.
+// Ignore unrelated changes such as search filters. This stays local.
+function profileBinding({id,bank,resumes,defaultResumeId}) {
+  const resume=resumes.find(item=>item.id===defaultResumeId) ?? (resumes.length===1 ? resumes[0] : null);
+  if (!resume) throw new Error('Save a default resume in Profile first.');
+  return {profileId:id,resumeId:resume.id,version:resumeVersion(resume),contact:contacts(bank),
+    name:bank.name,salary:bank.salary,notice:bank.notice,notes:version(JSON.stringify([bank.authorization,bank.sponsorship]))};
+}
+const sameBinding = (a,b) => JSON.stringify(a)===JSON.stringify(b);
+function matchesProfile(saved) {
+  if (!saved.binding) return false;
+  try { return sameBinding(saved.binding,profileBinding(activeProfile(readProfiles()))); }
+  catch { return false; }
+}
+export const setupBelongsToProfile = () => matchesProfile(savedSetup());
+// Existing standalone setups have their own deliberately approved file.
+const mismatched = saved => Object.hasOwn(saved,'binding') && !matchesProfile(saved);
+
+// Call only after a successful directory write. Switching profiles or default
+// versions disarms the approval, but deleting its owner or version removes it.
+export function pruneProfileSetup(directory) {
+  const {binding}=savedSetup();
+  if (!binding) return;
+  const owner=directory?.items.find(item=>item.id===binding.profileId);
+  const resume=owner?.resumes.find(item=>item.id===binding.resumeId);
+  if (resume && resumeVersion(resume)===binding.version) return;
+  localStorage.removeItem('careerkit:oneTap');
+  localStorage.removeItem('careerkit:oneTapResume');
+}
+
+export function profileSetup(profile, facts = {}, approved = false) {
+  const {bank}=profile;
+  const person=contacts(bank);
+  if (facts.province) person.province=facts.province;
+  const confirmed=fields(facts,['source','workCanada','sponsorship','livesCanada','adult','workedBefore','consent']);
+  if (bank.salary) confirmed.salary=bank.salary;
+  if (bank.notice) confirmed.start=bank.notice;
+  const binding=profileBinding(profile), saved=savedSetup();
+  return {binding,person,facts:confirmed,answers:sameBinding(binding,saved.binding) ? answersFor(saved) : [],approved:approved===true};
+}
+
+export function readSetup() {
+  const saved=savedSetup();
+  if (mismatched(saved) || !saved.person) {
+    let person={};
+    try { person=contacts(activeProfile(readProfiles()).bank); } catch { /* no usable profile */ }
+    return {person,facts:{},answers:[],approved:false};
+  }
+  return {person:object(saved.person),facts:object(saved.facts),answers:answersFor(saved),approved:saved.approved===true,
+    ...(saved.binding && {binding:saved.binding})};
+}
+export const readResume = () => {
+  if (mismatched(savedSetup())) return null;
+  const file=readLocal('oneTapResume',null);
+  return file?.name && file?.bytes ? file : null;
+};
 
 // A file replacement must never inherit a previous approval if the second
 // storage write fails. Disarm first and restore the prior setup on failure.
 export function saveSetup(resume,setup) {
-  const previous=readLocal('oneTap',null), file=readResume();
+  if (mismatched(setup)) return false;
+  const previous=readLocal('oneTap',null), file=readLocal('oneTapResume',null);
   if(!saveLocal('oneTap',{...setup,approved:false})) return false;
   if(!saveLocal('oneTapResume',resume)) {
     saveLocal('oneTap',previous);
@@ -84,7 +142,7 @@ export async function resumeFile(file) {
 }
 
 export function requestFor(job, setup = readSetup(), resume = readResume()) {
-  if (!setup.approved || !resume) throw new Error('Finish one-tap setup first.');
+  if (!setup.approved || !resume || mismatched(setup)) throw new Error('Finish one-tap setup first.');
   const clean = Object.fromEntries(Object.entries(setup.person).flatMap(([key,value]) => typeof value === 'string' && value.trim() ? [[key,value.trim()]] : []));
   const place = [clean.city,clean.province,clean.country].filter(Boolean).join(', ');
   const person = {...clean,name:[clean.givenName,clean.familyName].filter(Boolean).join(' '),...(clean.city && {location:place})};
@@ -224,6 +282,7 @@ export const recordFor = (job,jobs) => { const key = applyTarget(job?.applyUrl)?
 export {isTracked};
 
 export function saveAnswers(entries) {
+  if (mismatched(savedSetup())) return false;
   const setup = readSetup(), key = value => value.normalize('NFKC').toLowerCase().trim();
   const fresh = new Set(entries.map(item => key(item.question)));
   return saveLocal('oneTap',{...setup,answers:[...entries.filter(reusable),...setup.answers.filter(item => !fresh.has(key(item.question)))].slice(0,200)});

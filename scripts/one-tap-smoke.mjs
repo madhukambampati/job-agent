@@ -1,24 +1,17 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {PDFDocument} from 'pdf-lib';
 import {chromium,devices} from 'playwright';
 import worker,{ApplyQueue} from '../cloud/worker.mjs';
 import {ashby,greenhouse} from './cloud-fixtures.mjs';
+import {fixtureFeed,fixtureBrowser} from './one-tap-fixtures.mjs';
 import {starters} from '../web/lib/one-tap-boards.mjs';
 
 // The real Worker, page and form scripts together. Employer pages are synthetic.
 const base='http://127.0.0.1:4274', code=crypto.randomUUID(), shots=process.env.ONE_TAP_SHOTS;
 const preview=spawn('python3',['scripts/local-preview.py','--port','4274'],{stdio:'ignore'});
-const stamp=new Date().toISOString(),release='b'.repeat(24);
-const listing=(id,title,company,applyUrl,provider)=>({id,title,company,source:'StoreSignal fresh jobs sample',applyUrl,metadataOnly:true,directEmployer:true,description:'',skills:[],
-  sourceId:provider+':fixtureco:'+applyUrl.split('/').at(-1),verified:stamp,sourceSnapshot:stamp,posted:stamp,expiresAt:new Date(Date.parse(stamp)+48*3600_000).toISOString(),location:'Toronto, Canada',countries:['canada'],sponsorship:{status:'unknown'}});
-const lever='https://jobs.lever.co/fixtureco/11111111-2222-4333-8444-000000000009',jobs=[listing('six','QA Engineer in Test','FixtureCo',lever,'lever'),listing('one','QA Engineer','Fixture Co',greenhouse.url,'greenhouse'),listing('two','QA Automation Engineer','FixtureCo',ashby.url,'ashby')];
-const feed={release,refreshed:stamp,segments:{},indexes:{},workplaces:{}},files=new Map([['/feed/index.json',feed]]);
-for(const country of ['worldwide','canada']){
-  const path=release+'/'+country+'-1.json',index=release+'/'+country+'-search.json';
-  feed.segments[country]=[path];feed.indexes[country]=index;feed.workplaces[country]=['onsite'];
-  files.set('/feed/'+path,jobs);files.set('/feed/'+index,jobs.map(({description,...row})=>({...row,hasDescription:false,detailPath:path})));
-}
+const {files,lever,stamp}=fixtureFeed();
 
 const data=new Map();let alarmAt=null;
 const storage={get:async key=>structuredClone(data.get(key)),put:async(key,value)=>{for(const [k,v] of typeof key==='string'?[[key,value]]:Object.entries(key))data.set(k,structuredClone(v));},
@@ -42,19 +35,8 @@ let browser;
 try {
   for(let i=0;!(await fetch(base+'/').catch(()=>null));i++){if(i>40||preview.exitCode!==null)throw Error('No preview');await new Promise(done=>setTimeout(done,100));}
   browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,args:['--no-sandbox']});
-  const forms=new Map(),submits=[];
-  const env={PAIR_HASH:createHash('sha256').update(code).digest('hex'),BROWSER:{
-    async script(source,{sessionId}={}) {
-      if(!sessionId){sessionId=crypto.randomUUID();const cloud=await browser.newContext(),page=await cloud.newPage();
-        await cloud.route('**/*',route=>{const url=route.request().url();return route.fulfill({contentType:'text/html',body:url.includes('/fixtureco/jobs/400000')?greenhouse.html():url.startsWith(ashby.url)?ashby.html():''});});
-        forms.set(sessionId,{cloud,page});}
-      const {page}=forms.get(sessionId),result=await (0,eval)('('+source+')')({page});
-      if(result.state==='submitted'){
-        assert.equal(await page.evaluate(()=>window.submits),1,'one Submit per employer form');
-        submits.push(await page.evaluate(()=>window.sent));
-      }
-      return Response.json({success:true,result},{headers:{'cf-browser-session-id':sessionId,'cf-browser-target-id':'t'}});
-    },async closeSession(id){await forms.get(id).cloud.close();forms.delete(id);}}};
+  const {forms,submits,BROWSER}=fixtureBrowser(browser);
+  const env={PAIR_HASH:createHash('sha256').update(code).digest('hex'),BROWSER};
   const queue=new ApplyQueue({storage},env);env.QUEUE={idFromName:name=>name,get:()=>queue};
   const alarm=async()=>{alarmAt=null;await queue.alarm();assert.equal(forms.size,0,'every cloud browser is closed');};
 
@@ -93,6 +75,11 @@ try {
   assert.deepEqual(cloudCalls,[],'visitors never contact the private service');
   await page.evaluate(()=>localStorage.setItem('careerkit:profile',JSON.stringify({salary:'94000 CAD',notice:'3 weeks',authorization:'Check permit conditions',sponsorship:'Check with employer'})));
 
+  // Use an existing saved profile. Creating or switching the profile
+  // directory itself deliberately reloads other tabs to clear private drafts.
+  await page.goto(base+'/profile/');
+  await page.getByRole('button',{name:'Save profile',exact:true}).click();
+  await page.getByText(/Profile saved\./).waitFor();
   // Jobs can already be open when the owner uses an invitation in another tab.
   const openJobs=await context.newPage();
   await openJobs.goto(base+'/jobs/canada/');
@@ -106,33 +93,51 @@ try {
   assert.equal(await connection.locator('input').count(),0,'no code prompt without an invitation');
   assert.equal(await connection.getByRole('button',{name:/^Connect/}).count(),0);
   await page.goto(base+'/one-tap/#'+code);
-  await connection.getByRole('button',{name:'Connect'}).waitFor();
-  assert.equal(await connection.locator('input').count(),0,'no visible or hidden credential field');
+  await page.getByRole('heading',{name:'Apply directly from Jobs'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Connect this device'}).count(),0,'no extra connect screen');
   assert.equal(new URL(page.url()).hash,'','the invitation must leave the address bar before consent');
   assert.equal(await page.evaluate(value=>document.documentElement.outerHTML.includes(value),code),false);
   assert.deepEqual(cloudCalls,[],'opening the link cannot authorize pairing or contact the service');
-  await page.getByRole('button',{name:'Connect'}).click();
-  await page.getByRole('heading',{name:'One-time setup'}).waitFor();
-  assert.equal(new URL(page.url()).hash,'');
-  await openCard.getByRole('link',{name:'Set up 1-tap Apply'}).waitFor();
-  await page.goto(base+'/jobs/canada/');
-  await card('QA Engineer').getByRole('link',{name:'Set up 1-tap Apply'}).waitFor();
-  assert.equal(await card('QA Engineer').getByRole('button',{name:'1-tap Apply',exact:true}).count(),0);
-  assert.equal(cloudCalls.includes('POST /cloud/jobs'),false,'setup cannot send a job');
-  await card('QA Engineer').getByRole('link',{name:'Set up 1-tap Apply'}).click();
-  assert.equal(await page.getByLabel('Salary expectation').inputValue(),'94000 CAD');
-  assert.equal(await page.getByLabel('When can you start?').inputValue(),'3 weeks');
-  assert.equal(await page.getByRole('checkbox',{name:/authorized to work in Canada/}).isChecked(),false);
-  assert.equal(await page.getByRole('checkbox',{name:/do not need visa sponsorship/}).isChecked(),false);
-  await page.locator('input[type=file]').setInputFiles({name:'alex-example.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 fixture')});
+  assert.equal(await page.getByLabel('Salary expectation with currency').inputValue(),'94000 CAD');
+  assert.equal(await page.getByLabel('Notice period').inputValue(),'3 weeks');
+  const pdf=await PDFDocument.create();
+  pdf.addPage().drawText('Alex Example\nQA Engineer\nSkills\nPlaywright, SQL and automation tests');
+  const original=Buffer.from(await pdf.save());
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByLabel('Upload resume',{exact:true}).setInputFiles({name:'alex-example.pdf',mimeType:'application/pdf',buffer:original});
+  await page.locator('#direct').getByText('alex-example.pdf',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:oneTapResume')),null,'before approval only text stored');
   for(const [label,value] of [['First name','Alex'],['Last name','Example'],['Email','alex@example.com'],['Phone','4165550100'],['City','Toronto'],['Province','Ontario'],['Country','Canada']])
     await page.getByLabel(label,{exact:true}).fill(value);
+  await page.getByText('Optional answers for employer forms').click();
+  assert.equal(await page.getByRole('checkbox',{name:/authorized to work in Canada/}).isChecked(),false);
+  assert.equal(await page.getByRole('checkbox',{name:/do not need visa sponsorship/}).isChecked(),false);
   for(const name of [/authorized to work in Canada/,/do not need visa sponsorship/,/Accept required privacy/,/press Submit for me/]) await page.getByRole('checkbox',{name}).check();
   await shot('setup');
-  await page.getByRole('button',{name:'Save',exact:true}).click();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Profile fits a phone');
+  assert.deepEqual(cloudCalls,[],'all review stays local');
+  const enable=page.getByRole('button',{name:'Save profile & enable 1-tap Apply'});
+  await enable.click();
+  await page.waitForURL(base+'/jobs/');
   await openCard.getByRole('button',{name:'1-tap Apply',exact:true}).waitFor();
   assert.equal(navigations,0,'an existing Jobs tab updates without a reload');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:oneTapResume')).bytes)===original.toString('base64'),true);
+  assert.equal(cloudCalls.filter(item=>item==='POST /cloud/pair').length,1);
+  assert.equal(cloudCalls.includes('POST /cloud/jobs'),false,'Profile activation cannot send a job');
+  // An owner who disabled direct submission can reapprove from any eligible job.
+  await page.goto(base+'/one-tap/#settings');
+  await page.getByRole('button',{name:'Turn off 1-tap Apply'}).click();
+  await page.waitForURL(base+'/profile/');
+  await openCard.getByRole('link',{name:'Set up 1-tap Apply'}).waitFor();
   await openJobs.close();
+  await page.goto(base+'/jobs/canada/');
+  await card('QA Engineer').getByRole('link',{name:'Set up 1-tap Apply'}).click();
+  await page.waitForURL(base+'/profile/#resume');
+  assert.equal(await page.getByLabel('First name',{exact:true}).inputValue(),'Alex');
+  await page.locator('#direct').getByText('alex-example.pdf',{exact:true}).waitFor();
+  await page.getByRole('checkbox',{name:/press Submit for me/}).check();
+  await enable.click();
+  await page.waitForURL(base+'/one-tap/#jobs');
   const tab=name=>page.getByRole('group',{name:'1-tap Apply'}).getByRole('button',{name});
   for(const name of ['Jobs','Applications','Settings']) await tab(name).waitFor();
   const selected=page.getByRole('region',{name:'Selected job'});
@@ -182,7 +187,7 @@ try {
   // The website is closed while the service works.
   await page.goto('about:blank');await alarm();await alarm();
   assert.equal(submits.length,1);
-  assert.deepEqual(submits[0],{first:'Alex',last:'Example',email:'alex@example.com',phone:'4165550100',country:'Canada +1',work:'Yes',sponsor:'No',file:'alex-example.pdf',size:16});
+  assert.deepEqual(submits[0],{first:'Alex',last:'Example',email:'alex@example.com',phone:'4165550100',country:'Canada +1',work:'Yes',sponsor:'No',file:'alex-example.pdf',size:original.length});
   assert.doesNotMatch(JSON.stringify([...data]),/alex@example|4165550100/,'personal data is gone from the service');
 
   // Go straight to Tracker after reopening. It can read outcomes without

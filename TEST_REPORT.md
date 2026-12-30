@@ -1,5 +1,26 @@
 # AspirantsForYou · Owner 1-tap Apply
 
+## 0.6.30 · Profile to direct submission
+
+Local checks on December 30, 2026 with synthetic data. No actual provider credentials, owner pairing, employer contact, scheduled activation or production deployment.
+
+| ID | Preconditions and action | Expected and observed result | Evidence |
+| --- | --- | --- | --- |
+| OWNER-01 | Optional owner build, fresh browser. Open a forged return URL, choose a wrong identity and then the permitted identity | First two rejected. Only the verified browser receives a device key. No resume or application data goes to the simulated provider. | owner-login-smoke, owner-auth.test |
+| OWNER-02 | Verified browser, upload one synthetic PDF in Profile, explicitly approve and save | Browser enters Jobs with zero queued applications. No private invitation or code entry. No schedule created. | owner-login-smoke |
+| OWNER-03 | Tap one synthetic Greenhouse card and close the website | Request carries byte-identical PDF, one employer form submission, confirmation in Tracker. | owner-login-smoke |
+| OWNER-04 | Replay or expire a sign-in, change the account, scope or browser, try an unrelated origin, exhaust the configured limits | Invalid requests do not grant access. Rate limits and the existing device limit hold. | owner-auth.test |
+| OWNER-05 | Switch profile, change contact or resume, restore different text with a reused ID, delete a bound resume | Requests stop on mismatch. Removal clears the associated private original. Standalone approval stays independent. | owner-profile.test |
+| OWNER-06 | Check the verified Profile at 390 and 1320 CSS pixels | Both fit without horizontal overflow. The mobile setup puts upload and contact before profile management. | owner-login-smoke |
+
+TypeScript passed. A clean build of the staged code verified the extension and 334 static assets. Vite warned about chunks above 500 kB. Node passed 515 of 515. Six targeted Chromium scripts passed, including the optional owner build and the eight controlled form scenarios. The other four covered the original entry path, one-tap controls, past applications, Profile switching, filters, mobile layout, Tracker and local privacy. After a final text clarification for the upload limit and approval step, the optional browser flow, TypeScript, clean build and Node tests ran again. The full cross-browser and extension matrix was outside this run.
+
+An initial browser test used a fresh profile directory, which deliberately reloads other tabs when first saved. The cross-tab pairing regression now starts from an existing saved profile. The fresh-device test separately begins with an empty browser. The mock HTTP adapter also restores the transfer length Chromium normally computes after interception. These fixture corrections leave production request validation unchanged.
+
+Real OAuth app setup, the owner's phone and a real employer confirmation remain unverified. The production sign-in configuration is intentionally absent.
+
+## Prior 0.6.29 checks
+
 December 30, 2026 · Local 0.6.29 candidate. Synthetic data only. The Chromium tests use intercepted forms and a local Worker harness. No live pairing, submission or scheduling.
 
 | ID | Setup and action | Expected and observed result | Evidence |

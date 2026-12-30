@@ -64,7 +64,13 @@ The browser coordinates the batch with a single-run Web Lock. Individual attempt
 
 `cloud/worker.mjs` handles `/cloud/*` only. A paired device sends one validated job with the resume and answers. A SQLite Durable Object stores it, waits 10 seconds for an undo, and runs one browser at a time through the `BROWSER` binding. `cloud/form.mjs` reads the form, decides answers from saved values, uploads the resume and fills the fields. A second script presses Submit after the queue records the attempt. The queue deletes the personal data at the first outcome and keeps the job link, title, status and unanswered question text for 30 days, plus the job key that prevents a second application.
 
-The owner opens a single-use invitation in a trusted browser. The website removes the fragment, keeps the invitation only in memory and never renders a credential field. Only **Connect this device** exchanges it for a device key. A page visit, browser refresh or saving setup cannot enqueue a job. The repository holds only the first invitation’s SHA-256 hash, and the service stores only hashes of device keys. A paired device can create another link that works once within 10 minutes. The service returns no CORS headers and Worker logs stay off.
+### Owner verification and Profile in 0.6.30
+
+A private device key still protects the owner’s history, forms and free browser allowance. The default invitation path strips the URL fragment immediately and keeps the invitation in memory. It exchanges the invitation only on explicit Profile activation. A paired device can create a single-use invitation that expires after ten minutes.
+
+A separate, opt-in [GitHub owner verification path](OWNER_SIGN_IN.md) removes the invitation requirement for a new browser. Both the optional build control and the Worker configuration are off by default. The Worker validates a one-use browser challenge, the OAuth response and the configured numeric account ID before a browser can redeem a short-lived grant for a device key. No OAuth token enters site storage. The provider never receives job details or documents. Public browsing and reviewed preparation are independent of this option.
+
+Profile takes the original PDF or DOCX from the same successful import used to set the default text. Private activation needs explicit consent. The file, approved answers and local binding are saved in this browser. Backup imports cannot authorize an application. The binding checks the active profile and version, local change checksums and approved fields before each direct request. Local change detection is separate from server authorization. The previous standalone approval remains separate until the owner chooses a Profile replacement. Direct setup does not sync a new scheduled configuration, activate Auto-apply or queue a submission. A pending selection is revalidated for a deliberate tap.
 
 ### Direct submission and results in 0.6.29
 
