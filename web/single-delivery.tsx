@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {CheckCircle, ArrowUpRight, ShieldCheck, FileText, Send} from 'lucide-react';
-import {affectsReview,checkSingle,labels,sendSingle,stops,singlePack,suggestions} from './lib/single-delivery.mjs';
+import {affectsReview,checkSingle,deliverySupported,labels,sendSingle,stops,singlePack,suggestions} from './lib/single-delivery.mjs';
 import {activeProfileId} from './lib/resume-choice.mjs';
 import {readSession} from './lib/auto-session';
 import type {validatePack} from './lib/records.mjs';
@@ -13,7 +13,7 @@ export type SingleDraft={
   answers:{question:string,value:string}[],profileId:string,score:number|null,mode:string,current:()=>boolean,listedPay?:string
 };
 type Phase='loading'|'review'|'checking'|'sending'|'failed'|'sent'|'unverified';
-type Offer={fields:readonly string[],until:number};
+type Offer={fields:readonly string[],until:number,receiptCheck:boolean};
 const cleanError=(cause:unknown)=>cause instanceof Error ? cause.message : 'Could not complete the check. Nothing sent.';
 
 export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>void}) {
@@ -33,6 +33,10 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
     const ctrl=new AbortController();
     active.current=ctrl;
     const fail=(note:string)=>{setPhase('failed');setMessage(note);};
+    if (!deliverySupported()) {
+      fail('This browser cannot safely send an application. Open the site in a full browser tab or use the employer posting.');
+      return;
+    }
     function invalidate() {
       // Before sending, revoke stale reviews. Never cancel a POST to force
       // a retry. Once the request leaves, its receipt still matters.
@@ -70,8 +74,11 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
   const done=phase==='sent'||phase==='unverified';
   async function send(event:React.MouseEvent<HTMLButtonElement>) {
     const controller=active.current;
-    if (!event.isTrusted || !navigator.userActivation?.isActive || !controller || busy.current ||
-        !offer || missing.length || phase!=='review') return;
+    if (!event.isTrusted || !controller || busy.current || !offer || missing.length || phase!=='review') return;
+    if (!navigator.userActivation?.isActive) {
+      setInvalid('Choose Send application yourself in the active browser tab.');
+      return;
+    }
     try {singlePack(pack,offer.fields,values);}
     catch (error) {setInvalid(cleanError(error));return;}
     busy.current=true;
@@ -116,6 +123,7 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
         <span><FileText size={17}/> Cover-Letter.docx</span>
       </div>
       <p>The employer may process these files through its hiring platform and store your cover letter as text.</p>
+      {offer.receiptCheck && <p>Tracker can check for a delayed receipt in this tab for up to 24 hours. It won’t resend your files.</p>}
       <p id="sd-disclosure">Send these answers and both files to <strong>{job.company}</strong> for {job.title} once? You can’t undo this.</p>
       {invalid && <p role="alert">{invalid}</p>}
       <div className="sd-approval">

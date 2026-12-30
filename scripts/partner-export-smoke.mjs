@@ -12,6 +12,9 @@ import { resolveEmployer, validatePartners } from '../extension/employer-target.
 import { checkSingleDelivery } from './check-single-delivery.mjs';
 import { checkBrowserForm } from './check-browser-form.mjs';
 
+// Capture the paired build before the longer browser cases start. A local
+// rebuild can replace dist, but cannot change the ZIP under test mid-run.
+const zip=unzipSync(await readFile('dist/aspirantsforyou-extension.zip'));
 const partner = {origin:'https://hiring.example.test',company:'Test Workshop',approval:'TEST-1',expires:'2099-01-01T00:00:00.000Z'};
 const registry = validatePartners([partner],true);
 const registryModule = 'export const partners='+JSON.stringify([partner])+'; export const fixture=true;';
@@ -100,7 +103,6 @@ try {
   await checkSingleDelivery({assets,base,contact,marker,release,refreshed,detailPath,index,grant:single,opening});
   await checkBrowserForm({assets,base,contact,marker,release,refreshed,detailPath,index,webForm,
     opening:{...opening,company:webPartner.company,source:webPartner.company+' via AspirantsForYou (workshop2)',applyUrl:webPartner.origin+'/jobs/qa-123'}});
-  const zip=unzipSync(await readFile('dist/aspirantsforyou-extension.zip'));
   const manifest=JSON.parse(new TextDecoder().decode(zip['manifest.json']));
   const policy=manifest.content_security_policy;
   assert.match(policy.extension_pages,/connect-src http:\/\/127\.0\.0\.1:4173;/);

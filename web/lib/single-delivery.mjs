@@ -61,23 +61,27 @@ const docx='application/vnd.openxmlformats-officedocument.wordprocessingml.docum
 // Only a flat, bounded contract with a fixed list of factual keys is allowed.
 // No text supplied by an employer becomes a prompt, action or recipient.
 export function parseCheck(info,job,approval) {
-  if (!exactRecord(info,['version','job','company','title','approval','step','fields']) || info.version!==2 ||
+  const required=['version','job','company','title','approval','step','fields'];
+  const receiptCheck=info?.receiptCheck===true;
+  if (receiptCheck && info.step==='ready') required.push('receiptCheck');
+  if (!exactRecord(info,required) || info.version!==2 ||
     info.job!==job.sourceId || info.company!==job.company || info.title!==job.title ||
     info.approval!==approval || typeof info.step!=='string' || !Array.isArray(info.fields)) throw new Error(unavailable);
   if (Object.hasOwn(stops,info.step)) return {stop:stops[info.step]};
   const keys=info.fields;
   if (info.step!=='ready' || keys[0]!=='name' || keys[1]!=='email' || keys.length!==new Set(keys).size ||
     keys.some(key=>typeof key!=='string' || !Object.hasOwn(labels,key))) throw new Error(unavailable);
-  return {fields:Object.freeze([...keys])};
+  return {fields:Object.freeze([...keys]),receiptCheck};
 }
 
-async function exchange(job,signal,body) {
-  const url=endpoint(job);
+async function exchange(job,signal,body,checkingReceipt=false) {
+  const url=endpoint(job)+(checkingReceipt?'/receipt':'');
+  const headers={Accept:'application/json',...(checkingReceipt?{'Content-Type':'application/json'}:{})};
   const timeout=AbortSignal.timeout(15000);
   const combined=AbortSignal.any([signal,timeout]);
   const r=await fetch(url,{method:body?'POST':'GET',body,signal:combined,credentials:'omit',
-    referrerPolicy:'no-referrer',cache:'no-store',mode:'cors',redirect:'error',headers:{Accept:'application/json'}});
-  if (r.status!==(body?201:200) || r.url!==url || r.redirected || !r.body ||
+    referrerPolicy:'no-referrer',cache:'no-store',mode:'cors',redirect:'error',headers});
+  if (r.status!==(body&&!checkingReceipt?201:200) || r.url!==url || r.redirected || !r.body ||
       Number(r.headers.get('content-length'))>4096 ||
       !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(r.headers.get('content-type')??'')) {
     await r.body?.cancel();
@@ -108,7 +112,7 @@ export async function checkSingle(job,signal) {
     const result=parseCheck(await exchange(job,signal),job,grant.approval);
     if (result.stop) return result;
     if (singleTarget(job)!==grant) throw new Error(unavailable);
-    const review=Object.freeze({fields:result.fields,until:Math.min(Date.now()+10*60_000,Date.parse(grant.expires))});
+    const review=Object.freeze({fields:result.fields,receiptCheck:result.receiptCheck,until:Math.min(Date.now()+10*60_000,Date.parse(grant.expires))});
     requests.set(review,{grant,job});
     return review;
   } catch {throw new Error(unavailable);}
@@ -135,9 +139,11 @@ export function singlePack(pack,keys,values) {
   return validatePack({...pack,profile,answers});
 }
 
-export function validReceipt(result,id,attempt,approval) {
+export function validReceipt(result,id,attempt,approval,proof=undefined) {
   return exactRecord(result,['version','job','attempt','receipt']) && result.version===2 &&
-    result.job===id && result.attempt===attempt && validReceiptId(result.receipt,[id,attempt,approval]);
+    result.job===id && result.attempt===attempt && validReceiptId(result.receipt,[id,attempt,approval,proof]) &&
+    ![attempt,proof].some(value=>typeof value==='string' && value.length>=32 &&
+      result.receipt.toLowerCase().includes(value.toLowerCase()));
 }
 
 // Compare against storage again inside the lock. The profile ID alone can
@@ -214,20 +220,111 @@ export async function sendSingle({review,values,pack,files,score,signal,settings
   const fresh=await checkSingle(job,signal);
   requests.delete(fresh);
   if (fresh.stop) throw new Error(fresh.stop);
-  if (JSON.stringify(fresh.fields)!==JSON.stringify(review.fields)) throw new Error(recheck);
+  if (fresh.receiptCheck!==review.receiptCheck || JSON.stringify(fresh.fields)!==JSON.stringify(review.fields)) throw new Error(recheck);
+  // Bind lookup to the reviewed pack, not an editable application title or a
+  // user-supplied URL. No document content goes into the tab's lookup state.
+  const proof=review.receiptCheck ? crypto.randomUUID() : undefined;
+  const fingerprint=proof ? await packFingerprint(frozen) : '';
+  if (proof) body.append('proof',proof);
   return navigator.locks.request('careerkit-single-delivery',{ifAvailable:true},async lock=>{
     if (!lock) throw new Error('Another submission is in progress. Check Tracker first.');
     check();
     const pending=reserve(job,frozen,score,settings(),attempt);
+    const canRecover=proof && rememberLookup(pending,grant,attempt,proof,fingerprint);
     update('sending');
     let result;
     try {
       result=await exchange(job,signal,body);
-      if (!validReceipt(result,job.sourceId,attempt,grant.approval)) throw new Error(uncertain);
-    } catch {return {status:'unverified',message:uncertain+' Attempt ID '+attempt};}
+      if (!validReceipt(result,job.sourceId,attempt,grant.approval,proof)) throw new Error(uncertain);
+    } catch {
+      return {status:'unverified',message:uncertain+' Attempt ID '+attempt+(canRecover?
+        '. In this tab, use Check receipt in Tracker to look up this attempt without sending it again.':'')};
+    }
     const at=new Date().toISOString();
     let saved=false;
     try {saved=saveLocal('tracker',withReceipt(tracker(),pending,result.receipt,at));} catch { /* preserve the receipt onscreen */ }
+    if (saved && canRecover) forgetLookup(pending.id);
     return {status:'sent',reference:result.receipt,saved};
+  });
+}
+
+export function deliverySupported(win=globalThis) {
+  return !!(win.isSecureContext && win.self===win.top && win.navigator?.locks?.request &&
+    win.navigator.userActivation && win.crypto?.randomUUID && win.crypto.subtle?.digest &&
+    win.AbortSignal?.timeout && win.AbortSignal.any && win.AbortSignal.prototype?.throwIfAborted);
+}
+
+// An opaque, per-attempt proof is needed even if the attempt ID appears in a
+// report. Never export it or derive a recipient from a restored Tracker file.
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const lookupKey=id=>'careerkit:receipt-check:'+id;
+const lookupLifetime=24*60*60_000;
+async function packFingerprint(pack) {
+  const data=new TextEncoder().encode(JSON.stringify(pack));
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
+  return Array.from(hash,n=>n.toString(16).padStart(2,'0')).join('');
+}
+
+export function forgetLookup(id) {
+  try { sessionStorage.removeItem(lookupKey(id)); } catch { /* tab storage unavailable */ }
+}
+
+function rememberLookup(row,grant,attempt,proof,fingerprint) {
+  try {
+    const entry={url:row.url,approval:grant.approval,attempt,proof,fingerprint,
+      until:Math.min(Date.now()+lookupLifetime,Date.parse(grant.expires))};
+    sessionStorage.setItem(lookupKey(row.id),JSON.stringify(entry));
+    return true;
+  } catch {return false;}
+}
+
+function lookupFor(row) {
+  if (row?.status!=='Submission unverified' || row.method!=='Employer intake' || !row.pack ||
+      row.pack.sourceUrl!==row.url || row.pack.company!==row.company || row.pack.title!==row.title ||
+      row.pack.confirmation || row.receipt || readTimeline(row.timeline).at(-1)?.kind!=='intake') return;
+  const grant=partnerFor(grants,row.url,row.company);
+  if (!grant || grant.origin===globalThis.location?.origin) return;
+  try {
+    const data=JSON.parse(sessionStorage.getItem(lookupKey(row.id))||'null');
+    if (!data || !Number.isSafeInteger(data.until) || data.until<=Date.now()) {
+      if (data) forgetLookup(row.id);
+      return;
+    }
+    if (data.until>Date.now()+lookupLifetime || data.url!==row.url || data.approval!==grant.approval ||
+        !uuid.test(data.attempt) || !uuid.test(data.proof) || data.proof===data.attempt ||
+        !row.nextAction?.endsWith('Attempt ID '+data.attempt)) return;
+    const job=row.url.slice(grant.origin.length+'/jobs/'.length);
+    return {...data,grant,job};
+  } catch {return;}
+}
+export function canCheckReceipt(row) {
+  return deliverySupported() && !!lookupFor(row);
+}
+
+// This request can read one stored receipt. It cannot start an application,
+// reopen a form, upload files, update contact details or change employers.
+export async function checkReceipt(row,signal) {
+  const error='No matching receipt could be verified. Check with the employer before applying again.';
+  if (!canCheckReceipt(row)) throw new Error(error);
+  return navigator.locks.request('careerkit-single-delivery',{ifAvailable:true},async lock=>{
+    if (!lock) throw new Error('Another application check is in progress.');
+    const pending=tracker().filter(item=>item.id===row.id);
+    const selected=lookupFor(row);
+    const saved=pending.length===1 && lookupFor(pending[0]);
+    if (!selected || !saved || selected.attempt!==saved.attempt || selected.grant!==saved.grant ||
+        selected.url!==saved.url || await packFingerprint(pending[0].pack)!==saved.fingerprint ||
+        document.visibilityState!=='visible' || signal.aborted) throw new Error(error);
+    const {job,approval,attempt,proof}=saved;
+    const request=JSON.stringify({version:2,job,approval,attempt,proof});
+    try {
+      const result=await exchange({applyUrl:saved.url},signal,request,true);
+      const current=lookupFor(pending[0]);
+      if (signal.aborted || !current || current.proof!==proof || current.attempt!==attempt ||
+          !validReceipt(result,job,attempt,approval,proof)) throw new Error(error);
+      const rows=withReceipt(tracker(),pending[0],result.receipt,new Date().toISOString());
+      if (!saveLocal('tracker',rows)) throw new Error(error);
+      forgetLookup(row.id);
+      return result.receipt;
+    } catch {throw new Error(error);}
   });
 }

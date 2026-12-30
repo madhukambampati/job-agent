@@ -73,3 +73,25 @@ test('only one untouched bookmark can be upgraded, never a previous attempt disg
     assert.equal(canStart(job,[{...bookmark,...patch}]),false);
   }
 });
+
+test('receipt lookup is explicit and cannot be requested by extra employer instructions or a manual handoff',()=>{
+  assert.equal(parseCheck(good,job,approval).receiptCheck,false);
+  assert.equal(parseCheck({...good,receiptCheck:true},job,approval).receiptCheck,true);
+  for(const patch of [{receiptCheck:'yes'},{receiptCheck:false},{receiptCheck:true,url:job.applyUrl},{receiptCheck:true,step:'login'}])
+    assert.throws(()=>parseCheck({...good,...patch},job,approval));
+  const attempt=crypto.randomUUID(),proof=crypto.randomUUID();
+  for(const receipt of [proof,attempt,'id-'+proof.toUpperCase(),'id-'+attempt])
+    assert.equal(validReceipt({version:2,job:job.sourceId,attempt,receipt},job.sourceId,attempt,approval,proof),false);
+});
+
+test('receipt recovery refuses manual, imported and unknown attempts without an active employer grant',async()=>{
+  const {checkReceipt,canCheckReceipt,deliverySupported}=await import('../web/lib/single-delivery.mjs');
+  const tab={isSecureContext:true,navigator:{locks:{request(){}},userActivation:{}},crypto,AbortSignal};
+  assert.ok(deliverySupported(tab));
+  for(const patch of [{isSecureContext:false},{top:{}},{navigator:{}},{crypto:{}},{AbortSignal:{}}])
+    assert.equal(deliverySupported({...tab,...patch}),false);
+  const row={id:'test',method:'Employer intake',title:job.title,company:job.company,url:job.applyUrl,pack,status:'Submission unverified',
+    timeline:[{kind:'intake',at:pack.at,status:'Submission unverified'}]};
+  assert.equal(canCheckReceipt(row),false);
+  await assert.rejects(checkReceipt(row,new AbortController().signal),/No matching receipt/);
+});

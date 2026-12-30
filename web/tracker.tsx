@@ -19,6 +19,7 @@ import { employerPath, listingPath } from './lib/employer-path.mjs';
 import { recoverReview } from './lib/partner-export.mjs';
 import { validatePartners } from '../extension/employer-target.mjs';
 import { partners,fixture } from '../extension/partners.mjs';
+import {canCheckReceipt,checkReceipt,forgetLookup} from './lib/single-delivery.mjs';
 import './tracker.css';
 import ApplicationInbox,{useInbox} from './inbox';
 
@@ -108,6 +109,36 @@ function Evidence({item,owner}:{item:Application,owner?:OwnerJob}) {
     {receipt && receipt===item.receipt && <span className="tr-meta">{receipt}</span>}</> : null;
 }
 
+type ReceiptSaved=(reference:string)=>void;
+function ReceiptCheck({item,saved}:{item:Application,saved:ReceiptSaved}) {
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState('');
+  const active=useRef<AbortController|null>(null);
+  useEffect(()=>()=>{active.current?.abort();},[]);
+  if (!canCheckReceipt(item)) return null;
+  async function verify(event:React.MouseEvent<HTMLButtonElement>) {
+    if (!event.isTrusted || !navigator.userActivation?.isActive || active.current) return;
+    const controller=new AbortController();
+    active.current=controller;
+    setBusy(true);
+    setNotice('');
+    try {
+      const reference=await checkReceipt(item,controller.signal);
+      saved(reference);
+    } catch {
+      setNotice('No matching receipt verified. Keep this attempt unverified and check with the employer before applying again.');
+    } finally {
+      active.current=null;
+      setBusy(false);
+    }
+  }
+  return <div className="tr-check">
+    <small>Ask {item.company} for this attempt’s receipt. No documents or answers will be sent again.</small>
+    <button type="button" disabled={busy} onClick={verify}>{busy?'Checking receipt…':'Check receipt'}</button>
+    {notice && <small role="status">{notice}</small>}
+  </div>;
+}
+
 function ReadyActions({item,report}:{item:Application,report:Report}) {
   const [copyMessage,setCopyMessage]=useState('');
   let pack;
@@ -192,7 +223,7 @@ function shortDate(date:string) {
   return new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
 }
 
-function BoardCard({item,edit,report,owner}:{item:Application,edit:()=>void,report:Report,owner?:OwnerJob}) {
+function BoardCard({item,edit,report,owner,saved}:{item:Application,edit:()=>void,report:Report,owner?:OwnerJob,saved:ReceiptSaved}) {
   const review=canContinue(item) && !owner;
   const interview=item.status==='Interview scheduled' && item.interview && validTrackerDate(item.interview);
   return <div><button className="tr-card" onClick={edit}>
@@ -206,7 +237,7 @@ function BoardCard({item,edit,report,owner}:{item:Application,edit:()=>void,repo
     <Evidence item={item} owner={owner}/>
     {item.nextAction && <span className="tr-meta">Next · {item.nextAction}</span>}
     {review && <span className="tr-meta">Review details</span>}
-  </button>{review && <ReadyActions item={item} report={report}/>}</div>;
+  </button>{!owner && item.status==='Submission unverified' && <ReceiptCheck item={item} saved={saved}/>}{review && <ReadyActions item={item} report={report}/>}</div>;
 }
 
 export default function Tracker() {
@@ -285,6 +316,8 @@ export default function Tracker() {
       warn('Local storage is unavailable or full.');
       return false;
     }
+    const keep=new Set(next.map(item=>item.id));
+    for (const row of latest) if (!keep.has(row.id)) forgetLookup(row.id);
     setRecords(next);
     return true;
   }
@@ -329,6 +362,10 @@ export default function Tracker() {
       document.removeEventListener('careerkit:receipt',receive);
     };
   },[]);
+  function receiptSaved(reference:string) {
+    setRecords(readApplications());
+    setMessage('Employer receipt verified · '+reference+'. Tracker updated. No second application was sent.');
+  }
   const report:Report=(item,outcome)=>{
     const latest=readApplications();
     const current=latest.filter(row=>row.id===item.id);
@@ -465,6 +502,7 @@ export default function Tracker() {
         <td><span className="tr-mobile">Follow-up </span>{item.followup || '—'}</td>
         <td>
           <button onClick={() => editor(item)}><Pencil size={14}/> Edit</button>
+          {item.status==='Submission unverified' && !ownerFor(item) && <ReceiptCheck item={item} saved={receiptSaved}/>}
           {canContinue(item) && !ownerFor(item) && <ReadyActions item={item} report={report}/>}
         </td>
       </tr>)}</tbody></table></div>}
@@ -472,7 +510,7 @@ export default function Tracker() {
       const group = visible.filter(item => item.status === value);
       return group.length ? <section key={value} data-stage={value}>
         <h2>{value}<small>{group.length}</small></h2>
-        {group.map(item=><BoardCard key={item.id} item={item} edit={()=>editor(item)} report={report} owner={ownerFor(item)}/>)}
+        {group.map(item=><BoardCard saved={receiptSaved} key={item.id} item={item} edit={()=>editor(item)} report={report} owner={ownerFor(item)}/>)}
       </section> : null;
     })}</div>}
     {view === 'Calendar' && <div className="tr-month">

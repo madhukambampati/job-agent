@@ -880,7 +880,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         <button onClick={exit}>{prepared ? 'Back to queue' : 'Done'}</button>
     </div>}
     {!locked && <div className="sheet-foot">
-      {!prepared && !inTracker && !(external && draft) && <button disabled={busy || invalidLink} onClick={track}><ClipboardList size={15}/> Track application</button>}
+      {!directSend && !prepared && !inTracker && !(external && draft) && <button disabled={busy || invalidLink} onClick={track}><ClipboardList size={15}/> Track application</button>}
       {!prepared && draft && inTracker && report?.score != null && canSaveMatch(job,resumeName) &&
         <button disabled={busy} onClick={()=>{
           setTrackMessage(saveReviewMatch(job,resumeName,report.score)

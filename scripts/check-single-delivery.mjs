@@ -1,7 +1,10 @@
 // The Vite test build uses an isolated .test registry. Every request,
 // including the employer's response, is served inside this browser context.
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {openLeverStore} from '../integrations/lever-store.mjs';
 import {chromium} from 'playwright';
 import {unzipSync} from 'fflate';
 import {createLeverIntake} from '../integrations/lever-intake.mjs';
@@ -12,31 +15,48 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
   const policy=(await readFile('public/_headers','utf8')).split('\n')[1].split('Policy: ')[1]
     .replace("connect-src 'self';","connect-src 'self' "+grant.origin+"/jobs/;");
   try {
-    for (const scenario of ['accepted','lever approved','lever ambiguous','wrong receipt','disconnected','login','changed','profile reset']) {
+    for (const scenario of ['accepted','lever approved','lever ambiguous','lever lost response','unsupported browser','wrong receipt','disconnected','login','changed','profile reset']) {
       const context=await browser.newContext({viewport:{width:scenario==='accepted'?390:1280,height:850},serviceWorkers:'block'});
       context.setDefaultTimeout(18000);
       const errors=[],calls=[];
       let approved=false,allowCheck=false;
       const response=Promise.withResolvers();
-      const lever=scenario.startsWith('lever '), accepted=scenario==='accepted'||scenario==='lever approved';
+      const lost=scenario==='lever lost response';
+      const lever=scenario.startsWith('lever ');
+      let accepted=scenario==='accepted'||scenario==='lever approved';
       const reference=lever?'LEV-123':'TEST-123';
       const postingId='11111111-2222-4333-8444-555555555555';
       const events=[];
+      const directory=lever && await mkdtemp(join(tmpdir(),'test-employer-'));
+      const ledger=lever && {path:join(directory,'applications.sqlite'),identityKey:crypto.getRandomValues(new Uint8Array(32))};
+      let store=lever && openLeverStore({...ledger,create:true});
+      let lookups=0,proof;
       // The employer adapter runs here, outside the website. Only its provider
       // transport, permission records and custody of the test key are stubbed.
       const intake=lever && createLeverIntake({
         grant,website:base,job:opening.sourceId,title:opening.title,site:'workshop',postingId,region:'global',fixture:true,
         lookup:async()=>({postingId,title:opening.title,step:'ready',fields:['name','email','tel']}),
         allow:async()=>true,getKey:async()=>crypto.randomUUID(),
-        reserve:async({email})=>{
-          if(!approved||email!==contact.email||events.length) return false;
-          events.push('reserved');return true;
+        reserve:async args=>{
+          if(!approved||args.email!==contact.email||events.length) return false;
+          proof=args.proof;
+          assert.ok(proof && proof!==args.attempt);
+          events.push('reserved');
+          return store.reserve(args);
         },
-        record:async({status,receipt})=>{
-          events.push(status);return !accepted||receipt===reference;
+        record:async args=>{
+          events.push(args.status);
+          return store.record(args);
         },
+        getReceipt:async args=>store.getReceipt(args),
         transport:async(url,{method,body})=>{
           assert.equal(new URL(url).pathname,'/v0/postings/workshop/'+postingId);
+          if (method==='GET') {
+            assert.equal(url,'https://api.lever.co/v0/postings/workshop/'+postingId+'?mode=json');
+            assert.equal(body,undefined);
+            const hostedUrl='https://jobs.lever.co/workshop/'+postingId;
+            return Response.json({id:postingId,text:opening.title,hostedUrl,applyUrl:hostedUrl+'/apply'});
+          }
           assert.equal(method,'POST');assert.deepEqual(events,['reserved']);
           assert.equal(body.get('name'),contact.name);assert.equal(body.get('email'),contact.email);
           assert.equal(body.get('phone'),contact.tel);assert.equal(body.get('silent'),'true');
@@ -45,7 +65,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
           assert.ok(new TextDecoder().decode(xml).includes('Built tests in SQL'));
           events.push('sent to stub');
           await response.promise;
-          return Response.json(accepted?{ok:true,applicationId:reference}:{ok:true});
+          return Response.json(accepted||lost?{ok:true,applicationId:reference}:{ok:true});
         },
       });
       context.on('weberror',e=>errors.push(e.error().message));
@@ -53,6 +73,24 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
       await context.route('**/*',async route=>{
         const req=route.request(),url=new URL(req.url());
         try {
+          if (url.href===opening.applyUrl+'/careerkit/single/receipt') {
+            assert.ok(approved && lever && !accepted);
+            const headers=await req.allHeaders();
+            assert.ok(!headers.authorization && !headers.cookie && !headers.referer);
+            if (req.method()==='POST') {
+              const query=req.postDataJSON();
+              assert.deepEqual(Object.keys(query).sort(),['approval','attempt','job','proof','version']);
+              assert.equal(query.proof,proof);
+              lookups++;
+            } else assert.equal(req.method(),'OPTIONS');
+            const result=await intake(new Request(url,{method:req.method(),headers,body:req.postDataBuffer()}));
+            if (lost && req.method()==='POST' && lookups===1) {
+              assert.equal(result.status,200);
+              const other={...await result.json(),attempt:crypto.randomUUID()};
+              return route.fulfill({status:200,headers:Object.fromEntries(result.headers),json:other});
+            }
+            return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:await result.text()});
+          }
           if (url.href===opening.applyUrl+'/careerkit/single') {
             const headers={'Access-Control-Allow-Origin':base,'Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
             const sent=await req.allHeaders();
@@ -62,6 +100,10 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
             if(lever){
               assert.ok(req.method()==='GET'||approved);
               const result=await intake(new Request(url,{method:req.method(),headers:sent,body:req.postDataBuffer()}));
+              if (lost && req.method()==='POST') {
+                assert.equal(result.status,201);
+                return route.abort('connectionreset');
+              }
               return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:await result.text()});
             }
             if (req.method()==='GET') {
@@ -106,6 +148,8 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
         } catch (error) { errors.push(error.message.slice(0,210));return route.abort(); }
       });
       const page=await context.newPage();
+      if (scenario==='unsupported browser')
+        await page.addInitScript(()=>Object.defineProperty(navigator,'userActivation',{value:undefined}));
       await page.addInitScript(({contact,marker})=>{
         localStorage.setItem('careerkit:profile',JSON.stringify({...contact,city:marker,screening:'What is your earliest start date? | After graduation'}));
         localStorage.setItem('careerkit:resumes',JSON.stringify([{id:'example',name:'QA master',text:'Casey Example\nExperience\nBuilt tests in SQL and Python.',updatedAt:Date.now()}]));
@@ -120,10 +164,15 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
         await accurate.waitFor();
         assert.deepEqual(calls,[]);
         assert.ok(await button('Check employer requirements').isDisabled());
+        assert.equal(await button('Track application').count(),0);
         await accurate.check();
         allowCheck=true;
         await button('Check employer requirements').click();
-        if (scenario==='login') {
+        if (scenario==='unsupported browser') {
+          await dialog.getByText('Stopped before sending').waitFor();
+          await dialog.getByRole('link',{name:'Open employer posting'}).waitFor();
+          assert.deepEqual(calls,[]);assert.deepEqual(await tracker(),[]);
+        } else if (scenario==='login') {
           await dialog.getByText('Stopped before sending').waitFor();
           assert.match(await dialog.innerText(),/Sign in on the employer site/);
           assert.deepEqual(calls,['GET']);assert.deepEqual(await tracker(),[]);
@@ -163,10 +212,10 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
             await dialog.getByText(accepted?'Sent':'Submission unverified',{exact:true}).waitFor();
             assert.deepEqual(calls,['GET','GET','POST']);
             if (scenario==='accepted' && process.env.SINGLE_DELIVERY_SHOTS) await page.screenshot({path:process.env.SINGLE_DELIVERY_SHOTS+'/mock-receipt.png'});
-            const [record]=await tracker();
+            let [record]=await tracker();
             assert.equal(record.status,accepted?'Applied':'Submission unverified');
             assert.equal(record.receipt,accepted?reference:'');
-            if(lever) assert.deepEqual(events,['reserved','sent to stub',accepted?'submitted':'unverified']);
+            if(lever) assert.deepEqual(events,['reserved','sent to stub',accepted||lost?'submitted':'unverified']);
             else assert.equal(record.pack.answers[0].value,'After graduation');
             assert.equal(record.pack.profile.city,undefined);
             assert.equal(record.pack.confirmation?.reference,accepted?reference:undefined);
@@ -174,6 +223,39 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
             await page.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
             await page.getByText(opening.title,{exact:true}).first().waitFor();
             if(lever) {
+              const check=page.getByRole('button',{name:'Check receipt',exact:true});
+              assert.equal(lookups,0);
+              assert.ok(!JSON.stringify(record).includes(proof));
+              assert.ok(!await page.evaluate(p=>JSON.stringify(localStorage).includes(p),proof));
+              if (!accepted) {
+                // Simulate a restart of the employer process and browser reload.
+                store.close();
+                store=openLeverStore(ledger);
+                await page.reload();
+                await check.waitFor();
+                await check.evaluate(el=>el.click());
+                assert.equal(lookups,0);
+                await check.click();
+                if (lost) {
+                  // A receipt for a different attempt cannot repair this one.
+                  await page.getByText(/No matching receipt verified/).waitFor();
+                  assert.equal(lookups,1);
+                  assert.deepEqual(await tracker(),[record]);
+                  await check.click();
+                  await page.getByText('Employer receipt · '+reference,{exact:true}).waitFor();
+                  [record]=await tracker();
+                  assert.equal(record.pack.confirmation.reference,reference);
+                  assert.equal(record.status,'Applied');
+                  assert.equal(await check.count(),0);
+                  accepted=true;
+                } else {
+                  await page.getByText(/No matching receipt verified/).waitFor();
+                  assert.deepEqual(await tracker(),[record]);
+                }
+                assert.equal(lookups,lost?2:1);
+                assert.equal(events.filter(x=>x==='sent to stub').length,1);
+              } else assert.equal(await check.count(),0);
+              assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(key=>key.startsWith('careerkit:receipt-check:'))),!accepted);
               // A real mail import is a separate user decision. Even a message
               // that sounds conclusive cannot verify an ambiguous submission.
               const click=name=>page.getByRole('button',{name,exact:true}).click();
@@ -208,7 +290,14 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
       } catch (e) {
         console.error('Synthetic case',scenario,calls,errors,(await dialog.innerText({timeout:500}).catch(()=>'' )).slice(-380));
         throw e;
-      } finally {response.resolve();await context.close();}
+      } finally {
+        response.resolve();
+        await context.close();
+        if (store) {
+          store.close();
+          await rm(directory,{recursive:true,force:true});
+        }
+      }
     }
   } finally {await browser.close();}
 }

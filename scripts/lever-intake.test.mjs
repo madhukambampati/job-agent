@@ -21,7 +21,11 @@ function packet(attempt=crypto.randomUUID()) {
 function request(body,headers={},url=destination) {
   return new Request(url,{method:body?'POST':'GET',headers:{Origin:website,...headers},body});
 }
-function stub(overrides={}) {
+function posting(region='global') {
+  const hostedUrl='https://jobs.'+(region==='eu'?'eu.':'')+'lever.co/workshop/'+postingId;
+  return {id:postingId,text:title,hostedUrl,applyUrl:hostedUrl+'/apply'};
+}
+function stub(overrides={},readPosting) {
   const calls=[], records=[], attempts=new Set(), candidates=new Set();
   const options={
     grant,website,job,title,site:'workshop',postingId,region:'global',fixture:true,
@@ -40,6 +44,9 @@ function stub(overrides={}) {
     },
     ...overrides,
   };
+  const provider=options.transport;
+  if (provider) options.transport=(url,init)=>init.method==='GET'
+    ? (readPosting?readPosting(url,init):Response.json(posting(options.region))) : provider(url,init);
   return {handler:createLeverIntake(options),calls,records,attempts};
 }
 
@@ -172,4 +179,161 @@ test('Lever 429, failed provider, uncertain acknowledgment and record failure ne
   assert.equal((await handler(request(packet()))).status,503);
   assert.equal((await handler(request(packet()))).status,409);
   assert.equal(calls.length,1);
+});
+
+const statusUrl=destination+'/receipt';
+const query=()=>({version:2,job,approval:grant.approval,attempt:crypto.randomUUID(),proof:crypto.randomUUID()});
+function receiptRequest(info,headers={},url=statusUrl,signal) {
+  return new Request(url,{method:'POST',headers:{origin:website,'content-type':'application/json',...headers},
+    body:typeof info==='string'?info:JSON.stringify(info),signal});
+}
+const preflight=(method='POST',headers='content-type')=>new Request(statusUrl,{method:'OPTIONS',
+  headers:{origin:website,'access-control-request-method':method,'access-control-request-headers':headers}});
+
+test('Receipt check is optional and requires explicit POST CORS, disjoint authorization and a bounded exact request',async()=>{
+  const info=query();
+  assert.throws(()=>stub({getReceipt:true}));
+  assert.equal((await stub().handler(receiptRequest(info))).status,403);
+  const closed=stub({getReceipt:()=>null,lookup:()=>({postingId,title,step:'closed',fields:[]})});
+  assert.equal(Object.hasOwn(await (await closed.handler(request())).json(),'receiptCheck'),false);
+  let lookups=0;
+  const {handler,calls,records}=stub({getReceipt:()=>{lookups++;return null;}});
+  const check=await handler(request());
+  assert.equal((await check.json()).receiptCheck,true);
+  const allowed=await handler(preflight());
+  assert.equal(allowed.status,204);
+  assert.equal(allowed.headers.get('access-control-allow-origin'),website);
+  assert.equal(allowed.headers.get('access-control-allow-methods'),'POST');
+  assert.equal(allowed.headers.get('access-control-allow-headers'),'Content-Type');
+  assert.equal(allowed.headers.has('access-control-allow-credentials'),false);
+  for(const req of [preflight('GET'),preflight('POST','content-type, x-test'),preflight('POST','X-Any'),
+    receiptRequest(info,{Origin:'https://other.example.test'}),receiptRequest(info,{Authorization:'blocked'}),
+    receiptRequest(info,{Cookie:'blocked'}),receiptRequest(info,{'content-encoding':'gzip'}),
+    receiptRequest(info,{},statusUrl+'?foo=1'),receiptRequest(info,{},statusUrl+'/')]){
+    assert.equal((await handler(req)).status,403);
+  }
+  assert.equal((await handler(request(null,{},statusUrl))).status,405);
+  const raw=JSON.stringify(info);
+  for(const input of [{...info,job:'unknown'},{...info,approval:'other'},{...info,version:1},{...info,proof:undefined},
+    {...info,attempt:'bad'},{...info,proof:info.attempt},{...info,proof:['text']},{...info,extra:'anything'},
+    raw.replace('{','{"job":"other",'),raw+' '.repeat(1024),'bad json']) {
+    const response=await handler(receiptRequest(input));
+    assert.equal(response.status,400);
+    assert.deepEqual(await response.json(),{error:'Unable to verify this application.'});
+  }
+  assert.equal((await handler(receiptRequest(info,{'content-type':'text/plain'}))).status,400);
+  assert.equal((await handler(request(packet()))).status,400);
+  for(const proof of [info.attempt,'invalid']){
+    const body=packet(info.attempt);
+    body.set('proof',proof);
+    assert.equal((await handler(request(body))).status,400);
+  }
+  assert.equal(lookups,0);
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(records,[]);
+});
+
+test('Lever receipt checks read previously committed evidence only, never contact Lever, and hide proofs',async()=>{
+  const info=query();
+  let authorized=true, eligibility=0, keyRequests=0, reads=0, reserved, committed;
+  const {handler,calls}=stub({
+    allow:({operation})=>operation!=='receipt'||authorized,
+    lookup:()=>{eligibility++;return {postingId,title,step:'ready',fields};},
+    getKey:()=>{keyRequests++;return crypto.randomUUID();},
+    reserve:data=>{reserved=data;return true;},
+    record:data=>{committed=data;return true;},
+    getReceipt:({job,postingId,attempt,proof,approval})=>{
+      reads++;
+      return committed?.status==='submitted' && committed.job===job && committed.postingId===postingId &&
+        committed.attempt===attempt && reserved.proof===proof && reserved.approval===approval?committed.receipt:null;
+    },
+  });
+  const denied=await handler(receiptRequest(info));
+  assert.equal(denied.status,404);
+  assert.equal(eligibility,0);
+  assert.equal(keyRequests,0);
+  assert.equal(reads,1);
+  const body=packet(info.attempt);
+  body.set('proof',info.proof);
+  const result=await handler(request(body));
+  assert.equal(result.status,201);
+  assert.equal(calls[0].init.body.has('proof'),false);
+  assert.equal(Object.hasOwn(committed,'proof'),false);
+  const accepted={version:2,job,attempt:info.attempt,receipt:'LEVER-123'};
+  assert.deepEqual(await result.json(),accepted);
+  authorized=false;
+  assert.equal((await handler(receiptRequest(info))).status,429);
+  assert.equal(reads,1);
+  authorized=true;
+  for(const key of ['proof','attempt']){
+    const wrong=await handler(receiptRequest({...info,[key]:crypto.randomUUID()}));
+    assert.equal(wrong.status,404);
+    assert.deepEqual(await wrong.json(),{error:'Unable to verify this application.'});
+  }
+  const status=await handler(receiptRequest(info));
+  assert.equal(status.status,200);
+  assert.equal(status.headers.get('cache-control'),'no-store');
+  assert.deepEqual(await status.json(),accepted);
+  assert.equal(keyRequests,1);
+  assert.equal(eligibility,1);
+  assert.equal(calls.length,1);
+});
+
+test('Lever receipt checks stop on cancellation, revoked grants, ambiguous receipts and callback failures',async()=>{
+  const info=query();
+  for (const value of [null,{},info.proof,'PREFIX-'+info.proof,info.attempt,job,postingId,grant.approval,'pending']) {
+    const {handler,calls}=stub({getReceipt:()=>value});
+    const result=await handler(receiptRequest(info));
+    assert.equal(result.status,404);
+    assert.deepEqual(await result.json(),{error:'Unable to verify this application.'});
+    assert.deepEqual(calls,[]);
+  }
+  const expired=stub({getReceipt:()=>{throw Error('unexpected');},grant:{...grant,expires:'2000-01-01T00:00:00.000Z'}});
+  assert.equal((await expired.handler(receiptRequest(info))).status,403);
+  const abort=new AbortController();
+  let reads=0;
+  const {handler}=stub({getReceipt:()=>{reads++;abort.abort();return 'SAMPLE-123';}});
+  assert.equal((await handler(receiptRequest(info,{},statusUrl,abort.signal))).status,404);
+  assert.equal((await handler(receiptRequest(info,{},statusUrl,abort.signal))).status,503);
+  assert.equal(reads,1);
+  const unavailable=stub({getReceipt:()=>{throw new Error('sensitive detail '+info.proof);}});
+  const response=await unavailable.handler(receiptRequest(info));
+  assert.equal(response.status,503);
+  assert.deepEqual(await response.json(),{error:'Unable to verify this application.'});
+  const broken=stub({getReceipt:()=>null,transport:()=>Response.json({ok:true,applicationId:info.proof})});
+  const body=packet(info.attempt);
+  body.set('proof',info.proof);
+  assert.equal((await broken.handler(request(body))).status,502);
+  assert.equal(broken.records[0].status,'unverified');
+});
+
+test('verify the live Lever ID, site, title and published apply path before sharing any files',async()=>{
+  for (const region of ['eu','global']) {
+    let checks=0;
+    const {handler,calls,attempts}=stub({region},(url,init)=>{
+      checks++;
+      assert.equal(url,'https://api.'+(region==='eu'?'eu.':'')+'lever.co/v0/postings/workshop/'+postingId+'?mode=json');
+      assert.deepEqual(init.headers,{Accept:'application/json'});
+      assert.equal(init.redirect,'error');
+      assert.equal(init.credentials,'omit');
+      assert.equal(init.body,undefined);
+      return checks===1 ? Response.json(posting(region)) : new Response(null,{status:404});
+    });
+    assert.equal((await handler(request())).status,200);
+    assert.equal((await handler(request(packet()))).status,409);
+    assert.equal(checks,2);
+    assert.equal(calls.length,0);
+    assert.equal(attempts.size,0);
+  }
+  for (const reply of [
+    ...[{id:crypto.randomUUID()},{text:'Changed title'},{applyUrl:'https://elsewhere.test'},{hostedUrl:'https://elsewhere.test'},
+      {description:'x'.repeat(262145)}].map(patch=>()=>Response.json({...posting(),...patch})),
+    ()=>new Response('Bad JSON'),()=>new Response(null,{status:429}),()=>Response.redirect('https://other.test'),
+    ()=>{throw Error('Simulated outage');},
+  ]) {
+    const {handler,calls,attempts}=stub({getKey:()=>assert.fail()},reply);
+    assert.ok((await handler(request(packet()))).status>=400);
+    assert.equal(calls.length,0);
+    assert.equal(attempts.size,0);
+  }
 });
