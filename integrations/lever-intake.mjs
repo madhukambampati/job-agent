@@ -166,15 +166,16 @@ async function outcome(response,identifiers,key,signal,url,fixture) {
 // A current form policy must come from the employer. In addition, check
 // that the approved public posting still exists on the pinned Lever site.
 // Ignore all description content and never follow URLs from a response.
-async function verifyPosting(send,endpoint,manual,postingId,title,signal,fixture) {
+async function verifyPosting(send,endpoint,manual,postingId,title,signal,fixture,onPostingThrottle) {
   const url=endpoint+'?mode=json';
   const response=await send(url,{method:'GET',signal,credentials:'omit',redirect:'error',
     referrerPolicy:'no-referrer',cache:'no-store',headers:{Accept:'application/json'}});
-  if (response.status!==200 || response.redirected ||
-      (response.url!==url && !(fixture && !response.url)) ||
+  const pinned=!response.redirected && (response.url===url || (fixture && !response.url));
+  if (response.status!==200 || !pinned ||
       !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(response.headers.get('content-type')??'') ||
       Number(response.headers.get('content-length'))>262144) {
     void response.body?.cancel().catch(()=>{});
+    if (pinned && response.status===429 && onPostingThrottle && await onPostingThrottle()!==true) invalid();
     return false;
   }
   const raw=decode(await bounded(response.body,262144,signal));
@@ -197,7 +198,7 @@ async function verifyPosting(send,endpoint,manual,postingId,title,signal,fixture
 }
 
 export function createLeverIntake({grant,website,job,title,site,postingId,region,fixture=false,
-  lookup,allow,reserve,record,getKey,getReceipt,transport,scan,beforeDispatch}) {
+  lookup,allow,reserve,record,getKey,getReceipt,transport,scan,beforeDispatch,onPostingThrottle}) {
   const [partner]=validatePartners([grant],fixture);
   const web=new URL(website);
   if (web.origin!==website || website===partner.origin ||
@@ -208,6 +209,7 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
       typeof title!=='string' || !title.trim() || title.length>240 || /[\p{Cc}\p{Cf}]/u.test(title) ||
       [lookup,allow,reserve,record,getKey].some(fn=>typeof fn!=='function') ||
       [scan,beforeDispatch].some(fn=>typeof fn!=='function' && !(fixture && fn===undefined)) ||
+      (onPostingThrottle!==undefined && typeof onPostingThrottle!=='function') ||
       (getReceipt!==undefined && typeof getReceipt!=='function') ||
       (fixture ? typeof transport!=='function' : transport!==undefined)) throw new Error('Invalid employer configuration.');
   const send=fixture?transport:fetch;
@@ -215,12 +217,17 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
   const receiptCheck=typeof getReceipt==='function';
   const manual=hosting[region]+'/'+site+'/'+postingId+'/apply';
   const endpoint=api[region]+'/v0/postings/'+site+'/'+postingId;
-  const current=()=>Date.parse(partner.expires)>Date.now();
+  const expires=Date.parse(partner.expires);
+  const timeoutMs=10_000;
   const headers={'Access-Control-Allow-Origin':website,'Vary':'Origin','Cache-Control':'no-store',
     'Access-Control-Allow-Methods':'GET, POST','X-Content-Type-Options':'nosniff'};
   const receiptHeaders={...headers,'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Content-Type'};
 
   return async function intake(request) {
+    // A synchronous host callback or a SQLite lock can delay the abort timer.
+    // Check elapsed time directly before authorizing any further work.
+    const until=performance.now()+timeoutMs;
+    const current=()=>Date.now()<expires && performance.now()<until;
     const {method}=request;
     const checking=receiptCheck && request.url===destination+'/receipt';
     const policy=checking?receiptHeaders:headers;
@@ -236,7 +243,7 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
       return new Response(null,{status:204,headers:policy});
     }
     if (method!=='POST' && (checking || method!=='GET' || request.body)) return reply(405);
-    const deadline=AbortSignal.timeout(10_000);
+    const deadline=AbortSignal.timeout(timeoutMs);
     const signal=AbortSignal.any([request.signal,deadline]);
     const operation=checking?'receipt':method==='GET'?'requirements':'submit';
     const target={job,postingId,method,signal,operation};
@@ -244,6 +251,7 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
       signal.throwIfAborted();
       if (await allow({...target,headers:new Headers(request.headers)})!==true) return reply(429);
       signal.throwIfAborted();
+      if (!current()) return reply(403);
       const {company,approval}=partner;
       if (checking) {
         const query=await readLookup(request,job,approval,signal).catch(()=>null);
@@ -261,7 +269,7 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
       const ready=live.step==='ready' && ['["name","email"]','["name","email","tel"]'].includes(list);
       const step=ready?'ready':stops.includes(live.step)?live.step:'questions';
       const fields=ready?[...live.fields]:[];
-      if (ready && !(await verifyPosting(send,endpoint,manual,postingId,title,signal,fixture))) return reply(409);
+      if (ready && !(await verifyPosting(send,endpoint,manual,postingId,title,signal,fixture,onPostingThrottle))) return reply(409);
       if (!current() || signal.aborted) return reply(403);
       if (method==='GET') return reply(200,{version:2,job,title,company,approval,step,fields,
         ...(ready && receiptCheck?{receiptCheck:true}:{})});

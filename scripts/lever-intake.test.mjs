@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {unzipSync,zipSync} from 'fflate';
 import {createLeverIntake} from '../integrations/lever-intake.mjs';
+import {createLeverPilot} from '../integrations/lever-pilot.mjs';
 import {openLeverStore} from '../integrations/lever-store.mjs';
 import {renderApplicationDocx} from '../web/lib/document-layout.mjs';
 
@@ -430,12 +431,90 @@ test('Client disconnect during the authorized Lever POST preserves only a commit
   assert.equal(events.filter(item=>item==='forward').length,1);
 });
 
-test('employer pilot binds independent candidate, dispatch and read permissions with a paused SQLite ledger',async t=>{
-  const {createLeverPilot}=await import('../integrations/lever-pilot.mjs');
+function pilotSandbox(t) {
   const dir=mkdtempSync(join(tmpdir(),'synthetic-pilot-'));
-  const store=openLeverStore({path:join(dir,'applications.sqlite'),create:true,
-    identityKey:crypto.getRandomValues(new Uint8Array(32))});
-  t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true});});
+  const options={path:join(dir,'applications.sqlite'),identityKey:crypto.getRandomValues(new Uint8Array(32))};
+  const store=openLeverStore({...options,create:true}),operator=openLeverStore(options);
+  t.after(()=>{store.close();operator.close();rmSync(dir,{recursive:true,force:true});});
+  return {store,operator};
+}
+
+test('A host callback overrunning the intake deadline cannot dispatch before Node runs the abort timer',async t=>{
+  let clock=0;
+  t.mock.method(performance,'now',()=>clock);
+  const {handler,calls,records}=stub({beforeDispatch:()=>{clock+=10_001;return true;}});
+  const attempt=crypto.randomUUID();
+  assert.equal((await handler(request(packet(attempt)))).status,503);
+  assert.equal(calls.length,0);
+  assert.deepEqual(records,[{job,postingId,attempt,status:'unverified'}]);
+  assert.equal((await handler(request(packet(attempt)))).status,409);
+});
+
+test('Pilot cancels work interrupted by a brief pause before scan, reservation or dispatch',async t=>{
+  const {store,operator}=pilotSandbox(t);
+  const toggle=()=>operator.setPaused(true) && operator.setPaused(false);
+  let stage='metadata',sends=0,scans=0;
+  const handler=createLeverPilot({
+    store,grant,website,job,title,site:'workshop',postingId,region:'global',fixture:true,
+    lookup:()=>({postingId,title,step:'ready',fields}),allow:()=>true,scan:()=>{scans++;return true;},
+    getKey:()=>crypto.randomUUID(),
+    checkCandidate:()=>stage!=='eligibility' || toggle(),
+    authorizeDispatch:()=>stage!=='authorization' || toggle(),
+    transport:async(url,init)=>{
+      if(init.method==='GET') {
+        if(stage==='metadata') toggle();
+        return Response.json(posting());
+      }
+      sends++;
+      return Response.json({ok:true,applicationId:'TEST-PAUSE'});
+    },
+  });
+  assert.equal(operator.setPaused(false),true);
+  assert.equal((await handler(request(packet()))).status,400);
+  assert.equal(scans,0);
+  stage='eligibility';
+  assert.equal((await handler(request(packet()))).status,409);
+  assert.equal(store.health().pending,0);
+  stage='authorization';
+  assert.equal((await handler(request(packet()))).status,502);
+  assert.equal(store.health().unverified,1);
+  stage='new';
+  assert.equal((await handler(request(packet()))).status,409);
+  assert.equal(sends,0);
+  const fresh=packet();
+  fresh.set('email','fresh@example.test');
+  assert.equal((await handler(request(fresh))).status,201);
+  assert.equal(sends,1);
+});
+
+test('Pinned metadata throttling pauses the entire pilot before documents or claims',async t=>{
+  const {store,operator}=pilotSandbox(t);
+  let reads=0,scanned=0;
+  const handler=createLeverPilot({
+    store,grant,website,job,title,site:'workshop',postingId,region:'global',fixture:true,
+    lookup:()=>({postingId,title,step:'ready',fields}),allow:()=>true,
+    scan:()=>{scanned++;return true;}, getKey:()=>crypto.randomUUID(),
+    checkCandidate:()=>true,authorizeDispatch:()=>true,
+    transport:async(url,init)=>{
+      reads++;
+      assert.equal(init.method,'GET');
+      return Object.defineProperty(new Response(null,{status:429}),'url',{value:reads===1?url+'/unexpected':url});
+    },
+  });
+  assert.equal(operator.setPaused(false),true);
+  assert.equal((await handler(request())).status,409);
+  assert.equal(operator.paused(),false);
+  assert.equal((await handler(request(packet()))).status,409);
+  assert.equal(operator.paused(),true);
+  assert.equal((await handler(request())).status,429);
+  assert.equal((await handler(request(packet()))).status,429);
+  assert.equal(reads,2);
+  assert.equal(scanned,0);
+  assert.equal(operator.health().pending,0);
+});
+
+test('employer pilot binds independent candidate, dispatch and read permissions with a paused SQLite ledger',async t=>{
+  const {store}=pilotSandbox(t);
   let allowed=true,eligible=false,readable=false,dispatch=true,providerCalls=0,sends=0,inspected=0;
   let form=true;
   const route={

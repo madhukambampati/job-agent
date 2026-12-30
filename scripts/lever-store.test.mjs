@@ -30,6 +30,89 @@ const candidate=()=>({
   email:'Candidate@example.test',approval:'TEST-V2',
 });
 
+test('A pause invalidates outstanding dispatches across connections and restarts, even after reopening',t=>{
+  const {open}=sandbox(t);
+  const host=open(true),operator=open(),item=candidate();
+  assert.equal(operator.setPaused(false),true);
+  assert.equal(host.reserve(item),true);
+  assert.equal(operator.setPaused(true),true);
+  assert.equal(operator.setPaused(false),true);
+  host.close();
+  const restarted=open();
+  assert.equal(restarted.claimDispatch(item),false);
+  assert.equal(restarted.reserve({...item,attempt:randomUUID()}),false);
+  assert.equal(restarted.getReceipt(item),null);
+  assert.equal(restarted.health().pending,1);
+  const fresh=candidate();
+  assert.equal(restarted.reserve(fresh),true);
+  assert.equal(operator.claimDispatch(fresh),true);
+});
+
+test('An expired or future-dated pending reservation remains protected but cannot be dispatched',t=>{
+  const {open,path}=sandbox(t),host=open(true),item=candidate();
+  assert.equal(host.setPaused(false),true);
+  assert.equal(host.reserve(item),true);
+  const db=new DatabaseSync(path);
+  try {
+    for (const offset of [-11,60]) {
+      db.prepare('UPDATE applications SET created=unixepoch()+?').run(offset);
+      assert.equal(host.claimDispatch(item),false);
+      assert.equal(host.reserve({...item,attempt:randomUUID()}),false);
+      assert.equal(host.health().pending,1);
+    }
+  } finally { db.close(); }
+});
+
+test('A v0.6.39 control row upgrades paused without losing recent claims, evidence or the shared throttle',t=>{
+  const {open,path}=sandbox(t),store=open(true);
+  const old=candidate(),interrupted=candidate(),fresh=candidate();
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  assert.equal(store.setPaused(false),true);
+  assert.equal(store.reserve(old),true);
+  assert.equal(store.claimDispatch(old),true);
+  assert.equal(store.record({...old,status:'submitted',receipt:'PRIOR-1'}),true);
+  assert.equal(store.reserve(interrupted),true);
+  store.close();
+  const db=new DatabaseSync(path);
+  try { db.exec('ALTER TABLE dispatch_control DROP COLUMN epoch'); }
+  finally { db.close(); }
+  const migrated=open();
+  assert.equal(migrated.paused(),true);
+  assert.equal(migrated.getReceipt(old),'PRIOR-1');
+  assert.equal(migrated.setPaused(false),true);
+  assert.equal(migrated.reserve(fresh),true);
+  assert.equal(migrated.claimDispatch(fresh),false);
+  now+=1000;
+  assert.equal(migrated.claimDispatch(interrupted),false);
+  assert.equal(migrated.reserve({...interrupted,attempt:randomUUID()}),false);
+  assert.equal(migrated.claimDispatch(fresh),true);
+});
+
+test('Shared throttling invalidates admissions and pending slots but preserves an in-flight result',t=>{
+  const {open}=sandbox(t),a=open(true),b=open();
+  const sent=candidate(),blocked=candidate(),pending=candidate(),checking=candidate();
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  assert.equal(a.setPaused(false),true);
+  const signal=new AbortController().signal;
+  assert.equal(a.paused(signal),false);
+  for (const item of [sent,blocked,pending]) assert.equal(a.reserve(item),true);
+  assert.equal(a.claimDispatch(sent),true);
+  now+=1000;
+  assert.equal(b.claimDispatch(blocked),true);
+  assert.equal(b.record({...blocked,status:'rate-limited'}),true);
+  assert.equal(a.paused(),true);
+  assert.equal(a.record({...sent,status:'submitted',receipt:'SENT-1'}),true);
+  assert.equal(b.getReceipt(sent),'SENT-1');
+  assert.equal(b.setPaused(false),true);
+  now+=1000;
+  assert.equal(a.reserve({...checking,signal}),false);
+  assert.equal(a.claimDispatch(pending),false);
+  assert.equal(a.reserve({...checking,signal:new AbortController().signal}),true);
+  assert.equal(a.claimDispatch(checking),true);
+});
+
 test('Lever ledger pauses by default, shares one dispatch slot per second and pauses on rate limits across processes',t=>{
   const {open,path}=sandbox(t);
   const a=open(true),b=open(),one=candidate(),two=candidate(),three=candidate();
