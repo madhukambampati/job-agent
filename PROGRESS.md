@@ -2,6 +2,17 @@
 
 ## Current phase
 
+December 30, 2026 · 0.6.40 on `careerkit/migration`. Local code and isolated demonstrations only. Auto Apply remains deferred.
+
+- **Applicant workflow.** A reviewed send can recover a matching receipt on the same screen or in Tracker, without posting the application again. Manual fallback offers optional local document storage and explicit outcome reporting. Exact posting history is rechecked before a private request. URLs with aliases and later stages point to history without inheriting a receipt.
+- **Host and mail.** The Lever pilot invalidates stale approvals across operator pauses, enforces the dispatch deadline and pauses on metadata throttling. Outlook checks that the MIME item corresponds to the selected headers. Replies and active filters cannot silently assign an unrelated application.
+- **Review queue.** The older simulation denied the matching worker. Local matcher failures now stop with a distinct message, while transient feed failures retain bounded retries. The isolated samples exercise saved filters, three reviews and no send.
+- **Validation.** TypeScript, build, extension checks, 660 tests and eleven targeted Chromium scripts passed. [Test details](TEST_REPORT.md) distinguish mocked provider tests from the synthetic GUI.
+- **Defects and limits.** Missing upstream evidence, expired tab proof or changed records can still require manual reconciliation. No recipient or Outlook integration is enabled in the public build. Large chunks still trigger a Vite warning.
+- **Next task.** With separate authorization, validate one employer-designated test posting, its durable receipt and cross-channel duplicates in a non-hiring sandbox. Obtain separate approval for a dedicated Microsoft mailbox pilot. See [external prerequisites](INTEGRATION_VALIDATION.md) and the [paused upgrade procedure](RELEASE_OPERATIONS.md). No live test or rollout has run.
+
+## Previous phase
+
 December 30, 2026 · 0.6.39 on `careerkit/migration`, local readiness checks only. The separate interactive preview remains on synthetic 0.6.38. Auto Apply stays deferred.
 
 - **Completed.** Single-write pending Tracker records, upfront storage checks, manual documents when permitted, stricter receipt provenance and reuse checks, note-safe receipt recovery and expiry cleanup. The optional employer-side Lever pilot starts with a paused ledger and requires external policy checks, scanning, eligibility, shared capacity and independent receipt permission.

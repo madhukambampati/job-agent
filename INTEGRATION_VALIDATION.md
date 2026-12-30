@@ -1,10 +1,16 @@
-# One application and its Inbox · local 0.6.39
+# One application and its Inbox · local 0.6.40
 
 **No live employer or Microsoft mailbox has been verified.** Keep public delivery and the Microsoft option off until their respective checks pass. These are independent decisions. Neither needs Auto Apply. Never send an application, an email, a password or a verification code to test a release.
 
-The [offline operations runbook](RELEASE_OPERATIONS.md) covers baseline comparison, monitoring, staging isolation and rollback. [Gmail](GMAIL_SCOPE.md) is separate. The 0.6.38 demo deliberately uses a fictional employer contract with questions such as notice period. The real Lever adapter covers name, email and optional phone only.
+The [offline operations runbook](RELEASE_OPERATIONS.md) covers baseline comparison, monitoring, staging isolation and rollback. [Gmail](GMAIL_SCOPE.md) is separate. The isolated preview uses a fictional employer contract with questions such as notice period. The real Lever adapter covers name, email and optional phone only.
 
 ## What works without a new account
+
+For an independently authorized posting, review both files, check the employer’s requirements and answer any missing supported fields. **Send application** approves only this attempt. On **Submission unverified**, keep the original tab open. Where offered, **Check receipt** works on that screen or in Tracker for up to 24 hours, subject to earlier expiry. It checks stored evidence without sending the documents again. Do not resubmit an unresolved attempt. If lookup is unavailable, use the attempt ID with the employer.
+
+For a question, verification or sign-in that requires a human, download the reviewed documents. **Save documents in Tracker** is optional. It keeps the files locally without the screening answers, reserves a handoff against the limits and enables **Already submitted?** after manual completion. Only report an outcome you observed. A personal report stays distinct from an employer receipt. A closed job has no handoff.
+
+**Review queue** only ranks and drafts. Browser restrictions that prevent the local matching worker from running now stop the check immediately. Open the site in a secure full tab or choose an individual job. Keep the restrictive network policy intact. The old 0.6.38 synthetic harness explicitly blocked all workers. A normal build permits same-origin workers.
 
 Anyone can review application materials locally. An ordinary Lever or Pinpoint link, including the Veeva and Vena examples, leads to a manual application. Preparing documents, opening a form, filling fields or saving a draft does not establish delivery. The applicant can import an original exported message through **Tracker → Inbox → Sync messages**, include it, select its category and job and choose **Save selected**. The Inbox never promotes an application to Applied.
 
@@ -18,6 +24,7 @@ npm test
 npm run build
 node scripts/per-job-readiness.mjs
 node scripts/partner-export-smoke.mjs
+node scripts/autopilot-smoke.mjs
 node scripts/mail-provider-smoke.mjs
 node scripts/inbox-smoke.mjs
 node scripts/inbox-folder-smoke.mjs
@@ -36,7 +43,7 @@ The default-disabled check rejects new grants or a mailbox callback until its po
 3. The employer supplies a current form-policy lookup, authorization for each operation, abuse controls, upload scanning, account-wide rate limits and a durable candidate/attempt reservation. Use the [paused pilot wrapper](integrations/lever-pilot.mjs) with one shared private persistent local volume. The employer must control the general request policy, candidate and cross-channel duplicate check, malware scan, final capacity and authorization checks, and receipt policy. A provider key alone is insufficient. An employer that needs a cookie, sign-in or extra question must stay manual under this protocol. Check existing ATS applications from every other intake separately. Do not rely on CORS or an email match alone. Stop if any required field is outside the reviewed contract, if a human check is needed or if the listing changed. The optional receipt endpoint must have independent authorization.
 4. Agree the exact job route, published feed, cross-origin policy and grants in [EMPLOYER_PROTOCOL.md](EMPLOYER_PROTOCOL.md). A source record in `scripts/partner-boards.mjs`, an intake permission in `extension/partners.mjs` and a separate web permission in `web/lib/single-grants.mjs` must all agree. The shared registry affects extension permissions too. This requires a separate security review before release. Never turn a public jobs.lever.co link into permission. Rebuild the test bundle in isolation only after explicit authorization.
 5. Only with new permission, use a stand-alone HTTPS tab and synthetic data in that sandbox. From Jobs, choose the exact test job, review both documents, check requirements, correct a missing phone number if requested and approve **Send application** once. Have the employer independently confirm exactly one sandbox application ID, the selected posting, expected answers, resume bytes and converted cover letter text. Compare the ID to Tracker. Retain only redacted evidence. A 200, a network request, a matching email or a success banner alone fails this check.
-6. Drop the response after the employer commits acceptance in a second isolated test. Use **View in Tracker → Check receipt** in the original tab. Verify that an added note survives. Then separately verify that a changed application, attempt or status prevents reconciliation. The employer must see a lookup and zero additional ATS sends. Verify that a mismatched receipt, a missing ID, expiry, double-click, restart, closure, throttling and a revoked grant cannot create another application. Independently check the provider's own records if no committed ID exists. Never retry to probe the outcome.
+6. Drop the response after the employer commits acceptance in a second isolated test. Choose **Check receipt** in Apply or use **View in Tracker → Check receipt** in the original tab. Verify that an added note survives. Then separately verify that a changed application, attempt or status prevents reconciliation. The employer must see a lookup and zero additional ATS sends. Verify that a mismatched receipt, a missing ID, expiry, double-click, restart, closure, throttling and a revoked grant cannot create another application. Independently check the provider's own records if no committed ID exists. Never retry to probe the outcome.
 
 ## Mailbox pilot
 

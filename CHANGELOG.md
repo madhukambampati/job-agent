@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.40 · Local, unpublished
+
+- Added receipt checks in Apply and an optional local record for a manual handoff. Protected pending outcomes against unrelated extension imports and checked for previous attempts again before an owner request.
+- Hardened employer pause, throttling and admission deadlines. Added regression coverage for the complete employer pilot wrapper through Tracker using a stub provider.
+- Bound selected Outlook mail to the returned headers, tightened quoted-reply suggestions and removed implicit links to a filtered application.
+- Stopped repeated feed reads on local matching failures. Public send permissions and Outlook remain disabled. Auto Apply is deferred.
+
 ## 0.6.39 · Local, unpublished
 
 - Stage one approved application and its no-retry marker as one local Tracker update. Preserve receipt checks across notes and distinguish the source of confirmation.

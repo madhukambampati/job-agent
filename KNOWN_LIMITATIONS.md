@@ -1,5 +1,12 @@
 # Known limitations
 
+## 0.6.40 · Local validation only
+
+- A saved handoff is a draft. Only an approved employer and a usable receipt can complete the dedicated submission path. No public employer or Outlook access is enabled. The private owner path has no new live evidence.
+- Recover a lost response in the original tab while its proof and the employer’s authorization remain valid. A missing upstream receipt, altered record, expired proof or closed tab may require the employer to reconcile the attempt. Never resend to find out.
+- Local duplicate guards cannot observe separate devices, erased history or applications on another platform. A shared employer ledger and cross-channel candidate check are required. A pause cannot recall a request that already left the employer host.
+- Mail metadata checks reduce mix-ups but cannot verify identity. Unusual encodings and forwarded formats may require manual review or an exported message. Review queue requires a functioning local module worker. Opening a single job remains available independently.
+
 ## 0.6.39 · Release blocked for live integrations
 
 - No employer is enabled for public sends. A Lever URL alone is insufficient. Vena, Veeva and other ordinary listings retain manual or assisted completion. Private owner flows have not been live-validated here.

@@ -1,5 +1,30 @@
 # AspirantsForYou · Application verification
 
+## 0.6.40 · Local, December 30, 2026
+
+All candidate records and messages were fictional. Employer, owner and Microsoft operations used controlled fixtures. No live deployment, account, authorization grant, mailbox read or actual delivery was tested.
+
+| Check | Evidence | Result |
+| --- | --- | --- |
+| DEV40 | TypeScript no-emit and full Node suite. 660 passed, 0 failed, 0 skipped, 0 cancelled. | Pass |
+| BUILD40 | Static build and MV3 integrity and budget checks. 347 files. Non-fatal large-chunk warning. | Pass |
+| OPS40 | Repeated offline audit matched the expected digest. Zero grants and no Outlook configuration. The release-only check correctly refused a loopback extension. | Pass |
+| HOST40 | Temporary SQLite databases and a stub Lever transport. Earlier ledger upgrades paused, cross-process stop and reopen, aged claims, long callbacks, rate limits, evidence retention and recovery. | Pass |
+| APP40 | Browser suite included 16 individual outcomes through a dedicated test employer. Explicit approval, inline offline check then recovery, worker restart, wrong proof or receipt, missing receipt, login handoff and local draft, limits and concurrent changes. The complete pilot wrapper ran for Lever. Exactly one application POST in each loss case. | Pass |
+| PROOF40 | The new regression initially accepted an extension result against an intake attempt. It now rejects that change. Aliased URLs, same-length edits to Tracker and changed prior stages still block duplicate requests. | Pass |
+| MAIL40 | Stub Graph consent, identity mismatch, paging, substituted content, restricted body selection and cancellation. Local mail and folder import, links, deduplication and deletion. No Tracker mutation from a message. | Pass |
+| QUEUE40 | Forced blocked worker in Chromium. One manifest read, specific local error, no additional handoff. Ordinary feed failure retries remain bounded. | Pass |
+| UI40 | Independent Chromium contexts on 0.6.40 at 1280 and 390 px, plus 0.6.39 at 390 px. Canada QA preferences produced three reviews, zero mock sends before approval, recovery, unresolved attempt, three categorized sample messages, duplicate prevention and namespace-specific reset. | Pass |
+| ISO40 | One clean browser reproduced three worker policy violations in 0.6.38. Resetting the 0.6.40 fixture preserved both earlier saved queues. Returning to 0.6.39 with saved Canada QA filters produced three drafts and no sends. Each walkthrough used only local GET requests. | Pass |
+
+Targeted scripts run with local Chromium and isolated fixtures were `scripts/partner-export-smoke.mjs`, `scripts/mail-provider-smoke.mjs`, `scripts/autopilot-smoke.mjs`, `scripts/inbox-smoke.mjs`, `scripts/inbox-folder-smoke.mjs`, `scripts/tracker-smoke.mjs`, `scripts/reset-smoke.mjs`, `scripts/owner-documents-smoke.mjs`, `scripts/cloud-form-smoke.mjs`, `scripts/direct-smoke.mjs`, `scripts/dispatch-smoke.mjs`. This run covered targeted Chromium scenarios. Other browsers and hosted providers require separate validation.
+
+The first preview harness called the old Inbox import signature. The corrected harness supplies only in-memory synthetic .eml files. A test during the fixture server restart was discarded and rerun. The versioned GUI uses a simulated employer contract. The separate pilot tests use the actual server code with stubbed provider responses. Neither establishes live compatibility.
+
+- Static artifact digest `38a43e2d2ab1f53fbbef82c82bdefdf20388fd34e604c1228b5ab62c55fb24b8`
+- Loopback extension digest `efeba152b1f353cfd5d1d26fc6d6dd3dd1cdb8be2f42268c1e80e3331295ae55`
+- External gates remain [blocked](INTEGRATION_VALIDATION.md). No production delivery result is inferred.
+
 ## 0.6.39 · Local, December 30, 2026
 
 All applicant data, messages, provider replies and employment scenarios were synthetic. Owner form tests used fixtures. The Outlook pop-up and provider were stubbed. Real owner authentication was not exercised. No real grant, mailbox, job application, message, paid service, public deployment, hosted monitoring or hosted CI run was used. The 0.6.38 interactive preview is a separate artifact with its own local and tab storage. It does not exercise the new build.

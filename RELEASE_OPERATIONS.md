@@ -4,6 +4,12 @@
 
 ## Preflight and change detection
 
+### Upgrading the employer pilot from 0.6.39
+
+For an approved host only, stop every writer, retain the operator pause, take a transactionally consistent private snapshot and test its restoration offline. Reopening the earlier control table upgrades it paused and consumes unused pending dispatches. Reconcile unresolved attempts and verify retained receipts, candidate exclusions, cross-process pause and read-only recovery in the authorized sandbox before an operator enables anything. A throttle on metadata or submission requires investigation across all clients of that employer.
+
+If checks fail, keep the host paused. Roll back static assets separately. Do not run an old writer without the new pause checks, restore over newer evidence, reset the ledger or replay a POST. Reconcile any newer attempts against authoritative employer records first. Monitor only aggregate pause, timeout, throttle, unverified and recovery counts. Never log raw messages, identity, proof, documents, answers or request bodies.
+
 Use an isolated checkout and a clean local build with installed dependencies and no provider configuration. The [validation checklist](INTEGRATION_VALIDATION.md) covers browser scenarios and external authorization. Do not run these checks alongside a rebuild.
 
 ```sh

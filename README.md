@@ -2,7 +2,7 @@
 
 [Jobs](https://job-agent.madhukambampatiqat.workers.dev/) · [Apply](https://job-agent.madhukambampatiqat.workers.dev/apply/) · [Tracker](https://job-agent.madhukambampatiqat.workers.dev/application-tracker/)
 
-**Local 0.6.39** · [Pilot validation](INTEGRATION_VALIDATION.md) · [Staging and rollback](RELEASE_OPERATIONS.md) · [Mail](MAIL_PROVIDER.md) · [Gmail assessment](GMAIL_SCOPE.md). Public employer delivery and Outlook remain disabled. No production change.
+**Local 0.6.40** · [Pilot validation](INTEGRATION_VALIDATION.md) · [Staging and rollback](RELEASE_OPERATIONS.md) · [Mail](MAIL_PROVIDER.md) · [Gmail assessment](GMAIL_SCOPE.md). Public employer delivery and Outlook remain disabled. No production change.
 
 **Your Career. Zero Cost.**
 

@@ -1,5 +1,13 @@
 # Architecture
 
+## 0.6.40 · Keeping evidence with its application
+
+Apply and Tracker share one explicit receipt lookup. The in-page component uses the original pending row and the same tab-bound proof and Web Lock as Tracker. Neither a failed response nor a lookup dispatches an application. An extension result cannot confirm an employer-intake or private-service attempt. Manual handoff can reserve the reviewed documents alone, with limits rechecked before saving or opening. The applicant may record the outcome separately.
+
+Canonical posting aliases and prior stages can block another attempt. Only exact matching records can supply receipt text. Private owner requests check local history again after document generation and before contacting the queue. A change to existing eligible history is detected even when the row count is constant. The upload projection stays limited to the existing history fields.
+
+The employer-hosted pilot invalidates in-flight decisions on operator pause, checks elapsed time at the dispatch boundary and pauses on a provider metadata throttle. See [operator notes](LEVER_INTAKE.md). [Outlook](MAIL_PROVIDER.md) binds selected headers to the retrieved message in its isolated worker. Imported messages remain separate from application outcomes. The local review matcher distinguishes worker failures from retryable feed reads.
+
 ## 0.6.39 · Approval, recovery and isolation
 
 The single-job browser flow stages the existing reviewed row in memory. It checks daily, per-company, interview and duplicate guards, stores any promised short-lived lookup proof, and writes the pending row plus reviewed files together before a single POST. Failure before dispatch stops this attempt. After dispatch a network, parsing or reservation conflict stays uncertain. There is no retry queue. The lookup can survive a note or follow-up edit, while a changed status, document fingerprint, job identity, date, attempt or receipt blocks reconciliation. The tab removes expired and orphaned proof entries on startup, on returning to the page, on Tracker storage events and periodically. The server independently enforces its expiry.
