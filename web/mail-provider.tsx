@@ -7,16 +7,19 @@ type Props={
   onBusy?:(active:boolean)=>void,
   onMessages:(items:{source:string,raw:Uint8Array|string}[],note:string)=>Promise<void>,
 };
+type Header={subject:string,sender:string,date:string};
 type Popup=Window & {takeMailResponse?:(state:string)=>string};
 
 export function MailSource(props:Props) {
   const config=mailConfig(import.meta.env.VITE_CAREERKIT_OUTLOOK_CLIENT_ID,import.meta.env.CAREERKIT_SITE,location.origin);
   return <section className="mail-source">
     <h3><Mail size={18}/> Outlook</h3>
-    {config && window.top===window.self && window.isSecureContext && typeof Worker==='function' && navigator.userActivation &&
+    {!config ?
+      <p>Outlook sign-in is disabled for this site. Save the original message as an .eml file in your mail app, then choose it above to review and link it here.</p> :
+      window.top===window.self && window.isSecureContext && typeof Worker==='function' && navigator.userActivation &&
        typeof AbortSignal.timeout==='function' ?
       <Outlook {...props} client={config.client} redirect={config.redirect}/> :
-      <p>Outlook access is unavailable on this site or browser. Choose exported .eml files instead.</p>}
+      <p>Open this site in a secure, stand-alone browser tab to use Outlook. You can always choose exported .eml files above.</p>}
   </section>;
 }
 
@@ -24,6 +27,10 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
   const [email,setEmail]=useState('');
   const [folder,setFolder]=useState('inbox');
   const [days,setDays]=useState(1);
+  const [count,setCount]=useState(10);
+  const [headers,setHeaders]=useState<Header[]>([]);
+  const [checked,setChecked]=useState<number[]>([]);
+  const readSelection=useRef<null|((indexes:number[])=>void)>(null);
   const [consent,setConsent]=useState(false);
   const [status,setStatus]=useState('');
   const [busy,setBusy]=useState(false);
@@ -44,6 +51,7 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
     const finish=(message:string)=>{
       if (cancel.current!==stop) return;
       cancel.current=null;
+      readSelection.current=null;setHeaders([]);setChecked([]);
       clearInterval(poll);clearTimeout(timeout);
       worker?.terminate();
       try {popup.close();} catch { /* Cross-origin isolation can detach a popup. */ }
@@ -82,30 +90,46 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
               if (!response) {finish(messages.state);return;}
               clearInterval(poll);clearTimeout(timeout);
               popup.close();
-              phase='reading';
+              phase='listing';
               timeout=window.setTimeout(expire,90000);
-              setStatus('Checking your account and reading recent Outlook mail…');
+              setStatus('Checking your account and listing recent Outlook headers…');
               worker?.postMessage(response);
             } catch { /* Sign-in is still on a different origin. */ }
           },300);
           return;
         }
+        if (phase==='listing' && Array.isArray(data.previews) && data.previews.length<=count) {
+          clearTimeout(timeout);
+          const more=data.more?' More may be available. Increase the header limit or use exported files.':'';
+          if(!data.previews.length) {finish('No headers in this selection.'+more);return;}
+          phase='choosing';
+          setHeaders(data.previews);
+          setStatus('Choose up to 10 messages to read in the next three minutes. No message bodies fetched yet.'+more);
+          timeout=window.setTimeout(expire,180000);
+          readSelection.current=indexes=>{
+            if(phase!=='choosing'||cancel.current!==stop)return;
+            phase='reading';readSelection.current=null;
+            clearTimeout(timeout);timeout=window.setTimeout(expire,90000);
+            setHeaders([]);setChecked([]);setStatus('Reading the selected Outlook messages…');
+            worker?.postMessage(indexes);
+          };
+          return;
+        }
         if (phase!=='reading' || !Array.isArray(data.items)) {finish(messages.invalid);return;}
-        const note=['Outlook',data.skipped ? data.skipped+' oversized or empty messages skipped.' : '',
-          data.more ? 'Only the latest ten were checked. Import files to review older messages.' : '',
+        const note=['Outlook',data.skipped ? data.skipped+' unavailable, oversized or empty messages skipped.' : '',
           !data.items.length?'No readable messages in this selection.':''].filter(Boolean).join(' · ');
         setEmail('');
-        finish(note);
+        finish('');
         void onMessages(data.items,note).catch(()=>setStatus('Could not preview Outlook messages.'));
       };
-      worker.postMessage({email:email.trim(),folder,days,consent});
+      worker.postMessage({email:email.trim(),folder,days,count,consent});
     } catch {finish(messages.network);}
   }
 
   return <>
-    <p>Microsoft grants read access to your whole mailbox (Mail.Read) and basic profile (User.Read) to verify your account. This one-time read checks up to ten recent messages in the selected folder, including unrelated mail. Attachment bytes may arrive with the email and are discarded.</p>
+    <p>Microsoft grants read access to your whole mailbox (Mail.Read) and basic profile (User.Read) to verify your account. First we list recent subjects, senders and dates in one folder. This can include unrelated mail. Only the messages you pick are downloaded for review. Attachments may arrive with them and are discarded.</p>
     <p>No sending or background access. Review the text before saving it locally. Microsoft can remember your permission until you revoke it.</p>
-    <fieldset disabled={busy||disabled}>
+    <fieldset hidden={busy} disabled={busy||disabled}>
       <label>Expected Microsoft email
         <input type="email" autoComplete="off" spellCheck={false} maxLength={254} value={email}
           onChange={e=>{setEmail(e.target.value);setConsent(false);}}/>
@@ -118,11 +142,32 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
           <option value={1}>Last 24 hours</option><option value={3}>Last 3 days</option><option value={7}>Last 7 days</option>
         </select></label>
       </div>
+      <label>Headers to list
+        <select value={count} onChange={e=>{setCount(Number(e.target.value));setConsent(false);}}>
+          {[10,20,30].map(n=><option key={n} value={n}>Up to {n} newest</option>)}
+        </select>
+      </label>
       <label className="mail-choose"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>
         Allow this read through Microsoft</label>
       <button type="button" disabled={!consent||!email.trim()} onClick={read}>Read Outlook once</button>
     </fieldset>
-    {busy && <button type="button" onClick={()=>cancel.current?.()}>Cancel Outlook read</button>}
     {status && <p role="status">{status}</p>}
+    {headers.length>0&&<>
+      <div className="mail-headers" role="group" aria-label="Recent Outlook headers">
+        {headers.map((row,index)=>{
+          const included=checked.includes(index);
+          return <label key={index} className="mail-choose">
+            <input type="checkbox" checked={included} disabled={!included&&checked.length===10}
+              onChange={()=>setChecked(included?checked.filter(i=>i!==index):[...checked,index])}/>
+            <span>{row.subject||'(No subject)'}<small>{row.sender||'Sender unavailable'} · {new Date(row.date).toLocaleString()}</small></span>
+          </label>;
+        })}
+      </div>
+      <button className="primary" type="button" disabled={!checked.length||disabled} onClick={event=>{
+        if(event.isTrusted&&navigator.userActivation?.isActive&&document.visibilityState==='visible')
+          readSelection.current?.(checked);
+      }}>Read selected ({checked.length})</button>
+    </>}
+    {busy && <button type="button" onClick={()=>cancel.current?.()}>Cancel Outlook read</button>}
   </>;
 }

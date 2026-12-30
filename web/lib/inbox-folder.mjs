@@ -9,19 +9,27 @@ const words=value=>' '+value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{
 // matching quoted replies, partial words or a sender address by itself.
 export function suggestLink(message,roles) {
   const body=message.body.slice(0,6000).split(/\n(?:>|On [^\n]+ wrote:|-----Original Message-----)/i)[0];
-  const text=words(message.subject+'\n'+body);
+  const shown=message.subject+'\n'+body;
+  const text=words(shown);
+  // Keep provider punctuation and case. Word normalization would equate
+  // AB-123 with AB:123 and even the prefix of AB-123-456.
+  const refs=new Set(shown.split(/[^\p{L}\p{N}_.:-]+/u).map(s=>s.replace(/[.:]+$/,'')));
   const sender=words(message.sender.split('<')[0].replace(/\S+@\S+/g,''));
   const candidates=[];
   for(const {id,title,company,receipt=''} of roles) {
     const companyName=words(company), role=words(title);
     const hasCompany=companyName.trim().length>=2 && (text.includes(companyName)||sender.includes(companyName));
     const hasTitle=role.trim().length>=3 && text.includes(role);
-    const reference=/^[a-z0-9][a-z0-9_-]{5,79}$/i.test(receipt)&&/\d/.test(receipt)&&text.includes(words(receipt));
-    if (reference || (hasCompany && hasTitle))
-      candidates.push({id,reason:reference?'Message mentions the recorded receipt reference.':'Message mentions both the company and job title.'});
-    if (candidates.length>1) return null;
+    const reference=/^[a-z0-9][a-z0-9_.:-]{5,95}$/i.test(receipt)&&/\d/.test(receipt)&&refs.has(receipt);
+    if (reference || (hasCompany && hasTitle)) candidates.push({id,reference,companyName,role});
   }
-  return candidates[0]??null;
+  const matches=candidates.filter(row=>row.reference);
+  const chosen=matches[0]??candidates[0];
+  // A single receipt can distinguish repeat postings of the same title.
+  // Conflicting references or different candidate roles need human choice.
+  if (!chosen || matches.length>1 || (!matches.length&&candidates.length>1) ||
+      candidates.some(row=>row.companyName!==chosen.companyName||row.role!==chosen.role)) return null;
+  return {id:chosen.id,reason:chosen.reference?'Message mentions the recorded receipt reference.':'Message mentions both the company and job title.'};
 }
 
 // Read sequentially, skip nested folders and leave unreadable mail out of

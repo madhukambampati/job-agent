@@ -79,3 +79,8 @@
   .app-inbox .tr-head .tr-actions button{flex:auto}
   .mail-sync .tr-actions button.primary:last-child{width:100%;justify-content:center}
 }
+.mail-sync .mail-headers{max-height:36dvh;overflow:auto;padding-inline:4px;margin-bottom:12px}
+.mail-sync .mail-headers .mail-choose{border-bottom:1px solid var(--line);padding-block:8px;margin:0}
+.mail-sync .mail-headers .mail-choose input{flex:none}
+.mail-sync .mail-headers .mail-choose span{min-width:0;overflow-wrap:anywhere}
+.mail-sync .mail-headers .mail-choose small{display:block;margin-top:3px;color:var(--muted);font-weight:500}

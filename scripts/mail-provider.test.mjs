@@ -4,7 +4,7 @@ import {readFile,writeFile,mkdtemp,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
-import {mailConfig,beginMail,collectMail,authorizeEndpoint,tokenEndpoint,graphMe,errorCode} from '../web/lib/mail-provider.mjs';
+import {mailConfig,beginMail,collectMail,collectSelected,authorizeEndpoint,tokenEndpoint,graphMe,errorCode} from '../web/lib/mail-provider.mjs';
 import {mailAssets,mailPolicies} from './mail-provider-assets.mjs';
 import {parseEmail} from '../web/lib/inbox.mjs';
 
@@ -88,7 +88,7 @@ test('callback clears fragment immediately and can be consumed once by its expec
 
 test('a deliberate, scoped, time-limited PKCE sign-in rejects unexpected responses before exchange',async t=>{
   const calls=stub(t,[]);
-  for(const patch of [{email:''},{folder:'inbox/../../sendMail'},{days:60},{consent:false}])
+  for(const patch of [{email:''},{folder:'inbox/../../sendMail'},{days:60},{count:40},{consent:false}])
     await assert.rejects(beginMail(config,{...choice,...patch}),/consent/);
   await assert.rejects(beginMail(undefined,choice),/consent/);
   const login=await beginMail(config,choice);
@@ -117,8 +117,13 @@ test('a deliberate, scoped, time-limited PKCE sign-in rejects unexpected respons
 
 test('read only the selected folder and recent range, ignore next links and attachments, pass bytes to the local parser',async t=>{
   const calls=stub(t,[session,identity,()=>({data:{value:[item],'@odata.nextLink':'https://other.example.test/'}}),()=>({data:raw})]);
-  const login=await beginMail(config,{...choice,folder:'archive',days:3});
-  const result=await collectMail(login,reply(login));
+  const login=await beginMail(config,{...choice,folder:'archive',days:3,count:20});
+  const listPreview=await collectMail(login,reply(login));
+  assert.equal(calls.length,3);
+  assert.equal(listPreview.previews.length,1);
+  assert.doesNotMatch(JSON.stringify(listPreview),/fixture|test-identity|@odata|nextLink/);
+  const result=await collectSelected(listPreview,[0]);
+  await assert.rejects(collectSelected(listPreview,[0]),/state/);
   assert.equal(result.items.length,1);
   assert.equal(result.more,true);
   assert.equal((await parseEmail(result.items[0].raw)).category,'Interview');
@@ -134,7 +139,7 @@ test('read only the selected folder and recent range, ignore next links and atta
   const query=new URL(list.url);
   assert.equal(query.pathname,'/v1.0/me/mailFolders/archive/messages');
   assert.equal(query.searchParams.get('$top'),'10');
-  assert.equal(query.searchParams.get('$select'),'id,receivedDateTime,isDraft');
+  assert.equal(query.searchParams.get('$select'),'id,receivedDateTime,isDraft,subject,from');
   assert.match(query.searchParams.get('$filter'),/^receivedDateTime ge /);
   assert.equal(body.url,graphMe+'/mailFolders/archive/messages/fixture%2B1/$value');
   for(const call of calls){
@@ -166,11 +171,89 @@ for(const [label,handlers,expected] of [
   ['provider error',[session,identity,index,()=>{throw new Error('secret provider response');}],'network'],
 ]) test('Outlook read stops safely on '+label,async t=>{
   const calls=stub(t,handlers), login=await beginMail(config,choice);
-  await assert.rejects(collectMail(login,reply(login)),err=>errorCode(err)===expected && err.message===expected);
+  await assert.rejects(async()=>collectSelected(await collectMail(login,reply(login)),[0]),err=>errorCode(err)===expected && err.message===expected);
   assert.equal(calls.length,handlers.length);
 });
 test('skip overlarge message without persisting bytes',async t=>{
   stub(t,[session,identity,index,()=>({data:raw,headers:{'content-length':'1048577'}})]);
   const login=await beginMail(config,choice);
-  assert.deepEqual(await collectMail(login,reply(login)),{items:[],more:false,skipped:1});
+  assert.deepEqual(await collectSelected(await collectMail(login,reply(login)),[0]),{items:[],more:false,skipped:1});
+});
+
+const listHeaders=async(count=10)=>{
+  const login=await beginMail(config,{...choice,count});
+  return collectMail(login,reply(login));
+};
+const paged=(items,link)=>url=>({data:{value:items,'@odata.nextLink':link(url)}});
+const previous={...item,id:'older',subject:'Verification code 123456',from:{emailAddress:{name:'Team',address:'hr@example.test'}}};
+
+test('only chosen message bodies are downloaded across strictly scoped Graph pages',async t=>{
+  const calls=stub(t,[session,identity,paged([item],url=>url+'&$skip=1'),()=>({data:{value:[previous]}}),()=>({data:raw})]);
+  const result=await listHeaders(20);
+  assert.equal(result.more,false);
+  assert.equal(result.previews.length,2);
+  assert.equal(result.previews[1].subject,'Verification code [code removed]');
+  assert.equal(result.previews[1].sender,'Team <hr@example.test>');
+  assert.doesNotMatch(JSON.stringify(result),/123456|fixture|older|applicant/);
+  assert.equal(calls.length,4);
+  assert.equal(calls[3].url,calls[2].url+'&$skip=1');
+  const chosen=await collectSelected(result,[1]);
+  assert.equal(chosen.items.length,1);
+  assert.equal(calls.length,5);
+  assert.equal(calls[4].url,graphMe+'/mailFolders/inbox/messages/older/$value');
+});
+
+test('ignore cursors changing origin, folder, selection, order, filter or adding options',async t=>{
+  const attacks=[
+    url=>url.replace('graph.microsoft.com','other.example.test')+'&$skip=1',
+    url=>url.replace('/inbox/','/archive/')+'&$skip=1',
+    url=>url.replace('subject','body')+'&$skip=1',
+    url=>url.replace('desc','asc')+'&$skip=1',
+    url=>url.replace('ge+','le+')+'&$skip=1',
+    url=>url+'&$skip=1&$select=body',
+    url=>url+'&$skip=1&$expand=body',
+    url=>url+'&$skip=1&$skip=2',
+    url=>url+'#fragment',
+  ];
+  const calls=stub(t,attacks.flatMap(link=>[session,identity,paged([item],link)]));
+  for(const _ of attacks){
+    const result=await listHeaders(30);
+    assert.equal(result.more,true);
+    assert.equal(result.previews.length,1);
+  }
+  assert.equal(calls.length,attacks.length*3);
+});
+
+test('bounded pages never exceed consent or the three-request limit',async t=>{
+  const first=paged([item],url=>url+'&$skiptoken=abc');
+  const second=paged([previous],url=>url.replace('abc','def'));
+  const third=paged([{...item,id:'last'}],url=>url.replace('def','ghi'));
+  const calls=stub(t,[session,identity,first,session,identity,first,second,third]);
+  assert.equal((await listHeaders()).previews.length,1);
+  assert.equal(calls.length,3);
+  assert.equal((await listHeaders(30)).previews.length,3);
+  assert.equal(calls.length,8);
+});
+
+test('empty, duplicate, stale or invalid selections never cause message reads',async t=>{
+  const attempts=[[],[-1],[1],['0'],[0,0],[0.1],['path'],new Array(1),Array.from({length:11},(_,i)=>i)];
+  const calls=stub(t,Array.from({length:attempts.length+1},()=>[session,identity,index]).flat());
+  for(const indexes of attempts){
+    const result=await listHeaders();
+    await assert.rejects(collectSelected(result,indexes),/consent/);
+    await assert.rejects(collectSelected(result,[0]),/state/);
+  }
+  const list=await listHeaders();
+  const then=Date.now()+200000;
+  t.mock.method(Date,'now',()=>then);
+  await assert.rejects(collectSelected(list,[0]),/state/);
+  assert.equal(calls.length,(attempts.length+1)*3);
+});
+
+test('a message moved before selection is skipped without widening the folder or losing other choices',async t=>{
+  const calls=stub(t,[session,identity,()=>({data:{value:[item,previous]}}),()=>({status:404,data:{}}),()=>({data:raw})]);
+  const result=await collectSelected(await listHeaders(),[0,1]);
+  assert.equal(result.skipped,1);
+  assert.equal(result.items.length,1);
+  assert.equal(calls.length,5);
 });

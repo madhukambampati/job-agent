@@ -1,5 +1,6 @@
 // Only the short-lived mail worker calls the provider. No inbox query can
 // select an endpoint, request write access, change Tracker or grant a send.
+import {previewHeaders} from './inbox.mjs';
 export const authorizeEndpoint='https://login.microsoftonline.com/common/oauth2/v2.0/authorize';
 export const tokenEndpoint='https://login.microsoftonline.com/common/oauth2/v2.0/token';
 export const graphMe='https://graph.microsoft.com/v1.0/me';
@@ -34,12 +35,13 @@ const random=()=>encode(crypto.getRandomValues(new Uint8Array(32)));
 const accountKey=email=>typeof email==='string' && email.length<=254 &&
   /^[^@\s\p{Cc}\p{Cf}<>]+@[^@\s\p{Cc}\p{Cf}<>]+\.[^@\s\p{Cc}\p{Cf}<>]+$/u.test(email) ? email.toLowerCase() : '';
 const pending=new WeakMap();
+const selections=new WeakMap();
 
 export async function beginMail(config,selection) {
-  const {email,folder,days}=selection;
+  const {email,folder,days,count=10}=selection;
   const account=accountKey(email);
   if (!config || !account || !['inbox','archive'].includes(folder) || ![1,3,7].includes(days) ||
-      selection.consent!==true) stop('consent');
+      ![10,20,30].includes(count) || selection.consent!==true) stop('consent');
   const verifier=random(),state=random();
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
   const args=new URLSearchParams({
@@ -47,7 +49,7 @@ export async function beginMail(config,selection) {
     prompt:'select_account',scope:scopes,state,code_challenge_method:'S256',code_challenge:encode([...new Uint8Array(digest)]),
   });
   const login=Object.freeze({url:authorizeEndpoint+'?'+args});
-  pending.set(login,{config,account,folder,days,verifier,state,expires:Date.now()+deadline});
+  pending.set(login,{config,account,folder,days,count,verifier,state,expires:Date.now()+deadline});
   return login;
 }
 
@@ -71,6 +73,7 @@ async function request(url,options,mime=false) {
     if (response.status!==200 || response.redirected || response.url!==url || !response.body ||
         !(mime ? ['text/plain','message/rfc822','application/octet-stream'].includes(type) : type==='application/json')) {
       await response.body?.cancel();
+      if (mime && [404,410].includes(response.status)) return null;
       if (response.status===429) stop('limit');
       if ([400,401,403].includes(response.status)) stop('auth');
       stop();
@@ -112,13 +115,28 @@ function bearer(result) {
   return {Authorization:'Bearer '+result.access_token};
 }
 
-// Exactly one authorization attempt per in-memory challenge. The Graph
-// token never leaves the worker. Never follow provider-supplied links.
+// Microsoft supplies the entire continuation URL. Reuse it only if the
+// endpoint and every approved option remain identical. Never build a URL
+// from a cursor, follow a redirect or let a provider expand the window.
+function continuation(url,root,query) {
+  if (typeof url!=='string' || url.length>4096 || !url.startsWith(root+'?') ||
+      !URL.canParse(url) || url.includes('#') || new URL(url).href!==url) return;
+  const params=new URL(url).searchParams;
+  if (params.size!==query.size+1) return;
+  for (const [key,value] of query)
+    if (params.getAll(key).length!==1 || params.get(key)!==value) return;
+  if (/^\d{1,12}$/.test(params.get('$skip')??'') ||
+      /^[!-~]{1,2048}$/.test(params.get('$skiptoken')??'')) return url;
+}
+
+// Exactly one sign-in and header scan per in-memory challenge. Only display
+// text and received times are exposed. Opaque item IDs stay in the worker.
+
 export async function collectMail(login,fragment) {
   const saved=pending.get(login);
   pending.delete(login);
   if (!saved || Date.now()>=saved.expires) stop('state');
-  const {config,verifier,account,folder,days,state}=saved;
+  const {config,verifier,account,folder,days,state,count}=saved;
   const code=readGrant(fragment,state);
   const body=new URLSearchParams({client_id:config.client,redirect_uri:config.redirect,
     grant_type:'authorization_code',code_verifier:verifier,scope:scopes,code});
@@ -128,22 +146,51 @@ export async function collectMail(login,fragment) {
       ![me.mail,me.userPrincipalName].some(v=>accountKey(v)===account)) stop('account');
   const now=Date.now(),cutoff=now-days*86400000;
   const root=graphMe+'/mailFolders/'+folder+'/messages';
-  const query=new URLSearchParams({'$select':'id,receivedDateTime,isDraft','$top':'10',
-    '$filter':'receivedDateTime ge '+new Date(cutoff).toISOString(),'$orderby':'receivedDateTime desc'});
-  const index=await request(root+'?'+query,{headers});
-  if (!Array.isArray(index?.value)||index.value.length>10) stop();
-  const ids=new Set();
-  for (const item of index.value) {
-    if (!item || typeof item.id!=='string' || !/^[a-zA-Z0-9_+=\/-]{1,1024}$/.test(item.id) ||
-        ids.has(item.id) || item.isDraft!==false || typeof item.receivedDateTime!=='string' ||
-        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?Z$/.test(item.receivedDateTime) ||
-        !(Date.parse(item.receivedDateTime)>=cutoff && Date.parse(item.receivedDateTime)<=now)) stop();
-    ids.add(item.id);
+  const query=new URLSearchParams({'$select':'id,receivedDateTime,isDraft,subject,from','$top':'10',
+    '$filter':'receivedDateTime ge '+new Date(cutoff).toISOString()+' and receivedDateTime le '+new Date(now).toISOString(),
+    '$orderby':'receivedDateTime desc'});
+  const previews=[],ids=new Set(),visited=new Set();
+  let page=root+'?'+query, last=now, more=false;
+  while(page && visited.size<3 && previews.length+10<=count && !visited.has(page)){
+    visited.add(page);
+    const index=await request(page,{headers});
+    if (!Array.isArray(index?.value)||index.value.length>10) stop();
+    for(const item of index.value){
+      const time=typeof item?.receivedDateTime==='string'?Date.parse(item.receivedDateTime):NaN;
+      const subject=item?.subject??'',from=item?.from?.emailAddress;
+      const name=from?.name??'',email=from?.address??'';
+      if (!item || typeof item.id!=='string' || !/^[a-zA-Z0-9_+=\/-]{1,1024}$/.test(item.id) ||
+          ids.has(item.id) || item.isDraft!==false || !(time>=cutoff && time<=last) ||
+          !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?Z$/.test(item.receivedDateTime) ||
+          new Date(time).toISOString().slice(0,19)!==item.receivedDateTime.slice(0,19) ||
+          typeof subject!=='string'||subject.length>1024 || typeof name!=='string'||name.length>512 ||
+          typeof email!=='string'||email.length>512) stop();
+      last=time;
+      ids.add(item.id);
+      const sender=name&&email ? name+' <'+email+'>' : name||email;
+      previews.push({...previewHeaders(subject,sender),date:new Date(time).toISOString()});
+    }
+    more=!!index['@odata.nextLink'];
+    page=continuation(index['@odata.nextLink'],root,query);
   }
+  const result={previews,more};
+  if (ids.size) selections.set(result,{headers,root,ids:[...ids],expires:Date.now()+deadline});
+  return result;
+}
+
+// Consume one explicit selection of up to ten unique positions in the
+// worker's list. Nothing from the UI can supply an item ID or URL.
+export async function collectSelected(list,indexes) {
+  const saved=selections.get(list);
+  selections.delete(list);
+  if(!saved || Date.now()>=saved.expires)stop('state');
+  const {headers,root,ids}=saved;
+  if(!Array.isArray(indexes)||!indexes.length||indexes.length>10||new Set(indexes).size!==indexes.length||
+      !Array.from(indexes).every(n=>Number.isSafeInteger(n)&&n>=0&&n<ids.length))stop('consent');
   const items=[];
-  for (const id of ids) {
-    const bytes=await request(root+'/'+encodeURIComponent(id)+'/$value',{headers},true);
+  for (const index of indexes) {
+    const bytes=await request(root+'/'+encodeURIComponent(ids[index])+'/$value',{headers},true);
     if (bytes) items.push({source:'Outlook · Email '+(items.length+1),raw:bytes});
   }
-  return {items,skipped:ids.size-items.length,more:!!index['@odata.nextLink']};
+  return {items,skipped:indexes.length-items.length,more:list.more};
 }

@@ -86,3 +86,13 @@ test('review commits only selected mail, preserves roles, rejects stale associat
   assert.throws(()=>reviewedImport([selected],rows,roles,roles),/already/);
   assert.deepEqual(reviewedImport([parsed],saved,roles,[]),[parsed]);
 });
+
+test('a literal receipt can disambiguate repeat postings without equating punctuation or partial IDs',()=>{
+  const first={...role,receipt:'REF:ENG.501'},second={...role,id:'local-2',receipt:'REF-ENG-501'};
+  const check=body=>suggestLink({body,subject:'',sender:''},[first,second]);
+  assert.equal(check('Testing Intern at Test Workshop.'),null);
+  assert.equal(check('Testing Intern at Test Workshop. REF:ENG.501.')?.id,first.id);
+  assert.equal(check('Testing Intern at Test Workshop. REF-ENG-501.')?.id,second.id);
+  for(const text of ['REF ENG 501','ref-eng-501','REF-ENG-501-333','REF:ENG.501.11','REF-ENG-501 REF:ENG.501'])
+    assert.equal(check(text),null);
+});

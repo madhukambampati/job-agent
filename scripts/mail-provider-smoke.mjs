@@ -19,7 +19,7 @@ const substitute=()=>({
       import React from 'react';
       import {createRoot} from 'react-dom/client';
       import Inbox,{useInbox} from './inbox.tsx';
-      const roles=[{id:'local-1',title:'Testing Intern',company:'Test Workshop',country:'Canada',url:'',status:'Interested'}];
+      const roles=[{id:'local-1',title:'Testing Intern',company:'Test Workshop',country:'Canada',url:'',status:'Submission unverified'}];
       localStorage.setItem('careerkit:tracker',JSON.stringify(roles));
       function App(){
         return React.createElement(Inbox,{roles,store:useInbox(),initialRole:'',open:id=>{
@@ -74,7 +74,13 @@ try {
       if (p==='/v1.0/me') { ++profile; return json({id:'test-identity',mail:'applicant@example.test'}); }
       if (p==='/v1.0/me/mailFolders/inbox/messages') {
         ++list;
-        return json({value:[{id:'mock',receivedDateTime:new Date(Date.now()-5000).toISOString(),isDraft:false}]});
+        const time=new Date(Date.now()-5000).toISOString();
+        if(!u.searchParams.has('$skip'))return json({
+          value:[{id:'unrelated',subject:'Personal reminder',receivedDateTime:time,isDraft:false}],
+          '@odata.nextLink':u.href+'&$skip=1',
+        });
+        return json({value:[{id:'mock',subject:'Interview fixture',receivedDateTime:new Date(Date.now()-30000).toISOString(),
+          from:{emailAddress:{address:'hr@example.test',name:'Test Workshop'}},isDraft:false}]});
       }
       if (p==='/v1.0/me/mailFolders/inbox/messages/mock/$value') {
         ++mime;
@@ -96,19 +102,38 @@ try {
   await go.waitFor();
   assert.ok(await go.isDisabled());
   assert.equal(auth,0);
-  for (const email of ['wrong@example.test','applicant@example.test']) {
+  for (const email of ['wrong@example.test','applicant@example.test','applicant@example.test']) {
     await page.getByLabel('Expected Microsoft email').fill(email);
     assert.ok(await go.isDisabled());
     await page.getByRole('checkbox').check();
+    if(auth===1){
+      await page.getByLabel('Headers to list').selectOption('20');
+      assert.ok(await go.isDisabled());
+      await page.getByRole('checkbox').check();
+    }
     await go.click();
     if(email.startsWith('wrong')) {
       await page.getByText(/did not match your address/).waitFor();
       assert.equal(list,0);
       assert.equal(mime,0);
+    }else{
+      await page.getByText(/No message bodies fetched yet/).waitFor();
+      assert.equal(mime,0);
+      assert.ok(await page.getByRole('button',{name:'Read selected (0)'}).isDisabled());
+      assert.deepEqual(await snapshot(),before);
+      if(auth===2){
+        await click('Cancel Outlook read');
+        await page.getByText('Outlook read cancelled.').waitFor();
+        assert.equal(mime,0);
+        continue;
+      }
+      await page.getByRole('checkbox',{name:/Interview fixture/}).check();
+      assert.equal(mime,0);
+      await click('Read selected (1)');
     }
   }
   await page.getByText('Interview fixture',{exact:true}).waitFor();
-  assert.deepEqual({auth,profile,list,mime,invalid},{auth:2,profile:2,list:1,mime:1,invalid:0});
+  assert.deepEqual({auth,profile,list,mime,invalid},{auth:3,profile:3,list:4,mime:1,invalid:0});
   assert.deepEqual(await snapshot(),before);
   const dialog=page.getByRole('dialog');
   assert.equal(await dialog.getByRole('combobox',{name:'Category',exact:true}).inputValue(),'Interview');
@@ -120,6 +145,6 @@ try {
   await click('View application');
   assert.equal(await page.locator('output').textContent(),'local-1');
   assert.deepEqual(await snapshot(),[before[0],0,['careerkit:inbox','careerkit:tracker']]);
-  assert.doesNotMatch(await page.evaluate(()=>localStorage.getItem('careerkit:inbox')),/fixture-only|applicant@example.test/);
-  console.log('Outlook mock passed. Explicit opt-in, popup return, account mismatch, isolated MIME retrieval, preview, reviewed save and application link without Tracker mutation.');
+  assert.doesNotMatch(await page.evaluate(()=>localStorage.getItem('careerkit:inbox')),/fixture-only|applicant@example.test|Personal reminder|unrelated/);
+  console.log('Outlook mock passed. Explicit opt-in, popup return, account mismatch, paged headers, cancellation, selected MIME retrieval, preview, reviewed save and application link without Tracker mutation.');
 } finally {await browser.close();}

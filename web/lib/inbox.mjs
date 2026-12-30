@@ -195,7 +195,16 @@ export function classifyEmail(subject, body, sender='') {
 function redact(text,verification) {
   const value=text.replace(/\b(?:https?:\/\/|www\.)[^\s<>]+/gi,'[link removed]');
   return verification ? value.replace(/\b\d(?:[ -]?\d){3,9}\b/g,'[code removed]')
-    .replace(/(\b(?:code|otp|passcode|pin)(?: is)?[: ]+)[a-z0-9-]{4,20}\b/gi,'$1[code removed]') : value;
+    .replace(/(\b(?:code|otp|passcode|pin)(?: is)?[: ]+)(?!removed\])[a-z0-9-]{4,20}\b/gi,'$1[code removed]') : value;
+}
+
+// Provider metadata stays in memory until the applicant chooses specific
+// messages. Never render active links, HTML, control characters or known OTPs.
+export function previewHeaders(subject,sender) {
+  const line=value=>clean(value).replace(/\s+/g,' ');
+  const title=line(subject), from=line(sender);
+  const verification=classifyEmail(title,'',from)==='Verification';
+  return {subject:redact(title,verification),sender:redact(from,verification)};
 }
 
 export async function parseEmail(raw) {
