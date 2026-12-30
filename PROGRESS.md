@@ -2,13 +2,13 @@
 
 ## Current phase
 
-December 30, 2026 · 0.6.41 on `careerkit/migration`. Local validation only. The 0.6.40 simulation and production were left untouched. Auto Apply stays deferred.
+December 30, 2026 · 0.6.41 release checks for `careerkit/migration`. Auto Apply stays deferred.
 
-- **Completed.** Recheck host and receipt rights before ledger access and disclosure. Display verified evidence separately from Tracker write success. Use one build setting for Outlook UI, worker and callback generation.
-- **Decision.** Keep one explicit approval per job, existing caps, duplicate reservations and manual fallback. A failed local receipt write leaves the unverified reservation intact. A receipt check cannot submit documents.
-- **Validation.** TypeScript, 662 Node tests, build, extension checks, offline artifact audit and isolated synthetic receipt and Vite experiments passed. See [test evidence](TEST_REPORT.md).
-- **Blockers.** Chromium could not start under the available sandbox. No enabled public recipient, approved employer test tenant, authorized Outlook mailbox or live validation. Incompatible employer sandboxes require manual handling.
-- **Next task.** Rerun the two browser fixtures on a compatible isolated runner. Obtain separate written scope for a non-hiring Lever test posting and an Entra test mailbox before [pilot validation](PILOT_CHECKLIST.md). No production change is authorized.
+- **Completed.** Recheck host and receipt rights before ledger access and disclosure. Display verified evidence separately from Tracker write success. Keep the role, status and recovery controls readable on mobile. Allow an unsent external draft to reopen from Jobs and keep uncertain attempts on the history path. Use one build setting for Outlook UI, worker and callback generation.
+- **Decision.** Keep explicit approval per job, existing caps, duplicate reservations and manual fallback. A failed local receipt write leaves the unverified reservation intact. A receipt check cannot submit documents.
+- **Integration.** The published handoff tag at `2c71bcd` failed hosted CI at Inbox folder navigation. The repair at `d1f1ec2` exercises real loopback routing and header checks. Merge `3ce5c80` preserved the production feed request at `4587355` byte for byte.
+- **Validation.** TypeScript and 662 Node tests passed. The isolated Chromium fixtures cover employer intake, interrupted Outlook reads, denial before token exchange, receipt revocation and mobile Tracker layout. See [test evidence](TEST_REPORT.md). Consult the Actions and Worker checks on the release commit for hosted results.
+- **Blockers and next task.** No public recipient is enabled by this release. No real delivery or mailbox access has been validated. Obtain separate written scope for a compatible non-hiring Lever test posting and an Entra test mailbox before [pilot validation](PILOT_CHECKLIST.md). Keep unsupported employers manual.
 
 ## Previous phase
 

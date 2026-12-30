@@ -1,6 +1,12 @@
 # AspirantsForYou · Application verification
 
-## 0.6.41 · Local, December 30, 2026
+## 0.6.41 · Release checks, December 30, 2026
+
+The isolated release worktree includes the production refresh marker from `4587355`, the Inbox HTTP repair and the fixes below. The initial run exposed an external draft regression. The rebuilt round-three, direct-employer and owner Apply tests passed. Each of the 25 website scripts has a passing result across that run and the targeted reruns. The separate simulated owner sign-in test also passed.
+
+After the draft repair, TypeScript and all 662 Node tests passed without skips. The production-mode build with the checked-in feed passed the extension and size checks. Two offline release audits matched all 347 files with digest `c5b04e7b4b448805798d7648fcf7ed2448d35b955ab901f7532c20f16ab503b8`. It had zero enabled public destinations, zero website grants and Outlook disabled. The build skipped online feed restoration. A hosted build may have different feed contents and ZIP timestamps. These local checks establish no provider authorization or live delivery.
+
+### Earlier local checks on 0.6.41
 
 Synthetic fixtures and static files only. IP sockets were blocked for the test processes. No live provider, mailbox, application, OAuth grant or deployment was used.
 
@@ -11,9 +17,28 @@ Synthetic fixtures and static files only. IP sockets were blocked for the test p
 | REC41 | Separate in-memory Node test of the applicant module with synthetic storage, locks, job and stub fetch. Zero preapproval attempts, one lost mock POST and three checks. A mismatched attempt failed. A valid receipt with storage full returned its reference and left the reservation unchanged. A duplicate was denied. The final check saved Applied and cleared the proof. | Pass |
 | MAIL41 | The unit test covers absent, conflicting and invalid settings. An additional in-memory Vite build excluded a simulated Vite-only marker from the page and worker. No callback or provider was enabled. | Pass |
 | BUILD41 | Static build, extension checksum and budget checks passed with the existing large-chunk warning. A repeat offline audit matched the 347-file build digest `116fdaa3404dbfafea26d378d7ad2a36747468c6397c55a5f32d53620076aae7`. Zero matching employers or web grants, Outlook off. The release-only check rejected loopback pairing as required. | Pass |
-| GUI41 | The Outlook browser fixture stopped before page load in both installed Chromium builds. Crashpad reported `setsockopt: Operation not permitted`. The updated employer browser test passed JS syntax validation only. No 0.6.41 GUI result claimed. | Blocked |
+| GUI41 | The initial Chromium launch failed at Crashpad. A subsequent isolated run on the unchanged handoff used the existing local Chromium and blocked IP sockets. All 16 single-delivery scenarios, the form-only fallback, paired ZIP receipt import and Outlook fixture completed. | Pass with mocks |
 
-Before a pilot, use an approved offline Chromium runner with the locked dependencies and built ZIP. Run `node scripts/partner-export-smoke.mjs` and `node scripts/mail-provider-smoke.mjs`. Confirm the reference warning, unchanged pending row, eventual save and one mock dispatch, plus correct mailbox preview and linking. Follow [the sandbox checklist](PILOT_CHECKLIST.md) only under separate external approvals.
+### Local follow-up after the 0.6.41 handoff
+
+The lightweight [handoff tag](https://github.com/madhukambampati/job-agent/tree/handoff/claude-v0.6.41-2c71bcd) points to `2c71bcd`. The changes below are outside that tag. [GitHub Actions](https://github.com/madhukambampati/job-agent/actions/runs/52851858756) passed type checks, 662 Node tests, build and five website scripts, then failed in `inbox-folder-smoke.mjs` at navigation with `ERR_NAME_NOT_RESOLVED`. The test denied DNS for every host but forwarded the local page to a loopback server. Extension and paired steps were skipped. The release commit needs its own hosted result.
+
+| Local check | Observed result |
+| --- | --- |
+| Final local checks | TypeScript and 662 Node tests passed with zero failures or skips. The isolated build used one synthetic listing. Extension and asset checks passed with the existing large-chunk warning. Repeat offline audit of 116 files matched `ce4acdb9dd189c27fad447801e6ee8b1c10e00ee1524c03113701eba475c2fe2`. Zero enabled employer destinations or web grants, Outlook disabled. All 47 unpacked ZIP entries matched the pre-existing local build. |
+| Inbox folder | The repaired test allows only the loopback preview and approved static GETs. It requires the exact Tracker URL, HTTP 200 without a redirect, the build CSP and no-store. Negative controls failed as expected for a missing route and a missing CSP header. Read-only picker, reviewed import, duplicates, mobile, file fallback, links and unchanged Tracker passed. |
+| Outlook | Simulated denial ended before code exchange. After a valid first message, a second body returning 401, 403 or 429 caused no partial preview, save, automatic retry or Tracker change. The address and consent cleared. Successful reviewed import linked the selected job. |
+| Employer | Compared uploaded resume bytes with the provider stub. Revocation at receipt release returned 403 without disclosing the reference. The unverified attempt survived until an authorized lookup. No second dispatch. A linked message alone did not verify submission. |
+| Browser coverage | Repeated all 16 single-delivery scenarios, website-only fallback and approved extension import. The nine controlled Greenhouse/Ashby form cases and six owner document cases passed. Identity, forms, transport and responses were synthetic. No employer account or hosted browser service was used. |
+| Packaged sender | Confirmed the unmodified ZIP has no enabled recipients. A temporary fixture copy passed consent, both attachments, receipt binding, verification, restart, duplicate prevention, pause, stop and cross-tab erase. The full hosted suite was not rerun. |
+| Tracker | Reproduced zero-width job and status cells at 320 and 390 pixels after receipt recovery hit the simulated storage quota. Moving recovery controls below the details restored widths of 248 and 318 pixels. Also checked 768 and 1280. No change to application eligibility or retry behavior. |
+| External draft | The full browser run timed out when reopening a saved external draft. Restored document preparation for an unsent board draft. On the rebuilt site, the same draft reopened without a duplicate Tracker row. After a simulated unverified attempt the primary action area offered only a history link. |
+| Owner entry | Chromium initially stopped at Crashpad before page load. Retried with local browser IPC and IP sockets blocked. The optional owner build rejected the wrong identity and forged return and handled expiry, rate and capacity limits. A synthetic Greenhouse receipt reached Tracker. |
+| Scheduled feed | A missing, repeated, future, exactly hour-old or expired marker caused zero source calls. A request just inside the hour and newer than the snapshot reached the stub sources. Simulated failures preserved the snapshot. |
+
+The branch comparison at verification time showed 25 local commits and one remote-only commit after `e005bda`. Remote `4587355` updated only `feed-request.json` from 12:09:55.185 to 19:50:34.497 UTC on December 30, with zero failures in both. Both markers had aged out. The timestamp requests collection and does not confirm a refresh. Release merge `3ce5c80` preserved the production marker and failure count. Check the current remote again before pushing.
+
+Run `node scripts/inbox-folder-smoke.mjs`, `node scripts/mail-provider-smoke.mjs` and `node scripts/partner-export-smoke.mjs` with the locked dependencies, built loopback ZIP and isolated Chromium. Real pilots require [separate approvals](PILOT_CHECKLIST.md).
 
 ## 0.6.40 · Local, December 30, 2026
 

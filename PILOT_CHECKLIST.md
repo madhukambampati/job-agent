@@ -15,8 +15,8 @@ Before either pilot, record the owner, administrator, approved HTTPS origin, tes
 | --- | --- |
 | E1 · Cancel, omit a fact, change requirements, require login or exceed a cap | Zero submissions. Request missing facts, stop or hand off. Closed jobs remain closed. |
 | E2 · Review both documents and approve once | One reservation and one provider record. Administrator independently matches posting, name, email, optional phone, resume bytes, letter as comments and application ID to Tracker and the ledger. |
-| E3 · Drop response after commit in a separate case | Unverified until **Check receipt** in the original tab within 24 hours or earlier expiry. One lookup, no resend. Preserve notes. With storage full, retain the reference and retry only the lookup. |
-| E4 · Missing ID, wrong proof, expiry or revocation during lookup | No receipt disclosed or Applied transition. Block repeats across tabs, restart and other channels. Simulate throttling and pause with stubs. |
+| E3 · Drop response after commit in a separate case | Unverified until **Check receipt** in the original tab within 24 hours or earlier expiry. One lookup, no resend. Preserve notes. With storage full, keep the reference visible on phone and desktop. Retry only the lookup. |
+| E4 · Missing ID, wrong proof, expiry or revocation during lookup | Revoke in a stub between the ledger read and release. Require 403 without a receipt. No unauthorized disclosure or Applied transition. Block repeats across tabs, restart and other channels. Simulate throttling and pause with stubs. |
 
 **Rollback** on any discrepancy. Pause dispatch, stop ingress, drain in-flight work and revoke test access. Preserve the latest ledger and key. Reconcile pending attempts with the employer without replay. Restore the disabled artifact and verify manual fallback.
 
@@ -28,7 +28,7 @@ Before either pilot, record the owner, administrator, approved HTTPS origin, tes
 
 | Test | Pass criteria |
 | --- | --- |
-| M1 · Deny, mismatch accounts, cancel, expire or throttle | No mail read on denial or mismatch. No automatic retry or partial save. |
+| M1 · Deny, mismatch accounts, cancel, expire or throttle | No exchange on denial or mail read on mismatch. In stubs, return a valid body followed by 401, 403 or 429. Require no preview, partial save or automatic retry. Clear address and consent. Never deliberately exhaust provider quotas. |
 | M2 · Select folder, interval and one body | Headers first. Only **Read selected** fetches that body. Reject mismatched MIME. Review category and job link before saving. |
 | M3 · Reimport, follow link and revoke | One message, correct job, unchanged read flag and Tracker status. Applied mail cannot verify a send. Unauthorized reads fail. |
 

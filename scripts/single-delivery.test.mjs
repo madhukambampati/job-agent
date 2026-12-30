@@ -92,6 +92,7 @@ test('receipt recovery refuses manual, imported and unknown attempts without an 
     assert.equal(deliverySupported({...tab,...patch}),false);
   const row={id:'test',method:'Employer intake',title:job.title,company:job.company,url:job.applyUrl,pack,status:'Submission unverified',
     timeline:[{kind:'intake',at:pack.at,status:'Submission unverified'}]};
+  assert.equal(trackerEvidence(row),'No confirmation saved in Tracker.');
   assert.equal(canCheckReceipt(row),false);
   await assert.rejects(checkReceipt(row,new AbortController().signal),/No matching receipt/);
 });

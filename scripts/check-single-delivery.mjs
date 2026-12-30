@@ -36,6 +36,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
         assert.ok(store.setPaused(false)); // Only this new, temporary synthetic ledger.
       }
       let lookups=0,proof,scans=0,dispatches=0;
+      let revokeAtRelease=false,uploadedResume;
       // The employer adapter runs here, outside the website. Only its provider
       // transport, permission records and custody of the test key are stubbed.
       const intake=lever && createLeverPilot({
@@ -47,7 +48,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
           return approved && resume.size>0 && letter.size>0;
         },
         checkCandidate:async({email})=>approved && email===contact.email && !events.length,
-        authorizeReceipt:async()=>approved && lookups>0,
+        authorizeReceipt:async({phase})=>approved && lookups>0 && !(revokeAtRelease && phase==='release'),
         authorizeDispatch:async()=>approved && scans===1,
         // Forward through the current connection, including after a simulated
         // process restart. Never bypass the pilot's final dispatch policy.
@@ -79,7 +80,9 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
           assert.equal(body.get('name'),contact.name);assert.equal(body.get('email'),contact.email);
           assert.equal(body.get('phone'),contact.tel);assert.equal(body.get('silent'),'true');
           assert.ok(body.get('comments').includes(opening.company));
-          const xml=unzipSync(new Uint8Array(await body.get('resume').arrayBuffer()))['word/document.xml'];
+          const forwarded=Buffer.from(await body.get('resume').arrayBuffer());
+          assert.ok(forwarded.equals(uploadedResume),'Resume changed during provider handoff');
+          const xml=unzipSync(forwarded)['word/document.xml'];
           assert.ok(new TextDecoder().decode(xml).includes('Built tests in SQL'));
           events.push('sent to stub');
           await response.promise;
@@ -102,6 +105,10 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
               lookups++;
             } else assert.equal(req.method(),'OPTIONS');
             const result=await intake(new Request(url,{method:req.method(),headers,body:req.postDataBuffer()}));
+            if (revokeAtRelease && req.method()==='POST') {
+              assert.equal(result.status,403);
+              assert.deepEqual(await result.clone().json(),{error:'Unable to verify this application.'});
+            }
             if (lost && !inline && req.method()==='POST' && lookups===1) {
               assert.equal(result.status,200);
               const other={...await result.json(),attempt:crypto.randomUUID()};
@@ -117,6 +124,10 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
             calls.push(req.method());
             if(lever){
               assert.ok(req.method()==='GET'||approved);
+              if (req.method()==='POST') {
+                const form=await new Response(req.postDataBuffer(),{headers:sent}).formData();
+                uploadedResume=Buffer.from(await form.get('resume').arrayBuffer());
+              }
               const result=await intake(new Request(url,{method:req.method(),headers:sent,body:req.postDataBuffer()}));
               if (lost && req.method()==='POST') {
                 assert.equal(result.status,201);
@@ -305,6 +316,16 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
               await dialog.getByText(/You’re offline/).waitFor();
               assert.equal(lookups,0);
               await context.setOffline(false);
+              // Access revoked after the ledger read must withhold the existing
+              // receipt and leave the original attempt available for recovery.
+              revokeAtRelease=true;
+              await inlineCheck.click();
+              await dialog.getByText(/No matching receipt verified/).waitFor();
+              assert.equal(lookups,1);
+              assert.doesNotMatch(await dialog.innerText(),/LEV-123/);
+              assert.deepEqual(await tracker(),[record]);
+              assert.equal(dispatches,1);
+              revokeAtRelease=false;
               await inlineCheck.click();
               await dialog.getByText('Sent',{exact:true}).waitFor();
               await dialog.getByText(reference,{exact:true}).waitFor();
@@ -321,7 +342,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
             await page.getByText(opening.title,{exact:true}).first().waitFor();
             if(lever) {
               const check=page.getByRole('button',{name:'Check receipt',exact:true});
-              assert.equal(lookups,inline?1:0);
+              assert.equal(lookups,inline?2:0);
               assert.equal(scans,1);
               assert.equal(dispatches,1);
               assert.ok(!JSON.stringify(record).includes(proof));
@@ -364,6 +385,25 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
                   });
                   await check.click();
                   await page.getByText('Employer receipt '+reference+' verified. Tracker could not save it').waitFor();
+                  // Receipt instructions must not take the entire right-hand
+                  // column on a phone and collapse the job details to zero.
+                  const row=page.locator('.tracker-table tbody tr').filter({has:check});
+                  assert.match(await row.innerText(),/No confirmation saved in Tracker\./);
+                  assert.doesNotMatch(await row.innerText(),/before trying again/);
+                  for (const width of [320,390,768,1280]) {
+                    await page.setViewportSize({width,height:850});
+                    const layout=await row.evaluate(el=>{
+                      const [job,,status,,,actions]=el.cells;
+                      return {readable:job.clientWidth>=100 && status.clientWidth>=100,
+                        stacked:actions.getBoundingClientRect().top>=status.getBoundingClientRect().bottom,
+                        fits:el.scrollWidth<=el.clientWidth+1 && actions.scrollWidth<=actions.clientWidth+1};
+                    });
+                    assert.ok(layout.readable && layout.fits && (width>390 || layout.stacked),
+                      'Tracker receipt layout at '+width+'px '+JSON.stringify(layout));
+                    if (process.env.SINGLE_DELIVERY_SHOTS && width===390) await row.screenshot({
+                      path:process.env.SINGLE_DELIVERY_SHOTS+'/mock-storage-warning.png',
+                    });
+                  }
                   assert.equal(lookups,2);
                   assert.deepEqual(await tracker(),[record]);
                   assert.equal(dispatches,1);

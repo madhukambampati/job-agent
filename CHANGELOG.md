@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.6.41 · Local, unpublished
+## 0.6.41
 
+- Restore document preparation on an unsent job board draft. Keep uncertain outcomes on the application history path.
+- Keep the job and status visible on narrow Tracker cards when receipt recovery cannot save. Explain that Tracker has no saved confirmation.
+- Restore the real loopback Tracker route in the Inbox regression. Cover consent cancellation, interrupted Outlook reads, employer revocation, exact resume bytes and scheduled refresh boundaries.
 - Recheck authorization before reading and disclosing a delayed Lever receipt.
 - Preserve a verified reference on screen if saving the lookup to Tracker fails. Keep duplicate protection and the original lookup window.
 - Align the Outlook controls, worker and static callback with one explicit build setting. Added [independent sandbox checks](PILOT_CHECKLIST.md). No provider activated.

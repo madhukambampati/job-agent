@@ -4,7 +4,7 @@
 
 - Both public integrations remain disabled. A hidden requisition or different sandbox API host cannot pass the pinned anonymous Lever metadata check. An allowed employer needs independent identity and consent checks compatible with credential-free requests.
 - A verified lookup with a failed local write leaves Tracker unverified. Keep the displayed reference. Check again in the original tab before expiry or reconcile with the employer. Do not send again.
-- The offline Node tests passed. Chromium launch was blocked here. Rerun the employer and Outlook browser fixtures before either [pilot](PILOT_CHECKLIST.md).
+- The isolated Chromium employer and Outlook fixtures passed after the initial launch issue. They exercise stubs only. [Separate pilot validation](PILOT_CHECKLIST.md) remains necessary. The handoff tag's CI failed in the Inbox folder harness. The loopback repair passed locally. Check the release commit’s Actions result separately.
 
 ## 0.6.40 · Local validation only
 

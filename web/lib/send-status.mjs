@@ -42,7 +42,9 @@ export function confirmationSource(row) {
 // Tracker is editable and can be restored from a file. Describe its evidence
 // source, never promote a local label or an extension fill to a live receipt.
 export function trackerEvidence(row) {
-  if(row.status==='Submission unverified') return 'No confirmation. Check for a receipt before trying again.';
+  if(row.status==='Submission unverified') return row.method==='Employer intake'
+    ? 'No confirmation saved in Tracker.'
+    : 'No confirmation. Check for a receipt before trying again.';
   const history=readTimeline(row.timeline);
   if(row.status==='Applied') {
     const event=history.findLast(entry=>entry.status==='Applied' && ['cloud','extension','applicant','intake'].includes(entry.kind));

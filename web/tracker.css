@@ -41,6 +41,7 @@
 .tracker-table button{font-size:.85rem;padding:7px 11px}
 .tracker-table .tr-pending td:last-child{white-space:normal;width:15rem;text-align:left}
 .tr-pending td:last-child>button{float:right;margin:0 0 6px 6px}
+.tr-pending .tr-check{clear:both}
 .tr-ready{margin-top:6px;font-size:.88rem}
 .tr-ready small,.tr-downloads small{display:block;color:var(--muted);font-size:.83rem;line-height:1.4}
 .tr-ready>a,.tr-ready>button,.tr-downloads button{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px;min-height:44px}

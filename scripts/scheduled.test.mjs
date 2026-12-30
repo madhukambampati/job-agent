@@ -87,17 +87,29 @@ test('clean builds restore only complete public pages, ignore unsolicited URLs, 
   manifest.segments.worldwide.shift();
   corrupt = false;
   const requestFile = join(folder,'request.json');
-  await writeFile(requestFile,JSON.stringify({ requestedAt:iso(3) }));
-  await prepareWorkerFeed({ ...config, requestFile });
-  assert.equal((await read(folder)).release,release);
-  assert.equal(JSON.parse(await readFile(join(folder,manifest.indexes.canada))).length,1);
-  await writeFile(requestFile,JSON.stringify({ requestedAt:new Date(config.now-1000).toISOString() }));
   const calls = [];
-  await prepareWorkerFeed({ ...config, requestFile, fetcher:async (url, init) => {
-    if (url.startsWith(workerOrigin)) return fetcher(url,init);
+  const build = now => prepareWorkerFeed({ ...config, now, requestFile, fetcher:async (url, init) => {
+    if (url.startsWith(workerOrigin+'/feed/')) return fetcher(url,init);
     calls.push(url);
     return new Response(null,{ status:503 });
   }});
+  await build(config.now); // no marker
+  assert.deepEqual(calls,[]);
+  assert.equal(JSON.parse(await readFile(join(folder,manifest.indexes.canada))).length,1);
+  for (const [reason,requestedAt,now] of [
+    ['replayed within the hour',iso(3),config.now-1000],
+    ['future',new Date(config.now+1).toISOString(),config.now],
+    ['exactly one hour old',iso(4),Date.parse(iso(5))],
+    ['expired',iso(4),Date.parse(iso(5))+1],
+  ]) {
+    await writeFile(requestFile,JSON.stringify({requestedAt,failures:0}));
+    await build(now);
+    assert.deepEqual(calls,[],reason);
+    assert.equal((await read(folder)).release,release);
+  }
+  // One millisecond newer than the snapshot and just within the hour.
+  await writeFile(requestFile,JSON.stringify({requestedAt:new Date(Date.parse(iso(3))+1).toISOString(),failures:0}));
+  await build(config.now);
   assert.deepEqual(calls,sources.slice(2).map(source => source.endpoint));
   assert.equal((await read(folder)).refreshed,iso(3));
 });

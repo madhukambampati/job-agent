@@ -48,6 +48,7 @@ const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMI
 try {
   const context=await browser.newContext({serviceWorkers:'block'});
   let list=0,auth=0,profile=0,mime=0,invalid=0;
+  let failure=0,exchanges=0;
   await context.route('**/*',route=>{
     const req=route.request(),u=new URL(req.url()),p=u.pathname;
     const cors={'access-control-allow-origin':base,'access-control-allow-methods':'GET, POST, OPTIONS',
@@ -63,12 +64,15 @@ try {
     }
     if (u.origin==='https://auth.example.test' && p.endsWith('/authorize') && req.method()==='GET') {
       ++auth;
-      const destination=base+callback+'#code=simulated&state='+u.searchParams.get('state');
+      const result=failure==='denied'?'error=access_denied':'code=simulated';
+      const destination=base+callback+'#'+result+'&state='+u.searchParams.get('state');
       return route.fulfill({contentType:'text/html',body:'<script>location.replace('+JSON.stringify(destination)+')</script>'});
     }
     if (req.method()==='OPTIONS') return route.fulfill({status:204,headers:cors});
-    if (u.origin==='https://auth.example.test' && p.endsWith('/token') && req.method()==='POST')
+    if (u.origin==='https://auth.example.test' && p.endsWith('/token') && req.method()==='POST') {
+      ++exchanges;
       return json({scope:'User.Read Mail.Read',access_token:'fixture-only',token_type:'Bearer',expires_in:600});
+    }
     if (u.origin==='https://graph.example.test' && req.method()==='GET' &&
         req.headers().authorization==='Bearer fixture-only') {
       if (p==='/v1.0/me') { ++profile; return json({id:'test-identity',mail:'applicant@example.test'}); }
@@ -86,6 +90,7 @@ try {
       }
       if (p==='/v1.0/me/mailFolders/inbox/messages/moved/$value') {
         ++mime;
+        if (failure) return route.fulfill({status:failure,headers:cors,json:{error:'fixture'}});
         return route.fulfill({headers:cors,contentType:'text/plain',body:
           'Message-ID: <replaced@example.test>\r\nFrom: Test <hr@example.test>\r\nSubject: Changed fixture\r\n\r\nMIME-private-marker'});
       }
@@ -183,9 +188,43 @@ try {
   await other.goto(base);
   await other.evaluate(()=>localStorage.removeItem('careerkit:inbox'));
   await dialog.waitFor({state:'detached'});
+  await other.close();
+  await page.bringToFront();
   await page.getByText('No messages yet',{exact:true}).waitFor();
   assert.doesNotMatch(await page.locator('body').innerText(),/Interview fixture|Personal reminder|applicant@example.test/);
   assert.deepEqual(await snapshot(),before);
   assert.deepEqual({auth,profile,list,mime,invalid},{auth:4,profile:4,list:5,mime:2,invalid:0});
-  console.log('Outlook mock passed. Consent, popup, account mismatch, paged headers, cancellation, mismatched message skipped, worker-only MIME, reviewed text, application link and cross-tab clearing without Tracker mutation.');
+  // A denial must end before exchange. If a later body fails, even the first
+  // valid message must stay inside the worker and the next read needs consent.
+  await click('Sync messages');
+  const address=dialog.getByLabel('Expected Microsoft email');
+  const consent=dialog.getByRole('checkbox',{name:'Allow this read through Microsoft'});
+  for(const [fault,notice] of [['denied',/Microsoft sign-in was cancelled or denied/],
+    [401,/Microsoft access expired/],[403,/Microsoft blocked this mailbox read/],[429,/Microsoft has limited requests/]]) {
+    failure=fault;
+    const counts={auth,exchanges,profile,list,mime};
+    await address.fill('applicant@example.test');
+    await dialog.getByLabel('Headers to list').selectOption('20');
+    await consent.check();
+    await go.click();
+    const reads=fault==='denied'?0:1;
+    if(reads) {
+      await dialog.getByText(/No message bodies fetched yet/).waitFor();
+      assert.equal(mime,counts.mime);
+      await dialog.getByRole('checkbox',{name:/Interview fixture/}).check();
+      await dialog.getByRole('checkbox',{name:/Changed fixture/}).check();
+      await click('Read selected (2)');
+    }
+    await dialog.getByText(notice).waitFor();
+    assert.deepEqual({auth,exchanges,profile,list,mime,invalid},{
+      auth:counts.auth+1,exchanges:counts.exchanges+reads,profile:counts.profile+reads,
+      list:counts.list+2*reads,mime:counts.mime+2*reads,invalid:0,
+    });
+    assert.equal(await address.inputValue(),'');
+    assert.ok(!await consent.isChecked() && await go.isDisabled());
+    assert.doesNotMatch(await dialog.innerText(),/Interview fixture|Changed fixture|invitation to interview|Save selected/);
+    assert.deepEqual(await page.evaluate(()=>window.cleanPreviews),[true]);
+    assert.deepEqual(await snapshot(),before);
+  }
+  console.log('Outlook mock passed. Consent, popup, account mismatch, paged headers, cancellation, mismatched message skipped, worker-only MIME, reviewed text, application link, cross-tab clearing, denial and mid-read 401/403/429 without partial import or Tracker mutation.');
 } finally {await browser.close();}

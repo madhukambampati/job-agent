@@ -464,7 +464,8 @@ export default function Tracker() {
          <a href="/jobs/">Find jobs <ArrowRight size={16}/></a></>}</div>}
     {!!visible.length && view === 'List' && <div className="tracker-table"><table aria-label="Applications">
       <thead><tr><th>Job title</th><th>Company</th><th>Status</th><th title="Estimated resume-to-job match">Match</th><th>Follow-up</th><th>Actions</th></tr></thead>
-      <tbody>{visible.map(item => <tr key={item.id} className={canContinue(item) && !ownerFor(item)?'tr-pending':undefined}>
+      <tbody>{visible.map(item => <tr key={item.id} className={!ownerFor(item) && (canContinue(item) ||
+        (item.status==='Submission unverified' && item.method==='Employer intake'))?'tr-pending':undefined}>
         <td><strong>{item.title}</strong>{item.source && <small className="tr-meta">{item.source}</small>}
           {mailCounts.has(item.id)&&<button className="tr-mail-link" onClick={()=>setMailRole(item.id)}>
             <Mail size={14}/> {mailCounts.get(item.id)} {mailCounts.get(item.id)===1?'message':'messages'}
