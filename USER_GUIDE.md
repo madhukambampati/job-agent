@@ -1,14 +1,16 @@
 # AspirantsForYou user guide
 
-## Apply from Jobs in 0.6.33
+## Apply from Jobs in 0.6.35 (local)
 
 ### For applicants
 
 1. Save your default resume and contact details in Profile. Add reusable factual answers if you have them. You can use Jobs without GitHub.
 2. Choose **Apply** on a direct job. You’ll see a local draft and its destination. **Off** keeps your resume wording. **Honest** emphasizes existing evidence for this job. **Aggressive** can also bring two relevant work examples into the summary. All three produce a cover letter. Review the text and its sources. If only a title is available, check the actual description before relying on the draft.
 3. Select **Check details and answers** or **Answer missing questions**. Fill missing facts yourself. Correct the draft, decide what answers to include and confirm accuracy. These actions alone send nothing.
-4. Download your files and finish on the employer site. With a paired desktop extension, choose **Use Chrome autofill** where offered. Review and include the answers you wish to share. Choose **Continue with AspirantsForYou**. Open the extension on the form, answer any missing factual prompts and approve the selected fields. Check the attachments and submit on the employer form. Complete verification codes or personal declarations directly with the employer.
-5. Check the receipt. Reopen the toolbar and share an observed result with Tracker, or record what you saw in the review window. If receipt is unclear, choose **Submission unverified**. Check the employer portal or email before attempting anything else.
+4. Check the route shown for that job. On a compatible Greenhouse, Lever or Ashby form with the paired desktop extension, **With extension** starts selected. Choose **Include reviewed answers** if you want to share them. Confirm the documents, select **Open form with extension** and leave Apply open. On the employer tab, open the toolbar, authorize this page and choose **Review fields to fill**. Supply missing facts or leave them for manual entry. Verify the proposed answers and DOCX files, then choose **Approve and fill**. The employer can read filled values immediately.
+5. For a manual destination such as Vena on Pinpoint, download the files and open the employer form. It starts blank. Paste the details and attach the files yourself. The same approach works without the extension. Opening an employer link directly skips the document review.
+6. Check the employer form and attachments, complete declarations and verification yourself and submit there only when ready. A saved draft, a new tab or a successful fill provides no evidence of delivery.
+7. Check the result. On a compatible receipt page, reopen the toolbar and select **Review result in Apply** if offered. Review the evidence and choose **Record Applied in Tracker** only if confirmed. You can also record the result manually. If you are unsure, choose **Submission unverified** and check with the employer before any further attempt.
 
 **Review queue** prepares local drafts only. **Open form** skips the drafting step. If all you see is a board listing, follow the original posting to find the employer. The site has no verified form for that listing.
 
@@ -98,13 +100,13 @@ Follow the job to the employer’s actual application page. LinkedIn Easy Apply 
 3. Reload Find Jobs on this same site and look for **Extension connected**. If you see **Update desktop extension**, back up the extension profile and review outcomes first. Replace the unpacked files with the verified download in the same folder, select **Reload** in Chrome and reopen Jobs.
 4. The paired extension connects to this site’s home, Jobs, Apply and Autopilot pages. Under **More tools**, choose **Check extension** to run a local practice form with sample values. It never uses your profile or contacts an employer. Employer access requires a separate action. On a phone, an unsupported portal or a browser without the extension, use the manual workflow.
 
-Manual is the default. Choose **With extension** before confirming to transfer a reviewed pack to the paired desktop extension. Under **Profile, origins and queue → Authorized form origins**, you can manage approved employer sites. Only approve an exact HTTPS origin if that employer permits autofill. A saved origin still requires a toolbar action in the active tab. Disable the extension at `chrome://extensions` and reload AspirantsForYou to disconnect it. Back up anything you need before removing it.
+Eligible direct forms prefer the paired extension when available. Choose **Manual** to keep the documents on the website. Under **Profile, origins and queue → Authorized form origins**, you can manage approved employer sites. Only approve an exact HTTPS origin if that employer permits autofill. A saved origin still requires a toolbar action in the active tab. Disable the extension at `chrome://extensions` and reload AspirantsForYou to disconnect it. Back up anything you need before removing it.
 
-### Continue from a AspirantsForYou job
+### Continue from an AspirantsForYou job
 
 - For a missing description, choose **Get job from** the displayed portal. On the public posting, open the toolbar extension and choose **Read job & return to AspirantsForYou** only where permitted. Keep the original sheet open. The one-time request expires in ten minutes. Start again from that job or paste the description if the listing changed.
-- Review the drafts, select **With extension**, confirm accuracy and choose **Continue with AspirantsForYou**. This saves a website review, replaces the extension's session drafts, keeps the public link and opens the matching form. The extension checks the employer and job. A failed handoff may still leave a review in Tracker.
-- On the permitted form, open AspirantsForYou in the toolbar. Approve this tab, choose **Review fields to fill**, deselect anything you want to withhold and verify the destination and attachments. A separately saved extension profile can also supply suggestions. Choose **Fill selected fields** only when ready to disclose those values. **The employer can read them immediately**, including before submission.
+- Review the drafts, check **With extension**, confirm accuracy and choose **Open form with extension**. This saves a website review, replaces the extension's session drafts, keeps the public link and opens the matching form. The extension checks the employer and job. A failed handoff may still leave a review in Tracker.
+- On the permitted form, open AspirantsForYou in the toolbar. Approve this tab, choose **Review fields to fill**, deselect anything you want to withhold and verify the destination and attachments. A separately saved extension profile can also supply suggestions. Choose **Approve and fill** (or **Fill selected fields** for a manual import) only when ready to disclose those values. **The employer can read them immediately**, including before submission.
 - Check the completed form, verify that uploads succeeded, complete manual questions and press the employer's Submit button yourself.
 
 Recognized Greenhouse, Lever and Ashby forms have controlled test coverage. Individual employers can change layouts or prohibit assistance. Workday, SmartRecruiters and iCIMS are **Prepare only**. Sign in with your browser’s password manager and enter codes directly on the employer site. AspirantsForYou cannot create employer accounts, bypass sign-in or guarantee that a portal will accept a file.

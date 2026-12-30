@@ -4,6 +4,8 @@ import { connectedJob, directDestination, portalGuidance } from '../extension/di
 import { permitsScan } from '../extension/lib.mjs';
 import { postingAllowsForm, publicPosting } from '../extension/posting.mjs';
 import { portalFor } from '../extension/portals.mjs';
+import { pinpointLink } from '../extension/pinpoint.mjs';
+import { packAllowed, queueAllowed } from '../extension/attempts.mjs';
 
 const uuid='00000000-1111-2222-3333-444444444444';
 const jobs=[
@@ -78,4 +80,29 @@ test('manual verification guidance does not echo URLs or trust unrelated sign-in
   assert.doesNotMatch(portalGuidance(login,'mfa'),/example/);
   assert.equal(directDestination(login),null);
   assert.equal(portalGuidance('https://tenant.wd3.myworkdayjobs.com.invalid.test/login','login'),'');
+});
+
+test('Pinpoint forms allow only manual help, even with a saved origin or an imported packet',()=>{
+  for (const origin of ['https://www.lifeatvena.com','https://fixture.pinpointhq.com']) {
+    const posting=origin+'/en/postings/'+uuid;
+    const form=posting+'/applications/new';
+    assert.deepEqual(pinpointLink(posting),{id:uuid,form:false});
+    assert.deepEqual(pinpointLink(form),{id:uuid,form:true});
+    for (const url of [posting,form,form+'#next',form+'?redirect=elsewhere',form.replace(origin,origin+':8443'),
+      origin+'/login',origin+'/postings/'+uuid+'/applications/edit']) {
+      assert.deepEqual(portalFor(url),{unsupported:true});
+      assert.equal(permitsScan(url,[new URL(url).origin]),false);
+      assert.equal(publicPosting(url),null);
+      assert.equal(directDestination(url),null);
+      assert.equal(queueAllowed(url),false);
+      assert.equal(packAllowed(url,{source:origin},posting),false);
+      assert.equal(postingAllowsForm('https://careers.example.test/apply',{source:origin},url),false);
+      if (url!==form && url!==posting) assert.equal(pinpointLink(url),null);
+    }
+  }
+  for (const host of ['login.pinpointhq.com','auth.pinpointhq.com','fixture.example.pinpointhq.com','bad.lifeatvena.com']) {
+    const target='https://'+host+'/en/postings/'+uuid+'/applications/new';
+    assert.equal(pinpointLink(target),null);
+    assert.equal(permitsScan(target,[new URL(target).origin]),false);
+  }
 });

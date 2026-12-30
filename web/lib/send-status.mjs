@@ -1,15 +1,48 @@
 import {active,states} from '../../cloud/request.mjs';
+import {directDestination} from '../../extension/direct.mjs';
+import {progressDetails,validatePack} from './records.mjs';
+import {readTimeline} from './track-job.mjs';
 // Neither an open form, an extension transfer, nor accepting a queue job
 // means an employer received the application.
 export function sendStatus(record) {
   const {state,laptop}=record;
-  if(state==='submitted') return laptop?'Submitted · Laptop report':'Sent · Employer confirmed';
   if(state==='unconfirmed'||record.attempted) return 'Submission unverified · Check for a receipt before applying again';
+  if(state==='submitted') return laptop?'Submitted · Laptop report':'Sent · Employer confirmed';
   if(state==='submitting') return 'Sending…';
   if(active(state)) return 'Applying… '+states[state];
   if(!Object.hasOwn(states,state)) return 'Status unavailable';
   const failed=['attachment','closed','unavailable','refused','expired','changed','invalid'].includes(state);
   return (failed?'Failed':'Needs input')+' · '+states[state];
+}
+
+// Tracker is editable and can be restored from a file. Describe its evidence
+// source, never promote a local label or an extension fill to a live receipt.
+export function trackerEvidence(row) {
+  if(row.status==='Submission unverified') return 'No confirmation. Check for a receipt before trying again.';
+  const history=readTimeline(row.timeline);
+  if(row.status==='Applied') {
+    const event=history.findLast(entry=>entry.status==='Applied' && ['cloud','extension','applicant'].includes(entry.kind));
+    if(event?.kind==='cloud') return row.method==='Laptop report' ? 'Laptop report recorded' : 'Cloud result recorded in Tracker';
+    if(event?.kind==='applicant') return 'Reported by you';
+    if(event?.kind==='extension' && row.pack?.confirmation) {
+      try {
+        const pack=validatePack(row.pack);
+        if(pack.sourceUrl && pack.sourceUrl===row.url && pack.company===row.company && pack.title===row.title)
+          return pack.confirmation.kind==='observed' ? 'Extension receipt recorded' : 'Reported by you in the extension';
+      } catch { /* Invalid or stale backup. A status alone is not a receipt. */ }
+    }
+    return 'Recorded in Tracker · No verified receipt';
+  }
+  if(row.date || row.receipt || row.pack?.confirmation) return '';
+  if(history.some(event=>['Applied','Submission unverified'].includes(event.status))) return 'Check application history';
+  const progress=history.findLast(event=>event.kind==='progress');
+  if(progress && progress.status===row.status && row.pack?.sourceUrl===row.url &&
+      row.pack?.company===row.company && row.pack?.title===row.title &&
+      Date.parse(progress.at)>=Date.parse(row.pack?.at) &&
+      directDestination(row.url)?.provider.toLowerCase()===progress.portal)
+    return progressDetails(progress).summary;
+  if(row.status==='Ready for review' && row.pack) return 'Draft saved · No receipt yet';
+  return '';
 }
 
 // Show the stored outcome only for this exact job. A manually edited Tracker
@@ -20,10 +53,12 @@ export function publicStatus(job,records) {
   if(matches.length!==1) return 'Check previous applications';
   const [row]=matches;
   if(row.status==='Submission unverified') return 'Submission unverified';
-  if(row.status==='Applied') return 'Applied · Recorded in Tracker';
-  if(row.status==='Human verification required') return 'Needs input · Human verification';
-  if(row.status==='Failed') return 'Failed · Check details';
+  const evidence=trackerEvidence(row);
+  if(row.status==='Applied') return 'Applied · '+evidence;
+  if(evidence==='Check application history') return evidence;
+  if(row.status==='Human verification required') return 'Needs input · '+(evidence || 'Human verification');
+  if(row.status==='Failed') return 'Failed · '+(evidence || 'Check details');
   if(row.date || row.receipt || row.pack?.confirmation) return 'Check application history';
-  if(row.pack && row.status==='Ready for review') return 'Draft saved · No receipt yet';
+  if(row.pack && row.status==='Ready for review') return evidence.startsWith('Draft saved') ? evidence : evidence+' · No receipt yet';
   return null;
 }

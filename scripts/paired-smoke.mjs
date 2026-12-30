@@ -165,7 +165,7 @@ try {
   }
   await dismiss();
   allowed=true;
-  const [form]=await Promise.all([context.waitForEvent('page'),dialog.getByRole('button',{name:'Apply on Greenhouse'}).click()]);
+  const [form]=await Promise.all([context.waitForEvent('page'),dialog.getByRole('button',{name:'Open Greenhouse form'}).click()]);
   await form.getByRole('button',{name:'Submit test'}).waitFor();
   assert.equal(form.url(),employer);
   assert.equal(await form.evaluate(()=>document.referrer),'');

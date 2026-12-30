@@ -45,6 +45,10 @@
 .tr-ready small,.tr-downloads small{display:block;color:var(--muted);font-size:.83rem;line-height:1.4}
 .tr-ready>a,.tr-ready>button,.tr-downloads button{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px;min-height:44px}
 .tr-ready>a,.tr-ready>button{clear:both;width:100%;margin-top:7px}
+.tr-report>button{width:100%;margin-top:6px;min-height:44px;white-space:normal}
+.tr-cloud{display:grid;gap:8px;margin:14px 0}
+.tr-cloud>a{display:grid;gap:4px;color:var(--ink);padding:12px;border-radius:10px;background:var(--soft)}
+.tr-cloud>a span{color:var(--accent);font-size:.9rem}
 .tr-downloads{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tr-downloads button{flex:auto;font-size:.84rem;padding-inline:6px}
 .tr-downloads small{width:100%}

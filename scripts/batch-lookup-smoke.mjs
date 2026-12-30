@@ -119,7 +119,7 @@ try {
   await dialog.getByText(/not a supported employer posting/).waitFor();
   assert.ok(await approve.isDisabled());
   await employerLink.fill('https://jobs.lever.co/board71/10000000-0000-4000-8000-000000000071/apply?utm_source=board&ref='+marker);
-  await dialog.getByText('Apply on Lever').first().waitFor();
+  await dialog.getByText('Open Lever form').first().waitFor();
   assert.equal(await dialog.getByText(/External listing/).count(),0);
   assert.equal(await dialog.getByText(/not a supported employer posting/).count(),0);
   assert.equal(await approve.isChecked(),false);
@@ -135,7 +135,7 @@ try {
   await employerLink.fill(leverForm+'?utm_source=board');
   await approve.check();
   assert.equal(opened,0);
-  const [form]=await Promise.all([context.waitForEvent('page'),dialog.locator('.apply-dock').getByRole('button',{name:/Apply on Lever/}).click()]);
+  const [form]=await Promise.all([context.waitForEvent('page'),dialog.locator('.apply-dock').getByRole('button',{name:/Open Lever form/}).click()]);
   await form.waitForURL(leverForm);
   await form.close();
   assert.equal(opened,1);

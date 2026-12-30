@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.6.34 · Local candidate
+## 0.6.35 · Local candidate
+
+- Show the actual form route before opening a job. Prefer reviewed Chrome assistance on compatible connected forms. Explain blank Pinpoint forms and preserve the reviewed files for manual completion.
+- Return progress and a user-approved receipt preview to the originating review. Check the job and unchanged documents before updating Tracker. Distinguish drafts, unknown results, self-reports and observed receipts.
+- Keep the private owner service and scheduled application behavior unchanged.
+
+## 0.6.34 · Deployed
 
 - Open Apply without loading the queue or document editor first. If either fails, return to the job without clearing saved data. The resume reader loads on file selection.
 - Isolate the extension checksum widget from the Help page and test unavailable optional scripts during Apply navigation and reload.

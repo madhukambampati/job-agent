@@ -3,7 +3,7 @@ function attachCareerKit(siteOrigin) {
   // top-frame isolated script on Home, Jobs, Apply and Autopilot. There is no website API to read
   // the extension's records or trigger a field scan.
   if (location.origin!==siteOrigin || window!==top || !/^\/(?:apply\/|autopilot\/|jobs\/(?:[a-z0-9-]+\/)*)?$/.test(location.pathname)) return;
-  let pending=null;
+  let pending=null, review=null;
   const announce=(type,detail)=>document.dispatchEvent(new CustomEvent(type,{detail:JSON.stringify(detail),cancelable:true}));
   function forget() {
     if (!pending) return;
@@ -21,11 +21,29 @@ function attachCareerKit(siteOrigin) {
   }
   ready();
   window.addEventListener('pageshow',ready);
-  window.addEventListener('pagehide',forget);
+  window.addEventListener('pagehide',()=>{ review=null; forget(); });
   document.addEventListener('careerkit:cancel',e=>{if (pending && pending.id===e.detail) forget();});
   chrome.runtime.onMessage.addListener((message,sender,respond)=>{
-    if (sender.id!==chrome.runtime.id || sender.url!==chrome.runtime.getURL('popup.html') ||
-        message?.kind!=='careerkit-return-job' || !pending || message.id!==pending.id ||
+    if (sender.id!==chrome.runtime.id || sender.url!==chrome.runtime.getURL('popup.html')) {
+      respond({accepted:false}); return;
+    }
+    if (message?.kind==='careerkit-return-stage' || message?.kind==='careerkit-return-receipt') {
+      if (!review || message.id!==review.id || message.jobId!==review.jobId ||
+          review.expires<=Date.now() || location.href!==review.url || document.designMode==='on') {
+        respond({accepted:false}); return;
+      }
+      // Progress is advisory. Only a separate, explicitly shared receipt can
+      // initiate an update, still subject to review and validation on the site.
+      if (message.kind==='careerkit-return-stage' && ['review','blocked','filled','unverified'].includes(message.stage)) {
+        announce('careerkit:progress',{jobId:review.jobId,stage:message.stage});
+        respond({accepted:true});
+      } else if (message.kind==='careerkit-return-receipt' && typeof message.receipt==='string' && message.receipt.length<=6400) {
+        const accepted=!document.dispatchEvent(new CustomEvent('careerkit:receipt',{detail:message.receipt,cancelable:true}));
+        respond({accepted});
+      } else respond({accepted:false});
+      return;
+    }
+    if (message?.kind!=='careerkit-return-job' || !pending || message.id!==pending.id ||
         message.link!==pending.link || Date.now()>=pending.expires ||
         typeof message.description!=='string' || message.description.length>100000 ||
         !(message.validUntil===null || Number.isFinite(message.validUntil) && message.validUntil>Date.now())) {
@@ -66,7 +84,11 @@ function attachCareerKit(siteOrigin) {
         const url=new URL(payload.url);
         pending={id,link:url.origin+url.pathname,expires:Date.now()+600000,timer:setTimeout(forget,600000)};
       }
+      const source=location.href;
       chrome.runtime.sendMessage(payload).then(answer=>{
+        if (kind==='prepare' && answer?.accepted===true && source===location.href) {
+          review={id,jobId:payload.packet.jobId,url:source,expires:Date.now()+30*60_000};
+        }
         if (answer?.accepted!==true && pending?.id===id) forget();
         reply(answer?.accepted===true);
       }).catch(()=>{ if (pending?.id===id) forget(); reply(false); });

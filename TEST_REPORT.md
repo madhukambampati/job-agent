@@ -1,6 +1,40 @@
-# AspirantsForYou · Owner Apply
+# AspirantsForYou · Application verification
 
-## 0.6.34 · Local Apply loading fix
+## 0.6.35 · Local per-job changes, December 30, 2026
+
+### Read-only production trace · 0.6.34
+
+A fresh 390px Chromium session loaded the public Jobs site with GET requests to the production origin only. The site referenced `/assets/index-B5rO5Zj5.js`. SDET in Canada exposed the following destinations. Outbound forms were not visited. No applicant information was entered. The blank Vena form was reported by the applicant. The review and outcome branches below were traced in the deployed code and exercised locally with intercepted employer pages.
+
+| Observed listing | Live route | Why |
+| --- | --- | --- |
+| Vena Solutions, Senior Software Developer in Test (AI Products) | Review here, submit on Pinpoint. The outbound lifeatvena.com path ends in `4603e09b-0576-490c-8e46-0cc06913b44b/applications/new`. | `web/lib/employer-path.mjs` contains an individually verified 48-hour bookmark with no full description. It grants neither cross-origin form access nor submission rights. |
+| Veeva, Associate Software Engineer in Test and Associate Quality Engineer | Manual on Lever. The job-specific destinations end in `/apply`. | `web/apply.tsx` in 0.6.34 initialized manual mode even with an extension present. A plain new tab receives no active-tab grant. |
+
+`web/one-tap-button.tsx` and `web/lib/job-route.mjs` separate an eligible authenticated owner request from public preparation or a listing link. A direct form shortcut skips the review. The public employer registries in `extension/partners.mjs` and `web/lib/employer-forms.mjs` are empty. No public portal Submit click is enabled. Review queue prepares documents only. Owner cloud processing of eligible Greenhouse and Ashby jobs uses the private setup and independent server checks. Neither owner identity nor real delivery was exercised.
+
+### Local verification
+
+All employer forms, uploads, submission events, receipts, identity information and answers used for these tests were fixtures. No deployment or real application. Script names below map to `scripts/<name>-smoke.mjs`.
+
+| ID | Action and expected behavior | Actual result and evidence |
+| --- | --- | --- |
+| 35-01 | Run the type check, Node tests, standard build, ZIP verification and static asset budget | Passed. 559/559 tests, no skips. 340 files. Local loopback extension SHA-256 `0adf3c9cc2facadfb529a3cb5e7ab049b8badbcfb6fa04151d0c72f10fbede3a`. |
+| 35-02 | Choose a Lever or Greenhouse job in Jobs, or prepare Ashby from the queue. Read a single approved posting. Review and share selected documents and answers. | Passed in `connected` with the packaged extension. Each mock form stayed empty before approval. Name, email, one screening answer and two DOCX files were filled. Extracted document text matched the review. Work authorization remained blank. |
+| 35-03 | Verify zero automatic submissions, then deliberately click the mock Submit button. Accept a matching result only after reviewing it. | Passed in `connected`. One mock submit per fixture. Lever returned to the same Apply sheet, Greenhouse exercised the cross-tab update, Ashby the separate Tracker path. There were no external requests. |
+| 35-04 | Open a synthetic Pinpoint job at mobile width. Check copy and download controls, the blank form, then report uncertainty. | Passed in `direct`. The draft stayed local. Submission unverified had no receipt. Manual Lever, lookalike hosts, expiry, existing resume and saved jobs also passed. |
+| 35-05 | Check selected fields and withheld declarations in intercepted forms, then test one-time facts, changed consent, tailoring, uploads and mismatched receipts. | Passed in `portal` and `applicant-extension`. Greenhouse 16/16, Lever 15/15 and Ashby 15/15 fixture fields. Five manual fields per portal remained untouched. Workday, SmartRecruiters and iCIMS controls ran only on reserved test origins. |
+| 35-06 | Test a different tab, expired review, altered draft, stale timestamp, ambiguous records, repeated result and another job with the same title. | Passed in `bridge-return.test.mjs`, `apply-result.test.mjs` and `application-status.test.mjs`. A mismatched result could not update the reviewed record. |
+| 35-07 | Retest private service with controlled forms, unavailable upload, missing answer, challenge and incorrect receipt. | Passed in `one-tap`, `owner-documents` (six cases) and `cloud-form` (eight cases). A missing or mismatched confirmation is insufficient. Authorization and actual delivery on live sites remain unverified. |
+| 35-08 | Regress local storage, history, mobile list, calendar, backup, duplicate checks, browser pairing, workspace navigation, lookup and optional-module failures. | Passed in `tracker`, `paired`, `workspace`, `batch-lookup` and `autopilot-load`. |
+| 35-09 | Test single-job answer scoping, revoking approval, mobile dark mode, PDF and DOCX, support pages and the privacy marker. | Passed in `watch`, `support` and `browser`. The manual self-report was distinguished from observed confirmation. |
+| 35-10 | Substitute an explicitly approved fixture registry in an isolated build. Exercise the website-only form and the separate consented employer intake. | Passed in `partner-export` with IP sockets blocked. The website stopped on login. The separate intake used the test-only recipient and receipt. This test grants no live permission. |
+
+**Run totals** · 559 passing unit tests and 16 distinct passing browser scripts across the local work. The rebuilt ZIP and website were exercised together again in `connected`. The local ZIP is bound to loopback and is unsuitable for the live domain.
+
+A matching observation requires a specific form, a trusted submission and a new visible same-job receipt in that document. A redirect, custom control, challenge or unfamiliar markup may require manual verification. An applicant declaration is labeled separately. No real employer is certified by this report.
+
+## 0.6.34 · Apply loading fix
 
 December 30, 2026. The live baseline was 0.6.33 at `729a23f`. GitHub Actions and Workers Builds both completed successfully. Read-only production checks verified the five main pages, the release-specific application code, the signed-off extension version and its published SHA-256 checksum, and the first segment of the Canadian feed. No employer submission was attempted.
 
@@ -12,7 +46,7 @@ December 30, 2026. The live baseline was 0.6.33 at `729a23f`. GitHub Actions and
 | 34-04 | In `scripts/autopilot-load-smoke.mjs`, block queue, editor and Help modules. Exercise both unavailable features and return to the form. Also test the existing slow and failed Autopilot route. | Pass after switching a textarea assertion to its accessible role and name. The first selector timed out when reading a filled textarea. Title, company and description all survived. No submissions or external requests. |
 | 34-05 | Run the `support`, `profile`, `review` and `round-five` smoke scripts against fixtures | All four passed, including ZIP comparison, resume defaults, profile isolation, local backup, review approval, screening consent and rate-limit handling. |
 
-The local release candidate has five targeted passing browser scripts. The full 0.6.34 CI run and the original embedded-browser verification remain pending.
+Release follow-up · The 0.6.34 fix shipped at `18c195a`. The owner reported successful reload, navigation from Profile and Review queue access in the affected embedded browser during rollout.
 
 ## 0.6.33 · Per-job Apply, local candidate
 

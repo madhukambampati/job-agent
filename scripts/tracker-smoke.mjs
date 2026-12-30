@@ -180,6 +180,7 @@ try {
   confirm();
   await importOutcome(outcome,'Extension outcomes imported.');
   await row.filter({hasText:'Applied'}).waitFor();
+  await row.getByText('Extension receipt recorded').waitFor();
   const confirmed = JSON.parse(await download('Backup JSON'));
   assert.deepEqual(confirmed.records[0].pack,{...pack,confirmation:receipt});
   assert.equal(confirmed.records[0].resume,legacyName);
@@ -213,6 +214,8 @@ try {
   assert.equal(await form.getAttribute('href'),publicUrl+'/apply');
   assert.equal(await form.getAttribute('rel'),'noopener noreferrer');
   assert.match(await row.innerText(),/No submission recorded/);
+  assert.match(await row.innerText(),/Draft saved · No receipt yet/);
+  assert.match(await row.innerText(),/without filling it/);
   const savedRecords=()=>page.evaluate(()=>localStorage.getItem('careerkit:tracker'));
   const before=await savedRecords();
   for (const width of [320,768,1280,360]) {
@@ -221,6 +224,7 @@ try {
     await fits('body');
   }
   assert.match(await download('Resume PDF'),/^%PDF/);
+  assert.match(await download('Cover letter PDF'),/^%PDF/);
   const file=page.waitForEvent('download');
   await button('Resume DOCX').click();
   const docx=unzipSync(await readFile(await (await file).path()));
@@ -232,6 +236,12 @@ try {
   await fits('body');
   await button('List').click();
   assert.equal(await savedRecords(),before);
+  await row.getByText('Already submitted?').click();
+  await button('I submitted without confirmation').click();
+  await row.getByText('Submission unverified').waitFor();
+  assert.equal(await row.locator('.tr-ready').count(),0);
+  assert.equal(JSON.parse(await savedRecords())[0].pack.confirmation,undefined);
+  assert.doesNotMatch(await row.innerText(),/Sent|Applied/);
   const pinpoint='https://example.pinpointhq.com/en/postings/66666666-7777-4888-8999-111111111111';
   for (const [suffix,label] of [['','Open employer listing'],['/applications/new','Open form']]) {
     const destination=pinpoint+suffix;
@@ -241,6 +251,12 @@ try {
     assert.match(await row.innerText(),/Finish on Pinpoint/);
     assert.equal(await row.getByRole('button',{name:'Apply',exact:true}).count(),0);
   }
+  await row.getByText('Already submitted?').click();
+  await button('I received confirmation').click();
+  await row.getByText('Reported by you').waitFor();
+  assert.doesNotMatch(await row.innerText(),/Sent|Employer confirmed/);
+  assert.equal(JSON.parse(await savedRecords())[0].pack.confirmation.kind,'applicant');
+  assert.equal(await row.locator('.tr-ready').count(),0);
   const boardUrl='https://himalayas.app/companies/synthetic/jobs/example';
   confirm();
   await upload('Restore JSON',{version:1,records:[{...ready,source:'Himalayas',url:boardUrl,pack:{...pack,sourceUrl:boardUrl}}]});
@@ -267,6 +283,7 @@ try {
   confirm();
   await upload('Restore JSON',{version:1,records:[paused]});
   await row.filter({hasText:'Human verification required'}).waitFor();
+  await row.getByText('Lever · Verification code needed').waitFor();
   await button('Edit').click();
   await dialog.getByText('Application timeline').click();
   await dialog.getByText(/Lever · Verification code needed/).waitFor();

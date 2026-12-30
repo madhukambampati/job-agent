@@ -1,6 +1,7 @@
 // Outbound links only. Never grant extension access, add a queue entry, or
 // change a job's original application URL or Tracker identity here.
 import { directDestination } from '../../extension/direct.mjs';
+import { pinpointLink } from '../../extension/pinpoint.mjs';
 import { resolveAtsUrl } from '../../scripts/ats-url.mjs';
 import { sources, validPosting } from '../../scripts/sources.mjs';
 import { isExpired } from './jobs.mjs';
@@ -33,35 +34,29 @@ export function employerOpenings(country,now=Date.now()) {
   }));
 }
 
-const pinpointHost = /^(?:www\.)?lifeatvena\.com$|^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.pinpointhq\.com$/;
-const pinpointPath = /^\/(?:[a-z]{2}(?:-[a-zA-Z]{2})?\/)?postings\/([a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})(\/applications\/new)?\/?$/;
 const path = (url,portal,form) => ({
   kind:form?'form':'posting',url,portal,
   label:form || portal==='Workday'?'Open form':'Open employer listing'
 });
 
 function pinpoint(job,url,now) {
-  if (job.atsUrl!==undefined || !URL.canParse(url)) return null;
-  const {origin,hostname,pathname}=new URL(url);
-  if (origin+pathname!==url || !url.startsWith('https://') || !pinpointHost.test(hostname) ||
-      /^(?:app|api|admin|auth|login|sso|www)\.pinpointhq\.com$/.test(hostname)) return null;
-  const match=pinpointPath.exec(pathname);
+  const match=job.atsUrl===undefined && pinpointLink(url);
   if (!match) return null;
-  const known=bookmarks.find(row=>postingId(row)===match[1]);
+  const known=bookmarks.find(row=>postingId(row)===match.id);
   if (known) {
     if (!current(known,now) || ![known.applyUrl,known.form].includes(url)) return null;
     if (job.source===known.source) {
       if (job.company!==known.company || job.title!==known.title ||
-          (job.sourceId!==undefined && job.sourceId!==match[1])) return null;
+          (job.sourceId!==undefined && job.sourceId!==match.id)) return null;
       if (job.applyUrl!==undefined && (job.verified!==known.verified || job.directEmployer!==true ||
-          job.applyUrl!==known.applyUrl || job.sourceId!==match[1])) return null;
+          job.applyUrl!==known.applyUrl || job.sourceId!==match.id)) return null;
       if (known.form!==known.applyUrl+'/applications/new') return null;
       return path(known.form,'Pinpoint',true);
     }
   }
   // User-supplied links only. Don't guess a form path from a public posting.
   if (job.sourceId!==undefined || job.directEmployer || bookmarks.some(row=>row.source===job.source)) return null;
-  return path(url,'Pinpoint',!!match[2]);
+  return path(url,'Pinpoint',match.form);
 }
 
 function currentLink(job,now) {

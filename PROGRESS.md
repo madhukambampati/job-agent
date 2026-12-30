@@ -2,13 +2,23 @@
 
 ## Current phase
 
-December 30, 2026 · 0.6.34 local Apply loading fix on `careerkit/migration`. Production is 0.6.33 at `729a23f`.
+December 30, 2026 · 0.6.35 per-job application and outcome review on `careerkit/migration`. Local only. Production remains 0.6.34 at `18c195a`.
+
+- Reproduced the public SDET Canada routing on 0.6.34 in read-only Chromium. Vena's Pinpoint link was a manual bookmark. Lever defaulted to manual even with the extension. See [test evidence](TEST_REPORT.md).
+- Changed Jobs and Apply to explain the real route. Connected desktop applicants can use reviewed Chrome autofill on compatible direct Greenhouse, Lever and Ashby forms. Manual applications retain document downloads, copyable details and explicit outcome reporting. No new public submission permission.
+- The toolbar returns review, fill or blocked progress to the originating Apply tab. A matching receipt requires an explicit Tracker update and an unchanged review. Tracker shows the source of an outcome. Cloud result matching now rejects ambiguous postings. Owner access, daily limits and scheduled automation are unchanged.
+- Local checks passed for TypeScript, 559 unit tests, build, ZIP integrity, asset budget and 16 distinct browser scripts. Connected fixtures covered all three supported desktop routes. The mobile Pinpoint simulation kept the form blank, saved the local draft and recorded uncertainty without claiming delivery.
+- Remaining gaps include Pinpoint integration permission, manual portals, cross-document receipt detection, actual owner authentication and live employer validation. No real application or production change was attempted. Next, validate allowed employer sandbox layouts and receipt variants when available. Keep the future Auto Apply brief deferred and await a separate request before publishing.
+
+## Previous phase
+
+December 30, 2026 · 0.6.34 Apply loading fix on `careerkit/migration`. Previous production release was 0.6.33 at `729a23f`.
 
 - GitHub Actions and Cloudflare Workers Builds succeeded for 0.6.33. The live homepage, Canada Jobs, Profile, Apply and Tracker returned HTTP 200. The downloaded extension matched the 0.6.33 manifest, checksum, production site and changed extension files.
 - A clean Chromium session and the owner's Safari session opened Apply after the Canada SDET search. The owner's embedded browser failed even on reload and direct entry. Reproduced the same screen on the production bundle by interrupting a queue dependency in an isolated test. The original device's network and error details remain unknown.
 - Made the single-job page part of the main entry. Load the review queue, editor and document reader on demand. Isolate editor and queue failures to preserve access to the page and its locally entered details. No owner gate, submission, scheduling, storage key or quota changes.
 - The type check, 550 unit tests, standard build and production-origin sign-in build passed locally. The latter opened Apply after a 45-result SDET search, on reload, from Profile and in a new tab with optional modules blocked. See TEST_REPORT.md.
-- Await separate approval for a production fix. Keep the future Auto Apply brief local. Verify the deployed files and retest the affected embedded browser without applying or clearing existing data.
+- Released 0.6.34 at `18c195a`. The owner reported successful reload, Profile to Apply navigation and Review queue access in the affected embedded browser during rollout.
 
 ## Previous phase
 

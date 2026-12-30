@@ -268,7 +268,7 @@ try {
   for (const url of ['https://himalayas.app/jobs/1','https://remoteok.com/remote-jobs/1','https://jobs.lever.co/fixture/redirect','https://example.test/other']){
     await paste.fill(url);
     await application.getByRole('checkbox').check();
-    assert.equal(await application.getByRole('button',{name:/Apply on|Apply via|Share with extension|Export for extension/}).count(),0);
+    assert.equal(await application.getByRole('button',{name:/Open .+ form|Open form with extension|Apply (on|via)|Share with extension|Export for extension/}).count(),0);
     assert.ok(await application.getByRole('button',{name:'Save documents in Tracker'}).isEnabled());
   }
   for(const [path,portal] of [['jobs.lever.co/fixture/10000000-0000-4000-8000-000000000000','Lever'],
@@ -276,7 +276,7 @@ try {
     ['example.wd3.myworkdayjobs.com/fixture/job/Canada/Developer_R12345','Workday'],
     ['jobs.ashbyhq.com/fixture/10000000-0000-4000-8000-000000000000','Ashby']]){
     await paste.fill('https://'+path);
-    const launch=application.getByRole('button',{name:portal==='Workday'?'Open Workday posting':'Apply on '+portal,exact:true});
+    const launch=application.getByRole('button',{name:portal==='Workday'?'Open Workday posting':'Open '+portal+' form',exact:true});
     assert.ok(await launch.isDisabled());
     await application.getByRole('checkbox').check();
     assert.ok(await launch.isEnabled());
