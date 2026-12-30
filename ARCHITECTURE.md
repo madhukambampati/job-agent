@@ -1,5 +1,13 @@
 # Architecture
 
+## 0.6.41 · Separate authorization, evidence and persistence
+
+The employer pilot checks both host and read permission on admission, before reading the ledger and before releasing the result. Charge any lookup rate budget on admission only. A dispatch pause can allow authorized reconciliation. A revoked read cannot. The host must enforce revocation across all workers.
+
+Apply and Tracker distinguish a verified lookup from a successful local write. If the proof, response and unchanged pending record match but storage is full, the applicant can keep the reference and repeat only the lookup. The pending record still blocks a duplicate. No receipt is shown for a failed proof or conflicting record.
+
+The page, dedicated worker and Outlook callback generator share the same process-level build setting. An absent setting produces a disabled build even if Vite finds a local .env value. The default release audit still rejects integrations.
+
 ## 0.6.40 · Keeping evidence with its application
 
 Apply and Tracker share one explicit receipt lookup. The in-page component uses the original pending row and the same tab-bound proof and Web Lock as Tracker. Neither a failed response nor a lookup dispatches an application. An extension result cannot confirm an employer-intake or private-service attempt. Manual handoff can reserve the reviewed documents alone, with limits rechecked before saving or opening. The applicant may record the outcome separately.

@@ -1,5 +1,11 @@
 # Known limitations
 
+## 0.6.41 · Pilot gates
+
+- Both public integrations remain disabled. A hidden requisition or different sandbox API host cannot pass the pinned anonymous Lever metadata check. An allowed employer needs independent identity and consent checks compatible with credential-free requests.
+- A verified lookup with a failed local write leaves Tracker unverified. Keep the displayed reference. Check again in the original tab before expiry or reconcile with the employer. Do not send again.
+- The offline Node tests passed. Chromium launch was blocked here. Rerun the employer and Outlook browser fixtures before either [pilot](PILOT_CHECKLIST.md).
+
 ## 0.6.40 · Local validation only
 
 - A saved handoff is a draft. Only an approved employer and a usable receipt can complete the dedicated submission path. No public employer or Outlook access is enabled. The private owner path has no new live evidence.

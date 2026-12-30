@@ -1,5 +1,20 @@
 # AspirantsForYou · Application verification
 
+## 0.6.41 · Local, December 30, 2026
+
+Synthetic fixtures and static files only. IP sockets were blocked for the test processes. No live provider, mailbox, application, OAuth grant or deployment was used.
+
+| Check | Evidence | Result |
+| --- | --- | --- |
+| DEV41 | TypeScript no-emit and `node --test --test-isolation=none scripts/*.test.mjs` on Node 24.22.3. 662 passed, zero failed, skipped or cancelled. | Pass |
+| HOST41 | Before the fix, revoking permission while reading the synthetic request returned 200. General and receipt-specific revocations during body processing or ledger lookup now return 403 without a reference. Authorized reads during a pause still succeed. 29 adapter and store tests are included in DEV41. | Pass |
+| REC41 | Separate in-memory Node test of the applicant module with synthetic storage, locks, job and stub fetch. Zero preapproval attempts, one lost mock POST and three checks. A mismatched attempt failed. A valid receipt with storage full returned its reference and left the reservation unchanged. A duplicate was denied. The final check saved Applied and cleared the proof. | Pass |
+| MAIL41 | The unit test covers absent, conflicting and invalid settings. An additional in-memory Vite build excluded a simulated Vite-only marker from the page and worker. No callback or provider was enabled. | Pass |
+| BUILD41 | Static build, extension checksum and budget checks passed with the existing large-chunk warning. A repeat offline audit matched the 347-file build digest `116fdaa3404dbfafea26d378d7ad2a36747468c6397c55a5f32d53620076aae7`. Zero matching employers or web grants, Outlook off. The release-only check rejected loopback pairing as required. | Pass |
+| GUI41 | The Outlook browser fixture stopped before page load in both installed Chromium builds. Crashpad reported `setsockopt: Operation not permitted`. The updated employer browser test passed JS syntax validation only. No 0.6.41 GUI result claimed. | Blocked |
+
+Before a pilot, use an approved offline Chromium runner with the locked dependencies and built ZIP. Run `node scripts/partner-export-smoke.mjs` and `node scripts/mail-provider-smoke.mjs`. Confirm the reference warning, unchanged pending row, eventual save and one mock dispatch, plus correct mailbox preview and linking. Follow [the sandbox checklist](PILOT_CHECKLIST.md) only under separate external approvals.
+
 ## 0.6.40 · Local, December 30, 2026
 
 All candidate records and messages were fictional. Employer, owner and Microsoft operations used controlled fixtures. No live deployment, account, authorization grant, mailbox read or actual delivery was tested.

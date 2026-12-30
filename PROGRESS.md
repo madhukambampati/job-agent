@@ -2,6 +2,16 @@
 
 ## Current phase
 
+December 30, 2026 · 0.6.41 on `careerkit/migration`. Local validation only. The 0.6.40 simulation and production were left untouched. Auto Apply stays deferred.
+
+- **Completed.** Recheck host and receipt rights before ledger access and disclosure. Display verified evidence separately from Tracker write success. Use one build setting for Outlook UI, worker and callback generation.
+- **Decision.** Keep one explicit approval per job, existing caps, duplicate reservations and manual fallback. A failed local receipt write leaves the unverified reservation intact. A receipt check cannot submit documents.
+- **Validation.** TypeScript, 662 Node tests, build, extension checks, offline artifact audit and isolated synthetic receipt and Vite experiments passed. See [test evidence](TEST_REPORT.md).
+- **Blockers.** Chromium could not start under the available sandbox. No enabled public recipient, approved employer test tenant, authorized Outlook mailbox or live validation. Incompatible employer sandboxes require manual handling.
+- **Next task.** Rerun the two browser fixtures on a compatible isolated runner. Obtain separate written scope for a non-hiring Lever test posting and an Entra test mailbox before [pilot validation](PILOT_CHECKLIST.md). No production change is authorized.
+
+## Previous phase
+
 December 30, 2026 · 0.6.40 on `careerkit/migration`. Local code and isolated demonstrations only. Auto Apply remains deferred.
 
 - **Applicant workflow.** A reviewed send can recover a matching receipt on the same screen or in Tracker, without posting the application again. Manual fallback offers optional local document storage and explicit outcome reporting. Exact posting history is rechecked before a private request. URLs with aliases and later stages point to history without inheriting a receipt.
