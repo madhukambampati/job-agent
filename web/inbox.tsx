@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Download, Inbox, Mail, MailOpen, Search, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Download, FolderOpen, RefreshCw, Inbox, Mail, MailOpen, Search, Trash2, Upload, X } from 'lucide-react';
 import { categories, MAX_MESSAGE_BYTES, MAX_MESSAGES, parseEmail, validateInbox } from './lib/inbox.mjs';
-import { download, saveLocal } from './lib/local.mjs';
+import { MailSource } from './mail-provider';
+import { reviewedImport, scanMessages, suggestLink } from './lib/inbox-folder.mjs';
+import { download, readLocal, saveLocal } from './lib/local.mjs';
 import './inbox.css';
 
 type Message = {
   id:string, sender:string, subject:string, body:string, date:string, category:string, read:boolean, applicationId:string,
 };
-type Role = {id:string, title:string, company:string, country:string, url:string};
+type Role = {id:string, title:string, company:string, country:string, url:string, receipt?:string};
 const label=(r:Role)=>[r.title,r.company,r.country].filter(Boolean).join(' · ');
 const stamp=(value:string)=>value ? new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}) : 'Date unavailable';
 const subject=(m:Message)=>m.subject || '(No subject)';
@@ -66,6 +68,134 @@ function Assign({message,roles,change}:{message:Message, roles:Role[], change:(m
   </div>;
 }
 
+type Folder = {name:string,values:()=>AsyncIterable<FileSystemHandle>};
+type Session = {folder:Folder};
+type Candidate = {message:Message,selected:boolean,suggestion:{id:string,reason:string}|null};
+
+function SyncMessages({mail,roles,session,connect,close,save}:{
+  mail:Message[],roles:Role[],session?:Session,connect:(s?:Session)=>void,
+  close:()=>void,save:(rows:Message[],count:number)=>void,
+}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  const abort=useRef<AbortController|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [network,setNetwork]=useState(false);
+  const [status,setStatus]=useState('');
+  const [error,setError]=useState('');
+  const [items,setItems]=useState<Candidate[]>([]);
+  const [reviewRoles,setReviewRoles]=useState<Role[]>([]);
+  const [index,setIndex]=useState(0);
+  const current=items[index];
+  const chosen=items.filter(item=>item.selected);
+  const picker=window as Window & {showDirectoryPicker?:(options:{mode:'read'})=>Promise<Folder>};
+  useEffect(()=>{
+    dialog.current?.showModal();
+    return ()=>abort.current?.abort();
+  },[]);
+  useEffect(()=>{if(dialog.current)dialog.current.scrollTop=0;},[current?.message.id]);
+  async function scan(entries?:{source:string,raw:Uint8Array|string}[]|File[],previous?:Session,note='') {
+    if(!dialog.current?.open||abort.current||current)return;
+    const controller=abort.current=new AbortController();
+    const signal=controller.signal;
+    setError('');setStatus('');setBusy(true);
+    try {
+      const folder=entries?undefined:previous?.folder??await picker.showDirectoryPicker?.({mode:'read'});
+      signal.throwIfAborted();
+      const source=folder?folder.values():entries?.map(item=>item instanceof File?
+        {kind:'file',name:item.name,getFile:()=>item}:item);
+      if(!source)throw Error();
+      const {messages,skipped,duplicates,limited}=await scanMessages(source,mail,{signal});
+      signal.throwIfAborted();
+      if(folder)connect({folder});
+      setIndex(0);
+      setReviewRoles(roles);
+      setItems(messages.map((message:Message)=>{
+        const suggestion=suggestLink(message,roles);
+        return {message:{...message,applicationId:suggestion?.id??''},selected:false,suggestion};
+      }));
+      setStatus([
+        note,messages.length?messages.length+' new for review.':'No new messages.',
+        duplicates?duplicates+' already in Inbox or repeated.':'',
+        skipped?skipped+' too large or unreadable.':'',
+        limited?'Scan limit reached. Use smaller batches to review the rest.':'',
+      ].filter(Boolean).join(' '));
+    } catch(err) {
+      if(signal.aborted)return;
+      if(err instanceof DOMException&&err.name==='AbortError')setStatus('Selection cancelled.');
+      else setError('Could not read these messages. Check read access or try Import email.');
+    } finally {
+      abort.current=null;
+      if(!signal.aborted)setBusy(false);
+    }
+  }
+  function update(patch:Partial<Candidate>) {
+    setItems(items.map((item,i)=>i===index?{...item,...patch}:item));
+    setError('');
+  }
+  function submit(){
+    try{
+      const rows=reviewedImport(chosen.map(item=>item.message),mail,reviewRoles,readLocal('tracker',[]));
+      save(rows,chosen.length);
+      dialog.current?.close();
+    }catch(err){setError(err instanceof Error?err.message:'Could not save messages.');}
+  }
+  return <dialog className="mail-import mail-sync" ref={dialog} aria-labelledby="mail-sync-title" onClose={close}>
+    <div className="tr-head">
+      <h2 id="mail-sync-title">{current?'Review messages':'Sync messages'}</h2>
+      <button aria-label="Close sync" onClick={()=>dialog.current?.close()}><X size={18}/></button>
+    </div>
+    <p>Only selected messages are saved in this browser. Check the text for sensitive details. Suggested links and categories never change Tracker status.</p>
+    {(status||busy)&&<p role="status">{busy?'Reading message text…':status}</p>}
+    <div hidden={!!current}>
+      <section className="mail-source">
+        <h3><FolderOpen size={18}/> Local email folder</h3>
+        <p>Use a folder of exported .eml files. Scans are read-only, skip subfolders and run only when you ask. Attachments are ignored. No mail is uploaded.</p>
+        {session&&<p>Selected folder · <strong>{session.folder.name}</strong></p>}
+        <div className="tr-actions">
+          {session&&<button className="primary" disabled={busy||network} onClick={()=>void scan(undefined,session)}>
+            <RefreshCw size={16}/> Scan again
+          </button>}
+          {picker.showDirectoryPicker&&<button disabled={busy||network} className={session?'':'primary'} onClick={()=>void scan()}>
+            {session?'Change folder':'Choose folder'}
+          </button>}
+          {session&&<button disabled={busy||network} onClick={()=>{connect();setStatus('Folder disconnected.');setError('');}}>Disconnect folder</button>}
+        </div>
+        {picker.showDirectoryPicker?<small>The app forgets the folder when you leave Inbox. Your browser may remember access in site settings.</small>:
+          <p>Folder access is unavailable here. Select multiple files each time or use Import email for one message.</p>}
+        <label>Choose .eml files
+          <input type="file" multiple disabled={busy||network} accept=".eml,message/rfc822" onChange={event=>{
+            const files=Array.from(event.target.files??[]);
+            event.target.value='';if(files.length)void scan(files);
+          }}/>
+        </label>
+        <small>Up to 1 MiB per message. Each scan checks 500 folder entries and reads up to 100 files or 10 MiB.</small>
+      </section>
+      <MailSource disabled={busy||!!current} onBusy={setNetwork} onMessages={(items,note)=>scan(items,undefined,note)}/>
+    </div>
+    {current&&<>
+      <label>Message to review
+        <select value={index} onChange={e=>setIndex(Number(e.target.value))}>
+          {items.map(({message,selected},i)=><option key={message.id} value={i}>{selected?'✓ ':''}{i+1} · {subject(message)}</option>)}
+        </select>
+      </label>
+      <Headers message={current.message}/>
+      <Assign message={current.message} roles={reviewRoles} change={message=>update({message})}/>
+      {current.suggestion&&current.suggestion.id===current.message.applicationId&&
+        <small>Suggested link · {current.suggestion.reason} Verify before saving.</small>}
+      <div className="mail-body" key={current.message.id} tabIndex={0}>{current.message.body}</div>
+      <label className="mail-choose"><input type="checkbox" checked={current.selected}
+        onChange={e=>update({selected:e.target.checked})}/> Include this message</label>
+      <div className="tr-actions">
+        <button disabled={index===0} onClick={()=>setIndex(index-1)}>Previous</button>
+        <button disabled={index===items.length-1} onClick={()=>setIndex(index+1)}>Next message</button>
+        <button disabled={!chosen.length} onClick={submit} className="primary">Save selected ({chosen.length})</button>
+      </div>
+      <small>Closing discards unsaved previews. Attachments are ignored. Links and common verification codes are masked.</small>
+    </>}
+    {!!error&&<p role="alert">{error}</p>}
+  </dialog>;
+}
+
 function ImportMessage({close,add,mail,roles,initialRole}:{
   close:()=>void,add:(m:Message)=>void,mail:Message[],roles:Role[],initialRole:string,
 }) {
@@ -73,6 +203,7 @@ function ImportMessage({close,add,mail,roles,initialRole}:{
   const [text,setText]=useState('');
   const [busy,setBusy]=useState(false);
   const [preview,setPreview]=useState<Message>();
+  const [reviewRoles,setReviewRoles]=useState<Role[]>([]);
   const [error,setError]=useState('');
   useEffect(()=>{ref.current?.showModal();},[]);
   async function read(file?:File) {
@@ -81,7 +212,8 @@ function ImportMessage({close,add,mail,roles,initialRole}:{
       if (file && file.size>MAX_MESSAGE_BYTES) throw new Error('Choose a message up to 1 MiB.');
       const parsed=await parseEmail(file?new Uint8Array(await file.arrayBuffer()):text);
       if (mail.some(m=>m.id===parsed.id)) throw new Error('That message is already in your inbox.');
-      setPreview({...parsed,applicationId:roles.some(r=>r.id===initialRole)?initialRole:''});
+      setReviewRoles(roles);
+      setPreview({...parsed,applicationId:roles.some(r=>r.id===initialRole)?initialRole:suggestLink(parsed,roles)?.id??''});
       setText('');
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not read this email.'); }
     finally { setBusy(false); }
@@ -90,8 +222,7 @@ function ImportMessage({close,add,mail,roles,initialRole}:{
     if (!preview) return;
     try {
       if (mail.some(m=>m.id===preview.id)) throw new Error('That message is already in your inbox.');
-      if (preview.applicationId && !roles.some(r=>r.id===preview.applicationId))
-        throw new Error('The selected application changed. Select another application.');
+      reviewedImport([preview],mail,reviewRoles,readLocal('tracker',[]));
       add(preview);
       ref.current?.close();
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to save the message.'); }
@@ -104,7 +235,7 @@ function ImportMessage({close,add,mail,roles,initialRole}:{
     {preview ? <>
       <p>Check the suggested category, application and content before saving. Remove sensitive information in your source if needed.</p>
       <Headers message={preview}/>
-      <Assign message={preview} roles={roles} change={setPreview}/>
+      <Assign message={preview} roles={reviewRoles} change={setPreview}/>
       <div className="mail-body">{preview.body}</div>
       <div className="tr-actions">
         <button onClick={()=>{setPreview(undefined);setError('');}}>Choose another</button>
@@ -170,6 +301,8 @@ export default function ApplicationInbox({store,roles,initialRole,open}:{
 }) {
   const {mail,save}=store;
   const [importing,setImporting]=useState(false);
+  const [syncing,setSyncing]=useState(false);
+  const [session,connect]=useState<Session>();
   const [selected,setSelected]=useState('');
   const [category,setCategory]=useState('');
   const [query,setQuery]=useState('');
@@ -213,12 +346,20 @@ export default function ApplicationInbox({store,roles,initialRole,open}:{
   return <section className="app-inbox" aria-label="Application inbox">
     <div className="tr-head">
       <h2>Inbox <small>{mail.length} {mail.length===1?'message':'messages'} · {mail.filter(m=>!m.read).length} unread</small></h2>
-      <button className="primary" onClick={()=>{setError('');setNotice('');setImporting(true);}} disabled={mail.length>=MAX_MESSAGES}>
-        <Upload size={17}/> Import email
-      </button>
+      <div className="tr-actions">
+        <button onClick={()=>{setError('');setNotice('');setImporting(true);}} disabled={mail.length>=MAX_MESSAGES}>
+          <Upload size={17}/> Import email
+        </button>
+        <button className="primary" onClick={()=>{setError('');setNotice('');setSyncing(true);}} disabled={mail.length>=MAX_MESSAGES}>
+          <RefreshCw size={17}/> Sync messages
+        </button>
+      </div>
     </div>
-    <p>Only messages you import appear here. Check the original sender in your email app. A category or link never changes an application’s status.</p>
+    <p>Import or sync messages when you choose. Check the original sender in your email app. A category or link never changes an application’s status.</p>
     {mail.length>=MAX_MESSAGES&&<p role="status">Inbox full. Back up and remove older messages before importing more.</p>}
+    {syncing&&<SyncMessages mail={mail} roles={roles} session={session} connect={connect} close={()=>setSyncing(false)} save={(rows,count)=>{
+      save(rows);reset();setNotice('Saved '+count+(count===1?' message':' messages')+' in this browser.');
+    }}/>}
     {importing&&<ImportMessage close={()=>setImporting(false)} mail={mail} roles={roles} initialRole={selectedRole} add={m=>{
       save([m,...mail]); reset();setNotice('Saved in this browser.');
     }}/>}
@@ -226,7 +367,7 @@ export default function ApplicationInbox({store,roles,initialRole,open}:{
     {notice&&<p role="status">{notice}</p>}
     {mail.length===0 ? <div className="tr-empty">
       <Inbox size={32}/><h3>No messages yet</h3>
-      <p>Import an .eml file or paste an email to link it to a role in Tracker. You can review each message before saving.</p>
+      <p>Sync job emails or import one message. Review the suggested category and link each message to an application.</p>
     </div> : <>
       <div className="mail-filters">
         <label><Search size={17}/><input type="search" ref={search} aria-label="Search inbox" placeholder="Search messages or roles"
@@ -283,11 +424,11 @@ export default function ApplicationInbox({store,roles,initialRole,open}:{
         <label>Restore inbox<input type="file" accept=".json,application/json" onChange={async e=>{
           const file=e.target.files?.[0];e.target.value='';if(!file)return;
           setError('');setNotice('');
-          try { if(await restore(file,roles,save)){reset();setNotice('Inbox restored.');} }
+          try { if(await restore(file,roles,save)){connect(undefined);reset();setNotice('Inbox restored.');} }
           catch (err) {setError(err instanceof Error?err.message:'Could not restore the inbox.');}
         }}/></label>
         <button disabled={!mail.length} onClick={()=>{
-          if(confirm('Delete all inbox messages in this browser? Tracked applications will stay.')&&modify([],'Inbox cleared.')) reset();
+          if(confirm('Delete all inbox messages in this browser? Tracked applications will stay.')&&modify([],'Inbox cleared.')) {connect(undefined);reset();}
         }}>Clear inbox</button>
       </div>
     </details>

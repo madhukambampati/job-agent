@@ -1,0 +1,125 @@
+// Standalone Chromium test of the optional flow. Reserved .test names,
+// deny-all DNS, fixture responses only, no registered app or credentials.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {chromium} from 'playwright';
+import {build} from 'vite';
+import {mailPolicies} from './mail-provider-assets.mjs';
+
+const base='https://applicant.example.test',entry=resolve('web/test-mail-fixture.ts');
+const client='11111111-1111-1111-1111-111111111111';
+const fixture=text=>text.replaceAll('login.microsoftonline.com','auth.example.test')
+  .replaceAll('graph.microsoft.com','graph.example.test');
+const substitute=()=>({
+  name:'email-fixture',enforce:'pre',
+  resolveId(id){if (id===entry) return id;},
+  load(id){
+    if (id===entry) return `
+      import React from 'react';
+      import {createRoot} from 'react-dom/client';
+      import Inbox,{useInbox} from './inbox.tsx';
+      const roles=[{id:'local-1',title:'Testing Intern',company:'Test Workshop',country:'Canada',url:'',status:'Interested'}];
+      localStorage.setItem('careerkit:tracker',JSON.stringify(roles));
+      function App(){
+        return React.createElement(Inbox,{roles,store:useInbox(),initialRole:'',open:id=>{
+          document.querySelector('output').textContent=id;
+        }});
+      }
+      createRoot(document.querySelector('main')).render(React.createElement(App));
+    `;
+  },
+  transform(code,id){if(id.endsWith('/web/lib/mail-provider.mjs')) return fixture(code);},
+});
+const {output}=await build({configFile:false,envFile:false,logLevel:'silent',
+  plugins:[substitute()],worker:{plugins:()=>[substitute()]},
+  define:{'import.meta.env.CAREERKIT_SITE':JSON.stringify(base),
+    'import.meta.env.VITE_CAREERKIT_OUTLOOK_CLIENT_ID':JSON.stringify(client)},
+  build:{write:false,copyPublicDir:false,rollupOptions:{input:entry}}});
+const files=new Map(output.map(part=>['/'+part.fileName,part.code??Buffer.from(part.source).toString('utf8')]));
+const worker=[...files.keys()].find(k=>k.startsWith('/assets/mail-provider-worker-'));
+const script='/'+output.find(o=>o.isEntry).fileName;
+const headers=fixture(mailPolicies(await readFile('public/_headers','utf8'),worker.slice('/assets/'.length)));
+const policy=path=>headers.split('\n'+path+'\n').at(-1).split('  Content-Security-Policy: ')[1].split('\n')[0];
+const callback='/mail-provider-return/';
+files.set(callback+'return.js',await readFile('scripts/mail-provider-return.js','utf8'));
+const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,
+  args:['--host-resolver-rules=MAP * ~NOTFOUND','--disable-background-networking','--no-proxy-server','--no-sandbox']});
+try {
+  const context=await browser.newContext({serviceWorkers:'block'});
+  let list=0,auth=0,profile=0,mime=0,invalid=0;
+  await context.route('**/*',route=>{
+    const req=route.request(),u=new URL(req.url()),p=u.pathname;
+    const cors={'access-control-allow-origin':base,'access-control-allow-methods':'GET, POST, OPTIONS',
+      'access-control-allow-headers':'authorization, content-type'};
+    const json=data=>route.fulfill({headers:cors,json:data});
+    const html=(body,csp)=>route.fulfill({contentType:'text/html',headers:{'content-security-policy':csp},body});
+    if (u.origin===base && !u.search && req.method()==='GET'){
+      if (p==='/') return html('<main></main><output></output><script type="module" src="'+script+'"></script>',policy('/*'));
+      if (p===callback) return html('<script src="./return.js"></script>',policy(callback+'*'));
+      if (files.has(p)) return route.fulfill({contentType:'text/javascript',
+        headers:{'content-security-policy':policy(p===worker?worker:'/*')},body:files.get(p)});
+      if (p==='/favicon.ico') return route.fulfill({status:204});
+    }
+    if (u.origin==='https://auth.example.test' && p.endsWith('/authorize') && req.method()==='GET') {
+      ++auth;
+      const destination=base+callback+'#code=simulated&state='+u.searchParams.get('state');
+      return route.fulfill({contentType:'text/html',body:'<script>location.replace('+JSON.stringify(destination)+')</script>'});
+    }
+    if (req.method()==='OPTIONS') return route.fulfill({status:204,headers:cors});
+    if (u.origin==='https://auth.example.test' && p.endsWith('/token') && req.method()==='POST')
+      return json({scope:'User.Read Mail.Read',access_token:'fixture-only',token_type:'Bearer',expires_in:600});
+    if (u.origin==='https://graph.example.test' && req.method()==='GET' &&
+        req.headers().authorization==='Bearer fixture-only') {
+      if (p==='/v1.0/me') { ++profile; return json({id:'test-identity',mail:'applicant@example.test'}); }
+      if (p==='/v1.0/me/mailFolders/inbox/messages') {
+        ++list;
+        return json({value:[{id:'mock',receivedDateTime:new Date(Date.now()-5000).toISOString(),isDraft:false}]});
+      }
+      if (p==='/v1.0/me/mailFolders/inbox/messages/mock/$value') {
+        ++mime;
+        return route.fulfill({headers:cors,contentType:'text/plain',body:
+          'From: Test <hr@example.test>\r\nSubject: Interview fixture\r\n\r\nAn invitation to interview for Testing Intern at Test Workshop.'});
+      }
+    }
+    ++invalid;
+    return route.abort();
+  });
+  const page=await context.newPage();
+  page.setDefaultTimeout(10000);
+  await page.goto(base);
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  const snapshot=()=>page.evaluate(()=>[localStorage.getItem('careerkit:tracker'),sessionStorage.length,Object.keys(localStorage).sort()]);
+  const before=await snapshot();
+  await click('Sync messages');
+  const go=page.getByRole('button',{name:'Read Outlook once'});
+  await go.waitFor();
+  assert.ok(await go.isDisabled());
+  assert.equal(auth,0);
+  for (const email of ['wrong@example.test','applicant@example.test']) {
+    await page.getByLabel('Expected Microsoft email').fill(email);
+    assert.ok(await go.isDisabled());
+    await page.getByRole('checkbox').check();
+    await go.click();
+    if(email.startsWith('wrong')) {
+      await page.getByText(/did not match your address/).waitFor();
+      assert.equal(list,0);
+      assert.equal(mime,0);
+    }
+  }
+  await page.getByText('Interview fixture',{exact:true}).waitFor();
+  assert.deepEqual({auth,profile,list,mime,invalid},{auth:2,profile:2,list:1,mime:1,invalid:0});
+  assert.deepEqual(await snapshot(),before);
+  const dialog=page.getByRole('dialog');
+  assert.equal(await dialog.getByRole('combobox',{name:'Category',exact:true}).inputValue(),'Interview');
+  assert.equal(await dialog.getByRole('combobox',{name:'Link to application'}).inputValue(),'local-1');
+  await dialog.getByLabel('Include this message').check();
+  await click('Save selected (1)');
+  await page.getByText('Saved 1 message in this browser.').waitFor();
+  await page.locator('.mail-item').filter({hasText:'Interview fixture'}).click();
+  await click('View application');
+  assert.equal(await page.locator('output').textContent(),'local-1');
+  assert.deepEqual(await snapshot(),[before[0],0,['careerkit:inbox','careerkit:tracker']]);
+  assert.doesNotMatch(await page.evaluate(()=>localStorage.getItem('careerkit:inbox')),/fixture-only|applicant@example.test/);
+  console.log('Outlook mock passed. Explicit opt-in, popup return, account mismatch, isolated MIME retrieval, preview, reviewed save and application link without Tracker mutation.');
+} finally {await browser.close();}

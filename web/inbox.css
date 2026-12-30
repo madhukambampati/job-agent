@@ -62,3 +62,20 @@
   .mail-filters select{flex:1 1 145px}
   .mail-assign label{flex-basis:100%}
 }
+.mail-sync{width:min(680px,96vw);max-height:90dvh;overscroll-behavior:contain}
+.mail-sync .mail-source{padding:16px;border:1px solid var(--line);border-radius:12px;margin-block:16px}
+.mail-sync .mail-source h3{display:flex;align-items:center;gap:8px;margin:0}
+.mail-sync .mail-source p{margin-block:10px}
+.mail-sync .mail-source input,.mail-sync select{max-width:100%;min-width:0}
+.mail-sync .mail-source small,.mail-sync .mail-assign+small{display:block;margin-top:10px}
+.mail-sync .mail-choose{display:flex;align-items:center;gap:10px;margin:12px 0;min-height:44px;cursor:pointer}
+.mail-sync .mail-choose input{width:20px;height:20px;min-height:20px;margin:0;accent-color:var(--accent)}
+.mail-sync .mail-body{max-height:23dvh}
+.mail-sync .tr-actions button{display:inline-flex;align-items:center;gap:6px}
+.mail-sync .tr-actions button.primary:last-child{margin-left:auto}
+@media(max-width:540px){
+  .app-inbox .tr-head .tr-actions button{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+  .app-inbox .tr-head .tr-actions{width:100%;gap:6px}
+  .app-inbox .tr-head .tr-actions button{flex:auto}
+  .mail-sync .tr-actions button.primary:last-child{width:100%;justify-content:center}
+}

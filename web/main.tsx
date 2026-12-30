@@ -108,7 +108,7 @@ function Privacy() {
     catch { setError('This browser blocked deletion. Clear site data in your browser settings.'); }
   }
   return <footer><div className="wrap footer">
-    <span><LockKeyhole size={14}/> {oneTapKey()?'Apply sends your application through your private cloud service.':'Your data stays in this browser until you share it.'}</span>
+    <span><LockKeyhole size={14}/> {oneTapKey()?'Review each job before authorizing a private cloud submission.':'Your data stays in this browser until you share it.'}</span>
     <nav aria-label="Footer">{supportLinks.map(([href,label]) =>
       <a key={href} href={href+'/'} aria-current={path === href ? 'page' : undefined}>{label}</a>)}</nav>
     <button onClick={() => modal.current?.showModal()}>Privacy &amp; data</button>
@@ -117,6 +117,7 @@ function Privacy() {
         <button aria-label="Close privacy" className="icon" onClick={() => modal.current?.close()}><X size={18}/></button></div>
       <p>Searches, resume matching and document preparation run on this device. Optional AI ranks work examples only when you request it and Chrome has a local model available. Your saved jobs, recent views, saved resumes, answers, imported inbox messages, queue preferences and tracked application packs stay in this browser. People using the same browser profile can access them.</p>
       <p>The host receives ordinary connection details and requests for public pages and job files. Search text stays on this device.{oneTapKey() && <> On paired devices, Jobs checks followed company boards through your private service. Dated Tracker entries can sync for duplicate checks. Apply sends your selected file, approved answers and job through that service.</>} There are no analytics or advertising scripts.</p>
+      {import.meta.env.VITE_CAREERKIT_OUTLOOK_CLIENT_ID&&<p>Outlook reads require your permission. Clearing this browser’s data does not revoke access in your Microsoft account. Manage application permissions there separately.</p>}
       <p>Job sites have their own privacy policies. You choose what to share with the desktop extension or an employer. Clearing site data leaves downloads, extension data, private cloud records and other browser profiles untouched.</p>
       <div className="actions">
         <button onClick={() => download('aspirantsforyou-local-data.json', JSON.stringify(Object.fromEntries(

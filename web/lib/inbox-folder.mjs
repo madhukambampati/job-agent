@@ -1,0 +1,71 @@
+// On-demand only. No handles, source names, OAuth state or unapproved email
+// contents are serialized. The caller owns the session and discards it on exit.
+import { MAX_MESSAGE_BYTES, parseEmail, validateInbox } from './inbox.mjs';
+
+const maxEntries=500, maxFiles=100, maxBytes=10*MAX_MESSAGE_BYTES;
+const words=value=>' '+value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ';
+
+// A suggestion is a hint for manual review, never confirmation. Avoid
+// matching quoted replies, partial words or a sender address by itself.
+export function suggestLink(message,roles) {
+  const body=message.body.slice(0,6000).split(/\n(?:>|On [^\n]+ wrote:|-----Original Message-----)/i)[0];
+  const text=words(message.subject+'\n'+body);
+  const sender=words(message.sender.split('<')[0].replace(/\S+@\S+/g,''));
+  const candidates=[];
+  for(const {id,title,company,receipt=''} of roles) {
+    const companyName=words(company), role=words(title);
+    const hasCompany=companyName.trim().length>=2 && (text.includes(companyName)||sender.includes(companyName));
+    const hasTitle=role.trim().length>=3 && text.includes(role);
+    const reference=/^[a-z0-9][a-z0-9_-]{5,79}$/i.test(receipt)&&/\d/.test(receipt)&&text.includes(words(receipt));
+    if (reference || (hasCompany && hasTitle))
+      candidates.push({id,reason:reference?'Message mentions the recorded receipt reference.':'Message mentions both the company and job title.'});
+    if (candidates.length>1) return null;
+  }
+  return candidates[0]??null;
+}
+
+// Read sequentially, skip nested folders and leave unreadable mail out of
+// the review list. Never write to the selected directory or provider.
+export async function scanMessages(entries,saved,options={}) {
+  const {signal}=options;
+  const known=new Set(saved.map(row=>row.id));
+  const messages=[];
+  let scanned=0, files=0, bytes=0, skipped=0, duplicates=0, limited=false;
+  for await (const entry of entries) {
+    signal?.throwIfAborted();
+    if (++scanned>maxEntries) { limited=true;break; }
+    const local='kind' in entry;
+    if (local && (entry.kind!=='file'||!/\.eml$/i.test(entry.name))) continue;
+    try {
+      const file=local?await entry.getFile():null;
+      signal?.throwIfAborted();
+      // A mail export can replace files without changing size or timestamp.
+      // Always compare the identity of the parsed message.
+      if (++files>maxFiles) { limited=true;break; }
+      const size=file?file.size:typeof entry.raw==='string'?new TextEncoder().encode(entry.raw).length:entry.raw.byteLength;
+      if (!size||size>MAX_MESSAGE_BYTES) { skipped++;continue; }
+      if ((bytes+=size)>maxBytes) { limited=true;break; }
+      const raw=file?new Uint8Array(await file.arrayBuffer()):entry.raw;
+      signal?.throwIfAborted();
+      const message=await parseEmail(raw);
+      if (known.has(message.id)) { duplicates++;continue; }
+      known.add(message.id);
+      messages.push(message);
+    } catch { signal?.throwIfAborted();skipped++; }
+  }
+  signal?.throwIfAborted();
+  return {messages,skipped,duplicates,limited};
+}
+
+// Recheck the applicant's choice against current Tracker identities. Never
+// silently attach to a reassigned job or change an application status.
+export function reviewedImport(selected,saved,roles,current) {
+  if (!selected.length) throw new Error('Select a message after reviewing it.');
+  for (const {applicationId:id} of selected) {
+    if (!id) continue;
+    const before=roles.filter(r=>r.id===id), now=current.filter(r=>r.id===id);
+    if (before.length!==1 || now.length!==1 || ['company','title','country','url','receipt'].some(key=>(before[0][key]??'')!==(now[0][key]??'')))
+      throw new Error('The linked application changed. Reload Tracker and review the link again.');
+  }
+  return validateInbox([...selected,...saved]);
+}
