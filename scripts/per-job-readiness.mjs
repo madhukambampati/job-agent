@@ -1,59 +1,191 @@
-// Local audit only. Do not read Worker secrets, user storage or any external
-// service. A consistent build cannot prove permissions or provider delivery.
-import {readFile,readdir} from 'node:fs/promises';
+// Offline inspection of static release files only. A clean artifact does
+// not establish employer permission, mailbox consent or provider delivery.
+import {createHash} from 'node:crypto';
+import {lstat,readFile,readdir} from 'node:fs/promises';
+import {join,relative} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {isDeepStrictEqual} from 'node:util';
+import {unzipSync} from 'fflate';
 import {partners,fixture} from '../extension/partners.mjs';
+import {employerSites} from '../extension/laptop-target.mjs';
 import {approvedSource,employerSources} from './employer-source.mjs';
 import {singleGrants} from '../web/lib/single-grants.mjs';
-import {singleHeaders} from '../web/lib/single-delivery.mjs';
-import {callbackPath,tokenEndpoint,graphMe} from '../web/lib/mail-provider.mjs';
+import {employerForms} from '../web/lib/employer-forms.mjs';
+import {callbackPath} from '../web/lib/mail-provider.mjs';
+import {mailPolicies} from './mail-provider-assets.mjs';
+import {workerOrigin} from './origin.mjs';
 
+const source=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
+const template=await source('public/_headers');
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+const zipName='aspirantsforyou-extension.zip';
+const localOrigin='http://127.0.0.1:4173';
+const digest=/^[0-9a-f]{64}$/;
+const current=(row,now)=>Date.parse(row.expires)>now;
+const allowedFiles=[
+  /^(?:[a-z0-9-]+\/)*index\.html$/,
+  /^(?:404\.html|_headers|_redirects|robots\.txt|sitemap\.xml)$/,
+  /^(?:(?:inter|liberation-font)-license\.txt|(?:flight|favicon)\.svg|aspirantsforyou-share\.png)$/,
+  /^aspirantsforyou-extension\.zip(?:\.sha256)?$/,
+  /^assets\/[\w.-]+\.(?:m?js|css|webp|woff2)$/,
+  /^feed\/(?:index|[a-f0-9]{24}\/[a-z0-9-]+)\.json$/,
+];
+
+// Compare all connection policies, including more-specific route overrides.
+// Stale grants and extra destinations are both reasons to halt a release.
 export function inspectIntegrations({sources,intakes,grants,headers,workers,callback,now=Date.now()}) {
   const failures=[];
-  const policy=headers.split('\n').find(line=>line.includes('Content-Security-Policy:'))??'';
-  const targets=policy.match(/connect-src ([^;]+)/)?.[1]?.split(/\s+/)??[];
-  if (!targets.includes("'self'") || /microsoft(online)?\.com/i.test(policy))
-    failures.push('Check website network policy.');
-  const authorized=grants.filter(row=>Date.parse(row.expires)>now);
-  const published=sources.filter(row=>row.platform==='careerkit' && approvedSource(row,now));
+  const authorized=grants.filter(row=>current(row,now));
+  const dedicated=sources.filter(row=>row.platform==='careerkit');
+  const published=dedicated.filter(row=>approvedSource(row,now));
+  if (grants.length!==authorized.length || intakes.some(row=>!current(row,now)) || published.length!==dedicated.length)
+    failures.push('Review expired or inactive approvals.');
+  const targets=headers.split('\n')[1]?.match(/connect-src ([^;]+)/)?.[1].split(' ')??[];
   const enabled=authorized.filter(row=>
     intakes.some(p=>p.origin===row.origin && p.company===row.company && p.approval!==row.approval && p.expires>=row.expires) &&
-    published.some(p=>p.origin===row.origin && p.company===row.company) &&
+    published.some(p=>p.origin===row.origin && p.company===row.company && p.expires>=row.expires) &&
     targets.includes(row.origin+'/jobs/'));
   if (enabled.length!==authorized.length)
     failures.push('A website grant lacks matching publication, intake or network permission.');
-  const policies=headers.split(/\n(?=\/)/);
-  const microsoft=policies.filter(block=>/microsoft(online)?\.com/i.test(block));
-  const mailWorker=workers.length===1 && microsoft.length===1 && microsoft[0].startsWith('/assets/'+workers[0]+'\n') &&
-    microsoft[0].includes('connect-src '+tokenEndpoint+' '+graphMe+' '+graphMe+'/mailFolders/;');
-  const returns=policies.some(block=>block.startsWith(callbackPath+'*\n') &&
-    block.includes("connect-src 'none'") && block.includes('Cache-Control: no-store'));
-  const outlook=!!mailWorker && callback && returns;
-  if (!outlook && (microsoft.length || callback || returns))
-    failures.push('Check the built Outlook callback and worker policy together.');
+  let expected=template.replace('greenhouse-worker-*.js',
+    headers.match(/^\/assets\/(greenhouse-worker-[\w-]+\.js)$/m)?.[1]??'greenhouse-worker-*.js');
+  if (enabled.length) expected=expected.replace("connect-src 'self';","connect-src 'self' "+enabled.map(row=>row.origin+'/jobs/').join(' ')+';');
+  if (workers.length!==1 || !/^mail-provider-worker-[\w-]+\.js$/.test(workers[0]))
+    failures.push('Expected one compiled Outlook worker.');
+  else if (callback) expected=mailPolicies(expected,workers[0]);
+  if (headers!==expected) failures.push('Unexpected network, privacy or cache policy.');
+  const outlook=callback && !failures.length;
   return {published:published.length,activeWebsiteGrants:authorized.length,matchingEmployers:enabled.length,outlook,failures};
 }
 
-async function verify() {
-  if (fixture) throw Error('A fixture cannot be a release.');
-  const headers=await readFile('dist/_headers','utf8');
-  const expected=singleHeaders(await readFile('public/_headers','utf8'));
-  const connect=expected.match(/connect-src [^;]+;/)?.[0];
-  if (!connect || !headers.split('\n')[1]?.includes(connect)) throw Error('Rebuild after reviewing connection permissions.');
-  const workers=(await readdir('dist/assets')).filter(file=>/^mail-provider-worker-[\w-]+\.js$/.test(file));
-  const callback=(await readdir('dist')).includes(callbackPath.slice(1,-1));
-  if (callback) {
-    const page=await readFile('dist'+callbackPath+'index.html','utf8');
-    const script=await readFile('dist'+callbackPath+'return.js','utf8');
-    if (!page.includes('src="./return.js"') || script!==await readFile('scripts/mail-provider-return.js','utf8'))
-      throw Error('Review the Outlook return assets.');
-  }
-  const report=inspectIntegrations({headers,workers,callback,sources:employerSources,intakes:partners,grants:singleGrants});
-  console.log('Static build only. No account, network, provider or delivery check.');
-  console.log('Current dedicated publication approvals',report.published);
-  console.log('Current website submission approvals',report.activeWebsiteGrants);
-  console.log('Employers with matching release permissions',report.matchingEmployers);
-  console.log('Outlook callback and worker permissions',report.outlook?'present, provider test required':'off');
-  if (report.failures.length) throw Error(report.failures.join(' '));
+// Only fixed, non-sensitive messages escape the CLI. Never echo arguments,
+// file content, arbitrary filenames, provider URLs, or parser exceptions.
+class AuditError extends Error {}
+function requireCheck(ok,reason) {
+  if (!ok) throw new AuditError(reason);
 }
-if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) await verify();
+
+async function checkExtension(bytes,release) {
+  const read=new Set(['manifest.json','generated/site.js','generated/bridge.js','partners.mjs']);
+  const seen=new Set();
+  const selected=unzipSync(bytes,{filter:file=>{
+    requireCheck(!seen.has(file.name),'Duplicate extension entry.');
+    seen.add(file.name);
+    if (!read.has(file.name)) return false;
+    requireCheck(file.originalSize<=256*1024,'Extension metadata is too large.');
+    read.delete(file.name);
+    return true;
+  }});
+  const text=name=>Buffer.from(selected[name]).toString('utf8');
+  requireCheck(!read.size && text('partners.mjs')===await source('extension/partners.mjs'),'Extension registry or pairing assets differ.');
+  const origin=[workerOrigin,...(release?[]:[localOrigin])].find(site=>
+    text('generated/site.js')==='export const siteOrigin = '+JSON.stringify(site)+';\n');
+  requireCheck(origin,'Extension pairing origin does not match this audit. Keep loopback ZIPs local.');
+  const host=new URL(origin).protocol+'//'+new URL(origin).hostname;
+  const expected=JSON.parse(await source('extension/manifest.json'));
+  expected.permissions.push('alarms');
+  expected.content_scripts=[{matches:[host+'/',host+'/jobs/*',host+'/autopilot/',host+'/apply/'],js:['generated/bridge.js'],run_at:'document_start'}];
+  expected.optional_host_permissions=[...employerSites,host+'/*'];
+  expected.background={service_worker:'bridge-worker.mjs',type:'module'};
+  const policy=expected.content_security_policy;
+  policy.extension_pages=policy.extension_pages.replace("connect-src 'none'",'connect-src '+origin);
+  const bridge='(()=>{\n'+await source('extension/bridge.js')+'\nattachCareerKit('+JSON.stringify(origin)+');})();';
+  requireCheck(isDeepStrictEqual(JSON.parse(text('manifest.json')),expected) && text('generated/bridge.js')===bridge,
+    'Rebuild after checking the extension version, permissions and site bridge.');
+  return {version:expected.version,pairing:origin===workerOrigin?'production':'loopback'};
+}
+
+// Hash an already built, quiescent tree. Include names and content digests in
+// stable order. Never follow a symlink or inspect the applicant's storage.
+async function inventory(folder) {
+  requireCheck((await lstat(folder)).isDirectory(),'Expected a static build directory.');
+  const entries=await readdir(folder,{recursive:true,withFileTypes:true});
+  const files=[];
+  for (const entry of entries) {
+    const path=relative(folder,join(entry.parentPath,entry.name)).replaceAll('\\','/');
+    requireCheck(!entry.name.includes('\\'),'Unexpected static filename.');
+    requireCheck(!entry.isSymbolicLink() && !path.startsWith(callbackPath.slice(1,-1)),
+      'Unexpected link or mailbox callback. Check the disabled release.');
+    if (entry.isDirectory()) continue;
+    requireCheck(entry.isFile() && allowedFiles.some(rule=>rule.test(path)),
+      'Unexpected file in the static artifact.');
+    files.push(path);
+  }
+  const sha=createHash('sha256');
+  requireCheck(files.length<=20000,'Too many files in the static artifact.');
+  const inventory=new Set(files);
+  for (const path of files.sort()) {
+    const file=join(folder,path);
+    const info=await lstat(file);
+    requireCheck(info.isFile() && info.size>0 && info.size<=25*1024*1024,'Missing, empty or oversized static asset.');
+    const bytes=await readFile(file);
+    sha.update(path+'\0'+hash(bytes)+'\n');
+    if (/^assets\/.+\.m?js$/.test(path) || path.endsWith('.html')) {
+      // A successful entry response can still hide a missing lazy Apply,
+      // Tracker, or document module. Check Vite's hashed local references.
+      for (const [,asset] of bytes.toString('utf8').matchAll(/["'](?:\.\/|\/?assets\/)([\w.-]+-[\w-]{6,}\.(?:m?js|css|woff2|webp))["']/g)) {
+        requireCheck(inventory.has('assets/'+asset),'A referenced script, stylesheet or asset is missing.');
+      }
+    }
+  }
+  return {files,artifactSha256:sha.digest('hex')};
+}
+
+// This release has zero public delivery grants and no mailbox integration.
+// Even mutually consistent new permissions need a separate audited policy.
+export async function auditArtifact(folder,{release=false,expected}={}) {
+  requireCheck(fixture===false && ![singleGrants,employerForms,partners,employerSources].some(rows=>rows.length),
+    'A registry changed. Review the default-disabled release policy.');
+  const {files,artifactSha256}=await inventory(folder);
+  if (expected!==undefined) requireCheck(digest.test(expected) && expected===artifactSha256,'Artifact does not match the reviewed baseline.');
+  const load=name=>readFile(join(folder,name),'utf8');
+  const assets=files.filter(path=>path.startsWith('assets/')).map(path=>path.slice(7));
+  const readers=assets.filter(path=>/^greenhouse-worker-[\w-]+\.js$/.test(path));
+  const workers=assets.filter(path=>/^mail-provider-worker-[\w-]+\.js$/.test(path));
+  const headers=await load('_headers');
+  const report=inspectIntegrations({headers,workers,callback:false,sources:employerSources,intakes:partners,grants:singleGrants});
+  requireCheck(!report.failures.length,report.failures.join(' '));
+  requireCheck(readers.length===1 && headers===template.replace('greenhouse-worker-*.js',readers[0]),
+    'The public reader policy must match one compiled worker.');
+  requireCheck(!/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}/i.test(await load('assets/'+workers[0])),
+    'Review unexpected Outlook worker configuration.');
+  const zip=await readFile(join(folder,zipName));
+  const checksum=hash(zip);
+  requireCheck((await load(zipName+'.sha256')).trim()===checksum+'  '+zipName,'Extension checksum mismatch.');
+  const extension=await checkExtension(zip,release);
+  let entry;
+  for (const route of ['','jobs/','apply/','profile/','application-tracker/','help/']) {
+    const html=await load(route+'index.html');
+    const src=html.match(/<script type="module" crossorigin src="\/assets\/(index-[\w-]+\.js)"><\/script>/)?.[1];
+    requireCheck(src && assets.includes(src) && (!entry || entry===src) &&
+      html.includes('<link rel="canonical" href="'+workerOrigin+'/'+route+'">'),'Critical page missing or built for a different release.');
+    entry=src;
+    if (route==='apply/' || route==='help/') requireCheck(html.includes('<meta name="careerkit-extension-sha256" content="'+checksum+'">'),
+      'The extension checksum on the website is stale.');
+  }
+  return {scope:'offline-static-only',...extension,artifactSha256,files:files.length,...report};
+}
+
+async function main(args) {
+  const json=args.includes('--json');
+  try {
+    const baseline=args.filter(arg=>arg.startsWith('--expect-sha256='));
+    requireCheck(baseline.length<=1 && args.every(arg=>['--release','--json',...baseline].includes(arg)) &&
+      (!baseline.length || /^--expect-sha256=[0-9a-f]{64}$/.test(baseline[0])),
+    'Use --release, --json or --expect-sha256=<64 lowercase hex digits>.');
+    const result=await auditArtifact('dist',{release:args.includes('--release'),expected:baseline[0]?.split('=')[1]});
+    if (json) console.log(JSON.stringify(result));
+    else {
+      console.log('Offline static checks passed. No account, network, provider or delivery check.');
+      console.log('Version',result.version,'· Extension pairing',result.pairing,'· Files',result.files);
+      console.log('Matching employers',result.matchingEmployers,'· Outlook off');
+      console.log('Artifact SHA-256',result.artifactSha256);
+    }
+  } catch (error) {
+    const reason=error instanceof AuditError ? error.message : 'Build is missing, incomplete or unreadable. Check a clean local artifact.';
+    if (json) console.log(JSON.stringify({scope:'offline-static-only',failures:[reason]}));
+    else console.error('Offline audit stopped.',reason);
+    process.exitCode=1;
+  }
+}
+if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));
