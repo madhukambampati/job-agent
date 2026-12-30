@@ -5,7 +5,7 @@ import { invoiceHtml } from "./html";
 import { KINDS, type PaperKind } from "./kinds";
 import { NOTICE } from "../notice";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Ref } from "react";
-import { Button, downloadFile, Field, inputClass, OutputFile, printElement, readTextFile, SendTo, useRememberedDraft } from "@platform/ui";
+import { Button, downloadFile, Field, inputClass, OutputFile, printElement, readTextFile, requestOfflineStartup, SendTo, useRememberedDraft } from "@platform/ui";
 import {
   computeTotals, detectImage, emptyInvoice, formatMoney, InvoiceInputError, itemsCsv, MAX_LOGO_BYTES, newItemId, nextInvoiceNumber,
   parseInvoiceJson, type Invoice, type LineItem, type Party, type Totals,
@@ -87,6 +87,9 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
   const fileBase = (inv.number || "invoice").replace(/[^\p{L}\p{N}._-]+/gu, "-");
   async function downloadPdf() {
     if (hasErrors) return say(tx("Fix the highlighted fields first."), true);
+    // Prepare offline use while the PDF is being generated. A cold registration
+    // left until after export can be interrupted when opening the saved file.
+    requestOfflineStartup();
     setPdfBusy(true); setPdfResult(null); setMessage({ text: tx("Preparing your PDF on this device…") });
     try {
       const { invoicePdf } = await import("./pdf");
@@ -156,7 +159,9 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
           e.target.value = "";
           if (!f) return;
           try {
-            setInv(parseInvoiceJson(await readTextFile(f, 5 * 1024 * 1024)));
+            const next = parseInvoiceJson(await readTextFile(f, 5 * 1024 * 1024));
+            requestOfflineStartup();
+            setInv(next);
             say(tx("Opened {name}", { name: f.name }));
           } catch (err) {
             say(err instanceof InvoiceInputError ? tx(err.message) : err instanceof Error ? err.message : tx("Could not open this file."), true);

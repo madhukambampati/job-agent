@@ -20,6 +20,15 @@ export function Playground({ initial = "", label = "Code playground", expected, 
   const [status, setStatus] = useState<string>("");
   const [frameKey, setFrameKey] = useState(0);
   const [embedded, setEmbedded] = useState(() => !navigator.onLine);
+  // Reading a lesson should not fetch a separate runner document. Offline
+  // loads keep using the bundled sandbox, including when the connection
+  // drops between opening a lesson and starting the first exercise.
+  const [started, setStarted] = useState(false);
+  const prepare = () => {
+    if (started) return;
+    if (!navigator.onLine) setEmbedded(true);
+    setStarted(true);
+  };
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const pending = useRef<{ id: number; code: string } | null>(null);
@@ -44,6 +53,7 @@ export function Playground({ initial = "", label = "Code playground", expected, 
     pending.current = null;
     ready.current = false;
     if (!navigator.onLine) setEmbedded(true);
+    setStarted(false);
     setFrameKey(k => k + 1);
   };
   const execute = (job: { id: number; code: string }) => {
@@ -88,6 +98,7 @@ export function Playground({ initial = "", label = "Code playground", expected, 
     if (ready.current && frame.current?.contentWindow) execute(job);
     else {
       pending.current = job;
+      prepare();
       // Only start the execution timeout after the sandbox signals ready.
       timer.current = setTimeout(() => {
         reset();
@@ -108,6 +119,7 @@ export function Playground({ initial = "", label = "Code playground", expected, 
     <section aria-label={label} className="space-y-2 rounded-2xl border bg-card p-4">
       <label className="block text-xs font-medium text-muted-foreground" htmlFor={`${uid}-code`}>JavaScript code</label>
       <textarea id={`${uid}-code`} spellCheck={false} className="h-48 w-full rounded-lg border bg-background p-2 font-mono text-sm" value={code}
+        onFocus={prepare}
         onChange={(e) => setCode(e.target.value)}
         onKeyDown={(e) => {
           if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); }
@@ -124,7 +136,7 @@ export function Playground({ initial = "", label = "Code playground", expected, 
       </div>
       <p role="status" className="text-sm">{status}</p>
       {expected !== undefined && <details className="text-sm"><summary className="cursor-pointer">Expected output</summary><pre className="mt-1 whitespace-pre-wrap rounded border bg-background p-2 font-mono">{expected}</pre></details>}
-      <iframe key={frameKey} ref={frame} title="Code sandbox" sandbox="allow-scripts" src={embedded ? undefined : sandboxUrl()} srcDoc={embedded ? __TOOLKIT_RUNNER_DOC__ : undefined} className="hidden" />
+      {(started || embedded) && <iframe key={frameKey} ref={frame} title="Code sandbox" sandbox="allow-scripts" src={embedded ? undefined : sandboxUrl()} srcDoc={embedded ? __TOOLKIT_RUNNER_DOC__ : undefined} className="hidden" />}
     </section>
   );
 }

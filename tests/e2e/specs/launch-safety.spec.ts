@@ -235,9 +235,11 @@ test("reporting links, visible notices and site indexing", async ({page,baseURL}
 });
 
 test("the navy navigation surface stays legible in the light theme",async ({page,isMobile}) => {
+  await page.addInitScript(() => {
+    if (location.pathname === "/") localStorage.setItem("vite-ui-theme","light");
+  });
   await page.goto("/");
-  await page.evaluate(()=>localStorage.setItem("vite-ui-theme","light"));
-  await page.reload();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
   await expect(page.getByRole("heading",{level:1})).toHaveText("Your files. Your tools. Your device.");
   await page.getByRole("button",{name:"Menu",exact:true}).click();
   const panel = page.locator("dialog.mobile-menu");

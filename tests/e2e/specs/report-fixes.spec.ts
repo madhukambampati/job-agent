@@ -22,6 +22,7 @@ test("the first visit follows the device's dark setting, and a choice wins", asy
   const root = page.locator("html");
   await page.emulateMedia({ colorScheme: "dark" }); await page.goto("/tools"); await expect(root).toHaveClass(/dark/);
   await page.emulateMedia({ colorScheme: "light" }); await expect(root).not.toHaveClass(/dark/);
+  await expect(page.locator("#main h1")).toHaveText("All tools");
   await page.evaluate(() => localStorage.setItem("vite-ui-theme", "light"));
   await page.emulateMedia({ colorScheme: "dark" }); await page.reload(); await expect(page.getByRole("heading", { level: 1 })).toBeVisible(); await expect(root).not.toHaveClass(/dark/);
 });
@@ -45,9 +46,10 @@ test("the Wi-Fi password is hidden until asked for", async ({ page }) => {
 });
 
 test("damaged and empty files are explained, not turned into empty PDFs", async ({ page }) => {
-  await page.goto("/file-to-pdf"); const input = page.locator("input[type=file]").first();
+  const input = page.locator("input[type=file]").first();
   for (const [name, text, words] of [["book.epub", "not a book", "isn't really a .epub file"], ["page.html", "<div> </div>", "There is no text to convert"], ["notes.md", "\u0000\u0001\u0002\u0003\u0004", "isn't a plain text file"]] as const) {
-    await page.reload(); await input.setInputFiles({ name, mimeType: "application/octet-stream", buffer: Buffer.from(text) });
+    await page.goto("/file-to-pdf");
+    await input.setInputFiles({ name, mimeType: "application/octet-stream", buffer: Buffer.from(text) });
     const make = page.getByRole("button", { name: /^(Convert|Make)/ }).first(); if (await make.count()) await make.click();
     await expect(page.getByRole("alert").filter({ hasText: words })).toBeVisible();
   }

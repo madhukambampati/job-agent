@@ -155,3 +155,20 @@ test("offscreen activity defers the first read only, with a deadline even during
   await advance(100);
   expect(read).toHaveBeenCalledTimes(2);
 });
+
+test("the short 404 page does not rush a totals read on the way to the directory", async () => {
+  const script = document.createElement("script");
+  script.src = "/404-start.js";
+  document.head.append(script);
+  try {
+    const show = await observedFooter(true);
+    await show(true);
+    await advance(1999);
+    expect(read).not.toHaveBeenCalled();
+    await advance(1);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read.mock.calls[0][1].headers).toEqual({ "X-Toolkit-Visitors": "read" });
+  } finally {
+    script.remove();
+  }
+});

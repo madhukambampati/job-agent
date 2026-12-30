@@ -76,6 +76,8 @@ test.describe("more languages", () => {
   test("Arabic: native search finds image tools and Help shows draft Arabic guides", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("combobox", { name: "Language" }).selectOption("ar");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.getByRole("combobox", { name: "اللغة" }).first()).toBeVisible();
     await page.goto("/tools?q=" + encodeURIComponent("صورة"));
     await expect(page.locator('a[href="/image-resizer"]')).toBeVisible();
     await page.goto("/help");

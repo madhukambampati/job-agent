@@ -4,7 +4,7 @@ import { outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type 
 import { MAX_PAGES, openPdf, savePdf } from "../engine";
 import { addMark, bound, fitMark } from "../engine/sign";
 import SignaturePages, { type Position } from "./SignaturePages";
-import { loadSignatureFonts, signatureFonts } from "./signature-fonts";
+import { loadSignatureFonts, prepareOfflineStyles, signatureFonts } from "./signature-fonts";
 
 type Point = [number, number];
 const ink = "#0F2040";
@@ -68,10 +68,16 @@ const StylePicker = memo(function StylePicker({ name, style, loaded, choose }: {
   </fieldset>;
 });
 
-function Editor({ item, busy, setBusy, reset, fonts }: {
-  item: PdfItem; busy: boolean; setBusy: (b: boolean) => void; reset: () => void; fonts: boolean[] | null;
+function Editor({ item, busy, setBusy, reset }: {
+  item: PdfItem; busy: boolean; setBusy: (b: boolean) => void; reset: () => void;
 }) {
   const tx = useToolText();
+  const [fonts, setFonts] = useState<boolean[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadSignatureFonts().then(loaded => { if (live) setFonts(loaded); });
+    return () => { live = false; };
+  }, []);
   const pageId = useId();
   const [position, setPosition] = useState<Position>({index: 0, x: 70, y: 80});
   const { index, x, y } = position;
@@ -230,18 +236,13 @@ function Editor({ item, busy, setBusy, reset, fonts }: {
 export default function SignPdf() {
   const tx = useToolText(), list = usePdfList(false, "sign");
   const [busy,setBusy] = useState(false);
-  const [fonts, setFonts] = useState<boolean[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    void loadSignatureFonts().then(loaded => { if (live) setFonts(loaded); });
-    return () => { live = false; };
-  }, []);
+  useEffect(prepareOfflineStyles, []);
   const item = list.ready[0];
   return <div className="space-y-4">
     <PdfPicker multiple={false} label={tx("Choose a PDF")} onFiles={list.add} disabled={busy} />
     <PdfFileList list={list} disabled={busy} />
     {item && (item.pages! > MAX_PAGES
       ? <p role="alert">{tx("This PDF has {count} pages. The limit is {max}.", { count: item.pages!, max: MAX_PAGES })}</p>
-      : <Editor fonts={fonts} key={item.id} item={item} busy={busy} setBusy={setBusy} reset={list.clear} />)}
+      : <Editor key={item.id} item={item} busy={busy} setBusy={setBusy} reset={list.clear} />)}
   </div>;
 }

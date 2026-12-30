@@ -258,6 +258,10 @@ function serviceWorker(): Plugin {
         if (!keywords || !assets.includes(keywords)) throw new Error("Missing offline search index");
         const related = [
           [chunk("/modules/pdf-tools/src/components/pdf-list.tsx"), chunk("/pdfjs-dist/build/pdf.mjs"), assets.find(u => /\/pdf\.worker\.min-[\w-]+\.mjs$/.test(u))],
+          // The editor registers these faces only after a PDF opens. Keep
+          // all four styles available on the very first offline reload.
+          [chunk("/modules/pdf-tools/src/tools/SignPdf.tsx"), ...["great-vibes", "caveat", "pacifico"].map(family =>
+            assets.find(url => url.startsWith(`${base}assets/${family}-latin-400-normal-`) && url.endsWith(".woff2")))],
           [chunk("/modules/image-tools/src/tools/ImageConverter.tsx"), assets.find(u => /\/webp\.worker-[\w-]+\.js$/.test(u)), assets.find(u => /\/webp_enc-[\w-]+\.wasm$/.test(u))],
           [chunk("/modules/data-lab/src/sql/SqlPlayground.tsx"), assets.find(u => /\/sql\.worker-[\w-]+\.js$/.test(u)), assets.find(u => /\/sql-wasm-browser-[\w-]+\.wasm$/.test(u))],
         ].map(group => group.map(url => {
