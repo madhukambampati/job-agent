@@ -2,6 +2,17 @@
 
 ## Current phase
 
+December 30, 2026 · 0.6.38 on `careerkit/migration`, local only. The earlier 0.6.37 interactive preview remains a simulation. No production change, credentials or new scheduling work.
+
+- **Completed locally.** Added a fresh Lever posting check before an independently approved employer send, a durable employer ledger and explicit Tracker receipt lookup. Removed an early Track action that could block the approved send. Unsupported browser or employer requirements fall back to manual completion.
+- **Inbox.** Added paged Outlook headers and explicit selection of which bodies to retrieve. Preserve local email import, manual category and job link review, and strict independence from delivery status.
+- **Decisions.** No automated repeat submission, no URLs from messages or responses, no authorization from a public listing. The original tab holds a separate lookup proof, excluded from exports. Only a stored receipt for the same job and attempt can resolve an uncertain response.
+- **Validation.** Build, ZIP, type check, 618 unit tests and seven targeted Chromium scripts passed. Browser cases exercised an interrupted delivery with a real temporary SQLite ledger and mock Lever transport. See [test details](TEST_REPORT.md).
+- **Defects and limits.** The first extension verification run lost a locally rebuilding ZIP. Capturing the archive before browser tests and rerunning fixed it. Record edits or tab loss can prevent lookup. Lost provider acknowledgments still require manual investigation.
+- **Blockers and next task.** No public employer agreements, authorized sandbox, provider validation or Entra configuration. Use the [next-stage checklist](INTEGRATION_VALIDATION.md) for one employer and an independent read-only mailbox pilot after approval. Keep Auto Apply deferred.
+
+## Previous phase
+
 December 30, 2026 · 0.6.37 on `careerkit/migration`, local only. The last verified production release remains 0.6.35. No deployment, provider registration, real application or email was requested for this iteration.
 
 - **Per job.** Eligible paired owners review documents, authorize one request, see actual queue and form states, answer missing facts with the same reviewed files and return to Tracker after an observed result. Unsupported portals remain manual. An uncertain attempt retains duplicate protection. No change to owner eligibility or Auto Apply.

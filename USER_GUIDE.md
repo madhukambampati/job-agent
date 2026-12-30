@@ -1,6 +1,6 @@
 # AspirantsForYou user guide
 
-## Applying for one job in the local 0.6.37 build
+## Applying for one job in the local 0.6.38 build
 
 Start in **Profile** with your default resume, contact details and answers. Select a job in **Jobs** and read the line under its action. The destination determines who can submit.
 
@@ -11,11 +11,13 @@ Start in **Profile** with your default resume, contact details and answers. Sele
 
 **Submission unverified** means the employer may have received your application. Look for a confirmation before taking another action. Do not send again merely because you lost the connection. A draft or a queue entry does not establish receipt.
 
+When the employer supports receipt recovery, choose **View in Tracker → Check receipt** in the same tab before editing your entry. This asks the employer to look up that attempt without sending your resume again. It can work for up to 24 hours. If no verified reference comes back, leave the record unverified. Check with the employer using the attempt reference before submitting elsewhere. Never share your resume or private records to troubleshoot a connection.
+
 ### Bringing messages into Tracker
 
 Open **Tracker → Inbox → Sync messages**. Choose a small folder of exported .eml messages, or select files directly. For each new message check the category, suggested application and message text. Tick **Include this message** for each one you want and choose **Save selected**. Select **View application** to return to the linked record. **Scan again** rereads the folder on demand. Only its top level is scanned. Select smaller batches if a limit is reached. Close Inbox to forget the folder.
 
-Outlook reads are disabled in the standard build. On a separately configured site you would choose an expected address, folder and period, authorize a single read and review the messages before saving. Microsoft's permission covers your whole mailbox. Use local files to avoid that permission. No application is sent or verified by a message category.
+Outlook reads are disabled in the standard build. On an approved build, enter your expected Microsoft address, choose Inbox or Archive, a period and a limit of 10, 20 or 30 headers. Authorize one read, review the senders and subjects, pick up to ten messages and choose **Read selected**. Check the suggested job and category before saving. Microsoft's permission covers your whole mailbox. Use local files to avoid that permission. No application is sent or verified by a message category.
 
 ## Tracker inbox in 0.6.36 · Local build
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.38 · Local, unpublished
+
+- Check the approved Lever site, posting and title before passing on reviewed materials. Add an optional private employer ledger and receipt lookup after interrupted delivery.
+- Show manual fallback when the browser lacks the safeguards for sending. Remove the extra tracking button that could create a blocking draft.
+- Let applicants select which Outlook headers and messages to read on a configured site. Disambiguate repeated job titles with a unique matching receipt. Keep Tracker statuses independent.
+- Add an offline build check and an employer and mailbox validation guide. Leave Auto Apply and private access unchanged.
+
 ## 0.6.37 · Local, unpublished
 
 - Open a per-job review for protected Apply and follow the actual worker result, including missing questions and uncertain receipts.

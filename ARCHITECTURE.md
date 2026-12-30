@@ -1,5 +1,13 @@
 # Architecture
 
+## 0.6.38 · Delivery recovery and mail selection
+
+The optional [employer adapter](LEVER_INTAKE.md) combines an independently authorized form policy with a fresh, region-specific Lever posting check. A separate employer-owned [SQLite store](integrations/lever-store.mjs) can persist an exclusive posting and candidate reservation before the provider call and a unique receipt only after acceptance. A lost provider response leaves no recoverable receipt. A lost browser response after a durable write allows a read-only check. There is no automatic second send.
+
+On an eligible review, the browser produces two independent random UUIDs for the attempt and its proof. The latter stays in session storage with a digest of the reviewed pack and its destination for a limited lookup. Only the original tab with matching state and a current grant can initiate the check in Tracker. The employer sees the proof, the upstream ATS does not. Neither local backup nor application history exports the proof. A matching result updates the same row and its timeline. The public build has no recipients and the service is outside the applicant website and private owner Worker.
+
+In a separately approved mail build, the Outlook worker retains message IDs and delegated access in memory. It offers up to 30 message headers for selection, fetches at most 10 selected bodies and ends after one selection. A second approval saves reviewed messages locally. Matching makes suggestions and never creates employer evidence. See [mail permissions](MAIL_PROVIDER.md) and [validation](INTEGRATION_VALIDATION.md).
+
 ## 0.6.37 · One application and its evidence
 
 The protected job action opens the existing local document review. The selected posting, device, setup and approved file are rechecked before the queue request. The worker authenticates the device and enforces duplicates and limits. The response must identify a queued record for this reviewed application. A shared read-only observer updates the dialog, including a single batch of required answers. An explicit second approval resumes the job using its reviewed files. Polling never advances a stage on its own. Reviewed content remains subject to the existing tab lifetime, worker digest checks and deletion rules.

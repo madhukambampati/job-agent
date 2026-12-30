@@ -6,6 +6,10 @@
 
 Public browsing and document preparation work without an account. Resumes and answers stay local during preparation. The optional private owner service handles applications on Cloudflare only with the owner's permission.
 
+## Local 0.6.38 · Apply and Inbox
+
+A participating employer can return a stored application receipt after a connection loss. **Check receipt** in Tracker looks up the original attempt. Outlook can list headers first so an applicant chooses which messages to read and link. No public employer or mailbox provider has been activated. See the [validation checklist](INTEGRATION_VALIDATION.md) and [applicant guide](USER_GUIDE.md). After a clean local build, run `node scripts/per-job-readiness.mjs` to check grants and generated network policies offline.
+
 ## Local work for 0.6.37
 
 [Apply for one job](USER_GUIDE.md) and follow a request from review to the actual recorded outcome. The owner-only Greenhouse and Ashby route still requires private access. Ordinary applicant links remain manual. No public employer is enabled. An [employer-hosted Lever adapter](LEVER_INTAKE.md) is ready for permission and sandbox review.

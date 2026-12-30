@@ -1,5 +1,21 @@
 # AspirantsForYou · Application verification
 
+## 0.6.38 · Local, December 30, 2026
+
+Node 24.22.3 and Chromium on Linux. No real account sign-in, mailbox, candidates, employer, production Worker or hosting run. All job and message interactions for this change used synthetic data and stubbed providers.
+
+| Check | Procedure and observed result |
+| --- | --- |
+| BUILD-38 | Local type check, build, ZIP verification and budget checks passed. 346 site files, largest asset 1,271,915 bytes. Vite reported the existing chunk size advisory. |
+| UNIT-38 | `npm test` passed 618 tests, zero failures, skips or cancellations. Includes authorized posting checks for both Lever regions, ledger restart, access denial, revocation, CORS, receipt behavior and mailbox permissions. |
+| GATES-38 | `node scripts/per-job-readiness.mjs` found no current dedicated publication or web grants, no eligible employers and no configured Outlook callback and worker policy. Expected disabled result. |
+| SEND-38 | `scripts/partner-export-smoke.mjs` passed ten single-job cases, the separate prefill-only path and the packaged extension confirmation import. Accepted, ambiguous, interrupted, wrong-attempt, unsupported-browser, login, changed-field and stale-profile conditions used intercepted traffic. Direct send hid the blocking Track button. Untrusted clicks did not trigger requests. |
+| RECONCILE-38 | The stub accepted once and the employer committed the ID. Dropped the browser response, reopened the SQLite file, reloaded Tracker and checked the receipt. A wrong attempt stayed unverified. A second explicit read of the correct reference updated the original row with one provider send total. The no-receipt case stayed unverified after a message was linked. |
+| OWNER-38 | Private owner document and cloud form smoke tests passed. Simulated Greenhouse and Ashby forms checked text and DOCX uploads, a missing field, changed form, late challenge, code, CAPTCHA and wrong or ambiguous receipts. Owner access and live browser service were not used. |
+| MAIL-38 | Chromium provider test with intercepted sign-in and Graph. Wrong account blocked listing, cancelling after headers fetched no bodies, one selected interview message retrieved, linked and saved. No mailbox sends or status changes. Local Inbox, folder and Tracker regression scripts passed, including mobile controls, import/export, duplicates and privacy. |
+
+An early parallel build replaced the extension ZIP during the partner test. The suite now captures the built ZIP before starting browser cases. A clean rerun passed. All seven targeted Chromium scripts passed. Wider cross-browser and hosted CI validation remain outstanding. The release remains blocked on [external validation](INTEGRATION_VALIDATION.md).
+
 ## 0.6.37 · Local only, December 30, 2026
 
 Production was not exercised. Applicant profiles, job data used in the application flows, browser sessions, sign-in responses, provider requests and messages were synthetic. Microsoft, GitHub sign-in and employer transports were intercepted. No employer verified an actual candidate application.

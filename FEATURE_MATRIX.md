@@ -1,5 +1,19 @@
 # AspirantsForYou feature matrix
 
+## 0.6.38 · Local validation
+
+| Flow | Verified locally | External gate |
+| --- | --- | --- |
+| Applicant review and send | Original or evidence-based drafts, required fields, one final consent, controlled employer acceptance and matching Tracker receipt | Public grants empty. Permission to publish alone cannot enable Send |
+| Lever employer intake | Current posting and form checks, resume and converted cover letter, duplicate guard, optional receipt lookup and interrupted response handling with stubs | Participating employer, eligible Lever account and posting, protected host, retention controls, sandbox |
+| Tracker recovery | Reload, employer process restart, different attempt refused, committed ID recovered without a second provider submission | Requires same-tab proof, unchanged pending review and live grant |
+| Greenhouse and Ashby | Existing private owner route with simulated forms | Owner account and deployed service unverified. No public access added |
+| Other ATS links | Manual completion with prepared materials | No authorization to submit through ordinary portal links |
+| Outlook | Single delegated session, header picker and selected message retrieval against intercepted fixtures | Entra SPA, delegated consent and provider verification required |
+| Inbox | Local email categorization, reviewed link, deduplication and lookup | No application status changes from email. Auto Apply deferred |
+
+See [validation prerequisites](INTEGRATION_VALIDATION.md).
+
 ## 0.6.36 · Local candidate
 
 | Capability | What ran | Availability |

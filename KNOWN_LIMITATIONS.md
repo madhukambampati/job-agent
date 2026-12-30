@@ -1,5 +1,12 @@
 # Known limitations
 
+## 0.6.38 · Local only
+
+- Zero public grants. Employer permission, hosting and provider validation are external. Private owner access remains separate. Ordinary Lever, Pinpoint and other portal links still require manual submission. No real acceptance, delivery or identity provider was tested.
+- Receipt recovery is optional and requires a stored acceptance. Use it in the original tab before editing the record, including notes, and within 24 hours or the earlier grant expiry. An edited record, missing storage, a closed tab or a lost provider acknowledgment can require independent verification. Expired session data is removed on access or reset. Keep the attempt reference private.
+- The employer's SQLite example assumes one persistent private filesystem. It deduplicates normalized emails per Lever posting. Aliases, outside intake paths, legal retention and identity policy require independent controls.
+- Mail access is disabled in the default build. Microsoft grants a broad read scope. A configured session can list at most 30 headers and read at most 10 selected messages. There is no persistent sync, Gmail integration or automatic status update. Privacy filters are best effort.
+
 ## 0.6.37 · Local only
 
 - The owner gate protects private data and limited browser time. It does not cover ordinary applicants. The private Greenhouse and Ashby browser path depends on supported form layouts, an approved setup and free quota. No live identity provider, employer or email flow was exercised.
