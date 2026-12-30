@@ -6,7 +6,7 @@ const source = readFileSync(new URL("../sw/sw-template.js", import.meta.url), "u
 type Status = { cached: number; total: number; downloading: boolean; bytes: number };
 
 // Run the actual worker message handlers with a 200 ms cache fill per program file.
-function worker(size: number, failOnce?: string, controlled = true, opened?: string[], latency = 200) {
+function worker(size: number, failOnce?: string, controlled = true, opened?: string[], latency = 200, keywords = "/") {
   vi.useFakeTimers();
   const assets = Array.from({ length: size }, (_, i) => `/assets/${i}.js`);
   const cached = new Set(["/"]);
@@ -38,7 +38,7 @@ function worker(size: number, failOnce?: string, controlled = true, opened?: str
     },
   };
   runInNewContext(source, {
-    __SHELL__: ["/"], __ASSETS__: assets, __SIZES__: assets.map(() => 10), __RELATED__: [],
+    __SHELL__: ["/"], __KEYWORDS__: keywords, __ASSETS__: assets, __SIZES__: assets.map(() => 10), __RELATED__: [],
     URL, AbortController, setTimeout, clearTimeout,
     MessageChannel: class {
       port1 = { onmessage: (_event: { data: string[] }) => {}, close: () => {} };
@@ -84,6 +84,17 @@ function worker(size: number, failOnce?: string, controlled = true, opened?: str
 }
 
 afterEach(() => { vi.useRealTimers(); });
+
+it("warms the offline header index once with a tool, never for an empty asset list", async () => {
+  const sw = worker(4, undefined, false, [], 200, "/assets/3.js");
+  await sw.start();
+  expect(sw.requests).toEqual([]);
+  const warm = sw.send("warm", ["/assets/2.js"]);
+  await vi.advanceTimersByTimeAsync(200);
+  await warm;
+  await sw.send("warm", ["/assets/2.js"]);
+  expect(sw.requests).toEqual(["/assets/2.js", "/assets/3.js"]);
+});
 
 it("saves the destination assets if navigation replaces the window before activation", async () => {
   const sw = worker(4, undefined, false, ["/assets/1.js"]);

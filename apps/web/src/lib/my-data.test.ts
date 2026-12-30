@@ -29,3 +29,13 @@ it("keeps saved budget lines, consent and currency in one deletable group", () =
   expect(groups[0]!.items).toHaveLength(3);
   expect(groups[1]!.items[0]!.key).toBe("finance.expenses.group");
 });
+
+it("groups legacy and individual checklist steps with consent, separately from work hours", () => {
+  const groups = groupStoredData([], [
+    ["newcomer.plan.remember", "true"], ["newcomer.plan.student", "true"],
+    ["newcomer.plan.done", "{}"], ["newcomer.plan.done.211", "true"], ["newcomer.hours.shifts", "[]"],
+  ]);
+  expect(groups[0]).toMatchObject({ id: "settlement", route: "/settlement-planner" });
+  expect(groups[0]!.items).toHaveLength(4);
+  expect(groups[1]!.items[0]!.key).toBe("newcomer.hours.shifts");
+});

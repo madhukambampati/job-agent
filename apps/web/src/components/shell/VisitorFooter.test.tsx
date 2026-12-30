@@ -97,9 +97,11 @@ test("a footer approaching the viewport brings forward the read without a duplic
   await advance(450);
   expect(read).not.toHaveBeenCalled();
   await show(true);
+  await advance(349);
+  expect(read).not.toHaveBeenCalled();
   await advance(1);
   expect(read).toHaveBeenCalledTimes(1);
-  await advance(29_998);
+  await advance(29_999);
   expect(read).toHaveBeenCalledTimes(1);
   await advance(1);
   expect(read).toHaveBeenCalledTimes(2);
@@ -120,5 +122,36 @@ test("a briefly visible footer during layout does not start a premature totals r
   await advance(200);
   expect(read).not.toHaveBeenCalled();
   await show(true);
+  await advance(349);
+  expect(read).not.toHaveBeenCalled();
+  await advance(1);
   expect(read).toHaveBeenCalledTimes(1);
+});
+
+test("scrolling past a download and leaving before the counter settles starts no request", async () => {
+  const show = await observedFooter(true);
+  await advance(900);
+  await show(true);
+  await advance(30);
+  signal("beforeunload");
+  await advance(400);
+  signal("pagehide");
+  await advance(7000);
+  expect(read).not.toHaveBeenCalled();
+});
+
+test("offscreen activity defers the first read only, with a deadline even during continuous edits", async () => {
+  await observedFooter(true);
+  for (let i = 0; i < 7; ++i) {
+    await advance(800);
+    document.dispatchEvent(new Event("input"));
+  }
+  await advance(399);
+  expect(read).not.toHaveBeenCalled();
+  await advance(1);
+  expect(read).toHaveBeenCalledTimes(1);
+  await advance(119_900);
+  document.dispatchEvent(new Event("pointerdown"));
+  await advance(100);
+  expect(read).toHaveBeenCalledTimes(2);
 });

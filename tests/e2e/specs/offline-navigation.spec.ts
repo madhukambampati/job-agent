@@ -205,3 +205,23 @@ for (const path of ["/code-playground", "/learn/how-the-web-works/rest-and-json"
     }
   });
 }
+
+test("a tool keeps header aliases available offline without requesting the search index on entry", async ({ page, context }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const indexes: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.includes("tool-keywords")) indexes.push(request.url());
+  });
+  await page.goto("/settlement-planner");
+  const input = page.locator("#global-search");
+  await expect(input).toBeVisible();
+  await expectOfflineCopy(page);
+  expect(indexes).toEqual([]);
+  await context.setOffline(true);
+  try {
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await input.fill("invigilator");
+    await expect(page.locator('header [role="option"][href="/exam-seating-plan"]')).toBeVisible();
+    expect(indexes).toHaveLength(1);
+  } finally { await context.setOffline(false); }
+});

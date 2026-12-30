@@ -21,7 +21,7 @@ export function withoutDetails(code: string, file = "index.ts"): string {
 /**
  * Keeps each tool's limitations out of the first download. They load with the tool page,
  * from `virtual:tool-limitations`, a map from tool id to its list. Search words load the same way,
- * right after the first page shows, from `virtual:tool-keywords`.
+ * when search opens, from `virtual:tool-keywords`.
  */
 export function toolLimitations(root: string): Plugin {
   return {

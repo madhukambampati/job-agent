@@ -206,3 +206,47 @@ test("Flashcards starts offline setup on a direct visit and on field use after a
   await expect(page.getByLabel(/Remember my cards/)).not.toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem("student.cards"))).toBeNull();
 });
+
+test("a stale checklist read cannot erase a different tab's saved step", async ({ page, context }) => {
+  await page.goto("/settlement-planner");
+  await page.getByLabel(bank).check();
+  const saved = () => page.evaluate(() => Object.fromEntries(
+    Object.entries(localStorage).filter(([key]) => key.startsWith("newcomer.plan.")),
+  ));
+  expect(await saved()).toEqual({});
+  await page.getByLabel(/Remember my progress/).check();
+  const before = await saved();
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(other.getByLabel(bank)).toBeChecked();
+  await other.getByLabel(help).check();
+  await expect(page.getByLabel(help)).toBeChecked();
+
+  // Simulate delayed propagation on just the first read of the changed value.
+  // Both tabs still use real Web Locks, writes, storage events and reloads.
+  const after = await saved();
+  const changed = Object.keys(after).filter(key => after[key] !== before[key]);
+  expect(changed).toHaveLength(1);
+  const key = changed[0]!;
+  await page.evaluate(({ key, previous }) => {
+    document.addEventListener("click", () => {
+      const read = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (k) {
+        if (this !== localStorage || k !== key) return read.call(this, k);
+        Storage.prototype.getItem = read;
+        document.documentElement.dataset.staleRead = "yes";
+        return previous;
+      };
+    }, { once: true, capture: true });
+  }, { key, previous: before[key] ?? null });
+  await page.getByLabel(scams).check();
+  await expect(page.locator("html")).toHaveAttribute("data-stale-read", "yes");
+  await expect(other.getByLabel(scams)).toBeChecked();
+  await Promise.all([page.reload(), other.reload()]);
+  for (const tab of [page, other]) {
+    for (const name of [bank, help, scams]) await expect(tab.getByLabel(name)).toBeChecked();
+  }
+  await other.getByLabel(/Remember my progress/).uncheck();
+  await expect(page.getByLabel(/Remember my progress/)).not.toBeChecked();
+  await expect.poll(saved).toEqual({});
+});

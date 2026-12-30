@@ -1,4 +1,5 @@
 import { useOfflineEditor, useRememberedFields } from "@platform/ui";
+import { checklistStorage } from "../checklist-storage";
 import { resourceById } from "../directory";
 import { progress, STAGES, visibleTasks, type Stage } from "../engine";
 import { card, Disclaimer, SourceLink } from "../components";
@@ -6,6 +7,7 @@ import { card, Disclaimer, SourceLink } from "../components";
 /** A first-month checklist for newcomers to Canada. Ticks are kept only if you ask. */
 export default function SettlementPlanner() {
   const { data: { student, done }, remember, setRemember, edit, warning } = useRememberedFields({
+    records: checklistStorage(),
     flag: "newcomer.plan.remember",
     keys: { student: "newcomer.plan.student", done: "newcomer.plan.done" },
     initial: { student: false, done: {} as Record<string, boolean> },
