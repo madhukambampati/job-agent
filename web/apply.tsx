@@ -1,3 +1,5 @@
+import SingleDelivery,{type SingleDraft} from './single-delivery';
+import {applicantSnapshot,canStart,singleTarget} from './lib/single-delivery.mjs';
 import {TailoringChoice,type Tailoring} from './tailoring-choice';
 import {candidatePrompts,withMissingQuestions} from './lib/candidate-form.mjs';
 import {Brand} from './brand';
@@ -132,6 +134,8 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
   const [corrections,setCorrections]=useState<Record<string,string>>({});
   const [answers,setAnswers]=useState(bank.answers);
   const partner = submissionPartner(registry,job,prepared);
+  const directSend=!!partner && !manualEntry && !prepared && !canAddLink && !!singleTarget(job);
+  const [single,setSingle]=useState<SingleDraft|null>(null);
   const allDetails:Record<string,string>={...suggested,...bank.profile,...corrections};
   // This route accepts only contact data. An omitted full name must never
   // be reconstructed from a saved pair of component fields after review.
@@ -424,6 +428,21 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     setInTracker(true);setError('');
     return snapshot;
   }
+  function checkRecipient(event:React.MouseEvent<HTMLButtonElement>) {
+    if (!event.isTrusted || !directSend || !approved || !canLaunch || locked || busy || postingExpired() || !attachments.files) return;
+    try {
+      const snapshot=pack();
+      if (!snapshot || !singleTarget(job) || activeProfileId()!==profileId) throw new Error('Check this job and your selected profile again.');
+      if (!canStart(job)) throw new Error('Already tracked. Check the existing record before applying again.');
+      if (JSON.stringify(savedAnswers())!==JSON.stringify(bank) ||
+          (version && !readLocal('resumes',[]).some((v:Version)=>v.id===version && v.text===input))) {
+        throw new Error('Your profile or resume changed. Close this review and reopen the posting.');
+      }
+      checkHandoff(readLocal('tracker',[]),job,readSession()?.filters,baseId,undefined);
+      setSingle({job,pack:snapshot,files:attachments.files,profile:allDetails,answers,profileId,score:currentScore(),
+        mode:tailoring,current:applicantSnapshot(),listedPay});
+    } catch (cause) {setError(message(cause));}
+  }
   function fillEmployer(event:React.MouseEvent<HTMLButtonElement>) {
     if (!event.isTrusted || !approved || !canLaunch || locked || busy || postingExpired() || !contact || !form) return;
     try {
@@ -550,6 +569,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       {!!draft && report?.score!=null && <span className="sheet-score">{report.score}% estimated match</span>}
       <button className="icon" aria-label="Close application" onClick={exit}><X size={19}/></button>
     </div>
+    {single ? <SingleDelivery draft={single} back={()=>{setSingle(null);revokeApproval();setStep('preview');}}/> : <>
     <ApplicationSteps
       active={!draft?'match':step} ready={!!draft&&!generating}
       approved={approved} opened={opened || reported || !!trackerUpdate} direct={!!destination||!!partner||!!externalForm} paused={paused} go={go} next={next}/>
@@ -683,7 +703,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         </div>
       </div>
       <div data-review-step="preview" tabIndex={-1} onFocus={()=>setStep('preview')}>
-        {!!(destination || partner || externalForm) && !paused && <CandidateForm
+        {!directSend && !!(destination || partner || externalForm) && !paused && <CandidateForm
           profile={profile}
           answers={partner ? [] : answers} portal={externalForm?.portal || portal}
           questions={prompts} locked={busy||readingJob||locked} copy={copy}
@@ -698,7 +718,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           Posted pay · {listedPay}{payNote && <> · {payNote}</>}.
           {profile.salary && <> Check your salary answer against this range. The posted range never changes your saved answer.</>}
         </p>}
-        <details className="answer-review"><summary>Review answers · {include?'Included':'Private'}</summary>
+        {!directSend && <details className="answer-review"><summary>Review answers · {include?'Included':'Private'}</summary>
           {bank.error && <p role="alert">{bank.error}</p>}
           {!!inferred.length && <p>From your resume · {inferred.map(key=>bankFields[key]).join(', ')}. Check these suggestions before including them. Saved answers take priority.</p>}
           {reviewRows.length ? <>
@@ -723,7 +743,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           </> : <p>Save optional contact details and screening answers in Apply → Answer bank for your next application.</p>}
           {!!bank.manual.length && <><p>Canada · Check your eligibility for this job. These answers stay out of the extension and tracker pack.</p>
             {bank.manual.map(({question,value})=><div className="answer-line" key={question}><div><b>{question}</b>{value}</div><button onClick={()=>void copy(value)}>Copy manually</button></div>)}</>}
-        </details>
+        </details>}
         <div className="review-consent">
           {canAddLink && !opened && (!externalForm || !!manualLink) && <>
             <label>{fromBoard?'Employer application link (optional)':'Public job link (optional)'}
@@ -739,7 +759,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
             <button aria-pressed={!manual} onClick={()=>{setManual(false);revokeApproval();}}>With extension</button>
             <button aria-pressed={manual} onClick={()=>{setManual(true);revokeApproval();}}>Manual</button>
           </div>}
-          <HandoffPreview intake={!!partner} webForm={!!form || !!webReview} connected={connected}
+          <HandoffPreview directSend={directSend} intake={!!partner} webForm={!!form || !!webReview} connected={connected}
             host={externalForm ? new URL(externalForm.url).hostname : host} portal={externalForm?.portal || portal} paused={paused}
             template={template} resume={draft.resumeText} letter={draft.letterText}
             answers={partner ? Object.entries(contact ?? {}).map(([key,value])=>({question:bankFields[key],value:String(value)}))
@@ -773,7 +793,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         {!include ? <p>Choose Review answers, then Include reviewed answers to share your name, email and optional phone number.</p>
           : !contact && <p>Check your name, email and phone number in Application details.</p>}
       </section>}
-      {partner && !form && !locked && <section className="notice">
+      {partner && !directSend && !form && !locked && <section className="notice">
         <strong>Automatic submission with desktop Chrome</strong>
         <p>{job.company} · {host} · Employer approval expires <time dateTime={partner.expires}>{new Date(partner.expires).toLocaleString()}</time>.</p>
         <p>Save both documents and the contact details below in Tracker. Review them in the extension before sending. Screening answers stay out of the transfer.</p>
@@ -860,7 +880,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         <button onClick={exit}>{prepared ? 'Back to queue' : 'Done'}</button>
     </div>}
     {!locked && <div className="sheet-foot">
-      {!prepared && !inTracker && !(external && draft) && <button disabled={busy || invalidLink} onClick={track}><ClipboardList size={15}/> Track application</button>}
+      {!directSend && !prepared && !inTracker && !(external && draft) && <button disabled={busy || invalidLink} onClick={track}><ClipboardList size={15}/> Track application</button>}
       {!prepared && draft && inTracker && report?.score != null && canSaveMatch(job,resumeName) &&
         <button disabled={busy} onClick={()=>{
           setTrackMessage(saveReviewMatch(job,resumeName,report.score)
@@ -883,10 +903,13 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     {draft && !external && !opened && !paused && !reported && !trackerUpdate && <div className="apply-dock" data-review-step="finish" tabIndex={-1} onFocus={()=>setStep('finish')}>
       {postingExpired() ? <span role="status">This job has expired.</span>
         : !approved ? <button className="review-first" onClick={accuracy.goToCheck}>Review first <ArrowDown size={15}/></button>
+        : directSend ? <span className="ready-note">Review details before sending.</span>
         : form ? <span className="ready-note">{contact?'Shares files and contact details. You submit.':'Include reviewed contact details first.'}</span>
         : partner ? <span className="ready-note">{!contact?'Review your contact details first.':'You authorize sending in the extension.'}</span>
         : <span className="ready-note">{connected?'Review fields in the Chrome toolbar.':destination ? 'Opens a new tab. You submit on the employer’s site.' : 'Save a copy in Tracker on this device.'}</span>}
-      {form ? <button className="primary" disabled={!approved || busy || !canLaunch || !contact || !attachments.files}
+      {directSend ? <button type="button" className="primary" disabled={!approved || busy || !canLaunch || !attachments.files}
+        onClick={checkRecipient}>Check employer requirements <ArrowUpRight size={16}/></button>
+      : form ? <button className="primary" disabled={!approved || busy || !canLaunch || !contact || !attachments.files}
         onClick={fillEmployer}>Fill employer form <ArrowDown size={15}/></button>
       : partner ? <button id={employer.canReview?'careerkit-review-pack':undefined} className="primary" disabled={!approved || busy || !canLaunch || !contact}
         onClick={event=>employer.canReview ? launch(event.currentTarget,true) : launch('export')}>
@@ -897,5 +920,6 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         {destination ? <>{connected?'Open form with extension':applyLabel} <ArrowUpRight size={17}/></> : 'Save documents in Tracker'}
       </button>}
     </div>}
+    </>}
   </dialog>;
 }

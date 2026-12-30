@@ -27,7 +27,7 @@ import './auto-apply.css';
 
 type Props = {compact?:boolean, heading?:string, modes?:React.ReactNode, startFilters?:Record<string,unknown>, base:Version|null, setBase:(value:Version|null)=>void, versions:Version[], setVersions:(values:Version[])=>void};
 import {guard, type validatePack} from './lib/records.mjs';
-import {due, interval, refreshWithRetry} from './lib/watch.mjs';
+import {due, interval, QueueMatcherError, refreshWithRetry} from './lib/watch.mjs';
 import DiscoveryFields from './discovery-fields';
 const Apply = React.lazy(() => import('./apply'));
 const options = (choices:readonly string[]) => choices.map(value => <option value={value} key={value}>{value[0].toUpperCase()+value.slice(1)}</option>);
@@ -378,11 +378,12 @@ export default function AutoApply({heading,modes,base,setBase,versions,setVersio
         : !result.checked && result.external
             ? 'No direct openings fit these filters. You can still prepare documents for external listings in Jobs.'
             : 'No eligible matches in the checked listings. Adjust your filters or refresh later.');
-    } catch {
+    } catch (error) {
       if (request.current === current) {
         setPaused(true);
         persist({...next,filters:config,activeUntil:0},'failed');
-        setProblem('Could not refresh the review queue. Check your connection and try again. No applications were sent.');
+        setProblem(error instanceof QueueMatcherError ? error.message :
+          'Could not refresh the review queue. Check your connection and try again. No applications were sent.');
       }
     } finally {
       window.clearTimeout(timer);

@@ -1,6 +1,47 @@
 # Changelog
 
-## 0.6.35 · Local candidate
+## 0.6.41 · Local, unpublished
+
+- Recheck authorization before reading and disclosing a delayed Lever receipt.
+- Preserve a verified reference on screen if saving the lookup to Tracker fails. Keep duplicate protection and the original lookup window.
+- Align the Outlook controls, worker and static callback with one explicit build setting. Added [independent sandbox checks](PILOT_CHECKLIST.md). No provider activated.
+
+## 0.6.40 · Local, unpublished
+
+- Added receipt checks in Apply and an optional local record for a manual handoff. Protected pending outcomes against unrelated extension imports and checked for previous attempts again before an owner request.
+- Hardened employer pause, throttling and admission deadlines. Added regression coverage for the complete employer pilot wrapper through Tracker using a stub provider.
+- Bound selected Outlook mail to the returned headers, tightened quoted-reply suggestions and removed implicit links to a filtered application.
+- Stopped repeated feed reads on local matching failures. Public send permissions and Outlook remain disabled. Auto Apply is deferred.
+
+## 0.6.39 · Local, unpublished
+
+- Stage one approved application and its no-retry marker as one local Tracker update. Preserve receipt checks across notes and distinguish the source of confirmation.
+- Gate employer-side Lever dispatch on scanning, independent approval and capacity. Add a default-paused ledger, aggregate counts and disconnected-response handling.
+- Keep selected Outlook MIME parsing inside the temporary worker. Stop on access and provider failures. Clear pending reviews on reset.
+- Add offline release verification and a staging and rollback guide. Retain empty public grants, existing owner controls and deferred Auto Apply.
+
+## 0.6.38 · Local, unpublished
+
+- Check the approved Lever site, posting and title before passing on reviewed materials. Add an optional private employer ledger and receipt lookup after interrupted delivery.
+- Show manual fallback when the browser lacks the safeguards for sending. Remove the extra tracking button that could create a blocking draft.
+- Let applicants select which Outlook headers and messages to read on a configured site. Disambiguate repeated job titles with a unique matching receipt. Keep Tracker statuses independent.
+- Add an offline build check and an employer and mailbox validation guide. Leave Auto Apply and private access unchanged.
+
+## 0.6.37 · Local, unpublished
+
+- Open a per-job review for protected Apply and follow the actual worker result, including missing questions and uncertain receipts.
+- Add a disabled employer-side Lever intake and tighten receipt and duplicate handling.
+- Add read-only mail folder scans, reviewed message linking and a disabled Outlook connector.
+- Exercise the Inbox and controlled submission paths in Chromium. Give the existing single CI job more time for verification.
+
+## 0.6.36 · Unpublished
+
+- Add an individually authorized, receipt-checked website submission option for approved employers. Only a synthetic employer is configured in tests.
+- Require a positive, job-specific acknowledgment in the private Greenhouse and Ashby path. Carry the source and timestamp into Tracker.
+- Link selected messages to Tracker in a local Inbox, with reviewable categories, search, backup and deletion.
+- Correct the draft-only browser regression assertion. Document [operating costs and discovery rights](DISCOVERY_AND_COSTS.md). No billing, provider setup or production permissions added.
+
+## 0.6.35 · Published as e005bda
 
 - Show the actual form route before opening a job. Prefer reviewed Chrome assistance on compatible connected forms. Explain blank Pinpoint forms and preserve the reviewed files for manual completion.
 - Return progress and a user-approved receipt preview to the originating review. Check the job and unchanged documents before updating Tracker. Distinguish drafts, unknown results, self-reports and observed receipts.

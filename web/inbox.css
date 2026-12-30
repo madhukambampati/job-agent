@@ -1,0 +1,86 @@
+.tr-sections{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-block:12px 20px}
+.tr-sections button,.tr-mail-link{display:flex;align-items:center;gap:6px;background:transparent;border:0}
+.tr-sections button{border-bottom:3px solid transparent;border-radius:0;color:var(--muted);min-height:46px;padding:6px 3px}
+.tr-sections button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.tr-sections span{border-radius:16px;background:var(--cta);color:white;font-size:.78rem;padding:2px 7px}
+.tracker .tr-mail-link{padding:6px 0;color:var(--accent);font-size:.83rem}
+.app-inbox{container-type:inline-size}
+.app-inbox h2{font-size:1.35rem;margin:0}
+.app-inbox .tr-head{margin-bottom:12px}
+.app-inbox h2 small{letter-spacing:normal;font-weight:500;font-size:.88rem;margin-left:8px}
+.app-inbox p,.app-inbox small,.mail-help{color:var(--muted);font-size:.9rem}
+.app-inbox p[role=status],.app-inbox p[role=alert]{color:var(--ink);background:var(--soft);border-radius:8px;padding:12px;margin-top:12px}
+.app-inbox .tr-empty,.mail-filters,.mail-assign,.mail-grid,.mail-body,.mail-import label,.mail-files .tr-actions{margin-top:16px}
+.app-inbox .tr-empty h3{margin-top:10px;color:var(--ink)}
+.app-inbox .tr-empty p{max-width:50ch;margin:auto}
+.app-inbox button,.app-inbox input,.app-inbox select{min-height:42px}
+.mail-filters,.mail-assign{display:flex;gap:10px;flex-wrap:wrap}
+.mail-filters label,.mail-assign label{margin:0;position:relative;min-width:0}
+.mail-filters label,.mail-assign label:last-child{flex:1 1 220px}
+.mail-filters label svg{position:absolute;left:12px;top:13px;color:var(--muted)}
+.mail-filters input{padding-left:36px;margin:0;font-weight:500}
+.mail-filters select{width:auto;max-width:100%;min-width:0;flex:1 1 175px;font-size:.92rem}
+.mail-assign label{flex:1 1 135px}
+.mail-assign select{font-weight:500}
+.mail-grid{display:grid;grid-template-columns:minmax(152px,17%) minmax(240px,33%) minmax(0,1fr);background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.mail-grid>*{min-width:0}
+.mail-folders{padding:12px 8px}
+.mail-folders button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid transparent;text-align:left;padding:8px 10px}
+.mail-folders button span{font-size:.82rem}
+.mail-list{border-inline:1px solid var(--line);max-height:72dvh;overflow:auto}
+.mail-list .mail-item{width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);border-radius:0;display:grid;gap:5px;min-width:0;padding:16px}
+.mail-item:hover{box-shadow:inset 3px 0 var(--accent)}
+.mail-item:focus-visible{outline-offset:-3px}
+.mail-item span,.mail-item small{min-width:0;color:var(--muted);font-size:.82rem;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mail-item .mail-meta{display:flex;align-items:center;gap:6px;color:var(--accent);font-weight:650}
+.mail-help{padding:32px 18px;text-align:center;align-self:center}
+.mail-help svg{display:block;margin:0 auto 10px}
+.mail-detail{padding:18px;outline-offset:-4px}
+.mail-detail h3,.mail-import h3{font-size:1.12rem;letter-spacing:-.02em;line-height:1.35;margin-top:12px}
+.mail-detail small,.mail-import small{font-size:.84rem}
+.mail-role,.mail-back{color:var(--accent);padding:6px 0;border:none;display:flex;align-items:center;gap:8px}
+.mail-body{white-space:pre-wrap;font-size:.95rem;line-height:1.55;border-block:1px solid var(--line);padding-block:18px;margin-bottom:16px;max-height:52dvh;overflow:auto;overflow-wrap:anywhere}
+.mail-files label,.mail-files input{max-width:100%;min-width:0}
+.mail-import{width:min(620px,96vw);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,3vw,22px);color:var(--ink);background:var(--paper);overflow-wrap:anywhere}
+.mail-import .mail-assign label{margin:0}
+.mail-import .mail-body{max-height:34dvh}
+.mail-import small:last-child{display:block;margin-top:12px}
+@container (max-width:940px){
+  .mail-grid{grid-template-columns:minmax(225px,35%) minmax(0,1fr)}
+  .mail-folders{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+  .mail-folders button{width:auto}
+  .mail-list{border-left:0}
+}
+@container (max-width:650px){
+  .mail-grid{display:block}
+  .mail-list{border:0}
+  .mail-folders{gap:0}
+  .mail-folders button{font-size:.85rem}
+  .mail-grid.has-message .mail-folders,.mail-grid.has-message .mail-list,.mail-grid>.mail-help{display:none}
+  .mail-detail{padding:14px}
+  .mail-filters label{flex-basis:100%}
+  .mail-filters select{flex:1 1 145px}
+  .mail-assign label{flex-basis:100%}
+}
+.mail-sync{width:min(680px,96vw);max-height:90dvh;overscroll-behavior:contain}
+.mail-sync .mail-source{padding:16px;border:1px solid var(--line);border-radius:12px;margin-block:16px}
+.mail-sync .mail-source h3{display:flex;align-items:center;gap:8px;margin:0}
+.mail-sync .mail-source p{margin-block:10px}
+.mail-sync .mail-source input,.mail-sync select{max-width:100%;min-width:0}
+.mail-sync .mail-source small,.mail-sync .mail-assign+small{display:block;margin-top:10px}
+.mail-sync .mail-choose{display:flex;align-items:center;gap:10px;margin:12px 0;min-height:44px;cursor:pointer}
+.mail-sync .mail-choose input{width:20px;height:20px;min-height:20px;margin:0;accent-color:var(--accent)}
+.mail-sync .mail-body{max-height:23dvh}
+.mail-sync .tr-actions button{display:inline-flex;align-items:center;gap:6px}
+.mail-sync .tr-actions button.primary:last-child{margin-left:auto}
+@media(max-width:540px){
+  .app-inbox .tr-head .tr-actions button{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+  .app-inbox .tr-head .tr-actions{width:100%;gap:6px}
+  .app-inbox .tr-head .tr-actions button{flex:auto}
+  .mail-sync .tr-actions button.primary:last-child{width:100%;justify-content:center}
+}
+.mail-sync .mail-headers{max-height:36dvh;overflow:auto;padding-inline:4px;margin-bottom:12px}
+.mail-sync .mail-headers .mail-choose{border-bottom:1px solid var(--line);padding-block:8px;margin:0}
+.mail-sync .mail-headers .mail-choose input{flex:none}
+.mail-sync .mail-headers .mail-choose span{min-width:0;overflow-wrap:anywhere}
+.mail-sync .mail-headers .mail-choose small{display:block;margin-top:3px;color:var(--muted);font-weight:500}

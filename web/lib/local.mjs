@@ -48,6 +48,28 @@ export function saveLocal(key, value) {
   return true;
 }
 
+// Only the tab that initiated a receipt check holds its lookup proof. Drop
+// expired or orphaned entries even when Tracker itself is never reopened.
+// Availability is independently checked at the point of each lookup.
+export function pruneReceiptChecks(now=Date.now(),storage) {
+  const prefix='careerkit:receipt-check:';
+  try {
+    const tab=storage??globalThis.sessionStorage;
+    const keys=Object.keys(tab).filter(key=>key.startsWith(prefix));
+    if (!keys.length) return;
+    const pending=new Map(readLocal('tracker',[]).filter(row=>
+      row.method==='Employer intake' && row.status==='Submission unverified' && !row.receipt &&
+      row.pack && !row.pack.confirmation && row.url===row.pack.sourceUrl).map(row=>[row.id,row.url]));
+    for (const key of keys) {
+      let data;
+      try { data=JSON.parse(tab.getItem(key)); } catch { /* discard unreadable entry */ }
+      const id=key.slice(prefix.length);
+      if (!pending.has(id) || !Number.isSafeInteger(data?.until) || data.until<=now ||
+          data.until>now+86400000 || data.url!==pending.get(id)) tab.removeItem(key);
+    }
+  } catch { /* A storage block also prevents reading any proof. */ }
+}
+
 export function clearCareerKit() {
   for (const storage of [localStorage, sessionStorage]) {
     for (const key of Object.keys(storage)) if (key.startsWith('careerkit:')) storage.removeItem(key);

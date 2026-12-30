@@ -462,7 +462,7 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
         {!device&&<p>Saving with this option connects this browser to your private applications. Only use a device you control.</p>}
         {missingContact&&<p><a href="#contact">Complete your contact details</a> to enable Apply.</p>}
         <label className="check pf-consent"><input type="checkbox" disabled={importing||!filename||missingContact} checked={approved} onChange={e=>setApproved(e.target.checked)}/>
-          <span>{staged?'Save this file and its text as my default in this browser.':'Keep this file here.'} When I tap <b>Apply</b>, use my private Cloudflare service to send my resume and approved answers and press Submit for me.</span></label>
+          <span>{staged?'Save this file and its text as my default in this browser.':'Keep this file here.'} After I approve a job, use my private Cloudflare service to send the selected documents and approved answers and press Submit for me.</span></label>
         <p>Saving sends no application and leaves Auto-apply off. The service deletes your file and answers after each attempt.</p>
       </section>}
       <div className="panel pf-save">

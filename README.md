@@ -2,11 +2,29 @@
 
 [Jobs](https://job-agent.madhukambampatiqat.workers.dev/) · [Apply](https://job-agent.madhukambampatiqat.workers.dev/apply/) · [Tracker](https://job-agent.madhukambampatiqat.workers.dev/application-tracker/)
 
+**Local 0.6.41** · [Sandbox checklist](PILOT_CHECKLIST.md) · [Pilot validation](INTEGRATION_VALIDATION.md) · [Staging and rollback](RELEASE_OPERATIONS.md) · [Mail](MAIL_PROVIDER.md) · [Gmail assessment](GMAIL_SCOPE.md). Public employer delivery and Outlook remain disabled. No production change.
+
 **Your Career. Zero Cost.**
 
 Public browsing and document preparation work without an account. Resumes and answers stay local during preparation. The optional private owner service handles applications on Cloudflare only with the owner's permission.
 
-## Applying in 0.6.35 (local)
+## Local 0.6.38 · Apply and Inbox
+
+A participating employer can return a stored application receipt after a connection loss. **Check receipt** in Tracker looks up the original attempt. Outlook can list headers first so an applicant chooses which messages to read and link. No public employer or mailbox provider has been activated. See the [validation checklist](INTEGRATION_VALIDATION.md) and [applicant guide](USER_GUIDE.md). After a clean local build, run `node scripts/per-job-readiness.mjs` to check grants and generated network policies offline.
+
+## Local work for 0.6.37
+
+[Apply for one job](USER_GUIDE.md) and follow a request from review to the actual recorded outcome. The owner-only Greenhouse and Ashby route still requires private access. Ordinary applicant links remain manual. No public employer is enabled. An [employer-hosted Lever adapter](LEVER_INTAKE.md) is ready for permission and sandbox review.
+
+Tracker Inbox can scan a local .eml folder or files, categorize new messages and suggest application links. The optional [Outlook integration](MAIL_PROVIDER.md) is disabled by default. Local checks use intercepted fixtures. See [test scope](TEST_REPORT.md) and [remaining limits](KNOWN_LIMITATIONS.md).
+
+## Earlier local work for 0.6.36
+
+Tracker includes an [Inbox](USER_GUIDE.md) for messages that you import and link to applications on this device. It has no mailbox connection. An imported message never confirms delivery.
+
+The new [single-application protocol](EMPLOYER_PROTOCOL.md) has **zero live employers**. A controlled test employer accepts one explicitly approved application from the website and returns a receipt. This does not give the website permission to submit to commercial portals. The owner gate stays in place. See [test evidence](TEST_REPORT.md), [limitations](KNOWN_LIMITATIONS.md) and [discovery and cost analysis](DISCOVERY_AND_COSTS.md). Billing remains off.
+
+## Applying in 0.6.35 (production)
 
 - **Applicants** · Save the default resume and answers in Profile. Choose Apply on a direct job. Pick a tailoring mode, review missing facts and check the files. With the paired desktop extension, compatible Greenhouse, Lever and Ashby forms offer reviewed autofill. Pinpoint, Workday, SmartRecruiters and iCIMS require manual completion. Submit on the employer form and confirm the result in Tracker. No sign-in is needed. Review queue saves drafts only.
 - **Site owner** · [Owner verification](OWNER_SIGN_IN.md) protects the existing private application history, approved data and free browser allowance. After setup, Apply requests a cloud attempt with the approved original on eligible Greenhouse and Ashby jobs. Only simulations have verified this path. Choose Review before sending for job-specific documents instead. Follow the job status until a receipt appears. An accepted request may still need input.

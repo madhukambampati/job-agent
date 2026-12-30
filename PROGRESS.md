@@ -2,7 +2,73 @@
 
 ## Current phase
 
-December 30, 2026 · 0.6.35 per-job application and outcome review on `careerkit/migration`. Local only. Production remains 0.6.34 at `18c195a`.
+December 30, 2026 · 0.6.41 on `careerkit/migration`. Local validation only. The 0.6.40 simulation and production were left untouched. Auto Apply stays deferred.
+
+- **Completed.** Recheck host and receipt rights before ledger access and disclosure. Display verified evidence separately from Tracker write success. Use one build setting for Outlook UI, worker and callback generation.
+- **Decision.** Keep one explicit approval per job, existing caps, duplicate reservations and manual fallback. A failed local receipt write leaves the unverified reservation intact. A receipt check cannot submit documents.
+- **Validation.** TypeScript, 662 Node tests, build, extension checks, offline artifact audit and isolated synthetic receipt and Vite experiments passed. See [test evidence](TEST_REPORT.md).
+- **Blockers.** Chromium could not start under the available sandbox. No enabled public recipient, approved employer test tenant, authorized Outlook mailbox or live validation. Incompatible employer sandboxes require manual handling.
+- **Next task.** Rerun the two browser fixtures on a compatible isolated runner. Obtain separate written scope for a non-hiring Lever test posting and an Entra test mailbox before [pilot validation](PILOT_CHECKLIST.md). No production change is authorized.
+
+## Previous phase
+
+December 30, 2026 · 0.6.40 on `careerkit/migration`. Local code and isolated demonstrations only. Auto Apply remains deferred.
+
+- **Applicant workflow.** A reviewed send can recover a matching receipt on the same screen or in Tracker, without posting the application again. Manual fallback offers optional local document storage and explicit outcome reporting. Exact posting history is rechecked before a private request. URLs with aliases and later stages point to history without inheriting a receipt.
+- **Host and mail.** The Lever pilot invalidates stale approvals across operator pauses, enforces the dispatch deadline and pauses on metadata throttling. Outlook checks that the MIME item corresponds to the selected headers. Replies and active filters cannot silently assign an unrelated application.
+- **Review queue.** The older simulation denied the matching worker. Local matcher failures now stop with a distinct message, while transient feed failures retain bounded retries. The isolated samples exercise saved filters, three reviews and no send.
+- **Validation.** TypeScript, build, extension checks, 660 tests and eleven targeted Chromium scripts passed. [Test details](TEST_REPORT.md) distinguish mocked provider tests from the synthetic GUI.
+- **Defects and limits.** Missing upstream evidence, expired tab proof or changed records can still require manual reconciliation. No recipient or Outlook integration is enabled in the public build. Large chunks still trigger a Vite warning.
+- **Next task.** With separate authorization, validate one employer-designated test posting, its durable receipt and cross-channel duplicates in a non-hiring sandbox. Obtain separate approval for a dedicated Microsoft mailbox pilot. See [external prerequisites](INTEGRATION_VALIDATION.md) and the [paused upgrade procedure](RELEASE_OPERATIONS.md). No live test or rollout has run.
+
+## Previous phase
+
+December 30, 2026 · 0.6.39 on `careerkit/migration`, local readiness checks only. The separate interactive preview remains on synthetic 0.6.38. Auto Apply stays deferred.
+
+- **Completed.** Single-write pending Tracker records, upfront storage checks, manual documents when permitted, stricter receipt provenance and reuse checks, note-safe receipt recovery and expiry cleanup. The optional employer-side Lever pilot starts with a paused ledger and requires external policy checks, scanning, eligibility, shared capacity and independent receipt permission.
+- **Mail and operations.** Outlook MIME parsing stays inside the temporary worker. Expired grants and failed reads stop without retry. Added an [offline release check and rollback plan](RELEASE_OPERATIONS.md). [Gmail](GMAIL_SCOPE.md) is assessment only.
+- **Validation.** Type check, website and ZIP checks, 642 Node tests and ten targeted Chromium scripts passed. See [test evidence](TEST_REPORT.md). Live production was not inspected or changed.
+- **Decision.** An unverified send stays reserved. An email or editable label cannot turn it into a provider receipt. No new permissions, public recipients, hosted monitoring or mailbox access.
+- **Known limitations.** A lost upstream receipt, tab proof loss or identity change can require manual reconciliation. Public jobs remain manual unless explicitly enabled. The owner form checks used fixtures. Live owner authentication remains unverified.
+- **Blockers and next task.** Obtain separate permission for the [employer and mailbox pilots](INTEGRATION_VALIDATION.md). Validate a single non-hiring requisition and receipt against the provider's own records. Keep real data, external calls and production promotion out of this stage.
+
+## Previous phase
+
+December 30, 2026 · 0.6.38 on `careerkit/migration`, local only. The earlier 0.6.37 interactive preview remains a simulation. No production change, credentials or new scheduling work.
+
+- **Completed locally.** Added a fresh Lever posting check before an independently approved employer send, a durable employer ledger and explicit Tracker receipt lookup. Removed an early Track action that could block the approved send. Unsupported browser or employer requirements fall back to manual completion.
+- **Inbox.** Added paged Outlook headers and explicit selection of which bodies to retrieve. Preserve local email import, manual category and job link review, and strict independence from delivery status.
+- **Decisions.** No automated repeat submission, no URLs from messages or responses, no authorization from a public listing. The original tab holds a separate lookup proof, excluded from exports. Only a stored receipt for the same job and attempt can resolve an uncertain response.
+- **Validation.** Build, ZIP, type check, 618 unit tests and seven targeted Chromium scripts passed. Browser cases exercised an interrupted delivery with a real temporary SQLite ledger and mock Lever transport. See [test details](TEST_REPORT.md).
+- **Defects and limits.** The first extension verification run lost a locally rebuilding ZIP. Capturing the archive before browser tests and rerunning fixed it. Record edits or tab loss can prevent lookup. Lost provider acknowledgments still require manual investigation.
+- **Blockers and next task.** No public employer agreements, authorized sandbox, provider validation or Entra configuration. Use the [next-stage checklist](INTEGRATION_VALIDATION.md) for one employer and an independent read-only mailbox pilot after approval. Keep Auto Apply deferred.
+
+## Previous phase
+
+December 30, 2026 · 0.6.37 on `careerkit/migration`, local only. The last verified production release remains 0.6.35. No deployment, provider registration, real application or email was requested for this iteration.
+
+- **Per job.** Eligible paired owners review documents, authorize one request, see actual queue and form states, answer missing facts with the same reviewed files and return to Tracker after an observed result. Unsupported portals remain manual. An uncertain attempt retains duplicate protection. No change to owner eligibility or Auto Apply.
+- **Public intake.** Added [employer-side Lever handling](LEVER_INTAKE.md). Controlled UI tests cover valid and ambiguous provider responses and a linked message that cannot confirm either. All public grants remain empty.
+- **Inbox.** Added bounded .eml folder and file scans, manual category and application review and an optional [read-only Outlook adapter](MAIL_PROVIDER.md). This build has no provider configuration. Tested consent, denial, identity mismatch, duplicates and opening a linked job using fixtures.
+- **CI.** The failing hosted run on `e005bda` expected old draft wording. The correction in `f64b796` passed here. The single verification job now has a 12-minute ceiling with a separate Chromium installation limit and clearer steps. Hosted status still needs a new authorized run.
+- **Verification.** TypeScript, all 600 unit tests, 37 configured Chromium scripts and a separate simulated owner-login script passed. The configured variant generated the expected callback and scoped worker policy. See [verification](TEST_REPORT.md) for browser coverage and limitations.
+- **Open work.** Live provider behavior is unverified. A direct employer integration requires written approval, a sandbox, defensive upload controls, service-side authorization and duplicate protection. Outlook requires a separate decision on delegated permissions. Next validate an approved non-production employer and confirm the receipt independently. Leave Auto Apply deferred.
+
+## Previous phase
+
+December 30, 2026 · 0.6.36 on `careerkit/migration`, local only. Production is 0.6.35 at `e005bda`.
+
+- Deployment preceded local work. Replayed the requested `c45ddd7` changes on the production base to exclude the separate unpublished roadmap brief. Verified the identical patch, pushed once and checked the Cloudflare build, live pages and extension. A separate CI run failed on stale wording. Corrected that check locally. Details and checksums are in [TEST_REPORT.md](TEST_REPORT.md).
+- Added an explicitly approved single-employer submission route with reviewed documents, required facts, profile rechecks, local limits and duplicate checks, a durable unverified marker, and job-specific receipt handling. The release grant list is empty. A real employer must authorize this protocol. Public extension assistance and manual routes retain their own boundaries.
+- Tightened private Greenhouse and Ashby confirmation to check a visible acknowledgment, posting and provider. Record the result source and time in Tracker. No new private access or scheduling behavior.
+- Added local Tracker Inbox import, categorization, explicit job linking, search, backup, restore and deletion. Membership in Applied never submits a job or changes Tracker status. No mailbox or external service connected.
+- Reviewed Monid's discovery tools, terms and possible high-volume costs in [DISCOVERY_AND_COSTS.md](DISCOVERY_AND_COSTS.md). Pricing and any new automation remain proposals.
+- Local checks passed for TypeScript, all 573 unit tests, web and extension build, package integrity and asset budget. Nine targeted Chromium scripts passed, including the final repeat after a build overlap. See [browser results](TEST_REPORT.md). There was no live owner sign-in or submission during testing.
+- Current blockers are the lack of an authorized employer sandbox and unresolved provider rights. Atypical or localized receipts can stay unverified. Next validate one employer's approved sandbox with synthetic data, including provider-side deduplication and interrupted deliveries. Keep this work local until a new deployment request.
+
+## Previous phase
+
+December 30, 2026 · 0.6.35 per-job application and outcome review. At the time of the initial review production was 0.6.34 at `18c195a`.
 
 - Reproduced the public SDET Canada routing on 0.6.34 in read-only Chromium. Vena's Pinpoint link was a manual bookmark. Lever defaulted to manual even with the extension. See [test evidence](TEST_REPORT.md).
 - Changed Jobs and Apply to explain the real route. Connected desktop applicants can use reviewed Chrome autofill on compatible direct Greenhouse, Lever and Ashby forms. Manual applications retain document downloads, copyable details and explicit outcome reporting. No new public submission permission.

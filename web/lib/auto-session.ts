@@ -3,7 +3,7 @@ import { getFeedFile, validFeed, feedSignal } from './public-feed';
 import { readLocal,saveLocal } from './local.mjs';
 import { guard } from './records.mjs';
 import { filterCandidates, isBlocked } from './autopilot.mjs';
-import { validZone } from './watch.mjs';
+import { QueueMatcherError, validZone } from './watch.mjs';
 import {reviewDestination} from './partner-route.mjs';
 import {withinPublicationWindow,publicationCutoff} from './publication-window.mjs';
 import type { prepareApplication } from './application.mjs';
@@ -234,19 +234,27 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
     limit:Math.min(cap-used,Number(filters.limit)-state.opened.length-state.skipped.length)};
   const profile = readLocal('profile',{}) as Record<string,string>;
   const name = profile.name || [profile.givenName,profile.familyName].filter(Boolean).join(' ');
-  const worker = new Worker(new URL('./auto-worker.ts',import.meta.url),{type:'module'});
+  let worker:Worker;
+  try {worker = new Worker(new URL('./auto-worker.ts',import.meta.url),{type:'module'});}
+  catch {throw new QueueMatcherError();}
   function compute(phase:string,jobs:any[]):Promise<any> {
     return new Promise((resolve,reject) => {
       signal.throwIfAborted();
-      const abort = () => reject(new Error());
-      signal.addEventListener('abort',abort,{once:true});
-      worker.onerror = abort;
-      worker.onmessage = ({data}) => {
+      const abort=()=>reject(signal.reason);
+      const fail=()=>{
         signal.removeEventListener('abort',abort);
-        if (data.error) reject(new Error());
+        reject(new QueueMatcherError());
+      };
+      signal.addEventListener('abort',abort,{once:true});
+      worker.onerror=fail;
+      worker.onmessageerror=fail;
+      worker.onmessage=({data})=>{
+        signal.removeEventListener('abort',abort);
+        if (!data || data.error) fail();
         else resolve(data);
       };
-      worker.postMessage({phase,jobs,options,name});
+      try {worker.postMessage({phase,jobs,options,name});}
+      catch {fail();}
     });
   }
   try {

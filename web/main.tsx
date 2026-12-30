@@ -27,7 +27,7 @@ import { employmentLabel, employmentType, employmentOptions } from './lib/employ
 import { isTracked, trackJob } from './lib/track-job.mjs';
 import { indexMatcher, listingMatcher, scoreResume } from './lib/scoring.mjs';
 import { titleHint } from './lib/title-hint.mjs';
-import { clearCareerKit, download, readLocal, saveLocal } from './lib/local.mjs';
+import { clearCareerKit, download, pruneReceiptChecks, readLocal, saveLocal } from './lib/local.mjs';
 import { feedSignal, validFeed, getFeedFile, getRegion, employerFiles, type Feed, type Region } from './lib/public-feed';
 import './style.css';
 import './discovery.css';
@@ -98,7 +98,7 @@ function Privacy() {
     if (location.hash === '#privacy') modal.current?.showModal();
   }, []);
   function clear() {
-    if (!confirm('Delete all AspirantsForYou data in this browser, including saved resumes, jobs, applications, reviewed documents and answers?')) return;
+    if (!confirm('Delete all AspirantsForYou data in this browser, including saved resumes, jobs, applications, inbox messages, reviewed documents and answers?')) return;
     try {
       clearCareerKit();
       localStorage.setItem('careerkit:reset',crypto.randomUUID());
@@ -108,19 +108,20 @@ function Privacy() {
     catch { setError('This browser blocked deletion. Clear site data in your browser settings.'); }
   }
   return <footer><div className="wrap footer">
-    <span><LockKeyhole size={14}/> {oneTapKey()?'Apply sends your application through your private cloud service.':'Your data stays in this browser until you share it.'}</span>
+    <span><LockKeyhole size={14}/> {oneTapKey()?'Review each job before authorizing a private cloud submission.':'Your data stays in this browser until you share it.'}</span>
     <nav aria-label="Footer">{supportLinks.map(([href,label]) =>
       <a key={href} href={href+'/'} aria-current={path === href ? 'page' : undefined}>{label}</a>)}</nav>
     <button onClick={() => modal.current?.showModal()}>Privacy &amp; data</button>
     <dialog className="privacy-panel" aria-labelledby="privacy-heading" ref={modal}>
       <div className="sheet-head"><h2 id="privacy-heading">Privacy &amp; data</h2>
         <button aria-label="Close privacy" className="icon" onClick={() => modal.current?.close()}><X size={18}/></button></div>
-      <p>Searches, resume matching and document preparation run on this device. Optional AI ranks work examples only when you request it and Chrome has a local model available. Your saved jobs, recent views, saved resumes, answers, queue preferences and tracked application packs stay in this browser. People using the same browser profile can access them.</p>
+      <p>Searches, resume matching and document preparation run on this device. Optional AI ranks work examples only when you request it and Chrome has a local model available. Your saved jobs, recent views, saved resumes, answers, imported inbox messages, queue preferences and tracked application packs stay in this browser. People using the same browser profile can access them.</p>
       <p>The host receives ordinary connection details and requests for public pages and job files. Search text stays on this device.{oneTapKey() && <> On paired devices, Jobs checks followed company boards through your private service. Dated Tracker entries can sync for duplicate checks. Apply sends your selected file, approved answers and job through that service.</>} There are no analytics or advertising scripts.</p>
+      {import.meta.env.VITE_CAREERKIT_OUTLOOK_CLIENT_ID&&<p>Outlook reads require your permission. Clearing this browser’s data does not revoke access in your Microsoft account. Manage application permissions there separately.</p>}
       <p>Job sites have their own privacy policies. You choose what to share with the desktop extension or an employer. Clearing site data leaves downloads, extension data, private cloud records and other browser profiles untouched.</p>
       <div className="actions">
         <button onClick={() => download('aspirantsforyou-local-data.json', JSON.stringify(Object.fromEntries(
-          ['profiles','profile','searchPresets','skipped','jobPreferences','focusCountry','strongThreshold','reminders','resumes','defaultResumeId','saved','recent','tracker','autopilot'].map(key => [key,readLocal(key,key === 'profile' ? {} : key==='defaultResumeId'?'':[])]))),'application/json')}>Download my data</button>
+          ['profiles','profile','searchPresets','skipped','jobPreferences','focusCountry','strongThreshold','reminders','resumes','defaultResumeId','saved','recent','tracker','inbox','autopilot'].map(key => [key,readLocal(key,key === 'profile' ? {} : key==='defaultResumeId'?'':[])]))),'application/json')}>Download my data</button>
         <button className="delete-local" onClick={clear}>Clear all site data</button>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -206,13 +207,18 @@ function App() {
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',checkReminders);};
   },[]);
   useEffect(()=>{
+    const prune=()=>pruneReceiptChecks();
+    prune();
+    const cleanup=window.setInterval(prune,60_000);
     const reset=(event:StorageEvent)=>{
+      if (!event.key || event.key==='careerkit:tracker') prune();
       if ((event.key==='careerkit:reset' && event.newValue) || event.key==='careerkit:profiles') {
         try { for (const key of Object.keys(sessionStorage)) if(key.startsWith('careerkit:')) sessionStorage.removeItem(key); }
         finally { location.reload(); }
       }
     };
     const restore=(event:PageTransitionEvent)=>{
+      prune();
       // Jobs revalidates its feed and resets private drafts separately so
       // browser Back can preserve the applicant's active search filters.
       if(!event.persisted || section==='Jobs' && !privatePage) return;
@@ -220,7 +226,7 @@ function App() {
     };
     window.addEventListener('storage',reset);
     window.addEventListener('pageshow',restore);
-    return ()=>{window.removeEventListener('storage',reset);window.removeEventListener('pageshow',restore);};
+    return ()=>{window.clearInterval(cleanup);window.removeEventListener('storage',reset);window.removeEventListener('pageshow',restore);};
   },[]);
   // A device preference is a fallback, never a saved user choice.
   const [preference,setPreference]=useState<string|null>(()=>readLocal('theme',null));

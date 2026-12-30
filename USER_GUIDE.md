@@ -1,6 +1,40 @@
 # AspirantsForYou user guide
 
-## Apply from Jobs in 0.6.35 (local)
+## Applying for one job in the local 0.6.39 build
+
+Start in **Profile** with your default resume, contact details and answers. Select a job in **Jobs** and read the line under its action. The destination determines who can submit.
+
+- **Private owner access, eligible Greenhouse or Ashby form.** After completing private setup, select **Apply**. Check the employer and account, choose Off for the original file or Honest or Aggressive for a reviewed DOCX, and decide whether to include a cover letter. Check the evidence and answers. **Approve and send** authorizes this one job through the private service. The progress dialog shows the service's last known result. **Undo** works only while queued. Closing the window does not cancel an accepted request.
+- **Needs input.** Answer all requested questions and select **Approve answers and send** to continue with the same documents. Stay in the same tab. Its reviewed copy expires after one hour. A login, code, CAPTCHA, additional file or unsupported declaration can require you to finish on the employer's site.
+- **Participating employer.** No public employer is connected yet. An authorized website intake would ask you to check requirements, review requested facts and press **Send application**. A recognized receipt identifies this job and send attempt.
+- **Manual application.** For ordinary job links, including Vena on Pinpoint and Veeva on Lever, use the employer form. Prepare your documents here if useful. Where available the desktop extension assists with supported fields. You still submit on the employer site.
+
+**Submission unverified** means the employer may have received your application. Look for a confirmation before taking another action. Do not send again merely because you lost the connection. A draft or a queue entry does not establish receipt.
+
+When the employer supports receipt recovery, choose **View in Tracker → Check receipt** in the same tab. You can add a note or follow-up. Keep the application details, attempt reference and status unchanged. This asks the employer to look up that attempt without sending your resume again. It can work for up to 24 hours. If no verified reference comes back, leave the record unverified. Check with the employer using the attempt reference before submitting elsewhere. Never share your resume or private records to troubleshoot a connection.
+
+### Bringing messages into Tracker
+
+Open **Tracker → Inbox → Sync messages**. Choose a small folder of exported .eml messages, or select files directly. For each new message check the category, suggested application and message text. Tick **Include this message** for each one you want and choose **Save selected**. Select **View application** to return to the linked record. **Scan again** rereads the folder on demand. Only its top level is scanned. Select smaller batches if a limit is reached. Close Inbox to forget the folder.
+
+Outlook reads are disabled in the standard build. On an approved build, enter your expected Microsoft address, choose Inbox or Archive, a period and a limit of 10, 20 or 30 headers. Authorize one read, review the senders and subjects, pick up to ten messages and choose **Read selected**. Check the suggested job and category before saving. Microsoft's permission covers your whole mailbox. Use local files to avoid that permission. No application is sent or verified by a message category.
+
+## Tracker inbox in 0.6.36 · Local build
+
+1. Choose **Tracker → Inbox → Import email**. Choose one original .eml file or paste the full message source with its headers. Do not include passwords, active verification codes or confidential attachments.
+2. Check the preview. Choose a category, link the right application and select **Save message**. Imported mail can be misleading. Verify important messages in your regular email app.
+3. Use the category counts, search or the message link beside a job in Tracker. You can correct a category or link later. An **Applied** message is a filing label only. Check the application's own status and receipt separately.
+4. Export private mail separately before clearing storage. Tracker CSV and application backups omit message bodies. Clearing application records leaves mail in the Inbox. Use **Clear inbox** or **Clear all site data** to remove it.
+
+## A directly connected employer · Simulated only
+
+No public employer currently provides this connection. For a participating test listing, choose **Apply** from Jobs and review your resume and cover letter. Confirm that the documents are accurate. **Check employer requirements** contacts the listed employer with the public job identifier. It sends no profile or files.
+
+Supply missing facts, check the company, role, destination and every answer, then choose **Send application** to authorize one transfer. Keep the tab open. **Sent** shows the returned receipt. **Submission unverified** means the employer may already have your application. Check the record and contact the employer with the attempt ID before considering another application. **Stopped before sending** means no submission was attempted. Account setup, sign-in, codes, legal declarations and unknown questions require the employer's own process.
+
+The following instructions describe the public website you can use today.
+
+## Apply from Jobs in 0.6.35 (production)
 
 ### For applicants
 

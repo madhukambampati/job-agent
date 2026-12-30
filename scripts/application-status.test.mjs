@@ -9,10 +9,16 @@ import {newestAnswers,documentBinding,rememberReview,recallReview,discardReview,
 
 test('only an employer-confirmed cloud record reads Sent',()=>{
   for(const state of [...Object.keys(states),'bogus','constructor']) {
-    assert.equal(sendStatus({state}).startsWith('Sent'),state==='submitted');
+    assert.doesNotMatch(sendStatus({state}),/^Sent/);
     assert.doesNotMatch(sendStatus({state,laptop:true}),/^Sent/);
   }
-  assert.match(sendStatus({state:'questions'}),/^Needs input/);
+  const record={url:'https://job-boards.greenhouse.io/sample/jobs/123',key:'greenhouse:sample:123',
+    state:'submitted',evidence:'greenhouse-receipt',updated:Date.now(),at:Date.now()-100};
+  assert.equal(sendStatus(record),'Sent · Employer confirmed');
+  for (const change of [{key:'greenhouse:sample:124'},{evidence:'ashby-receipt'},{attempted:true},
+    {evidence:undefined},{updated:1},{url:'https://other.example.test'},{updated:Infinity}])
+    assert.match(sendStatus({...record,...change}),/^Submission unverified/);
+  assert.equal(sendStatus({state:'questions'}),'Needs input · Employer questions');
   assert.match(sendStatus({state:'submitting'}),/^Sending/);
   assert.match(sendStatus({state:'attachment'}),/^Failed/);
   assert.match(sendStatus({state:'code',attempted:true}),/^Submission unverified/);
@@ -72,8 +78,8 @@ test('cloud results never overwrite similar postings, ambiguous records or anoth
   saveLocal('tracker',[row]);
   assert.equal(recordOneTap(job,'submitted'),true);
   const [result]=readLocal('tracker',[]);
-  assert.equal(result.status,'Applied');
-  assert.match(trackerEvidence(result),/Cloud result recorded/);
+  assert.equal(result.status,'Submission unverified');
+  assert.match(trackerEvidence(result),/No confirmation/);
 });
 
 test('review approval is scoped to the current device, profile, file and job',async()=>{
@@ -124,6 +130,32 @@ test('a local review, a manually edited record and a similar posting never estab
   assert.match(publicStatus(job,[{...row,status:'Applied'}]),/Recorded in Tracker/);
   assert.match(publicStatus(job,[{...row,status:'Submission unverified'}]),/unverified/);
   assert.match(publicStatus(job,[row,row]),/previous/);
+});
+
+test('URL aliases and renamed postings point to history without borrowing a receipt',()=>{
+  const url='https://jobs.lever.co/sample/55555555-aaaa-4333-9444-555555555555';
+  const job={applyUrl:url,company:'Sample',title:'QA'};
+  const row={url,title:job.title,company:job.company,status:'Applied'};
+  for (const patch of [{url:url+'/apply'},{url:url+'?utm_source=test'},{title:'New title'},{company:'Other'},
+    {url:'https://example.test/edited',pack:{sourceUrl:url}},{pack:{sourceUrl:url+'?ref=old'}}]) {
+    assert.equal(publicStatus(job,[{...row,...patch}]),'Check application history');
+  }
+  assert.equal(publicStatus(job,[row,{...row,url:url+'/apply'}]),'Check previous applications');
+  assert.equal(publicStatus(job,[{...row,url:url.slice(0,-1)+'6'}]),null);
+  const board={...job,applyUrl:'https://board.example.test/jobs/123'};
+  assert.equal(publicStatus(board,[{...row,url:board.applyUrl,status:'Submission unverified'}]),'Submission unverified');
+  assert.equal(publicStatus(board,[{...row,url:board.applyUrl+'?source=example'}]),'Check application history');
+});
+
+test('undated later stages and prior outcomes remain visible after Tracker edits',()=>{
+  const job={applyUrl:'https://example.test/jobs/qa',company:'Sample',title:'QA'};
+  const row={url:job.applyUrl,title:job.title,company:job.company,status:'Saved'};
+  assert.equal(publicStatus(job,[row]),null);
+  for (const status of ['Interview scheduled','Assessment','Offer received','Rejected','Withdrawn','Closed']) {
+    assert.equal(publicStatus(job,[{...row,status}]),'Check application history');
+    const timeline=[{at:'2026-01-01T10:00:00.000Z',kind:'edited',status}];
+    assert.equal(publicStatus(job,[{...row,timeline}]),'Check application history');
+  }
 });
 
 test('a second question round keeps earlier answers without letting old values override new ones',()=>{

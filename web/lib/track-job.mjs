@@ -11,7 +11,7 @@ export const trackerStatuses = Object.freeze([
   'Interview completed','Offer received','Rejected','Withdrawn','Closed',
 ]);
 export const timelineKinds = Object.freeze({
-  created:'Record created', review:'Review saved', match:'Match saved',
+  intake:'Employer intake', created:'Record created', review:'Review saved', match:'Match saved',
   applicant:'Applicant report', extension:'Extension report', edited:'Record edited', progress:'Extension update', cloud:'Apply',
 });
 const eventLimit = 100;
@@ -53,10 +53,18 @@ export function withTrackerEvent(item,kind) {
 
 const lastProgress=item=>readTimeline(item.timeline).findLast(event=>event.kind==='progress');
 
+// A manual status edit does not change who can confirm an attempt.
+// Receipt lookup is the sole reconciliation path for an employer intake.
+function protectedAttempt(item,ownerUpdate=false) {
+  return item.method==='Employer intake' ||
+    (!ownerUpdate && ['One-tap Apply','Laptop report'].includes(item.method)) ||
+    readTimeline(item.timeline).some(e=>e.kind==='intake' || (!ownerUpdate && e.kind==='cloud'));
+}
+
 // A progress report may update the tracker only while this exact review is
 // outstanding. A user-set failure/hold or a late message must not reopen it.
 export function outstandingReview(item) {
-  if (item.pack?.confirmation || item.date || item.interview || item.offer || item.receipt) return false;
+  if (protectedAttempt(item) || item.pack?.confirmation || item.date || item.interview || item.offer || item.receipt) return false;
   if (item.status==='Ready for review') return true;
   const progress=lastProgress(item);
   return !!progress && item.status===progress.status && item.pack?.sourceUrl===item.url &&
@@ -96,7 +104,8 @@ export function progressUpdate(records,data,now=Date.now()) {
   return {summary,next:records.map(record=>record===item ? updated : record)};
 }
 
-export function canReceiveOutcome(item,at) {
+export function canReceiveOutcome(item,at,ownerUpdate=false) {
+  if (protectedAttempt(item,ownerUpdate)) return false;
   const progress=lastProgress(item);
   if (progress && !(Date.parse(at)>=Date.parse(progress.at))) return false;
   return ['Saved','Interested','Preparing application','Ready for review','Submission unverified'].includes(item.status)
@@ -145,40 +154,57 @@ export function isTracked(job, records = readLocal('tracker', [])) {
     || key === identity(item.title, item.company, item.country));
 }
 
+// Build the next snapshot in memory. An approved send needs to write both
+// the documents and its no-retry marker in one storage operation.
+function newRecord(job,status,resumeName,score,pack) {
+  if (!['Saved','Preparing application','Ready for review'].includes(status) ||
+      !job.title?.trim() || !job.company?.trim() || !validJobLink(job.applyUrl)) return;
+  const item = {
+    ...(pack && {pack:validatePack(pack)}), id:crypto.randomUUID(), title:job.title.trim(), company:job.company.trim(),
+    country:(job.location ?? '').slice(0, 400), url:safeHttps(job.applyUrl), resume:resumeName.slice(0, 400),
+    sponsorship:sponsorshipLabels[job.sponsorship?.status] ?? '', status,
+    date:'', interview:'', followup:'', notes:'', score, recruiter:'', offer:'',
+    ...listingFields(job), method:'', failureReason:'', nextAction:'', receipt:'',
+  };
+  if (item.title.length<=400 && item.company.length<=400) return withTrackerEvent(item,pack?'review':'created');
+}
+
 export function trackJob(job, status = 'Saved', resumeName = '', score = '', pack) {
-  if (!['Saved', 'Preparing application', 'Ready for review'].includes(status)
-    || !job.title?.trim() || !job.company?.trim() || !validJobLink(job.applyUrl)) return 'error';
   try {
-    const records = readLocal('tracker', []);
-    if (isTracked(job, records)) return 'exists';
-    const item = {
-      ...(pack && {pack:validatePack(pack)}), id:crypto.randomUUID(), title:job.title.trim(), company:job.company.trim(),
-      country:(job.location ?? '').slice(0, 400), url:safeHttps(job.applyUrl), resume:resumeName.slice(0, 400),
-      sponsorship:sponsorshipLabels[job.sponsorship?.status] ?? '', status,
-      date:'', interview:'', followup:'', notes:'', score, recruiter:'', offer:'',
-      ...listingFields(job), method:'', failureReason:'', nextAction:'', receipt:'',
-    };
-    if (item.title.length > 400 || item.company.length > 400) return 'error';
-    return saveLocal('tracker', [withTrackerEvent(item,pack ? 'review' : 'created'), ...records]) ? 'added' : 'error';
+    const records=readLocal('tracker',[]);
+    const item=newRecord(job,status,resumeName,score,pack);
+    if (!item) return 'error';
+    if (isTracked(job,records)) return 'exists';
+    return saveLocal('tracker',[item,...records]) ? 'added' : 'error';
   } catch { return 'error'; }
 }
 
 // Opening a reviewed listing may advance an untouched bookmark. Never
 // downgrade a later stage or turn a handoff into a confirmed submission.
-export function recordReview(job, resumeName, score, pack) {
+export function stageReview(records,job,resumeName,score,pack) {
   if (!validJobLink(job.applyUrl)) return 'error';
-  const records = readLocal('tracker', []);
   const found = records.find(item => isTracked(job,[item]));
   const match = Number.isInteger(score) && score >= 0 && score <= 100 ? String(score) : '';
-  if (!found) return trackJob(job,'Ready for review',resumeName,match,pack);
-  if (found.pack || !['Saved','Interested',...(pack ? ['Preparing application','Ready for review'] : [])].includes(found.status) || found.date || found.interview || found.offer) return 'exists';
+  if (!found) {
+    const item=newRecord(job,'Ready for review',resumeName,match,pack);
+    return item ? [item,...records] : 'error';
+  }
+  if (protectedAttempt(found) || found.pack || !['Saved','Interested',...(pack ? ['Preparing application','Ready for review'] : [])].includes(found.status) || found.date || found.interview || found.offer) return 'exists';
   if (pack && (found.title !== job.title || found.company !== job.company)) return 'exists';
   if (found.url && safeHttps(found.url) !== safeHttps(job.applyUrl) &&
       !(directDestination(job.applyUrl) && canonicalJobUrl(found.url)===canonicalJobUrl(job.applyUrl))) return 'exists';
   const fields=listingFields(job);
   const next = {...found,...(pack && {pack:validatePack(pack)}), url:safeHttps(job.applyUrl), status:'Ready for review', resume:resumeName, score:match,
     source:found.source || fields.source,salary:found.salary || fields.salary};
-  return saveLocal('tracker',records.map(item => item === found ? withTrackerEvent(next,'review') : item)) ? 'added' : 'error';
+  return records.map(item=>item===found ? withTrackerEvent(next,'review') : item);
+}
+
+export function recordReview(job, resumeName, score, pack) {
+  try {
+    const next=stageReview(readLocal('tracker',[]),job,resumeName,score,pack);
+    if (typeof next==='string') return next;
+    return saveLocal('tracker',next) ? 'added' : 'error';
+  } catch { return 'error'; }
 }
 
 // Only a separate first-person report can advance a website handoff.
@@ -201,9 +227,13 @@ export function recordReportedOutcome(url, report, jobId='') {
 
 // The owner's private service reports what it saw after pressing Submit. Only a
 // confirmation page becomes Applied. Never lower a later stage.
-export function recordOneTap(job, state, resumeName = '', updated = Date.now()) {
-  const status = state === 'submitted' ? 'Applied' : state === 'unconfirmed' ? 'Submission unverified' : '';
+export function recordOneTap(job, state, resumeName = '', updated = Date.now(), evidence = '') {
   const target=applyTarget(job.applyUrl);
+  const cloud=['greenhouse','ashby'].includes(target?.provider);
+  const verified=!cloud || (evidence===target.provider+'-receipt' && Number.isSafeInteger(updated) &&
+    updated>0 && Number.isFinite(new Date(updated).getTime()));
+  const status = state==='submitted' && verified ? 'Applied' :
+    ['submitted','unconfirmed'].includes(state) ? 'Submission unverified' : '';
   if (!status || !target) return false;
   // A title/company/location match is a duplicate warning, never evidence
   // that this specific posting was submitted. Bind by the ATS posting key.
@@ -219,10 +249,12 @@ export function recordOneTap(job, state, resumeName = '', updated = Date.now()) 
       (item.pack && (item.pack.sourceUrl!==item.url || item.pack.title!==item.title || item.pack.company!==item.company))) return false;
   const when = Number.isFinite(updated) && Number.isFinite(new Date(updated).getTime()) ? new Date(updated) : new Date();
   if (item.pack?.confirmation || (item.pack && !(Date.parse(item.pack.at)<=when.getTime())) ||
-      !canReceiveOutcome(item,when.toISOString())) return true;
+      !canReceiveOutcome(item,when.toISOString(),true)) return true;
   const method=['lever','workday'].includes(target.provider) ? 'Laptop report' : 'One-tap Apply';
+  const receipt=status==='Applied' && cloud
+    ? (target.provider==='greenhouse'?'Greenhouse':'Ashby')+' confirmation observed · '+when.toISOString() : '';
   return saveLocal('tracker',records.map(row => row === item
-    ? withTrackerEvent({...clearProgressFields(item),status,date:item.date || localDateKey(when),resume:resumeName || item.resume,method},'cloud') : row));
+    ? withTrackerEvent({...clearProgressFields(item),...(receipt && {receipt}),status,date:item.date || localDateKey(when),resume:resumeName || item.resume,method},'cloud') : row));
 }
 
 // Backfill a missing score only for a single, unchanged target. Do not replace

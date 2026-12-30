@@ -1,6 +1,49 @@
 # Known limitations
 
-## 0.6.35 · Local candidate only
+## 0.6.41 · Pilot gates
+
+- Both public integrations remain disabled. A hidden requisition or different sandbox API host cannot pass the pinned anonymous Lever metadata check. An allowed employer needs independent identity and consent checks compatible with credential-free requests.
+- A verified lookup with a failed local write leaves Tracker unverified. Keep the displayed reference. Check again in the original tab before expiry or reconcile with the employer. Do not send again.
+- The offline Node tests passed. Chromium launch was blocked here. Rerun the employer and Outlook browser fixtures before either [pilot](PILOT_CHECKLIST.md).
+
+## 0.6.40 · Local validation only
+
+- A saved handoff is a draft. Only an approved employer and a usable receipt can complete the dedicated submission path. No public employer or Outlook access is enabled. The private owner path has no new live evidence.
+- Recover a lost response in the original tab while its proof and the employer’s authorization remain valid. A missing upstream receipt, altered record, expired proof or closed tab may require the employer to reconcile the attempt. Never resend to find out.
+- Local duplicate guards cannot observe separate devices, erased history or applications on another platform. A shared employer ledger and cross-channel candidate check are required. A pause cannot recall a request that already left the employer host.
+- Mail metadata checks reduce mix-ups but cannot verify identity. Unusual encodings and forwarded formats may require manual review or an exported message. Review queue requires a functioning local module worker. Opening a single job remains available independently.
+
+## 0.6.39 · Release blocked for live integrations
+
+- No employer is enabled for public sends. A Lever URL alone is insufficient. Vena, Veeva and other ordinary listings retain manual or assisted completion. Private owner flows have not been live-validated here.
+- Single-job delivery requires a secure top-level tab, Web Locks, a fresh deliberate approval and working storage. A promised lookup requires session storage. A lost or expired proof, reset, revoked grant or missing durable receipt requires independent verification. Never try a second send to investigate.
+- Local limits cannot follow a user across browsers or erased storage. The SQLite store deduplicates a normalized email and posting on one controlled volume. The employer must enforce cross-channel identity, limits, revocation and retention. Scanner and authorization callbacks require real employer systems.
+- Outlook is disabled and tested only against fixtures. This is an on-demand import, with no continuous sync, mail send, background sign-in or automatic application status change. Gmail is a separate assessment. Hosted staging, monitoring, rollback, external authentication and live delivery remain unverified.
+
+## 0.6.38 · Local only
+
+- Zero public grants. Employer permission, hosting and provider validation are external. Private owner access remains separate. Ordinary Lever, Pinpoint and other portal links still require manual submission. No real acceptance, delivery or identity provider was tested.
+- Receipt recovery is optional and requires a stored acceptance. Use it in the original tab before editing the record, including notes, and within 24 hours or the earlier grant expiry. An edited record, missing storage, a closed tab or a lost provider acknowledgment can require independent verification. Expired session data is removed on access or reset. Keep the attempt reference private.
+- The employer's SQLite example assumes one persistent private filesystem. It deduplicates normalized emails per Lever posting. Aliases, outside intake paths, legal retention and identity policy require independent controls.
+- Mail access is disabled in the default build. Microsoft grants a broad read scope. A configured session can list at most 30 headers and read at most 10 selected messages. There is no persistent sync, Gmail integration or automatic status update. Privacy filters are best effort.
+
+## 0.6.37 · Local only
+
+- The owner gate protects private data and limited browser time. It does not cover ordinary applicants. The private Greenhouse and Ashby browser path depends on supported form layouts, an approved setup and free quota. No live identity provider, employer or email flow was exercised.
+- The Lever adapter is unconfigured. Public listings and an installed extension grant no submission rights. An employer must approve, host and validate the intake in its sandbox. It supports a simple name, email and optional phone form with resume and cover text. Custom screening, legal declarations, sign-in and verification stop it. There is no generic account creator, verification bypass or universal submit capability.
+- Inbox folder selection depends on browser support. File selection remains available. Each scan reads up to 100 messages or 10 MiB among 500 top-level entries, with 1 MiB per message. Only 200 messages can be saved. Use smaller folders to reach additional mail. A category or link can be wrong.
+- Microsoft sign-in is disabled by default and tested with stubs only. Optional on-demand import checks up to ten messages in Inbox or Archive. No unattended mailbox access, Gmail integration or outbound mail. Historic duplicate blocks can predate the new unverified marker.
+
+## 0.6.36 · Local development
+
+- No employer has granted and validated the new browser submission protocol. A mock receipt proves client behavior only. Neither a public ATS hostname nor a public job feed enables this path. An approved employer sandbox, privacy review, idempotency validation and production authorization are outstanding.
+- Login, account registration, codes, human challenges and employer-specific declarations stop the public send. There is no automated sign-in or mailbox access. Existing owner verification remains private.
+- Private owner confirmation currently requires recognized English acknowledgment text and a matching form transition. Localized or changed layouts can leave a genuine submission unverified. A receipt panel, an email category or a button press alone cannot justify Sent.
+- The browser must be available and support secure Web Locks for an approved website send. Local duplicate records can be lost when clearing data, switching browsers or restoring old backups. An employer must enforce duplicates independently.
+- Inbox processes individually selected .eml files or raw messages. It does not connect to Gmail, Outlook or an agent mailbox. Common MIME layouts are supported. Encrypted mail, attachments, bulk mailbox formats and some character sets are unsupported. Classification uses English patterns and can be wrong. Message links are local, editable and can become orphaned. A receipt copied into local storage is not tamper-proof.
+- Website and browser costs are estimates. High-volume pricing, discovery licensing and commercial rollout are undecided.
+
+## 0.6.35 · Production
 
 - A website cannot fill another origin's form from a link. Even with the desktop extension the user must authorize the employer tab, approve field disclosure and submit there. No public employer intake is enabled. The approval for the owner's private cloud service does not cover visitors.
 - An outbound Vena link authorizes no form integration. Pinpoint is manual. Veeva can offer desktop assistance on recognized Lever routes, subject to site permission and recognizable form controls. Neither live employer has been tested for filling or delivery.

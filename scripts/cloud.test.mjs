@@ -96,13 +96,13 @@ test('only a paired device can use the service',async()=>{
 });
 
 test('a job is submitted once and its personal data is deleted',async()=>{
-  const s=service([{state:'ready'},{state:'submitted'}]),key=await s.pair();
+  const s=service([{state:'ready'},{state:'submitted',confirmation:{provider:'greenhouse',url:job}}]),key=await s.pair();
   assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,202);
   assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,409);
   assert.ok([...s.storage.data.keys()].some(item=>item.startsWith('data:')));
   await s.alarm();
   const [done]=await jobs(s,key);
-  assert.equal(done.state,'submitted');
+  assert.equal(done.state,'submitted');assert.equal(done.evidence,'greenhouse-receipt');
   assert.doesNotMatch(JSON.stringify([...s.storage.data]),/alex@example|JVBER|Example answer/);
   assert.deepEqual(s.closed,['session']);
   assert.equal(s.calls[1].options.sessionId,'session');
@@ -115,7 +115,7 @@ test('a job is submitted once and its personal data is deleted',async()=>{
 });
 
 test('unknown answers stop before Submit and allow another try',async()=>{
-  const s=service([{state:'questions',questions:[{question:'Why us?',type:'long'}]},{state:'ready'},{state:'submitted'}]),key=await s.pair();
+  const s=service([{state:'questions',questions:[{question:'Why us?',type:'long'}]},{state:'ready'},{state:'submitted',confirmation:{provider:'greenhouse',url:job}}]),key=await s.pair();
   await s.call('POST','/cloud/jobs',input(),key);await s.alarm();
   assert.equal(s.calls.length,1);
   let [item]=await jobs(s,key);
@@ -134,10 +134,13 @@ test('a challenge after clicking Submit keeps the posting blocked, including its
 });
 
 test('an interrupted submit is never repeated',async()=>{
-  for(const outcome of [new Error('lost'),{status:500},{status:408}]) {
+  for(const outcome of [new Error('lost'),{status:500},{status:408},{state:'submitted'},
+      {state:'submitted',confirmation:{provider:'ashby',url:job}},
+      {state:'submitted',confirmation:{provider:'greenhouse',url:job+'4'}}]) {
     const s=service([{state:'ready'},outcome]),key=await s.pair();
     await s.call('POST','/cloud/jobs',input(),key);await s.alarm();await s.alarm();
     assert.equal((await jobs(s,key))[0].state,'unconfirmed');
+    assert.equal((await s.storage.get('past'))[0].source,'Submission unverified');
     assert.equal(s.calls.length,2);
     assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,409);
   }
@@ -147,7 +150,7 @@ test('an interrupted submit is never repeated',async()=>{
 });
 
 test('the queue waits when free browser time is not available',async()=>{
-  const s=service([{status:429,headers:{'retry-after':'20'}},{state:'ready'},{state:'submitted'}]),key=await s.pair();
+  const s=service([{status:429,headers:{'retry-after':'20'}},{state:'ready'},{state:'submitted',confirmation:{provider:'greenhouse',url:job}}]),key=await s.pair();
   await s.call('POST','/cloud/jobs',input(),key);await s.alarm();
   assert.equal((await jobs(s,key))[0].state,'queued');assert.ok(s.storage.alarmAt>Date.now()+15000);
   await s.alarm();assert.equal((await jobs(s,key))[0].state,'submitted');

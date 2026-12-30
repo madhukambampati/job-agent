@@ -1,5 +1,57 @@
 # Architecture
 
+## 0.6.41 · Separate authorization, evidence and persistence
+
+The employer pilot checks both host and read permission on admission, before reading the ledger and before releasing the result. Charge any lookup rate budget on admission only. A dispatch pause can allow authorized reconciliation. A revoked read cannot. The host must enforce revocation across all workers.
+
+Apply and Tracker distinguish a verified lookup from a successful local write. If the proof, response and unchanged pending record match but storage is full, the applicant can keep the reference and repeat only the lookup. The pending record still blocks a duplicate. No receipt is shown for a failed proof or conflicting record.
+
+The page, dedicated worker and Outlook callback generator share the same process-level build setting. An absent setting produces a disabled build even if Vite finds a local .env value. The default release audit still rejects integrations.
+
+## 0.6.40 · Keeping evidence with its application
+
+Apply and Tracker share one explicit receipt lookup. The in-page component uses the original pending row and the same tab-bound proof and Web Lock as Tracker. Neither a failed response nor a lookup dispatches an application. An extension result cannot confirm an employer-intake or private-service attempt. Manual handoff can reserve the reviewed documents alone, with limits rechecked before saving or opening. The applicant may record the outcome separately.
+
+Canonical posting aliases and prior stages can block another attempt. Only exact matching records can supply receipt text. Private owner requests check local history again after document generation and before contacting the queue. A change to existing eligible history is detected even when the row count is constant. The upload projection stays limited to the existing history fields.
+
+The employer-hosted pilot invalidates in-flight decisions on operator pause, checks elapsed time at the dispatch boundary and pauses on a provider metadata throttle. See [operator notes](LEVER_INTAKE.md). [Outlook](MAIL_PROVIDER.md) binds selected headers to the retrieved message in its isolated worker. Imported messages remain separate from application outcomes. The local review matcher distinguishes worker failures from retryable feed reads.
+
+## 0.6.39 · Approval, recovery and isolation
+
+The single-job browser flow stages the existing reviewed row in memory. It checks daily, per-company, interview and duplicate guards, stores any promised short-lived lookup proof, and writes the pending row plus reviewed files together before a single POST. Failure before dispatch stops this attempt. After dispatch a network, parsing or reservation conflict stays uncertain. There is no retry queue. The lookup can survive a note or follow-up edit, while a changed status, document fingerprint, job identity, date, attempt or receipt blocks reconciliation. The tab removes expired and orphaned proof entries on startup, on returning to the page, on Tracker storage events and periodically. The server independently enforces its expiry.
+
+The optional [employer pilot](integrations/lever-pilot.mjs) joins the [Lever handler and operator-controlled ledger](LEVER_INTAKE.md). It keeps route authorization, candidate checks, scanning, provider access, final dispatch approval and receipt authorization with the employer. An authorization stop before a POST can allow manual completion. An ambiguous response never enables an automatic retry. The [operations guide](RELEASE_OPERATIONS.md) covers aggregates, staging and rollback.
+
+The [Outlook worker](MAIL_PROVIDER.md) reads only a bounded selection after consent and returns sanitized message previews to the review UI. It does not give the page raw MIME or access tokens. The website holds no inbox provider configuration by default. Local import and linking remain independent of employer receipts.
+
+## 0.6.38 · Delivery recovery and mail selection
+
+The optional [employer adapter](LEVER_INTAKE.md) combines an independently authorized form policy with a fresh, region-specific Lever posting check. A separate employer-owned [SQLite store](integrations/lever-store.mjs) can persist an exclusive posting and candidate reservation before the provider call and a unique receipt only after acceptance. A lost provider response leaves no recoverable receipt. A lost browser response after a durable write allows a read-only check. There is no automatic second send.
+
+On an eligible review, the browser produces two independent random UUIDs for the attempt and its proof. The latter stays in session storage with a digest of the reviewed pack and its destination for a limited lookup. Only the original tab with matching state and a current grant can initiate the check in Tracker. The employer sees the proof, the upstream ATS does not. Neither local backup nor application history exports the proof. A matching result updates the same row and its timeline. The public build has no recipients and the service is outside the applicant website and private owner Worker.
+
+In a separately approved mail build, the Outlook worker retains message IDs and delegated access in memory. It offers up to 30 message headers for selection, fetches at most 10 selected bodies and ends after one selection. A second approval saves reviewed messages locally. Matching makes suggestions and never creates employer evidence. See [mail permissions](MAIL_PROVIDER.md) and [validation](INTEGRATION_VALIDATION.md).
+
+## 0.6.37 · One application and its evidence
+
+The protected job action opens the existing local document review. The selected posting, device, setup and approved file are rechecked before the queue request. The worker authenticates the device and enforces duplicates and limits. The response must identify a queued record for this reviewed application. A shared read-only observer updates the dialog, including a single batch of required answers. An explicit second approval resumes the job using its reviewed files. Polling never advances a stage on its own. Reviewed content remains subject to the existing tab lifetime, worker digest checks and deletion rules.
+
+For private cloud receipts, the provider evidence, posting key, state and recorded time must agree. An ambiguous attempt remains blocked against duplicates and appears separately from confirmed submissions. Dashboard, job status and Tracker use the same evidence check. Historical laptop reports remain distinct. Auto Apply is unchanged.
+
+The public website uses the separate [v2 intake](EMPLOYER_PROTOCOL.md). The [Lever implementation](LEVER_INTAKE.md) is employer-side code outside the site, private Worker and extension. It requires employer-provided access control, current posting checks, credentials, durable reservations and outcome persistence. Website grants remain empty. The employer must reserve a candidate and an attempt before forwarding any files. Missing or ambiguous evidence leaves the client reservation unverified.
+
+The Tracker Inbox reads selected files or, only in an explicitly configured build, a single delegated [Outlook selection](MAIL_PROVIDER.md). Both enter the local MIME parser and review screen. The browser compares message identities, proposes links only for a unique match and rechecks the chosen Tracker identity before saving. No mail adapter writes application state. The bundle generator scopes additional network permissions to the generated Outlook worker only.
+
+## Local 0.6.36 · Applicant approval and mail
+
+An individual Jobs selection can reach the single-application intake only when a published job with full description passes the existing intake registry and an independent website grant. The release registry is empty. The build derives the connection policy from unexpired grants. Test grants exist only in an intercepted in-memory build. This path never uses the owner's session, credentials, cloud budget, extension or review queue.
+
+The applicant selects Off, Honest or Aggressive and confirms the documents. The browser holds that exact DOCX pair during the employer check. A second trusted user action authorizes those files and the displayed fields for one posting. The browser repeats the eligibility check, compares the saved applicant state, takes a local Web Lock and checks limits and existing records. A pending Tracker entry precedes the single POST. A matching acknowledgment can update only that unchanged record. An uncertain outcome blocks retries. See [employer protocol](EMPLOYER_PROTOCOL.md).
+
+The existing private owner's Greenhouse and Ashby flow uses a different confirmation rule. The worker verifies that the browser observed a positive receipt on the selected posting after a single Submit. The ATS and canonical URL returned from the browser must match the reserved posting. It persists a provider-specific evidence flag, never the raw page. Tracker can display the provider and the worker's UTC result timestamp. Existing historical results do not acquire new evidence. The owner gate, application quota and scheduling are unchanged.
+
+Tracker loads a bounded local message store from `careerkit:inbox`. A user-selected message becomes a text preview and a suggested category. The saved link uses the application ID. The message parser has no delivery or Tracker mutation interface. Only the applicant can change a link or review the application's outcome. The site has no access to a mailbox, mail credentials, external images or email actions.
+
 ## Applicant review and outcomes in 0.6.35
 
 Jobs routes by exact destination and existing owner authorization. A public review can start an assisted session on an eligible direct Greenhouse, Lever or Ashby job if the matched desktop extension is available. The toolbar still needs active-tab authorization for each form. It can fill selected facts and attachments. The applicant submits on the employer site. A Pinpoint URL identifies a manual destination only. A direct outbound link alone transfers no documents.

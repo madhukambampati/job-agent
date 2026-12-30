@@ -5,7 +5,8 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # Keep one standard runner. Several browser suites share a loopback port.
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
@@ -17,6 +18,11 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Install the Chromium test browser
+        timeout-minutes: 3
         run: npx playwright install --with-deps chromium
-      - name: Verify website, unpacked extension and paired ZIP locally
-        run: npm run test:browser && npm run test:extension && npm run test:paired
+      - name: Verify website
+        run: npm run test:browser
+      - name: Verify unpacked extension
+        run: npm run test:extension
+      - name: Verify paired ZIP and employer delivery
+        run: npm run test:paired

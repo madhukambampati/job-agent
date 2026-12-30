@@ -1,6 +1,42 @@
 # AspirantsForYou feature matrix
 
-## 0.6.35 · Local applicant path
+## 0.6.39 · One job with explicit approval
+
+| Area | Local evidence and availability |
+| --- | --- |
+| Employer review and submission | Synthetic employer only. The website requires reviewed documents, current job and answers, active approval, limits and one deliberate Send action. Zero approved public recipients. |
+| Employer-hosted Lever | Local adapter and paused pilot harness tested with fake API responses and real temporary SQLite. Name, email and optional phone only. Resume DOCX and letter text. Requires employer control of the destination and provider access. |
+| Recovery | One pending record before dispatch. A later authenticated lookup can reconcile a committed receipt. Only the exact approved attempt can become Applied. The loss of the upstream response requires independent verification. |
+| Unsupported jobs | Manual posting and original reviewed downloads when available. An existing assisted extension flow does not establish a send. Private Greenhouse and Ashby access stays owner-only. |
+| Mail | Local .eml import. Outlook consent, read, sanitization, selection and linking tested against stubs. No live grant. [Gmail assessment](GMAIL_SCOPE.md) only. |
+| Operations | Offline release checks, aggregate employer ledger counters, operator stop and documented rollback. No hosted monitor, provider test or deployment. |
+
+## 0.6.38 · Local validation
+
+| Flow | Verified locally | External gate |
+| --- | --- | --- |
+| Applicant review and send | Original or evidence-based drafts, required fields, one final consent, controlled employer acceptance and matching Tracker receipt | Public grants empty. Permission to publish alone cannot enable Send |
+| Lever employer intake | Current posting and form checks, resume and converted cover letter, duplicate guard, optional receipt lookup and interrupted response handling with stubs | Participating employer, eligible Lever account and posting, protected host, retention controls, sandbox |
+| Tracker recovery | Reload, employer process restart, different attempt refused, committed ID recovered without a second provider submission | Requires same-tab proof, unchanged pending review and live grant |
+| Greenhouse and Ashby | Existing private owner route with simulated forms | Owner account and deployed service unverified. No public access added |
+| Other ATS links | Manual completion with prepared materials | No authorization to submit through ordinary portal links |
+| Outlook | Single delegated session, header picker and selected message retrieval against intercepted fixtures | Entra SPA, delegated consent and provider verification required |
+| Inbox | Local email categorization, reviewed link, deduplication and lookup | No application status changes from email. Auto Apply deferred |
+
+See [validation prerequisites](INTEGRATION_VALIDATION.md).
+
+## 0.6.36 · Local candidate
+
+| Capability | What ran | Availability |
+| --- | --- | --- |
+| One approved website submission | Synthetic Jobs selection, reviewed files, requested fields, missing answer, explicit send, response validation and Tracker | Mock employer only. No participating public employer. |
+| Changed requirements and connection loss | Stop before submission or preserve an unverified attempt after dispatch | Controlled browser tests only. |
+| Owner Greenhouse and Ashby confirmation | Posting-specific acknowledgment and result time returned to Tracker | Simulated only. Nonstandard wording can remain unverified. |
+| Import and link mail | Local message preview, label, search, application link, export, restore and removal | Local build only. No connected mailbox, sending or automated status changes. |
+| Account creation, sign-in, human verification | Stop at employer requirements | Applicant handles these on the employer site. |
+| Paid discovery and volume plans | Public catalog and operating cost review | Planning only. No paid use or billing. |
+
+## 0.6.35 · Production applicant path
 
 | Job and access | Evidence from controlled tests | Remaining step |
 | --- | --- | --- |

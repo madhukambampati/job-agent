@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {saveLocal} from '../web/lib/local.mjs';
-import {apply,applyLabel,manualForm,oneTapJob,readSetup,requestFor,saveAnswers,setupReady} from '../web/lib/one-tap.mjs';
+import {cloudTarget,apply,applyLabel,localApplyHold,manualForm,oneTapJob,readSetup,requestFor,saveAnswers,setupReady} from '../web/lib/one-tap.mjs';
 import {ashby,greenhouse,person,resume} from './cloud-fixtures.mjs';
 
 function device(t) {
@@ -109,7 +109,7 @@ test('Tracker reads outcomes without sending history and preserves submissions m
   const {readLocal}=await import('../web/lib/local.mjs');
   const {refresh}=await import('../web/lib/one-tap.mjs');
   const {localDateKey}=await import('../web/lib/calendar.mjs');
-  const job={id:'first',title:'QA Engineer',company:'Fixture Co',url:greenhouse.url};
+  const job={id:'first',key:cloudTarget(greenhouse.url).key,title:'QA Engineer',company:'Fixture Co',url:greenhouse.url};
   const updated=Date.now()-86400000*3;
   const saved={first:{applyUrl:greenhouse.url,location:'Canada',resumeName:'approved.pdf'},obsolete:{}};
   saveLocal('oneTapJobs',saved);
@@ -119,7 +119,7 @@ test('Tracker reads outcomes without sending history and preserves submissions m
     assert.equal(options.method,'GET');
     assert.equal(options.body,undefined);
     saveLocal('oneTapJobs',{...saved,second:{resumeName:'next.pdf'}});
-    return Response.json({jobs:[{...job,state:'submitted',updated}],past:1});
+    return Response.json({jobs:[{...job,state:'submitted',updated,evidence:'greenhouse-receipt'}],past:1});
   });
   await refresh({shareTracker:false});
   const records=readLocal('tracker',[]);
@@ -127,7 +127,65 @@ test('Tracker reads outcomes without sending history and preserves submissions m
   assert.equal(records[0].status,'Applied');
   assert.equal(records[0].resume,'approved.pdf');
   assert.equal(records[0].date,localDateKey(new Date(updated)));
+  assert.equal(records[0].receipt,'Greenhouse confirmation observed · '+new Date(updated).toISOString());
+  const {trackerEvidence}=await import('../web/lib/send-status.mjs');
+  assert.equal(trackerEvidence(records[0]),records[0].receipt);
   assert.deepEqual(Object.keys(readLocal('oneTapJobs',{})),['first','second']);
+});
+
+test('a local attempt blocks an owner send even when Tracker changed during review',async t=>{
+  device(t);
+  saveLocal('oneTap',{approved:true,person,facts:{},answers:[]});
+  saveLocal('oneTapResume',resume);
+  const request=t.mock.method(globalThis,'fetch',()=>{throw Error('Unexpected request');});
+  for(const {url} of [greenhouse,ashby]){
+    const job={title:'Sample QA',company:'FixtureCo',applyUrl:url};
+    const row={id:'sample',title:job.title,company:job.company,url,status:'Ready for review'};
+    saveLocal('tracker',[row]);
+    assert.equal(localApplyHold(url),'');
+    const alias=url===greenhouse.url ? 'https://boards.greenhouse.io/fixtureco/jobs/4000001?gh_jid=4000001' : url+'/application';
+    for(const patch of [{status:'Submission unverified',url:alias},{status:'Interview scheduled'},
+      {status:'Applied',title:'Edited'},{pack:{sourceUrl:alias,confirmation:{}},url:''},
+      {status:'Saved',timeline:[{at:'2026-01-01T00:00:00.000Z',kind:'edited',status:'Submission unverified'}]}]){
+      saveLocal('tracker',[{...row,...patch}]);
+      assert.match(localApplyHold(url),/Check Tracker/);
+      await assert.rejects(apply(job,true),/Check Tracker/);
+    }
+    assert.equal(localApplyHold(url,[{...row,url:url===greenhouse.url ? url+'1' : url.slice(0,-1)+'6',status:'Applied'}]),'');
+    localStorage.setItem('careerkit:tracker','[{}]');
+    await assert.rejects(apply(job),/Unable to check previous applications/);
+    localStorage.setItem('careerkit:tracker','invalid');
+    await assert.rejects(apply(job),/Unable to check previous applications/);
+  }
+  assert.equal(request.mock.callCount(),0);
+});
+
+test('a same-length Tracker edit shares only eligible history and labels uncertainty honestly',async t=>{
+  device(t);
+  const {refresh,appliedBefore}=await import('../web/lib/one-tap.mjs');
+  const row={id:'sample',title:'QA',company:'FixtureCo',url:greenhouse.url,status:'Ready for review',notes:'LOCAL ONLY'};
+  const other={...row,id:'second',url:ashby.url,status:'Submission unverified'};
+  const uploads=[];
+  let past=[];
+  t.mock.method(globalThis,'fetch',async (path,options)=>{
+    if(path==='/cloud/jobs') return Response.json({jobs:[],past:past.length});
+    assert.equal(path,'/cloud/history');
+    if(options.method==='POST'){
+      const {rows}=JSON.parse(options.body);
+      uploads.push(rows);
+      past=rows.map(item=>({...item,key:cloudTarget(item.url).key}));
+      return Response.json({added:rows.length});
+    }
+    return Response.json({past,turn:past.length});
+  });
+  saveLocal('tracker',[row,other]);
+  await refresh();
+  assert.deepEqual(uploads,[]);
+  saveLocal('tracker',[{...row,date:'2026-01-01',status:'Submission unverified'},other]);
+  await refresh();
+  await refresh();
+  assert.deepEqual(uploads,[[{company:row.company,title:row.title,url:row.url,date:'2026-01-01',source:'Submission unverified'}]]);
+  assert.equal(appliedBefore({applyUrl:row.url}).entry.source,'Submission unverified');
 });
 
 test('invalid invitations and already connected browsers never attempt pairing',async t=>{

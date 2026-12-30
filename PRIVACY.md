@@ -1,5 +1,27 @@
 # Privacy
 
+## 0.6.39 · Boundaries for an approved pilot
+
+An applicant approves one posting, shown answers and reviewed documents. A public listing cannot grant submission rights. The approved employer would receive those files, fields, an attempt identifier and an optional lookup proof directly. The employer can retain a private deduplication record. The Lever adapter forwards the resume and cover letter text. No website API receives this pack. The existing paired owner service is a separate exception.
+
+A receipt check carries the job and approval identifiers, attempt and proof to the same authorized employer. Never put that proof in a URL, local backup or log. The proof stays in the tab session for up to 24 hours and can disappear sooner. Delivery guards must remain effective on the employer side after browser deletion. Local deletion cannot recall an application or remove an employer record.
+
+The optional Outlook worker limits selection and message size, reduces chosen messages to plain text and clears the raw byte buffers. Garbage collection and browser storage provide no secure erasure guarantee. Saved message text, sender and subject can contain private information. Keep only selected items, use a private browser profile and revoke provider access independently. Aggregate health checks stay with the employer. No analytics, remote monitoring or new live connection was activated.
+
+## 0.6.37 · Local development
+
+**Per-job approval.** A paired owner who approves sending shares the chosen application with the private Cloudflare service and the selected employer. An approved public intake would receive the reviewed application directly on its own origin. A Lever employer would forward the resume, letter text and selected contact details under its own agreement. No public grant is active.
+
+**Messages.** Folder access is read-only, user-initiated and held in memory while Inbox is open. A browser can remember permission independently. Scanning reads file contents before selection, so choose a dedicated folder. Save only needed messages. Local storage is accessible to others using this browser profile. Downloaded backups can include private text. Clearing local data cannot remove original messages, exports, employer data or Microsoft permissions.
+
+Outlook is off by default. If configured, the applicant explicitly permits an on-demand read. Microsoft grants broader mailbox access than the ten-message selection. The dedicated worker checks the expected account before reading messages. It may receive unrelated content and attachment bytes. It requests no mail write, send or offline permission. The app stores no access or refresh token. See [Outlook scope and revocation](MAIL_PROVIDER.md).
+
+## Local 0.6.36 changes
+
+**Imported messages.** Import only messages you choose to keep on this device. A preview stays in memory until saved. The Inbox stores plain text, sender, subject, date, a content identifier, read state, category and optional Tracker ID in ordinary browser storage. Attachments are ignored, active markup is discarded and common links and verification codes are masked. Masking cannot catch every secret. Review the content before saving. The browser profile and exported files can expose these messages. Site data export includes the Inbox. Application backup does not. Delete messages separately or clear all site data. No automatic mailbox access, reply, read receipt, network fetch of mail assets or employer confirmation comes from this import.
+
+**Individual employer intake.** There are no enabled employers. A future approved integration would perform two public job checks on the specified employer's HTTPS endpoint, exposing ordinary connection metadata. The employer only receives the selected DOCX documents, reviewed fields, permission reference and an attempt identifier when the applicant chooses Send application. The site keeps a local record. Employer retention and deletion policies apply to the copy they receive. Removing browser data cannot recall a submission.
+
 ## Reviewed applications in 0.6.33
 
 Public Apply prepares documents locally. It requires no GitHub identity. Opening a form exposes ordinary connection information to that site. Filling a field or attaching a document can share it immediately. Check the employer and content first. The extension asks before filling. One-time toolbar answers are kept out of the reusable profile.
