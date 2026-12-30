@@ -1,11 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {CheckCircle, ArrowUpRight, ShieldCheck, FileText, Send} from 'lucide-react';
-import {affectsReview,browserStop,checkSingle,deliverySupported,labels,manualFallback,sendSingle,singleTarget,singlePack,suggestions} from './lib/single-delivery.mjs';
+import {affectsReview,browserStop,checkSingle,deliverySupported,labels,manualFallback,manualHandoff,sendSingle,singleTarget,singlePack,suggestions} from './lib/single-delivery.mjs';
 import {download} from './lib/local.mjs';
 import {activeProfileId} from './lib/resume-choice.mjs';
 import {readSession} from './lib/auto-session';
 import type {validatePack} from './lib/records.mjs';
 import type {ApplicationJob} from './apply';
+import {ReceiptCheck,type ReceiptItem} from './receipt-check';
 import './single-delivery.css';
 
 export type SingleDraft={
@@ -23,7 +24,9 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
   const [message,setMessage]=useState('');
   const [offer,setOffer]=useState<Offer>();
   const [values,setValues]=useState<Record<string,string>>({});
+  const [attempt,setAttempt]=useState<ReceiptItem>();
   const [receipt,setReceipt]=useState('');
+  const [reservation,setReservation]=useState<SingleDraft['pack']>();
   const [invalid,setInvalid]=useState('');
   const busy=useRef(false);
   const completed=useRef(false);
@@ -75,6 +78,18 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
   const pending=phase==='checking'||phase==='sending';
   const done=phase==='sent'||phase==='unverified';
   const manual=phase==='failed' && manualFallback(message) && !!singleTarget(job);
+  function manualStep(event:React.MouseEvent,save:boolean) {
+    try {
+      if (!event.isTrusted || !manual || !draft.current() || activeProfileId()!==draft.profileId)
+        throw new Error('Check the profile and job again before continuing.');
+      const saved=manualHandoff(job,pack,draft.score,readSession()?.filters,{save,reserved:reservation});
+      if (saved) setReservation(saved);
+      setInvalid('');
+    } catch (cause) {
+      event.preventDefault();
+      setInvalid(cleanError(cause));
+    }
+  }
   async function send(event:React.MouseEvent<HTMLButtonElement>) {
     const controller=active.current;
     if (!event.isTrusted || !controller || busy.current || !offer || missing.length || phase!=='review') return;
@@ -97,7 +112,11 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
         setPhase('sent');setReceipt(result.reference);
         setMessage(result.saved?'The employer returned this receipt. Saved with your reviewed files in Tracker.'
           :'The employer confirmed receipt, but Tracker changed or could not save. Keep this reference. Do not send again.');
-      } else {setMessage(result.message??'Check for an employer receipt.');setPhase('unverified');}
+      } else {
+        setAttempt(result.pending);
+        setMessage(result.message??'Check for an employer receipt.');
+        setPhase('unverified');
+      }
     } catch (error) {
       // A storage, lock or rendering error after dispatch cannot prove failure.
       if (dispatched.current) {
@@ -119,6 +138,11 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
     {phase==='loading' && <p>Checking the public job ID. No documents or personal details have been shared.</p>}
     {message && <p>{message}</p>}
     {receipt && <p className="sd-receipt"><CheckCircle size={18}/> Employer receipt <strong>{receipt}</strong></p>}
+    {phase==='unverified' && attempt && <ReceiptCheck item={attempt} saved={reference=>{
+      setReceipt(reference);
+      setMessage('The employer confirmed this attempt. Saved in Tracker without resending your application.');
+      setPhase('sent');
+    }}/>}
     {phase==='failed' && <p>Nothing sent. Check Tracker for any earlier attempt.</p>}
     {manual && <div className="sd-docs">
       <strong>Complete this application manually</strong>
@@ -127,6 +151,11 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
         <button type="button" onClick={()=>download('Resume.docx',files.resume,files.resume.type)}>Resume DOCX</button>
         <button type="button" onClick={()=>download('Cover-Letter.docx',files.letter,files.letter.type)}>Cover letter DOCX</button>
       </div>
+      {reservation ? <p role="status">Documents saved. In Tracker, use “Already submitted?” only after you finish on the employer site.</p> : <>
+        <small>Optional · Keep these documents in this browser and count this handoff toward your limits. No screening answers are saved.</small>
+        <button type="button" onClick={event=>manualStep(event,true)}>Save documents in Tracker</button>
+      </>}
+      {invalid && <p role="alert">{invalid}</p>}
     </div>}
     {phase==='review' && offer && <>
       <p>Check each answer. Edits apply to this job only.</p>
@@ -154,7 +183,7 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
     {pending && <p>Keep this tab open. If interrupted, check Tracker and the employer’s receipt before taking any other action.</p>}
     <div className="actions">
       {!done && !pending && <button type="button" onClick={back}>Back to documents</button>}
-      {manual && <a className="primary" href={job.applyUrl} rel="noopener noreferrer" target="_blank">Open employer posting <ArrowUpRight size={15}/></a>}
+      {manual && <a className="primary" href={job.applyUrl} onClick={event=>manualStep(event,false)} rel="noopener noreferrer" target="_blank">Open employer posting <ArrowUpRight size={15}/></a>}
       {(phase==='failed'||done) && <a className={manual?'':'primary'} href="/application-tracker/">View in Tracker</a>}
     </div>
   </section>;

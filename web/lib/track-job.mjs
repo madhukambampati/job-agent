@@ -53,10 +53,18 @@ export function withTrackerEvent(item,kind) {
 
 const lastProgress=item=>readTimeline(item.timeline).findLast(event=>event.kind==='progress');
 
+// A manual status edit does not change who can confirm an attempt.
+// Receipt lookup is the sole reconciliation path for an employer intake.
+function protectedAttempt(item,ownerUpdate=false) {
+  return item.method==='Employer intake' ||
+    (!ownerUpdate && ['One-tap Apply','Laptop report'].includes(item.method)) ||
+    readTimeline(item.timeline).some(e=>e.kind==='intake' || (!ownerUpdate && e.kind==='cloud'));
+}
+
 // A progress report may update the tracker only while this exact review is
 // outstanding. A user-set failure/hold or a late message must not reopen it.
 export function outstandingReview(item) {
-  if (item.pack?.confirmation || item.date || item.interview || item.offer || item.receipt) return false;
+  if (protectedAttempt(item) || item.pack?.confirmation || item.date || item.interview || item.offer || item.receipt) return false;
   if (item.status==='Ready for review') return true;
   const progress=lastProgress(item);
   return !!progress && item.status===progress.status && item.pack?.sourceUrl===item.url &&
@@ -96,7 +104,8 @@ export function progressUpdate(records,data,now=Date.now()) {
   return {summary,next:records.map(record=>record===item ? updated : record)};
 }
 
-export function canReceiveOutcome(item,at) {
+export function canReceiveOutcome(item,at,ownerUpdate=false) {
+  if (protectedAttempt(item,ownerUpdate)) return false;
   const progress=lastProgress(item);
   if (progress && !(Date.parse(at)>=Date.parse(progress.at))) return false;
   return ['Saved','Interested','Preparing application','Ready for review','Submission unverified'].includes(item.status)
@@ -180,7 +189,7 @@ export function stageReview(records,job,resumeName,score,pack) {
     const item=newRecord(job,'Ready for review',resumeName,match,pack);
     return item ? [item,...records] : 'error';
   }
-  if (found.pack || !['Saved','Interested',...(pack ? ['Preparing application','Ready for review'] : [])].includes(found.status) || found.date || found.interview || found.offer) return 'exists';
+  if (protectedAttempt(found) || found.pack || !['Saved','Interested',...(pack ? ['Preparing application','Ready for review'] : [])].includes(found.status) || found.date || found.interview || found.offer) return 'exists';
   if (pack && (found.title !== job.title || found.company !== job.company)) return 'exists';
   if (found.url && safeHttps(found.url) !== safeHttps(job.applyUrl) &&
       !(directDestination(job.applyUrl) && canonicalJobUrl(found.url)===canonicalJobUrl(job.applyUrl))) return 'exists';
@@ -240,7 +249,7 @@ export function recordOneTap(job, state, resumeName = '', updated = Date.now(), 
       (item.pack && (item.pack.sourceUrl!==item.url || item.pack.title!==item.title || item.pack.company!==item.company))) return false;
   const when = Number.isFinite(updated) && Number.isFinite(new Date(updated).getTime()) ? new Date(updated) : new Date();
   if (item.pack?.confirmation || (item.pack && !(Date.parse(item.pack.at)<=when.getTime())) ||
-      !canReceiveOutcome(item,when.toISOString())) return true;
+      !canReceiveOutcome(item,when.toISOString(),true)) return true;
   const method=['lever','workday'].includes(target.provider) ? 'Laptop report' : 'One-tap Apply';
   const receipt=status==='Applied' && cloud
     ? (target.provider==='greenhouse'?'Greenhouse':'Ashby')+' confirmation observed · '+when.toISOString() : '';

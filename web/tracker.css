@@ -141,7 +141,3 @@ body:has(.tr-editor[open]){overflow:hidden}
   .tr-month time{width:26px;height:26px;font-size:.83rem}
 }
 .tr-posting{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-weight:650;text-decoration:underline;overflow-wrap:anywhere}
-
-.tr-check {display:grid;justify-items:start;gap:.45rem;max-width:21rem;margin-block:.6rem;white-space:normal;overflow-wrap:anywhere}
-.tr-check small {font-size:.82rem;line-height:1.45;color:var(--muted)}
-.tr-check button {min-height:44px}

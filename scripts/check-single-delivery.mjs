@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {openLeverStore} from '../integrations/lever-store.mjs';
 import {chromium} from 'playwright';
 import {unzipSync} from 'fflate';
-import {createLeverIntake} from '../integrations/lever-intake.mjs';
+import {createLeverPilot} from '../integrations/lever-pilot.mjs';
 
 export async function checkSingleDelivery({assets,base,contact,marker,release,refreshed,detailPath,index,grant,opening}) {
   const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,
@@ -15,13 +15,14 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
   const policy=(await readFile('public/_headers','utf8')).split('\n')[1].split('Policy: ')[1]
     .replace("connect-src 'self';","connect-src 'self' "+grant.origin+"/jobs/;");
   try {
-    for (const scenario of ['accepted','lever approved','lever ambiguous','lever lost response','unsupported browser','wrong receipt','disconnected','login','changed','profile reset','closed','throttled','storage denied','proof denied','concurrent record']) {
+    for (const scenario of ['accepted','lever approved','lever ambiguous','lever lost response','lever inline recovery','unsupported browser','wrong receipt','disconnected','login','changed','profile reset','closed','throttled','storage denied','proof denied','concurrent record']) {
       const context=await browser.newContext({viewport:{width:scenario==='accepted'?390:1280,height:850},serviceWorkers:'block'});
       context.setDefaultTimeout(18000);
       const errors=[],calls=[];
       let approved=false,allowCheck=false;
       const response=Promise.withResolvers();
-      const lost=scenario==='lever lost response';
+      const inline=scenario==='lever inline recovery';
+      const lost=inline || scenario==='lever lost response';
       const lever=scenario.startsWith('lever ');
       let accepted=scenario==='accepted'||scenario==='lever approved';
       const reference=lever?'LEV-123':'TEST-123';
@@ -37,7 +38,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
       let lookups=0,proof,scans=0,dispatches=0;
       // The employer adapter runs here, outside the website. Only its provider
       // transport, permission records and custody of the test key are stubbed.
-      const intake=lever && createLeverIntake({
+      const intake=lever && createLeverPilot({
         grant,website:base,job:opening.sourceId,title:opening.title,site:'workshop',postingId,region:'global',fixture:true,
         lookup:async()=>({postingId,title:opening.title,step:'ready',fields:['name','email','tel']}),
         allow:async({operation})=>operation==='receipt'||!store.paused(),getKey:async()=>crypto.randomUUID(),
@@ -45,22 +46,27 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
           scans++;
           return approved && resume.size>0 && letter.size>0;
         },
-        beforeDispatch:async args=>{
-          dispatches++;
-          return approved && scans===1 && store.claimDispatch(args);
+        checkCandidate:async({email})=>approved && email===contact.email && !events.length,
+        authorizeReceipt:async()=>approved && lookups>0,
+        authorizeDispatch:async()=>approved && scans===1,
+        // Forward through the current connection, including after a simulated
+        // process restart. Never bypass the pilot's final dispatch policy.
+        store:{
+          paused:signal=>store.paused(signal),
+          setPaused:value=>store.setPaused(value),
+          claimDispatch:args=>{dispatches++;return store.claimDispatch(args);},
+          reserve:args=>{
+            proof=args.proof;
+            assert.ok(proof && proof!==args.attempt);
+            events.push('reserved');
+            return store.reserve(args);
+          },
+          record:args=>{
+            events.push(args.status);
+            return store.record(args);
+          },
+          getReceipt:args=>store.getReceipt(args),
         },
-        reserve:async args=>{
-          if(!approved||args.email!==contact.email||events.length) return false;
-          proof=args.proof;
-          assert.ok(proof && proof!==args.attempt);
-          events.push('reserved');
-          return store.reserve(args);
-        },
-        record:async args=>{
-          events.push(args.status);
-          return store.record(args);
-        },
-        getReceipt:async args=>store.getReceipt(args),
         transport:async(url,{method,body})=>{
           assert.equal(new URL(url).pathname,'/v0/postings/workshop/'+postingId);
           if (method==='GET') {
@@ -96,7 +102,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
               lookups++;
             } else assert.equal(req.method(),'OPTIONS');
             const result=await intake(new Request(url,{method:req.method(),headers,body:req.postDataBuffer()}));
-            if (lost && req.method()==='POST' && lookups===1) {
+            if (lost && !inline && req.method()==='POST' && lookups===1) {
               assert.equal(result.status,200);
               const other={...await result.json(),attempt:crypto.randomUUID()};
               return route.fulfill({status:200,headers:Object.fromEntries(result.headers),json:other});
@@ -211,6 +217,22 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
           }
           assert.equal(await button('Send application').count(),0);
           assert.deepEqual(calls,['GET']);assert.deepEqual(await tracker(),[]);
+          if (scenario==='login') {
+            await button('Save documents in Tracker').click();
+            await dialog.getByText(/Documents saved. In Tracker/).waitFor();
+            const [row]=await tracker();
+            assert.equal(row.status,'Ready for review');
+            assert.equal(row.date,'');
+            assert.deepEqual(row.pack.profile,{});
+            assert.deepEqual(row.pack.answers,[]);
+            assert.ok(!row.receipt && !row.pack.confirmation && !row.pack.deliveryApproval);
+            await dialog.getByRole('link',{name:'View in Tracker'}).click();
+            assert.equal(await page.getByRole('link',{name:'Open employer posting'}).getAttribute('href'),opening.applyUrl);
+            await page.getByText('Already submitted?',{exact:true}).waitFor();
+            await page.goto(base+'/jobs/');
+            await page.locator('article.job').first().getByRole('link',{name:'Check application'}).waitFor();
+            assert.deepEqual(calls,['GET']);
+          }
         } else {
           const send=button('Send application');
           await send.waitFor();
@@ -273,12 +295,33 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
             else assert.equal(record.pack.answers[0].value,'After graduation');
             assert.equal(record.pack.profile.city,undefined);
             assert.equal(record.pack.confirmation?.reference,accepted?reference:undefined);
+            const inlineCheck=dialog.getByRole('button',{name:'Check receipt',exact:true});
+            assert.equal(await inlineCheck.count(),lever && !accepted?1:0);
+            if (inline) {
+              assert.equal(lookups,0);
+              assert.ok(store.setPaused(true));
+              await context.setOffline(true);
+              await inlineCheck.click();
+              await dialog.getByText(/You’re offline/).waitFor();
+              assert.equal(lookups,0);
+              await context.setOffline(false);
+              await inlineCheck.click();
+              await dialog.getByText('Sent',{exact:true}).waitFor();
+              await dialog.getByText(reference,{exact:true}).waitFor();
+              assert.equal(await inlineCheck.count(),0);
+              [record]=await tracker();
+              assert.equal(record.receipt,reference);
+              assert.equal(record.status,'Applied');
+              assert.deepEqual(calls,['GET','GET','POST']);
+              assert.deepEqual(events,['reserved','sent to stub','submitted']);
+              accepted=true;
+            }
             await dialog.getByRole('link',{name:'View in Tracker'}).click();
             await page.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
             await page.getByText(opening.title,{exact:true}).first().waitFor();
             if(lever) {
               const check=page.getByRole('button',{name:'Check receipt',exact:true});
-              assert.equal(lookups,0);
+              assert.equal(lookups,inline?1:0);
               assert.equal(scans,1);
               assert.equal(dispatches,1);
               assert.ok(!JSON.stringify(record).includes(proof));

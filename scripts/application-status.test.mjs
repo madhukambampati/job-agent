@@ -132,6 +132,32 @@ test('a local review, a manually edited record and a similar posting never estab
   assert.match(publicStatus(job,[row,row]),/previous/);
 });
 
+test('URL aliases and renamed postings point to history without borrowing a receipt',()=>{
+  const url='https://jobs.lever.co/sample/55555555-aaaa-4333-9444-555555555555';
+  const job={applyUrl:url,company:'Sample',title:'QA'};
+  const row={url,title:job.title,company:job.company,status:'Applied'};
+  for (const patch of [{url:url+'/apply'},{url:url+'?utm_source=test'},{title:'New title'},{company:'Other'},
+    {url:'https://example.test/edited',pack:{sourceUrl:url}},{pack:{sourceUrl:url+'?ref=old'}}]) {
+    assert.equal(publicStatus(job,[{...row,...patch}]),'Check application history');
+  }
+  assert.equal(publicStatus(job,[row,{...row,url:url+'/apply'}]),'Check previous applications');
+  assert.equal(publicStatus(job,[{...row,url:url.slice(0,-1)+'6'}]),null);
+  const board={...job,applyUrl:'https://board.example.test/jobs/123'};
+  assert.equal(publicStatus(board,[{...row,url:board.applyUrl,status:'Submission unverified'}]),'Submission unverified');
+  assert.equal(publicStatus(board,[{...row,url:board.applyUrl+'?source=example'}]),'Check application history');
+});
+
+test('undated later stages and prior outcomes remain visible after Tracker edits',()=>{
+  const job={applyUrl:'https://example.test/jobs/qa',company:'Sample',title:'QA'};
+  const row={url:job.applyUrl,title:job.title,company:job.company,status:'Saved'};
+  assert.equal(publicStatus(job,[row]),null);
+  for (const status of ['Interview scheduled','Assessment','Offer received','Rejected','Withdrawn','Closed']) {
+    assert.equal(publicStatus(job,[{...row,status}]),'Check application history');
+    const timeline=[{at:'2026-01-01T10:00:00.000Z',kind:'edited',status}];
+    assert.equal(publicStatus(job,[{...row,timeline}]),'Check application history');
+  }
+});
+
 test('a second question round keeps earlier answers without letting old values override new ones',()=>{
   const current={question:'When can you start?',answer:'May'};
   const previous={question:'Years with C++',answer:'4'};

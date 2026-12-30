@@ -1,9 +1,9 @@
-import {singleTarget} from './lib/single-delivery.mjs';
+import {canStart,singleTarget} from './lib/single-delivery.mjs';
 import React,{useEffect,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Check,Zap} from 'lucide-react';
 import {isFollowedOpening,stillCurrent} from './lib/followed-openings.mjs';
 import {isExpired} from './lib/jobs.mjs';
-import {appliedBefore,apply,applyLabel,cancel,cloudTarget,oneTapKey,pastListeners,recordFor,setupReady} from './lib/one-tap.mjs';
+import {appliedBefore,apply,applyLabel,cancel,cloudTarget,localApplyHold,oneTapKey,pastListeners,recordFor,setupReady} from './lib/one-tap.mjs';
 import {rememberTap} from './lib/pending-tap.mjs';
 import {useTapResults,checkResults,showAccepted} from './use-tap-results';
 import {bridgeStatus} from './use-employer';
@@ -22,18 +22,19 @@ export const cloudNote='Review first. After approval, cloud submission can conti
 export function JobAction({job,notice,changed,prepare,disabled,detail=false,records=[] as any[]}) {
   const {mode,link}=jobRoute(job,!!oneTapKey());
   if(mode==='closed') return <span>Expired</span>;
-  if(mode==='tap') return <OneTapButton job={job} notice={notice} changed={changed}/>;
+  if(mode==='tap') return <OneTapButton job={job} notice={notice} changed={changed} records={records}/>;
   const kind=detail?'primary':'apply-card';
-  const outcome=(mode==='employer' || mode==='review') && publicStatus(job,records);
+  const direct=mode==='review' && singleTarget(job);
+  const outcome=publicStatus(job,records) || (direct && !canStart(job,records) ? 'Check application history' : null);
   // A review-only intake can still export an unsent draft. A prior attempt
   // or receipt must lead back to Tracker instead of offering a new send.
-  const status=mode==='review' && outcome && outcome.startsWith('Draft saved') ? null : outcome;
+  const status=mode==='review' && !direct && outcome?.startsWith('Draft saved') ? null : outcome;
   if(status) return <div className="decision-action">
     <strong role="status">{status}</strong>
     <a className={kind} href="/application-tracker/">Check application <ArrowRight size={15}/></a>
     {status.startsWith('Draft saved')&&link&&<a className="optional-docs" href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ArrowUpRight size={15}/></a>}
   </div>;
-  if(mode==='review' && singleTarget(job)) return <div className="decision-action">
+  if(direct) return <div className="decision-action">
     <button className={kind} aria-haspopup="dialog" disabled={disabled} onClick={prepare}>Apply <ArrowRight size={16}/></button>
     <small>Review your documents and answers here. Send only after you approve.</small>
   </div>;
@@ -68,10 +69,10 @@ pastListeners.add(tell);
 let ready:boolean|undefined;
 function checkSetup(){ready=undefined;tell();}
 function onStorage(event:StorageEvent) {
-  if(!event.key || ['careerkit:oneTap','careerkit:oneTapResume','careerkit:oneTapKey','careerkit:profiles','careerkit:profile','careerkit:resumes','careerkit:defaultResumeId'].includes(event.key)) checkSetup();
+  if(!event.key || ['careerkit:tracker','careerkit:oneTap','careerkit:oneTapResume','careerkit:oneTapKey','careerkit:profiles','careerkit:profile','careerkit:resumes','careerkit:defaultResumeId'].includes(event.key)) checkSetup();
 }
 
-export function OneTapButton({job,notice,changed,applied=undefined as undefined|(()=>void),stillOpen=()=>true}) {
+export function OneTapButton({job,notice,changed,applied=undefined as undefined|(()=>void),stillOpen=()=>true,records=undefined as undefined|any[]}) {
   const [,draw]=useState(0);
   const key=cloudTarget(job.applyUrl)?.key??'';
   const {jobs,error,again:recheck}=useTapResults(!!key);
@@ -112,6 +113,11 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
       </React.Suspense>}
     </span>;
   }
+  const hold=localApplyHold(job.applyUrl,records);
+  if(hold) return <div className="decision-action">
+    <strong role="status">{hold}</strong>
+    <a className="apply-card" href="/application-tracker/">Check application <ArrowRight size={16}/></a>
+  </div>;
   const before:any=appliedBefore(job);
   const send=async (again:boolean,documents:any)=>{
     if(!jobs || sending.has(key) || !oneTapKey()) return;
@@ -138,7 +144,11 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
   return <div className="decision-action">
     {before&&<a className="one-tap-status" href="/one-tap/#applied">{before.entry.source==='Submission unverified'?'Previous attempt unverified':'Same title applied'}</a>}
     <button type="button" className="primary one-tap" aria-haspopup="dialog" disabled={busy}
-      onClick={()=>setReview(key)}><Zap size={14}/> {before?'Apply anyway':'Apply'}</button>
+      onClick={()=>{
+        const latest=localApplyHold(job.applyUrl);
+        if(latest){notice(latest);changed();return;}
+        setReview(key);
+      }}><Zap size={14}/> {before?'Apply anyway':'Apply'}</button>
     <small>{cloudNote}</small>
     {review===key&&<React.Suspense fallback={<span role="status">Opening review…</span>}>
       <OwnerReview key={JSON.stringify([key,job.title,job.company,job.applyUrl,job.description,!!before])} job={job} close={()=>setReview('')} again={!!before} send={files=>send(!!before,files)}/>

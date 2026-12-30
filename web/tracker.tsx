@@ -17,9 +17,10 @@ import {
 import { resumeLabel } from '../extension/resume-name.mjs';
 import { employerPath, listingPath } from './lib/employer-path.mjs';
 import { recoverReview } from './lib/partner-export.mjs';
-import { validatePartners } from '../extension/employer-target.mjs';
+import { partnerFor,validatePartners } from '../extension/employer-target.mjs';
 import { partners,fixture } from '../extension/partners.mjs';
-import {canCheckReceipt,checkReceipt,forgetLookup} from './lib/single-delivery.mjs';
+import {ReceiptCheck,type ReceiptSaved} from './receipt-check';
+import {forgetLookup} from './lib/single-delivery.mjs';
 import './tracker.css';
 import ApplicationInbox,{useInbox} from './inbox';
 
@@ -109,37 +110,6 @@ function Evidence({item,owner}:{item:Application,owner?:OwnerJob}) {
     {receipt && receipt===item.receipt && <span className="tr-meta">{receipt}</span>}</> : null;
 }
 
-type ReceiptSaved=(reference:string)=>void;
-function ReceiptCheck({item,saved}:{item:Application,saved:ReceiptSaved}) {
-  const [busy,setBusy]=useState(false);
-  const [notice,setNotice]=useState('');
-  const active=useRef<AbortController|null>(null);
-  useEffect(()=>()=>{active.current?.abort();},[]);
-  if (!canCheckReceipt(item)) return item.method==='Employer intake' ?
-    <small className="tr-meta">Receipt lookup unavailable here. Try the original tab within 24 hours, or ask the employer to check the attempt ID. Do not submit again.</small> : null;
-  async function verify(event:React.MouseEvent<HTMLButtonElement>) {
-    if (!event.isTrusted || !navigator.userActivation?.isActive || active.current) return;
-    const controller=new AbortController();
-    active.current=controller;
-    setBusy(true);
-    setNotice('');
-    try {
-      const reference=await checkReceipt(item,controller.signal);
-      saved(reference);
-    } catch {
-      setNotice('No matching receipt verified. Check the attempt ID with the employer. Do not submit again.');
-    } finally {
-      active.current=null;
-      setBusy(false);
-    }
-  }
-  return <div className="tr-check">
-    <small>Ask {item.company} for this attempt’s receipt. No documents or answers will be sent again.</small>
-    <button type="button" disabled={busy} onClick={verify}>{busy?'Checking receipt…':'Check receipt'}</button>
-    {notice && <small role="status">{notice}</small>}
-  </div>;
-}
-
 function ReadyActions({item,report}:{item:Application,report:Report}) {
   const [copyMessage,setCopyMessage]=useState('');
   let pack;
@@ -149,7 +119,9 @@ function ReadyActions({item,report}:{item:Application,report:Report}) {
     return <small className="tr-meta">Check your previous submission before applying again.</small>;
   if (pack?.deliveryApproval) return <small className="tr-meta">Check the extension for a submission update.</small>;
   const posting=trackedPosting(item);
-  const route=employerPath(posting) ?? listingPath(posting);
+  const route=employerPath(posting) ?? listingPath(posting) ??
+    (pack && partnerFor(registry,item.url,item.company) ?
+      {kind:'posting',url:item.url,portal:item.company,label:'Open employer posting'} : null);
   async function copyRole() {
     try {
       await navigator.clipboard.writeText(item.title+' · '+item.company);

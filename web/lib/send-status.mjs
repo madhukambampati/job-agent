@@ -2,7 +2,7 @@ import {active,cloudTarget,states} from '../../cloud/request.mjs';
 import {validReceiptId} from '../../extension/employer-target.mjs';
 import {directDestination} from '../../extension/direct.mjs';
 import {progressDetails,validatePack} from './records.mjs';
-import {readTimeline} from './track-job.mjs';
+import {canonicalJobUrl,readTimeline} from './track-job.mjs';
 // Neither an open form, an extension transfer, nor accepting a queue job
 // means an employer received the application.
 export function confirmedCloud(record) {
@@ -75,20 +75,46 @@ export function trackerEvidence(row) {
   return '';
 }
 
-// Show the stored outcome only for this exact job. A manually edited Tracker
-// label is never sufficient to claim an observed receipt.
+// A date or a later stage is sufficient to pause a second attempt, never
+// sufficient to infer delivery. Preserve a prior attempt even after edits.
+const later=new Set(['Applied','Submission unverified','Recruiter contacted','Assessment',
+  'Interview scheduled','Interview completed','Offer received','Rejected','Withdrawn','Closed']);
+export function hasApplicationHistory(row) {
+  return !!(later.has(row.status) || row.date || row.receipt || row.pack?.confirmation ||
+    row.interview || row.offer || row.pack?.deliveryApproval ||
+    readTimeline(row.timeline).some(event=>later.has(event.status)));
+}
+
+// URL aliases identify a potential duplicate only. Never attach one
+// posting's evidence to another card or trust a changed Tracker identity.
+const posting=url=>cloudTarget(url)?.key || canonicalJobUrl(url);
+const identities=new WeakMap();
+function matchesPosting(row,key) {
+  const {url,pack}=row, source=pack?.sourceUrl;
+  let cached=identities.get(row);
+  if (!cached || cached.url!==url || cached.source!==source) {
+    cached={url,source,key:posting(url),original:source && posting(source)};
+    identities.set(row,cached);
+  }
+  return key===cached.key || key===cached.original;
+}
+
 export function publicStatus(job,records) {
-  const matches=records.filter(row=>row.url && row.url===job.applyUrl && row.title===job.title && row.company===job.company);
+  const key=posting(job.applyUrl);
+  if(!key) return null;
+  const matches=records.filter(row=>matchesPosting(row,key));
   if(!matches.length) return null;
   if(matches.length!==1) return 'Check previous applications';
   const [row]=matches;
+  if(row.url!==job.applyUrl || row.title!==job.title || row.company!==job.company ||
+    (row.pack?.sourceUrl && row.pack.sourceUrl!==row.url)) return 'Check application history';
   if(row.status==='Submission unverified') return 'Submission unverified';
   const evidence=trackerEvidence(row);
   if(row.status==='Applied') return 'Applied · '+evidence;
   if(evidence==='Check application history') return evidence;
   if(row.status==='Human verification required') return 'Needs input · '+(evidence || 'Human verification');
   if(row.status==='Failed') return 'Failed · '+(evidence || 'Check details');
-  if(row.date || row.receipt || row.pack?.confirmation) return 'Check application history';
+  if(hasApplicationHistory(row)) return 'Check application history';
   if(row.pack && row.status==='Ready for review') return evidence.startsWith('Draft saved') ? evidence : evidence+' · No receipt yet';
   return null;
 }

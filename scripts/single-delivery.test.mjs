@@ -158,3 +158,20 @@ test('tab maintenance drops expired, resolved, malformed and orphaned proof reco
   assert.deepEqual(Object.keys(tab).filter(k=>k.startsWith(prefix)),[prefix+'keep']);
   assert.equal(tab.unrelated,'keep');
 });
+
+test('an extension result cannot stand in for a pending employer or private service receipt', async()=>{
+  const {outcomeUpdates}=await import('../web/lib/outcome-updates.mjs');
+  const {outstandingReview}=await import('../web/lib/track-job.mjs');
+  const at=new Date().toISOString();
+  const item={title:job.title,company:job.company,url:job.applyUrl,pack,status:'Submission unverified'};
+  const outcome={title:item.title,company:item.company,url:item.url,jobId:pack.jobId,status:'confirmed',at,
+    confirmation:{kind:'observed',at,reference:'EXT-01'}};
+  const update=row=>outcomeUpdates([row],{version:1,kind:'careerkit-extension-outcomes',outcomes:[outcome]});
+  assert.equal(update(item).confirmations,1);
+  for(const record of [{method:'Employer intake'},{method:'One-tap Apply'},{method:'Laptop report'},
+    ...['intake','cloud'].map(kind=>({timeline:[{at,kind,status:item.status}]}))]){
+    const row={...item,...record};
+    assert.equal(update(row).matches,0);
+    assert.equal(outstandingReview({...row,status:'Ready for review'}),false);
+  }
+});

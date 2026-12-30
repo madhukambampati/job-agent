@@ -1,12 +1,12 @@
 import {documentBinding,rememberReview,pruneReviews,clearReviews,newestAnswers} from './reviewed-send.mjs';
-import {confirmedCloud} from './send-status.mjs';
+import {confirmedCloud,hasApplicationHistory} from './send-status.mjs';
 import {isFollowedOpening} from './followed-openings.mjs';
-import {readLocal,saveLocal} from './local.mjs';
+import {readLocal,saveLocal,validateLocal} from './local.mjs';
 import {activeProfile,readProfiles} from './profiles.mjs';
 import {resolveAtsUrl} from '../../scripts/ats-url.mjs';
 import {manualQuestion} from '../../extension/validation.mjs';
 import {isTracked,recordOneTap} from './track-job.mjs';
-import {entryId,matcher,readHistoryFile} from '../../cloud/history.mjs';
+import {entryId,historyKey,matcher,readHistoryFile} from '../../cloud/history.mjs';
 import {active,applyTarget,cloudTarget,final,laptopTarget,linkTitle,maxResumeBytes,states,validateRequest} from '../../cloud/request.mjs';
 
 // Private one-tap Apply. This browser keeps the resume and answers. A copy goes
@@ -185,6 +185,31 @@ export async function pair(code) {
 }
 export const deviceLink = async () => location.origin + '/one-tap/#' + (await call('POST','link',{})).code;
 export const cancel = id => call('DELETE','jobs/' + id);
+
+// The private history can lag a local edit, and undated Tracker entries
+// aren't shared. Compare posting IDs locally even on "Apply anyway".
+// Re-read storage after document generation, without dropping corrupt rows.
+/** @param {string} url @param {any[]} [records] */
+export function localApplyHold(url,records) {
+  const target=cloudTarget(url);
+  if (!target) return '';
+  if (records===undefined) {
+    const unreadable='Unable to check previous applications. Check Tracker before continuing.';
+    try { records=JSON.parse(localStorage.getItem('careerkit:tracker')??'[]'); }
+    catch { return unreadable; }
+    if (!Array.isArray(records) || validateLocal('tracker',records,[]).length!==records.length) return unreadable;
+  }
+  const posting=entryId(target);
+  const matches=value=>{
+    const key=historyKey(value);
+    return key && entryId({key})===posting;
+  };
+  const row=records.find(item=>(matches(item.url) || matches(item.pack?.sourceUrl)) && hasApplicationHistory(item));
+  if (!row) return '';
+  return row.status==='Submission unverified' ? 'Submission unverified. Check Tracker before trying again.'
+    : 'Previous application activity. Check Tracker before applying again.';
+}
+
 // "again" is the owner's second look at a job with a title they applied to before.
 // The browser checks the reviewed file, identity and destination a second
 // time after async document generation. The Worker independently authorizes
@@ -208,6 +233,8 @@ export async function apply(job, again = false, confirmed = [], documents = unde
     ...(documents.cover && {cover:documents.cover,coverText:documents.coverText})
   })};
   validateRequest(request);
+  const hold=localApplyHold(request.url);
+  if (hold) throw new Error(hold);
   const restore=documents && rememberReview(key,{...documents,jobAnswers:exact});
   let record;
   try { ({job:record}=await call('POST','jobs',request)); }
@@ -278,14 +305,17 @@ export async function importPast(text) {
 }
 export async function forgetPast(entry) { await (entry ? call('POST','history/remove',{id:entryId(entry)}) : call('DELETE','history')); await loadPast(-1); }
 // Applications recorded only in this browser's Tracker also count.
-let shared = -1;
+let shared = '';
 async function sharePast() {
   const records = readLocal('tracker',[]);
-  if (records.length === shared) return;
-  const rows = records.filter(item => item?.date && item.status !== 'Withdrawn' && !appliedBefore({applyUrl:item.url,company:item.company,title:item.title}))
-    .map(({company,title,url,date}) => ({company,title,url,date,source:'Tracker'}));
+  const eligible = records.filter(item => item?.date && item.status !== 'Withdrawn')
+    .map(({company,title,url,date,status}) => ({company,title,url,date,source:status==='Submission unverified' ? status : 'Tracker'}));
+  // A draft can gain an outcome without changing the number of rows.
+  const snapshot=JSON.stringify(eligible);
+  if (shared===snapshot) return;
+  const rows=eligible.filter(item=>!appliedBefore({applyUrl:item.url,company:item.company,title:item.title}));
   if (rows.length) await addPast(rows);
-  shared = records.length;
+  shared = snapshot;
 }
 
 // What the owner has to do next, for the lists and the counts.

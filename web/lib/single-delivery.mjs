@@ -186,6 +186,29 @@ export function canStart(job,rows=tracker()) {
       ['created','edited'].includes(event?.kind) && ['Saved','Interested'].includes(event.status)));
 }
 
+// This is an explicit local reservation for a manual handoff, never a
+// submission. Keep only the reviewed files. No answer bank or send approval.
+/** @param {{save?: boolean, reserved?: ReturnType<typeof validatePack>}} [options] */
+export function manualHandoff(job,pack,score,settings,options={}) {
+  const {save=false,reserved}=options;
+  if (!singleTarget(job) || pack.title!==job.title || pack.company!==job.company ||
+      pack.sourceUrl!==job.applyUrl || pack.confirmation || pack.deliveryApproval) throw new Error(recheck);
+  const records=tracker();
+  if (reserved && !save) {
+    checkHandoff(records,job,settings,pack.baseId,reserved);
+    return;
+  }
+  if (!canStart(job,records) || records.some(row=>row.pack?.jobId===pack.jobId)) throw new Error(duplicate);
+  checkHandoff(records,job,settings,pack.baseId);
+  if (!save) return;
+  const minimal=validatePack({...pack,profile:{},answers:[]});
+  const rows=stageReview(records,job,pack.resumeVersion,score,minimal);
+  if (!Array.isArray(rows)) throw new Error(invalidTracker);
+  checkHandoff(rows,job,settings,pack.baseId,minimal);
+  if (!saveLocal('tracker',rows)) throw new Error(invalidTracker);
+  return minimal;
+}
+
 // Persist the no-retry marker BEFORE the network boundary. A crash, tab close
 // or delayed response must leave a conservative, recoverable record.
 function reserve(job,pack,score,settings,attempt,grant,proof,fingerprint) {
@@ -283,8 +306,8 @@ export async function sendSingle({review,values,pack,files,score,signal,settings
       result=await exchange(job,signal,body);
       if (!validReceipt(result,job.sourceId,attempt,grant.approval,proof) || repeatedReceipt(tracker(),pending,result.receipt)) throw new Error(uncertain);
     } catch {
-      return {status:'unverified',message:uncertain+' Attempt ID '+attempt+(proof?
-        '. In this tab, use Check receipt in Tracker to look up this attempt without sending it again.':'')};
+      return {status:'unverified',pending:proof?pending:undefined,message:uncertain+' Attempt ID '+attempt+(proof?
+        '. Use Check receipt here or in Tracker in this tab within 24 hours.':'')};
     }
     const at=new Date().toISOString();
     let saved=false;
