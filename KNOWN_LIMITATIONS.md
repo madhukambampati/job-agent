@@ -1,5 +1,12 @@
 # Known limitations
 
+## 0.6.39 · Release blocked for live integrations
+
+- No employer is enabled for public sends. A Lever URL alone is insufficient. Vena, Veeva and other ordinary listings retain manual or assisted completion. Private owner flows have not been live-validated here.
+- Single-job delivery requires a secure top-level tab, Web Locks, a fresh deliberate approval and working storage. A promised lookup requires session storage. A lost or expired proof, reset, revoked grant or missing durable receipt requires independent verification. Never try a second send to investigate.
+- Local limits cannot follow a user across browsers or erased storage. The SQLite store deduplicates a normalized email and posting on one controlled volume. The employer must enforce cross-channel identity, limits, revocation and retention. Scanner and authorization callbacks require real employer systems.
+- Outlook is disabled and tested only against fixtures. This is an on-demand import, with no continuous sync, mail send, background sign-in or automatic application status change. Gmail is a separate assessment. Hosted staging, monitoring, rollback, external authentication and live delivery remain unverified.
+
 ## 0.6.38 · Local only
 
 - Zero public grants. Employer permission, hosting and provider validation are external. Private owner access remains separate. Ordinary Lever, Pinpoint and other portal links still require manual submission. No real acceptance, delivery or identity provider was tested.

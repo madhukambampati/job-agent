@@ -1,5 +1,16 @@
 # AspirantsForYou feature matrix
 
+## 0.6.39 · One job with explicit approval
+
+| Area | Local evidence and availability |
+| --- | --- |
+| Employer review and submission | Synthetic employer only. The website requires reviewed documents, current job and answers, active approval, limits and one deliberate Send action. Zero approved public recipients. |
+| Employer-hosted Lever | Local adapter and paused pilot harness tested with fake API responses and real temporary SQLite. Name, email and optional phone only. Resume DOCX and letter text. Requires employer control of the destination and provider access. |
+| Recovery | One pending record before dispatch. A later authenticated lookup can reconcile a committed receipt. Only the exact approved attempt can become Applied. The loss of the upstream response requires independent verification. |
+| Unsupported jobs | Manual posting and original reviewed downloads when available. An existing assisted extension flow does not establish a send. Private Greenhouse and Ashby access stays owner-only. |
+| Mail | Local .eml import. Outlook consent, read, sanitization, selection and linking tested against stubs. No live grant. [Gmail assessment](GMAIL_SCOPE.md) only. |
+| Operations | Offline release checks, aggregate employer ledger counters, operator stop and documented rollback. No hosted monitor, provider test or deployment. |
+
 ## 0.6.38 · Local validation
 
 | Flow | Verified locally | External gate |

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.39 · Local, unpublished
+
+- Stage one approved application and its no-retry marker as one local Tracker update. Preserve receipt checks across notes and distinguish the source of confirmation.
+- Gate employer-side Lever dispatch on scanning, independent approval and capacity. Add a default-paused ledger, aggregate counts and disconnected-response handling.
+- Keep selected Outlook MIME parsing inside the temporary worker. Stop on access and provider failures. Clear pending reviews on reset.
+- Add offline release verification and a staging and rollback guide. Retain empty public grants, existing owner controls and deferred Auto Apply.
+
 ## 0.6.38 · Local, unpublished
 
 - Check the approved Lever site, posting and title before passing on reviewed materials. Add an optional private employer ledger and receipt lookup after interrupted delivery.

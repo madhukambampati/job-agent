@@ -1,6 +1,8 @@
-# One application and its Inbox · local 0.6.38
+# One application and its Inbox · local 0.6.39
 
 **No live employer or Microsoft mailbox has been verified.** Keep public delivery and the Microsoft option off until their respective checks pass. These are independent decisions. Neither needs Auto Apply. Never send an application, an email, a password or a verification code to test a release.
+
+The [offline operations runbook](RELEASE_OPERATIONS.md) covers baseline comparison, monitoring, staging isolation and rollback. [Gmail](GMAIL_SCOPE.md) is separate. The 0.6.38 demo deliberately uses a fictional employer contract with questions such as notice period. The real Lever adapter covers name, email and optional phone only.
 
 ## What works without a new account
 
@@ -8,7 +10,7 @@ Anyone can review application materials locally. An ordinary Lever or Pinpoint l
 
 ## Repeat the local checks
 
-Use an existing clean development environment with Node 24, the locked dependencies, and Playwright Chromium already installed. Use an unconfigured local build with no client IDs, credentials or owner session. Run these in order in the project directory, without a concurrent build. The employer and provider browser tests intercept reserved test domains in isolated contexts. They do not rely on the interactive 0.6.37 demo.
+Use an existing clean development environment with Node 24, the locked dependencies, and Playwright Chromium already installed. Use an unconfigured local build with no client IDs, credentials or owner session. Run these in order in the project directory, without a concurrent build. The employer and provider browser tests intercept reserved test domains in isolated contexts. They do not rely on the interactive 0.6.38 demo.
 
 ```sh
 npm run typecheck
@@ -20,20 +22,21 @@ node scripts/mail-provider-smoke.mjs
 node scripts/inbox-smoke.mjs
 node scripts/inbox-folder-smoke.mjs
 node scripts/tracker-smoke.mjs
+node scripts/reset-smoke.mjs
 node scripts/owner-documents-smoke.mjs
 node scripts/cloud-form-smoke.mjs
 ```
 
-The static check compares release approvals and built headers, and checks for the callback files and worker policy. The expected unconfigured result is zero matching employers and Outlook off. Even a configured result cannot establish a contract, present-day job availability, provider consent or delivery. The website test currently **requires the empty release registries**. Keep all sandbox grants and substitute endpoints out of the public build. Review those tests explicitly before any later release allowing a real partner.
+The default-disabled check rejects new grants or a mailbox callback until its policy is explicitly reviewed. The static check compares release approvals and built headers, and checks for the callback files and worker policy. The expected unconfigured result is zero matching employers and Outlook off. Even a configured result cannot establish a contract, present-day job availability, provider consent or delivery. The website test currently **requires the empty release registries**. Keep all sandbox grants and substitute endpoints out of the public build. Review those tests explicitly before any later release allowing a real partner.
 
 ## First employer pilot
 
 1. Ask one willing employer's recruiting operations team to designate a Lever administrator, a technical contact and a **non-production tenant or provider-approved test environment**. Obtain written confirmation of the permitted integration, employer-controlled HTTPS domain, publication and commercial snapshot rights, job IDs, expiry, accepted fields and files, authorized website and extension origins, retention, rate limits, revocation and data deletion. Confirm testing can use a private, non-hiring requisition and synthetic candidate with notifications, email, downstream tasks and exports disabled. If Lever or the employer cannot provide this isolation, continue with stubs.
 2. The employer must host the reviewed [Lever adapter](LEVER_INTAKE.md) on its own server. The company supplies the region, Lever site slug, exact posting UUID and title and its own authorization for Lever's Postings API. An applicant's sign-in does not grant these rights. Keep all provider secrets, the ledger identity key and the database in the employer's environment. Do not send them to the website owner, the applicant, this chat or the repository.
-3. The employer supplies a current form-policy lookup, authorization for each operation, abuse controls, upload scanning, account-wide rate limits and a durable candidate/attempt reservation. The included SQLite implementation needs one private persistent local volume. Check existing ATS applications from every other intake separately. Do not rely on CORS or an email match alone. Stop if any required field is outside the reviewed contract, if a human check is needed or if the listing changed. The optional receipt endpoint must have independent authorization.
+3. The employer supplies a current form-policy lookup, authorization for each operation, abuse controls, upload scanning, account-wide rate limits and a durable candidate/attempt reservation. Use the [paused pilot wrapper](integrations/lever-pilot.mjs) with one shared private persistent local volume. The employer must control the general request policy, candidate and cross-channel duplicate check, malware scan, final capacity and authorization checks, and receipt policy. A provider key alone is insufficient. An employer that needs a cookie, sign-in or extra question must stay manual under this protocol. Check existing ATS applications from every other intake separately. Do not rely on CORS or an email match alone. Stop if any required field is outside the reviewed contract, if a human check is needed or if the listing changed. The optional receipt endpoint must have independent authorization.
 4. Agree the exact job route, published feed, cross-origin policy and grants in [EMPLOYER_PROTOCOL.md](EMPLOYER_PROTOCOL.md). A source record in `scripts/partner-boards.mjs`, an intake permission in `extension/partners.mjs` and a separate web permission in `web/lib/single-grants.mjs` must all agree. The shared registry affects extension permissions too. This requires a separate security review before release. Never turn a public jobs.lever.co link into permission. Rebuild the test bundle in isolation only after explicit authorization.
 5. Only with new permission, use a stand-alone HTTPS tab and synthetic data in that sandbox. From Jobs, choose the exact test job, review both documents, check requirements, correct a missing phone number if requested and approve **Send application** once. Have the employer independently confirm exactly one sandbox application ID, the selected posting, expected answers, resume bytes and converted cover letter text. Compare the ID to Tracker. Retain only redacted evidence. A 200, a network request, a matching email or a success banner alone fails this check.
-6. Drop the response after the employer commits acceptance in a second isolated test. Use **View in Tracker → Check receipt** in the original tab before editing the record. The employer must see a lookup and zero additional ATS sends. Verify that a mismatched receipt, a missing ID, expiry, double-click, restart, closure, throttling and a revoked grant cannot create another application. Independently check the provider's own records if no committed ID exists. Never retry to probe the outcome.
+6. Drop the response after the employer commits acceptance in a second isolated test. Use **View in Tracker → Check receipt** in the original tab. Verify that an added note survives. Then separately verify that a changed application, attempt or status prevents reconciliation. The employer must see a lookup and zero additional ATS sends. Verify that a mismatched receipt, a missing ID, expiry, double-click, restart, closure, throttling and a revoked grant cannot create another application. Independently check the provider's own records if no committed ID exists. Never retry to probe the outcome.
 
 ## Mailbox pilot
 

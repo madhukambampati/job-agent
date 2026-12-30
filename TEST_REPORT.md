@@ -1,5 +1,37 @@
 # AspirantsForYou · Application verification
 
+## 0.6.39 · Local, December 30, 2026
+
+All applicant data, messages, provider replies and employment scenarios were synthetic. Owner form tests used fixtures. The Outlook pop-up and provider were stubbed. Real owner authentication was not exercised. No real grant, mailbox, job application, message, paid service, public deployment, hosted monitoring or hosted CI run was used. The 0.6.38 interactive preview is a separate artifact with its own local and tab storage. It does not exercise the new build.
+
+### Local build record
+
+- Scope `offline-static-only`, 346 files. The second offline read matched the first artifact digest. Both verified zero enabled public employers, Outlook off and no policy failures. The stricter `--release` check deliberately refused this loopback-only extension. Rebuilds and public feed changes can alter the digest.
+- Artifact SHA-256 `1ca6e000f4030bb49563aaa9d6cad3b3e1c6f3267b930d19d980c0575aab4443`
+- Local extension ZIP SHA-256 `5101548da319d9bd864496872ca4546c391ba93bc160afe2d8028cf87b1f7ffe`
+
+### Verification evidence
+
+| ID | Procedure and observed result | Outcome |
+| --- | --- | --- |
+| DEV39 | Node 24.22.3. TypeScript passed. The full Node suite passed 642 tests with zero failed, skipped or cancelled, including all pilot and tab cleanup cases. | Pass |
+| WEB39 | The website and MV3 extension built. ZIP integrity and asset budget passed. Vite reports a non-fatal large chunk warning. Local pairing remained loopback. | Pass |
+| JOB39 | In Chromium, start with a synthetic profile and select one posting. The 15 single-job cases in `scripts/check-single-delivery.mjs` cover normal acceptance, approved Lever, ambiguous Lever, lost browser response, unsupported browser, wrong receipt, disconnection, login, changed requirements, reset, closure, throttling, denied Tracker storage, denied proof storage and competing record. Synthetic clicks could not submit. The successful review checked the exact file contents and minimum approved fields. Pre-send stops made no application POST. Manual downloads were checked on login. | Pass |
+| LED39 | Same script with real temporary SQLite and mocked provider. After the mock receipt was committed, drop the client response, add a Tracker note, pause sends, reopen the database and reload the page. The first mismatched receipt left the row unchanged. A second lookup resolved the receipt, preserved the note and left the provider POST count at one. Ambiguous upstream success remained unverified after an Applied-like message. | Pass |
+| HOST39 | Receipt proof binding, provider response provenance, rejected files, revocation, rate limits, client disconnect, candidate duplication, paused pilot, denied dispatch and read access were exercised with synthetic requests. The new pilot wrapper was tested separately from the browser fixture. SQLite checks cover concurrent access, persisted reservations, aggregate health, private storage, upgrade and stop controls. | Pass |
+| HAND39 | `partner-export-smoke` also covered the separately authorized form handoff, file fallback, extension approval, mock receipt and Tracker import. `owner-documents-smoke` and `cloud-form-smoke` exercised paired document handling and mock Greenhouse and Ashby states including wrong receipt, CAPTCHA and ambiguous results. | Pass |
+| PORTAL39 | `direct-smoke` verified mobile Pinpoint disclosure, an empty mock employer form, reviewed files and unverified status. It also covered other synthetic job links, lookalike rejection, filters, expiry and privacy. `dispatch-smoke` confirmed the local ZIP has no enabled employer. A controlled extension fixture checked authorization, fields, documents, receipt matching, verification, stop, pause, restart, duplicates and deletion. | Pass |
+| MAIL39 | `mail-provider-smoke` covers popup, consent, account mismatch, selection, header paging, cancellation, worker-only MIME, saving reviewed text, linking and cross-tab clear. Unit checks cover failed or expired access, malformed content, provider errors and no automatic retry. | Pass |
+| LOCAL39 | `inbox-folder-smoke`, `inbox-smoke`, `tracker-smoke` and `reset-smoke` covered folder rescan, local import, unsafe content, categorization, links, deduplication, storage, mobile, editing, export/restore, clearing four tabs, restoring the page and preserving unrelated data. | Pass |
+| OPS39 | Local release tests exercised missing chunks, extension and policy drift, modified and restored synthetic artifacts, loopback rejection and absence of mailbox activation. No public operator endpoint was added. | Pass |
+| LIVE39 | No written employer approval, sandbox tenant, host controls, independently observed provider application, tenant consent, mailbox, hosted CSP or rollback rehearsal. Continue with [the pilot checklist](INTEGRATION_VALIDATION.md) only after authorization. | Blocked |
+
+Ten targeted Chromium scripts ran here, independent of the 642 Node tests. This was not a cross-browser or full hosted CI pass. The first Chromium launch could not use local IPC within the default sandbox. The mock provider tests passed under a process-level IP socket block. A separate Landlock wrapper for local HTTP tests was unavailable. Re-running with the existing local-only route guards, DNS restrictions and synthetic fixtures passed. No tests needed a production session.
+
+### Interactive preview, earlier build
+
+The isolated 0.6.38 preview passed three simulations at 390 and 1280 CSS pixels in fresh contexts. A lost response was resolved by one lookup, an unverified record stayed unverified, both receipts had matching IDs and all three jobs blocked duplicate sends. Three categorized messages were reviewed, linked and deduplicated. Reset preserved synthetic storage sentinels for the regular app and earlier demos. Browser request guards saw only local static GETs. The preview server refused non-read methods. A first test with three roles at the same company correctly reached the limit, so the third synthetic role was placed at a second fictional employer.
+
 ## 0.6.38 · Local, December 30, 2026
 
 Node 24.22.3 and Chromium on Linux. No real account sign-in, mailbox, candidates, employer, production Worker or hosting run. All job and message interactions for this change used synthetic data and stubbed providers.

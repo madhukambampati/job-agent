@@ -2,6 +2,17 @@
 
 ## Current phase
 
+December 30, 2026 · 0.6.39 on `careerkit/migration`, local readiness checks only. The separate interactive preview remains on synthetic 0.6.38. Auto Apply stays deferred.
+
+- **Completed.** Single-write pending Tracker records, upfront storage checks, manual documents when permitted, stricter receipt provenance and reuse checks, note-safe receipt recovery and expiry cleanup. The optional employer-side Lever pilot starts with a paused ledger and requires external policy checks, scanning, eligibility, shared capacity and independent receipt permission.
+- **Mail and operations.** Outlook MIME parsing stays inside the temporary worker. Expired grants and failed reads stop without retry. Added an [offline release check and rollback plan](RELEASE_OPERATIONS.md). [Gmail](GMAIL_SCOPE.md) is assessment only.
+- **Validation.** Type check, website and ZIP checks, 642 Node tests and ten targeted Chromium scripts passed. See [test evidence](TEST_REPORT.md). Live production was not inspected or changed.
+- **Decision.** An unverified send stays reserved. An email or editable label cannot turn it into a provider receipt. No new permissions, public recipients, hosted monitoring or mailbox access.
+- **Known limitations.** A lost upstream receipt, tab proof loss or identity change can require manual reconciliation. Public jobs remain manual unless explicitly enabled. The owner form checks used fixtures. Live owner authentication remains unverified.
+- **Blockers and next task.** Obtain separate permission for the [employer and mailbox pilots](INTEGRATION_VALIDATION.md). Validate a single non-hiring requisition and receipt against the provider's own records. Keep real data, external calls and production promotion out of this stage.
+
+## Previous phase
+
 December 30, 2026 · 0.6.38 on `careerkit/migration`, local only. The earlier 0.6.37 interactive preview remains a simulation. No production change, credentials or new scheduling work.
 
 - **Completed locally.** Added a fresh Lever posting check before an independently approved employer send, a durable employer ledger and explicit Tracker receipt lookup. Removed an early Track action that could block the approved send. Unsupported browser or employer requirements fall back to manual completion.

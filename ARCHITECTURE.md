@@ -1,5 +1,13 @@
 # Architecture
 
+## 0.6.39 · Approval, recovery and isolation
+
+The single-job browser flow stages the existing reviewed row in memory. It checks daily, per-company, interview and duplicate guards, stores any promised short-lived lookup proof, and writes the pending row plus reviewed files together before a single POST. Failure before dispatch stops this attempt. After dispatch a network, parsing or reservation conflict stays uncertain. There is no retry queue. The lookup can survive a note or follow-up edit, while a changed status, document fingerprint, job identity, date, attempt or receipt blocks reconciliation. The tab removes expired and orphaned proof entries on startup, on returning to the page, on Tracker storage events and periodically. The server independently enforces its expiry.
+
+The optional [employer pilot](integrations/lever-pilot.mjs) joins the [Lever handler and operator-controlled ledger](LEVER_INTAKE.md). It keeps route authorization, candidate checks, scanning, provider access, final dispatch approval and receipt authorization with the employer. An authorization stop before a POST can allow manual completion. An ambiguous response never enables an automatic retry. The [operations guide](RELEASE_OPERATIONS.md) covers aggregates, staging and rollback.
+
+The [Outlook worker](MAIL_PROVIDER.md) reads only a bounded selection after consent and returns sanitized message previews to the review UI. It does not give the page raw MIME or access tokens. The website holds no inbox provider configuration by default. Local import and linking remain independent of employer receipts.
+
 ## 0.6.38 · Delivery recovery and mail selection
 
 The optional [employer adapter](LEVER_INTAKE.md) combines an independently authorized form policy with a fresh, region-specific Lever posting check. A separate employer-owned [SQLite store](integrations/lever-store.mjs) can persist an exclusive posting and candidate reservation before the provider call and a unique receipt only after acceptance. A lost provider response leaves no recoverable receipt. A lost browser response after a durable write allows a read-only check. There is no automatic second send.

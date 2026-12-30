@@ -1,5 +1,13 @@
 # Privacy
 
+## 0.6.39 · Boundaries for an approved pilot
+
+An applicant approves one posting, shown answers and reviewed documents. A public listing cannot grant submission rights. The approved employer would receive those files, fields, an attempt identifier and an optional lookup proof directly. The employer can retain a private deduplication record. The Lever adapter forwards the resume and cover letter text. No website API receives this pack. The existing paired owner service is a separate exception.
+
+A receipt check carries the job and approval identifiers, attempt and proof to the same authorized employer. Never put that proof in a URL, local backup or log. The proof stays in the tab session for up to 24 hours and can disappear sooner. Delivery guards must remain effective on the employer side after browser deletion. Local deletion cannot recall an application or remove an employer record.
+
+The optional Outlook worker limits selection and message size, reduces chosen messages to plain text and clears the raw byte buffers. Garbage collection and browser storage provide no secure erasure guarantee. Saved message text, sender and subject can contain private information. Keep only selected items, use a private browser profile and revoke provider access independently. Aggregate health checks stay with the employer. No analytics, remote monitoring or new live connection was activated.
+
 ## 0.6.37 · Local development
 
 **Per-job approval.** A paired owner who approves sending shares the chosen application with the private Cloudflare service and the selected employer. An approved public intake would receive the reviewed application directly on its own origin. A Lever employer would forward the resume, letter text and selected contact details under its own agreement. No public grant is active.

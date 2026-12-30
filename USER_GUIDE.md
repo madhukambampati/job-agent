@@ -1,6 +1,6 @@
 # AspirantsForYou user guide
 
-## Applying for one job in the local 0.6.38 build
+## Applying for one job in the local 0.6.39 build
 
 Start in **Profile** with your default resume, contact details and answers. Select a job in **Jobs** and read the line under its action. The destination determines who can submit.
 
@@ -11,7 +11,7 @@ Start in **Profile** with your default resume, contact details and answers. Sele
 
 **Submission unverified** means the employer may have received your application. Look for a confirmation before taking another action. Do not send again merely because you lost the connection. A draft or a queue entry does not establish receipt.
 
-When the employer supports receipt recovery, choose **View in Tracker → Check receipt** in the same tab before editing your entry. This asks the employer to look up that attempt without sending your resume again. It can work for up to 24 hours. If no verified reference comes back, leave the record unverified. Check with the employer using the attempt reference before submitting elsewhere. Never share your resume or private records to troubleshoot a connection.
+When the employer supports receipt recovery, choose **View in Tracker → Check receipt** in the same tab. You can add a note or follow-up. Keep the application details, attempt reference and status unchanged. This asks the employer to look up that attempt without sending your resume again. It can work for up to 24 hours. If no verified reference comes back, leave the record unverified. Check with the employer using the attempt reference before submitting elsewhere. Never share your resume or private records to troubleshoot a connection.
 
 ### Bringing messages into Tracker
 
