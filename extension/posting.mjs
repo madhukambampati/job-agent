@@ -1,3 +1,5 @@
+import { knownAtsHost } from './portals.mjs';
+
 // This allowlist describes public detail pages only. It grants no permission to fill
 // forms. Discard query strings, fragments and any path that might hold an account.
 const uuid = '[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}';
@@ -51,7 +53,7 @@ export function postingAllowsForm(url, application, posting) {
     // An invalid link on a known ATS must not fall back to a generic
     // same-origin permission, which could target a different employer.
     return typeof posting==='string' && URL.canParse(posting) &&
-      !/(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|myworkdaysite\.com|smartrecruiters\.com|icims\.com)\.?$/i.test(new URL(posting).hostname);
+      !knownAtsHost(new URL(posting).hostname);
   }
   const suffix=formSuffix[source.provider];
   if (suffix===undefined || application.source!==source.origin || !URL.canParse(url)) return false;

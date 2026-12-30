@@ -220,8 +220,11 @@ export async function apply(job, again = false, confirmed = [], documents = unde
   return record;
 }
 export const listingFor = record => {
-  const saved = object(readLocal('oneTapJobs',{}))[record.id] ?? {location:'',applyUrl:record.url,countries:[]};
-  return {...saved,title:record.title,company:record.company};
+  const saved = object(readLocal('oneTapJobs',{}))[record.id];
+  // A stale local cache may supplement a cloud result, never redirect it
+  // to a different posting or supply the wrong resume name.
+  const details=saved?.applyUrl===record.url ? saved : {location:'',countries:[]};
+  return {...details,applyUrl:record.url,title:record.title,company:record.company};
 };
 export function linkJob(value, canada) {
   const target = cloudTarget(value.trim());
@@ -297,6 +300,7 @@ export async function refresh({shareTracker=true}={}) {
   for (const record of jobs) {
     if ((!record.attempted && !['submitted','unconfirmed'].includes(record.state)) || done.has(record.id)) continue;
     const job=listingFor(record);
+    if (record.key && applyTarget(record.url)?.key!==record.key) continue;
     if (recordOneTap(job,record.attempted?'unconfirmed':record.state,job.resumeName ?? '',record.updated)) { done.add(record.id); changed = true; }
   }
   if (shareTracker) await sharePast().catch(() => {});

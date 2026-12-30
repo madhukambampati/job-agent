@@ -1,21 +1,24 @@
 # Desktop extension compatibility
 
-**0.6.25 local build** · On exact, permitted Greenhouse, Lever and Ashby routes, toolbar **Apply** can start a local application from the employer page itself. A matching reviewed pack opens a field preview. Approving the selected fields and files is a separate disclosure. Check the form and submit on the employer’s site. Controlled Chromium tests cover these flows. No live tenant or arbitrary job board is certified. Workday, SmartRecruiters, iCIMS, LinkedIn Easy Apply and other unsupported sites require manual completion.
+**0.6.35 local build** · On exact, permitted Greenhouse, Lever and Ashby routes, toolbar **Apply** can start a local application from the employer page itself. A matching reviewed pack opens a field preview. Approving the selected fields and files is a separate disclosure. Check the form and submit on the employer’s site. Controlled Chromium tests cover these flows. No live tenant or arbitrary job board is certified. Workday, SmartRecruiters, iCIMS, LinkedIn Easy Apply and other unsupported sites require manual completion.
 
 The independent [website form integration](EMPLOYER_FORM.md) needs a cooperating employer and its own separate approval. No live origins are enabled. Merely linking to a recognized ATS cannot activate it.
 
 **Website on phone and desktop.** For an eligible public Greenhouse listing, **Load from Greenhouse** requests just that description after disclosure. This separate website feature requires a current supported link, a matching public response and browser permission for the cross-origin read. No extension is required for that lookup. See [source limits](JOB_SOURCES.md).
 
-**All six portals are labelled Prepare only.** The Chromium tests use synthetic applicants and intercepted pages. They do not validate any live employer, delivery, permission to automate or mobile extension support. A recognized job URL and a supported public description are separate checks. Public text capture requires a one-time user action and recognizable visible content. A missing or ambiguous description needs manual review.
+**Public applicants submit on the employer site.** The Chromium tests use synthetic applicants and intercepted pages. They do not validate any live employer, delivery, permission to automate or mobile extension support. A recognized job URL and a supported public description are separate checks. Public text capture requires a one-time user action and recognizable visible content. A missing or ambiguous description needs manual review.
 
 | Portal | Discovery and public posting capture | Form, attachments and screening | Submission and confirmation |
 | --- | --- | --- | --- |
-| Greenhouse | Eligible feed metadata or a known board and numeric job path | Reviewed fields, two DOCX files and exact answers on a controlled job form | Applicant submits on the portal. Same-document receipt fixture. Current public pages have no form element, so record the outcome manually |
+| Greenhouse | Eligible feed metadata or a known board and numeric job path | Reviewed fields, two DOCX files and exact answers on a controlled job form | Applicant submits on the portal. Same-document receipt fixture. Without a recognizable form and receipt, record the outcome manually |
 | Lever | Eligible feed metadata or a supported tenant and UUID path | Controlled `/apply` form, reviewed fields, two DOCX files and exact answers | Applicant submits on the portal. Same-document receipt fixture |
 | Ashby | Eligible feed metadata or a tenant and UUID path, including dotted tenants | Controlled `/application` form, reviewed fields, two DOCX files and exact answers | Applicant submits on the portal. Same-document receipt fixture |
 | Workday | Selected public `*.wdN.myworkdayjobs.com` paths with a site, job and requisition. No tenant crawler | Manual on real sites. Offline fixtures cover individual information, experience, upload and screening steps | Applicant handles the account, code, final review and submission. Record the observed result manually |
 | SmartRecruiters | Eligible StoreSignal metadata, permitted JobTech links with reviewed tenant identity, or `jobs.smartrecruiters.com/<tenant>/<numeric-id>[-title]` | Manual on real sites. Field, upload and screening adapters run on reserved test fixtures only | Applicant submits and records the observed result manually |
 | iCIMS | Selected public `careers-<tenant>` or `jobs-<tenant>` hosts on `icims.com` with `/jobs/<id>/<slug>/job`. No crawler | Manual on real sites. Field, upload and screening adapters run on reserved test fixtures only | Applicant submits and records the observed result manually |
+| Pinpoint including lifeatvena.com | Strict, independently checked outbound routes only | Blank employer form. Copy details and attach your files manually | Applicant submits and records the result manually. No autofill, receipt reader or authorized integration |
+
+Keep the original Apply tab open for **Review result in Apply**. A controlled same-document submission with a new visible success marker for the expected job after the original form disappears can produce an observed result. Redirects, new tabs, custom form controls and unfamiliar receipts can prevent detection. Tracker distinguishes self-reported confirmation from an extension observation. The separate private Greenhouse and Ashby service requires owner authorization and has only simulated submission evidence.
 
 ## Where application data can go
 

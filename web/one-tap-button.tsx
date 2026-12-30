@@ -2,9 +2,11 @@ import React,{useEffect,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Check,Zap} from 'lucide-react';
 import {isFollowedOpening,stillCurrent} from './lib/followed-openings.mjs';
 import {isExpired} from './lib/jobs.mjs';
-import {appliedBefore,apply,applyLabel,cancel,cloudTarget,manualForm,oneTapKey,pastListeners,recordFor,setupReady} from './lib/one-tap.mjs';
+import {appliedBefore,apply,applyLabel,cancel,cloudTarget,oneTapKey,pastListeners,recordFor,setupReady} from './lib/one-tap.mjs';
 import {rememberTap} from './lib/pending-tap.mjs';
 import {useTapResults,checkResults,showAccepted} from './use-tap-results';
+import {bridgeStatus} from './use-employer';
+import {connectedJob} from '../extension/direct.mjs';
 import {jobRoute} from './lib/job-route.mjs';
 import './decision-action.css';
 import {discardReview} from './lib/reviewed-send.mjs';
@@ -36,11 +38,14 @@ export function JobAction({job,notice,changed,prepare,disabled,detail=false,reco
     <button type="button" className={link?'optional-docs':kind} disabled={disabled} onClick={prepare}>
       Prepare documents <ArrowRight size={15}/></button>
   </div>;
+  const assisted=job.directEmployer && link?.kind==='form' && connectedJob(job.applyUrl)?.form===link.url;
+  const manual=link?.portal==='Pinpoint' ? 'Pinpoint · Manual only. Opens a blank form. Attach your files and submit there.'
+    : 'Apply manually on '+link?.portal+'.'+(assisted?' Desktop Chrome can help with a connected extension.':'');
   return <div className="decision-action manual-action">
     <button type="button" aria-haspopup="dialog" className={kind} disabled={disabled} onClick={prepare}>
       {disabled?'Opening…':'Apply'} <ArrowRight size={16}/></button>
-    <small>{manualForm(job) ? 'Apply manually on '+link?.portal+'. The extension can help on supported forms.'
-      : 'Review here. Submit on '+link?.portal+'.'}</small>
+    <small>{assisted && bridgeStatus()==='ready'
+      ? 'Chrome autofill available for compatible fields. You review and submit on '+link.portal+'.' : manual}</small>
     {link&&<a className="optional-docs" href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ArrowUpRight size={15}/></a>}
   </div>;
 }

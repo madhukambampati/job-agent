@@ -235,7 +235,7 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
     {!auto && <>
     <div className="sky-banner compact apply-banner">
       <h1>Apply</h1>
-      <p>Choose Apply on a saved or recent job to use your profile and default resume. Review queue only prepares drafts. You finish on the employer’s form.</p>
+      <p>Start with Apply on a job. Check your documents and answers, then submit on the employer’s form. Review queue only prepares drafts.</p>
     </div>
     <div className="pilot-summary">{modes}</div>
     <ProfilePreferences/>
@@ -251,8 +251,8 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
         <details className="panel apply-option auto-install">
           <summary><Puzzle size={19}/> Desktop autofill <small>Optional</small><ChevronDown size={17}/></summary>
           <p className="muted">On desktop Chrome, unzip the file. Open <code>chrome://extensions</code>, enable Developer mode and choose Load unpacked. Select the extracted folder.</p>
-          <p className="muted">For direct jobs, reload this page after installation. Where available, choose Continue with AspirantsForYou after review. For manual transfers, expand Desktop extension and choose Share with extension. In the popup, choose Import from AspirantsForYou, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
-          <p className="muted">On a permitted form, open the extension, answer any missing questions and choose Approve and fill. Check the fields and files, submit on the employer’s site, then reopen the toolbar to check for a receipt.</p>
+          <p className="muted">For direct jobs, reload this page after installation. On supported Greenhouse, Lever and Ashby forms choose Open form with extension after review. For manual transfers, expand Desktop extension and choose Share with extension. In the popup, choose Import from AspirantsForYou, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
+          <p className="muted">On a permitted form, open the extension, answer any missing questions and choose Approve and fill. Check the fields and files, submit on the employer’s site, then reopen the toolbar to check for a receipt. Choose Review result in Apply when offered and confirm before updating Tracker.</p>
           <a href="/aspirantsforyou-extension.zip" download><Download size={16}/> Download extension ZIP</a>
           <ExtensionIntegrity/>
         </details>

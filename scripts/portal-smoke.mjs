@@ -1,4 +1,4 @@
-// Native toolbar, activeTab and isolated-world scripts on intercepted .test
+// Native toolbar, activeTab and isolated-world scripts on intercepted
 // fixtures only. No real ATS page is contacted or application transmitted.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -110,7 +110,7 @@ try {
   await writeFile(join(directory,'generated/site.js'),"export const siteOrigin='http://127.0.0.1:4173';");
   context = await chromium.launchPersistentContext(folder,{
     channel:'chromium',ignoreDefaultArgs:['--disable-extensions'],executablePath:process.env.CAREERKIT_CHROMIUM || undefined,
-    args:['--enable-unsafe-extension-debugging','--disable-extensions-except='+directory,'--load-extension='+directory],
+    args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND','--enable-unsafe-extension-debugging','--disable-extensions-except='+directory,'--load-extension='+directory],
   });
   context.setDefaultTimeout(10_000);
   const routes = new Map(all.map(row => [fixtureUrl(row),fixture(row)]));
@@ -320,19 +320,18 @@ try {
   assert.equal(await tracker.evaluate(() => window.receipts.length),1);
   await tracker.close();
 
-  // Real Workday routes stay manual. Offer one-value copy buttons without
-  // reading the page. Other portals and an empty profile offer none.
+  // Manual routes offer one-value copy buttons without reading the page.
   const workdayUrl='https://fixture.wd5.myworkdayjobs.com/en-US/careers/job/Toronto/QA_1/apply';
   routes.set(workdayUrl,'<title>Manual</title><form><input name="email"></form>');
   const manual = await context.newPage();
   await manual.goto(workdayUrl);
   await manual.bringToFront();
-  const openManual = async () => {
+  const openManual = async (url=workdayUrl, provider='Workday') => {
     await settings.evaluate(() => chrome.extension.getViews({type:'popup'}).forEach(view => view.close()));
     await settings.waitForFunction(() => !chrome.extension.getViews({type:'popup'}).length);
     const {targetInfos:tabs} = await cdp.send('Target.getTargets',{filter:[{type:'tab'}]});
-    await cdp.send('Extensions.triggerAction',{id,targetId:tabs.find(target => target.url === workdayUrl).targetId});
-    await settings.waitForFunction(() => chrome.extension.getViews({type:'popup'})[0]?.document.querySelector('#unsupported')?.textContent.includes('Workday'));
+    await cdp.send('Extensions.triggerAction',{id,targetId:tabs.find(target => target.url === url).targetId});
+    await settings.waitForFunction(name => chrome.extension.getViews({type:'popup'})[0]?.document.querySelector('#unsupported')?.textContent.includes(name),provider);
     return settings.evaluateHandle(() => chrome.extension.getViews({type:'popup'})[0].document);
   };
   const savedProfile = await settings.evaluate(async () => (await chrome.storage.local.get('profile')).profile ?? null);
@@ -342,6 +341,35 @@ try {
     [false,'Copy First name','Copy Email']);
   assert.doesNotMatch(await copyPopup.evaluate(doc => doc.querySelector('#copy-details').textContent),/fixture@example/);
   assert.equal(await manual.locator('input').inputValue(),'');
+
+  const pinpoint='https://fixture.pinpointhq.com/en/postings/11111111-2222-4333-8444-555555555555';
+  const beforeManual=await queue();
+  for (const suffix of ['/applications/new','', '/applications/new?redirect=elsewhere']) {
+    const target=pinpoint+suffix;
+    routes.set(target,'<title>Manual fixture</title><form><input name="email"></form>');
+    await manual.goto(target);
+    await manual.bringToFront();
+    copyPopup=await openManual(target,'Pinpoint');
+    assert.equal(await copyPopup.evaluate(doc=>doc.querySelector('#unsupported').hidden),false);
+    assert.equal(await copyPopup.evaluate(doc=>['scan','employer-selection','assist','public-job','outcome','receipt']
+      .every(id=>doc.getElementById(id).hidden)),true);
+    assert.equal(await copyPopup.evaluate(doc=>doc.querySelector('#copy-details').hidden),suffix!=='/applications/new');
+    if (suffix==='/applications/new') {
+      assert.match(await copyPopup.evaluate(doc=>doc.querySelector('#unsupported').textContent),/cannot fill, send or verify/);
+      // Intercept the local clipboard inside the test popup. Do not touch
+      // the device's clipboard or any part of the employer form.
+      assert.deepEqual(await copyPopup.evaluate(async doc=>{
+        const values=[];
+        Object.defineProperty(doc.defaultView.navigator,'clipboard',{value:{writeText:value=>values.push(value)}});
+        await doc.querySelector('#copy-list button').onclick();
+        return values;
+      }),['Synthetic']);
+    }
+    assert.equal(await manual.locator('input').inputValue(),'');
+  }
+  assert.deepEqual(await queue(),beforeManual);
+  await manual.goto(workdayUrl);
+  await manual.bringToFront();
   await settings.evaluate(() => chrome.storage.local.remove('profile'));
   copyPopup = await openManual();
   assert.equal(await copyPopup.evaluate(doc => doc.querySelector('#copy-details').hidden),true);

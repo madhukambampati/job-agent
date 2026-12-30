@@ -1,16 +1,18 @@
+import {firstTrackerDate,lastTrackerDate,validTrackerDate,checkedPack,outcomeUpdates} from './lib/outcome-updates.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Columns3, Copy, Download, List, MapPin, Pencil, Plus, Search, X } from 'lucide-react';
 import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { Brand } from './brand';
-import { applyLabel,groupOf } from './lib/one-tap.mjs';
+import { applyLabel,applyTarget,groupOf } from './lib/one-tap.mjs';
 import { useTapResults } from './use-tap-results';
+import { sendStatus, trackerEvidence } from './lib/send-status.mjs';
 import { upcomingEvents } from './lib/insights.mjs';
 import { safeHttps } from './lib/jobs.mjs';
 import { getCalendarMonth, localDateKey } from './lib/calendar.mjs';
 import { bankFields, progressDetails, validatePack } from './lib/records.mjs';
 import {
   applicationUrlLimit, trackerStatuses as statuses, timelineKinds, validateTimeline, readTimeline,
-  withTrackerEvent, progressUpdate, canonicalJobUrl, canReceiveOutcome, clearProgressFields, outstandingReview,
+  withTrackerEvent, progressUpdate, canonicalJobUrl, outstandingReview, recordReportedOutcome,
 } from './lib/track-job.mjs';
 import { resumeLabel } from '../extension/resume-name.mjs';
 import { employerPath, listingPath } from './lib/employer-path.mjs';
@@ -22,15 +24,7 @@ import './tracker.css';
 const registry=validatePartners(partners,fixture);
 
 const dateFields = ['date','interview','followup'];
-const firstTrackerDate = '1900-01-01';
-const lastTrackerDate = '2100-12-31';
 const dateHelp = 'Use a date with a four-digit year from 1900 to 2100.';
-function validTrackerDate(value: string) {
-  if (!value) return true;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < firstTrackerDate || value > lastTrackerDate) return false;
-  const date = new Date(value);
-  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
-}
 const blank = { title:'', company:'', country:'', url:'', resume:'', date:'', interview:'', followup:'', notes:'', status:'Saved', score:'', sponsorship:'', recruiter:'', offer:'',
   source:'',salary:'',method:'',failureReason:'',nextAction:'',receipt:'' };
 const labels = { title:'Job title', company:'Company', country:'Country', url:'Application link', resume:'Resume version', date:'Application date', interview:'Interview date', followup:'Follow-up date', notes:'Notes', status:'Status', score:'Estimated match (%)', sponsorship:'Visa sponsorship', recruiter:'Recruiter contact', offer:'Offer details',
@@ -63,13 +57,6 @@ function Timeline({item}:{item:Application}) {
   </details>;
 }
 
-function checkedPack(item:Application) {
-  const pack = validatePack(item.pack);
-  if (pack && (pack.title !== item.title || pack.company !== item.company ||
-      safeHttps(pack.sourceUrl) !== safeHttps(item.url))) throw new Error('Different application.');
-  return pack;
-}
-
 // Export the frozen copy, even when the default resume has since changed.
 function ReviewedFiles({pack,kind}:{pack:Pack,kind:'resume'|'letter'}) {
   const [busy,setBusy]=useState(false);
@@ -99,13 +86,26 @@ function canReopen(item:Application) {
   return outstandingReview(item) && !item.timeline?.some(event=>['Applied','Submission unverified'].includes(event.status));
 }
 
+// A verification step or a failed fill can still be completed by hand.
+// Only resume the exact open review, never an uncertain submission.
+const canContinue=(item:Application)=>item.status==='Ready for review' ||
+  !!(item.pack && ['Failed','Human verification required'].includes(item.status) && canReopen(item));
+
 // A tracker row keeps the reviewed URL. Never honor extra feed or command
 // fields injected into a restored record.
 function trackedPosting({title,company,source,url}:Application) {
   return {title,company,source,url};
 }
 
-function ReadyActions({item}:{item:Application}) {
+type Report = (item:Application,report:'confirmed'|'unverified')=>void;
+
+type OwnerJob={id:string,key:string,title:string,company:string,url:string,state:string,laptop?:boolean};
+function Evidence({item,owner}:{item:Application,owner?:OwnerJob}) {
+  const text=owner ? sendStatus(owner) : trackerEvidence(item);
+  return text ? <span className="tr-meta">{text}</span> : null;
+}
+
+function ReadyActions({item,report}:{item:Application,report:Report}) {
   const [copyMessage,setCopyMessage]=useState('');
   let pack;
   try { pack=checkedPack(item); }
@@ -121,16 +121,27 @@ function ReadyActions({item}:{item:Application}) {
       setCopyMessage('Copied. Search on the company’s careers page.');
     } catch { setCopyMessage('Select and copy the job title and company above.'); }
   }
+  const started=item.timeline?.some(event=>event.kind==='progress');
   return <div className="tr-ready">
     {route ? <>
-      <small>No submission recorded. {route.kind==='listing'?'Follow the listing to the employer’s form.':'Finish on '+route.portal+'.'}</small>
+      <small>No submission recorded. {started?'Check the original tab first. A new form may be blank.'
+        : route.kind==='listing'?'Follow the listing to the employer’s form.':'Finish on '+route.portal+'. This link opens the page without filling it.'}</small>
       <a className="primary" href={route.url} target="_blank" rel="noopener noreferrer">{route.label}<ArrowUpRight size={16} aria-hidden/></a>
     </> : <>
       <small>No submission recorded. Find this role on the company’s careers page.</small>
       <button type="button" onClick={()=>void copyRole()}><Copy size={15} aria-hidden/>Copy title and company</button>
       {copyMessage && <small role="status">{copyMessage}</small>}
     </>}
-    {pack && <ReviewedFiles pack={pack} kind="resume"/>}
+    {pack && <>
+      <ReviewedFiles pack={pack} kind="resume"/>
+      <ReviewedFiles pack={pack} kind="letter"/>
+      <details className="tr-report">
+        <summary>Already submitted?</summary>
+        <small>Only after submitting on the employer’s site. This records your report and sends nothing.</small>
+        <button type="button" onClick={()=>report(item,'confirmed')}>I received confirmation</button>
+        <button type="button" onClick={()=>report(item,'unverified')}>I submitted without confirmation</button>
+      </details>
+    </>}
   </div>;
 }
 
@@ -172,62 +183,14 @@ function ReviewedApplication({item}:{item:Application}) {
   </details>;
 }
 
-// Legacy outcomes can only update an unbound row. A reviewed application
-// needs the matching extension job ID and the corresponding review details.
-// Imported documents are never allowed to overwrite the applicant's copy.
-function outcomeUpdates(records:Application[], backup:any) {
-  if (backup?.version !== 1 || backup.kind !== 'careerkit-extension-outcomes' ||
-      !Array.isArray(backup.outcomes) || backup.outcomes.length > 300) throw new Error();
-  const next = [...records];
-  const seen = new Set<number>();
-  let confirmations = 0;
-  for (const outcome of backup.outcomes) {
-    const {title,company,status,url,jobId,confirmation,at} = outcome;
-    const link = safeHttps(url);
-    if (typeof url !== 'string' || !link || typeof title !== 'string' || !title.trim() ||
-        !['confirmed','unverified'].includes(status)) throw new Error();
-    const index = next.findIndex(item=>item.url && safeHttps(item.url) === link);
-    if (index < 0) continue;
-    const item = next[index];
-    if (title !== item.title || (company !== undefined && company !== item.company) ||
-        !canReceiveOutcome(item,at)) continue;
-    const pack = checkedPack(item);
-    if (jobId !== pack?.jobId || pack?.confirmation) continue;
-    const confirmed = status === 'confirmed';
-    let date = item.date;
-    let reviewed = pack;
-    // A status string alone is never a receipt, even for a legacy file.
-    if (confirmed || pack || at !== undefined || confirmation !== undefined) {
-      if (typeof at !== 'string' || !Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at ||
-          confirmed !== (confirmation !== undefined) ||
-          (confirmed && (confirmation?.at !== at || !['observed','applicant'].includes(confirmation.kind)))) throw new Error();
-      date ||= localDateKey(new Date(at));
-      if (!validTrackerDate(date)) throw new Error();
-    }
-    if (pack) {
-      if (company !== pack.company || !jobId) continue;
-      const fields = ['template','resumeVersion','resumeText','letterText'];
-      if (fields.some(field=>outcome[field] !== undefined && outcome[field] !== pack[field])) continue;
-      if (Date.parse(at) < Date.parse(pack.at)) continue;
-      reviewed = validatePack({...pack,confirmation});
-    }
-    if (!confirmed && item.status==='Submission unverified' && item.date===date) continue;
-    if (seen.has(index)) throw new Error();
-    seen.add(index);
-    if (confirmed) confirmations++;
-    next[index] = withTrackerEvent({...clearProgressFields(item),date,...(reviewed && {pack:reviewed}),status:confirmed ? 'Applied' : 'Submission unverified'},'extension');
-  }
-  return {next,matches:seen.size,confirmations};
-}
-
 const trackerViews = [['Board',Columns3],['List',List],['Calendar',CalendarDays]] as const;
 
 function shortDate(date:string) {
   return new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
 }
 
-function BoardCard({item,edit}:{item:Application,edit:()=>void}) {
-  const review=item.status==='Ready for review';
+function BoardCard({item,edit,report,owner}:{item:Application,edit:()=>void,report:Report,owner?:OwnerJob}) {
+  const review=canContinue(item) && !owner;
   const interview=item.status==='Interview scheduled' && item.interview && validTrackerDate(item.interview);
   return <div><button className="tr-card" onClick={edit}>
     <span className="tr-company"><Brand company={item.company}/>{item.company}<Pencil size={15}/></span>
@@ -237,14 +200,25 @@ function BoardCard({item,edit}:{item:Application,edit:()=>void}) {
       : item.status==='Applied' && item.date && validTrackerDate(item.date)
         ? <span className="tr-score"><Check size={16}/>Applied {shortDate(item.date)}</span>
         : item.score && <span className="tr-score" title="Estimated resume match"><Check size={16}/>{item.score}% match</span>}
+    <Evidence item={item} owner={owner}/>
     {item.nextAction && <span className="tr-meta">Next · {item.nextAction}</span>}
     {review && <span className="tr-meta">Review details</span>}
-  </button>{review && <ReadyActions item={item}/>}</div>;
+  </button>{review && <ReadyActions item={item} report={report}/>}</div>;
 }
 
 export default function Tracker() {
   const [records,setRecords] = useState(readApplications);
   const results=useTapResults(true);
+  // Pending, blocked and failed cloud attempts are separate from saved
+  // reviews. Never offer a second form for a job the service is handling.
+  const jobs:OwnerJob[]=results.jobs ?? [];
+  const owners=new Map(jobs.filter(job=>job.key && applyTarget(job.url)?.key===job.key).map(job=>[job.key,job]));
+  const ownerFor=(item:Application)=>{
+    const job=owners.get(applyTarget(item.url)?.key ?? '');
+    return job?.title===item.title && job?.company===item.company ? job : undefined;
+  };
+  const displayed=new Set(records.map(item=>ownerFor(item)?.id));
+  const activity=jobs.filter(job=>!displayed.has(job.id));
   const count=(group:string)=>results.jobs?.filter(job=>groupOf(job)===group).length??0;
   const progress=count('progress'), needs=count('needs'), failed=count('failed');
   useEffect(()=>{
@@ -346,6 +320,18 @@ export default function Tracker() {
       document.removeEventListener('careerkit:receipt',receive);
     };
   },[]);
+  const report:Report=(item,outcome)=>{
+    const latest=readApplications();
+    const current=latest.filter(row=>row.id===item.id);
+    if (current.length!==1 || !item.pack?.jobId || !canReopen(item) ||
+        JSON.stringify(current[0])!==JSON.stringify(item) ||
+        !recordReportedOutcome(item.url,outcome,item.pack.jobId)) {
+      setMessage('Couldn’t save this report. Check the latest record and browser storage first.');
+    } else {
+      setMessage(item.title+' · '+(outcome==='confirmed'?'Recorded your confirmation.':'Submission unverified. Check for a receipt before trying again.'));
+    }
+    setRecords(readApplications());
+  };
   function resetFilters() { setQuery(''); setStatus(''); }
   function editor(item?:Application) {
     opened.current=item;
@@ -429,6 +415,13 @@ export default function Tracker() {
         {!!needs&&<a href="/one-tap/#needs">{needs} {needs===1?'needs':'need'} your attention</a>}
         {!!failed&&<a href="/one-tap/#failed">{failed} failed</a>}
       </div>}
+    {!results.error && !!activity.length && <section aria-label="Recent Apply activity" className="tr-cloud">
+      {activity.slice(0,3).map(job=><a key={job.id} href="/one-tap/#applications">
+        <strong>{job.title} · {job.company}</strong>
+        <span>{sendStatus(job)} <ArrowRight size={15} aria-hidden/></span>
+      </a>)}
+      {activity.length>3 && <a href="/one-tap/#applications">View all Apply activity</a>}
+    </section>}
     <div className="tr-filters">
       <div className="tr-views">{trackerViews.map(([value,Icon]) => <button key={value} aria-pressed={view === value} onClick={() => setView(value)}>
         <Icon size={17}/>{value}
@@ -438,27 +431,27 @@ export default function Tracker() {
       <button className="primary" onClick={() => editor()}><Plus size={18}/> Add application</button>
     </div>
     {!!due.length && <aside className="tr-due"><strong>Due today</strong>{due.map(({kind,item}) => <button key={kind+item.id} onClick={() => editor(item)}>{kind} · {item.title}</button>)}</aside>}
-    {!visible.length && view !== 'Calendar' && <div className="tr-empty"><ClipboardList size={30}/>
+    {!visible.length && (records.length>0 || !activity.length) && view !== 'Calendar' && <div className="tr-empty"><ClipboardList size={30}/>
       {records.length ? <><h2>No matching applications</h2><button onClick={resetFilters}>Clear filters</button></>
        : <><h2>No applications yet</h2><p>Add an application here or track a role from Jobs.</p>
          <a href="/jobs/">Find jobs <ArrowRight size={16}/></a></>}</div>}
     {!!visible.length && view === 'List' && <div className="tracker-table"><table aria-label="Applications">
       <thead><tr><th>Job title</th><th>Company</th><th>Status</th><th title="Estimated resume-to-job match">Match</th><th>Follow-up</th><th>Actions</th></tr></thead>
-      <tbody>{visible.map(item => <tr key={item.id} className={item.status==='Ready for review'?'tr-pending':undefined}>
+      <tbody>{visible.map(item => <tr key={item.id} className={canContinue(item) && !ownerFor(item)?'tr-pending':undefined}>
         <td><strong>{item.title}</strong>{item.source && <small className="tr-meta">{item.source}</small>}</td><td>{item.company}</td>
-        <td><span className="tr-badge">{item.status}</span>{item.nextAction && <small className="tr-meta">Next · {item.nextAction}</small>}</td>
+        <td><span className="tr-badge">{item.status}</span><Evidence item={item} owner={ownerFor(item)}/>{item.nextAction && <small className="tr-meta">Next · {item.nextAction}</small>}</td>
         <td><span className="tr-mobile">Match </span>{item.score ? item.score + '%' : '—'}</td>
         <td><span className="tr-mobile">Follow-up </span>{item.followup || '—'}</td>
         <td>
           <button onClick={() => editor(item)}><Pencil size={14}/> Edit</button>
-          {item.status==='Ready for review' && <ReadyActions item={item}/>}
+          {canContinue(item) && !ownerFor(item) && <ReadyActions item={item} report={report}/>}
         </td>
       </tr>)}</tbody></table></div>}
     {view === 'Board' && <div className="tr-board">{statuses.map(value => {
       const group = visible.filter(item => item.status === value);
       return group.length ? <section key={value} data-stage={value}>
         <h2>{value}<small>{group.length}</small></h2>
-        {group.map(item=><BoardCard key={item.id} item={item} edit={()=>editor(item)}/>)}
+        {group.map(item=><BoardCard key={item.id} item={item} edit={()=>editor(item)} report={report} owner={ownerFor(item)}/>)}
       </section> : null;
     })}</div>}
     {view === 'Calendar' && <div className="tr-month">

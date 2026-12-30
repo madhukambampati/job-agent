@@ -216,8 +216,10 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   await bank.getByLabel('Reusable screening answers').fill(question+' | '+answer);
   await bank.getByRole('button',{name:'Save answers'}).click();
   await bank.getByRole('status').waitFor();
-  if (provider==='Lever') {
-    // Reproduce the Canada SDET flow from a metadata-only Autopilot job.
+  const viaQueue=provider==='Ashby';
+  const returnHere=provider==='Lever';
+  if (viaQueue) {
+    // Keep coverage for a metadata-only review queue job.
     // The form is still unreachable until the user reviews a prepared pack.
     await site.goto(base+'/autopilot/');
     await site.getByRole('combobox',{name:'Country',exact:true}).selectOption('canada');
@@ -235,16 +237,17 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
     await start.getByRole('button',{name:'Paste resume'}).click();
     await start.getByLabel('Paste resume text').fill(resume);
     await start.getByRole('button',{name:'Use this resume'}).click();
-    await site.locator('article.job').getByLabel('More job actions').click();
-    await site.locator('article.job').getByRole('button',{name:'Prepare documents',exact:true}).click();
+    const card=site.locator('article.job').filter({hasText:title});
+    await card.getByText(/Chrome autofill available/).waitFor();
+    await card.getByRole('button',{name:'Apply',exact:true}).click();
   }
   const dialog=site.getByRole('dialog');
-  if (provider!=='Lever') {
+  if (!viaQueue) {
     // A title-only draft must be ready locally before asking for more text.
     await dialog.getByRole('region',{name:'Role-based drafts'}).waitFor();
     assert.ok((await dialog.getByRole('textbox',{name:'Resume draft',exact:true}).inputValue()).includes(marker));
     assert.ok((await dialog.getByRole('textbox',{name:'Cover letter',exact:true}).inputValue()).includes(company));
-    await dialog.getByRole('button',{name:'Change resume or job description'}).click();
+    assert.equal(await dialog.locator('#careerkit-read-job').count(),1);
   }
   const readJob=dialog.locator('#careerkit-read-job');
   await readJob.waitFor();
@@ -293,7 +296,7 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   // contents. Sensitive questions are never included in this preview.
   const preview=dialog.getByRole('region',{name:'Application preview'});
   await dialog.getByRole('button',{name:'Step 3 · Preview'}).click();
-  await dialog.getByRole('button',{name:'With extension',exact:true}).click();
+  assert.equal(await dialog.getByRole('button',{name:'With extension',exact:true}).getAttribute('aria-pressed'),'true');
   assert.equal(await preview.locator('dl').count(),0);
   assert.ok((await preview.innerText()).includes(new URL(application).hostname));
   assert.deepEqual((await preview.locator('summary').allTextContents()).map(t=>t.trim()),['Resume.docx · classic','Cover-Letter.docx · classic']);
@@ -375,11 +378,12 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   assert.equal(await form.evaluate(()=>window.submissions),0);
   await assist.click('#apply');
   await assist.wait('Select the entries');
+  await dialog.getByText(/Check the proposed fields/).waitFor();
   assert.deepEqual(await assist.popup.evaluate(doc=>Array.from(doc.querySelector('#version').options,o=>o.value)),['tailored','']);
   assert.equal(await assist.popup.evaluate(doc=>doc.querySelector('#destination').textContent),new URL(application).origin);
   const selections=await assist.popup.evaluate(doc=>Array.from(doc.querySelectorAll('#plan input:checked'),input=>input.parentElement.textContent));
   assert.equal(selections.length,5);
-  for (const value of [name,email,answer,'Tailored Resume.docx','Cover-Letter.docx']) assert.ok(selections.some(label=>label.includes(value)));
+  for (const value of [name,email,answer,'Resume.docx','Cover-Letter.docx']) assert.ok(selections.some(label=>label.includes(value)));
   assert.ok(await assist.popup.evaluate(doc=>doc.querySelector('#share-notice').checkVisibility() && doc.querySelector('#fill').textContent==='Approve and fill'));
   assert.equal(await form.locator('[name=email]').inputValue(),'');
   assert.equal(await form.locator('[name=project]').inputValue(),'');
@@ -388,6 +392,7 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   assert.equal(await form.evaluate(()=>window.submissions),0);
   await assist.click('#fill');
   await assist.wait('Filled 5 of 5');
+  await dialog.getByText(/Extension reported a fill/).waitFor();
   const overlay=form.locator('#careerkit-review-summary');
   await overlay.waitFor({state:'visible'});
   assert.equal(await form.locator('[name=name]').inputValue(),name);
@@ -413,24 +418,33 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   // The work authorization question stays manual. An approved progress
   // update must record the outstanding step without claiming submission.
   await site.bringToFront();
-  // Keep one original review open to verify that approved Tracker writes
-  // propagate across tabs without giving the review a receipt listener.
-  if (provider==='Greenhouse') {
-    trackerPage=await context.newPage();
-    await trackerPage.goto(base+'/application-tracker/');
-  } else await dialog.getByRole('link',{name:/In Tracker/}).click();
-  await trackerPage.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
-  await sendToTracker();
-  await site.waitForFunction(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0].timeline?.at(-1)?.kind==='progress');
-  if (trackerPage!==site) {
-    await dialog.getByText(/Filled with manual steps remaining/).waitFor();
-    assert.equal(await dialog.getByRole('button',{name:'Save outcome'}).count(),1);
+  // Lever stays in Apply. Greenhouse tests cross-tab updates. Ashby
+  // tests the existing standalone Tracker import after leaving Apply.
+  let progress;
+  if (returnHere) {
+    assert.equal((await records())[0].status,'Ready for review');
+    assert.equal(await site.evaluate(()=>document.dispatchEvent(new CustomEvent('careerkit:receipt',
+      {cancelable:true,detail:'{"kind":"careerkit-extension-outcomes","outcomes":[{"status":"confirmed"}]}'}))),true);
+    assert.equal(await dialog.getByRole('region',{name:'Review extension result'}).count(),0);
+  } else {
+    if (provider==='Greenhouse') {
+      trackerPage=await context.newPage();
+      await trackerPage.goto(base+'/application-tracker/');
+    } else await dialog.getByRole('link',{name:/In Tracker/}).click();
+    await trackerPage.getByRole('heading',{name:'Tracker',exact:true}).waitFor();
+    await sendToTracker();
+    await site.waitForFunction(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0].timeline?.at(-1)?.kind==='progress');
+    if (trackerPage!==site) {
+      await dialog.getByText(/Filled with manual steps remaining/).waitFor();
+      assert.equal(await dialog.getByRole('button',{name:'Save outcome'}).count(),1);
+    }
+    const [interim]=await records();
+    progress=interim.timeline.at(-1);
+    assert.equal(interim.status,'Ready for review');
+    assert.equal(interim.pack.confirmation,undefined);
+    assert.deepEqual(progress,{kind:'progress',at:progress.at,reason:'manual',portal:provider.toLowerCase(),status:'Ready for review'});
+    await dismiss();
   }
-  const [interim]=await records(), progress=interim.timeline.at(-1);
-  assert.equal(interim.status,'Ready for review');
-  assert.equal(interim.pack.confirmation,undefined);
-  assert.deepEqual(progress,{kind:'progress',at:progress.at,reason:'manual',portal:provider.toLowerCase(),status:'Ready for review'});
-  await dismiss();
   await form.bringToFront();
   assert.equal(await form.evaluate(()=>window.submissions),0);
   await form.getByRole('button',{name:'Submit test'}).click();
@@ -439,11 +453,21 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   assert.equal(await form.evaluate(()=>window.submissions),1);
   const outcome=await toolbar(form,'#outcome');
   await controls.waitForFunction(doc=>doc.querySelector('#outcome-state').textContent.includes('Matching portal receipt observed'),outcome.popup);
-  await dismiss();
   assert.equal((await records())[0].status,'Ready for review');
-  await sendToTracker();
+  if (returnHere) {
+    await controls.waitForFunction(doc=>doc.querySelector('#return-receipt').checkVisibility(),outcome.popup);
+    await outcome.click('#return-receipt');
+    const result=dialog.getByRole('region',{name:'Review extension result'});
+    await result.getByText('Extension found a matching receipt').waitFor();
+    await site.waitForFunction(()=>document.visibilityState==='visible' && document.hasFocus());
+    assert.equal((await records())[0].status,'Ready for review','preview does not write the result');
+    await result.getByRole('button',{name:'Record Applied in Tracker'}).click();
+  } else {
+    await dismiss();
+    await sendToTracker();
+  }
   await site.waitForFunction(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0].status==='Applied');
-  if (trackerPage!==site) {
+  if (returnHere || trackerPage!==site) {
     await dialog.getByText('Tracker received a matching submission receipt.').waitFor();
     assert.equal(await dialog.getByRole('button',{name:'Save outcome'}).count(),0);
     assert.equal(await dialog.getByRole('link',{name:'Reopen posting'}).count(),0);
@@ -456,6 +480,10 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   assert.equal(final[0].pack.resumeText,draft);
   assert.equal(final[0].pack.letterText,letter);
   assert.deepEqual(final[0].pack.answers,packet.application.answers);
+  if (returnHere) {
+    await dialog.getByRole('link',{name:/In Tracker/}).click();
+    await site.locator('.tracker-table tbody tr').filter({hasText:title}).getByText(/Extension receipt recorded/).waitFor();
+  }
   assert.deepEqual(visits,[posting,application]);
   assert.deepEqual(await context.cookies(),[]);
   assert.deepEqual(errors,[]);

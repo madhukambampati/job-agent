@@ -1,3 +1,5 @@
+import { pinpointHost } from './pinpoint.mjs';
+
 // This is a form vocabulary, not permission. Every destination must still pass
 // exact-origin consent, activeTab, document and field-level review checks.
 const providers = [
@@ -29,12 +31,16 @@ const providers = [
     aliases:{ person_firstname:'givenName',person_lastname:'familyName',person_email:'email',person_phone:'tel',person_city:'city',person_country:'country',person_resume:'resume',person_coverletter:'letter' },
   },
 ];
+// Do not fall back to generic origin consent on a shared or manual-only ATS.
+export const knownAtsHost = hostname => pinpointHost(hostname) ||
+  /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|myworkdaysite\.com|smartrecruiters\.com|icims\.com)\.?$/i.test(hostname);
+
 export function portalFor(url) {
   if (typeof url!=='string' || !URL.canParse(url)) return {unsupported:true};
   const location = new URL(url);
   const entry = providers.find(({name,hosts}) => hosts.includes(location.hostname) || location.hostname === name + '.careerkit.test');
   if (!entry) {
-    if (/(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|myworkdaysite\.com|smartrecruiters\.com|icims\.com)\.?$/i.test(location.hostname)) return {unsupported:true};
+    if (knownAtsHost(location.hostname)) return {unsupported:true};
     return null;
   }
   const { name,path,marker,aliases } = entry;

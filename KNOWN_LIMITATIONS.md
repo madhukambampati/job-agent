@@ -1,8 +1,14 @@
 # Known limitations
 
+## 0.6.35 · Local candidate only
+
+- A website cannot fill another origin's form from a link. Even with the desktop extension the user must authorize the employer tab, approve field disclosure and submit there. No public employer intake is enabled. The approval for the owner's private cloud service does not cover visitors.
+- An outbound Vena link authorizes no form integration. Pinpoint is manual. Veeva can offer desktop assistance on recognized Lever routes, subject to site permission and recognizable form controls. Neither live employer has been tested for filling or delivery.
+- Only specific same-document receipts can be observed. A different tab, expired review, changed application, redirect or custom success screen can require manual confirmation. Unverified outcomes require investigation before retrying. Simulated tests cannot establish live permission or delivery.
+
 ## Apply in embedded browsers
 
-The owner reported that Apply failed on 0.6.33 in the embedded browser and opened successfully in Safari. Blocking the queue module reproduces the error. The original browser's failure reason is unknown. The local 0.6.34 fix isolates these downloads. The affected browser still needs a check after release. Keep saved site data intact. During a partial outage the specific feature may still require a page reload after saving any edits.
+The owner reported that Apply failed on 0.6.33 in the embedded browser and opened successfully in Safari. Blocking the queue module reproduces the error. The original browser's failure reason is unknown. The deployed 0.6.34 fix isolates these downloads. The owner reported successful reload, Profile to Apply navigation and queue access during rollout. Keep saved site data intact. During a partial outage the specific feature may still require a page reload after saving any edits.
 
 ## 0.6.33 · Applicant flow
 

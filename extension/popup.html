@@ -54,8 +54,9 @@
     <h2 id="assist-title"></h2>
     <p id="assist-destination"></p>
     <div id="apply-shortcut" hidden>
-      <p id="site-permission">Choose Apply only if this employer permits autofill. This lets AspirantsForYou check this tab once and suggest fields. Nothing is filled until you approve.</p>
-      <button class="primary" id="apply" aria-describedby="site-permission">Apply</button>
+      <p id="site-permission">If this employer permits autofill, scan this tab once. Review the proposed answers and files before anything is filled.</p>
+      <small id="stage-notice" hidden>Your original Apply tab will show progress only. Returning a receipt is a separate choice.</small>
+      <button class="primary" id="apply" aria-describedby="site-permission">Review fields to fill</button>
       <small>You decide what to share and submit on the employer’s form.</small>
     </div>
     <details id="standard-assist" open>
@@ -71,6 +72,10 @@
     <strong id="outcome-label" role="status"></strong>
     <p id="outcome-state"></p>
     <p id="outcome-next"></p>
+    <div id="return-offer" hidden>
+      <button class="primary" id="return-receipt" aria-describedby="return-info">Review result in Apply</button>
+      <small id="return-info">Share just the job link, job and document identifiers, result and time with the original Apply tab. Confirm there to update Tracker.</small>
+    </div>
     <a id="outcome-tracker" hidden target="_blank" rel="noopener noreferrer">Open Tracker</a>
     <label id="result-label">What happened?
       <select id="result">
@@ -82,8 +87,10 @@
     </label>
     <button id="receipt" hidden>Check portal confirmation</button>
     <button id="record" disabled>Save outcome</button>
-    <button id="export-outcome" hidden>Export for Tracker</button><small>Exports can include private drafts and answers.</small>
+    <span id="outcome-export" hidden><button id="export-outcome" hidden>Export for Tracker</button><small>Exports can include private drafts and answers.</small></span>
   </section>
+  <details id="application-options" open>
+  <summary id="application-options-title" hidden>Review documents or change application</summary>
   <section id="public-job" hidden>
     <h2 id="posting-provider"></h2>
     <p id="posting-origin"></p>
@@ -120,6 +127,7 @@
     <label id="resume-choice" hidden>Resume for autofill <select id="version"></select></label>
   </section>
   <button class="primary" id="scan">Scan this tab</button>
+  </details>
   <section id="review" tabindex="-1" hidden>
     <h2>Share with <bdi id="destination"></bdi></h2>
     <p>The page can read fields and upload files immediately after filling. Only share on a permitted application form.</p>

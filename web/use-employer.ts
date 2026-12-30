@@ -19,7 +19,7 @@ function connected() {return bridgeStatus()==='ready';}
 export function useEmployer(job:ApplicationJob,receive:((text:string,company:string)=>void)|null) {
   const [paired,setPaired]=useState(connected);
   const target=job.directEmployer && paired ? connectedJob(job.applyUrl) : null;
-  const [phase,setPhase]=useState<'idle'|'waiting'|'sent'|'reading'|'received'|'sending'|'failed'>('idle');
+  const [phase,setPhase]=useState<'idle'|'waiting'|'shared'|'reading'|'received'|'sharing'|'failed'>('idle');
   const [notice,setNotice]=useState('');
   const request=useRef<{kind:Action,id:string,timeout:number}|null>(null);
   const [deadline,setDeadline]=useState<number|null>(null);
@@ -55,7 +55,7 @@ export function useEmployer(job:ApplicationJob,receive:((text:string,company:str
         current.timeout=window.setTimeout(()=>fail('Job import timed out. Request the posting again or paste the description.'),600000);
       } else {
         request.current=null;
-        setPhase('sent');
+        setPhase('shared');
       }
     }
     function posting(event:Event) {
@@ -90,7 +90,7 @@ export function useEmployer(job:ApplicationJob,receive:((text:string,company:str
     const payload=kind==='read' ? {kind,id,until,url:job.applyUrl,title:job.title,company:job.company}
       : {kind,id,until,packet};
     request.current={kind,id,timeout:window.setTimeout(()=>fail(),10000)};
-    setNotice(''); setPhase(kind==='read'?'reading':'sending');
+    setNotice(''); setPhase(kind==='read'?'reading':'sharing');
     // Only the isolated script armed by this same trusted click can accept.
     if (button.dispatchEvent(new CustomEvent('careerkit:offer',{detail:JSON.stringify(payload),cancelable:true}))) fail();
   }

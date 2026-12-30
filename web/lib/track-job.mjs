@@ -1,5 +1,6 @@
 import {progressDetails,validatePack,validateProgress} from './records.mjs';
 import { directDestination } from '../../extension/direct.mjs';
+import { applyTarget } from '../../cloud/request.mjs';
 import { localDateKey } from './calendar.mjs';
 import { readLocal, saveLocal } from './local.mjs';
 import { safeHttps, sponsorshipLabels } from './jobs.mjs';
@@ -202,13 +203,26 @@ export function recordReportedOutcome(url, report, jobId='') {
 // confirmation page becomes Applied. Never lower a later stage.
 export function recordOneTap(job, state, resumeName = '', updated = Date.now()) {
   const status = state === 'submitted' ? 'Applied' : state === 'unconfirmed' ? 'Submission unverified' : '';
-  if (!status) return false;
-  if (!isTracked(job) && trackJob(job,'Ready for review',resumeName) !== 'added') return false;
-  const records = readLocal('tracker', []), item = records.find(row => isTracked(job,[row]));
-  if (!item || !canReceiveOutcome(item,new Date().toISOString())) return true;
+  const target=applyTarget(job.applyUrl);
+  if (!status || !target) return false;
+  // A title/company/location match is a duplicate warning, never evidence
+  // that this specific posting was submitted. Bind by the ATS posting key.
+  let records = readLocal('tracker', []);
+  const matching = row => applyTarget(row.url)?.key===target.key;
+  if (!records.some(matching)) {
+    if (isTracked(job,records) || trackJob(job,'Ready for review',resumeName) !== 'added') return false;
+    records = readLocal('tracker', []);
+  }
+  const matches=records.filter(matching);
+  const [item]=matches;
+  if (matches.length!==1 || item.title!==job.title.trim() || item.company!==job.company.trim() ||
+      (item.pack && (item.pack.sourceUrl!==item.url || item.pack.title!==item.title || item.pack.company!==item.company))) return false;
   const when = Number.isFinite(updated) && Number.isFinite(new Date(updated).getTime()) ? new Date(updated) : new Date();
+  if (item.pack?.confirmation || (item.pack && !(Date.parse(item.pack.at)<=when.getTime())) ||
+      !canReceiveOutcome(item,when.toISOString())) return true;
+  const method=['lever','workday'].includes(target.provider) ? 'Laptop report' : 'One-tap Apply';
   return saveLocal('tracker',records.map(row => row === item
-    ? withTrackerEvent({...clearProgressFields(item),status,date:item.date || localDateKey(when),resume:resumeName || item.resume,method:'One-tap Apply'},'cloud') : row));
+    ? withTrackerEvent({...clearProgressFields(item),status,date:item.date || localDateKey(when),resume:resumeName || item.resume,method},'cloud') : row));
 }
 
 // Backfill a missing score only for a single, unchanged target. Do not replace

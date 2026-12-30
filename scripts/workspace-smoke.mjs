@@ -251,7 +251,7 @@ try{
   assert.equal(await dialog.getByText('Use this description in Autopilot').count(),0);
   await dialog.getByRole('region',{name:'Application details'}).waitFor();
   await dialog.getByText(/Resume and cover letter ready as DOCX files on this device/).waitFor();
-  assert.ok(await button('Apply on Lever').isDisabled());
+  assert.ok(await button('Open Lever form').isDisabled());
   assert.equal(await page.evaluate(value=>JSON.stringify(sessionStorage).includes(value),marker),false);
   await button('Change resume or job description').click();
   const publicText='Python and SQL required. Maintain and verify software releases. PUBLIC_DESCRIPTION_678';

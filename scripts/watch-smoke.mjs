@@ -105,7 +105,7 @@ try {
   const draft = dialog.getByRole('textbox',{name:'Tailored resume'});
   const letter = dialog.getByRole('textbox',{name:'Cover letter',exact:true});
   const approve = dialog.getByRole('checkbox',{name:/reviewed both documents/});
-  const launch = button('Apply on Greenhouse');
+  const launch = button('Open Greenhouse form');
   await dialog.locator('input[type="file"]').setInputFiles({
     name:'damaged.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer:Buffer.from('not an archive'),
   });
@@ -150,7 +150,7 @@ try {
   await report.locator('summary').click();
 
   await dialog.locator('.form-help summary').first().click();
-  for (const name of ['Resume PDF','Cover letter PDF','Export for extension','Apply on Greenhouse']) assert.ok(await button(name).isDisabled());
+  for (const name of ['Resume PDF','Cover letter PDF','Export for extension','Open Greenhouse form']) assert.ok(await button(name).isDisabled());
   assert.equal(await approve.isChecked(),false);
   await approve.check();
   await button('Modern').click();

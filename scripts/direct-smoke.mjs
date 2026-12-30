@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
+import {employerOpenings} from '../web/lib/employer-path.mjs';
 import { chromium } from 'playwright';
 
 const port='4192', base='http://127.0.0.1:'+port;
@@ -61,7 +62,7 @@ try {
   const context=await browser.newContext({viewport:{width:390,height:700},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   context.setDefaultTimeout(9000);
   const errors=[], feedRequests=[];
-  let allow=false, visits=0;
+  let allow=false, visits=0, manualUrl='';
   context.on('weberror',()=>errors.push('Page error'));
   await context.routeWebSocket('**/*',socket=>{errors.push('WebSocket opened');return socket.close();});
   await context.route('**/*',route=>{
@@ -71,6 +72,10 @@ try {
       errors.push('Unexpected method, cookies or private data');return route.abort();
     }
     if (url.origin!==base) {
+      if (manualUrl && req.url()===manualUrl && req.isNavigationRequest() && !headers.referer) {
+        manualUrl='';
+        return route.fulfill({contentType:'text/html',body:'<link rel="icon" href="data:,"><h1>Mock Pinpoint</h1><form><input name="email"><input type="file"></form>'});
+      }
       if (allow && req.url()===employer.applyUrl+'/apply' && req.isNavigationRequest() && !headers.referer) {
         allow=false; visits++;
         return route.fulfill({contentType:'text/html',body:'<link rel="icon" href="data:,"><h1>Controlled employer page</h1>'});
@@ -138,12 +143,12 @@ try {
       const link=action.getByRole('link',{name:'Open form',exact:true});
       assert.equal(await link.getAttribute('href'),item.applyUrl+(portal==='Lever'?'/apply':''));
       assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
-      assert.match(await action.innerText(),/manually.*extension/i);
+      assert.match(await action.innerText(),portal==='Lever'?/manually.*extension/i:/Apply manually on Workday/);
     } else {
       const link=action.getByRole('link',{name:'Open form',exact:true});
       assert.equal(await link.getAttribute('href'),item.applyUrl+(portal==='Ashby'?'/application':''));
       assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
-      assert.match(await action.innerText(),new RegExp('Submit on '+portal));
+      assert.match(await action.innerText(),new RegExp('Apply manually on '+portal));
       assert.equal(await action.locator('button.one-tap').count(),0);
     }
   }
@@ -247,7 +252,7 @@ try {
   await cards.getByRole('button',{name:'Prepare documents',exact:true}).click();
 
   const dialog=page.getByRole('dialog');
-  const apply=button('Apply on Lever');
+  const apply=button('Open Lever form');
   const approval=dialog.getByRole('checkbox',{name:/reviewed both documents/});
   const roleDraft=dialog.getByRole('region',{name:'Role-based drafts'});
   const details=dialog.getByRole('region',{name:'Application details'});
@@ -394,7 +399,7 @@ try {
   await cards.filter({hasText:'Developer'}).getByRole('button',{name:'Prepare documents',exact:true}).click();
   await roleDraft.waitFor();
   assert.match(await letterField.inputValue(),/Developer position at Ramp/);
-  assert.ok(await button('Apply on Ashby').isDisabled());
+  assert.ok(await button('Open Ashby form').isDisabled());
   await button('Change resume or job description').click();
   assert.equal(await dialog.getByLabel('Standard resume').inputValue(),resume);
   await button('Forget session resume').click();
@@ -409,10 +414,51 @@ try {
   await page.clock.setFixedTime(new Date(Date.parse(employer.expiresAt)+1000));
   await approval.check();
   await dialog.getByText('This job has expired.').waitFor();
-  assert.ok(await button('Apply on Ashby').isDisabled());
+  assert.ok(await button('Open Ashby form').isDisabled());
   assert.equal(visits,1);
   assert.deepEqual(await records(),saved);
   assert.deepEqual(await context.cookies(),[]);
   assert.deepEqual(errors,[]);
+  // Replay the link-only bookmark in its original verification window.
+  // The form is served entirely by Playwright. There is no public ATS call.
+  const time=new Date('2026-12-30T14:00:00Z');
+  const [bookmark]=employerOpenings('canada',time.getTime());
+  assert.ok(bookmark);
+  await page.clock.setFixedTime(time);
+  pages.get('/feed/index.json').employerBookmarks=[bookmark.id];
+  pages.get('/feed/index.json').refreshed=time.toISOString();
+  await page.goto(base+'/jobs/canada/');
+  await query.fill('SDET');
+  await query.press('Enter');
+  const card=cards.filter({hasText:bookmark.title});
+  await card.getByText(/Pinpoint · Manual only/).waitFor();
+  await card.getByRole('button',{name:'Apply',exact:true}).click();
+  await roleDraft.waitFor();
+  assert.match(await dialog.locator('.app-next').innerText(),/opens blank/);
+  assert.equal(await dialog.locator('#careerkit-send-job,#careerkit-read-job,.proof-header').count(),0);
+  assert.equal(await details.getByRole('textbox',{name:'Email',exact:true}).inputValue(),marker+'@example.test');
+  assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+  assert.deepEqual(await records(),saved);
+  await approval.check();
+  assert.ok((await docxText('Resume DOCX')).includes(marker));
+  manualUrl=bookmark.applyUrl+'/applications/new';
+  const [blank]=await Promise.all([context.waitForEvent('page'),dialog.getByRole('link',{name:'Open form',exact:true}).click()]);
+  await blank.getByText('Mock Pinpoint').waitFor();
+  assert.equal(await blank.locator('[name=email]').inputValue(),'');
+  assert.equal(await blank.locator('[type=file]').evaluate(el=>el.files.length),0);
+  assert.equal(await blank.evaluate(()=>document.referrer),'');
+  await blank.close();
+  await page.bringToFront();
+  const row=async()=>(await records()).find(item=>item.url===bookmark.applyUrl);
+  assert.equal((await row()).status,'Ready for review');
+  assert.equal((await row()).pack.confirmation,undefined);
+  assert.equal((await row()).pack.resumeText.includes(marker),true);
+  await dialog.getByLabel('What happened on the employer site?').selectOption('unverified');
+  await button('Save outcome').click();
+  assert.equal((await row()).status,'Submission unverified');
+  assert.equal((await row()).pack.confirmation,undefined);
+  assert.equal((await records()).length,saved.length+1);
+  assert.deepEqual(errors,[]);
+  console.log('Pinpoint mobile · manual disclosure, local details and DOCX, mock blank form, draft then unverified, no automatic receipt.');
   console.log('Direct employer passed · default page, all sources, portal shortcuts, lookalike rejection, filters, upload, paste, saved default, automatic drafts, contact consent, mobile Apply, original destination, Tracker, expiry and privacy.');
 } finally { await browser?.close(); preview.kill(); }

@@ -1,5 +1,17 @@
 # AspirantsForYou feature matrix
 
+## 0.6.35 · Local applicant path
+
+| Job and access | Evidence from controlled tests | Remaining step |
+| --- | --- | --- |
+| Public Greenhouse, Lever and Ashby with paired Chromium | Read one approved posting, generate documents, select and fill fields and files, handle a matching same-page test receipt | Applicant reviews and submits at the employer. Check live tenant compatibility and permission separately. |
+| Public manual including Pinpoint | Copy details, download documents, open blank form, save a local review and self-report the result | Applicant fills and submits. No automated receipt capture. |
+| Workday, SmartRecruiters, iCIMS | Recognized posting links and isolated offline adapter tests | Real application forms are manual. |
+| Owner Greenhouse and Ashby | Existing approved cloud attempt, challenges and ambiguous outcomes simulated | Real owner authentication and employer receipt remain unverified. |
+| Job board or unknown destination | Public listing or local documents | No employer delivery through that link. |
+
+See [portal compatibility](PORTAL_COMPATIBILITY.md) and [test results](TEST_REPORT.md).
+
 ## 0.6.31 · Direct application actions
 
 | Path | Support | Boundary |

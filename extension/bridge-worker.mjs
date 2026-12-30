@@ -70,7 +70,16 @@ async function handle(request,sender) {
   const {lastHandoff}=await session.get('lastHandoff');
   if (lastHandoff===application.jobId) return failure;
   const tab=await chrome.tabs.create({url:target.form,active:false,windowId:sender.tab.windowId});
-  await session.set({application,posting,lastHandoff:application.jobId});
+  // This does not grant activeTab access. Only the applicant opening the
+  // toolbar on this tab can do that. The original review is the sole return
+  // address, supplied by Chrome rather than either web page.
+  const originalReview={id:request.id,jobId:application.jobId,tabId:sender.tab.id,documentId:sender.documentId,
+    employerTabId:tab.id,expires:Date.now()+30*60_000};
+  await session.set({application,posting,lastHandoff:application.jobId,originalReview});
+  await Promise.allSettled([
+    chrome.action.setBadgeText({tabId:tab.id,text:'→'}),
+    chrome.action.setTitle({tabId:tab.id,title:'Open AspirantsForYou to review and fill this form'}),
+  ]);
   await chrome.tabs.update(tab.id,{active:true});
   return {accepted:true};
 }

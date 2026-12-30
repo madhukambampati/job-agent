@@ -1,5 +1,11 @@
 # Architecture
 
+## Applicant review and outcomes in 0.6.35
+
+Jobs routes by exact destination and existing owner authorization. A public review can start an assisted session on an eligible direct Greenhouse, Lever or Ashby job if the matched desktop extension is available. The toolbar still needs active-tab authorization for each form. It can fill selected facts and attachments. The applicant submits on the employer site. A Pinpoint URL identifies a manual destination only. A direct outbound link alone transfers no documents.
+
+The reviewed local snapshot stays in Tracker. The extension returns temporary progress and an optional outcome preview through the original Apply document. The user decides whether to save that result. The shared outcome validator in `web/lib/outcome-updates.mjs` checks identity, URL, evidence, chronology, and ambiguity. The inline path also compares the original frozen document pack with the current record. A mismatch leaves the record unchanged. Tracker distinguishes applicant reports, extension observations and unknown outcomes. Private job results use the exact posting key and matching job details. The private service, permission boundary, quotas and scheduled behavior are unchanged.
+
 ## Apply startup in 0.6.34
 
 The main entry contains the single-job form, shortlist, default resume controls, answer bank and extension checksum widget. It no longer requests the drafting editor, queue, Help page or document parser on initial single-job navigation. This trades about 5 KB of compressed entry code for fewer required downloads. Choosing a file imports the parser. Choosing a job loads the editor. Opening or restoring a queue loads its own module.
@@ -51,7 +57,7 @@ Profile, Apply and Resume Studio ask before saving extracted text as a shared de
 Version 0.6.6 pairs the packaged extension to one configured site. Its isolated content script runs on the top-level routes at `/`, `/jobs/*`, `/apply/` and `/autopilot/` and checks the exact runtime origin. The extension worker validates a user-initiated request and opens a supported public posting or form. No persistent employer host access is granted. The source manifest loaded directly from `extension/` lacks these packaged registrations.
 
 1. For a supported direct listing missing a description, the applicant can request one public posting. The extension session holds one pending request for up to ten minutes, bound to the original tab, its document and the employer tab. A separate toolbar action checks the listing and returns its visible text to the requesting sheet. Matching and drafting use the resume on the website.
-2. **Continue with AspirantsForYou** saves the approved pack in website Tracker before attempting a local transfer. On acceptance the extension replaces its session packet, retains the public link and opens the matching form. An interrupted transfer can leave a local review without an employer submission. Field review and final employer submission remain separate user actions.
+2. **Open form with extension** saves the approved pack in website Tracker before attempting a local transfer. On acceptance the extension replaces its session packet, retains the public link and opens the matching form. An interrupted transfer can leave a local review without an employer submission. Field review and final employer submission remain separate user actions.
 3. **Share with extension** remains a distinct one-minute transfer using `activeTab` and popup confirmation. A reviewed JSON file also works offline. Tracker accepts a separately confirmed minimal receipt on the paired route or imports a local outcome file. Reviewed website packs retain a random review ID and a SHA-256 of the base resume locally. See [autofill boundaries](AUTOFILL_ARCHITECTURE.md) and [review lifecycle](AUTOPILOT_ARCHITECTURE.md).
 
 Find Jobs switches its Matches tab without a reload. The /matches/ and /applications/ aliases redirect to /jobs/matches/ and /application-tracker/. Apply and Autopilot use one component and a shared revisioned queue. One-job preparation, Jobs and the queue use the same opt-in default resume. An explicitly pinned version overrides the default for that queue. Never serialize temporary resume text as a preference.
@@ -66,7 +72,7 @@ Scheduled builds ingest licensed public datasets separately from job-board feeds
 
 Greenhouse, Lever and Ashby have recognized form paths. Workday, SmartRecruiters and iCIMS have public posting paths for manual completion. See the [portal matrix](AUTOFILL_ARCHITECTURE.md#direct-ats-routes) for coverage and limits. Source credits remain available separately. External listings can be saved and used for document preparation. They never become Apply destinations or Autopilot candidates. Search and filtering run locally. The optional `#direct` fragment selects the direct view without carrying a query.
 
-A direct opening can carry metadata only. No description means no draft, score or automatic queue ranking. The applicant can follow the public posting, paste its text, request a supported Greenhouse lookup or approve a one-time active-tab import. A user-approved import and a field review are separate operations. A retained ATS path constrains the form to the same origin, tenant and requisition. Only matched reviews can receive extension updates in the website Tracker.
+A direct opening can carry metadata only. Without a description the public review can offer a title-only draft. It cannot justify a match score or automatic queue ranking. The applicant can follow the public posting, paste its text, request a supported Greenhouse lookup or approve a one-time active-tab import. A user-approved import and a field review are separate operations. A retained ATS path constrains the form to the same origin, tenant and requisition. Only matched reviews can receive extension updates in the website Tracker.
 
 ## Local Auto Apply
 
