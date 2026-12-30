@@ -8,6 +8,7 @@ export function VisitorFooter() {
     if (location.origin !== "https://toolkit-ondevice.pages.dev") return;
     const mountedAt = performance.now();
     let stopped = false, near = false, lastVisit = -Infinity, lastFetch = -Infinity;
+    let nearSince = mountedAt, lastInput = -Infinity;
     let timer: number | undefined, request: AbortController | undefined;
     // WebKit may run queued callbacks between beforeunload and pagehide. Check
     // the final event state when the callback runs, since another listener can
@@ -29,10 +30,13 @@ export function VisitorFooter() {
       const readOnly = navigator.webdriver || navigator.doNotTrack === "1" ||
         (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl ||
         now - lastVisit < 120_000;
-      // A totals-only read can wait through a short pass-through visit. Give
-      // the initial layout time to settle even if the footer briefly appears
-      // before the tool. Countable visits and normal refreshes keep their timing.
-      const firstRead = readOnly && observer ? mountedAt + (near ? 350 : 2_000) : 0;
+      // Scrolling to a download button can bring the footer into view for
+      // just one frame. Measure dwell from entry, not from page startup.
+      // Offscreen, let a file selection or edit settle. Never starve the
+      // counter on a busy page or delay a countable visit or later poll.
+      const firstRead = readOnly && observer && lastFetch === -Infinity
+        ? Math.min(mountedAt + 6_000, near ? nearSince + 350 : Math.max(mountedAt + 2_000, lastInput + 1_000))
+        : 0;
       const nextRefresh = lastFetch + (near ? 30_000 : 120_000);
       const delay = Math.max(firstRead, nextRefresh) - now;
       if (delay > 0) {
@@ -67,6 +71,8 @@ export function VisitorFooter() {
         }
       }
     };
+    // A pending timer rechecks this timestamp without inspecting any input.
+    const activity = () => { lastInput = performance.now(); };
     const resume = () => {
       leaving = undefined;
       void update();
@@ -74,11 +80,14 @@ export function VisitorFooter() {
     const observer = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([item]) => {
       if (!stopped && item && item.isIntersecting !== near) {
         near = item.isIntersecting;
+        if (near) nearSince = performance.now();
         void update();
       }
     }, { rootMargin: "120px" }) : null;
     if (anchor.current) observer?.observe(anchor.current);
     timer = window.setTimeout(update, 0);
+    document.addEventListener("input", activity, true);
+    document.addEventListener("pointerdown", activity, true);
     document.addEventListener("visibilitychange", update);
     window.addEventListener("offline", pause);
     window.addEventListener("online", update);
@@ -91,6 +100,8 @@ export function VisitorFooter() {
       clearTimeout(timer);
       request?.abort();
       request = undefined;
+      document.removeEventListener("input", activity, true);
+      document.removeEventListener("pointerdown", activity, true);
       document.removeEventListener("visibilitychange", update);
       window.removeEventListener("offline", pause);
       window.removeEventListener("online", update);

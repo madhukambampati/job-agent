@@ -15,7 +15,7 @@ export function useToolSearch() {
   }, [navigate]);
 }
 
-/** Search words arrive just after the first page. Until then, search reads names and descriptions. */
+/** The home page and directory need aliases immediately. Other pages load them on search intent. */
 let words: Record<string, string[]> | null = null, loading = false;
 const waiting = new Set<() => void>();
 function loadWords() {
@@ -26,10 +26,10 @@ function loadWords() {
 const onWords = (fn: () => void) => { waiting.add(fn); return () => { waiting.delete(fn); }; };
 
 /** Index the displayed localized title while keeping original names and aliases searchable. */
-export function useSearchTools() {
+export function useSearchTools(active = true) {
   const tx = useToolText();
   const more = useSyncExternalStore(onWords, () => words);
-  useEffect(loadWords, []);
+  useEffect(() => { if (active) loadWords(); }, [active]);
   return useMemo(() => availableTools(registry).map(entry => {
     const tool = more?.[entry.id] ? { ...entry, keywords: more[entry.id]! } : entry;
     const title = tx(tool.name);

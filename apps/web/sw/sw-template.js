@@ -8,6 +8,7 @@ const ASSETS = __ASSETS__; // every other built script, style, font and decoder:
 const PRECACHE = `precache-${VERSION}`;
 const RUNTIME = "runtime-v2";
 const assetBytes = __SIZES__;
+const keywords = __KEYWORDS__;
 const related = __RELATED__; // [owner, ...runtime files] by index in ASSETS
 let transfer;
 const isProgram = new Set([...SHELL, ...ASSETS]);
@@ -73,6 +74,8 @@ async function fillRest(urls, signal, who) {
   const c = await caches.open(PRECACHE);
   const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname));
   const requested = new Set(urls);
+  // The header can search offline even when it was never focused online.
+  if (urls.some(url => isProgram.has(url))) requested.add(keywords);
   for (const [owner, ...dependencies] of related) {
     if (requested.has(ASSETS[owner])) for (const index of dependencies) requested.add(ASSETS[index]);
   }

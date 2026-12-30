@@ -50,7 +50,7 @@ export function GlobalSearch({ big = false, id = "global-search", placeholder }:
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [active, setActive] = useState<string>();
-  const tools = useSearchTools();
+  const tools = useSearchTools(big || open || q.length > 0);
   const results = useMemo(() => q.trim().length > 1 ? searchTools(tools, q.slice(0, 200)) : [], [q, tools]);
   const suggestion = useMemo(() => q.trim().length > 2 ? suggestSearch(tools, q.slice(0, 200)) : null, [q, tools]);
   const shown = open && q.trim().length > 1;

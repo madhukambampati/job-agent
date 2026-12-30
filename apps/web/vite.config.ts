@@ -251,6 +251,11 @@ function serviceWorker(): Plugin {
         // timings. PDF.js also loads only after the controller takes over.
         // Associate just these runtimes with the chunks that use them.
         const chunk = (suffix: string) => [...chunks].find(([id]) => id.endsWith(suffix))?.[1];
+        // A tool can open header search offline without having used it
+        // online. Warm its aliases with the visited assets, outside the
+        // page's critical path and only when offline caching is enabled.
+        const keywords = chunk("virtual:tool-keywords");
+        if (!keywords || !assets.includes(keywords)) throw new Error("Missing offline search index");
         const related = [
           [chunk("/modules/pdf-tools/src/components/pdf-list.tsx"), chunk("/pdfjs-dist/build/pdf.mjs"), assets.find(u => /\/pdf\.worker\.min-[\w-]+\.mjs$/.test(u))],
           [chunk("/modules/image-tools/src/tools/ImageConverter.tsx"), assets.find(u => /\/webp\.worker-[\w-]+\.js$/.test(u)), assets.find(u => /\/webp_enc-[\w-]+\.wasm$/.test(u))],
@@ -260,12 +265,13 @@ function serviceWorker(): Plugin {
           if (index < 0) throw new Error(`Missing offline dependency in ${JSON.stringify(group)}`);
           return index;
         }));
-        const hash = crypto.createHash("sha256").update(JSON.stringify([shell, assets, related]));
+        const hash = crypto.createHash("sha256").update(JSON.stringify([shell, assets, related, keywords]));
         for (const file of ["_headers", "sandbox/runner.js", "app-start.js"]) hash.update(fs.readFileSync(path.join(outDir, file)));
         const version = hash.digest("hex").slice(0, 12);
         const src = fs.readFileSync(path.resolve(__dirname, "sw/sw-template.js"), "utf8")
           .replace("__VERSION__", version).replace("__BASE__", base).replace("__PYTHON__", base + PYODIDE_PATH)
           .replace("__RELATED__", JSON.stringify(related))
+          .replace("__KEYWORDS__", JSON.stringify(keywords))
           .replace("__SIZES__", JSON.stringify(sizes)).replace("__SHELL__", JSON.stringify(shell)).replace("__ASSETS__", JSON.stringify(assets));
         fs.writeFileSync(path.join(outDir, "sw.js"), src);
       },
