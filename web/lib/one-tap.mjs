@@ -1,3 +1,4 @@
+import {isFollowedOpening} from './followed-openings.mjs';
 import {readLocal,saveLocal} from './local.mjs';
 import {activeProfile,readProfiles} from './profiles.mjs';
 import {resolveAtsUrl} from '../../scripts/ats-url.mjs';
@@ -12,7 +13,7 @@ export {active,applyTarget,cloudTarget,final,laptopTarget,states};
 export const oneTapKey = () => { const key = readLocal('oneTapKey',''); return typeof key === 'string' && /^[\w-]{43}$/.test(key) ? key : ''; };
 // A feed row must identify a validated employer, tenant and posting. Private
 // company lists get their own separately checked routes from /cloud/board.
-export const oneTapJob = job => Boolean(oneTapKey() && cloudTarget(job?.applyUrl) && resolveAtsUrl(job));
+export const oneTapJob = job => Boolean(oneTapKey() && cloudTarget(job?.applyUrl) && (isFollowedOpening(job) || resolveAtsUrl(job)));
 // Opening a public form does not require pairing or authorize a submission.
 export const manualForm = job => laptopTarget(job?.applyUrl) ? resolveAtsUrl(job) : '';
 
@@ -70,15 +71,16 @@ export function setupReady() {
   catch { return false; }
 }
 
-export async function call(method,path,body) {
+/** @param {string} method @param {string} path @param {any} [body] @param {AbortSignal} [signal] */
+export async function call(method,path,body,signal) {
   const key = oneTapKey();
   let response;
   try {
-    response = await fetch('/cloud/' + path,{method,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+    response = await fetch('/cloud/' + path,{method,signal,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
       headers:{...(key && {authorization:'Bearer ' + key}),...(body && {'content-type':'application/json'})},...(body && {body:JSON.stringify(body)})});
   } catch { throw new Error('No connection. Check your internet and try again.'); }
   const data = await response.json().catch(() => ({}));
-  if (response.status === 401) saveLocal('oneTapKey','');
+  if (response.status === 401 && key === oneTapKey()) saveLocal('oneTapKey','');
   if (!response.ok) throw Object.assign(new Error(typeof data.error === 'string' ? data.error : 'One-tap Apply is unavailable. Try again later.'),{past:data.past});
   return data;
 }

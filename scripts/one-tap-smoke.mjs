@@ -32,7 +32,10 @@ globalThis.fetch=async(input,options)=>{
   if(!/^https:\/\/(?:boards-api\.greenhouse\.io|api\.ashbyhq\.com)\//.test(url)) return network(input,options);
   boardCalls.push(url);
   if(!(everyone&&url.includes('greenhouse'))&&url!=='https://boards-api.greenhouse.io/v1/boards/fixtureco/jobs') return new Response('{}',{status:404});
-  return Response.json({jobs:[posting(4000003,'Senior SDET','Toronto, Ontario, Canada'),posting(9,'QA Engineer','Austin, Texas'),posting(8,'Accountant','Toronto, Canada'),
+  const detailed={...posting(4000003,'Senior SDET','Toronto, Ontario, Canada'),
+    metadata:[{name:'Employment type',value:'Full-time'},{name:'Work mode',value:'Hybrid'}],
+    pay_input_ranges:[{currency_type:'CAD',min_cents:9900000,max_cents:11400000,interval:'year'}]};
+  return Response.json({jobs:[detailed,posting(9,'QA Engineer','Austin, Texas'),posting(8,'Accountant','Toronto, Canada'),
     posting(7,'QA Analyst','Remote, Canada','https://careers.example.com'),...(newJob?[posting(4000004,'QA Lead','Vancouver, Canada')]:[])]});
 };
 let browser;
@@ -59,6 +62,7 @@ try {
     if(url.origin!==base){errors.push('Unexpected host '+url.origin);return route.abort();}
     if(url.pathname.startsWith('/cloud/')){
       cloudCalls.push(request.method()+' '+url.pathname);const body=request.postData();
+      if(url.pathname==='/cloud/board')assert.deepEqual(Object.keys(JSON.parse(body)).sort(),['board','provider']);
       const headers={...await request.allHeaders()};for(const key of Object.keys(headers))if(key.startsWith(':'))delete headers[key];
       const response=await worker.fetch(new Request(request.url(),{method:request.method(),headers:{...headers,...(request.method()==='GET'?{}:{origin:base,'content-length':String(body?.length??0)})},...(body&&{body})}),env);
       return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
@@ -102,6 +106,13 @@ try {
   await page.getByRole('button',{name:'Save',exact:true}).click();
   const tab=name=>page.getByRole('group',{name:'1-tap Apply'}).getByRole('button',{name});
   for(const name of ['Jobs','Applications','Settings']) await tab(name).waitFor();
+  const selected=page.getByRole('region',{name:'Selected job'});
+  await selected.getByText('QA Engineer',{exact:true}).waitFor();
+  await selected.getByRole('button',{name:'1-tap Apply',exact:true}).waitFor();
+  assert.equal(await selected.getByRole('link',{name:'Read job'}).getAttribute('href'),greenhouse.url);
+  assert.equal(cloudCalls.includes('POST /cloud/jobs'),false,'saving setup cannot submit the selected job');
+  await selected.getByRole('button',{name:'Dismiss selected job'}).click();
+  await selected.waitFor({state:'detached'});
   // The suggested employers are ready without any setup.
   await page.getByRole('heading',{name:'0 jobs ready for 1-tap'}).waitFor();await page.getByText('12 company lists did not open.').waitFor();
   assert.equal(new Set(boardCalls).size,starters.length);
@@ -157,7 +168,7 @@ try {
   await page.getByRole('button',{name:'1-tap jobs only'}).click();
   await card('QA Engineer in Test').waitFor({state:'detached'});await card('QA Engineer').waitFor();await shot('tap-only');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
-  await page.getByRole('link',{name:'More 1-tap QA jobs'}).click();await page.locator('#companies').waitFor();
+  await page.getByRole('link',{name:'Followed companies',exact:true}).click();await page.locator('#companies').waitFor();
   await page.waitForFunction(()=>document.getElementById('companies').getBoundingClientRect().top<innerHeight);
   await page.getByLabel(/Paste its Greenhouse/).fill(lever);await page.getByRole('button',{name:'1-tap Apply'}).last().click();
   await page.getByText(/1-tap cannot send Lever or Workday jobs/).waitFor();assert.equal(submits.length,3);
@@ -172,6 +183,46 @@ try {
   await row('QA Analyst').getByRole('button',{name:'1-tap Apply'}).waitFor();assert.equal(await row('QA Analyst').getByRole('link',{name:'Read job'}).getAttribute('href'),'https://careers.example.com/jobs/7');
   await company.getByText('Filters',{exact:true}).click();await company.getByLabel('Canada only').uncheck();await company.getByText('1 already applied, hidden.').waitFor();
   await company.getByLabel('Canada only').check();await company.scrollIntoViewIfNeeded();await shot('companies');
+  // The same followed job is discoverable on the public Jobs screen of a paired
+  // device. Only a confirmed fit is actionable. Search text stays local.
+  const countBefore=cloudCalls.filter(call=>call==='POST /cloud/jobs').length;
+  const before=await page.evaluate(()=>{
+    const previous=localStorage.getItem('careerkit:jobPreferences');
+    localStorage.setItem('careerkit:jobPreferences',JSON.stringify({jobCountry:'canada',role:'qa',
+      workplace:'flexible',type:'full-time',currency:'CAD',minSalary:'98000',payPeriod:'year'}));
+    return previous;
+  });
+  const browse=await context.newPage();
+  await browse.goto(base+'/');
+  const match=browse.locator('article.job').filter({hasText:'Senior SDET'});
+  await match.getByRole('button',{name:'1-tap Apply',exact:true}).waitFor();
+  assert.match(await match.innerText(),/99,000/);
+  assert.equal(await browse.locator('article.job').count(),1);
+  const boardRequests=boardCalls.length;
+  await browse.getByLabel('Job title, skill, or company').fill('SDET QA Automation');
+  await browse.getByRole('button',{name:'1-tap jobs only'}).click();
+  await match.getByRole('button',{name:'Senior SDET'}).waitFor();
+  assert.equal(await browse.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.equal(await match.getByText(/External listing/).count(),0);
+  await match.getByRole('button',{name:'Senior SDET'}).click();
+  await browse.getByRole('link',{name:'Open employer listing'}).first().waitFor();
+  assert.equal(await browse.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await browse.setViewportSize({width:1366,height:850});
+  await browse.getByRole('link',{name:'Open employer listing'}).first().waitFor();
+  assert.equal(await browse.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.equal(boardCalls.length,boardRequests,'filtering must not re-fetch the boards');
+  await browse.getByRole('link',{name:'Review unconfirmed jobs'}).click();
+  const privateList=browse.locator('#companies');
+  await privateList.getByRole('heading',{name:'1 job ready for 1-tap'}).waitFor();
+  await privateList.getByText('Review 1 unconfirmed job',{exact:true}).click();
+  await privateList.getByText('Not listed: employment type, pay',{exact:true}).waitFor();
+  assert.equal(await privateList.locator('article').filter({hasText:'QA Analyst'}).getByRole('button').count(),0);
+  assert.equal(cloudCalls.filter(call=>call==='POST /cloud/jobs').length,countBefore);
+  await browse.close();
+  await page.evaluate(old=>{
+    if(old===null)localStorage.removeItem('careerkit:jobPreferences');
+    else localStorage.setItem('careerkit:jobPreferences',old);
+  },before);
   await row('Senior SDET').getByRole('button',{name:'1-tap Apply'}).click();await row('Senior SDET').getByText('Applying…').waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
   newJob=true;await alarm();await page.reload();

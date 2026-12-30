@@ -1,10 +1,15 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Building2,Plus,Search,X} from 'lucide-react';
 import {OneTapButton} from './one-tap-button';
-import {appliedBefore,pastListeners} from './lib/one-tap.mjs';
+import {appliedBefore,cloudTarget,pastListeners} from './lib/one-tap.mjs';
 import {postingAge,rankListings} from './lib/discovery.mjs';
-import {addCompany,boardJobs,companies,companyId,followPast,markSeen,pastBoards,removeCompany,starters,syncAuto} from './lib/one-tap-boards.mjs';
+import {addCompany,boardFit,boardJobs,companies,companyId,followPast,markSeen,pastBoards,removeCompany,starters,syncAuto} from './lib/one-tap-boards.mjs';
+import {countries,roleOptions,searchRelevance} from './lib/jobs.mjs';
+import {readJobPreferences,workModes} from './lib/job-preferences.mjs';
+import {canadaEligibility,paySignal,publishedPay} from './lib/decision.mjs';
+import {employmentLabel} from './lib/employment.mjs';
 
+const modes=new Map(workModes);
 const age=(posted,now)=>{const days=Math.floor((now-Date.parse(posted))/86_400_000);return !(days>=0)?'Date unconfirmed':days===0?'today':days===1?'yesterday':days+' days ago';};
 
 // One list for the Jobs and Settings tabs. Boards load once, when a tab first needs them.
@@ -50,33 +55,86 @@ export function useCompanies({changed,wanted}) {
   return {list,boards,name,setName,busy,message,add,search,remove,waiting,failed};
 }
 
-export function JobList({from,applied}) {
+export function JobList({from,applied,omitKey=''}) {
+  const [saved,setSaved]=useState(readJobPreferences);
+  useEffect(()=>{
+    const sync=()=>setSaved(readJobPreferences());
+    const changed=(event:StorageEvent)=>{
+      if(!event.key || ['careerkit:profiles','careerkit:focusCountry','careerkit:jobPreferences'].includes(event.key)) sync();
+    };
+    window.addEventListener('storage',changed);
+    window.addEventListener('pageshow',sync);
+    window.addEventListener('focus',sync);
+    return ()=>{
+      window.removeEventListener('storage',changed);
+      window.removeEventListener('pageshow',sync);
+      window.removeEventListener('focus',sync);
+    };
+  },[]);
+  // Reset local overrides only when stored preferences actually change.
+  return <CompanyJobs key={JSON.stringify(saved)} saved={saved} from={from} applied={applied} omitKey={omitKey}/>;
+}
+
+function CompanyJobs({from,applied,omitKey,saved}) {
   const {list,boards,waiting,failed}=from;
-  const [testing,setTesting]=useState(true); const [canada,setCanada]=useState(true);
+  const defaults=saved ?? {role:'qa',country:'canada'};
+  // Keep the quick QA / Canada filters available when a preference is unset.
+  const initial={...defaults,role:defaults.role||'qa',country:defaults.country==='worldwide'?'canada':defaults.country};
+  const [filter,setFilter]=useState(defaults);
   const [ready,setReady]=useState(true); const [fresh,setFresh]=useState(true); const [message,setMessage]=useState(''); const [count,setCount]=useState(20);
-  const [older,setOlder]=useState(false);
+  const [older,setOlder]=useState(false); const [reviewCount,setReviewCount]=useState(20);
+  const {role,query,country,workplace,type,minSalary,currency,payPeriod}=initial;
+  const payLabel=[currency,minSalary && minSalary+'+',payPeriod || (minSalary && 'year')].filter(Boolean).join(' ');
+  const options=[
+    ['role',role==='qa'?'QA and software testing jobs':roleOptions.find(([id])=>id===role)?.[1]],
+    ['query',query],['country',countries.get(country)],
+    ['workplace',modes.get(workplace)],['type',employmentLabel(type)],['pay',payLabel],
+  ].filter(([,label])=>label);
+  const active=key=>key==='pay'?!!(filter.currency||filter.minSalary||filter.payPeriod):!!filter[key]&&filter[key]===initial[key];
+  function toggle(key,on) {
+    const patch={};
+    for(const field of key==='pay'?['currency','minSalary','payPeriod']:[key]) patch[field]=on?initial[field]:'';
+    setFilter({...filter,...patch});
+  }
   const now=Date.now();
-  const all=rankListings(list.flatMap(company=>(boards[companyId(company)]?.jobs??[]).map(job=>({...job,company:company.name,provider:company.provider})))
-    .filter(job=>(!testing||job.testing)&&(!canada||job.countries.includes('canada'))&&(older||postingAge(job,now)!=='older')),now);
-  const tap=all.filter(job=>!ready||job.oneTap), rows=tap.filter(job=>!fresh||!appliedBefore(job));
+  const rows:any[]=[], unconfirmed:any[]=[];
+  let hidden=0;
+  for(const company of list) for(const job of boards[companyId(company)]?.jobs??[]) {
+    if(ready&&!job.oneTap || omitKey && cloudTarget(job.applyUrl)?.key===omitKey || !older && postingAge(job,now)==='older') continue;
+    const gaps=boardFit(job,filter);
+    if(gaps===null) continue;
+    if(fresh && appliedBefore(job)) {hidden++;continue;}
+    if(gaps.length) unconfirmed.push({...job,gaps}); else rows.push(job);
+  }
+  const ranked=jobs=>rankListings(jobs,now,undefined,'recommended',{},undefined,job=>searchRelevance(job,filter.query||''));
+  const render=job=><article key={job.applyUrl}><strong>{job.title}{job.fresh&&postingAge(job,now)==='fresh'&&<em className="ot-new">New to your list</em>}</strong>
+    <span>{[job.company,job.location,job.provider==='greenhouse'?'Greenhouse':'Ashby'].filter(Boolean).join(' · ')}</span>
+    <span>{[modes.get(job.workplace),canadaEligibility(job),employmentLabel(job.type),publishedPay(job),paySignal(job,filter),
+      postingAge(job,now)==='unknown'?'Date unconfirmed':'Posted '+age(job.posted,now)].filter(Boolean).join(' · ')}
+      {['old','older'].includes(postingAge(job,now))&&<b className="ot-new">Over 30 days old</b>}</span>
+    {job.gaps && <span>Not listed: {job.gaps.join(', ')}</span>}
+    <div className="actions"><a href={job.readUrl} target="_blank" rel="noopener noreferrer">Read job</a>
+      {job.oneTap&&!job.gaps&&<OneTapButton job={job} notice={setMessage} changed={()=>{}} applied={applied}/>}</div>
+    {!job.oneTap&&<p>1-tap is unavailable for this form. Review it on the employer’s site.</p>}</article>;
   return <section className="ck-panel ot-list ot-companies" id="companies"><h2><Building2 size={18}/>{waiting?'Finding jobs…':rows.length+(rows.length===1?' job':' jobs')+(ready?' ready for 1-tap':' from followed companies')}</h2>
+    <p>{options.filter(([key])=>active(key)).map(([,label])=>label).join(' · ')||'All roles and locations'} · <a href="/profile/#preferences">Edit preferences</a></p>
     <details className="ot-details"><summary>Filters</summary>
-      <label className="check"><input type="checkbox" checked={testing} onChange={e=>setTesting(e.target.checked)}/>QA and software testing jobs only</label>
-      <label className="check"><input type="checkbox" checked={canada} onChange={e=>setCanada(e.target.checked)}/>Canada only</label>
+      <p>Changes here affect this list only. Auto-apply uses its own settings.</p>
+      {options.map(([key,label])=><label key={key} className="check"><input type="checkbox" checked={active(key)} onChange={e=>toggle(key,e.target.checked)}/>{label} only</label>)}
       <label className="check"><input type="checkbox" checked={ready} onChange={e=>setReady(e.target.checked)}/>1-tap jobs only</label>
       <label className="check"><input type="checkbox" checked={older} onChange={e=>setOlder(e.target.checked)}/>Show postings older than 90 days</label>
       <label className="check"><input type="checkbox" checked={fresh} onChange={e=>setFresh(e.target.checked)}/>Hide jobs I already applied to</label></details>
     <p role="status">{message}</p>
     {waiting>0&&<p>Checking {list.length} {list.length===1?'company':'companies'}…</p>}
-    {!waiting&&tap.length>rows.length&&<p>{tap.length-rows.length} already applied, hidden.</p>}
-    {rows.slice(0,count).map(job=><article key={job.applyUrl}><strong>{job.title}{job.fresh&&postingAge(job,now)==='fresh'&&<em className="ot-new">New to your list</em>}</strong>
-      <span>{[job.company,job.location,job.provider==='greenhouse'?'Greenhouse':'Ashby'].filter(Boolean).join(' · ')}</span>
-      <span>{postingAge(job,now)==='unknown'?'Date unconfirmed':(job.provider==='greenhouse'?'Posted or updated ':'Posted ')+age(job.posted,now)}
-        {['old','older'].includes(postingAge(job,now))&&<b className="ot-new">Over 30 days old</b>}</span>
-      <div className="actions"><a href={job.readUrl} target="_blank" rel="noopener noreferrer">Read job</a><OneTapButton job={job} notice={setMessage} changed={()=>{}} applied={applied}/></div>
-      {!job.oneTap&&<p>This employer uses its own form, so 1-tap does not work here.</p>}</article>)}
+    {!waiting&&hidden>0&&<p>{hidden} already applied, hidden.</p>}
+    {ranked(rows).slice(0,count).map(render)}
     {rows.length>count&&<button onClick={()=>setCount(count+20)}>Show more jobs</button>}
-    {!waiting&&!rows.length&&<p>{list.length?'No new matching jobs today.':'You follow no companies.'} Add companies in <a href="#settings">Settings</a>.</p>}
+    {!waiting&&!rows.length&&!unconfirmed.length&&<p>{list.length?'No new matching jobs today.':'You follow no companies.'} Add companies in <a href="#settings">Settings</a>.</p>}
+    {!!unconfirmed.length&&<details className="ot-details"><summary>Review {unconfirmed.length} unconfirmed {unconfirmed.length===1?'job':'jobs'}</summary>
+      <p>These listings lack details needed to confirm a match. Read the posting first. You can change this list’s filters above.</p>
+      {ranked(unconfirmed).slice(0,reviewCount).map(render)}
+      {unconfirmed.length>reviewCount&&<button onClick={()=>setReviewCount(reviewCount+20)}>Show more unconfirmed jobs</button>}
+    </details>}
     {!waiting&&!!failed.length&&<p>{failed.length} {failed.length===1?'company list':'company lists'} did not open. See <a href="#settings">Settings</a>.</p>}
   </section>;
 }

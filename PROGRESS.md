@@ -2,6 +2,18 @@
 
 ## Current phase
 
+December 30, 2026 · 0.6.28 local candidate on `careerkit/migration` after b03a5e4. Production has not been changed.
+
+- P0. Paired Jobs combines the existing public feed with openings from followed Greenhouse and Ashby boards. The site checks three boards at a time, isolates failures and keeps search words and filters in the browser. Unpaired browsing makes no board requests. Links must have the correct tenant and posting identity. An exact public overlap keeps the existing public source dates. Conflicting contract information excludes a listing from full-time results.
+- P0. The Jobs list and details use the same 1-tap action. Setup retains a tab-scoped posting reference for 30 minutes, verifies it against the current source and waits for a new tap. A reload, Save, bookmark or missing posting cannot initiate a submission. Existing duplicate checks, the history import, the Jobs / Applications / Settings tabs and the Auto-apply controls remain intact.
+- P1. The private Jobs tab uses Profile and Jobs preferences, including the first target title, country, role family, work mode, employment type and pay. Confirmed conflicts stay excluded. Openings with missing data can be reviewed separately. Private-tab adjustments do not rewrite Profile or change scheduled matching.
+- Local QA on Node 24. TypeScript passed. All 499 Node tests passed with no skips. All 32 Chromium workflows passed across local runs and reruns. The portal fixtures mapped 94 of 94 supported fields. Built 335 static assets and verified the extension ZIP checksum. The first private detail test expected a link before opening the detail view. The corrected test opens the title and passes at phone and desktop widths. The partner export test initially overlapped a rebuild that removed the generated ZIP. Its rerun against the finished build passed. The build still warns about a large lazy PDF chunk.
+- Synthetic layout checks passed at 18 combinations of width and view from 320 to 1440 pixels. A separate paired Ashby check at 320 and 1440 passed during a simulated Greenhouse outage, across setup, reload and posting removal. A removed posting could no longer send from Saved. No real application, employer contact, paid service, deployment or live Auto-apply activation.
+- Remaining limitations. Private data sources only serve paired owner devices. Openings vary by board and some lack dates, descriptions or search facts. No real device pairing, employer acceptance or hosted CI execution has been verified for this candidate. Keep Auto-apply off for the owner's first live check.
+- Next step requires owner approval. Fetch and merge the latest feed updates from `origin/careerkit/migration`, check the merged result, rerun affected tests and use one normal push only on success. Stop on a conflict or failed check.
+
+## Previous local candidate · 0.6.27
+
 December 29, 2026 · 0.6.27 local candidate on `careerkit/migration`, based on e7203d0. Production is unchanged. This release focuses on the path from a shared Profile resume through relevant jobs to a clearly named application action and Tracker.
 
 - P0. The first visit starts in Canada when the feed covers it. The 12 existing suggested companies seed the followed list. The public site prioritizes their fresh Canadian openings when present in the index. It does not call private boards for visitors. Profile and Jobs remember role family, region, remote or hybrid preference, hours and pay filters. Explicit Reset clears those search filters. An unrelated country visit preserves other saved choices.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {fetchBoard,readBoard,validBoard} from '../cloud/boards.mjs';
-import {boardGuesses,pastBoards,tapReady} from '../web/lib/one-tap-boards.mjs';
+import {boardFit,boardGuesses,boardListing,pastBoards,tapReady} from '../web/lib/one-tap-boards.mjs';
 import {decideAnswers} from '../cloud/form.mjs';
 
 test('company names give bounded board guesses and links name one board',()=>{
@@ -64,4 +64,71 @@ test('a Canadian work right answers a Canada or US question only',()=>{
   const ask=label=>decideAnswers([{n:0,kind:'radio',label,name:'q',required:true,options:['Yes','No']}],{person:{},answers:[],facts:{workCanada:'Yes',sponsorship:'No'},canada:true});
   assert.deepEqual(ask('Are you legally entitled to work in Canada or the US?').actions[0].picks,[0]);
   for(const label of ['Are you legally entitled to work in Canada and the US?','Are you legally entitled to work in the US?','Do you require sponsorship to work in the US or Canada?']) assert.equal(ask(label).missing.length,1,label);
+});
+
+const company = {provider:'greenhouse',board:'Sample',name:'Sample'};
+const stamp = '2026-12-26T10:00:00.000Z';
+const synthetic = {id:12,title:'Software Engineer in Test',location:{name:'Toronto, Canada'},
+  absolute_url:'https://job-boards.greenhouse.io/sample/jobs/12',first_published:stamp};
+const published = {metadata:[{name:'Work mode',value:'Hybrid'},{name:'Employment Type',value:'Full-time'}],
+  pay_input_ranges:[{currency_type:'CAD',min_cents:10000000,max_cents:13000000,interval:'year'}]};
+const prefs = {role:'qa',query:'SDET QA Automation',country:'canada',workplace:'flexible',type:'full-time',
+  currency:'CAD',minSalary:'95000',payPeriod:'year'};
+const opening = overrides=>readBoard('greenhouse',{jobs:[{...synthetic,...overrides}]},company.board)[0];
+
+test('followed jobs are limited to the employer and portal that published them',()=>{
+  const job=boardListing(company,opening(published),stamp);
+  assert.deepEqual([job.oneTap,job.sourceId,job.followedId,job.provider,job.countries],
+    [true,'greenhouse:sample:12','greenhouse:sample','greenhouse',['canada']]);
+  assert.deepEqual([job.skills,job.description,job.sponsorship,job.metadataOnly],[[],'',{status:'unknown'},true]);
+  const hosted=boardListing(company,opening({absolute_url:'https://careers.example.org/12'}),stamp);
+  assert.equal(hosted.oneTap,true);
+  assert.equal(hosted.sourceId,job.sourceId);
+  for(const url of ['https://job-boards.greenhouse.io/sample2/jobs/12','https://jobs.ashbyhq.com/sample/12',
+    'https://job-boards.greenhouse.io/embed/job_app?for=example&token=12','https://user@job-boards.greenhouse.io/sample/jobs/12']) {
+    const mismatch=boardListing(company,{...opening({}),url},stamp);
+    assert.equal(mismatch.oneTap,false,url);
+    assert.equal(mismatch.directEmployer,false,url);
+  }
+});
+
+test('publication is distinct from an edit date, with the existing Auto-apply fallback retained',()=>{
+  const edit=opening({first_published:undefined,updated_at:stamp});
+  assert.equal(edit.posted,stamp);
+  assert.equal(boardListing(company,edit,stamp).posted,undefined);
+  assert.equal(boardListing(company,opening({updated_at:'2026-12-27T00:00:00Z'}),stamp).posted,stamp);
+});
+
+test('private company openings apply the same role, target, geography, type, workplace and pay checks',()=>{
+  const job=boardListing(company,opening(published),stamp);
+  assert.deepEqual([job.workplace,job.type,job.salary],['hybrid','full-time',{currency:'CAD',interval:'year',min:100000,max:130000}]);
+  assert.deepEqual(boardFit(job,prefs),[]);
+  for(const change of [{query:'QA Automation Cypress'},{country:'germany'},{role:'data'},{type:'contract'},
+    {workplace:'remote'},{currency:'USD'},{minSalary:'140000'},{payPeriod:'hour'}]) {
+    assert.equal(boardFit(job,{...prefs,...change}),null,JSON.stringify(change));
+  }
+  const incomplete=boardListing(company,opening({}),stamp);
+  assert.deepEqual(boardFit(incomplete,prefs),['work mode','employment type','pay']);
+  assert.equal(boardFit({...incomplete,type:'contract'},prefs),null);
+  assert.equal(boardFit({...incomplete,workplace:'onsite'},prefs),null);
+  assert.equal(boardFit({...incomplete,salary:{...job.salary,currency:'USD'}},prefs),null);
+  assert.equal(boardFit({...incomplete,countries:[]},prefs),null);
+  assert.deepEqual(boardFit(incomplete,{role:'qa',country:'canada'}),[]);
+});
+
+test('Ashby pay requires one explicit salary range, and remote eligibility needs an actual location',()=>{
+  const employer={provider:'ashby',board:'sample',name:'Sample'};
+  const pay={compensationType:'Salary',currencyCode:'CAD',interval:'1 YEAR',minValue:100000,maxValue:120000};
+  const job=(components,changes={})=>boardListing(employer,readBoard('ashby',{jobs:[{
+    title:'QA Engineer',jobUrl:'https://jobs.ashbyhq.com/sample/position',publishedAt:stamp,location:'Remote',
+    workplaceType:'Remote',employmentType:'FullTime',compensation:{compensationTiers:[{components}]},...changes} ]})[0],stamp);
+  const remote=job([pay]);
+  assert.deepEqual([remote.remoteEligibility,remote.oneTap,remote.posted,remote.workplace,remote.type],['unknown',true,stamp,'remote','full-time']);
+  assert.equal(boardFit(remote,prefs),null);
+  const canada=job([pay,{...pay,compensationType:'Bonus'}],{secondaryLocations:[{location:'Toronto, Canada'}]});
+  assert.equal(canada.remoteEligibility,'restricted');
+  assert.deepEqual(boardFit(canada,prefs),[]);
+  for(const range of [[pay,pay],[{...pay,interval:''}],[{...pay,compensationType:'Bonus'}],[{...pay,maxValue:20}]]) assert.equal(job(range).salary,undefined);
+  assert.equal(boardListing(company,opening({location:{name:'Toronto, Canada (not remote)'}}),stamp).workplace,'');
+  assert.equal(boardListing(company,opening({location:{name:'Remote, Canada'}}),stamp).workplace,'remote');
 });

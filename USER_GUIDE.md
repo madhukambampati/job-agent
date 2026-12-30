@@ -13,6 +13,15 @@ Start at [Jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/). Use Job
 
 The private service has a free limit of 10 browser minutes a day. An application may need more answers or a manual check. Open **Applications** for those questions. The same posting stays blocked. A similar title at the same company requires **Apply anyway**. Keep Auto-apply off until you have verified a real outcome. Public browsing and local preparation need no account.
 
+### Finding a 1-tap job on a paired device
+
+1. Save your target title, country, work mode, employment type and pay preferences in Profile. Open **Jobs**. Eligible results from followed Greenhouse and Ashby boards appear alongside public listings. Select **1-tap jobs only** to focus on supported forms.
+2. For an opening with missing hours, mode or pay, use **Review unconfirmed jobs** when shown. On the private Jobs tab, expand the review list and read the employer's posting. Changing a filter there is temporary. It leaves your Profile and Auto-apply rules intact.
+3. Choose **Set up 1-tap Apply** if needed. Stay in that tab. After you save, check **Selected job**. The site looks for the same posting again for up to 30 minutes. If it cannot be verified, return to Jobs and check for updates. **Saving does not apply.**
+4. Tap **1-tap Apply** only when ready to send. Review an existing same-title warning before choosing **Apply anyway**. Check **Applications** for the outcome. If you see **Open form**, complete the employer's own form.
+
+Private results in Jobs expire after 30 minutes. Choose **Check for updates** to refresh. A saved bookmark alone cannot restore a private 1-tap route.
+
 ## 1. Set up your resume and profile
 
 1. In [Profile](https://job-agent.madhukambampatiqat.workers.dev/profile/), choose a profile label and enter the details you want to reuse. **New profile** creates a separate set of saved resumes and answers after **Save and use profile**. Switching profiles changes which set new applications use. Existing Tracker records and extension data stay separate.

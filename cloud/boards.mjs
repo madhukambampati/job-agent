@@ -16,6 +16,37 @@ export const validBoard = input => Object.hasOwn(sources,input?.provider ?? '') 
 const hosted = (board,job) => /^https:\/\/job-boards\.greenhouse\.io\//.test(job.absolute_url) || !board || !/^\d{1,20}$/.test(String(job.id)) ? ''
   : 'https://job-boards.greenhouse.io/embed/job_app?for=' + board + '&token=' + job.id;
 
+// The public list may omit all three facts. Forward only explicit details
+// from this response, never raw custom metadata or a guessed pay period.
+function advertisedPay(job,greenhouse) {
+  const ranges = greenhouse ? job.pay_input_ranges : job.compensation?.compensationTiers;
+  if (!Array.isArray(ranges) || ranges.length!==1) return;
+  const components = ranges[0]?.components;
+  const salaries = greenhouse ? ranges : Array.isArray(components) ? components.filter(item=>item?.compensationType==='Salary') : [];
+  if (salaries.length!==1 || !salaries[0]) return;
+  const value = salaries[0];
+  const currency = greenhouse ? value.currency_type : value.currencyCode;
+  const interval = text(value.interval,24).toLowerCase().replace(/^1 /,'');
+  const low = greenhouse ? value.min_cents : value.minValue, high = greenhouse ? value.max_cents : value.maxValue;
+  if (typeof currency!=='string' || !/^[A-Z]{3}$/.test(currency) || !['year','month','week','hour'].includes(interval)
+    || !Number.isFinite(low) || !Number.isFinite(high) || low<=0 || high<low) return;
+  const unit = greenhouse ? 100 : 1;
+  return {currency,interval,min:low/unit,max:high/unit};
+}
+
+function publicDetails(job,greenhouse) {
+  const metadata = greenhouse && Array.isArray(job.metadata) ? job.metadata : [];
+  const field = pattern => {
+    const fields = metadata.filter(item=>pattern.test(text(item?.name,64)));
+    return fields.length===1 ? fields[0].value : '';
+  };
+  const mode = greenhouse ? field(/^(?:workplace type|work mode|work arrangement)$/i) : job.workplaceType;
+  const workplace = text(mode,32).toLowerCase().replace(/[ -]/g,'') || (!greenhouse && job.isRemote===true ? 'remote' : '');
+  const type = text(greenhouse ? field(/^(?:employment type|job type)$/i) : job.employmentType,48);
+  const salary = advertisedPay(job,greenhouse);
+  return {...(['remote','hybrid','onsite'].includes(workplace) && {workplace}),...(type && {type}),...(salary && {salary})};
+}
+
 export function readBoard(provider, body, board = '') {
   if (!Array.isArray(body?.jobs)) throw new Error('The employer list has an unexpected format.');
   return body.jobs.slice(0,maxJobs).flatMap(job => {
@@ -24,7 +55,10 @@ export function readBoard(provider, body, board = '') {
       ? {title:text(job.title,240),location:text(job.location?.name,300),url:web(job.absolute_url),posted:when(job.first_published ?? job.updated_at)}
       : {title:text(job.title,240),location:text([job.location,...(Array.isArray(job.secondaryLocations) ? job.secondaryLocations.map(place => place?.location) : [])].filter(Boolean).join('; '),300),url:web(job.jobUrl),posted:when(job.publishedAt)};
     const form = provider === 'greenhouse' ? hosted(board,job) : '';
-    return row.title && row.url ? [{...row,...(form && {form})}] : [];
+    // Keep the existing update fallback for Auto-apply only. Browsing
+    // must never use the edit timestamp to advertise a fresh posting.
+    const updatedOnly = provider==='greenhouse' && !job.first_published && row.posted;
+    return row.title && row.url ? [{...row,...(form && {form}),...(updatedOnly && {updatedOnly:true}),...publicDetails(job,provider==='greenhouse')}] : [];
   });
 }
 

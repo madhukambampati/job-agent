@@ -10,9 +10,9 @@ Version 6 regional indexes retain compact public match criteria and skill tags. 
 
 Hosting CSP and other headers are in `public/_headers`. The scheduled job never touches career data.
 
-## Jobs and first visit in 0.6.27
+## Jobs and first visit in 0.6.28
 
-The homepage uses Canada's compact regional index if present. It prioritizes fresh openings at the followed companies found in that index, using the same suggested companies as the private page. It never issues private board requests to personalize a public visit. If Canada has no segment the first visit falls back to Worldwide. A failed cold index request can show a partial page with a warning. A failed refresh keeps the previous snapshot.
+The homepage uses Canada's compact regional index if present. It prioritizes fresh openings at the followed companies found in that index, using the same suggested companies as the private page. Unpaired visits issue no private requests. Paired visits also use the private boards described below. If Canada has no segment the first visit falls back to Worldwide. A failed cold index request can show a partial page with a warning. A failed refresh keeps the previous snapshot.
 
 The active profile uses the existing focusCountry key plus a bounded jobPreferences object under the same careerkit namespace. Search stores country, role family, work mode, employment type, pay floor, currency and period. It does not persist typed search words. The first target title in a saved profile seeds the query. A regional link selects its named country. A different country's defaults never replace it. Explicit filters, saved searches and special landing links take precedence.
 
@@ -66,7 +66,15 @@ The browser coordinates the batch with a single-run Web Lock. Individual attempt
 
 Pairing uses a one-time code. The repository holds only its SHA-256 hash, and the service stores only hashes of device keys. A paired device can create a link that works once within 10 minutes. The service returns no CORS headers and Worker logs stay off.
 
-A paired device can also ask `/cloud/board` for one employer's public job list. `cloud/boards.mjs` allows two fixed API hosts, refuses redirects, bounds size and time, and returns title, location, link and date without storing them. The followed companies stay in the browser.
+A paired device can also ask `/cloud/board` for one employer's public job list. `cloud/boards.mjs` allows two fixed API hosts, refuses redirects, bounds size and time, and returns bounded listing fields without storing the response. Explicit work mode, employment type and a single unambiguous pay range can be used for search. Greenhouse edit dates remain available to the unchanged scheduling logic. They never serve as publication dates in browsing.
+
+On paired devices, Jobs requests the followed boards at most three at a time. Changing search words or region reuses the same in-memory results. Reopening Jobs or checking for updates requests current data. Board lookups send the board identifier and provider. Existing paired history sync is separate. Public search and successful boards survive other board failures. Browsing on Jobs does not mark openings seen on the 1-tap page or modify the Auto-apply schedule.
+
+Only same-provider, same-tenant Greenhouse and Ashby forms enter the paired search results. The merge uses the exact requisition and board key. It keeps public provenance intact, including original dates, and rechecks combined hours on detail load. Private-only records carry an in-memory identity for up to 30 minutes. Reopening Saved or Recently viewed requires a fresh matching board result to restore that identity. Private results never enter public feed files or the local review queue.
+
+Profile, Jobs and the 1-tap Jobs tab share the saved role, first target title, country, work mode, hours and pay filters. Overrides on the private tab last for that view only. Missing hours, mode or pay can be reviewed separately. Known conflicts stay excluded. Matching search preferences cannot authorize a submission or reinterpret a salary expectation.
+
+Choosing **Set up 1-tap Apply** stores a 30-minute posting reference in this tab. It contains the employer and job identifiers plus a board or region, with no answers, resume, or destination URL. Once setup succeeds, the site checks the current regional index or the followed board again. A closed, expired, unavailable or mismatched target cannot be sent from the selection. A new deliberate tap is required, with the normal duplicate and history checks.
 
 Auto-apply runs in the same Durable Object. Its alarm reads up to four employer lists per step, finishes a check every three hours, and queues matches from `cloud/match.mjs` through the same validation, duplicate and submit rules as a tap. The website preview calls the same matcher.
 

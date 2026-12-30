@@ -1,6 +1,8 @@
 import React,{useEffect,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Check,Zap} from 'lucide-react';
+import {isFollowedOpening,stillCurrent} from './lib/followed-openings.mjs';
 import {active,appliedBefore,apply,cancel,cloudTarget,manualForm,oneTapJob,oneTapKey,pastListeners,recordFor,refresh,setupReady,states} from './lib/one-tap.mjs';
+import {rememberTap} from './lib/pending-tap.mjs';
 import './decision-action.css';
 
 export const cloudNote='Cloud submission works with devices off. Duplicate checks apply. Free limit of 10 browser minutes a day.';
@@ -38,7 +40,7 @@ function onStorage(event:StorageEvent) {
   if(!event.key || ['careerkit:oneTap','careerkit:oneTapResume','careerkit:oneTapKey'].includes(event.key)) checkSetup();
 }
 
-export function OneTapButton({job,notice,changed,applied=undefined as undefined|(()=>void)}) {
+export function OneTapButton({job,notice,changed,applied=undefined as undefined|(()=>void),stillOpen=()=>true}) {
   const [,draw]=useState(0); const [busy,setBusy]=useState(false);
   const usable=Boolean(oneTapKey() && cloudTarget(job.applyUrl));
   useEffect(()=>{
@@ -57,7 +59,8 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
     {record.state==='queued'&&<button onClick={async()=>{try{await cancel(record.id);}catch(reason){notice(reason.message);}await load();}}>Undo</button>}</span>;
   const before:any=appliedBefore(job);
   const send=async again=>{
-    if(!setupReady()){location.assign('/one-tap/');return;}
+    if(!stillOpen() || (isFollowedOpening(job) && !stillCurrent(job))){notice('That selection expired. Choose the job again.');return;}
+    if(!setupReady()){rememberTap(job);location.assign('/one-tap/');return;}
     setBusy(true);
     try{const next=await apply(job,again);known=[next,...known.filter(item=>item.key!==next.key)];tell();applied?.();
       notice('Applying to '+job.company+'. You can close the site. Results appear in 1-tap Apply.');
@@ -65,7 +68,7 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
     }catch(reason){notice(reason.message);if(reason.past) await load();}finally{setBusy(false);}
   };
   if(before?.kind!=='same' && !(ready??=setupReady())) return <div className="decision-action">
-    <a className="primary one-tap" href="/one-tap/">Set up 1-tap Apply <ArrowRight size={16}/></a>
+    <a className="primary one-tap" href="/one-tap/" onClick={()=>rememberTap(job)}>Set up 1-tap Apply <ArrowRight size={16}/></a>
     <small>Confirm your resume and answers first. Setup does not submit an application.</small>
   </div>;
   if(before) return <div className="decision-action"><span className="one-tap-state">

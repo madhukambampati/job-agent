@@ -3,12 +3,15 @@ import {FileText,Link2,ListChecks,Puzzle,Settings2,Smartphone,UserRound,Zap} fro
 import {saveLocal} from './lib/local.mjs';
 import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,pair,readResume,readSetup,refresh,resumeFile,saveAnswers,setupReady,states} from './lib/one-tap.mjs';
 import {readApplicationPreferences} from './lib/job-preferences.mjs';
-import {cloudNote} from './one-tap-button';
+import {cloudNote,OneTapButton} from './one-tap-button';
+import {forgetTap,pendingTap,selectedJob} from './lib/pending-tap.mjs';
+import {feedSignal,getFeedFile,validFeed} from './lib/public-feed';
+import {postingAge} from './lib/discovery.mjs';
 import {CompanySettings,JobList,useCompanies} from './one-tap-companies';
 import {AutoApply} from './one-tap-auto';
 import {ApplyTiles} from './one-tap-overview';
 import {AlreadyApplied} from './one-tap-history';
-import {syncAuto} from './lib/one-tap-boards.mjs';
+import {companyId,syncAuto} from './lib/one-tap-boards.mjs';
 import './dashboard.css';
 import './one-tap.css';
 
@@ -178,8 +181,58 @@ function DeviceLink() {
     <button onClick={()=>deviceLink().then(setLink,reason=>setError(reason.message))}>Create link</button>{link&&<p><input readOnly aria-label="Device link" value={link} onFocus={e=>e.target.select()}/></p>}{error&&<p role="alert">{error}</p>}</section>;
 }
 
+async function currentPosting(selection,signal:AbortSignal) {
+  const response=await fetch('/feed/index.json',{signal:feedSignal(signal),credentials:'omit',redirect:'error',cache:'no-store'});
+  if(!response.ok) return null;
+  const feed=await response.json();
+  if(!validFeed(feed)) return null;
+  const region=feed.segments[selection.country]?.length ? selection.country : 'worldwide';
+  return selectedJob(selection,await getFeedFile(feed.indexes[region],signal));
+}
+
+function SelectedJob({selection,from,dismiss,applied}) {
+  const [posting,setPosting]=useState<any>();
+  const [message,setMessage]=useState('');
+  const {followedId}=selection;
+  useEffect(()=>{
+    if(followedId) return;
+    const check=new AbortController();
+    void currentPosting(selection,check.signal).catch(()=>null).then(job=>{
+      if(!check.signal.aborted) setPosting(job);
+    });
+    return ()=>check.abort();
+  },[selection]);
+  // Reuse the current Jobs tab board response. Never use a form URL supplied
+  // by tab storage, and never send an extra request to a followed employer.
+  let job=posting;
+  if(followedId) {
+    const board=from.boards[followedId];
+    if(!from.list.some(company=>companyId(company)===followedId)) job=null;
+    else if(board) job=selectedJob(selection,board.jobs??[],followedId);
+  }
+  return <section className="ck-panel ot-list" aria-label="Selected job"><h2>Selected job</h2>
+    {job===undefined ? <p role="status">Checking the posting…</p> : !job
+      ? <p role="status">We couldn’t verify this posting. <a href="/jobs/">Choose a job again</a>.</p>
+      : <article><strong>{job.title}</strong>
+        <span>{[job.company,job.location,selection.key.startsWith('greenhouse:')?'Greenhouse':'Ashby'].filter(Boolean).join(' · ')}</span>
+        {['old','older'].includes(postingAge(job))&&<span><b className="ot-new">Over 30 days old</b></span>}
+        <span><a href={followedId?job.readUrl:job.applyUrl} target="_blank" rel="noopener noreferrer">Read job</a></span>
+        <OneTapButton job={job} notice={setMessage} changed={()=>{}} applied={()=>{forgetTap();applied();}}
+          stillOpen={()=>Boolean(selectedJob(selection,[job],followedId))}/>
+        {message&&<p role="status">{message}</p>}</article>}
+    <button onClick={dismiss}>Dismiss selected job</button>
+  </section>;
+}
+
 function Workspace() {
   const [spot,setSpot]=useState(()=>spotNow()||'jobs'); const [turn,setTurn]=useState(0); const [ready,setReady]=useState(setupReady);
+  const [selection,setSelection]=useState(()=>pendingTap());
+  const dismiss=()=>{forgetTap();setSelection(null);};
+  useEffect(()=>{
+    if(!selection) return;
+    const timer=setTimeout(dismiss,selection.until-Date.now());
+    return ()=>clearTimeout(timer);
+  },[selection]);
   // The address keeps the tab, so a reload opens the same one.
   const keep=now=>history.replaceState(null,'','#'+spots[now]);
   const tab=spots[spot], next=()=>setTurn(n=>n+1);
@@ -191,11 +244,15 @@ function Workspace() {
   },[]);
   // A count tile leads to its own group. An empty group has nothing to scroll to.
   useEffect(()=>{if(Object.hasOwn(spots,spot)&&!tabs.some(([id])=>id===spot)) document.getElementById(spot)?.scrollIntoView();},[spot,!results.jobs]);
-  if(!ready) return <Setup saved={()=>setReady(setupReady())}/>;
+  if(!ready) return <>
+    <p className="notice">{selection?'After setup, we’ll check your selected job again. Tap 1-tap Apply to send it.':'After setup, choose a job to apply.'} Saving does not send an application.</p>
+    <Setup saved={()=>{if(setupReady()){setReady(true);scrollTo(0,0);}}}/>
+  </>;
   return <><div className="ot-tabs" role="group" aria-label="1-tap Apply">{tabs.map(([id,label,Icon])=><button key={id} aria-pressed={tab===id} onClick={()=>{setSpot(id);keep(id);scrollTo(0,0);}}><Icon size={17}/>{label}{id==='applications'&&!!needs&&<b aria-label={needs+' need you'}>{needs}</b>}</button>)}</div>
     <div hidden={tab!=='jobs'}>
       {!!needs&&<a className="notice ot-needs" href="#needs">{needs} {needs===1?'application needs':'applications need'} you. Open</a>}
-      <AutoApply turn={turn} changed={next}/><JobList from={from} applied={next}/><JobLink applied={next}/></div>
+      {selection&&<SelectedJob selection={selection} from={from} dismiss={dismiss} applied={next}/>}
+      <AutoApply turn={turn} changed={next}/><JobList from={from} applied={next} omitKey={selection?.key}/><JobLink applied={next}/></div>
     <div hidden={tab!=='applications'}><Applications results={results}/></div>
     <div hidden={tab!=='settings'}><Setup saved={()=>setReady(setupReady())}/><CompanySettings from={from}/><DeviceLink/>
       <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>Choose Open form and submit manually. The desktop extension can help fill supported fields.</p><a href="/help/#extension">Extension instructions</a></section></div></>;

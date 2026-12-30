@@ -1,3 +1,4 @@
+import {isFollowedOpening} from './lib/followed-openings.mjs';
 import React,{useEffect,useState} from 'react';
 import {Ellipsis,Check,ChevronDown,Scale,SkipForward,Zap,BookmarkPlus,Link2} from 'lucide-react';
 import {readLocal,saveLocal} from './lib/local.mjs';
@@ -65,7 +66,7 @@ export function JobTools({job,prepare,match,estimate,status,records,skip,compare
   const expired=isExpired(job);
   return <div className="ck-job-tools">
     <div className="ck-signal">
-      {approvedIntakeUrl(job) ? <span>Approved employer · Review required</span> : !destination && <span>External listing — no direct apply</span>}
+      {approvedIntakeUrl(job) ? <span>Approved employer · Review required</span> : !destination && !isFollowedOpening(job) && <span>External listing — no direct apply</span>}
       {canFill && <span>Extension connected</span>}
       {record&&<a href="/application-tracker/">{record.status}</a>}
     </div>

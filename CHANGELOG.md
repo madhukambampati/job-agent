@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.28 · Local candidate · December 30, 2026
+
+- Combined verified openings from followed Greenhouse and Ashby companies with public Jobs on paired devices. Kept employer failures isolated and removed duplicate postings by employer and posting ID.
+- Reused saved search preferences on 1-tap Jobs and separated incomplete listings from confirmed matches. Preserved independent Auto-apply rules.
+- Retained a selected posting through setup for up to 30 minutes. The application still requires a fresh tap after verification.
+
 ## 0.6.27 · Local candidate · December 29, 2026
 
 - Added a four-step start, Canada defaults, remembered filters, QA title synonyms and labelled search alternatives.

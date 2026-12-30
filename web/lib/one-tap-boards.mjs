@@ -1,4 +1,5 @@
-import {classifyLocation,matchesJob} from './jobs.mjs';
+import {classifyLocation,matchesJob,matchesListing,postedTime,safeHttps} from './jobs.mjs';
+import {employmentOptions,employmentType} from './employment.mjs';
 import {readLocal,saveLocal} from './local.mjs';
 import {call,cloudTarget,pastJobs,requestFor} from './one-tap.mjs';
 import {dailyChoices,defaultSkips} from '../../cloud/match.mjs';
@@ -36,14 +37,51 @@ export function boardGuesses(value) {
   return boards.flatMap(board => ['greenhouse','ashby'].map(provider => ({provider,board,name:input}))).filter(validBoard);
 }
 
-export async function boardJobs({provider,board,name}) {
-  const {jobs} = await call('POST','board',{provider,board});
+// Accept a stand-alone location tag, not an incidental word ("not remote").
+function boardMode(job) {
+  if (['remote','hybrid','onsite'].includes(job.workplace)) return job.workplace;
+  const tags = (job.location || '').split(/[,;|/()·]|\s[-–—]\s/).map(item=>item.trim().toLowerCase().replace(/^on[ -]site$/,'onsite'));
+  const modes = new Set(tags.filter(item=>['remote','hybrid','onsite'].includes(item)));
+  return modes.size===1 ? [...modes][0] : '';
+}
+
+export function boardListing(company,job,verified) {
+  const {provider,name}=company, followedId=companyId(company);
+  const form=safeHttps(job.form || job.url), readUrl=safeHttps(job.url), target=cloudTarget(form);
+  const oneTap=!!target?.key.startsWith(followedId+':');
+  const location=job.location || '', workplace=boardMode(job);
+  const countries=location && !/^(?:remote|hybrid|on[ -]?site|worldwide|remote[, -]+worldwide)$/i.test(location) ? classifyLocation(location) : [];
+  const type=employmentType(job);
+  const remoteEligibility=workplace!=='remote'?'unknown':/^(?:remote[, -]+)?worldwide$/i.test(job.location)?'worldwide'
+    :countries.some(code=>code!=='other')?'restricted':'unknown';
+  const listing={title:job.title,company:name,provider,followedId,location,countries,workplace,remoteEligibility,
+    type:employmentOptions.includes(type)||type==='mixed'?type:'',salary:job.salary,source:'Employer job page',
+    applyUrl:form,readUrl,oneTap,directEmployer:oneTap,sourceId:oneTap?target.key:'',verified,
+    posted:!job.updatedOnly && Number.isFinite(postedTime(job.posted)) ? job.posted : undefined,
+    metadataOnly:true,sponsorship:{status:'unknown'},skills:[],description:''};
+  return {...listing,testing:matchesJob(listing,{country:'worldwide',query:'QA'})};
+}
+
+/** @param {any} company @param {AbortSignal} [signal] */
+export async function boardJobs(company,signal) {
+  const {provider,board}=company;
+  const {jobs} = await call('POST','board',{provider,board},signal);
   if (!jobs) throw new Error('This job page no longer exists.');
-  return jobs.map(job => {
-    const countries = job.location ? classifyLocation(job.location) : [], form = job.form || job.url, target = cloudTarget(form);
-    return {title:job.title,company:name,location:job.location,applyUrl:form,readUrl:job.url,posted:job.posted,countries,source:'Employer job page',
-      oneTap:Boolean(target),testing:matchesJob({title:job.title,company:name,location:job.location,countries,skills:[],description:''},{country:'worldwide',query:'QA'})};
-  });
+  const verified=new Date().toISOString();
+  return jobs.map(job=>boardListing(company,job,verified)).filter(job=>job.readUrl && job.applyUrl);
+}
+
+// Null means a mismatch. A named gap can be reviewed separately, but
+// doesn't count as a match. Never relax a known conflict for that review.
+export function boardFit(job,filter) {
+  if (filter.country && filter.country!=='worldwide' && !job.countries.includes(filter.country)) return null;
+  const gaps=[];
+  if (filter.workplace && !job.workplace) gaps.push('work mode');
+  if (filter.type && !job.type) gaps.push('employment type');
+  if ((filter.minSalary || filter.maxSalary || filter.currency || filter.payPeriod) && !job.salary) gaps.push('pay');
+  const criteria=gaps.length ? {...filter,includeUnknown:true,
+    ...(!job.salary && {minSalary:'',maxSalary:'',currency:'',payPeriod:''})} : filter;
+  return matchesListing(job,criteria) ? gaps : null;
 }
 
 export async function addCompany(value) {
