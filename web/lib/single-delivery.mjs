@@ -405,9 +405,11 @@ export async function checkReceipt(row,signal) {
       if (signal.aborted || !current || current.proof!==proof || current.attempt!==attempt ||
           !validReceipt(result,job,attempt,approval,proof)) throw new Error(error);
       const rows=withReceipt(tracker(),pending[0],result.receipt,new Date().toISOString());
-      if (!saveLocal('tracker',rows)) throw new Error(error);
-      forgetLookup(row.id);
-      return result.receipt;
+      // A failed local write does not invalidate the employer's evidence.
+      // Keep the pending reservation and proof for another read-only check.
+      const stored=saveLocal('tracker',rows);
+      if (stored) forgetLookup(row.id);
+      return {reference:result.receipt,stored};
     } catch {throw new Error(error);}
   });
 }

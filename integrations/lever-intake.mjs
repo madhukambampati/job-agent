@@ -247,19 +247,24 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
     const signal=AbortSignal.any([request.signal,deadline]);
     const operation=checking?'receipt':method==='GET'?'requirements':'submit';
     const target={job,postingId,method,signal,operation};
+    // The body and ledger read can each outlive the caller's consent.
+    // Only admission consumes rate budget. Never pass lookup data to policy.
+    const permitted=phase=>allow({...target,headers:new Headers(request.headers),...(checking?{phase}:{})});
+    const active=()=>current() && !signal.aborted;
     try {
       signal.throwIfAborted();
-      if (await allow({...target,headers:new Headers(request.headers)})!==true) return reply(429);
+      if (await permitted('admission')!==true) return reply(429);
       signal.throwIfAborted();
       if (!current()) return reply(403);
       const {company,approval}=partner;
       if (checking) {
         const query=await readLookup(request,job,approval,signal).catch(()=>null);
         if (!query) return reply(400);
-        if (!current() || signal.aborted) return reply(403);
+        if (!active() || await permitted('read')!==true || !active()) return reply(403);
         const {attempt,proof}=query;
         const receipt=await getReceipt({...target,approval,attempt,proof});
-        if (!current() || signal.aborted || !usable(receipt,attempt,proof,postingId,job,approval)) return reply(404);
+        if (active() && await permitted('release')!==true) return reply(403);
+        if (!active() || !usable(receipt,attempt,proof,postingId,job,approval)) return reply(404);
         return reply(200,{version:2,job,attempt,receipt});
       }
       const live=await lookup({...target});

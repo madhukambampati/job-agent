@@ -350,6 +350,23 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
                   await page.getByText(/No matching receipt verified/).waitFor();
                   assert.equal(lookups,1);
                   assert.deepEqual(await tracker(),[record]);
+                  // A verified receipt can arrive after local storage fills.
+                  // Keep the reference visible, the reservation and its proof.
+                  await page.evaluate(()=>{
+                    const set=Storage.prototype.setItem;
+                    Storage.prototype.setItem=function(key,value) {
+                      if (this===localStorage && key==='careerkit:tracker') {
+                        Storage.prototype.setItem=set;
+                        throw new DOMException('Storage full','QuotaExceededError');
+                      }
+                      return set.call(this,key,value);
+                    };
+                  });
+                  await check.click();
+                  await page.getByText('Employer receipt '+reference+' verified. Tracker could not save it').waitFor();
+                  assert.equal(lookups,2);
+                  assert.deepEqual(await tracker(),[record]);
+                  assert.equal(dispatches,1);
                   await check.click();
                   await page.getByText('Employer receipt · '+reference,{exact:true}).waitFor();
                   [record]=await tracker();
@@ -362,7 +379,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
                   await page.getByText(/No matching receipt verified/).waitFor();
                   assert.deepEqual(await tracker(),[record]);
                 }
-                assert.equal(lookups,lost?2:1);
+                assert.equal(lookups,lost?3:1);
                 assert.equal(events.filter(x=>x==='sent to stub').length,1);
               } else assert.equal(await check.count(),0);
               assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(key=>key.startsWith('careerkit:receipt-check:'))),!accepted);

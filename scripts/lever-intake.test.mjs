@@ -513,6 +513,46 @@ test('Pinned metadata throttling pauses the entire pilot before documents or cla
   assert.equal(operator.health().pending,0);
 });
 
+test('A receipt needs current host and read consent before lookup and before release, even while dispatch is paused',async t=>{
+  const {store}=pilotSandbox(t);
+  for(const revoked of ['general','read','none']) for(const during of ['body','lookup']) {
+    const info=query(),checks=[];
+    let reads=0,changed=false,unexpected=0;
+    function consent(kind,request) {
+      checks.push([kind,request.phase]);
+      assert.equal(request.operation,'receipt');
+      assert.equal(Object.hasOwn(request,'proof'),false);
+      assert.equal(Object.hasOwn(request,'attempt'),false);
+      return !changed || revoked!==kind;
+    }
+    const forbidden=()=>{unexpected++;throw new Error('Read only');};
+    const handler=createLeverPilot({
+      store:{...store,getReceipt:async()=>{reads++;changed=true;return 'TEST-RECEIPT-01';}},
+      grant,website,job,title,site:'workshop',postingId,region:'global',fixture:true,
+      allow:r=>consent('general',r),authorizeReceipt:r=>consent('read',r),
+      lookup:forbidden,scan:forbidden,checkCandidate:forbidden,authorizeDispatch:forbidden,
+      getKey:forbidden,transport:forbidden,
+    });
+    const body=new ReadableStream({pull(controller) {
+      if(during==='body') changed=true;
+      controller.enqueue(new TextEncoder().encode(JSON.stringify(info)));
+      controller.close();
+    }},{highWaterMark:0});
+    const response=await handler(new Request(statusUrl,{method:'POST',duplex:'half',
+      headers:{origin:website,'content-type':'application/json'},body}));
+    assert.equal(unexpected,0);
+    if(revoked==='none') {
+      assert.equal(response.status,200);
+      assert.equal((await response.json()).receipt,'TEST-RECEIPT-01');
+      assert.deepEqual(checks,['admission','read','release'].flatMap(phase=>[['general',phase],['read',phase]]));
+    } else {
+      assert.equal(response.status,403,revoked+' revoked during '+during);
+      assert.deepEqual(await response.json(),{error:'Unable to verify this application.'});
+    }
+    assert.equal(reads,revoked!=='none' && during==='body'?0:1);
+  }
+});
+
 test('employer pilot binds independent candidate, dispatch and read permissions with a paused SQLite ledger',async t=>{
   const {store}=pilotSandbox(t);
   let allowed=true,eligible=false,readable=false,dispatch=true,providerCalls=0,sends=0,inspected=0;

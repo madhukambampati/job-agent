@@ -18,8 +18,10 @@ export function ReceiptCheck({item,saved}:{item:ReceiptItem,saved:ReceiptSaved})
     setBusy(true);
     setNotice('');
     try {
-      const reference=await checkReceipt(item,controller.signal);
-      if (!controller.signal.aborted) saved(reference);
+      const {reference,stored}=await checkReceipt(item,controller.signal);
+      if (controller.signal.aborted) return;
+      if (stored) saved(reference);
+      else setNotice('Employer receipt '+reference+' verified. Tracker could not save it and still shows Submission unverified. Keep this reference. Check the receipt again in this tab when storage is available. Do not submit again.');
     } catch {
       if (!controller.signal.aborted) setNotice(navigator.onLine===false ?
         'You’re offline. Reconnect and check the receipt in this tab. Do not submit again.' :
