@@ -101,7 +101,8 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
         }
         if (phase==='listing' && Array.isArray(data.previews) && data.previews.length<=count) {
           clearTimeout(timeout);
-          const more=data.more?' More may be available. Increase the header limit or use exported files.':'';
+          const more=(data.skipped?' Skipped '+data.skipped+' headers without a usable sender or message ID.':'')+
+            (data.more?' More may be available. Increase the header limit or use exported files.':'');
           if(!data.previews.length) {finish('No headers in this selection.'+more);return;}
           phase='choosing';
           setHeaders(data.previews);
@@ -117,7 +118,7 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
           return;
         }
         if (phase!=='reading' || !Array.isArray(data.items)) {finish(messages.invalid);return;}
-        const note=['Outlook',data.skipped ? data.skipped+' skipped. A message was unavailable, too large, unreadable or marked as a draft.' : '',
+        const note=['Outlook',data.skipped ? data.skipped+' skipped. A message changed, was unavailable, too large, unreadable or marked as a draft.' : '',
           !data.items.length?'No readable messages in this selection.':''].filter(Boolean).join(' · ');
         finish('');
         void onMessages(data.items,note).catch(()=>setStatus('Could not preview Outlook messages.'));
@@ -127,7 +128,7 @@ function Outlook({disabled,onMessages,onBusy,client,redirect}:Props & {client:st
   }
 
   return <>
-    <p>Microsoft grants read access to your whole mailbox (Mail.Read) and basic profile (User.Read) to verify your account. First we list recent subjects, senders and dates in one folder. This can include unrelated mail. Only the messages you pick are downloaded for review. Your browser discards attachments before showing you the text.</p>
+    <p>Microsoft grants read access to your whole mailbox (Mail.Read) and basic profile (User.Read) to verify your account. First we list recent subjects, senders and dates in one folder. The browser checks message IDs before showing selected text. This can include unrelated mail. Only the messages you pick are downloaded for review. Your browser discards attachments before showing you the text.</p>
     <p>No sending or background access. Review the text before saving it locally. Microsoft can remember your permission until you revoke it.</p>
     <fieldset hidden={busy} disabled={busy||disabled}>
       <label>Expected Microsoft email

@@ -198,8 +198,8 @@ function SyncMessages({mail,roles,session,connect,close,save}:{
   </dialog>;
 }
 
-function ImportMessage({close,add,mail,roles,initialRole}:{
-  close:()=>void,add:(m:Message)=>void,mail:Message[],roles:Role[],initialRole:string,
+function ImportMessage({close,add,mail,roles}:{
+  close:()=>void,add:(m:Message)=>void,mail:Message[],roles:Role[],
 }) {
   const ref=useRef<HTMLDialogElement>(null);
   const [text,setText]=useState('');
@@ -215,7 +215,8 @@ function ImportMessage({close,add,mail,roles,initialRole}:{
       const parsed=await parseEmail(file?new Uint8Array(await file.arrayBuffer()):text);
       if (mail.some(m=>m.id===parsed.id)) throw new Error('That message is already in your inbox.');
       setReviewRoles(roles);
-      setPreview({...parsed,applicationId:roles.some(r=>r.id===initialRole)?initialRole:suggestLink(parsed,roles)?.id??''});
+      // An active Inbox filter is only a view. It cannot establish a link.
+      setPreview({...parsed,applicationId:suggestLink(parsed,roles)?.id??''});
       setText('');
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not read this email.'); }
     finally { setBusy(false); }
@@ -378,7 +379,7 @@ export default function ApplicationInbox({store,roles,initialRole,open}:{
     {syncing&&<SyncMessages mail={mail} roles={roles} session={session} connect={connect} close={()=>setSyncing(false)} save={(rows,count)=>{
       save(rows);reset();setNotice('Saved '+count+(count===1?' message':' messages')+' in this browser.');
     }}/>}
-    {importing&&<ImportMessage close={()=>setImporting(false)} mail={mail} roles={roles} initialRole={selectedRole} add={m=>{
+    {importing&&<ImportMessage close={()=>setImporting(false)} mail={mail} roles={roles} add={m=>{
       save([m,...mail]); reset();setNotice('Saved in this browser.');
     }}/>}
     {error&&<p role="alert">{error}</p>}

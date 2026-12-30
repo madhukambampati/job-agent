@@ -106,3 +106,14 @@ test('a literal receipt can disambiguate repeat postings without equating punctu
   for(const text of ['REF ENG 501','ref-eng-501','REF-ENG-501-333','REF:ENG.501.11','REF-ENG-501 REF:ENG.501'])
     assert.equal(check(text),null);
 });
+
+test('quoted replies and forwarded mail do not suggest a prior application or a new receipt',async()=>{
+  const receipt='Application received for Testing Intern at Test Workshop. TEST-123';
+  for (const quoted of ['> '+receipt,'Hello.\n   > '+receipt,'On Monday someone wrote:\n'+receipt,
+    'Hello.\n---------- Forwarded message ---------\n'+receipt,
+    'Hello.\nFrom: Company <team@example.test>\nSent: Monday\n'+receipt]) {
+    const message=await parseEmail('From: team@example.test\nSubject: Update\n\n'+quoted);
+    assert.equal(message.category,'Other');
+    assert.equal(suggestLink(message,[role]),null);
+  }
+});

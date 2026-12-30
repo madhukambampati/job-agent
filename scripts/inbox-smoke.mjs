@@ -95,6 +95,13 @@ try {
   await click('Applications');
   await click('1 message');
   assert.equal(await field('Filter by application').inputValue(),id);
+  await click('Import email');
+  await upload('From: team@example.test\nSubject: New vacancy\n\nAnother role at an unrelated firm.');
+  const link=page.getByRole('dialog').getByRole('combobox',{name:'Link to application'});
+  await link.waitFor();
+  assert.equal(await link.inputValue(),'');
+  await click('Close import');
+  assert.equal(await field('Filter by application').inputValue(),id);
   await page.setViewportSize({width:320,height:770});
   await fits();
   await msg('Interview invitation').click();

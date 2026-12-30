@@ -49,7 +49,7 @@ function splitMessage(raw) {
   for (const line of lines) {
     const colon=line.indexOf(':'), name=line.slice(0,colon).toLowerCase();
     if (colon<1 || !/^[!-9;-~]{1,128}$/.test(name)) fail();
-    if (!['from','to','subject','date','x-unsent','x-gmail-labels','content-type','content-disposition',
+    if (!['from','to','subject','date','message-id','x-unsent','x-gmail-labels','content-type','content-disposition',
       'content-transfer-encoding'].includes(name)) continue;
     if (Object.hasOwn(headers,name)) fail('Ambiguous email headers. Import one original message at a time.');
     headers[name]=line.slice(colon+1).trim();
@@ -158,12 +158,18 @@ function parseDate(value='') {
   return Number.isFinite(time) ? new Date(time).toISOString() : '';
 }
 
+// Exclude quoted history from both category and job suggestions. Keep
+// the complete text for the applicant's review and code masking.
+export function replyText(body) {
+  return body.slice(0,6000).split(/^[ \t]*(?:>|On [^\n]{1,300} wrote:|-{2,}[ \t]*(?:original|forwarded) message|From:[^\n]*\n[ \t]*Sent:)/im,1)[0];
+}
+
+const verificationCue=/\b(?:verification code|verify (?:your )?(?:email|account|identity)|confirm your email|security code|one[- ]time (?:password|code|passcode)|otp|reset your password|sign[- ]in code)\b/;
 // Labels are user-editable suggestions. Never turn a sender's words into
 // verified employer evidence. Avoid classifying quoted threads as new mail.
 export function classifyEmail(subject, body, sender='') {
-  const first=body.slice(0,6000).split(/\n(?:>|On [^\n]{1,300} wrote:|-{2,}\s*(?:original|forwarded) message)/i,1)[0];
-  const s=(subject+'\n'+first).toLowerCase().replaceAll('’',"'").replace(/\s+/g,' ');
-  if (/\b(?:verification code|verify (?:your )?(?:email|account|identity)|confirm your email|security code|one[- ]time (?:password|code|passcode)|otp|reset your password|sign[- ]in code)\b/.test(s)) return 'Verification';
+  const s=(subject+'\n'+replyText(body)).toLowerCase().replaceAll('’',"'").replace(/\s+/g,' ');
+  if (verificationCue.test(s)) return 'Verification';
   if (/\b(?:job (?:alerts?|digest)|recommended jobs|new jobs for you|newsletter|limited[- ]time offer|promotional offer|special offer)\b/.test(s)) return 'Other';
   if (/\b(?:rejection|application (?:was )?(?:rejected|unsuccessful|declined)|regret to inform)\b/.test(s) ||
     /\bnot (?:been )?(?:selected|shortlisted|moving forward|proceeding|invited for an interview)\b/.test(s) ||
@@ -200,14 +206,25 @@ function redact(text,verification) {
 
 // Provider metadata stays in memory until the applicant chooses specific
 // messages. Never render active links, HTML, control characters or known OTPs.
+const line=value=>clean(value).replace(/\s+/g,' ');
 export function previewHeaders(subject,sender) {
-  const line=value=>clean(value).replace(/\s+/g,' ');
   const title=line(subject), from=line(sender);
   const verification=classifyEmail(title,'',from)==='Verification';
   return {subject:redact(title,verification),sender:redact(from,verification)};
 }
 
-export async function parseEmail(raw) {
+// Compare the selected, unredacted Graph headers to the original MIME
+// envelope. Do not trust a display name, a masked code or the request URL
+// alone. This verifies a preview match only. It cannot authenticate the sender.
+function checkSelection(headers,title,expected) {
+  const mailbox=headers.from?.match(/^(?:[^<>@]*<([^<>]+)>|([^\s,<>]+))$/);
+  const address=mailbox?.[1]??mailbox?.[2];
+  if (!address || address.toLowerCase()!==expected.email ||
+      !headers['message-id'] || headers['message-id']!==expected.internetMessageId ||
+      title!==line(expected.subject)) fail();
+}
+
+export async function parseEmail(raw,expected=undefined) {
   if (typeof raw==='string' && raw.length>MAX_MESSAGE_BYTES) fail('Choose an email up to 1 MiB.');
   const bytes=typeof raw==='string' ? encoder.encode(raw) : raw;
   if (!(bytes instanceof Uint8Array) || !bytes.length) fail();
@@ -215,15 +232,16 @@ export async function parseEmail(raw) {
   const source=binary(bytes).replace(/^\xef\xbb\xbf/,'').replace(/\r\n?/g,'\n');
   const message=splitMessage(source), h=message.headers;
   const draft=h['x-unsent']==='1' || /(?:^|,)\s*drafts?\s*(?:,|$)/i.test(h['x-gmail-labels']||'');
-  const from=headerText(h.from);
+  const from=headerText(h.from), title=headerText(h.subject);
+  if (expected) checkSelection(h,title,expected);
   if (!from && !(draft && h.to)) fail('Include a From header with the original email.');
   const part=readPart(message,{count:0});
   if (!part) fail('No readable message body. Attachments, images and encrypted mail are unsupported.');
-  const title=headerText(h.subject);
   const label=classifyEmail(title,part.text,from);
   const verification=label==='Verification';
   const sender=redact(from,verification), subject=redact(title,verification);
-  const body=redact(part.text,verification), date=parseDate(h.date);
+  const body=redact(part.text,verification||verificationCue.test(part.text.toLowerCase().replace(/\s+/g,' ')));
+  const date=parseDate(h.date);
   if (sender.length>512 || subject.length>1024 || body.length>maxBody) fail('Message too long. Choose a shorter email.');
   const data=encoder.encode(JSON.stringify([sender,subject,date,body,draft]));
   const digest=await crypto.subtle.digest('SHA-256',data);

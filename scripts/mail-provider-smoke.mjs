@@ -76,16 +76,23 @@ try {
         ++list;
         const time=new Date(Date.now()-5000).toISOString();
         if(!u.searchParams.has('$skip'))return json({
-          value:[{id:'unrelated',subject:'Personal reminder',receivedDateTime:time,isDraft:false}],
+          value:[{id:'unrelated',internetMessageId:'<skip@example.test>',from:{emailAddress:{address:'mail@example.test'}},subject:'Personal reminder',receivedDateTime:time,isDraft:false}],
           '@odata.nextLink':u.href+'&$skip=1',
         });
-        return json({value:[{id:'mock',subject:'Interview fixture',receivedDateTime:new Date(Date.now()-30000).toISOString(),
-          from:{emailAddress:{address:'hr@example.test',name:'Test Workshop'}},isDraft:false}]});
+        const role={id:'mock',internetMessageId:'<MIME-private-marker@example.test>',subject:'Interview fixture',
+          receivedDateTime:new Date(Date.now()-30000).toISOString(),
+          from:{emailAddress:{address:'hr@example.test',name:'Test Workshop'}},isDraft:false};
+        return json({value:[role,{...role,id:'moved',subject:'Changed fixture',internetMessageId:'<other@example.test>'}]});
+      }
+      if (p==='/v1.0/me/mailFolders/inbox/messages/moved/$value') {
+        ++mime;
+        return route.fulfill({headers:cors,contentType:'text/plain',body:
+          'Message-ID: <replaced@example.test>\r\nFrom: Test <hr@example.test>\r\nSubject: Changed fixture\r\n\r\nMIME-private-marker'});
       }
       if (p==='/v1.0/me/mailFolders/inbox/messages/mock/$value') {
         ++mime;
         return route.fulfill({headers:cors,contentType:'text/plain',body:
-          'From: Test <hr@example.test>\r\nSubject: Interview fixture\r\nX-Private: MIME-private-marker\r\n\r\nAn invitation to interview for Testing Intern at Test Workshop.'});
+          'Message-ID: <MIME-private-marker@example.test>\r\nFrom: Test <hr@example.test>\r\nSubject: Interview fixture\r\nX-Private: MIME-private-marker\r\n\r\nAn invitation to interview for Testing Intern at Test Workshop.'});
       }
     }
     ++invalid;
@@ -142,12 +149,15 @@ try {
       }
       await page.getByRole('checkbox',{name:/Interview fixture/}).check();
       assert.equal(mime,0);
-      await click('Read selected (1)');
+      await page.getByRole('checkbox',{name:/Changed fixture/}).check();
+      await click('Read selected (2)');
     }
   }
   await page.getByText('Interview fixture',{exact:true}).waitFor();
+  await page.getByText(/1 skipped\. A message changed/).waitFor();
+  assert.doesNotMatch(await page.getByRole('dialog').innerText(),/MIME-private-marker|Changed fixture/);
   assert.deepEqual(await page.evaluate(()=>window.cleanPreviews),[true]);
-  assert.deepEqual({auth,profile,list,mime,invalid},{auth:3,profile:3,list:4,mime:1,invalid:0});
+  assert.deepEqual({auth,profile,list,mime,invalid},{auth:3,profile:3,list:4,mime:2,invalid:0});
   assert.deepEqual(await snapshot(),before);
   const dialog=page.getByRole('dialog');
   assert.equal(await dialog.getByRole('combobox',{name:'Category',exact:true}).inputValue(),'Interview');
@@ -159,7 +169,7 @@ try {
   await click('View application');
   assert.equal(await page.locator('output').textContent(),'local-1');
   assert.deepEqual(await snapshot(),[before[0],0,['careerkit:inbox','careerkit:tracker']]);
-  assert.doesNotMatch(await page.evaluate(()=>localStorage.getItem('careerkit:inbox')),/fixture-only|applicant@example.test|Personal reminder|unrelated/);
+  assert.doesNotMatch(await page.evaluate(()=>localStorage.getItem('careerkit:inbox')),/fixture-only|applicant@example.test|Personal reminder|unrelated|replaced|MIME-private-marker|Changed fixture/);
   // A clear in another tab discards the pending selection and removes the
   // saved message from the UI. No follow-up body fetch is allowed.
   await click('Sync messages');
@@ -176,6 +186,6 @@ try {
   await page.getByText('No messages yet',{exact:true}).waitFor();
   assert.doesNotMatch(await page.locator('body').innerText(),/Interview fixture|Personal reminder|applicant@example.test/);
   assert.deepEqual(await snapshot(),before);
-  assert.deepEqual({auth,profile,list,mime,invalid},{auth:4,profile:4,list:5,mime:1,invalid:0});
-  console.log('Outlook mock passed. Consent, popup, account mismatch, paged headers, cancellation, worker-only MIME, reviewed text, application link and cross-tab clearing without Tracker mutation.');
+  assert.deepEqual({auth,profile,list,mime,invalid},{auth:4,profile:4,list:5,mime:2,invalid:0});
+  console.log('Outlook mock passed. Consent, popup, account mismatch, paged headers, cancellation, mismatched message skipped, worker-only MIME, reviewed text, application link and cross-tab clearing without Tracker mutation.');
 } finally {await browser.close();}

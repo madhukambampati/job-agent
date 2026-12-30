@@ -1,6 +1,6 @@
 // On-demand only. No handles, source names, OAuth state or unapproved email
 // contents are serialized. The caller owns the session and discards it on exit.
-import { MAX_MESSAGE_BYTES, parseEmail, validateInbox } from './inbox.mjs';
+import { MAX_MESSAGE_BYTES, parseEmail, replyText, validateInbox } from './inbox.mjs';
 
 const maxEntries=500, maxFiles=100, maxBytes=10*MAX_MESSAGE_BYTES;
 const words=value=>' '+value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ';
@@ -24,8 +24,7 @@ export function reviewProviderMessages(items,saved) {
 // A suggestion is a hint for manual review, never confirmation. Avoid
 // matching quoted replies, partial words or a sender address by itself.
 export function suggestLink(message,roles) {
-  const body=message.body.slice(0,6000).split(/\n(?:>|On [^\n]+ wrote:|-----Original Message-----)/i)[0];
-  const shown=message.subject+'\n'+body;
+  const shown=message.subject+'\n'+replyText(message.body);
   const text=words(shown);
   // Keep provider punctuation and case. Word normalization would equate
   // AB-123 with AB:123 and even the prefix of AB-123-456.

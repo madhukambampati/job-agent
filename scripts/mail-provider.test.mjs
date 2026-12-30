@@ -13,8 +13,9 @@ const config=mailConfig(client,site,site);
 const choice={email:'Applicant@example.test',folder:'inbox',days:1,consent:true};
 const token={scope:'User.Read Mail.Read',token_type:'Bearer',expires_in:3600,access_token:'fixture-only'};
 const me={id:'test-identity',mail:'applicant@example.test'};
-const item={id:'fixture+1',receivedDateTime:new Date().toISOString(),isDraft:false};
-const raw='From: Example <employer@example.test>\nSubject: Interview invitation\n\nYour next interview is in the office.';
+const item={id:'fixture+1',receivedDateTime:new Date().toISOString(),isDraft:false,
+  subject:'Interview invitation',from:{emailAddress:{address:'employer@example.test'}},internetMessageId:'<fixture-1@example.test>'};
+const raw='Message-ID: '+item.internetMessageId+'\nFrom: Example <employer@example.test>\nSubject: Interview invitation\n\nYour next interview is in the office.';
 const state=login=>new URL(login.url).searchParams.get('state');
 const reply=login=>'#code=synthetic&state='+state(login);
 
@@ -140,7 +141,7 @@ test('read only the selected folder and recent range, ignore next links and atta
   const query=new URL(list.url);
   assert.equal(query.pathname,'/v1.0/me/mailFolders/archive/messages');
   assert.equal(query.searchParams.get('$top'),'10');
-  assert.equal(query.searchParams.get('$select'),'id,receivedDateTime,isDraft,subject,from');
+  assert.equal(query.searchParams.get('$select'),'id,receivedDateTime,isDraft,subject,from,internetMessageId');
   assert.match(query.searchParams.get('$filter'),/^receivedDateTime ge /);
   assert.equal(body.url,graphMe+'/mailFolders/archive/messages/fixture%2B1/$value');
   for(const call of calls){
@@ -189,10 +190,11 @@ const listHeaders=async(count=10)=>{
   return collectMail(login,reply(login));
 };
 const paged=(items,link)=>url=>({data:{value:items,'@odata.nextLink':link(url)}});
-const previous={...item,id:'older',subject:'Verification code 123456',from:{emailAddress:{name:'Team',address:'hr@example.test'}}};
+const previous={...item,id:'older',internetMessageId:'<fixture-2@example.test>',subject:'Verification code 123456',from:{emailAddress:{name:'Team',address:'hr@example.test'}}};
 
+const older='Message-ID: '+previous.internetMessageId+'\nFrom: Team <hr@example.test>\nSubject: Verification code 123456\n\nCheck your account.';
 test('only chosen message bodies are downloaded across strictly scoped Graph pages',async t=>{
-  const calls=stub(t,[session,identity,paged([item],url=>url+'&$skip=1'),()=>({data:{value:[previous]}}),()=>({data:raw})]);
+  const calls=stub(t,[session,identity,paged([item],url=>url+'&$skip=1'),()=>({data:{value:[previous]}}),()=>({data:older})]);
   const result=await listHeaders(20);
   assert.equal(result.more,false);
   assert.equal(result.previews.length,2);
@@ -255,7 +257,7 @@ test('empty, duplicate, stale or invalid selections never cause message reads',a
 });
 
 test('a message moved before selection is skipped without widening the folder or losing other choices',async t=>{
-  const calls=stub(t,[session,identity,()=>({data:{value:[item,previous]}}),()=>({status:404,data:{}}),()=>({data:raw})]);
+  const calls=stub(t,[session,identity,()=>({data:{value:[item,previous]}}),()=>({status:404,data:{}}),()=>({data:older})]);
   const result=await collectSelected(await listHeaders(),[0,1]);
   assert.equal(result.skipped,1);
   assert.equal(result.items.length,1);
@@ -264,13 +266,13 @@ test('a message moved before selection is skipped without widening the folder or
 
 test('the worker exposes only a local text preview and discards attachments, transport headers, links and codes',async t=>{
   const mixed=[
-    'From: Example <employer@example.test>','Subject: Verification code 123456','X-Private: header-marker',
+    'Message-ID: '+previous.internetMessageId,'From: Team <hr@example.test>','Subject: Verification code 123456','X-Private: header-marker',
     'Content-Type: multipart/mixed; boundary="test-boundary"','','--test-boundary','Content-Type: text/html','',
     '<p>Verification code 123456</p><img src="https://images.example.test/track">https://verify.example.test/code',
     '--test-boundary','Content-Type: text/plain','Content-Disposition: attachment; filename=attachment.txt','',
     'private attachment marker','--test-boundary--','',
   ].join('\r\n');
-  stub(t,[session,identity,index,()=>({data:mixed})]);
+  stub(t,[session,identity,()=>({data:{value:[previous]}}),()=>({data:mixed})]);
   const result=await collectSelected(await listHeaders(),[0]);
   assert.deepEqual(result.items,[await parseEmail(mixed)]);
   assert.equal(result.items[0].category,'Verification');
@@ -281,7 +283,7 @@ test('the worker exposes only a local text preview and discards attachments, tra
 
 test('skip unreadable messages or draft conflicts without losing reviewed messages',async t=>{
   const values=[item,previous,{...item,id:'third'}];
-  const calls=stub(t,[session,identity,()=>({data:{value:values}}),()=>({data:'broken'}),()=>({data:'X-Unsent: 1\n'+raw}),()=>({data:raw})]);
+  const calls=stub(t,[session,identity,()=>({data:{value:values}}),()=>({data:'broken'}),()=>({data:'X-Unsent: 1\n'+older}),()=>({data:raw})]);
   const result=await collectSelected(await listHeaders(),[0,1,2]);
   assert.equal(result.skipped,2);
   assert.deepEqual(result.items,[await parseEmail(raw)]);
@@ -305,4 +307,42 @@ test('mid-read provider failure discards earlier previews and never retries',asy
   await assert.rejects(collectSelected(selected,[0,1]),err=>err.message==='limit');
   await assert.rejects(collectSelected(selected,[1]),/state/);
   assert.equal(calls.length,5);
+});
+
+test('skip stale or substituted MIME identities without exposing them or losing valid selections',async t=>{
+  const changed=[
+    raw.replace('fixture-1','wrong-item'),
+    raw.replace('employer@','other@'),
+    raw.replace('Interview invitation','Unrelated'),
+    raw.replace('Message-ID: '+item.internetMessageId+'\n',''),
+    'Message-ID: <duplicate@example.test>\n'+raw,
+    raw.replace('Example <','Other <different@example.test>, Example <'),
+  ];
+  const values=changed.map((_,i)=>({...item,id:'item-'+i}));
+  const calls=stub(t,[session,identity,()=>({data:{value:[...values,previous]}}),
+    ...changed.map(value=>()=>({data:value+' Private mismatch marker.'})),()=>({data:older})]);
+  const result=await collectSelected(await listHeaders(),[...changed.keys(),changed.length]);
+  assert.equal(result.skipped,changed.length);
+  assert.deepEqual(result.items,[await parseEmail(older)]);
+  assert.doesNotMatch(JSON.stringify(result),/mismatch|fixture-|123456/);
+  assert.equal(calls.length,4+changed.length);
+});
+
+test('unverifiable header rows never trigger body reads or shift the approved selection',async t=>{
+  const values=[{...item,id:'missing',internetMessageId:null},{...item,id:'invalid',from:null},item];
+  const encoded=raw.replace('Interview invitation','=?utf-8?Q?Interview_invitation?=').replace('employer@','EMPLOYER@');
+  const calls=stub(t,[session,identity,()=>({data:{value:values}}),()=>({data:encoded})]);
+  const headers=await listHeaders();
+  assert.equal(headers.skipped,2);
+  assert.equal(headers.previews.length,1);
+  assert.doesNotMatch(JSON.stringify(headers),/fixture-/);
+  const result=await collectSelected(headers,[0]);
+  assert.deepEqual(result.items,[await parseEmail(encoded)]);
+  assert.equal(calls.length,4);
+  assert.equal(calls[3].url,graphMe+'/mailFolders/inbox/messages/fixture%2B1/$value');
+});
+
+test('verify the original subject before masking codes for review',async t=>{
+  stub(t,[session,identity,()=>({data:{value:[previous]}}),()=>({data:older.replace('123456','654321')})]);
+  assert.deepEqual(await collectSelected(await listHeaders(),[0]),{items:[],skipped:1,more:false});
 });

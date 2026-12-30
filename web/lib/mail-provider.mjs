@@ -162,12 +162,12 @@ export async function collectMail(login,fragment) {
       ![me.mail,me.userPrincipalName].some(v=>accountKey(v)===account)) stop('account');
   const now=Date.now(),cutoff=now-days*86400000;
   const root=graphMe+'/mailFolders/'+folder+'/messages';
-  const query=new URLSearchParams({'$select':'id,receivedDateTime,isDraft,subject,from','$top':'10',
+  const query=new URLSearchParams({'$select':'id,receivedDateTime,isDraft,subject,from,internetMessageId','$top':'10',
     '$filter':'receivedDateTime ge '+new Date(cutoff).toISOString()+' and receivedDateTime le '+new Date(now).toISOString(),
     '$orderby':'receivedDateTime desc'});
-  const previews=[],ids=new Set(),visited=new Set();
+  const previews=[],choices=[],ids=new Set(),visited=new Set();
   let page=root+'?'+query, last=now, more=false;
-  while(page && visited.size<3 && previews.length+10<=count && !visited.has(page)){
+  while(page && visited.size<3 && ids.size+10<=count && !visited.has(page)){
     visited.add(page);
     const index=await graph(page,grant);
     if (!Array.isArray(index?.value)||index.value.length>10) stop();
@@ -183,14 +183,20 @@ export async function collectMail(login,fragment) {
           typeof email!=='string'||email.length>512) stop();
       last=time;
       ids.add(item.id);
-      const sender=name&&email ? name+' <'+email+'>' : name||email;
+      // Preserve the pairing in the worker. A missing sender address or
+      // Internet Message-ID cannot be checked against the selected MIME.
+      const {internetMessageId}=item, address=accountKey(email);
+      if (!address || typeof internetMessageId!=='string' || internetMessageId.length>1024 ||
+          !/^<[^<>\s@\p{Cc}\p{Cf}]+@[^<>\s@\p{Cc}\p{Cf}]+>$/u.test(internetMessageId)) continue;
+      choices.push({id:item.id,internetMessageId,email:address,subject});
+      const sender=name ? name+' <'+email+'>' : email;
       previews.push({...previewHeaders(subject,sender),date:new Date(time).toISOString()});
     }
     more=!!index['@odata.nextLink'];
     page=continuation(index['@odata.nextLink'],root,query);
   }
-  const result={previews,more};
-  if (ids.size) selections.set(result,{grant,root,ids:[...ids],expires:Date.now()+deadline});
+  const result={previews,more,skipped:ids.size-previews.length};
+  if (choices.length) selections.set(result,{grant,root,choices,expires:Date.now()+deadline});
   return result;
 }
 
@@ -200,17 +206,18 @@ export async function collectSelected(list,indexes) {
   const saved=selections.get(list);
   selections.delete(list);
   if(!saved || Date.now()>=saved.expires)stop('state');
-  const {grant,root,ids}=saved;
+  const {grant,root,choices}=saved;
   if(!Array.isArray(indexes)||!indexes.length||indexes.length>10||new Set(indexes).size!==indexes.length||
-      !Array.from(indexes).every(n=>Number.isSafeInteger(n)&&n>=0&&n<ids.length))stop('consent');
+      !Array.from(indexes).every(n=>Number.isSafeInteger(n)&&n>=0&&n<choices.length))stop('consent');
   const items=[];
   for (const index of indexes) {
-    const bytes=await graph(root+'/'+encodeURIComponent(ids[index])+'/$value',grant,true);
+    const selected=choices[index];
+    const bytes=await graph(root+'/'+encodeURIComponent(selected.id)+'/$value',grant,true);
     if (!bytes) continue;
     // Keep raw headers, HTML, attachments and discarded parts in this
     // short-lived worker. Only local text previews reach the page.
     try {
-      const message=await parseEmail(bytes);
+      const message=await parseEmail(bytes,selected);
       if(message.category!=='Drafts')items.push(message);
     } catch { /* Include malformed or unsupported messages in the skipped count. */ }
     finally { bytes.fill(0); }

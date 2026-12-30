@@ -130,3 +130,9 @@ test('storage validator restricts rows, nested objects, dates, content, link ide
   assert.throws(()=>validateInbox(Array(MAX_MESSAGES+1).fill(ok)));
   assert.throws(()=>validateInbox(Array.from({length:20},(_,i)=>({...ok,id:String(i).padStart(64,'0'),body:'a'.repeat(58000)}))),/full/);
 });
+
+test('mask codes in quoted messages without turning them into new verification requests',async()=>{
+  const item=await parseEmail(mail('Update','Please review.\n> Your verification code is 123456.'));
+  assert.equal(item.category,'Other');
+  assert.doesNotMatch(item.body,/123456/);
+});
