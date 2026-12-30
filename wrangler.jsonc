@@ -32,7 +32,7 @@
     }
   ],
   "vars": {
-    "PAIR_HASH": "f20dad2874f60fbbbd687073ba35193b9d583214ac05c973778f645e5976dbc8"
+    "PAIR_HASH": "cdc134fc3e1bf08d5ec295a57b0b98dbd845dfd0bf1c91cc92f248dbc43faa94"
   },
   "observability": {
     "enabled": false

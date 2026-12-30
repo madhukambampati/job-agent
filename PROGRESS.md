@@ -2,6 +2,13 @@
 
 ## Current phase
 
+December 30, 2026 · The 0.6.28 release at e6949dc passed Cloudflare and GitHub CI. The owner authorized a separate first-device pairing configuration update on the same branch. No changes to application behavior, device records or Auto-apply settings.
+
+- All 32 focused checks for Worker configuration, private access, one-time use, approved answers and duplicate protection passed locally. Only the verifier belongs in the Worker configuration.
+- Verify deployment through the build status without consuming the owner's code. First-device setup and the first real employer outcome remain for the owner. Leave Auto-apply off.
+
+## Previous local candidate · 0.6.28
+
 December 30, 2026 · 0.6.28 local candidate on `careerkit/migration` after b03a5e4. Production has not been changed.
 
 - P0. Paired Jobs combines the existing public feed with openings from followed Greenhouse and Ashby boards. The site checks three boards at a time, isolates failures and keeps search words and filters in the browser. Unpaired browsing makes no board requests. Links must have the correct tenant and posting identity. An exact public overlap keeps the existing public source dates. Conflicting contract information excludes a listing from full-time results.
