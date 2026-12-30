@@ -18,7 +18,7 @@ test('only an employer-confirmed cloud record reads Sent',()=>{
   for (const change of [{key:'greenhouse:sample:124'},{evidence:'ashby-receipt'},{attempted:true},
     {evidence:undefined},{updated:1},{url:'https://other.example.test'},{updated:Infinity}])
     assert.match(sendStatus({...record,...change}),/^Submission unverified/);
-  assert.match(sendStatus({state:'questions'}),/^Needs input/);
+  assert.equal(sendStatus({state:'questions'}),'Needs input · Employer questions');
   assert.match(sendStatus({state:'submitting'}),/^Sending/);
   assert.match(sendStatus({state:'attachment'}),/^Failed/);
   assert.match(sendStatus({state:'code',attempted:true}),/^Submission unverified/);

@@ -37,7 +37,7 @@ export function Questions({record,done}) {
       : <label key={i}>{item.question}{item.options ? <select value={values[i]??''} onChange={e=>setValues({...values,[i]:e.target.value})}><option value="">Choose</option>{item.options.map(option=><option key={option}>{option}</option>)}</select>
         : item.type==='long' ? <textarea rows={4} maxLength={5000} value={values[i]??''} onChange={e=>setValues({...values,[i]:e.target.value})}/>
         : <input maxLength={2000} value={values[i]??''} onChange={e=>setValues({...values,[i]:e.target.value})}/>}</label>)}
-    <p>Review all answers before sending. Personal declarations and exceptions to your saved preferences apply only to this job. {record.reviewedDocuments?'These answers are for this application only. We’ll reuse the exact reviewed files in this tab.':'Other exact answers are saved on this device for reuse.'}</p>
+    <p>{record.reviewedDocuments?'These answers apply only to this job. We’ll send the files you already reviewed.':'Personal declarations and exceptions apply only to this job. Other answers are saved on this device for reuse.'}</p>
     {error&&<p role="alert">{error}</p>}
     <button className="primary" disabled={busy}><Zap size={15}/> {record.reviewedDocuments?'Approve answers and send':'Save and apply'}</button>
   </form>;

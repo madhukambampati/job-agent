@@ -6,7 +6,13 @@
 
 Public browsing and document preparation work without an account. Resumes and answers stay local during preparation. The optional private owner service handles applications on Cloudflare only with the owner's permission.
 
-## Local work for 0.6.36
+## Local work for 0.6.37
+
+[Apply for one job](USER_GUIDE.md) and follow a request from review to the actual recorded outcome. The owner-only Greenhouse and Ashby route still requires private access. Ordinary applicant links remain manual. No public employer is enabled. An [employer-hosted Lever adapter](LEVER_INTAKE.md) is ready for permission and sandbox review.
+
+Tracker Inbox can scan a local .eml folder or files, categorize new messages and suggest application links. The optional [Outlook integration](MAIL_PROVIDER.md) is disabled by default. Local checks use intercepted fixtures. See [test scope](TEST_REPORT.md) and [remaining limits](KNOWN_LIMITATIONS.md).
+
+## Earlier local work for 0.6.36
 
 Tracker includes an [Inbox](USER_GUIDE.md) for messages that you import and link to applications on this device. It has no mailbox connection. An imported message never confirms delivery.
 

@@ -1,5 +1,43 @@
 # AspirantsForYou · Application verification
 
+## 0.6.37 · Local only, December 30, 2026
+
+Production was not exercised. Applicant profiles, job data used in the application flows, browser sessions, sign-in responses, provider requests and messages were synthetic. Microsoft, GitHub sign-in and employer transports were intercepted. No employer verified an actual candidate application.
+
+### Reproduction and evidence
+
+| Check | Exercise | Observed locally |
+| --- | --- | --- |
+| CI-37 | Inspect the [failed job](https://github.com/madhukambampati/job-agent/actions/runs/52820701260/job/163505417744) and run `scripts/round-three-smoke.mjs` | The obsolete draft locator stalled after a copy change. The existing fix in `f64b796` checks the current draft-only message and unsent state. Passed locally. GitHub has no run for these local changes. |
+| QA-37 | `npm run typecheck`, `npm test` and focused receipt and mail tests | TypeScript passed. All 600 tests passed. The focused rerun of 40 tests includes the last restored placeholder receipt assertion. Counts overlap. |
+| JOB-37 | `scripts/one-tap-smoke.mjs` with a local Worker, temporary storage and controlled forms | Review, untrusted click rejection, cancellation, original file, tailored DOCX pair, missing answer, changed profile protection, identical resumed bytes and Greenhouse and Ashby receipt evidence in Tracker. No live browser service. |
+| AUTH-37 | Build with the owner option on, a reserved site origin and a synthetic public client ID. Run `scripts/owner-login-smoke.mjs` with that build. | Wrong account, forged return, expiry, limits and unconfigured access rejected. Authorization alone sent nothing. The synthetic Greenhouse receipt appeared after approval. Callback and isolated mail worker policies generated successfully. |
+| INTAKE-37 | `scripts/lever-intake.test.mjs` and `scripts/check-single-delivery.mjs` via the partner export suite | Reviewed DOCX, letter conversion, approved origin, posting, provider sandbox substitute, rate limit, duplicate and malformed inputs. Both Lever browser cases linked imported mail. A receipt ID was required for Applied. An ambiguous result stayed unverified even after a matching Applied email. |
+| MAIL-37 | `scripts/inbox-folder-smoke.mjs`, `scripts/inbox-folder.test.mjs` | Folder and multiple-file selection, duplicate suppression, same-size replacements, explicit saves, editable links and categories, narrow layout, disconnect and no changes to Tracker. |
+| GRAPH-37 | `scripts/mail-provider-smoke.mjs`, `scripts/mail-provider.test.mjs` | Simulated OAuth popup, wrong account stopped before reading messages, one read using the dedicated worker, MIME parsing, Interview suggestion, review and save, and View application. No mail token in browser storage. |
+
+### Local regression coverage
+
+Ran all 37 configured Chromium scripts individually on Linux with Node 24 and the local Chromium executable. The 25 website checks, seven unpacked extension checks and five packaged or paired checks all passed. The separate owner-enabled build and sign-in check bring the total to 38 different browser scripts. The earlier 40-test subset belongs to the same 600 unit tests. The final full unit run passed 600 with no skips. These are distinct from a hosted CI run.
+
+- The portal fixture exercised 94 supported fields out of 94 and left all 30 manual fields untouched across six forms. It used synthetic receipts. The layout checks used controlled copies and did not submit. Verification covered sign-in, CAPTCHA, MFA, independent applications, cancellation and prevention of replay.
+- The partner suite covered accepted, Lever approved, Lever ambiguous, wrong receipt, disconnected, login, changed requirements and profile reset. It also checked the independent prefill permission and ZIP handoff. The default ZIP refused employer dispatch without grants.
+- Touch QA inspected 2,370 targets with zero reported size issues. This checks one accessibility property on Chromium. Physical devices, Safari and assistive technology remain unverified in this iteration.
+- During development a file safety check also matched the DOCX theme's object defaults. Restricting that check to exact element names fixed valid templates. All six adapter tests then passed. A sandbox launch restriction and a later 200-second local harness limit interrupted separate partner test attempts. The complete rerun with a longer local allowance and blocked external traffic passed.
+- The workflow YAML parsed and all referenced scripts were present. The browser install was not repeated here. A local browser was already available. The workflow keeps one runner and separates website, unpacked extension and paired checks.
+
+### Build artifacts
+
+The final local `npm run build` generated 346 static files. The largest asset is 1,271,915 bytes. Vite still warns about chunks over 500 kB. Extension integrity and the static asset budget passed. The default build has no Outlook redirect route, Microsoft network policy or active single-send grants. The optional build used a synthetic application ID, never a provisioned registration.
+
+The per-job, folder, Round 3 and help page checks passed again after rebuilding. The final prompt copy change was followed by another type check, all 600 unit tests, a rebuild and a successful per-job repeat including the mobile questions, approved files and receipt dialog.
+
+The local `dist/aspirantsforyou-extension.zip` manifest is 0.6.37. Its SHA-256 for this build is `1db00c20317f6a351d31e93b8f14b28ba81fcf6096fb5d9f2a855557ebe5d8cf`. Future ZIP timestamps may change the checksum.
+
+### Open release gates
+
+No public intake grant or Outlook client is enabled. The production owner identity flow, live Greenhouse and Ashby layouts, a real Lever account, an employer receipt, Microsoft consent and remote GitHub Actions are **unverified**. The controlled tests do not establish live delivery. Do not test by contacting employers. Use approved sandboxes.
+
 ## 0.6.36 · Local development, December 30, 2026
 
 All applicant identities, documents, messages, owner interactions and employer responses used in these tests were synthetic. Browser fixtures intercepted the employer protocol. No live ATS, OAuth session, mailbox or Cloudflare Browser Run instance participated. For the partner, cloud form and owner documents simulations the process also denied internet sockets at OS level. The other local browser checks used loopback and disabled external DNS.

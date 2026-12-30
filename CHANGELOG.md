@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.37 · Local, unpublished
+
+- Open a per-job review for protected Apply and follow the actual worker result, including missing questions and uncertain receipts.
+- Add a disabled employer-side Lever intake and tighten receipt and duplicate handling.
+- Add read-only mail folder scans, reviewed message linking and a disabled Outlook connector.
+- Exercise the Inbox and controlled submission paths in Chromium. Give the existing single CI job more time for verification.
+
 ## 0.6.36 · Unpublished
 
 - Add an individually authorized, receipt-checked website submission option for approved employers. Only a synthetic employer is configured in tests.

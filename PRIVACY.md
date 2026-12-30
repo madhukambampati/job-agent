@@ -1,5 +1,13 @@
 # Privacy
 
+## 0.6.37 · Local development
+
+**Per-job approval.** A paired owner who approves sending shares the chosen application with the private Cloudflare service and the selected employer. An approved public intake would receive the reviewed application directly on its own origin. A Lever employer would forward the resume, letter text and selected contact details under its own agreement. No public grant is active.
+
+**Messages.** Folder access is read-only, user-initiated and held in memory while Inbox is open. A browser can remember permission independently. Scanning reads file contents before selection, so choose a dedicated folder. Save only needed messages. Local storage is accessible to others using this browser profile. Downloaded backups can include private text. Clearing local data cannot remove original messages, exports, employer data or Microsoft permissions.
+
+Outlook is off by default. If configured, the applicant explicitly permits an on-demand read. Microsoft grants broader mailbox access than the ten-message selection. The dedicated worker checks the expected account before reading messages. It may receive unrelated content and attachment bytes. It requests no mail write, send or offline permission. The app stores no access or refresh token. See [Outlook scope and revocation](MAIL_PROVIDER.md).
+
 ## Local 0.6.36 changes
 
 **Imported messages.** Import only messages you choose to keep on this device. A preview stays in memory until saved. The Inbox stores plain text, sender, subject, date, a content identifier, read state, category and optional Tracker ID in ordinary browser storage. Attachments are ignored, active markup is discarded and common links and verification codes are masked. Masking cannot catch every secret. Review the content before saving. The browser profile and exported files can expose these messages. Site data export includes the Inbox. Application backup does not. Delete messages separately or clear all site data. No automatic mailbox access, reply, read receipt, network fetch of mail assets or employer confirmation comes from this import.

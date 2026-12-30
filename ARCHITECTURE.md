@@ -1,5 +1,15 @@
 # Architecture
 
+## 0.6.37 · One application and its evidence
+
+The protected job action opens the existing local document review. The selected posting, device, setup and approved file are rechecked before the queue request. The worker authenticates the device and enforces duplicates and limits. The response must identify a queued record for this reviewed application. A shared read-only observer updates the dialog, including a single batch of required answers. An explicit second approval resumes the job using its reviewed files. Polling never advances a stage on its own. Reviewed content remains subject to the existing tab lifetime, worker digest checks and deletion rules.
+
+For private cloud receipts, the provider evidence, posting key, state and recorded time must agree. An ambiguous attempt remains blocked against duplicates and appears separately from confirmed submissions. Dashboard, job status and Tracker use the same evidence check. Historical laptop reports remain distinct. Auto Apply is unchanged.
+
+The public website uses the separate [v2 intake](EMPLOYER_PROTOCOL.md). The [Lever implementation](LEVER_INTAKE.md) is employer-side code outside the site, private Worker and extension. It requires employer-provided access control, current posting checks, credentials, durable reservations and outcome persistence. Website grants remain empty. The employer must reserve a candidate and an attempt before forwarding any files. Missing or ambiguous evidence leaves the client reservation unverified.
+
+The Tracker Inbox reads selected files or, only in an explicitly configured build, a single delegated [Outlook selection](MAIL_PROVIDER.md). Both enter the local MIME parser and review screen. The browser compares message identities, proposes links only for a unique match and rechecks the chosen Tracker identity before saving. No mail adapter writes application state. The bundle generator scopes additional network permissions to the generated Outlook worker only.
+
 ## Local 0.6.36 · Applicant approval and mail
 
 An individual Jobs selection can reach the single-application intake only when a published job with full description passes the existing intake registry and an independent website grant. The release registry is empty. The build derives the connection policy from unexpired grants. Test grants exist only in an intercepted in-memory build. This path never uses the owner's session, credentials, cloud budget, extension or review queue.

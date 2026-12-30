@@ -17,6 +17,7 @@ export function sendStatus(record) {
   if(state==='unconfirmed'||record.attempted) return 'Submission unverified · Check for a receipt before applying again';
   if(state==='submitted') return laptop?'Submitted · Laptop report':confirmedCloud(record)?'Sent · Employer confirmed':'Submission unverified · No matching employer receipt';
   if(state==='submitting') return 'Sending…';
+  if(state==='questions') return 'Needs input · Employer questions';
   if(active(state)) return 'Applying… '+states[state];
   if(!Object.hasOwn(states,state)) return 'Status unavailable';
   const failed=['attachment','closed','unavailable','refused','expired','changed','invalid'].includes(state);

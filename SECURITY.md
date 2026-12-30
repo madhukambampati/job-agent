@@ -1,5 +1,11 @@
 # Security
 
+## 0.6.37 · Authorization boundaries
+
+An authentic user gesture approves one reviewed attempt. The private service still requires an authorized device. Keep the employer registry closed pending the controls in [Employer protocols](EMPLOYER_PROTOCOL.md). [Lever intake](LEVER_INTAKE.md) requires employer-side authorization, archive scanning, rate limiting, durable deduplication and secure key handling. Origin checks alone do not authorize a candidate. Reject spoofed and placeholder receipts. An interrupted send must stay reserved.
+
+Keep provider reads disabled by default. The [Outlook adapter](MAIL_PROVIDER.md) pins the origin, scopes and callback, uses PKCE, rejects a mismatched account and isolates access in a temporary worker. Never log requests containing authorization material or store it with messages. Imported mail and employer descriptions are untrusted text. An email cannot approve, send or mark an application as received.
+
 For the separately permissioned browser form, see [the trust boundary and operating requirements](EMPLOYER_FORM.md). An exact origin, per-attempt MessageChannel, trusted click and reviewed contact-only packet restrict disclosure. A visible form or fill acknowledgement cannot assert submission. No employer frame permissions ship by default.
 
 ## Paired employer review · 0.6.6

@@ -1,5 +1,22 @@
 # AspirantsForYou user guide
 
+## Applying for one job in the local 0.6.37 build
+
+Start in **Profile** with your default resume, contact details and answers. Select a job in **Jobs** and read the line under its action. The destination determines who can submit.
+
+- **Private owner access, eligible Greenhouse or Ashby form.** After completing private setup, select **Apply**. Check the employer and account, choose Off for the original file or Honest or Aggressive for a reviewed DOCX, and decide whether to include a cover letter. Check the evidence and answers. **Approve and send** authorizes this one job through the private service. The progress dialog shows the service's last known result. **Undo** works only while queued. Closing the window does not cancel an accepted request.
+- **Needs input.** Answer all requested questions and select **Approve answers and send** to continue with the same documents. Stay in the same tab. Its reviewed copy expires after one hour. A login, code, CAPTCHA, additional file or unsupported declaration can require you to finish on the employer's site.
+- **Participating employer.** No public employer is connected yet. An authorized website intake would ask you to check requirements, review requested facts and press **Send application**. A recognized receipt identifies this job and send attempt.
+- **Manual application.** For ordinary job links, including Vena on Pinpoint and Veeva on Lever, use the employer form. Prepare your documents here if useful. Where available the desktop extension assists with supported fields. You still submit on the employer site.
+
+**Submission unverified** means the employer may have received your application. Look for a confirmation before taking another action. Do not send again merely because you lost the connection. A draft or a queue entry does not establish receipt.
+
+### Bringing messages into Tracker
+
+Open **Tracker → Inbox → Sync messages**. Choose a small folder of exported .eml messages, or select files directly. For each new message check the category, suggested application and message text. Tick **Include this message** for each one you want and choose **Save selected**. Select **View application** to return to the linked record. **Scan again** rereads the folder on demand. Only its top level is scanned. Select smaller batches if a limit is reached. Close Inbox to forget the folder.
+
+Outlook reads are disabled in the standard build. On a separately configured site you would choose an expected address, folder and period, authorize a single read and review the messages before saving. Microsoft's permission covers your whole mailbox. Use local files to avoid that permission. No application is sent or verified by a message category.
+
 ## Tracker inbox in 0.6.36 · Local build
 
 1. Choose **Tracker → Inbox → Import email**. Choose one original .eml file or paste the full message source with its headers. Do not include passwords, active verification codes or confidential attachments.

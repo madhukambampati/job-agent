@@ -1,5 +1,12 @@
 # Known limitations
 
+## 0.6.37 · Local only
+
+- The owner gate protects private data and limited browser time. It does not cover ordinary applicants. The private Greenhouse and Ashby browser path depends on supported form layouts, an approved setup and free quota. No live identity provider, employer or email flow was exercised.
+- The Lever adapter is unconfigured. Public listings and an installed extension grant no submission rights. An employer must approve, host and validate the intake in its sandbox. It supports a simple name, email and optional phone form with resume and cover text. Custom screening, legal declarations, sign-in and verification stop it. There is no generic account creator, verification bypass or universal submit capability.
+- Inbox folder selection depends on browser support. File selection remains available. Each scan reads up to 100 messages or 10 MiB among 500 top-level entries, with 1 MiB per message. Only 200 messages can be saved. Use smaller folders to reach additional mail. A category or link can be wrong.
+- Microsoft sign-in is disabled by default and tested with stubs only. Optional on-demand import checks up to ten messages in Inbox or Archive. No unattended mailbox access, Gmail integration or outbound mail. Historic duplicate blocks can predate the new unverified marker.
+
 ## 0.6.36 · Local development
 
 - No employer has granted and validated the new browser submission protocol. A mock receipt proves client behavior only. Neither a public ATS hostname nor a public job feed enables this path. An approved employer sandbox, privacy review, idempotency validation and production authorization are outstanding.

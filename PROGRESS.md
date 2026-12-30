@@ -2,6 +2,17 @@
 
 ## Current phase
 
+December 30, 2026 · 0.6.37 on `careerkit/migration`, local only. The last verified production release remains 0.6.35. No deployment, provider registration, real application or email was requested for this iteration.
+
+- **Per job.** Eligible paired owners review documents, authorize one request, see actual queue and form states, answer missing facts with the same reviewed files and return to Tracker after an observed result. Unsupported portals remain manual. An uncertain attempt retains duplicate protection. No change to owner eligibility or Auto Apply.
+- **Public intake.** Added [employer-side Lever handling](LEVER_INTAKE.md). Controlled UI tests cover valid and ambiguous provider responses and a linked message that cannot confirm either. All public grants remain empty.
+- **Inbox.** Added bounded .eml folder and file scans, manual category and application review and an optional [read-only Outlook adapter](MAIL_PROVIDER.md). This build has no provider configuration. Tested consent, denial, identity mismatch, duplicates and opening a linked job using fixtures.
+- **CI.** The failing hosted run on `e005bda` expected old draft wording. The correction in `f64b796` passed here. The single verification job now has a 12-minute ceiling with a separate Chromium installation limit and clearer steps. Hosted status still needs a new authorized run.
+- **Verification.** TypeScript, all 600 unit tests, 37 configured Chromium scripts and a separate simulated owner-login script passed. The configured variant generated the expected callback and scoped worker policy. See [verification](TEST_REPORT.md) for browser coverage and limitations.
+- **Open work.** Live provider behavior is unverified. A direct employer integration requires written approval, a sandbox, defensive upload controls, service-side authorization and duplicate protection. Outlook requires a separate decision on delegated permissions. Next validate an approved non-production employer and confirm the receipt independently. Leave Auto Apply deferred.
+
+## Previous phase
+
 December 30, 2026 · 0.6.36 on `careerkit/migration`, local only. Production is 0.6.35 at `e005bda`.
 
 - Deployment preceded local work. Replayed the requested `c45ddd7` changes on the production base to exclude the separate unpublished roadmap brief. Verified the identical patch, pushed once and checked the Cloudflare build, live pages and extension. A separate CI run failed on stale wording. Corrected that check locally. Details and checksums are in [TEST_REPORT.md](TEST_REPORT.md).
