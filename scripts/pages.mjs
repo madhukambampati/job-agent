@@ -8,6 +8,7 @@ import { origin, workerOrigin } from './origin.mjs';
 import { verifyExtension } from './check-extension.mjs';
 import { creditsFor } from '../web/lib/job-credits.mjs';
 import { sources, validPosting } from './sources.mjs';
+import { employerOpenings } from '../web/lib/employer-path.mjs';
 import { reviewDestination } from '../web/lib/partner-route.mjs';
 import { formHeaders } from '../web/lib/employer-prefill.mjs';
 import { mixEmployerPortals, portalName } from '../web/lib/listing-display.mjs';
@@ -31,6 +32,14 @@ function enough(jobs) {
 async function jobRoutes(folder, now) {
   const feed = JSON.parse(await readFile(folder + '/feed/index.json','utf8'));
   if (!/^[a-f0-9]{24}$/.test(feed.release)) throw new Error('Invalid static feed release.');
+  // Outbound employer bookmarks are kept separate from the API dataset,
+  // source attribution, refresh history and SEO counts.
+  const current=employerOpenings('worldwide',now).map(row=>row.id);
+  if (current.length || feed.employerBookmarks) {
+    if (current.length) feed.employerBookmarks=current;
+    else delete feed.employerBookmarks;
+    await writeFile(folder+'/feed/index.json',JSON.stringify(feed));
+  }
   const groups = new Map();
   for (const key of [...countries.keys(),'remote','sponsorship']) {
     const path = feed.indexes[key];

@@ -22,6 +22,7 @@ export function portalName(url) {
   try {
     const {protocol,hostname,username,password,port}=new URL(url);
     if (protocol!=='https:' || username || password || port) return '';
+    if (hostname==='www.lifeatvena.com' || hostname==='lifeatvena.com' || hostname.endsWith('.pinpointhq.com')) return 'Pinpoint';
     if (hostname.endsWith('.icims.com')) return 'iCIMS';
     return hostname.endsWith('.myworkdayjobs.com') ? 'Workday' : portals.get(hostname) ?? '';
   } catch { return ''; }

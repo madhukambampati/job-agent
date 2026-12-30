@@ -26,6 +26,7 @@ The owner's paired device may request one employer's published openings from the
 | Workday | Native collection disabled | No direct tenant publication grant on file. Do not crawl tenant sites or call private application endpoints. |
 | SmartRecruiters | StoreSignal metadata and selected JobTech excerpts | No SmartRecruiters API request or tenant crawl. Only independently authorized sources with the employer, requisition, freshness and destination checks below qualify. |
 | iCIMS | No approved feed | An applicant can supply a recognized public requisition link for manual preparation. |
+| Pinpoint | Manual links only | [Vena Careers](https://www.lifeatvena.com/) public outbound bookmark checked December 30, 2026. No employer feed, scraping, copied description, account access, automatic filling or submission. |
 | Workable, other company and government feeds | Pending evaluation | Verify feed-specific commercial redistribution, attribution and rate limits before adding a collector. |
 | Arbeitnow | Pending | General terms restrict commercial redistribution. The API section requires attribution and leaves redistribution rights unclear. [Terms](https://www.arbeitnow.com/terms) |
 | LinkedIn, Indeed, Glassdoor | Excluded | No collection integration. |
@@ -33,6 +34,18 @@ The owner's paired device may request one employer's published openings from the
 The catalogs include both remote boards and direct employer destinations. A listing may explicitly require on-site or hybrid work. Removal from a capped catalog can reflect rotation, hiring changes, or closure. Country pages show positively classified locations. Uncategorized locations reside under Other Countries. Remotive publication timestamps reflect the source listing. The linked posting is the source listing and can lead to an employer application page. Remotive salary text is displayed as provided. Remote OK numeric ranges are omitted while currency and pay interval are unverified.
 
 ## Source attribution and direct ATS links
+
+Checked [Himalayas API terms §113(a)–(d)](https://himalayas.app/terms#api) on December 30, 2026. Every application action originating from a Himalayas API listing must use the exact original `applicationLink`. Keep attribution visible even when another site advertises a similar title. The [browser link resolver](web/lib/employer-path.mjs) separates **View on Himalayas** from employer forms for Jobs, document review and Tracker. Never use an ATS URL from a description, query parameter, imported alias or guessed employer match. A historical Tracker link can reopen a source page without proving the vacancy is still available. Known expiry and closure suppress the link.
+
+### Individual employer bookmarks
+
+The independent [Vena Careers posting](https://www.lifeatvena.com/en/postings/4603e09b-0576-490c-8e46-0cc06913b44b) linked to this [Pinpoint application form](https://www.lifeatvena.com/en/postings/4603e09b-0576-490c-8e46-0cc06913b44b/applications/new) when checked on December 30, 2026. Its form requires user answers and a privacy decision. The bookmark expires 48 hours after that check, on January 1, 2027 at 04:01 UTC. The cutoff is a local freshness limit. The employer did not advertise that closing date. The original publication date remains unknown.
+
+For any future bookmark, independently check the employer's own public careers index, current posting, form link, access terms and vacancy status. Record the precise HTTPS posting URL and form with the same tenant and posting UUID, factual link labels and the actual UTC verification time in `bookmarks` in the resolver. Never copy job-board rows or descriptions, cross-link an aggregator record, send candidate information, add a feed or advance a verification date without a fresh check. Remove a closed link promptly. These bookmarks live outside scheduled feeds and never grant automation permissions. Generic manually entered Pinpoint links open only the supplied public posting or explicit form. Their presence confers no permission to scrape, republish or submit.
+
+[Pinpoint authentication](https://developers.pinpointhq.com/docs/authentication) and [application creation](https://developers.pinpointhq.com/reference/post-applications) require employer integration access. No API key, automation grant or validated submission route is available for Vena. Use the ordinary public form manually.
+
+### Publisher-verified feeds
 
 The December 15, 2026 review covers four additional sources of individual openings. They grant no permission to copy the linked pages or automate employer forms. The scheduled Worker build collects these sources without requesting employer pages. Revalidate IDs, destinations and expiry on restore. Stop on schema, rights or access changes and retain only eligible previous rows.
 

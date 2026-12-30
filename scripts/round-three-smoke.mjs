@@ -52,11 +52,15 @@ try {
   const page=await context.newPage(), errors=[];
   page.setDefaultTimeout(9000);
   page.on('pageerror',e=>errors.push(e.message));
-  let requested=false;
+  let requested=false,allowSource=false;
   await context.route(/^https?:/,route=>{
     const req=route.request(),url=new URL(req.url());
     if (req.method()!=='GET'||req.postData()||req.url().includes('CAREERKIT_PRIVATE')||url.search||req.headers().cookie) {
       errors.push('Unexpected request');return route.abort();
+    }
+    if (allowSource && req.isNavigationRequest() && req.url()===job.applyUrl && !req.headers().referer) {
+      allowSource=false;
+      return route.fulfill({contentType:'text/html',body:'<link rel="icon" href="data:,"><h1>Controlled source</h1>'});
     }
     if (url.origin!==base) {
       errors.push('Unexpected outside request');return route.abort();
@@ -105,7 +109,8 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.ok(await page.locator('.job .multi-place').evaluate(el=>el.scrollWidth<=el.clientWidth));
   }
-  await page.locator('.job').filter({hasText:job.title}).getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
+  const prepare=page.locator('.job').filter({hasText:job.title}).getByRole('button',{name:'Prepare documents',exact:true});
+  await prepare.click();
   const dialog=page.getByRole('dialog');
   await dialog.locator('.board-notice').getByText(/External listing — no direct apply/).first().waitFor();
   await dialog.locator('input[type=file]').setInputFiles({name:'upload-0123456789abcdef.pdf',mimeType:'application/pdf',buffer:Buffer.from(await pdf.save())});
@@ -135,11 +140,15 @@ try {
   assert.equal(await dialog.locator('label.check svg').count(),0);
   assert.equal(await button('Apply via Himalayas').count(),0);
   assert.equal(await page.locator('.job').getByRole('button',{name:'Add to Autopilot'}).count(),0);
-  assert.equal(await dialog.getByRole('link',{name:/View on Himalayas/}).count(),0);
-  const apply=button('Save reviewed pack');
+  assert.equal(await dialog.getByLabel('Employer application link (optional)').count(),0,'Himalayas links cannot be replaced');
+  const listing=dialog.getByRole('link',{name:'View on Himalayas',exact:true});
+  assert.equal(await listing.getAttribute('href'),job.applyUrl);
+  assert.equal(await listing.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await listing.getAttribute('target'),'_blank');
+  const apply=dialog.getByRole('button',{name:'Save documents in Tracker',exact:true});
   const consent=dialog.getByRole('checkbox');
   const visibleAction=async()=> {
-    assert.ok(await apply.evaluate(el=>{
+    assert.ok(await listing.evaluate(el=>{
       const rect=el.getBoundingClientRect();
       const panel=el.closest('dialog').getBoundingClientRect();
       return rect.y>=panel.y && rect.bottom<=panel.bottom && rect.bottom<=innerHeight &&
@@ -162,11 +171,21 @@ try {
     assert.ok(await dialog.evaluate(el=>el.scrollWidth===el.clientWidth));
     if (width!==390) await consent.uncheck();
   }
+  // Following the source is independent from saving a local review, and cannot
+  // leak the document or the referrer or imply a submission.
+  allowSource=true;
+  const [source]=await Promise.all([context.waitForEvent('page'),listing.click()]);
+  await source.getByRole('heading',{name:'Controlled source'}).waitFor();
+  assert.equal(await source.evaluate(()=>document.referrer),'');
+  await source.close();
+  assert.equal(allowSource,false);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')||'[]')),[]);
   const [docx]=await Promise.all([page.waitForEvent('download'),button('Resume DOCX').click()]);
   const body=Buffer.from(unzipSync(await readFile(await docx.path()))['word/document.xml']).toString().replace(/<[^>]*>/g,' ');
   assert.match(body,/building reusable\s+automation that gives engineers confidence in releases\.\s+Selected work/);
   await apply.click();
-  await dialog.getByText(/No website was opened/).waitFor();
+  await dialog.getByText(/No application was sent/).waitFor();
+  await visibleAction();
   assert.equal(context.pages().length,1);
   const record=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0]);
   assert.equal(record.pack.resumeText,resume.trim());
@@ -174,8 +193,16 @@ try {
   assert.equal(record.url,job.applyUrl);
   assert.equal(await dialog.getByRole('link',{name:'Reopen posting'}).count(),0);
   assert.equal(await dialog.getByRole('button',{name:'Save outcome'}).count(),0);
+  const tracker=dialog.getByRole('link',{name:/In Tracker/});
+  const trackerUrl=await tracker.getAttribute('href');
+  await button('Done').click();
+  await prepare.click();
+  await dialog.getByText(/You already saved documents/).waitFor();
+  await visibleAction();
+  assert.equal(await apply.count(),0);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))),[record]);
   await page.setViewportSize({width:1366,height:900});
-  await dialog.getByRole('link',{name:/In Tracker/}).click();
+  await page.goto(base+trackerUrl);
   await page.locator('.tracker-table tbody tr').first().waitFor();
   assert.equal(await page.getByRole('columnheader',{name:'Match'}).count(),1);
   assert.match(await page.locator('.tracker-table tbody').innerText(),new RegExp(record.score+'%'));

@@ -39,7 +39,7 @@ export function FirstSteps({home=false,resume=preferredResume(readLocal('resumes
     ['Add resume','/profile/#resume',!!resume],
     ['Set preferences','/profile/#preferences',preferences],
     ['Review matching jobs',home?'#openings':'/jobs/#openings',reviewed],
-    ['Tap Apply','/apply/',sent],
+    ['Open employer form',home?'#openings':'/jobs/#openings',sent],
   ] as const;
   return <section className="first-steps" aria-label="Get started">
     <div><strong>Your next steps</strong><small><ShieldCheck size={14}/> Profile {percent}% · No account needed</small>

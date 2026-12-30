@@ -8,7 +8,7 @@ export const discoveryDefaults = Object.freeze({
 const support = [['available','Offered'],['conditional','Conditional'],['unavailable','Not offered'],['unknown','Unspecified']];
 const options = list => list.map(value => [value.toLowerCase(), value]);
 export const discoveryOptions = {
-  destination:[['direct','Direct to employer'],['Lever','Lever'],['Greenhouse','Greenhouse'],['Ashby','Ashby'],['Workday','Workday'],['SmartRecruiters','SmartRecruiters'],['iCIMS','iCIMS'],['board','Job board']],
+  destination:[['direct','Direct to employer'],['Lever','Lever'],['Greenhouse','Greenhouse'],['Ashby','Ashby'],['Workday','Workday'],['SmartRecruiters','SmartRecruiters'],['iCIMS','iCIMS'],['Pinpoint','Pinpoint'],['board','Job board']],
   payPeriod:[['year','Annual'],['month','Monthly'],['fortnight','Fortnightly'],['week','Weekly'],['hour','Hourly']],
   commitment:[['permanent','Permanent'],['fixed-term','Fixed term'],['temporary','Temporary'],
     ['contract','Contract'],['internship','Internship'],['freelance','Freelance']],
@@ -86,7 +86,7 @@ const ageOrder = {fresh:0, unknown:1, old:2, older:3};
 // Search and related results use the same ranking after all constraints.
 // Calculate each date and optional score only once, keeping the caller's
 // original array and the publisher's order for equal matches.
-export function rankListings(rows, now = Date.now(), scoreForJob, order='recommended', pay={}, hintForTitle, relevance) {
+export function rankListings(rows, now = Date.now(), scoreForJob, order='recommended', pay={}, hintForTitle, relevance, applicationPriority) {
   const byName=order==='company' ? new Intl.Collator('en',{sensitivity:'base',numeric:true}) : null;
   const browsing = order==='recommended' && !!relevance;
   return rows.map(job => {
@@ -95,6 +95,7 @@ export function rankListings(rows, now = Date.now(), scoreForJob, order='recomme
     return {
       job,
       age,
+      priority: browsing ? applicationPriority?.(job) ?? 0 : 0,
       relevance: browsing ? relevance(job) : 0,
       // Salary comparisons must have a common currency and period. An
       // unconvertible range sorts last, never as a zero or exchange estimate.
@@ -112,6 +113,12 @@ export function rankListings(rows, now = Date.now(), scoreForJob, order='recomme
     if (order==='latest') return byDate;
     if (byName) return byName.compare(a.job.company,b.job.company) || byDate;
     if (order==='salary') return b.startingPay-a.startingPay || byDate;
+    // Keep explicit sorts exact. On Recommended, surface an actionable
+    // match before a board redirect, without promoting old jobs.
+    if (browsing && applicationPriority) {
+      const ageGroup = Number(a.age>=2)-Number(b.age>=2);
+      if (ageGroup || a.priority!==b.priority) return ageGroup || b.priority-a.priority;
+    }
     // In discovery, a stale exact title must not outrank a current synonym.
     // With no search words all relevance values tie and the newest job leads.
     if (browsing) return a.age - b.age || b.relevance - a.relevance || byDate ||

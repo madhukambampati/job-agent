@@ -65,7 +65,7 @@ try {
   await page.getByRole('button',{name:'QA Engineer',exact:true}).waitFor();
   const card=title=>page.locator('article.job').filter({has:page.getByRole('button',{name:title,exact:true})});
   for(const title of ['QA Engineer','QA Automation Engineer']) {
-    await card(title).getByRole('button',{name:'Prepare reviewed application',exact:true}).waitFor();
+    await card(title).getByRole('link',{name:'Open form',exact:true}).waitFor();
     assert.equal(await card(title).getByRole('button',{name:'Apply',exact:true}).count(),0);
   }
   const external=card('QA Engineer in Test');
@@ -84,7 +84,7 @@ try {
   const openJobs=await context.newPage();
   await openJobs.goto(base+'/jobs/canada/');
   const openCard=openJobs.locator('article.job').filter({has:openJobs.getByRole('button',{name:'QA Engineer',exact:true})});
-  await openCard.getByRole('button',{name:'Prepare reviewed application'}).waitFor();
+  await openCard.getByRole('link',{name:'Open form'}).waitFor();
   let navigations=0;
   openJobs.on('framenavigated',frame=>{if(frame===openJobs.mainFrame())navigations++;});
   await page.goto(base+'/one-tap/');
@@ -158,8 +158,11 @@ try {
   await card('QA Engineer').getByRole('button',{name:'1-tap Apply'}).waitFor();await card('QA Engineer').scrollIntoViewIfNeeded();await shot('jobs');
   for(const title of ['QA Engineer','QA Automation Engineer']) {
     await card(title).getByText(/devices off.*Duplicate checks.*10 browser minutes/).waitFor();
-    assert.equal(await card(title).getByRole('button',{name:'Prepare reviewed application'}).count(),0);
+    assert.equal(await card(title).getByRole('link',{name:'Open form'}).count(),0);
+    assert.equal(await card(title).locator('.job-apply').getByRole('button',{name:'Prepare documents'}).count(),0);
   }
+  assert.equal(await page.locator('article.job').first().getByRole('button',{name:'1-tap Apply',exact:true}).count(),1,
+    'an eligible role ranks ahead of a manual form on the paired browser');
   // A slow connection must not allow a second tap to enqueue the same job.
   const send=card('QA Engineer').getByRole('button',{name:'1-tap Apply',exact:true});
   try {
@@ -172,7 +175,7 @@ try {
   // Measure the worker's undo window from admission, independent of browser speed.
   const [queued]=await queue.list();
   assert.equal(alarmAt-queued.at,10_000,'ten seconds to undo the first job');
-  assert.equal(await page.getByText('Save reviewed pack',{exact:true}).count(),0);
+  assert.equal(await page.getByText('Save documents in Tracker',{exact:true}).count(),0);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')??'[]').some(row=>row.status==='Applied')),false,'queue admission is not employer confirmation');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
   await card('QA Automation Engineer').getByRole('button',{name:'1-tap Apply'}).click();

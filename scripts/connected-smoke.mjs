@@ -235,7 +235,8 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
     await start.getByRole('button',{name:'Paste resume'}).click();
     await start.getByLabel('Paste resume text').fill(resume);
     await start.getByRole('button',{name:'Use this resume'}).click();
-    await site.locator('article.job').getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
+    await site.locator('article.job').getByLabel('More job actions').click();
+    await site.locator('article.job').getByRole('button',{name:'Prepare documents',exact:true}).click();
   }
   const dialog=site.getByRole('dialog');
   if (provider!=='Lever') {

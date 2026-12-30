@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { strFromU8, unzipSync } from 'fflate';
 
 const base = 'http://127.0.0.1:4198';
 const preview = spawn('python3',['scripts/local-preview.py','--port','4198'],{stdio:'ignore'});
@@ -137,6 +138,8 @@ try {
   confirm();
   await upload('Restore JSON',reviewed);
   await row.filter({hasText:'Ready for review'}).waitFor();
+  // A receipt takes priority over a stale review label.
+  assert.equal(await row.locator('.tr-ready').count(),0);
   assert.match(await row.innerText(),/Match 0%/);
   await page.setViewportSize({width:768,height:800});
   await page.getByRole('columnheader',{name:'Match',exact:true}).waitFor();
@@ -201,6 +204,53 @@ try {
     pack:{...pack,sourceUrl:publicUrl,jobId},nextAction:'Enter the code on the employer site only.',
     timeline:[{kind:'progress',portal:'lever',reason:'mfa',status:'Human verification required',at:'2026-12-13T13:30:00.000Z'}],
   };
+  // Manual handoff and file export must work from the list without opening Edit.
+  const ready={...reviewed.records[0],source:'Lever',url:publicUrl,receipt:'',pack:paused.pack};
+  confirm();
+  await upload('Restore JSON',{version:1,records:[ready]});
+  const form=page.locator('.tr-ready').getByRole('link',{name:'Open form'});
+  await form.waitFor();
+  assert.equal(await form.getAttribute('href'),publicUrl+'/apply');
+  assert.equal(await form.getAttribute('rel'),'noopener noreferrer');
+  assert.match(await row.innerText(),/No submission recorded/);
+  const savedRecords=()=>page.evaluate(()=>localStorage.getItem('careerkit:tracker'));
+  const before=await savedRecords();
+  for (const width of [320,768,1280,360]) {
+    await page.setViewportSize({width,height:800});
+    await fits('.tracker-table');
+    await fits('body');
+  }
+  assert.match(await download('Resume PDF'),/^%PDF/);
+  const file=page.waitForEvent('download');
+  await button('Resume DOCX').click();
+  const docx=unzipSync(await readFile(await (await file).path()));
+  const text=strFromU8(docx['word/document.xml']);
+  assert.match(text,/Synthetic resume/);
+  assert.doesNotMatch(text,/Synthetic letter|Preferred shift|Test Applicant/);
+  await button('Board').click();
+  assert.equal(await form.getAttribute('href'),publicUrl+'/apply');
+  await fits('body');
+  await button('List').click();
+  assert.equal(await savedRecords(),before);
+  const pinpoint='https://example.pinpointhq.com/en/postings/66666666-7777-4888-8999-111111111111';
+  for (const [suffix,label] of [['','Open employer listing'],['/applications/new','Open form']]) {
+    const destination=pinpoint+suffix;
+    confirm();
+    await upload('Restore JSON',{version:1,records:[{...ready,source:'Pinpoint',url:destination,pack:{...pack,sourceUrl:destination}}]});
+    assert.equal(await row.getByRole('link',{name:label,exact:true}).getAttribute('href'),destination);
+    assert.match(await row.innerText(),/Finish on Pinpoint/);
+    assert.equal(await row.getByText('1-tap Apply').count(),0);
+  }
+  const boardUrl='https://himalayas.app/companies/synthetic/jobs/example';
+  confirm();
+  await upload('Restore JSON',{version:1,records:[{...ready,source:'Himalayas',url:boardUrl,pack:{...pack,sourceUrl:boardUrl}}]});
+  assert.equal(await row.getByRole('link',{name:'View on Himalayas'}).getAttribute('href'),boardUrl);
+  assert.equal(await row.getByRole('link').count(),1);
+  confirm();
+  await upload('Restore JSON',{version:1,records:[{...ready,url,source:'Unknown',pack}]});
+  await button('Copy title and company').waitFor();
+  assert.equal(await row.getByRole('link').count(),0);
+  await fits('.tracker-table');
   for (const host of ['himalayas.app','remoteok.com']) {
     const sourceUrl='https://'+host+'/jobs/sample';
     confirm();
@@ -296,7 +346,7 @@ try {
   await page.getByText(/Review the extracted text/).waitFor();
   assert.equal(await name.inputValue(),'QA résumé.txt');
   assert.deepEqual(errors,[]);
-  console.log('Tracker passed: editing, duplicate checks, filters, mobile list, board, calendar, CSV, restore, extension outcomes and local privacy.');
+  console.log('Tracker passed: editing, duplicate checks, filters, mobile list, board, calendar, CSV, restore, handoffs, local files, extension outcomes and privacy.');
 } finally {
   await browser?.close();
   preview.kill();

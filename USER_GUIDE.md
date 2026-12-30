@@ -2,6 +2,10 @@
 
 Start at [Jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/). Use Jobs, Saved, Apply, Tracker and Profile on mobile or desktop. **More tools** opens Dashboard, Calendar, Insights, the document tools and settings. Paired devices show 1-tap Apply there in place of Autopilot.
 
+**Already have a job in mind?** Open Jobs and use the button on the job. On a connected owner browser, choose **1-tap jobs only** and tap **1-tap Apply** to authorize a supported application. Otherwise use **Employer links only** and **Open form** to complete an application yourself. **View on Himalayas** opens the original listing. Follow its instructions to reach the employer. You can skip document preparation and Tracker entirely.
+
+**Already saved a draft?** A **Ready for review** record has no confirmed submission. Use the form or listing link on that row. Download the resume there and find the letter under **Edit → Reviewed application**. If you already submitted, check the receipt before applying again.
+
 **For a first application**, start in **Profile**. Add your resume, choose a role family, country and work mode, then open **Jobs**. Choose a job title to see the available requirements. Check the action on that listing before continuing. The Apply page also accepts a job you found elsewhere.
 
 | Choose | What AspirantsForYou does | What you do |
@@ -61,11 +65,11 @@ The feed contains supported sources only. **Check for updates** checks the lates
 
 The document preview lets you zoom in on a resume or letter without changing the exported file. Select an evidence link to check the source line. **Use original resume** restores the text you provided and **Restore tailored resume** returns to the generated version. Switching the text clears approval. Check your edits before exporting or continuing to an employer.
 
-1. Choose **Prepare reviewed application** to work locally. For a manual form, **Open form** opens the employer and the desktop extension can help with supported fields. Use the three-dot menu for **Prepare documents** when available. If the full description is missing, open the original listing and check its requirements before relying on drafts.
+1. Choose **Prepare documents** in job details to work locally. For a manual form, **Open form** opens the employer and the desktop extension can help with supported fields. Use the three-dot menu for **Prepare documents** when available. If the full description is missing, open the original listing and check its requirements before relying on drafts.
 2. If you see **Load from Greenhouse & prepare**, choose it to load the selected public description and prepare both drafts with your resume. To see the employer’s questions too, select **Include public application questions** before loading. AspirantsForYou fills matching answers locally and shows questions that need personal attention. This gives Greenhouse the job ID, board, site origin, IP address and browser information. Your resume and answers stay here. If the listing lacks this option or the lookup fails, use the desktop shortcut below or paste the employer’s requirements. Select a resume and choose **Prepare both documents** if drafts do not appear automatically.
 3. Open **Why this match?** and compare the job's requirements with your own evidence. A missing term means the tool could not verify it in the text. The estimate cannot predict the employer's decision. Inspect the changes, review the resume and letter, correct the wording and **Recalculate match** after resume edits.
 4. Choose **Preview** in the four-step bar. Open the document previews and check **Review answers**. Remove any field you want to withhold. Suggested contacts and reusable answers stay out of the transfer unless you choose **Include reviewed answers**. The documents themselves may contain personal information.
-5. Confirm both documents are accurate. The last step shows the available handoff or local save option. A handoff is recorded as a review until you have evidence of submission. If you change the layout, check the new preview and confirm again. For manual applications, download PDF or DOCX copies and use the button naming the destination. Upload the reviewed files, finish questions and submit there. With no link, **Save reviewed pack** stores a local Tracker copy.
+5. Confirm both documents are accurate. The last step shows the available handoff or local save option. A handoff is recorded as a review until you have evidence of submission. If you change the layout, check the new preview and confirm again. For manual applications, download PDF or DOCX copies and use the button naming the destination. Upload the reviewed files, finish questions and submit there. **Save documents in Tracker** stores an optional local copy. Nothing is sent when you save.
 
 ### Apply in an active Autopilot queue
 

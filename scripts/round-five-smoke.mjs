@@ -118,7 +118,8 @@ try {
   await cards.first().filter({hasText:testing.title}).locator('.job-estimate').filter({hasText:score+'%'}).waitFor();
   const highlighted=page.locator('.spotlight');
   assert.equal(await highlighted.locator('.job-title').innerText(),testing.title);
-  assert.equal(await highlighted.locator('.review-path .scored').count(),1);
+  assert.equal(await highlighted.locator('.review-path').count(),0);
+  assert.equal(await highlighted.getByRole('link',{name:'View on Jobicy'}).count(),1);
   await highlighted.getByText('Why this match?',{exact:true}).click();
   await highlighted.getByText(/not an employer ATS score/).waitFor();
   await highlighted.getByText('Why this match?',{exact:true}).click();
@@ -168,7 +169,11 @@ try {
   const direct=cards.filter({hasText:job.title});
   assert.equal(await direct.locator('.job-estimate').count(),0);
   await page.evaluate(data=>localStorage.setItem('careerkit:profile',JSON.stringify(data)),profile);
-  const apply=direct.getByRole('button',{name:'Prepare reviewed application',exact:true});
+  const apply={click:async()=>{
+    const menu=direct.getByLabel('More job actions');
+    if(!await direct.locator('.job-menu[open]').count())await menu.click();
+    await direct.getByRole('button',{name:'Prepare documents',exact:true}).click();
+  }};
   await apply.click();
   const dialog=page.getByRole('dialog');
   const interim=dialog.getByRole('region',{name:'Role-based drafts'});

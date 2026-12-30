@@ -28,7 +28,8 @@ export function setDevice(key) {
 }
 // A feed row must identify a validated employer, tenant and posting. Private
 // company lists get their own separately checked routes from /cloud/board.
-export const oneTapJob = job => Boolean(oneTapKey() && cloudTarget(job?.applyUrl) && (isFollowedOpening(job) || resolveAtsUrl(job)));
+export const oneTapEligible = job => Boolean(cloudTarget(job?.applyUrl) && (isFollowedOpening(job) || resolveAtsUrl(job)));
+export const oneTapJob = job => Boolean(oneTapKey() && oneTapEligible(job));
 // Opening a public form does not require pairing or authorize a submission.
 export const manualForm = job => laptopTarget(job?.applyUrl) ? resolveAtsUrl(job) : '';
 

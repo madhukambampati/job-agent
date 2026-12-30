@@ -111,6 +111,13 @@ try {
   await directOnly();
   assert.deepEqual(feedRequests,['/feed/index.json','/feed/'+employerPage]);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await sources.click();
+  const quick=button('Employer links only');
+  assert.equal(await quick.getAttribute('aria-pressed'),'true');
+  await quick.click();
+  await cards.getByRole('link',{name:/View on /}).first().waitFor();
+  await quick.click();
+  await directOnly();
   // If a regional employer page fails, recover from the ordinary index.
   // The first ordinary page contains only the job board, never show it
   // as an employer, even during recovery.
@@ -132,7 +139,10 @@ try {
       assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
       assert.match(await action.innerText(),/manually.*extension/i);
     } else {
-      await action.getByRole('button',{name:'Prepare reviewed application',exact:true}).waitFor();
+      const link=action.getByRole('link',{name:'Open form',exact:true});
+      assert.equal(await link.getAttribute('href'),item.applyUrl+(portal==='Ashby'?'/application':''));
+      assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+      assert.match(await action.innerText(),new RegExp('Submit on '+portal));
       assert.equal(await action.getByText('1-tap Apply',{exact:true}).count(),0);
     }
   }
@@ -180,7 +190,7 @@ try {
   assert.equal(await unverified.locator('.direct-link').count(),0);
   assert.equal(await unverified.getByRole('button',{name:'Add to Autopilot'}).count(),0);
   assert.equal(await cards.getByText('Closed role',{exact:true}).count(),0);
-  await boardCard.getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
+  await boardCard.getByRole('button',{name:'Prepare documents',exact:true}).click();
   await button('Show direct jobs instead').click();
   await directOnly();
   await button('Direct to employer').click();
@@ -196,8 +206,8 @@ try {
   assert.equal(await page.locator('.feed-stale').count(),0);
   // Prefer the only dated job with a description.
   assert.deepEqual(await cards.locator('.job-title').allTextContents(),['Cloud Engineer',employer.title,'Developer','Test Engineer']);
-  assert.equal(await cards.getByRole('link',{name:'Open form',exact:true}).count(),2);
-  assert.equal(await cards.getByRole('button',{name:'Prepare reviewed application',exact:true}).count(),2);
+  assert.equal(await cards.getByRole('link',{name:'Open form',exact:true}).count(),4);
+  assert.equal(await cards.locator('.job-apply').getByRole('button',{name:'Prepare documents',exact:true}).count(),0);
   assert.equal(await cards.getByRole('button',{name:'Apply',exact:true}).count(),0);
   await cards.getByText(employer.title,{exact:true}).click();
   const detail=page.locator('.detail.visible');
@@ -379,7 +389,8 @@ try {
   await start.getByText('Test automation').waitFor();
   assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:resumes'))[0].id===
     JSON.parse(localStorage.getItem('careerkit:defaultResumeId'))));
-  await cards.filter({hasText:'Developer'}).getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
+  await cards.filter({hasText:'Developer'}).getByLabel('More job actions').click();
+  await cards.filter({hasText:'Developer'}).getByRole('button',{name:'Prepare documents',exact:true}).click();
   await roleDraft.waitFor();
   assert.match(await letterField.inputValue(),/Developer position at Ramp/);
   assert.ok(await button('Apply on Ashby').isDisabled());

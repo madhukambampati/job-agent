@@ -1,5 +1,15 @@
 # AspirantsForYou feature matrix
 
+## 0.6.31 · Direct application actions
+
+| Path | Support | Boundary |
+| --- | --- | --- |
+| Paired owner, eligible Greenhouse and Ashby | One tap with approved file and answers, tested on controlled forms | Real outcome awaits owner confirmation. Missing facts can require input. |
+| Public ATS link | Open form or posting directly from Jobs, Saved or the Apply shortlist | User submits on the employer site. No private login for manual links. |
+| Pinpoint | Manual form or posting only | Independently checked Vena link has limited freshness. No scheduled collection, extension adapter or automatic submission. |
+| Job board | Named publisher link with source attribution | No application delivery by opening the link. No Himalayas URL substitution. |
+| Document review and Tracker | Optional local save, next action and reviewed downloads | No status promotion from saving, downloading or visiting an external page. |
+
 ## 0.6.30 · Personal browser setup
 
 | Capability | State | Evidence or limitation |

@@ -17,7 +17,7 @@ import DiscoveryFields,{SupportCoverage,SupportDetails} from './discovery-fields
 import {suggestQuery} from './lib/suggest.mjs';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { FileText, Flag, Mail, Sparkles, UserRound, Zap, ArrowUpDown, Coins, ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Columns3, MapPin, ChevronDown, RefreshCw, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, Globe2, LockKeyhole, Moon, Plus, Search, Send, Sun, X } from 'lucide-react';
+import { Flag, Sparkles, Zap, ArrowUpDown, Coins, ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Columns3, MapPin, ChevronDown, RefreshCw, SlidersHorizontal, ArrowUpRight, BriefcaseBusiness, Globe2, LockKeyhole, Moon, Plus, Search, Send, Sun, X } from 'lucide-react';
 import { countries, matchesListing as matchesJob, searchRelevance, testingQuery, safeHttps, sponsorshipLabels, isExpired, postedTime, roleOptions, relatedTestingQuery } from './lib/jobs.mjs';
 import { localDateKey } from './lib/calendar.mjs';
 import { jobLanding } from './lib/landing.mjs';
@@ -49,7 +49,7 @@ function postedLabel(timestamp:number, now:number) {
 }
 const listingUrl = job => safeHttps(isFollowedOpening(job) ? job.readUrl : job.applyUrl);
 function SourceLink({ job }) {
-  const portal = portalName(isFollowedOpening(job) ? job.applyUrl : resolveAtsUrl(job));
+  const portal = isFollowedOpening(job) ? portalName(job.applyUrl) : employerPath(job)?.portal;
   return listingUrl(job) ? <a className={portal ? 'direct-link' : undefined} href={listingUrl(job)} rel="noopener noreferrer" target="_blank">{portal ? 'Direct · '+portal : job.source} <ArrowUpRight size={13}/></a> : job.source;
 }
 
@@ -62,7 +62,9 @@ function JobCredits({jobs}) {
 }
 
 import {JobAction} from './one-tap-button';
-import {manualForm,oneTapJob,oneTapKey} from './lib/one-tap.mjs';
+import {employerOpenings,employerPath} from './lib/employer-path.mjs';
+import {jobRoute} from './lib/job-route.mjs';
+import {oneTapEligible,oneTapKey,watchDevice} from './lib/one-tap.mjs';
 const ApplyPage = lazy(() => import('./apply-page'));
 const Tracker = lazy(() => import('./tracker'));
 const Support = lazy(() => import('./support'));
@@ -146,17 +148,6 @@ function JobMeta({job,filter}) {
   </div>;
 }
 
-// This is a map of the review flow. Only an actual score can tick the
-// match step, and no preparation or submission is implied by a card view.
-function ReviewPath({scored}:{scored:boolean}) {
-  return <ol className="review-path" aria-label="Application steps">
-    <li className={scored?'scored':''}><span>{scored?<Check/>:<Search/>}</span>Match</li>
-    <li><span><FileText/></span>Resume</li>
-    <li><span><Mail/></span>Cover letter</li>
-    <li><span><UserRound/></span>Your approval</li>
-  </ol>;
-}
-
 function Evidence({rows,excerpt=false,featured=false}) {
   const found=rows.filter(row=>row.evidence);
   const missing=rows.filter(row=>!row.evidence);
@@ -181,7 +172,7 @@ function MatchHighlights({job,score,evidence,hasResume,open,followed,now,filter,
     {score!=null ? <Evidence rows={evidence} excerpt={job.descriptionTruncated} featured/> : <>
       {followed && <span><Check size={16}/>Followed company</span>}
       {postingAge(job,now)==='fresh' && <span><Check size={16}/>Posted within 30 days</span>}
-      {confirmedCountry && <span><Check size={16}/>{countries.get(country)} listed</span>}
+      {confirmedCountry && !(country==='canada' && canadaEligibility(job)) && <span><Check size={16}/>{countries.get(country)} listed</span>}
       {filter.workplace && job.workplace && <span><Check size={16}/>Work mode matches</span>}
       {job.metadataOnly ? <span>Full description unavailable here.</span>
         : !hasResume ? <span>Compare your resume privately on this device.</span>
@@ -283,6 +274,7 @@ function EmployerBoards() {
 }
 
 const canadianCareers = [
+  ['Vena Solutions','https://www.lifeatvena.com/'],
   ['CGI Canada','https://www.cgi.com/canada/en-ca/careers'],
   ['Scotiabank Technology','https://jobs.scotiabank.com/go/IT-&-Digital-Banking-Jobs/2298017/'],
   ['Nexxa.AI','https://jobs.ashbyhq.com/nexxa'],
@@ -307,6 +299,7 @@ function CanadianSources({sdet}:{sdet:boolean}) {
 function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,navigation:number}) {
   // Limit initial rendering and each subsequent batch on small screens.
   const [compact,setCompact]=useState(()=>matchMedia('(max-width: 820px)').matches);
+  const paired=!!React.useSyncExternalStore(watchDevice,oneTapKey);
   const batch=compact?10:40;
   useEffect(()=>{
     const media=matchMedia('(max-width: 820px)');
@@ -439,7 +432,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const canSortPay=/^[A-Z]{3}$/.test(filter.currency);
   // Browse by freshness even with a saved default. A deliberate, temporary
   // resume comparison and the Matches tab prioritize evidence instead.
-  const comparing=estimate && (matching || !selectedResume?.id);
+  const comparing=estimate && (matching || (!paired && !selectedResume?.id));
   const order = sort && !(sort==='match' && !estimate || sort==='salary' && !canSortPay)
     ? sort : comparing ? 'match' : 'recommended';
   const orderByMatch = order==='match' && list==='feed';
@@ -577,8 +570,17 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     if (list!=='feed') return (list==='recent'?recent:saved).map(job=>refreshBookmark(job,currentBoards));
     const publicRows=(searchResults?.map(row=>loadedById.get(row.id) ?? row) ?? jobs)
       .filter(job=>!isExpired(job,now) && withinPublicationWindow(job,now));
+    // Independently verified outbound bookmarks are identified by the build.
+    // Ignore feed-supplied URLs and recheck expiration in the browser.
+    const bookmarkIds=manifest?.employerBookmarks;
+    if(region && Array.isArray(bookmarkIds)) {
+      for(const opening of employerOpenings(key,now)) {
+        if(bookmarkIds.includes(opening.id) && !publicRows.some(row=>row.id===opening.id || row.applyUrl===opening.applyUrl))
+          publicRows.push(opening);
+      }
+    }
     return mergeOpenings(publicRows,currentBoards);
-  },[list,recent,saved,searchResults,loadedById,jobs,now,currentBoards]);
+  },[list,recent,saved,searchResults,loadedById,jobs,now,currentBoards,region,key,manifest]);
   const candidates = sources
     .filter(job => (list !== 'feed' || !skipped.has(job.id))
       && (list === 'feed' || country === 'worldwide' || job.countries?.includes(country))
@@ -589,7 +591,9 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const records = React.useMemo(() => readLocal('tracker', []),[tracking]);
   const constraints = {...filter,query:'',role:''};
   const started = records.filter(item=>!['Saved','Interested'].includes(item.status)||item.date||item.interview||item.offer);
-  const routeMatches = (job:any) => (!filter.tap || list!=='feed' || oneTapJob(job)) && (!filter.destination || filter.destination==='board' || isFollowedOpening(job) || !!reviewDestination(job,now));
+  const directOpening = (job:any) => isFollowedOpening(job) || !!reviewDestination(job,now) || !!employerPath(job,now);
+  const routeMatches = (job:any) => (!filter.tap || !paired || list!=='feed' || oneTapEligible(job))
+    && (!filter.destination || filter.destination==='board' || directOpening(job));
   const missingBoardFacts=list==='feed' && currentBoards.size && !minMatch && !filter.includeUnknown &&
     (filter.workplace || filter.type || filter.minSalary || filter.maxSalary || filter.payPeriod || filter.currency)
     ? candidates.filter(job=>isFollowedOpening(job) && routeMatches(job) && !exclusions.has(job.company.toLowerCase())
@@ -601,7 +605,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   // A missing JD is not a 0% match. Offer a deliberate way to inspect
   // unscored direct jobs without silently changing the user's threshold.
   const unscoredDirect = minMatch && list==='feed' && searchResults
-    ? available.filter(job=>!hasDescription(job) && roleFits(job) && (isFollowedOpening(job) || !!resolveAtsUrl(job))).length : 0;
+    ? available.filter(job=>!hasDescription(job) && roleFits(job) && directOpening(job)).length : 0;
   const eligible = minMatch ? available.filter(filteredMatch) : available;
   const sorted = (items:any[]) => {
     if (list!=='feed') return items;
@@ -609,7 +613,8 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     const rank=(job:any)=>filter.query.trim() ? 2*searchRelevance(job,filter.query) + Number(isFollowedOpening(job)) :
       isFollowedOpening(job) ? 3 :
       starter && country==='canada' ? (isFollowed(job)?2: Number(['qa','software','ai'].some(role=>matchesJob(job,{role},now)))) : 0;
-    const ranked=rankListings(items,now,orderByMatch ? matchFor : undefined,order,filter,orderByMatch ? closeness : undefined,rank);
+    const priority=(job:any)=>job.directEmployer ? jobRoute(job,paired,now).priority : 0;
+    const ranked=rankListings(items,now,orderByMatch ? matchFor : undefined,order,filter,orderByMatch ? closeness : undefined,rank,priority);
     if (orderByMatch && !sort) {
       // A high score on a month-old posting cannot displace a fresh match.
       const stale=new Set(ranked.filter(job=>['old','older'].includes(postingAge(job,now))));
@@ -623,11 +628,11 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const splitLinks = (items:any[]) => {
     const described = list==='feed' && !filter.destination && !filter.tap ? items.filter(hasDescription) : items;
     const links = items.length - described.length;
-    const directLinks = links && searchResults ? items.filter(job=>!hasDescription(job) && (isFollowedOpening(job) || !!resolveAtsUrl(job))).length : 0;
+    const directLinks = links && searchResults ? items.filter(job=>!hasDescription(job) && directOpening(job)).length : 0;
     const mixed = !!links && !!described.length;
     return {items:sorted(mixed && !showLinks ? described : items),links,mixed,directLinks};
   };
-  const showLinks=includeLinks ?? (currentBoards.size>0 || !!filter.query.trim() || starter && country==='canada' || (home || sameRegion) && remembered);
+  const showLinks=includeLinks ?? (paired || currentBoards.size>0 || !!filter.query.trim() || starter && country==='canada' || (home || sameRegion) && remembered);
   const exact=splitLinks(eligible.filter(roleFits));
   const filtered=exact.items;
   const localJobs = list==='recent'?recent:saved;
@@ -658,7 +663,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   // Direct postings often have no description to score. Point to scored
   // matches on job boards under the same filters, never switch by itself.
   const boardScores = orderByMatch && filter.destination==='direct' && searchResults && !minMatch
-    ? candidates.filter(job=>hasDescription(job) && !reviewDestination(job,now) && !exclusions.has(job.company.toLowerCase())
+    ? candidates.filter(job=>hasDescription(job) && !directOpening(job) && !exclusions.has(job.company.toLowerCase())
       && (!filter.hideApplied || !isTracked(job,started)) && matchesJob(job,{...filter,destination:''},now))
       .map(job=>matchFor(job) ?? 0).filter(score=>score>=60) : [];
   const typePrefix = filter.type && !filter.includeUnknown ? filter.type + ' ' : '';
@@ -969,9 +974,10 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           : order==='company' ? 'Alphabetical by employer.'
           : order==='salary' ? 'Starting pay in '+filter.currency+' per '+(filter.payPeriod || 'year')+'. Other periods follow.'
           : order==='latest' ? 'Newest posting dates first. Undated jobs follow.'
+          : paired && !filter.destination ? '1-tap jobs first, then employer forms and job boards.'
           : filter.destination && filter.destination!=='board' ? 'Direct links only. Scoring needs a job description.'
           : preferEmployers && manifest?.employerPages && region ? 'No direct employer feed here. Showing all sources.'
-          : 'Fresh matches first. Older postings follow.'}</span>
+          : 'Employer links first. Older postings follow.'}</span>
       </div>}
       </div>;
   if (inlineQueue) return <div className="wrap apply-page">
@@ -1060,7 +1066,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
             <button type="button" aria-pressed={!filter.destination} onClick={()=>set('destination','')}>All sources</button>
           </div>
           <div className="portal-switch" role="group" aria-label="Filter by employer portal">
-            {['Greenhouse','Ashby','Lever','Workday'].map(portal=>
+            {['Greenhouse','Ashby','Lever','Workday','Pinpoint'].map(portal=>
               <button type="button" key={portal} aria-pressed={filter.destination===portal}
                 onClick={()=>set('destination',filter.destination===portal?'direct':portal)}>{portal}</button>)}
           </div>
@@ -1072,8 +1078,12 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
         : 'Add a resume to rank these jobs on your device. Until then you’re browsing all jobs.'}</p>}
       {(compact || !rows.length || active) && resultTools}
       <div className="ck-tools">
-        {!!oneTapKey()&&list==='feed'&&<button className="tap-only" aria-pressed={!!filter.tap} onClick={()=>{set('tap',filter.tap?'':'yes');}}>{filter.tap?<Check size={14}/>:<Zap size={14}/>} 1-tap jobs only</button>}
-        {!!oneTapKey() && list==='feed' && <>
+        {!paired && !sourcesOpen && list==='feed' && (!filter.destination || filter.destination==='direct') &&
+          <button className="tap-only" aria-pressed={filter.destination==='direct'} onClick={()=>set('destination',filter.destination==='direct'?'':'direct')}>
+            {filter.destination==='direct'?<Check size={14}/>:<ArrowUpRight size={14}/>} Employer links only
+          </button>}
+        {paired&&list==='feed'&&<button className="tap-only" aria-pressed={!!filter.tap} onClick={()=>{set('tap',filter.tap?'':'yes');}}>{filter.tap?<Check size={14}/>:<Zap size={14}/>} 1-tap jobs only</button>}
+        {paired && list==='feed' && <>
           <small className="muted" role="status">{boards.loading ? 'Checking followed companies…' :
             boards.expired ? 'Company results expired. Check for updates to refresh.' :
             boards.total ? <>Checked {boards.total} followed {boards.total===1?'company':'companies'}{boards.failed>0 && <> · {boards.failed} unavailable</>}</> : 'No companies followed.'}</small>
@@ -1142,7 +1152,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
         {mixed ? <label className="check"><input type="checkbox" checked={showLinks} onChange={event=>{
           detailRequest.current?.abort();setOpening('');setSelection(null);setCount(batch);setIncludeLinks(event.target.checked);
         }}/> Include {links} {links===1?'link':'links'} without a description{searchResults?'':' on loaded pages'}</label>
-        : <span>These listings only include links. Check the employer’s requirements before preparing a draft.</span>}
+        : <span>Full descriptions are on the employer sites. Check the requirements before applying.</span>}
       </div>}
       {error && <p role="alert">{error}</p>}
       {showingRelated && <div className="related-banner" role="status">
@@ -1160,7 +1170,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
             const featured=index===0 && !active;
             const evidence=score==null?[]:highlighted?.id===job.id && report ? report.breakdown :
               estimate?.explain(indexById.get(job.id)?.matchCriteria ? indexById.get(job.id) : job) ?? [];
-            const single=oneTapJob(job);
+            const single=paired && oneTapEligible(job);
             const closed=isExpired(job,now);
             const open=()=>void choose(job);
             return <React.Fragment key={job.id}>
@@ -1188,13 +1198,12 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
             </div>
             {featured && <MatchHighlights job={job} score={score} evidence={evidence} filter={filter} country={country} followed={isFollowed(job)} now={now} hasResume={!!selectedResume} open={open}/>}
             <div className="job-foot">
-              {featured && !single && !manualForm(job) && !closed && <ReviewPath scored={score!=null}/>}
               {!closed && <div className="job-apply">
                 <JobAction job={job} notice={setNotice} changed={()=>setTracking(n=>n+1)}
                   disabled={opening===job.id} prepare={()=>void choose(job,true)}/>
               </div>}
             </div>
-            <JobTools job={job} prepare={(single&&!isFollowedOpening(job))||manualForm(job)?()=>void choose(job,true):null} estimate={score} match={indexScore} status={status} records={records} skip={skip} compare={compare}
+            <JobTools job={job} prepare={!isFollowedOpening(job) && (single || !!employerPath(job,now)) ? ()=>void choose(job,true):null} estimate={score} match={indexScore} status={status} records={records} skip={skip} compare={compare}
               selected={comparisons.some(item=>item.id===job.id)} country={country} queued={queued.has(job.id)} notice={setNotice}/>
             </article>
             {featured && !compact && resultTools}
@@ -1266,7 +1275,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
             <div className="description-warning">
               <p>{highlighted.descriptionTruncated?'Only an excerpt is available.':'The employer’s full description and requirements are unavailable here.'}</p>
               {listingUrl(highlighted) && <a href={listingUrl(highlighted)} target="_blank" rel="noopener noreferrer">
-                {isFollowedOpening(highlighted) || reviewDestination(highlighted,now)?'Open employer listing':'Open original listing'} <ArrowUpRight size={14}/>
+                {directOpening(highlighted)?'Open employer listing':'Open original listing'} <ArrowUpRight size={14}/>
               </a>}
             </div>}
           {selectedScore!=null && <div className="job-estimate match-card">

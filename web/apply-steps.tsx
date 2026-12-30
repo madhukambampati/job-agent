@@ -9,21 +9,22 @@ export type Step = 'match' | 'drafts' | 'preview' | 'finish';
 
 // Step links navigate the local review. They never open a portal, approve a
 // transfer or send an application. The final action stays in the sticky dock.
-export function ApplicationSteps({active,ready,approved,opened,direct,paused,go}:{
+export function ApplicationSteps({active,ready,approved,opened,direct,paused,go,next}:{
   active:Step, ready:boolean, approved:boolean, opened:boolean, direct:boolean, paused:boolean,
+  next?:'Form'|'Listing'|'Find job'|'Tracker',
   go:(step:Step)=>void
 }) {
   const steps:[Step,string,typeof FileText][]=[
     ['match','Match',ChartNoAxesColumn],
     ['drafts','Drafts',FileText],
     ['preview','Preview',MessageSquare],
-    ['finish',opened ? (direct ? 'Outcome' : 'Saved') : paused ? 'Files' : direct ? 'Apply' : 'Save',CheckCircle],
+    ['finish',next ?? (opened ? (direct ? 'Outcome' : 'Saved') : paused ? 'Files' : direct ? 'Apply' : 'Save'),CheckCircle],
   ];
   return <ol className="application-steps" aria-label="Application progress">
     {steps.map(([step,label,Icon],i)=><li key={step}>
       <button type="button" aria-current={active===step?'step':undefined}
         aria-label={'Step '+(i+1)+' · '+label}
-        disabled={!ready || (step==='finish' && !approved)}
+        disabled={!ready || (step==='finish' && !approved && !next)}
         onClick={()=>go(step)}>
         <Icon size={18} aria-hidden="true"/>{label}
       </button>

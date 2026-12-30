@@ -2,9 +2,10 @@ import React,{useEffect,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Check,Zap} from 'lucide-react';
 import {isFollowedOpening,stillCurrent} from './lib/followed-openings.mjs';
 import {isExpired} from './lib/jobs.mjs';
-import {active,appliedBefore,apply,cancel,cloudTarget,manualForm,oneTapJob,oneTapKey,pastListeners,recordFor,setupReady,states} from './lib/one-tap.mjs';
+import {active,appliedBefore,apply,cancel,cloudTarget,manualForm,oneTapKey,pastListeners,recordFor,setupReady,states} from './lib/one-tap.mjs';
 import {rememberTap} from './lib/pending-tap.mjs';
 import {useTapResults,checkResults,showAccepted} from './use-tap-results';
+import {jobRoute} from './lib/job-route.mjs';
 import './decision-action.css';
 
 export const cloudNote='Sends your saved resume and answers through your private cloud, even with devices off. Duplicate checks apply. Free limit of 10 browser minutes a day.';
@@ -12,16 +13,23 @@ export const cloudNote='Sends your saved resume and answers through your private
 // Use the same action on the search card and detail view. The local draft
 // path is still available to visitors, without contacting the owner service.
 export function JobAction({job,notice,changed,prepare,disabled,detail=false}) {
-  const form=manualForm(job);
+  const {mode,link}=jobRoute(job,!!oneTapKey());
+  if(mode==='closed') return <span>Expired</span>;
+  if(mode==='tap') return <OneTapButton job={job} notice={notice} changed={changed}/>;
   const kind=detail?'primary':'apply-card';
-  if(form) return <div className="decision-action">
-    <a className={kind+' open-form'} href={form} target="_blank" rel="noopener noreferrer">Open form <ArrowUpRight size={16}/></a>
-    <small>Apply manually. The desktop extension can help fill supported fields.</small>
-  </div>;
-  if(oneTapJob(job)) return <OneTapButton job={job} notice={notice} changed={changed}/>;
-  return <div className="decision-action">
-    <button type="button" className={kind} disabled={disabled} onClick={prepare}>Prepare reviewed application <ArrowRight size={16}/></button>
-    <small>Review here. Submit on the employer’s site.</small>
+  if(mode==='review') return <button type="button" className={kind} disabled={disabled} onClick={prepare}>
+    Review application <ArrowRight size={16}/></button>;
+  // Following a public link opens just that URL. It cannot save, transmit
+  // documents, grant permission to autofill or change an application status.
+  const board=mode==='external';
+  const docs=<button type="button" className={link?'optional-docs':kind} disabled={disabled} onClick={prepare}>
+    Prepare documents <ArrowRight size={15}/></button>;
+  return <div className="decision-action manual-action">
+    {link && <a className={kind+' open-form'} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ArrowUpRight size={16}/></a>}
+    <small>{board ? (link?'Job board listing. Follow the posting to apply.':'No verified form. Documents stay on this device.')
+      : manualForm(job) ? 'Apply manually. The desktop extension can help fill supported fields.'
+      : 'Submit on '+link?.portal+'. Your documents stay here until you attach them.'}</small>
+    {(detail || board) && docs}
   </div>;
 }
 

@@ -2,6 +2,17 @@
 
 ## Current phase
 
+December 30, 2026 · 0.6.31 on `careerkit/migration` · local changes only. The last deployed revision checked was 0.6.30 at `0514a4a`.
+
+- The job card now offers the actual next action. The paired owner's approved Greenhouse and Ashby routes come first on Recommended, then direct destinations within the freshness group. A public visitor can reach an employer form without making a document pack. The same decisions apply to Saved and the recent-job list in Apply.
+- Document review keeps the destination visible. Saving to Tracker is optional. Ready rows provide the frozen review files, form or original listing, or a role lookup fallback. Existing records and all internal storage keys remain intact. The private service, Auto-apply and submission limits are unchanged.
+- Pinpoint is manual. Vena's public posting and form were independently checked on December 30. The outbound bookmark is time-limited, has no copied JD, and does not replace the Himalayas link. See JOB_SOURCES.md. The missing listing date and permission to automate remain unresolved.
+- Owner action remains necessary to enable the GitHub sign-in option on an unpaired browser. No provider configuration, real owner device test, paid service, live submission, production push or deployment in this change. Confirm any live application separately. Keep scheduled Auto-apply off.
+- Local verification passed across 523 Node tests, type checking, build, extension verification, asset limits and 15 targeted Chromium workflows during development. The final local desktop and mobile route check used a fixed test clock and blocked outbound traffic. See TEST_REPORT.md. Real phone, provider and employer results remain unverified.
+- Next release task after separate owner approval is to fetch and merge only the current migration branch, recheck new bot feed changes and do one normal push. Recheck the Vena vacancy before republishing it beyond the current bookmark period.
+
+## Previous phase
+
 December 30, 2026 · 0.6.30 on `careerkit/migration`. The previous application release was 0.6.29 at `34747de`. Owner approved one release and GitHub verification setup. The deployment and the provider activation are separate checks. No owner pairing, employer submission or Auto-apply activation in release testing.
 
 - Completed the optional owner path through Profile, Jobs and Tracker. The site owner can verify one browser with GitHub when configured. No invitation file or private code entry in this path. The existing private invitation can open Profile and is consumed only with explicit activation. Public tools keep working without login.

@@ -165,7 +165,7 @@ try {
   await prepare(partner.origin+'/jobs/qa-123?other=job');
   assert.equal(await submit.count(),0);
   await accurate.check();
-  assert.ok(await button('Save reviewed pack').isEnabled());
+  assert.ok(await button('Save documents in Tracker').isEnabled());
   assert.equal(await dialog.getByRole('button',{name:/^(Apply (on|via)|Continue with AspirantsForYou|Share with extension|Export for extension)/,includeHidden:true}).count(),0);
   assert.equal(await dialog.locator('a[href^="'+partner.origin+'"]').count(),0);
   assert.deepEqual(await tracker(),[]);

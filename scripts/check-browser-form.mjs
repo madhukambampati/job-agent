@@ -66,7 +66,7 @@ export async function checkBrowserForm({assets,base,contact,marker,release,refre
       await page.evaluate(({contact,marker})=>localStorage.setItem('careerkit:profile',
         JSON.stringify({...contact,city:marker,givenName:'Casey',familyName:'Example'})),{contact,marker});
       if (!blocked) {
-        await page.locator('article.job').getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
+        await page.locator('article.job').getByRole('button',{name:'Review application',exact:true}).click();
         await dialog.getByLabel('Standard resume').waitFor();
         assert.equal(await button('Fill employer form').count(),0);
         await button('Close application').click();
@@ -80,7 +80,10 @@ export async function checkBrowserForm({assets,base,contact,marker,release,refre
       const fill=button('Fill employer form');
       await fill.waitFor();
       assert.ok(await fill.isDisabled());
+      // The DOCX status directly above this control reflows on narrow screens.
+      await dialog.getByText(/Resume and cover letter ready/).waitFor();
       await dialog.locator('.answer-review summary').click();
+      await dialog.locator('.answer-review[open]').waitFor();
       assert.ok(!(await dialog.locator('.answer-review').innerText()).includes(marker));
       await button('Omit Full name').click();
       await button('Include reviewed answers').click();

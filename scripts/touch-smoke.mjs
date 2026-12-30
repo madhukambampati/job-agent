@@ -106,7 +106,7 @@ try{
     await page.locator('.job-title').first().tap();
     await page.locator('.detail.visible').waitFor();
     await audit('job detail');
-    await page.locator('.detail').getByRole('button',{name:'Prepare reviewed application'}).tap();
+    await page.locator('.detail').getByRole('button',{name:'Prepare documents'}).tap();
     const sheet=page.getByRole('dialog');
     await sheet.getByLabel('Standard resume').waitFor();
     await audit('prepare application');

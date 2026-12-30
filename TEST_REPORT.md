@@ -1,5 +1,23 @@
 # AspirantsForYou · Owner 1-tap Apply
 
+## 0.6.31 · Application actions · local only
+
+December 30, 2026. TypeScript passed. The static build, extension ZIP verification and asset checks passed. All 523 Node tests passed with zero skips, including eight new route and ranking cases. The local browser runs used synthetic applicants, local snapshots and controlled forms. No real application, live configuration or owner data was used.
+
+| ID | Precondition and steps | Expected and observed | Evidence |
+| --- | --- | --- | --- |
+| ROUTE-01 | Compare current, stale, closed and malformed listings with an unpaired and paired browser. Sort and apply full-time filters. | Passed. Current eligible one-tap jobs lead on Recommended. Explicit ordering, source validation and employment constraints are preserved. | `scripts/job-route.test.mjs`, `scripts/employer-path.test.mjs` |
+| ROUTE-02 | Open Jobs and toggle employer links. Check unpaired Greenhouse, Ashby, Lever and Workday destinations. Return to a recent job in Apply. | Passed. Open form uses the validated URL without saving documents or sending candidate data. | direct, browser |
+| ROUTE-03 | Open an external listing. Prepare and approve drafts, save a local copy and reopen. | Passed. The named board link remains accessible. Himalayas links cannot be replaced. Saving cannot be mistaken for a confirmed submission. | round-three, review |
+| ROUTE-04 | Reopen ready rows, download frozen documents, change views, check a conflicting record and a prior submission. | Passed. Supported destinations and documents are available. Manual handoffs do not change status. | tracker |
+| ROUTE-05 | Approve synthetic setup, filter for eligible postings, queue a job, attempt a duplicate and inspect results. Use the approved development form fixtures. | Passed. Owner checks, undo, questions, duplicate protections, consent, confirmation handling and extension handoffs were retained. | one-tap, connected, partner-export |
+| ROUTE-06 | Run the review queue, filter, update feeds, upload a test document and change profile. | Passed. Existing queue, mobile, review and privacy checks passed. | autopilot, workspace, touch, round-five, updates, batch-lookup, profile |
+| ROUTE-07 | Use the active Vena bookmark ID in a controlled local feed at a fixed time within its 48-hour window. Search Canada for SDET at 390 and 1360 CSS pixels. Inspect the link without navigating. | Passed. The independent employer card precedes the board row and the action URL matches the exact Pinpoint form. No horizontal overflow or external request. The snapshot cutoff is hidden as a vacancy deadline. | Additional local Playwright check, plus automated expiry and identity tests in `scripts/employer-path.test.mjs` |
+
+The 15 unique browser workflows above ran during this change. Script names correspond to `scripts/<name>-smoke.mjs`. These were targeted runs across iterations. The mobile test reported 2,303 touch target checks with zero issues. The final build also passed the local owner card check with a synthetic profile. Full CI and physical devices were outside this run. Two outdated test locators were corrected for separate source and destination links and the review label. System Chromium blocked the extension page, so the unpacked ZIP was verified using Playwright Chromium. A partner test overlapping a build saw no ZIP and was repeated with the complete build. A separate timeout opening the answer review was resolved by waiting for both DOCX files to finish preparing before clicking the disclosure. The preview fixture initially omitted the worldwide manifest entry and was corrected. No unresolved failures in this set.
+
+Pending checks include physical iPhone Safari, production OAuth configuration and an owner-authorized real employer outcome. Pinpoint automatic submission is unavailable. No change to Auto-apply.
+
 ## 0.6.30 · Profile to direct submission
 
 Local checks on December 30, 2026 with synthetic data. No actual provider credentials, owner pairing, employer contact, scheduled activation or production deployment.

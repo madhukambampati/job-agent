@@ -30,6 +30,8 @@
 .shortlist h3{font-size:1rem;color:var(--ink);margin:0 0 2px;letter-spacing:-.02em}
 .shortlist article a{font-size:.82rem;gap:2px}
 .shortlist article>svg{align-self:start;margin-top:2px}
+.shortlist article>:is(.decision-action,.one-tap-state,.primary){grid-column:2;justify-self:start;min-width:0;max-width:100%}
+.shortlist article .decision-action a.primary{color:white;gap:6px;font-size:.9rem;white-space:normal}
 .shortlist article+button,.shortlist article+a{margin-top:4px}
 @media(max-width:800px){
   .apply-grid{grid-template-columns:minmax(0,1fr);gap:14px}

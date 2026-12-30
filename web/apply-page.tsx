@@ -14,7 +14,8 @@ import {employmentLabel} from './lib/employment.mjs';
 import { readLocal } from './lib/local.mjs';
 import { activeProfileId } from './lib/resume-choice.mjs';
 import { activeProfile,readProfiles,saveActiveResumes } from './lib/profiles.mjs';
-import {pruneProfileSetup} from './lib/one-tap.mjs';
+import {oneTapKey,pruneProfileSetup,watchDevice} from './lib/one-tap.mjs';
+import {JobAction} from './one-tap-button';
 import { applicationUrlLimit, isTracked } from './lib/track-job.mjs';
 import './apply-page.css';
 import AutoApply from './auto-apply';
@@ -149,7 +150,7 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
   }
   return <form className="panel add-job" onSubmit={submit} autoComplete="off">
     <h2><BriefcaseBusiness size={20}/> Add a job</h2>
-    <p className="muted">Enter the title, company and description. For direct handoff, use a public Greenhouse, Lever, Ashby, Workday, SmartRecruiters or iCIMS posting. Other links are kept for reference only.</p>
+    <p className="muted">Enter the title, company and description. For direct handoff, use a public Greenhouse, Lever, Ashby, Workday, SmartRecruiters or iCIMS posting. A public Pinpoint posting or form opens for manual application. Other links are kept for reference only.</p>
     <div className="columns">
       <label>Job title<input required maxLength={240} placeholder="QA Engineer" value={title} onChange={e => setTitle(e.target.value)}/></label>
       <label>Company<input required maxLength={240} placeholder="Company name" value={company} onChange={e => setCompany(e.target.value)}/></label>
@@ -166,7 +167,8 @@ function Shortlist({ start }:{ start:(job:ApplicationJob) => void }) {
   const [saved, setSaved] = useState<Listing[]>(() => readLocal('saved', []).reverse());
   const [recent, setRecent] = useState<Listing[]>(() => readLocal('recent', []));
   const [limit, setLimit] = useState(4);
-  const [expired, setExpired] = useState('');
+  const [notice,setNotice]=useState('');
+  React.useSyncExternalStore(watchDevice,oneTapKey);
   useEffect(() => {
     const refresh = (event:StorageEvent) => {
       if (!event.key || event.key === 'careerkit:saved') setSaved(readLocal('saved', []).reverse());
@@ -179,7 +181,7 @@ function Shortlist({ start }:{ start:(job:ApplicationJob) => void }) {
   const jobs = [...saved, ...recent.filter(job => !savedIds.has(job.id))].filter(job => !isExpired(job));
   return <section className="panel shortlist">
     <h2>Saved and recent jobs</h2>
-    {expired && <p role="status">{expired} has expired.</p>}
+    {notice && <p role="status">{notice}</p>}
     {jobs.length === 0 && <p className="muted">Jobs you save or open while browsing will appear here.</p>}
     {jobs.slice(0,limit).map(job => {
       const saved = savedIds.has(job.id);
@@ -189,10 +191,10 @@ function Shortlist({ start }:{ start:(job:ApplicationJob) => void }) {
         <div><h3>{job.title}</h3>{job.company} · {url
           ? <a href={url} target="_blank" rel="noopener noreferrer">{job.source} <ArrowUpRight size={12}/></a>
           : job.source}</div>
-        <button className="apply-card" onClick={() => {
-          if (isExpired(job)) { setExpired(job.title); return; }
-          setExpired(''); start(job);
-        }}>Prepare reviewed application <ArrowRight size={14}/></button>
+        <JobAction job={job} detail disabled={false} notice={setNotice} changed={()=>{}} prepare={()=>{
+          if (isExpired(job)) { setNotice(job.title+' has expired.'); return; }
+          setNotice(''); start(job);
+        }}/>
       </article>;
     })}
     {jobs.length > limit ? <button onClick={() => setLimit(limit+8)}>Show more jobs</button>
@@ -223,7 +225,7 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
     {!auto && <>
     <div className="sky-banner compact apply-banner">
       <h1>Apply</h1>
-      <p>Prepare your documents here, then submit on the employer’s site.</p>
+      <p>Choose a saved or recent job below. You can also prepare documents for another posting.</p>
     </div>
     <div className="pilot-summary">{modes}</div>
     <ProfilePreferences/>

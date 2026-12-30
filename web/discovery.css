@@ -239,7 +239,9 @@ body:has(.apply-sheet[open]){overflow:hidden}
 
 
 .detail{padding:clamp(18px,1.8vw,30px)}
-.detail-top .company-icon{width:52px;height:52px;font-size:1.3rem}
+.detail-top .company-icon{width:52px;height:52px;font-size:1.3rem;flex:none;white-space:nowrap}
+.detail-top>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){.detail-top .company-icon{width:40px;height:40px;font-size:1.04rem;align-self:flex-start}}
 .detail-top strong{font-size:1rem;font-weight:500}
 .detail h3{font-size:clamp(1.5rem,2.1vw,2rem);margin:0 0 3px;font-weight:770;letter-spacing:-.04em}
 .detail .job-meta{font-size:.92rem;margin-top:16px;color:var(--ink)}

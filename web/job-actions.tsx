@@ -3,6 +3,7 @@ import React,{useEffect,useState} from 'react';
 import {Ellipsis,Check,ChevronDown,Scale,SkipForward,Zap,BookmarkPlus,Link2} from 'lucide-react';
 import {readLocal,saveLocal} from './lib/local.mjs';
 import {countries,isExpired,sponsorshipLabels} from './lib/jobs.mjs';
+import {employerPath} from './lib/employer-path.mjs';
 import {portalName} from './lib/listing-display.mjs';
 import {activeProfile,readProfiles} from './lib/profiles.mjs';
 import {readPresets,skillFit,preferenceReview} from './lib/insights.mjs';
@@ -60,13 +61,13 @@ export function JobTools({job,prepare,match,estimate,status,records,skip,compare
   const fit=skillFit(job,match);
   const record=records.find(row=>isTracked(job,[row]));
   const destination=reviewDestination(job);
-  const portal=portalName(destination);
+  const portal=portalName(destination) || employerPath(job)?.portal;
   const form=destination && directDestination(destination)?.form;
   const canFill=form && status==='ready';
   const expired=isExpired(job);
   return <div className="ck-job-tools">
     <div className="ck-signal">
-      {approvedIntakeUrl(job) ? <span>Approved employer · Review required</span> : !destination && !isFollowedOpening(job) && <span>External listing — no direct apply</span>}
+      {approvedIntakeUrl(job) ? <span>Approved employer · Review required</span> : !destination && !portal && !isFollowedOpening(job) && <span>External listing — no direct apply</span>}
       {canFill && <span>Extension connected</span>}
       {record&&<a href="/application-tracker/">{record.status}</a>}
     </div>

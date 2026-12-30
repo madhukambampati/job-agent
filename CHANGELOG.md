@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.31 · Local candidate · December 30, 2026
+
+- Prioritize eligible one-tap jobs and employer destinations on Recommended. Reuse those actions in the Apply shortlist.
+- Keep publisher links visible, add a direct employer filter shortcut and recognize public Pinpoint destinations for manual use.
+- Keep the next step visible while reviewing optional documents. Offer ready records a way to continue in Tracker. Existing files, consent and application outcomes are preserved.
+
 ## 0.6.30 · Local candidate · December 30, 2026
 
 - Added optional owner verification via GitHub in Profile. It stays off until configured and approved.

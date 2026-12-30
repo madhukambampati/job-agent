@@ -134,6 +134,8 @@ try {
   await items.first().click();
   assert.equal(await detail.locator('h3').textContent(),first.title);
   assert.equal(await detail.locator('details[open]').count(),0);
+  // Wait for the mobile focus transfer before sending a key to the summary.
+  await detail.locator('#queue-job:focus').waitFor();
   await detail.locator('.queue-checklist summary').first().press('Enter');
   await detail.locator('details[open] pre').first().waitFor();
   const firstPreview=await detail.locator('pre').first().innerText();

@@ -176,8 +176,9 @@ try {
   const selected = ranked.find(row => matchesJob(row,{role:'qa'},clock)) ?? ranked[0];
   await role.selectOption(matchesJob(selected,{role:'qa'},clock) ? 'qa' : '');
   const card = search.locator('.job').first();
-  assert.equal(await card.locator('a').getAttribute('href'),selected.applyUrl);
-  await card.getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
+  assert.equal(await card.locator('.job-date a').getAttribute('href'),selected.applyUrl);
+  assert.equal(await card.locator('.manual-action a').getAttribute('href'),selected.applyUrl);
+  await card.getByRole('button',{name:'Prepare documents',exact:true}).click();
   const sheet = search.getByRole('dialog');
   const doc = sheet.getByRole('button',{name:'Resume DOCX'});
   const review = sheet.getByRole('checkbox');
@@ -213,7 +214,7 @@ try {
   search.once('dialog',d => d.accept());
   await sheet.getByLabel('Close application').click();
   await role.selectOption('');
-  await search.locator('.job').nth(1).getByRole('button',{name:'Prepare reviewed application',exact:true}).click();
+  await search.locator('.job').nth(1).getByRole('button',{name:'Prepare documents',exact:true}).click();
   await sheet.getByLabel('Tailored resume').waitFor();
   assert.equal(await doc.isDisabled(),true);
   assert.doesNotMatch(await letter.inputValue(),/Reviewed/);
@@ -222,6 +223,9 @@ try {
   await nav.getByRole('link', { name:'Apply',exact:true }).click();
   await page.getByRole('heading',{ name:'Apply',exact:true }).waitFor();
   await page.locator('.shortlist').getByText(later.title,{exact:true}).waitFor();
+  const recentJob=page.locator('.shortlist article').filter({hasText:later.title}).first();
+  assert.equal(await recentJob.locator('.manual-action a').getAttribute('href'),later.applyUrl);
+  assert.equal(await recentJob.getByRole('button',{name:'Prepare documents'}).count(),1);
   const myResume = page.locator('.apply-option summary').first();
   await myResume.click();
   const resume = page.getByLabel('Resume text');
@@ -265,7 +269,7 @@ try {
     await paste.fill(url);
     await application.getByRole('checkbox').check();
     assert.equal(await application.getByRole('button',{name:/Apply on|Apply via|Share with extension|Export for extension/}).count(),0);
-    assert.ok(await application.getByRole('button',{name:'Save reviewed pack'}).isEnabled());
+    assert.ok(await application.getByRole('button',{name:'Save documents in Tracker'}).isEnabled());
   }
   for(const [path,portal] of [['jobs.lever.co/fixture/10000000-0000-4000-8000-000000000000','Lever'],
     ['job-boards.greenhouse.io/fixture/jobs/123','Greenhouse'],

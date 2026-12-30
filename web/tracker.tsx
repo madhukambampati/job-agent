@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Columns3, List, MapPin, Pencil, Plus, Search, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Columns3, Copy, Download, List, MapPin, Pencil, Plus, Search, X } from 'lucide-react';
 import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { Brand } from './brand';
 import { groupOf } from './lib/one-tap.mjs';
@@ -13,7 +13,7 @@ import {
   withTrackerEvent, progressUpdate, canonicalJobUrl, canReceiveOutcome, clearProgressFields, outstandingReview,
 } from './lib/track-job.mjs';
 import { resumeLabel } from '../extension/resume-name.mjs';
-import { directDestination } from '../extension/direct.mjs';
+import { employerPath, listingPath } from './lib/employer-path.mjs';
 import { recoverReview } from './lib/partner-export.mjs';
 import { validatePartners } from '../extension/employer-target.mjs';
 import { partners,fixture } from '../extension/partners.mjs';
@@ -70,6 +70,70 @@ function checkedPack(item:Application) {
   return pack;
 }
 
+// Export the frozen copy, even when the default resume has since changed.
+function ReviewedFiles({pack,kind}:{pack:Pack,kind:'resume'|'letter'}) {
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState(false);
+  const label=kind==='resume'?'Resume':'Cover letter';
+  async function save(format:'pdf'|'docx') {
+    if (busy) return;
+    setBusy(true); setError(false);
+    try {
+      const {renderApplicationPdf,renderApplicationDocx}=await import('./lib/document-layout.mjs');
+      const render=format==='pdf'?renderApplicationPdf:renderApplicationDocx;
+      const file=await render(kind==='resume'?pack.resumeText:pack.letterText,kind,pack.template);
+      const title=pack.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,55).replace(/^-|-$/g,'') || 'application';
+      download(title+'-'+(kind==='resume'?'resume':'cover-letter')+'.'+format,file,
+        format==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    } catch { setError(true); }
+    finally { setBusy(false); }
+  }
+  return <div className="tr-downloads" aria-busy={busy}>
+    <button type="button" disabled={busy} onClick={()=>void save('pdf')}><Download aria-hidden size={15}/>{label} PDF</button>
+    <button type="button" disabled={busy} aria-label={label+' DOCX'} onClick={()=>void save('docx')}>DOCX</button>
+    {error && <small role="alert">Couldn’t create this file. Try the other format or copy the text from Reviewed application in Edit.</small>}
+  </div>;
+}
+
+function canReopen(item:Application) {
+  return outstandingReview(item) && !item.timeline?.some(event=>['Applied','Submission unverified'].includes(event.status));
+}
+
+// A tracker row keeps the reviewed URL. Never honor extra feed or command
+// fields injected into a restored record.
+function trackedPosting({title,company,source,url}:Application) {
+  return {title,company,source,url};
+}
+
+function ReadyActions({item}:{item:Application}) {
+  const [copyMessage,setCopyMessage]=useState('');
+  let pack;
+  try { pack=checkedPack(item); }
+  catch { return <small className="tr-meta">Check the saved documents in Edit. The review could not be verified.</small>; }
+  if (!canReopen(item))
+    return <small className="tr-meta">Check your previous submission before applying again.</small>;
+  if (pack?.deliveryApproval) return <small className="tr-meta">Check the extension for a submission update.</small>;
+  const posting=trackedPosting(item);
+  const route=employerPath(posting) ?? listingPath(posting);
+  async function copyRole() {
+    try {
+      await navigator.clipboard.writeText(item.title+' · '+item.company);
+      setCopyMessage('Copied. Search on the company’s careers page.');
+    } catch { setCopyMessage('Select and copy the job title and company above.'); }
+  }
+  return <div className="tr-ready">
+    {route ? <>
+      <small>No submission recorded. {route.kind==='listing'?'Follow the listing to the employer’s form.':'Finish on '+route.portal+'.'}</small>
+      <a className="primary" href={route.url} target="_blank" rel="noopener noreferrer">{route.label}<ArrowUpRight size={16} aria-hidden/></a>
+    </> : <>
+      <small>No submission recorded. Find this role on the company’s careers page.</small>
+      <button type="button" onClick={()=>void copyRole()}><Copy size={15} aria-hidden/>Copy title and company</button>
+      {copyMessage && <small role="status">{copyMessage}</small>}
+    </>}
+    {pack && <ReviewedFiles pack={pack} kind="resume"/>}
+  </div>;
+}
+
 function ReviewedApplication({item}:{item:Application}) {
   let pack;
   try { pack = checkedPack(item); }
@@ -77,7 +141,7 @@ function ReviewedApplication({item}:{item:Application}) {
   if (!pack) return null;
   const {confirmation} = pack;
   const recovery = recoverReview(registry,item);
-  const posting = directDestination(pack.sourceUrl)?.destination;
+  const posting = employerPath(trackedPosting(item))?.url;
   const source = safeHttps(pack.sourceUrl);
   return <details className="tr-pack">
     <summary>Reviewed application</summary>
@@ -85,7 +149,7 @@ function ReviewedApplication({item}:{item:Application}) {
     {!posting && source && <p className="muted">Listing source · {new URL(source).hostname}</p>}
     <p>{confirmation ? <>{confirmation.kind === 'observed' ? 'Employer confirmation observed by the extension' : 'Confirmation reported by the applicant'} · {new Date(confirmation.at).toLocaleString()}{confirmation.reference && <> · Employer reference <bdi>{confirmation.reference}</bdi></>}</>
       : 'No confirmation saved.'}</p>
-    {posting && !confirmation && (item.status==='Ready for review' || outstandingReview(item)) &&
+    {posting && !confirmation && !pack.deliveryApproval && canReopen(item) &&
       <a className="tr-posting" href={posting} target="_blank" rel="noopener noreferrer">
         Reopen posting on {new URL(posting).hostname} <ArrowUpRight size={16}/>
       </a>}
@@ -100,7 +164,9 @@ function ReviewedApplication({item}:{item:Application}) {
     </>}
     <p className="muted">This copy records what you reviewed. Edits on the employer site may differ. The job title, company and link stay tied to this copy.</p>
     <label>Reviewed resume<textarea readOnly rows={6} value={pack.resumeText}/></label>
+    <ReviewedFiles pack={pack} kind="resume"/>
     <label>Reviewed cover letter<textarea readOnly rows={6} value={pack.letterText}/></label>
+    <ReviewedFiles pack={pack} kind="letter"/>
     {Object.entries(pack.profile ?? {}).map(([key,value])=>value ? <label key={key}>{bankFields[key] ?? key}<input readOnly value={String(value)}/></label> : null)}
     {(pack.answers ?? []).map(({question,value})=><label key={question}>{question}<textarea rows={2} readOnly value={value}/></label>)}
   </details>;
@@ -163,7 +229,7 @@ function shortDate(date:string) {
 function BoardCard({item,edit}:{item:Application,edit:()=>void}) {
   const review=item.status==='Ready for review';
   const interview=item.status==='Interview scheduled' && item.interview && validTrackerDate(item.interview);
-  return <button className="tr-card" onClick={edit}>
+  return <div><button className="tr-card" onClick={edit}>
     <span className="tr-company"><Brand company={item.company}/>{item.company}<Pencil size={15}/></span>
     <strong>{item.title}</strong>
     {item.country && <span className="tr-place"><MapPin size={16}/>{item.country}</span>}
@@ -172,8 +238,8 @@ function BoardCard({item,edit}:{item:Application,edit:()=>void}) {
         ? <span className="tr-score"><Check size={16}/>Applied {shortDate(item.date)}</span>
         : item.score && <span className="tr-score" title="Estimated resume match"><Check size={16}/>{item.score}% match</span>}
     {item.nextAction && <span className="tr-meta">Next · {item.nextAction}</span>}
-    {review && <span className="primary">Review <ArrowRight size={17}/></span>}
-  </button>;
+    {review && <span className="tr-meta">Review details</span>}
+  </button>{review && <ReadyActions item={item}/>}</div>;
 }
 
 export default function Tracker() {
@@ -378,12 +444,15 @@ export default function Tracker() {
          <a href="/jobs/">Find jobs <ArrowRight size={16}/></a></>}</div>}
     {!!visible.length && view === 'List' && <div className="tracker-table"><table aria-label="Applications">
       <thead><tr><th>Job title</th><th>Company</th><th>Status</th><th title="Estimated resume-to-job match">Match</th><th>Follow-up</th><th>Actions</th></tr></thead>
-      <tbody>{visible.map(item => <tr key={item.id}>
+      <tbody>{visible.map(item => <tr key={item.id} className={item.status==='Ready for review'?'tr-pending':undefined}>
         <td><strong>{item.title}</strong>{item.source && <small className="tr-meta">{item.source}</small>}</td><td>{item.company}</td>
         <td><span className="tr-badge">{item.status}</span>{item.nextAction && <small className="tr-meta">Next · {item.nextAction}</small>}</td>
         <td><span className="tr-mobile">Match </span>{item.score ? item.score + '%' : '—'}</td>
         <td><span className="tr-mobile">Follow-up </span>{item.followup || '—'}</td>
-        <td><button onClick={() => editor(item)}><Pencil size={14}/> Edit</button></td>
+        <td>
+          <button onClick={() => editor(item)}><Pencil size={14}/> Edit</button>
+          {item.status==='Ready for review' && <ReadyActions item={item}/>}
+        </td>
       </tr>)}</tbody></table></div>}
     {view === 'Board' && <div className="tr-board">{statuses.map(value => {
       const group = visible.filter(item => item.status === value);

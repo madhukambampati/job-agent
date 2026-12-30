@@ -1,5 +1,11 @@
 # Known limitations
 
+## Employer links · 0.6.31
+
+- Opening an external page does not send a resume, grant permission to fill it or prove receipt. A saved review only identifies local drafts. Older Tracker records can lack a usable link. Check the employer before submitting again.
+- The owner service still requires a trusted device and explicit profile approval. GitHub verification requires provider configuration. It is disabled in ordinary builds. Pinpoint has no approved automatic application integration. Manual outbound bookmarks expire after 48 hours and may close sooner.
+- A Himalayas role stays on the original publisher link, even if the same employer lists a similar vacancy. Use **Employer links only** for direct routes or **1-tap jobs only** on a connected device for automatic applications.
+
 ## Private direct applications · 0.6.30 local candidate
 
 - A public browser cannot assume the owner’s identity. The file-free option requires a dedicated GitHub OAuth app, Worker configuration and explicit opt-in. It remains disabled until the owner approves setup. A private invitation still works.

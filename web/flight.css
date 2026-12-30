@@ -140,14 +140,6 @@
 .spotlight .job-apply .apply-card{background:white;color:#052fca;font-size:clamp(.96rem,1.28vw,1.3rem);min-height:48px;width:100%;padding-inline:19px;border-radius:10px}
 .spotlight .job-apply .apply-card:hover{background:#e5edff;color:#0724a3}
 .spotlight .job-apply small{font-size:.82rem;color:var(--haze);text-align:center}
-.review-path{flex:auto;display:flex;padding:0;margin:4px 0;list-style:none;font-size:clamp(.9rem,1.15vw,1.12rem);font-weight:540;max-width:72%}
-.review-path li{flex:1;display:grid;text-align:center;justify-items:center;align-content:start;position:relative;z-index:0;gap:7px}
-.review-path li:not(:last-child)::after{content:'';height:0;border-top:1.5px dashed #a9bbf2;position:absolute;top:var(--r);left:50%;width:100%;z-index:-1}
-.review-path span{display:grid;place-items:center;border:2px solid #e3eaff;width:calc(2 * var(--r));height:calc(2 * var(--r));background:#0d1a53;border-radius:50%}
-.review-path svg{width:var(--r);height:var(--r)}
-.review-path{--r:clamp(20px,1.7vw,27px)}
-.review-path .scored span{background:var(--mint);color:#081749;border-color:var(--mint)}
-.review-path .scored+li span{background:#c5d6ff;border-color:#c5d6ff;color:#0c2765}
 .spotlight .job-date,.spotlight .ck-signal{color:var(--haze);font-size:.79rem;margin-top:6px}
 .spotlight .job-date{flex-direction:row;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .spotlight :is(.job-date,.ck-signal,.one-tap-state) a,.spotlight .open-form{color:white}
@@ -210,9 +202,6 @@
  .flight-evidence>span+:is(button,details){margin-left:0}
  .flight-evidence>span:only-of-type:not(.to-review){flex:1;min-width:min(150px,100%)}
  .match-why summary{display:flex;align-items:center}
- .review-path{--r:16px;flex-basis:100%;max-width:100%;font-size:.78rem}
- .review-path li{gap:5px}
- .review-path span{border-width:1.5px}
  .spotlight .job-foot{gap:10px}
  .spotlight .job-apply{width:100%;gap:6px;flex-direction:row}
  .spotlight .job-apply small{font-size:.77rem}
@@ -232,8 +221,6 @@
  .job-list>.spotlight{--pad:15px;--menu-top:5px;grid-template-columns:34px minmax(0,1fr) var(--hit) var(--hit)}
  .spotlight .company-icon{width:34px;height:36px;font-size:.9rem}
  .spotlight .job-title{font-size:1.16rem}
- .review-path{font-size:.72rem}
- .review-path li{padding-inline:2px}
 }
 @media(max-width:360px){
  .flight-title h1{font-size:1.78rem}

@@ -1,5 +1,13 @@
 # Architecture
 
+## Application actions in 0.6.31
+
+Jobs, Saved and the Apply shortlist use the same action component. The browser first checks the job and device in `job-route.mjs`. The owner button independently checks current setup and results before a submission. Only the existing paired service can send to an eligible Greenhouse or Ashby form. A tap authorizes one specific posting. Existing queue checks, undo, company/title warnings, approval, limits and confirmation handling apply. A fresh browser has no cloud credentials by default.
+
+Recommended ranks eligible 1-tap jobs, employer destinations and board listings within the current group before old ones. Explicit sort and eligibility filters still apply. The `employer-path.mjs` module separates read-only employer destinations from source links. Public manual links cannot authorize uploads or enqueue jobs. For rare, independently verified outbound bookmarks the build exposes just the active IDs. The browser revalidates the exact URLs and time window locally. No dynamic URL supplied by a feed can grant Pinpoint access. See JOB_SOURCES.md.
+
+A local draft has no authority to submit. The review sheet can open the verified destination with no saved pack. Tracker offers existing verified files on ready rows, respects prior outcomes and treats a missing or ambiguous link as a reason to look up the employer manually. External navigation never means Applied. No storage migration or private service changes.
+
 ## Public feeds and local processing
 
 Version 6 regional indexes retain compact public match criteria and skill tags. The same browser evidence and score caps power ranking and detailed review. No search text, resume or personal ranking goes to the build. A voluntary single-posting lookup is isolated from site requests in a short-lived worker with a dedicated CSP. The website has no server proxy, account or background Greenhouse fetcher. See [Privacy](PRIVACY.md) and [source registry](JOB_SOURCES.md).
