@@ -24,6 +24,21 @@ export function sendStatus(record) {
   return (failed?'Failed':'Needs input')+' · '+states[state];
 }
 
+// The same observed flag is also used for extension receipts. Identify the
+// channel by the originating event and matching saved document reference.
+export function confirmationSource(row) {
+  const confirmation=row.pack?.confirmation;
+  if (confirmation?.kind==='applicant') return 'Confirmation reported by the applicant';
+  const event=readTimeline(row.timeline).findLast(entry=>entry.status==='Applied' && ['intake','extension'].includes(entry.kind));
+  if (confirmation?.kind==='observed' && row.pack.sourceUrl===row.url &&
+      row.pack.company===row.company && row.pack.title===row.title) {
+    if (event?.kind==='intake' && row.receipt===confirmation.reference && validReceiptId(row.receipt,[row.pack.jobId]))
+      return 'Employer receipt';
+    if (event?.kind==='extension') return 'Employer confirmation observed by the extension';
+  }
+  return 'Saved confirmation · Source unverified';
+}
+
 // Tracker is editable and can be restored from a file. Describe its evidence
 // source, never promote a local label or an extension fill to a live receipt.
 export function trackerEvidence(row) {
@@ -31,9 +46,7 @@ export function trackerEvidence(row) {
   const history=readTimeline(row.timeline);
   if(row.status==='Applied') {
     const event=history.findLast(entry=>entry.status==='Applied' && ['cloud','extension','applicant','intake'].includes(entry.kind));
-    if(event?.kind==='intake' && row.pack?.confirmation?.kind==='observed' && validReceiptId(row.receipt,[row.pack.jobId]) &&
-        row.pack.confirmation.reference===row.receipt && row.pack.sourceUrl===row.url &&
-        row.pack.company===row.company && row.pack.title===row.title) return 'Employer receipt · '+row.receipt;
+    if(event?.kind==='intake' && confirmationSource(row)==='Employer receipt') return 'Employer receipt · '+row.receipt;
     if(event?.kind==='cloud') {
       if(row.method==='Laptop report') return 'Laptop report recorded';
       const receipt=/^(Greenhouse|Ashby) confirmation observed · (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z)$/.exec(row.receipt);

@@ -3,7 +3,7 @@ import {fixture,partners} from '../../extension/partners.mjs';
 import {singleGrants} from './single-grants.mjs';
 import {approvedIntakeUrl} from './partner-route.mjs';
 import {validatePack,bankFields} from './records.mjs';
-import {isTracked,recordReview,withTrackerEvent,readTimeline} from './track-job.mjs';
+import {isTracked,stageReview,withTrackerEvent,readTimeline} from './track-job.mjs';
 import {localDateKey} from './calendar.mjs';
 import {saveLocal,validateLocal} from './local.mjs';
 import {checkHandoff} from './handoff.mjs';
@@ -49,11 +49,20 @@ export const stops=Object.freeze({
   questions:'The employer requires additional answers. Complete the form on their site.',
   closed:'The employer has closed this job.',
 });
-const unavailable='Employer requirements could not be verified. Nothing sent.';
+const unavailable='Employer requirements could not be verified.';
 const recheck='The review expired or changed. Check this job again before sending.';
 const invalidTracker='Check your existing application records in Tracker before continuing.';
 const duplicate='Already tracked. Check your existing application in Tracker.';
-const uncertain='Submission unverified. Check with the employer before applying again.';
+const uncertain='The employer may already have your application. Do not send it again.';
+const storageBlocked='This browser could not save a receipt check. Check your tab storage before continuing.';
+const overloaded='The employer is temporarily limiting requests. Wait before checking the job again.';
+const offline='You’re offline. Reconnect before checking this job.';
+export const browserStop='This browser cannot safely send an application. Open the site in a full browser tab or use the employer posting.';
+const manualStops=new Set([unavailable,browserStop,...Object.values(stops).filter(note=>note!==stops.closed)]);
+export function manualFallback(message) {
+  return manualStops.has(message);
+}
+
 const requests=new WeakMap();
 const endpoint=job=>job.applyUrl+'/careerkit/single';
 const docx='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -81,6 +90,10 @@ async function exchange(job,signal,body,checkingReceipt=false) {
   const combined=AbortSignal.any([signal,timeout]);
   const r=await fetch(url,{method:body?'POST':'GET',body,signal:combined,credentials:'omit',
     referrerPolicy:'no-referrer',cache:'no-store',mode:'cors',redirect:'error',headers});
+  if (!body && (r.status===429 || r.status===503)) {
+    await r.body?.cancel();
+    throw new Error(overloaded);
+  }
   if (r.status!==(body&&!checkingReceipt?201:200) || r.url!==url || r.redirected || !r.body ||
       Number(r.headers.get('content-length'))>4096 ||
       !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(r.headers.get('content-type')??'')) {
@@ -108,6 +121,7 @@ async function exchange(job,signal,body,checkingReceipt=false) {
 export async function checkSingle(job,signal) {
   const grant=singleTarget(job);
   if (!grant) throw new Error(unavailable);
+  if (globalThis.navigator?.onLine===false) throw new Error(offline);
   try {
     const result=parseCheck(await exchange(job,signal),job,grant.approval);
     if (result.stop) return result;
@@ -115,7 +129,11 @@ export async function checkSingle(job,signal) {
     const review=Object.freeze({fields:result.fields,receiptCheck:result.receiptCheck,until:Math.min(Date.now()+10*60_000,Date.parse(grant.expires))});
     requests.set(review,{grant,job});
     return review;
-  } catch {throw new Error(unavailable);}
+  } catch (cause) {
+    if (cause?.message===overloaded) throw new Error(overloaded);
+    if (globalThis.navigator?.onLine===false) throw new Error(offline);
+    throw new Error(unavailable);
+  }
 }
 
 function tracker() {
@@ -170,23 +188,51 @@ export function canStart(job,rows=tracker()) {
 
 // Persist the no-retry marker BEFORE the network boundary. A crash, tab close
 // or delayed response must leave a conservative, recoverable record.
-function reserve(job,pack,score,settings,attempt) {
+function reserve(job,pack,score,settings,attempt,grant,proof,fingerprint) {
   const records=tracker();
   if (!canStart(job,records) || records.some(row=>row.pack?.jobId===pack.jobId)) throw new Error(duplicate);
   checkHandoff(records,job,settings,pack.baseId);
-  if (recordReview(job,pack.resumeVersion,score,pack)!=='added') throw new Error(invalidTracker);
-  const rows=tracker(), row=rows.find(item=>item.pack?.jobId===pack.jobId);
+  const rows=stageReview(records,job,pack.resumeVersion,score,pack);
+  if (!Array.isArray(rows)) throw new Error(invalidTracker);
+  const row=rows.find(item=>item.pack?.jobId===pack.jobId);
   checkHandoff(rows,job,settings,pack.baseId,pack);
   const pending=withTrackerEvent({...row,status:'Submission unverified',method:'Employer intake',
     date:localDateKey(new Date()),nextAction:'Check for an employer receipt. Do not submit again. Attempt ID '+attempt},'intake');
-  if (!saveLocal('tracker',rows.map(item=>item===row?pending:item))) throw new Error(invalidTracker);
+  const next=rows.map(item=>item===row?pending:item);
+  // Prove we can retain the advertised lookup before changing Tracker. A
+  // failed reservation cannot leave a misleading Ready for review entry.
+  if (proof && !rememberLookup(pending,grant,attempt,proof,fingerprint)) throw new Error(storageBlocked);
+  try {
+    if (JSON.stringify(tracker())!==JSON.stringify(records) || !saveLocal('tracker',next)) throw new Error(invalidTracker);
+  } catch (error) {
+    if (proof) forgetLookup(pending.id);
+    throw error;
+  }
   return pending;
 }
+
+// A note, recruiter contact or follow-up edit can coexist with an unresolved
+// submission. A status transition, new review or different attempt cannot.
+function intakeEvent(row) {
+  const events=readTimeline(row.timeline);
+  const index=events.findLastIndex(event=>event.kind==='intake');
+  if (index<0 || events[index].status!=='Submission unverified' ||
+      !events.slice(index+1).every(event=>event.kind==='edited' && event.status==='Submission unverified')) return;
+  return events[index];
+}
+
+function repeatedReceipt(rows,pending,reference) {
+  const origin=new URL(pending.url).origin;
+  return rows.some(row=>row.id!==pending.id &&
+    [row.receipt,row.pack?.confirmation?.reference].some(value=>typeof value==='string' && value.toLowerCase()===reference.toLowerCase()) &&
+    [row.url,row.pack?.sourceUrl].some(url=>typeof url==='string' && URL.canParse(url) && new URL(url).origin===origin));
+}
+
 export function withReceipt(rows,pending,reference,at) {
   const matching=rows.filter(row=>row.id===pending.id || row.pack?.jobId===pending.pack.jobId || row.url===pending.url);
   if (matching.length!==1 || !validReceiptId(reference) || JSON.stringify(matching[0])!==JSON.stringify(pending) ||
       pending.status!=='Submission unverified' || pending.pack.confirmation || pending.receipt ||
-      readTimeline(pending.timeline).at(-1)?.kind!=='intake') throw new Error(uncertain);
+      !intakeEvent(pending) || repeatedReceipt(rows,pending,reference)) throw new Error(uncertain);
   const pack=validatePack({...pending.pack,confirmation:{kind:'observed',at,reference}});
   return rows.map(row=>row===matching[0]?withTrackerEvent({...row,pack,receipt:reference,nextAction:'',status:'Applied'},'intake'):row);
 }
@@ -229,21 +275,21 @@ export async function sendSingle({review,values,pack,files,score,signal,settings
   return navigator.locks.request('careerkit-single-delivery',{ifAvailable:true},async lock=>{
     if (!lock) throw new Error('Another submission is in progress. Check Tracker first.');
     check();
-    const pending=reserve(job,frozen,score,settings(),attempt);
-    const canRecover=proof && rememberLookup(pending,grant,attempt,proof,fingerprint);
-    update('sending');
+    if (navigator.onLine===false) throw new Error(offline);
+    const pending=reserve(job,frozen,score,settings(),attempt,grant,proof,fingerprint);
     let result;
     try {
+      update('sending');
       result=await exchange(job,signal,body);
-      if (!validReceipt(result,job.sourceId,attempt,grant.approval,proof)) throw new Error(uncertain);
+      if (!validReceipt(result,job.sourceId,attempt,grant.approval,proof) || repeatedReceipt(tracker(),pending,result.receipt)) throw new Error(uncertain);
     } catch {
-      return {status:'unverified',message:uncertain+' Attempt ID '+attempt+(canRecover?
+      return {status:'unverified',message:uncertain+' Attempt ID '+attempt+(proof?
         '. In this tab, use Check receipt in Tracker to look up this attempt without sending it again.':'')};
     }
     const at=new Date().toISOString();
     let saved=false;
     try {saved=saveLocal('tracker',withReceipt(tracker(),pending,result.receipt,at));} catch { /* preserve the receipt onscreen */ }
-    if (saved && canRecover) forgetLookup(pending.id);
+    if (saved && proof) forgetLookup(pending.id);
     return {status:'sent',reference:result.receipt,saved};
   });
 }
@@ -272,16 +318,20 @@ export function forgetLookup(id) {
 function rememberLookup(row,grant,attempt,proof,fingerprint) {
   try {
     const entry={url:row.url,approval:grant.approval,attempt,proof,fingerprint,
+      intakeAt:intakeEvent(row).at,date:row.date,
       until:Math.min(Date.now()+lookupLifetime,Date.parse(grant.expires))};
-    sessionStorage.setItem(lookupKey(row.id),JSON.stringify(entry));
-    return true;
-  } catch {return false;}
+    const encoded=JSON.stringify(entry);
+    sessionStorage.setItem(lookupKey(row.id),encoded);
+    if (sessionStorage.getItem(lookupKey(row.id))===encoded) return true;
+  } catch { /* fail closed if session storage is disabled */ }
+  forgetLookup(row.id);
+  return false;
 }
 
 function lookupFor(row) {
   if (row?.status!=='Submission unverified' || row.method!=='Employer intake' || !row.pack ||
       row.pack.sourceUrl!==row.url || row.pack.company!==row.company || row.pack.title!==row.title ||
-      row.pack.confirmation || row.receipt || readTimeline(row.timeline).at(-1)?.kind!=='intake') return;
+      row.pack.confirmation || row.receipt || !intakeEvent(row)) return;
   const grant=partnerFor(grants,row.url,row.company);
   if (!grant || grant.origin===globalThis.location?.origin) return;
   try {
@@ -290,8 +340,12 @@ function lookupFor(row) {
       if (data) forgetLookup(row.id);
       return;
     }
+    // Earlier tabs recorded only the frozen application fingerprint. Keep
+    // their stricter no-edits rule until the original proof expires.
+    if (data.intakeAt===undefined ? readTimeline(row.timeline).at(-1)?.kind!=='intake'
+      : data.intakeAt!==intakeEvent(row).at || data.date!==row.date) return;
     if (data.until>Date.now()+lookupLifetime || data.url!==row.url || data.approval!==grant.approval ||
-        !uuid.test(data.attempt) || !uuid.test(data.proof) || data.proof===data.attempt ||
+        typeof data.attempt!=='string' || typeof data.proof!=='string' || !uuid.test(data.attempt) || !uuid.test(data.proof) || data.proof===data.attempt ||
         !row.nextAction?.endsWith('Attempt ID '+data.attempt)) return;
     const job=row.url.slice(grant.origin.length+'/jobs/'.length);
     return {...data,grant,job};
@@ -315,6 +369,12 @@ export async function checkReceipt(row,signal) {
         selected.url!==saved.url || await packFingerprint(pending[0].pack)!==saved.fingerprint ||
         document.visibilityState!=='visible' || signal.aborted) throw new Error(error);
     const {job,approval,attempt,proof}=saved;
+    // The digest yielded control. A concurrent reset, expiry or changed
+    // Tracker row must stop the request before any proof leaves the tab.
+    const latest=tracker().filter(item=>item.id===row.id);
+    const stillActive=lookupFor(pending[0]);
+    if (!stillActive || stillActive.proof!==proof || stillActive.attempt!==attempt ||
+        JSON.stringify(latest)!==JSON.stringify(pending) || navigator.onLine===false) throw new Error(error);
     const request=JSON.stringify({version:2,job,approval,attempt,proof});
     try {
       const result=await exchange({applyUrl:saved.url},signal,request,true);

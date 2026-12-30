@@ -5,7 +5,7 @@ import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { Brand } from './brand';
 import { applyLabel,applyTarget,groupOf } from './lib/one-tap.mjs';
 import { useTapResults } from './use-tap-results';
-import { sendStatus, trackerEvidence } from './lib/send-status.mjs';
+import { confirmationSource, sendStatus, trackerEvidence } from './lib/send-status.mjs';
 import { upcomingEvents } from './lib/insights.mjs';
 import { safeHttps } from './lib/jobs.mjs';
 import { getCalendarMonth, localDateKey } from './lib/calendar.mjs';
@@ -115,7 +115,8 @@ function ReceiptCheck({item,saved}:{item:Application,saved:ReceiptSaved}) {
   const [notice,setNotice]=useState('');
   const active=useRef<AbortController|null>(null);
   useEffect(()=>()=>{active.current?.abort();},[]);
-  if (!canCheckReceipt(item)) return null;
+  if (!canCheckReceipt(item)) return item.method==='Employer intake' ?
+    <small className="tr-meta">Receipt lookup unavailable here. Try the original tab within 24 hours, or ask the employer to check the attempt ID. Do not submit again.</small> : null;
   async function verify(event:React.MouseEvent<HTMLButtonElement>) {
     if (!event.isTrusted || !navigator.userActivation?.isActive || active.current) return;
     const controller=new AbortController();
@@ -126,7 +127,7 @@ function ReceiptCheck({item,saved}:{item:Application,saved:ReceiptSaved}) {
       const reference=await checkReceipt(item,controller.signal);
       saved(reference);
     } catch {
-      setNotice('No matching receipt verified. Keep this attempt unverified and check with the employer before applying again.');
+      setNotice('No matching receipt verified. Check the attempt ID with the employer. Do not submit again.');
     } finally {
       active.current=null;
       setBusy(false);
@@ -192,7 +193,7 @@ function ReviewedApplication({item}:{item:Application}) {
     <summary>Reviewed application</summary>
     <p>{pack.title} · {pack.company}<br/>{new Date(pack.at).toLocaleString()} · {resumeLabel(pack.resumeVersion)} · {pack.template}</p>
     {!posting && source && <p className="muted">Listing source · {new URL(source).hostname}</p>}
-    <p>{confirmation ? <>{confirmation.kind === 'observed' ? 'Employer confirmation observed by the extension' : 'Confirmation reported by the applicant'} · {new Date(confirmation.at).toLocaleString()}{confirmation.reference && <> · Employer reference <bdi>{confirmation.reference}</bdi></>}</>
+    <p>{confirmation ? <>{confirmationSource(item)} · {new Date(confirmation.at).toLocaleString()}{confirmation.reference && <> · Employer reference <bdi>{confirmation.reference}</bdi></>}</>
       : 'No confirmation saved.'}</p>
     {posting && !confirmation && !pack.deliveryApproval && canReopen(item) &&
       <a className="tr-posting" href={posting} target="_blank" rel="noopener noreferrer">

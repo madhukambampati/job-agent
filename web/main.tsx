@@ -27,7 +27,7 @@ import { employmentLabel, employmentType, employmentOptions } from './lib/employ
 import { isTracked, trackJob } from './lib/track-job.mjs';
 import { indexMatcher, listingMatcher, scoreResume } from './lib/scoring.mjs';
 import { titleHint } from './lib/title-hint.mjs';
-import { clearCareerKit, download, readLocal, saveLocal } from './lib/local.mjs';
+import { clearCareerKit, download, pruneReceiptChecks, readLocal, saveLocal } from './lib/local.mjs';
 import { feedSignal, validFeed, getFeedFile, getRegion, employerFiles, type Feed, type Region } from './lib/public-feed';
 import './style.css';
 import './discovery.css';
@@ -207,13 +207,18 @@ function App() {
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',checkReminders);};
   },[]);
   useEffect(()=>{
+    const prune=()=>pruneReceiptChecks();
+    prune();
+    const cleanup=window.setInterval(prune,60_000);
     const reset=(event:StorageEvent)=>{
+      if (!event.key || event.key==='careerkit:tracker') prune();
       if ((event.key==='careerkit:reset' && event.newValue) || event.key==='careerkit:profiles') {
         try { for (const key of Object.keys(sessionStorage)) if(key.startsWith('careerkit:')) sessionStorage.removeItem(key); }
         finally { location.reload(); }
       }
     };
     const restore=(event:PageTransitionEvent)=>{
+      prune();
       // Jobs revalidates its feed and resets private drafts separately so
       // browser Back can preserve the applicant's active search filters.
       if(!event.persisted || section==='Jobs' && !privatePage) return;
@@ -221,7 +226,7 @@ function App() {
     };
     window.addEventListener('storage',reset);
     window.addEventListener('pageshow',restore);
-    return ()=>{window.removeEventListener('storage',reset);window.removeEventListener('pageshow',restore);};
+    return ()=>{window.clearInterval(cleanup);window.removeEventListener('storage',reset);window.removeEventListener('pageshow',restore);};
   },[]);
   // A device preference is a fallback, never a saved user choice.
   const [preference,setPreference]=useState<string|null>(()=>readLocal('theme',null));

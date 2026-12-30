@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {CheckCircle, ArrowUpRight, ShieldCheck, FileText, Send} from 'lucide-react';
-import {affectsReview,checkSingle,deliverySupported,labels,sendSingle,stops,singlePack,suggestions} from './lib/single-delivery.mjs';
+import {affectsReview,browserStop,checkSingle,deliverySupported,labels,manualFallback,sendSingle,singleTarget,singlePack,suggestions} from './lib/single-delivery.mjs';
+import {download} from './lib/local.mjs';
 import {activeProfileId} from './lib/resume-choice.mjs';
 import {readSession} from './lib/auto-session';
 import type {validatePack} from './lib/records.mjs';
@@ -26,6 +27,7 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
   const [invalid,setInvalid]=useState('');
   const busy=useRef(false);
   const completed=useRef(false);
+  const dispatched=useRef(false);
   const title=useRef<HTMLHeadingElement>(null);
   const active=useRef<AbortController|null>(null);
   const host=new URL(job.applyUrl).host;
@@ -34,7 +36,7 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
     active.current=ctrl;
     const fail=(note:string)=>{setPhase('failed');setMessage(note);};
     if (!deliverySupported()) {
-      fail('This browser cannot safely send an application. Open the site in a full browser tab or use the employer posting.');
+      fail(browserStop);
       return;
     }
     function invalidate() {
@@ -72,6 +74,7 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
   const missing=offer?.fields.filter(key=>!values[key]?.trim())??[];
   const pending=phase==='checking'||phase==='sending';
   const done=phase==='sent'||phase==='unverified';
+  const manual=phase==='failed' && manualFallback(message) && !!singleTarget(job);
   async function send(event:React.MouseEvent<HTMLButtonElement>) {
     const controller=active.current;
     if (!event.isTrusted || !controller || busy.current || !offer || missing.length || phase!=='review') return;
@@ -85,14 +88,24 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
     try {
       const result=await sendSingle({review:offer,values,pack,files,score:draft.score,signal:controller.signal,
         current:()=>controller===active.current && draft.current() && activeProfileId()===draft.profileId,
-        settings:()=>readSession()?.filters,update:(state:Phase)=>setPhase(state)});
+        settings:()=>readSession()?.filters,update:(state:Phase)=>{
+          if (state==='sending') dispatched.current=true;
+          setPhase(state);
+        }});
       completed.current=true;
       if (result.status==='sent') {
         setPhase('sent');setReceipt(result.reference);
         setMessage(result.saved?'The employer returned this receipt. Saved with your reviewed files in Tracker.'
           :'The employer confirmed receipt, but Tracker changed or could not save. Keep this reference. Do not send again.');
       } else {setMessage(result.message??'Check for an employer receipt.');setPhase('unverified');}
-    } catch (error) {setPhase('failed');setMessage(cleanError(error));}
+    } catch (error) {
+      // A storage, lock or rendering error after dispatch cannot prove failure.
+      if (dispatched.current) {
+        completed.current=true;
+        setPhase('unverified');
+        setMessage('The outcome is uncertain. Check Tracker for a receipt. Do not submit again.');
+      } else {setPhase('failed');setMessage(cleanError(error));}
+    }
     finally {busy.current=false;}
   }
   const heading={
@@ -106,7 +119,15 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
     {phase==='loading' && <p>Checking the public job ID. No documents or personal details have been shared.</p>}
     {message && <p>{message}</p>}
     {receipt && <p className="sd-receipt"><CheckCircle size={18}/> Employer receipt <strong>{receipt}</strong></p>}
-    {phase==='failed' && <p>Nothing sent. Check Tracker before continuing on the employer’s site.</p>}
+    {phase==='failed' && <p>Nothing sent. Check Tracker for any earlier attempt.</p>}
+    {manual && <div className="sd-docs">
+      <strong>Complete this application manually</strong>
+      <p>Download the two documents you reviewed. Open the posting, attach them and submit on {job.company}’s site. Record the result in Tracker only after checking the employer’s response.</p>
+      <div className="actions">
+        <button type="button" onClick={()=>download('Resume.docx',files.resume,files.resume.type)}>Resume DOCX</button>
+        <button type="button" onClick={()=>download('Cover-Letter.docx',files.letter,files.letter.type)}>Cover letter DOCX</button>
+      </div>
+    </div>}
     {phase==='review' && offer && <>
       <p>Check each answer. Edits apply to this job only.</p>
       {offer.fields.includes('salary') && draft.listedPay && <p>Posted pay · {draft.listedPay}. Check your expectation. We leave your saved amount unchanged.</p>}
@@ -133,8 +154,8 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
     {pending && <p>Keep this tab open. If interrupted, check Tracker and the employer’s receipt before taking any other action.</p>}
     <div className="actions">
       {!done && !pending && <button type="button" onClick={back}>Back to documents</button>}
-      {phase==='failed' && message!==stops.closed && <a href={job.applyUrl} rel="noopener noreferrer" target="_blank">Open employer posting <ArrowUpRight size={15}/></a>}
-      {(phase==='failed'||done) && <a className="primary" href="/application-tracker/">View in Tracker</a>}
+      {manual && <a className="primary" href={job.applyUrl} rel="noopener noreferrer" target="_blank">Open employer posting <ArrowUpRight size={15}/></a>}
+      {(phase==='failed'||done) && <a className={manual?'':'primary'} href="/application-tracker/">View in Tracker</a>}
     </div>
   </section>;
 }

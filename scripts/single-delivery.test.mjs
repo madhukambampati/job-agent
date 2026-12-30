@@ -95,3 +95,66 @@ test('receipt recovery refuses manual, imported and unknown attempts without an 
   assert.equal(canCheckReceipt(row),false);
   await assert.rejects(checkReceipt(row,new AbortController().signal),/No matching receipt/);
 });
+
+test('a receipt already recorded for another posting at this employer cannot confirm a second job',()=>{
+  const pending={id:'new',pack,url:job.applyUrl,status:'Submission unverified',
+    timeline:[{at:pack.at,kind:'intake',status:'Submission unverified'}]};
+  const other={id:'other',url:'https://example.test/jobs/another',receipt:'REF-0001'};
+  const accept=other=>withReceipt([pending,other],pending,'REF-0001',new Date().toISOString());
+  assert.throws(()=>accept(other),/Do not send/);
+  assert.throws(()=>accept({...other,url:'',receipt:'',pack:{sourceUrl:other.url,confirmation:{reference:other.receipt}}}));
+  assert.equal(accept({...other,url:'https://another.example.test/jobs/another'})[0].status,'Applied');
+});
+
+test('only benign edits can precede an explicit lookup, never a reopened or changed outcome',()=>{
+  const pending={id:'test',title:job.title,company:job.company,pack,url:job.applyUrl,status:'Submission unverified',
+    timeline:[{kind:'intake',at:pack.at,status:'Submission unverified'}]};
+  const accept=patch=>{
+    const updated={...pending,notes:'Preserve',timeline:[...pending.timeline,{kind:'edited',at:pack.at,status:pending.status,...patch}]};
+    return withReceipt([updated],updated,'REF-123',new Date().toISOString())[0];
+  };
+  assert.equal(accept({}).notes,'Preserve');
+  for(const status of ['Applied','Failed','Ready for review','Closed']) assert.throws(()=>accept({status}));
+  for(const kind of ['applicant','extension','cloud','review']) assert.throws(()=>accept({kind}));
+});
+
+test('Tracker differentiates the intake, extension, reported and inconsistent evidence sources',async()=>{
+  const {confirmationSource}=await import('../web/lib/send-status.mjs');
+  const row={id:'test',title:job.title,company:job.company,url:job.applyUrl,receipt:'REF-321',
+    pack:{...pack,confirmation:{kind:'observed',at:pack.at,reference:'REF-321'}},
+    timeline:[{at:pack.at,kind:'intake',status:'Applied'}]};
+  assert.equal(confirmationSource(row),'Employer receipt');
+  assert.match(confirmationSource({...row,receipt:'different'}),/unverified/);
+  assert.match(confirmationSource({...row,timeline:[]}),/unverified/);
+  assert.match(confirmationSource({...row,timeline:[{at:pack.at,kind:'extension',status:'Applied'}]}),/extension/);
+  assert.match(confirmationSource({...row,pack:{...pack,confirmation:{kind:'applicant',at:pack.at}}}),/applicant/);
+});
+
+test('manual handoff is limited to genuine unsupported steps, never caps, closures or uncertain sends',async()=>{
+  const {manualFallback,stops,browserStop}=await import('../web/lib/single-delivery.mjs');
+  for(const stop of [browserStop,stops.login,stops.register,stops.declaration,stops.questions,stops.verification])
+    assert.ok(manualFallback(stop));
+  for(const blocked of [stops.closed,'Daily limit reached','Already tracked','Submission unverified',''])
+    assert.equal(manualFallback(blocked),false);
+});
+
+test('tab maintenance drops expired, resolved, malformed and orphaned proof records without modifying unrelated storage',async t=>{
+  const {pruneReceiptChecks}=await import('../web/lib/local.mjs');
+  const url=job.applyUrl;
+  const rows=['keep','old','future','done','broken','wrong'].map(id=>({
+    id,url,method:'Employer intake',pack:{sourceUrl:url},title:'Example',company:'Test',
+    status:id==='done'?'Applied':'Submission unverified',
+  }));
+  const prefix='careerkit:receipt-check:';
+  const now=Date.now(),tab={getItem(k){return this[k]},removeItem(k){delete this[k]},unrelated:'keep'};
+  for (const id of [...rows.map(r=>r.id),'orphan']) {
+    tab[prefix+id]=id==='broken'?'bad':JSON.stringify({url:id==='wrong'?url+'2':url,
+      until:id==='future'?now+90000000:id==='old'?now:now+120000});
+  }
+  const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{value:{getItem:key=>key==='careerkit:tracker'?JSON.stringify(rows):null},configurable:true});
+  t.after(()=>{if(old)Object.defineProperty(globalThis,'localStorage',old);else delete globalThis.localStorage;});
+  pruneReceiptChecks(now,tab);
+  assert.deepEqual(Object.keys(tab).filter(k=>k.startsWith(prefix)),[prefix+'keep']);
+  assert.equal(tab.unrelated,'keep');
+});

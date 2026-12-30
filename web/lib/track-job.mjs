@@ -145,32 +145,41 @@ export function isTracked(job, records = readLocal('tracker', [])) {
     || key === identity(item.title, item.company, item.country));
 }
 
+// Build the next snapshot in memory. An approved send needs to write both
+// the documents and its no-retry marker in one storage operation.
+function newRecord(job,status,resumeName,score,pack) {
+  if (!['Saved','Preparing application','Ready for review'].includes(status) ||
+      !job.title?.trim() || !job.company?.trim() || !validJobLink(job.applyUrl)) return;
+  const item = {
+    ...(pack && {pack:validatePack(pack)}), id:crypto.randomUUID(), title:job.title.trim(), company:job.company.trim(),
+    country:(job.location ?? '').slice(0, 400), url:safeHttps(job.applyUrl), resume:resumeName.slice(0, 400),
+    sponsorship:sponsorshipLabels[job.sponsorship?.status] ?? '', status,
+    date:'', interview:'', followup:'', notes:'', score, recruiter:'', offer:'',
+    ...listingFields(job), method:'', failureReason:'', nextAction:'', receipt:'',
+  };
+  if (item.title.length<=400 && item.company.length<=400) return withTrackerEvent(item,pack?'review':'created');
+}
+
 export function trackJob(job, status = 'Saved', resumeName = '', score = '', pack) {
-  if (!['Saved', 'Preparing application', 'Ready for review'].includes(status)
-    || !job.title?.trim() || !job.company?.trim() || !validJobLink(job.applyUrl)) return 'error';
   try {
-    const records = readLocal('tracker', []);
-    if (isTracked(job, records)) return 'exists';
-    const item = {
-      ...(pack && {pack:validatePack(pack)}), id:crypto.randomUUID(), title:job.title.trim(), company:job.company.trim(),
-      country:(job.location ?? '').slice(0, 400), url:safeHttps(job.applyUrl), resume:resumeName.slice(0, 400),
-      sponsorship:sponsorshipLabels[job.sponsorship?.status] ?? '', status,
-      date:'', interview:'', followup:'', notes:'', score, recruiter:'', offer:'',
-      ...listingFields(job), method:'', failureReason:'', nextAction:'', receipt:'',
-    };
-    if (item.title.length > 400 || item.company.length > 400) return 'error';
-    return saveLocal('tracker', [withTrackerEvent(item,pack ? 'review' : 'created'), ...records]) ? 'added' : 'error';
+    const records=readLocal('tracker',[]);
+    const item=newRecord(job,status,resumeName,score,pack);
+    if (!item) return 'error';
+    if (isTracked(job,records)) return 'exists';
+    return saveLocal('tracker',[item,...records]) ? 'added' : 'error';
   } catch { return 'error'; }
 }
 
 // Opening a reviewed listing may advance an untouched bookmark. Never
 // downgrade a later stage or turn a handoff into a confirmed submission.
-export function recordReview(job, resumeName, score, pack) {
+export function stageReview(records,job,resumeName,score,pack) {
   if (!validJobLink(job.applyUrl)) return 'error';
-  const records = readLocal('tracker', []);
   const found = records.find(item => isTracked(job,[item]));
   const match = Number.isInteger(score) && score >= 0 && score <= 100 ? String(score) : '';
-  if (!found) return trackJob(job,'Ready for review',resumeName,match,pack);
+  if (!found) {
+    const item=newRecord(job,'Ready for review',resumeName,match,pack);
+    return item ? [item,...records] : 'error';
+  }
   if (found.pack || !['Saved','Interested',...(pack ? ['Preparing application','Ready for review'] : [])].includes(found.status) || found.date || found.interview || found.offer) return 'exists';
   if (pack && (found.title !== job.title || found.company !== job.company)) return 'exists';
   if (found.url && safeHttps(found.url) !== safeHttps(job.applyUrl) &&
@@ -178,7 +187,15 @@ export function recordReview(job, resumeName, score, pack) {
   const fields=listingFields(job);
   const next = {...found,...(pack && {pack:validatePack(pack)}), url:safeHttps(job.applyUrl), status:'Ready for review', resume:resumeName, score:match,
     source:found.source || fields.source,salary:found.salary || fields.salary};
-  return saveLocal('tracker',records.map(item => item === found ? withTrackerEvent(next,'review') : item)) ? 'added' : 'error';
+  return records.map(item=>item===found ? withTrackerEvent(next,'review') : item);
+}
+
+export function recordReview(job, resumeName, score, pack) {
+  try {
+    const next=stageReview(readLocal('tracker',[]),job,resumeName,score,pack);
+    if (typeof next==='string') return next;
+    return saveLocal('tracker',next) ? 'added' : 'error';
+  } catch { return 'error'; }
 }
 
 // Only a separate first-person report can advance a website handoff.
