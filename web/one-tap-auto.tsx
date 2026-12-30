@@ -33,7 +33,7 @@ export function AutoApply({turn,changed}) {
     {repeats(status.repeats)}
     {message&&<p role="alert">{message}</p>}</section>;
   return <section className="ck-panel ot-list ot-auto"><h2><Always size={18}/>Auto-apply <em className="ot-new">Off</em></h2>
-    <p>Turn it on once. It finds new QA jobs in Canada and applies for you, even when your phone and computer are off.</p>
+    <p>Optional. Leave this off to apply only to jobs you tap. Turning it on also submits new matching Canadian QA jobs on a schedule.</p>
     <details className="ot-details"><summary>Options</summary>
     <label>Places (optional)<input value={places} maxLength={600} placeholder="Example: Toronto, Remote" onChange={edit(setPlaces)}/></label>
     <label>Skip job titles with these words<input value={skip} maxLength={1500} onChange={edit(setSkip)}/></label>

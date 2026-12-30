@@ -24,16 +24,30 @@ const hosts = {'jobs.ashbyhq.com':'ashby','job-boards.greenhouse.io':'greenhouse
 export function cloudTarget(value) {
   if (typeof value !== 'string' || value.length > 2048 || !URL.canParse(value)) return null;
   const url = new URL(value), provider = Object.hasOwn(hosts,url.hostname) ? hosts[url.hostname] : '';
+  // Some verified feeds still publish the old Greenhouse board address.
+  // Reuse the same fixed Greenhouse embed as the employer board reader.
+  // Never follow a redirect, copy a query string, or guess a board from a title.
+  if (url.hostname==='boards.greenhouse.io') {
+    const legacy=value.match(/^https:\/\/boards\.greenhouse\.io\/([a-z0-9][\w-]{0,79})\/jobs\/(\d{1,20})\/?(?:\?(?:t=gh_src=&)?gh_jid=(\d{1,20}))?$/i);
+    if (!legacy || (legacy[3] && legacy[3]!==legacy[2]) || url.href!==value
+      || portalFor(url.origin+url.pathname)?.job!==legacy[2]) return null;
+    const [,board,id]=legacy;
+    return {provider:'greenhouse',url:'https://job-boards.greenhouse.io/embed/job_app?for='+board+'&token='+id,
+      key:'greenhouse:'+board.toLowerCase()+':'+id};
+  }
   if (!provider) return null;
   let path = url.pathname.replace(/\/$/,'');
   if (provider === 'greenhouse' && path === '/embed/job_app') {
     const board = url.searchParams.get('for') ?? '', id = url.searchParams.get('token') ?? '';
-    if (url.protocol !== 'https:' || url.port || url.username || url.password || !/^[a-z0-9][a-z0-9_-]{0,79}$/i.test(board) || !/^\d{1,20}$/.test(id)) return null;
+    if (url.protocol !== 'https:' || url.port || url.username || url.password || !/^[a-z0-9][a-z0-9_-]{0,79}$/i.test(board) || !/^\d{1,20}$/.test(id)
+      || url.searchParams.getAll('for').length!==1 || url.searchParams.getAll('token').length!==1
+      || url.searchParams.getAll('gh_jid').some(value=>value!==id)) return null;
     return {provider,url:url.origin + path + '?for=' + board + '&token=' + id,key:'greenhouse:' + board.toLowerCase() + ':' + id};
   }
   if (suffix[provider] && !path.endsWith(suffix[provider])) path += suffix[provider];
   const link = url.origin + path, portal = portalFor(link);
   if (url.protocol !== 'https:' || url.port || url.username || url.password || !portal || portal.unsupported || portal.fixture) return null;
+  if (provider==='greenhouse' && url.searchParams.getAll('gh_jid').some(value=>value!==portal.job)) return null;
   return {provider,url:link,key:provider + ':' + path.split('/')[1].toLowerCase() + ':' + portal.job.toLowerCase()};
 }
 

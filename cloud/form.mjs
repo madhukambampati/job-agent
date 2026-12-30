@@ -4,19 +4,41 @@ export {scanForm,decideAnswers,interruption};
 // These functions are serialized into a Browser Run script. Each one must stay
 // self-contained: no imports and no references to other names in this module.
 
+// Browser Run can resume on a different document. Only the validated posting
+// can accept data, and only its own receipt can confirm a submission.
+export function postingPage(value, {url,provider}) {
+  const now = new URL(value), want = new URL(url);
+  if (now.origin !== want.origin || now.username || now.password) return '';
+  const path = now.pathname.replace(/\/$/,''), form = want.pathname.replace(/\/$/,'');
+  if (provider === 'ashby') {
+    if (path === form) return 'form';
+    const job = form.replace(/\/application$/,'');
+    return [job,job+'/success',form+'/success',form+'/confirmation'].includes(path) ? 'receipt' : '';
+  }
+  if (provider !== 'greenhouse') return '';
+  const embed = form === '/embed/job_app';
+  const board = embed ? want.searchParams.get('for') : form.split('/')[1];
+  const id = embed ? want.searchParams.get('token') : form.split('/')[3];
+  for (const [key,expected] of [['for',board],['token',id],['gh_jid',id]]) {
+    const values = now.searchParams.getAll(key);
+    if (values.length > 1 || (values.length && values[0] !== expected)) return '';
+  }
+  if (path === '/'+board+'/jobs/'+id+'/confirmation') return 'receipt';
+  if (embed && (!now.searchParams.has('for') || !now.searchParams.has('token'))) return '';
+  return path === form ? 'form' : path === form+'/confirmation' ? 'receipt' : '';
+}
+
 // First run. Opens the form and fills it. It never presses Submit.
-export async function prepareForm(page, data, {scanForm,decideAnswers,interruption}) {
+export async function prepareForm(page, data, {scanForm,decideAnswers,interruption,postingPage}) {
   const plain = value => (value ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}+#']+/gu,' ').trim();
   page.setDefaultTimeout(8000);
   const response = await page.goto(data.url,{waitUntil:'domcontentloaded',timeout:20000});
   if (!response || response.status() >= 400) return {state:response?.status() === 404 ? 'closed' : 'unavailable'};
-  const samePage = () => { const now = new URL(page.url()), want = new URL(data.url);
-    return now.origin === want.origin && now.pathname.replace(/\/$/,'') === want.pathname.replace(/\/$/,'') &&
-      ['for','token'].every(key => now.searchParams.get(key) === want.searchParams.get(key)); };
+  const samePage = () => postingPage(page.url(),data) === 'form';
   try { await page.locator('input[type=file]').first().waitFor({state:'attached',timeout:12000}); }
   catch { return {state:samePage() ? 'unavailable' : 'closed'}; }
-  if (!samePage()) return {state:'closed'};
   await page.waitForTimeout(1000);
+  if (!samePage()) return {state:'closed'};
   const stopped = await page.evaluate(interruption);
   if (stopped) return {state:stopped};
   const control = n => page.locator('[data-afy="' + n + '"]');
@@ -47,11 +69,13 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
   const watch = request => { if (/ApiCreateFileUploadHandle|ApiSetFormValueToFile|amazonaws\.com/.test(request.url())) failed = true; };
   page.on('requestfailed',watch);
   page.on('response',reply => { if (reply.status() >= 400) watch(reply.request()); });
+  if (!samePage()) return {state:'changed'};
   await control(upload.n).setInputFiles({name:data.resume.name,mimeType:data.resume.type,buffer:Buffer.from(data.resume.bytes,'base64')});
   try { await page.waitForFunction(name => document.body.innerText.includes(name),data.resume.name,{timeout:20000}); }
   catch { return {state:'attachment'}; }
   await page.waitForTimeout(2500);
   if (failed) return {state:'attachment'};
+  if (!samePage()) return {state:'changed'};
   fields = await read();
   if (!fields) return {state:'unavailable'};
   plan = decideAnswers(fields,data);
@@ -61,6 +85,7 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
   const late = [];
   for (const action of plan.actions) {
     if (action.kind === 'file') continue;
+    if (!samePage()) return {state:'changed'};
     const target = control(action.n);
     if (action.kind === 'text') {
       await target.fill(action.value);
@@ -113,10 +138,24 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
 }
 
 // Second run, once per job. The caller records the attempt before it starts.
-export async function submitForm(page, data, {interruption}) {
+export async function submitForm(page, data, {interruption,postingPage}) {
   page.setDefaultTimeout(5000);
+  if (postingPage(page.url(),data) !== 'form') return {state:'changed'};
+  const ashby = data.provider === 'ashby';
+  if (ashby && await page.locator('.ashby-application-form-success-container:visible').count()) return {state:'changed'};
   const button = page.locator({greenhouse:'form button[type=submit]',ashby:'.ashby-application-form-submit-button'}[data.provider]);
   if (await button.count() !== 1 || !await button.isEnabled()) return {state:'changed'};
+  const stopped = await page.evaluate(interruption);
+  if (stopped) return {state:stopped};
+  // A reload at the same URL can replace the prepared form. Only the form
+  // we scanned has marked controls. Ashby may use a panel instead of a form.
+  const destination = await button.evaluate((el,ashby) => {
+    const root = el.form || (ashby && el.closest('.ashby-application-form-container'));
+    if (!root || !root.querySelector('[data-afy]')) return '';
+    const action = el.hasAttribute('formaction') ? el.formAction : el.form?.action;
+    return action || location.href;
+  },ashby);
+  if (!destination || postingPage(destination,data) !== 'form' || postingPage(page.url(),data) !== 'form') return {state:'changed'};
   await button.click();
   const until = Date.now() + 35000;
   let rejected = 0;
@@ -124,25 +163,27 @@ export async function submitForm(page, data, {interruption}) {
     await page.waitForTimeout(700);
     let found = '';
     try {
-      const path = new URL(page.url()).pathname;
-      if (data.provider === 'greenhouse' && /\/confirmation\/?$/.test(path)) return {state:'submitted'};
-      found = await page.evaluate(() => {
+      const url = page.url(), current = postingPage(url,data);
+      if (!current) return {state:'unconfirmed'};
+      found = await page.evaluate(interruption) || await page.evaluate(ashby => {
         const seen = selector => [...document.querySelectorAll(selector)].find(el => el.getClientRects().length);
-        if (seen('.ashby-application-form-success-container')) return 'submitted';
         if (seen('.ashby-application-form-failure-container') || /flagged as possible spam/i.test(document.body.innerText)) return 'refused';
         if (seen('[aria-invalid="true"],.helper-text--error,.error-message,.ashby-application-form-input-error-label')) return 'invalid';
+        if (ashby && seen('.ashby-application-form-success-container')?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) return 'submitted';
         return '';
-      }) || await page.evaluate(interruption);
-    } catch { /* The page is moving to its next address. */ }
+      },ashby);
+      if (page.url() !== url) continue;
+      if (!found && !ashby && current === 'receipt') return {state:'submitted'};
+    } catch { continue; /* The page is moving to its next address. */ }
     // A field can look invalid for a moment while the page sends the form.
     if (found === 'invalid') { if (++rejected < 5) continue; }
     else rejected = 0;
-    if (found) return {state:found};
+    if (found) return ['captcha','code','invalid'].includes(found) ? {state:found,clicked:true} : {state:found};
   }
   return {state:'unconfirmed'};
 }
 
-const library = {scanForm,decideAnswers,interruption};
+const library = {scanForm,decideAnswers,interruption,postingPage};
 export function browserScript(step, data) {
   const parts = Object.entries(library).map(([name,fn]) => 'const ' + name + ' = ' + fn + ';').join('\n');
   return 'async ({page}) => {\nconst __name = value => value;\n' + parts + '\nconst run = ' + (step === 'submit' ? submitForm : prepareForm) +

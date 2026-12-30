@@ -1,5 +1,14 @@
 # AspirantsForYou feature matrix
 
+## 0.6.29 · Apply directly from Jobs
+
+| Capability | State | Evidence or limitation |
+| --- | --- | --- |
+| Owner invitation and first setup | Verified locally | No credential field. Opening the link or saving a resume cannot submit a job. Each browser needs owner approval once. |
+| Greenhouse and Ashby 1-tap Apply | Verified on controlled forms | Uses the approved file and answers. No extension, local pack or scheduled Auto-apply is needed. Extra employer requirements can stop the flow. |
+| Tracker on return | Verified locally | Opening Tracker reads private results without posting local history. Unknown outcomes stay unverified. |
+| Cloudflare submission accepted by a real employer | Unverified | The tests never contact an employer. The owner controls any real submission. |
+
 ## 0.6.7 · Distinct Apply entry points
 
 | Capability | State | Evidence or limitation |

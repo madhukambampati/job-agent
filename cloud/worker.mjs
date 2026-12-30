@@ -375,10 +375,10 @@ export class ApplyQueue {
         // Record the attempt before Submit is pressed, so a crash cannot repeat it.
         pressed = true; state = 'unconfirmed';
         await this.storage.put({['sent:' + job.key]:Date.now(),['job:' + job.id]:{...job,state:'submitting',updated:Date.now()}});
-        const second = await this.run('submit',{provider:data.provider},{timeout:60_000,sessionId:session,targetId:first.target});
+        const second = await this.run('submit',{provider:data.provider,url:data.url},{timeout:60_000,sessionId:session,targetId:first.target});
         state = second.result?.state ?? 'unconfirmed';
-        // The button never became available, or the page itself rejected a value.
-        if (['changed','invalid','captcha','code'].includes(state)) await this.storage.delete('sent:' + job.key);
+        // Keep the duplicate guard if a challenge appeared after the click.
+        if (!second.result?.clicked && ['changed','invalid','captcha','code','login'].includes(state)) await this.storage.delete('sent:' + job.key);
       }
     } catch { state = pressed ? 'unconfirmed' : 'unavailable'; }
     finally {

@@ -58,7 +58,7 @@ function overlapKey(row,current) {
 export function enrichOpening(row,current) {
   const extra=current.get(overlapKey(row,current));
   if (!extra) return row;
-  // A legacy link can identify a duplicate, never grant cloud access.
+  // A non-routable public link can identify a duplicate but cannot grant access.
   if (!cloudTarget(row.applyUrl)) return extra;
   // Do not change any public date, source or verification evidence.
   const type=employmentType({...row,type:[row.type,extra.type].flat()});

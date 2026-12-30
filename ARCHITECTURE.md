@@ -64,7 +64,15 @@ The browser coordinates the batch with a single-run Web Lock. Individual attempt
 
 `cloud/worker.mjs` handles `/cloud/*` only. A paired device sends one validated job with the resume and answers. A SQLite Durable Object stores it, waits 10 seconds for an undo, and runs one browser at a time through the `BROWSER` binding. `cloud/form.mjs` reads the form, decides answers from saved values, uploads the resume and fills the fields. A second script presses Submit after the queue records the attempt. The queue deletes the personal data at the first outcome and keeps the job link, title, status and unanswered question text for 30 days, plus the job key that prevents a second application.
 
-Pairing uses a one-time code. The repository holds only its SHA-256 hash, and the service stores only hashes of device keys. A paired device can create a link that works once within 10 minutes. The service returns no CORS headers and Worker logs stay off.
+The owner opens a single-use invitation in a trusted browser. The website removes the fragment, keeps the invitation only in memory and never renders a credential field. Only **Connect this device** exchanges it for a device key. A page visit, browser refresh or saving setup cannot enqueue a job. The repository holds only the first invitation’s SHA-256 hash, and the service stores only hashes of device keys. A paired device can create another link that works once within 10 minutes. The service returns no CORS headers and Worker logs stay off.
+
+### Direct submission and results in 0.6.29
+
+For an eligible, verified posting, the card and detail pane share one pending action per posting key. Approved contact details, answers and the original file come from the existing device setup. The owner’s tap queues that job directly. Scheduled Auto-apply remains independent. Verified legacy Greenhouse board paths can use the existing fixed embedded form with the same tenant and numeric ID. An inconsistent query ID, credentials, unexpected query or different host cannot grant that route.
+
+Browser Run rechecks the destination before sending personal data and before Submit. The same prepared form must be present without a human check. A receipt must belong to the selected posting. Uncertain outcomes remain unverified. The browser records the submitted filename locally at queue admission, so changing the default later cannot relabel that application.
+
+Jobs, 1-tap and Tracker use a shared status observer per page. It checks when opened and on returning, then polls while work is active and the tab is visible. Status checks never replay an application. Tracker reads outcomes without uploading Tracker history. Confirmed outcomes use the service completion date. An older status response cannot erase a newer submission.
 
 A paired device can also ask `/cloud/board` for one employer's public job list. `cloud/boards.mjs` allows two fixed API hosts, refuses redirects, bounds size and time, and returns bounded listing fields without storing the response. Explicit work mode, employment type and a single unambiguous pay range can be used for search. Greenhouse edit dates remain available to the unchanged scheduling logic. They never serve as publication dates in browsing.
 

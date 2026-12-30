@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {FileText,Link2,ListChecks,Puzzle,Settings2,Smartphone,UserRound,Zap} from 'lucide-react';
-import {saveLocal} from './lib/local.mjs';
-import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,pair,readResume,readSetup,refresh,resumeFile,saveAnswers,setupReady,states} from './lib/one-tap.mjs';
+import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,pair,readResume,readSetup,resumeFile,saveAnswers,saveSetup,setupReady,states,watchDevice} from './lib/one-tap.mjs';
+import {useTapResults} from './use-tap-results';
 import {readApplicationPreferences} from './lib/job-preferences.mjs';
 import {cloudNote,OneTapButton} from './one-tap-button';
 import {forgetTap,pendingTap,selectedJob} from './lib/pending-tap.mjs';
@@ -79,26 +79,6 @@ function Questions({record,done}) {
   </form>;
 }
 
-// Results refresh while a job is running and when the owner returns to the page.
-function useResults(on,turn) {
-  const [jobs,setJobs]=useState<any[]|null>(null); const [error,setError]=useState(''); const [tick,setTick]=useState(0);
-  useEffect(()=>{
-    if(!on) return;
-    let live=true,timer;
-    const load=async()=>{
-      try {
-        const next=await refresh(); if(!live) return; setJobs(next);setError('');
-        if(next.some(job=>active(job.state)) && document.visibilityState==='visible') timer=setTimeout(load,4000);
-      } catch(reason) {if(live) setError(reason.message);}
-    };
-    void load();
-    const wake=()=>{if(document.visibilityState==='visible'){clearTimeout(timer);void load();}};
-    document.addEventListener('visibilitychange',wake);
-    return ()=>{live=false;clearTimeout(timer);document.removeEventListener('visibilitychange',wake);};
-  },[on,tick,turn]);
-  return {jobs,error,setError,again:()=>setTick(n=>n+1)};
-}
-
 function JobLink({applied}) {
   const [url,setUrl]=useState(''); const [canada,setCanada]=useState(false); const [sending,setSending]=useState(false); const [message,setMessage]=useState('');
   return <section className="ck-panel"><h2><Link2 size={18}/>Have a job link?</h2>
@@ -146,7 +126,7 @@ function Setup({saved:finished}) {
   return <form className="ck-panel ot-setup" onSubmit={event=>{
     event.preventDefault();
     if(!resume){setMessage('Add your resume file.');return;}
-    if(!saveLocal('oneTapResume',resume)||!saveLocal('oneTap',{...readSetup(),person,facts,approved})){setMessage('This browser has no space left. Use a smaller resume file.');return;}
+    if(!saveSetup(resume,{...readSetup(),person,facts,approved})){setMessage('The browser could not save this setup. Check your available storage.');return;}
     if(!approved){setMessage('Saved. Tick the last box to turn on 1-tap Apply.');saved();return;}
     setMessage(setupReady()?'Saved. 1-tap Apply is on.':'Check your name, email, phone and links.');saved();
   }}>
@@ -236,7 +216,7 @@ function Workspace() {
   // The address keeps the tab, so a reload opens the same one.
   const keep=now=>history.replaceState(null,'','#'+spots[now]);
   const tab=spots[spot], next=()=>setTurn(n=>n+1);
-  const results=useResults(ready,turn), from=useCompanies({changed:next,wanted:ready&&tab!=='applications'});
+  const results=useTapResults(ready,turn), from=useCompanies({changed:next,wanted:ready&&tab!=='applications'});
   const needs=(results.jobs??[]).filter(job=>groupOf(job)==='needs').length;
   useEffect(()=>{
     const go=()=>{const now=spotNow();if(now){setSpot(now);keep(now);}};
@@ -245,32 +225,58 @@ function Workspace() {
   // A count tile leads to its own group. An empty group has nothing to scroll to.
   useEffect(()=>{if(Object.hasOwn(spots,spot)&&!tabs.some(([id])=>id===spot)) document.getElementById(spot)?.scrollIntoView();},[spot,!results.jobs]);
   if(!ready) return <>
-    <p className="notice">{selection?'After setup, we’ll check your selected job again. Tap 1-tap Apply to send it.':'After setup, choose a job to apply.'} Saving does not send an application.</p>
+    <p className="notice">{selection?'We’ll check your selected job again after setup. ':''}Save your details once on this browser. Then tap <b>1-tap Apply</b> on a supported Greenhouse or Ashby job to send it. Saving does not send an application.</p>
     <Setup saved={()=>{if(setupReady()){setReady(true);scrollTo(0,0);}}}/>
   </>;
   return <><div className="ot-tabs" role="group" aria-label="1-tap Apply">{tabs.map(([id,label,Icon])=><button key={id} aria-pressed={tab===id} onClick={()=>{setSpot(id);keep(id);scrollTo(0,0);}}><Icon size={17}/>{label}{id==='applications'&&!!needs&&<b aria-label={needs+' need you'}>{needs}</b>}</button>)}</div>
     <div hidden={tab!=='jobs'}>
       {!!needs&&<a className="notice ot-needs" href="#needs">{needs} {needs===1?'application needs':'applications need'} you. Open</a>}
       {selection&&<SelectedJob selection={selection} from={from} dismiss={dismiss} applied={next}/>}
-      <AutoApply turn={turn} changed={next}/><JobList from={from} applied={next} omitKey={selection?.key}/><JobLink applied={next}/></div>
+      <JobList from={from} applied={next} omitKey={selection?.key}/><JobLink applied={next}/>
+      <AutoApply turn={turn} changed={next}/></div>
     <div hidden={tab!=='applications'}><Applications results={results}/></div>
     <div hidden={tab!=='settings'}><Setup saved={()=>setReady(setupReady())}/><CompanySettings from={from}/><DeviceLink/>
       <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>Choose Open form and submit manually. The desktop extension can help fill supported fields.</p><a href="/help/#extension">Extension instructions</a></section></div></>;
 }
 
 export default function OneTapPage() {
-  const [connected,setConnected]=useState(()=>Boolean(oneTapKey())); const [error,setError]=useState('');
-  const [code,setCode]=useState(()=>spotNow()?'':location.hash.slice(1)); const [busy,setBusy]=useState(false);
-  // The private code leaves the address bar at once.
-  useEffect(()=>{if(location.hash&&!spotNow()) history.replaceState(null,'',location.pathname);},[]);
-  async function connect(event) {
-    event.preventDefault();setBusy(true);setError('');
-    try{await pair(code.trim());setConnected(true);}catch(reason){setError(reason.message);}finally{setBusy(false);}
+  const connected=React.useSyncExternalStore(watchDevice,oneTapKey);
+  const [error,setError]=useState('');
+  const [invite,setInvite]=useState('');
+  const [busy,setBusy]=useState(false);
+  // The invitation is never rendered or saved. Opening a link alone does
+  // not authorize this browser, upload a resume or send an application.
+  React.useLayoutEffect(()=>{
+    const open=()=>{
+      const hash=location.hash;
+      if(hash && !spotNow()) history.replaceState(null,'',location.pathname);
+      if(!connected && /^#[\w-]{16,64}$/.test(hash)) setInvite(hash.slice(1));
+    };
+    if(connected) setInvite('');
+    open();
+    window.addEventListener('hashchange',open);
+    return ()=>window.removeEventListener('hashchange',open);
+  },[connected]);
+  async function connect() {
+    if(busy || !invite || connected) return;
+    setBusy(true);setError('');
+    try{await pair(invite);}
+    catch(reason){
+      setError(/wrong or already used/i.test(reason.message) ? 'This link is invalid, expired or already used. Open a new private setup link.' : reason.message);
+    }finally{setBusy(false);}
   }
   return <div className="wrap ck-page ot-page"><div className="ck-title"><h1>1-tap Apply</h1></div>
-    {connected ? <Workspace/> : <form className="ck-panel" onSubmit={connect}><h2><Smartphone size={18}/>Connect this device</h2>
-      <p>This is a private tool for the site owner. Open the private link on this device, then tap Connect.</p>
-      <label>Private code<input value={code} autoComplete="off" onChange={e=>setCode(e.target.value)}/></label>
-      <button className="primary" disabled={busy||!code.trim()}>Connect</button>{error&&<p role="alert">{error}</p>}</form>}
+    {connected ? <Workspace/> : <section className="ck-panel">
+      <h2><Smartphone size={18}/>{invite?'Connect this browser once':'Use your connected browser'}</h2>
+      {invite ? <>
+        <p>Only connect a browser you own. It will have access to your private applications. Next, save the resume and answers you want to send.</p>
+        <button type="button" className="primary" disabled={busy} onClick={connect}>{busy?'Connecting…':'Connect this device'}</button>
+        {error&&<p role="alert">{error}</p>}
+      </> : <>
+        <p>Automatic submission is private to the site owner. For first setup, open your private invitation in this browser.</p>
+        <p>Already connected elsewhere? On that device, go to <b>1-tap Apply → Settings → Another device → Create link</b> and open the link here within 10 minutes.</p>
+        <a className="primary" href="/jobs/">Browse jobs</a>
+      </>}
+    </section>}
   </div>;
 }

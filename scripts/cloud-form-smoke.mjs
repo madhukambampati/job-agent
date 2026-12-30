@@ -15,7 +15,7 @@ async function open(form,options,answers=[]) {
   const {data}=validateRequest({url:form.url,title:'QA',company:'Fixture',canada:true,person,facts,answers,resume});
   const first=await compile(browserScript('prepare',data))({page});
   assert.equal(await page.evaluate(()=>window.submits??0),0,'preparing never submits');
-  const submit=()=>compile(browserScript('submit',{provider:data.provider}))({page});
+  const submit=()=>compile(browserScript('submit',{provider:data.provider,url:data.url}))({page});
   return {page,first,submit,writes,close:()=>context.close()};
 }
 try {
@@ -24,6 +24,18 @@ try {
     (async()=>{
       const run=await open(greenhouse);
       assert.equal(run.first.state,'ready',JSON.stringify(run.first));
+      await run.page.evaluate(()=>history.replaceState({},'','/other/jobs/4000001'));
+      assert.deepEqual(await run.submit(),{state:'changed'});
+      assert.equal(await run.page.evaluate(()=>window.submits??0),0,'a changed destination blocks Submit');
+      await run.page.evaluate(url=>history.replaceState({},'',url),greenhouse.url);
+      const form=run.page.locator('form');
+      await form.evaluate(el=>el.action='https://other.example/apply');
+      assert.deepEqual(await run.submit(),{state:'changed'});
+      assert.equal(await run.page.evaluate(()=>window.submits??0),0,'a foreign form destination blocks Submit');
+      await form.evaluate(el=>el.action='/other/jobs/4000001');
+      assert.deepEqual(await run.submit(),{state:'changed'});
+      assert.equal(await run.page.evaluate(()=>window.submits??0),0,'a different employer on the same host blocks Submit');
+      await form.evaluate(el=>el.removeAttribute('action'));
       assert.deepEqual(await run.submit(),{state:'submitted'});
       assert.deepEqual(await run.page.evaluate(()=>[window.submits,window.sent]),[1,{first:'Alex',last:'Example',email:'alex@example.com',phone:'4165550100',country:'Canada +1',work:'Yes',sponsor:'No',file:'alex-example.pdf',size:16}]);
       assert.deepEqual(run.writes,[]);await run.close();done.push('greenhouse');
@@ -33,13 +45,38 @@ try {
       let run=await open(ashby);
       assert.deepEqual(run.first,{state:'questions',name:'QA Tester at Fixture',questions:[{question,type:'one',options:['Yes','No']}]});await run.close();
       run=await open(ashby,{}, [{question,answer:'No'}]);
-      assert.equal(run.first.state,'ready',JSON.stringify(run.first));assert.equal((await run.submit()).state,'submitted');
+      assert.equal(run.first.state,'ready',JSON.stringify(run.first));
+      const marker=await run.page.evaluateHandle(()=>{
+        const stale=document.createElement('div');stale.className='ashby-application-form-success-container';stale.textContent='Stale';document.body.append(stale);return stale;
+      });
+      assert.deepEqual(await run.submit(),{state:'changed'});
+      assert.equal(await run.page.evaluate(()=>window.submits??0),0,'an old success banner is not a receipt');
+      await marker.evaluate(el=>el.remove());
+      assert.equal((await run.submit()).state,'submitted');
       assert.deepEqual(await run.page.evaluate(()=>[window.submits,window.sent]),[1,{name:'Alex Example',phone:'4165550100',sponsor:'No',location:'Toronto, Ontario, Canada',travel:'No'}]);
       await run.close();done.push('ashby');
     })(),
+    (async()=>{
+      const run=await open(greenhouse);
+      assert.equal(run.first.state,'ready');
+      await run.page.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<input autocomplete="one-time-code">'));
+      assert.deepEqual(await run.submit(),{state:'code'});
+      assert.equal(await run.page.evaluate(()=>window.submits??0),0,'a late human check blocks Submit');
+      await run.close();done.push('late check');
+    })(),
+    (async()=>{
+      const run=await open(greenhouse);
+      assert.equal(run.first.state,'ready');
+      await run.page.evaluate(()=>document.querySelector('form').addEventListener('submit',()=>{
+        history.replaceState({},'','/other/jobs/4000001/confirmation');
+      }));
+      assert.deepEqual(await run.submit(),{state:'unconfirmed'},'a different employer cannot confirm this job');
+      assert.equal(await run.page.evaluate(()=>window.submits),1);
+      await run.close();done.push('wrong receipt');
+    })(),
     ...['captcha','code','invalid'].map(async submit=>{
       const run=await open(greenhouse,{submit});assert.equal(run.first.state,'ready');
-      assert.equal((await run.submit()).state,submit);assert.equal(await run.page.evaluate(()=>window.submits),1);await run.close();done.push(submit);
+      assert.deepEqual(await run.submit(),{state:submit,clicked:true});assert.equal(await run.page.evaluate(()=>window.submits),1);await run.close();done.push(submit);
     }),
     (async()=>{
       const gender='<fieldset><legend>Have you been convicted of an offence?*</legend><label><input type="radio" name="g" required>Yes</label><label><input type="radio" name="g" required>No</label></fieldset>';
@@ -47,5 +84,5 @@ try {
       run=await open(greenhouse,{extra:'<iframe src="https://hcaptcha.com/x" style="width:300px;height:300px"></iframe>'});assert.equal(run.first.state,'captcha');await run.close();done.push('stops');
     })(),
   ]);
-  assert.equal(done.length,6);console.log('Cloud form smoke passed:',done.join(', '));
+  assert.equal(done.length,8);console.log('Cloud form smoke passed:',done.join(', '));
 } finally { await browser.close(); }

@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Columns3, List, MapPin, Pencil, Plus, Search, X } from 'lucide-react';
 import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { Brand } from './brand';
+import { groupOf } from './lib/one-tap.mjs';
+import { useTapResults } from './use-tap-results';
 import { upcomingEvents } from './lib/insights.mjs';
 import { safeHttps } from './lib/jobs.mjs';
 import { getCalendarMonth, localDateKey } from './lib/calendar.mjs';
@@ -176,6 +178,12 @@ function BoardCard({item,edit}:{item:Application,edit:()=>void}) {
 
 export default function Tracker() {
   const [records,setRecords] = useState(readApplications);
+  const results=useTapResults(true);
+  const count=(group:string)=>results.jobs?.filter(job=>groupOf(job)===group).length??0;
+  const progress=count('progress'), needs=count('needs'), failed=count('failed');
+  useEffect(()=>{
+    if(results.jobs) setRecords(readApplications());
+  },[results.jobs]);
   const [draft,setDraft] = useState<Application>({...blank,id:''});
   const opened = useRef<Application|undefined>(undefined);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -348,6 +356,13 @@ export default function Tracker() {
       <p>{next ? <><CalendarDays size={21}/> Next {next.kind.toLowerCase()} · {next.item.company} · {shortDate(next.date)}</>
         : <>{records.length} {records.length === 1 ? 'application' : 'applications'} · Saved in this browser</>}</p>
     </div>
+    {results.error ? <p className="notice" role="status">Couldn’t check 1-tap applications. <button onClick={results.again}>Check status</button></p>
+      : !!(progress||needs||failed) && <div className="actions notice" role="status">
+        <strong>1-tap Apply</strong>
+        {!!progress&&<a href="/one-tap/#progress">{progress} in progress</a>}
+        {!!needs&&<a href="/one-tap/#needs">{needs} {needs===1?'needs':'need'} your attention</a>}
+        {!!failed&&<a href="/one-tap/#failed">{failed} failed</a>}
+      </div>}
     <div className="tr-filters">
       <div className="tr-views">{trackerViews.map(([value,Icon]) => <button key={value} aria-pressed={view === value} onClick={() => setView(value)}>
         <Icon size={17}/>{value}

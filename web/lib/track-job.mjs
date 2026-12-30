@@ -200,14 +200,15 @@ export function recordReportedOutcome(url, report, jobId='') {
 
 // The owner's private service reports what it saw after pressing Submit. Only a
 // confirmation page becomes Applied. Never lower a later stage.
-export function recordOneTap(job, state, resumeName = '') {
+export function recordOneTap(job, state, resumeName = '', updated = Date.now()) {
   const status = state === 'submitted' ? 'Applied' : state === 'unconfirmed' ? 'Submission unverified' : '';
   if (!status) return false;
   if (!isTracked(job) && trackJob(job,'Ready for review',resumeName) !== 'added') return false;
   const records = readLocal('tracker', []), item = records.find(row => isTracked(job,[row]));
   if (!item || !canReceiveOutcome(item,new Date().toISOString())) return true;
+  const when = Number.isFinite(updated) && Number.isFinite(new Date(updated).getTime()) ? new Date(updated) : new Date();
   return saveLocal('tracker',records.map(row => row === item
-    ? withTrackerEvent({...clearProgressFields(item),status,date:item.date || localDateKey(),method:'One-tap Apply'},'cloud') : row));
+    ? withTrackerEvent({...clearProgressFields(item),status,date:item.date || localDateKey(when),resume:resumeName || item.resume,method:'One-tap Apply'},'cloud') : row));
 }
 
 // Backfill a missing score only for a single, unchanged target. Do not replace

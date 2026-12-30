@@ -2,6 +2,16 @@
 
 ## Current phase
 
+December 30, 2026 · 0.6.29 direct owner applications on `careerkit/migration`, local only. The last approved push was the 0.6.28 configuration update at 63590b6. Cloudflare and GitHub checks passed for that commit and the live 1-tap page returned HTTP 200. No live invitation was redeemed in testing.
+
+- Setup uses the owner's private invitation and a single device approval. No visible credential or manual code entry. Saved setup updates an open Jobs tab. A failed file change cannot silently apply the previous approval to a replacement file.
+- On a ready device the direct card sends the approved original resume and answers without going through the document editor, pack saving, extension or scheduled Auto-apply. Older validated Greenhouse links can resolve to the same hosted form. Duplicates across the card, detail and aliases are protected.
+- Recheck destination, scanned form, human checks and receipt identity. Keep the duplicate guard when a challenge appears after an attempted Submit. Status reads continue while visible with work in progress. Opening Tracker directly reconciles outcomes, including the original filename and service date, without uploading the local history.
+- Local checks passed on Node 24. TypeScript, all 505 Node tests, the build, extension verification and 335-file static budget passed. Vite still warns about the existing lazy PDF bundle. Local Chromium covered Tracker, workspace, the eight cloud form scenarios and the end-to-end 1-tap flow with synthetic data. Corrected a timing-dependent undo assertion to check the actual ten-second grace period.
+- Remaining work requires owner approval. Fetch and merge the remote branch, verify the merged result and push once only if approved. No production changes for 0.6.29 yet. Real device onboarding and a real employer outcome remain unverified. Keep Auto-apply off. Human checks, unsupported forms, duplicate warnings, unknown required answers and free limits can stop an application.
+
+## Previous configuration update · 0.6.28
+
 December 30, 2026 · The 0.6.28 release at e6949dc passed Cloudflare and GitHub CI. The owner authorized a separate first-device pairing configuration update on the same branch. No changes to application behavior, device records or Auto-apply settings.
 
 - All 32 focused checks for Worker configuration, private access, one-time use, approved answers and duplicate protection passed locally. Only the verifier belongs in the Worker configuration.

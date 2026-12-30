@@ -1,4 +1,19 @@
-# AspirantsForYou · Responsive interface regression
+# AspirantsForYou · Owner 1-tap Apply
+
+December 30, 2026 · Local 0.6.29 candidate. Synthetic data only. The Chromium tests use intercepted forms and a local Worker harness. No live pairing, submission or scheduling.
+
+| ID | Setup and action | Expected and observed result | Evidence |
+| --- | --- | --- | --- |
+| TAP-01 | Open the private route without an invitation, then open an invitation with Jobs in another tab | No credential field. The invitation disappears from the address bar. Connecting and saving activate the job card without reloading Jobs or sending a job. | one-tap-smoke |
+| TAP-02 | Hold the first queue request and press the same Greenhouse button again | One POST, no pack editor, one 10-second undo window and no early Applied status | one-tap-smoke |
+| TAP-03 | Change the local filename and close the website while the local Worker processes the approved form | Exactly one Greenhouse submit with the approved file and answers. Tracker opens directly to one confirmed application with the original filename, plus an Ashby action link. No history upload on Tracker entry. | one-tap-smoke |
+| TAP-04 | Switch employer, change form destination, insert an old receipt or show a verification prompt | No send before the correct form is verified. A confirmation for a different employer stays unverified. A challenge after the click keeps the repeat guard. | cloud-form-smoke, cloud.test |
+| TAP-05 | Reuse a legacy board address or change the tenant, query ID or source | Validated aliases share the existing key. Conflicting identities cannot route a job. | one-tap.test |
+| TAP-06 | Fail the storage write that authorizes a replacement document | Previous file and approval are restored in the simulated failure. Turning approval off blocks submission. | one-tap.test |
+
+The undo check now compares the queue timestamp and the scheduled alarm. The former assertion depended on performing several independent browser actions in under five seconds on a loaded machine. The product grace period is unchanged.
+
+## Earlier responsive interface regression
 
 December 26, 2026 · Tested on Node 24 and local Chromium. This UI change keeps the 0.6.23 extension protocol. The browser checks use controlled listings, synthetic personal information and local employer fixtures. No live applications were submitted. Public-feed visual checks replayed the existing website's job data.
 

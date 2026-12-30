@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import test from 'node:test';
 import worker,{ApplyQueue} from '../cloud/worker.mjs';
 import {applyTarget,cloudTarget,laptopReport,laptopTarget,validateRequest} from '../cloud/request.mjs';
-import {browserScript,decideAnswers} from '../cloud/form.mjs';
+import {browserScript,decideAnswers,postingPage} from '../cloud/form.mjs';
 
 const site='https://site.example', job='https://job-boards.greenhouse.io/example/jobs/123';
 const input=(url=job)=>({url,title:'QA Engineer',company:'Example',canada:true,
@@ -52,6 +52,25 @@ test('one-tap targets are limited to public Greenhouse and Ashby forms',()=>{
     assert.equal(cloudTarget(url),null,String(url));
 });
 
+test('receipt routes belong to the selected employer and posting, including embedded Greenhouse forms',()=>{
+  const embed='https://job-boards.greenhouse.io/embed/job_app?for=example&token=123';
+  const direct=cloudTarget(job), custom=cloudTarget(embed);
+  assert.equal(postingPage(job+'/?gh_src=test',direct),'form');
+  assert.equal(postingPage(embed,custom),'form');
+  assert.equal(postingPage(embed.replace('job_app','job_app/confirmation'),custom),'receipt');
+  assert.equal(postingPage(job+'/confirmation',custom),'receipt');
+  assert.equal(postingPage(job+'/confirmation/',direct),'receipt');
+  for(const url of [embed+'&token=456',embed.replace('example','other'),embed.replace('123','456'),
+    job.replace('example','other')+'/confirmation',job+'4/confirmation',job.replace('greenhouse.io','example.org')+'/confirmation']) {
+    assert.equal(postingPage(url,custom),'',url);
+  }
+  const ashby=cloudTarget('https://jobs.ashbyhq.com/example/11111111-2222-4333-8444-555555555555');
+  assert.equal(postingPage(ashby.url,ashby),'form');
+  assert.equal(postingPage(ashby.url+'/success',ashby),'receipt');
+  assert.equal(postingPage(ashby.url.replace('example','other'),ashby),'');
+  assert.equal(postingPage(ashby.url.replace('11111111','99999999'),ashby),'');
+});
+
 test('one-tap requests reject unexpected data',()=>{
   assert.equal(validateRequest(input()).data.provider,'greenhouse');
   for(const change of [{extra:1},{person:{}},{facts:{workCanada:'No'}},{facts:{gender:'x'}},{resume:{name:'a.exe',type:'application/pdf',bytes:'AA=='}},
@@ -87,6 +106,7 @@ test('a job is submitted once and its personal data is deleted',async()=>{
   assert.doesNotMatch(JSON.stringify([...s.storage.data]),/alex@example|JVBER|Example answer/);
   assert.deepEqual(s.closed,['session']);
   assert.equal(s.calls[1].options.sessionId,'session');
+  assert.ok(s.calls[1].source.includes(JSON.stringify(job)));
   assert.doesNotMatch(s.calls[1].source,/alex@example|JVBER/);
   assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,409);
   await s.call('DELETE','/cloud/jobs/'+done.id,undefined,key,{'content-length':'0'});
@@ -102,6 +122,14 @@ test('unknown answers stop before Submit and allow another try',async()=>{
   assert.equal(item.state,'questions');assert.equal(item.questions[0].question,'Why us?');
   assert.equal((await s.call('POST','/cloud/jobs',input(),key)).status,202);await s.alarm();
   const all=await jobs(s,key);assert.equal(all.length,1);assert.equal(all[0].state,'submitted');
+});
+
+test('a challenge after clicking Submit keeps the posting blocked, including its old Greenhouse address',async()=>{
+  const s=service([{state:'ready'},{state:'code',clicked:true}]),key=await s.pair();
+  await s.call('POST','/cloud/jobs',input(),key);await s.alarm();
+  assert.equal((await jobs(s,key))[0].state,'code');
+  assert.equal((await s.call('POST','/cloud/jobs',input('https://boards.greenhouse.io/example/jobs/123?gh_jid=123'),key)).status,409);
+  assert.equal(s.calls.length,2);
 });
 
 test('an interrupted submit is never repeated',async()=>{

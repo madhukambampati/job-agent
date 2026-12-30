@@ -11,6 +11,21 @@ import {active,applyTarget,cloudTarget,final,laptopTarget,linkTitle,maxResumeByt
 // to the owner's service only when they tap Apply, and is deleted after the attempt.
 export {active,applyTarget,cloudTarget,final,laptopTarget,states};
 export const oneTapKey = () => { const key = readLocal('oneTapKey',''); return typeof key === 'string' && /^[\w-]{43}$/.test(key) ? key : ''; };
+// Pairing and revocation also update the tab that wrote to local storage.
+export function watchDevice(update) {
+  const sync = event => { if (!event.key || event.key === 'careerkit:oneTapKey') update(); };
+  window.addEventListener('storage',sync);
+  window.addEventListener('careerkit:device',sync);
+  return () => {
+    window.removeEventListener('storage',sync);
+    window.removeEventListener('careerkit:device',sync);
+  };
+}
+function setDevice(key) {
+  if (!saveLocal('oneTapKey',key)) return false;
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('careerkit:device'));
+  return true;
+}
 // A feed row must identify a validated employer, tenant and posting. Private
 // company lists get their own separately checked routes from /cloud/board.
 export const oneTapJob = job => Boolean(oneTapKey() && cloudTarget(job?.applyUrl) && (isFollowedOpening(job) || resolveAtsUrl(job)));
@@ -41,6 +56,20 @@ export function readSetup() {
   return {person,facts:object(saved.facts),answers:Array.isArray(saved.answers) ? saved.answers.filter(reusable) : [],approved:saved.approved === true};
 }
 export const readResume = () => { const file = readLocal('oneTapResume',null); return file?.name && file?.bytes ? file : null; };
+
+// A file replacement must never inherit a previous approval if the second
+// storage write fails. Disarm first and restore the prior setup on failure.
+export function saveSetup(resume,setup) {
+  const previous=readLocal('oneTap',null), file=readResume();
+  if(!saveLocal('oneTap',{...setup,approved:false})) return false;
+  if(!saveLocal('oneTapResume',resume)) {
+    saveLocal('oneTap',previous);
+    return false;
+  }
+  if(!setup.approved || saveLocal('oneTap',setup)) return true;
+  if(saveLocal('oneTapResume',file)) saveLocal('oneTap',previous);
+  return false;
+}
 
 export async function resumeFile(file) {
   const type = /\.pdf$/i.test(file.name) ? 'application/pdf' : /\.docx$/i.test(file.name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : '';
@@ -80,14 +109,16 @@ export async function call(method,path,body,signal) {
       headers:{...(key && {authorization:'Bearer ' + key}),...(body && {'content-type':'application/json'})},...(body && {body:JSON.stringify(body)})});
   } catch { throw new Error('No connection. Check your internet and try again.'); }
   const data = await response.json().catch(() => ({}));
-  if (response.status === 401 && key === oneTapKey()) saveLocal('oneTapKey','');
+  if (response.status === 401 && key && key === oneTapKey()) setDevice('');
   if (!response.ok) throw Object.assign(new Error(typeof data.error === 'string' ? data.error : 'One-tap Apply is unavailable. Try again later.'),{past:data.past});
   return data;
 }
 
 export async function pair(code) {
+  if (oneTapKey() || typeof code!=='string' || !/^[\w-]{16,64}$/.test(code)) throw new Error('Open a new private setup link on an unconnected browser.');
+  if (!saveLocal('oneTapKey','')) throw new Error('Allow site storage and open the private link in a regular browser window.');
   const {key} = await call('POST','pair',{code});
-  if (!saveLocal('oneTapKey',key)) throw new Error('This browser blocked saving. Turn off private browsing and ask for a new link.');
+  if (typeof key!=='string' || !/^[\w-]{43}$/.test(key) || !setDevice(key)) throw new Error('Could not save the connection. Open a new private link in a regular browser window.');
 }
 export const deviceLink = async () => location.origin + '/one-tap/#' + (await call('POST','link',{})).code;
 export const cancel = id => call('DELETE','jobs/' + id);
@@ -96,7 +127,7 @@ export async function apply(job, again = false, confirmed = []) {
   const setup=readSetup();
   if(confirmed.length) setup.answers=[...confirmed.filter(entry=>!reusable(entry)),...setup.answers].slice(0,200);
   const request = {...requestFor(job,setup),...(again && {again:true})}, {job:record} = await call('POST','jobs',request);
-  const listing = {title:job.title,company:job.company,location:job.location ?? '',applyUrl:request.url,source:job.source ?? '',salaryText:job.salaryText ?? '',countries:job.countries ?? [],canada:request.canada};
+  const listing = {title:job.title,company:job.company,location:job.location ?? '',applyUrl:request.url,source:job.source ?? '',salaryText:job.salaryText ?? '',countries:job.countries ?? [],canada:request.canada,resumeName:request.resume.name};
   saveLocal('oneTapJobs',{...object(readLocal('oneTapJobs',{})),[record.id]:listing});
   return record;
 }
@@ -162,20 +193,31 @@ export const groupOf = job => active(job.state) ? 'progress' : job.state === 'su
   : ['attachment','closed','unavailable','refused','expired'].includes(job.state) || (!job.laptop && ['changed','invalid'].includes(job.state)) ? 'failed' : 'needs';
 
 // Copy each final result into Tracker once, even when the site was closed.
-export async function refresh() {
-  const {jobs,laptop = 0,past:turn = 0} = await call('GET','jobs'), seen = readLocal('oneTapSeen',[]), done = new Set(Array.isArray(seen) ? seen : []);
+export async function refresh({shareTracker=true}={}) {
+  const device=oneTapKey(), previous=Object.keys(object(readLocal('oneTapJobs',{})));
+  const {jobs,laptop = 0,past:turn = 0} = await call('GET','jobs',undefined,AbortSignal.timeout(15000));
+  if (oneTapKey()!==device) return [];
   laptopSeen = laptop;
-  await loadPast(turn).catch(() => {});
+  if (shareTracker) await loadPast(turn).catch(() => {});
+  if (oneTapKey()!==device) return [];
+  const seen = readLocal('oneTapSeen',[]), done = new Set(Array.isArray(seen) ? seen : []);
   let changed = false;
   for (const record of jobs) {
     if (!['submitted','unconfirmed'].includes(record.state) || done.has(record.id)) continue;
-    if (recordOneTap(listingFor(record),record.state,readResume()?.name ?? '')) { done.add(record.id); changed = true; }
+    const job=listingFor(record);
+    if (recordOneTap(job,record.state,job.resumeName ?? '',record.updated)) { done.add(record.id); changed = true; }
   }
-  await sharePast().catch(() => {});
+  if (shareTracker) await sharePast().catch(() => {});
+  if (oneTapKey()!==device) return [];
   const ids = new Set(jobs.map(record => record.id));
   if (changed) saveLocal('oneTapSeen',[...done].filter(id => ids.has(id)));
   const listings = object(readLocal('oneTapJobs',{}));
-  if (Object.keys(listings).some(id => !ids.has(id))) saveLocal('oneTapJobs',Object.fromEntries(Object.entries(listings).filter(([id]) => ids.has(id))));
+  // A new tap can finish in another tab during the GET. Prune only old rows.
+  const removed=previous.filter(id=>!ids.has(id));
+  if (removed.length) {
+    for(const id of removed) delete listings[id];
+    saveLocal('oneTapJobs',listings);
+  }
   return jobs;
 }
 export const recordFor = (job,jobs) => { const key = applyTarget(job?.applyUrl)?.key; return key ? jobs.find(record => record.key === key) : undefined; };

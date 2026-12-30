@@ -2,7 +2,7 @@ import React,{useEffect,useId,useRef,useState} from 'react';
 import { LayoutDashboard, Search, Zap, Columns3, FileText, Mail, MessagesSquare, UserRound, Settings2, Menu, ChevronDown, X, ShieldCheck, Bookmark, Puzzle, Moon, Sun, CalendarDays, ChartColumn } from 'lucide-react';
 import {readLocal} from './lib/local.mjs';
 import {useConnection} from './job-actions';
-import {oneTapKey} from './lib/one-tap.mjs';
+import {oneTapKey,watchDevice} from './lib/one-tap.mjs';
 import './workspace.css';
 
 export const tools = [
@@ -103,7 +103,7 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
   const brand=<a className="logo" href="/" aria-label="AspirantsForYou home"><img src="/favicon.svg" alt="" width="40" height="38"/><span>AspirantsFor<b>You</b></span></a>;
   const themeToggle=<button className="icon theme-toggle" aria-label={theme==='light'?'Use dark mode':'Use light mode'} onClick={()=>setTheme(theme==='light'?'dark':'light')}>
     {theme==='light'?<Moon size={21}/>:<Sun size={21}/>}</button>;
-  const paired=oneTapKey();
+  const paired=React.useSyncExternalStore(watchDevice,oneTapKey);
   const links=<nav aria-label="Workspace">
     {paired && <a href="/one-tap/" title="1-tap Apply" aria-label="1-tap Apply" aria-current={current==='/one-tap'?'page':undefined}><Zap size={21}/><span>1-tap Apply</span></a>}
     {tools.map(([href,label,Icon],i)=>paired&&href==='/autopilot'?null:<React.Fragment key={href}>

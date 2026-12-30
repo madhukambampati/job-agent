@@ -49,19 +49,27 @@ try {
         await cloud.route('**/*',route=>{const url=route.request().url();return route.fulfill({contentType:'text/html',body:url.includes('/fixtureco/jobs/400000')?greenhouse.html():url.startsWith(ashby.url)?ashby.html():''});});
         forms.set(sessionId,{cloud,page});}
       const {page}=forms.get(sessionId),result=await (0,eval)('('+source+')')({page});
-      if(result.state==='submitted')submits.push(await page.evaluate(()=>window.sent));
+      if(result.state==='submitted'){
+        assert.equal(await page.evaluate(()=>window.submits),1,'one Submit per employer form');
+        submits.push(await page.evaluate(()=>window.sent));
+      }
       return Response.json({success:true,result},{headers:{'cf-browser-session-id':sessionId,'cf-browser-target-id':'t'}});
     },async closeSession(id){await forms.get(id).cloud.close();forms.delete(id);}}};
   const queue=new ApplyQueue({storage},env);env.QUEUE={idFromName:name=>name,get:()=>queue};
   const alarm=async()=>{alarmAt=null;await queue.alarm();assert.equal(forms.size,0,'every cloud browser is closed');};
 
   const context=await browser.newContext({...devices['Pixel 7'],reducedMotion:'reduce',serviceWorkers:'block'});
+  const requests=[],releaseFirstTap=Promise.withResolvers();
   const errors=[],cloudCalls=[];context.setDefaultTimeout(9000);context.on('weberror',e=>errors.push(e.error().message));
   await context.route('**/*',async route=>{
     const request=route.request(),url=new URL(request.url());
     if(url.origin!==base){errors.push('Unexpected host '+url.origin);return route.abort();}
     if(url.pathname.startsWith('/cloud/')){
       cloudCalls.push(request.method()+' '+url.pathname);const body=request.postData();
+      if(url.pathname==='/cloud/jobs' && request.method()==='POST'){
+        requests.push(JSON.parse(body).url);
+        if(requests.length===1)await releaseFirstTap.promise;
+      }
       if(url.pathname==='/cloud/board')assert.deepEqual(Object.keys(JSON.parse(body)).sort(),['board','provider']);
       const headers={...await request.allHeaders()};for(const key of Object.keys(headers))if(key.startsWith(':'))delete headers[key];
       const response=await worker.fetch(new Request(request.url(),{method:request.method(),headers:{...headers,...(request.method()==='GET'?{}:{origin:base,'content-length':String(body?.length??0)})},...(body&&{body})}),env);
@@ -85,10 +93,28 @@ try {
   assert.deepEqual(cloudCalls,[],'visitors never contact the private service');
   await page.evaluate(()=>localStorage.setItem('careerkit:profile',JSON.stringify({salary:'94000 CAD',notice:'3 weeks',authorization:'Check permit conditions',sponsorship:'Check with employer'})));
 
+  // Jobs can already be open when the owner uses an invitation in another tab.
+  const openJobs=await context.newPage();
+  await openJobs.goto(base+'/jobs/canada/');
+  const openCard=openJobs.locator('article.job').filter({has:openJobs.getByRole('button',{name:'QA Engineer',exact:true})});
+  await openCard.getByRole('button',{name:'Prepare reviewed application'}).waitFor();
+  let navigations=0;
+  openJobs.on('framenavigated',frame=>{if(frame===openJobs.mainFrame())navigations++;});
+  await page.goto(base+'/one-tap/');
+  const connection=page.locator('.ot-page');
+  await connection.waitFor();
+  assert.equal(await connection.locator('input').count(),0,'no code prompt without an invitation');
+  assert.equal(await connection.getByRole('button',{name:/^Connect/}).count(),0);
   await page.goto(base+'/one-tap/#'+code);
+  await connection.getByRole('button',{name:'Connect'}).waitFor();
+  assert.equal(await connection.locator('input').count(),0,'no visible or hidden credential field');
+  assert.equal(new URL(page.url()).hash,'','the invitation must leave the address bar before consent');
+  assert.equal(await page.evaluate(value=>document.documentElement.outerHTML.includes(value),code),false);
+  assert.deepEqual(cloudCalls,[],'opening the link cannot authorize pairing or contact the service');
   await page.getByRole('button',{name:'Connect'}).click();
   await page.getByRole('heading',{name:'One-time setup'}).waitFor();
   assert.equal(new URL(page.url()).hash,'');
+  await openCard.getByRole('link',{name:'Set up 1-tap Apply'}).waitFor();
   await page.goto(base+'/jobs/canada/');
   await card('QA Engineer').getByRole('link',{name:'Set up 1-tap Apply'}).waitFor();
   assert.equal(await card('QA Engineer').getByRole('button',{name:'1-tap Apply',exact:true}).count(),0);
@@ -104,6 +130,9 @@ try {
   for(const name of [/authorized to work in Canada/,/do not need visa sponsorship/,/Accept required privacy/,/press Submit for me/]) await page.getByRole('checkbox',{name}).check();
   await shot('setup');
   await page.getByRole('button',{name:'Save',exact:true}).click();
+  await openCard.getByRole('button',{name:'1-tap Apply',exact:true}).waitFor();
+  assert.equal(navigations,0,'an existing Jobs tab updates without a reload');
+  await openJobs.close();
   const tab=name=>page.getByRole('group',{name:'1-tap Apply'}).getByRole('button',{name});
   for(const name of ['Jobs','Applications','Settings']) await tab(name).waitFor();
   const selected=page.getByRole('region',{name:'Selected job'});
@@ -126,18 +155,45 @@ try {
     await card(title).getByText(/devices off.*Duplicate checks.*10 browser minutes/).waitFor();
     assert.equal(await card(title).getByRole('button',{name:'Prepare reviewed application'}).count(),0);
   }
-  await card('QA Engineer').getByRole('button',{name:'1-tap Apply'}).click();
+  // A slow connection must not allow a second tap to enqueue the same job.
+  const send=card('QA Engineer').getByRole('button',{name:'1-tap Apply',exact:true});
+  try {
+    await send.click();
+    assert.equal(await send.isDisabled(),true);
+    await send.evaluate(button=>button.click());
+  } finally { releaseFirstTap.resolve(); }
   await card('QA Engineer').getByText('Applying…').waitFor();
+  assert.deepEqual(requests,[greenhouse.url]);
+  // Measure the worker's undo window from admission, independent of browser speed.
+  const [queued]=await queue.list();
+  assert.equal(alarmAt-queued.at,10_000,'ten seconds to undo the first job');
+  assert.equal(await page.getByText('Save reviewed pack',{exact:true}).count(),0);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')??'[]').some(row=>row.status==='Applied')),false,'queue admission is not employer confirmation');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
   await card('QA Automation Engineer').getByRole('button',{name:'1-tap Apply'}).click();
   await card('QA Automation Engineer').getByRole('button',{name:'Undo'}).click();
   await card('QA Automation Engineer').getByRole('button',{name:'1-tap Apply'}).click();
   await card('QA Automation Engineer').getByText('Applying…').waitFor();
-  assert.ok(alarmAt>Date.now()+5000,'there is time to undo');
+  // A local change after queueing must not replace the first application's file.
+  await page.evaluate(()=>{
+    const key='careerkit:oneTapResume',resume=JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key,JSON.stringify({...resume,name:'updated-example.pdf'}));
+  });
   // The website is closed while the service works.
   await page.goto('about:blank');await alarm();await alarm();
-  assert.equal(submits.length,1);assert.equal(submits[0].file,'alex-example.pdf');
+  assert.equal(submits.length,1);
+  assert.deepEqual(submits[0],{first:'Alex',last:'Example',email:'alex@example.com',phone:'4165550100',country:'Canada +1',work:'Yes',sponsor:'No',file:'alex-example.pdf',size:16});
   assert.doesNotMatch(JSON.stringify([...data]),/alex@example|4165550100/,'personal data is gone from the service');
+
+  // Go straight to Tracker after reopening. It can read outcomes without
+  // uploading local history. The Ashby question is still awaiting a decision.
+  const beforeTracker=cloudCalls.length;
+  await page.goto(base+'/application-tracker/');
+  const records=page.locator('.tracker-table tbody tr');
+  await records.filter({hasText:'Fixture Co'}).getByText('Applied',{exact:true}).waitFor();
+  assert.equal(await records.count(),1,'only the confirmed Greenhouse application is Applied');
+  await page.locator('a[href="/one-tap/#needs"]').waitFor();
+  assert.equal(cloudCalls.slice(beforeTracker).some(call=>call.startsWith('POST ')),false,'opening Tracker is read-only');
 
   await page.goto(base+'/one-tap/');await page.getByRole('link',{name:/1 application needs you/}).waitFor();await shot('home');
   await page.getByRole('link',{name:/1 application needs you/}).click();
@@ -151,6 +207,10 @@ try {
   assert.equal(submits.length,2);assert.equal(submits[1].travel,'No');assert.equal(submits[1].location,'Toronto, Ontario, Canada');
   const tracker=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')));
   assert.deepEqual(tracker.map(row=>[row.company,row.status,row.method]).sort(),[['Fixture Co','Applied','One-tap Apply'],['FixtureCo','Applied','One-tap Apply']]);
+  const confirmed=tracker.find(row=>row.url===greenhouse.url);
+  assert.equal(confirmed.timeline.at(-1).kind,'cloud');
+  assert.equal(confirmed.resume,submits[0].file,'Tracker records the file actually sent');
+  assert.equal(confirmed.pack,undefined,'direct submission needs no local reviewed pack');
   await page.goto(base+'/application-tracker/');await page.getByText('Fixture Co').first().waitFor();
   await page.goto(base+'/one-tap/');
   await page.getByLabel(/Paste its Greenhouse/).fill('https://example.com/job');
@@ -162,6 +222,9 @@ try {
   await page.getByText('QA Tester at Fixture').waitFor();assert.equal(submits.length,3);
   // Lever refuses cloud browsers, so it never gets a 1-tap button.
   await page.goto(base+'/jobs/canada/');
+  await card('QA Engineer').getByRole('link',{name:'Submitted',exact:true}).waitFor();
+  assert.equal(await send.count(),0,'a confirmed job must not offer an Apply action again');
+  assert.equal(requests.filter(url=>url===greenhouse.url).length,1,'returning to Jobs cannot resubmit');
   await card('QA Engineer in Test').getByRole('link',{name:'Open form'}).waitFor();
   assert.equal(await page.getByText('Apply on laptop').count(),0);
   assert.equal(await card('QA Engineer in Test').getByRole('button',{name:'1-tap Apply'}).count(),0);

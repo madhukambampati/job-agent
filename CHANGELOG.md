@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.29 · Local candidate · December 30, 2026
+
+- Replaced manual private-code entry with a one-time owner invitation. Connected Jobs tabs pick up setup changes automatically.
+- Kept supported Greenhouse and Ashby jobs ahead of scheduled Auto-apply settings. The card and detail share a pending action and update as the service works.
+- Added strict routing for legacy Greenhouse board addresses, checked posting identity again at submission and rejected mismatched confirmations.
+- Tracker checks outcomes when opened directly and preserves the queued filename and outcome date. No extra submission is needed to refresh a status.
+
 ## 0.6.28 · Local candidate · December 30, 2026
 
 - Combined verified openings from followed Greenhouse and Ashby companies with public Jobs on paired devices. Kept employer failures isolated and removed duplicate postings by employer and posting ID.

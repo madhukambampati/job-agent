@@ -75,3 +75,86 @@ test('job-specific declarations and pay exceptions go only to that request, neve
   assert.deepEqual(requestFor(job).answers,[ordinary]);
   assert.deepEqual(requestFor(job).facts,facts);
 });
+
+test('validated older Greenhouse addresses share a single direct employer form and duplicate key',async t=>{
+  device(t);
+  const {cloudTarget,recordFor}=await import('../web/lib/one-tap.mjs');
+  const base='https://boards.greenhouse.io/fixtureco/jobs/4000001';
+  const expected=cloudTarget('https://job-boards.greenhouse.io/embed/job_app?for=fixtureco&token=4000001');
+  const submitted={key:cloudTarget(greenhouse.url).key,state:'submitted'};
+  assert.equal(submitted.key,expected.key);
+  for(const suffix of ['','?gh_jid=4000001','?t=gh_src=&gh_jid=4000001']){
+    const applyUrl=base+suffix;
+    assert.deepEqual(cloudTarget(applyUrl),expected);
+    assert.equal(recordFor({applyUrl},[submitted]),submitted);
+    assert.equal(oneTapJob({applyUrl,directEmployer:true}),false);
+  }
+  for(const url of [base+'?gh_jid=4000002',base+'?next=other',base+'?gh_jid=4000001&gh_jid=4000002',
+    base.replace('https://','https://untrusted@'),base.replace('greenhouse.io','greenhouse.io.example'),
+    base.replace('fixtureco','fixtureco/../other'),base.replace('fixtureco','login'),base+'#fragment',greenhouse.url+'?gh_jid=2',
+    expected.url+'&for=wrong',expected.url+'&token=1']) assert.equal(cloudTarget(url),null,url);
+  const verified=new Date().toISOString();
+  const row={company:'Figma',source:'CleanFeeds',location:'Toronto, Canada',title:'QA Engineer',verified,sourceSnapshot:verified,
+    directEmployer:true,metadataOnly:true,description:'',expiresAt:new Date(Date.parse(verified)+48*3600_000).toISOString(),
+    applyUrl:'https://boards.greenhouse.io/figma/jobs/122?gh_jid=122',sourceId:'greenhouse:figma:122'};
+  assert.equal(oneTapJob(row),false);
+  saveLocal('oneTapKey',crypto.randomUUID().padEnd(43,'0'));
+  assert.equal(oneTapJob(row),true);
+  assert.equal(oneTapJob({...row,company:'Other'}),false);
+  assert.equal(oneTapJob({...row,sourceId:'greenhouse:figma:123'}),false);
+});
+
+test('Tracker reads outcomes without sending history and preserves submissions made during the check',async t=>{
+  device(t);
+  const {readLocal}=await import('../web/lib/local.mjs');
+  const {refresh}=await import('../web/lib/one-tap.mjs');
+  const {localDateKey}=await import('../web/lib/calendar.mjs');
+  const job={id:'first',title:'QA Engineer',company:'Fixture Co',url:greenhouse.url};
+  const updated=Date.now()-86400000*3;
+  const saved={first:{applyUrl:greenhouse.url,location:'Canada',resumeName:'approved.pdf'},obsolete:{}};
+  saveLocal('oneTapJobs',saved);
+  saveLocal('oneTapKey',crypto.randomUUID().padEnd(43,'0'));
+  t.mock.method(globalThis,'fetch',async (path,options)=>{
+    assert.equal(path,'/cloud/jobs');
+    assert.equal(options.method,'GET');
+    assert.equal(options.body,undefined);
+    saveLocal('oneTapJobs',{...saved,second:{resumeName:'next.pdf'}});
+    return Response.json({jobs:[{...job,state:'submitted',updated}],past:1});
+  });
+  await refresh({shareTracker:false});
+  const records=readLocal('tracker',[]);
+  assert.equal(records.length,1);
+  assert.equal(records[0].status,'Applied');
+  assert.equal(records[0].resume,'approved.pdf');
+  assert.equal(records[0].date,localDateKey(new Date(updated)));
+  assert.deepEqual(Object.keys(readLocal('oneTapJobs',{})),['first','second']);
+});
+
+test('invalid invitations and already connected browsers never attempt pairing',async t=>{
+  device(t);
+  const {pair}=await import('../web/lib/one-tap.mjs');
+  const network=t.mock.method(globalThis,'fetch',()=>{throw Error('unexpected request');});
+  await assert.rejects(pair('jobs'),/private setup link/);
+  saveLocal('oneTapKey',crypto.randomUUID().padEnd(43,'0'));
+  await assert.rejects(pair(crypto.randomUUID()),/private setup link/);
+  assert.equal(network.mock.callCount(),0);
+});
+
+test('an interrupted setup change cannot silently send a new file under the old approval',async t=>{
+  device(t);
+  const {saveSetup,readResume}=await import('../web/lib/one-tap.mjs');
+  const setup={person,facts:{},approved:true,answers:[]};
+  assert.equal(saveSetup(resume,setup),true);
+  assert.equal(setupReady(),true);
+  const store=localStorage.setItem;
+  let writes=0;
+  t.mock.method(localStorage,'setItem',(key,value)=>{
+    if(++writes===3) throw new Error('simulated storage limit');
+    store(key,value);
+  });
+  assert.equal(saveSetup({...resume,name:'replacement.pdf'},setup),false);
+  assert.equal(readResume().name,resume.name);
+  assert.equal(setupReady(),true);
+  assert.equal(saveSetup(resume,{...setup,approved:false}),true);
+  assert.equal(setupReady(),false);
+});
