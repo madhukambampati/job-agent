@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readLocal,saveLocal} from '../web/lib/local.mjs';
-import {activeProfileId,preferredResume,queueResume,queueResumeId,saveDefaultResume} from '../web/lib/resume-choice.mjs';
+import {activeProfileId,preferredResume,queueResume,queueResumeId,saveDefaultResume,withDefaultUpload} from '../web/lib/resume-choice.mjs';
 import {activeProfile,exportProfiles,importProfiles,newProfile,readProfiles,saveProfiles} from '../web/lib/profiles.mjs';
 import {profileSuggestions} from '../web/lib/profile-suggestions.mjs';
 
@@ -104,4 +104,21 @@ test('a legacy resume save never creates a profile directory or rewrites the ans
   assert.equal(activeProfile(readProfiles()).defaultResumeId,result.next.id);
   assert.equal(values.has('careerkit:profiles'),false);
   assert.equal(values.get('careerkit:profile'),bank);
+});
+
+test('one owner save binds the selected version without persisting an unapproved draft',t=>{
+  const values=device(t);
+  const initial=newProfile('Synthetic');
+  const next=withDefaultUpload(initial,temp);
+  assert.equal(next.defaultResumeId,next.resumes[0].id);
+  assert.equal(initial.resumes.length,0);
+  const changed=withDefaultUpload(next,{...temp,text:'New content with the same filename'});
+  assert.equal(changed.resumes.length,2);
+  assert.notEqual(changed.defaultResumeId,next.defaultResumeId);
+  const reused=withDefaultUpload(changed,temp);
+  assert.equal(reused.defaultResumeId,next.defaultResumeId);
+  assert.equal(reused.resumes.length,2);
+  const full={...next,resumes:Array.from({length:20},(_,i)=>({...temp,id:String(i),name:'Version '+i}))};
+  assert.throws(()=>withDefaultUpload(full,temp),/20 saved resumes/);
+  assert.equal(values.size,0);
 });

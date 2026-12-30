@@ -11,7 +11,9 @@ import './resume-start.css';
 
 type Props = {
   shared?:boolean;
+  saveWithProfile?:boolean;
   onOriginal?:(file:File,version:Version)=>void;
+  onReading?:(busy:boolean)=>void;
   versions:Version[];
   base:Version|null;
   onChange:(base:Version|null,versions:Version[])=>void;
@@ -158,14 +160,20 @@ export function confirmSharedUpload(item:Version,versions:Version[],profile:stri
   return saveDefaultResume(existing||item,item.name,versions,profile);
 }
 
-export default function ResumeStart({versions,base,onChange,shared=false,onOriginal}:Props) {
+export default function ResumeStart({versions,base,onChange,shared=false,saveWithProfile=false,onOriginal,onReading}:Props) {
   const [profile]=useState(activeProfileId);
   const [panel,setPanel] = useState<Panel>(null);
   const [paste,setPaste] = useState('');
   const [reading,setReading] = useState(false);
   const [error,setError] = useState('');
+  React.useLayoutEffect(()=>{
+    if(!reading || !onReading) return;
+    onReading(true);
+    return ()=>onReading(false);
+  },[reading,onReading]);
   const heading = useRef<HTMLDivElement>(null);
   const request = useRef(0);
+  const imported=useRef<{file:File,item:Version}|null>(null);
   const selected = base?.id && versions.find(item=>item.id===base.id && item.text===base.text);
   const preferred = selected && preferredResume(versions)?.id===selected.id;
   const label = selected ? savedResumeLabel(selected,versions) : resumeLabel(base?.name,'Pasted resume');
@@ -196,6 +204,7 @@ export default function ResumeStart({versions,base,onChange,shared=false,onOrigi
     if (!next) requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));
   }
   function chooseResume(resume:Version|null, updated=versions) {
+    imported.current=null;
     show(null);
     onChange(resume,updated);
   }
@@ -211,11 +220,12 @@ export default function ResumeStart({versions,base,onChange,shared=false,onOrigi
       if(request.current!==token) return;
       const item={id:'',name:resumeLabel(file.name).slice(0,80),text};
       const saved=shared ? confirmSharedUpload(item,versions,profile) : null;
-      if(saved) {
-        chooseResume(saved.next,saved.resumes);
-        onOriginal?.(file,saved.next);
+      const selected=saved?.next ?? item;
+      chooseResume(selected,saved?.resumes);
+      if(onOriginal) {
+        if(!selected.id) imported.current={file,item:selected};
+        onOriginal(file,selected);
       }
-      else chooseResume(item);
     } catch (cause) {
       const message=cause instanceof Error ? cause.message : 'Could not read that file.';
       if (request.current===token) setError(/paste/i.test(message) ? message : message+' Try pasting your resume text.');
@@ -230,7 +240,11 @@ export default function ResumeStart({versions,base,onChange,shared=false,onOrigi
       setError(cause instanceof Error ? cause.message : 'Check your resume text.');
     }
   }
-  const {save,failure,reset}=useDefault(versions,chooseResume);
+  const {save,failure,reset}=useDefault(versions,(item,list)=>{
+    const file=imported.current?.item===base ? imported.current?.file : undefined;
+    chooseResume(item,list);
+    if(file) onOriginal?.(file,item);
+  });
   const {drag,handlers,dropError,clearDrop}=useFileDrop(reading || !!panel && panel!=='change',upload);
 
   const inputActions = <>
@@ -248,13 +262,13 @@ export default function ResumeStart({versions,base,onChange,shared=false,onOrigi
         <strong title={base ? label : undefined}>{base ? label : <><span className="rs-long">Prepare applications with your resume</span><span className="rs-short">Your resume</span></>}</strong>
         <div>{reading ? 'Reading on this device…' : selected
           ? <><span>{preferred ? 'Default in this browser' : 'Saved in this browser'}</span><Updated item={selected}/></>
-          : <>{!base && <span className="rs-long">{onOriginal?'Direct Apply · PDF or DOCX under 1 MB':'Drop a PDF, DOCX or TXT up to 5 MB'} · </span>}This tab only{!base && <span className="rs-long"> unless you save it</span>}</>}</div>
+          : <>{!base && <span className="rs-long">{onOriginal?'Apply · PDF or DOCX under 1 MB':'Drop a PDF, DOCX or TXT up to 5 MB'} · </span>}This tab only{!base && <span className="rs-long"> unless you save it</span>}</>}</div>
       </div>
-      <span className="rs-accessible" id="rs-types">{onOriginal?'Direct Apply needs a PDF or DOCX under 1 MB.':'PDF, DOCX or TXT up to 5 MB.'} Your resume stays in this tab unless you save it.</span>
+      <span className="rs-accessible" id="rs-types">{onOriginal?'Apply needs a PDF or DOCX under 1 MB.':'PDF, DOCX or TXT up to 5 MB.'} Your resume stays in this tab unless you save it.</span>
       <div className="rs-actions">
         {panel ? <button type="button" disabled={reading} onClick={()=>show(null)}>Cancel</button>
           : !base && !versions.length ? inputActions : <>
-            {base && !preferred && <button type="button" className="rs-default" onClick={()=>selected ? save(selected,label) : show('save')}>
+            {base && !preferred && !saveWithProfile && <button type="button" className="rs-default" onClick={()=>selected ? save(selected,label) : show('save')}>
               {selected ? 'Set as default' : 'Save as default'}</button>}
             <button type="button" aria-label={base ? 'Change resume' : 'Choose resume'} onClick={()=>show('change')}>
               {base ? 'Change' : 'Choose'}<span className="rs-long"> resume</span> <ChevronDown size={15} aria-hidden="true"/>
@@ -275,6 +289,7 @@ export default function ResumeStart({versions,base,onChange,shared=false,onOrigi
         </select>
       </label>}
       <div className="rs-actions">{inputActions}
+        {saveWithProfile && base && <button type="button" disabled={reading} onClick={()=>show('save')}>Save resume text only</button>}
         {base && <button type="button" disabled={reading} onClick={()=>chooseResume(null)}>Clear selection</button>}
       </div>
       <p>PDF, DOCX or TXT up to 5 MB.{!!versions.length && <> Manage saved versions in <a href="/profile/#resume">Profile</a>.</>}</p>

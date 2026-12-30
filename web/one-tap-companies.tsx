@@ -46,7 +46,7 @@ export function useCompanies({changed,wanted}) {
       const {total,failed,added,left}=await followPast((done,all)=>setMessage('Checked '+done+' of '+all+' companies…'));
       setList(companies());setBoards(now=>({...now,...Object.fromEntries(added.map(({company,jobs})=>[companyId(company),{jobs:markSeen(company,jobs)}]))}));
       if(added.length) void sync();
-      setMessage('Checked '+total+(total===1?' company. ':' companies. ')+(added.length?'Added '+added.map(({company})=>company.name).join(', ')+'.':'No other company has a 1-tap QA job in Canada today.')
+      setMessage('Checked '+total+(total===1?' company. ':' companies. ')+(added.length?'Added '+added.map(({company})=>company.name).join(', ')+'.':'No other company has an eligible QA job in Canada today.')
         +(left?' '+left+' more did not fit. Remove a company first.':'')+(failed?' '+failed+' did not respond.':''));
     }catch(reason){setMessage(reason.message);}finally{setBusy(false);}
   };
@@ -115,13 +115,13 @@ function CompanyJobs({from,applied,omitKey,saved}) {
     {job.gaps && <span>Not listed: {job.gaps.join(', ')}</span>}
     <div className="actions"><a href={job.readUrl} target="_blank" rel="noopener noreferrer">Read job</a>
       {job.oneTap&&!job.gaps&&<OneTapButton job={job} notice={setMessage} changed={()=>{}} applied={applied}/>}</div>
-    {!job.oneTap&&<p>1-tap is unavailable for this form. Review it on the employer’s site.</p>}</article>;
-  return <section className="ck-panel ot-list ot-companies" id="companies"><h2><Building2 size={18}/>{waiting?'Finding jobs…':rows.length+(rows.length===1?' job':' jobs')+(ready?' ready for 1-tap':' from followed companies')}</h2>
+    {!job.oneTap&&<p>Complete this form on the employer’s site.</p>}</article>;
+  return <section className="ck-panel ot-list ot-companies" id="companies"><h2><Building2 size={18}/>{waiting?'Finding jobs…':rows.length+(rows.length===1?' job':' jobs')+(ready?' ready to apply':' from followed companies')}</h2>
     <p>{options.filter(([key])=>active(key)).map(([,label])=>label).join(' · ')||'All roles and locations'} · <a href="/profile/#preferences">Edit preferences</a></p>
     <details className="ot-details"><summary>Filters</summary>
       <p>Changes here affect this list only. Auto-apply uses its own settings.</p>
       {options.map(([key,label])=><label key={key} className="check"><input type="checkbox" checked={active(key)} onChange={e=>toggle(key,e.target.checked)}/>{label} only</label>)}
-      <label className="check"><input type="checkbox" checked={ready} onChange={e=>setReady(e.target.checked)}/>1-tap jobs only</label>
+      <label className="check"><input type="checkbox" checked={ready} onChange={e=>setReady(e.target.checked)}/>Apply here only</label>
       <label className="check"><input type="checkbox" checked={older} onChange={e=>setOlder(e.target.checked)}/>Show postings older than 90 days</label>
       <label className="check"><input type="checkbox" checked={fresh} onChange={e=>setFresh(e.target.checked)}/>Hide jobs I already applied to</label></details>
     <p role="status">{message}</p>

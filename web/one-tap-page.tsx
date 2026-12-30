@@ -14,7 +14,7 @@ import {AlreadyApplied} from './one-tap-history';
 import {companyId,syncAuto} from './lib/one-tap-boards.mjs';
 import {readLocal} from './lib/local.mjs';
 import {OwnerFacts} from './owner-facts';
-import {ownerSignIn} from './owner-access';
+import {OwnerAccess,ownerSignIn} from './owner-access';
 import Profile from './profile';
 import './dashboard.css';
 import './one-tap.css';
@@ -91,7 +91,7 @@ function JobLink({applied}) {
       try{await apply(linkJob(url,canada));setUrl('');setMessage('Applying. The result appears in Applications.');applied();}catch(reason){setMessage(reason.message);}finally{setSending(false);}}}>
       <label>Paste its Greenhouse or Ashby link<input type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://jobs.ashbyhq.com/…"/></label>
       <label className="check"><input type="checkbox" checked={canada} onChange={e=>setCanada(e.target.checked)}/>This job is in Canada</label>
-      <button className="primary" disabled={sending||!url.trim()}><Zap size={15}/> 1-tap Apply</button></form>
+      <button className="primary" disabled={sending||!url.trim()}><Zap size={15}/> Apply</button></form>
     <p role="status">{message}</p></section>;
 }
 
@@ -102,7 +102,7 @@ function Applications({results}) {
   const groups=[['Needs you','needs'],['In progress','progress'],['Failed','failed'],['Submitted','submitted']].map(([title,id])=>[title,id,jobs.filter(job=>groupOf(job)===(id==='submitted'?'applied':id))] as const);
   return <><ApplyTiles jobs={jobs}/><section className="ck-panel ot-list"><h2><ListChecks size={18}/>Applications</h2>
     {error&&<p role="alert">{error}</p>}
-    {!jobs.length&&<p>Nothing yet. Open <a href="#jobs">Jobs</a> and tap <b>1-tap Apply</b>.</p>}
+    {!jobs.length&&<p>Nothing yet. Open <a href="#jobs">Jobs</a> and tap <b>Apply</b>.</p>}
     {groups.map(([title,id,rows])=>!!rows.length&&<div key={id} id={id}><h3>{title} ({rows.length})</h3>{rows.map(job=><article key={job.id} data-state={job.state}>
       <strong>{job.title}</strong><span>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':states[job.state]}{job.auto?' · Auto-apply':''} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
       {note(job)&&<p>{note(job)}</p>}
@@ -132,8 +132,8 @@ function Setup({saved:finished}) {
     const latest=readSetup();
     if(JSON.stringify(latest.binding)!==JSON.stringify(setup.binding)){setMessage('Your profile changed. Reload before saving.');return;}
     if(!saveSetup(resume,{...latest,person,facts,approved})){setMessage('The browser could not save this setup. Check your available storage.');return;}
-    if(!approved){setMessage('Saved. Tick the last box to turn on 1-tap Apply.');saved();return;}
-    setMessage(setupReady()?'Saved. 1-tap Apply is on.':'Check your name, email, phone and links.');saved();
+    if(!approved){setMessage('Saved. Tick the last box to turn on Apply.');saved();return;}
+    setMessage(setupReady()?'Saved. Apply is on.':'Check your name, email, phone and links.');saved();
   }}>
     <h2><UserRound size={18}/>{started?'Resume and answers':'One-time setup'}</h2>
     <label className="ot-file"><FileText size={16}/>{resume?'Resume: '+resume.name:'Add resume (PDF or DOCX, under 1 MB)'}<input type="file" accept=".pdf,.docx" onChange={async event=>{
@@ -150,7 +150,7 @@ function Setup({saved:finished}) {
     <div className="ot-fields"><label>Salary expectation<input maxLength={240} placeholder="Example: 95000 CAD" value={facts.salary??''} onChange={e=>setFacts({...facts,salary:e.target.value})}/></label>
       <label>When can you start?<input maxLength={240} placeholder="Example: 2 weeks notice" value={facts.start??''} onChange={e=>setFacts({...facts,start:e.target.value})}/></label>
       <label>How did you hear about jobs?<input maxLength={240} placeholder="Example: Job board" value={facts.source??''} onChange={e=>setFacts({...facts,source:e.target.value})}/></label></div>
-    <label className="check ot-approve"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/><span>When I tap <b>1-tap Apply</b>, fill the employer’s form and press Submit for me. My resume and answers go through my private Cloudflare service for that job and are deleted from it after the attempt.</span></label>
+    <label className="check ot-approve"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/><span>When I tap <b>Apply</b>, fill the employer’s form and press Submit for me. My resume and answers go through my private Cloudflare service for that job and are deleted from it after the attempt.</span></label>
     <button className="primary">Save</button><p role="status">{message}</p>
   </form>;
 }
@@ -226,7 +226,7 @@ function Workspace() {
   useEffect(()=>{if(Object.hasOwn(spots,spot)&&!tabs.some(([id])=>id===spot)) document.getElementById(spot)?.scrollIntoView();},[spot,!results.jobs]);
   if(!ready) return <><a className="primary" href="/profile/#resume">Complete Profile</a><AutoApply turn={turn} changed={next}/></>;
   const fromProfile=!!readSetup().binding && readLocal('oneTapAuto',{})?.on!==true;
-  return <><div className="ot-tabs" role="group" aria-label="1-tap Apply">{tabs.map(([id,label,Icon])=><button key={id} aria-pressed={tab===id} onClick={()=>{setSpot(id);keep(id);scrollTo(0,0);}}><Icon size={17}/>{label}{id==='applications'&&!!needs&&<b aria-label={needs+' need you'}>{needs}</b>}</button>)}</div>
+  return <><div className="ot-tabs" role="group" aria-label="Apply">{tabs.map(([id,label,Icon])=><button key={id} aria-pressed={tab===id} onClick={()=>{setSpot(id);keep(id);scrollTo(0,0);}}><Icon size={17}/>{label}{id==='applications'&&!!needs&&<b aria-label={needs+' need you'}>{needs}</b>}</button>)}</div>
     <div hidden={tab!=='jobs'}>
       {!!needs&&<a className="notice ot-needs" href="#needs">{needs} {needs===1?'application needs':'applications need'} you. Open</a>}
       {selection&&<SelectedJob selection={selection} from={from} dismiss={dismiss} applied={next}/>}
@@ -240,12 +240,12 @@ function Workspace() {
         <button onClick={()=>{
           const approved=readSetup();
           if(!approved.binding || !saveSetup(readResume(),{...approved,approved:false})) {
-            alert('Could not turn off direct Apply. Reload and try again.');return;
+            alert('Could not turn off Apply. Reload and try again.');return;
           }
           location.replace('/profile/');
-        }}>Turn off 1-tap Apply</button>
+        }}>Turn off Apply</button>
       </section>:<Setup saved={()=>setReady(setupReady())}/>}
-      <CompanySettings from={from}/><DeviceLink/>
+      <CompanySettings from={from}/>{!ownerSignIn&&<DeviceLink/>}
       <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>Choose Open form and submit manually. The desktop extension can help fill supported fields.</p><a href="/help/#extension">Extension instructions</a></section></div></>;
 }
 
@@ -265,17 +265,11 @@ export default function OneTapPage() {
   },[connected]);
   if(invite) return <Profile invite={invite}/>;
   if(connected && !setupReady() && readLocal('oneTapAuto',{})?.on!==true) return <Profile/>;
-  return <div className="wrap ck-page ot-page"><div className="ck-title"><h1>1-tap Apply</h1></div>
-    {connected ? <Workspace/> : <section className="ck-panel">
-      <h2><Smartphone size={18}/> Apply directly from Jobs</h2>
-      {ownerSignIn ? <>
-        <p>Verify the owner once in Profile, then choose your resume and answers. You can browse and prepare applications without signing in.</p>
-        <a className="primary" href="/profile/#owner">Open Profile</a>
-      </> : <>
-        <p>Automatic submission is private to the site owner. Open your private invitation to save your profile on this browser.</p>
-        <a className="primary" href="/jobs/">Browse jobs</a>
-      </>}
-      <p>Already connected elsewhere? On that device, go to <b>1-tap Apply → Settings → Another device → Create link</b> and open the link here within 10 minutes.</p>
+  return <div className="wrap ck-page ot-page"><div className="ck-title"><h1>Apply</h1></div>
+    {connected ? <Workspace/> : ownerSignIn ? <OwnerAccess/> : <section className="ck-panel">
+      <h2>Apply on the employer’s site</h2>
+      <p>Owner sign-in is unavailable on this browser. Choose <b>Open form</b> on a direct listing and submit there. You can still save your resume in Profile.</p>
+      <a className="primary" href="/jobs/">Browse jobs</a>
     </section>}
   </div>;
 }

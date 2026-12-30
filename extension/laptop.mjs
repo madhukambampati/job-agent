@@ -23,9 +23,9 @@ const schedule = () => chrome.alarms.create(alarm,{delayInMinutes:0.5,periodInMi
 // A pasted device link, or its code.
 export async function connect(link) {
   const value = link.trim(), url = URL.canParse(value) ? new URL(value) : null;
-  if (url && (url.origin !== siteOrigin || url.pathname !== '/one-tap/')) throw new Error('Paste the link you created on your 1-tap page.');
+  if (url && (url.origin !== siteOrigin || url.pathname !== '/one-tap/')) throw new Error('Paste the link you created on your Apply page.');
   const code = url ? url.hash.slice(1) : value;
-  if (!/^[\w-]{16,64}$/.test(code)) throw new Error('Paste the link you created on your 1-tap page.');
+  if (!/^[\w-]{16,64}$/.test(code)) throw new Error('Paste the link you created on your Apply page.');
   const {key} = await call('POST','pair',{code});
   if (!/^[\w-]{43}$/.test(key ?? '')) throw new Error('The private service is unavailable.');
   await local.set({laptop:{on:true,key}});

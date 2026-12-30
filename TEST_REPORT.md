@@ -1,4 +1,27 @@
-# AspirantsForYou · Owner 1-tap Apply
+# AspirantsForYou · Owner Apply
+
+## 0.6.32 · One-time sign-in and single Profile save
+
+Local checks on December 30, 2026. The OAuth provider, job feed, employer form and candidate details were synthetic. The optional verification build used a separate output directory. No live credentials, owner browser or employer submission were used.
+
+| ID | Setup and steps | Expected and observed | Evidence |
+| --- | --- | --- | --- |
+| OWNER-01 | Visit a forged return URL, try the wrong GitHub identity, then sign in from Apply in a clean browser. | Passed. Only the configured identity obtained access. No private code prompt, device invitation, automatic submission or scheduled activation. | `scripts/owner-login-smoke.mjs` |
+| OWNER-02 | Delay PDF parsing and edit email during loading. Block the new tab, then permit it and verify. | Passed. Sign-in and Save waited for parsing. The edit and original survived. The GitHub tab had no opener. No candidate information was added to sign-in requests. | `scripts/owner-login-smoke.mjs` |
+| OWNER-03 | Approve a file, attempt an invalid replacement, review the still-selected name and approve again. Save the profile, then tap one Greenhouse card and leave the site. | Passed. Replacement reset the checkbox. The default and attachment were saved together. One synthetic form received the exact original. Tracker showed Applied after confirmation. Profile fit at 390 and 1320 CSS pixels. | `scripts/owner-login-smoke.mjs` |
+| OWNER-04 | Stage identical versions and different versions with the same name. Check the 20-resume limit. | Passed. The helper staged the right version without changing persistent storage. | `scripts/resume-choice.test.mjs`, all 525 Node tests passed, zero skipped |
+| OWNER-05 | Sign in with a temporary upload. Choose Save details only. | Passed. The page says the resume remains temporary. No attachment, Apply authorization or queue record was stored. The same file could then be approved. | `scripts/owner-login-smoke.mjs` |
+| UI-01 | Load a controlled job feed on the home page, Jobs in Canada, a selected role, dark theme and Profile. Check 320 to 1376 CSS pixels. | Passed in Chromium. Nine screenshots had no horizontal overflow and no unexpected network destinations. At 390 × 844 the verified owner saw Apply on the first synthetic Greenhouse card above the bottom navigation. | Local layout checks and optional `ONE_TAP_SHOTS` captures |
+| UI-02 | Edit Tracker records and check list, board, calendar, restore, documents and duplicate handling. | Passed. Historic method strings still render as Apply. | `scripts/tracker-smoke.mjs`, `scripts/one-tap.test.mjs` |
+| EXT-01 | Load the paired extension in a clean test profile and run simulated Lever and Workday forms. | Passed with Playwright's Chrome for Testing. System Chromium timed out waiting for the extension worker on two attempts. Browser package changed for the rerun. | `scripts/laptop-smoke.mjs` |
+| UI-03 | Enter Jobs as visitor, then as an owner using controlled Greenhouse and Ashby forms. Check explicit tap, delay, cancellation, duplicate protection, missing answers, tabs, limits and history. | Passed. A queued job did not count as Applied. Employer questions stopped completion. Other portals kept manual links. | `scripts/one-tap-smoke.mjs` |
+| UI-04 | Open first-run steps on a phone, restore filters, inspect a job, use direct links, drop the connection and refresh. | Passed. Local preferences, empty states, stale warnings, SDET query, employer destinations and data deletion remained intact. | `scripts/workspace-smoke.mjs`, `scripts/direct-smoke.mjs`, `scripts/updates-smoke.mjs` |
+| UI-05 | Select QA on a 390 px screen. Check the label against its available width, filter, sort and exercise a 429 response. | Passed after fixing clipped role text by expanding selected filters onto two rows. The width assertion is unchanged. | `scripts/round-five-smoke.mjs` |
+| UI-06 | Save contact details while the resume is temporary, save the resume explicitly and switch profiles. | Passed. Updated the previous generic success selector to require the more precise temporary-file notice. Persistence checks were retained. | `scripts/profile-smoke.mjs` |
+| UI-07 | Audit touch layouts at 320, 390 and 768 CSS pixels and the feed disclosure, filters, detail and preparation sheet. | Passed on final build. 2,355 target checks and zero issues detected. | `scripts/touch-smoke.mjs` |
+| OWNER-LIVE | Verify the OAuth grant on the actual owner’s browser with production configuration. | Blocked on GitHub and Cloudflare admin access. No production push or deployment. | OWNER_SIGN_IN.md |
+
+Type check and the regular static build passed, including extension checksum and asset budgets. Production-mode compilation with the optional verification flag also passed locally. Vite reports large chunks, including the lazy-loaded document libraries. These are ten targeted browser workflows. The full repository browser suite, physical devices, live OAuth and a real employer submission were outside this run.
 
 ## 0.6.31 · Application actions · local only
 

@@ -1,10 +1,10 @@
 import React,{useState} from 'react';
 import {CopyCheck,FileUp} from 'lucide-react';
-import {forgetPast,importPast,pastId,pastJobs} from './lib/one-tap.mjs';
+import {applyLabel,forgetPast,importPast,pastId,pastJobs} from './lib/one-tap.mjs';
 
 export function AlreadyApplied({changed}) {
   const [query,setQuery]=useState(''); const [message,setMessage]=useState(''); const [busy,setBusy]=useState(false); const [sure,setSure]=useState(false);
-  const rows=pastJobs(), sources=Object.entries(rows.reduce((all,row)=>({...all,[row.source]:(all[row.source]??0)+1}),{} as Record<string,number>));
+  const rows=pastJobs(), sources=Object.entries(rows.reduce((all,row)=>({...all,[applyLabel(row.source)]:(all[applyLabel(row.source)]??0)+1}),{} as Record<string,number>));
   const words=query.trim().toLowerCase(), found=words?rows.filter(row=>(row.company+' '+row.title+' '+row.key).toLowerCase().includes(words)):[];
   const act=async work=>{setBusy(true);setMessage('');try{setMessage(await work()??'');changed();}catch(reason){setMessage(reason.message);}finally{setBusy(false);}};
   const load=<>
@@ -17,13 +17,13 @@ export function AlreadyApplied({changed}) {
     <p>The first row needs the names company, title, url, date and source.</p>
   </>;
   return <section className="ck-panel ot-list ot-history" id="applied"><h2><CopyCheck size={18}/>Already applied ({rows.length})</h2>
-    <p>1-tap and Auto-apply skip these jobs, so no employer gets the same application twice.</p>
+    <p>Apply and Auto-apply skip jobs on this list to prevent duplicate applications.</p>
     {!!sources.length&&<p>{sources.map(([name,count])=>name+' '+count).join(' · ')}</p>}
     {!rows.length&&load}
     <p role="status">{message}</p>
     {!!rows.length&&<><label>Search the list<input type="search" value={query} maxLength={120} placeholder="Company or job title" onChange={event=>setQuery(event.target.value)}/></label>
       {words&&!found.length&&<p>No match.</p>}
-      {found.slice(0,20).map(row=><article key={pastId(row)}><strong>{row.title||'Job without a title'}</strong><span>{[row.company,row.source,row.date].filter(Boolean).join(' · ')}</span>
+      {found.slice(0,20).map(row=><article key={pastId(row)}><strong>{row.title||'Job without a title'}</strong><span>{[row.company,applyLabel(row.source),row.date].filter(Boolean).join(' · ')}</span>
         <div className="actions"><button disabled={busy} onClick={()=>void act(async()=>{await forgetPast(row);return 'Removed. This job can be applied to again.';})}>Remove from list</button></div></article>)}
       {found.length>20&&<p>Showing 20 of {found.length}.</p>}
       <details className="ot-details"><summary>Import or clear the list</summary>{load}

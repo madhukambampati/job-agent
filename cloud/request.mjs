@@ -64,7 +64,7 @@ export function validateRequest(input) {
   const fail = message => { throw new Error(message); };
   if (!only(input,['url','title','company','canada','person','facts','answers','resume','again']) || ![undefined,true].includes(input.again)) fail('Invalid request.');
   const target = applyTarget(input.url);
-  if (!target) fail('One-tap Apply supports direct Greenhouse, Ashby, Lever and Workday jobs.');
+  if (!target) fail('Choose a direct Greenhouse, Ashby, Lever or Workday job link.');
   if (!line(input.title,240) || !input.title.trim() || !line(input.company,240) || typeof input.canada !== 'boolean') fail('Invalid job details.');
   const {person,facts,answers,resume} = input;
   if (!only(person,personKeys) || Object.values(person).some(value => !line(value,240))) fail('Check your contact details.');

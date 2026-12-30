@@ -2,6 +2,18 @@
 
 ## Current phase
 
+December 30, 2026 · 0.6.32 on `careerkit/migration` · local candidate. The last verified production revision is 0.6.31 at `9e4e286`.
+
+- The job action and navigation now say Apply. Existing addresses and records are preserved. The refreshed Jobs screen has a local SVG illustration, compact phone filters and a desktop split view. Profile leads with the original resume, required contact info and permission to submit. Saving only contact details explicitly leaves an unapproved original temporary.
+- A configured owner can enter GitHub sign-in from Apply or Profile. Eligible job cards can remember a validated job for review after sign-in. Visitors continue to use Open form and local tools without signing in.
+- A profile draft and the original upload stay in their tab across verification. A verified owner can save the default text and approved original with one save. The employer only receives an application after an explicit tap for an eligible job. Scheduled Auto-apply is unchanged.
+- The browser must remain open until the service accepts the job. The Worker can finish afterward. Employer human checks and missing answers still require attention. A saved text-only resume from an earlier visit cannot replace the original attachment.
+- Production activation remains blocked on access to the Cloudflare and GitHub account settings for the dedicated OAuth App, Worker secrets and production build flag. See OWNER_SIGN_IN.md. Verify the real sign-in on the owner’s device after configuration. No new service or spending, real application, production push, deployment or Auto-apply activation in this change.
+- Passed locally on December 30: type check, normal build with extension verification and static budgets, alternate sign-in build, all 525 unit tests, ten targeted browser workflows, nine layout checks and 2,355 touch target checks. The QA label clipping regression is fixed. The extension workflow passed in Chrome for Testing after system Chromium timed out starting the service worker. See TEST_REPORT.md for scope and provider limitations.
+- Next release task after provider configuration and owner permission for one push is to fetch and merge the migration branch, rerun affected checks, push normally and verify the deployed sign-in without applying.
+
+## Previous phase
+
 December 30, 2026 · 0.6.31 on `careerkit/migration` · local changes only. The last deployed revision checked was 0.6.30 at `0514a4a`.
 
 - The job card now offers the actual next action. The paired owner's approved Greenhouse and Ashby routes come first on Recommended, then direct destinations within the freshness group. A public visitor can reach an employer form without making a document pack. The same decisions apply to Saved and the recent-job list in Apply.

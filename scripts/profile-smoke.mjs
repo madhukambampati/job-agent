@@ -135,7 +135,7 @@ try {
   assert.equal(await stored('profile'),null);
   await page.getByRole('textbox',{name:'Screening answers',exact:true}).fill('Preferred shift? | Morning');
   await button('Save profile').click();
-  await page.getByText(/Profile saved/).waitFor();
+  await page.getByText('Profile details saved. Your resume is still temporary in this tab.',{exact:true}).waitFor();
   assert.equal((await stored('profile')).email,email);
   assert.equal((await stored('jobPreferences')).role,'qa');
   assert.equal((await stored('profile')).employment,undefined);

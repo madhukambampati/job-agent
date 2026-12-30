@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Columns3, Copy, Download, List, MapPin, Pencil, Plus, Search, X } from 'lucide-react';
 import { csvCell, download, readLocal, saveLocal } from './lib/local.mjs';
 import { Brand } from './brand';
-import { groupOf } from './lib/one-tap.mjs';
+import { applyLabel,groupOf } from './lib/one-tap.mjs';
 import { useTapResults } from './use-tap-results';
 import { upcomingEvents } from './lib/insights.mjs';
 import { safeHttps } from './lib/jobs.mjs';
@@ -405,7 +405,7 @@ export default function Tracker() {
         max={date ? lastTrackerDate : name === 'score' ? 100 : undefined}
         step={name === 'score' ? 'any' : undefined} required={name === 'title' || name === 'company'}
         onInvalid={e => { const details = e.currentTarget.closest('details'); if (details) details.open = true; }}
-        value={name === 'resume' && draft.resume && draft.resume === editing?.resume ? resumeLabel(draft.resume) : draft[name]}
+        value={name === 'method' ? applyLabel(draft.method) : name === 'resume' && draft.resume && draft.resume === editing?.resume ? resumeLabel(draft.resume) : draft[name]}
         maxLength={name === 'url' ? applicationUrlLimit : 400} onChange={e => update(e.target.value)}/>}
     </label>;
   }
@@ -422,9 +422,9 @@ export default function Tracker() {
       <p>{next ? <><CalendarDays size={21}/> Next {next.kind.toLowerCase()} · {next.item.company} · {shortDate(next.date)}</>
         : <>{records.length} {records.length === 1 ? 'application' : 'applications'} · Saved in this browser</>}</p>
     </div>
-    {results.error ? <p className="notice" role="status">Couldn’t check 1-tap applications. <button onClick={results.again}>Check status</button></p>
+    {results.error ? <p className="notice" role="status">Couldn’t check application status. <button onClick={results.again}>Check status</button></p>
       : !!(progress||needs||failed) && <div className="actions notice" role="status">
-        <strong>1-tap Apply</strong>
+        <strong>Apply</strong>
         {!!progress&&<a href="/one-tap/#progress">{progress} in progress</a>}
         {!!needs&&<a href="/one-tap/#needs">{needs} {needs===1?'needs':'need'} your attention</a>}
         {!!failed&&<a href="/one-tap/#failed">{failed} failed</a>}
@@ -473,7 +473,7 @@ export default function Tracker() {
       <small>Reminders appear while the tracker is open.</small>
     </div>}
     <details className="tr-files"><summary>Backup and import</summary><div className="tr-actions">
-        <button onClick={() => download('aspirantsforyou-applications.csv', [trackerFields.join(','), ...records.map(item => trackerFields.map(field => csvCell(field === 'resume' && item.resume ? resumeLabel(item.resume) : item[field])).join(','))].join('\r\n'), 'text/csv')}>Export CSV</button>
+        <button onClick={() => download('aspirantsforyou-applications.csv', [trackerFields.join(','), ...records.map(item => trackerFields.map(field => csvCell(field === 'method' ? applyLabel(item.method) : field === 'resume' && item.resume ? resumeLabel(item.resume) : item[field])).join(','))].join('\r\n'), 'text/csv')}>Export CSV</button>
         <button onClick={() => download('aspirantsforyou-applications.json', JSON.stringify({ version:1, records }, null, 2), 'application/json')}>Backup JSON</button>
         <label>Restore JSON<input type="file" accept=".json" onChange={async event => {
           const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;

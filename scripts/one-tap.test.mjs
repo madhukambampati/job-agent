@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {saveLocal} from '../web/lib/local.mjs';
-import {apply,manualForm,oneTapJob,readSetup,requestFor,saveAnswers,setupReady} from '../web/lib/one-tap.mjs';
+import {apply,applyLabel,manualForm,oneTapJob,readSetup,requestFor,saveAnswers,setupReady} from '../web/lib/one-tap.mjs';
 import {ashby,greenhouse,person,resume} from './cloud-fixtures.mjs';
 
 function device(t) {
@@ -157,4 +157,11 @@ test('an interrupted setup change cannot silently send a new file under the old 
   assert.equal(setupReady(),true);
   assert.equal(saveSetup(resume,{...setup,approved:false}),true);
   assert.equal(setupReady(),false);
+});
+
+test('Apply has one display label for earlier history and tracker records',()=>{
+  assert.equal(applyLabel('1-tap Apply'),'Apply');
+  assert.equal(applyLabel('One-tap Apply'),'Apply');
+  for(const source of ['Apply','Auto-apply','Tracker','Imported','',undefined])
+    assert.equal(applyLabel(source),source);
 });

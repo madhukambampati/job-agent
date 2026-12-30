@@ -124,8 +124,8 @@ export default function Dashboard() {
     <section className="sky-banner ck-welcome">
       <h1>{firstName ? <>{greeting}, <em>{firstName}.</em></> : <>Your <em>dashboard.</em></>}</h1>
       {paired ? <>
-        <p>Choose 1-tap Apply for supported Greenhouse and Ashby jobs. Other forms need your review.</p>
-        <a href="/one-tap/" className="primary">See 1-tap jobs <ArrowRight size={19}/></a>
+        <p>Choose Apply for supported Greenhouse and Ashby jobs. Other forms need your review.</p>
+        <a href="/one-tap/" className="primary">View jobs <ArrowRight size={19}/></a>
       </> : a.review ? <>
         <p>{a.review===1 ? 'One application is' : a.review+' applications are'} ready for your review.</p>
         <a href="/application-tracker/#review" className="primary">Review {a.review===1?'application':'applications'} <ArrowRight size={19}/></a>

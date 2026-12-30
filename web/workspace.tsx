@@ -105,7 +105,7 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
     {theme==='light'?<Moon size={21}/>:<Sun size={21}/>}</button>;
   const paired=React.useSyncExternalStore(watchDevice,oneTapKey);
   const links=<nav aria-label="Workspace">
-    {paired && <a href="/one-tap/" title="1-tap Apply" aria-label="1-tap Apply" aria-current={current==='/one-tap'?'page':undefined}><Zap size={21}/><span>1-tap Apply</span></a>}
+    {paired && <a href="/one-tap/" title="Apply" aria-label="Apply" aria-current={current==='/one-tap'?'page':undefined}><Zap size={21}/><span>Apply</span></a>}
     {tools.map(([href,label,Icon],i)=>paired&&href==='/autopilot'?null:<React.Fragment key={href}>
       {i===4 && <span aria-hidden="true" className="rail-title">Career tools</span>}
       <a href={href==='/application-tracker'?href+'/#board':href+'/'} title={label} aria-label={label} aria-current={current===href?'page':undefined}><Icon size={21}/><span>{i===6?'Interview Prep':label}</span></a>
@@ -113,7 +113,7 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
     <PlanningLinks/>
   </nav>;
   const destinations=[
-    ['Jobs','/jobs',Search],['Saved','/jobs/#saved',Bookmark],paired?['1-tap','/one-tap',Zap] as const:['Apply','/apply',Zap] as const,
+    ['Jobs','/jobs',Search],['Saved','/jobs/#saved',Bookmark],['Apply',paired?'/one-tap':'/apply',Zap],
     ['Tracker','/application-tracker',Columns3],['Profile','/profile',UserRound],
   ] as const;
   if(small) return <header className="site-header"><div className="wrap header small-top">
@@ -140,7 +140,7 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
         return <a key={href} href={i===1?href:href+'/'} aria-current={selected?'page':undefined} onClick={e=>{
           if(i>1||!showJobs||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
           e.preventDefault();showJobs(i===1);
-        }}>{i===2 && paired?'1-tap Apply':label}</a>;
+        }}>{label}</a>;
       })}
       <NavDisclosure label="More tools" trigger={<>More tools <ChevronDown size={16}/></>}
         active={[...documents,tools[0],tools[2],tools[8]].some(([url])=>current===url)}>

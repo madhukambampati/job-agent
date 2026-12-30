@@ -239,7 +239,7 @@ try {
     await upload('Restore JSON',{version:1,records:[{...ready,source:'Pinpoint',url:destination,pack:{...pack,sourceUrl:destination}}]});
     assert.equal(await row.getByRole('link',{name:label,exact:true}).getAttribute('href'),destination);
     assert.match(await row.innerText(),/Finish on Pinpoint/);
-    assert.equal(await row.getByText('1-tap Apply').count(),0);
+    assert.equal(await row.getByRole('button',{name:'Apply',exact:true}).count(),0);
   }
   const boardUrl='https://himalayas.app/companies/synthetic/jobs/example';
   confirm();

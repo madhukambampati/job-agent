@@ -1,14 +1,30 @@
-/* Jobs uses one ranked list. The first result has a larger preview. */
-:root:not([data-theme=dark]):has(.search-banner){--base:#fffcf7;--ink:#0a1234;--line:#d9dbe5;--cta:#073bea;--accent:#0632ce}
-.flight-title{position:relative;padding:clamp(20px,2.35vw,40px) 0 clamp(16px,1.7vw,28px)}
-.flight-title::after{content:'';position:absolute;inset:5% 3% 5% auto;width:43%;background:url(./assets/flight-trail.svg) right center/contain no-repeat;pointer-events:none}
-[data-theme=dark] .flight-title::after{filter:brightness(1.5) saturate(.78)}
-.flight-title>span{display:flex;align-items:center;gap:9px;text-transform:uppercase;letter-spacing:.045em;color:var(--accent);font-weight:710;font-size:clamp(.78rem,1.05vw,1.04rem)}
-.flight-title>span svg{fill:currentColor}
-.flight-title h1{font-size:clamp(2.6rem,5.18vw,5.2rem);letter-spacing:-.064em;line-height:1.09;margin:6px 0 0;font-weight:780;max-width:65%;text-wrap:balance;overflow-wrap:anywhere}
-.flight-title em{font:italic 1.14em/.92 Georgia,'Times New Roman',serif;color:var(--banner-accent);letter-spacing:-.055em}
-.search-banner .search{border-radius:16px;box-shadow:0 2px 4px #18224606;border:1px solid color-mix(in srgb,var(--muted) 56%,var(--line))}
-.search-banner .search .primary{font-size:1rem;border-radius:10px;font-weight:660}
+/* The open sky and folded plane are a single local, scalable illustration. */
+.search-banner{
+  --horizon:#e4f0ff;--fade:rgba(228,240,255,0);
+  position:relative;isolation:isolate;overflow:hidden;border-radius:22px;
+  margin-block:22px 16px;padding:clamp(24px,2.4vw,36px);
+  background:var(--horizon);box-shadow:inset 0 0 0 1px #426ccb13
+}
+.search-banner::before{
+  content:'';position:absolute;inset:0 0 0 18%;z-index:-1;
+  background:linear-gradient(90deg,var(--horizon),var(--fade) 65%),url('./assets/horizon.svg?inline') right top/100% 100% no-repeat
+}
+[data-theme=dark] .search-banner{--horizon:#112855;--fade:rgba(17,40,85,0)}
+[data-theme=dark] .search-banner::before{opacity:.67}
+.flight-title{position:relative;margin-bottom:clamp(17px,1.7vw,26px)}
+.flight-title h1{font-size:clamp(2.4rem,3.5vw,3.55rem);letter-spacing:-.055em;line-height:1.14;margin:0;font-weight:770;max-width:68%;text-wrap:balance;overflow-wrap:anywhere}
+.flight-title em{font:italic 1.1em/.95 Georgia,serif;color:var(--banner-accent);letter-spacing:-.055em}
+.search-banner .search{max-width:1100px;border-radius:14px;box-shadow:0 5px 20px #193c7821,0 1px 3px #18397615;border:1px solid var(--line)}
+.search-banner .search .primary{font-weight:650;border-radius:10px}
+.results .first-steps{margin:0 0 10px;border-radius:14px}
+.results .search-guidance{margin-block:2px 6px}
+@media(max-width:820px){
+ .wrap.search-banner{margin-block:12px;padding:18px 12px 12px;border-radius:16px}
+ .search-banner::before{inset:0 0 0 9%;background-size:100% 100%,100% 100%}
+ .flight-title{margin:0 0 14px 4px}
+ .flight-title h1{font-size:clamp(1.55rem,5.95vw,2.4rem);max-width:74%}
+ .search-banner .search .primary{font-size:0}
+}
 .filter-bar{flex-wrap:wrap;flex:auto}
 @media(min-width:821px){
  .search-banner .search{grid-template-columns:minmax(0,1.5fr) minmax(156px,1fr) minmax(138px,.84fr) auto auto;padding:8px;gap:0}
@@ -42,10 +58,6 @@
  .flight-tools .feed-title{font-size:.78rem}
  .flight-tools .feed-title button{padding-inline:4px}
  .flight-tools .feed-sources{overflow:auto}
- .job-list .results-heading{margin:clamp(19px,2vw,33px) 0 0}
- .job-list .switches button[aria-pressed=true],.job-list .switches a[aria-current]{font-size:clamp(1.23rem,1.7vw,1.7rem);font-weight:760;letter-spacing:-.035em;border-bottom-color:transparent}
- .job-list .switches :is(button,a){padding:6px 0}
- .job-list .switches h2{font-size:.95rem}
 }
 @media(min-width:821px) and (max-width:1180px){
  .flight-tools{justify-content:flex-start;gap:5px 15px}
@@ -85,150 +97,72 @@
 .job .job-menu[open] summary{position:absolute;right:var(--menu-offset,0);top:var(--menu-top,17px)}
 .job .job-menu[open] button{min-height:34px}
 .job .job-menu[open] .ck-choices{margin-top:4px}
-.job-list>.listing-row{
- grid-template-columns:48px minmax(0,1.22fr) minmax(0,1fr) minmax(0,.5fr) minmax(104px,.55fr) var(--hit) var(--hit) auto;
- grid-template-areas:"logo role facts score date save menu actions" ". signal signal signal signal signal signal signal";
- padding:17px 3px;gap:4px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;
+.job-list{gap:14px}
+.job-list>:not(.job){grid-column:1/-1}
+@media(min-width:980px){
+ .job-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+ .job-layout:has(.detail.visible){grid-template-columns:minmax(0, .93fr) minmax(0,1.25fr);gap:20px}
+ .job-layout:has(.detail.visible) .job-list{grid-template-columns:minmax(0,1fr)}
+ .job-layout .detail.visible{grid-column:2;position:sticky;top:14px;max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}
 }
-.job-list>.listing-row:hover,.job-list>.listing-row.current{background:color-mix(in srgb,var(--soft) 55%,transparent)}
-.listing-row .job-title{font-size:clamp(1rem,1.27vw,1.25rem)}
-.listing-row .job-meta{font-size:.88rem}
-.listing-row .company-icon{width:45px;height:45px}
-.listing-row .job-foot .apply-card{background:transparent;color:var(--accent)}
-.listing-row .job-foot .apply-card:hover{background:var(--soft)}
-.listing-row .job-menu[open] summary{position:static;float:right}
-.listing-row:has(.job-menu[open]) .job-menu{border:1px solid var(--line)}
-.spotlight{
- --mint:#a9f8d4;--haze:#d0dcff;--pad:clamp(23px,2.4vw,39px);
- --menu-offset:calc(var(--pad) + var(--hit) + 9px);--menu-top:var(--pad);
- grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto var(--hit) var(--hit);
- grid-template-areas:"logo role role score menu save" "logo facts facts score menu save" "evidence evidence evidence evidence evidence evidence" "actions actions actions actions actions actions" "signal signal signal date date date";
- gap:5px 14px;padding:var(--pad) var(--pad) 16px;color:#fff;border:0;border-radius:clamp(17px,1.7vw,26px);
- background: url(./assets/contours.svg) right 14% top/52% auto no-repeat,linear-gradient(109deg,#112460,#08174d 62%,#102065);
+.job-layout .detail.visible{border-radius:18px;box-shadow:0 6px 24px #203a680a}
+.job-list>.job{
+  --hit:40px;--pad:clamp(17px,1.55vw,24px);--menu-top:var(--pad);--menu-offset:calc(var(--pad) + var(--hit));
+  grid-template-columns:46px minmax(0,1fr) minmax(0,1fr) var(--hit) var(--hit);
+  grid-template-areas:"logo role role menu save" "facts facts facts facts facts" "score date date date date"
+    "evidence evidence evidence evidence evidence" "signal signal signal signal signal" "actions actions actions actions actions";
+  grid-template-rows:auto auto auto auto 1fr auto;align-items:start;
+  padding:var(--pad);gap:0;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);
+  box-shadow:0 2px 4px #162f5405,0 6px 20px #162f5404
 }
-.spotlight .company-icon{height:clamp(58px,5vw,80px);width:clamp(58px,5vw,80px);border-radius:17px;font-size:1.65rem;background:#fff;color:var(--badge)}
-.spotlight .job-title{line-height:1.09;letter-spacing:-.047em;color:white;font-size:clamp(1.65rem,2.75vw,2.95rem);font-weight:760}
-.spotlight .job-body{align-self:end}
-.spotlight .job-body .company{font-size:clamp(.97rem,1.25vw,1.25rem);margin-top:6px;color:white}
-.spotlight .job-facts{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;align-self:start}
-.spotlight .job-meta{color:var(--haze);font-size:.95rem}
-.spotlight .job-facts p{margin:0;color:var(--mint)}
-.spotlight .job-estimate{
- background:none;color:var(--mint);font-weight:750;font-size:clamp(2.2rem,3.5vw,3.7rem);line-height:1.08;
- flex-direction:column;letter-spacing:-.05em;align-items:flex-end;padding:0 22px 0 4px;border-radius:0;border-right:1px solid #ffffff48
-}
-.spotlight .job-estimate span:last-child{font-size:.97rem;color:white;letter-spacing:normal;font-weight:500;margin-top:4px}
-.spotlight .save,.spotlight .job-menu summary,.spotlight .job-menu[open] summary,.spotlight .save[aria-pressed=true] svg{color:white}
-.spotlight .save,.spotlight .job-menu:not([open]){align-self:start}
-.spotlight .save svg{width:24px;height:24px}
-.spotlight .save[aria-pressed=true] svg{fill:white}
-.spotlight :is(.save,.job-menu summary):hover,.spotlight .job-menu[open] summary{background:#ffffff22;color:white}
-.spotlight :is(button,a,summary):focus-visible{outline-color:#ffce7c}
-.flight-evidence{grid-area:evidence;display:flex;align-items:center;flex-wrap:wrap;margin:12px 0 6px;border-top:1px solid #ffffff48;padding-top:10px;gap:5px 22px}
-.flight-evidence>span,.inspect-role,.job-apply small{display:inline-flex;align-items:center;gap:7px}
-.flight-evidence>span{font-size:clamp(.9rem,1.15vw,1.16rem);font-weight:540}
-.flight-evidence>span svg{color:var(--mint);stroke-width:3}
-.flight-evidence .to-review,.flight-evidence .to-review svg{color:#ffcf86}
-.inspect-role,.match-why summary{color:#fff;text-underline-offset:4px;text-decoration:underline;font-size:.96rem;font-weight:550;padding:4px 0;min-height:32px;list-style:none}
+.job-list>.job:hover,.job-list>.job:focus-within{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.job-list>.job.current{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.job .job-body{padding-left:13px;align-self:center}
+.job .company-icon{height:46px;width:46px;border-radius:13px;font-size:1.12rem}
+.job .job-title{font-size:clamp(1.06rem,1.38vw,1.3rem);font-weight:710;line-height:1.27;letter-spacing:-.028em;color:var(--ink)}
+.job .job-facts{margin-top:12px}
+.job .job-meta{font-size:.87rem;gap:6px 14px;line-height:1.5}
+.job .job-facts .salary{margin:7px 0 0;font-weight:640;font-size:.93rem;color:var(--ink)}
+.job .job-date{flex-wrap:wrap;flex-direction:row;gap:3px 10px;align-items:center;justify-content:flex-end;align-self:center;margin-top:6px}
+.job:not(:has(.job-estimate)) .job-date{grid-column:1/-1;justify-content:start}
+.job .job-estimate{grid-column:1/3;justify-self:start;margin-top:6px;font-size:.83rem;align-self:center;white-space:normal}
+.job:has(.job-estimate) .job-date{grid-column:3/-1;max-width:100%;min-width:0}
+.job .ck-signal{align-self:start;gap:6px 14px}
+.job .ck-signal:not(:empty){margin-top:8px}
+.flight-evidence{grid-area:evidence;display:flex;align-items:center;flex-wrap:wrap;margin-top:8px;gap:2px 14px;color:var(--muted)}
+.flight-evidence>span,.inspect-role{display:inline-flex;align-items:center;gap:5px;font-size:.82rem;line-height:1.4}
+.flight-evidence>span svg{color:var(--success);flex:none}
+.flight-evidence .to-review,.flight-evidence .to-review svg{color:#904317}
+[data-theme=dark] .flight-evidence .to-review,[data-theme=dark] .flight-evidence .to-review svg{color:#ffc78b}
+.inspect-role,.match-why summary{color:var(--accent);font-size:.84rem;font-weight:620;padding:5px 0;min-height:32px}
 .inspect-role{background:none;border:none}
-.flight-evidence>span+:is(button,details){margin-left:auto}
-.match-why[open]{flex:1 0 100%;background:#ffffff10;border-radius:10px;padding:12px 16px;font-size:.9rem}
-.match-why p{margin:6px 0}
-.spotlight .job-foot{justify-content:space-between;padding-top:4px;flex-wrap:nowrap;gap:4%}
-.spotlight .job-apply{margin-left:auto;min-width:24%;justify-content:center;flex-direction:column}
-.spotlight .job-apply:has(.one-tap,.one-tap-state){flex-direction:row;flex-wrap:wrap;justify-content:flex-start;margin:0 auto 0 0}
-.spotlight .job-apply .apply-card{background:white;color:#052fca;font-size:clamp(.96rem,1.28vw,1.3rem);min-height:48px;width:100%;padding-inline:19px;border-radius:10px}
-.spotlight .job-apply .apply-card:hover{background:#e5edff;color:#0724a3}
-.spotlight .job-apply small{font-size:.82rem;color:var(--haze);text-align:center}
-.spotlight .job-date,.spotlight .ck-signal{color:var(--haze);font-size:.79rem;margin-top:6px}
-.spotlight .job-date{flex-direction:row;align-items:center;justify-content:flex-end;flex-wrap:wrap}
-.spotlight :is(.job-date,.ck-signal,.one-tap-state) a,.spotlight .open-form{color:white}
-.spotlight .job-menu[open]{color:var(--ink)}
-@media(max-width:1080px),(pointer:coarse){
- .job{--hit:44px}
- .job .job-apply :is(.apply-card,.review-card){height:44px;min-height:44px}
- .job-list>.listing-row{grid-template-columns:44px minmax(0,1fr) auto auto var(--hit) var(--hit);grid-template-areas:"logo role score date save menu" ". facts facts facts actions actions" ". signal signal signal signal signal";gap:4px 8px}
- .job-date a{align-items:center}
+.match-why[open]{flex:1 0 100%;background:var(--soft);border-radius:10px;padding:10px 14px;font-size:.88rem}
+.match-why p{margin:7px 0}
+.job .job-foot{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;width:100%}
+.job .job-apply{width:100%;justify-content:start}
+.job .job-apply .decision-action{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;text-align:left}
+.job .job-apply .decision-action small{font-size:.78rem;flex:1 1 12rem;max-width:none;text-align:left;line-height:1.4}
+.job .job-foot .job-apply .decision-action :is(.apply-card,.one-tap){min-width:116px;min-height:44px;height:auto;margin:0;padding:8px 16px;border-radius:10px;font-size:.91rem;font-weight:650;width:auto;justify-content:center}
+.job .job-foot .job-apply .decision-action .open-form{background:var(--soft);color:var(--accent);border:1px solid transparent}
+.job .job-foot .job-apply .decision-action .open-form:hover{border-color:var(--accent)}
+.job .job-menu[open]{border:1px solid var(--line)}
+@media(max-width:820px),(pointer:coarse){
+ .job-list>.job{--hit:44px}
+ .job .job-date a,.inspect-role{min-height:36px}
 }
-@media(max-width:820px){
- .flight-title{padding:20px 0 14px}
- .flight-title h1{max-width:76%;font-size:clamp(1.92rem,7.75vw,3.5rem)}
- .flight-title>span{font-size:.72rem;gap:5px}
- .flight-title>span svg{height:14px;width:14px}
- .flight-title::after{width:32%;right:0;top:5%;bottom:8%}
- .search-banner .search{border-radius:12px;border-color:var(--line)}
- .search-banner .search .primary{font-size:0}
- .job-list{gap:0}
- .job{gap:5px 9px;--hit:44px}
- .job-list>.listing-row,.job-list>.spotlight{
-   grid-template-columns:38px minmax(0,1fr) auto var(--hit) var(--hit);
-   grid-template-areas:"logo role role menu save" "facts facts facts facts facts" "score score date date date" "signal signal signal signal signal" "actions actions actions actions actions";
-   gap:3px 0;
- }
- .job-list>.listing-row{padding:16px 2px}
- .listing-row .job-body{margin-left:8px}
- .job .job-menu:not([open]),.job .save{align-self:start}
- .job .job-menu[open] summary,.job .save,.job .job-menu:not([open]) summary{margin-top:0}
- .job .job-meta,.job .salary{font-size:.83rem;gap:5px 10px}
- .job .company{font-size:.89rem}
- .job .job-foot{flex-wrap:wrap;justify-content:stretch}
- .listing-row .job-foot{grid-column:1/-1;justify-content:flex-end}
- .listing-row .job-apply{margin-top:4px}
- .listing-row .job-apply .apply-card{background:var(--soft)}
- .job .job-date{flex-direction:row;align-items:center;flex-wrap:wrap;justify-content:end;font-size:.77rem}
- .job .job-date a{font-size:.77rem}
- .job .job-estimate{font-size:.82rem;justify-self:start}
- .job .company-icon{width:38px;height:38px;font-size:1rem;border-radius:10px;align-self:start}
- .job .job-body{padding-right:4px}
- .job .job-title{text-align:left;font-size:1rem}
- .job .job-facts{margin-top:6px}
- .job .ck-signal{font-size:.75rem}
- .job .job-menu[open]{padding:10px}
- .job-list>.spotlight{
-   --pad:18px;--menu-offset:calc(var(--pad) + var(--hit) - 10px);--menu-top:8px;
-   grid-template-columns:42px minmax(0,1fr) var(--hit) var(--hit);
-   grid-template-areas:"logo role menu save" "facts facts facts facts" "score score score score" "evidence evidence evidence evidence" "actions actions actions actions" "signal signal signal signal" "date date date date";
-   padding:var(--pad) var(--pad) 10px;background-size:85% auto,cover;
- }
- .spotlight .job-body{padding-left:8px}
- .spotlight .job-title{font-size:clamp(1.23rem,4.3vw,1.7rem);letter-spacing:-.04em;align-items:center;overflow-wrap:anywhere}
- .spotlight .job-body .company{font-size:.91rem;margin-top:0}
- .spotlight .job-menu:not([open]),.spotlight .save{transform:translate(10px,-10px)}
- .spotlight .job-estimate{padding:0;font-size:1.75rem;align-items:baseline;flex-direction:row;gap:9px;border:0;margin-top:8px}
- .spotlight .job-estimate span:last-child{font-size:.81rem}
- .flight-evidence{gap:6px 12px;padding:8px 0 0;margin:9px 0 2px}
- .flight-evidence>span,.inspect-role,.match-why summary{font-size:.85rem}
- .flight-evidence>span{max-width:100%}
- .flight-evidence>span+:is(button,details){margin-left:0}
- .flight-evidence>span:only-of-type:not(.to-review){flex:1;min-width:min(150px,100%)}
- .match-why summary{display:flex;align-items:center}
- .spotlight .job-foot{gap:10px}
- .spotlight .job-apply{width:100%;gap:6px;flex-direction:row}
- .spotlight .job-apply small{font-size:.77rem}
- .spotlight .job-date{justify-content:space-between;margin-top:0}
- .spotlight .job-apply:has(.one-tap,.one-tap-state){justify-content:center}
- .spotlight .ck-signal{margin-top:8px}
-}
-@media(max-width:520px){
- .flight-title::after{width:29%;top:5%;background-size:auto 52%;background-position:right center}
- .job-list>.listing-row{grid-template-areas:"logo role role menu save" "facts facts facts facts facts" "score score score score score" "signal signal signal signal signal" "date date date actions actions"}
- .listing-row .job-date{justify-content:flex-start;gap:0 10px}
- .listing-row .job-foot{grid-column:auto;grid-area:actions}
- .listing-row:has(.one-tap,.one-tap-state,.apply-card:not(.short-apply)){grid-template-areas:"logo role role menu save" "facts facts facts facts facts" "score score score score score" "signal signal signal signal signal" "date date date date date" "actions actions actions actions actions"}
- .listing-row:has(.one-tap,.one-tap-state,.apply-card:not(.short-apply)) .job-foot{justify-content:start}
- .listing-row .job-title{font-size:1rem}
- .listing-row .job-estimate{margin:4px 0}
- .job-list>.spotlight{--pad:15px;--menu-top:5px;grid-template-columns:34px minmax(0,1fr) var(--hit) var(--hit)}
- .spotlight .company-icon{width:34px;height:36px;font-size:.9rem}
- .spotlight .job-title{font-size:1.16rem}
-}
-@media(max-width:360px){
- .flight-title h1{font-size:1.78rem}
- .job-list>.spotlight{--pad:12px;--menu-top:3px;grid-template-columns:minmax(0,1fr) var(--hit) var(--hit);grid-template-areas:"role menu save" "facts facts facts" "score score score" "evidence evidence evidence" "actions actions actions" "signal signal signal" "date date date"}
- .spotlight .company-icon{display:none}
- .spotlight .job-body{padding:0}
- .job .job-estimate{font-size:.86rem}
- .spotlight .job-estimate{font-size:1.5rem}
+@media(max-width:600px){
+ .job-list>.job{--pad:14px;grid-template-columns:38px minmax(0,1fr) minmax(0,1fr) var(--hit) var(--hit);border-radius:15px}
+ .job .company-icon{width:38px;height:38px;border-radius:11px;font-size:.97rem}
+ .job .job-body{padding-left:9px}
+ .job .company{font-size:.86rem}
+ .job .job-title{font-size:1.04rem}
+ .job .job-facts{margin-top:9px}
+ .job .job-meta,.job .job-date,.job .job-date a{font-size:.8rem}
+ .job .job-date{margin-top:2px;gap:1px 8px}
+ .job .job-apply .decision-action small{font-size:.75rem;flex-basis:9rem}
+ .job .job-foot .job-apply .decision-action :is(.apply-card,.one-tap){min-width:94px;padding-inline:10px}
+ .flight-evidence{margin-top:4px}
+ .job .job-foot{margin-top:9px;padding-top:10px}
 }
 
 .search-guidance{font-size:.86rem;color:var(--muted);margin:0 0 6px;line-height:1.45}
@@ -255,9 +189,7 @@
 @media(max-width:820px){
  .flight-tools .filter-bar:has(.work-mode){display:grid;grid-template-columns:minmax(0,1.33fr) minmax(0,1fr);gap:6px}
  .flight-tools .filter-bar :is(button,label){min-width:0;width:100%;justify-content:center}
- .flight-tools .filter-bar label:first-child{grid-row:1;grid-column:1}
- .flight-tools .filter-bar .work-mode{grid-row:2;grid-column:1}
- .flight-tools .filter-bar .sources-button{grid-column:2;max-width:none}
+ .flight-tools .filter-bar .sources-button{max-width:none}
  .flight-tools .filter-bar select{min-width:0;width:100%}
  .job .job-apply .decision-action>.apply-card{font-size:.9rem}
  .search-guidance{font-size:.82rem}
@@ -266,3 +198,60 @@
  .row-evidence .match-why summary,.description-warning a,.requirements-text summary,.search-guidance a{min-height:44px}
 }
 .detail-tracking summary{min-height:44px;line-height:1.45;padding:11px 0;cursor:pointer;font-weight:600;color:var(--accent)}
+
+.match-resume{margin-left:auto;min-width:0}
+.match-resume summary{display:flex;align-items:center;gap:5px;min-height:44px;font-size:.85rem;color:var(--accent);font-weight:600;cursor:pointer;list-style:none}
+.match-resume p{font-size:.84rem;margin:0 0 12px}
+.match-resume[open]{flex:1 0 100%;padding:0 12px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.results .flight-tools{margin-block:6px 8px}
+.results .ck-tools{gap:6px 12px;margin-bottom:8px}
+.results .search-summary{margin-block:0 6px}
+.results .results-heading{margin-bottom:8px}
+@media(max-width:820px){
+ .wrap.results{padding-top:0}
+ .results .flight-tools{margin:0}
+ /* Keep long role names readable without shortening the filter buttons. */
+ .flight-tools .filter-bar:has(.work-mode){
+   grid-template-columns:minmax(0,1fr) 44px minmax(44px,auto);
+   grid-template-areas:"role role role" "mode source filters";
+ }
+ .flight-tools .filter-bar:has(.work-mode) select{padding-inline:9px 26px}
+ .flight-tools .filter-bar:has(.work-mode) select+svg{right:7px}
+ .flight-tools .filter-bar:has(.work-mode) label:first-child{grid-area:role}
+ .flight-tools .filter-bar .work-mode{grid-area:mode}
+ .flight-tools .filter-bar .sources-button{grid-area:source}
+ .flight-tools .filter-bar .flight-filters{grid-area:filters;gap:3px}
+ .flight-tools .filter-bar .sources-button span,.flight-tools .filter-bar .sources-button svg:last-child,.flight-tools .filter-bar .flight-filters span{display:none}
+ .flight-tools .filter-bar :is(.sources-button,.flight-filters){padding-inline:6px;min-height:44px}
+ .flight-tools .filter-bar [aria-expanded=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+ .results .job-utilities{margin-block:3px}
+ .results .match-resume{margin:0}
+ .results .match-resume summary{font-size:.8rem}
+ .results .match-resume:not([open])+.feed-title{margin-left:auto;max-width:calc(100% - 180px)}
+ .results .match-resume:not([open])+.feed-title .refresh summary>span:first-child{font-size:0}
+ .results .match-resume:not([open])+.feed-title .refresh summary>span:first-child::after{content:'Updated';font-size:.75rem}
+ .results .ck-tools{gap:4px 9px}
+ .results .ck-tools small{font-size:.75rem}
+ .results .ck-tools .tap-only{padding:5px 10px}
+ .results .ck-tools>a{margin-left:auto}
+ .results .job-utilities .ck-presets:not([open]) summary{min-width:40px}
+}
+.results .ck-tools>span[role=status]:empty{display:none}
+.results .ck-tools>span[role=status]{font-weight:500;color:var(--muted)}
+@media(max-width:820px){
+ .job-list>.job:has(.one-tap){
+   grid-template-areas:"logo role role menu save" "facts facts facts facts facts" "score date date date date"
+     "actions actions actions actions actions" "evidence evidence evidence evidence evidence" "signal signal signal signal signal";
+   grid-template-rows:auto;
+ }
+ .job:has(.one-tap) .flight-evidence{margin-top:10px}
+}
+@media(min-width:366px) and (max-width:820px){
+ .flight-tools .filter-bar:has(.work-mode):not(:has(label option:checked:not([value=""]))){
+   grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px minmax(44px,auto);
+   grid-template-areas:"role mode source filters";
+ }
+}
+@media(max-width:365px){
+ .search-banner .query input::placeholder{font-size:.78rem}
+}

@@ -2,13 +2,13 @@ import React,{useEffect,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Check,Zap} from 'lucide-react';
 import {isFollowedOpening,stillCurrent} from './lib/followed-openings.mjs';
 import {isExpired} from './lib/jobs.mjs';
-import {active,appliedBefore,apply,cancel,cloudTarget,manualForm,oneTapKey,pastListeners,recordFor,setupReady,states} from './lib/one-tap.mjs';
+import {active,appliedBefore,apply,applyLabel,cancel,cloudTarget,manualForm,oneTapEligible,oneTapKey,pastListeners,recordFor,setupReady,states} from './lib/one-tap.mjs';
 import {rememberTap} from './lib/pending-tap.mjs';
 import {useTapResults,checkResults,showAccepted} from './use-tap-results';
 import {jobRoute} from './lib/job-route.mjs';
 import './decision-action.css';
 
-export const cloudNote='Sends your saved resume and answers through your private cloud, even with devices off. Duplicate checks apply. Free limit of 10 browser minutes a day.';
+export const cloudNote='Submits your resume and answers via cloud, even with devices off. Duplicate checks · 10 browser minutes/day.';
 
 // Use the same action on the search card and detail view. The local draft
 // path is still available to visitors, without contacting the owner service.
@@ -29,6 +29,8 @@ export function JobAction({job,notice,changed,prepare,disabled,detail=false}) {
     <small>{board ? (link?'Job board listing. Follow the posting to apply.':'No verified form. Documents stay on this device.')
       : manualForm(job) ? 'Apply manually. The desktop extension can help fill supported fields.'
       : 'Submit on '+link?.portal+'. Your documents stay here until you attach them.'}</small>
+    {import.meta.env.VITE_OWNER_SIGN_IN==='true' && !oneTapKey() && oneTapEligible(job) &&
+      <a href="/profile/#owner" onClick={()=>rememberTap(job)}>Site owner · Enable Apply</a>}
     {(detail || board) && docs}
   </div>;
 }
@@ -89,14 +91,14 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
     } finally {sending.delete(key);tell();}
   };
   if(before?.kind!=='same' && !(ready??=setupReady())) return <div className="decision-action">
-    <a className="primary one-tap" href="/profile/#resume" onClick={()=>rememberTap(job)}>Set up 1-tap Apply <ArrowRight size={16}/></a>
+    <a className="primary one-tap" href="/profile/#resume" onClick={()=>rememberTap(job)}>Complete profile <ArrowRight size={16}/></a>
     <small>Confirm your resume and answers first. Setup does not submit an application.</small>
   </div>;
   if(!jobs) return <span className="one-tap-state">Checking applications…</span>;
   if(before) return <div className="decision-action"><span className="one-tap-state">
-    <a className="one-tap-status" href="/one-tap/#applied"><Check size={14}/>{before.kind==='same'?'Already applied':'Same title applied'}<small>{[before.entry.source,before.entry.date].filter(Boolean).join(' · ')}</small></a>
+    <a className="one-tap-status" href="/one-tap/#applied"><Check size={14}/>{before.kind==='same'?'Already applied':'Same title applied'}<small>{[applyLabel(before.entry.source),before.entry.date].filter(Boolean).join(' · ')}</small></a>
     {before.kind==='similar'&&<button disabled={busy} onClick={()=>void send(true)}>Apply anyway</button>}</span>
     {before.kind==='similar'&&<small>{cloudNote}</small>}</div>;
-  return <div className="decision-action"><button className="primary one-tap" disabled={busy} onClick={()=>void send(false)}><Zap size={14}/> 1-tap Apply</button>
+  return <div className="decision-action"><button className="primary one-tap" disabled={busy} onClick={()=>void send(false)}><Zap size={14}/> Apply</button>
     <small>{cloudNote}</small></div>;
 }

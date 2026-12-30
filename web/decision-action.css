@@ -5,35 +5,16 @@
 .decision-action>a{text-decoration:none}
 .job .job-apply .decision-action>.apply-card{white-space:normal;min-height:44px;height:auto;text-align:center;line-height:1.25}
 .job .job-apply .decision-action svg{flex:none}
-.spotlight .decision-action{justify-items:center;max-width:22rem}
-.spotlight .job-apply .decision-action>a.open-form{color:#052fca}
-.spotlight .job-apply .decision-action .one-tap-status small{color:var(--haze)}
-.spotlight .decision-action .one-tap{width:100%;border-color:#a9bbf2}
-.listing-row .decision-action{width:15rem;max-width:100%;justify-items:end;text-align:right}
-.listing-row .decision-action>small{font-size:.77rem}
 @media(max-width:1080px),(pointer:coarse){
   .job .job-apply{min-width:0;max-width:100%}
   .job .job-apply .decision-action{width:auto;max-width:100%;justify-items:center;text-align:center}
-  .listing-row .decision-action>small{max-width:20rem}
-}
-@media(max-width:820px){
-  .listing-row .job-apply,.listing-row .decision-action,.listing-row .decision-action>.apply-card{width:100%}
-  .job-list .listing-row .job-apply .decision-action{width:100%}
 }
 
 /* The form is the main action. Document preparation is optional. */
 .manual-action .open-form{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .manual-action .optional-docs,.detail .actions .manual-action .optional-docs{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:4px 0;background:none;box-shadow:none;border:0;font-size:.86rem;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
-.spotlight .manual-action .optional-docs{color:white}
-.job.spotlight .job-foot .job-apply{width:100%;justify-content:start;margin:0}
-.job.spotlight .job-foot .decision-action{width:100%;max-width:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
-.job.spotlight .job-apply .decision-action :is(.apply-card,.one-tap){width:auto;min-height:46px}
-.job.spotlight .job-foot .decision-action small{flex:1 1 16rem;text-align:left}
 .detail .manual-action{width:100%;gap:3px}
 .detail .manual-action .primary{min-width:12rem}
 @media(max-width:600px){
-  .job.spotlight .job-foot .decision-action{display:grid;justify-items:center}
-  .job.spotlight .job-apply .decision-action :is(.apply-card,.one-tap),.detail .manual-action .primary{width:100%}
-  .job.spotlight .job-foot .decision-action small{text-align:center}
   .detail .manual-action{justify-items:center;text-align:center}
 }

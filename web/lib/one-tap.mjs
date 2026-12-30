@@ -9,7 +9,7 @@ import {active,applyTarget,cloudTarget,final,laptopTarget,linkTitle,maxResumeByt
 
 // Private one-tap Apply. This browser keeps the resume and answers. A copy goes
 // to the owner's service only when they tap Apply, and is deleted after the attempt.
-export {active,applyTarget,cloudTarget,final,laptopTarget,states};
+export {active,applyTarget,cloudTarget,final,laptopTarget,maxResumeBytes,states};
 export const oneTapKey = () => { const key = readLocal('oneTapKey',''); return typeof key === 'string' && /^[\w-]{43}$/.test(key) ? key : ''; };
 // Pairing and revocation also update the tab that wrote to local storage.
 export function watchDevice(update) {
@@ -143,7 +143,7 @@ export async function resumeFile(file) {
 }
 
 export function requestFor(job, setup = readSetup(), resume = readResume()) {
-  if (!setup.approved || !resume || mismatched(setup)) throw new Error('Finish one-tap setup first.');
+  if (!setup.approved || !resume || mismatched(setup)) throw new Error('Finish profile setup before applying.');
   const clean = Object.fromEntries(Object.entries(setup.person).flatMap(([key,value]) => typeof value === 'string' && value.trim() ? [[key,value.trim()]] : []));
   const place = [clean.city,clean.province,clean.country].filter(Boolean).join(', ');
   const person = {...clean,name:[clean.givenName,clean.familyName].filter(Boolean).join(' '),...(clean.city && {location:place})};
@@ -169,7 +169,7 @@ export async function call(method,path,body,signal) {
   } catch { throw new Error('No connection. Check your internet and try again.'); }
   const data = await response.json().catch(() => ({}));
   if (response.status === 401 && key && key === oneTapKey()) setDevice('');
-  if (!response.ok) throw Object.assign(new Error(typeof data.error === 'string' ? data.error : 'One-tap Apply is unavailable. Try again later.'),{past:data.past});
+  if (!response.ok) throw Object.assign(new Error(typeof data.error === 'string' ? data.error : 'Apply is unavailable. Try again later.'),{past:data.past});
   return data;
 }
 
@@ -196,7 +196,7 @@ export const listingFor = record => {
 };
 export function linkJob(value, canada) {
   const target = cloudTarget(value.trim());
-  if (!target && laptopTarget(value.trim())) throw new Error('1-tap cannot send Lever or Workday jobs. Open this job in Chrome and use the AspirantsForYou extension to fill the form.');
+  if (!target && laptopTarget(value.trim())) throw new Error('Lever and Workday require the employer’s form. Open this job in Chrome and use the AspirantsForYou extension to fill the form.');
   if (!target) throw new Error('Paste a Greenhouse or Ashby job link. Other sites are not supported.');
   const slug = new URL(target.url).pathname.split('/')[1];
   return {title:linkTitle,company:decodeURIComponent(slug),location:canada ? 'Canada' : '',applyUrl:target.url,countries:canada ? ['canada'] : []};
@@ -218,6 +218,9 @@ const readPast = () => {
   return past;
 };
 export const pastJobs = () => readPast().rows;
+// Render historical submission labels without migrating stored records or
+// changing the identifiers used for duplicate checks and removal.
+export const applyLabel = value => value==='1-tap Apply' || value==='One-tap Apply' ? 'Apply' : value;
 export const pastId = entryId;
 export const appliedBefore = job => { readPast(); return find({key:applyTarget(job?.applyUrl)?.key ?? '',company:job?.company ?? '',title:job?.title === linkTitle ? '' : job?.title ?? ''}); };
 async function loadPast(turn) {

@@ -80,7 +80,7 @@ try {
   const options=await context.newPage();await options.goto('chrome-extension://'+extension+'/options.html#laptop-queue');
   await options.getByLabel('Device link').fill('https://evil.example/one-tap/#synthetic-pairing-code-2');
   await options.getByRole('button',{name:'Turn on laptop queue'}).click();
-  await options.getByText('Paste the link you created on your 1-tap page.').waitFor();
+  await options.getByText('Paste the link you created on your Apply page.').waitFor();
   const {code:link}=await api('POST','/cloud/link',{},phone);
   await options.getByLabel('Device link').fill(base+'/one-tap/#'+link);
   await options.getByRole('button',{name:'Turn on laptop queue'}).click();

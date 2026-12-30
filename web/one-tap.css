@@ -32,3 +32,19 @@
 .ot-list .actions .primary{flex:none}
 .ot-tabs button{white-space:nowrap}.ot-tabs svg{color:inherit;flex:none}
 @media(max-width:520px){.ot-tabs svg{display:none}}
+
+.ot-page .ck-title{margin-bottom:14px}
+.ot-page .ck-title h1{letter-spacing:-.048em;font-size:clamp(1.9rem,3vw,2.55rem)}
+.ot-page .ck-panel{border-radius:16px;box-shadow:0 2px 8px #223d7010}
+.ot-page .ot-tabs{border:none;padding:0;gap:18px;background:none;border-radius:0;border-bottom:1px solid var(--line);grid-template-columns:repeat(3,max-content)}
+.ot-page .ot-tabs button{border-radius:0;border-bottom:3px solid transparent;padding:0 4px;min-height:46px}
+.ot-page .ot-tabs button[aria-pressed=true]{background:none;color:var(--accent);border-bottom-color:currentColor;font-weight:700}
+.ot-page .ot-list article{padding-block:18px;gap:6px}
+.ot-page .ot-list article>strong{font-size:1.06rem;letter-spacing:-.022em}
+.ot-page .ot-list .decision-action{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ot-page .ot-list .decision-action small{flex:1 1 175px}
+.ot-page .ot-list .one-tap{min-width:106px;justify-content:center}
+@media(max-width:520px){
+ .ot-page .ot-tabs{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+ .ot-page .ot-tabs button{font-size:.86rem;gap:4px}
+}

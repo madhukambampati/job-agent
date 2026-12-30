@@ -12,6 +12,16 @@ export function activeProfileId() {
   return readLocal('profiles',null)?.activeId ?? 'local';
 }
 
+// Stage the exact selection for a single, explicit Profile save. Never
+// attach a previously saved file just because its name matches.
+export function withDefaultUpload(profile, item) {
+  const resumes=profile.resumes;
+  const existing=resumes.find(version=>version.name===item.name && version.text===item.text);
+  if(!existing && resumes.length>=20) throw new Error('Remove a saved resume before adding another. You have 20 saved resumes.');
+  const next=existing ?? {id:crypto.randomUUID(),name:item.name,text:item.text,updatedAt:Date.now()};
+  return {...profile,resumes:existing ? resumes : [next,...resumes],defaultResumeId:next.id};
+}
+
 // The name and text are reviewed by the applicant. Never persist a private
 // document as a side effect of importing, scanning or saving preferences.
 export function saveDefaultResume(base, name, versions, expectedProfile) {

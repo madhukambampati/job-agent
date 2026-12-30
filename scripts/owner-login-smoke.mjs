@@ -64,7 +64,7 @@ try {
         const response=await worker.fetch(new Request(req.url(),{method:req.method(),headers,body}),env);
         return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
       }
-      if(['/profile/','/jobs/','/application-tracker/'].includes(path))return route.fulfill({contentType:'text/html',body:await readFile(dir+'/index.html')});
+      if(['/one-tap/','/profile/','/jobs/','/application-tracker/'].includes(path))return route.fulfill({contentType:'text/html',body:await readFile(dir+'/index.html')});
       if(/^\/(assets\/[\w.-]+|favicon\.svg|flight\.svg)$/.test(path))return route.fulfill({path:dir+path});
     }
     errors.push(url.pathname);
@@ -74,16 +74,56 @@ try {
   await page.goto(base+'/profile/#owner-verified');
   await page.getByRole('alert').waitFor();
   assert.deepEqual(requests,[],'visiting a forged return URL never claims a device');
-  const verify=page.getByRole('button',{name:'Verify with GitHub'});
+  await page.goto(base+'/one-tap/');
+  const verify=page.getByRole('button',{name:'Sign in with GitHub'});
+  await verify.waitFor();
+  assert.doesNotMatch(await page.locator('main').innerText(),/private invitation|private code|create link/i);
   const approve=page.getByRole('link',{name:'Approve test identity'});
   await verify.click();
   await approve.click();
   await page.getByRole('alert').waitFor();
   assert.equal(await page.evaluate(()=>!!JSON.parse(localStorage.getItem('careerkit:oneTapKey'))),false);
-  allowed=true;
+  // Upload first, decline text persistence and edit an unsaved contact.
+  // The sign-in tab must have no opener and no access to that draft.
+  const pdf=await PDFDocument.create();
+  pdf.addPage().drawText('Alex Example\nSoftware Engineer in Test\nSkills\nPlaywright, SQL');
+  const bytes=Buffer.from(await pdf.save());
+  await page.evaluate(()=>{
+    const read=File.prototype.arrayBuffer;
+    const hold=new Promise(resolve=>{window.finishReading=resolve;});
+    File.prototype.arrayBuffer=async function(){
+      await hold;
+      return read.call(this);
+    };
+  });
+  page.once('dialog',dialog=>dialog.dismiss());
+  await page.getByLabel('Upload resume',{exact:true}).setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:bytes});
+  await page.getByText('Reading on this device…',{exact:true}).waitFor();
+  assert.equal(await verify.isDisabled(),true);
+  assert.equal(await page.getByRole('button',{name:'Save profile',exact:true}).isDisabled(),true);
+  await page.getByLabel('Email',{exact:true}).fill('alex@example.com');
+  await page.evaluate(()=>window.finishReading());
+  await page.getByRole('button',{name:'Save as default'}).waitFor();
+  assert.equal(await page.getByLabel('Email',{exact:true}).inputValue(),'alex@example.com');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:resumes')),null);
+  await page.evaluate(()=>{window.originalOpen=window.open;window.open=()=>null;});
   await verify.click();
-  await approve.click();
-  await page.getByRole('heading',{name:'Apply directly from Jobs'}).waitFor();
+  await page.getByRole('alert').filter({hasText:'Allow a new tab'}).waitFor();
+  await page.evaluate(()=>{window.open=window.originalOpen;});
+  allowed=true;
+  const opened=context.waitForEvent('page');
+  await verify.click();
+  const identity=await opened;
+  const grant=identity.getByRole('link',{name:'Approve test identity'});
+  await grant.waitFor();
+  assert.equal(await identity.evaluate(()=>window.opener===null),true);
+  const closed=identity.waitForEvent('close');
+  await grant.click();
+  await closed;
+  await page.locator('#direct').getByText('fixture.pdf',{exact:true}).waitFor();
+  assert.equal(await page.getByLabel('Email',{exact:true}).inputValue(),'alex@example.com');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:oneTapResume')),null);
+  assert.equal(await page.evaluate(()=>JSON.stringify(sessionStorage).includes('alex@example.com')),false);
   assert.equal(page.url(),base+'/profile/');
   assert.equal(await page.evaluate(()=>!!JSON.parse(localStorage.getItem('careerkit:oneTapKey'))),true);
   assert.equal(await page.evaluate(()=>!!localStorage.getItem('careerkit:oneTap')),false,'no automatic submission authorization');
@@ -96,27 +136,43 @@ try {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     if(process.env.ONE_TAP_SHOTS)await page.screenshot({path:process.env.ONE_TAP_SHOTS+'/profile-'+width+'.png'});
   }
+  assert.equal(await page.getByRole('button',{name:'Save as default'}).count(),0,'one primary save after owner verification');
+  await page.getByRole('button',{name:'Save details only'}).click();
+  await page.getByText(/Your resume is still temporary/).waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:oneTapResume')),null);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('careerkit:oneTap')),null);
+  assert.equal((await queue.list()).length,0);
   // The entire first-device path, with no invitation, code or installed extension.
   await page.setViewportSize({width:390,height:844});
-  const pdf=await PDFDocument.create();
-  pdf.addPage().drawText('Alex Example\nSoftware Engineer in Test\nSkills\nPlaywright, SQL');
-  const bytes=Buffer.from(await pdf.save());
-  page.once('dialog',dialog=>dialog.accept());
-  await page.getByLabel('Upload resume',{exact:true}).setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:bytes});
-  await page.locator('#direct').getByText('fixture.pdf',{exact:true}).waitFor();
-  for(const [label,value] of [['First name','Alex'],['Last name','Example'],['Email','alex@example.com'],['Phone','4165550100'],['Country','Canada']])
+  for(const [label,value] of [['First name','Alex'],['Last name','Example'],['Phone','4165550100'],['Country','Canada']])
     await page.getByLabel(label,{exact:true}).fill(value);
   await page.getByText('Optional answers for employer forms').click();
   for(const name of [/authorized to work in Canada/,/do not need visa sponsorship/,/Accept required privacy/,/press Submit for me/])
     await page.getByRole('checkbox',{name}).check();
-  await page.getByRole('button',{name:'Save profile & enable 1-tap Apply'}).click();
+  const consent=page.getByRole('checkbox',{name:/press Submit for me/});
+  await page.getByRole('button',{name:'Change resume'}).click();
+  await page.getByLabel('Upload resume',{exact:true}).setInputFiles({name:'invalid.xyz',mimeType:'text/plain',buffer:Buffer.from('invalid')});
+  await page.getByText(/Choose a PDF, DOCX, or plain-text file/).waitFor();
+  assert.equal(await consent.isChecked(),false,'failed replacement disarms the previous selection');
+  await page.locator('#direct').getByText('fixture.pdf',{exact:true}).waitFor();
+  await consent.check();
+  await page.getByRole('button',{name:'Save profile & enable Apply'}).click();
   await page.waitForURL(base+'/jobs/');
   const card=page.locator('article.job').filter({has:page.getByRole('button',{name:'QA Engineer',exact:true})});
-  const apply=card.getByRole('button',{name:'1-tap Apply',exact:true});
+  const apply=card.getByRole('button',{name:'Apply',exact:true});
   await apply.waitFor();
-  if(process.env.ONE_TAP_SHOTS)await card.screenshot({path:process.env.ONE_TAP_SHOTS+'/apply-from-jobs.png'});
+  if(process.env.ONE_TAP_SHOTS){
+    for(const width of [390,1376]){
+      await page.setViewportSize({width,height:width===390?844:942});
+      await page.evaluate(()=>document.fonts.ready.then(()=>window.scrollTo(0,0)));
+      await page.screenshot({path:process.env.ONE_TAP_SHOTS+'/jobs-'+width+'.png'});
+    }
+    await page.setViewportSize({width:390,height:844});
+    await card.screenshot({path:process.env.ONE_TAP_SHOTS+'/apply-from-jobs.png'});
+  }
   assert.equal((await queue.list()).length,0);
   assert.equal(requests.includes('/cloud/pair'),false);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:resumes')).length),1);
   await apply.click();
   await card.getByText('Applying…').waitFor();
   const queued=await queue.list();
@@ -130,6 +186,14 @@ try {
   await page.goto(base+'/application-tracker/');
   await page.locator('.tracker-table tbody tr').filter({hasText:'Fixture Co'}).getByText('Applied',{exact:true}).waitFor();
   if(process.env.ONE_TAP_SHOTS)await page.locator('.tracker-table').screenshot({path:process.env.ONE_TAP_SHOTS+'/confirmed.png'});
+  // A clean browser uses the single-tab sign-in and returns directly to Profile.
+  await page.evaluate(()=>localStorage.clear());
+  await page.goto(base+'/one-tap/');
+  await verify.click();
+  await approve.click();
+  await page.locator('#direct').waitFor();
+  assert.equal(page.url(),base+'/profile/');
+  assert.equal(submits.length,1);
   assert.deepEqual(errors,[]);
   console.log('Owner sign-in smoke passed. Forged return and wrong account refused. One tap through a synthetic Greenhouse form to confirmed Tracker status.');
 } finally {globalThis.fetch=network;await browser.close();}

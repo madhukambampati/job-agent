@@ -95,7 +95,7 @@ body:has(.mobile-rail[open]){overflow:hidden}
  .small-top .more-tools svg{display:none}
 }
 .first-steps{display:flex;align-items:center;gap:14px 22px;border:1px solid var(--line);border-radius:15px;padding:11px 17px;background:var(--paper);margin:0 0 14px;color:var(--ink);text-align:left}
-.first-steps>div{display:grid;gap:2px}
+.first-steps>div:not(.steps-list),.first-steps .steps-list>div{display:grid;gap:2px}
 .first-steps.tap-steps{justify-content:space-between}
 .tap-steps>a{color:var(--accent);width:max-content;white-space:nowrap;text-decoration:underline}
 .first-steps.tap-steps small{font-size:.9rem;line-height:1.45}
@@ -107,7 +107,7 @@ body:has(.mobile-rail[open]){overflow:hidden}
 .first-steps ol a:hover{color:var(--accent)}
 @media(max-width:950px){
  .first-steps{display:block;padding:10px 13px 6px}
- .first-steps>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:.9rem}
+ .first-steps>div:not(.steps-list),.first-steps .steps-list>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:.9rem}
  .first-steps ol{margin-top:5px;display:grid;grid-template-columns:1fr 1fr;gap:0 9px}
  .first-steps a{font-size:.86rem;gap:6px}
  .first-steps small{font-size:.73rem}
@@ -118,3 +118,18 @@ body:has(.mobile-rail[open]){overflow:hidden}
  .first-steps a{font-size:.8rem}
  .first-steps a>span{width:21px;height:21px;font-size:.75rem}
 }
+
+/* Compact workspace navigation, shared by Jobs, Profile and Apply. */
+:root:not([data-theme=dark]){--base:#f5f8fd;--line:#dfe6f1;--ink:#101f3f;--muted:#50617d;--cta:#154ce1;--accent:#1046c6;--soft:#edf3ff}
+.workspace-bar{box-shadow:0 2px 10px #193b7605}
+.workspace-bar .nav-primary{align-items:center;gap:clamp(4px,.58vw,12px)}
+.workspace-bar .nav-primary>a,.workspace-bar .nav-primary .nav-disclosure>button{border-radius:10px;padding:0 clamp(11px,1vw,17px);align-self:center;min-height:42px;font-size:.95rem;font-weight:600}
+.workspace-bar .nav-primary>a[aria-current],.workspace-bar .nav-primary .section-active>button{background:var(--soft);color:var(--accent)}
+.workspace-bar .nav-primary>a[aria-current]::after,.workspace-bar .nav-primary .section-active::after{display:none}
+.small-top nav a[aria-current] svg{stroke-width:2.35}
+.first-steps .steps-list:not([hidden]){display:contents}
+.first-steps .steps-toggle{display:flex;align-items:center;gap:7px;width:100%;min-height:44px;padding:4px 0;border:none;background:none;font-weight:640;font-size:.85rem}
+.first-steps .steps-toggle small{margin-left:auto}
+.first-steps .steps-toggle[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+.first-steps:has(.steps-toggle){padding-block:0}
+.first-steps .steps-toggle+.steps-list strong{display:none}

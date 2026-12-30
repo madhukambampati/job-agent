@@ -74,6 +74,15 @@ try{
   assert.equal(await page.getByLabel('Country',{exact:true}).inputValue(),'canada');
   const steps=page.getByRole('region',{name:'Get started'});
   assert.equal(await steps.getByRole('link').count(),4);
+  await page.setViewportSize({width:390,height:844});
+  const expandSteps=steps.getByRole('button',{name:/Your next steps/});
+  await expandSteps.waitFor();
+  assert.equal(await expandSteps.getAttribute('aria-expanded'),'false');
+  await expandSteps.click();
+  assert.equal(await steps.getByRole('link').count(),4);
+  await expandSteps.click();
+  await page.setViewportSize({width:1370,height:840});
+  await expandSteps.waitFor({state:'detached'});
   await page.locator('.spotlight').getByText('Senior',{exact:true}).waitFor();
   await page.locator('.spotlight').getByText('Canada eligibility unknown',{exact:true}).waitFor();
   await page.locator('.spotlight').getByText('CAD 80,000–110,000 / year',{exact:true}).waitFor();

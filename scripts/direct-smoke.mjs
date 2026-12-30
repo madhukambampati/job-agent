@@ -143,7 +143,7 @@ try {
       assert.equal(await link.getAttribute('href'),item.applyUrl+(portal==='Ashby'?'/application':''));
       assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
       assert.match(await action.innerText(),new RegExp('Submit on '+portal));
-      assert.equal(await action.getByText('1-tap Apply',{exact:true}).count(),0);
+      assert.equal(await action.getByText('Apply',{exact:true}).count(),0);
     }
   }
   const query=page.getByLabel('Job title, skill, or company');

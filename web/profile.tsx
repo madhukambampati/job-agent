@@ -1,11 +1,12 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { BriefcaseBusiness, Check, ChevronDown, ContactRound, Download, ListChecks, LockKeyhole, Plus, Save, Search, Trash2, Upload } from 'lucide-react';
+import { BriefcaseBusiness, Check, ChevronDown, ContactRound, Download, FileText, ListChecks, LockKeyhole, Plus, Save, Search, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import type { Version } from './apply';
 import ResumeStart, { preferredResume } from './resume-start';
 import { savedResumeLabel } from '../extension/resume-name.mjs';
-import { oneTapKey, watchDevice, pair, profileSetup, pruneProfileSetup, readResume, readSetup, requestFor,
+import { maxResumeBytes, oneTapKey, watchDevice, pair, profileSetup, pruneProfileSetup, readResume, readSetup, requestFor,
   resumeFile, saveSetup, setupBelongsToProfile, setupReady } from './lib/one-tap.mjs';
-import { OwnerAccess } from './owner-access';
+import { withDefaultUpload } from './lib/resume-choice.mjs';
+import { OwnerAccess,ownerSignIn } from './owner-access';
 import { OwnerFacts } from './owner-facts';
 import { pendingTap } from './lib/pending-tap.mjs';
 import { countries,roleOptions } from './lib/jobs.mjs';
@@ -36,8 +37,10 @@ export default function Profile({invite=''}={}) {
     try { return readProfiles(); } catch { return null; }
   });
   return <section className="wrap profile-page">
-    <h1>Profile</h1>
-    <p className="muted"><LockKeyhole size={16}/> Profiles stay in this browser. Anyone sharing it can read your saved details.</p>
+    <div className="pf-heading">
+      <h1>Profile</h1>
+      <p><LockKeyhole size={15}/> Saved in this browser. Anyone using it can read your details.</p>
+    </div>
     {directory ? <Editor initial={directory} invite={invite}/> : <div className="panel">
       <p role="alert">Couldn’t read your local profiles. Check storage access and your saved answers and resumes in <a href="/apply/">Apply</a>. Your data hasn’t changed.</p>
       <button onClick={()=>location.reload()}>Reload profiles</button>
@@ -77,8 +80,13 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
   const canEnable=owner && readLocal('oneTapAuto',{})?.on!==true;
   // Only a successful Profile import can provide an original file. Other
   // pages and backups contain text, which is never sent as a substitute.
-  const [original,setOriginal]=useState<{file:File,id:string}|null>(null);
+  const [original,setOriginal]=useState<{file:File,version:Version}|null>(null);
   const [approved,setApproved]=useState(false);
+  const [importing,setImporting]=useState(false);
+  const onReading=React.useCallback((busy:boolean)=>{
+    setImporting(busy);
+    if(busy) setApproved(false);
+  },[]);
   const [enabling,setEnabling]=useState(false);
   const [destination,setDestination]=useState('');
   const existing=useMemo(()=>{
@@ -87,7 +95,8 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
   },[device,current]);
   const approvedName=useMemo(()=>device&&setupReady()?readResume()?.name:'',[device,current]);
   const ready=!!approvedName;
-  const missingContact=['givenName','familyName','email','tel'].some(key=>!draft.bank[key]?.trim());
+  const requiredContact=['givenName','familyName','email','tel'];
+  const missingContact=requiredContact.some(key=>!draft.bank[key]?.trim());
   const [facts,setFacts]=useState<Record<string,any>>({});
   useEffect(()=>{
     setApproved(false);
@@ -95,8 +104,10 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
   },[current.id,creating,existing]);
   useEffect(()=>{if(destination) location.replace(destination);},[destination]);
   const exact=base?.id && preferredResume(current.resumes)?.id===base.id;
-  const uploaded=exact && original?.id===base?.id ? original?.file : undefined;
-  const filename=uploaded?.name || (exact && existing?.resume?.name);
+  const uploaded=original?.version===base && (exact || !base?.id) ? original?.file : undefined;
+  const validFile=uploaded && /\.(pdf|docx)$/i.test(uploaded.name) && uploaded.size<=maxResumeBytes;
+  const filename=uploaded ? validFile && uploaded.name : exact && existing?.resume?.name;
+  const staged=!!(canEnable && validFile && base && !base.id);
   // Focus as part of mounting the editor. A later animation frame can steal
   // focus from the next field when a user tabs or pastes quickly.
   useLayoutEffect(()=>{
@@ -150,11 +161,11 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
     return ()=>{ window.removeEventListener('storage',onStorage);window.removeEventListener('pageshow',restore); };
   },[directory,draft]);
   useEffect(()=>{
-    if (!changed || stale) return;
+    if ((!changed && !staged) || stale || enabling) return;
     function beforeLeave(event:BeforeUnloadEvent) { event.preventDefault();event.returnValue=true; }
     window.addEventListener('beforeunload',beforeLeave);
     return ()=>window.removeEventListener('beforeunload',beforeLeave);
-  },[changed,stale]);
+  },[changed,staged,stale,enabling]);
   useEffect(()=>{
     if (error) document.querySelector('.pf-save [role=alert]')?.scrollIntoView({block:'nearest'});
   },[error]);
@@ -180,20 +191,23 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
     catch (cause) { fail(cause); }
   }
   function save() {
-    if(enabling) return;
+    if(enabling || importing) return;
     if(approved && canEnable) {void enableDirect();return;}
     try {
       const next=editProfile(directory,draft);
       if (creating && !confirm('Save and use “'+draft.label.trim()+'”? Your current answers and saved resumes will stay in “'+current.label+'”.')) return;
       const result=saveProfiles(next,directory);
-      show(result,'Profile saved. New applications can use these answers after review.',base);
+      show(result,base && !base.id
+        ? 'Profile details saved. Your resume is still temporary in this tab.'
+        : 'Profile saved. New applications can use these answers after review.',base);
+      if(uploaded) setOriginal(original);
     } catch (cause) { fail(cause); }
   }
   async function enableDirect() {
     if(!filename) return fail(new Error('Upload a PDF or DOCX under 1 MB and save it as your default resume.'));
     setEnabling(true);announce();
     try {
-      const next=editProfile(directory,draft);
+      const next=editProfile(directory,staged ? withDefaultUpload(draft,base) : draft);
       const resume=uploaded ? await resumeFile(uploaded) : existing?.resume;
       if(!resume) throw new Error('Choose the original PDF or DOCX first.');
       const setup=profileSetup(active(next),facts,true);
@@ -205,8 +219,8 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
       if(!device) await pair(invite);
       if(!oneTapKey() || readLocal('oneTapAuto',{})?.on===true) throw new Error('Check your current settings before changing the approved file.');
       const result=saveProfiles(next,directory);
-      show(result,'Profile saved.',base);
-      if(!saveSetup(resume,setup) || !setupReady()) throw new Error('Profile saved. Could not enable direct Apply. Check available storage and choose the original again.');
+      show(result,'Profile saved.');
+      if(!saveSetup(resume,setup) || !setupReady()) throw new Error('Profile saved. Could not enable Apply. Check available storage and choose the original again.');
       setDestination(pendingTap()?'/one-tap/#jobs':'/jobs/');
     } catch(cause) {fail(cause);setEnabling(false);}
   }
@@ -258,7 +272,10 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
         setStale(true);return;
       }
       setDirectory(fresh);setBase(next);
-      setDraft(changed ? {...draft,resumes:item.resumes,defaultResumeId:item.defaultResumeId} : item);
+      // File extraction may finish after a contact edit. Merge into the
+      // latest draft so those contact edits survive.
+      setDraft(previous=>previous===current ? item :
+        {...previous,resumes:item.resumes,defaultResumeId:item.defaultResumeId});
       announce();
     } catch (cause) { fail(cause); }
   }
@@ -287,7 +304,7 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
   function field(key:string,rows=0,placeholder='') {
     const props={value:draft[Object.hasOwn(detailFields,key) ? 'details':'bank'][key] ?? '',
       onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>update(key,event.target.value),
-      placeholder,autoComplete:'off'};
+      placeholder,autoComplete:'off','aria-required':canEnable && requiredContact.includes(key) || undefined};
     const type=['github','portfolio','linkedin'].includes(key) ? 'url' : ['email','tel'].includes(key) ? key : 'text';
     return <label key={key}>{labels[key]}
       {rows ? <textarea {...props} maxLength={12000} rows={rows}/> : <input {...props} type={type} maxLength={240}/>}
@@ -297,7 +314,15 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
     <p role="alert">A profile or resume changed in another tab. Reload to use the latest copy. Unsaved changes on this page will be lost.</p>
     <button onClick={()=>location.reload()}>Reload profiles</button>
   </div>;
-  return <div className={owner&&!ready?"pf-layout pf-onboarding":"pf-layout"} spellCheck={false} inert={enabling}>
+  const profileName=<div className="panel pf-name">
+    <label htmlFor="pf-label">Profile label<input id="pf-label" value={draft.label} autoComplete="off" maxLength={64}
+      placeholder="Give this profile a name" onChange={event=>{setDraft({...draft,label:event.target.value});announce();}}/></label>
+    <p className="muted">{creating ? 'Save this new profile to add resumes. Your other profiles stay separate.' :
+      'Give this profile a name you’ll recognize when switching roles.'}</p>
+  </div>;
+  const step=!filename?1:missingContact?2:3;
+  const steps=[['resume','Resume'],['contact','Contact'],['direct',ready?'Review':'Approve']];
+  return <div className={(owner||ownerSignIn)&&!ready?"pf-layout pf-onboarding":"pf-layout"} spellCheck={false} inert={enabling}>
     <aside>
       <div className="panel pf-list">
         <h2>Profiles</h2>
@@ -308,6 +333,8 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
         </button>)}
         <button className="pf-new" onClick={add} disabled={creating || directory.items.length>=maxProfiles}><Plus size={17}/> New profile</button>
       </div>
+      {canEnable&&profileName}
+      {!creating && <button className="pf-danger pf-remove" onClick={()=>remove()}><Trash2 size={16}/>Delete profile</button>}
       <details className="panel pf-tools">
         <summary>Backup and privacy</summary>
         <p>{fileHelp}</p>
@@ -321,66 +348,45 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
       </details>
     </aside>
     <div className="pf-editor">
-      {!device&&!invite&&<OwnerAccess disabled={changed||loading||!!backup||!!base&&!base.id}/>}
-      {owner&&<section className="panel pf-direct">
-        <h2>{ready&&<Check size={18}/>} {ready?'1-tap Apply is on':'Apply directly from Jobs'}</h2>
-        {ready ? <p>{existing?'Your approved file is ':'Your separate 1-tap settings use '}<b>{approvedName}</b>. {!existing&&'Changing profiles does not change those settings. '} <a href="/jobs/">Find jobs</a></p> :
-          <p>{pendingTap()?'We’ll check your selected job again after setup. ':''}Set up once. Tap <b>1-tap Apply</b> on a supported Greenhouse or Ashby job to send your application.</p>}
+      {!device&&!invite&&<OwnerAccess disabled={importing||loading||!!backup} keepDraft={changed||!!original||!!base&&!base.id}/>}
+      {owner&&<section className="panel pf-direct pf-progress">
+        <h2>{ready&&<Check size={18}/>} {ready?'Apply is on':'Apply directly from Jobs'}</h2>
+        {ready ? <p>{existing?'Your approved file is ':'Your separate Apply settings use '}<b>{approvedName}</b>. {!existing&&'Changing profiles does not change those settings. '} <a href="/jobs/">Find jobs</a></p> :
+          <p>{pendingTap()?'We’ll check your selected job again after setup. ':''}Save your details once. Tap <b>Apply</b> to submit supported Greenhouse and Ashby applications.</p>}
         {canEnable ? <nav aria-label="Direct application setup">
-          <a href="#resume">{filename?'✓':'1.'} Resume</a>
-          <a href="#contact">{missingContact?'2.':'✓'} Contact</a>
-          <a href="#direct">{ready?'Review':'3. Approve'}</a>
+          {steps.map(([id,label],i)=>{
+            const complete=[!!filename,!missingContact,approved][i];
+            return <a key={id} href={'#'+id} className={complete?'pf-done':''} aria-current={step===i+1&&!complete?'step':undefined}>
+              <span>{complete?<Check size={14} aria-label="Complete"/>:i+1}</span>{label}
+            </a>;
+          })}
         </nav> :
           <a href="/one-tap/#settings">Manage your active Auto-apply settings</a>}
       </section>}
       {backup && <div id="pf-review"><BackupReview directory={backup} restore={restoreBackup} cancel={()=>setBackup(null)}/></div>}
-      <div className="panel pf-name">
-        <label htmlFor="pf-label">Profile label<input id="pf-label" value={draft.label} autoComplete="off" maxLength={64}
-          placeholder="Give this profile a name" onChange={event=>{setDraft({...draft,label:event.target.value});announce();}}/></label>
-        <p className="muted">{creating ? 'Save this new profile to add resumes. Your other profiles stay separate.' :
-          'Use this profile for new applications in Jobs and Apply. You choose what to share each time.'}</p>
-      </div>
+      {!canEnable&&profileName}
       {!creating && <>
-        <div id="resume" tabIndex={-1}>
-          <h2>Default resume</h2>
-          <p>{canEnable ? 'Save a PDF or DOCX under 1 MB as your default for Jobs, Apply and Resume Studio. Only the approved original goes to employers.' :
+        <section className="panel pf-resume" id="resume" tabIndex={-1}>
+          <h2><FileText size={20}/> Default resume</h2>
+          <p>{canEnable ? 'Choose the PDF or DOCX you want employers to see, up to 1 MB.' :
             'Jobs, Apply and Resume Studio use this profile’s default. Your saved applications keep the version you reviewed.'}</p>
-          <ResumeStart shared key={current.id+'-'+pickerVersion} versions={current.resumes} base={base} onChange={syncResumes}
-            onOriginal={canEnable?(file,version)=>setOriginal({file,id:version.id}):undefined}/>
-        </div>
-        {base && !base.id && <p className="muted">Choose Save as default to keep this resume. Saving your profile alone won’t store it.</p>}
+          <ResumeStart onReading={onReading} saveWithProfile={staged} shared={!canEnable} key={current.id+'-'+pickerVersion} versions={current.resumes} base={base} onChange={syncResumes}
+            onOriginal={canEnable||(!device&&ownerSignIn)?(file,version)=>setOriginal({file,version}):undefined}/>
+          {staged ? <p role="status">File ready. {missingContact ? <a href="#contact">Add contact details</a> : <a href="#direct">Review permission</a>} and save once below.</p>
+            : base && !base.id && <p className="muted">Choose Save as default to keep this resume. Saving your profile alone won’t store it.</p>}
+        </section>
         {!!current.resumes.length && <details className="panel pf-versions">
           <summary>Saved resumes · {current.resumes.length}</summary>
           {current.resumes.map(item=><details key={item.id}><summary>{savedResumeLabel(item,current.resumes)}{item.id===preferredResume(current.resumes)?.id && ' · Default'}</summary>
             <pre>{item.text}</pre><button className="pf-danger" onClick={()=>removeResume(item)}>Remove resume</button></details>)}
         </details>}
       </>}
-      <details className="panel pf-section" id="preferences" tabIndex={-1}>
-        <summary><Search size={19}/> Job preferences <ChevronDown size={17}/></summary>
-        <p>Jobs remembers these filters. Put your first choice first if you list several titles or locations.</p>
-        <div className="columns">
-          {choices('jobCountry',[...countries],'Choose a country')}
-          {choices('role',roleOptions,'All roles')}
-          {choices('workplace',workModes,'Any work mode')}
-          {choices('type',employmentOptions.map(key=>[key,employmentLabel(key)]),'Any employment type')}
-          {field('titles',2,'SDET, QA engineer')}{field('locations',2,'Toronto, Canada')}
-          <label>Minimum pay<input type="number" inputMode="decimal" min="0" step="any" placeholder="85000"
-            value={draft.details.minSalary||''} onChange={event=>update('minSalary',event.target.value)}/></label>
-          <label>Pay currency<input maxLength={3} autoComplete="off" placeholder="CAD"
-            value={draft.details.currency||''} onChange={event=>update('currency',event.target.value.toUpperCase())}/></label>
-          {choices('payPeriod',discoveryOptions.payPeriod,'Any · annual for amounts')}
-        </div>
-        <p>Minimum pay filters listings in your chosen currency. It never changes the salary expectation you give an employer.</p>
-        <div className="columns">{field('salary',0,'CAD 95000/year')}{field('notice')}{field('availability')}{field('relocation')}</div>
-        <p>Work authorization and sponsorship are for manual review only. Leave out document numbers and sensitive details.</p>
-        <div className="columns">{field('authorization')}{field('sponsorship')}</div>
-      </details>
       <section className="panel pf-contact" id="contact" tabIndex={-1}>
         <h2><ContactRound size={20}/> Contact details</h2>
-        <p>{canEnable?'Direct Apply needs first name, last name, email and phone.':'These fields and your screening answers update the Answer bank in Apply.'} Keep passwords, identification numbers and banking details out of your profile.</p>
-        {base && <p className="muted">Check each suggestion before saving. Enter profile links manually if the resume only shows a label or icon.</p>}
+        <p>{canEnable?'First name, last name, email and phone are required for Apply.':'Your contact details and screening answers update the Answer bank in Apply.'}</p>
         {!!suggestions.length && <details className="pf-hints">
           <summary>Review details found in your resume · {suggestions.length}</summary>
+          <p>Check each suggestion before saving. Enter profile links manually if the resume only shows a label or icon.</p>
           {suggestions.some(([field])=>field==='linkedin' || field==='github') &&
             <p>AspirantsForYou adds HTTPS to visible profile addresses that omit it.</p>}
           {suggestions.map(([key,value])=><div key={key}><span><b>{labels[key]}</b>{value}</span>
@@ -388,52 +394,82 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
               if (!draft.bank[key] || confirm('Replace the current '+labels[key].toLowerCase()+' with the suggested value?')) update(key,value!);
             }}>{draft.bank[key] ? 'Replace' : 'Use'} {labels[key].toLowerCase()}</button></div>)}
         </details>}
-        {canEnable&&<div className="columns">{field('givenName')}{field('familyName')}</div>}
-        <div className="columns">{(canEnable?['email','tel','city','country','linkedin','github','portfolio']:['name','email','tel','city','country','linkedin','github','portfolio']).map(key=>field(key))}</div>
-        {canEnable?<details><summary>Full name for other forms</summary>{field('name')}</details>:<details open={draft.bank.givenName || draft.bank.familyName ? true : undefined}>
-          <summary>First and last name for separate form fields</summary>
-          <div className="columns">{field('givenName')}{field('familyName')}</div>
-        </details>}
+        {canEnable ? <>
+          <div className="columns pf-essential">{requiredContact.map(key=>field(key))}</div>
+          <div className="columns pf-location">
+            {field('city')}
+            <label>Province<input maxLength={240} value={facts.province??''} onChange={e=>{setApproved(false);setFacts({...facts,province:e.target.value});}}/></label>
+            {field('country')}
+          </div>
+          <details><summary>Profile links and full name</summary>
+            <div className="columns">{['linkedin','github','portfolio','name'].map(key=>field(key))}</div>
+          </details>
+        </> : <>
+          <div className="columns">{['name','email','tel','city','country','linkedin','github','portfolio'].map(key=>field(key))}</div>
+          <details open={draft.bank.givenName || draft.bank.familyName ? true : undefined}>
+            <summary>First and last name for separate form fields</summary>
+            <div className="columns">{field('givenName')}{field('familyName')}</div>
+          </details>
+        </>}
+        <p className="pf-note">Keep passwords, identification numbers and banking details out of your profile.</p>
       </section>
-      <details className="panel pf-section">
-        <summary><BriefcaseBusiness size={19}/> Career history <ChevronDown size={17}/></summary>
-        <p>These notes stay in your profile. Add experience to a resume yourself before using it in an application.</p>
-        {field('summary',3)}{field('employment',6)}{field('education',4)}
-        <div className="columns">{field('skills',3)}{field('languages',3)}</div>
-        {field('certifications',3)}
-      </details>
-      <details className="panel pf-section">
-        <summary><ListChecks size={19}/> Screening answers <ChevronDown size={17}/></summary>
-        <p>Use one line per entry, separated by a vertical bar. Save up to 25 entries in total. Leave legal and sensitive questions for the employer form.</p>
-        {field('years',3,'Skill | Years')}{field('screening',5,'Exact question | Answer')}
-      </details>
+      <div className="pf-more">
+        <details className="panel pf-section" id="preferences" tabIndex={-1}>
+          <summary><Search size={19}/> Job preferences <ChevronDown size={17}/></summary>
+          <p>Jobs remembers these filters. Put your first choice first if you list several titles or locations.</p>
+          <div className="columns">
+            {choices('jobCountry',[...countries],'Choose a country')}
+            {choices('role',roleOptions,'All roles')}
+            {choices('workplace',workModes,'Any work mode')}
+            {choices('type',employmentOptions.map(key=>[key,employmentLabel(key)]),'Any employment type')}
+            {field('titles',2,'SDET, QA engineer')}{field('locations',2,'Toronto, Canada')}
+            <label>Minimum pay<input type="number" inputMode="decimal" min="0" step="any" placeholder="85000"
+              value={draft.details.minSalary||''} onChange={event=>update('minSalary',event.target.value)}/></label>
+            <label>Pay currency<input maxLength={3} autoComplete="off" placeholder="CAD"
+              value={draft.details.currency||''} onChange={event=>update('currency',event.target.value.toUpperCase())}/></label>
+            {choices('payPeriod',discoveryOptions.payPeriod,'Any · annual for amounts')}
+          </div>
+          <p>Minimum pay filters listings in your chosen currency. It never changes the salary expectation you give an employer.</p>
+          <div className="columns">{field('salary',0,'CAD 95000/year')}{field('notice')}{field('availability')}{field('relocation')}</div>
+          <p>Work authorization and sponsorship are for manual review only. Leave out document numbers and sensitive details.</p>
+          <div className="columns">{field('authorization')}{field('sponsorship')}</div>
+        </details>
+        <details className="panel pf-section">
+          <summary><BriefcaseBusiness size={19}/> Career history <ChevronDown size={17}/></summary>
+          <p>These notes stay in your profile. Add experience to a resume yourself before using it in an application.</p>
+          {field('summary',3)}{field('employment',6)}{field('education',4)}
+          <div className="columns">{field('skills',3)}{field('languages',3)}</div>
+          {field('certifications',3)}
+        </details>
+        <details className="panel pf-section">
+          <summary><ListChecks size={19}/> Screening answers <ChevronDown size={17}/></summary>
+          <p>Use one line per entry, separated by a vertical bar. Save up to 25 entries in total. Leave legal and sensitive questions for the employer form.</p>
+          {field('years',3,'Skill | Years')}{field('screening',5,'Exact question | Answer')}
+        </details>
+      </div>
       {canEnable&&<section className="panel pf-direct" id="direct">
-        <h2>Apply from Jobs</h2>
+        <h2><ShieldCheck size={20}/> Apply from Jobs</h2>
         {filename ? <p>Send <b>{filename}</b> with your first and last name, email, phone and saved contact details.</p> :
-          <p><a href="#resume">Upload your original PDF or DOCX</a> and save it as the default. Saved text alone cannot be attached.</p>}
-        <div className="columns">
-          <label>Province<input maxLength={240} value={facts.province??''} onChange={e=>{setApproved(false);setFacts({...facts,province:e.target.value});}}/></label>
-          <label>How did you hear about jobs?<input maxLength={240} value={facts.source??''} onChange={e=>{setApproved(false);setFacts({...facts,source:e.target.value});}}/></label>
-        </div>
+          <p><a href="#resume">Choose the original PDF or DOCX under 1 MB</a>. Saved text alone cannot be attached.</p>}
         <p>Salary expectation · {draft.bank.salary||'Not set'} · Notice · {draft.bank.notice||'Not set'} · <a href="#preferences">Edit preferences</a></p>
         <details>
           <summary>Optional answers for employer forms</summary>
           <p>Check only what is true. An unanswered required question pauses that application.</p>
+          <label>How did you hear about jobs?<input maxLength={240} value={facts.source??''} onChange={e=>{setApproved(false);setFacts({...facts,source:e.target.value});}}/></label>
           <OwnerFacts facts={facts} setFacts={next=>{setApproved(false);setFacts(next);}}/>
         </details>
         {!device&&<p>Saving with this option connects this browser to your private applications. Only use a device you control.</p>}
-        {missingContact&&<p><a href="#contact">Complete your contact details</a> to enable direct Apply.</p>}
-        <label className="check"><input type="checkbox" disabled={!filename||missingContact} checked={approved} onChange={e=>setApproved(e.target.checked)}/>
-          <span>Keep this file here. When I tap <b>1-tap Apply</b>, use my private Cloudflare service to send my resume and approved answers and press Submit for me.</span></label>
-        <p>Saving won’t apply or start Auto-apply. The service deletes your file and answers after each attempt.</p>
+        {missingContact&&<p><a href="#contact">Complete your contact details</a> to enable Apply.</p>}
+        <label className="check pf-consent"><input type="checkbox" disabled={importing||!filename||missingContact} checked={approved} onChange={e=>setApproved(e.target.checked)}/>
+          <span>{staged?'Save this file and its text as my default in this browser.':'Keep this file here.'} When I tap <b>Apply</b>, use my private Cloudflare service to send my resume and approved answers and press Submit for me.</span></label>
+        <p>Saving sends no application and leaves Auto-apply off. The service deletes your file and answers after each attempt.</p>
       </section>}
       <div className="panel pf-save">
         {error && <p role="alert">{error}</p>}
-        <p role="status">{notice || (canEnable && !ready ? approved?'Ready to enable. Saving sends no application.':'To apply from Jobs, finish step 3 in this profile.' : changed ? 'Unsaved changes' : 'All fields are optional except the profile label.')}</p>
+        <p role="status">{notice || (canEnable && !ready ? approved?'Ready to enable. Saving sends no application.':<>Next · <a href={'#'+steps[step-1][0]}>{['Choose your resume','Complete contact details','Review permission'][step-1]}</a></> : changed ? 'Unsaved changes' : 'All fields are optional except the profile label.')}</p>
         <div className="actions">
-          <button className="primary" disabled={loading || !!backup || enabling} onClick={save}><Save size={16}/>{enabling?'Saving…':creating ? 'Save and use profile' : canEnable&&approved ? 'Save profile & enable 1-tap Apply' : 'Save profile'}</button>
+          <button className="primary" disabled={importing || loading || !!backup || enabling} onClick={save}><Save size={16}/>{enabling?'Saving…':creating ? 'Save and use profile' : canEnable&&approved ? 'Save profile & enable Apply' : staged ? 'Save details only' : 'Save profile'}</button>
           {changed && <button onClick={()=>{if(discard()) show(directory,'Changes discarded.');}}>Cancel edits</button>}
-          {!creating && <button className="pf-danger" onClick={()=>remove()}>Delete profile</button>}
         </div>
       </div>
     </div>

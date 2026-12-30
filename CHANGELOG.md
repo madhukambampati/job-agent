@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.32 · Local candidate · December 30, 2026
+
+- Offer the owner a direct GitHub sign-in on Profile and Apply when configured. Eligible job cards can remember a selection through setup.
+- Rename the owner action to Apply, including the menu and history display. Preserve existing URLs, stored records and browser keys. Prioritize the real employer action over optional draft tools.
+- Refresh Jobs with a lightweight landscape, compact phone controls, a collapsible checklist and side-by-side desktop details. Keep the approved application file distinct from the resume used for match estimates.
+- Keep the selected original and contact edits in their tab during verification. The owner can approve the default resume and original attachment with one profile save.
+- Pause sign-in and save during parsing. Clear the current approval checkbox when replacing a file, including when that replacement fails.
+- Keep the original invitation route working for existing devices. Manual application links stay available to everyone. No change to application limits or Auto-apply.
+
 ## 0.6.31 · Local candidate · December 30, 2026
 
 - Prioritize eligible one-tap jobs and employer destinations on Recommended. Reuse those actions in the Apply shortlist.
