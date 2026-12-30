@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.6.33 · Local candidate
+## 0.6.34 · Local candidate
+
+- Open Apply without loading the queue or document editor first. If either fails, return to the job without clearing saved data. The resume reader loads on file selection.
+- Isolate the extension checksum widget from the Help page and test unavailable optional scripts during Apply navigation and reload.
+
+## 0.6.33 · Released December 30, 2026 · 729a23f
 
 - Start a direct application from Jobs with the default resume, local profile and reviewed answers. Keep GitHub access within owner settings.
 - Add three evidence-based tailoring modes, a cover letter and per-job answer prompts. Distinguish drafts, manual completion, confirmed outcomes and unverified attempts.

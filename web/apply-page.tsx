@@ -3,9 +3,9 @@ import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, ChevronDown, Clo
 import {confirmSharedUpload,preferredResume,ResumeDrop,ResumeSave,useSharedDefault} from './resume-start';
 import {validateResumeText} from './lib/document-input.mjs';
 import {AnswerBank} from './answer-bank';
-import {ExtensionIntegrity} from './support';
-import Apply, { type ApplicationJob, type Version } from './apply';
-import { extractResume } from './lib/documents';
+import {ExtensionIntegrity} from './extension-integrity';
+import type { ApplicationJob, Version } from './apply';
+import WorkspaceRoute from './route-loading';
 import { resumeWarning } from './lib/resume-warning.mjs';
 import { resumeLabel, savedResumeLabel } from '../extension/resume-name.mjs';
 import {countries, isExpired, roleOptions, safeHttps} from './lib/jobs.mjs';
@@ -18,8 +18,10 @@ import {oneTapKey,pruneProfileSetup,watchDevice} from './lib/one-tap.mjs';
 import {JobAction} from './one-tap-button';
 import { applicationUrlLimit, isTracked } from './lib/track-job.mjs';
 import './apply-page.css';
-import AutoApply from './auto-apply';
 import { readSession } from './lib/auto-session';
+
+const AutoApply = React.lazy(() => import('./auto-apply'));
+const Apply = React.lazy(() => import('./apply'));
 
 type Listing = ApplicationJob & { id:string };
 type ResumeProps = {
@@ -48,6 +50,10 @@ function MyResume({ versions, setVersions, base, setBase }:ResumeProps) {
     setFileError(''); setReading(true);
     setMessage('Reading your file…');
     try {
+      const {extractResume} = await import('./lib/documents').catch(()=>{
+        throw new Error('The resume reader could not load.');
+      });
+      if (token!==fileRequest.current) return;
       const text = await extractResume(file);
       if (token!==fileRequest.current) return;
       const name = resumeLabel(file.name, '').slice(0,80);
@@ -221,8 +227,11 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
     <button aria-pressed={auto} onClick={() => {setKeepQueue(true);setAuto(true);}}><Zap size={15}/> Review queue</button>
   </div>;
   return <div className="wrap apply-page" spellCheck={false}>
-    {keepQueue && <AutoApply compact={!auto} heading={pilot?'Autopilot':'Apply'} modes={modes}
-      base={base} setBase={setBase} versions={versions} setVersions={setVersions}/>}
+    {keepQueue && <WorkspaceRoute name="Review queue" backLabel="Back to one job"
+      onBack={()=>{setAuto(false);setKeepQueue(false);}}>
+      <AutoApply compact={!auto} heading={pilot?'Autopilot':'Apply'} modes={modes}
+        base={base} setBase={setBase} versions={versions} setVersions={setVersions}/>
+    </WorkspaceRoute>}
     {!auto && <>
     <div className="sky-banner compact apply-banner">
       <h1>Apply</h1>
@@ -247,6 +256,8 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
           <a href="/aspirantsforyou-extension.zip" download><Download size={16}/> Download extension ZIP</a>
           <ExtensionIntegrity/>
         </details>
-    {job && <Apply job={job} manualEntry={manualEntry} versions={versions} setVersions={setVersions} base={base} setBase={setBase} close={() => setJob(null)} tracked={isTracked(job)}/>}
+    {job && <WorkspaceRoute name="Application editor" backLabel="Back to job" onBack={()=>setJob(null)}>
+      <Apply job={job} manualEntry={manualEntry} versions={versions} setVersions={setVersions} base={base} setBase={setBase} close={() => setJob(null)} tracked={isTracked(job)}/>
+    </WorkspaceRoute>}
   </div>;
 }

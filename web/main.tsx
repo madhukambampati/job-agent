@@ -65,7 +65,9 @@ import {JobAction} from './one-tap-button';
 import {employerOpenings,employerPath} from './lib/employer-path.mjs';
 import {jobRoute} from './lib/job-route.mjs';
 import {oneTapEligible,oneTapKey,watchDevice} from './lib/one-tap.mjs';
-const ApplyPage = lazy(() => import('./apply-page'));
+// Keep the Apply entry available whenever the navigation itself can load.
+// The editor, queue and file processors load independently inside the page.
+import ApplyPage from './apply-page';
 const Tracker = lazy(() => import('./tracker'));
 const Support = lazy(() => import('./support'));
 const supportLinks = [['/help','Help'],['/faq','FAQ'],['/terms','Terms'],['/privacy','Privacy'],['/contact','Contact']];
@@ -1362,7 +1364,8 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
       <JobCredits jobs={rows}/>
       <Connection status={status}/>
     </section>
-    {applying && <Suspense fallback={<p className="notice" role="status">Opening application…</p>}>
+    {applying && <WorkspaceRoute key={applying.id} name="Application editor" backLabel="Back to job"
+      onBack={()=>{setApplying(null);setTracking(n=>n+1);}}>
       <Apply key={applying.id} job={applying} country={country} versions={versions} setVersions={setVersions} base={selectedResume ?? null}
         setBase={next=>{setBase(next);setVersion(next?.id || '');if (!next) setMinMatch('');}}
         showDirect={list==='feed' ? ()=>{
@@ -1370,7 +1373,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.sources-button')?.focus());
         } : undefined}
         close={() => { setApplying(null); setTracking(n => n + 1); }} tracked={isTracked(applying, records)}/>
-    </Suspense>}
+    </WorkspaceRoute>}
   </>;
 }
 

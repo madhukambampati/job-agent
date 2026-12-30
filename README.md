@@ -6,7 +6,7 @@
 
 Public browsing and document preparation work without an account. Resumes and answers stay local during preparation. The optional private owner service handles applications on Cloudflare only with the owner's permission.
 
-## Applying in 0.6.33 (local candidate)
+## Applying in 0.6.33
 
 - **Applicants** · Save the default resume and answers in Profile. Choose Apply on a direct job. Pick a tailoring mode, review missing facts and check the files. On permitted forms, the optional extension can help fill fields. Submit on the employer form and confirm the result in Tracker. No sign-in is needed. Review queue saves drafts only.
 - **Site owner** · [Owner verification](OWNER_SIGN_IN.md) protects the existing private application history, approved data and free browser allowance. After setup, Apply submits the approved original for eligible Greenhouse and Ashby jobs. Choose Review before sending for job-specific documents instead. Follow the job status until a receipt appears. An accepted request may still need input.

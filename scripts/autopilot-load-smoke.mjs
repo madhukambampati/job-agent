@@ -1,8 +1,37 @@
-// Hold or fail only the lazy Autopilot route. No employer, application or feed access.
+// Simulate missing route bundles. No employer, submission or feed access.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { chromium } from 'playwright';
+
+async function checkApply(page,base,blocked) {
+  const button = name=>page.getByRole('button',{name,exact:true});
+  const field = name=>page.getByRole('textbox',{name,exact:true});
+  const ready = async()=>{
+    await field('Job title').waitFor();
+    assert.equal(await button('One job').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('main h1').textContent(),'Apply');
+  };
+  await page.goto(base+'/apply/');
+  await ready();
+  await page.reload();
+  await ready();
+  assert.equal(blocked.size,0,'Apply requested an optional feature on startup');
+  await button('Review queue').click();
+  await page.getByText('Review queue is unavailable',{exact:true}).waitFor();
+  assert.ok(blocked.has('auto-apply'));
+  await button('Back to one job').click();
+  await ready();
+
+  const fields = {'Job title':'QA Analyst',Company:'Example Fixture','Job description':'Test the example checkout.'};
+  for (const [label,value] of Object.entries(fields)) await field(label).fill(value);
+  await button('Start application').click();
+  await page.getByText('Application editor is unavailable',{exact:true}).waitFor();
+  assert.ok(blocked.has('apply'));
+  await button('Back to job').click();
+  await ready();
+  for (const [label,value] of Object.entries(fields)) assert.equal(await field(label).inputValue(),value);
+}
 
 const server = spawn('python3',['scripts/local-preview.py','--port','0'],{stdio:['ignore','pipe','ignore']});
 let browser;
@@ -13,9 +42,10 @@ try {
   assert.ok(base,'Failed to start the loopback preview');
   browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
 
-  for (const scenario of ['delayed','failed']) {
+  for (const scenario of ['delayed','failed','apply']) {
     const context = await browser.newContext({viewport:{width:1366,height:800},serviceWorkers:'block'});
     const errors = [];
+    const blocked = new Set();
     const gate = Promise.withResolvers();
     let recovering = false, documents = 0, intercepted = 0, restored = 0;
     context.setDefaultTimeout(14000);
@@ -24,11 +54,16 @@ try {
     await context.route('**/*',async route=>{
       const req = route.request(), url = new URL(req.url());
       if (url.origin!==base || url.search || req.method()!=='GET' || req.postData() || req.headers().cookie ||
-          !/^\/(?:autopilot\/|assets\/[\w.-]+|favicon\.svg|flight\.svg)$/.test(url.pathname)) {
+          !/^\/(?:autopilot\/|apply\/|assets\/[\w.-]+|favicon\.svg|flight\.svg)$/.test(url.pathname)) {
         errors.push('Unexpected request');
         return route.abort();
       }
       if (req.isNavigationRequest()) documents++;
+      const optional = url.pathname.match(/^\/assets\/(auto-apply|apply|support)-[\w-]+\.js$/);
+      if (scenario==='apply' && optional) {
+        blocked.add(optional[1]);
+        return route.abort('failed');
+      }
       if (/^\/assets\/autopilot-page-[\w-]+\.js$/.test(url.pathname)) {
         if (recovering) restored++;
         else {
@@ -41,6 +76,14 @@ try {
     });
     try {
       const page = await context.newPage();
+      if (scenario==='apply') {
+        await checkApply(page,base,blocked);
+        assert.equal(documents,2,'Only the requested Apply reload should navigate');
+        assert.deepEqual(errors,[]);
+        assert.deepEqual(await context.cookies(),[]);
+        console.log('Apply startup passed. Job entry survived unavailable queue and editor bundles.');
+        continue;
+      }
       const nav = page.getByRole('navigation',{name:'Main navigation'});
       const reload = page.getByRole('button',{name:'Reload Autopilot',exact:true});
       const setup = page.locator('main .autopilot .auto-grid');

@@ -1,6 +1,10 @@
 # Known limitations
 
-## 0.6.33 · Local applicant flow
+## Apply in embedded browsers
+
+The owner reported that Apply failed on 0.6.33 in the embedded browser and opened successfully in Safari. Blocking the queue module reproduces the error. The original browser's failure reason is unknown. The local 0.6.34 fix isolates these downloads. The affected browser still needs a check after release. Keep saved site data intact. During a partial outage the specific feature may still require a page reload after saving any edits.
+
+## 0.6.33 · Applicant flow
 
 - No public cloud submission. Applicants submit on the employer form. An installed, paired desktop extension can help with supported fields and uploads. The employer may require manual completion or sign-in. HCLTech has no dedicated integration. A job-board link does not identify an authorized form.
 - A supported portal is not a guarantee of compatibility with a particular employer. Unknown declarations, unsupported attachment controls, CAPTCHA and codes require attention. Title-only drafts lack a full description and a match score.
