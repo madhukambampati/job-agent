@@ -1,4 +1,4 @@
-# One application and its Inbox · local 0.6.41
+# One application and its Inbox · local 0.6.42
 
 **No live employer or Microsoft mailbox has been verified.** Keep public delivery and the Microsoft option off until their respective checks pass. These are independent decisions. Neither needs Auto Apply. Never send an application, an email, a password or a verification code to test a release.
 
@@ -23,7 +23,9 @@ npm run typecheck
 npm test
 npm run build
 node scripts/per-job-readiness.mjs
+node scripts/dispatch-smoke.mjs
 node scripts/partner-export-smoke.mjs
+npm run test:simulation
 node scripts/autopilot-smoke.mjs
 node scripts/mail-provider-smoke.mjs
 node scripts/inbox-smoke.mjs

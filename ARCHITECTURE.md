@@ -1,5 +1,11 @@
 # Architecture
 
+## 0.6.42 · Isolated practice and expiring permissions
+
+- `simulation/` has a dedicated file-only entry point. The normal website and extension do not import it. `scripts/simulate-auto.mjs` builds one HTML file outside `dist/`, substitutes an empty publication registry and rejects transport and storage APIs. Only bundled fixtures, selected settings and explicit clicks enter the in-memory reducer. The virtual clock never wakes itself. Run history stores frozen plan snapshots. Mock receipts bind to the posting and attempt. The Inbox derives messages from fixtures and cannot confirm a submission.
+- `createLeverPilot` separates asynchronous policy checks from the last synchronous dispatch claim. Recheck permission before sensitive reads, reservations, dispatch and disclosure. A withdrawn permission never unlocks a retry. [Custom hosts](LEVER_INTAKE.md) must migrate their hooks before sandbox use.
+- Both Outlook read phases enforce deadlines in the worker and the page. Revoked, late or incomplete batches cannot import messages. The [two pilots](PILOT_CHECKLIST.md) remain independent and disabled.
+
 ## 0.6.41 · Separate authorization, evidence and persistence
 
 The employer pilot checks both host and read permission on admission, before reading the ledger and before releasing the result. Charge any lookup rate budget on admission only. A dispatch pause can allow authorized reconciliation. A revoked read cannot. The host must enforce revocation across all workers.

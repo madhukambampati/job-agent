@@ -1,5 +1,9 @@
 # Known limitations
 
+## 0.6.42 · Local only
+
+[Auto Apply practice](AUTO_APPLY_SIMULATION.md) accepts no real profiles or live job feeds. State is memory-only and advances on demand. Its mock attempts and messages have no production meaning. Ordinary ATS links remain manual. Direct employer submission and Outlook remain disabled until separately authorized pilots pass. No changes to private owner access.
+
 ## 0.6.41 · Pilot gates
 
 - Both public integrations remain disabled. A hidden requisition or different sandbox API host cannot pass the pinned anonymous Lever metadata check. An allowed employer needs independent identity and consent checks compatible with credential-free requests.

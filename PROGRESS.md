@@ -2,6 +2,16 @@
 
 ## Current phase
 
+December 30, 2026 · 0.6.42 local development from published `04d7392` in an isolated checkout.
+
+- **Completed** the [offline Auto Apply practice file](AUTO_APPLY_SIMULATION.md). It uses two sample resumes, 15 fictional listings, local scoring and drafting, explicit mock plan consent, a virtual schedule, caps, company holds, duplicate and resume checks, a simulated Tracker, categorized sample Inbox, and receipt recovery without retry.
+- **Fixed** the Lever host permission checks during long requests, synchronous shared dispatch claim, Outlook popup consent reset and worker read deadlines. The release check rejects the simulation UI in built website HTML or scripts.
+- **Decision** to keep live behavior separate. The fixture program cannot use actual jobs, profiles, accounts, storage, mail or submission services. Website Review queue stays draft-only. Existing per-job approvals, owner gates, limits, unverified reservations and manual fallback remain.
+- **Verification** passed TypeScript, 687 Node tests, 12 targeted Chromium scripts, static build, extension checksum, budget and repeated artifact audit. See [test scope](TEST_REPORT.md). No hosted checks run.
+- **Limits and next action** are the separate [employer and Outlook authorizations](PILOT_CHECKLIST.md). No live submission or mailbox read is verified. Keep both off until their independent pilots are authorized and validated. Live Auto Apply needs separate design and approval.
+
+## Previous release
+
 December 30, 2026 · 0.6.41 release checks for `careerkit/migration`. Auto Apply stays deferred.
 
 - **Completed.** Recheck host and receipt rights before ledger access and disclosure. Display verified evidence separately from Tracker write success. Keep the role, status and recovery controls readable on mobile. Allow an unsent external draft to reopen from Jobs and keep uncertain attempts on the history path. Use one build setting for Outlook UI, worker and callback generation.

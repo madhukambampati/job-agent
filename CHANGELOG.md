@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.42 · Local only
+
+- Added the separate [offline Auto Apply rehearsal](AUTO_APPLY_SIMULATION.md) and checks excluding it from website releases.
+- Rechecked Lever host authorization at upload, reservation, dispatch and receipt release. Direct custom adapters now need a synchronous final dispatch claim.
+- Enforced Outlook read deadlines even when a tab is delayed. Clear address and consent if a popup cannot open.
+- Kept all public employer and Outlook connections disabled.
+
 ## 0.6.41
 
 - Restore document preparation on an unsent job board draft. Keep uncertain outcomes on the application history path.

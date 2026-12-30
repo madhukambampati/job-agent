@@ -1,5 +1,13 @@
 # AspirantsForYou feature matrix
 
+## 0.6.42 · Local candidate
+
+| Area | Locally exercised | Still excluded |
+| --- | --- | --- |
+| Auto Apply | [Interactive simulation](AUTO_APPLY_SIMULATION.md), saved plans, rules, sample clock, drafts, mock receipts, history and Inbox | Live jobs, real data, durable schedule and unattended sending |
+| Lever adapter | Revocation during intake, final dispatch claim, receipt recovery and duplicate guard using stubs | Public intake, ordinary Lever pages and real delivery |
+| Outlook | Consent reset, header and selected MIME deadlines, failure isolation with stubs | Entra grant, mailbox read and background sync |
+
 ## 0.6.39 · One job with explicit approval
 
 | Area | Local evidence and availability |

@@ -1,5 +1,22 @@
 # AspirantsForYou · Application verification
 
+## 0.6.42 · Local synthetic checks, December 30, 2026
+
+A detached full checkout at `04d7392` used Node 24.22.3 and installed project dependencies. No feed refresh, employer contact, mailbox account, production access, permission grant or deployment. The static build used the existing release snapshot. All application scenarios used fixtures.
+
+| Check | Result |
+| --- | --- |
+| Baseline and final `npm test` | 662/662 before. 687/687 after. Zero failures, cancellations and skips. The final total includes 17 simulation tests. |
+| TypeScript and builds | `npm run typecheck` passed. Local and production-mode `npm run build` passed with ZIP and budget checks. The latter used WORKERS_CI=1 and WORKERS_CI_BRANCH=careerkit/migration for local origin selection only. No hosted build command ran. |
+| Static verification | `node scripts/per-job-readiness.mjs --release --json` checked 347 files. Rechecking the digest with `--expect-sha256` matched. No active public delivery grants, employers or Outlook. SHA-256 `eda98c53be4cd9e83a48fea47c4d2bf7e56beaa335198caee55e70168562ca97`. |
+| Simulation | `npm run test:simulation` passed in Chromium. Run only by explicit actions. Two QA attempts, one lookup and two mock receipts. An unmatched result stayed unverified. Five attempts, three receipts, one unknown, one rejection and two lookups at the cap. Subsequent slot approval after midnight succeeded. Two automatic development mocks stayed at two on rerun. |
+| Isolation | HTML SHA-256 `2187a0fa6ecad3a75c9e45d509e3bbc2140d9e355caad4d161a510d3a4cee4a0`. The practice UI stayed inactive outside file mode. No non-file request, popup, external link or Web Storage write observed. Checked for horizontal overflow at 320, 390, 768, 1280 and 1366 CSS pixels, light and dark layouts. |
+| Delivery and owner regressions | `dispatch`, `partner-export`, `owner-documents`, `cloud-form` passed. Partner workflow covered 16 single-application scenarios including lost response, wrong receipt, blocked storage, concurrent records and recovery. Synthetic forms, in-memory service and temporary fixture overrides only. |
+| Mail and existing website | `mail-provider`, `inbox-folder`, `inbox`, `review`, `tracker`, `autopilot`, `reset` passed. Intercepted Microsoft endpoints, selected synthetic MIME, delayed read and 401/403/429 stops, loopback pages and controlled files. Queue prepares drafts. |
+| Limits | Twelve targeted Chromium scripts including the practice runner. No exhaustive browser matrix, real device, hosted CI, sandbox tenant, provider receipt or Microsoft authorization. The existing release remains unchanged. |
+
+The named browser scripts above run as `node scripts/<name>-smoke.mjs`. The original saved-search selector failed in Chromium. Giving select controls explicit names fixed the issue. A legacy local port filter was unavailable on this kernel. The loopback cases ran under the project Chromium wrapper with external DNS disabled and Playwright request guards. Provider fixtures and the file rehearsal ran under the existing IP-blocking harness.
+
 ## 0.6.41 · Release checks, December 30, 2026
 
 The isolated release worktree includes the production refresh marker from `4587355`, the Inbox HTTP repair and the fixes below. The initial run exposed an external draft regression. The rebuilt round-three, direct-employer and owner Apply tests passed. Each of the 25 website scripts has a passing result across that run and the targeted reruns. The separate simulated owner sign-in test also passed.
