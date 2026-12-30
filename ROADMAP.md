@@ -1,5 +1,27 @@
 # Roadmap
 
+## Future brief · CareerKit Auto Apply
+
+**Discovery notes only.** This is a possible later project. It grants no permission to implement, enable, send, change owner access or deploy. The current per-job Apply flow and existing scheduling policy are separate.
+
+### Applicant goal
+
+I want to see which jobs would qualify, decide what may be sent on my behalf, and check what actually happened. Design an original AspirantsForYou experience using our own language, layout and interaction patterns. The observed Tsenta setup informs the questions to answer. Do not reproduce its interface.
+
+### What the walkthrough showed
+
+- The preview covered seven days. The stated run window covered jobs from the last 48 hours. These are different populations.
+- In the observed enabled search, the preview showed zero excellent matches. Runs reported no applications sent by Auto Apply yet and displayed 2 PM as the next run.
+- No actual run was observed. The display establishes neither execution nor the cause of any zero count. The scheduling logic, matching formula, submission mechanism and outcomes are unknown. The observed time and windows are examples, with no defaults decided for AspirantsForYou.
+
+### Proposed decisions to review before development
+
+1. **Choose the jobs.** Reuse a saved search and filters. Make included and excluded keywords, match threshold and eligibility rules explicit. Explain why a preview result qualifies or is excluded. Label preview and run date windows separately.
+2. **Choose what to send.** Select the resume version and tailoring mode. Show the information that would leave the device, the recipient and the applicable sending permissions. Require evidence for claims. Route missing facts and declarations to the applicant.
+3. **Set controls.** Offer review before sending where supported. Allow automatic sending only after separate informed authorization on permitted routes. Set a daily cap, limit applications per company, set run times with a time zone and pause companies with interviews or offers. Preserve duplicate and human-verification safeguards.
+4. **Review and enable.** Summarize the search, documents, exclusions, time window, schedule, limits and exact authority to send. Preview never submits. Require explicit consent before activation. Keep an obvious on/off control and show the next scheduled run separately from actual activity.
+5. **See the result.** Keep run history with time, jobs considered, exclusions and reasons, drafts, pending input, attempts and confirmed receipts. Distinguish no run yet, no eligible jobs, paused, failed and unverified. Reserve Sent for a matching employer confirmation. Never infer delivery from a scheduled time, an enabled switch or a successful form fill.
+
 The current workspace includes dashboard, Jobs, My Matches, application preparation, Autopilot, Applications, Studio, Cover Letters, Interview Preparation, Profile and Settings. See IMPLEMENTATION_PLAN.md and FEATURE_MATRIX.md for the current delivery sequence. Earlier milestones follow.
 
 | Phase | Implemented | Remaining acceptance |
